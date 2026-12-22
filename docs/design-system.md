@@ -279,7 +279,7 @@ Rules for the native app in `android/`. It keeps its own Material look and does 
 - **Loading and EmptyState**: a loading page shows `Loading` (spinner and one line). A page-level EmptyState has `small = false`, one line and one button, and starts a third down the window on every page. `FailedState` is the same for an error: what failed, one way on, and the raw text behind "Show details". A section's EmptyState is small and sits under its SectionHeader, never inside a Group.
 
 - **Separation** is by tone (see Colour below): `bg` page, `surface` for bars and cards, `raised` for menus and dialogs. Hairlines only sit between rows of a group.
-- **Reading width**: the Codex tab and the list pages of More (Settings, MCP, Pull Requests, Deploy, Travel; `cappedRoute` in `app/Tabs.kt`) sit in a centred column of at most `pageMax` (760dp) on wider windows. Codex caps its content inside `CodexScreen`, so the Add task button and the snackbar keep the full width. Chat, Sessions, agent and work screens and the tools (Files, Source Control, Terminal, Sketches) use the full width.
+- **Reading width**: the Codex tab and the list pages of More (Settings, MCP, Pull Requests, Deploy, Travel; `cappedRoute` in `app/Tabs.kt`) sit in a centred column of at most `pageMax` (760dp) on wider windows. Codex caps its content inside `CodexScreen`, so the snackbar keeps the full width. Chat, Sessions, agent and work screens and the tools (Files, Source Control, Terminal, Sketches) use the full width.
 
 ### Colour
 Colours are Material 3 roles. `shared/design/colours.json` sets each value for both themes, and `Theme.kt` maps every `colorScheme` slot, so Switch, pickers, dialogs and sheets need no call-site colours.
@@ -350,7 +350,7 @@ Rules:
 ### Structure
 Screen frames and gestures in `ui/Structure.kt`, so features never import material3 for them:
 - `AppScaffold(toast, bottomBar)` is the app frame with the Toast host; `NavRail(RailItem)` is the rail from 840dp; `BadgedIcon` puts a count on a nav icon.
-- `SwipeRow(onStart, onEnd, background(SwipeSide))` is the swipe action above (wiki, needs); `DragSwipeRow(onRelease(dx), background(side, dx))` is the free drag the Codex task row uses, which decides on release.
+- `SwipeRow(onStart, onEnd, background(SwipeSide))` is the swipe action above; `DragSwipeRow(onRelease(dx), background(side, dx))` is the free drag under it, which decides on release.
 - `SideDrawer`, `rememberSideDrawer` and `openWithMotion` are the Codex Lists drawer: a sheet at most `Tokens.sidebarW` wide, opened under `DrawerMotion`.
 - `PullToRefresh`, `Divider` (hairline `border`, only between rows of a group), `ContentColor` and `currentContentColor` complete it. Text styles go through `ui.Text` overrides and `SlotText`, never material3 `Text`.
 
@@ -381,10 +381,14 @@ never import material3.
 - `ItemRow`: the row of tasks, asks, chats, routines and meetings: a `RowLead` (ring, time or blank), a title on one line
   (two from 1.3 text size), one muted line and one short time. A tap opens it, a tap on the ring completes it, the swipes
   (`doneSwipe`, `laterSwipe`) are also TalkBack actions, and a long press opens its menu
+- `RingTap`: a ring with its touch target, at the start of a row or of an item's page
+- `TickRow`: a step to tick, a ring and its whole text, struck through once done
+- `FactRow`: one fact of an item's page, its name and its value at the right; a tap opens its choices
 - `StateRing`: the ring at the start of a row: needs you `needsYou`, working `agent`, ready `ok`, a plain task `fgMuted`.
   `stateLine` puts the state's word in its colour on the muted line
 - `itemGroup`, `GroupHeading`, `MoreRow`: a muted heading without a count, the first three rows, then "Show N more". A
-  group without rows is not shown
+  group without rows is not shown. A long press on the heading offers what `hold` does to the whole group, also as
+  TalkBack actions
 - `ListRow`: title and meta that wrap, a leading icon and one trailing slot; with `toggle` the row is a switch, and with
   `onClick` too the row opens and only the switch at its end toggles
 - `SettingsRow`: a label, an optional hint and one trailing control, value or `Chevron`
@@ -402,6 +406,7 @@ never import material3.
 - `ButtonRow`: buttons side by side between the page's edges, never stacked
 - `Chip`, `ChipRow`: a filter chip, and chips that scroll sideways at the screen margin
 - `Switch`, `Checkbox`, `TextField`, `SearchField`: on/off, a tick, a field with its label and error, a search pill
+- `InlineField`: text edited where it stands on a page, with no box around it
 - `ThemePicker`: the colour mode as three previews of a chat, System half light and half dark
 - `FieldLabel`: a muted label over a group of controls in a sheet
 - `Tabs`: two to five views of one place
@@ -410,6 +415,8 @@ never import material3.
 - `Menu`, `MenuItem`, `MenuSeparator`, `MenuLabel`: a menu, its items, and a muted heading or fact line in it
 - `Sheet`: a bottom sheet for forms, pickers and menus over 5 items
 - `FormSheet`: a full-height form with Close, one button fixed above the keyboard, and "Discard changes?"
+- `PageSheet`, `PageFrame`: an item's page over its list: Close and the More menu, content that scrolls, and the buttons
+  fixed at the bottom. The item's own title is the heading
 - `Dialog`, `ConfirmDialog`, `TextDialog`: a dialog, Cancel and one verb, and one focused field with a save verb
 - `DateDialog`, `TimeDialog`: a day picker and a 24-hour time picker on `raised`
 - `Toast`, `SnackHost`, `ToastCard`: the message with Undo, its host, and its card alone for screenshots.

@@ -37,7 +37,6 @@ import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.sessions.matchesWords
 import no.pradhan.agentview.nativeapp.sessions.queryWords
-import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.plural
 import java.time.Instant
 import java.time.format.DateTimeFormatter
@@ -558,12 +557,6 @@ fun taskMenu(status: String, late: Boolean): List<String> {
         add("delete")
     }
 }
-
-// The name after "Is this yours? ·" on a meeting's group.
-fun meetingGroupTitle(
-    title: String?,
-    people: String?
-) = title?.trim()?.ifEmpty { null } ?: people?.trim()?.ifEmpty { null } ?: UNTITLED
 
 class ActionGroup(val key: String, val rows: List<Row>)
 

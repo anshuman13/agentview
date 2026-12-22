@@ -1,311 +1,106 @@
 package no.pradhan.agentview.nativeapp.codex.tasks
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.foundation.lazy.items
 import no.pradhan.agentview.nativeapp.codex.Row
-import no.pradhan.agentview.nativeapp.codex.RowPick
-import no.pradhan.agentview.nativeapp.codex.SearchRecent
-import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.TaskChips
 import no.pradhan.agentview.nativeapp.codex.TaskRowView
 import no.pradhan.agentview.nativeapp.codex.blankQueries
 import no.pradhan.agentview.nativeapp.codex.clearQueries
-import no.pradhan.agentview.nativeapp.codex.meetings.actionGroups
-import no.pradhan.agentview.nativeapp.codex.meetings.actionMeta
-import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
-import no.pradhan.agentview.nativeapp.codex.profileLabel
+import no.pradhan.agentview.nativeapp.codex.foundTask
 import no.pradhan.agentview.nativeapp.codex.queryTitle
-import no.pradhan.agentview.nativeapp.codex.reviewHeader
-import no.pradhan.agentview.nativeapp.codex.shownTitle
-import no.pradhan.agentview.nativeapp.codex.taskMeeting
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Badge
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
+import no.pradhan.agentview.nativeapp.ui.GroupHeading
+import no.pradhan.agentview.nativeapp.ui.ItemRow
+import no.pradhan.agentview.nativeapp.ui.MoreRow
+import no.pradhan.agentview.nativeapp.ui.RowLead
+import no.pradhan.agentview.nativeapp.ui.RowSwipe
 import no.pradhan.agentview.nativeapp.ui.SearchField
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
+import no.pradhan.agentview.nativeapp.ui.itemGroup
 
-// The sections of TasksPage (CodexPages.kt), each a run of LazyColumn items.
+// The sections of TasksPage, each a run of LazyColumn items.
 
-// Search mode: the field, filter chips, recent searches, then results. True when results showed, so the page stops
-// there.
-internal fun LazyListScope.taskSearchSection(
-    query: String,
-    setQuery: (String) -> Unit,
-    recent: SearchRecent,
-    onRecent: (SearchRecent) -> Unit,
-    selecting: Boolean,
-    hit: List<Row>,
-    now: Long,
-    actions: TaskActions,
-    onOpen: (Row) -> Unit,
-    onFound: (Row) -> Unit,
-    onSearchAll: (String) -> Unit
-): Boolean {
-    item { SearchField(query, setQuery, "Search tasks") }
-    item { TaskChips(query, setQuery) }
-    val recentQueries = blankQueries(recent.queries, query, selecting)
-    if (recentQueries.isNotEmpty()) {
-        item {
-            SectionHeader("Recent searches") {
-                Button("Clear", { onRecent(clearQueries(recent)) }, size = ButtonSize.Sm)
-            }
-        }
-        item {
-            Group {
-                recentQueries.forEachIndexed { i, q ->
-                    if (i > 0) Hairline()
-                    ListRow(
-                        queryTitle(q),
-                        leading = { AvIcon("history", null, tint = av.fgMuted) },
-                        onClick = { setQuery(q) }
-                    )
-                }
-            }
-        }
+private const val DONE = "done"
+
+// Search mode: the field, the filter chips, then recent searches or the results.
+internal fun LazyListScope.searchSection(search: TaskSearch, hits: List<Row>, list: TaskList) {
+    item(key = "search") { SearchField(search.query, search.setQuery, "Search tasks") }
+    item(key = "chips") { TaskChips(search.query, search.setQuery) }
+    if (search.query.isBlank()) return recentSection(search)
+    items(hits, key = { "hit-${it.key}" }) { r ->
+        TaskRowView(r, list.now, list.actions, mark = search.query, onOpen = {
+            search.setRecent(foundTask(search.recent, search.query, r.key))
+            list.links.open(r)
+        })
     }
-    if (query.isBlank()) return false
-    item { SectionHeader("Results", hit.size.takeIf { it > 0 }?.toString()) }
-    if (hit.isEmpty()) {
-        item {
-            EmptyState("No task matches", icon = "search")
-        }
-    } else {
-        item {
-            Group {
-                hit.forEachIndexed { i, r ->
-                    if (i > 0) Hairline()
-                    TaskRowView(r, now, actions, mark = query, onOpen = {
-                        onFound(r)
-                        onOpen(r)
-                    })
-                }
-            }
-        }
-    }
-    item {
-        Group {
-            ListRow("Search everything for \"${query.trim()}\"", leading = {
-                AvIcon("search", null, Tokens.iconMd, tint = av.fgMuted)
-            }, onClick = { onSearchAll(query.trim()) })
-        }
-    }
-    return true
+    if (hits.isEmpty()) item(key = "no-hits") { EmptyState("No task matches", icon = "search") }
+    val query = search.query.trim()
+    item(key = "search-all") { MoreRow("Search everything for \"$query\"", { list.links.searchAll(query) }) }
 }
 
-internal fun LazyListScope.overdueSection(
-    rows: List<Row>,
-    now: Long,
-    actions: TaskActions,
-    selecting: Boolean,
-    pick: (Row) -> RowPick?,
-    onOpen: (Row) -> Unit
-) {
-    if (rows.isEmpty()) return
-    item {
-        SectionHeader(
-            "Overdue",
-            rows.size.toString(),
-            action = if (!selecting) {
-                (
-                    {
-                        Button("Move all to today", {
-                            actions.moveToToday(rows)
-                        }, size = ButtonSize.Sm)
-                    }
-                    )
-            } else {
-                null
-            }
+private fun LazyListScope.recentSection(search: TaskSearch) {
+    val recent = blankQueries(search.recent.queries, search.query, false)
+    if (recent.isEmpty()) return
+    item(key = "recent") { GroupHeading("Recent searches") }
+    items(recent, key = { "recent-$it" }) { q -> ItemRow(queryTitle(q), { search.setQuery(q) }, RowLead.Blank) }
+    item(key = "recent-clear") {
+        MoreRow("Clear recent searches", { search.setRecent(clearQueries(search.recent)) })
+    }
+}
+
+// What a long press on a group's heading does to all of it.
+private fun groupHold(group: TaskGroup, rows: List<Row>, list: TaskList): List<RowSwipe> {
+    val asked = rows.filter { it.status == "suggested" }
+    return when {
+        group == TaskGroup.Earlier -> listOf(RowSwipe(ALL_TODAY, "arrow-up") { list.actions.moveToToday(rows) })
+        group == TaskGroup.People && asked.size > 1 -> listOf(
+            RowSwipe("Confirm all ${asked.size}", "check") { list.actions.acceptAll(asked) },
+            RowSwipe("Dismiss all ${asked.size}", "circle-slash") { list.actions.dismissAll(asked) }
+        )
+        else -> emptyList()
+    }
+}
+
+private const val ALL_TODAY = "Move all to today"
+
+internal fun LazyListScope.groupSection(group: TaskGroup, rows: List<Row>, list: TaskList) {
+    val people = group == TaskGroup.People
+    val open = list.isOpen(group.key)
+    itemGroup(
+        group.title,
+        rows,
+        { it.key },
+        open,
+        { if (people && list.links.goThrough != null) list.links.goThrough.invoke() else list.open(group.key) },
+        limit = group.limit,
+        hold = groupHold(group, rows, list),
+        more = { if (people) "Go through $it more" else "Show $it more" }
+    ) { r ->
+        TaskRowView(
+            r,
+            list.now,
+            list.actions,
+            pick = list.pick(r),
+            showProfile = list.showProfile,
+            onOpen = { list.links.open(r) }
         )
     }
-    item {
-        Group {
-            rows.forEachIndexed { i, r ->
-                if (i > 0) Hairline()
-                TaskRowView(r, now, actions, pick = pick(r), onOpen = { onOpen(r) })
-            }
-        }
+    if (group == TaskGroup.Earlier && open && rows.size > group.limit) {
+        item(key = "all-today") { MoreRow(ALL_TODAY, { list.actions.moveToToday(rows) }) }
     }
 }
 
-internal fun LazyListScope.doneSection(
-    rows: List<Row>,
-    open: Boolean,
-    onToggle: () -> Unit,
-    now: Long,
-    actions: TaskActions,
-    onOpen: (Row) -> Unit
-) {
+// What was done today is one muted line until it is opened.
+internal fun LazyListScope.doneSection(rows: List<Row>, list: TaskList) {
     if (rows.isEmpty()) return
-    item {
-        SectionHeader(
-            "Done",
-            rows.size.toString(),
-            open = open,
-            onToggle = onToggle,
-            action = if (open) {
-                (
-                    {
-                        Button("Clear", { actions.clear(rows) }, size = ButtonSize.Sm)
-                    }
-                    )
-            } else {
-                null
-            }
-        )
+    if (!list.isOpen(DONE)) {
+        item(key = DONE) { MoreRow("Show ${rows.size} done today", { list.open(DONE) }, start = Tokens.listPad) }
+        return
     }
-    if (open) {
-        item {
-            Group {
-                rows.forEachIndexed { i, r ->
-                    if (i > 0) Hairline()
-                    TaskRowView(r, now, actions, onOpen = { onOpen(r) })
-                }
-            }
-        }
+    item(key = "group-$DONE") { GroupHeading("Done today") }
+    items(rows, key = { it.key }) { r ->
+        TaskRowView(r, list.now, list.actions, showProfile = list.showProfile, onOpen = { list.links.open(r) })
     }
-}
-
-internal fun LazyListScope.daySection(
-    d: Day,
-    now: Long,
-    actions: TaskActions,
-    pick: (Row) -> RowPick?,
-    onOpen: (Row) -> Unit,
-    done: String? = null
-) {
-    item(key = "tasks-${d.key}") {
-        var all by rememberSaveable(d.key) { mutableStateOf(false) }
-        // A source group shows its newest rows, then "N more"; a header counts only a cut group (web DayGroup).
-        val cut = d.key.startsWith("src:") && !all && d.rows.size > SOURCE_MORE
-        val rows = if (cut) d.rows.take(SOURCE_MORE) else d.rows
-        Column {
-            SectionHeader(
-                d.label,
-                d.rows.size.toString().takeIf { cut },
-                action = done?.let { t -> { Badge(t, BadgeTone.Quiet) } }
-            )
-            Group {
-                rows.forEachIndexed { i, r ->
-                    if (i > 0) Hairline()
-                    TaskRowView(r, now, actions, inDay = d.day != null, pick = pick(r), onOpen = { onOpen(r) })
-                }
-            }
-            if (cut) {
-                Button(
-                    "${d.rows.size - SOURCE_MORE} more",
-                    { all = true },
-                    Modifier.padding(start = Tokens.listPad),
-                    size = ButtonSize.Sm
-                )
-            }
-        }
-    }
-}
-
-internal fun LazyListScope.reviewSection(label: String?, rows: List<Row>, meetings: List<Row>, now: Long, actions: TaskActions, showProfile: Boolean, onOpen: (Row) -> Unit, onMeeting: (Row) -> Unit) {
-    if (rows.isEmpty()) return
-    if (label != null) item { SectionHeader(label, rows.size.toString()) }
-    actionGroups(rows).forEach { g ->
-        val first = g.rows[0]
-        val meeting = taskMeeting(first, meetings, withDeleted = true)
-        val header = reviewHeader(first, meeting)
-        item(g.key) {
-            val copyText = rememberCopyText()
-            val uri = LocalUriHandler.current
-            Column {
-                SectionHeader(
-                    header,
-                    action = meeting?.let { m ->
-                        {
-                            Button(
-                                "Open meeting",
-                                { onMeeting(m) },
-                                size = ButtonSize.Sm
-                            )
-                        }
-                    }
-                )
-                Group {
-                    g.rows.forEachIndexed { i, r ->
-                        if (i > 0) Hairline()
-                        val meta = actionMeta(
-                            r,
-                            now,
-                            r.text?.takeIf { it.isNotEmpty() },
-                            if (showProfile) profileLabel(r.profile) else null
-                        )
-                        val inMeeting = !r.meetingId.isNullOrEmpty()
-                        ListRow(
-                            shownTitle(r),
-                            meta,
-                            clamp = ROW_TITLE_LINES,
-                            onClick = { onOpen(r) },
-                            state = { Badge("To review", BadgeTone.Waiting) },
-                            menu = { close ->
-                                MenuItem("Mine", "check", {
-                                    close()
-                                    actions.accept(r)
-                                })
-                                MenuItem("Not mine", "circle-slash", {
-                                    close()
-                                    actions.dismiss(r, if (inMeeting) "Moved to Not mine" else "Dismissed")
-                                })
-                                if (!inMeeting) {
-                                    safeHref(r.sourceUrl)?.let { href ->
-                                        MenuItem("Open source", "link-external", {
-                                            close()
-                                            uri.openUri(href)
-                                        })
-                                    }
-                                    r.draft?.takeIf {
-                                        it.isNotBlank()
-                                    }?.let { d ->
-                                        MenuItem("Copy draft", "copy", {
-                                            close()
-                                            copyText(d, "Draft")
-                                        })
-                                    }
-                                }
-                            }
-                        )
-                    }
-                }
-                if (g.rows.size > 1) {
-                    Row(
-                        Modifier.padding(start = Tokens.listPad),
-                        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-                    ) {
-                        Button("Confirm all ${g.rows.size}", {
-                            actions.acceptAll(g.rows)
-                        }, variant = ButtonVariant.Filled, size = ButtonSize.Sm)
-                        Button("Dismiss all ${g.rows.size}", {
-                            actions.dismissAll(g.rows)
-                        }, size = ButtonSize.Sm)
-                    }
-                }
-            }
-        }
-    }
+    item(key = "done-clear") { MoreRow("Clear done", { list.actions.clear(rows) }) }
 }

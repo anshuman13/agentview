@@ -142,7 +142,14 @@ class TaskActions(
         val at = nextNine(now(), r.profile)
         change(r, mapOf("at" to at, "rolls" to null, "rolled_from" to null), "Moved to ${whenText(at, now())}")
     }
-    fun snoozeLater(r: Row) = snooze(r, snoozeLaterAt(r.at, now(), r.profile))
+
+    // A task you put off is yours, so one that was not confirmed yet is confirmed with it.
+    fun later(r: Row, at: Long) = if (r.status == "suggested") {
+        change(r, acceptPatch(r) + mapOf("at" to at) + unrollFor(at, now()), "Snoozed to ${whenText(at, now())}")
+    } else {
+        snooze(r, at)
+    }
+    fun snoozeLater(r: Row) = later(r, snoozeLaterAt(r.at, now(), r.profile))
     fun due(
         r: Row,
         at: Long?,

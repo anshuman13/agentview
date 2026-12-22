@@ -3,7 +3,6 @@ package no.pradhan.agentview.nativeapp.codex.tasks
 import no.pradhan.agentview.nativeapp.codex.NOON
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.dayEnd
-import no.pradhan.agentview.nativeapp.codex.dayHeading
 import no.pradhan.agentview.nativeapp.codex.dayPlus
 import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.codex.hourOf
@@ -14,7 +13,7 @@ import no.pradhan.agentview.nativeapp.codex.overdue
 import no.pradhan.agentview.nativeapp.codex.wasUnassigned
 import no.pradhan.agentview.nativeapp.codex.whenText
 
-// The open tasks split into sections and day groups, and the item helpers around them.
+// The open tasks by when they are due, and the item helpers around them.
 class Split(
     val overdue: List<Row>,
     val today: List<Row>,
@@ -22,9 +21,7 @@ class Split(
     val review: List<Row>,
     val notes: List<Row>,
     val doneToday: List<Row>,
-) {
-    val asks get() = review
-}
+)
 
 // The meeting's title when the meeting is known, "Slack · <person>" for a Slack task,
 // where the person is people up to the first " · "; otherwise "".
@@ -80,8 +77,6 @@ fun split(items: List<Row>, profile: String?, now: Long): Split {
     )
 }
 
-class Day(val key: String, val label: String, val day: Long?, val rows: List<Row>)
-
 const val UPCOMING_DAYS = 7
 private const val RANK_LAST = 1_000_000_000_000_000L
 private const val AFTERNOON_END = 17
@@ -109,36 +104,6 @@ fun taskDay(at: Long?, now: Long): String = when {
     at < dayEnd(now) -> "today"
     at >= dayPlus(now, (UPCOMING_DAYS + 1).toLong()) -> "later"
     else -> dayStart(at).toString()
-}
-
-// Today holds what is due before midnight, then one group per source for undated tasks the hub added from a thread
-// (newest first), later tasks by day, then Later, then No date for the other undated tasks (web dayGroups).
-fun taskDays(s: Split, now: Long): List<Day> {
-    val groups = linkedMapOf<String, Pair<Pair<String, Long?>, ArrayList<Row>>>()
-    groups["today"] = ("Today" to dayStart(now)) to ArrayList()
-    val nodate = ArrayList<Row>()
-    val sources = linkedMapOf<String, ArrayList<Row>>()
-    for (r in s.today + s.later) {
-        val g = taskDay(r.at, now)
-        val source = r.groupName?.trim()?.ifEmpty { null }
-        if (g == "nodate") {
-            if (source != null) sources.getOrPut(source) { ArrayList() }.add(r) else nodate.add(r)
-            continue
-        }
-        val key = if (g == "today" || g == "overdue") "today" else g
-        groups.getOrPut(key) {
-            val later = g == "later"
-            ((if (later) "Later" else dayHeading(r.at!!, now)) to (if (later) null else g.toLong())) to ArrayList()
-        }.second.add(r)
-    }
-    val days = groups.map { (key, g) ->
-        val rows = if (g.first.second == null) ranked(g.second) else ranked(g.second).sortedBy(::partOf)
-        Day(key, g.first.first, g.first.second, rows)
-    }.sortedBy { it.day ?: Long.MAX_VALUE }
-    val bySource = groupOrder(sources.keys.toList()).map { name ->
-        Day("src:$name", name, null, sources.getValue(name).sortedByDescending { it.statusTime })
-    }
-    return days.take(1) + bySource + days.drop(1) + Day("nodate", "No date", null, ranked(nodate))
 }
 
 fun tagList(tags: String?) = (tags ?: "").split(Regex("\\s+")).filter { it.isNotEmpty() }

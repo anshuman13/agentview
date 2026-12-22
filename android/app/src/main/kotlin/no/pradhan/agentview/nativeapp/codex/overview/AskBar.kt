@@ -52,9 +52,16 @@ import no.pradhan.agentview.nativeapp.ui.av
 
 private const val MAX_LINES = 4
 
-// The box under Home: a task, read as Add task reads it, or a question that opens a chat.
+// The box under Home and Tasks: a task, read as Add task reads it, or a question that opens a chat.
 @Composable
-fun AskBar(hub: Hub, st: CodexState, profile: String?, now: Long, modifier: Modifier = Modifier) {
+fun AskBar(
+    hub: Hub,
+    st: CodexState,
+    profile: String?,
+    now: Long,
+    modifier: Modifier = Modifier,
+    placeholder: String = "Add a task or ask"
+) {
     val text by hub.codexDraft.collectAsStateWithLifecycle()
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     var pickedMode by rememberSaveable { mutableStateOf<AskMode?>(null) }
@@ -80,7 +87,7 @@ fun AskBar(hub: Hub, st: CodexState, profile: String?, now: Long, modifier: Modi
             }
         }
         AskRecipes(text, fill)
-        AskField(hub, text, mode, fill) {
+        AskField(hub, text, mode, placeholder, fill) {
             if (send(hub, st, text.trim(), mode, target)) hub.setCodexDraft("")
         }
     }
@@ -122,7 +129,14 @@ private fun AskRecipes(text: String, onPick: (String) -> Unit) {
 }
 
 @Composable
-private fun AskField(hub: Hub, text: String, mode: AskMode, onPhoto: (String) -> Unit, onSend: () -> Unit) {
+private fun AskField(
+    hub: Hub,
+    text: String,
+    mode: AskMode,
+    placeholder: String,
+    onPhoto: (String) -> Unit,
+    onSend: () -> Unit
+) {
     val uploading by hub.codexUploads.collectAsStateWithLifecycle()
     val ready = text.isNotBlank() && uploading == 0
     val dictation = remember { Dictation() }
@@ -137,7 +151,7 @@ private fun AskField(hub: Hub, text: String, mode: AskMode, onPhoto: (String) ->
             text,
             hub::setCodexDraft,
             Modifier.weight(1f),
-            placeholder = if (uploading > 0) "Uploading image…" else "Add a task or ask",
+            placeholder = if (uploading > 0) "Uploading image…" else placeholder,
             maxLines = MAX_LINES,
             pill = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),

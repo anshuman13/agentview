@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -19,8 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -28,44 +25,45 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import no.pradhan.agentview.nativeapp.codex.meetings.taskMenu
-import no.pradhan.agentview.nativeapp.codex.overview.todayTaskText
+import no.pradhan.agentview.nativeapp.codex.overview.isAsk
 import no.pradhan.agentview.nativeapp.codex.tasks.firstLine
+import no.pradhan.agentview.nativeapp.codex.tasks.isClosed
+import no.pradhan.agentview.nativeapp.codex.tasks.isLive
 import no.pradhan.agentview.nativeapp.codex.tasks.isRepeat
+import no.pradhan.agentview.nativeapp.codex.tasks.lateText
+import no.pradhan.agentview.nativeapp.codex.tasks.taskDetail
 import no.pradhan.agentview.nativeapp.codex.tasks.taskOrigin
+import no.pradhan.agentview.nativeapp.codex.tasks.taskRing
+import no.pradhan.agentview.nativeapp.codex.tasks.taskTime
+import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Badge
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.DragSwipeRow
 import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.OneLine
-import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
-import no.pradhan.agentview.nativeapp.ui.SwipeLabel
-import no.pradhan.agentview.nativeapp.ui.SwipeSide
+import no.pradhan.agentview.nativeapp.ui.RingState
+import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rowFill
+import no.pradhan.agentview.nativeapp.ui.doneSwipe
+import no.pradhan.agentview.nativeapp.ui.laterSwipe
+import no.pradhan.agentview.nativeapp.ui.stateLine
 
 // The Codex task row: check circle, meta line, swipes and the long-press menu.
 
@@ -146,49 +144,6 @@ fun taskMetaParts(row: Row, titles: ((String) -> String?)? = null): TaskMetaPart
 
 private val BARE_URL = Regex("^https?://\\S+$")
 
-@Composable
-fun taskMeta(
-    row: Row,
-    now: Long,
-    inDay: Boolean,
-    snip: AnnotatedString? = null
-): androidx.compose.ui.text.AnnotatedString {
-    val due = dueText(row, now, inDay)
-    val at = row.at
-    val (more, preview, origin) = taskMetaParts(row, LocalMeetingTitles.current)
-    val extra = origin.ifEmpty { more }
-    val closed = closedMeta(row)
-    return buildAnnotatedString {
-        if (closed != null) {
-            append(closed.text)
-            closed.url?.let { u ->
-                append(
-                    " · "
-                )
-                withLink(LinkAnnotation.Url(u, TextLinkStyles(SpanStyle(color = av.link)))) { append("Evidence") }
-            }
-            return@buildAnnotatedString
-        }
-        if (due != null) {
-            withStyle(
-                SpanStyle(color = if (at != null && at < now) av.err else av.fgMuted)
-            ) { append(due) }
-        }
-        if (due != null && extra.isNotEmpty()) append(" · ")
-        append(extra)
-        if (snip != null) {
-            if (due != null || extra.isNotEmpty()) append(" · ")
-            append(snip)
-        } else if (due == null && extra.isEmpty()) append(preview)
-    }
-}
-
-// A swipe acts past SWIPE; a left swipe past SWIPE_DELETE of the row deletes
-// instead of snoozing.
-private val SWIPE = Tokens.sp20 * 2
-private const val SWIPE_DELETE = 0.55f
-fun deletesOnSwipe(dx: Float, width: Float) = -dx > width * SWIPE_DELETE
-
 // The text with every query match (matchHits) in bold.
 fun bolded(text: String, query: String): AnnotatedString {
     val hits = matchHits(text, query).toSet()
@@ -206,9 +161,11 @@ fun bolded(text: String, query: String): AnnotatedString {
     }
 }
 
-// Selection on a row: picking is on once any row is chosen, toggle chooses or drops this row. A long press toggles.
+// Selection on a row: picking is on once any row is chosen, toggle chooses or drops this row.
 class RowPick(val picking: Boolean, val selected: Boolean, val toggle: () -> Unit)
 
+// One task on any page: its ring, its title without the estimate, one thing about it and a short time. A swipe right is
+// Done and left Later, and a long press has the rest.
 @Composable
 fun TaskRowView(
     row: Row,
@@ -218,128 +175,76 @@ fun TaskRowView(
     pick: RowPick? = null,
     mark: String? = null,
     todayLate: Boolean? = null,
+    showProfile: Boolean = false,
     onOpen: () -> Unit
 ) {
-    val isDone = taskClosed(row)
     val picking = pick?.takeIf { it.picking }
-    // mark: a search query whose plain words are bold in the title, or in a snippet in the meta when the title has
-    // none.
-    val plain = if (mark.isNullOrBlank()) "" else searchPlain(mark)
-    val lead: (@Composable () -> Unit)? = if (row.status == "note") null else ({ TaskCheck(row, pick, actions) })
-    val toReview: (@Composable RowScope.() -> Unit)? =
-        if (row.status == "suggested") ({ Badge("To review", BadgeTone.Waiting) }) else null
-    val meta = rowMeta(row, now, inDay, todayLate, mark, plain)
-    TaskSwipe(row, now, actions, row.status == "open" && picking == null) {
-        Box(Modifier.background(rowFill())) {
-            ListRow(
-                title = shownTitle(row).let { if (plain.isBlank()) it else bolded(it, plain) },
-                meta = meta,
-                clamp = ROW_TITLE_LINES,
-                leading = lead,
-                state = toReview,
-                menu = { dismiss -> TaskMenu(row, todayLate ?: isLateRow(row, now), dismiss, actions, onOpen) },
-                strike = isDone,
-                selected = pick?.selected == true,
-                dense = true,
-                onClick = picking?.toggle ?: onOpen,
-                onLongClick = pick?.toggle,
-            )
-        }
-    }
-}
-
-private fun taskClosed(row: Row) = row.status == "done" || row.status == "dismissed"
-
-@Composable
-private fun rowMeta(
-    row: Row,
-    now: Long,
-    inDay: Boolean,
-    todayLate: Boolean?,
-    mark: String?,
-    plain: String
-): CharSequence? {
-    val titles = LocalMeetingTitles.current
-    if (todayLate == null) {
-        val snip = if (mark.isNullOrBlank()) null else searchSnip(row, mark).ifEmpty { null }?.let { bolded(it, plain) }
-        return taskMeta(row, now, inDay, snip)
-    }
-    val day = todayTaskText(row, todayLate, taskMetaParts(row, titles), now)
-    return day.due?.let { buildAnnotatedString { withStyle(SpanStyle(color = av.err)) { append(it) } } } ?: day.meta
-}
-
-// The circle of a task: done or not, or picked or not while rows are being picked.
-@Composable
-private fun TaskCheck(row: Row, pick: RowPick?, actions: TaskActions) {
-    val isDone = taskClosed(row)
-    val ring = if (isDone) null else if (row.profile == WORK) av.work else av.personal
-    if (pick?.picking == true) {
-        CheckCircle(pick.selected, checkLabel(row, isDone, true, pick.selected), ring) { pick.toggle() }
-        return
-    }
-    CheckCircle(isDone, checkLabel(row, isDone, false, false), ring) {
-        when {
-            row.status == "dismissed" -> actions.restore(row)
-            isDone -> actions.reopen(row)
-            else -> actions.done(row)
-        }
-    }
-}
-
-@Composable
-fun TaskSwipe(row: Row, now: Long, actions: TaskActions, enabled: Boolean, body: @Composable () -> Unit) {
-    if (!enabled) {
-        body()
-        return
-    }
-    val haptic = LocalHapticFeedback.current
+    val act = isLive(row) && picking == null
     val current by rememberUpdatedState(row)
-    var width by remember { mutableFloatStateOf(1f) }
-    val swipeAt = with(LocalDensity.current) { SWIPE.toPx() }
-    val later = nextNine(now, row.profile)
-    DragSwipeRow(
-        onRelease = { dx ->
-            when {
-                dx >= swipeAt -> {
-                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    actions.done(current)
-                }
-                dx <= -swipeAt -> if (deletesOnSwipe(
-                        dx,
-                        width
-                    )
-                ) {
-                    actions.delete(current)
-                } else {
-                    actions.snooze(current, nextNine(now, current.profile))
-                }
-            }
-        },
-        modifier = Modifier.onSizeChanged { width = it.width.toFloat() },
-        background = { side, dx ->
-            when {
-                side == SwipeSide.Start -> SwipeLabel(av.okContainer, "check", "Done", av.onOkContainer, start = true)
-                side == SwipeSide.End && deletesOnSwipe(dx, width) -> SwipeLabel(
-                    av.errContainer,
-                    "trash",
-                    "Delete",
-                    av.onErrContainer
-                )
-                else -> SwipeLabel(
-                    av.warnContainer,
-                    "calendar",
-                    whenText(later, now),
-                    av.onWarnContainer
-                )
-            }
-        },
-        content = body,
+    val haptic = LocalHapticFeedback.current
+    val ring = {
+        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+        if (picking != null) picking.toggle() else ringTapped(current, actions)
+    }
+    val menu: @Composable ColumnScope.(() -> Unit) -> Unit = { dismiss ->
+        TaskMenu(row, todayLate ?: isLateRow(row, now), dismiss, actions, onOpen)
+        if (pick != null) {
+            MenuItem("Select", "checklist", {
+                dismiss()
+                pick.toggle()
+            })
+        }
+    }
+    ItemRow(
+        rowTitle(row, mark),
+        picking?.toggle ?: onOpen,
+        rowLead(row, picking),
+        line = rowLine(row, now, mark, showProfile),
+        time = taskTime(row, now, inDay),
+        onRing = ring.takeIf { row.status != "note" },
+        ringLabel = checkLabel(row, isClosed(row), picking != null, picking?.selected == true),
+        selected = picking?.selected == true,
+        start = if (act) doneSwipe { actions.done(current) } else null,
+        end = if (act) laterSwipe { actions.later(current, nextNine(now, current.profile)) } else null,
+        menu = menu.takeIf { picking == null }
     )
+}
+
+private fun ringTapped(row: Row, actions: TaskActions) = when (row.status) {
+    "dismissed" -> actions.restore(row)
+    "done" -> actions.reopen(row)
+    else -> actions.done(row)
+}
+
+// While rows are picked the ring says which are.
+private fun rowLead(row: Row, picking: RowPick?) = when {
+    row.status == "note" -> RowLead.Blank
+    picking != null -> RowLead.Ring(if (picking.selected) RingState.Done else RingState.Task)
+    else -> RowLead.Ring(taskRing(row))
+}
+
+// mark is a search query: its plain words are bold in the title, or in a snippet on the line when the title has none.
+@Composable
+private fun rowTitle(row: Row, mark: String?): AnnotatedString {
+    val title = bolded(taskTitle(row), if (mark.isNullOrBlank()) "" else searchPlain(mark))
+    if (!isClosed(row)) return title
+    return buildAnnotatedString {
+        withStyle(SpanStyle(color = av.fgMuted, textDecoration = TextDecoration.LineThrough)) { append(title) }
+    }
+}
+
+@Composable
+private fun rowLine(row: Row, now: Long, mark: String?, showProfile: Boolean): CharSequence {
+    val snip = if (mark.isNullOrBlank()) "" else searchSnip(row, mark)
+    if (snip.isNotEmpty()) return bolded(snip, searchPlain(mark.orEmpty()))
+    val detail = taskDetail(row, LocalMeetingTitles.current, showProfile)
+    return lateText(row, now)?.let { stateLine(it, av.err, detail) } ?: detail
 }
 
 @Composable
 fun ColumnScope.TaskMenu(row: Row, late: Boolean, dismiss: () -> Unit, actions: TaskActions, onOpen: () -> Unit) {
     val other = if (row.profile == WORK) PERSONAL else WORK
+    OwnerItems(row, dismiss, actions)
     for (k in taskMenu(row.status ?: "", late)) when (k) {
         "open" -> MenuItem("Open", "arrow-right", {
             dismiss()
@@ -373,6 +278,23 @@ fun ColumnScope.TaskMenu(row: Row, late: Boolean, dismiss: () -> Unit, actions: 
             dismiss()
             actions.delete(row)
         }, danger = true)
+    }
+}
+
+// Whether a task from a person or from a source is yours.
+@Composable
+private fun ColumnScope.OwnerItems(row: Row, dismiss: () -> Unit, actions: TaskActions) {
+    if (row.status == "suggested") {
+        MenuItem("Mine", "check", {
+            dismiss()
+            actions.accept(row)
+        })
+    }
+    if (row.status == "suggested" || isAsk(row)) {
+        MenuItem("Not mine", "circle-slash", {
+            dismiss()
+            actions.dismiss(row, NOT_MINE)
+        })
     }
 }
 

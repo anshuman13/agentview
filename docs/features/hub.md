@@ -103,7 +103,7 @@ next or Wrap up my day.
 On the desktop a question that does not reach the server goes back in the bar with one line saying why, and the page
 stays; the chat opens once the server has it.
 
-On the phone the bar is under Home (`codex/overview/AskBar.kt`) and grows to 4 lines. A task is read as Add task reads
+On the phone the bar is under Home and Tasks (`codex/overview/AskBar.kt`) and grows to 4 lines. A task is read as Add task reads
 it: "call the bank tomorrow 10" is due tomorrow at 10:00, shown beside the chips while you type, and the message after it
 has Undo. A photo or a canned question from / is always for Claude unless you tap the chip. Messages show above the bar
 and above a chat's composer, also with the keyboard open. On the desktop a new task is undated.
@@ -113,12 +113,12 @@ word (`Voice.kt`).
 
 ### Tasks
 
-What both clients show:
+What the clients show:
 
-- The groups Overdue (Move all to today), Today, one group per thread source, To review, the later days, Later, No date
+- On the desktop, the groups Overdue (Move all to today), Today, one group per thread source, To review, the later days, Later, No date
   and a folded Done with Clear (`shared/fixtures/task-days.json`). A thread group shows 3 rows, then "N more"; channels
   come first by name, then Direct messages, then Mail (`task-groups.json`)
-- A row's meta is the time, then at most one of Repeats, the checklist count or priority (desktop), or where the task came from:
+- On the desktop, a row's meta is the time, then at most one of Repeats, the checklist count or priority, or where the task came from:
   the meeting's title or "Slack · <person>" (`task-origin.json`). A task the hub's done check closed reads "Closed by
   Codex · <reason>" with its evidence, and one it could not prove reads "Maybe done"
 - "- [ ]" lines in the notes are the checklist (`task-checklist.json`)
@@ -147,19 +147,33 @@ It has no reminders, priority or tag fields, estimate suggestions, time log, foc
 
 **Phone**:
 
-- The + opens a quick-add sheet with title, description, date and profile; it stays open for the next task. It reads
-  "friday 10", "next tue 3pm", "in 3 days 3pm", "end of week" and repeats (`parse-when.json`)
-- A row swipes right for Done and left to snooze, far left to delete. The row menu has Open, Move to today, Snooze,
-  Tomorrow, Move to the other profile and Delete, and a long press starts selection
-- The task sheet opens with what you act on: title and notes (8 lines until tapped), the checklist, the draft reply, the
-  due date (`date-sheet.json`) and the buttons. Under them are Snooze, Repeat with Skip to the next time, Add subtask, the
-  links in the notes with their page titles (`/api/link-title`), and Related last (`taskParts` in `CodexLogic.kt`)
-- Priority, tags, reminders, estimates and time spent are not shown. They still sync, and an edit leaves them as they are
-- Its buttons are Done, or Mine and Not mine on a task to review, the source, Open meeting and Ask the agent. The More menu
-  has Start a chat, which opens a coding chat with the task as its first message (`task-chat-prompt.json`), Tidy (the
-  hub's parse cleans the title and notes and reads a due time), Copy draft, Move, Not mine on an ask, and Delete
-- "Is this yours?" rows have Mine and Not mine
+- The groups From earlier days, Today, From people, Coming up, No date and Waiting on others, without counts
+  (`TaskGroups.kt`). Every open task is in one of them. From earlier days and From people show 2 rows, the rest 3, then
+  "Show N more". What was done today is one muted line at the end, which opens with Clear done
+- From people holds the asks you have not answered and every task that is not confirmed yet. A task with an `assignee` is
+  under Waiting on others, and an ask put off to a later day is under Coming up
+- A row is the ring, the title without its estimate, one muted line and at most one time. Late is counted in days, "6
+  days late"; a time that passed today is not late. "Move all to today" is on a long press of the From earlier days
+  heading and at the end of the opened group, and Confirm all and Dismiss all are on a long press of From people
+- A row swipes right for Done and left for the next morning. A long press has Open, Move to today, Snooze, Tomorrow, Move
+  to the other profile, Delete, Mine and Not mine where they apply, and Select. Putting off a task confirms it
+- The box at the bottom adds a task (Ask bar). The quick-add sheet, with title, description, date and profile, opens from
+  the app's shortcut. Both read "friday 10", "next tue 3pm", "in 3 days 3pm", "end of week" and repeats
+  (`parse-when.json`)
+- A task's page (`TaskPage.kt`) is the title with its ring, the note as formatted text, the steps to tick, and a draft
+  reply for a task from a person. Then one row for each of When, Repeat, Estimate and From that has a value
+  (`taskFacts`); When always shows. At the bottom are Later, Ask agent and Done
+- A tap on the title or the note edits it in place, and "+ Note" and "+ Step" show only then. The estimate ("~30m") is
+  not in the field and the repeat rule is not in the note, and an edit keeps both. A text that another device changed
+  meanwhile asks which one to keep
+- When and Later open the same choices (`whenChoices`): the free gaps between today's meetings, In 1 hour, In 3 hours,
+  Tonight until 19:00, Tomorrow unless a work task would skip the weekend, Next week, Pick a date (`date-sheet.json`),
+  and No date when one is set
+- The More menu has what is not set (Repeat, Estimate), Skip to the next time of a repeating task, Tidy (the hub's parse
+  cleans the title and note and reads a due time), Mine and Not mine, Start a chat, which opens a coding chat with the
+  task as its first message (`task-chat-prompt.json`), Related, Copy draft, Move and Delete
 - Picking a new due time for a repeating task moves its rule with it (`cadence.json`)
+- Priority, tags, reminders and time spent are not shown. They still sync, and an edit leaves them as they are
 
 Rules the hub and server keep:
 
@@ -213,8 +227,8 @@ match.
 ### Related while writing
 
 On the phone, typing in a task or in a meeting's notes shows up to 3 wiki claims, past meetings and Slack tasks of the
-same profile that share at least two key words with the line. A task sheet also shows up to 5 past meetings and Slack
-tasks related to its title and people (`shared/fixtures/related-to-task.json`).
+same profile that share at least two key words with the line. Related in a task's More menu has up to 5 past meetings
+and Slack tasks related to its title and people (`shared/fixtures/related-to-task.json`).
 
 ### Meetings
 

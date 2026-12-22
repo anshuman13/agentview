@@ -121,11 +121,7 @@ private fun TextField(
     var held by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     val shown = if (held.text == value) held else TextFieldValue(value, TextRange(value.length))
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    LaunchedEffect(shown.selection, layout, focused) {
-        val l = layout ?: return@LaunchedEffect
-        if (singleLine || !focused || l.layoutInput.text.length != shown.text.length) return@LaunchedEffect
-        bring.bringIntoView(l.getCursorRect(shown.selection.end).inflate(CARET_BAND))
-    }
+    CaretInView(bring, shown, layout, focused && !singleLine)
     BasicTextField(
         shown, {
             held = it
@@ -149,6 +145,59 @@ private fun TextField(
                 value.isEmpty(), focused, placeholder, singleLine, pill, style, leading, trailing, inner, size, invalid
             )
         },
+    )
+}
+
+// Brings the line of the caret into view while typing in a field of more lines, above the keyboard.
+@Composable
+private fun CaretInView(
+    bring: BringIntoViewRequester,
+    value: TextFieldValue,
+    layout: TextLayoutResult?,
+    typing: Boolean
+) = LaunchedEffect(value.selection, layout, typing) {
+    val l = layout ?: return@LaunchedEffect
+    if (!typing || l.layoutInput.text.length != value.text.length) return@LaunchedEffect
+    bring.bringIntoView(l.getCursorRect(value.selection.end).inflate(CARET_BAND))
+}
+
+// Text edited where it stands on a page, with no box around it: a title, a note, a new step.
+@Composable
+fun InlineField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    style: TextStyle = Type.body,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val bring = remember { BringIntoViewRequester() }
+    var held by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    val shown = if (held.text == value) held else TextFieldValue(value, TextRange(value.length))
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    CaretInView(bring, shown, layout, focused)
+    BasicTextField(
+        shown,
+        {
+            held = it
+            if (it.text != value) onValueChange(it.text)
+        },
+        modifier.bringIntoViewRequester(bring),
+        onTextLayout = { layout = it },
+        textStyle = style.copy(color = av.fg),
+        cursorBrush = SolidColor(av.accent),
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        interactionSource = interaction,
+        decorationBox = { inner ->
+            Box {
+                if (value.isEmpty()) Text(placeholder, style = style, color = av.fgMuted)
+                inner()
+            }
+        }
     )
 }
 

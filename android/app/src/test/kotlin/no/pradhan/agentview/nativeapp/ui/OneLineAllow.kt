@@ -31,7 +31,6 @@ internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
     "chat/design/DesignFoot.kt: maxLines = BOX_LINES" to FIELD,
     "chat/transcript/UserRow.kt: maxLines = if (open) Int.MAX_VALUE else FOLD_LINES," to "Show more under the text expands it in place",
     "chat/transcript/UserRow.kt: overflow = TextOverflow.Ellipsis," to "Show more under the text expands it in place",
-    "codex/sheets/CodexSheets.kt: maxLines = if (typing) Int.MAX_VALUE else TEXT_LINES" to "a tap on the notes shows all of them",
     "codex/wiki/WikiReview.kt: maxLines = if (full) Int.MAX_VALUE else 2," to "a tap on the claim shows all of it",
     "codex/wiki/WikiReview.kt: overflow = TextOverflow.Ellipsis" to "a tap on the claim shows all of it",
     "codex/wiki/WikiSections.kt: maxLines = if (summaryOpen) Int.MAX_VALUE else SUMMARY_LINES," to "a tap on the summary shows all of it",

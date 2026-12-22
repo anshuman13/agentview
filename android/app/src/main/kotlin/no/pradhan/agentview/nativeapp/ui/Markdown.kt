@@ -126,7 +126,8 @@ fun Markdown(
     modifier: Modifier = Modifier,
     streaming: Boolean = false,
     reading: Boolean = false,
-    fresh: Boolean = false
+    fresh: Boolean = false,
+    muted: Boolean = false
 ) {
     val latest by rememberUpdatedState(text to streaming)
     val blocks by produceState(parsed.get(text)) {
@@ -142,7 +143,7 @@ fun Markdown(
     val fade = streaming && !motionOff()
     blocks?.let {
         CompositionLocalProvider(LocalStreamFade provides fade, LocalFreshBlock provides fresh) {
-            MdBlocks(it, modifier, reading)
+            MdBlocks(it, modifier, reading, muted)
         }
     }
 }

@@ -1,46 +1,29 @@
 package no.pradhan.agentview.nativeapp.codex
 
-import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import kotlinx.coroutines.delay
-import no.pradhan.agentview.nativeapp.codex.meetings.isBlock
 import no.pradhan.agentview.nativeapp.codex.overview.Hit
 import no.pradhan.agentview.nativeapp.codex.overview.TranscriptHit
 import no.pradhan.agentview.nativeapp.codex.overview.saidRoute
 import no.pradhan.agentview.nativeapp.codex.overview.searchAll
 import no.pradhan.agentview.nativeapp.codex.overview.snippet
-import no.pradhan.agentview.nativeapp.codex.overview.todayDone
 import no.pradhan.agentview.nativeapp.codex.overview.transcriptHits
-import no.pradhan.agentview.nativeapp.codex.tasks.allClearText
-import no.pradhan.agentview.nativeapp.codex.tasks.daySection
-import no.pradhan.agentview.nativeapp.codex.tasks.doneSection
-import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
-import no.pradhan.agentview.nativeapp.codex.tasks.overdueSection
-import no.pradhan.agentview.nativeapp.codex.tasks.reviewSection
-import no.pradhan.agentview.nativeapp.codex.tasks.split
-import no.pradhan.agentview.nativeapp.codex.tasks.taskDays
-import no.pradhan.agentview.nativeapp.codex.tasks.taskSearchSection
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
@@ -50,7 +33,6 @@ import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.LocalFlatGroups
 import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
@@ -59,135 +41,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberSettled
 
-@Composable
-internal fun TasksPage(
-    st: CodexState,
-    profile: String?,
-    now: Long,
-    actions: TaskActions,
-    searching: Boolean,
-    query: String,
-    recent: SearchRecent,
-    onRecent: (SearchRecent) -> Unit,
-    setQuery: (String) -> Unit,
-    onOpen: (Row) -> Unit,
-    picked: Set<String>?,
-    setPicked: (Set<String>?) -> Unit,
-    onMeeting: (Row) -> Unit,
-    focus: String?,
-    onFocused: () -> Unit,
-    onFound: (Row) -> Unit,
-    onSearchAll: (String) -> Unit
-) {
-    val s = remember(st.items, profile, now / MINUTE_MS) { split(st.items, profile, now) }
-    val days = remember(s) { taskDays(s, now) }
-    val list = androidx.compose.foundation.lazy.rememberLazyListState()
-    LaunchedEffect(focus) {
-        if (focus == null) return@LaunchedEffect
-        scrollToKey(list, "tasks-$focus")
-        onFocused()
-    }
-    val meetings = remember(
-        st.meetings,
-        profile
-    ) {
-        uniqueEvents(
-            st.meetings.filter { !it.deleted && it.startsAt != null && matchesProfile(profile, it) && !isBlock(it) }
-        )
-    }
-    var doneOpen by rememberSaveable { mutableStateOf(false) }
-    val showProfile = profile == null
-    val hit = remember(st.items, profile, query) { taskSearchRows(st.items, profile, query) }
-    val pickable = remember(s, days) { s.overdue + days.flatMap { it.rows } }
-    val chosen = chosenRows(pickable, picked)
-    LaunchedEffect(
-        chosen.size,
-        picked?.size
-    ) { if (picked != null && chosen.size != picked.size) setPicked(chosen.map { it.key }.toSet()) }
-    val pick = { r: Row ->
-        if (searching) {
-            null
-        } else {
-            RowPick(
-                picked != null,
-                picked?.contains(r.key) == true
-            ) { setPicked(togglePick(picked, r.key)) }
-        }
-    }
-    Box(Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalFlatGroups provides true) {
-            LazyColumn(Modifier.fillMaxSize(), state = list) {
-                val searchOnly = searching && taskSearchSection(
-                    query,
-                    setQuery,
-                    recent,
-                    onRecent,
-                    picked != null,
-                    hit,
-                    now,
-                    actions,
-                    onOpen,
-                    onFound,
-                    onSearchAll
-                )
-                if (searchOnly) return@LazyColumn
-                overdueSection(s.overdue, now, actions, picked != null, pick, onOpen)
-                days.firstOrNull()?.takeIf { it.rows.isNotEmpty() }?.let { d ->
-                    daySection(d, now, actions, pick, onOpen, if (d.key == "today") todayDone(s, now) else null)
-                }
-                reviewSection(null, s.review, st.meetings, now, actions, showProfile, onOpen, onMeeting)
-                days.drop(1).filter { it.rows.isNotEmpty() }.forEach { d -> daySection(d, now, actions, pick, onOpen) }
-                if (tasksAllClear(s, days, s.review)) {
-                    item {
-                        EmptyState(allClearText(meetings, now), icon = "pass", small = false)
-                    }
-                }
-                doneSection(s.doneToday, doneOpen, { doneOpen = !doneOpen }, now, actions, onOpen)
-                item { androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = Tokens.fab + Tokens.sp16)) }
-            }
-        }
-        if (picked != null && !searching) {
-            SelectionBar(
-                chosen.size,
-                { kind ->
-                    actions.bulk(chosen, kind)
-                    setPicked(null)
-                },
-                { setPicked(null) },
-                Modifier.align(Alignment.BottomCenter),
-                menu = chosen.singleOrNull()?.let { r ->
-                    {
-                            close ->
-                        TaskMenu(
-                            r,
-                            isLateRow(r, now),
-                            {
-                                close()
-                                setPicked(null)
-                            },
-                            actions
-                        ) { onOpen(r) }
-                    }
-                },
-            )
-        }
-    }
-}
-
-private const val SCROLL_PAGES = 30
 private const val RECENT_SAVE_MS = 2000L
-
-private suspend fun scrollToKey(list: androidx.compose.foundation.lazy.LazyListState, key: String) {
-    repeat(SCROLL_PAGES) {
-        val hit = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
-        if (hit != null) {
-            list.scrollToItem(hit.index)
-            return
-        }
-        if (!list.canScrollForward) return
-        list.scrollBy(list.layoutInfo.viewportSize.height.toFloat())
-    }
-}
 
 // Profile only under Show All, then the task state (Overdue in the error colour), then the snippet.
 @Composable

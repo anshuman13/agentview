@@ -11,6 +11,7 @@ import no.pradhan.agentview.nativeapp.codex.setup.SetupRow
 import no.pradhan.agentview.nativeapp.codex.setup.button
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.taskOrigin
+import no.pradhan.agentview.nativeapp.codex.tasks.withoutEstimate
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.sessions.folderName
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
@@ -28,8 +29,8 @@ fun homeTitle(now: Long): String = DATE.format(Instant.ofEpochMilli(now).atZone(
 
 fun needTitle(n: Need) = when (n) {
     is Need.Chat -> n.chat.title.ifBlank { UNTITLED }
-    is Need.Ask -> shownTitle(n.row)
-    is Need.Confirm -> shownTitle(n.row)
+    is Need.Ask -> withoutEstimate(shownTitle(n.row))
+    is Need.Confirm -> withoutEstimate(shownTitle(n.row))
 }
 
 // What the chat asks or why its run waits, on one line.
@@ -67,7 +68,7 @@ fun soonLine(m: Row, now: Long): String {
     return start + m.endsAt?.let { ", until ${clock(it)}" }.orEmpty()
 }
 
-fun dayTitle(r: Row) = if (r.table == "meetings") meetingTitle(r) else shownTitle(r)
+fun dayTitle(r: Row) = if (r.table == "meetings") meetingTitle(r) else withoutEstimate(shownTitle(r))
 
 private fun stepsLine(r: Row): String? {
     val checks = checkItems(r.text)

@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,15 +30,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
@@ -45,19 +56,26 @@ import androidx.compose.ui.unit.dp
 
 const val GROUP_ROWS = 3
 private const val LARGE_TEXT = 1.3f
+private const val COMPLETE = "Complete"
 
 // The size of a time's text at the normal text size, in dp.
 private val TIME_TEXT = Type.meta.fontSize.value.dp
 
 // What the ring at the start of a row says. Its colour is the state; a plain task is muted.
-enum class RingState(val label: String?) { Task(null), NeedsYou("Needs you"), Working("Working"), Ready("Ready") }
+enum class RingState(val label: String?) {
+    Task(null),
+    NeedsYou("Needs you"),
+    Working("Working"),
+    Ready("Ready"),
+    Done("Done")
+}
 
 @Composable
 fun RingState.color(): Color = when (this) {
     RingState.Task -> av.fgMuted
     RingState.NeedsYou -> av.needsYou
     RingState.Working -> av.agent
-    RingState.Ready -> av.ok
+    RingState.Ready, RingState.Done -> av.ok
 }
 
 @Composable
@@ -79,7 +97,7 @@ sealed interface RowLead {
     data object Blank : RowLead
 }
 
-// One swipe of a row; TalkBack has it as an action with the same name.
+// One swipe of a row, or one thing a long press on a heading offers; TalkBack has it as an action with the same name.
 class RowSwipe(val label: String, val icon: String, val run: () -> Unit)
 
 fun doneSwipe(run: () -> Unit) = RowSwipe("Done", "check", run)
@@ -93,53 +111,54 @@ fun stateLine(state: String, color: Color, rest: String? = null): AnnotatedStrin
 }
 
 // The row of tasks, asks, chats, routines and meetings: its lead, a title on one line, one muted line and at most one
-// short time. A tap opens it, a tap on the ring runs onRing (complete), a swipe right is start and left is end, and a
-// long press opens the menu. The title takes two lines at large text sizes.
+// short time. A tap opens it, a tap on the ring runs onRing (named by ringLabel), a swipe right is start and left is
+// end, and a long press opens the menu. The title takes two lines at large text sizes.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ItemRow(
-    title: String,
+    title: CharSequence,
     onClick: () -> Unit,
     lead: RowLead,
     modifier: Modifier = Modifier,
     line: CharSequence? = null,
     time: String? = null,
     onRing: (() -> Unit)? = null,
+    ringLabel: String = COMPLETE,
+    selected: Boolean = false,
     start: RowSwipe? = null,
     end: RowSwipe? = null,
     menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? = null,
 ) {
-    val swipes = listOfNotNull(start, end)
-    val actions = swipes.map { s ->
-        CustomAccessibilityAction(s.label) {
-            s.run()
-            true
-        }
-    }
+    val actions = swipeActions(listOfNotNull(start, end))
     val body = @Composable {
-        MenuBox(menu, Modifier.background(rowFill())) { hold ->
+        MenuBox(menu, Modifier.background(if (selected) av.selected else rowFill())) { hold ->
             Row(
                 Modifier.fillMaxWidth().heightIn(min = Tokens.rowOne)
                     .combinedClickable(onLongClickLabel = "More", onLongClick = hold, onClick = onClick)
                     .semantics { customActions = actions }.padding(end = Tokens.listPad)
             ) {
-                Lead(lead, onRing, Modifier.alignByBaseline())
+                Lead(lead, onRing, ringLabel, Modifier.alignByBaseline())
                 RowText(title, line, Modifier.weight(1f).alignByBaseline())
                 if (time != null) SideTime(time, Modifier.alignByBaseline().padding(start = Tokens.sp6))
             }
         }
     }
-    Box(modifier) {
-        if (swipes.isEmpty()) {
-            body()
-        } else {
-            SwipeRow(
-                start?.run,
-                end?.run,
-                { side -> SwipeBack(if (side == SwipeSide.Start) start else end, side) },
-                body
-            )
-        }
+    Box(modifier) { Swiped(start, end, body) }
+}
+
+@Composable
+private fun Swiped(start: RowSwipe?, end: RowSwipe?, row: @Composable () -> Unit) {
+    if (start == null && end == null) {
+        row()
+    } else {
+        SwipeRow(start?.run, end?.run, { side -> SwipeBack(if (side == SwipeSide.Start) start else end, side) }, row)
+    }
+}
+
+private fun swipeActions(swipes: List<RowSwipe>) = swipes.map { s ->
+    CustomAccessibilityAction(s.label) {
+        s.run()
+        true
     }
 }
 
@@ -172,7 +191,8 @@ private fun SwipeBack(swipe: RowSwipe?, side: SwipeSide) {
 }
 
 @Composable
-private fun RowText(title: String, line: CharSequence?, modifier: Modifier = Modifier) {
+private fun RowText(words: CharSequence, line: CharSequence?, modifier: Modifier = Modifier) {
+    val title = words as? AnnotatedString ?: AnnotatedString(words.toString())
     val lines = if (LocalDensity.current.fontScale >= LARGE_TEXT) 2 else 1
     Column(modifier.padding(vertical = Tokens.sp4)) {
         Text(title, style = Type.body, color = av.fg, maxLines = lines, overflow = TextOverflow.Ellipsis)
@@ -199,7 +219,7 @@ private fun SideTime(text: String, modifier: Modifier = Modifier) = Text(
 )
 
 @Composable
-private fun Lead(lead: RowLead, onRing: (() -> Unit)?, modifier: Modifier = Modifier) {
+private fun Lead(lead: RowLead, onRing: (() -> Unit)?, ringLabel: String, modifier: Modifier = Modifier) {
     when (lead) {
         RowLead.Blank -> Spacer(Modifier.width(Tokens.ringText))
         is RowLead.Time -> {
@@ -207,29 +227,111 @@ private fun Lead(lead: RowLead, onRing: (() -> Unit)?, modifier: Modifier = Modi
             val wide = with(LocalDensity.current) { Tokens.timeW * (Type.meta.fontSize.toDp() / TIME_TEXT) }
             Box(modifier.padding(start = Tokens.listPad, end = Tokens.sp6).width(wide)) { SideTime(lead.text) }
         }
-        is RowLead.Ring -> {
-            // The ring sits on the middle of the title's first line; its touch target is the whole start of the row.
-            val drop = with(LocalDensity.current) { (Type.body.lineHeight.toDp() - Tokens.icon) / 2 }
-            val tap = onRing?.let { Modifier.clickable(onClickLabel = "Complete", onClick = it) } ?: Modifier
-            Box(Modifier.width(Tokens.ringText).heightIn(min = Tokens.touch).then(tap)) {
-                StateRing(
-                    lead.state,
-                    Modifier.padding(start = Tokens.listPad, top = Tokens.sp4 + drop.coerceAtLeast(0.dp))
-                )
-            }
-        }
+        is RowLead.Ring -> RingTap(lead.state, onTap = onRing, label = ringLabel)
     }
 }
 
-// The muted heading over a group of rows.
+// The ring at the start of a row or of an item's page, on the middle of the first line of text in style that starts
+// top under the edge. Its touch target is the whole start.
 @Composable
-fun GroupHeading(text: String, modifier: Modifier = Modifier) = Text(
-    text,
-    modifier.fillMaxWidth().padding(horizontal = Tokens.listPad).padding(top = Tokens.sp10, bottom = Tokens.sp2)
-        .semantics { heading() },
-    style = Type.subheadline,
-    color = av.fgMuted
-)
+fun RingTap(
+    state: RingState,
+    modifier: Modifier = Modifier,
+    onTap: (() -> Unit)? = null,
+    label: String = COMPLETE,
+    style: TextStyle = Type.body,
+    top: Dp = Tokens.sp4
+) {
+    val drop = with(LocalDensity.current) { (style.lineHeight.toDp() - Tokens.icon) / 2 }
+    val tap = onTap?.let { Modifier.clickable(onClickLabel = label, onClick = it) } ?: Modifier
+    Box(modifier.width(Tokens.ringText).heightIn(min = Tokens.touch).then(tap)) {
+        StateRing(state, Modifier.padding(start = Tokens.listPad, top = top + drop.coerceAtLeast(0.dp)))
+    }
+}
+
+// A step to tick: a ring and its whole text, struck through once done. The whole row ticks it.
+@Composable
+fun TickRow(text: String, done: Boolean, onTick: () -> Unit, modifier: Modifier = Modifier) = Row(
+    modifier.fillMaxWidth().toggleable(done, role = Role.Checkbox, onValueChange = { onTick() })
+        .padding(end = Tokens.listPad)
+) {
+    RingTap(
+        if (done) RingState.Done else RingState.Task,
+        Modifier.clearAndSetSemantics {},
+        top = Tokens.sp6
+    )
+    Text(
+        text,
+        Modifier.weight(1f).padding(vertical = Tokens.sp6),
+        style = Type.body,
+        color = if (done) av.fgMuted else av.fg,
+        textDecoration = if (done) TextDecoration.LineThrough else null
+    )
+}
+
+// One fact of an item's page: its name, and its value at the right. A tap opens its choices; leads marks the one that
+// goes to another page.
+@Composable
+fun FactRow(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    leads: Boolean = false,
+    onClick: (() -> Unit)? = null
+) = Row(
+    modifier.fillMaxWidth().heightIn(min = Tokens.touch)
+        .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+        .padding(horizontal = Tokens.listPad, vertical = Tokens.sp6),
+    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    Text(label, style = Type.body, color = av.fg)
+    Text(value, Modifier.weight(1f), style = Type.body, color = av.fgMuted, textAlign = TextAlign.End)
+    if (leads) AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
+}
+
+// The muted heading over a group of rows. A long press offers what hold does to the whole group.
+@Composable
+fun GroupHeading(text: String, modifier: Modifier = Modifier, hold: List<RowSwipe> = emptyList()) {
+    if (hold.isEmpty()) return HeadingText(text, modifier)
+    val haptic = LocalHapticFeedback.current
+    val items: @Composable ColumnScope.(() -> Unit) -> Unit = { close ->
+        hold.forEach { a ->
+            MenuItem(a.label, a.icon, {
+                close()
+                a.run()
+            })
+        }
+    }
+    MenuBox(items, modifier) { open ->
+        val press = Modifier.heightIn(min = Tokens.touch).pointerInput(Unit) {
+            detectTapGestures(onLongPress = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                open?.invoke()
+            })
+        }
+        HeadingText(text, press, hold)
+    }
+}
+
+@Composable
+private fun HeadingText(text: String, modifier: Modifier = Modifier, hold: List<RowSwipe> = emptyList()) {
+    val spoken = hold.map { a ->
+        CustomAccessibilityAction(a.label) {
+            a.run()
+            true
+        }
+    }
+    Text(
+        text,
+        modifier.fillMaxWidth().semantics {
+            heading()
+            if (spoken.isNotEmpty()) customActions = spoken
+        }.padding(horizontal = Tokens.listPad).padding(top = Tokens.sp10, bottom = Tokens.sp2),
+        style = Type.subheadline,
+        color = av.fgMuted
+    )
+}
 
 // A muted line that shows more of what is above it: "Show 5 more", "Go through all 8". start is where its text begins;
 // wide = false is only as wide as its text.
@@ -249,7 +351,7 @@ fun MoreRow(
 // How many of a group's rows show: all when it is open, else the first few.
 fun shownRows(total: Int, open: Boolean, limit: Int = GROUP_ROWS): Int = if (open) total else minOf(total, limit)
 
-// A heading and its first rows, then "Show N more". A group without rows is not shown.
+// A heading and its first rows, then "Show N more", or what more says. A group without rows is not shown.
 fun <T> LazyListScope.itemGroup(
     title: String,
     rows: List<T>,
@@ -257,11 +359,13 @@ fun <T> LazyListScope.itemGroup(
     open: Boolean,
     onOpen: () -> Unit,
     limit: Int = GROUP_ROWS,
+    hold: List<RowSwipe> = emptyList(),
+    more: (Int) -> String = { "Show $it more" },
     row: @Composable (T) -> Unit
 ) {
     if (rows.isEmpty()) return
     val shown = shownRows(rows.size, open, limit)
-    item(key = "group-$title") { GroupHeading(title) }
+    item(key = "group-$title") { GroupHeading(title, hold = hold) }
     items(rows.take(shown), key = key) { row(it) }
-    if (shown < rows.size) item(key = "more-$title") { MoreRow("Show ${rows.size - shown} more", onOpen) }
+    if (shown < rows.size) item(key = "more-$title") { MoreRow(more(rows.size - shown), onOpen) }
 }

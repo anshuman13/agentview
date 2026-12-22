@@ -273,6 +273,50 @@ fun FormSheet(
     }
 }
 
+// A page of one item over the list it came from, as high as the window. PageFrame is what it holds.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PageSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = ModalBottomSheet(
+    onDismissRequest = onDismiss,
+    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    containerColor = av.containerLow,
+    contentColor = av.fg,
+    scrimColor = av.scrim,
+    shape = RoundedCornerShape(topStart = Tokens.radiusSheet, topEnd = Tokens.radiusSheet),
+    tonalElevation = 0.dp,
+    dragHandle = null,
+    contentWindowInsets = { WindowInsets.safeDrawing },
+) {
+    val sheet = this
+    DisableSelection { sheet.content() }
+}
+
+// An item's page: Close and the More menu over content that scrolls, and the buttons fixed at the bottom. The page has
+// no title of its own, because the item's title is its heading.
+@Composable
+fun PageFrame(
+    onClose: () -> Unit,
+    menu: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
+    buttons: @Composable RowScope.() -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) = Column(modifier.fillMaxHeight()) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Tokens.rowOne).padding(horizontal = Tokens.sp2),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        IconBtn("close", "Close", onClose, tint = av.fg)
+        MoreButton(content = menu)
+    }
+    Column(
+        Modifier.weight(1f).nestedScroll(remember { DragOnlyToSheet() }).verticalScroll(rememberScrollState())
+            .padding(bottom = Tokens.sp8),
+        content = content
+    )
+    ButtonRow(Modifier.padding(vertical = Tokens.sp6), buttons)
+}
+
 // For a sheet that hosts its own scrolling list (a file): drags and flings inside never move the sheet; the handle and
 // title still do.
 fun Modifier.keepScrollInside(): Modifier = nestedScroll(KeepScrollInside)

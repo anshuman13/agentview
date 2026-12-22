@@ -18,7 +18,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
-import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.app.BarEvent
 import no.pradhan.agentview.nativeapp.app.BarState
@@ -157,12 +156,10 @@ import no.pradhan.agentview.nativeapp.codex.sheets.quickDays
 import no.pradhan.agentview.nativeapp.codex.sheets.repeatLabel
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceLine
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceOf
-import no.pradhan.agentview.nativeapp.codex.tasks.groupOrder
 import no.pradhan.agentview.nativeapp.codex.tasks.linkDomain
 import no.pradhan.agentview.nativeapp.codex.tasks.linkPath
 import no.pradhan.agentview.nativeapp.codex.tasks.linksIn
 import no.pradhan.agentview.nativeapp.codex.tasks.moveRule
-import no.pradhan.agentview.nativeapp.codex.tasks.taskGroup
 import no.pradhan.agentview.nativeapp.codex.tasks.taskOrigin
 import no.pradhan.agentview.nativeapp.codex.wiki.ProposalSource
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewFilter
@@ -735,25 +732,6 @@ class SharedCasesTest {
                 ),
                 listOf(got.title, got.status, got.tasks, got.round, got.open, got.found, got.resume, got.spec)
             )
-        }
-    }
-
-    @Test fun taskGroupCases() {
-        for (c in cases("task-groups")) {
-            val task = c["task"]?.jsonObject
-            val got: Any? = if (task != null) {
-                taskGroup(
-                    task.nullable("status")?.jsonPrimitive?.contentOrNull,
-                    task.nullable("at")?.jsonPrimitive?.longOrNull,
-                    task.nullable("group_name")?.jsonPrimitive?.contentOrNull,
-                    c.getValue("endOfToday").jsonPrimitive.long
-                )
-            } else {
-                groupOrder(c.getValue("groups").jsonArray.map { it.jsonPrimitive.content })
-            }
-            val e = c.getValue("expected")
-            val want: Any? = if (e is JsonArray) e.map { it.jsonPrimitive.content } else e.jsonPrimitive.contentOrNull
-            assertEquals(c.str("name"), want, got)
         }
     }
 

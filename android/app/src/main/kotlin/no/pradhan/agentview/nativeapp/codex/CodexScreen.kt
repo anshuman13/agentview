@@ -70,6 +70,10 @@ import no.pradhan.agentview.nativeapp.codex.overview.StatusSheet
 import no.pradhan.agentview.nativeapp.codex.overview.homeTitle
 import no.pradhan.agentview.nativeapp.codex.sheets.AddSheet
 import no.pradhan.agentview.nativeapp.codex.sheets.EditorSheet
+import no.pradhan.agentview.nativeapp.codex.tasks.TaskLinks
+import no.pradhan.agentview.nativeapp.codex.tasks.TaskPicks
+import no.pradhan.agentview.nativeapp.codex.tasks.TaskSearch
+import no.pradhan.agentview.nativeapp.codex.tasks.TasksPage
 import no.pradhan.agentview.nativeapp.codex.tasks.meetingTitles
 import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
@@ -78,7 +82,6 @@ import no.pradhan.agentview.nativeapp.sessions.newChatChoices
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.Fab
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
@@ -103,8 +106,6 @@ import no.pradhan.agentview.nativeapp.ui.select
 
 private const val SYNC_EVERY_MS = 30_000L
 
-private fun fabShown(page: CodexPage) = page == Tasks
-
 private class CodexNav(private val pageS: MutableState<CodexPage>, private val routeS: MutableState<String>, private val editS: MutableState<String?>, private val addingS: MutableState<Boolean>, private val chipS: MutableState<String>, private val searchingS: MutableState<Boolean>, private val queryS: MutableState<String>, private val pickS: MutableState<Set<String>?>) {
     var onMemory: (String) -> Unit = {}
 
@@ -123,6 +124,9 @@ private class CodexNav(private val pageS: MutableState<CodexPage>, private val r
     val extra get() = route ?: (page as? Extra)?.root
     val sub get() = route != null
     val chips get() = chipS.value.split(',').filter { it.isNotEmpty() }.toSet()
+
+    // The box is under Home and under Tasks, not while you search or pick there.
+    val askShown get() = route == null && (page == Overview || (page == Tasks && !searching && picked == null))
 
     fun push(r: String) {
         if (isMemoryRoute(r)) onMemory(r) else routeText = pushRoute(routeText, r)
@@ -289,15 +293,10 @@ fun CodexScreen(hub: Hub) {
                         { refresh() },
                         Modifier.weight(1f)
                     ) { CodexBody(hub, st, nav, profile, now, actions, ops) }
-                    if (nav.page == Overview && nav.route == null && st.loaded) AskBar(hub, st, profile, now)
-                }
-                if (nav.route == null && nav.picked == null && fabShown(nav.page)) {
-                    Fab(
-                        "add",
-                        "Add task",
-                        { nav.adding = true },
-                        Modifier.align(Alignment.BottomEnd).padding(end = Tokens.sp8, bottom = Tokens.sp8),
-                    )
+                    if (st.loaded && nav.askShown) {
+                        val hint = if (nav.page == Tasks) "Add a task" else "Add a task or ask"
+                        AskBar(hub, st, profile, now, placeholder = hint)
+                    }
                 }
                 SnackHost(snack, Modifier.align(Alignment.BottomCenter), hub.shell.snackFloor)
             }
@@ -495,17 +494,19 @@ private fun CodexBody(
                 nav.page = Tasks
             }, { nav.push(GO_THROUGH) }, { hub.shell.status.value = true })
         )
-        page == Tasks -> TasksPage(st, profile, now, actions, nav.searching, nav.query, searchRecent, setRecent, {
-            nav.query = it
-        }, nav::openRow, nav.picked, { nav.picked = it }, meeting, tasksAt, { tasksAt = null }, {
-            setRecent(
-                foundTask(searchRecent, nav.query, it.key)
-            )
-        }) {
-            searchQuery = it
-            searchScope = "all"
-            nav.push("search")
-        }
+        page == Tasks -> TasksPage(
+            st,
+            profile,
+            now,
+            actions,
+            TaskSearch(nav.searching, nav.query, { nav.query = it }, searchRecent, setRecent),
+            TaskPicks(nav.picked) { nav.picked = it },
+            TaskLinks(nav::openRow, {
+                searchQuery = it
+                searchScope = "all"
+                nav.push("search")
+            }, focus = tasksAt, focused = { tasksAt = null }, goThrough = { nav.push(GO_THROUGH) })
+        )
         page == Search -> SearchPage(st, profile, searchQuery, {
             searchQuery = it
             if (it.isBlank()) searchScope = "all"
@@ -543,7 +544,7 @@ private fun CodexSheetsHost(
     var chatText by remember { mutableStateOf<((String?) -> String)?>(null) }
     val askAbout: (Row) -> Unit = { r -> hub.askCodex(askIn(st, "Help me with this item.", r.profile, r), r.profile) }
     editing?.let { row ->
-        val from = st.meetings.firstOrNull { it.profile == row.profile && it.id == row.meetingId }
+        val from = taskMeeting(row, st.meetings)
         EditorSheet(hub, row, st.items, st.meetings, now, actions, ops.replies, from, {
             nav.push(
                 "meeting:${it.key}"
