@@ -9,7 +9,8 @@ use crate::hub::meetings::rules::{attends, rank_meetings, starts};
 use crate::hub::now_ms;
 use crate::hub::rows::{deleted, live, meeting_title, shown_title};
 use crate::hub::tasks::search::{hit_state, match_hits, parse_query, search_tasks};
-use crate::hub::time::{day, meeting_when, when};
+use crate::hub::tasks::when::due_when;
+use crate::hub::time::{day, meeting_when};
 use crate::hub::wiki::rules::{page_title, rank, search_wiki, sources_of};
 
 pub const GROUP_CAP: usize = 5;
@@ -31,10 +32,6 @@ pub const SCOPES: &[(&str, &str)] = &[
 // Web's `shownScope`: the picked scope while the query has hits in it, else All.
 pub fn shown_scope(scope: &'static str, hits: usize) -> &'static str {
     if hits > 0 { scope } else { "all" }
-}
-
-pub fn filter_chips_shown(scope: &str) -> bool {
-    scope == "all" || scope == "tasks"
 }
 
 fn lower_chars(s: &str) -> Vec<char> {
@@ -212,7 +209,7 @@ fn task_hit(r: &Row, query: &str, now: i64) -> Hit {
         snippet,
         page: (!meeting.is_empty()).then(|| meeting.into()),
         when: None,
-        state: hit_state(r, now, |at| when(at, now), |at| day(at, now)),
+        state: hit_state(r, now, |at| due_when(at, now), |at| day(at, now)),
         done: text(r, "status") == "done",
         title_hits,
         snippet_hits,
@@ -384,80 +381,16 @@ impl Kind {
     }
 }
 
-// Recently opened keys ("<kind>:<profile>:<id>") read back from the current rows, so the state is live; gone rows
-// drop out.
-pub fn opened_hits(keys: &[String], data: &Data, now: i64) -> Vec<(Kind, Hit)> {
-    let mine = |rows: Vec<&Row>, profile: &str, id: &str| {
-        rows.into_iter()
-            .find(|r| text(r, "profile") == profile && text(r, "id") == id)
-            .cloned()
-    };
-    keys.iter()
-        .filter_map(|k| {
-            let mut parts = k.splitn(3, ':');
-            let (kind, profile, id) = (parts.next()?, parts.next()?, parts.next()?);
-            let base = || Hit {
-                id: id.into(),
-                profile: profile.into(),
-                ..Hit::default()
-            };
-            match kind {
-                "task" => {
-                    let r = mine(data.items.iter().filter(|r| is_task(r)).collect(), profile, id)?;
-                    Some((
-                        Kind::Task,
-                        Hit {
-                            page: None,
-                            ..task_hit(&r, "", now)
-                        },
-                    ))
-                }
-                "meeting" => {
-                    let m = mine(live(data.meetings).collect(), profile, id)?;
-                    Some((
-                        Kind::Meeting,
-                        Hit {
-                            title: meeting_title(&m),
-                            snippet: "Meeting".into(),
-                            when: starts(&m).map(|s| day(s, now)),
-                            ..base()
-                        },
-                    ))
-                }
-                "wiki" => {
-                    let p = mine(live(data.pages).collect(), profile, id)?;
-                    Some((
-                        Kind::Wiki,
-                        Hit {
-                            title: page_title(&p),
-                            snippet: "Wiki".into(),
-                            page: Some(id.into()),
-                            ..base()
-                        },
-                    ))
-                }
-                "job" => {
-                    let j = mine(live(data.jobs).collect(), profile, id)?;
-                    Some((
-                        Kind::Job,
-                        Hit {
-                            title: job_name(&j),
-                            snippet: "Job".into(),
-                            ..base()
-                        },
-                    ))
-                }
-                _ => None,
-            }
-        })
-        .collect()
+// Whether the hits name their profile: not while all are Work.
+pub fn names_profile<'a>(mut hits: impl Iterator<Item = &'a Hit>) -> bool {
+    hits.any(|h| h.profile != "work")
 }
 
-// A hit's meta line: profile when both show, state, when, snippet, joined by " · ".
-pub fn hit_meta(h: &Hit, all: bool) -> String {
+// A hit's meta line: its profile where hits name it, state, when, snippet, joined by " · ".
+pub fn hit_meta(h: &Hit, named: bool) -> String {
     let profile = if h.profile == "work" { "Work" } else { "Personal" };
     [
-        all.then_some(profile),
+        named.then_some(profile),
         h.state.as_deref(),
         h.when.as_deref(),
         Some(h.snippet.as_str()),
@@ -480,7 +413,6 @@ pub fn next_hit(count: usize, active: i64, dir: i64) -> i64 {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Recent {
     pub queries: Vec<String>,
-    pub opened: Vec<String>,
 }
 
 pub fn remember(list: &[String], v: &str) -> Vec<String> {
@@ -496,22 +428,15 @@ pub fn remember(list: &[String], v: &str) -> Vec<String> {
 
 pub fn parse_recent(json: &str) -> Recent {
     let v: Value = serde_json::from_str(if json.is_empty() { "{}" } else { json }).unwrap_or_default();
-    let strings = |k: &str| -> Vec<String> {
-        v[k].as_array()
-            .map(|a| {
-                a.iter()
-                    .filter_map(|x| x.as_str().map(str::to_string))
-                    .take(RECENT_CAP)
-                    .collect()
-            })
-            .unwrap_or_default()
-    };
+    let queries = v["queries"].as_array().map(|a| {
+        let words = a.iter().filter_map(|x| x.as_str().map(str::to_string));
+        words.take(RECENT_CAP).collect()
+    });
     Recent {
-        queries: strings("queries"),
-        opened: strings("opened"),
+        queries: queries.unwrap_or_default(),
     }
 }
 
 pub fn render_recent(r: &Recent) -> String {
-    serde_json::json!({ "queries": r.queries, "opened": r.opened }).to_string()
+    serde_json::json!({ "queries": r.queries }).to_string()
 }

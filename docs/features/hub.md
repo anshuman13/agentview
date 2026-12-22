@@ -220,11 +220,13 @@ Tasks' search and the Search page use one task search, run on `shared/fixtures/t
 - Scope chips All, Tasks, Meetings, Transcripts, Library and Routines show their counts. All shows 5 per group with Show
   all; a scope shows 50 at a time. A scope without hits falls back to All
 - Transcript hits come from the hub, which keeps each transcript's text
-- A blank field shows Recent searches and Recently opened, 5 each with Clear (`search-recent.json`), kept per device. The
-  desktop keeps them in `gpui-search.json`, which Search and Tasks share
+- A blank field shows the 5 last searches with Clear (`search-recent.json`), on the phone also Recently opened, kept per
+  device. The desktop keeps them in `gpui-search.json`, which Search and Tasks share
 
-On the desktop Enter in the field moves into the hits, and / or Escape goes back. A transcript hit opens the meeting at the
-match.
+On the desktop the field has the focus. ↑ and ↓ mark a hit without leaving it, and Enter opens the marked hit, or the first
+one. / or Escape goes back to the field. The filter chips are in a menu beside the field, on the Tasks tab and while one is
+on. A hit names its profile only when Personal hits show too, and a task due on a day without a time shows only the day. A
+transcript hit opens the meeting at the match.
 
 ### Related while writing
 

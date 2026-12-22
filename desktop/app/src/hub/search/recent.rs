@@ -1,4 +1,4 @@
-// The recent searches and opened rows, kept in one file that Search and Tasks share.
+// The recent searches, kept in one file that Search and Tasks share.
 use std::path::{Path, PathBuf};
 
 use gpui_kit::Context;
@@ -32,27 +32,7 @@ impl Recents {
         self.change(|r| r.queries = remember(&r.queries, query), cx);
     }
 
-    // `key` is "<kind>:<profile>:<id>".
-    pub fn opened(&mut self, query: &str, key: &str, cx: &mut Context<Self>) {
-        self.change(
-            |r| {
-                r.queries = remember(&r.queries, query);
-                r.opened = remember(&r.opened, key);
-            },
-            cx,
-        );
-    }
-
-    pub fn clear(&mut self, queries: bool, cx: &mut Context<Self>) {
-        self.change(
-            |r| {
-                if queries {
-                    r.queries.clear();
-                } else {
-                    r.opened.clear();
-                }
-            },
-            cx,
-        );
+    pub fn clear(&mut self, cx: &mut Context<Self>) {
+        self.change(|r| r.queries.clear(), cx);
     }
 }

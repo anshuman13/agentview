@@ -1,7 +1,7 @@
 // The hub Search page over the hub copy: one field over tasks and notes, meetings, transcripts (asked of the hub),
-// the Library and Routines. Blank, it shows the filter chips, recent searches and recently opened rows; with a query,
-// scope chips with counts and up to 5 hits per group (Show all scopes to one group, 50 at a time). Enter in the
-// field moves into the hits; j/k or Up/Down, Enter opens, / or Escape goes back to the field.
+// the Library and Routines. Blank, it shows the recent searches; with a query, scope tabs with counts and up to 5 hits per
+// group (Show all scopes to one group, 50 at a time). Up and Down move in the hits, also from the field, and Enter opens
+// the marked one or the first; / or Escape goes back to the field.
 pub mod recent;
 pub mod rules;
 #[cfg(test)]
@@ -22,7 +22,7 @@ use super::reveal::Reveal;
 use crate::hub::tasks::search::parse_query;
 use crate::shell::history::{Spot, Top};
 use recent::Recents;
-use rules::{Data, Group, Hit, Kind, Results, SCOPE_PAGE, opened_hits, search_all, transcript_hits};
+use rules::{Data, Group, Hit, Kind, Results, SCOPE_PAGE, search_all, transcript_hits};
 
 actions!(hub_search, [NextHit, PrevHit, OpenHit, FocusField]);
 
@@ -64,7 +64,6 @@ impl EventEmitter<Open> for HubSearch {}
 pub enum Pick {
     Query(String),
     Hit(&'static str, Hit),
-    Opened(Kind, Hit),
 }
 
 pub struct ScopeGroup {
@@ -95,10 +94,10 @@ impl HubSearch {
             cx.observe(&hub, |_, _, cx| cx.notify()),
             cx.observe(&heard, |_, _, cx| cx.notify()),
             cx.observe(&recent, |_, _, cx| cx.notify()),
-            cx.subscribe_in(&field, window, |s, _, ev: &InputEvent, window, cx| match ev {
-                InputEvent::Change => s.changed(cx),
-                InputEvent::PressEnter { .. } => s.enter_hits(window, cx),
-                _ => {}
+            cx.subscribe(&field, |s, _, ev: &InputEvent, cx| {
+                if matches!(ev, InputEvent::Change) {
+                    s.changed(cx);
+                }
             }),
         ];
         Self {
@@ -160,8 +159,8 @@ impl HubSearch {
         self.heard.update(cx, Heard::again);
     }
 
-    pub fn clear_recent(&mut self, queries: bool, cx: &mut Context<Self>) {
-        self.recent.update(cx, |r, cx| r.clear(queries, cx));
+    pub fn clear_recent(&mut self, cx: &mut Context<Self>) {
+        self.recent.update(cx, |r, cx| r.clear(cx));
     }
 
     fn results(&self, caps: &HashMap<&str, usize>, cx: &App) -> Results {
@@ -241,18 +240,6 @@ impl HubSearch {
         rules::shown_scope(self.scope, hits)
     }
 
-    pub fn opened(&self, cx: &App) -> Vec<(Kind, Hit)> {
-        let hub = self.hub.read(cx);
-        let data = Data {
-            items: hub.rows("items"),
-            meetings: hub.rows("meetings"),
-            facts: &[],
-            pages: hub.rows("pages"),
-            jobs: hub.rows("jobs"),
-        };
-        opened_hits(&self.recent.read(cx).list.opened, &data, now_ms())
-    }
-
     pub fn picks(&self, cx: &App) -> Vec<Pick> {
         if self.query(cx).trim().is_empty() {
             return self
@@ -262,7 +249,6 @@ impl HubSearch {
                 .queries
                 .iter()
                 .map(|q| Pick::Query(q.clone()))
-                .chain(self.opened(cx).into_iter().map(|(k, h)| Pick::Opened(k, h)))
                 .collect();
         }
         let groups = self.groups(cx);
@@ -283,16 +269,6 @@ impl HubSearch {
 
     pub fn more(&mut self, cx: &mut Context<Self>) {
         self.shown += SCOPE_PAGE;
-        cx.notify();
-    }
-
-    fn enter_hits(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.picks(cx).is_empty() {
-            return;
-        }
-        self.cursor = Some(0);
-        self.reveal.ask();
-        self.focus.focus(window, cx);
         cx.notify();
     }
 
@@ -318,7 +294,9 @@ impl HubSearch {
     }
 
     fn open_key(&mut self, _: &OpenHit, window: &mut Window, cx: &mut Context<Self>) {
-        let pick = self.cursor.and_then(|i| self.picks(cx).into_iter().nth(i));
+        // The field sends its Enter here too. It opens the first hit, but never a recent search nobody chose.
+        let first = (!self.query(cx).trim().is_empty()).then_some(0);
+        let pick = self.cursor.or(first).and_then(|i| self.picks(cx).into_iter().nth(i));
         if let Some(p) = pick {
             self.pick(p, window, cx);
         }
@@ -332,8 +310,10 @@ impl HubSearch {
     pub fn pick(&mut self, p: Pick, window: &mut Window, cx: &mut Context<Self>) {
         let mut said = None;
         let (kind, h) = match p {
-            Pick::Query(q) => return self.set_query(q, window, cx),
-            Pick::Opened(kind, h) => (kind, h),
+            Pick::Query(q) => {
+                self.set_query(q, window, cx);
+                return self.focus_field(window, cx);
+            }
             Pick::Hit(group, h) => match (group, h.page.clone()) {
                 ("tasks", Some(page)) => (Kind::Meeting, Hit { id: page, ..h }),
                 ("tasks", None) => (Kind::Task, h),
@@ -348,10 +328,7 @@ impl HubSearch {
             },
         };
         let q = self.query(cx);
-        if kind != Kind::Memory {
-            let k = format!("{}:{}:{}", kind.name(), h.profile, h.id);
-            self.recent.update(cx, |r, cx| r.opened(&q, &k, cx));
-        }
+        self.recent.update(cx, |r, cx| r.searched(&q, cx));
         cx.emit(Open {
             kind,
             profile: h.profile,
@@ -385,7 +362,6 @@ impl HubSearch {
             "cursor": self.cursor,
             "recent": self.recent.read(cx).list.queries,
             "unsaid": self.heard.read(cx).failed,
-            "opened": self.opened(cx).len(),
         })
     }
 }

@@ -493,8 +493,7 @@ impl Tasks {
         self.cursor = Some(k.clone());
         self.note.clear();
         if let Some(q) = self.query(cx).filter(|q| !q.trim().is_empty()) {
-            let opened = format!("task:{k}");
-            self.recent.update(cx, |r, cx| r.opened(&q, &opened, cx));
+            self.recent.update(cx, |r, cx| r.searched(&q, cx));
         }
         if let Some(old) = self.sheet.take() {
             old.update(cx, |s, cx| s.save(cx));

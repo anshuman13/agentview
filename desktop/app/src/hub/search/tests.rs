@@ -4,7 +4,8 @@ use hubstore::sync::Row;
 use serde_json::{Value, json};
 
 use super::rules::{
-    Data, SCOPES, parse_recent, remember, search_all, search_marks, search_wiki_jobs, shown_scope, snippet,
+    Data, Hit, SCOPES, hit_meta, names_profile, parse_recent, remember, search_all, search_marks, search_wiki_jobs,
+    shown_scope, snippet,
 };
 
 fn fixture(name: &str) -> Value {
@@ -53,12 +54,7 @@ fn search_recent_cases() {
     }
     for c in fx["parse"].as_array().unwrap() {
         let r = parse_recent(c["json"].as_str().unwrap());
-        assert_eq!(
-            json!({ "queries": r.queries, "opened": r.opened }),
-            c["out"],
-            "{}",
-            c["name"]
-        );
+        assert_eq!(json!(r.queries), c["out"]["queries"], "{}", c["name"]);
     }
 }
 
@@ -146,4 +142,42 @@ fn an_empty_scope_shows_all() {
         let hits = c["hits"].as_u64().unwrap() as usize;
         assert_eq!(json!(shown_scope(scope, hits)), c["out"], "{}", c["name"]);
     }
+}
+
+#[test]
+fn work_is_named_only_beside_personal() {
+    let hit = |profile: &str| Hit {
+        profile: profile.into(),
+        state: Some("Note".into()),
+        ..Hit::default()
+    };
+    let meta = |hits: &[Hit]| -> Vec<String> {
+        let named = names_profile(hits.iter());
+        hits.iter().map(|h| hit_meta(h, named)).collect()
+    };
+    assert_eq!(meta(&[hit("work"), hit("work")]), ["Note", "Note"]);
+    assert_eq!(
+        meta(&[hit("work"), hit("personal")]),
+        ["Work \u{b7} Note", "Personal \u{b7} Note"]
+    );
+}
+
+#[test]
+fn a_due_day_without_a_time_shows_no_clock() {
+    let now = crate::hub::time::parse("2026-12-22T14:00:00").unwrap();
+    let due = |at: &str| {
+        let items = [row(json!({ "id": "i", "title": "Budget", "status": "open", "at": at }))];
+        let data = Data {
+            items: &items,
+            meetings: &[],
+            facts: &[],
+            pages: &[],
+            jobs: &[],
+        };
+        let found = search_all(&data, "budget", &HashMap::new(), now);
+        found.tasks.hits[0].state.clone().unwrap()
+    };
+    assert_eq!(due("2026-12-22T00:00:00"), "Due today");
+    assert_eq!(due("2026-12-23T00:00:00"), "Due tomorrow");
+    assert_eq!(due("2026-12-22T16:30:00"), "Due 16:30");
 }

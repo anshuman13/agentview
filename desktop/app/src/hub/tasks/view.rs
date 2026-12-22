@@ -454,7 +454,7 @@ impl Tasks {
         match item {
             Item::Recent => {
                 let clear = kit::action("tasks-clear-recent", "Clear", "close", &c)
-                    .on_click(cx.listener(|t, _, _, cx| t.recent.update(cx, |r, cx| r.clear(true, cx))));
+                    .on_click(cx.listener(|t, _, _, cx| t.recent.update(cx, |r, cx| r.clear(cx))));
                 in_column(kit::section("Recent searches", &c).child(clear), gap)
             }
             Item::Query(i) => {
