@@ -210,9 +210,11 @@ only raises the window.
 
 ## Deploy, Pull requests and MCP servers
 
-**Deploy** (only with `deployUrl` set in `~/.agentview/settings.json`) lists the app's environments: what is deployed, by
-whom, and HEAD. Deploy, Branch and Roll back each ask first, with a warning for production; Escape closes the question. An app switch shows when the
-repo has several, and the log is polled every 3 s. Desktop: `desktop/app/src/ops/deploy.rs`.
+**Deploy** (only with `deployUrl` set in `~/.agentview/settings.json`) has a row per environment: what runs there, since
+when and by whom, and "4 commits behind" when HEAD has more, which opens the list of them. Only such a row has a Deploy
+button, and it asks once, with a warning for production. The row's menu has Deploy a branch or commit and Roll back. While
+a deploy runs the row shows its step and how long it has taken, read every 10 s, and the log of one started here stands
+below, polled every 3 s. An app switch shows when the repo has several. Desktop: `desktop/app/src/ops/deploy.rs`.
 
 **Pull requests** lists the open ones in the sidebar in three groups: waiting for my review, mine and all open. A row shows
 checks and review state, and a button for the chat that made the PR. The page beside the list shows the chosen one: its
