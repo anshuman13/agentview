@@ -52,6 +52,8 @@ impl Mode {
 pub enum To {
     Nothing,
     Meeting(Row),
+    // A meeting at one of its decisions.
+    Decision(Row, String),
     Task(Row),
     Claim(Row),
     Link(String),
@@ -140,7 +142,7 @@ fn topic_blocks(topic: &str, meetings: &[Row], facts: &[Row], now: i64) -> Vec<B
     let events = topics::timeline(topic, meetings, facts, now).into_iter().map(|e| {
         let (icon, to) = match e.kind {
             Kind::Meeting => ("calendar", To::Meeting(e.row)),
-            Kind::Decision => ("check", To::Meeting(e.row)),
+            Kind::Decision => ("check", To::Decision(e.row, e.text.clone())),
             Kind::Claim => ("book", To::Claim(e.row)),
         };
         let l = Line::new(e.text, when(e.at, now), to).icon(icon);
@@ -191,6 +193,7 @@ impl Meetings {
         match to {
             To::Nothing => {}
             To::Meeting(m) => self.go(View::Meeting(key(m)), window, cx),
+            To::Decision(m, said) => self.open_decision(key(m), said.clone(), window, cx),
             To::Task(r) => cx.emit(OpenTask(r.clone())),
             To::Claim(f) => {
                 let (kind, id) = match page_of(f) {
@@ -279,7 +282,7 @@ impl Meetings {
                 .on_click(cx.listener(move |p, _, window, cx| p.follow_line(&to, window, cx)));
         }
         let entries = match &l.to {
-            To::Meeting(m) if l.said => {
+            To::Meeting(m) | To::Decision(m, _) if l.said => {
                 let near: Vec<String> = people_of(m).into_iter().take(RAISE_TO).collect();
                 Some(self.said_menu(&l.label, m, &near, cx))
             }
