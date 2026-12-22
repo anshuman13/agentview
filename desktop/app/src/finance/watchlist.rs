@@ -1,11 +1,12 @@
 // Watchlist: every symbol in one table with its price, today's move, the year's and how far it is from its high. A
-// symbol that is not held can be removed, on hover or from the menu.
+// symbol that is not held can be removed, on hover or from the menu. The field above it finds and adds (`find.rs`).
 use std::rc::Rc;
 
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::Finance;
+use super::find::has_words;
 use super::market::{WatchRow, quotes_as_of, sparkline, watch_rows};
 use super::table::{self, Column, Sort, number, table};
 use super::view::{link, note, pct1, price, tone, when};
@@ -40,10 +41,14 @@ impl Finance {
         };
         let sort = self.watch_sort;
         let mut rows = watch_rows(m);
+        let words = self.find.words(cx);
+        rows.retain(|r| has_words(r, &words));
+        let page = div().flex().flex_col().gap(tokens::SPACE_16).child(self.find_el(cx));
         if rows.is_empty() {
-            return kit::card(&c)
-                .child(note("The watchlist is empty", &c))
-                .into_any_element();
+            let none = words
+                .is_empty()
+                .then(|| kit::empty("The watchlist is empty. Search for a stock to add it", &c));
+            return page.children(none).into_any_element();
         }
         rows.sort_by(|a, b| match sort.by {
             "price" => sort.numbers(a.last, b.last),
@@ -75,13 +80,8 @@ impl Finance {
             });
             Some((format!("fn-watch-{}", r.symbol), vec![remove]))
         });
-        div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_4)
-            .child(list)
-            .children(as_of)
-            .into_any_element()
+        let list = div().flex().flex_col().gap(tokens::SPACE_4).child(list).children(as_of);
+        page.child(list).into_any_element()
     }
 
     fn watch_row(&self, r: &WatchRow, today: &str, cx: &mut Context<Self>) -> table::Row {

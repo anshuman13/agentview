@@ -7,6 +7,7 @@ pub mod data;
 mod detail;
 mod dividends;
 mod edit;
+mod find;
 mod holdings;
 mod home_loan;
 pub mod market;
@@ -121,6 +122,7 @@ pub struct Finance {
     // Every close of the indexes, which the market data has for 3 months only.
     indexes: HashMap<&'static str, Vec<Bar>>,
     pub watch_sort: Sort,
+    find: find::Find,
     pub range: &'static str,
     // Overview's period, which offers fewer than the portfolio's.
     pub worth_range: &'static str,
@@ -194,6 +196,7 @@ impl Finance {
             comparing: false,
             indexes: HashMap::new(),
             watch_sort: Sort::up("name"),
+            find: find::Find::new(window, cx),
             range: "1Y",
             worth_range: "1Y",
             what_if: Default::default(),
@@ -232,6 +235,13 @@ impl Finance {
             self.load_personal(cx);
         }
         cx.notify();
+    }
+
+    // What ⌘F goes to where it shows: the Watchlist's field, or that of the transactions.
+    pub fn search_field(&self) -> Entity<InputState> {
+        let watchlist = self.view == "watchlist" && self.detail.is_none();
+        let field = if watchlist { &self.find.text } else { &self.txn_text };
+        field.clone()
     }
 
     pub fn region(&self) -> &str {
@@ -336,13 +346,7 @@ impl Finance {
     // Loads what the page shows: the portfolio, the market data and the shown view's extra.
     pub fn load(&mut self, cx: &mut Context<Self>) {
         self.fetch("/api/finance", vec![], |f| &mut f.data, |d: &FinanceData| d.syncing, cx);
-        self.fetch(
-            "/api/finance/market",
-            vec![],
-            |f| &mut f.market,
-            |d: &MarketData| d.syncing,
-            cx,
-        );
+        self.load_market(cx);
         self.fetch(
             "/api/finance/world",
             vec![],
@@ -394,6 +398,16 @@ impl Finance {
         self.compare = symbol;
         self.load_indexes(cx);
         cx.notify();
+    }
+
+    fn load_market(&mut self, cx: &mut Context<Self>) {
+        self.fetch(
+            "/api/finance/market",
+            vec![],
+            |f| &mut f.market,
+            |d: &MarketData| d.syncing,
+            cx,
+        );
     }
 
     fn load_personal(&mut self, cx: &mut Context<Self>) {
@@ -483,7 +497,7 @@ impl Finance {
             cx.notify();
         } else if self.open_form().is_some() {
             self.close_form(window, cx);
-        } else {
+        } else if self.search_field() != self.find.text || !self.clear_find(window, cx) {
             self.back(window, cx);
         }
     }
@@ -522,13 +536,7 @@ impl Finance {
                 if let Some(m) = &mut f.market.data {
                     m.watchlist.retain(|w| w.symbol != symbol);
                 }
-                f.fetch(
-                    "/api/finance/market",
-                    vec![],
-                    |f| &mut f.market,
-                    |d: &MarketData| d.syncing,
-                    cx,
-                );
+                f.load_market(cx);
             });
         })
         .detach();
@@ -644,6 +652,7 @@ impl Finance {
             "errors": [err(&self.data.error), err(&self.market.error), err(&self.world.error), err(&self.personal.error)],
             "stale": self.stale(),
             "note": self.note,
+            "found": self.find.hits(),
             "form": self.open_form().map(edit::Form::title),
         })
     }

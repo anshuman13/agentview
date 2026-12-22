@@ -84,7 +84,9 @@ and interest. Under it is what every holding paid in all years.
 
 **Watchlist** lives only in AgentView. It holds every current holding, which cannot be removed, plus symbols you add. On the
 desktop its headings sort like those of the holdings, From high being the distance from the 52-week high; a narrow window
-leaves that and the 3-month line out. The cross on hover, or a right click, removes a symbol.
+leaves that and the 3-month line out. The cross on hover, or a right click, removes a symbol. The field above the list (⌘F) narrows it
+while you type, and Enter searches Interactive Brokers, which can take 2 minutes: Cancel or Escape gives it up, and it goes on while
+you are on another page. A click on what IB found adds it, and its prices load in the background.
 
 **My finances** is your own snapshot: Income, Cash, Mortgage, Budget, Pension and Net worth. The phone shows it as one
 list, the desktop as Overview. A net worth snapshot is stored at most once per day. Payslips are SD Worx text files or password-protected PDFs read in memory; the password is used for
@@ -121,9 +123,8 @@ drops it. Payslips are added on the phone or by an agent in a chat.
 The desktop page (`desktop/app/src/finance/`) refetches every 5 s while a sync runs, asks again for a
 stock without prices at most 6 times, and keeps the eye, tab, region, Log and folds in
 `gpui-finance.json`. When a reload fails, the older data stays under one line with the error and Retry; a first load
-that fails shows the same line. Search and adding to the watchlist, statement upload, and refreshing options
-are on the phone only. There a search runs an IB contract search on the mini, up to 2 minutes, and a hit's page
-opens while its history loads.
+that fails shows the same line. Statement upload and refreshing options are on the phone only. The phone's search can also
+open a hit that is not on the watchlist, and its page shows while its history loads.
 
 ### Syncs
 

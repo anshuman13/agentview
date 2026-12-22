@@ -8,6 +8,8 @@ use serde_json::Value;
 use super::Api;
 
 const WAIT: Duration = Duration::from_secs(30);
+// The server gives a question to IB up after 2 minutes; a little more, so that its reason arrives.
+const IB_WAIT: Duration = Duration::from_secs(130);
 
 impl Api {
     // GET a finance route into its shape.
@@ -26,6 +28,18 @@ impl Api {
     pub fn finance_personal<T: DeserializeOwned>(&self, change: &Value) -> Result<T, String> {
         let mut v = self.json_call("POST", "/api/finance/personal", &[], change, WAIT)?;
         serde_json::from_value(v["data"].take()).map_err(|e| e.to_string())
+    }
+
+    // GET /api/finance/search?q=: what IB has for the words.
+    pub fn finance_search<T: DeserializeOwned>(&self, words: &str) -> Result<T, String> {
+        let v = self.json_call("GET", "/api/finance/search", &[("q", words)], &Value::Null, IB_WAIT)?;
+        serde_json::from_value(v).map_err(|e| e.to_string())
+    }
+
+    // POST /api/finance/watchlist with what a search found: whether it was not on the list yet.
+    pub fn finance_watch(&self, hit: &Value) -> Result<bool, String> {
+        let v = self.json_call("POST", "/api/finance/watchlist", &[], hit, WAIT)?;
+        Ok(v["added"].as_array().is_some_and(|a| !a.is_empty()))
     }
 
     // DELETE /api/finance/watchlist?symbol=

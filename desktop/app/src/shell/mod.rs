@@ -877,7 +877,7 @@ impl Shell {
             Page::Wiki => self.wiki.read(cx).search.clone(),
             Page::Memory => self.memory.read(cx).search.clone(),
             Page::HubSearch => self.hub_search.read(cx).field.clone(),
-            Page::Finance => self.finance.read(cx).txn_text.clone(),
+            Page::Finance => self.finance.read(cx).search_field(),
             Page::Mcp => self.mcp.read(cx).query.clone(),
             Page::Sketches => self.sketches.read(cx).query.clone(),
             Page::Settings => self.settings.read(cx).find.clone(),

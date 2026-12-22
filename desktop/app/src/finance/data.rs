@@ -90,6 +90,18 @@ pub struct WatchEntry {
     pub source: String,
 }
 
+// What GET /api/finance/search finds at IB; POST /api/finance/watchlist takes it back.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Hit {
+    pub symbol: String,
+    pub conid: i64,
+    pub exchange: String,
+    pub sec_type: String,
+    pub name: String,
+    pub currency: String,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Quote {
