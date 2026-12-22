@@ -489,7 +489,7 @@ impl Tasks {
             Item::More(i) => in_column(card(self.more_el(&sections[i], cx), false, true), px(0.)),
             Item::Nothing(text) => in_column(kit::empty(text, &c), tokens::SPACE_16),
             Item::Clear => in_column(
-                kit::empty_state(
+                self.hub.read(cx).empty_state(
                     "tasklist",
                     "All clear",
                     "Tasks you add, and asks from Slack and meetings, show here.",

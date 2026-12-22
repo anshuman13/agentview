@@ -166,7 +166,7 @@ impl Memory {
                             f.rev += 1;
                         }
                     }
-                    Err(e) => f.error = Some(format!("Folders not loaded: {e}")),
+                    Err(e) => f.error = Some(format!("Could not load the project folders: {e}")),
                 }
                 cx.notify();
             });

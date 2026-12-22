@@ -608,7 +608,9 @@ impl Render for Home {
         let read = self.hub.read(cx).stamp().0 > 0;
         let empty = (day.is_empty() && summary.is_none() && read).then(|| {
             let text = "Meetings from your calendar and tasks due today show here";
-            kit::empty_state("calendar", "Nothing planned for today", text, &c)
+            self.hub
+                .read(cx)
+                .empty_state("calendar", "Nothing planned for today", text, &c)
         });
         let page = kit::page(
             "home",

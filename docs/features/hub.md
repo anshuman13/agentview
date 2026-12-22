@@ -14,8 +14,9 @@ The phone's Home has a status line with up to three facts: new tasks, chats runn
 reason or "Synced 18:50" (`codex/overview/StatusFact.kt`). A tap opens the Status sheet: Activity, Routines and Settings
 with Sync now and each scan, where the failed scans come first and a calendar has Reconnect. On Home a failing scan is a
 Setup row. While the hub cannot be reached a banner says how old the data is. While a scan is held by an account's usage
-limit, a line names it and the time the limit ends. On the desktop a line under the Ask bar says "Not synced, your
-changes stay on this Mac: ..." until a sync succeeds; edits are kept and sent then.
+limit, a line names it and the time the limit ends. On the desktop a line above each hub page and Memory says "Could
+not sync, your changes stay on this Mac", with Retry, until a sync succeeds; edits are kept and sent then. With nothing
+synced before, it says "Could not load the tasks" (or the page's own rows) and the page leaves its empty text out.
 
 On the desktop a task's title and description, a meeting's notes, a card's title and a routine's fields save when they
 lose the focus and when the app quits (`desktop/app/src/held.rs`). An open field that was not typed in follows a change

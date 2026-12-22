@@ -464,7 +464,7 @@ impl Meetings {
                 }
                 Item::All(label, n) => in_column(p.week_all(label, n, cx), px(0.)),
                 Item::Empty => in_column(
-                    kit::empty_state(
+                    p.hub.read(cx).empty_state(
                         "calendar",
                         "Nothing in this week",
                         "Tasks you finish and decisions of your meetings appear here.",

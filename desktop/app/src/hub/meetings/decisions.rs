@@ -788,7 +788,7 @@ impl Meetings {
                         in_column(p.log_row(&log.groups[g], j, (first, last), &query, cx), above)
                     }
                     Item::Empty => in_column(
-                        kit::empty_state(
+                        p.hub.read(cx).empty_state(
                             "checklist",
                             "No decisions yet",
                             "Decisions from your meeting summaries appear here.",

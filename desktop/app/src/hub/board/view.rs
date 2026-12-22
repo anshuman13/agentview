@@ -543,7 +543,9 @@ impl Render for Board {
         let empty = shown.cards.is_empty() && self.adding.is_none();
         let body = if empty {
             let text = "Cards are the work you plan, from an idea to done.";
-            kit::empty_state("project", "No cards yet", text, &c)
+            self.hub
+                .read(cx)
+                .empty_state("project", "No cards yet", text, &c)
                 .mx(px(32.))
                 .into_any_element()
         } else {

@@ -508,7 +508,7 @@ impl Wiki {
                 Item::Loading => in_column(kit::loading("wiki-loading", 5), gap),
                 Item::NoPages => {
                     let text = "A page holds what is true about a team, a project or a person. Start with New page.";
-                    in_column(kit::empty_state("book", "No pages yet", text, &c), gap)
+                    in_column(w.hub.read(cx).empty_state("book", "No pages yet", text, &c), gap)
                 }
                 Item::RecentHead => in_column(kit::section("Recently changed", &c), gap),
                 Item::Recent(i) => {

@@ -57,7 +57,7 @@ use crate::settings::prefs::{self, Prefs};
 use crate::sidebar::{self, PAGES, Page, RowState, Sidebar};
 use crate::sketches::{self, Sketches, rules::is_sketch_path};
 use crate::store::{Changed, Drafts, ShowFile, ShowRange, Store};
-use crate::theme::{Theme, keys, kit, tokens};
+use crate::theme::{Colors, Theme, keys, kit, tokens};
 use crate::travel::{self, Travel};
 use crate::workspace::editor::Placed;
 use crate::workspace::files::Moved;
@@ -106,6 +106,8 @@ pub struct Shell {
     transcript: Entity<Transcript>,
     workspace: Entity<Workspace>,
     hub: Entity<Hub>,
+    // The hub's own, held here so that only a change of it draws the window again.
+    unsynced: Option<String>,
     needs: Entity<Needs>,
     home: Entity<Home>,
     tasks: Entity<Tasks>,
@@ -492,6 +494,13 @@ impl Shell {
             transcript, workspace, home, tasks, meetings, wiki, memory, board, jobs, hub_search, summary, finance,
             travel, deploy, pulls, mcp, usage, settings, design, sketches
         );
+        subs.push(cx.observe(&hub, |s, hub, cx| {
+            let now = &hub.read(cx).unsynced;
+            if s.unsynced != *now {
+                s.unsynced.clone_from(now);
+                cx.notify();
+            }
+        }));
         Theme::sync_components(window, cx);
         wake::window(window, cx);
         wake::showing(Page::Chat, sidebar.read(cx).panel(), cx);
@@ -503,6 +512,7 @@ impl Shell {
             transcript,
             workspace,
             hub,
+            unsynced: None,
             needs,
             home,
             tasks,
@@ -1405,6 +1415,43 @@ fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App
     }
 }
 
+impl Shell {
+    // Above a page of the hub's rows while the sync fails: they are old, or there are none.
+    fn unsynced_el(&self, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
+        let why = self.unsynced.as_ref()?;
+        let what = match self.page {
+            Page::Home => "your day",
+            Page::Tasks => "the tasks",
+            Page::Meetings => "the meetings",
+            Page::Wiki => "the Library",
+            Page::Memory => "the memories",
+            Page::Board => "the board",
+            Page::Jobs => "the routines",
+            Page::HubSearch => "anything to search",
+            Page::Summary => "the Slack summary",
+            _ => return None,
+        };
+        let line = if self.hub.read(cx).unread() {
+            format!("Could not load {what}: {why}")
+        } else {
+            format!("Could not sync, your changes stay on this Mac: {why}")
+        };
+        let retry = kit::button("hub-retry", "Retry", c)
+            .on_click(cx.listener(|s, _, _, cx| s.hub.update(cx, |hub, cx| hub.sync(cx))));
+        Some(
+            div()
+                .flex_none()
+                .w_full()
+                // The board is as wide as the window.
+                .when(self.page != Page::Board, |d| d.max_w(kit::COLUMN_W))
+                .mx_auto()
+                .px(px(32.))
+                .pt(tokens::SPACE_16)
+                .child(kit::failed(line, Some(retry), c)),
+        )
+    }
+}
+
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
@@ -1527,6 +1574,7 @@ impl Render for Shell {
                             .flex_col()
                             .flex_1()
                             .min_w_0()
+                            .children(self.unsynced_el(&c, cx))
                             .child(div().flex_1().min_h_0().child(kit::noted(main, note)))
                             .when(self.page.is_hub(), |d| d.child(self.ask.clone())),
                     )

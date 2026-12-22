@@ -160,7 +160,7 @@ impl FolderPage {
                         f.files = Some(files);
                         f.personal = personal;
                     }
-                    Err(e) => f.error = Some(format!("Files not loaded: {e}")),
+                    Err(e) => f.error = Some(format!("Could not load the files: {e}")),
                 }
                 cx.notify();
             });

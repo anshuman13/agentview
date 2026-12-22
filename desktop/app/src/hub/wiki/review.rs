@@ -336,7 +336,7 @@ impl Wiki {
             let el = match items[i] {
                 Item::Empty => {
                     let text = "What your chats and meetings say about a page waits here for your approval.";
-                    in_column(kit::empty_state("check", "Nothing to review", text, &c), gap)
+                    in_column(w.hub.read(cx).empty_state("check", "Nothing to review", text, &c), gap)
                 }
                 Item::Section(i) => in_column(w.review_section(&v.sections[i], cx), gap),
                 Item::Claim(s, j) => {

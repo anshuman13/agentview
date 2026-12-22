@@ -374,7 +374,7 @@ impl Meetings {
                     p.heard.update(cx, crate::hub::heard::Heard::again);
                 };
                 let retry = kit::button("heard-retry", "Retry", &c).on_click(cx.listener(again));
-                kit::failed(format!("Transcripts were not searched: {e}"), Some(retry), &c)
+                kit::failed(format!("Could not search the transcripts: {e}"), Some(retry), &c)
             }))
     }
 
@@ -458,7 +458,7 @@ impl Meetings {
                 Item::PastAll(b) => p.card_all(&past[b], cx),
                 Item::Nothing => {
                     let text = "The meetings of your calendar show here, with what was decided in them.";
-                    in_column(kit::empty_state("calendar", "No meetings", text, &c), gap)
+                    in_column(p.hub.read(cx).empty_state("calendar", "No meetings", text, &c), gap)
                 }
                 Item::NoMatch => {
                     let hint = if p.query(cx).is_empty() {

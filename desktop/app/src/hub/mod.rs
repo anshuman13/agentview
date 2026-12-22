@@ -26,13 +26,14 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use gpui_kit::{App, AppContext, Context, Entity, Pixels, px};
+use gpui_kit::{App, AppContext, Context, Div, Entity, Pixels, div, px};
 use hubstore::sync::{Row, TABLES};
 use hubstore::{LocalStore, Synced};
 use serde_json::{Value, json};
 
 use crate::net::Api;
 use crate::shell::wake::{self, Every, Scope};
+use crate::theme::{Colors, kit};
 
 // Whether a page's sheet takes the whole page, since the rest would be too narrow to read beside it.
 pub fn sheet_alone(room: Pixels, sheet: Pixels) -> bool {
@@ -49,8 +50,10 @@ pub fn now_ms() -> i64 {
 
 pub struct Hub {
     pub ready: bool,
-    // Why the copy is locked, or the last sync error.
+    // Why the copy is locked, or what the last write or sync refused.
     pub message: String,
+    // Why the last sync failed, until one succeeds.
+    pub unsynced: Option<String>,
     // The name an unreadable old copy was kept under when it opened.
     pub kept: Option<String>,
     pub tables: HashMap<&'static str, Vec<Row>>,
@@ -98,6 +101,7 @@ impl Hub {
             Self {
                 ready: false,
                 message: "Locked".into(),
+                unsynced: None,
                 kept: None,
                 tables: HashMap::new(),
                 rev: 0,
@@ -114,7 +118,20 @@ impl Hub {
         })
     }
 
-    // What the Ask bar says under every hub page: why the copy is locked or not in step with the hub.
+    // Whether nothing of the hub ever reached this Mac, as the sync fails.
+    pub fn unread(&self) -> bool {
+        self.unsynced.is_some() && self.tables.values().all(Vec::is_empty)
+    }
+
+    // A page without rows. While the sync fails it may only look empty, and the shell's line above it says so.
+    pub fn empty_state(&self, icon: &str, title: &'static str, text: &'static str, c: &Colors) -> Div {
+        if self.unsynced.is_some() {
+            return div();
+        }
+        kit::empty_state(icon, title, text, c)
+    }
+
+    // What the Ask bar says under every hub page: why the copy is locked or a change was refused.
     pub fn status(&self) -> Option<String> {
         Some(self.message.clone()).filter(|m| !m.is_empty())
     }
@@ -189,6 +206,7 @@ impl Hub {
                 hub.syncing = false;
                 match done {
                     Ok(out) => {
+                        hub.unsynced = None;
                         hub.paused = out.paused.unwrap_or(std::mem::take(&mut hub.paused));
                         hub.scans = out.scans.unwrap_or(std::mem::take(&mut hub.scans));
                         hub.message = out.rejected.unwrap_or_default();
@@ -196,7 +214,7 @@ impl Hub {
                             TABLES.iter().copied().filter(|t| out.touched.contains(*t)).collect();
                         hub.refresh(&touched, cx);
                     }
-                    Err(e) => hub.message = format!("Not synced, your changes stay on this Mac: {e}"),
+                    Err(e) => hub.unsynced = Some(e),
                 }
                 if std::mem::take(&mut hub.again) {
                     hub.sync(cx);
@@ -288,7 +306,7 @@ impl Hub {
             .iter()
             .map(|t| (t.to_string(), json!(self.rows(t).len())))
             .collect();
-        json!({ "ready": self.ready, "message": self.message, "syncing": self.syncing, "rows": rows })
+        json!({ "ready": self.ready, "message": self.message, "unsynced": self.unsynced, "syncing": self.syncing, "rows": rows })
     }
 }
 

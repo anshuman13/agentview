@@ -158,25 +158,29 @@ impl Memory {
         kit::list(vec![row("work"), row("personal")], kit::LEAD_INSET, &c)
     }
 
-    fn empty_el(&self, query: &str, c: &Colors) -> Div {
+    fn empty_el(&self, query: &str, c: &Colors, cx: &App) -> Div {
+        let hub = self.hub.read(cx);
+        if hub.unread() {
+            return div();
+        }
         if !query.is_empty() {
             let text = "Try fewer words, or look in another part of Memory.";
             return kit::empty_state("search", format!("Nothing matches “{query}”"), text, c);
         }
         match self.profile() {
-            None => kit::empty_state(
+            None => hub.empty_state(
                 "pass",
                 "You're all caught up",
                 "What a chat wants to remember shows up here for your OK.",
                 c,
             ),
-            Some(_) if self.retired => kit::empty_state(
+            Some(_) if self.retired => hub.empty_state(
                 "archive",
                 "Nothing retired",
                 "A memory you retire is kept here, and chats no longer get it.",
                 c,
             ),
-            Some(_) => kit::empty_state(
+            Some(_) => hub.empty_state(
                 "lightbulb",
                 "Nothing remembered yet",
                 "Tell a chat how you like to work, or add a memory here.",
@@ -495,7 +499,7 @@ impl Memory {
             add(Group::Retired, "Retired", &g.retired);
         }
         // After what waits for an answer.
-        if over && q.is_empty() {
+        if over && q.is_empty() && !self.hub.read(cx).unread() {
             items.push((Item::Section(REACH), "reach-label".into(), None));
             items.push((Item::Reach, "reach".into(), None));
         }
@@ -524,7 +528,7 @@ impl Memory {
             let el = match items[i] {
                 Item::Draft => in_column(m.draft_el(cx), tokens::SPACE_16),
                 Item::Reach => in_column(m.reach_el(cx), tokens::SPACE_8),
-                Item::Empty => in_column(m.empty_el(&q, &c), tokens::SPACE_16),
+                Item::Empty => in_column(m.empty_el(&q, &c, cx), tokens::SPACE_16),
                 Item::Section(title) => in_column(kit::section(title, &c), GAP),
                 Item::Claim(group, i) => {
                     let rows = match group {
