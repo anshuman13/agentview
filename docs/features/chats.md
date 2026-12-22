@@ -38,6 +38,12 @@ Redacted blocks arrive empty and Codex chats send none.
   whose menu lists the newest models with what each is for, then Effort and More models. Enter queues while the agent
   works, ⌘Enter stops and sends, and text sent while a card waits stops the turn. A queued message has Send now. The
   line under the box shows the context fill
+- **A send that fails**: the prompt goes back in the box of the chat it was sent from, in front of anything typed since
+  (`restore-unsent.json`), and the line under the box says why: "Not connected, that did not reach the server", or the
+  server's own error. The same text sent again keeps its id, so a prompt the server did get runs once. An answer, Stop,
+  mode, model, Keep, Undo, or opening a chat that fails says so on that line and leaves the card, choice or chat as it was
+- **Drafts**: each chat keeps its own unsent text, also over an app restart (`store/drafts.rs`, `gpui-drafts.json` in
+  the data folder, written half a second after a change). The newest 30 are kept. The Ask bar's text is one of them
 - **Mic**: speech becomes text in the field with Apple's Speech framework (on the Mac itself when the language allows it)
   until it is clicked again, the message is sent, the text is edited by hand, or another chat or page opens. The icon is
   filled and the line under the box says "Listening…" while the microphone is open. macOS asks for Speech Recognition

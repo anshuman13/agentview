@@ -14,6 +14,7 @@ use serde_json::{Value, json};
 
 use super::wiki::AskChat;
 use super::{Hub, now_ms};
+use crate::store::{ASK, Drafts};
 use crate::theme::{Theme, kit, tokens};
 use rules::{ask_text, guess_profile, is_question, recipe};
 
@@ -25,22 +26,31 @@ enum Mode {
 
 pub struct AskBar {
     hub: Entity<Hub>,
+    drafts: Entity<Drafts>,
     input: Entity<InputState>,
     mode: Option<Mode>,
     profile: Option<String>,
     note: Option<String>,
+    // The question on its way: its draft id, unless a recipe wrote it, and its profile.
+    asking: Option<(Option<String>, String)>,
     _subs: Vec<Subscription>,
 }
 
 impl EventEmitter<AskChat> for AskBar {}
 
 impl AskBar {
-    pub fn new(hub: Entity<Hub>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(hub: Entity<Hub>, drafts: Entity<Drafts>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let input = cx.new(|cx| InputState::new(window, cx).placeholder("Add a task or ask anything"));
+        let text = drafts.read(cx).get(ASK).to_owned();
+        input.update(cx, |i, cx| i.set_value(text, window, cx));
         let subs = vec![
             cx.subscribe_in(&input, window, |a, _, ev: &InputEvent, window, cx| match ev {
                 InputEvent::PressEnter { .. } => a.submit(None, window, cx),
                 InputEvent::Change => {
+                    // A question put back in the box is no edit: its note and mode stay.
+                    if !a.keep(cx) {
+                        return;
+                    }
                     if a.typed(cx).is_empty() {
                         a.mode = None;
                         a.profile = None;
@@ -55,12 +65,26 @@ impl AskBar {
         ];
         Self {
             hub,
+            drafts,
             input,
             mode: None,
             profile: None,
             note: None,
+            asking: None,
             _subs: subs,
         }
+    }
+
+    // Keeps the box's text as the draft; false when it already is.
+    fn keep(&self, cx: &mut Context<Self>) -> bool {
+        let text = self.input.read(cx).value().to_string();
+        self.drafts.update(cx, |d, cx| {
+            let changed = d.set(ASK, &text);
+            if changed {
+                d.save_soon(cx);
+            }
+            changed
+        })
     }
 
     fn typed(&self, cx: &App) -> String {
@@ -89,16 +113,26 @@ impl AskBar {
 
     // Sends the typed text, or a recipe's question in its own profile.
     fn submit(&mut self, recipe: Option<(String, String)>, window: &mut Window, cx: &mut Context<Self>) {
+        let typed = recipe.is_none();
         let (q, profile, mode) = match recipe {
             Some((q, p)) => (q, p, Mode::Ask),
             None => (self.typed(cx), self.profile(cx), self.mode(cx)),
         };
-        if q.is_empty() {
+        if q.is_empty() || (mode == Mode::Ask && self.asking.is_some()) {
             return;
         }
         let hub = self.hub.read(cx);
         if mode == Mode::Ask {
             let text = ask_text(&q, &profile, hub.rows("items"), hub.rows("meetings"), now_ms());
+            let id = typed.then(|| {
+                self.drafts.update(cx, |d, cx| {
+                    let id = d.id_for(ASK, &q);
+                    d.send(ASK, &id, &q);
+                    d.save_soon(cx);
+                    id
+                })
+            });
+            self.asking = Some((id, profile.clone()));
             cx.emit(AskChat { text, profile });
             self.note = None;
         } else {
@@ -117,6 +151,30 @@ impl AskBar {
         self.mode = None;
         self.profile = None;
         self.input.update(cx, |i, cx| i.set_value("", window, cx));
+        cx.notify();
+    }
+
+    // A question that did not reach the server goes back in the box, with the profile it had.
+    pub fn asked(&mut self, sent: Result<(), String>, window: &mut Window, cx: &mut Context<Self>) {
+        let Some((id, profile)) = self.asking.take() else {
+            return;
+        };
+        self.keep(cx);
+        let back = self.drafts.update(cx, |d, cx| {
+            d.save_soon(cx);
+            let id = id?;
+            if sent.is_ok() {
+                d.landed(&id);
+                return None;
+            }
+            d.failed(&id)
+        });
+        if let Some((_, text)) = back {
+            self.input.update(cx, |i, cx| i.set_value(text, window, cx));
+            self.mode = Some(Mode::Ask);
+            self.profile = Some(profile);
+        }
+        self.note = sent.err();
         cx.notify();
     }
 

@@ -1,3 +1,5 @@
+#![recursion_limit = "256"]
+
 pub mod chat;
 pub mod design;
 pub mod diff;

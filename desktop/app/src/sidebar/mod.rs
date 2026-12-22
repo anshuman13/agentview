@@ -256,7 +256,13 @@ impl Sidebar {
         let workspace = cx.new(|cx| WorkspaceView::new(store.clone(), window, cx));
         Self {
             _subs: [
-                cx.observe(&store, |_, _, cx| cx.notify()),
+                cx.observe(&store, |s, store, cx| {
+                    // The chat asked for is open now, or did not open and the last one stays.
+                    if store.read(cx).chats.settled {
+                        s.opened = None;
+                    }
+                    cx.notify();
+                }),
                 cx.subscribe(&workspace, |s, _, e: &WorkspaceEvent, cx| match e {
                     WorkspaceEvent::Open(id) => s.open_saved(id, cx),
                     WorkspaceEvent::New(cwd) => s.new_in(cwd, cx),

@@ -43,7 +43,7 @@ use crate::settings::Settings;
 use crate::settings::prefs::{self, Prefs};
 use crate::sidebar::{self, PAGES, Page, Sidebar};
 use crate::sketches::{self, Sketches};
-use crate::store::Store;
+use crate::store::{Drafts, Store};
 use crate::theme::{Theme, tokens};
 use crate::travel::{self, Travel};
 use crate::workspace::{Opened, Pane, Workspace};
@@ -216,7 +216,15 @@ impl Shell {
     fn new(store: Entity<Store>, quick: QuickEntry, dir: PathBuf, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let sidebar = cx.new(|cx| Sidebar::new(store.clone(), window, cx));
         let statusbar = cx.new(|cx| StatusBar::new(store.clone(), sidebar.clone(), cx));
-        let transcript = cx.new(|cx| Transcript::new(store.clone(), window, cx));
+        let drafts = cx.new(|cx| {
+            cx.on_app_quit(|d: &mut Drafts, _| {
+                d.write();
+                async {}
+            })
+            .detach();
+            Drafts::open(&dir)
+        });
+        let transcript = cx.new(|cx| Transcript::new(store.clone(), drafts.clone(), window, cx));
         let workspace = cx.new(|cx| Workspace::new(store.clone(), dir.clone(), window, cx));
         let hub = Hub::open(store.read(cx).api(), dir.clone(), cx);
         let home = cx.new(|cx| Home::new(hub.clone(), dir.clone(), cx));
@@ -237,7 +245,7 @@ impl Shell {
         let settings = cx.new(|cx| Settings::new(store.read(cx).api(), dir.clone(), window, cx));
         let design = cx.new(|cx| Design::new(window, cx));
         let sketches = cx.new(|cx| Sketches::new(store.read(cx).api(), store.clone(), window, cx));
-        let ask = cx.new(|cx| AskBar::new(hub.clone(), window, cx));
+        let ask = cx.new(|cx| AskBar::new(hub.clone(), drafts, window, cx));
         let palette = cx.new(|cx| Palette::new(&dir, window, cx));
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
@@ -275,10 +283,26 @@ impl Shell {
                 s.sidebar.update(cx, |b, cx| b.open_page(Page::Tasks, cx));
                 s.tasks.update(cx, |t, cx| t.open(&open.0, window, cx));
             }),
-            cx.subscribe(&wiki, |s, _, ask: &AskChat, cx| s.ask_chat(ask, cx)),
-            cx.subscribe(&ask, |s, _, ask: &AskChat, cx| s.ask_chat(ask, cx)),
-            cx.subscribe(&finance, |s, _, ask: &AskChat, cx| s.ask_chat(ask, cx)),
-            cx.subscribe(&travel, |s, _, ask: &AskChat, cx| s.ask_chat(ask, cx)),
+            cx.subscribe_in(&wiki, window, |s, _, ask: &AskChat, window, cx| {
+                s.ask_chat(ask, window, cx, |s, sent, window, cx| {
+                    s.wiki.update(cx, |p, cx| p.asked(sent, window, cx));
+                });
+            }),
+            cx.subscribe_in(&ask, window, |s, _, ask: &AskChat, window, cx| {
+                s.ask_chat(ask, window, cx, |s, sent, window, cx| {
+                    s.ask.update(cx, |p, cx| p.asked(sent, window, cx));
+                });
+            }),
+            cx.subscribe_in(&finance, window, |s, _, ask: &AskChat, window, cx| {
+                s.ask_chat(ask, window, cx, |s, sent, window, cx| {
+                    s.finance.update(cx, |p, cx| p.asked(sent, window, cx));
+                });
+            }),
+            cx.subscribe_in(&travel, window, |s, _, ask: &AskChat, window, cx| {
+                s.ask_chat(ask, window, cx, |s, sent, window, cx| {
+                    s.travel.update(cx, |p, cx| p.asked(sent, window, cx));
+                });
+            }),
             cx.subscribe(&pulls, |s, _, open: &OpenChat, cx| {
                 s.sidebar.update(cx, |b, cx| b.open_chat(&open.0, cx));
             }),
@@ -457,10 +481,26 @@ impl Shell {
         cx.notify();
     }
 
-    fn ask_chat(&mut self, ask: &AskChat, cx: &mut Context<Self>) {
-        self.store
-            .update(cx, |st, cx| st.ask(ask.text.clone(), &ask.profile, cx));
-        self.sidebar.update(cx, |b, cx| b.open_page(Page::Chat, cx));
+    // Starts an Ask chat and shows it once the server has the question. `done` tells the page it came from, which stays
+    // when that failed.
+    fn ask_chat(
+        &mut self,
+        ask: &AskChat,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        done: impl FnOnce(&mut Self, Result<(), String>, &mut Window, &mut Context<Self>) + 'static,
+    ) {
+        let sent = self.store.read(cx).ask(ask.text.clone(), &ask.profile, cx);
+        cx.spawn_in(window, async move |this, cx| {
+            let sent = sent.await;
+            let _ = this.update_in(cx, |s, window, cx| {
+                if sent.is_ok() {
+                    s.sidebar.update(cx, |b, cx| b.open_page(Page::Chat, cx));
+                }
+                done(s, sent, window, cx);
+            });
+        })
+        .detach();
     }
 
     // A Search hit opens its page: a task's sheet, a meeting, a Library page or a routine.
@@ -569,7 +609,7 @@ impl Shell {
     fn new_sketch(&mut self, _: &sketches::NewSketch, window: &mut Window, cx: &mut Context<Self>) {
         self.sidebar.update(cx, |s, cx| s.open_page(Page::Chat, cx));
         let composer = self.transcript.read(cx).composer.clone();
-        composer.update(cx, |c, cx| c.set_text("/sketch ", window, cx));
+        composer.update(cx, |c, cx| c.start_command("/sketch ", window, cx));
     }
 
     // ⌘P over Sketches shows the files first: the sketch preview covers anything drawn over it.
@@ -653,6 +693,7 @@ impl Shell {
             "atLatest": store.chats.at_latest,
             "transcriptRows": self.transcript.read(cx).row_count(),
             "composer": self.transcript.read(cx).composer.read(cx).text(cx),
+            "failure": store.failure(),
             "voice": self.transcript.read(cx).composer.read(cx).voice_state(),
             "running": store.chats.session.running == Some(true),
             "pending": store.chats.pending.iter().map(|p| p.id()).collect::<Vec<_>>(),

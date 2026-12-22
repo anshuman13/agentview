@@ -1,12 +1,14 @@
 // The window's state as a GPUI entity fed by the event stream; views observe it.
 mod chats;
+mod drafts;
 mod rules;
 
 pub use chats::Chats;
+pub use drafts::{ASK, Drafts, restore_unsent};
 pub use rules::{SeenMark, append_to, held_order, merge_seen, merge_tail, trim_held, with_new};
 
 use crate::net::{Api, EventStream, ROW_WINDOW, StreamEvent};
-use crate::protocol::ClientMessage;
+use crate::protocol::{ClientMessage, ServerMessage};
 use gpui_kit::{App, AppContext, Context, Entity, Task};
 
 pub struct Store {
@@ -14,6 +16,10 @@ pub struct Store {
     pub linked: bool,
     // A page of older events is on its way.
     pub paging: bool,
+    // The chat whose last command failed, and why.
+    failed: Option<(String, String)>,
+    // Counts the switches to another chat, so a late failure does not undo a newer one.
+    switches: u64,
     api: Api,
     stream: EventStream,
     _pump: Task<()>,
@@ -29,7 +35,13 @@ impl Store {
                     let alive = this.update(cx, |store, cx| {
                         let changed = match ev {
                             StreamEvent::Link(up) => std::mem::replace(&mut store.linked, up) != up,
-                            StreamEvent::Message(msg) => store.chats.apply(*msg),
+                            StreamEvent::Message(msg) => match *msg {
+                                ServerMessage::Error { text } => {
+                                    store.refused(text);
+                                    true
+                                }
+                                msg => store.chats.apply(msg),
+                            },
                         };
                         if changed {
                             // A new_session switches this stream to the new chat, so a reconnect asks for that one.
@@ -48,6 +60,8 @@ impl Store {
                 chats: Chats::new(),
                 linked: false,
                 paging: false,
+                failed: None,
+                switches: 0,
                 api,
                 stream,
                 _pump: pump,
@@ -59,53 +73,111 @@ impl Store {
         self.api.clone()
     }
 
+    // What the open chat's draft is kept under: its session, which a restart keeps, or its own id until it has one.
+    pub fn draft_key(&self) -> &str {
+        let session = &self.chats.session;
+        session
+            .session_id
+            .as_deref()
+            .filter(|s| !s.is_empty())
+            .unwrap_or(&session.id)
+    }
+
     pub fn chat_id(&self) -> &str {
         &self.chats.session.id
     }
 
-    // POST /api/cmd off the foreground thread; a failure is logged, the stream shows the outcome.
-    pub fn send(&self, msg: ClientMessage, cx: &mut Context<Self>) {
+    // POST /api/cmd off the foreground thread; the stream shows what a command did.
+    pub fn call(&self, msg: ClientMessage, cx: &App) -> Task<Result<(), String>> {
         let (api, cid, chat) = (self.api.clone(), self.stream.cid.clone(), self.chat_id().to_owned());
-        cx.background_spawn(async move {
-            if let Err(e) = api.cmd(&cid, &chat, &msg) {
-                log::warn!("command failed: {e}");
-            }
+        cx.background_spawn(async move { api.cmd(&cid, &chat, &msg) })
+    }
+
+    // Sends for the open chat; a failure is the line under its box until the next command. True once the server has it.
+    pub fn post(&mut self, msg: ClientMessage, cx: &mut Context<Self>) -> Task<bool> {
+        if self.failed.take().is_some() {
+            cx.notify();
+        }
+        let (chat, reply) = (self.chat_id().to_owned(), self.call(msg, cx));
+        cx.spawn(async move |this, cx| {
+            let Err(e) = reply.await else { return true };
+            let _ = this.update(cx, |store, cx| {
+                store.failed = Some((chat, e));
+                cx.notify();
+            });
+            false
         })
-        .detach();
+    }
+
+    pub fn send(&mut self, msg: ClientMessage, cx: &mut Context<Self>) {
+        self.post(msg, cx).detach();
+    }
+
+    // Why the open chat's last command failed.
+    pub fn failure(&self) -> Option<&str> {
+        self.failed
+            .as_ref()
+            .filter(|(chat, _)| chat == self.chat_id())
+            .map(|(_, line)| line.as_str())
     }
 
     // Starts an Ask chat with the question; the server switches this stream to it.
-    pub fn ask(&self, text: String, profile: &str, cx: &mut Context<Self>) {
+    pub fn ask(&self, text: String, profile: &str, cx: &App) -> Task<Result<(), String>> {
         let msg = ClientMessage::NewSession {
             profile: profile.to_owned(),
             provider: "claude",
             text,
         };
-        self.send(msg, cx);
+        self.call(msg, cx)
+    }
+
+    // Sends a command that shows another chat; when it fails the chat on screen stays the open one.
+    fn switch(&mut self, msg: ClientMessage, cx: &mut Context<Self>) {
+        self.chats.open();
+        self.switches += 1;
+        let (switch, sent) = (self.switches, self.post(msg, cx));
+        cx.spawn(async move |this, cx| {
+            if sent.await {
+                return;
+            }
+            let _ = this.update(cx, |store, cx| {
+                if store.switches == switch {
+                    store.stay();
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    fn stay(&mut self) {
+        if !self.chats.settled {
+            self.stream.set_chat(&self.chats.session.id);
+            self.chats.settled = true;
+        }
+    }
+
+    // The server's word on the stream that a command failed after it had taken it.
+    fn refused(&mut self, text: String) {
+        self.failed = Some((self.chat_id().to_owned(), text));
+        self.stay();
     }
 
     // Starts a chat in a folder; the server switches this stream to it.
     pub fn new_in(&mut self, cwd: &str, cx: &mut Context<Self>) {
-        self.chats.open();
-        self.send(ClientMessage::NewIn { cwd: cwd.to_owned() }, cx);
+        self.switch(ClientMessage::NewIn { cwd: cwd.to_owned() }, cx);
     }
 
     // Opens a saved chat as a live one; the stream follows its init.
     pub fn open_saved(&mut self, session: &str, cx: &mut Context<Self>) {
-        self.chats.open();
-        self.send(
-            ClientMessage::OpenSession {
-                session_id: session.to_owned(),
-            },
-            cx,
-        );
+        let session_id = session.to_owned();
+        self.switch(ClientMessage::OpenSession { session_id }, cx);
     }
 
     // Shows another chat: its init arrives on the stream, and a reconnect asks for it.
     pub fn open(&mut self, chat: &str, cx: &mut Context<Self>) {
         self.stream.set_chat(chat);
-        self.chats.open();
-        self.send(ClientMessage::View { id: chat.to_owned() }, cx);
+        self.switch(ClientMessage::View { id: chat.to_owned() }, cx);
     }
 
     // Loads the page of events before the first held one.

@@ -62,6 +62,8 @@ pub struct Wiki {
     sheet: Option<Sheet>,
     ask: Entity<InputState>,
     asking: bool,
+    // The question is on its way to a chat.
+    sending: bool,
     draft: Entity<InputState>,
     drafting: bool,
     edit: Entity<InputState>,
@@ -102,9 +104,9 @@ impl Wiki {
                 InputEvent::PressEnter { .. } | InputEvent::Blur => w.create_page(window, cx),
                 _ => {}
             }),
-            cx.subscribe_in(&ask, window, |w, _, ev: &InputEvent, window, cx| {
+            cx.subscribe(&ask, |w, _, ev: &InputEvent, cx| {
                 if let InputEvent::PressEnter { .. } = ev {
-                    w.send_ask(window, cx);
+                    w.send_ask(cx);
                 }
             }),
             cx.subscribe_in(&draft, window, |w, _, ev: &InputEvent, window, cx| {
@@ -128,6 +130,7 @@ impl Wiki {
             sheet: None,
             ask,
             asking: false,
+            sending: false,
             draft,
             drafting: false,
             edit,
@@ -454,9 +457,9 @@ impl Wiki {
         cx.notify();
     }
 
-    fn send_ask(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn send_ask(&mut self, cx: &mut Context<Self>) {
         let q = self.ask.read(cx).value().trim().to_string();
-        if q.is_empty() {
+        if q.is_empty() || std::mem::replace(&mut self.sending, true) {
             return;
         }
         let page = match &self.view {
@@ -474,12 +477,20 @@ impl Wiki {
             page.as_deref(),
             now_ms(),
         );
+        cx.emit(AskChat { text: body, profile });
+    }
+
+    // The question leaves its box once a chat has it.
+    pub fn asked(&mut self, sent: Result<(), String>, window: &mut Window, cx: &mut Context<Self>) {
+        self.sending = false;
+        if let Err(e) = sent {
+            return self.say(e, Vec::new(), cx);
+        }
         self.ask.update(cx, |i, cx| i.set_value("", window, cx));
         self.asking = false;
         if self.sheet == Some(Sheet::Ask) {
             self.sheet = None;
         }
-        cx.emit(AskChat { text: body, profile });
         cx.notify();
     }
 

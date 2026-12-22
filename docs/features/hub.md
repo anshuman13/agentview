@@ -43,6 +43,9 @@ guessed profile. Typed text shows the Task or Ask Claude and Work or Personal ch
 next meeting within an hour of one, Draft my weekly update on Thursday and Friday afternoons, else Plan my day, What's
 next or Wrap up my day.
 
+On the desktop a question that does not reach the server goes back in the bar with one line saying why, and the page
+stays; the chat opens once the server has it.
+
 On the phone the bar also has a mic, When? chips and reads times, #tags, repeats and estimates in the text. On the desktop
 a new task is undated. Phone dictation keeps listening through pauses until tapped again (`Voice.kt`).
 

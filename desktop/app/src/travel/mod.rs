@@ -433,6 +433,12 @@ impl Travel {
         });
     }
 
+    pub fn asked(&mut self, sent: Result<(), String>, _: &mut Window, cx: &mut Context<Self>) {
+        if let Err(e) = sent {
+            self.say(e, cx);
+        }
+    }
+
     pub fn copy_summary(&mut self, cx: &mut Context<Self>) {
         let Some(t) = self.trip().cloned() else { return };
         let text = rules::summary(&t, &self.receipts_of(&t.id));

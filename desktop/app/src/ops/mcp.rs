@@ -91,7 +91,8 @@ impl McpPage {
         }
         self.busy = true;
         self.error = None;
-        self.store.update(cx, |s, cx| s.send(ClientMessage::McpStatus, cx));
+        // The probe below says when the server is gone.
+        self.store.read(cx).call(ClientMessage::McpStatus, cx).detach();
         let (api, chat, connectors) = (self.api.clone(), chat_id(&self.store, cx), self.can("connectors", cx));
         cx.spawn(async move |this, cx| {
             let got = cx
@@ -157,7 +158,13 @@ impl McpPage {
     }
 
     fn send(&mut self, msg: ClientMessage, cx: &mut Context<Self>) {
-        self.store.update(cx, |s, cx| s.send(msg, cx));
+        let sent = self.store.read(cx).call(msg, cx);
+        cx.spawn(async move |this, cx| {
+            if let Err(e) = sent.await {
+                let _ = this.update(cx, |p, cx| p.say(e, cx));
+            }
+        })
+        .detach();
     }
 
     fn login(&mut self, r: &McpRow, how: &str, cx: &mut Context<Self>) {

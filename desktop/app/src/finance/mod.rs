@@ -425,6 +425,12 @@ impl Finance {
         });
     }
 
+    pub fn asked(&mut self, sent: Result<(), String>, _: &mut Window, cx: &mut Context<Self>) {
+        if let Err(e) = sent {
+            self.say(e, cx);
+        }
+    }
+
     // The portfolio with holdings named by their watchlist entries.
     pub fn named(&self, d: &FinanceData) -> FinanceData {
         match &self.market.data {

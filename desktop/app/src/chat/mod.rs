@@ -24,7 +24,7 @@ use gpui_kit::*;
 use crate::net::SavedSession;
 use crate::protocol::{ChatEvent, ClientMessage, PendingRequest};
 use crate::shell::frames;
-use crate::store::Store;
+use crate::store::{Drafts, Store};
 use crate::theme::{Theme, tokens};
 
 // Longest tool input or result text an open tool row shows.
@@ -48,9 +48,9 @@ pub struct Transcript {
 }
 
 impl Transcript {
-    pub fn new(store: Entity<Store>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(store: Entity<Store>, drafts: Entity<Drafts>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let scroller = cx.new(|cx| MessageScrollerState::new(0, cx));
-        let composer = cx.new(|cx| Composer::new(store.clone(), window, cx));
+        let composer = cx.new(|cx| Composer::new(store.clone(), drafts, window, cx));
         let subs = vec![
             cx.observe(&store, |t, _, cx| t.sync(cx)),
             cx.observe(&scroller, |t, scroller, cx| {

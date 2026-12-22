@@ -1,5 +1,9 @@
 package no.pradhan.agentview.nativeapp.chat
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import no.pradhan.agentview.nativeapp.chat.composer.MAX_ROWS
 import no.pradhan.agentview.nativeapp.chat.composer.Part
 import no.pradhan.agentview.nativeapp.chat.composer.Trigger
@@ -7,12 +11,14 @@ import no.pradhan.agentview.nativeapp.chat.composer.acceptSuggestion
 import no.pradhan.agentview.nativeapp.chat.composer.commandTrigger
 import no.pradhan.agentview.nativeapp.chat.composer.rankCommands
 import no.pradhan.agentview.nativeapp.chat.composer.rankFiles
+import no.pradhan.agentview.nativeapp.chat.composer.restoreUnsent
 import no.pradhan.agentview.nativeapp.chat.composer.shellCommand
 import no.pradhan.agentview.nativeapp.chat.composer.userParts
 import no.pradhan.agentview.nativeapp.net.CommandInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.io.File
 
 class ComposerLogicTest {
     private val cmds =
@@ -62,6 +68,13 @@ class ComposerLogicTest {
         )
         assertEquals(listOf(Part.Image("/x.png")), userParts("[Image: /x.png] "))
         assertEquals(listOf(Part.Text("plain")), userParts("plain"))
+    }
+
+    @Test fun unsentTextGoesInFrontOfWhatWasTypedSince() {
+        for (c in Json.parseToJsonElement(File("../../shared/fixtures/restore-unsent.json").readText()).jsonArray) {
+            val s = { key: String -> c.jsonObject.getValue(key).jsonPrimitive.content }
+            assertEquals(s("name"), s("expected"), restoreUnsent(s("current"), s("sent")))
+        }
     }
 
     @Test fun bangIsAShellCommand() {

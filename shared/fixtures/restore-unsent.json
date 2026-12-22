@@ -1,0 +1,6 @@
+[
+  { "name": "an empty box takes the text back", "current": "", "sent": "Fix the test", "expected": "Fix the test" },
+  { "name": "blank text typed since is replaced", "current": " \n", "sent": "Fix the test", "expected": "Fix the test" },
+  { "name": "the unsent text goes in front of what was typed since", "current": "and push", "sent": "Fix the test", "expected": "Fix the test\nand push" },
+  { "name": "lines on both sides stay", "current": "c\nd", "sent": "a\nb", "expected": "a\nb\nc\nd" }
+]

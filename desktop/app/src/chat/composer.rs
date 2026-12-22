@@ -15,7 +15,7 @@ use super::voice::{self, Heard, Listening, Words};
 use crate::net::{Api, server};
 use crate::protocol::ClientMessage;
 use crate::shell::RunInTerminal;
-use crate::store::Store;
+use crate::store::{Drafts, Store};
 use crate::theme::{Theme, tokens};
 use crate::workspace::terminal::rules::shell_command;
 
@@ -39,35 +39,38 @@ pub fn message(text: &str, running: bool, stop: bool, id: String) -> Option<Clie
 // Voice input while the mic is on, or while its last words arrive.
 struct Voice {
     listening: Option<Listening>,
-    // The chat it was started in, and the text it put in the field; another chat or an edit ends voice.
-    chat: String,
+    // The text it put in the field; another chat or an edit ends voice.
     shown: String,
     _task: Task<()>,
 }
 
 pub struct Composer {
     store: Entity<Store>,
+    drafts: Entity<Drafts>,
+    // The chat whose text the box holds, and what its draft is kept under.
+    chat: String,
+    key: String,
     input: Entity<TextareaState>,
     hint: String,
     voice: Option<Voice>,
-    voice_note: Option<String>,
+    note: Option<String>,
     _subs: Vec<Subscription>,
 }
 
 impl Composer {
-    pub fn new(store: Entity<Store>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(store: Entity<Store>, drafts: Entity<Drafts>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let input = cx.new(|cx| {
             TextareaState::new(window, cx)
                 .submit_on_enter(true)
                 .auto_grow(1, 10)
                 .placeholder("Ask anything · / commands · @ files · @chat: chats")
         });
+        let text = drafts.read(cx).get("").to_owned();
+        input.update(cx, |i, cx| i.set_value(text, window, cx));
         Self {
             _subs: vec![
-                cx.observe(&store, |c, store, cx| {
-                    if c.voice.as_ref().is_some_and(|v| v.chat != store.read(cx).chat_id()) {
-                        c.stop_voice(cx);
-                    }
+                cx.observe_in(&store, window, |c, _, window, cx| {
+                    c.follow(window, cx);
                     cx.notify();
                 }),
                 cx.subscribe(&input, |c, _, e: &InputEvent, cx| {
@@ -77,22 +80,74 @@ impl Composer {
                 }),
             ],
             store,
+            drafts,
+            chat: String::new(),
+            key: String::new(),
             input,
             hint: String::new(),
             voice: None,
-            voice_note: None,
+            note: None,
         }
+    }
+
+    // Shows the open chat's own text. What was typed before the first chat arrived goes with it.
+    fn follow(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let store = self.store.read(cx);
+        let (chat, key) = (store.chat_id().to_owned(), store.draft_key().to_owned());
+        if key == self.key {
+            return;
+        }
+        // The last key's change event may still be on its way.
+        self.keep(cx);
+        if chat != self.chat {
+            self.stop_voice(cx);
+            self.note = None;
+        }
+        let same = chat == self.chat || self.chat.is_empty();
+        let from = std::mem::replace(&mut self.key, key.clone());
+        self.chat = chat;
+        let text = self.drafts.update(cx, |d, cx| {
+            if same {
+                d.rename(&from, &key);
+                d.save_soon(cx);
+            }
+            d.get(&key).to_owned()
+        });
+        self.put(text, window, cx);
+    }
+
+    // Replaces the text, with the caret at its end.
+    fn put(&self, text: String, window: &mut Window, cx: &mut Context<Self>) {
+        if text == self.text(cx) {
+            return;
+        }
+        self.input.update(cx, |i, cx| {
+            let end = text.len();
+            i.set_value(text, window, cx);
+            i.set_selected_range(end..end, cx);
+        });
+    }
+
+    fn keep(&self, cx: &mut Context<Self>) {
+        let text = self.text(cx);
+        self.drafts.update(cx, |d, cx| {
+            if d.set(&self.key, &text) {
+                d.save_soon(cx);
+            }
+        });
     }
 
     pub fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
         self.input.update(cx, |i, cx| i.focus(window, cx));
     }
 
-    pub fn set_text(&self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
-        self.input.update(cx, |i, cx| {
-            i.set_value(text, window, cx);
-            i.focus(window, cx);
-        });
+    // Puts a command such as `/sketch` in front of the text.
+    pub fn start_command(&self, command: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let text = self.text(cx);
+        if !text.starts_with(command) {
+            self.put(format!("{command}{text}"), window, cx);
+        }
+        self.focus(window, cx);
     }
 
     pub fn text(&self, cx: &App) -> String {
@@ -151,8 +206,8 @@ impl Composer {
     // Uploads each (name, mime, bytes) through /api/paste and adds its "[Image: path]" or "[File: path]" mark.
     fn upload(&mut self, files: Vec<(String, String, Vec<u8>)>, window: &mut Window, cx: &mut Context<Self>) {
         let api = Api::new(server());
-        let input = self.input.clone();
-        cx.spawn_in(window, async move |_, cx| {
+        let key = self.key.clone();
+        cx.spawn_in(window, async move |this, cx| {
             let marks = cx
                 .background_spawn(async move {
                     files
@@ -164,9 +219,20 @@ impl Composer {
                         .collect::<String>()
                 })
                 .await;
-            if !marks.is_empty() {
-                let _ = input.update_in(cx, |i, window, cx| i.insert(marks, window, cx));
+            if marks.is_empty() {
+                return;
             }
+            let _ = this.update_in(cx, |c, window, cx| {
+                if c.key == key {
+                    return c.input.update(cx, |i, cx| i.insert(marks, window, cx));
+                }
+                // Another chat is open by now: the mark goes to the text of the one it was picked for.
+                c.drafts.update(cx, |d, cx| {
+                    let text = format!("{}{marks}", d.get(&key));
+                    d.set(&key, &text);
+                    d.save_soon(cx);
+                });
+            });
         })
         .detach();
     }
@@ -180,6 +246,7 @@ impl Composer {
 
     // An edit by hand ends voice; before the microphone opens, voice takes the typed text as its start.
     fn edited(&mut self, cx: &mut Context<Self>) {
+        self.keep(cx);
         let now = self.text(cx);
         if self
             .voice
@@ -204,14 +271,14 @@ impl Composer {
             Some(_) if self.listening() => "listening",
             Some(_) => "finishing",
         };
-        serde_json::json!({ "state": on, "note": self.voice_note })
+        serde_json::json!({ "state": on, "note": self.note })
     }
 
     // The mic button: listens until it is clicked again, the message is sent, the text is edited by hand or the chat
     // leaves the screen.
     fn toggle_voice(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         cx.notify();
-        self.voice_note = None;
+        self.note = None;
         match self.voice.as_mut().map(|v| &mut v.listening) {
             Some(Some(l)) if l.on() => return l.finish(),
             Some(None) => return self.voice = None,
@@ -233,7 +300,7 @@ impl Composer {
                         Some(Words::after(&text))
                     }
                     (Err(e), _) => {
-                        c.voice_note = Some(e);
+                        c.note = Some(e);
                         None
                     }
                     _ => None,
@@ -254,7 +321,6 @@ impl Composer {
         });
         self.voice = Some(Voice {
             listening: None,
-            chat: self.store.read(cx).chat_id().to_owned(),
             shown: String::new(),
             _task: task,
         });
@@ -282,7 +348,7 @@ impl Composer {
             Heard::Failed(e) => {
                 // Turning the mic off before a word was said is no failure.
                 if self.listening() {
-                    self.voice_note = Some(e);
+                    self.note = Some(e);
                 }
                 false
             }
@@ -293,7 +359,7 @@ impl Composer {
     // `stop` is ⌘Enter; text sent while a question or permission waits stops the turn too.
     fn submit(&mut self, stop: bool, window: &mut Window, cx: &mut Context<Self>) {
         self.voice = None;
-        self.voice_note = None;
+        self.note = None;
         let text = self.text(cx);
         if let Some(cmd) = shell_command(&text) {
             window.dispatch_action(Box::new(RunInTerminal { cmd: cmd.to_owned() }), cx);
@@ -302,11 +368,42 @@ impl Composer {
         }
         let chats = &self.store.read(cx).chats;
         let stop = (stop || !chats.pending.is_empty()) && can(&chats.session, "steering");
-        let Some(msg) = message(&text, self.running(cx), stop, uuid::Uuid::new_v4().to_string()) else {
+        let text = text.trim();
+        let id = self.drafts.read(cx).id_for(&self.key, text);
+        let Some(msg) = message(text, self.running(cx), stop, id.clone()) else {
             return;
         };
-        self.store.update(cx, |s, cx| s.send(msg, cx));
+        self.drafts.update(cx, |d, cx| {
+            d.send(&self.key, &id, text);
+            d.save_soon(cx);
+        });
         self.input.update(cx, |i, cx| i.set_value("", window, cx));
+        let sent = self.store.update(cx, |s, cx| s.post(msg, cx));
+        cx.spawn_in(window, async move |this, cx| {
+            let ok = sent.await;
+            let _ = this.update_in(cx, |c, window, cx| c.sent(&id, ok, window, cx));
+        })
+        .detach();
+    }
+
+    // A prompt that did not reach the server goes back in the box of the chat it was sent from.
+    fn sent(&mut self, id: &str, ok: bool, window: &mut Window, cx: &mut Context<Self>) {
+        // Keys typed since may still have their change event on its way.
+        self.keep(cx);
+        let back = self.drafts.update(cx, |d, cx| {
+            d.save_soon(cx);
+            if ok {
+                d.landed(id);
+                return None;
+            }
+            d.failed(id)
+        });
+        if let Some((key, text)) = back
+            && key == self.key
+        {
+            self.stop_voice(cx);
+            self.put(text, window, cx);
+        }
     }
 
     // The permission mode button and its menu.
@@ -456,10 +553,13 @@ impl Render for Composer {
             self.input.update(cx, |i, cx| i.set_placeholder(hint, window, cx));
         }
         let listening = self.listening();
-        let note = if listening {
-            Some("Listening…".to_owned())
+        let failure = self.store.read(cx).failure().map(str::to_owned);
+        let (note, note_color) = if listening {
+            (Some("Listening…".to_owned()), c.fg_muted)
+        } else if failure.is_some() {
+            (failure, c.err)
         } else {
-            self.voice_note.clone()
+            (self.note.clone(), c.fg_muted)
         };
         let this = cx.entity();
         let toolbar = |id: &'static str, name: &'static str| {
@@ -553,7 +653,14 @@ impl Render for Composer {
                     .line_height(px(16.))
                     .text_color(c.fg_muted)
                     .gap(tokens::SPACE_8)
-                    .child(div().flex_1().min_w_0().truncate().children(note))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .text_color(note_color)
+                            .children(note),
+                    )
                     .children(context.map(|p| div().flex_none().child(format!("{p}% context")))),
             )
             .text_color(c.fg)

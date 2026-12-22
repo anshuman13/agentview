@@ -29,6 +29,8 @@ pub fn set_server(base: &str) {
         let _ = CHOSEN.set(base.trim_end_matches('/').to_owned());
     }
 }
+// What a command says that got no answer, as on Android.
+const NOT_CONNECTED: &str = "Not connected, that did not reach the server";
 // Events per page, as ROW_WINDOW in shared/protocol.ts.
 pub const ROW_WINDOW: usize = 150;
 
@@ -72,13 +74,23 @@ impl Api {
     }
 
     // POST /api/cmd for the chat; `cid` names the event stream the reply goes to.
-    pub fn cmd(&self, cid: &str, chat: &str, msg: &ClientMessage) -> NetResult<()> {
+    // The error is one line for the user.
+    pub fn cmd(&self, cid: &str, chat: &str, msg: &ClientMessage) -> Result<(), String> {
         let url = self.url("/api/cmd", &[("cid", cid), ("chat", chat)]);
-        self.agent
+        let body = serde_json::to_string(msg).map_err(|e| e.to_string())?;
+        let reply = self
+            .agent
             .post(&url)
+            .config()
+            .http_status_as_error(false)
+            .build()
             .header("content-type", "application/json")
-            .send(serde_json::to_string(msg)?)?;
-        Ok(())
+            .send(body)
+            .map_err(|e| {
+                log::warn!("command failed: {e}");
+                NOT_CONNECTED.to_owned()
+            })?;
+        reply_text(reply).map(drop).map_err(|e| e.to_string())
     }
 
     // GET /api/chat/events: up to `limit` events before the event `before`.
@@ -200,6 +212,32 @@ mod tests {
             "a.ts already exists"
         );
         assert_eq!(error_text(502, "<html>"), "Server returned HTTP 502");
+    }
+
+    #[test]
+    fn a_refused_answer_says_why() {
+        let answer = ClientMessage::Answer {
+            id: "q1".into(),
+            answers: [("Which?".to_owned(), "This".to_owned())].into(),
+        };
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let api = Api::new(&format!("http://{}", listener.local_addr().unwrap()));
+        let server = std::thread::spawn(move || {
+            use std::io::{Read, Write};
+            let (mut s, _) = listener.accept().unwrap();
+            let mut read = Vec::new();
+            while !read.ends_with(b"}}") {
+                let mut some = [0; 1024];
+                let n = s.read(&mut some).unwrap();
+                read.extend_from_slice(&some[..n]);
+            }
+            let body = r#"{"error":"No stream for this command"}"#;
+            write!(s, "HTTP/1.1 409 X\r\ncontent-length: {}\r\n\r\n{body}", body.len()).unwrap();
+        });
+        assert_eq!(api.cmd("c", "a", &answer).unwrap_err(), "No stream for this command");
+        server.join().unwrap();
+        // The listener is gone, so nothing answers on that port now.
+        assert_eq!(api.cmd("c", "a", &answer).unwrap_err(), NOT_CONNECTED);
     }
 
     #[test]
