@@ -32,7 +32,8 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
   solved
 - **History**: the History button puts the graph in the main area, 200 commits a page. A commit lists its files and compares
   with its first parent, the first commit with an empty folder; two refs compare directly (two dots) or from their merge
-  base, and one side can be the working tree. Diffs show inline or split
+  base, and one side can be the working tree. Diffs show inline or split. A graph, comparison or file
+  that did not load has a line with Retry, and the rows from before stay
 
 Branches, tags, remotes, stashes, worktrees, cherry-pick, revert, rebase, reset, undo commit, force push and taking one side
 of a conflict are in no client. The phone can check out and merge a pull request. Use git in the terminal for the rest.

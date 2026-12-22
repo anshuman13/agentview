@@ -13,7 +13,7 @@ use super::lanes::{Half, Laid, LaneRow, layout};
 use crate::diff::{DiffMode, DiffPane, diff_view};
 use crate::net::{Api, Compared, GraphCommit, NetResult};
 use crate::sidebar::parts;
-use crate::theme::{Colors, Theme, tokens};
+use crate::theme::{Colors, Theme, kit, tokens};
 use crate::workspace::editor::{code_lang, grammar};
 use crate::workspace::files::fetch;
 use crate::workspace::wide::wide_diff;
@@ -42,6 +42,17 @@ struct Picked {
     new: String,
 }
 
+// A comparison or file that did not load, for its line and Retry.
+enum Load {
+    Compare {
+        a: String,
+        b: String,
+        three: bool,
+        file: Option<String>,
+    },
+    File(String),
+}
+
 pub struct History {
     api: Api,
     chat: String,
@@ -56,6 +67,11 @@ pub struct History {
     picked: Option<Picked>,
     mode: DiffMode,
     note: Option<String>,
+    failed: Option<(Load, String)>,
+    // The commit the graph did not load from, and why.
+    unpaged: Option<(usize, String)>,
+    // An answer about the graph to an earlier request is dropped.
+    asked: u64,
     scroll: UniformListScrollHandle,
     diff_pane: DiffPane,
     // Where the diff is scrolled to with word wrap off.
@@ -94,6 +110,9 @@ impl History {
             picked: None,
             mode: DiffMode::Inline,
             note: None,
+            failed: None,
+            unpaged: None,
+            asked: 0,
             scroll: UniformListScrollHandle::new(),
             diff_pane: DiffPane::default(),
             wide: ScrollHandle::new(),
@@ -106,32 +125,44 @@ impl History {
         self.chat = chat.to_owned();
         self.compared = None;
         self.picked = None;
-        self.reload(cx);
-    }
-
-    pub fn reload(&mut self, cx: &mut Context<Self>) {
+        self.failed = None;
+        self.unpaged = None;
         self.commits.clear();
         self.lanes.clear();
         self.rows = Rc::default();
-        self.load_page(cx);
+        self.more = false;
+        self.reload(cx);
     }
 
-    fn load_page(&mut self, cx: &mut Context<Self>) {
+    // The rows stay until the new ones are here.
+    pub fn reload(&mut self, cx: &mut Context<Self>) {
+        self.load_page(0, cx);
+    }
+
+    fn load_page(&mut self, skip: usize, cx: &mut Context<Self>) {
         if self.chat.is_empty() {
             return;
         }
-        let (api, chat, skip) = (self.api.clone(), self.chat.clone(), self.commits.len());
+        self.asked += 1;
+        let (api, chat, asked) = (self.api.clone(), self.chat.clone(), self.asked);
         fetch(
             cx,
             move || api.graph(&chat, skip, PAGE),
             move |h, r, cx| {
+                if h.asked != asked {
+                    return;
+                }
                 match r {
-                    Ok(page) if h.commits.len() == skip => {
-                        h.note = None;
+                    Ok(page) => {
+                        h.unpaged = None;
+                        if skip == 0 {
+                            h.commits.clear();
+                            h.lanes.clear();
+                            h.rows = Rc::default();
+                        }
                         h.append(page.commits);
                     }
-                    Ok(_) => {}
-                    Err(e) => h.note = Some(e.to_string()),
+                    Err(e) => h.unpaged = Some((skip, e.to_string())),
                 }
                 cx.notify();
             },
@@ -174,13 +205,15 @@ impl History {
     fn run_compare(&mut self, a: String, b: String, three: bool, file: Option<String>, cx: &mut Context<Self>) {
         let (api, chat) = (self.api.clone(), self.chat.clone());
         self.picked = None;
+        let (from, to) = (a.clone(), b.clone());
         fetch(
             cx,
-            move || api.compare(&chat, &a, &b, three).map(|files| (a, b, files)),
+            move || api.compare(&chat, &from, &to, three),
             move |h, r, cx| {
                 match r {
-                    Ok((a, b, files)) => {
+                    Ok(files) => {
                         h.note = None;
+                        h.failed = None;
                         let from = files.from.clone().unwrap_or_else(|| a.clone());
                         let at = files.files.iter().position(|f| Some(&f.path) == file.as_ref());
                         h.compared = Some(Comparison { a, b, from, files });
@@ -189,11 +222,34 @@ impl History {
                             h.pick_file(path, cx);
                         }
                     }
-                    Err(e) => h.note = Some(e.to_string()),
+                    Err(e) => h.failed = Some((Load::Compare { a, b, three, file }, e.to_string())),
                 }
                 cx.notify();
             },
         );
+    }
+
+    fn retry(&mut self, cx: &mut Context<Self>) {
+        match self.failed.take() {
+            Some((Load::Compare { a, b, three, file }, _)) => self.run_compare(a, b, three, file, cx),
+            Some((Load::File(path), _)) => self.pick_file(path, cx),
+            None => self.load_page(self.unpaged.as_ref().map_or(0, |u| u.0), cx),
+        }
+    }
+
+    fn failed_el(&self, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
+        let (what, why) = match (&self.failed, &self.unpaged) {
+            (Some((Load::Compare { a, b, .. }, why)), _) => {
+                (format!("compare {} with {}", shown_ref(a), shown_ref(b)), why)
+            }
+            (Some((Load::File(path), why)), _) => (format!("load {path}"), why),
+            (None, Some((0, why))) if self.compared.is_none() => ("load the history".to_owned(), why),
+            (None, Some((_, why))) if self.compared.is_none() => ("load more of the history".to_owned(), why),
+            _ => return None,
+        };
+        let retry = kit::button("history-retry", "Retry", c).on_click(cx.listener(|h, _, _, cx| h.retry(cx)));
+        let line = kit::failed(format!("Could not {what}: {why}"), Some(retry), c);
+        Some(line.flex_none().m(tokens::SPACE_8))
     }
 
     fn pick_commit(&mut self, i: usize, window: &mut Window, cx: &mut Context<Self>) {
@@ -226,6 +282,7 @@ impl History {
             return;
         };
         let (api, chat, from, b) = (self.api.clone(), self.chat.clone(), cmp.from.clone(), cmp.b.clone());
+        let asked = path.clone();
         fetch(
             cx,
             move || -> NetResult<Picked> {
@@ -242,13 +299,14 @@ impl History {
                     path,
                 })
             },
-            |h, r, cx| {
+            move |h, r, cx| {
                 match r {
                     Ok(p) => {
+                        h.failed = None;
                         h.picked = Some(p);
                         h.wide.set_offset(Point::default());
                     }
-                    Err(e) => h.note = Some(e.to_string()),
+                    Err(e) => h.failed = Some((Load::File(asked), e.to_string())),
                 }
                 cx.notify();
             },
@@ -261,7 +319,7 @@ impl History {
                 .label("Load more")
                 .ghost()
                 .xsmall()
-                .on_click(cx.listener(|h, _, _, cx| h.load_page(cx)))
+                .on_click(cx.listener(|h, _, _, cx| h.load_page(h.commits.len(), cx)))
                 .into_any_element();
         };
         let colors = [c.accent, c.ok, c.warn, c.agent, c.err];
@@ -413,6 +471,7 @@ impl History {
                             .on_click(cx.listener(|h, _, _, cx| {
                                 h.compared = None;
                                 h.picked = None;
+                                h.failed = None;
                                 cx.notify();
                             })),
                     ),
@@ -450,6 +509,8 @@ impl History {
             "commits": self.commits.len(),
             "compared": self.compared.as_ref().map(|c| c.files.files.iter().map(|f| &f.path).collect::<Vec<_>>()),
             "picked": self.picked.as_ref().map(|p| &p.path),
+            "failed": self.failed.as_ref().map(|(_, why)| why),
+            "unpaged": self.unpaged.as_ref().map(|(_, why)| why),
         })
     }
 }
@@ -543,6 +604,7 @@ impl Render for History {
                     .text_color(c.fg_muted)
                     .child(n)
             }))
+            .children(self.failed_el(&c, cx))
             .child(div().flex_1().min_h_0().child(body))
     }
 }
