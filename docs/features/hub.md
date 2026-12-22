@@ -414,16 +414,22 @@ More > Memory (`codex/memory/`). A `wiki:memory` link and a search hit on a memo
 
 ### Routines
 
-A routine is a prompt the hub runs on a schedule. Its row shows the schedule in words and the next run, and at most one
-badge: Running, Queued, Failed or Off. A job held by its account's usage limit says until when (`job-held.json`). Run now
+A routine is a prompt the hub runs on a schedule. Its row shows the schedule in words and the next run. On the phone it has
+at most one badge: Running, Queued, Failed or Off. A job held by its account's usage limit says until when (`job-held.json`). Run now
 runs it once within a minute, also when it is off.
 
 A job's page has the name, When (`job-schedule.json`), the prompt, Only push when it found something, and its runs newest
 first with their output. The hub stores each run's cost. A job with a repo opens an unattended chat in a new worktree
 instead, sandboxed to it, and nothing is pushed until you approve it ([autopilot.md](../autopilot.md)).
 
-- **Desktop** (`desktop/app/src/hub/jobs/`): New routine, the kind buttons, day and time, or a custom line the hub can run
-  (Custom starts as once, an hour from now), and the tasks a job added. It shows the account and where the job runs but cannot change them
+- **Desktop** (`desktop/app/src/hub/jobs/`): the list has the failed routines first, with the reason in the muted line, then
+  the others by their next run, then those that are off (`job_place`). Only a failure has a badge; running and queued stand
+  in the muted line. Common cron lines read as words, "Every 30 min, 08-17 on weekdays", and any other shows as it is
+  (`cron_words`). Run now shows on hover and in the row's menu, with Delete, which asks first and has Undo. A page has Run
+  now, the switch and a menu with Rename and Delete in its header. When is one line that opens to the kind buttons, day and
+  time, or a custom line the hub can run (Custom starts as once, an hour from now). Then the runs, each with its result, when
+  it started and how long it took, and in an opened run the output and cost. The prompt and the tasks the job added come
+  last. It shows the account and where the job runs but cannot change them
 - **Phone**: everything that runs by itself is on this page (`codex/jobs/RoutinesUi.kt`, groups and order in
   `RoutinesLogic.kt`): the routines, then Watching with "Reply for me in Slack" ([autopilot.md](../autopilot.md#modes)), In
   chats with the timers and repeating checks agents set in open chats, by their next run (`GET /api/crons`, read when the

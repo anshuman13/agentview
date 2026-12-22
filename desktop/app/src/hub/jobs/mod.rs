@@ -1,6 +1,6 @@
-// Routines: the hub's scheduled jobs over the hub copy. The list (name, schedule, next run or hold, badge; Run now,
-// Enable and Delete), a new job, and a job's page (name, When pickers or a custom line, prompt, quiet switch, Run
-// now, its runs with their output, and the tasks it added). Escape goes back.
+// Routines: the hub's scheduled jobs over the hub copy. The list (name, schedule in words and next run, or why the last
+// run failed; Run now, the switch and Delete), a new job, and a job's page (Run now, the switch, When, its runs with
+// their output, the prompt, and the tasks it added). Escape closes the name's field, then goes back.
 pub mod rules;
 #[cfg(test)]
 mod tests;
@@ -40,10 +40,18 @@ pub struct Jobs {
     prompt: Field<TextareaState>,
     time: Field<InputState>,
     custom: Field<InputState>,
+    // On the open page: the name as a field, When as choices, and the parts that show all their rows.
+    renaming: bool,
+    when_open: bool,
+    unfolded: HashSet<&'static str>,
     runs_open: HashSet<String>,
+    // A new job is named first, once the hub copy has it.
+    unnamed: bool,
+    // The job Delete asks about.
+    deleting: Option<Row>,
     note: Option<String>,
     undo: Option<(Row, Map<String, Value>)>,
-    jobs: Memo<u64, Vec<(Row, Vec<Row>)>>,
+    jobs: Memo<(u64, i64), Vec<(Row, Vec<Row>)>>,
     list: LongList,
     // The open routine's page.
     page: PageScroll,
@@ -89,9 +97,14 @@ impl Jobs {
                 j.follow(window, cx);
                 cx.notify();
             }),
-            cx.subscribe(&name, move |j, _, ev: &InputEvent, cx| {
+            cx.subscribe_in(&name, window, move |j, _, ev: &InputEvent, window, cx| {
                 if save_on(ev) {
                     j.save_text(cx);
+                    let entered = !matches!(ev, InputEvent::Blur);
+                    if std::mem::take(&mut j.renaming) && entered {
+                        j.focus.focus(window, cx);
+                    }
+                    cx.notify();
                 }
             }),
             cx.subscribe(&prompt, |j, _, ev: &InputEvent, cx| {
@@ -118,7 +131,12 @@ impl Jobs {
             prompt: Field::new(prompt),
             time: Field::new(time),
             custom: Field::new(custom),
+            renaming: false,
+            when_open: false,
+            unfolded: HashSet::new(),
             runs_open: HashSet::new(),
+            unnamed: false,
+            deleting: None,
             note: None,
             undo: None,
             jobs: Memo::default(),
@@ -132,9 +150,9 @@ impl Jobs {
         self.hub.read(cx).rows(table)
     }
 
-    // The jobs by name, each with its own runs.
+    // The jobs in the order of the list, each with its own runs.
     pub fn jobs(&self, cx: &App) -> Rc<Vec<(Row, Vec<Row>)>> {
-        self.jobs.get(self.hub.read(cx).rev, || {
+        self.jobs.get(self.hub.read(cx).stamp(), || {
             let mut runs: HashMap<String, Vec<Row>> = HashMap::new();
             for r in self.rows("runs", cx) {
                 let job = format!("{}:{}", text(r, "profile"), text(r, "job_id"));
@@ -144,7 +162,8 @@ impl Jobs {
             let mut out: Vec<(Row, Vec<Row>)> = jobs
                 .map(|j| (j.clone(), runs.remove(&key(j)).unwrap_or_default()))
                 .collect();
-            out.sort_by(|a, b| text(&a.0, "name").cmp(text(&b.0, "name")));
+            let now = now_ms();
+            out.sort_by_cached_key(|(j, runs)| rules::job_place(j, runs, now));
             out
         })
     }
@@ -187,6 +206,8 @@ impl Jobs {
         self.save(cx);
         self.drop_note();
         self.runs_open.clear();
+        self.unfolded.clear();
+        (self.renaming, self.when_open, self.unnamed) = (false, false, false);
         let (k, schedule) = (key(j), text(j, "schedule"));
         self.name.fill(format!("job:{k}:name"), text(j, "name"), window, cx);
         self.prompt
@@ -206,6 +227,21 @@ impl Jobs {
         self.prompt.follow(text(&j, "prompt"), window, cx);
         self.time.follow(&time_of(schedule), window, cx);
         self.custom.follow(schedule, window, cx);
+        if std::mem::take(&mut self.unnamed) {
+            self.rename(window, cx);
+        }
+    }
+
+    pub fn rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.renaming = true;
+        self.name.input.update(cx, |i, cx| i.focus(window, cx));
+        cx.notify();
+    }
+
+    pub fn toggle_when(&mut self, cx: &mut Context<Self>) {
+        self.save(cx);
+        self.when_open = !self.when_open;
+        cx.notify();
     }
 
     fn settle(&mut self, part: Part, mine: bool, window: &mut Window, cx: &mut Context<Self>) {
@@ -232,6 +268,7 @@ impl Jobs {
         let patch = json!({ "name": "New routine", "schedule": "weekdays 08:00", "prompt": "", "enabled": 1 });
         self.edit(&row, patch, cx);
         self.open_job(&row, window, cx);
+        self.unnamed = true;
     }
 
     pub fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -244,8 +281,13 @@ impl Jobs {
         cx.notify();
     }
 
-    fn back_key(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
-        self.back(window, cx);
+    fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !std::mem::take(&mut self.renaming) {
+            return self.back(window, cx);
+        }
+        self.save_text(cx);
+        self.focus.focus(window, cx);
+        cx.notify();
     }
 
     fn save_text(&mut self, cx: &mut Context<Self>) {
@@ -344,6 +386,11 @@ impl Jobs {
         }
     }
 
+    pub fn show_all(&mut self, part: &'static str, cx: &mut Context<Self>) {
+        self.unfolded.insert(part);
+        cx.notify();
+    }
+
     pub fn toggle_run(&mut self, id: String, cx: &mut Context<Self>) {
         if !self.runs_open.remove(&id) {
             self.runs_open.insert(id);
@@ -394,8 +441,8 @@ impl Jobs {
                 json!({
                     "name": job_name(j),
                     "schedule": rules::describe(j.get("schedule").and_then(Value::as_str)),
-                    "note": rules::row_note(j, runs, now, paused),
-                    "badge": rules::job_state(j, runs, now, paused).map(|b| b.status),
+                    "line": rules::row_line(j, runs, now, paused),
+                    "state": rules::job_state(j, runs, now, paused).map(|b| b.status),
                 })
             })
             .collect();

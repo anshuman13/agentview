@@ -1,5 +1,6 @@
 // How Routines draws: the job list with each row's actions, and a job's page.
-use crate::theme::kit::Tip as _;
+use std::rc::Rc;
+
 use gpui_kit::component::Sizable;
 use gpui_kit::component::input::{Input, Textarea};
 use gpui_kit::prelude::*;
@@ -8,25 +9,21 @@ use hubstore::sync::{Row, num, text};
 use serde_json::Value;
 
 use super::rules::{
-    Badge, DAYS, KINDS, account_label, at, can_run_now, describe, job_account, job_name, job_state, parse_schedule,
-    picked_account, row_note, run_meta, runs_of, tasks_of,
+    DAYS, KINDS, account_label, can_run_now, describe, failed_run, job_account, job_name, next_text, parse_schedule,
+    row_line, run_cost, run_meta, run_title, runs_of, tasks_of,
 };
-use super::{CONTEXT, Jobs, Part, time_of};
+use super::{Back, CONTEXT, Jobs, Part, time_of};
 use crate::hub::long::{card_row, in_column};
-use crate::hub::meetings::list::{header, line, muted};
+use crate::hub::meetings::list::{line, muted};
+use crate::hub::menu::{self, Entry};
 use crate::hub::now_ms;
 use crate::hub::rows::{key, shown_title};
+use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
 
-fn pill(label: String, color: Hsla) -> Div {
-    kit::pill(label, color)
-}
-
-// A card section of the job page: its label row over its body.
-fn card_sec(head: Div, c: &Colors) -> Div {
-    kit::card(c).p(tokens::SPACE_8).gap(tokens::SPACE_4).child(head)
-}
+const RUNS: &str = "runs";
+const TASKS: &str = "tasks";
 
 // The enabled switch, kept from opening the row it sits in.
 fn switch(
@@ -41,86 +38,51 @@ fn switch(
     })
 }
 
-fn badge_el(b: &Badge, c: &Colors) -> Div {
-    let (label, color) = match b.status {
-        "running" => ("Running", c.accent),
-        "failed" => ("Failed", c.err),
-        "waiting" => ("Queued", c.warn),
-        _ => ("Off", c.fg_muted),
-    };
-    let label = b
-        .reason
-        .clone()
-        .filter(|_| b.status == "waiting")
-        .unwrap_or_else(|| label.to_string());
-    pill(label, color)
+fn entry(
+    label: &'static str,
+    icon: &'static str,
+    cx: &Context<Jobs>,
+    run: impl Fn(&mut Jobs, &mut Window, &mut Context<Jobs>) + 'static,
+) -> Entry {
+    let me = cx.entity().downgrade();
+    Entry::new(label, icon, move |window, cx| {
+        let _ = me.update(cx, |p, cx| run(p, window, cx));
+    })
 }
 
-fn run_badge(r: &Row, c: &Colors) -> Div {
-    match text(r, "status") {
-        "running" => pill("Running".into(), c.accent),
-        "ok" => pill("Succeeded".into(), c.ok),
-        _ => pill("Failed".into(), c.err),
-    }
+fn delete_entry(j: &Row, cx: &Context<Jobs>) -> Entry {
+    let row = j.clone();
+    entry("Delete", "trash", cx, move |p, _, cx| {
+        p.deleting = Some(row.clone());
+        cx.notify();
+    })
+    .danger()
 }
 
 impl Jobs {
-    fn job_row(&self, j: &Row, runs: &[Row], cx: &mut Context<Self>) -> Stateful<Div> {
+    fn job_row(&self, j: &Row, runs: &[Row], menu: Rc<Vec<Entry>>, cx: &mut Context<Self>) -> Stateful<Div> {
         let c = Theme::of(cx).c;
         let now = now_ms();
-        let paused = &self.hub.read(cx).paused;
-        let sched = describe(j.get("schedule").and_then(Value::as_str));
-        let meta = [Some(sched), row_note(j, runs, now, paused)]
-            .into_iter()
-            .flatten()
-            .collect::<Vec<_>>()
-            .join(" · ");
-        let state = job_state(j, runs, now, paused);
+        let meta = row_line(j, runs, now, &self.hub.read(cx).paused);
+        let failed = failed_run(j, runs, now).is_some();
         let can_run = can_run_now(j, text(j, "prompt"), runs, now);
         let on = num(j, "enabled") != 0;
         let k = key(j);
-        let (open, run, flip, del) = (j.clone(), j.clone(), j.clone(), j.clone());
-        let dot = match state.as_ref().map(|b| b.status) {
-            Some("running") => c.accent,
-            Some("failed") => c.err,
-            Some("waiting") => c.warn,
-            _ if on => c.ok,
-            _ => c.border_strong,
-        };
-        let run_id = SharedString::from(format!("job-run-{k}"));
+        let (open, run, flip) = (j.clone(), j.clone(), j.clone());
         kit::stop(kit::row(SharedString::from(format!("job-{k}")), &c), &c, cx)
-            .child(
-                div()
-                    .flex()
-                    .flex_none()
-                    .w(px(18.))
-                    .justify_center()
-                    .child(div().size(px(8.)).rounded_full().bg(dot)),
-            )
             .child(kit::lines(job_name(j), Some(meta), &c).when(!on, |d| d.opacity(0.6)))
-            .children(
-                state
-                    .filter(|s| matches!(s.status, "running" | "failed" | "waiting"))
-                    .map(|s| badge_el(&s, &c)),
-            )
-            .child(if can_run {
-                kit::icon_button(run_id, "play", &c)
-                    .tip("Run now")
-                    .on_click(cx.listener(move |p, _, _, cx| {
-                        cx.stop_propagation();
-                        p.run_now(&run, cx);
-                    }))
-            } else {
-                kit::icon_button_off(run_id, "play", &c)
+            .when(can_run, |d| {
+                d.child(
+                    kit::hover_button(SharedString::from(format!("job-run-{k}")), "play", &c)
+                        .tip("Run now")
+                        .on_click(cx.listener(move |p, _, _, cx| {
+                            cx.stop_propagation();
+                            p.run_now(&run, cx);
+                        })),
+                )
             })
-            .child(
-                kit::hover_button(SharedString::from(format!("job-del-{k}")), "trash", &c)
-                    .tip("Delete")
-                    .on_click(cx.listener(move |p, _, window, cx| {
-                        cx.stop_propagation();
-                        p.remove(&del, window, cx);
-                    })),
-            )
+            .child(menu::button(&k, menu))
+            .children(failed.then(|| kit::pill("Failed", c.err)))
             .child(switch(
                 format!("job-on-{k}"),
                 on,
@@ -130,11 +92,19 @@ impl Jobs {
             .on_click(cx.listener(move |p, _, window, cx| p.open_job(&open, window, cx)))
     }
 
+    fn row_menu(j: &Row, runs: &[Row], cx: &Context<Self>) -> Rc<Vec<Entry>> {
+        let mut out = Vec::new();
+        if can_run_now(j, text(j, "prompt"), runs, now_ms()) {
+            let row = j.clone();
+            out.push(entry("Run now", "play", cx, move |p, _, cx| p.run_now(&row, cx)));
+        }
+        out.push(delete_entry(j, cx));
+        Rc::new(out)
+    }
+
     fn head_el(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let jobs = self.jobs(cx);
-        let active = jobs.iter().filter(|(j, _)| num(j, "enabled") != 0).count();
-        kit::title_bar("Routines", Some(format!("{active} of {} on", jobs.len())), &c).child(
+        kit::title_bar("Routines", None, &c).child(
             kit::primary("job-new", "New routine", "add", &c)
                 .on_click(cx.listener(|p, _, window, cx| p.add(window, cx))),
         )
@@ -151,66 +121,78 @@ impl Jobs {
         self.list.view(cx.processor(move |p: &mut Self, i: usize, _, cx| {
             let c = Theme::of(cx).c;
             let el = if let Some((j, runs)) = jobs.get(i) {
-                let row = p.job_row(j, runs, cx).into_any_element();
-                in_column(card_row(row, i == 0, i + 1 == n, Some(px(44.)), &c), px(0.))
-            } else {
+                let menu = Self::row_menu(j, runs, cx);
+                let row = p.job_row(j, runs, menu.clone(), cx).into_any_element();
+                let row = card_row(row, i == 0, i + 1 == n, Some(kit::ROW_PAD), &c);
+                in_column(menu::on_right_click(&key(j), row, menu), px(0.))
+            } else if p.hub.read(cx).tables.contains_key("jobs") {
                 let none =
                     "No routines yet. A routine runs a prompt on a schedule, can add tasks, and sends you the result";
                 in_column(kit::empty(none, &c), px(0.))
+            } else {
+                in_column(kit::loading("jobs-loading", 6), px(0.))
             };
             el.when(i + 1 == n, |d| d.pb(px(48.))).into_any_element()
         }))
     }
 
+    // The schedule in one line, which opens to its choices.
     fn when_el(&self, j: &Row, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let s = parse_schedule(j.get("schedule").and_then(Value::as_str));
+        let schedule = j.get("schedule").and_then(Value::as_str);
+        let s = parse_schedule(schedule);
         let hub = self.hub.read(cx);
-        let note = row_note(j, hub.rows("runs"), now_ms(), &hub.paused);
+        let next = next_text(j, hub.rows("runs"), now_ms(), &hub.paused);
+        let clash = match s.kind.as_str() {
+            "hourly" => None,
+            "custom" => self.line(Part::Custom, j, cx),
+            _ => self.line(Part::Time, j, cx),
+        };
+        let open = self.when_open || clash.is_some();
+        let row = kit::stop(kit::row("job-when", &c), &c, cx)
+            .child(kit::cut(describe(schedule)).flex_1().min_w_0().text_color(c.fg_strong))
+            .children(next.map(|n| kit::meta(n, c.fg_muted)))
+            .child(kit::icon(
+                if open { "chevron-down" } else { "chevron-right" },
+                px(14.),
+                c.fg_muted,
+            ))
+            .on_click(cx.listener(|p, _, _, cx| p.toggle_when(cx)));
+        let mut card = kit::card(&c).child(kit::round_ends(row, true, !open));
+        if open {
+            card = card
+                .child(div().h(px(1.)).bg(c.border))
+                .child(self.choices(j, &s.kind, &s.day, clash, cx));
+        }
+        kit::group(kit::section("When", &c), card)
+    }
+
+    fn choices(&self, j: &Row, kind: &str, day: &str, clash: Option<Div>, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
         let kinds = KINDS.iter().map(|(k, label)| {
             let row = j.clone();
-            kit::chip(SharedString::from(format!("job-kind-{k}")), *label, s.kind == *k, &c)
+            kit::chip(SharedString::from(format!("job-kind-{k}")), *label, kind == *k, &c)
                 .on_click(cx.listener(move |p, _, window, cx| p.set_schedule(&row, k, None, window, cx)))
         });
         let days = DAYS.iter().map(|d| {
             let row = j.clone();
-            kit::chip(SharedString::from(format!("job-day-{d}")), *d, s.day == *d, &c)
+            kit::chip(SharedString::from(format!("job-day-{d}")), *d, day == *d, &c)
                 .on_click(cx.listener(move |p, _, window, cx| p.set_schedule(&row, "weekly", Some(d), window, cx)))
         });
-        card_sec(header("When", &c), &c)
-            .child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .gap(tokens::SPACE_6)
-                    .px(tokens::SPACE_8)
-                    .children(kinds),
-            )
-            .when(s.kind == "weekly", |d| {
-                d.child(
-                    div()
-                        .flex()
-                        .flex_wrap()
-                        .gap(tokens::SPACE_6)
-                        .px(tokens::SPACE_8)
-                        .children(days),
-                )
+        let chips = || div().flex().flex_wrap().gap(tokens::SPACE_6);
+        div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_8)
+            .px(kit::ROW_PAD)
+            .py(tokens::SPACE_12)
+            .child(chips().children(kinds))
+            .when(kind == "weekly", |d| d.child(chips().children(days)))
+            .when(kind == "custom", |d| d.child(Input::new(&self.custom.input).small()))
+            .when(kind != "custom" && kind != "hourly", |d| {
+                d.child(div().w(px(104.)).child(Input::new(&self.time.input).small()))
             })
-            .when(s.kind != "custom" && s.kind != "hourly", |d| {
-                d.child(
-                    div()
-                        .px(tokens::SPACE_8)
-                        .w(px(120.))
-                        .child(Input::new(&self.time.input).small()),
-                )
-                .children(self.line(Part::Time, j, cx))
-            })
-            .when(s.kind == "custom", |d| {
-                d.child(div().px(tokens::SPACE_8).child(Input::new(&self.custom.input).small()))
-                    .children(self.line(Part::Custom, j, cx))
-            })
-            .child(muted(describe(j.get("schedule").and_then(Value::as_str)), &c))
-            .children(note.map(|n| muted(n, &c)))
+            .children(clash)
     }
 
     // Under a field that was typed in while the job changed elsewhere.
@@ -226,68 +208,138 @@ impl Jobs {
         }
     }
 
-    fn runs_el(&self, j: &Row, cx: &mut Context<Self>) -> Div {
+    // The line that shows the rest of a part, for one that is folded.
+    fn all_row(&self, part: &'static str, n: usize, cx: &mut Context<Self>) -> Option<AnyElement> {
         let c = Theme::of(cx).c;
-        let now = now_ms();
+        if n <= self.shown(part, n) {
+            return None;
+        }
+        let row = kit::show_all(SharedString::from(format!("job-all-{part}")), n, &c).pl(kit::ROW_PAD);
+        let row = kit::stop(row, &c, cx).on_click(cx.listener(move |p, _, _, cx| p.show_all(part, cx)));
+        Some(row.into_any_element())
+    }
+
+    fn shown(&self, part: &str, n: usize) -> usize {
+        if self.unfolded.contains(part) {
+            n
+        } else {
+            n.min(kit::FOLD)
+        }
+    }
+
+    // One run, and what it wrote and cost while it is open.
+    fn run_el(&self, r: &Row, first: bool, cx: &mut Context<Self>) -> AnyElement {
+        let c = Theme::of(cx).c;
+        let id = text(r, "id").to_string();
+        let open = self.runs_open.contains(&id);
+        let output = text(r, "output").trim().to_string();
+        let cost = run_cost(r);
+        let failed = !matches!(text(r, "status"), "running" | "ok");
+        let el_id = SharedString::from(format!("run-{id}"));
+        let opens = !output.is_empty() || cost.is_some();
+        let row = if opens {
+            kit::stop(kit::row(el_id, &c), &c, cx)
+                .on_click(cx.listener(move |p, _, _, cx| p.toggle_run(id.clone(), cx)))
+        } else {
+            kit::still_row(el_id)
+        };
+        let row = row
+            .child(kit::lines(run_title(r), Some(run_meta(r, now_ms())), &c))
+            .children(failed.then(|| kit::pill("Failed", c.err)))
+            .when(opens, |d| {
+                d.child(kit::icon(
+                    if open { "chevron-down" } else { "chevron-right" },
+                    px(14.),
+                    c.fg_muted,
+                ))
+            });
+        if !open {
+            return row.into_any_element();
+        }
+        div()
+            .child(kit::round_ends(row, first, false))
+            .child(
+                div()
+                    .px(kit::ROW_PAD)
+                    .pt(tokens::SPACE_4)
+                    .pb(tokens::SPACE_12)
+                    .text_color(c.fg)
+                    .children(output.lines().map(|l| div().min_h(px(18.)).child(l.to_string())))
+                    .children(cost.map(|cost| {
+                        div()
+                            .pt(tokens::SPACE_8)
+                            .text_size(tokens::TEXT_SMALL)
+                            .text_color(c.fg_muted)
+                            .child(format!("Cost {cost}"))
+                    })),
+            )
+            .into_any_element()
+    }
+
+    // None before the first run.
+    fn runs_el(&self, j: &Row, cx: &mut Context<Self>) -> Option<Div> {
+        let c = Theme::of(cx).c;
         let runs: Vec<Row> = runs_of(self.hub.read(cx).rows("runs"), j)
             .into_iter()
             .cloned()
             .collect();
-        let mut sec = card_sec(header("Runs", &c), &c);
         if runs.is_empty() {
-            return sec.child(muted("No runs yet", &c));
+            return None;
         }
-        for r in &runs {
-            let id = text(r, "id").to_string();
-            let open = self.runs_open.contains(&id);
-            let output = text(r, "output").to_string();
-            let toggle = id.clone();
-            let meta = run_meta(r);
-            sec = sec.child(
-                line(
-                    SharedString::from(format!("run-{id}")),
-                    at(num(r, "started_at"), now),
-                    Some(meta),
-                    &c,
-                )
-                .child(run_badge(r, &c))
-                .when(!output.is_empty(), |d| {
-                    d.cursor_pointer()
-                        .hover(|d| d.bg(c.card_hover))
-                        .child(kit::icon(
-                            if open { "chevron-down" } else { "chevron-right" },
-                            px(14.),
-                            c.fg_muted,
-                        ))
-                        .on_click(cx.listener(move |p, _, _, cx| p.toggle_run(toggle.clone(), cx)))
-                }),
-            );
-            if open && !output.is_empty() {
-                sec = sec.child(
-                    div()
-                        .mx(tokens::SPACE_8)
-                        .mb(tokens::SPACE_8)
-                        .p(tokens::SPACE_12)
-                        .rounded(tokens::R_DIALOG)
-                        .bg(c.surf_bg)
-                        .text_color(c.fg)
-                        .children(output.lines().map(|l| div().min_h(px(18.)).child(l.to_string()))),
-                );
-            }
-        }
-        sec
+        let shown = runs.iter().take(self.shown(RUNS, runs.len())).enumerate();
+        let mut rows: Vec<AnyElement> = shown.map(|(i, r)| self.run_el(r, i == 0, cx)).collect();
+        rows.extend(self.all_row(RUNS, runs.len(), cx));
+        Some(kit::group(kit::section("Runs", &c), kit::list(rows, kit::ROW_PAD, &c)))
     }
 
-    // Back, then the name, which is a field, with the switch and Run now.
+    fn tasks_el(&self, j: &Row, cx: &mut Context<Self>) -> Option<Div> {
+        let c = Theme::of(cx).c;
+        let tasks: Vec<(String, bool)> = tasks_of(self.hub.read(cx).rows("items"), j)
+            .iter()
+            .map(|t| (shown_title(t), text(t, "status") == "done"))
+            .collect();
+        if tasks.is_empty() {
+            return None;
+        }
+        let n = tasks.len();
+        let shown = tasks.into_iter().take(self.shown(TASKS, n)).enumerate();
+        let mut rows: Vec<AnyElement> = shown
+            .map(|(i, (title, done))| {
+                kit::still_row(("job-task", i))
+                    .child(kit::lines(title, None, &c))
+                    .children(done.then(|| kit::end("Done", c.fg_muted)))
+                    .into_any_element()
+            })
+            .collect();
+        rows.extend(self.all_row(TASKS, n, cx));
+        Some(kit::group(
+            kit::section("Tasks it added", &c),
+            kit::list(rows, kit::ROW_PAD, &c),
+        ))
+    }
+
+    // Back, then the name with Run now, the switch and the menu.
     fn page_head(&self, j: &Row, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let now = now_ms();
-        let hub = self.hub.read(cx);
-        let runs = hub.rows("runs");
-        let state = job_state(j, runs, now, &hub.paused);
-        let can_run = can_run_now(j, &self.prompt.text(cx), runs, now);
+        let can_run = can_run_now(j, &self.prompt.text(cx), self.hub.read(cx).rows("runs"), now_ms());
         let on = num(j, "enabled") != 0;
-        let (run, flip, del) = (j.clone(), j.clone(), j.clone());
+        let (run, flip) = (j.clone(), j.clone());
+        let clash = self.line(Part::Name, j, cx);
+        let title = if self.renaming || clash.is_some() {
+            let field = Input::new(&self.name.input).text_size(tokens::TEXT_LARGE_TITLE);
+            div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap(tokens::SPACE_8)
+                .child(div().flex_1().min_w(px(160.)).child(Styled::h(field, px(40.))))
+        } else {
+            kit::title_bar(job_name(j), None, &c)
+        };
+        let more = vec![
+            entry("Rename", "edit", cx, |p, window, cx| p.rename(window, cx)),
+            delete_entry(j, cx),
+        ];
         div()
             .flex()
             .flex_col()
@@ -300,45 +352,7 @@ impl Jobs {
                 ),
             )
             .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_8)
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .flex_1()
-                            .min_w_0()
-                            .child(
-                                div()
-                                    .text_size(tokens::TEXT_LARGE_TITLE)
-                                    .font_weight(FontWeight::MEDIUM)
-                                    .child(Input::new(&self.name.input).appearance(false)),
-                            )
-                            .children(self.line(Part::Name, j, cx))
-                            .child(div().text_color(c.fg_muted).child(if text(j, "profile") == "work" {
-                                "Work account"
-                            } else {
-                                "Personal account"
-                            })),
-                    )
-                    .children(
-                        state
-                            .filter(|s| matches!(s.status, "running" | "failed" | "waiting"))
-                            .map(|s| badge_el(&s, &c)),
-                    )
-                    .child(switch(
-                        "job-page-on",
-                        on,
-                        cx.listener(move |p, _, _, cx| p.enable(&flip, !on, cx)),
-                        &c,
-                    ))
-                    .child(
-                        kit::icon_button("job-page-del", "trash", &c)
-                            .tip("Delete")
-                            .on_click(cx.listener(move |p, _, window, cx| p.remove(&del, window, cx))),
-                    )
+                title
                     .child(if can_run {
                         kit::primary("job-page-run", "Run now", "play", &c).on_click(cx.listener(move |p, _, _, cx| {
                             p.save_text(cx);
@@ -346,85 +360,86 @@ impl Jobs {
                         }))
                     } else {
                         kit::primary_off("job-page-run", "Run now", "play", &c)
-                    }),
+                    })
+                    .child(switch(
+                        "job-page-on",
+                        on,
+                        cx.listener(move |p, _, _, cx| p.enable(&flip, !on, cx)),
+                        &c,
+                    ))
+                    .child(menu::more("job-more", more)),
             )
+            .children(clash)
+    }
+
+    fn prompt_el(&self, j: &Row, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let quiet = num(j, "quiet") != 0;
+        let repo = text(j, "repo").to_string();
+        let place = if repo.is_empty() {
+            format!("Runs on {}", account_label(job_account(j)))
+        } else {
+            let repo = crate::hub::board::rules::repo_name(&repo);
+            format!("Runs in a new worktree of {repo}. Nothing is pushed until you approve it")
+        };
+        let q = j.clone();
+        let card = kit::card(&c)
+            .p(tokens::SPACE_8)
+            .gap(tokens::SPACE_4)
+            .child(Textarea::new(&self.prompt.input))
+            .children(self.line(Part::Prompt, j, cx))
+            .child(muted(place, &c))
+            .when(repo.is_empty(), |d| {
+                d.child(
+                    line("job-quiet", "Only push when it found something", None, &c).child(switch(
+                        "job-quiet-switch",
+                        quiet,
+                        cx.listener(move |p, _, _, cx| p.set_quiet(&q, !quiet, cx)),
+                        &c,
+                    )),
+                )
+            });
+        kit::group(kit::section("Prompt", &c), card)
     }
 
     fn page_el(&self, j: &Row, cx: &mut Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
-        let hub = self.hub.read(cx);
-        let quiet = num(j, "quiet") != 0;
-        let repo = text(j, "repo").to_string();
-        let account = account_label(job_account(j));
-        let where_line = if repo.is_empty() {
-            format!(
-                "Runs on {account}{}. It reads, adds tasks, can push you a notification, and sends you its reply.",
-                if picked_account(j).is_some() {
-                    ""
-                } else {
-                    ", the profile's account"
-                }
-            )
-        } else {
-            format!(
-                "Runs in a new worktree of {} on the hub's Mac. Nothing is pushed until you approve it.",
-                crate::hub::board::rules::repo_name(&repo)
-            )
-        };
-        let tasks: Vec<(String, bool)> = tasks_of(hub.rows("items"), j)
-            .iter()
-            .map(|t| (shown_title(t), text(t, "status") == "done"))
-            .collect();
-        let q = j.clone();
-        div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_16)
+        kit::body()
             .child(self.when_el(j, cx))
-            .child(
-                card_sec(header("Prompt", &c), &c)
-                    .child(div().px(tokens::SPACE_8).child(Textarea::new(&self.prompt.input)))
-                    .children(self.line(Part::Prompt, j, cx))
-                    .child(muted(where_line, &c))
-                    .when(repo.is_empty(), |d| {
-                        d.child(
-                            line("job-quiet", "Only push when it found something", None, &c).child(switch(
-                                "job-quiet-switch",
-                                quiet,
-                                cx.listener(move |p, _, _, cx| p.set_quiet(&q, !quiet, cx)),
-                                &c,
-                            )),
-                        )
-                    }),
-            )
-            .child(self.runs_el(j, cx))
-            .when(!tasks.is_empty(), |d| {
-                d.child(
-                    card_sec(header("Tasks it added", &c), &c).children(tasks.into_iter().enumerate().map(
-                        |(i, (t, done))| {
-                            line(
-                                SharedString::from(format!("job-task-{i}")),
-                                t,
-                                done.then(|| "Done".to_string()),
-                                &c,
-                            )
-                        },
-                    )),
-                )
-            })
+            .children(self.runs_el(j, cx))
+            .child(self.prompt_el(j, cx))
+            .children(self.tasks_el(j, cx))
+    }
+
+    fn question(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let row = self.deleting.clone()?;
+        let ask = kit::dialog(
+            "job-delete",
+            format!("Delete {}?", job_name(&row)),
+            "It stops running, and its runs no longer show.",
+            "Delete",
+            cx.listener(move |p, _, window, cx| {
+                p.deleting = None;
+                p.remove(&row, window, cx);
+            }),
+            cx.listener(|p, _, _, cx| {
+                p.deleting = None;
+                cx.notify();
+            }),
+        );
+        Some(ask.deletes().into_any_element())
     }
 }
 
 impl Render for Jobs {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
-        let body = match self.job(cx) {
+        let (body, scroll) = match self.job(cx) {
             Some(j) => {
-                let page = kit::page("job-page", kit::body().child(self.page_el(&j, cx)))
-                    .track_scroll(self.page.show(self.open.as_deref().unwrap_or_default(), true));
-                kit::held(self.page_head(&j, cx), page).into_any_element()
+                let scroll = self.page.show(self.open.as_deref().unwrap_or_default(), true).clone();
+                let page = kit::page("job-page", self.page_el(&j, cx)).track_scroll(&scroll);
+                (kit::held(self.page_head(&j, cx), page), Some(scroll))
             }
-            None => kit::held(self.head_el(cx), self.list_el(cx)).into_any_element(),
+            None => (kit::held(self.head_el(cx), self.list_el(cx)), None),
         };
         let note = self.note.clone().map(|n| {
             let undo = self.undo.is_some().then(|| {
@@ -437,11 +452,12 @@ impl Render for Jobs {
             }));
             kit::note(n, c.fg_strong, undo.into_iter().chain([close]).collect(), &c)
         });
-        keys::over(div().id("jobs"), CONTEXT, None)
+        keys::over(div().id("jobs"), CONTEXT, scroll.as_ref())
             .track_focus(&self.focus)
-            .on_action(cx.listener(Self::back_key))
-            .on_action(cx.listener(|p, _: &gpui_kit::component::input::Escape, window, cx| p.back(window, cx)))
+            .on_action(cx.listener(|p, _: &Back, window, cx| p.escape(window, cx)))
+            .on_action(cx.listener(|p, _: &gpui_kit::component::input::Escape, window, cx| p.escape(window, cx)))
             .size_full()
             .child(kit::noted(body, note))
+            .children(self.question(cx))
     }
 }

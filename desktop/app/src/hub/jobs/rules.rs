@@ -1,11 +1,11 @@
-// The Jobs page's rules, some as in `shared/tasks/jobRuns.ts`: schedules, a job's runs and tasks, its
-// badge and note, failed jobs and usage-limit holds.
+// The Jobs page's rules, some as in `shared/tasks/jobRuns.ts`: schedules and their words, the
+// order of the jobs, a job's runs and tasks, its state, failed jobs and usage-limit holds.
 use hubstore::sync::{Row, num, parse_times, text};
 use serde_json::{Map, Value, json};
 
 use crate::hub::now_ms;
 use crate::hub::rows::deleted;
-use crate::hub::time::{clock, day_start, local, week_day};
+use crate::hub::time::{clock, day_start, local, meeting_when, week_day};
 
 pub const FAILED_JOB_MS: i64 = 24 * 3_600_000;
 pub const DAYS: [&str; 7] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -107,31 +107,104 @@ pub fn describe(s: Option<&str>) -> String {
                 [w, d, t] if w.eq_ignore_ascii_case("once") => {
                     let day = crate::hub::time::parse(&format!("{d}T00:00:00"))
                         .map_or(d.to_string(), |t| week_day(t, now_ms()));
-                    format!("Once, {day} at {t}")
+                    format!("Once, {day} {t}")
                 }
-                _ => format!("Cron {raw}"),
+                _ => cron_words(raw).unwrap_or_else(|| raw.to_string()),
             }
         }
         "hourly" => "Every hour".into(),
-        "daily" => format!("Every day at {}", p.time),
-        "weekdays" => format!("Weekdays at {}", p.time),
+        "daily" => format!("Every day {}", p.time),
+        "weekdays" => format!("Weekdays {}", p.time),
         _ => {
             let i = DAYS.iter().position(|d| *d == p.day).unwrap_or(1);
-            format!("{} at {}", DAY_NAMES[i], p.time)
+            format!("{} {}", DAY_NAMES[i], p.time)
         }
     }
 }
 
-// "today 08:00", "tomorrow 08:00", "yesterday 08:00" or "Fri 4 Dec 08:00".
-pub fn at(t: i64, now: i64) -> String {
+// The weekday field of a cron line: "Every day", "Weekdays", "Mondays" or "Mon, Wed".
+fn cron_days(field: &str) -> Option<String> {
+    Some(match field {
+        "*" => "Every day".into(),
+        "1-5" => "Weekdays".into(),
+        "0,6" | "6,0" | "6,7" => "Weekends".into(),
+        _ => {
+            let days: Vec<usize> = field
+                .split(',')
+                .map(|d| d.parse::<usize>().ok().filter(|d| *d <= 7).map(|d| d % 7))
+                .collect::<Option<_>>()?;
+            match days.as_slice() {
+                [day] => DAY_NAMES[*day].into(),
+                days => days.iter().map(|d| &DAY_NAMES[*d][..3]).collect::<Vec<_>>().join(", "),
+            }
+        }
+    })
+}
+
+// The common cron lines in words: "Every 30 min, 08-17 on weekdays", "Fridays 09:00". None for any other line, which
+// then shows as it is, since words that are almost right would mislead.
+pub fn cron_words(line: &str) -> Option<String> {
+    if !valid_schedule(line) {
+        return None;
+    }
+    let fields: Vec<&str> = line.split_whitespace().collect();
+    let [minute, hour, date, month, weekday] = fields.as_slice() else {
+        return None;
+    };
+    if *month != "*" {
+        return None;
+    }
+    let days = cron_days(weekday)?;
+    // A step that does not divide the hour or the day leaves a shorter gap at its end.
+    let step = |field: &str, whole: u32| -> Option<u32> {
+        let n: u32 = field.strip_prefix("*/")?.parse().ok()?;
+        (n > 1 && n < whole && whole.is_multiple_of(n)).then_some(n)
+    };
+    let every = match (*minute, *hour) {
+        ("0", h) if step(h, 24).is_some() => step(h, 24).map(|n| format!("Every {n} hours")),
+        ("0", h) if h == "*" || h.contains('-') => Some("Every hour".to_string()),
+        ("*", _) => Some("Every minute".to_string()),
+        (m, _) => step(m, 60).map(|n| format!("Every {n} min")),
+    };
+    if let Some(every) = every {
+        if *date != "*" {
+            return None;
+        }
+        let hours = match hour.split_once('-') {
+            Some((from, to)) => format!(", {:02}-{:02}", from.parse::<u32>().ok()?, to.parse::<u32>().ok()?),
+            None if *hour == "*" || every.ends_with("hours") => String::new(),
+            None => return None,
+        };
+        let days = match days.as_str() {
+            "Every day" => String::new(),
+            "Weekdays" | "Weekends" => format!(" on {}", days.to_lowercase()),
+            _ => format!(" on {days}"),
+        };
+        return Some(format!("{every}{hours}{days}"));
+    }
+    let minute: u32 = minute.parse().ok()?;
+    let times: Vec<String> = hour
+        .split(',')
+        .map(|h| h.parse::<u32>().ok().map(|h| format!("{h:02}:{minute:02}")))
+        .collect::<Option<_>>()?;
+    let times = times.join(", ");
+    match (*date, *weekday) {
+        ("*", _) => Some(format!("{days} {times}")),
+        (date, "*") => {
+            let date: u32 = date.parse().ok()?;
+            Some(format!("Day {date} of every month {times}"))
+        }
+        _ => None,
+    }
+}
+
+fn day_word(t: i64, now: i64) -> String {
     let days = (day_start(t) - day_start(now) + 43_200_000).div_euclid(86_400_000);
-    let day = match days {
+    match days {
         0 => "today".to_string(),
         1 => "tomorrow".to_string(),
-        -1 => "yesterday".to_string(),
         _ => week_day(t, now),
-    };
-    format!("{day} {}", clock(t))
+    }
 }
 
 pub fn runs_of<'a>(runs: &'a [Row], j: &Row) -> Vec<&'a Row> {
@@ -153,31 +226,47 @@ pub fn money(n: f64) -> String {
     }
 }
 
-// A run's second line: "Nothing new" for a quiet run that found nothing, then the duration and cost.
-pub fn run_meta(r: &Row) -> String {
+// The first line of what a run wrote, without its Markdown marks.
+fn first_line(r: &Row) -> Option<String> {
+    let mut lines = text(r, "output").lines().map(|l| {
+        let l = l.trim().trim_start_matches(['#', '*', '-', '>', ' ']);
+        l.replace("**", "").replace('`', "").trim().to_string()
+    });
+    lines.find(|l| !l.is_empty())
+}
+
+// What a run came to.
+pub fn run_title(r: &Row) -> String {
     let status = text(r, "status");
     if status == "running" {
         return "Running".into();
     }
+    match first_line(r) {
+        Some(l) if status == "ok" && l.to_uppercase().starts_with("NOTHING NEW") => "Nothing new".into(),
+        Some(l) => l,
+        None if status == "ok" => "Done, without a reply".into(),
+        None => "Stopped without a reason".into(),
+    }
+}
+
+// When a run started and how long it took.
+pub fn run_meta(r: &Row, now: i64) -> String {
     let (start, end) = (num(r, "started_at"), num(r, "finished_at"));
     let secs = if start != 0 && end != 0 {
         ((end - start) as f64 / 1000.0).round().max(1.0) as i64
     } else {
         0
     };
-    let dur = match secs {
-        0 => String::new(),
-        s if s < 60 => format!("{s} s"),
-        s => format!("{} min {} s", s / 60, s % 60),
-    };
-    let quiet = status == "ok" && text(r, "output").to_uppercase().starts_with("NOTHING NEW");
-    let cost = r.get("cost").and_then(Value::as_f64).filter(|c| *c != 0.0).map(money);
-    [quiet.then(|| "Nothing new".to_string()), Some(dur), cost]
-        .into_iter()
-        .flatten()
-        .filter(|s| !s.is_empty())
-        .collect::<Vec<_>>()
-        .join(" · ")
+    let at = meeting_when(start, now);
+    match secs {
+        0 => at,
+        s if s < 60 => format!("{at} · {s} s"),
+        s => format!("{at} · {} min {} s", s / 60, s % 60),
+    }
+}
+
+pub fn run_cost(r: &Row) -> Option<String> {
+    r.get("cost").and_then(Value::as_f64).filter(|c| *c != 0.0).map(money)
 }
 
 pub fn picked_account(j: &Row) -> Option<&str> {
@@ -275,10 +364,10 @@ pub struct Badge {
 }
 
 fn held_text(j: &Row, paused: &[Value], now: i64) -> Option<String> {
-    held_until(j, paused, now).map(|h| format!("Usage limit until {}", clock(h)))
+    held_until(j, paused, now).map(|h| format!("usage limit until {}", clock(h)))
 }
 
-// One badge in the order Running, Queued, Failed, Off.
+// One state in the order running, queued, failed, off.
 pub fn job_state(j: &Row, runs: &[Row], now: i64, paused: &[Value]) -> Option<Badge> {
     let latest = runs_of(runs, j).first().map(|r| text(r, "status"));
     let badge = |status, reason: Option<String>| Some(Badge { status, reason });
@@ -287,7 +376,7 @@ pub fn job_state(j: &Row, runs: &[Row], now: i64, paused: &[Value]) -> Option<Ba
     } else if queued(j, runs, now) {
         badge(
             "waiting",
-            Some(held_text(j, paused, now).unwrap_or_else(|| "Queued".into())),
+            Some(held_text(j, paused, now).unwrap_or_else(|| "queued".into())),
         )
     } else if latest == Some("error") {
         badge("failed", None)
@@ -298,12 +387,54 @@ pub fn job_state(j: &Row, runs: &[Row], now: i64, paused: &[Value]) -> Option<Ba
     }
 }
 
-pub fn row_note(j: &Row, runs: &[Row], now: i64, paused: &[Value]) -> Option<String> {
-    if queued(j, runs, now) {
-        return held_text(j, paused, now);
+// The last run of a job that is on, when it failed and no new one is asked for.
+pub fn failed_run<'a>(j: &Row, runs: &'a [Row], now: i64) -> Option<&'a Row> {
+    let last = *runs_of(runs, j).first()?;
+    (num(j, "enabled") != 0 && text(last, "status") == "error" && !queued(j, runs, now)).then_some(last)
+}
+
+// Where a job stands in the list: failed first, then by the next run, then what is off.
+pub fn job_place(j: &Row, runs: &[Row], now: i64) -> (u8, i64, String) {
+    let part = if num(j, "enabled") == 0 {
+        2
+    } else {
+        u8::from(failed_run(j, runs, now).is_none())
+    };
+    let next = opt(j, "next_run_at").filter(|n| *n != 0).unwrap_or(i64::MAX);
+    (part, next, job_name(j).to_lowercase())
+}
+
+// "next tomorrow", with the clock where the schedule does not say it, or that it runs or waits now.
+pub fn next_text(j: &Row, runs: &[Row], now: i64, paused: &[Value]) -> Option<String> {
+    match job_state(j, runs, now, paused) {
+        Some(b) if b.status == "running" => return Some("running now".into()),
+        Some(b) if b.status == "waiting" => return b.reason,
+        _ => {}
     }
-    let next = opt(j, "next_run_at").filter(|n| *n != 0)?;
-    (num(j, "enabled") != 0).then(|| format!("Next {}", at(next, now)))
+    let schedule = describe(j.get("schedule").and_then(Value::as_str));
+    let next = opt(j, "next_run_at").filter(|n| *n != 0 && num(j, "enabled") != 0)?;
+    if schedule.starts_with("Once") {
+        return None;
+    }
+    let (day, at) = (day_word(next, now), clock(next));
+    Some(if schedule.contains(&at) {
+        format!("next {day}")
+    } else {
+        format!("next {day} {at}")
+    })
+}
+
+// A job's muted line: why its last run failed, else its schedule and next run.
+pub fn row_line(j: &Row, runs: &[Row], now: i64, paused: &[Value]) -> String {
+    if let Some(run) = failed_run(j, runs, now) {
+        return run_title(run);
+    }
+    let schedule = describe(j.get("schedule").and_then(Value::as_str));
+    [Some(schedule), next_text(j, runs, now, paused)]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" · ")
 }
 
 pub fn can_run_now(j: &Row, prompt: &str, runs: &[Row], now: i64) -> bool {
