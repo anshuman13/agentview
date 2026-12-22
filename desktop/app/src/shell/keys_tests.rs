@@ -97,7 +97,7 @@ fn the_terminal_keeps_its_clear_key() {
 
 // It opened Settings on the group last shown, so with Settings open a click did nothing.
 #[gpui_kit::test]
-fn the_mac_button_opens_the_list_of_macs(cx: &mut TestAppContext) {
+fn the_state_opens_the_list_of_macs_without_a_connection(cx: &mut TestAppContext) {
     let (shell, cx) = window(cx);
     go(&shell, Page::Settings, cx);
     assert_eq!(state(&shell, cx)["settings"]["group"], "Appearance");

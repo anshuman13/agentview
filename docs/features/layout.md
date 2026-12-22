@@ -35,9 +35,10 @@ bottom, and the terminal opens over it.
 - **Editor, Source Control and GitHub**: see [Editor](editor.md) and [Workspace](workspace.md). In a window too narrow
   for the editor and the chat, the chat beside the editor is hidden
 - **Terminal** (⌘J): a panel with tabs, New and Clear, in the open chat's folder
-- **Status bar**: the chat's folder and turn state on the left, with the turn's time while it works; the update
-  item, running chats (opens Sessions), how many need you (opens the next one, as ⇧⌘N), usage strip, prompt cache
-  countdown and the Mac button (opens Settings, Macs) on the right
+- **Status bar**: the chat's folder (shows Sessions) and turn state on the left, with the turn's time while it works. The
+  state opens the chat, or Settings, Macs while there is no connection. On the right the update item, running chats (shows
+  Sessions), how many need you (opens the next one, as ⇧⌘N) and the usage of the chat's account, which opens Usage. Usage
+  is the fuller of the 5 hour and week limits; its tip has both, when they reset and when the prompt cache runs out
 - **Command palette** (⌘K, ⇧⌘P or F1), the one search. Before you type it lists the 5 rows used last and then the pages. A
   text finds pages first, then actions, open and saved chats, open tasks, meetings, Library pages and routines by title, at
   most 4 of a kind and 12 rows. What a row is and its key stand muted at the right. The last row, "Search everything for

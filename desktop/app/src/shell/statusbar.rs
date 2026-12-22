@@ -1,5 +1,5 @@
-// The 22px bar across the window bottom, as web's `StatusBar`: the chat's folder and turn state on the left; the
-// desktop update, running chats, usage strip, prompt cache and Mac switcher on the right.
+// The 22px bar across the window bottom: the chat's folder and turn state on the left; the desktop update, running chats,
+// what needs you and the fuller usage limit on the right. Each part has a tooltip and opens what it is about.
 use std::time::Duration;
 
 use gpui_kit::prelude::*;
@@ -11,6 +11,7 @@ use super::update::AppUpdate;
 use super::wake::{self, Every, Scope, Ticking};
 use crate::chat::{head, timeline};
 use crate::hub::setup::ShowSettings;
+use crate::hub::time::clock;
 use crate::ops::data::{UsageLatest, UsageReport};
 use crate::ops::usage::{jround, time_left};
 use crate::protocol::LiveChat;
@@ -69,30 +70,34 @@ pub fn run_counts(live: &[LiveChat]) -> (usize, usize) {
     (count(RowState::Running), count(RowState::Needs))
 }
 
-// Web's `stripText`: "49% 2h 37m · 18% 6d 13h".
-pub fn strip_text(latest: &UsageLatest, now: i64) -> String {
-    [&latest.five_hour, &latest.week]
+// The fuller of the two limits, in percent.
+pub fn fuller(latest: &UsageLatest) -> Option<f64> {
+    let limits = [&latest.five_hour, &latest.week].into_iter().flatten();
+    limits.map(|w| w.pct).reduce(f64::max)
+}
+
+// Both limits: "5 hours 49%, resets in 2h 37m · Week 18%, resets in 6d 13h".
+pub fn limits_text(latest: &UsageLatest, now: i64) -> String {
+    [("5 hours", &latest.five_hour), ("Week", &latest.week)]
         .into_iter()
-        .flatten()
-        .map(|w| {
+        .filter_map(|(name, w)| {
+            let w = w.as_ref()?;
             let left = time_left(w.resets_at, now);
-            let pct = format!("{}%", jround(w.pct));
-            if left.is_empty() { pct } else { format!("{pct} {left}") }
+            let resets = if left.is_empty() {
+                left
+            } else {
+                format!(", resets in {left}")
+            };
+            Some(format!("{name} {}%{resets}", jround(w.pct)))
         })
         .collect::<Vec<_>>()
         .join(" · ")
 }
 
-// The prompt cache countdown, "59:55", or "Expired"; None without a cache.
-pub fn cache_text(cache: &Value, now: i64) -> Option<(String, bool)> {
-    let at = cache["at"].as_f64()?;
-    let ttl = cache["ttlMs"].as_f64()?;
-    let left = jround((at + ttl - now as f64) / 1000.0).max(0.0) as i64;
-    Some(if left > 0 {
-        (format!("{}:{:02}", left / 60, left % 60), true)
-    } else {
-        ("Expired".into(), false)
-    })
+// When the prompt cache runs out; None without one, or when it has.
+pub fn cache_until(cache: &Value, now: i64) -> Option<i64> {
+    let until = (cache["at"].as_f64()? + cache["ttlMs"].as_f64()?) as i64;
+    (until > now).then_some(until)
 }
 
 fn now_ms() -> i64 {
@@ -106,7 +111,7 @@ pub struct StatusBar {
     sidebar: Entity<Sidebar>,
     pub update: Entity<AppUpdate>,
     usage: Option<UsageReport>,
-    // Repaints the turn clock and the prompt cache countdown each second while one runs.
+    // Repaints the turn clock each second while a turn runs.
     tick: Option<Ticking>,
     _poll: Entity<Every>,
     _subs: Vec<Subscription>,
@@ -122,7 +127,7 @@ impl StatusBar {
             _subs: vec![
                 cx.subscribe(&store, |s, _, changed: &Changed, cx| {
                     if changed.chat() || changed.live || changed.link {
-                        s.follow_cache(cx);
+                        s.follow_turn(cx);
                     }
                 }),
                 cx.observe(&update, |_, _, cx| cx.notify()),
@@ -149,18 +154,12 @@ impl StatusBar {
         .detach();
     }
 
-    fn follow_cache(&mut self, cx: &mut Context<Self>) {
+    fn follow_turn(&mut self, cx: &mut Context<Self>) {
         let running = self.store.read(cx).chats.session.running == Some(true);
-        let live = running || self.cache(cx).is_some_and(|(_, live)| live);
-        if live != self.tick.is_some() {
-            self.tick = live.then(|| wake::ticking(cx, |s, cx| s.follow_cache(cx)));
+        if running != self.tick.is_some() {
+            self.tick = running.then(|| wake::ticking(cx, |s, cx| s.follow_turn(cx)));
         }
         cx.notify();
-    }
-
-    fn cache(&self, cx: &App) -> Option<(String, bool)> {
-        let session = &self.store.read(cx).chats.session;
-        session.rest.get("cache").and_then(|c| cache_text(c, now_ms()))
     }
 
     fn item(id: &'static str, c: &Colors) -> Stateful<Div> {
@@ -206,6 +205,7 @@ impl Render for StatusBar {
             .next()
             .unwrap_or_default()
             .to_string();
+        let linked = store.linked;
         let live = store.chats.live.iter().find(|l| l.id == store.chat_id());
         let (text, tone) = if !store.linked {
             ("Reconnecting".into(), Tone::Running)
@@ -227,7 +227,7 @@ impl Render for StatusBar {
         };
         // An endless spin makes GPUI repaint the whole window every frame, and a still spinner looks stuck: the turn's
         // clock shows that it runs.
-        let clock = head::turn(session)
+        let clock_text = head::turn(session)
             .filter(|_| store.linked && session.running == Some(true))
             .map(|(at, _)| timeline::meter(now_ms() - at, 0));
         let state_icon = Self::icon(state_icon, if tone == Tone::Running { c.ok } else { c.fg_muted });
@@ -239,33 +239,29 @@ impl Render for StatusBar {
         };
         let openrouter = session.provider.as_deref() == Some("openrouter");
         let now = now_ms();
-        let accounts: Vec<(f64, String)> = self
+        let latest = self
             .usage
             .iter()
             .flat_map(|u| &u.accounts)
             .filter(|a| !openrouter && Some(&a.account) == active.as_ref())
-            .filter_map(|a| {
-                let l = a.latest.as_ref()?;
-                if l.five_hour.is_none() && l.week.is_none() {
-                    return None;
-                }
-                let pct = [&l.five_hour, &l.week]
-                    .into_iter()
-                    .flatten()
-                    .map(|w| w.pct)
-                    .fold(0., f64::max);
-                Some((pct, strip_text(l, now)))
-            })
-            .collect();
+            .find_map(|a| a.latest.as_ref());
+        let usage = latest.and_then(|l| {
+            let pct = fuller(l)?;
+            let cache = session.rest.get("cache").and_then(|c| cache_until(c, now));
+            let cache = cache.map(|at| format!(" · Prompt cache until {}", clock(at)));
+            Some((pct, limits_text(l, now) + &cache.unwrap_or_default()))
+        });
         let update = self.update.read(cx).item().map(|item| {
             let entity = self.update.clone();
             let d = Self::item("app-update", &c)
                 .child(Self::icon("cloud-download", c.fg_muted))
                 .child(item.text);
             if item.click {
-                Self::press(d, &c).on_click(move |_, _, cx| entity.update(cx, |u, cx| u.build(cx)))
+                Self::press(d, &c)
+                    .tip("Build and install it")
+                    .on_click(move |_, _, cx| entity.update(cx, |u, cx| u.build(cx)))
             } else {
-                d
+                d.tip("The new version starts when you open AgentView again")
             }
         });
         let needs = (waiting > 0).then(|| {
@@ -274,46 +270,46 @@ impl Render for StatusBar {
                 .text_color(c.accent)
                 .child(Self::icon("bell", c.accent))
                 .child(format!("{waiting} {} you", if waiting == 1 { "needs" } else { "need" }))
+                .tip("Open the next chat that needs you (⇧⌘N)")
                 .on_click(cx.listener(|s, _, _, cx| s.sidebar.update(cx, |b, cx| b.open_next(cx))))
         });
         let runs = (running > 0).then(|| {
             Self::press(Self::item("runs", &c), &c)
                 .child(Self::icon("sync", c.fg_muted))
                 .child(format!("{running} running"))
+                .tip("Show the chats")
                 .on_click(cx.listener(|s, _, _, cx| s.sidebar.update(cx, |b, cx| b.show_sessions(cx))))
         });
-        let usage = (!accounts.is_empty()).then(|| {
-            let mut d = Self::press(Self::item("usage", &c), &c)
-                .gap(tokens::SPACE_12)
-                .on_click(cx.listener(|s, _, _, cx| s.open(Page::Usage, cx)));
-            for (pct, text) in accounts {
-                let fill = if pct >= 95. { c.err } else { c.primary };
-                d = d.child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(tokens::SPACE_6)
-                        .child(Self::icon("sparkle", c.fg_muted))
-                        .child(
-                            div().w(px(40.)).h(px(4.)).rounded_full().bg(c.list_hover).child(
-                                div()
-                                    .h_full()
-                                    .rounded_full()
-                                    .bg(fill)
-                                    .w(px(40. * (pct.clamp(0., 100.) as f32) / 100.)),
-                            ),
-                        )
-                        .child(text),
-                );
-            }
-            d
+        let usage = usage.map(|(pct, limits)| {
+            Self::press(Self::item("usage", &c), &c)
+                .when(pct >= 95., |d| d.text_color(c.err))
+                .child(format!("Usage {}%", jround(pct)))
+                .tip(limits)
+                .on_click(cx.listener(|s, _, _, cx| s.open(Page::Usage, cx)))
         });
-        let cache = self.cache(cx).map(|(text, live)| {
-            Self::item("cache", &c)
-                .child(Self::icon("database", c.fg_muted))
-                .child(text)
-                .when(!live, |d| d.opacity(0.7))
+        let folder = (!project.is_empty()).then(|| {
+            Self::press(Self::item("project", &c), &c)
+                .text_color(c.fg)
+                .child(Self::icon("folder", c.fg))
+                .child(project)
+                .tip(cwd)
+                .on_click(cx.listener(|s, _, _, cx| s.sidebar.update(cx, |b, cx| b.show_sessions(cx))))
         });
+        let state = Self::press(Self::item("turn", &c), &c)
+            .child(state_icon)
+            .child(text)
+            .children(clock_text);
+        // Without a connection the way on is another Mac.
+        let state = if linked {
+            state
+                .tip("Open the chat")
+                .on_click(cx.listener(|s, _, _, cx| s.open(Page::Chat, cx)))
+        } else {
+            state
+                .debug_selector(|| "status-macs".into())
+                .tip("Choose a Mac")
+                .on_click(cx.listener(|_, _, _, cx| cx.emit(ShowSettings("Macs"))))
+        };
         div()
             .id("statusbar")
             .flex()
@@ -327,33 +323,19 @@ impl Render for StatusBar {
             .border_color(c.border)
             .text_size(tokens::TEXT_SMALL)
             .text_color(c.fg_muted)
-            .child(
-                Self::press(Self::item("project", &c), &c)
-                    .text_color(c.fg)
-                    .child(Self::icon("folder", c.fg))
-                    .child(project)
-                    .on_click(cx.listener(|s, _, _, cx| s.sidebar.update(cx, |b, cx| b.show_sessions(cx)))),
-            )
-            .child(Self::item("turn", &c).child(state_icon).child(text).children(clock))
+            .children(folder)
+            .child(state)
             .child(div().flex_1())
             .children(update)
             .children(runs)
             .children(needs)
             .children(usage)
-            .children(cache)
-            .child(
-                Self::press(Self::item("macs", &c), &c)
-                    .debug_selector(|| "status-macs".into())
-                    .tip("Switch Mac")
-                    .child(Self::icon("vm", c.fg_muted))
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(ShowSettings("Macs")))),
-            )
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{LiveChat, UsageLatest, cache_text, header_state, run_counts, strip_text};
+    use super::{LiveChat, UsageLatest, cache_until, fuller, header_state, limits_text, run_counts};
 
     fn live(json: &str) -> LiveChat {
         serde_json::from_str(json).unwrap()
@@ -384,14 +366,19 @@ mod tests {
     }
 
     #[test]
-    fn strip_and_cache_text_match_web() {
-        let latest: UsageLatest = serde_json::from_str(
-            r#"{"fiveHour":{"pct":49.4,"resetsAt":9420000},"week":{"pct":18,"resetsAt":565200000}}"#,
-        )
-        .unwrap();
-        assert_eq!(strip_text(&latest, 0), "49% 2h 37m · 18% 6d 13h");
+    fn usage_shows_the_fuller_limit_and_tells_both() {
+        let usage = |json: &str| -> UsageLatest { serde_json::from_str(json).unwrap() };
+        let both = usage(r#"{"fiveHour":{"pct":49.4,"resetsAt":9420000},"week":{"pct":68,"resetsAt":565200000}}"#);
+        assert_eq!(fuller(&both), Some(68.));
+        assert_eq!(
+            limits_text(&both, 0),
+            "5 hours 49%, resets in 2h 37m · Week 68%, resets in 6d 13h"
+        );
+        let week = usage(r#"{"week":{"pct":18}}"#);
+        assert_eq!((fuller(&week), limits_text(&week, 0)), (Some(18.), "Week 18%".into()));
+        assert_eq!(fuller(&usage("{}")), None);
         let cache = serde_json::json!({ "at": 0, "ttlMs": 3_600_000 });
-        assert_eq!(cache_text(&cache, 5_000), Some(("59:55".into(), true)));
-        assert_eq!(cache_text(&cache, 4_000_000), Some(("Expired".into(), false)));
+        assert_eq!(cache_until(&cache, 5_000), Some(3_600_000));
+        assert_eq!(cache_until(&cache, 4_000_000), None);
     }
 }
