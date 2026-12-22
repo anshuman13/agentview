@@ -65,11 +65,11 @@ async function built(commit: string): Promise<string> {
   await run(['git', 'worktree', 'add', '--detach', tree, hash]);
   try {
     const target = path.join(cache, 'target');
-    await run(['./env.sh', 'cargo', 'build', '--release'], {
+    await run(['./env.sh', 'cargo', 'build'], {
       cwd: path.join(tree, 'desktop'),
       env: { CARGO_TARGET_DIR: target },
     });
-    await run(['cp', path.join(target, 'release/agentview'), binary]);
+    await run(['cp', path.join(target, 'debug/agentview'), binary]);
   } finally {
     await run(['git', 'worktree', 'remove', '--force', tree]);
   }
@@ -83,12 +83,13 @@ interface Copy {
   bridge: number;
 }
 
-async function start(name: string, binary?: string): Promise<Copy> {
-  const which = binary ? ['--binary', binary] : ['--no-build'];
+async function start(name: string, binary = path.join(repo, 'desktop/target/debug/agentview')): Promise<Copy> {
   const more = flags.large ? ['--large'] : [];
   // Counts as shown, or the hidden window would hold back what it draws.
   const env = { AGENTVIEW_AWAKE: '1' };
-  const out = await run([testCopy, '--stub', '--idle', '--hidden', '--size', flags.size, ...more, ...which], { env });
+  const out = await run([testCopy, '--stub', '--idle', '--hidden', '--size', flags.size, ...more, '--binary', binary], {
+    env,
+  });
   const field = (key: string) => out.match(new RegExp(`^${key}=(.*)$`, 'm'))?.[1] ?? '';
   return { name, dir: field('dir'), server: field('server'), bridge: Number(field('bridge')) };
 }
@@ -136,7 +137,7 @@ async function take(copy: Copy, out: string): Promise<Picture[]> {
 }
 
 const before = flags.before && (existsSync(flags.before) ? path.resolve(flags.before) : await built(flags.before));
-if (!flags['no-build']) await run(['./env.sh', 'cargo', 'build', '--release'], { cwd: path.join(repo, 'desktop') });
+if (!flags['no-build']) await run(['./env.sh', 'cargo', 'build'], { cwd: path.join(repo, 'desktop') });
 const began = performance.now();
 const out = flags.out ? path.resolve(flags.out) : mkdtempSync(path.join(os.tmpdir(), 'agentview-shots-'));
 mkdirSync(out, { recursive: true });
