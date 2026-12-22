@@ -9,6 +9,7 @@ mod head;
 mod history;
 mod learned;
 mod pending;
+mod place;
 mod review;
 mod row;
 mod rows;
@@ -34,6 +35,7 @@ use find::Find;
 use fitted::Fitted;
 use flow::Flow;
 use learned::LearnedLine;
+use place::{Place, Seek};
 use row::RowView;
 
 use crate::hub::Hub;
@@ -73,6 +75,10 @@ pub struct Transcript {
     held: Option<String>,
     // A row opened or closed: whether the list is at its end is known once it has laid out.
     resized: bool,
+    // Where each chat of this session was left.
+    places: HashMap<String, Place>,
+    // The row the open chat goes back to, until it is on screen.
+    seek: Option<Seek>,
     // Options picked per pending question request.
     picks: HashMap<String, Picks>,
     // The line for older events that did not load, over the first row.
@@ -100,6 +106,8 @@ impl Transcript {
             cx.subscribe(&store, |t, _, changed: &Changed, cx| t.follow(changed, cx)),
             cx.observe(&scroller, |t, scroller, cx| {
                 let latest = !scroller.read(cx).is_scrolled_up();
+                t.scrolled(latest);
+                let latest = latest && t.seek.is_none();
                 t.store.update(cx, |s, _| s.chats.at_latest = latest);
                 cx.notify();
             }),
@@ -121,6 +129,8 @@ impl Transcript {
             open: HashSet::new(),
             held: None,
             resized: false,
+            places: HashMap::new(),
+            seek: None,
             picks: HashMap::new(),
             unpaged: None,
             find: None,
@@ -230,6 +240,7 @@ impl Transcript {
             return;
         }
         let chat = store.chat_id().to_owned();
+        let left = (chat != self.chat).then(|| self.leave(&chat, cx));
         let session = &store.chats.session;
         let running = session.running == Some(true);
         let shown = (running, session.provider.clone(), session.cwd.clone());
@@ -249,8 +260,7 @@ impl Transcript {
             }
             None => s.reset(count, cx),
         });
-        if chat != self.chat {
-            self.open.clear();
+        if left.is_some() {
             self.held = None;
             self.picks.clear();
             self.views.clear();
@@ -270,7 +280,7 @@ impl Transcript {
             .detach();
         }
         // Your own message comes into view, also when you had scrolled up.
-        let said = new.last().filter(|r| r.sending);
+        let said = new.last().filter(|r| r.sending && left.is_none());
         if said.is_some_and(|r| self.rows.iter().all(|o| o.key != r.key)) {
             self.scroller.update(cx, |s, cx| s.scroll_to_end(cx));
         }
@@ -305,6 +315,7 @@ impl Transcript {
         }
         let empty = self.empty(cx);
         self.setup.update(cx, |s, cx| s.set_empty_chat(empty, cx));
+        self.land(cx);
         cx.notify();
     }
 
@@ -589,7 +600,10 @@ impl Render for Working {
 impl Render for Transcript {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if std::mem::take(&mut self.resized) {
-            cx.on_next_frame(window, |t, _, cx| t.scroller.update(cx, |_, cx| cx.notify()));
+            cx.on_next_frame(window, |t, _, cx| {
+                t.seek.take_if(|s| s.landed);
+                t.scroller.update(cx, |_, cx| cx.notify());
+            });
         }
         let c = Theme::of(cx).c;
         let tall = window.viewport_size().height * flow::SHARE;

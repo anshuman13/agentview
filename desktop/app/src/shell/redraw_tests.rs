@@ -3,8 +3,8 @@ use std::time::Duration;
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AppContext, Context, Entity, IntoElement, Render, StyleRefinement, Subscription, TestAppContext, VisualTestContext,
-    Window, WindowAppearance, div,
+    AppContext, Context, Entity, IntoElement, Render, ScrollDelta, ScrollEvent, StyleRefinement, Subscription,
+    TestAppContext, VisualTestContext, Window, WindowAppearance, div, point, px,
 };
 use serde_json::{Value, json};
 
@@ -335,4 +335,34 @@ fn the_build_flow_draws_only_for_its_build(cx: &mut TestAppContext) {
     let (_, drew) = b.drew();
     assert!(drew["flow"].is_null(), "{drew}");
     assert!(took(&mut b, 1) > 0);
+}
+
+#[gpui_kit::test]
+fn a_chat_opens_where_it_was_left(cx: &mut TestAppContext) {
+    let mut b = Bench::new(cx);
+    let show = |b: &mut Bench, id: &str| {
+        let events: Vec<Value> = (0..40)
+            .map(|i| reply(i, "A line of text.\n\nAnother line of text."))
+            .collect();
+        b.say(&json!({ "type": "init", "state": {
+            "session": { "id": id, "cwd": "/tmp/repo", "running": true }, "events": events, "earlier": 0,
+        } }));
+        b.pass(500);
+    };
+    let top = |b: &mut Bench| b.root.read_with(b.cx, |r, cx| r.transcript.read(cx).top(cx));
+    assert_eq!(top(&mut b), None);
+    b.cx.simulate_event(ScrollEvent {
+        position: point(px(900.), px(300.)),
+        delta: ScrollDelta::Pixels(point(px(0.), px(700.))),
+        ..Default::default()
+    });
+    b.pass(500);
+    let left = top(&mut b);
+    assert!(left.is_some());
+    show(&mut b, "c2");
+    assert_eq!(top(&mut b), None);
+    show(&mut b, "c1");
+    assert_eq!(top(&mut b), left);
+    show(&mut b, "c2");
+    assert_eq!(top(&mut b), None);
 }

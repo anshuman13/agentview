@@ -801,6 +801,7 @@ impl Shell {
             "unpaged": store.unpaged(),
             "atLatest": store.chats.at_latest,
             "transcriptRows": self.transcript.read(cx).row_count(),
+            "transcriptTop": self.transcript.read(cx).top(cx).map(|(key, offset)| (key, f32::from(offset))),
             "composer": self.transcript.read(cx).composer.read(cx).text(cx),
             "box": self.transcript.read(cx).composer.read(cx).box_state(window, cx),
             "find": self.transcript.read(cx).find_state(cx),

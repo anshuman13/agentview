@@ -35,6 +35,8 @@ Redacted blocks arrive empty and Codex chats send none.
   shell block has Run, which types it into the terminal, as `!command` in the composer does
 - Scrolled up, Jump to latest returns to the end; older messages load at the top. When a page of
   them fails, a line over the first message says why; only its Retry asks again
+- **Place**: a chat opens where you left it, for as long as the app runs: the same row at the top, loading older pages
+  until it is there, and the lines you opened still open. A chat left at its end opens at its end (`place.rs`)
 - **Empty chat** (`start.rs`): the Setup rows of [Home](hub.md) that need something, above the box, until the first message
 - **Header**: the title, and for a chat started from another one a back arrow with "Started from <title>"
 - **Permission card**: the whole command, the plan, or each input of any other tool (`asked` in `pending.rs`), with
