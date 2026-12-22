@@ -318,3 +318,26 @@ fn voice_says_where_to_allow_what_macos_refused() {
         "Allow AgentView in System Settings > Microphone"
     );
 }
+
+#[test]
+fn files_that_were_not_attached_are_named_with_the_reason() {
+    use super::composer::not_attached;
+    let failed = |all: &[(&str, &str)]| {
+        let all: Vec<_> = all.iter().map(|(n, w)| (n.to_string(), w.to_string())).collect();
+        not_attached(&all)
+    };
+    assert_eq!(failed(&[]), None);
+    assert_eq!(
+        failed(&[("a.txt", "permission denied")]).unwrap(),
+        "Not attached: a.txt (permission denied)"
+    );
+    assert_eq!(
+        failed(&[
+            ("a.txt", "too large"),
+            ("b.png", "permission denied"),
+            ("c.txt", "too large")
+        ])
+        .unwrap(),
+        "Not attached: a.txt, c.txt (too large); b.png (permission denied)"
+    );
+}

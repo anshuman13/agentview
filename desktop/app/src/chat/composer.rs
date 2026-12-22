@@ -36,6 +36,25 @@ pub fn message(text: &str, running: bool, stop: bool, id: String) -> Option<Clie
     })
 }
 
+// A picked or pasted file: its name, mime type, and bytes or why it could not be read.
+type Picked = (String, String, Result<Vec<u8>, String>);
+
+// The line for the files that were not attached; files with the same reason share it.
+pub fn not_attached(failed: &[(String, String)]) -> Option<String> {
+    let mut by_reason: Vec<(&str, Vec<&str>)> = Vec::new();
+    for (name, why) in failed {
+        match by_reason.iter_mut().find(|(w, _)| w == why) {
+            Some((_, names)) => names.push(name),
+            None => by_reason.push((why, vec![name])),
+        }
+    }
+    let parts: Vec<String> = by_reason
+        .iter()
+        .map(|(why, names)| format!("{} ({why})", names.join(", ")))
+        .collect();
+    (!parts.is_empty()).then(|| format!("Not attached: {}", parts.join("; ")))
+}
+
 // Voice input while the mic is on, or while its last words arrive.
 struct Voice {
     listening: Option<Listening>,
@@ -170,7 +189,7 @@ impl Composer {
         cx.stop_propagation();
         let (mime, ext) = (image.format().mime_type(), image.format().extension());
         self.upload(
-            vec![(format!("pasted.{ext}"), mime.to_owned(), image.bytes().to_vec())],
+            vec![(format!("pasted.{ext}"), mime.to_owned(), Ok(image.bytes().to_vec()))],
             window,
             cx,
         );
@@ -190,10 +209,10 @@ impl Composer {
                 .background_spawn(async move {
                     paths
                         .iter()
-                        .filter_map(|p| {
-                            let name = p.file_name()?.to_string_lossy().into_owned();
-                            let bytes = std::fs::read(p).ok()?;
-                            Some((name.clone(), mime_for(&name).to_owned(), bytes))
+                        .map(|p| {
+                            let name = p.file_name().unwrap_or(p.as_os_str()).to_string_lossy().into_owned();
+                            let bytes = std::fs::read(p).map_err(|e| e.kind().to_string());
+                            (name.clone(), mime_for(&name).to_owned(), bytes)
                         })
                         .collect::<Vec<_>>()
                 })
@@ -203,26 +222,35 @@ impl Composer {
         .detach();
     }
 
-    // Uploads each (name, mime, bytes) through /api/paste and adds its "[Image: path]" or "[File: path]" mark.
-    fn upload(&mut self, files: Vec<(String, String, Vec<u8>)>, window: &mut Window, cx: &mut Context<Self>) {
+    // Uploads each (name, mime, bytes or why it could not be read) through /api/paste and adds its "[Image: path]" or
+    // "[File: path]" mark. The ones that failed are named in the line under the box.
+    fn upload(&mut self, files: Vec<Picked>, window: &mut Window, cx: &mut Context<Self>) {
+        self.note = None;
+        self.store.update(cx, |s, cx| s.clear_failure(cx));
         let api = Api::new(server());
         let key = self.key.clone();
         cx.spawn_in(window, async move |this, cx| {
-            let marks = cx
+            let (marks, failed) = cx
                 .background_spawn(async move {
-                    files
-                        .iter()
-                        .filter_map(|(name, mime, bytes)| {
-                            let path = api.paste(name, mime, bytes).ok().filter(|p| !p.is_empty())?;
-                            Some(attach_mark(mime, &path))
-                        })
-                        .collect::<String>()
+                    let mut marks = String::new();
+                    let mut failed = Vec::new();
+                    for (name, mime, bytes) in files {
+                        match bytes.and_then(|b| api.paste(&name, &mime, &b).map_err(|e| e.to_string())) {
+                            Ok(path) => marks.push_str(&attach_mark(&mime, &path)),
+                            Err(why) => failed.push((name, why)),
+                        }
+                    }
+                    (marks, failed)
                 })
                 .await;
-            if marks.is_empty() {
-                return;
-            }
             let _ = this.update_in(cx, |c, window, cx| {
+                if let Some(line) = not_attached(&failed) {
+                    c.note = Some(line);
+                    cx.notify();
+                }
+                if marks.is_empty() {
+                    return;
+                }
                 if c.key == key {
                     return c.input.update(cx, |i, cx| i.insert(marks, window, cx));
                 }
@@ -559,7 +587,7 @@ impl Render for Composer {
         } else if failure.is_some() {
             (failure, c.err)
         } else {
-            (self.note.clone(), c.fg_muted)
+            (self.note.clone(), c.err)
         };
         let this = cx.entity();
         let toolbar = |id: &'static str, name: &'static str| {

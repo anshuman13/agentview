@@ -89,7 +89,8 @@ impl Api {
             .header("content-type", mime)
             .send(bytes);
         let v: Value = serde_json::from_str(&reply_text(wrote(sent)?)?)?;
-        Ok(v["path"].as_str().unwrap_or_default().to_owned())
+        let path = v["path"].as_str().filter(|p| !p.is_empty());
+        Ok(path.ok_or("the server did not save it")?.to_owned())
     }
 
     pub(super) fn get_text(&self, url: &str) -> NetResult<String> {
