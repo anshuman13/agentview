@@ -379,6 +379,9 @@ impl Editor {
 
     // Drops the unsaved text and shows the file as it is on disk; with `changed`, only when the disk text differs.
     fn reload(&mut self, path: &str, changed: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if self.docs.get(path).is_some_and(|d| d.error.is_some()) {
+            return self.load_again(path, cx);
+        }
         let (api, chat, p) = (self.api.clone(), self.chat.clone(), path.to_owned());
         let key = path.to_owned();
         let task = cx.background_spawn(async move { api.read_file(&chat, &p) });
