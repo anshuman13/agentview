@@ -421,6 +421,7 @@ impl Editor {
                 &d.head,
                 &d.text(cx),
                 self.groups[g].diff.unwrap(),
+                (g == self.focused).then_some(self.diff_at[g]),
                 &self.diff_scroll[g],
                 cx,
             ),

@@ -33,7 +33,7 @@ use gpui_kit::component::text::TextViewState;
 use gpui_kit::*;
 
 use super::files::{fetch, moved_path};
-use crate::diff::{DiffMode, Mark, block_starts, inline_rows, split_rows};
+use crate::diff::{DiffMode, block_starts, inline_changed, inline_rows, split_changed, split_rows};
 use crate::net::{Api, GitBlame, Saved, has_language};
 use crate::shell::FindInFiles;
 use drafts::{ChatEditor, Draft, HotExit};
@@ -983,10 +983,8 @@ impl Editor {
         };
         let text = doc.text(cx);
         match mode {
-            DiffMode::Inline => block_starts(&inline_rows(&doc.head, &text), |r| r.mark != Mark::Same),
-            DiffMode::Split => block_starts(&split_rows(&doc.head, &text), |(l, r)| {
-                [l, r].iter().any(|c| c.as_ref().is_some_and(|c| c.2))
-            }),
+            DiffMode::Inline => block_starts(&inline_rows(&doc.head, &text), inline_changed),
+            DiffMode::Split => block_starts(&split_rows(&doc.head, &text), split_changed),
         }
     }
 

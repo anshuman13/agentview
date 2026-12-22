@@ -5,7 +5,7 @@ use gpui_kit::component::input::RopeExt;
 use gpui_kit::*;
 
 use super::Editor;
-use crate::diff::{DiffMode, index_block, revert_block, stage_block, staged_block};
+use crate::diff::{DiffMode, acting_block, index_block, revert_block, stage_block, staged_block};
 
 // The index changed, so Source Control reads the status again.
 pub struct GitChanged;
@@ -30,9 +30,7 @@ impl Editor {
     }
 
     fn block_index(&self, cx: &App) -> usize {
-        let at = self.diff_at[self.focused];
-        at.and_then(|row| self.diff_blocks(cx).iter().position(|&b| b == row))
-            .unwrap_or(0)
+        acting_block(&self.diff_blocks(cx), self.diff_at[self.focused])
     }
 
     pub(super) fn block_action(&mut self, action: BlockAction, window: &mut Window, cx: &mut Context<Self>) {

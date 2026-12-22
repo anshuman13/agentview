@@ -2,8 +2,8 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::rules::{
-    Cell, DiffKind, Mark, StatTone, diff_kinds, file_diff, inline_rows, is_unified_diff, revert_block, split_diff,
-    split_rows, stat_change,
+    Cell, DiffKind, Mark, StatTone, acting_rows, diff_kinds, file_diff, inline_changed, inline_rows, is_unified_diff,
+    revert_block, split_changed, split_diff, split_rows, stat_change,
 };
 
 fn fixture<T: for<'de> Deserialize<'de>>(name: &str) -> T {
@@ -151,4 +151,16 @@ fn staged_block_finds_the_staged_part_of_a_change() {
 fn new_file_has_no_old_blank_line() {
     assert_eq!(file_diff("", "x\n"), vec![(Mark::Add, "x"), (Mark::Add, "")]);
     assert_eq!(file_diff("x\n", ""), vec![(Mark::Del, "x"), (Mark::Del, "")]);
+}
+
+#[test]
+fn acting_rows_cover_the_whole_block_the_actions_take() {
+    let (old, new) = ("a\nb\nc\nd\n", "a\nB\nB2\nc\nD\n");
+    let inline = inline_rows(old, new);
+    assert_eq!(acting_rows(&inline, inline_changed, None), 1..4);
+    assert_eq!(acting_rows(&inline, inline_changed, Some(5)), 5..7);
+    // A row that starts no block any more, as after a revert, means the first block.
+    assert_eq!(acting_rows(&inline, inline_changed, Some(4)), 1..4);
+    assert_eq!(acting_rows(&split_rows(old, new), split_changed, Some(4)), 4..5);
+    assert_eq!(acting_rows(&inline_rows(old, old), inline_changed, None), 0..0);
 }

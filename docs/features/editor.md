@@ -29,7 +29,7 @@ files and for Markdown files in any work folder, never inside credential folders
   and Python
 - **Diff**: the Diff button at the end of a group's tab strip, or ⌥⌘D, steps the file through the editor, an inline diff
   and a split diff against HEAD (read-only, `desktop/app/src/diff/`). F7 and ⇧F7 jump between changes, and Stage, Unstage
-  and Revert act on the block F7 last moved to, the first before that. Revert edits the text as one undo step
+  and Revert act on the block F7 last moved to, the first before that; a blue bar at its left edge marks it. Revert edits the text as one undo step
   (`editor/blocks.rs`). An image or binary file has no diff
 - **Markdown** opens rendered or as source, a **CSV** file as a table or text (`editor/csv.rs`), and a spec with its
   Tasks header ([layout.md](layout.md#specs)). Images show as pictures

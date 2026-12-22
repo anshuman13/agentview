@@ -412,7 +412,7 @@ impl History {
                 div().flex_1().min_h_0().children(
                     self.picked
                         .as_ref()
-                        .map(|p| diff_view("compare-diff", &p.old, &p.new, self.mode, &self.diff_scroll, cx)),
+                        .map(|p| diff_view("compare-diff", &p.old, &p.new, self.mode, None, &self.diff_scroll, cx)),
                 ),
             )
             .into_any_element()

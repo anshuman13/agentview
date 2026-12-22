@@ -5,7 +5,7 @@ use std::rc::Rc;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::rules::{Cell, InlineRow, Mark, inline_rows, split_rows};
+use super::rules::{Cell, InlineRow, Mark, acting_rows, inline_changed, inline_rows, split_changed, split_rows};
 use crate::theme::{Colors, Theme, tokens};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -65,7 +65,7 @@ fn row(c: &Colors) -> Div {
         .text_color(c.fg)
 }
 
-fn inline_row(r: &InlineRow, c: &Colors) -> AnyElement {
+fn inline_row(r: &InlineRow, c: &Colors) -> Div {
     let sign = match r.mark {
         Mark::Same => " ",
         Mark::Del => "-",
@@ -77,7 +77,6 @@ fn inline_row(r: &InlineRow, c: &Colors) -> AnyElement {
         .child(num(r.new, c))
         .child(div().flex_none().w(px(16.)).text_color(c.fg_muted).child(sign))
         .child(line(&r.text))
-        .into_any_element()
 }
 
 fn half(cell: &Cell, mark: Mark, c: &Colors) -> Div {
@@ -95,19 +94,29 @@ fn half(cell: &Cell, mark: Mark, c: &Colors) -> Div {
         .child(line(cell.as_ref().map_or("", |(_, t, _)| t.as_str())))
 }
 
-fn split_row((l, r): &(Cell, Cell), c: &Colors) -> AnyElement {
+fn split_row((l, r): &(Cell, Cell), c: &Colors) -> Div {
     row(c)
         .child(half(l, Mark::Del, c))
         .child(half(r, Mark::Add, c).border_l_1().border_color(c.border))
+}
+
+// A blue bar at the left edge of a row in the block the actions take.
+fn marked(row: Div, on: bool, c: &Colors) -> AnyElement {
+    row.relative()
+        .when(on, |d| {
+            d.child(div().absolute().left_0().top_0().h_full().w(px(3.)).bg(c.accent_fill))
+        })
         .into_any_element()
 }
 
-// The diff of `original` (left, old) against `content` (right, new).
+// The diff of `original` (left, old) against `content` (right, new). `acting` marks the block the actions take, given
+// the row the last jump went to; None where the diff has no actions.
 pub fn diff_view(
     id: impl Into<ElementId>,
     original: &str,
     content: &str,
     mode: DiffMode,
+    acting: Option<Option<usize>>,
     scroll: &UniformListScrollHandle,
     cx: &App,
 ) -> AnyElement {
@@ -115,14 +124,20 @@ pub fn diff_view(
     let list = match mode {
         DiffMode::Inline => {
             let rows = Rc::new(inline_rows(original, content));
+            let block = acting.map_or(0..0, |at| acting_rows(&rows, inline_changed, at));
             uniform_list(id, rows.len(), move |range, _, _| {
-                range.map(|i| inline_row(&rows[i], &c)).collect()
+                range
+                    .map(|i| marked(inline_row(&rows[i], &c), block.contains(&i), &c))
+                    .collect()
             })
         }
         DiffMode::Split => {
             let rows = Rc::new(split_rows(original, content));
+            let block = acting.map_or(0..0, |at| acting_rows(&rows, split_changed, at));
             uniform_list(id, rows.len(), move |range, _, _| {
-                range.map(|i| split_row(&rows[i], &c)).collect()
+                range
+                    .map(|i| marked(split_row(&rows[i], &c), block.contains(&i), &c))
+                    .collect()
             })
         }
     };

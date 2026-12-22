@@ -275,9 +275,32 @@ pub fn split_rows(original: &str, content: &str) -> Vec<(Cell, Cell)> {
     out
 }
 
+pub fn inline_changed(r: &InlineRow) -> bool {
+    r.mark != Mark::Same
+}
+
+pub fn split_changed((l, r): &(Cell, Cell)) -> bool {
+    [l, r].iter().any(|c| c.as_ref().is_some_and(|c| c.2))
+}
+
 // The indexes of the rows that start a change block, for next and previous change.
 pub fn block_starts<T>(rows: &[T], changed: impl Fn(&T) -> bool) -> Vec<usize> {
     (0..rows.len())
         .filter(|&i| changed(&rows[i]) && (i == 0 || !changed(&rows[i - 1])))
         .collect()
+}
+
+// The block Stage, Unstage and Revert take: the one that starts at row `at`, else the first.
+pub fn acting_block(starts: &[usize], at: Option<usize>) -> usize {
+    at.and_then(|row| starts.iter().position(|&s| s == row)).unwrap_or(0)
+}
+
+// That block's rows, empty when nothing changed.
+pub fn acting_rows<T>(rows: &[T], changed: impl Fn(&T) -> bool, at: Option<usize>) -> std::ops::Range<usize> {
+    let starts = block_starts(rows, &changed);
+    let Some(&start) = starts.get(acting_block(&starts, at)) else {
+        return 0..0;
+    };
+    let len = rows[start..].iter().take_while(|r| changed(r)).count();
+    start..start + len
 }
