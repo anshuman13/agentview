@@ -197,6 +197,7 @@ dependencies = [
  "anyhow",
  "async-channel",
  "block2 0.6.2",
+ "futures-channel",
  "global-hotkey",
  "gpui-kit",
  "gpui-webview",

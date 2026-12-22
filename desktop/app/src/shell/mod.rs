@@ -7,6 +7,7 @@ pub mod instance;
 pub mod link;
 mod quick;
 mod statusbar;
+pub mod system;
 mod titlebar;
 pub(crate) mod update;
 
@@ -642,6 +643,7 @@ impl Shell {
         let mut state = json!({
             "window": { "x": b.x, "y": b.y, "width": b.w, "height": b.h, "active": window.is_window_active(), "visible": window.is_visible() },
             "dark": Theme::of(cx).dark,
+            "system": system::desk().map(|d| d.state()),
             "quickEntry": self.quick.failure.as_deref().map_or(json!(true), |e| json!(e)),
             "linked": store.linked,
             "chat": store.chat_id(),
@@ -749,6 +751,16 @@ fn drag(from: Point<Pixels>, to: Point<Pixels>, window: &mut Window, cx: &mut Ap
     window.refresh();
 }
 
+fn on_desk(f: impl FnOnce(&system::Desk)) -> (u16, String) {
+    match system::desk() {
+        Some(desk) => {
+            f(&desk);
+            (200, "set".to_string())
+        }
+        None => (409, "only in a test copy (AGENTVIEW_BRIDGE_PORT)".to_string()),
+    }
+}
+
 // Keys go through the window, outside any update of the shell, so the views they reach can update.
 fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App) -> (u16, String) {
     match route {
@@ -822,6 +834,8 @@ fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App
             (200, format!("{to:?}").to_lowercase())
         }
         Route::Frames => (200, shell.read(cx).frames.take().to_string()),
+        Route::Clipboard(item) => on_desk(|d| d.set_clipboard(item)),
+        Route::Pick(paths) => on_desk(|d| d.set_picks(paths)),
         Route::Shot(path) => match {
             // A hidden or occluded window stops drawing, so the last frame can be stale.
             window.draw(cx).clear(cx);

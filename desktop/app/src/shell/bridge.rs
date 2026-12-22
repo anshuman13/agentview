@@ -1,11 +1,14 @@
 // A local test bridge for agents on 127.0.0.1:7778 (localhost only, no token): `state` describes the window,
 // `keys` types with GPUI key events, `click`, `hover`, `scroll` and `drag` act at a point, `window` minimises, hides or
 // shows it, `shot` saves the window as a PNG, `frames` counts the draws since the last call and what asked for them.
+// In a test copy only, `clipboard` fills its clipboard and `pick` answers its next file panel (`shell::system`).
 // `scripts/desktop.ts` calls it. Requests are answered on the foreground thread by the shell.
 
-use gpui_kit::{Keystroke, Modifiers};
+use super::system;
+use gpui_kit::{ClipboardItem, Keystroke, Modifiers};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::path::PathBuf;
 use std::sync::mpsc::{Sender, channel};
 use std::time::Duration;
 
@@ -29,6 +32,8 @@ pub enum Route {
     Window(WindowTo),
     Shot(String),
     Frames,
+    Clipboard(ClipboardItem),
+    Pick(Vec<PathBuf>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -173,10 +178,19 @@ fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, 
             }
             Route::Shot(path.to_string())
         }
+        "/clipboard" => match system::clip(body) {
+            Ok(item) => Route::Clipboard(item),
+            Err(e) => return (400, e),
+        },
+        "/pick" => match system::picks(body) {
+            Ok(paths) => Route::Pick(paths),
+            Err(e) => return (400, e),
+        },
         _ => {
             return (
                 404,
-                "use /state, /keys, /click, /hover, /scroll, /drag, /window, /shot or /frames".to_string(),
+                "use /state, /keys, /click, /hover, /scroll, /drag, /window, /shot, /frames, /clipboard or /pick"
+                    .to_string(),
             );
         }
     };

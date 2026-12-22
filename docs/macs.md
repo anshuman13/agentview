@@ -128,8 +128,14 @@ moves the pointer there and `scroll 120 340 400` scrolls what is under that poin
 takes the focus). A shot taken while the window is inactive can show a stale
 frame; launching the binary again raises the window and the next shot is current.
 
+An app started with `AGENTVIEW_BRIDGE_PORT` never touches your clipboard, browser, Finder or file panels: a layer under
+gpui (`desktop/app/src/shell/system.rs`) keeps the clipboard in memory, records every opened link and answers the file
+panel. `state.system` has `clipboard` (its text or image), `opened` and `panels`. `clipboard text <s>` or
+`clipboard image /abs/a.png` fills that clipboard for a paste, and `pick /abs/a.txt /abs/b.png` answers the next file
+panel; without a pick the panel is cancelled. A normal start uses the Mac's own, and both routes answer 409 there.
+
 `scripts/desktop-test.sh` starts such a test copy: it builds the release binary, starts a sandbox server and hub with
-seeded chats and hub rows (`scripts/audit/sandbox.sh`) or, with `--stub`, the stub with canned Finance, Usage and GitHub
+seeded chats and hub rows, among them a meeting to join, Slack chats and a claim that may have changed (`scripts/audit/sandbox.sh`), or, with `--stub`, the stub with canned Finance, Usage and GitHub
 data (`scripts/stub/stub.ts`), and prints the folder, server, pid and bridge port. `--stub --idle` leaves no chat running,
 `--at <url>` uses a sandbox or stub that is already up, `--size 800x600` and `--theme dark` set the window, and
 `scripts/desktop-test.sh stop <dir>` ends everything it started. It refuses ports 7777 and 7790 and any address off this
