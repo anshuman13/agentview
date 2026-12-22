@@ -65,7 +65,7 @@ export function nativeDriver(
         ok: false,
         isError: true,
         interrupted,
-        text: timeout ? 'OpenRouter turn timed out' : interrupted ? 'Stopped' : failureText(error),
+        text: timeout ? 'OpenRouter took too long to answer. Try again.' : interrupted ? 'Stopped' : failureText(error),
         ...(!controller.signal.aborted && { passing: passingOf(error) }),
       };
     } finally {
@@ -219,7 +219,9 @@ function passingOf(error: unknown) {
 }
 
 function failureText(error: unknown) {
-  return error instanceof TurnError ? error.message : 'OpenRouter request failed';
+  if (error instanceof TurnError) return error.message;
+  if (error instanceof Error && 'code' in error) return 'OpenRouter could not be reached. Try again.';
+  return 'OpenRouter sent an answer that could not be read. Try again.';
 }
 
 function usageLine(model: string | undefined, result: TurnResult) {

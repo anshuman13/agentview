@@ -30,6 +30,9 @@ export const limits = {
   usd: null as number | null,
 };
 
+const OUT_OF_TOKENS = 'The turn used all its tokens. Ask for less at a time.';
+const OUT_OF_STEPS = 'The turn used all its steps. Ask it to continue.';
+
 // Sent first with every request and never saved in the journal. A model without tools has no status to report.
 const instructions = (tools: boolean): System => ({
   role: 'system',
@@ -82,10 +85,12 @@ export async function runTurn(
   function failure(status: number) {
     throw new TurnError(
       status === 429
-        ? 'OpenRouter rate limit reached'
+        ? 'OpenRouter is rate limiting. Try again in a minute.'
         : status === 401 || status === 403
-          ? 'OpenRouter authentication failed'
-          : 'OpenRouter request failed',
+          ? 'OpenRouter did not accept the key. Check it in Settings > Models.'
+          : status >= 500
+            ? 'OpenRouter is not working right now. Try again in a minute.'
+            : `OpenRouter refused the request (${status}). Try again or pick another model.`,
       passingFailure(status),
     );
   }
@@ -99,13 +104,13 @@ export async function runTurn(
     if (usage) {
       input += usage.prompt_tokens;
       output += usage.completion_tokens;
-      if (usage.completion_tokens > max) throw new TurnError('Token limit reached');
+      if (usage.completion_tokens > max) throw new TurnError(OUT_OF_TOKENS);
     } else known = false;
     if (usage?.cost == null) priced = false;
     else cost += usage.cost;
     if (free && cost > 0) throw new TurnError('Unexpected OpenRouter charge');
     remaining -= usage ? usage.prompt_tokens + usage.completion_tokens : prompt + max;
-    if (remaining < 0) throw new TurnError('Token limit reached');
+    if (remaining < 0) throw new TurnError(OUT_OF_TOKENS);
   }
   function validate(calls: RouterCall[], tools: RouterTools) {
     for (const call of calls) {
@@ -117,7 +122,7 @@ export async function runTurn(
         host.eventById(call.id) ||
         !tools.schemas.some((s) => s.function.name === call.function.name)
       )
-        throw new TurnError('Invalid or repeated tool call');
+        throw new TurnError('The model made a wrong or repeated tool call. Try again or pick another model.');
       repeats.set(key, count);
       ids.add(call.id);
     }
@@ -165,7 +170,8 @@ export async function runTurn(
     if (size([system, ...messages], schemas) + reserve > window) compact(messages, '', true);
     const sent = [system, ...messages];
     const prompt = size(sent, schemas);
-    if (prompt + reserve > window) throw new TurnError('Token limit reached. Shorten the prompt or use /clear.');
+    if (prompt + reserve > window)
+      throw new TurnError('The chat is too long for this model. Shorten the prompt or use /clear.');
     host.setSession({ contextWindow: context, context: prompt });
     const max = Math.min(4096, window - prompt);
 
@@ -199,7 +205,7 @@ export async function runTurn(
     if (!response.ok || !response.body) return retry(response);
     const result = await stream(response.body, signal, Boolean(schemas), (part) => {
       bytes -= Buffer.byteLength(part);
-      if (bytes < 0) throw new TurnError('Output limit reached');
+      if (bytes < 0) throw new TurnError('The reply got too long. Ask for a shorter one.');
       add(part);
       live.delta(id, part);
     });
@@ -226,12 +232,12 @@ export async function runTurn(
           tokens: known ? { model: choice.id, input, output, cacheWrite: 0, cachedInput: 0, reasoning: 0 } : undefined,
         };
       }
-      if (!tools || step + 1 >= budget.steps || !remaining) throw new TurnError('Step limit reached');
+      if (!tools || step + 1 >= budget.steps || !remaining) throw new TurnError(OUT_OF_STEPS);
       validate(calls, tools);
       messages.push({ role: 'assistant', content: text, tool_calls: calls });
       await execute(calls, tools);
     }
-    throw new TurnError('Step limit reached');
+    throw new TurnError(OUT_OF_STEPS);
   } finally {
     live.end();
   }

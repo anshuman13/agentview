@@ -32,6 +32,8 @@ const chunk = z.object({
     .nullish(),
 });
 export type RouterCall = { id: string; type: 'function'; function: { name: string; arguments: string } };
+const CUT_OFF = 'The answer from OpenRouter was cut off. Try again.';
+
 export class TurnError extends Error {
   constructor(
     message: string,
@@ -100,12 +102,11 @@ export async function stream(
     append(calls, choice.delta.tool_calls, tools);
     finish = choice.finish_reason;
   }
-  throw new TurnError('Incomplete OpenRouter stream', passingFailure(null));
+  throw new TurnError(CUT_OFF, passingFailure(null));
 }
 
 function validate(calls: RouterCall[], finish?: string | null) {
-  if (!finish || (finish === 'tool_calls') !== Boolean(calls.length))
-    throw new TurnError('Incomplete OpenRouter stream');
+  if (!finish || (finish === 'tool_calls') !== Boolean(calls.length)) throw new TurnError(CUT_OFF);
   const ids = new Set<string>();
   for (const call of calls) {
     if (!call?.id || ids.has(call.id) || !/^[-\w]{1,128}$/.test(call.function.name))

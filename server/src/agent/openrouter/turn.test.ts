@@ -154,13 +154,15 @@ test('step, repeat, token, output and retry bounds', async () => {
   for (const bound of [{ steps: 1 }, { repeats: 0 }, { tokens: 1 }, { bytes: 2 }])
     expect(await finish(chat(bound))).toMatchObject([{ isError: true }]);
   expect(await finish(chat({ bytes: 3 }))).toMatchObject([{ isError: false }]);
-  expect(await finish(chat({ retries: 1 }))).toMatchObject([{ isError: true }]);
+  expect(await finish(chat({ retries: 1 }))).toMatchObject([
+    { isError: true, text: 'OpenRouter is rate limiting. Try again in a minute.' },
+  ]);
   expect(requests).toHaveLength(6);
   expect(calls).toEqual([]);
 });
 test('timeout and interrupt cancel the reader or backoff and release queued work', async () => {
   replies.push(new Response(new ReadableStream()));
-  expect(await finish(chat({ ms: 30 }))).toMatchObject([{ text: 'OpenRouter turn timed out' }]);
+  expect(await finish(chat({ ms: 30 }))).toMatchObject([{ text: 'OpenRouter took too long to answer. Try again.' }]);
   for (const stalled of [new Response(new ReadableStream()), new Response(null, { status: 429 })]) {
     replies.push(stalled, answer());
     const s = chat();
