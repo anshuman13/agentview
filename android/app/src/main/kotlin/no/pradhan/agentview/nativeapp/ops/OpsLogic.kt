@@ -272,6 +272,11 @@ fun mcpList(rows: List<McpRow>, f: McpFilter, isHidden: (McpRow) -> Boolean): Li
         .sortedWith(compareBy({ mcpShortName(it.name).lowercase() }, { order.indexOf(mcpWhere(it)) }))
 }
 
+// The phone's order: the servers that need you (a login or a failure) first, else as mcpList has them.
+fun mcpNeedsFirst(rows: List<McpRow>) = rows.sortedBy { !mcpNeedsYou(it) }
+
+private fun mcpNeedsYou(r: McpRow) = mcpStatusGroup(r).let { it == "Needs login" || it == "Failed" }
+
 // Menu counts: the Show items count the rows the Source lets through, and the other way round; empty sources are left
 // out (web filterCounts).
 fun mcpFilterCounts(rows: List<McpRow>, f: McpFilter, isHidden: (McpRow) -> Boolean) = McpMenu(
@@ -295,7 +300,7 @@ data class McpCounts(val connected: Int, val total: Int, val needsYou: Int)
 fun mcpStatusCounts(rows: List<McpRow>) = McpCounts(
     rows.count { mcpStatusGroup(it) == "Connected" },
     rows.size,
-    rows.count { mcpStatusGroup(it) == "Needs login" || mcpStatusGroup(it) == "Failed" },
+    rows.count(::mcpNeedsYou),
 )
 
 fun mcpGroupBody(service: String, group: String) = buildJsonObject {

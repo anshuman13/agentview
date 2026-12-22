@@ -177,7 +177,7 @@ fun McpScreen(hub: Hub, onBack: () -> Unit) {
     val menu = remember(searched, saved, hidden) { mcpFilterCounts(searched, saved, isHidden) }
     val filter = mcpValidFilter(saved, menu)
     val narrowed = query.isNotBlank() || filter != McpFilter()
-    val list = remember(searched, filter, hidden) { mcpList(searched, filter, isHidden) }
+    val list = remember(searched, filter, hidden) { mcpNeedsFirst(mcpList(searched, filter, isHidden)) }
 
     val scope = rememberCoroutineScope()
     fun recheckConnectors() {

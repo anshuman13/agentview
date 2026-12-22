@@ -155,7 +155,8 @@ GitHub. A `gh` setup error shows its fix. Approve, request changes, comment, mer
 review findings' Fix and Dismiss are on the phone only.
 
 **MCP servers** lists the servers in Needs attention (a login or a failure), Active and Off, with search and a filter for
-Show (all, connected, not connected, hidden) and Source (`shared/fixtures/mcp-groups.json`).
+Show (all, connected, not connected, hidden) and Source (`shared/fixtures/mcp-groups.json`). The phone has one list by
+name, with the servers that need a login or failed first.
 
 - A row has the service's icon, its name without the `claude.ai ` prefix, its state and where it comes from. The server
   fetches the icon from the service's own site and caches it in `~/.agentview/mcp-icons`
