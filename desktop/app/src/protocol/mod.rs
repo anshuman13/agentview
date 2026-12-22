@@ -1,10 +1,12 @@
 // shared/protocol.ts in Rust: the fields the window reads, with a catch-all where a shape is wide.
 mod client;
 mod events;
+mod flow;
 mod session;
 
 pub use client::ClientMessage;
 pub use events::{AgentEvent, ChatEvent, ReviewFile, ReviewHunk};
+pub use flow::{BuildFlow, BuildRun, FlowLane, FlowState, FlowStep, FlowTask};
 pub use session::{LiveChat, PendingOption, PendingQuestion, PendingRequest, RestartWait, ServerState, SessionInfo};
 
 use serde::Deserialize;
@@ -57,7 +59,7 @@ pub enum ServerMessage {
         chats: Vec<LiveChat>,
     },
     Runs {
-        runs: Vec<Value>,
+        runs: Vec<BuildRun>,
     },
     Attention {
         items: Vec<Value>,

@@ -1,7 +1,7 @@
 use super::Changed;
 use super::rules::{append_to, held_order, merge_tail, trim_held, with_new};
 use crate::net::ROW_WINDOW;
-use crate::protocol::{ChatEvent, Earlier, LiveChat, PendingRequest, ServerMessage, SessionInfo};
+use crate::protocol::{BuildRun, ChatEvent, Earlier, LiveChat, PendingRequest, ServerMessage, SessionInfo};
 
 // The window's chat state, fed by the server messages in the order the stream gives them.
 #[derive(Debug, Default)]
@@ -13,6 +13,8 @@ pub struct Chats {
     pub earlier: u64,
     pub pending: Vec<PendingRequest>,
     pub live: Vec<LiveChat>,
+    // The builds that have a spec, the newest last.
+    pub builds: Vec<BuildRun>,
     // Live chat ids in the sidebar's order: a chat keeps its row, a new one goes first once.
     pub order: Vec<String>,
     // False from a chat switch until its init, while events may still belong to the chat left.
@@ -81,6 +83,11 @@ impl Chats {
                 self.order = order;
                 self.live = chats;
             }
+            ServerMessage::Runs { mut runs } => {
+                runs.retain(|r| r.kind == "build" && r.spec.is_some());
+                changed.runs = runs != self.builds;
+                self.builds = runs;
+            }
             _ => {}
         }
         changed
@@ -88,6 +95,12 @@ impl Chats {
 
     pub fn get(&self, id: &str) -> Option<&ChatEvent> {
         self.find(id).map(|i| &self.events[i])
+    }
+
+    // The chat's newest build, once its spec is past approval.
+    pub fn build(&self, chat: &str) -> Option<&BuildRun> {
+        let run = self.builds.iter().rfind(|r| r.chat_id == chat)?;
+        (run.phase.as_deref() != Some("spec")).then_some(run)
     }
 
     // The live chats in sidebar order.

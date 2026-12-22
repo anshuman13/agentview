@@ -57,8 +57,12 @@ shows all its tasks with results and commits, a tap on a helper's task its agent
 "Helpers: N" at the end sends `/build helpers N` a second after your last tap; the New chat sheet's Build has the same row. A build typed
 in the chat itself shows what it does now in the header, "Task n of N · <task> · until HH:MM", with Tasks and Spec.
 
-The desktop app has the "Started from" line and its back arrow, but no build card or bar: open the build chat from the
-sidebar and answer there. The MCP tool `approve_build` works from the calling chat on either client: every paused build it
+The desktop app has the "Started from" line and its back arrow, but no build card: open the build chat from the sidebar
+and answer there. Once the spec is approved, a panel over the build chat's transcript (`desktop/app/src/chat/flow/`) shows
+the flow: a line with the merged count, the agents, what is tested now and what is next, then one row of task cards per
+lane, a lane that needs you first, each at its first task that is not merged. A card says who works on it, its reported steps and round, or why it
+is blocked, with Resume when no question waits in the chat. The line folds the lanes away. "Helpers: N" with minus and plus
+(0 to 5) sends one `/build helpers N` a second after the last click. The MCP tool `approve_build` works from the calling chat on either client: every paused build it
 started resumes, or only the one its `chat` names. Agents call it when you say a waiting build looks good.
 
 On the phone a chat's run heads its Running sheet (`RunActions` and `RunRows` in `RunsUi.kt`): Stop on every run,

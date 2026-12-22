@@ -807,6 +807,7 @@ impl Shell {
             "settings": self.settings.read(cx).bridge_state(cx),
             "ask": self.ask.read(cx).bridge_state(cx),
         });
+        state["flow"] = self.transcript.read(cx).flow_state(cx);
         state["design"] = self.design.read(cx).bridge_state(cx);
         state["summary"] = self.summary.read(cx).bridge_state(cx);
         state["sketches"] = self.sketches.read(cx).bridge_state(cx);

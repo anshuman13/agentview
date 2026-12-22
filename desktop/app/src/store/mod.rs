@@ -170,15 +170,24 @@ impl Store {
 
     // POST /api/cmd off the foreground thread; the stream shows what a command did.
     pub fn call(&self, msg: ClientMessage, cx: &App) -> Task<Result<(), String>> {
-        let (api, cid, chat) = (self.api.clone(), self.stream.cid.clone(), self.chat_id().to_owned());
+        self.call_in(self.chat_id().to_owned(), msg, cx)
+    }
+
+    fn call_in(&self, chat: String, msg: ClientMessage, cx: &App) -> Task<Result<(), String>> {
+        let (api, cid) = (self.api.clone(), self.stream.cid.clone());
         cx.background_spawn(async move { api.cmd(&cid, &chat, &msg) })
     }
 
     // Sends for the open chat; a failure is the line under its box until the next command. True once the server has it.
     pub fn post(&mut self, msg: ClientMessage, cx: &mut Context<Self>) -> Task<bool> {
+        self.post_in(self.chat_id().to_owned(), msg, cx)
+    }
+
+    // `post` for a chat that may no longer be the open one.
+    pub fn post_in(&mut self, chat: String, msg: ClientMessage, cx: &mut Context<Self>) -> Task<bool> {
         self.clear_failure(cx);
         self.asked = true;
-        let (chat, reply) = (self.chat_id().to_owned(), self.call(msg, cx));
+        let reply = self.call_in(chat.clone(), msg, cx);
         cx.spawn(async move |this, cx| {
             let Err(e) = reply.await else { return true };
             let _ = this.update(cx, |store, cx| {

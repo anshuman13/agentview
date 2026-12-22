@@ -301,3 +301,38 @@ fn tab_goes_from_the_text_to_each_control(cx: &mut TestAppContext) {
     }
     assert_eq!(composer.read_with(b.cx, |c, cx| c.text(cx)), "");
 }
+
+#[gpui_kit::test]
+fn the_build_flow_draws_only_for_its_build(cx: &mut TestAppContext) {
+    let mut b = Bench::new(cx);
+    let runs = |progress: &str| {
+        json!({ "type": "runs", "runs": [{
+            "id": "r1", "kind": "build", "chatId": "c1", "state": "running", "why": "", "phase": "task",
+            "spec": "a.md", "specAt": 1.5, "progress": progress,
+        }] })
+    };
+    b.say(&runs("0 of 1"));
+    let flow = b.root.read_with(b.cx, |r, cx| r.transcript.read(cx).flow());
+    let took = |b: &mut Bench, merged: u32| {
+        let got = json!({
+            "lanes": [{ "title": "", "tasks": [{ "n": 1, "text": "One", "state": "waiting" }] }],
+            "merged": merged, "total": 1, "agents": 0, "testing": [], "next": [],
+        });
+        flow.update(b.cx, |f, cx| f.took(Ok(serde_json::from_value(got).unwrap()), cx));
+        b.pass(500);
+        b.drew().1["flow"].as_u64().unwrap_or(0)
+    };
+    assert!(took(&mut b, 0) > 0);
+    // The frame after a change draws it once more, into the cache.
+    b.say(&append(HELD, " More."));
+    b.pass(1000);
+    b.drew();
+    assert_eq!(took(&mut b, 0), 0);
+    b.say(&runs("0 of 1"));
+    b.say(&append(HELD + 6, " More."));
+    b.say(&json!({ "type": "session", "session": { "id": "c1", "context": 5 } }));
+    b.pass(3000);
+    let (_, drew) = b.drew();
+    assert!(drew["flow"].is_null(), "{drew}");
+    assert!(took(&mut b, 1) > 0);
+}

@@ -3,6 +3,7 @@
 mod composer;
 mod find;
 mod fitted;
+mod flow;
 mod head;
 mod history;
 mod pending;
@@ -27,6 +28,7 @@ use gpui_kit::*;
 
 use find::Find;
 use fitted::Fitted;
+use flow::Flow;
 use row::RowView;
 
 use crate::net::SavedSession;
@@ -45,6 +47,7 @@ pub struct Transcript {
     pub composer: Entity<Composer>,
     box_: Fitted<Composer>,
     working: Entity<Working>,
+    flow: Fitted<Flow>,
     // The width the shell gives the chat, which the heights of its rows and box belong to.
     pub room: Pixels,
     rows: Vec<Row>,
@@ -69,7 +72,10 @@ impl Transcript {
     pub fn new(store: Entity<Store>, drafts: Entity<Drafts>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let scroller = cx.new(|cx| MessageScrollerState::new(0, cx));
         let composer = cx.new(|cx| Composer::new(store.clone(), drafts, window, cx));
+        let flow = cx.new(|cx| Flow::new(store.clone(), cx));
         let subs = vec![
+            // It comes and goes with the build.
+            cx.observe(&flow, |_, _, cx| cx.notify()),
             cx.subscribe(&store, |t, _, changed: &Changed, cx| t.follow(changed, cx)),
             cx.observe(&scroller, |t, scroller, cx| {
                 let latest = !scroller.read(cx).is_scrolled_up();
@@ -79,6 +85,7 @@ impl Transcript {
         ];
         let mut t = Self {
             working: cx.new(|cx| Working::new(store.clone(), cx)),
+            flow: Fitted::new(flow, cx),
             store,
             scroller,
             box_: Fitted::new(composer.clone(), cx),
@@ -101,6 +108,15 @@ impl Transcript {
 
     pub fn row_count(&self) -> usize {
         self.rows.len()
+    }
+
+    #[cfg(test)]
+    pub fn flow(&self) -> Entity<Flow> {
+        self.flow.view.clone()
+    }
+
+    pub fn flow_state(&self, cx: &App) -> serde_json::Value {
+        self.flow.view.read(cx).bridge_state(cx)
     }
 
     fn follow(&mut self, changed: &Changed, cx: &mut Context<Self>) {
@@ -480,8 +496,17 @@ impl Render for Working {
 }
 
 impl Render for Transcript {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
+        let tall = window.viewport_size().height * flow::SHARE;
+        if self
+            .flow
+            .view
+            .update(cx, |f, _| std::mem::replace(&mut f.tall, tall) != tall)
+        {
+            self.flow.refit();
+        }
+        let flow = self.flow.view.read(cx).shows().then(|| self.flow.element(self.room));
         // At the top of the list the page before the first held event loads.
         let store = self.store.read(cx);
         if store.chats.earlier > 0
@@ -509,6 +534,7 @@ impl Render for Transcript {
             .size_full()
             .bg(c.surf_bg)
             .child(head::header(&self.store, &self.saved, &c, cx))
+            .children(flow)
             .children(self.find_bar(&c, cx))
             .child(div().flex_1().min_h_0().pt(tokens::SPACE_12).child(list))
             .children(working)

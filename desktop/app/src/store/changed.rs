@@ -10,6 +10,8 @@ pub struct Changed {
     pub session: bool,
     pub live: bool,
     pub pending: bool,
+    // The builds with a spec.
+    pub runs: bool,
     // The stream's link, a failed command, and the older page's state.
     pub link: bool,
 }
@@ -45,6 +47,7 @@ impl Changed {
         self.session |= other.session;
         self.live |= other.live;
         self.pending |= other.pending;
+        self.runs |= other.runs;
         self.link |= other.link;
     }
 }

@@ -25,6 +25,11 @@ impl<V: Render> Fitted<V> {
         }
     }
 
+    // Lays the view out again though it did not notify: something outside it changed its height.
+    pub fn refit(&self) {
+        self.at.set(None);
+    }
+
     pub fn element(&self, room: Pixels) -> AnyElement {
         if let Some((width, height)) = self.at.get()
             && width == room

@@ -49,6 +49,11 @@ pub enum ClientMessage {
         #[serde(skip_serializing_if = "Option::is_none")]
         hunk: Option<usize>,
     },
+    // Pauses, resumes or stops a run.
+    Run {
+        run: String,
+        op: &'static str,
+    },
     Interrupt,
     SetModel {
         model: String,
