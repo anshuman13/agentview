@@ -18,7 +18,7 @@ use crate::net::Api;
 use crate::protocol::ClientMessage;
 use crate::store::Store;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, icons, tokens};
+use crate::theme::{Theme, icons, kit, tokens};
 
 actions!(mcp, [Back]);
 
@@ -99,9 +99,9 @@ impl McpPage {
                 .background_spawn(async move {
                     let probe = api.mcp_probe(&chat, refresh);
                     let groups = if connectors {
-                        api.mcp_connectors(&chat, refresh).unwrap_or_default()
+                        api.mcp_connectors(&chat, refresh)
                     } else {
-                        vec![]
+                        Ok(vec![])
                     };
                     (probe, groups, api.mcp_groups().ok(), api.account_labels().ok())
                 })
@@ -113,7 +113,10 @@ impl McpPage {
                     Ok(rows) => p.probed = Some(rows),
                     Err(e) => p.error = Some(e),
                 }
-                p.connectors = groups;
+                match groups {
+                    Ok(g) => p.connectors = g,
+                    Err(e) => p.error = p.error.take().or(Some(format!("Connectors not loaded: {e}"))),
+                }
                 if let Some(h) = hidden.filter(Value::is_object) {
                     p.groups = h;
                 }
@@ -375,10 +378,16 @@ impl McpPage {
             .flex()
             .flex_col()
             .gap(tokens::SPACE_16)
-            .children(self.error.clone().map(|e| error_line(e, &c)))
+            .children(self.error.clone().map(|e| {
+                let retry = kit::button("mcp-retry", "Retry", &c).on_click(cx.listener(|p, _, _, cx| p.load(true, cx)));
+                kit::failed(format!("Could not check the servers: {e}"), Some(retry), &c)
+            }))
             .child(self.bar(&counts, &c, cx));
         if self.probed.is_some() && rows.is_empty() {
             return body.child(muted("No MCP servers yet", &c));
+        }
+        if rows.is_empty() && self.error.is_some() {
+            return body;
         }
         if loading {
             return body.child(muted("Loading servers…", &c));

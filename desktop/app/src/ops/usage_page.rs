@@ -269,22 +269,20 @@ impl Render for UsagePage {
         };
         let title = kit::title_bar(if self.tokens_open { "Tokens" } else { "Usage" }, sub, &c);
         let mut col = kit::column();
+        let failed = self.error.clone().map(|e| {
+            let retry = kit::button("usage-retry", "Retry", &c).on_click(cx.listener(|p, _, _, cx| p.load(cx)));
+            let what = if self.report.is_some() { "refresh" } else { "load" };
+            kit::failed(format!("Could not {what} usage: {e}"), Some(retry), &c)
+        });
         match (&a, &self.error, &self.report) {
-            (_, Some(e), _) => {
-                col =
-                    col.child(title)
-                        .child(kit::empty(format!("Usage could not be loaded: {e}"), &c))
-                        .child(div().flex().child(
-                            kit::button("usage-retry", "Retry", &c).on_click(cx.listener(|p, _, _, cx| p.load(cx))),
-                        ))
-            }
+            (_, Some(_), None) => col = col.child(title).children(failed),
             (_, None, None) => col = col.child(title).child(kit::empty("Loading usage…", &c)),
-            (None, None, Some(_)) => {
+            (None, _, Some(_)) => {
                 col = col
                     .child(title)
                     .child(kit::empty("No Claude accounts or Codex are signed in", &c))
             }
-            (Some(a), None, Some(_)) => {
+            (Some(a), _, Some(_)) => {
                 if self.tokens_open {
                     let back = kit::action("usage-back", "Usage", "chevron-left", &c)
                         .ml(px(-8.))
@@ -302,9 +300,10 @@ impl Render for UsagePage {
                                 .child(div().flex().child(back))
                                 .child(title.children(self.picker(cx))),
                         )
+                        .children(failed)
                         .child(self.tokens_el(a, cx));
                 } else {
-                    col = col.child(title.children(self.picker(cx)));
+                    col = col.child(title.children(self.picker(cx))).children(failed);
                     let tokens_row = kit::row("usage-tokens", &c)
                         .child(kit::tile("graph", c.accent))
                         .child(kit::lines(

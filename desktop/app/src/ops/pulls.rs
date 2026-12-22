@@ -9,14 +9,14 @@ use gpui_kit::component::tooltip::Tooltip;
 use super::data::{CheckState, PullDetail, PullRequest};
 use super::github::{self, groups};
 use super::{OpenChat, chat_id, mono, row, short, tag};
-use crate::finance::view::{error_line, group, note, section};
+use crate::finance::view::{group, note, section};
 use crate::hub::wiki::index::small;
 use crate::net::Api;
 use crate::protocol::LiveChat;
 use crate::sidebar::parts;
 use crate::store::Store;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
 
 actions!(pulls, [Back]);
 
@@ -71,6 +71,7 @@ impl Pulls {
         if chat != self.chat {
             self.chat = chat.clone();
             self.prs.clear();
+            self.error = None;
             self.open = None;
             self.detail = None;
         } else if self.loading {
@@ -78,20 +79,20 @@ impl Pulls {
         }
         self.loading = true;
         cx.notify();
-        let api = self.api.clone();
+        let (api, asked) = (self.api.clone(), chat.clone());
         cx.spawn(async move |this, cx| {
             let got = cx.background_spawn(async move { api.gh_prs(&chat, fresh) }).await;
             let _ = this.update(cx, |p, cx| {
+                if p.chat != asked {
+                    return;
+                }
                 p.loading = false;
                 match got {
                     Ok(prs) => {
                         p.prs = prs;
                         p.error = None;
                     }
-                    Err(e) => {
-                        p.prs.clear();
-                        p.error = Some(e);
-                    }
+                    Err(e) => p.error = Some(e),
                 }
                 cx.notify();
             });
@@ -207,13 +208,19 @@ impl Pulls {
                 .text_color(c.fg_muted)
                 .child(t)
         };
+        let mut body = div().flex().flex_col();
         if let Some(e) = &self.error {
-            return match github::setup_for(e) {
-                Some(s) => div()
+            if let Some(s) = github::setup_for(e) {
+                return body
                     .child(line(format!("{}. {}", s.title, s.text).into()))
-                    .children(s.cmd.map(|cmd| mono(cmd, &c))),
-                None => error_line(e.clone(), &c),
-            };
+                    .children(s.cmd.map(|cmd| mono(cmd, &c)));
+            }
+            let retry = kit::button("gh-retry", "Retry", &c).on_click(cx.listener(|p, _, _, cx| p.load(true, cx)));
+            body = body
+                .child(kit::failed(format!("Could not load pull requests: {e}"), Some(retry), &c).mx(tokens::SPACE_8));
+            if self.prs.is_empty() {
+                return body;
+            }
         }
         if self.prs.is_empty() {
             return if self.loading {
@@ -222,7 +229,6 @@ impl Pulls {
                 line("No pull requests".into())
             };
         }
-        let mut body = div().flex().flex_col();
         for (title, empty, list) in groups(&self.prs) {
             let open = !self.folded.contains(&title);
             let key = title.split_whitespace().next().unwrap_or("").to_lowercase();
@@ -253,7 +259,7 @@ impl Pulls {
 
     fn detail_el(&self, pr: &PullRequest, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let url = pr.url.clone();
+        let (url, n) = (pr.url.clone(), pr.number);
         let summary = format!(
             "#{} · {} · {} · +{} −{} · {} · Auto-merge: {}",
             pr.number,
@@ -281,7 +287,13 @@ impl Pulls {
             .child(small("gh-open", "Open on GitHub").on_click(move |_, _, cx| cx.open_url(&url)));
         let d = match &self.detail {
             Some((n, Ok(d))) if *n == pr.number => d,
-            Some((n, Err(e))) if *n == pr.number => return head.child(error_line(e.clone(), &c)),
+            Some((at, Err(e))) if *at == pr.number => {
+                let retry =
+                    kit::button("gh-pr-retry", "Retry", &c).on_click(cx.listener(move |p, _, _, cx| p.open_pr(n, cx)));
+                return div()
+                    .child(head)
+                    .child(kit::failed(format!("Could not load it: {e}"), Some(retry), &c).mx(tokens::SPACE_8));
+            }
             _ => return div().child(head).child(note("Loading…", &c)),
         };
         let body = if d.body.trim().is_empty() {
