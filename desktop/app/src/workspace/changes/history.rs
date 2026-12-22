@@ -284,7 +284,7 @@ impl History {
             div()
                 .flex_none()
                 .px(tokens::SPACE_4)
-                .rounded(tokens::R_CONTROL)
+                .rounded(tokens::R_ROW)
                 .border_1()
                 .border_color(c.border_strong)
                 .text_size(tokens::TEXT_META)

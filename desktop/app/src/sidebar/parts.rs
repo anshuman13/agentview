@@ -23,7 +23,7 @@ pub fn chat_row(id: impl Into<ElementId>, left: Pixels, gap: Pixels) -> Stateful
         .py(tokens::SPACE_4)
         .pl(left - ROW_INSET)
         .pr(INSET - ROW_INSET)
-        .rounded(tokens::R_CONTROL)
+        .rounded(tokens::R_ROW)
 }
 
 pub fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
@@ -49,7 +49,7 @@ fn act_still(id: impl Into<ElementId>, name: &str, c: &Colors) -> Stateful<Div> 
         .items_center()
         .justify_center()
         .size(px(22.))
-        .rounded(tokens::R_CONTROL)
+        .rounded(tokens::R_ROW)
         .child(icon(name, px(16.), c.fg_muted))
 }
 

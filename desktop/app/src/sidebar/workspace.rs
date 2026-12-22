@@ -261,7 +261,7 @@ impl WorkspaceView {
                             .text_ellipsis()
                             .whitespace_nowrap()
                             .px(tokens::SPACE_6)
-                            .rounded(tokens::R_CONTROL)
+                            .rounded(tokens::R_ROW)
                             .bg(c.list_selected)
                             .text_size(tokens::TEXT_META)
                             .text_color(c.fg_muted)

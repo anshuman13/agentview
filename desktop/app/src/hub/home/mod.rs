@@ -218,7 +218,7 @@ fn link_button(id: &'static str, label: String, icon_name: &'static str, c: &Col
         .gap(tokens::SPACE_4)
         .h(px(24.))
         .px(tokens::SPACE_8)
-        .rounded_full()
+        .rounded(tokens::R_CONTROL)
         .cursor_pointer()
         .text_size(tokens::TEXT_SMALL)
         .text_color(c.accent)

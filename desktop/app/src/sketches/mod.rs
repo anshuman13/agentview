@@ -555,7 +555,7 @@ impl Sketches {
                         .items_center()
                         .h(px(28.))
                         .px(tokens::SPACE_12)
-                        .rounded_full()
+                        .rounded(tokens::R_CONTROL)
                         .bg(c.err)
                         .text_color(c.on_primary)
                         .text_size(tokens::TEXT_SMALL)

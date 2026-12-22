@@ -244,7 +244,7 @@ impl Render for Search {
                 .items_center()
                 .justify_center()
                 .size(px(20.))
-                .rounded(tokens::R_CONTROL)
+                .rounded(tokens::R_ROW)
                 .cursor_pointer()
                 .when(on, |d| d.bg(c.accent).text_color(c.on_primary))
                 .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))

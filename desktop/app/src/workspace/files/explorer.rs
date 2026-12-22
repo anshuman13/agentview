@@ -602,7 +602,7 @@ impl Render for Explorer {
                                 .items_center()
                                 .justify_center()
                                 .size(px(18.))
-                                .rounded(tokens::R_CONTROL)
+                                .rounded(tokens::R_ROW)
                                 .hover(|d| d.bg(c.list_selected))
                                 .when(*dirty, |d| d.child(icon("circle-filled", c.fg).size(px(10.))))
                                 .when(!*dirty, |d| {

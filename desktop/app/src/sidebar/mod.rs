@@ -730,8 +730,8 @@ impl Sidebar {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .size(px(30.))
-                    .rounded(tokens::R_CONTROL)
+                    .size(px(36.))
+                    .rounded(px(9.))
                     .border_1()
                     .border_color(if on { c.border_strong } else { transparent_black() })
                     .when(on, |d| d.bg(c.list_selected))
@@ -834,7 +834,7 @@ impl Sidebar {
                         .h(tokens::H_NAV)
                         .mx(parts::ROW_INSET)
                         .px(parts::INSET - parts::ROW_INSET)
-                        .rounded(tokens::R_CONTROL)
+                        .rounded(tokens::R_ROW)
                         .cursor_pointer()
                         .when(on, |d| {
                             d.bg(if focused {
@@ -1033,7 +1033,7 @@ impl Sidebar {
                     .mt(tokens::SPACE_2)
                     .mx(parts::ROW_INSET)
                     .px(parts::INSET - parts::ROW_INSET)
-                    .rounded(tokens::R_CONTROL)
+                    .rounded(tokens::R_ROW)
                     .cursor_pointer()
                     .hover(|d| d.bg(c.list_hover))
                     .child(Self::icon(

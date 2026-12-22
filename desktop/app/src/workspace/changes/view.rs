@@ -231,7 +231,7 @@ impl Changes {
         let button = div()
             .flex()
             .h(px(28.))
-            .rounded_full()
+            .rounded(tokens::R_CONTROL)
             .overflow_hidden()
             .bg(fill)
             .text_color(ink)
@@ -243,7 +243,7 @@ impl Changes {
                     .items_center()
                     .justify_center()
                     .gap(tokens::SPACE_4)
-                    .rounded_l_full()
+                    .rounded_l(tokens::R_CONTROL)
                     .child(icon("check", ink))
                     .child(verb)
                     .when(can_commit, |d| {

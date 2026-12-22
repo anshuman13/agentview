@@ -550,7 +550,8 @@ impl Render for Transcript {
             return div().flex().size_full().child(list(relative(1.)));
         }
         let beside = (fit == Room::Beside).then(|| list(px(build::PANEL_W).into()));
-        self.wide = self.room - beside.as_ref().map_or(px(0.), |_| px(build::PANEL_W));
+        let room = self.room - beside.as_ref().map_or(px(0.), |_| px(build::PANEL_W));
+        self.wide = room.min(tokens::CHAT_W);
         let line = self.build_line.view.read(cx).shows();
         let line = line.then(|| self.build_line.element(self.wide));
         let asks = self
@@ -579,7 +580,13 @@ impl Render for Transcript {
         // a line is added.
         let scrollbar = self.scroller.read(cx).is_scrolled_up();
         let list = MessageScroller::new("transcript", self.scroller.clone(), move |ix, _, cx| {
-            this.update(cx, |t, cx| t.row(ix, cx))
+            let row = this.update(cx, |t, cx| t.row(ix, cx));
+            div()
+                .w_full()
+                .max_w(tokens::CHAT_W)
+                .mx_auto()
+                .child(row)
+                .into_any_element()
         })
         .scrollbar(scrollbar)
         .with_row_style(StyleRefinement::default().px_0().pb_0())
@@ -600,14 +607,22 @@ impl Render for Transcript {
             .child(head::header(&self.store, &self.saved, &c, cx))
             .children(self.find_bar(&c, cx))
             .child(div().flex_1().min_h_0().pt(tokens::SPACE_12).child(list))
-            .children(working)
-            .children(learned)
-            .children(line)
-            .children(asks)
-            .children(start)
-            .children(running)
-            .children(waiting)
-            .child(self.box_.element(self.wide));
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_none()
+                    .w(self.wide)
+                    .mx_auto()
+                    .children(working)
+                    .children(learned)
+                    .children(line)
+                    .children(asks)
+                    .children(start)
+                    .children(running)
+                    .children(waiting)
+                    .child(self.box_.element(self.wide)),
+            );
         div().flex().size_full().bg(c.surf_bg).child(chat).children(beside)
     }
 }
