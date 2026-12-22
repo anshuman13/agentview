@@ -192,9 +192,14 @@ export function largeGet(base: Get): Get {
     '/api/repos': (u) => [...listOf('/api/repos', u), ...sessions.moreRepos],
     '/api/finance': (u) => {
       const page = of('/api/finance', u);
+      const holdings = list(150, holding(firstOf(page, 'holdings')));
+      const sum = (rows: Row[]) => rows.reduce((n, r) => n + Number(r.valueNok ?? 0), 0);
+      // The line ends at what these holdings are worth.
+      const scale = sum(holdings) / sum(page.holdings as Row[]);
       return {
         ...page,
-        holdings: list(150, holding(firstOf(page, 'holdings'))),
+        holdings,
+        snapshots: (page.snapshots as Row[]).map((s) => ({ ...s, valueNok: Number(s.valueNok) * scale })),
         txns: list(3000, txn(firstOf(page, 'txns'))),
       };
     },

@@ -248,6 +248,21 @@
    "currency": "USD",
    "amountNok": 137,
    "source": "IB sync"
+  },
+  {
+   "key": "T11",
+   "accountId": "U1234567",
+   "date": "2026-08-12",
+   "type": "sell",
+   "symbol": "AAPL",
+   "name": "Apple Inc",
+   "quantity": -20,
+   "price": 248,
+   "amount": 4960,
+   "fee": 1,
+   "currency": "USD",
+   "amountNok": 54560,
+   "source": "IB sync"
   }
  ],
  "snapshots": []

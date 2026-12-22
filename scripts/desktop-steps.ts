@@ -49,7 +49,8 @@ type Page = {
   parts?: Record<string, string[]>;
   more?: Record<string, string>;
 };
-const PORTFOLIO = '648 157';
+// The rows to its sub pages are the last on Portfolio.
+const PORTFOLIO_END = ['"Portfolio"', 'scroll 900 560 4000'];
 const PAGES: Record<string, Page> = {
   tasks: { name: 'tasks', table: 'items', search: '/' },
   // Earlier is the last row of its list.
@@ -69,10 +70,10 @@ const PAGES: Record<string, Page> = {
     search: '660 293',
     searchIn: 'transactions',
     parts: {
-      watchlist: ['725 157'],
-      holdings: [PORTFOLIO, '880 576'],
-      transactions: [PORTFOLIO, '880 630'],
-      dividends: [PORTFOLIO, '880 684'],
+      watchlist: ['"Watchlist"'],
+      portfolio: ['"Portfolio"'],
+      transactions: PORTFOLIO_END.concat('"Transactions"'),
+      dividends: PORTFOLIO_END.concat('"Dividends and fees"'),
     },
     more: { transactions: '893 818' },
   },

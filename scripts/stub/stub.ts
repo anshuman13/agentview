@@ -705,6 +705,25 @@ const WATCH = [
     ytdPct: 18.4,
   },
   { symbol: 'QQQ', name: 'Invesco QQQ Trust', source: 'user', last: 512.7, dayAbs: 2.1, dayPct: 0.41, ytdPct: 21.9 },
+  { symbol: 'EQNR', name: 'Equinor ASA', source: 'holding', last: 275, dayAbs: 2.4, dayPct: 0.88, ytdPct: 4.1 },
+  {
+    symbol: 'VWCE',
+    name: 'Vanguard FTSE All-World UCITS ETF',
+    source: 'holding',
+    last: 130,
+    dayAbs: 0.52,
+    dayPct: 0.4,
+    ytdPct: 11.6,
+  },
+  {
+    symbol: 'XACT',
+    name: 'XACT OBX Fund With A Rather Long Name For Wrapping',
+    source: 'holding',
+    last: 305,
+    dayAbs: -1.5,
+    dayPct: -0.49,
+    ytdPct: 7.3,
+  },
 ] as const;
 // A searched stock that is not on the watchlist: its page offers Add to watchlist.
 const SEARCHED = {
@@ -717,14 +736,21 @@ const SEARCHED = {
   ytdPct: 5.2,
 } as const;
 type Watch = (typeof WATCH)[number] | typeof SEARCHED;
+// The exchange and currency of those that are not on NASDAQ. NOVO B and XYZ are held without a quote.
+const LISTED: Record<string, [string, string]> = {
+  ASML: ['AEB', 'EUR'],
+  EQNR: ['OSE', 'NOK'],
+  VWCE: ['IBIS2', 'EUR'],
+  XACT: ['OSE', 'NOK'],
+};
 
 const entry = (w: Watch) => ({
   symbol: w.symbol,
   name: w.name,
   conid: w === SEARCHED ? 4391 : 1000 + (WATCH as readonly Watch[]).indexOf(w),
-  exchange: w.symbol === 'ASML' ? 'AEB' : 'NASDAQ',
+  exchange: LISTED[w.symbol]?.[0] ?? 'NASDAQ',
   secType: 'STK',
-  currency: w.symbol === 'ASML' ? 'EUR' : 'USD',
+  currency: LISTED[w.symbol]?.[1] ?? 'USD',
   added: '2026-01-05',
   source: w.source,
 });
@@ -920,6 +946,29 @@ const olderBuys = (now: number) =>
     date: ymd(now - (90 + i * 7) * 86_400_000),
   }));
 
+// The value of both accounts on every weekday of the last 400 days: up over the year, down over the last month, with
+// 20 000 paid in on the way. It ends at what the holdings are worth.
+function snapshotsOf(now: number) {
+  const days = Array.from({ length: 400 }, (_, i) => now - (399 - i) * 86_400_000).filter(
+    (t) => new Date(t).getUTCDay() % 6 !== 0,
+  );
+  const shape = (i: number) => {
+    const back = days.length - 1 - i;
+    return 1 - back * 0.0006 + 0.03 * Math.sin(back / 14);
+  };
+  const paidIn = days.length - 69;
+  return finance.accounts.flatMap(({ id }) => {
+    const end = finance.holdings.reduce((sum, h) => sum + (h.accountId === id ? (h.valueNok ?? 0) : 0), 0);
+    const before = id === 'ASK' ? 1 - 20_000 / (end * shape(paidIn)) : 1;
+    return days.map((t, i) => ({
+      accountId: id,
+      day: ymd(t),
+      valueNok: Math.round(end * shape(i) * (i < paidIn ? before : 1)),
+      twr: Math.round((shape(i) / shape(0) - 1) * 1e6) / 1e6,
+    }));
+  });
+}
+
 function financePage() {
   const now = Date.now();
   const day = 86_400_000;
@@ -928,20 +977,12 @@ function financePage() {
     updatedAt: now - (i ? 3 : 0) * day - 3_600_000,
     ...(a.lastError ? { lastError: { ...a.lastError, at: now - 3_600_000 } } : {}),
   }));
-  const snapshots = Array.from({ length: 58 }, (_, w) => w).flatMap((w) => [
-    {
-      accountId: 'U1234567',
-      day: ymd(now - (57 - w) * 7 * day),
-      valueNok: Math.round(300_000 + w * 1_200 + Math.sin(w / 3) * 15_000),
-    },
-    { accountId: 'ASK', day: ymd(now - (57 - w) * 7 * day), valueNok: Math.round(90_000 + w * 600) },
-  ]);
   return {
     ...finance,
     accounts,
     txns: [...finance.txns, ...olderBuys(now)],
     holdings: finance.holdings.map((h) => ({ ...h, day: ymd(now) })),
-    snapshots,
+    snapshots: snapshotsOf(now),
     syncing: false,
   };
 }
