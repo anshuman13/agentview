@@ -22,7 +22,7 @@ pub struct Nav {
     pub forward: Vec<Loc>,
     // Where the caret is, and how many lines its file has.
     here: Option<(Loc, usize)>,
-    // The step under way, which leaves no entry of its own.
+    // The step under way, which leaves no entry of its own. Another file shown first ends it.
     going: Option<String>,
 }
 
@@ -41,10 +41,7 @@ impl Nav {
     // removes lines moves the caret without a jump.
     pub fn follow(&mut self, loc: Loc, lines: usize) {
         let old = self.here.replace((loc.clone(), lines));
-        if let Some(to) = &self.going {
-            if *to == loc.path {
-                self.going = None;
-            }
+        if self.going.take().is_some_and(|to| to == loc.path) {
             return;
         }
         let Some((old, had)) = old else {
@@ -159,6 +156,17 @@ mod tests {
         n.follow(at("a", 3), 100);
         n.follow(at("c", 1), 1);
         assert!(n.forward.is_empty());
+    }
+
+    #[test]
+    fn a_file_opened_before_the_step_arrives_is_kept() {
+        let mut n = Nav::default();
+        n.follow(at("a", 3), 100);
+        n.follow(at("b", 5), 10);
+        n.step(true);
+        n.follow(at("c", 1), 10);
+        n.follow(at("d", 1), 10);
+        assert_eq!((lines(&n.back), n.forward.len()), (vec![("b", 5), ("c", 1)], 0));
     }
 
     #[test]
