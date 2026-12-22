@@ -2,12 +2,12 @@ import path from 'node:path';
 import { link, readFile, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import type { MemoryFile } from '../../../shared/protocol.js';
 
-const MAX = 20_000;
+export const MAX = 20_000;
 const INDEX = 'MEMORY.md';
 const REFUSED = 'Not a memory file you can edit';
 
 // A .md file directly inside <account>/projects/<slug>/memory, as chatMemory lists them; never an instruction file.
-const isMemoryPath = (real: string) => {
+export const isMemoryPath = (real: string) => {
   const dir = path.dirname(real);
   return (
     real.endsWith('.md') &&
@@ -54,8 +54,10 @@ export async function readMemory(files: string[]): Promise<MemoryFile[]> {
 
 async function editableReal(files: MemoryFile[], file: string) {
   const real = await realpath(file).catch(() => null);
-  if (!real || !isMemoryPath(real)) throw new Error(REFUSED);
-  for (const f of files) if (f.editable && (await realpath(f.path).catch(() => null)) === real) return real;
+  if (!real) throw new Error(REFUSED);
+  for (const f of files)
+    if (f.editable && (f.rules || isMemoryPath(real)) && (await realpath(f.path).catch(() => null)) === real)
+      return real;
   throw new Error(REFUSED);
 }
 
@@ -94,7 +96,7 @@ export async function saveMemory(files: MemoryFile[], file: string, text: string
 export async function removeMemory(files: MemoryFile[], file: string): Promise<{ raw: string; lines: string[] }> {
   const real = await editableReal(files, file);
   const name = path.basename(real);
-  if (name === INDEX) throw new Error(REFUSED);
+  if (name === INDEX || !isMemoryPath(real)) throw new Error(REFUSED);
   const raw = await readFile(real, 'utf8');
   const index = await indexIn(path.dirname(real));
   const text = index ? await readFile(index, 'utf8').catch(() => '') : '';

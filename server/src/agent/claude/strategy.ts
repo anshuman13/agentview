@@ -14,7 +14,7 @@ import { backfillOnce } from './sessions/backfill.js';
 import { claudeTranscript } from './sessions/chatMentions.js';
 import { claudeDriver } from './driver.js';
 import { allowedServers, configDef, connectorGroups, connectorStatus, mcpConfig, mcpProbe } from './mcp/mcp.js';
-import { chatMemory, memoryDirs } from './memory.js';
+import { chatMemory, memoryDirs, memoryFolders } from './memory.js';
 import { firstCommit, savedEvents } from './sessions/savedChat.js';
 import { searchMessages } from './sessions/search.js';
 import { fileTail, listSessions, renameClaude, savedSession, sessionInfo } from './sessions/sessions.js';
@@ -81,6 +81,7 @@ export function claudeStrategy({ openrouter = false } = {}): ProviderStrategy {
         },
     memory: (cwd) => chatMemory(cwd),
     memoryDirs: (cwd) => memoryDirs(cwd),
+    memoryFolders: () => memoryFolders(),
     // Read at call time: the registry calls this while the import cycle may not have run resume.ts yet.
     resume: openrouter ? () => null : (cwd, id, account) => claudeResume(cwd, id, account),
     mcp: {

@@ -41,6 +41,7 @@ export const codexStrategy: ProviderStrategy = {
   connectors: codexConnectors,
   memory: (cwd) => readMemory(codexInstructionFiles(cwd)),
   memoryDirs: () => [],
+  memoryFolders: async () => [],
   resume: (cwd, sessionId) => codexResume(cwd, sessionId),
   mcp: {
     probe: codexMcpProbe,

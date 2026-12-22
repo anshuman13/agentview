@@ -12,7 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
 import { removeMemory, restoreMemory, saveMemory } from '../memory.js';
-import { chatMemory, memoryDirs } from './memory.js';
+import { chatMemory, memoryDirs, memoryFolders } from './memory.js';
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'agentview-memory-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -147,5 +147,21 @@ describe('chatMemory', () => {
       expect(readFileSync(index, 'utf8')).toBe(indexText);
       expect(existsSync(path.join(mem, 'new.md'))).toBe(false);
     });
+  });
+});
+
+describe('memoryFolders', () => {
+  it('finds the folders on disk behind the names Claude keeps memory under', async () => {
+    const top = path.join(root, 'disk');
+    const account = path.join(root, 'folders-account');
+    const slug = (cwd: string) => cwd.replace(/[^a-zA-Z0-9]/g, '-');
+    const own = (cwd: string) => path.join(account, 'projects', slug(cwd), 'memory');
+    const kept = path.join(top, 'work_space', 'my-app');
+    const empty = path.join(top, 'work_space', 'empty');
+    const gone = path.join(top, 'work_space', 'gone');
+    for (const d of [kept, empty, own(kept), own(empty), own(gone), path.join(top, 'work')])
+      mkdirSync(d, { recursive: true });
+    for (const d of [kept, gone]) writeFileSync(path.join(own(d), 'git.md'), 'Rebase first.\n');
+    expect(await memoryFolders([account], top)).toEqual([kept]);
   });
 });

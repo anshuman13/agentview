@@ -23,6 +23,7 @@ export const nativeStrategy: ProviderStrategy = {
   connectors: null,
   memory: async () => [],
   memoryDirs: () => [],
+  memoryFolders: async () => [],
   resume: () => null,
   mcp: {
     probe: async () => [],

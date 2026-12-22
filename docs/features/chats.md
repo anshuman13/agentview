@@ -206,6 +206,9 @@ from `/api/memory` (a Codex chat lists AGENTS.md and `~/.codex/AGENTS.md`).
 - A Claude memory file (a .md file in an account's `projects/<folder>/memory` under 20,000 characters, never a CLAUDE.md)
   has Edit and Forget, both with Undo. `/api/memory/save` resolves the path with realpath and writes only files that are
   editable in the chat's list; `/api/memory/remove` also takes out the MEMORY.md lines that link to the file
+- `GET /api/memory/folders` lists every folder a chat ran in that has rule or memory files, also when its chats are gone.
+  The four memory routes take `folder` with one of those, with no chat open, and refuse any other. By folder the list has
+  the files of every agent, and the folder's own CLAUDE.md or AGENTS.md (`rules`) can be saved but not removed
 - A memory row is marked Conflicts (like a Memory claim you rejected), In wiki (a current claim restates it) or Stale
   (over 90 days old), by `memoryMark` and `shared/fixtures/memory-marks.json`
 - "From the wiki" lists the Memory claims new chats get: pinned first, then newest, up to 6000 characters

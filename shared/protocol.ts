@@ -1077,7 +1077,11 @@ export type MemoryFile = {
   text: string;
   editable: boolean;
   at: number;
+  // The folder's own CLAUDE.md or AGENTS.md, read by folder: it can be edited, not forgotten.
+  rules?: true;
 };
+// A folder chats ran in that has rule or memory files of its own.
+export type MemoryFolder = { path: string; files: Pick<MemoryFile, 'path' | 'name' | 'description'>[] };
 
 // File encodings the editor reads and writes, with VS Code's status bar names.
 export const ENCODINGS = {

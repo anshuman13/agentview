@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { closeTerminal, createTerminal, listTerminals } from '../workspace/terminal.js';
 import { openInChrome } from '../chrome/chrome.js';
 import { provider } from '../agent/registry.js';
-import { removeMemory, restoreMemory, saveMemory } from '../agent/memory.js';
 import {
   deleteSketch,
   listDir,
@@ -34,8 +33,6 @@ import { latestOf } from '../session/build/subChats.js';
 import { currentChat, entry, type ChatCtx, type Ctx, type Entry, type Prefix, type RouteDeps } from './routeTypes.js';
 
 const MAX_FILE_BODY = 5_000_000;
-
-const refused = (err: unknown) => failed(400, errText(err));
 
 // The stream and commands work with no chat open: a new chat is opened through them.
 // Every ClientMessage type, so tsc fails when one is added to the protocol and not here. The handler checks the fields.
@@ -165,28 +162,6 @@ export function chatSessionRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> 
     ),
     'ANY /api/attention': entry(({ url, chat }) =>
       url.searchParams.has('fresh') ? refreshAttention(d.attentionSources([chat.cwd])) : attention(),
-    ),
-    'ANY /api/memory': entry(({ chat }) => provider(chat.provider ?? 'claude').memory(chat.cwd)),
-    'POST /api/memory/save': entry(
-      async ({ body, chat }) => {
-        return saveMemory(await provider(chat.provider ?? 'claude').memory(chat.cwd), body.path, body.text).catch(
-          refused,
-        );
-      },
-      z.object({ path: z.string(), text: z.string() }),
-    ),
-    'POST /api/memory/remove': entry(
-      async ({ body, chat }) => {
-        return removeMemory(await provider(chat.provider ?? 'claude').memory(chat.cwd), body.path).catch(refused);
-      },
-      z.object({ path: z.string() }),
-    ),
-    'POST /api/memory/restore': entry(
-      ({ body, chat }) => {
-        const { path: file, raw, lines } = body;
-        return restoreMemory(provider(chat.provider ?? 'claude').memoryDirs(chat.cwd), file, raw, lines).catch(refused);
-      },
-      z.object({ path: z.string(), raw: z.string(), lines: z.array(z.string()) }),
     ),
     'ANY /api/findings': entry(({ url, chat }) => getFindings(chat.cwd, url.searchParams.get('target') ?? 'local')),
     'POST /api/findings/dismiss': entry(

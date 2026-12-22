@@ -4,6 +4,7 @@ import { errText } from '../../../shared/util.js';
 import { log } from '../log.js';
 import { z } from 'zod';
 import { BadRequest, parseObject, readBody, NotFound } from '../../../shared/node/http.js';
+import { memoryRoutes } from './memoryRoutes.js';
 import { chatFileRoutes, chatMcpRoutes, chatPrefixes, chatSessionRoutes, streamRoutes } from './chatRoutes.js';
 import { openPrefixes, sessionRoutes, systemRoutes, workspaceRoutes } from './openRoutes.js';
 import { runRoutes } from './runRoutes.js';
@@ -76,6 +77,7 @@ export function createRoutes(d: RouteDeps) {
     ...diagramRoutes(),
     ...systemRoutes(d),
     ...streamRoutes(d),
+    ...memoryRoutes(d),
   };
   const chatRoutes = { ...chatSessionRoutes(d), ...chatFileRoutes(), ...chatMcpRoutes(d) };
 

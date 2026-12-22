@@ -233,6 +233,8 @@ export type ProviderStrategy = {
   connectors: Connectors | null;
   memory(cwd: string): Promise<MemoryFile[]>;
   memoryDirs(cwd: string): string[];
+  // Folders with memory files, also those whose chats are gone.
+  memoryFolders(): Promise<string[]>;
   resume(cwd: string, sessionId: string, account: Account): string | null;
   mcp: McpServers;
   // Providers with the same model ids share one set, so a client keeps one model list and last model per set.
