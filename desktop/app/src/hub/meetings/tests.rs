@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use super::rules::{
     Entry, FoldFacts, action_count, attends, decision_log, decisions_with, display_name, filter_meetings,
-    fold_meetings, group_meetings, in_series, meeting_state, rank_meetings, same_name, series_title,
+    fold_meetings, group_meetings, in_series, meeting_state, page_meta, rank_meetings, same_name, series_title,
 };
 use super::text::{
     SUMMARY_TEMPLATES, decisions_markdown, notes_template_caret, notes_template_chips, notes_template_text,
@@ -96,6 +96,14 @@ fn meetings_cases() {
     for c in list(&f["seriesTitle"]) {
         assert_eq!(
             series_title(c["title"].as_str().unwrap_or("")),
+            c["expected"],
+            "{}",
+            c["name"]
+        );
+    }
+    for c in list(&f["pageMeta"]) {
+        assert_eq!(
+            page_meta(&meeting_of(&c["meeting"]), false),
             c["expected"],
             "{}",
             c["name"]

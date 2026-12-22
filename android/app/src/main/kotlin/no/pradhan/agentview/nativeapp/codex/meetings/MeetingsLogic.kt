@@ -82,8 +82,8 @@ fun linksOf(m: Row): List<MeetingLink> = runCatching {
     }
 }.getOrDefault(emptyList())
 
-private fun weekdayShort(t: Long): String = DateTimeFormatter.ofPattern(
-    "EEE",
+private fun dayShort(t: Long): String = DateTimeFormatter.ofPattern(
+    "EEE d MMM",
     Locale.ENGLISH
 ).format(Instant.ofEpochMilli(t).atZone(codexZone))
 
@@ -299,7 +299,7 @@ fun pageMeta(m: Row): String {
     val n = peopleOf(m).size
     val start = m.startsAt
     val time = if (start != null) {
-        "${weekdayShort(
+        "${dayShort(
             start
         )} ${clock(start)}${m.endsAt?.let { "-${clock(it)}" } ?: ""}"
     } else {

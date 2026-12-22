@@ -879,7 +879,7 @@ pub fn page_meta(m: &Row, event: bool) -> String {
     let n = people_of(m).len();
     let time = starts(m).map_or_else(String::new, |s| {
         let end = ends(m).map_or_else(String::new, |e| format!("-{}", clock(e)));
-        format!("{} {}{end}", local(s).strftime("%a"), clock(s))
+        format!("{} {}{end}", day_label(s), clock(s))
     });
     if event {
         return time;

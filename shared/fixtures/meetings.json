@@ -33,6 +33,18 @@
     { "name": "month then day", "title": "Planning Sept 3", "expected": "planning" },
     { "name": "parenthesis without a digit", "title": "Retro (team)", "expected": "retro (team)" }
   ],
+  "pageMeta": [
+    {
+      "name": "a meeting weeks ago has its date",
+      "meeting": { "id": "cal:a", "startsInHours": -600, "endsInHours": -599, "people": "[\"Sam\",\"Kim\"]" },
+      "expected": "Mon 21 Dec 08:00-09:00 · 2 people"
+    },
+    {
+      "name": "today, without an end",
+      "meeting": { "id": "cal:b", "startsInHours": 1, "people": "[\"Sam\"]" },
+      "expected": "Fri 15 Jan 09:00 · 1 person"
+    }
+  ],
   "inSeries": [
     {
       "name": "same title and guests",

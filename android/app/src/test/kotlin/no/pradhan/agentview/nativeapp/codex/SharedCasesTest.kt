@@ -143,6 +143,7 @@ import no.pradhan.agentview.nativeapp.codex.meetings.meetingState
 import no.pradhan.agentview.nativeapp.codex.meetings.notesTemplateCaret
 import no.pradhan.agentview.nativeapp.codex.meetings.notesTemplateChips
 import no.pradhan.agentview.nativeapp.codex.meetings.notesTemplateText
+import no.pradhan.agentview.nativeapp.codex.meetings.pageMeta
 import no.pradhan.agentview.nativeapp.codex.meetings.sameName
 import no.pradhan.agentview.nativeapp.codex.meetings.seriesTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.stepMatch
@@ -2439,6 +2440,15 @@ class SharedCasesTest {
             c.str("name"),
             c.str("expected"),
             seriesTitle(c.prim("title")?.content)
+        )
+    }
+
+    @Test fun meetingPageMeta() {
+        val now = 1_800_000_000_000
+        for (c in meetingCases.getValue("pageMeta").jsonArray.map { it.jsonObject }) assertEquals(
+            c.str("name"),
+            c.str("expected"),
+            pageMeta(specMeeting(c.getValue("meeting").jsonObject, now))
         )
     }
 
