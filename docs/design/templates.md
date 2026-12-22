@@ -4,9 +4,9 @@ Four shapes cover every page. A new page picks one and says which in its spec. W
 [Layout and grid](layout.md); the desktop pieces are in `theme/kit.rs`, the phone's in `nativeapp/ui/`.
 
 ## List page
-- Header: the page title and at most one action (New). A segmented control or chips under it when the list has two
-  to five views; a search field when the list can pass 20 rows.
-- Groups: a section label with its count over the rows; the first rows, then "Show all N".
+- Header: the page title and at most one action (New), then at most one row of controls: the search field when the list can
+  pass 20 rows, with one filter button at its right. The header stays while the rows scroll.
+- Groups: a section label without a count over the rows; the first 7 rows, then "Show all N".
 - Empty: one empty line instead of the groups; empty groups are not rendered.
 
 ```do

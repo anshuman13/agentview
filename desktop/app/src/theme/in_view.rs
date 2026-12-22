@@ -115,6 +115,8 @@ impl Element for RowsInView {
     ) -> Vec<AnyElement> {
         let mask = window.content_mask().bounds;
         let range = shown(bounds.top(), self.pitch, self.n, mask.top(), mask.bottom());
+        // One more at each end, for the arrow keys to move to (`theme/keys.rs`).
+        let range = range.start.saturating_sub(1)..(range.end + 1).min(self.n);
         let keep = self.keep.filter(|i| *i < self.n && !range.contains(i));
         range
             .chain(keep)

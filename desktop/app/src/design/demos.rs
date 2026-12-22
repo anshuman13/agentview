@@ -2,7 +2,6 @@
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::Input;
 use gpui_kit::component::switch::Switch;
 use gpui_kit::component::text::TextView;
 use gpui_kit::prelude::*;
@@ -66,7 +65,7 @@ pub fn page(_: &Design, cx: &mut Cx) -> AnyElement {
 pub fn section(_: &Design, cx: &mut Cx) -> AnyElement {
     let c = colors(cx);
     kit::group(
-        kit::section("Today", &c).child(kit::meta("3 tasks", c.fg_muted)),
+        kit::section("Today", &c).child(kit::meta("until 17:00", c.fg_muted)),
         kit::empty("The body sits 8px under its label", &c),
     )
     .into_any_element()
@@ -165,10 +164,25 @@ pub fn empty(_: &Design, cx: &mut Cx) -> AnyElement {
     kit::empty("No meetings today", &colors(cx)).into_any_element()
 }
 
+pub fn loading(_: &Design, _: &mut Cx) -> AnyElement {
+    kit::loading("ds-loading", 3).into_any_element()
+}
+
 pub fn failed(_: &Design, cx: &mut Cx) -> AnyElement {
     let c = colors(cx);
     let retry = kit::button("ds-failed-retry", "Retry", &c).on_click(press("Retry", cx));
-    kit::failed("Could not refresh trips: Not connected to the server", Some(retry), &c).into_any_element()
+    stack()
+        .child(kit::failed(
+            "Could not refresh trips: Not connected to the server",
+            Some(retry),
+            &c,
+        ))
+        .child(kit::failed(
+            "Could not load routines: missing field `id` at line 1 column 80",
+            None,
+            &c,
+        ))
+        .into_any_element()
 }
 
 pub fn changed(_: &Design, cx: &mut Cx) -> AnyElement {
@@ -226,10 +240,7 @@ pub fn action(_: &Design, cx: &mut Cx) -> AnyElement {
 
 pub fn field(d: &Design, cx: &mut Cx) -> AnyElement {
     let c = colors(cx);
-    kit::field(&c)
-        .child(kit::icon("search", px(14.), c.fg_muted))
-        .child(div().flex_1().child(Input::new(&d.field).appearance(false)))
-        .into_any_element()
+    kit::search(&d.field, &c).into_any_element()
 }
 
 pub fn icon_button(_: &Design, cx: &mut Cx) -> AnyElement {

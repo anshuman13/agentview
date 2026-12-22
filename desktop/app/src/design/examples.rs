@@ -144,7 +144,7 @@ fn long_list(c: &Colors) -> Div {
 }
 
 fn template_list(c: &Colors) -> Div {
-    let label = kit::section("Today", c).child(kit::meta("7", c.fg_muted));
+    let label = kit::section("Today", c);
     stack()
         .child(kit::title_bar("Tasks", None, c).child(kit::primary("new", "New", "add", c)))
         .child(kit::group(label, folded_list(c)))

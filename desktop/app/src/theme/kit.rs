@@ -1,11 +1,18 @@
 // The hub pages' shared pieces: a centred page column, large titles, section labels, grouped cards with hairline
 // separators, pills and round checks. See .agentview/specs/gpui-codex-design.md.
+use std::cell::Cell;
+use std::rc::Rc;
+use std::time::Duration;
+
+use gpui_kit::component::ElementExt;
+use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::icons;
+pub use super::keys::stop;
 use super::tokens::{self, Colors};
+use super::{Theme, icons};
 use crate::shell::swipe::Swipe;
 use crate::shell::{system, words};
 
@@ -14,6 +21,10 @@ pub const ROW_MIN: Pixels = px(44.);
 pub const ROW_PAD: Pixels = px(14.);
 // Where a separator starts in a row with a leading check or icon: padding, the 18px lead and the gap.
 pub const LEAD_INSET: Pixels = px(44.);
+// The rows a group shows before its "Show all N".
+pub const FOLD: usize = 7;
+// The column of a time or a number at the end of a row.
+pub const END_W: Pixels = px(112.);
 
 // A tooltip the test bridge can click by (`shell::words`).
 pub trait Tip {
@@ -244,22 +255,90 @@ pub fn still_row(id: impl Into<ElementId>) -> Stateful<Div> {
         .py(tokens::SPACE_6)
 }
 
+// What stands first in a row: plain text, which shows in full in a tooltip where it is cut, or an element.
+pub enum Title {
+    Text(SharedString),
+    Drawn(AnyElement),
+}
+
+impl From<&'static str> for Title {
+    fn from(text: &'static str) -> Self {
+        Self::Text(text.into())
+    }
+}
+
+impl From<String> for Title {
+    fn from(text: String) -> Self {
+        Self::Text(text.into())
+    }
+}
+
+impl From<SharedString> for Title {
+    fn from(text: SharedString) -> Self {
+        Self::Text(text)
+    }
+}
+
+impl From<Div> for Title {
+    fn from(el: Div) -> Self {
+        Self::Drawn(el.into_any_element())
+    }
+}
+
+impl From<StyledText> for Title {
+    fn from(el: StyledText) -> Self {
+        Self::Drawn(el.into_any_element())
+    }
+}
+
+// One line of text with an ellipsis where it is too long, and then the full text in a tooltip.
+pub fn cut(text: impl Into<SharedString>) -> Stateful<Div> {
+    let text = text.into();
+    let is_cut = Rc::new(Cell::new(false));
+    let (seen, full, measured) = (is_cut.clone(), text.clone(), text.clone());
+    div()
+        .id(ElementId::Name(text.clone()))
+        .overflow_hidden()
+        .text_ellipsis()
+        .whitespace_nowrap()
+        .tooltip(move |window, cx| {
+            if seen.get() {
+                Tooltip::new(full.clone()).build(window, cx)
+            } else {
+                cx.new(|_| EmptyView).into()
+            }
+        })
+        .child(text)
+        .on_prepaint(move |b, window, _| {
+            // A line cannot be shaped with a break in it.
+            let line: SharedString = measured.replace('\n', " ").into();
+            let style = window.text_style();
+            let size = style.font_size.to_pixels(window.rem_size());
+            let run = style.to_run(line.len());
+            let shaped = window.text_system().shape_line(line, size, &[run], None);
+            is_cut.set(shaped.width() > b.size.width + px(0.5));
+        })
+}
+
 // A title over a muted line, filling the row.
-pub fn lines(title: impl IntoElement, meta: Option<String>, c: &Colors) -> Div {
+pub fn lines(title: impl Into<Title>, meta: Option<String>, c: &Colors) -> Div {
+    let title = match title.into() {
+        Title::Text(text) => cut(text).text_color(c.fg_strong).into_any_element(),
+        Title::Drawn(el) => div()
+            .text_color(c.fg_strong)
+            .overflow_hidden()
+            .text_ellipsis()
+            .whitespace_nowrap()
+            .child(el)
+            .into_any_element(),
+    };
     div()
         .flex()
         .flex_col()
         .flex_1()
         .min_w_0()
         .gap(px(1.))
-        .child(
-            div()
-                .text_color(c.fg_strong)
-                .overflow_hidden()
-                .text_ellipsis()
-                .whitespace_nowrap()
-                .child(title),
-        )
+        .child(title)
         .children(meta.filter(|m| !m.is_empty()).map(|m| {
             div()
                 .text_size(tokens::TEXT_SMALL)
@@ -271,17 +350,22 @@ pub fn lines(title: impl IntoElement, meta: Option<String>, c: &Colors) -> Div {
         }))
 }
 
-// Trailing muted text in a row.
+// Trailing muted text in a row, which leaves the title most of the width.
 pub fn meta(text: impl Into<SharedString>, color: Hsla) -> Div {
     div()
         .flex_none()
-        .max_w(px(240.))
+        .max_w(relative(0.4))
         .overflow_hidden()
         .text_ellipsis()
         .whitespace_nowrap()
         .text_size(tokens::TEXT_SMALL)
         .text_color(color)
         .child(text.into())
+}
+
+// The time or number at the end of a row, in a column of one width so that the rows line up.
+pub fn end(text: impl Into<SharedString>, color: Hsla) -> Div {
+    meta(text, color).w(END_W).text_right()
 }
 
 // A tinted capsule: status, counts, schedules.
@@ -400,25 +484,146 @@ pub fn empty_state(name: &str, title: impl Into<SharedString>, text: impl Into<S
         )
 }
 
-// What failed to load or save, in one line, with its Retry when there is one.
+// Words of a decoder, a status code or the system: they say nothing to the user.
+const RAW: [&str; 11] = [
+    "invalid type",
+    "invalid value",
+    "invalid length",
+    "missing field",
+    "unknown field",
+    "unknown variant",
+    "duplicate field",
+    "expected ",
+    " at line ",
+    "os error",
+    "HTTP ",
+];
+
+// The line to show for "Could not load trips: <why>", and the whole text when its reason is raw.
+fn plain(text: &str) -> (String, Option<String>) {
+    let raw = |s: &str| RAW.iter().any(|r| s.contains(r));
+    if !raw(text) {
+        return (text.to_owned(), None);
+    }
+    let what = text.split_once(": ").map_or("", |(what, _)| what);
+    let line = if what.is_empty() || raw(what) {
+        "Could not load this"
+    } else {
+        what
+    };
+    (line.to_owned(), Some(text.to_owned()))
+}
+
+#[derive(IntoElement)]
+struct Failed {
+    line: String,
+    raw: Option<String>,
+    retry: Option<Stateful<Div>>,
+}
+
+impl RenderOnce for Failed {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let c = Theme::of(cx).c;
+        let id = SharedString::from(format!("failed-{}", self.line));
+        let open = window.use_keyed_state(id.clone(), cx, |_, _| false);
+        let shown = *open.read(cx);
+        let details = self.raw.is_some().then(|| {
+            let label = if shown { "Hide" } else { "Details" };
+            button(id, label, &c).on_click(move |_, _, cx| {
+                open.update(cx, |on, cx| {
+                    *on = !*on;
+                    cx.notify();
+                });
+            })
+        });
+        div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(tokens::SPACE_8)
+                    .min_h(px(34.))
+                    .pl(ROW_PAD)
+                    .pr(tokens::SPACE_6)
+                    .py(tokens::SPACE_4)
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .text_size(tokens::TEXT_SMALL)
+                            .text_color(c.err)
+                            .child(self.line),
+                    )
+                    .children(details)
+                    .children(self.retry),
+            )
+            .children(self.raw.filter(|_| shown).map(|raw| {
+                div()
+                    .px(ROW_PAD)
+                    .pb(tokens::SPACE_8)
+                    .text_size(tokens::TEXT_SMALL)
+                    .text_color(c.fg_muted)
+                    .child(raw)
+            }))
+    }
+}
+
+// What failed to load or save, in one line, with its Retry when there is one. A raw reason stands behind Details.
 pub fn failed(text: impl Into<SharedString>, retry: Option<Stateful<Div>>, c: &Colors) -> Div {
-    card(c)
-        .flex_row()
-        .items_center()
-        .gap(tokens::SPACE_8)
-        .pl(ROW_PAD)
-        .pr(tokens::SPACE_6)
-        .py(tokens::SPACE_4)
-        .min_h(px(36.))
-        .child(
+    let (line, raw) = plain(&text.into());
+    card(c).child(Failed { line, raw, retry })
+}
+
+// How long a load may take before the page says so.
+const LOAD_WAIT: Duration = Duration::from_millis(300);
+
+#[derive(IntoElement)]
+struct Loading {
+    id: ElementId,
+    rows: usize,
+}
+
+impl RenderOnce for Loading {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let c = Theme::of(cx).c;
+        let late = window.use_keyed_state(self.id, cx, |_, cx| {
+            cx.spawn(async move |this, cx| {
+                cx.background_executor().timer(LOAD_WAIT).await;
+                let _ = this.update(cx, |late: &mut bool, cx| {
+                    *late = true;
+                    cx.notify();
+                });
+            })
+            .detach();
+            false
+        });
+        if !*late.read(cx) {
+            return div();
+        }
+        let bar = |w: f32| div().h(px(10.)).w(relative(w)).rounded(tokens::R_ROW).bg(c.card_hover);
+        let rows = (0..self.rows).map(|i| {
+            // Two widths, so that the bars read as rows of text.
+            let w = if i % 2 == 0 { 0.45 } else { 0.32 };
             div()
-                .flex_1()
-                .min_w_0()
-                .text_size(tokens::TEXT_SMALL)
-                .text_color(c.err)
-                .child(text.into()),
-        )
-        .children(retry)
+                .flex()
+                .items_center()
+                .justify_between()
+                .min_h(ROW_MIN)
+                .px(ROW_PAD)
+                .child(bar(w))
+                .child(bar(0.12))
+                .into_any_element()
+        });
+        list(rows.collect(), ROW_PAD, &c)
+    }
+}
+
+// A page or card on its way: nothing at first, then its rows as muted bars.
+pub fn loading(id: impl Into<ElementId>, rows: usize) -> Div {
+    div().w_full().child(Loading { id: id.into(), rows })
 }
 
 // Under a field that was typed in while another device changed the same text: what the other wrote, and the choice.
@@ -472,6 +677,17 @@ pub fn note(text: impl Into<SharedString>, tone: Hsla, end: Vec<Stateful<Div>>, 
                 .child(div().min_w_0().child(text.into()))
                 .children(end),
         )
+}
+
+// A page and its note, which takes a strip of its own at the foot, so it hides no row and nothing above it moves.
+pub fn noted(page: impl IntoElement, note: Option<Div>) -> Div {
+    let note = note.map(|n| n.relative().bottom_0().flex_none().py(tokens::SPACE_8));
+    div()
+        .flex()
+        .flex_col()
+        .size_full()
+        .child(div().flex_1().min_h_0().child(page))
+        .children(note)
 }
 
 // The page's one primary action: a filled capsule.
@@ -551,6 +767,11 @@ pub fn more_row(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Co
         .child(icon("chevron-down", px(12.), c.fg_muted))
 }
 
+// The line under the first rows of a group, `FOLD` of them unless its page says otherwise.
+pub fn show_all(id: impl Into<ElementId>, n: usize, c: &Colors) -> Stateful<Div> {
+    more_row(id, format!("Show all {n}"), c)
+}
+
 // A muted line under a card that goes to where the rest of its rows are.
 pub fn more_link(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colors) -> Stateful<Div> {
     let strong = c.fg_strong;
@@ -580,6 +801,16 @@ pub fn field(c: &Colors) -> Div {
         .border_1()
         .border_color(c.border_card)
         .bg(c.surf_bg)
+}
+
+// A page's search field. Its filter button, if any, stands at the right of it in a flex row.
+pub fn search(input: &Entity<InputState>, c: &Colors) -> Div {
+    field(c)
+        .w_full()
+        .min_w_0()
+        .gap(tokens::SPACE_4)
+        .child(icon("search", px(14.), c.fg_muted))
+        .child(div().flex_1().min_w_0().child(Input::new(input).appearance(false)))
 }
 
 // The group name rows carry, so their hover-only actions show.
@@ -694,4 +925,26 @@ pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colo
         .cursor_pointer()
         .hover(|d| d.bg(c.list_hover))
         .child(label.into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::plain;
+
+    #[test]
+    fn a_raw_reason_stands_behind_details() {
+        let shown = |text: &str| {
+            let (line, raw) = plain(text);
+            (line, raw.is_some())
+        };
+        let gone = "Could not load trips: Not connected to the server";
+        assert_eq!(shown(gone), (gone.into(), false));
+        let raw = "Could not load trips: invalid type: null, expected a string at line 1 column 9";
+        assert_eq!(shown(raw), ("Could not load trips".into(), true));
+        assert_eq!(shown("missing field `id`"), ("Could not load this".into(), true));
+        assert_eq!(
+            shown("Could not load usage: Server returned HTTP 500"),
+            ("Could not load usage".into(), true)
+        );
+    }
 }

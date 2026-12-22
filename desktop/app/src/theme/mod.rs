@@ -5,6 +5,7 @@ pub mod file_icon;
 pub mod fonts;
 pub mod icons;
 pub mod in_view;
+pub mod keys;
 pub mod kit;
 pub mod tokens;
 

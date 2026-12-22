@@ -13,12 +13,12 @@ pub struct Component {
 }
 
 // The pieces of `theme/kit.rs`. A test fails when one of its functions is on no page here.
-pub const COMPONENTS: [Component; 16] = [
+pub const COMPONENTS: [Component; 17] = [
     Component {
         slug: "page",
         name: "Page and title",
-        summary: "A scrolling page, its centred column and the large title with actions on the right",
-        pieces: &["kit::page", "kit::column", "kit::title_bar"],
+        summary: "A header that stays over the scrolling page, its centred column and the large title with actions on the right",
+        pieces: &["kit::held", "kit::page", "kit::body", "kit::column", "kit::title_bar"],
         demo: demos::page,
     },
     Component {
@@ -38,8 +38,16 @@ pub const COMPONENTS: [Component; 16] = [
     Component {
         slug: "row",
         name: "Row",
-        summary: "A title over a muted line with trailing meta. Only a row that opens something fills on hover",
-        pieces: &["kit::row", "kit::still_row", "kit::lines", "kit::meta"],
+        summary: "A title over a muted line with trailing meta. Only a row that opens something fills on hover, and the arrow keys stop at it",
+        pieces: &[
+            "kit::row",
+            "kit::stop",
+            "kit::still_row",
+            "kit::lines",
+            "kit::cut",
+            "kit::meta",
+            "kit::end",
+        ],
         demo: demos::row,
     },
     Component {
@@ -71,9 +79,16 @@ pub const COMPONENTS: [Component; 16] = [
         demo: demos::empty,
     },
     Component {
+        slug: "loading",
+        name: "Loading",
+        summary: "Nothing for the first 300 ms, then the page's rows as muted bars",
+        pieces: &["kit::loading"],
+        demo: demos::loading,
+    },
+    Component {
         slug: "failed",
         name: "Failed load",
-        summary: "One line on what could not be loaded or saved, with Retry; what the page already shows stays",
+        summary: "One line on what could not be loaded or saved, with Retry, and a raw reason behind Details; what the page already shows stays",
         pieces: &["kit::failed"],
         demo: demos::failed,
     },
@@ -87,8 +102,8 @@ pub const COMPONENTS: [Component; 16] = [
     Component {
         slug: "page-note",
         name: "Page note",
-        summary: "What an action did, over the foot of the page; the page under it does not move",
-        pieces: &["kit::note"],
+        summary: "What an action did, on a strip at the foot of the page; the rows above it do not move",
+        pieces: &["kit::note", "kit::noted"],
         demo: demos::page_note,
     },
     Component {
@@ -102,14 +117,20 @@ pub const COMPONENTS: [Component; 16] = [
         slug: "action",
         name: "Quiet actions",
         summary: "A header action, a bordered button in a row, the line that shows more rows and the one that opens the rest elsewhere",
-        pieces: &["kit::action", "kit::button", "kit::more_row", "kit::more_link"],
+        pieces: &[
+            "kit::action",
+            "kit::button",
+            "kit::more_row",
+            "kit::show_all",
+            "kit::more_link",
+        ],
         demo: demos::action,
     },
     Component {
         slug: "field",
         name: "Search field",
         summary: "A rounded field around an input. The placeholder is the hint",
-        pieces: &["kit::field"],
+        pieces: &["kit::field", "kit::search"],
         demo: demos::field,
     },
     Component {

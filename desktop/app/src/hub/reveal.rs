@@ -4,7 +4,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui_kit::component::ElementExt;
-use gpui_kit::{ParentElement, Pixels, ScrollHandle, point, px};
+use gpui_kit::{App, Bounds, ParentElement, Pixels, ScrollHandle, Window, point, px};
 
 const EDGE: Pixels = px(8.);
 
@@ -25,6 +25,19 @@ fn shift(lo: Pixels, hi: Pixels, from: Pixels, to: Pixels) -> Pixels {
     }
 }
 
+// Scrolls so that `b`, a row as laid out in this frame, is in view.
+pub fn into_view(scroll: &ScrollHandle, b: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
+    let (view, at) = (scroll.bounds(), scroll.offset());
+    let next = point(
+        at.x + shift(b.left(), b.right(), view.left(), view.right()),
+        at.y + shift(b.top(), b.bottom(), view.top(), view.bottom()),
+    );
+    if next != at {
+        scroll.set_offset(next);
+        window.defer(cx, |w, _| w.refresh());
+    }
+}
+
 impl Reveal {
     pub fn ask(&self) {
         self.due.set(true);
@@ -42,15 +55,7 @@ impl Reveal {
             if !due.take() {
                 return;
             }
-            let (view, at) = (scroll.bounds(), scroll.offset());
-            let next = point(
-                at.x + shift(b.left(), b.right(), view.left(), view.right()),
-                at.y + shift(b.top(), b.bottom(), view.top(), view.bottom()),
-            );
-            if next != at {
-                scroll.set_offset(next);
-                window.defer(cx, |w, _| w.refresh());
-            }
+            into_view(&scroll, b, window, cx);
         })
     }
 }

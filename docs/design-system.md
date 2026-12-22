@@ -148,20 +148,23 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 | Piece | Use |
 | --- | --- |
 | `page`, `column` | the scrolling page and its centred column |
-| `title_bar` | a large title over an optional muted line, actions on the right, below when narrow |
-| `section`, `group` | a label row over its body, 8px apart |
+| `title_bar` | a large title over an optional muted line that says something new, such as a date; actions on the right, below when narrow |
+| `section`, `group` | a label row without a count over its body, 8px apart |
 | `card`, `list` | the rounded card, and a card of rows with hairline separators; `list` rounds its first and last row to the card |
 | `row`, `still_row` | a clickable row, and one without pointer or hover |
-| `held`, `body` | a page whose header stays put while the body scrolls, and that body's column |
-| `lines`, `meta` | a title over a muted line, and trailing muted text |
+| `held`, `body` | a page whose header stays put while the body scrolls, and that body's column; every page with rows uses it |
+| `lines`, `cut` | a title over a muted line; a cut title shows in full in a tooltip, as does any text in `cut` |
+| `meta`, `end` | trailing muted text, at most 40% of the row, and a time or number in a column of one width |
+| `stop` | makes a row take the focus: ↑ ↓ move to it, Enter opens it. The page's root goes through `keys::over` (`theme/keys.rs`) |
 | `pill`, `chip` | a tinted capsule for status and counts, and a filter chip |
 | `check`, `toggle` | the round check of a task row, and the on/off switch |
-| `tile`, `empty` | a small icon tile leading a row, and the one-line empty state |
-| `failed` | the one line for what could not be loaded, with Retry; rows already shown stay below it |
-| `note` | what an action did ("Copied", "Not saved: ..."), over the foot of the page with a close button; it takes no room, so the page under the pointer does not move |
+| `tile`, `empty`, `empty_state` | a small icon tile leading a row, the one-line empty state, and that of a whole page |
+| `loading` | nothing for 300 ms, then the page's rows as muted bars |
+| `failed` | the one line for what could not be loaded, with Retry; a raw reason stands behind Details, and rows already shown stay below it |
+| `note`, `noted` | what an action did ("Copied", "Not saved: ..."), with a close button; `noted` puts it on a strip at the foot of the page, so it hides no row and the rows above do not move |
 | `primary`, `primary_off` | the page's one filled action, and the same while it cannot be used |
-| `action`, `button`, `more_row`, `more_link` | a quiet header action, a bordered capsule in a row, the "Show N more" line, and the "N more in Tasks" line under a card |
-| `field` | the rounded field around a search input |
+| `action`, `button`, `show_all`, `more_row`, `more_link` | a quiet header action, a bordered capsule in a row, "Show all N" after the first `FOLD` rows of a group, any other line that shows more, and the "N more in Tasks" line under a card |
+| `search`, `field` | the page's search field, with `hub/menu.rs` `filter` at its right, and the rounded field around any input |
 | `icon_button`, `icon_button_off`, `hover_button` | a round icon button, the unusable one, and one shown only on row hover |
 | `segmented`, `seg_item` | a segmented control and its items |
 
@@ -173,7 +176,7 @@ button with a tooltip; and `chat_row`, the inset, rounded chat row.
 
 ### Other pages
 
-Finance, Travel, Usage, Deploy, MCP servers and Settings start with `kit::title_bar`. They also use `finance::view::section`, `ops::row`,
+Finance, Travel, Usage, Deploy, MCP servers and Settings start with `kit::title_bar`. Times and dates are written by `hub/time.rs`: 24 hours, the day before the month, the year only when it is not this one. They also use `finance::view::section`, `ops::row`,
 `finance::view::{value_row, stat, stats, note, error_line}` and `Finance::seg`. What an action did goes in `kit::note`, a failed load in
 `kit::failed`, and a field that also changed on another device gets `kit::changed` through `held::Field`. gpui-component gives Button, Checkbox,
 Switch, Input, menus and TextView for Markdown. `Theme::sync_components` gives them our surfaces, text, hairlines, selection and status colours, `primary` for main

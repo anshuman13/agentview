@@ -1,7 +1,7 @@
 # Content patterns
 
 How a screen says it is empty, failed, loading or about to change something. Wording follows
-[Voice and tone](voice.md); the pieces are `kit::empty`, `kit::failed` and `kit::note` on the desktop, and EmptyState, Loading, Progress,
+[Voice and tone](voice.md); the pieces are `kit::empty`, `kit::empty_state`, `kit::loading`, `kit::failed` and `kit::note` on the desktop, and EmptyState, Loading, Progress,
 ConfirmDialog and Toast on the phone.
 
 ## Empty states
@@ -25,7 +25,8 @@ example: empty-prose
 - An error says what failed and what state things are in, in one line: "Could not save the note. Your text is
   still here." It sits where the thing failed (the row meta, the field hint, the page's empty line), not in a dialog.
 - A failed load offers one Retry action; a failed write keeps the user's input and offers Retry.
-- Never show raw codes, stack traces or "Something went wrong" alone.
+- Never show raw codes, stack traces or "Something went wrong" alone. On the desktop a decoder's or system's own words stand
+  behind Details.
 
 ```do
 Could not load tasks. Retry
@@ -36,13 +37,13 @@ Error 500: fetch failed at /api/assistant/changes
 ```
 
 ## Loading
-- A loading pane says so in one line ending in an ellipsis ("Loading…"); on the phone a spinner sits above it. Data
-  already on screen stays while it is read again.
+- On the desktop a page that loads shows nothing for 300 ms, then its rows as muted bars. On the phone it says so in one
+  line ending in an ellipsis ("Loading…") with a spinner above it. Data already on screen stays while it is read again.
 - A button that started work names it ("Saving…") and cannot be pressed twice. Work with a known end shows its count
   ("3 of 4").
 
 ```do
-"Loading…" in one line while the pane is empty
+The page's rows as muted bars while it is empty
 ```
 
 ```dont
@@ -51,7 +52,7 @@ A spinner with no words, over the data already on screen
 
 ## Confirmations and undo
 - Reversible actions (done, snooze, move, archive) act at once and never ask first. They offer Undo: a toast for 5 s on
-  the phone, a note over the foot of the page on the desktop (`hub/undo.rs`). Only the latest action can be undone.
+  the phone, a note at the foot of the page on the desktop (`hub/undo.rs`). Only the latest action can be undone.
 - Only actions that cannot be undone (delete for good, send, discard changes) ask. The question sits in place on the
   desktop and in a dialog on the phone; it states the consequence, and its button repeats the verb ("Delete").
 

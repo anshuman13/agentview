@@ -1,9 +1,10 @@
 // The menu of a hub row: a button at its end that shows while the row is hovered, and the same items on a right click.
+// Also the filter button beside a search field, whose items have a tick while they are on.
 use std::rc::Rc;
 
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::menu::{ContextMenuExt, DropdownMenu, PopupMenu, PopupMenuItem};
-use gpui_kit::component::{Icon, Sizable};
+use gpui_kit::component::{Icon, Selectable, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::{Anchor, AnyElement, App, Div, SharedString, Window, div};
 
@@ -16,6 +17,7 @@ pub struct Entry {
     pub label: SharedString,
     icon: &'static str,
     danger: bool,
+    on: bool,
     act: Act,
 }
 
@@ -29,7 +31,16 @@ impl Entry {
             label: label.into(),
             icon,
             danger: false,
+            on: false,
             act: Rc::new(act),
+        }
+    }
+
+    // An item of a filter menu.
+    pub fn toggle(label: impl Into<SharedString>, on: bool, act: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        Self {
+            on,
+            ..Self::new(label, "", act)
         }
     }
 
@@ -46,7 +57,12 @@ fn icon(name: &str) -> Icon {
 fn fill(menu: PopupMenu, entries: &[Entry]) -> PopupMenu {
     entries.iter().fold(menu, |m, e| {
         let act = e.act.clone();
-        let item = PopupMenuItem::new(e.label.clone()).icon(icon(e.icon));
+        let item = PopupMenuItem::new(e.label.clone()).checked(e.on);
+        let item = if e.icon.is_empty() {
+            item
+        } else {
+            item.icon(icon(e.icon))
+        };
         let item = if e.danger { item.danger() } else { item };
         m.item(item.on_click(move |_, window, cx| act(window, cx)))
     })
@@ -77,6 +93,17 @@ pub fn select(id: &'static str, chosen: &'static str, entries: Rc<Vec<Entry>>) -
         .label(chosen)
         .outline()
         .dropdown_caret(true)
+        .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| fill(m, &entries))
+}
+
+// The filters of a page, at the right of its search field. It stays lit while one is on.
+pub fn filter(id: &'static str, entries: Vec<Entry>) -> impl IntoElement {
+    let on = entries.iter().any(|e| e.on);
+    Button::new(id)
+        .icon(icon("list-filter"))
+        .ghost()
+        .selected(on)
+        .tooltip("Filter")
         .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| fill(m, &entries))
 }
 
