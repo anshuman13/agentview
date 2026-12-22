@@ -362,7 +362,11 @@ impl Transcript {
                         let submit = (!once).then(|| {
                             let (id, this) = (id.clone(), this.clone());
                             Button::new(ElementId::Name(format!("submit-{id}").into()))
-                                .label("Send answers")
+                                // The kit draws a disabled label too faint to read in dark.
+                                .map(|b| match ready {
+                                    true => b.label("Send answers"),
+                                    false => b.child(div().text_color(c.fg_muted).child("Send answers")),
+                                })
                                 .primary()
                                 .disabled(!ready)
                                 .on_click(move |_, _, cx| this.update(cx, |t, cx| t.submit(&id, cx)))
