@@ -9,7 +9,8 @@ pub mod rules;
 #[cfg(test)]
 mod tests;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::prelude::*;
@@ -17,16 +18,23 @@ use gpui_kit::*;
 use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
+use super::long::LongList;
+use super::memo::Memo;
 use super::rows::{deleted, key};
 use super::{Hub, now_ms};
 use crate::theme::kit;
 use claims::{edited_claim_text, state};
+use index::{Hits, Library};
+use page::PageData;
 use rules::{Change, page_of, page_title};
 
 actions!(wiki, [Back]);
 
 const CONTEXT: &str = "Wiki";
 pub const MEMORY: &str = "memory";
+// Above the head of a page or Review, and above each of its parts.
+const TOP: Pixels = px(28.);
+const GAP: Pixels = px(20.);
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([KeyBinding::new("escape", Back, Some(CONTEXT))]);
@@ -84,6 +92,13 @@ pub struct Wiki {
     from_review: bool,
     note: Option<String>,
     undo: Vec<Change>,
+    // The rows of the view that shows.
+    list: LongList,
+    library: Memo<(u64, i64), Library>,
+    hits: Memo<(u64, String), Hits>,
+    page_data: Memo<((u64, i64), String), PageData>,
+    review: Memo<(u64, String), rules::ReviewList>,
+    similar: Memo<u64, HashMap<String, Row>>,
     _subs: Vec<Subscription>,
 }
 
@@ -98,8 +113,9 @@ impl Wiki {
         let edit = cx.new(|cx| InputState::new(window, cx).placeholder("What is wrong or out of date?"));
         let subs = vec![
             cx.observe(&hub, |_, _, cx| cx.notify()),
-            cx.subscribe(&search, |_, _, ev: &InputEvent, cx| {
+            cx.subscribe(&search, |w, _, ev: &InputEvent, cx| {
                 if let InputEvent::Change = ev {
+                    w.list.top();
                     cx.notify();
                 }
             }),
@@ -148,12 +164,26 @@ impl Wiki {
             from_review: false,
             note: None,
             undo: Vec::new(),
+            list: LongList::default(),
+            library: Memo::default(),
+            hits: Memo::default(),
+            page_data: Memo::default(),
+            review: Memo::default(),
+            similar: Memo::default(),
             _subs: subs,
         }
     }
 
     fn rows<'a>(&self, table: &str, cx: &'a App) -> &'a [Row] {
         self.hub.read(cx).rows(table)
+    }
+
+    // By proposal, the live claim it repeats.
+    fn similar(&self, cx: &App) -> Rc<HashMap<String, Row>> {
+        self.similar.get(self.hub.read(cx).rev, || {
+            let facts = self.rows("facts", cx);
+            rules::similar_live(&rules::proposals(facts), facts)
+        })
     }
 
     fn query(&self, cx: &App) -> String {
@@ -188,6 +218,7 @@ impl Wiki {
         self.reasons = false;
         self.from_review = false;
         self.picked.clear();
+        self.list.top();
         self.focus.focus(window, cx);
         cx.notify();
     }
@@ -565,12 +596,11 @@ impl Wiki {
 impl Render for Wiki {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = crate::theme::Theme::of(cx).c;
-        let index = self.view == View::Index;
-        let mut body = Some(match self.view.clone() {
+        let body = match self.view.clone() {
             View::Index => self.index_el(cx),
             View::Page(id) => self.page_el(&id, cx),
             View::Review => self.review_el(cx),
-        });
+        };
         let note = self.note.clone().map(|n| {
             let undo = (!self.undo.is_empty()).then(|| {
                 kit::action("wiki-undo", "Undo", "history", &c).on_click(cx.listener(|w, _, _, cx| w.undo_last(cx)))
@@ -589,28 +619,7 @@ impl Render for Wiki {
             .on_action(cx.listener(Self::back_key))
             .on_action(cx.listener(|w, _: &gpui_kit::component::input::Escape, window, cx| w.back(window, cx)))
             .size_full()
-            .when(index, |d| {
-                d.child(
-                    div().id("wiki-index").size_full().overflow_y_scroll().child(
-                        kit::column()
-                            .gap(crate::theme::tokens::SPACE_12)
-                            .child(body.take().unwrap_or_else(div)),
-                    ),
-                )
-            })
-            .when(!index, |d| {
-                d.flex().justify_center().child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .w_full()
-                        .max_w(kit::COLUMN_W)
-                        .h_full()
-                        .px(px(32.))
-                        .pt(px(28.))
-                        .child(div().flex_1().min_h_0().children(body)),
-                )
-            })
+            .child(body)
             .children(note)
     }
 }

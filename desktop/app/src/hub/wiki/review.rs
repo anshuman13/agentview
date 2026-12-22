@@ -9,10 +9,20 @@ use hubstore::sync::{Row, text};
 use super::claims::{chat_of, proposal_source};
 use super::index::{plural, small};
 use super::rules::{self, REJECT_REASONS};
-use super::{View, Wiki};
+use super::{GAP, TOP, View, Wiki};
+use crate::hub::long::{card_row, in_column};
 use crate::hub::meetings::list::header;
 use crate::hub::rows::key;
 use crate::theme::{Theme, kit, tokens};
+
+#[derive(Clone, Copy)]
+enum Item {
+    Head,
+    Filters,
+    Empty,
+    Section(usize),
+    Claim(usize, usize),
+}
 
 impl Wiki {
     fn toggle_pick(&mut self, k: String, cx: &mut Context<Self>) {
@@ -42,14 +52,7 @@ impl Wiki {
         cx.notify();
     }
 
-    fn review_row(
-        &self,
-        f: &Row,
-        facts: &[Row],
-        similar: Option<&Row>,
-        (first, last): (bool, bool),
-        cx: &mut Context<Self>,
-    ) -> Div {
+    fn review_row(&self, f: &Row, similar: Option<&Row>, (first, last): (bool, bool), cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let k = key(f);
         let picked = self.picked.contains(&k);
@@ -64,7 +67,7 @@ impl Wiki {
             None => meta,
         };
         let (pick, one, open) = (k.clone(), f.clone(), rules::page_of(f).map(str::to_string));
-        let replaced = rules::replaced_claim(f, facts);
+        let replaced = rules::replaced_claim(f, self.rows("facts", cx));
         let bare = replaced.is_none() && similar.is_none();
         let mut el = div().flex().flex_col().child(
             kit::round_ends(div(), first, last && bare)
@@ -134,69 +137,104 @@ impl Wiki {
         el
     }
 
-    pub fn review_el(&self, cx: &mut Context<Self>) -> Div {
+    fn review_head(&self, n: usize, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let (pages, facts) = (self.rows("pages", cx).to_vec(), self.rows("facts", cx).to_vec());
-        let open = rules::proposals(&facts);
-        let n = open.len();
-        let similar = rules::similar_live(&open, &facts);
-        let v = rules::review_list(&pages, &facts, &self.filter);
-        let back = div().flex().child(
-            kit::action("review-back", "Library", "arrow-left", &c)
-                .ml(-tokens::SPACE_8)
-                .on_click(cx.listener(|w, _, window, cx| w.go(View::Index, window, cx))),
-        );
-        let head = kit::title_bar("Review claims", (n > 0).then(|| format!("{n} waiting")), &c);
-        let chips = v
-            .filters
-            .iter()
-            .map(|f| {
-                let k = f.key.clone();
-                kit::chip(
-                    ElementId::Name(format!("filter-{}", f.key).into()),
-                    format!("{} · {}", f.label, f.count),
-                    f.key == v.filter,
-                    &c,
-                )
-                .on_click(cx.listener(move |w, _, _, cx| {
-                    w.filter = k.clone();
+        let back = kit::action("review-back", "Library", "arrow-left", &c)
+            .ml(-tokens::SPACE_8)
+            .on_click(cx.listener(|w, _, window, cx| w.go(View::Index, window, cx)));
+        div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_8)
+            .child(div().flex().child(back))
+            .child(kit::title_bar(
+                "Review claims",
+                (n > 0).then(|| format!("{n} waiting")),
+                &c,
+            ))
+    }
+
+    fn filters_el(&self, v: &rules::ReviewList, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let chips = v.filters.iter().map(|f| {
+            let k = f.key.clone();
+            kit::chip(
+                ElementId::Name(format!("filter-{}", f.key).into()),
+                format!("{} · {}", f.label, f.count),
+                f.key == v.filter,
+                &c,
+            )
+            .on_click(cx.listener(move |w, _, _, cx| {
+                w.filter = k.clone();
+                w.list.top();
+                cx.notify();
+            }))
+        });
+        div().flex().flex_wrap().gap(tokens::SPACE_6).children(chips)
+    }
+
+    fn review_section(&self, s: &rules::ReviewSection, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let list: Vec<String> = s.claims.iter().map(key).collect();
+        header(s.title.clone(), &c)
+            .child(kit::pill(s.claims.len().to_string(), c.fg_muted))
+            .child(
+                small(format!("pick-{}", s.key), "Pick all").on_click(cx.listener(move |w, _, _, cx| {
+                    w.picked.extend(list.iter().cloned());
                     cx.notify();
-                }))
-            })
-            .collect::<Vec<_>>();
-        let mut body: Vec<AnyElement> = Vec::new();
+                })),
+            )
+    }
+
+    pub fn review_el(&self, cx: &mut Context<Self>) -> AnyElement {
+        let v = self.review.get((self.hub.read(cx).rev, self.filter.clone()), || {
+            rules::review_list(self.rows("pages", cx), self.rows("facts", cx), &self.filter)
+        });
+        let n = v.filters.first().map_or(0, |f| f.count);
+        let mut items = vec![(Item::Head, "head".to_string()), (Item::Filters, "filters".into())];
         if n == 0 {
-            body.push(kit::empty("Nothing to review", &c).into_any_element());
+            items.push((Item::Empty, "empty".into()));
         }
-        for s in &v.sections {
-            let list = s.claims.clone();
-            let rows: Vec<AnyElement> = s
-                .claims
-                .iter()
-                .enumerate()
-                .map(|(i, f)| {
-                    let ends = (i == 0, i + 1 == s.claims.len());
-                    self.review_row(f, &facts, similar.get(&key(f)), ends, cx)
-                        .into_any_element()
-                })
-                .collect();
-            body.push(
-                kit::group(
-                    header(s.title.clone(), &c)
-                        .child(kit::pill(s.claims.len().to_string(), c.fg_muted))
-                        .child(small(format!("pick-{}", s.key), "Pick all").on_click(cx.listener(
-                            move |w, _, _, cx| {
-                                w.picked.extend(list.iter().map(key));
-                                cx.notify();
-                            },
-                        ))),
-                    kit::list(rows, px(44.), &c),
-                )
-                .into_any_element(),
-            );
+        for (i, s) in v.sections.iter().enumerate() {
+            items.push((Item::Section(i), format!("section:{}", s.key)));
+            items.extend(s.claims.iter().enumerate().map(|(j, f)| (Item::Claim(i, j), key(f))));
         }
+        let (items, rows): (Vec<Item>, Vec<_>) = items.into_iter().map(|(i, k)| (i, (k, None))).unzip();
+        self.list.set(rows, None);
+        let row = move |w: &mut Self, i: usize, _: &mut Window, cx: &mut Context<Self>| {
+            let c = Theme::of(cx).c;
+            let el = match items[i] {
+                Item::Head => in_column(w.review_head(n, cx), TOP),
+                Item::Filters => in_column(w.filters_el(&v, cx), GAP),
+                Item::Empty => in_column(kit::empty("Nothing to review", &c), GAP),
+                Item::Section(i) => in_column(w.review_section(&v.sections[i], cx), GAP),
+                Item::Claim(i, j) => {
+                    let claims = &v.sections[i].claims;
+                    let (f, similar) = (&claims[j], w.similar(cx));
+                    let (first, last) = (j == 0, j + 1 == claims.len());
+                    let el = w.review_row(f, similar.get(&key(f)), (first, last), cx);
+                    let above = if first { tokens::SPACE_8 } else { px(0.) };
+                    in_column(card_row(el.into_any_element(), first, last, Some(px(44.)), &c), above)
+                }
+            };
+            el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
+        };
+        let list = self.list.view(cx.processor(row));
+        let bar = self.bar_el(cx).map(|bar| in_column(bar, px(0.)));
+        div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .child(div().flex_1().min_h_0().child(list))
+            .children(bar)
+            .into_any_element()
+    }
+
+    // Approves or rejects the picked claims.
+    fn bar_el(&self, cx: &mut Context<Self>) -> Option<Div> {
+        let c = Theme::of(cx).c;
         let picked = self.chosen(cx).len();
-        let bar = (picked > 0).then(|| {
+        (picked > 0).then(|| {
             let mut bar = div()
                 .flex()
                 .flex_wrap()
@@ -243,23 +281,6 @@ impl Wiki {
                     .primary()
                     .on_click(cx.listener(|w, _, _, cx| w.decide(true, None, cx))),
             )
-        });
-        div()
-            .flex()
-            .flex_col()
-            .size_full()
-            .child(
-                div().id("wiki-review").flex_1().min_h_0().overflow_y_scroll().child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap(px(20.))
-                        .pb(px(48.))
-                        .child(div().flex().flex_col().gap(tokens::SPACE_8).child(back).child(head))
-                        .child(div().flex().flex_wrap().gap(tokens::SPACE_6).children(chips))
-                        .children(body),
-                ),
-            )
-            .children(bar)
+        })
     }
 }

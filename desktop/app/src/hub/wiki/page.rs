@@ -1,18 +1,20 @@
 // How a wiki page or Memory draws: the head (Propose or Remember, Ask, Archive), the draft and ask fields, the summary,
 // pending proposals with Approve all and Reject all, claims by heading, and Older. Clicking a claim shows its actions.
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
+use std::rc::Rc;
 
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::ButtonVariants;
-use gpui_kit::component::input::Input;
+use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, num, text};
 
 use super::claims::state;
 use super::index::{plural, small};
-use super::rules::{self, Claim, page_of, page_title};
-use super::{MEMORY, Wiki};
+use super::rules::{self, Claim, Group, Mentions, page_of, page_title};
+use super::{GAP, MEMORY, TOP, Wiki};
+use crate::hub::long::{card_row, in_column};
 use crate::hub::meetings::list::{header, muted};
 use crate::hub::now_ms;
 use crate::hub::rows::key;
@@ -22,14 +24,28 @@ use crate::theme::{Theme, kit, tokens};
 
 const MENTIONS_SHOWN: usize = 3;
 
-pub struct ClaimCtx<'a> {
-    pub page: &'a str,
-    pub stale: &'a HashSet<String>,
-    pub similar: &'a HashMap<String, Row>,
-    pub items: &'a [Row],
-    pub meetings: &'a [Row],
-    // The page title mentions match on; None on Memory.
-    pub mention_title: Option<&'a str>,
+// What a page shows of all claims, computed once per change of the rows.
+pub struct PageData {
+    groups: Vec<Group>,
+    older: Vec<Claim>,
+    stale: HashSet<String>,
+    pending: Vec<Row>,
+    // Empty on Memory.
+    mentions: Mentions,
+}
+
+#[derive(Clone, Copy)]
+enum Item {
+    Head,
+    Draft,
+    Ask,
+    Summary,
+    Pending,
+    Heading(usize),
+    Claim(usize, usize),
+    OlderHead,
+    Older(usize),
+    Empty,
 }
 
 fn struck(t: &str, label: &str, c: &Colors) -> Div {
@@ -64,7 +80,7 @@ impl Wiki {
         parts.join(" · ")
     }
 
-    fn actions_el(&self, f: &Row, cx_: &ClaimCtx, cx: &mut Context<Self>) -> Div {
+    fn actions_el(&self, f: &Row, title: &str, data: &PageData, cx: &mut Context<Self>) -> Div {
         let k = key(f);
         let btn = |name: &str, label: &str| small(format!("{name}-{k}"), label.to_string());
         let mut row = div()
@@ -83,17 +99,17 @@ impl Wiki {
                 .child(
                     btn("approve", "Approve").on_click(cx.listener(move |w, _, _, cx| w.approve(vec![f2.clone()], cx))),
                 );
-            if let Some(old) = cx_.similar.get(&k).cloned() {
+            if let Some(old) = self.similar(cx).get(&k).cloned() {
                 row = row.child(
                     btn("replace", "Replace it").on_click(cx.listener(move |w, _, _, cx| w.replace(&f3, &old, cx))),
                 );
             }
             return row;
         }
-        if cx_.stale.contains(&k) {
+        if data.stale.contains(&k) {
             row = row.child(btn("confirm", "Confirm").on_click(cx.listener(move |w, _, _, cx| w.confirm(&f1, cx))));
         }
-        let page = cx_.page.to_string();
+        let page = title.to_string();
         let contested = rules::contest_of(f).is_some();
         let retired = state(f) == Some("retired");
         row.child(
@@ -111,7 +127,14 @@ impl Wiki {
         )
     }
 
-    pub fn claim_el(&self, claim: &Claim, ctx: &ClaimCtx, (first, last): (bool, bool), cx: &mut Context<Self>) -> Div {
+    fn claim_el(
+        &self,
+        claim: &Claim,
+        title: &str,
+        data: &PageData,
+        (first, last): (bool, bool),
+        cx: &mut Context<Self>,
+    ) -> Div {
         let c = Theme::of(cx).c;
         let f = &claim.fact;
         let k = key(f);
@@ -126,11 +149,11 @@ impl Wiki {
         for old in &claim.old {
             under.push(struck(text(old, "text"), "Replaces", &c));
         }
-        if let Some(s) = ctx.similar.get(&k) {
+        if let Some(s) = self.similar(cx).get(&k) {
             under.push(struck(text(s, "text"), "Similar to", &c));
         }
-        if let (Some(title), false) = (ctx.mention_title, state(f) == Some("proposed")) {
-            let found = rules::mentions_of(ctx.items, ctx.meetings, f, title);
+        if state(f) != Some("proposed") {
+            let found = data.mentions.of(f);
             if !found.is_empty() {
                 let mut shown: Vec<String> = found
                     .iter()
@@ -155,7 +178,7 @@ impl Wiki {
             }
         }
         if on && !editing && !contesting {
-            under.push(self.actions_el(f, ctx, cx));
+            under.push(self.actions_el(f, title, data, cx));
         }
         div()
             .flex()
@@ -206,174 +229,193 @@ impl Wiki {
             .children(under)
     }
 
-    pub fn page_el(&self, id: &str, cx: &mut Context<Self>) -> Div {
+    fn page_data(&self, id: &str, page: &Row, cx: &App) -> Rc<PageData> {
+        self.page_data.get((self.hub.read(cx).stamp(), id.to_string()), || {
+            let (now, facts) = (now_ms(), self.rows("facts", cx));
+            let pid = (id != MEMORY).then_some(id);
+            let claim = |fact| Claim { fact, old: Vec::new() };
+            PageData {
+                groups: rules::page_claims(facts, pid, now),
+                older: rules::older_claims(facts, pid, now).into_iter().map(claim).collect(),
+                stale: rules::stale_claims(facts, pid, now),
+                pending: rules::proposals(facts)
+                    .into_iter()
+                    .filter(|f| page_of(f) == pid)
+                    .cloned()
+                    .collect(),
+                mentions: match pid {
+                    Some(_) => Mentions::new(self.rows("items", cx), self.rows("meetings", cx), text(page, "title")),
+                    None => Mentions::default(),
+                },
+            }
+        })
+    }
+
+    fn page_head(&self, id: &str, page: &Row, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let label = if self.from_review { "Review" } else { "Library" };
-        let back = div().flex().child(
-            kit::action("wiki-back", label, "arrow-left", &c)
-                .ml(-tokens::SPACE_8)
-                .on_click(cx.listener(|w, _, window, cx| w.back(window, cx))),
-        );
-        let Some(page) = self.page(id, cx) else {
-            return div()
-                .child(div().px(tokens::SPACE_4).child(back))
-                .child(muted("This page is gone", &c));
-        };
-        let now = now_ms();
-        let pid = (id != MEMORY).then_some(id);
-        let facts = self.rows("facts", cx).to_vec();
-        let items = self.rows("items", cx).to_vec();
-        let meetings = self.rows("meetings", cx).to_vec();
-        let groups = rules::page_claims(&facts, pid, now);
-        let older = rules::older_claims(&facts, pid, now);
-        let stale = rules::stale_claims(&facts, pid, now);
-        let pending: Vec<Row> = rules::proposals(&facts)
-            .into_iter()
-            .filter(|f| page_of(f) == pid)
-            .cloned()
-            .collect();
-        let pending_refs: Vec<&Row> = pending.iter().collect();
-        let similar = rules::similar_live(&pending_refs, &facts);
-        let title = page_title(&page);
-        let ctx = ClaimCtx {
-            page: &title,
-            stale: &stale,
-            similar: &similar,
-            items: &items,
-            meetings: &meetings,
-            mention_title: pid.map(|_| text(&page, "title")),
-        };
+        let of_page = id != MEMORY;
         let row = page.clone();
-        let summary = text(&page, "summary").to_string();
-        let mut head = kit::title_bar(title.clone(), None, &c)
+        kit::title_bar(page_title(page), None, &c)
             .child(
-                kit::action(
-                    "wiki-propose",
-                    if pid.is_some() { "Propose" } else { "Remember" },
-                    "add",
-                    &c,
-                )
-                .on_click(cx.listener(|w, _, window, cx| w.start_draft(window, cx))),
+                kit::action("wiki-propose", if of_page { "Propose" } else { "Remember" }, "add", &c)
+                    .on_click(cx.listener(|w, _, window, cx| w.start_draft(window, cx))),
             )
             .child(
                 kit::action("wiki-ask", "Ask", "sparkle", &c)
                     .on_click(cx.listener(|w, _, window, cx| w.start_ask(window, cx))),
-            );
-        if pid.is_some() {
-            head = head.child(
-                kit::action("wiki-archive", "Archive", "archive", &c)
-                    .on_click(cx.listener(move |w, _, window, cx| w.archive(&row, window, cx))),
-            );
-        }
-        let mut body: Vec<AnyElement> = Vec::new();
+            )
+            .when(of_page, |d| {
+                d.child(
+                    kit::action("wiki-archive", "Archive", "archive", &c)
+                        .on_click(cx.listener(move |w, _, window, cx| w.archive(&row, window, cx))),
+                )
+            })
+    }
+
+    pub fn field_el(&self, icon: Svg, input: &Entity<InputState>, c: &Colors) -> Div {
+        kit::field(c)
+            .child(icon)
+            .child(div().flex_1().child(Input::new(input).appearance(false)))
+    }
+
+    // Approve all and Reject all over the page's proposals.
+    fn pending_el(&self, pending: &[Row], cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let (a, r) = (pending.to_vec(), pending.to_vec());
+        header(format!("{} proposed", plural(pending.len(), "claim")), &c)
+            .child(
+                small("wiki-reject-all", "Reject all")
+                    .on_click(cx.listener(move |w, _, _, cx| w.reject(r.clone(), None, cx))),
+            )
+            .child(
+                small("wiki-approve-all", "Approve all")
+                    .primary()
+                    .on_click(cx.listener(move |w, _, _, cx| w.approve(a.clone(), cx))),
+            )
+    }
+
+    pub fn page_el(&self, id: &str, cx: &mut Context<Self>) -> AnyElement {
+        let c = Theme::of(cx).c;
+        let label = if self.from_review { "Review" } else { "Library" };
+        let back = move |cx: &mut Context<Self>| {
+            div().flex().child(
+                kit::action("wiki-back", label, "arrow-left", &c)
+                    .ml(-tokens::SPACE_8)
+                    .on_click(cx.listener(|w, _, window, cx| w.back(window, cx))),
+            )
+        };
+        let Some(page) = self.page(id, cx) else {
+            let gone = div()
+                .child(div().px(tokens::SPACE_4).child(back(cx)))
+                .child(muted("This page is gone", &c));
+            return in_column(gone, TOP).into_any_element();
+        };
+        let data = self.page_data(id, &page, cx);
+        let summary = text(&page, "summary").to_string();
+        let mut items = vec![(Item::Head, "head".to_string(), None)];
         if self.drafting {
-            body.push(
-                kit::field(&c)
-                    .child(kit::icon("add", px(14.), c.fg_muted))
-                    .child(div().flex_1().child(Input::new(&self.draft).appearance(false)))
-                    .into_any_element(),
-            );
+            items.push((Item::Draft, "draft".into(), Some(self.draft.focus_handle(cx))));
         }
         if self.asking {
-            body.push(
-                kit::field(&c)
-                    .child(kit::icon("sparkle", px(14.), c.accent))
-                    .child(div().flex_1().child(Input::new(&self.ask).appearance(false)))
-                    .into_any_element(),
-            );
+            items.push((Item::Ask, "ask".into(), Some(self.ask.focus_handle(cx))));
         }
         if !summary.is_empty() {
-            body.push(
-                div()
-                    .px(tokens::SPACE_4)
-                    .text_size(tokens::TEXT_READING)
-                    .line_height(px(23.))
-                    .text_color(c.fg_muted)
-                    .child(summary)
-                    .into_any_element(),
-            );
+            items.push((Item::Summary, "summary".into(), None));
         }
-        if pending.len() > 1 {
-            let (a, r) = (pending.clone(), pending.clone());
-            body.push(
-                header(format!("{} proposed", plural(pending.len(), "claim")), &c)
-                    .child(
-                        small("wiki-reject-all", "Reject all")
-                            .on_click(cx.listener(move |w, _, _, cx| w.reject(r.clone(), None, cx))),
-                    )
-                    .child(
-                        small("wiki-approve-all", "Approve all")
-                            .primary()
-                            .on_click(cx.listener(move |w, _, _, cx| w.approve(a.clone(), cx))),
-                    )
-                    .into_any_element(),
-            );
+        if data.pending.len() > 1 {
+            items.push((Item::Pending, "pending".into(), None));
         }
-        for g in &groups {
-            let claims: Vec<AnyElement> = g
-                .claims
-                .iter()
-                .enumerate()
-                .map(|(i, claim)| {
-                    let ends = (i == 0, i + 1 == g.claims.len());
-                    self.claim_el(claim, &ctx, ends, cx).into_any_element()
-                })
-                .collect();
-            body.push(
-                kit::group(
-                    kit::section(g.heading.clone(), &c).child(kit::pill(g.claims.len().to_string(), c.fg_muted)),
-                    kit::list(claims, px(14.), &c),
-                )
-                .into_any_element(),
-            );
+        // The claim with the open edit field is drawn while that has the focus.
+        let field = |k: &String| {
+            let open = self.editing.as_ref() == Some(k) || self.contesting.as_ref() == Some(k);
+            open.then(|| self.edit.focus_handle(cx))
+        };
+        for (g, group) in data.groups.iter().enumerate() {
+            items.push((Item::Heading(g), format!("heading:{}", group.heading), None));
+            for (i, claim) in group.claims.iter().enumerate() {
+                let k = key(&claim.fact);
+                let focus = field(&k);
+                items.push((Item::Claim(g, i), k, focus));
+            }
         }
-        if !older.is_empty() {
-            body.push(
-                header(format!("Older ({})", older.len()), &c)
-                    .child(
-                        small("wiki-older", if self.older_open { "Hide" } else { "Show" }).on_click(cx.listener(
+        if !data.older.is_empty() {
+            items.push((Item::OlderHead, "older".into(), None));
+            for (i, claim) in data.older.iter().enumerate().filter(|_| self.older_open) {
+                let k = key(&claim.fact);
+                let focus = field(&k);
+                items.push((Item::Older(i), format!("older:{k}"), focus));
+            }
+        }
+        if data.groups.is_empty() && data.older.is_empty() {
+            items.push((Item::Empty, "empty".into(), None));
+        }
+        let (items, rows): (Vec<Item>, Vec<_>) = items.into_iter().map(|(i, k, f)| (i, (k, f))).unzip();
+        self.list.set(rows, None);
+        let (id, title) = (id.to_string(), page_title(&page));
+        let row = move |w: &mut Self, i: usize, _: &mut Window, cx: &mut Context<Self>| {
+            let claim_row = |claims: &[Claim], i: usize, cx: &mut Context<Self>| {
+                let (first, last) = (i == 0, i + 1 == claims.len());
+                let el = w.claim_el(&claims[i], &title, &data, (first, last), cx);
+                let above = if first { tokens::SPACE_8 } else { px(0.) };
+                in_column(card_row(el.into_any_element(), first, last, Some(px(14.)), &c), above)
+            };
+            let el = match items[i] {
+                Item::Head => {
+                    let head = div()
+                        .flex()
+                        .flex_col()
+                        .gap(tokens::SPACE_8)
+                        .child(back(cx))
+                        .child(w.page_head(&id, &page, cx));
+                    in_column(head, TOP)
+                }
+                Item::Draft => {
+                    let icon = kit::icon("add", px(14.), c.fg_muted);
+                    in_column(w.field_el(icon, &w.draft, &c), GAP)
+                }
+                Item::Ask => {
+                    let icon = kit::icon("sparkle", px(14.), c.accent);
+                    in_column(w.field_el(icon, &w.ask, &c), GAP)
+                }
+                Item::Summary => in_column(
+                    div()
+                        .px(tokens::SPACE_4)
+                        .text_size(tokens::TEXT_READING)
+                        .line_height(px(23.))
+                        .text_color(c.fg_muted)
+                        .child(summary.clone()),
+                    GAP,
+                ),
+                Item::Pending => in_column(w.pending_el(&data.pending, cx), GAP),
+                Item::Heading(g) => {
+                    let g = &data.groups[g];
+                    let n = kit::pill(g.claims.len().to_string(), c.fg_muted);
+                    in_column(kit::section(g.heading.clone(), &c).child(n), GAP)
+                }
+                Item::Claim(g, i) => claim_row(&data.groups[g].claims, i, cx),
+                Item::OlderHead => in_column(
+                    header(format!("Older ({})", data.older.len()), &c).child(
+                        small("wiki-older", if w.older_open { "Hide" } else { "Show" }).on_click(cx.listener(
                             |w, _, _, cx| {
                                 w.older_open = !w.older_open;
                                 cx.notify();
                             },
                         )),
-                    )
-                    .into_any_element(),
-            );
-            if self.older_open {
-                let claims: Vec<AnyElement> = older
-                    .iter()
-                    .enumerate()
-                    .map(|(i, f)| {
-                        let claim = Claim {
-                            fact: f.clone(),
-                            old: Vec::new(),
-                        };
-                        self.claim_el(&claim, &ctx, (i == 0, i + 1 == older.len()), cx)
-                            .into_any_element()
-                    })
-                    .collect();
-                body.push(kit::list(claims, px(14.), &c).into_any_element());
-            }
-        }
-        if groups.is_empty() && older.is_empty() {
-            let empty = if pid.is_some() {
-                "No claims yet"
-            } else {
-                "Nothing remembered yet. Use Remember to add one"
+                    ),
+                    GAP,
+                ),
+                Item::Older(i) => claim_row(&data.older, i, cx),
+                Item::Empty => {
+                    let empty = if id == MEMORY {
+                        "Nothing remembered yet. Use Remember to add one"
+                    } else {
+                        "No claims yet"
+                    };
+                    in_column(kit::empty(empty, &c), GAP)
+                }
             };
-            body.push(kit::empty(empty, &c).into_any_element());
-        }
-        div().size_full().child(
-            div().id("wiki-page").size_full().overflow_y_scroll().child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(20.))
-                    .pb(px(48.))
-                    .child(div().flex().flex_col().gap(tokens::SPACE_8).child(back).child(head))
-                    .children(body),
-            ),
-        )
+            el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
+        };
+        self.list.view(cx.processor(row)).into_any_element()
     }
 }

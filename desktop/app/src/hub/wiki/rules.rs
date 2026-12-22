@@ -6,7 +6,7 @@ use hubstore::sync::{Row, num, text};
 use serde_json::{Value, json};
 
 use super::claims::{
-    RETIRE_AFTER, decision_key, is_old, key_words, link, may_change, proposal_source, replace_target, similar_claim,
+    ClaimIndex, RETIRE_AFTER, decision_key, is_old, key_words, link, may_change, proposal_source, replace_target,
     state, title_words,
 };
 use crate::hub::meetings::rules::{Decision, decision_log};
@@ -478,22 +478,21 @@ pub fn reject_changes(list: &[Row], pages: &[Row], facts: &[Row], reason: Option
 // For each proposal that names no claim to replace, the current live claim in its profile it repeats.
 pub fn similar_live(list: &[&Row], facts: &[Row]) -> HashMap<String, Row> {
     let current = current_claim(facts);
-    let claims: Vec<&Row> = live(facts).filter(|f| current(f)).collect();
-    let mut out = HashMap::new();
-    for f in list {
-        if link(f, "replaces").is_some() {
-            continue;
-        }
-        let mine: Vec<&Row> = claims
-            .iter()
-            .copied()
-            .filter(|c| text(c, "profile") == text(f, "profile"))
-            .collect();
-        if let Some(m) = similar_claim(text(f, "text"), &mine, |c| text(c, "text")) {
-            out.insert(key(f), (*m).clone());
-        }
+    let mut by_profile: HashMap<&str, Vec<&Row>> = HashMap::new();
+    for c in live(facts).filter(|f| current(f)) {
+        by_profile.entry(text(c, "profile")).or_default().push(c);
     }
-    out
+    let indexes: HashMap<&str, ClaimIndex<&Row>> = by_profile
+        .into_iter()
+        .map(|(p, claims)| (p, ClaimIndex::new(claims.into_iter().map(|c| (c, text(c, "text"))))))
+        .collect();
+    list.iter()
+        .filter(|f| link(f, "replaces").is_none())
+        .filter_map(|f| {
+            let old = indexes.get(text(f, "profile"))?.similar(text(f, "text"))?;
+            Some((key(f), (*old).clone()))
+        })
+        .collect()
 }
 
 // Current page claims that a later decision (last `days` days) may have changed: the decision names the page's
@@ -709,10 +708,10 @@ pub fn memory_claim(id: String, text: &str, profile: &str, now: i64) -> Option<R
 // The current live Memory claim of the profile that the remembered text overlaps.
 pub fn restated_claim<'a>(text_: &str, facts: &'a [Row], profile: &str) -> Option<&'a Row> {
     let current = current_claim(facts);
-    let mine: Vec<&Row> = live(facts)
-        .filter(|f| text(f, "profile") == profile && page_of(f).is_none() && current(f))
-        .collect();
-    similar_claim(text_, &mine, |f| text(f, "text")).copied()
+    let mine = live(facts).filter(|f| text(f, "profile") == profile && page_of(f).is_none() && current(f));
+    ClaimIndex::new(mine.map(|f| (f, text(f, "text"))))
+        .similar(text_)
+        .copied()
 }
 
 pub fn claim_cite(f: &Row, page: &str, date: impl Fn(i64) -> String) -> String {
@@ -800,62 +799,74 @@ fn has_phrase(hay: &str, phrase: &str) -> bool {
     false
 }
 
-// Open tasks (by due time) and live meetings (newest first) of the claim's profile that name the page's title as a
-// whole phrase and share a key word with the claim beyond the title's.
-pub fn mentions_of(items: &[Row], meetings: &[Row], claim: &Row, title: &str) -> Vec<Mention> {
-    let phrase = title.trim().to_lowercase();
-    let body = text(claim, "text");
-    if phrase.chars().count() < 3 || body.is_empty() {
-        return Vec::new();
+// The open tasks (by due time) and live meetings (newest first) that name a page's title as a whole phrase, with their
+// profile and key words.
+#[derive(Default)]
+pub struct Mentions {
+    skip: HashSet<String>,
+    found: Vec<(String, HashSet<String>, Mention)>,
+}
+
+impl Mentions {
+    pub fn new(items: &[Row], meetings: &[Row], title: &str) -> Self {
+        let phrase = title.trim().to_lowercase();
+        if phrase.chars().count() < 3 {
+            return Self::default();
+        }
+        let mut found = Vec::new();
+        let mut add = |r: &Row, kind: &'static str, title: fn(&Row) -> String, parts: &[&str]| {
+            let all = parts.join(" ");
+            if has_phrase(&all.to_lowercase(), &phrase) {
+                let mention = Mention {
+                    kind,
+                    key: key(r),
+                    title: title(r),
+                };
+                found.push((text(r, "profile").to_string(), key_words(&all), mention));
+            }
+        };
+        let mut tasks: Vec<&Row> = items
+            .iter()
+            .filter(|r| text(r, "status") == "open" && !deleted(r))
+            .collect();
+        let due = |r: &Row| {
+            (
+                at_time(r.get("at")).unwrap_or(i64::MAX),
+                r.get("rank").and_then(Value::as_f64).unwrap_or(1e15),
+            )
+        };
+        tasks.sort_by(|a, b| {
+            let (x, y) = (due(a), due(b));
+            x.0.cmp(&y.0).then(x.1.total_cmp(&y.1))
+        });
+        for r in tasks {
+            add(
+                r,
+                "task",
+                crate::hub::rows::shown_title,
+                &[text(r, "title"), text(r, "text")],
+            );
+        }
+        let mut ms: Vec<&Row> = live(meetings).collect();
+        ms.sort_by_key(|m| -at_time(m.get("starts_at")).unwrap_or(0));
+        for m in ms {
+            let parts = ["title", "notes", "summary", "decisions"].map(|k| text(m, k));
+            add(m, "meeting", crate::hub::rows::meeting_title, &parts);
+        }
+        Self {
+            skip: key_words(&phrase),
+            found,
+        }
     }
-    let skip = key_words(&phrase);
-    let words: Vec<String> = key_words(body).into_iter().filter(|w| !skip.contains(w)).collect();
-    let profile = text(claim, "profile");
-    let hits = |parts: &[&str]| {
-        let all = parts.join(" ");
-        let found = key_words(&all);
-        words.iter().any(|w| found.contains(w)) && has_phrase(&all.to_lowercase(), &phrase)
-    };
-    let mut tasks: Vec<&Row> = items
-        .iter()
-        .filter(|r| text(r, "status") == "open" && !deleted(r) && text(r, "profile") == profile)
-        .collect();
-    let due = |r: &Row| {
-        (
-            at_time(r.get("at")).unwrap_or(i64::MAX),
-            r.get("rank").and_then(Value::as_f64).unwrap_or(1e15),
-        )
-    };
-    tasks.sort_by(|a, b| {
-        let (x, y) = (due(a), due(b));
-        x.0.cmp(&y.0).then(x.1.total_cmp(&y.1))
-    });
-    let mut out: Vec<Mention> = tasks
-        .into_iter()
-        .filter(|r| hits(&[text(r, "title"), text(r, "text")]))
-        .map(|r| Mention {
-            kind: "task",
-            key: key(r),
-            title: crate::hub::rows::shown_title(r),
-        })
-        .collect();
-    let mut ms: Vec<&Row> = live(meetings).filter(|m| text(m, "profile") == profile).collect();
-    ms.sort_by_key(|m| -at_time(m.get("starts_at")).unwrap_or(0));
-    out.extend(
-        ms.into_iter()
-            .filter(|m| {
-                hits(&[
-                    text(m, "title"),
-                    text(m, "notes"),
-                    text(m, "summary"),
-                    text(m, "decisions"),
-                ])
-            })
-            .map(|m| Mention {
-                kind: "meeting",
-                key: key(m),
-                title: crate::hub::rows::meeting_title(m),
-            }),
-    );
-    out
+
+    // Those of the claim's profile that share a key word with it beyond the title's.
+    pub fn of(&self, claim: &Row) -> Vec<&Mention> {
+        let words = key_words(text(claim, "text"));
+        let profile = text(claim, "profile");
+        self.found
+            .iter()
+            .filter(|(p, found, _)| p == profile && words.iter().any(|w| !self.skip.contains(w) && found.contains(w)))
+            .map(|(.., m)| m)
+            .collect()
+    }
 }

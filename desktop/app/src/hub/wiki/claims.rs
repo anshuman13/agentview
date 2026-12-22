@@ -1,5 +1,5 @@
 // Ports of `shared/wiki` (claim age, matching, edits, replace targets) and `shared/build/proposalSource.ts`.
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 use hubstore::sync::{Row, num, text};
@@ -68,27 +68,51 @@ pub fn may_change(d: &DecisionKey, claim: &HashSet<String>, title: &[String]) ->
         && d.words.iter().filter(|w| claim.contains(*w)).take(2).count() >= 2
 }
 
-fn overlap(a: &HashSet<String>, b: &HashSet<String>) -> f64 {
-    let (short, long) = if a.len() <= b.len() { (a, b) } else { (b, a) };
-    if short.is_empty() {
-        return 0.0;
-    }
-    short.iter().filter(|w| long.contains(*w)).count() as f64 / short.len() as f64
+// Claims by the key words in them, to find the one a text repeats without reading every claim again.
+pub struct ClaimIndex<T> {
+    // Each claim with how many key words it has.
+    claims: Vec<(T, usize)>,
+    by_word: HashMap<String, Vec<usize>>,
 }
 
-// The claim whose key words overlap the text's most, at 60% or more of the shorter list; the first wins a tie.
-pub fn similar_claim<'a, T>(text: &str, claims: &'a [T], text_of: impl Fn(&T) -> &str) -> Option<&'a T> {
-    let words = key_words(text);
-    let mut best = None;
-    let mut top = SIMILAR;
-    for c in claims {
-        let score = overlap(&words, &key_words(text_of(c)));
-        if score >= top && (best.is_none() || score > top) {
-            best = Some(c);
-            top = score;
+impl<T> ClaimIndex<T> {
+    pub fn new<'a>(claims: impl Iterator<Item = (T, &'a str)>) -> Self {
+        let mut index = Self {
+            claims: Vec::new(),
+            by_word: HashMap::new(),
+        };
+        for (claim, text) in claims {
+            let words = key_words(text);
+            let i = index.claims.len();
+            index.claims.push((claim, words.len()));
+            for w in words {
+                index.by_word.entry(w).or_default().push(i);
+            }
         }
+        index
     }
-    best
+
+    // The claim whose key words overlap the text's most, at 60% or more of the shorter list; the first wins a tie.
+    pub fn similar(&self, text: &str) -> Option<&T> {
+        let words = key_words(text);
+        let mut shared = vec![0usize; self.claims.len()];
+        for i in words.iter().filter_map(|w| self.by_word.get(w)).flatten() {
+            shared[*i] += 1;
+        }
+        let mut best = None;
+        let mut top = SIMILAR;
+        for ((claim, len), n) in self.claims.iter().zip(shared) {
+            if n == 0 {
+                continue;
+            }
+            let score = n as f64 / words.len().min(*len) as f64;
+            if score >= top && (best.is_none() || score > top) {
+                best = Some(claim);
+                top = score;
+            }
+        }
+        best
+    }
 }
 
 pub fn edited_claim_text(old: Option<&str>, next: &str) -> Option<String> {

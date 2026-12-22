@@ -1,8 +1,8 @@
 use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
-use super::claims::{edited_claim_text, is_old, replace_target, similar_claim};
-use super::rules::{approve_all_changes, drift_facts, mentions_of, reject_changes, review_list};
+use super::claims::{ClaimIndex, edited_claim_text, is_old, replace_target};
+use super::rules::{Mentions, approve_all_changes, drift_facts, reject_changes, review_list};
 
 fn fixture(name: &str) -> Value {
     let path = format!("{}/../../shared/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
@@ -41,8 +41,8 @@ fn claim_age() {
 #[test]
 fn similar_claims() {
     for c in list(&fixture("similar-claim")) {
-        let claims = list(&c["claims"]);
-        let got = similar_claim(c["text"].as_str().unwrap(), claims, |x| x["text"].as_str().unwrap());
+        let claims = ClaimIndex::new(list(&c["claims"]).iter().map(|x| (x, x["text"].as_str().unwrap())));
+        let got = claims.similar(c["text"].as_str().unwrap());
         assert_eq!(
             got.map(|x| x["id"].clone()).unwrap_or(Value::Null),
             c["expected"],
@@ -155,7 +155,8 @@ fn claim_mentions() {
             &c["meetings"],
         );
         let claim = row(json!({ "profile": "work" }), &json!({ "text": c["claim"] }));
-        let got: Vec<String> = mentions_of(&items, &meetings, &claim, c["title"].as_str().unwrap())
+        let got: Vec<String> = Mentions::new(&items, &meetings, c["title"].as_str().unwrap())
+            .of(&claim)
             .into_iter()
             .map(|m| m.key.split_once(':').unwrap().1.to_string())
             .collect();
