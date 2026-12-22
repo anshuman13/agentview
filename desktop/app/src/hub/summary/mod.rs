@@ -187,7 +187,7 @@ impl Summary {
             );
         kit::card(&c)
             .child(head)
-            .child(div().h(px(1.)).bg(c.separator))
+            .child(div().h(px(1.)).bg(c.border))
             .child(
                 div()
                     .px(px(18.))
@@ -196,7 +196,7 @@ impl Summary {
                     .child(TextView::markdown("sm-brief", shown)),
             )
             .when(long, |d| {
-                d.child(div().h(px(1.)).bg(c.separator)).child(kit::round_ends(
+                d.child(div().h(px(1.)).bg(c.border)).child(kit::round_ends(
                     kit::more_row(
                         "sm-brief-more",
                         if self.all_brief { "Show less" } else { "Show all" },

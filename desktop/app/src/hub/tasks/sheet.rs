@@ -338,7 +338,7 @@ impl Render for Sheet {
             .overflow_y_scroll()
             .p(px(20.))
             .border_l_1()
-            .border_color(c.card_border)
+            .border_color(c.border)
             .bg(c.card)
             .child(
                 div()

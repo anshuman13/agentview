@@ -55,7 +55,7 @@ pub fn card_rows(
     c: &Colors,
     draw: impl Fn(usize, &mut Window, &mut App) -> AnyElement + 'static,
 ) -> RowsInView {
-    let line = c.separator;
+    let line = c.border;
     rows_in_view(n, row_h + px(1.), move |i, window, cx| {
         let mut row = draw(i, window, cx);
         kit::round_row(&mut row, first && i == 0, i + 1 == n);

@@ -56,7 +56,7 @@ pub fn page(_: &Design, cx: &mut Cx) -> AnyElement {
         .h(px(260.))
         .rounded(tokens::R_DIALOG)
         .border_1()
-        .border_color(c.card_border)
+        .border_color(c.border)
         .bg(c.surf_bg)
         .overflow_hidden()
         .child(kit::page("ds-page", column))

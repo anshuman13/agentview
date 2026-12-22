@@ -90,7 +90,7 @@ pub fn card(c: &Colors) -> Div {
         .flex_col()
         .rounded(tokens::R_CARD)
         .border_1()
-        .border_color(c.card_border)
+        .border_color(c.border)
         .bg(c.card)
         .overflow_hidden()
 }
@@ -123,7 +123,7 @@ pub fn list(rows: Vec<AnyElement>, inset: Pixels, c: &Colors) -> Div {
     for (i, mut r) in rows.into_iter().enumerate() {
         round_row(&mut r, i == 0, i == last);
         if i > 0 {
-            card = card.child(div().ml(inset).h(px(1.)).bg(c.separator));
+            card = card.child(div().ml(inset).h(px(1.)).bg(c.border));
         }
         card = card.child(r);
     }
@@ -220,7 +220,7 @@ pub fn chip(id: impl Into<ElementId>, text: impl Into<SharedString>, on: bool, c
             d.bg(c.fg_strong).border_color(c.fg_strong).text_color(c.surf_bg)
         })
         .when(!on, |d| {
-            d.border_color(c.card_border)
+            d.border_color(c.border)
                 .bg(c.card)
                 .text_color(c.fg)
                 .hover(|d| d.bg(c.card_hover))
@@ -433,7 +433,7 @@ pub fn field(c: &Colors) -> Div {
         .px(tokens::SPACE_12)
         .rounded(px(10.))
         .border_1()
-        .border_color(c.card_border)
+        .border_color(c.border)
         .bg(c.card)
 }
 
@@ -499,7 +499,7 @@ pub fn segmented(items: impl IntoIterator<Item = Stateful<Div>>, c: &Colors) -> 
         .rounded(px(9.))
         .bg(c.card)
         .border_1()
-        .border_color(c.card_border)
+        .border_color(c.border)
         .children(items)
 }
 
@@ -535,7 +535,7 @@ pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colo
         .px(tokens::SPACE_12)
         .rounded_full()
         .border_1()
-        .border_color(c.card_border)
+        .border_color(c.border)
         .bg(c.card_hover)
         .text_size(tokens::TEXT_SMALL)
         .text_color(c.fg_strong)

@@ -104,10 +104,10 @@ Space is `SPACE_2`, 4, 6, 8, 12, 16 and 24.
 | Hovered row | `list_hover` | #2a2a2a | #ebebeb |
 | Selected row | `list_selected` | #343434 | #e0e0e0 |
 | Selected row in the focused list | `list_focus_selected` | #112d50 | #dde8f9 |
-| Hub card, its border, separator and hover | `card`, `card_border`, `separator`, `card_hover` | #212120, #2e2d2b, #2c2b29, #292826 | #faf9f7, #e7e5e0, #ebe9e4, #f2f0ec |
+| Hub card and its hover | `card`, `card_hover` | #212120, #292826 | #faf9f7, #f2f0ec |
 | Text | `fg`, `fg_strong` | #efefef, #f7f7f7 | #191919, #0f0f0f |
 | Secondary text | `fg_muted` | #aaaaaa | #616161 |
-| Hairlines | `border`, `border_strong` | #393a3a, #4a4a4a | #e5e5e5, #cfcfcf |
+| Hairlines, card borders and outlines | `border`, `border_strong` | #393a3a, #4a4a4a | #e5e5e5, #cfcfcf |
 | Check ring, switch that is off | `control` | #858585 | #767676 |
 | Links and accent text | `accent` | #7aa7f0 | #2b59a8 |
 | Primary fill, text on it | `primary`, `on_primary` | #2f6bd8, #ffffff | #2f6bd8, #ffffff |

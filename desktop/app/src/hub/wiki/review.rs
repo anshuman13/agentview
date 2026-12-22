@@ -252,7 +252,7 @@ impl Wiki {
                 .px(tokens::SPACE_12)
                 .rounded(tokens::R_CARD)
                 .border_1()
-                .border_color(c.card_border)
+                .border_color(c.border)
                 .bg(c.card)
                 .shadow_md()
                 .child(

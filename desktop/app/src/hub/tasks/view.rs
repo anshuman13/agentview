@@ -592,7 +592,7 @@ impl Tasks {
                     .py(tokens::SPACE_6)
                     .rounded(tokens::R_DIALOG)
                     .border_1()
-                    .border_color(if late { c.err.opacity(0.5) } else { c.card_border })
+                    .border_color(if late { c.err.opacity(0.5) } else { c.border })
                     .bg(c.surf_bg)
                     .text_size(tokens::TEXT_SMALL)
                     .cursor_pointer()
@@ -685,7 +685,7 @@ impl Tasks {
             .px(tokens::SPACE_12)
             .rounded(tokens::R_CARD)
             .border_1()
-            .border_color(c.card_border)
+            .border_color(c.border)
             .bg(c.card)
             .shadow_md()
             .child(

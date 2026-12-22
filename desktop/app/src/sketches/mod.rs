@@ -359,7 +359,7 @@ impl Sketches {
             .h(px(52.))
             .px(tokens::SPACE_16)
             .border_b_1()
-            .border_color(c.separator)
+            .border_color(c.border)
             .child(
                 kit::icon_button("sk-back", "arrow-left", &c)
                     .on_click(cx.listener(|s, _, window, cx| s.close(window, cx))),
@@ -454,7 +454,7 @@ impl Sketches {
                                     .h(h)
                                     .rounded(px(6.))
                                     .border_1()
-                                    .border_color(c.card_border)
+                                    .border_color(c.border)
                                     .overflow_hidden()
                                     .child(web.clone()),
                             ),

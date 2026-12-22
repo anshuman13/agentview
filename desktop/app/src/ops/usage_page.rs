@@ -137,7 +137,7 @@ impl UsagePage {
                             ),
                     )
                     .child(
-                        div().h(px(6.)).w_full().rounded_full().bg(c.separator).child(
+                        div().h(px(6.)).w_full().rounded_full().bg(c.border).child(
                             div()
                                 .h_full()
                                 .rounded_full()

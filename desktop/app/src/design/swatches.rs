@@ -77,8 +77,6 @@ pub fn colours(c: &Colors) -> Vec<(&'static str, Hsla)> {
         err,
         scroll_thumb,
         card,
-        card_border,
-        separator,
         card_hover,
         hue_blue,
         hue_violet,
