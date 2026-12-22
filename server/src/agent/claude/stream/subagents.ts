@@ -73,5 +73,5 @@ export function taskDone(
 }
 
 export function continuedTurn(host: AgentHost) {
-  if (!host.state.session.running) host.turnStarted('Claude continued after a background task');
+  if (!host.state.session.running) host.turnStarted('Claude continued after a background task', true);
 }

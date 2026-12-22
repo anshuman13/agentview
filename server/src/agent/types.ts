@@ -149,7 +149,10 @@ export interface AgentHost {
   captureEdit(file: string): void;
   canUseTool(toolName: string, input: Record<string, unknown>, opts: AskOptions): Promise<PermissionDecision>;
   ask(toolName: string, input: Record<string, unknown>, opts: AskOptions): Promise<PermissionDecision>;
-  turnStarted(why?: string): void;
+  // `byTask`: a background task that ended started it, not a message.
+  turnStarted(why?: string, byTask?: boolean): void;
+  // The main agent wrote something in this turn.
+  turnOutput(): void;
   turnEnded(): void;
   turnResult(r: TurnResult): void;
   taken(id: string): void;

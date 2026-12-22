@@ -166,6 +166,7 @@ export class AgentSession implements AgentHost {
   emit(m: ServerMessage) {
     if (m.type === 'pending') this.links.waitingOnUser(true);
     else if (m.type === 'resolved' && !this.state.pending.length) this.links.waitingOnUser(false);
+    if (m.type === 'event' && m.event.kind === 'agent') this.build.helpers.noteEnd(m.event);
     for (const l of this.listeners) l(m);
   }
 
@@ -447,6 +448,7 @@ export class AgentSession implements AgentHost {
   }
 
   private begin() {
+    this.build.helpers.allowTurns();
     this.start();
     this.turn.start();
     this.failed = false;
@@ -548,8 +550,13 @@ export class AgentSession implements AgentHost {
     this.compaction.fail(error);
   }
 
-  turnStarted(why?: string) {
+  turnStarted(why?: string, byTask = false) {
     this.turn.started(why);
+    if (byTask) this.build.helpers.woken();
+  }
+
+  turnOutput() {
+    this.build.helpers.output();
   }
 
   limit(until: number) {

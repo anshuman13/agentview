@@ -1,3 +1,4 @@
+import { plural } from '../util.js';
 import { isSpecPath, specPrompt } from './specTasks.js';
 
 export const BUILD_COMMAND = {
@@ -268,6 +269,9 @@ export const retryNote = (why: RetryWhy) =>
 // Sent in the same context, where the agent still knows its last step.
 export const continueBrief = (why: RetryWhy) =>
   `${retryNote(why)} Then go on from your last step, or say the task is blocked and why.`;
+// Sent when a helper ended and the agent did not start a turn for it by itself.
+export const helperEnded = (names: string[], left: number) =>
+  `${names.length > 1 ? 'Helpers' : 'Helper'} ended: ${names.join(', ')}. ${left ? `${plural(left, 'helper')} still ${left > 1 ? 'run' : 'runs'}. ` : ''}Look at the result, bring in what is done and go on with the task. End your turn when only helpers are left to wait for: the next one that ends wakes you.`;
 // Pauses that wait for your answer.
 export const ANSWERED = [BLOCKED, FAILED, STALLED, REPEATED];
 export const WAITING_RESET = 'Waiting for the 5-hour reset';

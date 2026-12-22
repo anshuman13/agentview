@@ -50,6 +50,7 @@ import { ROUND_INSTRUCTION, STOPPED_BY_YOU, firstSentence } from './runs.js';
 import { answered, prove, startWork, uncommitted, unproven } from './proof.js';
 import { readCheck } from './finalCheck.js';
 import { tidyHelpers } from './tidy.js';
+import { BuildHelpers } from './helpers.js';
 import type { AgentSession } from '../session.js';
 
 // A spec run in one chat: each task in a fresh context (/clear, then a brief), until the list is done, the stop time, or the usage cap.
@@ -71,8 +72,13 @@ export class BuildLoop {
 
   // When the brief of the final check went out.
   private checkFrom = 0;
+  // The replies of a task's turns so far; helpers make it take more than one.
+  private replies = '';
+  readonly helpers: BuildHelpers;
 
-  constructor(private s: AgentSession) {}
+  constructor(private s: AgentSession) {
+    this.helpers = new BuildHelpers(s, (text) => this.send(text));
+  }
 
   private get run() {
     return this.s.runs.buildFor(this.s.id);
@@ -157,6 +163,7 @@ export class BuildLoop {
   }
 
   async record(outcome: RoundOutcome, failed: boolean, interrupted = false, passing?: string, reply = '') {
+    this.helpers.reset();
     const run = this.run;
     if (!run) return;
     const { runs } = this.s;
@@ -186,7 +193,7 @@ export class BuildLoop {
 
   private mustWait(run: ChatRun, failed: boolean, passing?: string) {
     const limit = this.s.usage.reset;
-    const reset = limit ?? this.nearLimit();
+    const reset = limit ?? (this.helpers.running() ? null : this.nearLimit());
     // A cut-off try is told so in its next brief; a turn that went well starts the retries over.
     const cut: RetryWhy | null = limit ? 'limit' : failed ? 'failed' : null;
     this.s.runs.update(run.id, cut ? { retry: cut } : { retry: undefined, retries: 0 });
@@ -208,8 +215,14 @@ export class BuildLoop {
     if (run.state === 'paused' && (run.why === BLOCKED || run.why === FAILED))
       runs.update(run.id, { state: 'running', why: '' });
     if (run.state !== 'running') return;
-    if (run.phase === 'more') runs.update(run.id, { idle: (await this.open(run)) > 0 ? 0 : (run.idle ?? 0) + 1 });
+    if (run.phase === 'more') await this.countIdle(run);
     return this.advance({ asked: outcome === 'blocked' || outcome === 'question', failed, reply });
+  }
+
+  // Searches for more tasks that found none, in a row; one whose helpers still run has not ended.
+  private async countIdle(run: ChatRun) {
+    if (this.helpers.running()) return;
+    this.s.runs.update(run.id, { idle: (await this.open(run)) > 0 ? 0 : (run.idle ?? 0) + 1 });
   }
 
   private cleared(run: ChatRun) {
@@ -271,9 +284,14 @@ export class BuildLoop {
       runs.end(run.id, STOPPED_BY_YOU);
       if (this.s.state.session.running) void this.s.interrupt();
     } else if (op === 'pause') {
-      if (this.s.state.session.running) runs.update(run.id, { pausing: true, why: 'Pausing after this task' });
+      if (this.inTask) runs.update(run.id, { pausing: true, why: 'Pausing after this task' });
       else this.pause();
     } else this.resume();
+  }
+
+  // A turn runs, or the task is open for its helpers.
+  private get inTask() {
+    return this.s.state.session.running || this.helpers.waiting;
   }
 
   // Pauses at once, whatever the build does or waits for. True when that changed anything.
@@ -295,6 +313,7 @@ export class BuildLoop {
       ...(cut && { retry: 'stopped' }),
     });
     this.armWait();
+    this.helpers.pause();
     // What waited for the reset would start a turn then; a running turn's Stop holds the queue itself.
     if (!state.session.running) waiting.hold();
     return true;
@@ -304,7 +323,7 @@ export class BuildLoop {
   async askedToPause(text: string, { after, more }: PauseRequest, id: string = randomUUID(), voice = false) {
     const s = this.s;
     if (!more) s.pushEvent({ id, kind: 'user', text, at: Date.now(), ...(voice && { voice }) });
-    if (after && s.state.session.running && this.run?.state === 'running') {
+    if (after && this.inTask && this.run?.state === 'running') {
       this.control('pause');
       if (more) return s.queueNext(text, id, voice);
       return s.system('The build pauses after this task');
@@ -316,7 +335,10 @@ export class BuildLoop {
   }
 
   stalled() {
-    if (this.run?.state !== 'running' || !this.s.state.session.running) return;
+    if (this.run?.state !== 'running') return;
+    // Their end wakes the chat, which goes on without them.
+    if (this.helpers.waiting && !this.s.state.session.running) return this.helpers.stop();
+    if (!this.s.state.session.running) return;
     this.stopped = true;
     this.stalls++;
     void this.s.interrupt();
@@ -375,6 +397,7 @@ export class BuildLoop {
   private goOn(run: ChatRun) {
     const { running } = this.s.state.session;
     this.resumed = running && run.state === 'paused';
+    this.helpers.allowTurns();
     this.s.runs.update(run.id, {
       state: 'running',
       why: '',
@@ -448,6 +471,11 @@ export class BuildLoop {
     const run = this.run;
     if (!run?.spec) return;
     const open = await this.open(run);
+    // The turn that failed is told at once; any other leaves the task open while helpers run.
+    if (!turn?.failed && run.state === 'running' && this.helpers.hold()) {
+      this.replies += `${turn?.reply ?? ''}\n`;
+      return;
+    }
     const step = nextStep({
       pausing: Boolean(run.pausing),
       asked: turn?.asked ?? false,
@@ -459,7 +487,7 @@ export class BuildLoop {
       weekPct: this.s.state.session.usage?.week?.pct ?? null,
       now: Date.now(),
     });
-    if (step.kind !== 'pause' && (await this.asksProof(run, run.spec, turn?.reply ?? ''))) return;
+    if (step.kind !== 'pause' && (await this.asksProof(run, run.spec, this.replies + (turn?.reply ?? '')))) return;
     return this.go(run, run.spec, step);
   }
 
@@ -560,6 +588,7 @@ export class BuildLoop {
   }
 
   private async sendTask(run: ChatRun, spec: string, again: boolean, retry?: RetryWhy) {
+    this.replies = '';
     const file = this.abs(spec);
     const text = await readFile(file, 'utf8').catch(() => '');
     const tasks = specTasks(text);

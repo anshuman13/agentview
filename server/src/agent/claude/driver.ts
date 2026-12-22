@@ -518,7 +518,10 @@ export class ClaudeDriver implements AgentDriver {
 
   private handle(msg: SDKMessage | Lifecycle) {
     // Turns the CLI starts by itself (a subagent handing back, a scheduled job) come without a prompt from us.
-    if ((msg.type === 'assistant' || msg.type === 'stream_event') && !msg.parent_tool_use_id) continuedTurn(this.host);
+    if ((msg.type === 'assistant' || msg.type === 'stream_event') && !msg.parent_tool_use_id) {
+      continuedTurn(this.host);
+      this.host.turnOutput();
+    }
     switch (msg.type) {
       case 'command_lifecycle':
         return this.onLifecycle(msg);

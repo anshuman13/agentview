@@ -25,7 +25,12 @@ searches find nothing. It ends with a final check and a recap at the stop time o
 takes effect after the current task. Stop in the chat pauses the build at once, as "Paused by you" (`BuildLoop.pause`), also while it
 writes the spec, waits for a retry or a reset, or is in the final check or recap; a spec that waits for Build all keeps waiting.
 It stays paused, also after a restart and after messages you send meanwhile, until Resume starts the open step again in a fresh context
-and tells the agent you stopped it. Queued messages wait and follow the task sent after Resume. Background helpers are not stopped.
+and tells the agent you stopped it. Queued messages wait and follow the task sent after Resume. The pause stops the helpers too, and a turn
+that a helper's end starts in the paused build is stopped at its first output (the CLI ignores an earlier interrupt).
+A task stays open while its helpers run (`session/build/helpers.ts`): the turn ends, the status says "Waiting for 2 helpers", and no next task,
+usage pause or "Pause after this task" takes effect until the last one has ended and the chat has had its turn for it. Claude starts a turn by itself
+when a helper ends; when none has started after 5 seconds, the server sends "Helper ended: ...". Helpers with no activity for 8 minutes are stopped,
+which wakes the chat too. A turn that failed is told at once, helpers or not.
 A typed message pauses it the same way when it starts with the request (`parsePause`): "pause" or "stop", with
 "please" or "can you" before it and "it", "this", "the build", "now", "here" or "for now" after it. "after this task" gives the
 later pause of the Pause button. The request alone is not sent to the agent. With more text after a full stop, a line break, or a
@@ -103,8 +108,7 @@ keeps 480 px, else in its place, and the line shrinks to "Build 22 of 35 · Hide
 question or permission to answer; it shows above the box only while the list is closed. Then come all tasks somebody works
 on ("Main agent", "Helper 2 · Editing view.rs", "Helper done, waiting to merge"), Next by lane, the tasks set aside and
 Done, folded. A paused, waiting, retrying or finished build says so first, with Build all, Resume, Try now or Review
-changes. A click on a task opens it in the same panel: its helper's work with Stop helper, which also works while the
-build is paused (a pause does not stop the helpers), or the commits of a finished one, each opening in Changes. The ···
+changes. A click on a task opens it in the same panel: its helper's work with Stop helper, or the commits of a finished one, each opening in Changes. The ···
 menu has Open spec, Pause after this task and the number of helpers (None to 5), sent as `/build helpers N` at once.
 The MCP tool `approve_build` works from the calling chat on either client: every paused build it
 started resumes, or only the one its `chat` names. Agents call it when you say a waiting build looks good.

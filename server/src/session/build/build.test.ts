@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'bun:test';
 import type { ChatRun } from '../../../../shared/protocol.js';
 import { BuildLoop } from './build.js';
 import type { AgentSession } from '../session.js';
+import { claudeSession } from '../../agent/claude/testSession.js';
 
 const T0 = new Date('2026-11-28T02:00:00').getTime();
 const RESET = T0 + 30 * 60_000;
@@ -12,7 +13,7 @@ function fake(reset: number | null) {
     id: 'c',
     cwd: '/tmp',
     usage: { reset },
-    state: { session: { sessionId: 's', running: false } },
+    state: { session: { sessionId: 's', running: false }, events: [] as unknown[] },
     runs: {
       buildFor: () => (run.state === 'done' ? undefined : run),
       update: (_: string, p: Partial<ChatRun>) => Object.assign(run, p),
@@ -563,5 +564,137 @@ describe('Stop pauses the build', () => {
     const { loop, run } = await building({ state: 'paused', why: 'Approve the spec: Build all', phase: 'spec' });
     loop.pause();
     expect(run.why).toBe('Approve the spec: Build all');
+  });
+});
+
+describe('a task with helpers', () => {
+  type Msg = Record<string, unknown>;
+  // A build in its first task on a Claude session, with a fake CLI.
+  async function helped(helpers: string[]) {
+    const { mkdtemp, writeFile } = await import('node:fs/promises');
+    const dir = await mkdtemp('/tmp/build-helpers-');
+    await writeFile(`${dir}/x.md`, '# X\n\nFinal check: skip\n\n## Tasks\n- [ ] 1. One\n- [ ] 2. Two\n');
+    const s = claudeSession(dir);
+    const interrupt = vi.fn(async (): Promise<void> => undefined);
+    const stopTask = vi.fn(async (_id: string): Promise<void> => undefined);
+    const enqueue = vi.fn((_text: string) => undefined);
+    Object.assign(s.driver, { lean: true, q: { interrupt, stopTask } });
+    const run = s.runs.start({
+      kind: 'build',
+      sessionId: 's1',
+      chatId: s.id,
+      cwd: dir,
+      title: 'Build: x',
+      what: 'x.md',
+      provider: 'claude',
+      spec: 'x.md',
+      auto: false,
+      phase: 'task',
+    });
+    const handle = (msg: Msg) => (s.driver as unknown as { handle: (m: Msg) => void }).handle(msg);
+    s.enqueue('the brief');
+    // The CLI has read it.
+    s.driver.dropInput();
+    Object.assign(s, { enqueue });
+    for (const id of helpers) {
+      const input = { description: `Task ${id}: helper` };
+      handle({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'Agent', input }], usage: {} } });
+      handle({ type: 'system', subtype: 'task_started', task_id: `t${id}`, tool_use_id: id, is_backgrounded: true });
+    }
+    const settle = () => new Promise((r) => setTimeout(r, 30));
+    const text = () => handle({ type: 'assistant', message: { content: [{ type: 'text', text: 'Hi' }], usage: {} } });
+    const result = async (subtype = 'success') => {
+      const reply = 'Fine.\nROUND: progress Did a part';
+      handle({ type: 'result', subtype, uuid: crypto.randomUUID(), result: reply, is_error: subtype !== 'success' });
+      await settle();
+    };
+    const helperEnds = (id: string, status = 'completed') =>
+      handle({ type: 'system', subtype: 'task_notification', task_id: `t${id}`, tool_use_id: id, status, summary: '' });
+    const sent = () => enqueue.mock.calls.map((c) => c[0]);
+    return { s, run: () => s.runs.get(run), handle, text, result, helperEnds, sent, stopTask, interrupt, settle };
+  }
+
+  test('stays open until the last helper has ended and the chat has had its turn', async () => {
+    const { s, run, text, result, helperEnds, sent } = await helped(['2', '3']);
+    await result();
+    expect(s.state.session.running).toBe(false);
+    expect(run()).toMatchObject({ state: 'running', phase: 'task' });
+    expect(sent()).toEqual([]);
+    helperEnds('2');
+    expect(s.state.session.running).toBe(true);
+    text();
+    await result();
+    expect(sent()).toEqual([]);
+    helperEnds('3');
+    text();
+    await result();
+    expect(sent()).toEqual(['/clear']);
+  });
+
+  test('wakes the chat when the agent starts no turn for a helper that ended', async () => {
+    const { s, result, sent, settle } = await helped(['2', '3']);
+    await result();
+    vi.useFakeTimers();
+    s.log.orphan(['2']);
+    vi.advanceTimersByTime(5000);
+    vi.useRealTimers();
+    await settle();
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0]).toContain('Helper ended: Task 2: helper. 1 helper still runs.');
+  });
+
+  test('Pause after this task waits for the helpers', async () => {
+    const { s, run, text, result, helperEnds, stopTask } = await helped(['2']);
+    await result();
+    s.build.control('pause');
+    expect(run()).toMatchObject({ state: 'running', pausing: true });
+    expect(stopTask).not.toHaveBeenCalled();
+    helperEnds('2');
+    text();
+    await result();
+    expect(run()).toMatchObject({ state: 'paused', why: 'Paused by you' });
+  });
+
+  test('Pause stops the helpers, and the turn their end starts is stopped too', async () => {
+    const { s, run, text, result, helperEnds, sent, stopTask, interrupt } = await helped(['2', '3']);
+    await result();
+    await s.stop();
+    expect(run()).toMatchObject({ state: 'paused', why: 'Paused by you' });
+    expect(stopTask.mock.calls.map((c) => c[0])).toEqual(['t2', 't3']);
+    helperEnds('2', 'stopped');
+    // The CLI ignores an interrupt until the turn has begun.
+    expect(interrupt).not.toHaveBeenCalled();
+    text();
+    expect(interrupt).toHaveBeenCalledTimes(1);
+    await result('error_during_execution');
+    expect(run()).toMatchObject({ state: 'paused', why: 'Paused by you' });
+    expect(sent()).toEqual([]);
+  });
+
+  test('a helper you start in a paused build may report back', async () => {
+    const { s, handle, text, result, helperEnds, interrupt } = await helped([]);
+    await result();
+    s.build.pause();
+    Object.assign(s, { enqueue: Object.getPrototypeOf(s).enqueue });
+    s.sendPrompt('Look into it with a helper');
+    s.driver.dropInput();
+    const input = { description: 'Look' };
+    handle({
+      type: 'assistant',
+      message: { content: [{ type: 'tool_use', id: '9', name: 'Agent', input }], usage: {} },
+    });
+    handle({ type: 'system', subtype: 'task_started', task_id: 't9', tool_use_id: '9', is_backgrounded: true });
+    await result();
+    helperEnds('9');
+    text();
+    expect(interrupt).not.toHaveBeenCalled();
+  });
+
+  test('helpers without activity are stopped, which wakes the chat', async () => {
+    const { s, run, result, stopTask } = await helped(['2']);
+    await result();
+    s.build.stalled();
+    expect(stopTask).toHaveBeenCalledTimes(1);
+    expect(run()?.state).toBe('running');
   });
 });

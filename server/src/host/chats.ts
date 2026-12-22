@@ -49,7 +49,7 @@ function onChatMessage(chat: AgentSession, m: ServerMessage) {
   if (m.type === 'session' && chat === hub.lastViewed) remember(chat);
   if (m.type === 'session') saveWhenNew(chat);
   if (m.type !== 'append') savedChanged(chat);
-  const woke = seenRunning(chat, watched(chat.state));
+  const woke = seenRunning(chat, watched(chat.state) || chat.build.helpers.waiting);
   const listed =
     m.type === 'event' ? m.event.kind === 'user' : m.type === 'session' ? listedChanged(chat) : m.type !== 'append';
   if (woke || listed) broadcastLive();
