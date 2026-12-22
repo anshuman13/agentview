@@ -276,10 +276,110 @@ mod tests {
         json!({ "drawing": [{ "screen": "work", "version": 3 }] })
     }
 
-    fn number(b: Body) -> u32 {
-        match b {
-            Body::Version(v) => v.version,
-            other => panic!("{other:?}"),
+    // The cases the phone runs too.
+    fn shared() -> Value {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/design-step.json");
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+    }
+
+    fn cases<'a>(all: &'a Value, group: &str) -> &'a [Value] {
+        all[group].as_array().unwrap()
+    }
+
+    // A case's design laid over the base; its null removes a field.
+    fn laid(all: &Value, case: &Value) -> BuildDesign {
+        let mut v = all["base"].clone();
+        let base = v.as_object_mut().unwrap();
+        for (key, value) in case["design"].as_object().unwrap() {
+            match value {
+                Value::Null => drop(base.remove(key)),
+                _ => drop(base.insert(key.clone(), value.clone())),
+            }
+        }
+        serde_json::from_value(v).unwrap()
+    }
+
+    fn text(v: &Value) -> &str {
+        v.as_str().unwrap()
+    }
+
+    #[test]
+    fn the_area_shows_what_the_shared_cases_say() {
+        let all = shared();
+        for case in cases(&all, "body") {
+            let d = laid(&all, case);
+            let pick: Pick = case["pick"].as_object().map(|p| {
+                let version = p["version"].as_u64().map(|n| n as u32);
+                (text(&p["screen"]).to_owned(), version)
+            });
+            let (name, version) = match body(&d, case["running"] == true, &pick) {
+                Body::Choose => ("choose", None),
+                Body::Compare => ("compare", None),
+                Body::Drawing(n) => ("drawing", Some(n)),
+                Body::Unfinished(n) => ("unfinished", Some(n)),
+                Body::Version(v) => ("version", Some(v.version)),
+                Body::Empty => ("empty", None),
+            };
+            let on = screen(&d, &pick).map(|s| &s.id);
+            let got = json!({ "screen": on, "body": name, "version": version });
+            assert_eq!(got, case["want"], "{}", case["name"]);
+        }
+    }
+
+    #[test]
+    fn notes_and_states_follow_the_shared_cases() {
+        let all = shared();
+        let d = laid(&all, &json!({ "design": {} }));
+        let own = notes(&d.screens[0], 2);
+        assert!(notes(&d.screens[0], 1).is_empty());
+        for case in cases(&all, "state") {
+            let mut v = d.screens[0].versions[0].clone();
+            v.states = serde_json::from_value(case["states"].clone()).unwrap();
+            assert_eq!(state(&v, text(&case["picked"])), case["want"], "{case}");
+        }
+        for case in cases(&all, "near") {
+            let (x, y) = (case["x"].as_f64().unwrap(), case["y"].as_f64().unwrap());
+            assert_eq!(json!(near(own, text(&case["state"]), x, y)), case["want"], "{case}");
+        }
+        for case in cases(&all, "written") {
+            let note = DesignNote {
+                text: text(&case["text"]).into(),
+                ..own[0].clone()
+            };
+            let at = case["at"].as_u64().map(|n| n as usize);
+            let got: Vec<String> = written(own, at, note).into_iter().map(|n| n.text).collect();
+            assert_eq!(json!(got), case["want"], "{case}");
+        }
+    }
+
+    #[test]
+    fn the_words_follow_the_shared_cases() {
+        let all = shared();
+        let one = laid(&all, &json!({ "design": {} })).screens.remove(0);
+        for case in cases(&all, "counted") {
+            let changes = case["changes"].as_array().unwrap().iter();
+            let screens: Vec<DesignScreen> = changes
+                .map(|c| DesignScreen {
+                    change: text(c).into(),
+                    ..one.clone()
+                })
+                .collect();
+            assert_eq!(counted(&screens), case["want"], "{case}");
+        }
+        for case in cases(&all, "foot") {
+            let got = foot(&laid(&all, case), case["running"] == true);
+            assert_eq!(got, case["want"], "{}", case["name"]);
+        }
+        for case in cases(&all, "stuck") {
+            let run = BuildRun {
+                state: text(&case["state"]).into(),
+                why: text(&case["why"]).into(),
+                ..BuildRun::default()
+            };
+            assert_eq!(is_stuck(&laid(&all, case), &run), case["want"], "{}", case["name"]);
+        }
+        for case in cases(&all, "asksForVersion") {
+            assert_eq!(asks_for_version(text(&case["text"])), case["want"], "{case}");
         }
     }
 
@@ -288,73 +388,6 @@ mod tests {
         assert_eq!(chat_width(1140.), Some(380.));
         assert_eq!(chat_width(1600.), Some(480.));
         assert_eq!(chat_width(939.), None);
-    }
-
-    #[test]
-    fn a_drawing_shows_until_you_look_at_an_older_version() {
-        assert_eq!(number(body(&design(json!({})), false, &None)), 2);
-        let d = design(drawing());
-        assert_eq!(body(&d, true, &None), Body::Drawing(3));
-        assert_eq!(body(&d, false, &None), Body::Unfinished(3));
-        assert_eq!(number(body(&d, true, &Some(("work".into(), Some(1))))), 1);
-        // The tab of another screen has its own.
-        assert_eq!(number(body(&d, true, &Some(("phone".into(), None)))), 1);
-        // The first drafts, before anything is on show.
-        let mut first = design(json!({ "shown": null, "drawing": [{ "screen": "phone", "version": 1 }] }));
-        first.screens.iter_mut().for_each(|s| s.versions.clear());
-        assert_eq!(body(&first, true, &None), Body::Drawing(1));
-        assert_eq!(body(&first, true, &Some(("work".into(), None))), Body::Empty);
-    }
-
-    #[test]
-    fn a_state_the_version_lacks_is_its_first() {
-        let d = design(json!({}));
-        let v = &d.screens[0].versions[0];
-        assert_eq!([state(v, "empty"), state(v, "failed")], ["empty", "filled"]);
-    }
-
-    #[test]
-    fn a_click_on_a_pin_opens_its_note() {
-        let d = design(json!({}));
-        let own = notes(&d.screens[0], 2);
-        assert_eq!(near(own, "empty", 51., 20.), Some(0));
-        assert_eq!(near(own, "filled", 51., 20.), None);
-        assert_eq!(near(own, "empty", 53., 20.), None);
-        let with = |text: &str| DesignNote {
-            text: text.into(),
-            ..own[0].clone()
-        };
-        assert_eq!(written(own, Some(0), with("Two")), [with("Two")]);
-        assert_eq!(written(own, None, with("Two")), [own[0].clone(), with("Two")]);
-        assert!(written(own, Some(0), with("")).is_empty());
-        assert!(notes(&d.screens[0], 1).is_empty());
-    }
-
-    #[test]
-    fn the_foot_says_what_comes_next() {
-        let at = |step: &str, running| foot(&design(json!({ "step": step })), running);
-        assert_eq!(
-            at("design", false),
-            "1 of 2 screens approved. The spec starts when all are."
-        );
-        assert_eq!(
-            at("spec", true),
-            "All 2 screens are approved. The spec is being written."
-        );
-        assert_eq!(
-            at("spec", false),
-            "All 2 screens are approved. Build all starts the build."
-        );
-        let small = counted(&design(json!({})).screens);
-        assert_eq!(small, "3 screens: 1 new, 1 new layout, 1 small change");
-    }
-
-    #[test]
-    fn an_approval_and_a_command_go_to_the_server_as_typed() {
-        assert_eq!(
-            ["iterate", "", "Approve Work", "approve", "/compact", "Ä bigger list"].map(asks_for_version),
-            [true, true, false, false, false, true]
-        );
     }
 
     #[test]
@@ -392,8 +425,5 @@ mod tests {
         );
         let on = line(&design(drawing()), &run("running", ""));
         assert_eq!(on, (false, "Work page · Drawing version 3".into()));
-        // A question whose answer failed leaves no drawing to try again.
-        let stuck = |why: &str| is_stuck(&d, &run("paused", why));
-        assert_eq!(["The last turn failed", "Look at the design"].map(stuck), [true, false]);
     }
 }
