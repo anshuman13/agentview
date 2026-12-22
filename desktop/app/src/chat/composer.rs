@@ -12,8 +12,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::head::{
-    Model, can, context_percent, effort_choices, effort_label, mode_choices, mode_icon, mode_label, model_choices,
-    model_label, model_row, newest_models, next_mode,
+    Model, account_choices, can, context_percent, effort_choices, effort_label, mode_choices, mode_icon, mode_label,
+    model_choices, model_label, model_row, newest_models, next_mode,
 };
 use super::history::{self, Past};
 use super::suggest::{Kind, Suggest};
@@ -689,6 +689,7 @@ impl Composer {
         }
         let efforts = level.map(|l| (l, effort_choices(session)));
         let effort = session.effort.clone();
+        let accounts = account_choices(session);
         let store = self.store.clone();
         let field = self.input.focus_handle(cx);
         Button::new("chat-model")
@@ -704,7 +705,7 @@ impl Composer {
                 for row in &models {
                     m = m.item(model_item(row, model.as_deref(), &store, c.fg_muted));
                 }
-                if efforts.is_some() || !older.is_empty() {
+                if efforts.is_some() || !older.is_empty() || !accounts.is_empty() {
                     m = m.separator();
                 }
                 if let Some((level, efforts)) = efforts.clone() {
@@ -729,6 +730,19 @@ impl Composer {
                                 model: row.value.clone(),
                             };
                             m.item(PopupMenuItem::new(row.name.clone()).on_click(sends(&store, msg)))
+                        })
+                    });
+                }
+                if let Some(on) = accounts.iter().find(|a| a.on) {
+                    let (accounts, store) = (accounts.clone(), store.clone());
+                    m = m.submenu(format!("Account · {}", on.name), window, cx, move |m, _, _| {
+                        accounts.iter().fold(m.check_side(Side::Right), |m, a| {
+                            let msg = ClientMessage::SetAccount { account: a.id.clone() };
+                            m.item(
+                                PopupMenuItem::new(a.name.clone())
+                                    .checked(a.on)
+                                    .on_click(sends(&store, msg)),
+                            )
                         })
                     });
                 }

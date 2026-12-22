@@ -108,6 +108,10 @@ fn client_messages_as_web_sends_them() {
         r#"{"type":"set_effort","effort":"high"}"#
     );
     assert_eq!(
+        json(ClientMessage::SetAccount { account: "alt".into() }),
+        r#"{"type":"set_account","account":"alt"}"#
+    );
+    assert_eq!(
         json(ClientMessage::NewSession {
             profile: "work".into(),
             provider: "claude",

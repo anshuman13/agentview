@@ -70,6 +70,9 @@ pub enum ClientMessage {
     SetEffort {
         effort: String,
     },
+    SetAccount {
+        account: String,
+    },
     SetPermissionMode {
         mode: String,
     },

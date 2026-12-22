@@ -205,6 +205,39 @@ pub fn effort_label(effort: &str) -> &'static str {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct AccountChoice {
+    pub id: String,
+    pub name: String,
+    pub on: bool,
+}
+
+// The Claude accounts the chat can move to, none when there is only the one it runs on.
+pub fn account_choices(s: &SessionInfo) -> Vec<AccountChoice> {
+    let current = s.rest.get("account").and_then(Value::as_str);
+    let ids: Vec<&str> = s
+        .rest
+        .get("accounts")
+        .and_then(Value::as_array)
+        .map(|l| l.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    if ids.len() < 2 || current.is_none() {
+        return Vec::new();
+    }
+    ids.into_iter()
+        .map(|id| AccountChoice {
+            id: id.into(),
+            name: match id {
+                "main" => "Personal".into(),
+                "alt" => "Work".into(),
+                "alt2" => "Enterprise".into(),
+                other => other.to_owned(),
+            },
+            on: current == Some(id),
+        })
+        .collect()
+}
+
 // Web's `useCan`: a capability is on unless the session turns it off.
 pub fn can(s: &SessionInfo, what: &str) -> bool {
     s.rest.get("capabilities").and_then(|c| c.get(what)) != Some(&Value::Bool(false))

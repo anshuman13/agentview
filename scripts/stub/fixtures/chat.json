@@ -22,7 +22,7 @@
     "mcp": [],
     "pr": null,
     "account": "main",
-    "accounts": ["main"],
+    "accounts": ["main", "alt"],
     "provider": "claude",
     "capabilities": { "rewind": true, "mcp": true, "mcpEdit": true, "connectors": true, "effort": true, "stopTask": true, "subagents": true }
   },

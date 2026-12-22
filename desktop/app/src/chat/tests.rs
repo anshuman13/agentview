@@ -306,6 +306,24 @@ fn settings_menu_offers_the_models_efforts() {
 }
 
 #[test]
+fn a_chat_with_two_claude_accounts_offers_both() {
+    use super::head::account_choices;
+    use crate::protocol::SessionInfo;
+    let offered = |v: serde_json::Value| {
+        let s: SessionInfo = serde_json::from_value(v).expect("session");
+        account_choices(&s)
+            .into_iter()
+            .map(|a| (a.name, a.on))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        offered(json!({ "account": "main", "accounts": ["main", "alt"] })),
+        [("Personal".into(), true), ("Work".into(), false)]
+    );
+    assert!(offered(json!({ "account": "main", "accounts": ["main"] })).is_empty());
+}
+
+#[test]
 fn attached_files_get_the_web_marks() {
     use super::composer::{attach_mark, mime_for};
     assert_eq!(mime_for("Shot.PNG"), "image/png");
