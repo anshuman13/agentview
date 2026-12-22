@@ -227,7 +227,9 @@ pages the sandbox (`changes+diff explorer+many editor+big`).
 The stub's hub rows (`scripts/stub/hubRows.ts`) are a working week dated from the moment it starts: meetings behind, now and ahead,
 three decisions that change an earlier one of their series, tasks, a Library, memories, routines with a failed run, board cards and Slack
 chats. The stub keeps what a click writes, through the hub's own merge, until it stops. `POST /stub/hub` with `empty` deletes every
-row and with `filled` brings them back. An open window follows at its next `settle`. Deploy shows production up to date, staging 4 commits
+row and with `filled` brings them back. An open window follows at its next `settle`. Finance keeps its
+writes too (`scripts/stub/finance.ts`), and `POST /stub/finance` with `empty` leaves it without any data of yours; the page has to be
+opened again to show it. A search there for `slow` takes 8 seconds. Deploy shows production up to date, staging 4 commits
 behind and test being deployed. ⌘N (`keys cmd+n`) opens an empty new chat.
 `POST /stub/chat` with `idle`, `running [1-3]` or `streaming [1-3]` as the body scripts the stub's open chat and how many
 chats run; streaming sends 20 appends a second. `POST /stub/build` makes the open chat a build in one state (`scripts/stub/build.ts`): `working`,

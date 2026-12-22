@@ -2,6 +2,8 @@
 // (scripts/desktop-test.sh --stub) talks to it. STUB_IDLE=1 leaves no chat and no build running, STUB_LARGE=1 gives the
 // tool pages (large.ts), the hub pages (hubLarge.ts) and Sessions long lists.
 // The hub pages have the rows of hub.ts. POST /stub/hub with `empty` as the body clears them and `filled` brings them back.
+// POST /stub/finance with `empty` leaves Finance without any data of yours, `filled` brings back the first data. What the
+// page writes stays until then (finance.ts). A search for "slow" takes 8 seconds.
 // POST /stub/chat scripts the open chat for energy measurements: `idle`, `running [chats]` (no new content) or
 // `streaming [chats]` (20 appends a second), with 1 to 3 chats running.
 // POST /stub/send passes server messages (one or a list, as JSON) to the windows that show the open chat.
@@ -32,6 +34,7 @@ import { ROW_WINDOW, type ChatEvent } from '../../shared/protocol';
 import { pageBefore } from '../../server/src/session/eventLog';
 import { BUILD_STATES, buildAfter, buildState } from './build';
 import { deployJob, deployStatus, STAGING, waitingCommits } from './deploy';
+import { financeGet, financeWrite, refreshed, setFinance } from './finance';
 import { hubSync, searchTranscripts, setHub, transcript } from './hub';
 import { boardInfo } from './hubRows';
 import { largeGet } from './large';
@@ -790,20 +793,21 @@ const quoteOf = (w: Watch, at: number) => ({
 
 function marketPage() {
   const at = Date.now() - 3_600_000;
+  const priced = [...WATCH, SEARCHED];
   const gauge = (symbol: string, last: number, dayAbs: number) => ({ symbol, last, dayAbs, at });
   return {
     watchlist: WATCH.map(entry),
     earnings: {},
     options: {},
     syncing: false,
-    closes: Object.fromEntries(WATCH.map((w) => [w.symbol, closes(w.last, 92)])),
+    closes: Object.fromEntries(priced.map((w) => [w.symbol, closes(w.last, 92)])),
     gauges: {
       VIX9D: gauge('VIX9D', 19.4, 1.2),
       VIX: gauge('VIX', 18.1, 0.6),
       VIX3M: gauge('VIX3M', 18.9, 0.2),
       VIX6M: gauge('VIX6M', 19.8, -0.1),
     },
-    quotes: Object.fromEntries(WATCH.map((w) => [w.symbol, quoteOf(w, at)])),
+    quotes: Object.fromEntries(priced.map((w) => [w.symbol, quoteOf(w, at)])),
     sync: { lastRun: at },
   };
 }
@@ -847,7 +851,7 @@ function stockPage(symbol: string | null) {
             strike: Math.round(w.last / 5) * 5,
             call: side(12.1, 0.52, w.last + 12.3),
             put: side(10.4, -0.48, w.last - 10.6),
-            at: closed ? lastSunday() : at,
+            at: refreshed.get(w.symbol) ?? (closed ? lastSunday() : at),
           },
     watched: w !== SEARCHED,
   };
@@ -948,6 +952,8 @@ const searchHits = [
   { symbol: 'AMD', name: 'Advanced Micro Devices Inc', conid: 4391, exchange: 'NASDAQ', secType: 'STK' },
   { symbol: 'NVDA', name: 'NVIDIA Corp', conid: 1002, exchange: 'NASDAQ', secType: 'STK' },
 ];
+const searchOf = (u: URL) => (u.searchParams.get('q') ?? '').trim().toLowerCase();
+const search = (u: URL) => searchHits.filter((h) => `${h.symbol} ${h.name}`.toLowerCase().includes(searchOf(u)));
 
 // A weekly buy over 230 weeks, older than the fixture's, so the transaction list needs Show all.
 const olderBuys = (now: number) =>
@@ -1384,7 +1390,7 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/finance': financePage,
   '/api/finance/market': marketPage,
   '/api/finance/world': worldPage,
-  '/api/finance/search': () => searchHits,
+  '/api/finance/search': search,
   '/api/finance/opened': opened,
   '/api/finance/personal': () => personalPage(),
   '/api/feature-use': featureUse,
@@ -1410,6 +1416,11 @@ const LARGE: typeof GET =
   process.env.STUB_LARGE === '1'
     ? { ...large, '/api/finance/personal': (u) => personalPage(36, 3 * 365 + 1, nokOf(largeHoldings(u))) }
     : {};
+
+const financePages = (u: URL) => ({
+  get: (path: string) => financeGet(path, (LARGE[path] ?? GET[path])?.(u)),
+  stock: stockPage,
+});
 
 // With the cookie av-slow=1 every answer but the event stream waits 700ms, so the loading states show.
 const isSlow = (req: Request) => /(^|;\s*)av-slow=1/.test(req.headers.get('cookie') ?? '');
@@ -1468,15 +1479,24 @@ function record(req: Request, u: URL, body: string) {
 }
 const scriptHub = (state: string) =>
   setHub(state) ? json({ ok: true }) : json({ error: 'body: empty or filled' }, 400);
+const scriptFinance = (state: string) =>
+  setFinance(state) ? json({ ok: true }) : json({ error: 'body: empty or filled' }, 400);
+// What a test sends the stub itself, by path under /stub.
+const SCRIPTS: Record<string, (body: string, u: URL) => Response> = {
+  hub: (body) => scriptHub(body.trim()),
+  finance: (body) => scriptFinance(body.trim()),
+  chat: scriptChat,
+  build: (body) => scriptBuild(body.trim()),
+  send: (body) => sendAll([JSON.parse(body)].flat()),
+  hold: (body, u) => keep(u, JSON.parse(body)),
+  get: (body, u) => keep(u, JSON.parse(body)),
+};
 async function recorded(req: Request) {
   const u = new URL(req.url);
   if (u.pathname === '/stub/writes') return json(req.method === 'DELETE' ? writes.splice(0) : writes);
   const body = await req.text();
-  if (u.pathname === '/stub/hub') return scriptHub(body.trim());
-  if (u.pathname === '/stub/chat') return scriptChat(body);
-  if (u.pathname === '/stub/build') return scriptBuild(body.trim());
-  if (u.pathname === '/stub/send') return sendAll([JSON.parse(body)].flat());
-  if (u.pathname === '/stub/hold' || u.pathname === '/stub/get') return keep(u, JSON.parse(body));
+  const script = u.pathname.startsWith('/stub/') && SCRIPTS[u.pathname.slice('/stub/'.length)];
+  if (script) return script(body, u);
   if (u.pathname === '/stub/fail') return setFail(req, u, body);
   record(req, u, body);
   const fail = failFor(req.method, u.pathname);
@@ -1484,7 +1504,8 @@ async function recorded(req: Request) {
   if (u.pathname === '/api/cmd') command(body);
   if (canned.has(u.pathname)) return json(canned.get(u.pathname));
   if (u.pathname === SYNC) return json(hubSync(body));
-  return signInReply(req, u, body) ?? answer(req);
+  if (u.pathname === '/api/finance/search' && searchOf(u) === 'slow') await Bun.sleep(8000);
+  return signInReply(req, u, body) ?? financeWrite(req.method, u, body, financePages(u)) ?? answer(req);
 }
 
 Bun.serve({
@@ -1620,7 +1641,7 @@ function answer(req: Request) {
     return stock ? json(stock) : json({ error: 'Not on the watchlist' }, 404);
   }
   const get = (isLong(req) ? LONG[u.pathname] : undefined) ?? LARGE[u.pathname] ?? GET[u.pathname];
-  if (get) return reply(withConflict(req, u.pathname, get(u)));
+  if (get) return reply(withConflict(req, u.pathname, financeGet(u.pathname, get(u))));
   if (process.env.STUB_LOG) console.error('stub: unhandled, answered []', req.method, u.pathname);
   return json([]);
 }
