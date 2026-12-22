@@ -1,61 +1,89 @@
-# AgentView
+<div align="center">
+  <img src="docs/assets/readme-icon.png" alt="AgentView icon" width="76">
 
-A workspace for AI coding agents: chats run on Claude Code, Codex or a model through OpenRouter, behind one UI.
-A native Mac app (GPUI, Rust) on the desktop and a native Android app on the phone, both on one local server.
+  <h1>AgentView</h1>
 
-## Run
+  <p>One workspace for AI coding agents, on the Mac and the phone.</p>
 
-```bash
-brew install oven-sh/bun/bun
-bun install
-scripts/start.sh
-```
+  <p><sub>Claude Code · Codex · OpenRouter models · Native Mac app in Rust · Native Android app in Kotlin · MIT</sub></p>
+</div>
 
-`scripts/start.sh` builds and opens `dist/bar.noindex/AgentView.app` (kept out of Spotlight), a menu bar app that runs the server on :7777, restarts it when it
-exits and keeps the Mac awake. Its menu has Open AgentView (the desktop app, or a
-line saying it is not installed; notification clicks go the same way and open their chat), Restart server,
-Show logs (`~/.agentview/logs`) and Open at login. Quitting it stops AgentView. It uses the Claude Code and Codex CLIs you have
-installed and their logins.
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-build-dark.webp"><img src="docs/assets/readme-build-light.webp" alt="A build in the desktop app: the chat on the left, its tasks and helper agents on the right" width="100%"></picture>
+
+| Follow a build | Line up messages | Answer the agent |
+| :---: | :---: | :---: |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-phone-build_tasks-dark.webp"><img src="docs/assets/readme-phone-build_tasks-light.webp" alt="The tasks of a build on the phone" width="260"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-phone-waiting_two-dark.webp"><img src="docs/assets/readme-phone-waiting_two-light.webp" alt="Messages waiting for the agent on the phone" width="260"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-phone-request-dark.webp"><img src="docs/assets/readme-phone-request-light.webp" alt="A permission request on the phone" width="260"></picture> |
+
+## What is it?
+
+AgentView runs coding agents on your own Mac, behind one interface. The desktop app and the phone app show the same chats, so
+you can start work at your desk and answer the agent from anywhere. A hub beside it keeps your tasks, meetings and notes.
+
+## Features
+
+### Chats
+- **Any agent.** Claude Code, Codex or a model through OpenRouter, in any repo under your workspace folders.
+- **Nothing is lost.** Messages you send while the agent works wait their turn, and survive Stop, a failure, a usage limit and a restart.
+- **What needs you.** One list of questions, permissions and finished chats. Seen on one device is seen on all.
+- **Memory.** Rules you state in a chat are saved with Undo, shown on their own page and given to every new chat.
+
+### Builds
+- **From request to commits.** `/build` writes a spec, waits for your yes, then does the tasks one by one.
+- **Helpers side by side.** Independent tasks run in their own worktrees, and each agent reads only its part of the spec.
+- **Made for the night.** A build retries after a lost connection, can be paused at once, and ends with a check, a review and a recap.
+
+### Workspace
+- **Code.** An editor with diffs, Source Control, a terminal and GitHub pull requests with review findings.
+- **Your tools.** Your own Chrome, MCP servers, deploys, usage, sketches, finance and travel.
+
+### Hub
+- **Your day.** Home, Tasks, Meetings, Library, Board and Routines, filled from Slack, Gmail, the calendar and meeting transcripts.
+- **In context.** Person pages, and related notes and meetings while you write.
+- **Quiet.** Urgent pushes wait during a meeting and arrive as one when it ends.
+
+## Getting started
+
+You need a Mac with [Bun](https://bun.sh), and Claude Code or Codex installed. The desktop app also needs Rust.
+
+1. Install the packages and start the server. This opens a menu bar app that keeps it running on port 7777.
+
+   ```bash
+   brew install oven-sh/bun/bun
+   bun install
+   scripts/start.sh
+   ```
+
+2. Install the desktop app.
+
+   ```bash
+   desktop/install.sh
+   ```
+
+3. Sign in to Claude or Codex in **Settings**, if you have not already. Home lists what setup still needs.
+4. For the phone, connect it with adb and run `bun run native`. Later updates install from the app. See [phone and other Macs](docs/macs.md).
+
+## Good to know
+
+- **Your own logins.** AgentView uses the Claude Code and Codex CLIs you have installed, with their accounts and limits.
+- **It keeps the Mac awake** while the menu bar app runs. Quitting that app stops AgentView.
+- **Away from home** the phone reaches the Mac over [NetBird](https://netbird.io). There is no hosted version.
+- **Restarts are safe.** Running chats go on when the server restarts.
+- **Files.** Settings and logs are in `~/.agentview`. `PROJECT_DIR=/path` sets the folder of the very first chat.
+
+## Development
 
 | Command | |
 | --- | --- |
 | `bun run dev` | The server, restarted when its code changes |
-| `bun run app` | Build and open a dev build of the desktop app (`desktop/`) |
-| `bun run native [-- <adb serial>]` | Test and build the native Android app (`android/`), and install it on that device |
-| `bun run check` | Format, lint, type checks and all unit tests |
-| `bun run test` | Unit tests only (server, shared and scripts) |
-| `bun run bump [minor\|major]` | Print the version both apps show, or raise it; the last number rises with every commit |
+| `bun run app` | Build and open a dev build of the desktop app |
+| `bun run native [-- <adb serial>]` | Test, build and install the Android app |
+| `bun run check` | Format, lint, type checks and all TypeScript tests |
 | `bun run check:rust` | Format, clippy, tests and licence check of the desktop app |
-| `bun scripts/shots.ts <screen>` | Pictures of the desktop app in light and dark, from a hidden test copy |
-| `cd assistant && bun test` | Hub tests (bun test) |
+| `android/check.sh` | Lint and unit tests of the Android app |
+| `bun scripts/shots.ts <screen>` | Pictures of the desktop app in light and dark |
+| `bun run bump [minor\|major]` | Print the version both apps show, or raise it |
 
-Both test runs load `test-setup.ts`, which points the agent config, usage limit and findings folders at a temp dir.
-
-`PROJECT_DIR=/path` sets the folder for the very first chat (default: the repo root); after that AgentView reopens the last chat you viewed.
-Restarting the server keeps running chats alive; see [architecture](docs/architecture.md).
-
-## What it does
-
-- Chats in any repo under `~/workspace` and `~/workspace_personal`, running in the background. A message shows the moment you
-  send it, a finished turn folds to one line above its reply, and a chat opens where you left it
-- Messages sent while the agent works wait above the box and survive Stop, a failure, a usage limit and a restart. Permission
-  and question cards take a typed reason or answer, a failed turn has Retry, and a chat can be rewound or forked
-- One list of what needs you, the same on the desktop, the phone, Home and an empty chat; seen on one is seen on all
-- Builds: `/build` writes a spec, then does its tasks one by one, each with only its part of the spec, with helper agents side by
-  side. It retries after a lost connection, can be paused at once, and ends with a check, a review and a recap ([runs](docs/features/runs.md))
-- Memory: rules you state in a chat are saved at once with Undo, shown on their own page and given to every new chat
-- Editor with diffs, Source Control, GitHub pull requests with review findings, a terminal, and your Chrome
-- The hub: Home, Tasks, Meetings, Library, Board and Routines, synced with an assistant hub that scans Slack, Gmail, the calendar
-  and meeting transcripts ([details](docs/features/hub.md#codex)):
-  - Home with what needs you, the Today list and the Slack summary
-  - Person pages with their Slack DM summary, open asks, your promises and unanswered mail
-  - Related wiki claims, meetings and Slack tasks shown while you write
-  - Urgent pushes held during a meeting and sent as one when it ends
-- Finance, Travel, Usage, Deploy, MCP server and Sketches pages
-- Sign-in to Claude and Codex from the app, with several Claude accounts, and a list of what setup still needs
-- Notifications on the Mac and the phone. The phone works over NetBird, also with other Macs, and takes its updates from any of them
-
-Both apps draw their colours from one source, `shared/design/colours.json`.
+Rules for working in this repo, for people and agents, are in [AGENTS.md](AGENTS.md).
 
 ## Docs
 
@@ -66,3 +94,7 @@ Both apps draw their colours from one source, `shared/design/colours.json`.
 - [Architecture](docs/architecture.md), including [providers](docs/architecture.md#providers), and [decisions](docs/decisions.md)
 - [Design system](docs/design-system.md) and its [design docs](docs/design/) (principles, layout, patterns, voice)
 - [Drift check](docs/drift.md)
+
+## License
+
+[MIT](LICENSE)
