@@ -500,6 +500,8 @@ export type LiveChat = {
     nextAt: number | null;
     round: number;
     needsYou: boolean;
+    // A build's tasks, "7 of 18".
+    progress?: string;
     outcome?: RoundOutcome;
     line?: string;
   };
