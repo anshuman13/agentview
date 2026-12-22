@@ -1,6 +1,7 @@
 // The window's colours, light or dark from the macOS appearance or the Settings choice. Views read `Theme::of(cx)`.
 pub mod file_icon;
 pub mod icons;
+pub mod in_view;
 pub mod kit;
 pub mod tokens;
 

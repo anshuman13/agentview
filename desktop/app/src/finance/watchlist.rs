@@ -3,7 +3,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::Finance;
-use super::market::{WATCH_SORTS, quotes_as_of, sparkline, watch_rows};
+use super::market::{WATCH_SORTS, WatchRow, quotes_as_of, sparkline, watch_rows};
 use super::view::{Row, card_group, link, nb, note, price, spark, value_row, when};
 use crate::hub::now_ms;
 use crate::theme::{Theme, kit};
@@ -25,51 +25,6 @@ impl Finance {
         };
         let rows = watch_rows(&m, self.watch_sort);
         let today = crate::hub::time::local(now_ms()).date().to_string();
-        let list: Vec<Stateful<Div>> = rows
-            .iter()
-            .map(|r| {
-                let sp = sparkline(m.closes.get(&r.symbol).map_or(&[][..], Vec::as_slice), &today);
-                let change = match r.day_abs {
-                    None => "-".into(),
-                    Some(d) => format!(
-                        "{}{}",
-                        sign(d),
-                        r.day_pct.map_or(String::new(), |p| format!(" {}%", sign(p)))
-                    ),
-                };
-                let symbol = r.symbol.clone();
-                let held = r.source == "holding";
-                let remove = (!held).then(|| {
-                    let s = r.symbol.clone();
-                    kit::icon_button(SharedString::from(format!("fn-unwatch-{}", r.symbol)), "close", &c)
-                        .opacity(0.)
-                        .group_hover("fn-watch", |d| d.opacity(1.))
-                        .on_click(cx.listener(move |f, _, _, cx| {
-                            cx.stop_propagation();
-                            f.unwatch(s.clone(), cx);
-                        }))
-                });
-                let el = value_row(
-                    SharedString::from(format!("fn-watch-{}", r.symbol)),
-                    Row {
-                        label: r.symbol.clone(),
-                        meta: if r.name != r.symbol {
-                            r.name.clone()
-                        } else {
-                            String::new()
-                        },
-                        value: price(r.last),
-                        change: Some(change),
-                        tone: r.day_abs,
-                    },
-                    Some(spark(&sp.closes, sp.up, &c)),
-                    &c,
-                )
-                .group("fn-watch")
-                .child(remove.unwrap_or_else(|| div().id("fn-held").size(px(28.))));
-                link(el, &c).on_click(cx.listener(move |f, _, window, cx| f.open(symbol.clone(), window, cx)))
-            })
-            .collect();
         let sorts = (rows.len() > 1).then(|| {
             self.seg(
                 "fn-wsort",
@@ -93,7 +48,58 @@ impl Finance {
         card_group([head])
             .children(quotes_as_of(&m).map(|q| note(format!("Quotes as of {}, {}", when(q.at), q.session), &c)))
             .when(rows.is_empty(), |d| d.child(note("The watchlist is empty", &c)))
-            .children(list)
+            .rows(
+                rows.len(),
+                &c,
+                cx.processor(move |f, i: usize, _, cx| f.watch_row(&rows[i], &today, cx)),
+            )
+            .into_any_element()
+    }
+
+    fn watch_row(&self, r: &WatchRow, today: &str, cx: &mut Context<Self>) -> AnyElement {
+        let c = Theme::of(cx).c;
+        let closes = self.market.data.as_ref().and_then(|m| m.closes.get(&r.symbol));
+        let sp = sparkline(closes.map_or(&[][..], Vec::as_slice), today);
+        let change = match r.day_abs {
+            None => "-".into(),
+            Some(d) => format!(
+                "{}{}",
+                sign(d),
+                r.day_pct.map_or(String::new(), |p| format!(" {}%", sign(p)))
+            ),
+        };
+        let symbol = r.symbol.clone();
+        let held = r.source == "holding";
+        let remove = (!held).then(|| {
+            let s = r.symbol.clone();
+            kit::icon_button(SharedString::from(format!("fn-unwatch-{}", r.symbol)), "close", &c)
+                .opacity(0.)
+                .group_hover("fn-watch", |d| d.opacity(1.))
+                .on_click(cx.listener(move |f, _, _, cx| {
+                    cx.stop_propagation();
+                    f.unwatch(s.clone(), cx);
+                }))
+        });
+        let el = value_row(
+            SharedString::from(format!("fn-watch-{}", r.symbol)),
+            Row {
+                label: r.symbol.clone(),
+                meta: if r.name != r.symbol {
+                    r.name.clone()
+                } else {
+                    String::new()
+                },
+                value: price(r.last),
+                change: Some(change),
+                tone: r.day_abs,
+            },
+            Some(spark(&sp.closes, sp.up, &c)),
+            &c,
+        )
+        .group("fn-watch")
+        .child(remove.unwrap_or_else(|| div().id("fn-held").size(px(28.))));
+        link(el, &c)
+            .on_click(cx.listener(move |f, _, window, cx| f.open(symbol.clone(), window, cx)))
             .into_any_element()
     }
 }

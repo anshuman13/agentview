@@ -6,6 +6,7 @@ use gpui_kit::*;
 use super::page;
 use super::rules::{VIEWS, jround};
 use super::{CONTEXT, Finance};
+use crate::theme::in_view::card_rows;
 use crate::theme::kit;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, tokens};
@@ -279,6 +280,8 @@ pub fn group(children: impl IntoIterator<Item = impl IntoElement>) -> Div {
     div().flex().flex_col().mt(tokens::SPACE_12).children(children)
 }
 
+const VALUE_ROW_H: Pixels = px(40.);
+
 // A section: its first item is the label row, everything after it sits in a card with hairline separators.
 // `section` starts another label and card.
 #[derive(IntoElement, Default)]
@@ -311,6 +314,20 @@ impl Group {
 
     pub fn children(self, es: impl IntoIterator<Item = impl IntoElement>) -> Self {
         es.into_iter().fold(self, Group::child)
+    }
+
+    // `n` value rows, built only while in view.
+    pub fn rows(
+        self,
+        n: usize,
+        c: &Colors,
+        draw: impl Fn(usize, &mut Window, &mut App) -> AnyElement + 'static,
+    ) -> Self {
+        if n == 0 {
+            return self;
+        }
+        let first = self.blocks.last().is_none_or(|b| b.1.is_empty());
+        self.child(card_rows(n, VALUE_ROW_H, kit::ROW_PAD, first, c, draw))
     }
 }
 
@@ -353,7 +370,7 @@ pub fn list_row(
         .flex()
         .items_center()
         .gap(tokens::SPACE_8)
-        .min_h(px(40.))
+        .min_h(VALUE_ROW_H)
         .px(kit::ROW_PAD)
         .py(tokens::SPACE_4)
         .children(lead.map(|n| kit::icon(n, px(16.), c.fg_muted)))

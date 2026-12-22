@@ -15,6 +15,7 @@ use crate::hub::wiki::index::ago;
 use crate::net::Api;
 use crate::net::SketchFile;
 use crate::store::Store;
+use crate::theme::in_view::list_in_view;
 use crate::theme::{Theme, kit, tokens};
 use rules::{SEARCH_MIN, sketch_doc, sketch_matches, sketch_rename, sketch_title};
 
@@ -610,21 +611,20 @@ impl Sketches {
             return column.child(kit::empty("No sketches yet. Ask for one with /sketch <what>", &c));
         }
         let query = self.query.read(cx).value().to_string();
-        let shown: Vec<&SketchFile> = list.iter().filter(|s| sketch_matches(&s.name, &query)).collect();
+        let shown: Vec<SketchFile> = list
+            .iter()
+            .filter(|s| sketch_matches(&s.name, &query))
+            .cloned()
+            .collect();
         let n = shown.len();
         let take = if self.all || !query.is_empty() { n } else { FOLD };
-        let mut rows: Vec<AnyElement> = shown
-            .into_iter()
-            .take(take)
-            .enumerate()
-            .map(|(i, f)| self.row_el(i, f, cx))
-            .collect();
         let label = if query.is_empty() {
             "Newest first".to_string()
         } else {
             format!("{n} of {}", list.len())
         };
-        if take < n {
+        let card = if take < n {
+            let mut rows: Vec<AnyElement> = (0..take).map(|i| self.row_el(i, &shown[i], cx)).collect();
             rows.push(
                 kit::more_row("sk-all", format!("Show all {n}"), &c)
                     .pl(ROW_INSET)
@@ -634,8 +634,15 @@ impl Sketches {
                     }))
                     .into_any_element(),
             );
-        }
-        let card = kit::list(rows, ROW_INSET, &c);
+            kit::list(rows, ROW_INSET, &c)
+        } else {
+            let field = self
+                .renaming
+                .as_ref()
+                .and_then(|r| shown.iter().position(|f| f.name == *r));
+            let row = cx.processor(move |s, i: usize, _, cx| s.row_el(i, &shown[i], cx));
+            list_in_view(n, kit::ROW_MIN, ROW_INSET, field, &c, row)
+        };
         column
             .when(list.len() > SEARCH_MIN || !query.is_empty(), |d| {
                 d.child(

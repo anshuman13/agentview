@@ -6,14 +6,14 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::Finance;
-use super::data::{Account, FinanceData};
+use super::data::{Account, FinanceData, Txn};
 use super::market::{
     INDEX_SYMBOLS, Line, drawdown, gain_bars, portfolio_line, realised_gain, rebased, sector_shares, tax_estimate,
 };
 use super::page;
 use super::rules::{
-    HOLDING_SORTS, SERIES_RANGES, Share, TXN_TYPES, dividends_and_fees, filter_txns, holding_rows, staleness, summary,
-    sync_error_hint, trade_gap, value_series,
+    HOLDING_SORTS, HoldingRow, SERIES_RANGES, Share, TXN_TYPES, dividends_and_fees, filter_txns, holding_rows,
+    staleness, summary, sync_error_hint, trade_gap, value_series,
 };
 use super::view::{
     Row, card_group, error_line, link, nb, nok, note, qty, section, share, signed_nok, stat, stat_tile, stats,
@@ -60,6 +60,38 @@ fn share_rows(id: &str, rows: &[Share], c: &Colors) -> Vec<Stateful<Div>> {
             )
         })
         .collect()
+}
+
+fn txn_row(t: &Txn, many: bool, c: &Colors) -> AnyElement {
+    let money = |n: f64| format!("{} {}", nb(n, 0, 2), t.currency);
+    value_row(
+        SharedString::from(format!("fn-txn-{}", t.key)),
+        Row {
+            label: [&t.name, &t.symbol]
+                .into_iter()
+                .find(|s| !s.is_empty())
+                .cloned()
+                .unwrap_or_else(|| "-".into()),
+            meta: [
+                Some(format!("{} · {}", t.date, t.kind)),
+                (t.quantity != 0.0).then(|| format!("{} units", qty(t.quantity))),
+                (t.fee > 0.0).then(|| format!("fee {}", money(t.fee))),
+                many.then(|| t.account_id.clone()),
+            ]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>()
+            .join(" · "),
+            value: money(t.amount),
+            change: (t.currency != "NOK")
+                .then(|| nok(t.amount_nok))
+                .filter(|_| t.amount_nok.is_some()),
+            tone: t.amount_nok,
+        },
+        None,
+        c,
+    )
+    .into_any_element()
 }
 
 impl Finance {
@@ -207,67 +239,74 @@ impl Finance {
             },
             cx,
         );
-        let list = rows.iter().map(|r| {
-            let meta = [
-                (!r.name.is_empty()).then(|| r.symbol.clone()).filter(|s| !s.is_empty()),
-                Some(if many {
-                    r.account_id.clone()
-                } else {
-                    format!("{} held", qty(r.quantity))
-                }),
-            ]
-            .into_iter()
-            .flatten()
-            .collect::<Vec<_>>()
-            .join(" · ");
-            let change = if sort == "weight" {
-                share(r.weight)
-            } else {
-                match r.gain_nok {
-                    None => "-".into(),
-                    Some(g) => format!(
-                        "{}{}",
-                        signed_nok(Some(g)),
-                        r.gain_pct.map_or(String::new(), |p| format!(
-                            " {}{}%",
-                            if p > 0.0 { "+" } else { "" },
-                            p.round()
-                        ))
-                    ),
-                }
-            };
-            let symbol = r.symbol.clone();
-            value_row(
-                SharedString::from(format!("fn-holding-{}-{}", r.account_id, r.symbol)),
-                Row {
-                    label: if r.name.is_empty() {
-                        r.symbol.clone()
-                    } else {
-                        r.name.clone()
-                    },
-                    meta,
-                    value: match r.value_nok {
-                        Some(v) => nok(Some(v)),
-                        None => format!("{} {}", qty(r.value_local), r.currency),
-                    },
-                    change: Some(change),
-                    tone: if sort == "weight" { None } else { r.gain_nok },
-                },
-                None,
-                &c,
-            )
-            .when(!symbol.is_empty(), |el| {
-                link(el, &c).on_click(cx.listener(move |f, _, window, cx| f.open(symbol.clone(), window, cx)))
-            })
-        });
-        let list: Vec<Stateful<Div>> = list.collect();
         card_group([section(
             format!("Holdings {}", rows.len()),
             Some(picker.into_any_element()),
             &c,
         )])
         .when(rows.is_empty(), |d| d.child(note("No holdings", &c)))
-        .children(list)
+        .rows(
+            rows.len(),
+            &c,
+            cx.processor(move |f, i: usize, _, cx| f.holding_row(&rows[i], many, cx)),
+        )
+        .into_any_element()
+    }
+
+    fn holding_row(&self, r: &HoldingRow, many: bool, cx: &mut Context<Self>) -> AnyElement {
+        let c = Theme::of(cx).c;
+        let sort = self.holding_sort;
+        let meta = [
+            (!r.name.is_empty()).then(|| r.symbol.clone()).filter(|s| !s.is_empty()),
+            Some(if many {
+                r.account_id.clone()
+            } else {
+                format!("{} held", qty(r.quantity))
+            }),
+        ]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" · ");
+        let change = if sort == "weight" {
+            share(r.weight)
+        } else {
+            match r.gain_nok {
+                None => "-".into(),
+                Some(g) => format!(
+                    "{}{}",
+                    signed_nok(Some(g)),
+                    r.gain_pct.map_or(String::new(), |p| format!(
+                        " {}{}%",
+                        if p > 0.0 { "+" } else { "" },
+                        p.round()
+                    ))
+                ),
+            }
+        };
+        let symbol = r.symbol.clone();
+        value_row(
+            SharedString::from(format!("fn-holding-{}-{}", r.account_id, r.symbol)),
+            Row {
+                label: if r.name.is_empty() {
+                    r.symbol.clone()
+                } else {
+                    r.name.clone()
+                },
+                meta,
+                value: match r.value_nok {
+                    Some(v) => nok(Some(v)),
+                    None => format!("{} {}", qty(r.value_local), r.currency),
+                },
+                change: Some(change),
+                tone: if sort == "weight" { None } else { r.gain_nok },
+            },
+            None,
+            &c,
+        )
+        .when(!symbol.is_empty(), |el| {
+            link(el, &c).on_click(cx.listener(move |f, _, window, cx| f.open(symbol.clone(), window, cx)))
+        })
         .into_any_element()
     }
 
@@ -494,40 +533,7 @@ impl Finance {
             div().flex().flex_wrap().gap(tokens::SPACE_4).children(b)
         });
         let filtered = self.txn.is_set();
-        let shown: Vec<Stateful<Div>> = rows
-            .iter()
-            .take(self.txn_limit)
-            .map(|t| {
-                let money = |n: f64| format!("{} {}", nb(n, 0, 2), t.currency);
-                value_row(
-                    SharedString::from(format!("fn-txn-{}", t.key)),
-                    Row {
-                        label: [&t.name, &t.symbol]
-                            .into_iter()
-                            .find(|s| !s.is_empty())
-                            .cloned()
-                            .unwrap_or_else(|| "-".into()),
-                        meta: [
-                            Some(format!("{} · {}", t.date, t.kind)),
-                            (t.quantity != 0.0).then(|| format!("{} units", qty(t.quantity))),
-                            (t.fee > 0.0).then(|| format!("fee {}", money(t.fee))),
-                            many.then(|| t.account_id.clone()),
-                        ]
-                        .into_iter()
-                        .flatten()
-                        .collect::<Vec<_>>()
-                        .join(" · "),
-                        value: money(t.amount),
-                        change: (t.currency != "NOK")
-                            .then(|| nok(t.amount_nok))
-                            .filter(|_| t.amount_nok.is_some()),
-                        tone: t.amount_nok,
-                    },
-                    None,
-                    &c,
-                )
-            })
-            .collect();
+        let shown: Vec<Txn> = rows.iter().take(self.txn_limit).map(|t| (*t).clone()).collect();
         let left = rows.len().saturating_sub(self.txn_limit);
         card_group([div()
             .flex()
@@ -559,7 +565,7 @@ impl Finance {
                 &c,
             ))
         })
-        .children(shown)
+        .rows(shown.len(), &c, move |i, _, _| txn_row(&shown[i], many, &c))
         .when(left > 0, |el| {
             el.child(
                 div().px(tokens::SPACE_8).child(
