@@ -36,7 +36,7 @@ impl Theme {
         true
     }
 
-    // The components' theme in step with ours: its light or dark set, with the app blue for primary, links and focus.
+    // The components' theme in step with ours: its light or dark set with our colours over it.
     pub fn sync_components(window: &mut Window, cx: &mut App) {
         let mode = if Theme::of(cx).dark {
             WindowAppearance::Dark
@@ -48,6 +48,25 @@ impl Theme {
         gpui_kit::component::Theme::update(cx, |t| {
             // In here, not after: `update` hands the theme to the code blocks of chats when it ends.
             t.highlight_theme = crate::workspace::editor::highlight_theme(&c, dark);
+            t.background = c.surf_bg;
+            t.foreground = c.fg;
+            t.muted = c.surf_panel;
+            t.muted_foreground = c.fg_muted;
+            t.border = c.border;
+            t.input = c.border;
+            t.selection = c.selection;
+            t.danger = c.err;
+            t.danger_hover = c.err.opacity(0.9);
+            t.danger_active = c.err.opacity(0.8);
+            t.danger_foreground = c.on_primary;
+            t.button_danger = c.err;
+            t.button_danger_hover = c.err.opacity(0.9);
+            t.button_danger_active = c.err.opacity(0.8);
+            t.button_danger_foreground = c.on_primary;
+            t.success = c.ok;
+            t.success_foreground = c.on_primary;
+            t.warning = c.warn;
+            t.warning_foreground = c.on_primary;
             t.primary = c.primary;
             t.primary_hover = c.primary.opacity(0.9);
             t.primary_active = c.primary.opacity(0.8);

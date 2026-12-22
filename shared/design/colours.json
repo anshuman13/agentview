@@ -134,6 +134,7 @@
     { "name": "terminal", "min": 4.5, "text": ["ansi1", "ansi2", "ansi3", "ansi4", "ansi5", "ansi6", "ansi7", "ansi8", "ansi9", "ansi10", "ansi11", "ansi12", "ansi13", "ansi14", "ansi15"], "on": ["panel"] },
     { "name": "terminal black", "min": 3, "text": ["ansi0"], "on": ["panel"] },
     { "name": "primary button", "min": 4.5, "text": ["onPrimary"], "on": ["primary", "accent"] },
+    { "name": "delete button", "min": 4.5, "text": ["onPrimary"], "on": ["failed"] },
     { "name": "onFailed on its fill", "min": 4.5, "text": ["onFailed"], "on": ["failed"] },
     { "name": "onAgent on its fill", "min": 4.5, "text": ["onAgent"], "on": ["agent"] },
     { "name": "onPrimaryContainer on its fill", "min": 4.5, "text": ["onPrimaryContainer"], "on": ["primaryContainer"] },

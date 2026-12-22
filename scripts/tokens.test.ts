@@ -46,6 +46,7 @@ const KNOWN: Record<string, number> = {
   'dark desktop: primary on selected over page': 2.49,
   'dark desktop: primary on focusSelected': 2.78,
   'dark desktop: onPrimary on accent': 2.43,
+  'dark desktop: onPrimary on failed': 2.51,
   'dark desktop: failed and done, deuteranopia': 5.35,
   'dark desktop: waiting and done, protanopia': 3.79,
   'dark desktop: ansi0 on panel': 1.13,

@@ -158,8 +158,8 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 Finance, Travel, Usage, Deploy, MCP servers and Pull requests use `ops::header`, `finance::view::section`, `ops::row`,
 `finance::view::{value_row, stat, stats, note, error_line}` and `Finance::seg`. What an action did goes in `kit::note`, a failed load in
 `kit::failed`, and a field that also changed on another device gets `kit::changed` through `held::Field`. gpui-component gives Button, Checkbox,
-Switch, Input, menus and TextView for Markdown. `Theme::sync_components` gives them the app blue for primary buttons, checked
-boxes, links and focus, and `surf_overlay` with `list_selected` rows for menus. A hub page's main action is `kit::primary`.
+Switch, Input, menus and TextView for Markdown. `Theme::sync_components` gives them our surfaces, text, hairlines, selection and status colours, `primary` for main
+buttons and checked boxes, `accent` for links, and `surf_overlay` with `list_selected` rows for menus. A hub page's main action is `kit::primary`.
 
 The Design system page (`desktop/app/src/design/`) shows the guidelines, the tokens and the shared pieces with live demos,
 and is built from the kit itself. Its search filters the pages by name, and a click on a token or piece copies its name. A
