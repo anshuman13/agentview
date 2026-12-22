@@ -17,7 +17,7 @@ use crate::net::SketchFile;
 use crate::store::{Changed, Store};
 use crate::theme::in_view::list_in_view;
 use crate::theme::{Theme, kit, tokens};
-use rules::{SEARCH_MIN, sketch_doc, sketch_matches, sketch_rename, sketch_title};
+use rules::{SEARCH_MIN, sketch_doc, sketch_matches, sketch_problem, sketch_rename, sketch_title};
 
 actions!(sketches, [Back, NewSketch]);
 
@@ -31,7 +31,6 @@ const STAGE_PAD: Pixels = px(16.);
 const ROW_INSET: Pixels = px(54.);
 // What the preview's document reports once loaded, for the test bridge: a native view is not in `shot`.
 const PROBE: &str = "JSON.stringify({theme: document.documentElement.dataset.theme, w: innerWidth, h: innerHeight, text: (document.body && document.body.innerText || '').slice(0, 60)})";
-const MAX_SKETCH: usize = 1_000_000;
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([KeyBinding::new("escape", Back, Some(CONTEXT))]);
@@ -46,7 +45,7 @@ pub struct Sketches {
     query: Entity<InputState>,
     rename: Entity<InputState>,
     all: bool,
-    open: Option<String>,
+    open: Option<SketchFile>,
     device: &'static str,
     theme: &'static str,
     html: Option<String>,
@@ -146,11 +145,25 @@ impl Sketches {
         .detach();
     }
 
-    fn open_sketch(&mut self, name: String, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(file) = self.list.iter().flatten().find(|f| f.name == name).cloned() else {
-            return;
+    // Shows the sketch a chat opened, also one the list does not have.
+    pub fn open_path(&mut self, path: &str, window: &mut Window, cx: &mut Context<Self>) {
+        // The list, the chat to read from and the theme are the ones of now.
+        if self.shown {
+            self.load(cx);
+        } else {
+            self.set_shown(true, window, cx);
+        }
+        let name = path.rsplit('/').next().unwrap_or(path).to_owned();
+        let file = SketchFile {
+            name,
+            path: path.to_owned(),
+            mtime: 0.,
         };
-        self.open = Some(name);
+        self.open_sketch(file, window, cx);
+    }
+
+    fn open_sketch(&mut self, file: SketchFile, window: &mut Window, cx: &mut Context<Self>) {
+        self.open = Some(file.clone());
         self.html = None;
         self.problem = None;
         self.sync_preview(window, cx);
@@ -158,13 +171,14 @@ impl Sketches {
         cx.spawn_in(window, async move |this, cx| {
             let got = cx.background_spawn(async move { api.read_file(&chat, &path) }).await;
             let _ = this.update_in(cx, |s, window, cx| {
-                if s.open.as_ref() != Some(&file.name) {
+                if s.open.as_ref().is_none_or(|o| o.path != file.path) {
                     return;
                 }
                 match got {
-                    Ok(f) if f.binary => s.problem = Some("failed"),
-                    Ok(f) if f.content.len() > MAX_SKETCH => s.problem = Some("large"),
-                    Ok(f) => s.html = Some(f.content),
+                    Ok(f) => {
+                        s.problem = sketch_problem(f.content.encode_utf16().count(), f.mtime, f.binary);
+                        s.html = s.problem.is_none().then_some(f.content);
+                    }
                     Err(_) => s.problem = Some("failed"),
                 }
                 s.sync_preview(window, cx);
@@ -305,7 +319,7 @@ impl Sketches {
         json!({
             "sketches": self.list.as_ref().map(|l| l.iter().map(|f| &f.name).collect::<Vec<_>>()),
             "query": self.query.read(cx).value().to_string(),
-            "open": self.open,
+            "open": self.open.as_ref().map(|f| &f.name),
             "device": self.device,
             "theme": self.theme,
             "loaded": self.html.is_some(),
@@ -319,7 +333,7 @@ impl Sketches {
         })
     }
 
-    fn view_el(&self, name: &str, cx: &mut Context<Self>) -> Div {
+    fn view_el(&self, file: &SketchFile, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let seg = |id: &'static str,
                    options: [(&'static str, &'static str); 2],
@@ -360,7 +374,7 @@ impl Sketches {
                     .text_size(tokens::TEXT_HEADLINE)
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(c.fg_strong)
-                    .child(sketch_title(name).to_string()),
+                    .child(sketch_title(&file.name).to_string()),
             )
             .child(seg(
                 "sk-device",
@@ -379,7 +393,7 @@ impl Sketches {
         let body =
             match (self.problem, &self.preview) {
                 (Some(p), _) => {
-                    let name = name.to_string();
+                    let file = file.clone();
                     div().p(px(32.)).child(
                         kit::card(&c)
                             .items_center()
@@ -401,9 +415,9 @@ impl Sketches {
                                         "It may have moved. Go back to the list"
                                     }),
                             )
-                            .when(p == "failed", |d| {
+                            .when(p != "large", |d| {
                                 d.child(kit::action("sk-retry", "Retry", "refresh", &c).on_click(
-                                    cx.listener(move |s, _, window, cx| s.open_sketch(name.clone(), window, cx)),
+                                    cx.listener(move |s, _, window, cx| s.open_sketch(file.clone(), window, cx)),
                                 ))
                             }),
                     )
@@ -557,7 +571,7 @@ impl Sketches {
                 )
                 .into_any_element();
         }
-        let (r, d) = (name.clone(), name.clone());
+        let (r, d, file) = (name.clone(), name.clone(), f.clone());
         let meta = (f.mtime > 0.).then(|| ago(f.mtime as i64));
         kit::row(format!("sk-{i}"), &c)
             .child(kit::tile("paintcan", c.accent))
@@ -580,7 +594,7 @@ impl Sketches {
                 })),
             )
             .child(kit::icon("chevron-right", px(14.), c.fg_muted))
-            .on_click(cx.listener(move |s, _, window, cx| s.open_sketch(name.clone(), window, cx)))
+            .on_click(cx.listener(move |s, _, window, cx| s.open_sketch(file.clone(), window, cx)))
             .into_any_element()
     }
 
@@ -681,8 +695,8 @@ impl Render for Sketches {
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::back))
             .size_full();
-        if let Some(name) = self.open.clone() {
-            return root.child(self.view_el(&name, cx));
+        if let Some(file) = self.open.clone() {
+            return root.child(self.view_el(&file, cx));
         }
         let c = Theme::of(cx).c;
         let note = self.note.clone().map(|n| {

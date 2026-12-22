@@ -101,12 +101,13 @@ self-contained HTML mockup in `.agentview/sketches/<name>.html`: inline CSS, no 
 The Sketches page lists the `.html` files directly in that folder of the open chat, newest first, with a search, Rename and
 Delete, which asks first. An opened sketch has Desktop or Phone width and Light or Dark. It runs without scripts or access
 to the app: each client adds a policy that blocks every load but inline styles and data images
-(`shared/fixtures/sketch-doc.json`; names and search in `sketch-rename.json` and `sketch-filter.json`). A file over 1 MB is
-not shown.
+(`shared/fixtures/sketch-doc.json`; names and search in `sketch-rename.json` and `sketch-filter.json`). A file that is gone
+or over 1 MB is not shown and the page says so (`sketch-problem.json`).
 
 - **Desktop** (`desktop/app/src/sketches/`): the preview is the app's only web view, hidden while another page or the
   palette shows
-- **Phone**: a WebView with JavaScript, network and file access off. A chat shows a card for a written sketch, and the menu
+- **Phone**: a WebView with JavaScript, network and file access off. A chat shows a card for a sketch it wrote or opened; a
+  tap on it, or on a sketch's path in a reply, opens the preview, and Back returns to the same place in the chat. The menu
   has the copy items and Download
 
 The routes are `GET /api/sketches`, `POST /api/sketches/rename?name=&to=` and `DELETE /api/sketches?name=`

@@ -41,10 +41,10 @@ import androidx.compose.ui.text.withStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.image
 import no.pradhan.agentview.nativeapp.app.hub.stopTask
+import no.pradhan.agentview.nativeapp.app.sketchLink
 import no.pradhan.agentview.nativeapp.chat.composer.DiffView
 import no.pradhan.agentview.nativeapp.chat.sheetHeight
 import no.pradhan.agentview.nativeapp.net.ChatEvent
@@ -75,7 +75,9 @@ import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.ui.well
 import no.pradhan.agentview.nativeapp.workspace.CopyPathItems
 import no.pradhan.agentview.nativeapp.workspace.highlight
+import no.pradhan.agentview.nativeapp.workspace.isSketchPath
 import no.pradhan.agentview.nativeapp.workspace.langOf
+import no.pradhan.agentview.nativeapp.workspace.sketchName
 import no.pradhan.agentview.nativeapp.workspace.sketchTitle
 
 private val pretty = Json { prettyPrint = true }
@@ -400,8 +402,9 @@ internal fun AlarmCard(it: Item.Step, running: Boolean) {
 }
 
 @Composable
-internal fun SketchCard(hub: Hub, name: String, meta: String) {
-    val open = { hub.link.value = DeepLink(page = "sketches", slug = name) }
+internal fun SketchCard(hub: Hub, path: String, meta: String) {
+    val name = sketchName(path)
+    val open = { hub.link.value = sketchLink(path) }
     TranscriptBox(hub, "sketch:$name", sketchTitle(name), meta, icon = "paintcan", onOpen = open, action = {
         LinkAction("Open", open)
     })
@@ -433,11 +436,13 @@ internal fun DocCard(hub: Hub, it: Item.File, cwd: String) {
     if (open) FileSheet(hub, rel, docTitle(rel)) { open = false }
 }
 
-// A file the chat opened with open_file: the phone never pops it open, a tap opens it in a sheet.
+// A file the chat opened with open_file: the phone never pops it open, a tap opens it in a sheet, or a sketch as one.
 @Composable
 internal fun OpenFileCard(hub: Hub, it: Item.Step, cwd: String) {
     var open by rememberSaveable(it.id) { mutableStateOf(false) }
-    val rel = relPath(it.use.input.s("path"), cwd)
+    val path = it.use.input.s("path")
+    if (isSketchPath(path)) return SketchCard(hub, path, "Sketch")
+    val rel = relPath(path, cwd)
     val cut = rel.lastIndexOf('/')
     val name = rel.substring(cut + 1)
     TranscriptBox(hub, "open:${it.id}", name, if (cut >= 0) rel.substring(0, cut + 1) else "", icon = "file", onOpen = {

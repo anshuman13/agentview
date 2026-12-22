@@ -156,15 +156,15 @@ private fun NavHostController.popAgents() {
     while (isAgent(currentDestination?.route)) if (!popBackStack()) break
 }
 
-private fun NavHostController.openMore(route: String) {
-    popAgents()
+// With `keepAgents` Back returns to the agent page the link was on.
+private fun NavHostController.openMore(route: String, keepAgents: Boolean = false) {
+    if (!keepAgents) popAgents()
     navigate(route) { launchSingleTop = true }
 }
 
 // Drops the agent pages and More pages on top first, so the tab shows its own screen and not the page saved with it.
 private fun NavHostController.goTab(route: String) {
-    popAgents()
-    while (isMore(currentDestination?.route)) if (!popBackStack()) break
+    while (currentDestination?.route.let { isAgent(it) || isMore(it) }) if (!popBackStack()) break
     navigate(route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
@@ -193,12 +193,18 @@ private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState) {
         val l = link ?: return@LaunchedEffect
         l.chat?.let { hub.open(it) }
         if (l.page == "sketches") l.slug?.let { hub.sketchSlug.value = it }
+        l.sketch?.let { hub.sketchPath.value = it }
         if (l.page == "finance") hub.financeLink.value = l
         l.term?.let { hub.termId.value = it }
         if (l.action == Shortcut.NEW_CHAT) hub.newChat()
         if (l.action == Shortcut.ADD_TASK) hub.shell.addTask.value = true
         l.codexRoute?.let { hub.shell.codexRoute.value = it }
-        routeFor(l)?.let { r -> if (r.startsWith("more/")) nav.openMore(r) else nav.goTab(r) }
+        val route = routeFor(l)
+        when {
+            route == null -> Unit
+            route.startsWith("more/") -> nav.openMore(route, keepAgents = l.sketch != null)
+            else -> nav.goTab(route)
+        }
         hub.link.value = null
     }
 }

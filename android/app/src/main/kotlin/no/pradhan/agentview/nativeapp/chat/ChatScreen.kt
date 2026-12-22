@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -24,6 +25,7 @@ import no.pradhan.agentview.nativeapp.app.hub.pulls
 import no.pradhan.agentview.nativeapp.app.hub.runControl
 import no.pradhan.agentview.nativeapp.app.hub.runInTerminal
 import no.pradhan.agentview.nativeapp.app.hub.submit
+import no.pradhan.agentview.nativeapp.app.sketchLink
 import no.pradhan.agentview.nativeapp.chat.build.BuildBar
 import no.pradhan.agentview.nativeapp.chat.composer.Composer
 import no.pradhan.agentview.nativeapp.chat.composer.PendingList
@@ -67,6 +69,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.ChangesPager
+import no.pradhan.agentview.nativeapp.workspace.isSketchPath
 
 class ChatPanels {
     var agents by mutableStateOf(false)
@@ -98,6 +101,25 @@ class ChatPanels {
         chat: String,
         session: String? = null
     ) { file = FilePath(path, line, chat, session) }
+
+    companion object {
+        // What is still there on the way back from a page the chat opened, such as a sketch.
+        val Saver = listSaver<ChatPanels, Any?>({ listOf(it.steps, it.find) }) { saved ->
+            ChatPanels().apply {
+                steps = saved[0] as String?
+                find = saved[1] as Boolean
+            }
+        }
+    }
+}
+
+// Opens a path the chat names: a sketch on the Sketches page, any other file in the File sheet.
+private fun pathOpener(hub: Hub, panels: ChatPanels, live: LiveChat): (String, Int?) -> Unit = { path, line ->
+    if (isSketchPath(path)) {
+        hub.link.value = sketchLink(path)
+    } else {
+        panels.openFile(path, line, live.id, live.sessionId)
+    }
 }
 
 // What the header shows beyond the chat itself.
@@ -136,7 +158,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
         }
         return
     }
-    val panels = remember { ChatPanels() }
+    val panels = rememberSaveable(saver = ChatPanels.Saver) { ChatPanels() }
     val ws by hub.workspace.collectAsStateWithLifecycle()
     val root = remember(ws.saved, live.sessionId) { rowsById(ws.saved).rowId(live.sessionId) }
     val request = hub.findRequest.collectAsStateWithLifecycle().value?.takeIf {
@@ -208,11 +230,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
             }
         }
         SelectionContainer(Modifier.weight(1f).fillMaxWidth()) {
-            val openFile = remember(
-                panels,
-                live.id,
-                live.sessionId
-            ) { { path: String, line: Int? -> panels.openFile(path, line, live.id, live.sessionId) } }
+            val openFile = remember(panels, live.id, live.sessionId) { pathOpener(hub, panels, live) }
             CompositionLocalProvider(LocalOpenFile provides openFile, LocalRunShell provides runShell) {
                 val failed = if (live.failed && !running && !hub.readOnly) {
                     failedLine(
@@ -269,8 +287,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
         }
     }
     panels.steps?.let { id ->
-        val openFile = { path: String, line: Int? -> panels.openFile(path, line, live.id, live.sessionId) }
-        CompositionLocalProvider(LocalOpenFile provides openFile) {
+        CompositionLocalProvider(LocalOpenFile provides pathOpener(hub, panels, live)) {
             StepsSheet(hub, id, cwd, { agent ->
                 panels.steps = null
                 onOpenAgent(agent)

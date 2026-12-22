@@ -1,0 +1,9 @@
+[
+  { "name": "a readable sketch", "length": 400, "mtime": 1700000000000, "binary": false, "problem": null },
+  { "name": "a file that is gone reads as empty at time 0", "length": 0, "mtime": 0, "binary": false, "problem": "gone" },
+  { "name": "an empty file that exists", "length": 0, "mtime": 1700000000000, "binary": false, "problem": null },
+  { "name": "a reply without a time", "length": 400, "mtime": null, "binary": false, "problem": null },
+  { "name": "exactly 1 MB", "length": 1000000, "mtime": 1700000000000, "binary": false, "problem": null },
+  { "name": "over 1 MB", "length": 1000001, "mtime": 1700000000000, "binary": false, "problem": "large" },
+  { "name": "not text", "length": 0, "mtime": null, "binary": true, "problem": "gone" }
+]

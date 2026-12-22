@@ -14,8 +14,12 @@ data class DeepLink(
     val codexRoute: String? = null,
     val term: String? = null,
     val symbol: String? = null,
-    val financeView: String? = null
+    val financeView: String? = null,
+    // A sketch's path, from a chat only: no link from outside sets it.
+    val sketch: String? = null
 )
+
+fun sketchLink(path: String) = DeepLink(page = "sketches", sketch = path)
 
 val PAGE_IDS = listOf("sketches", "travel", "finance", "usage", "deploy", "mcp", "settings")
 

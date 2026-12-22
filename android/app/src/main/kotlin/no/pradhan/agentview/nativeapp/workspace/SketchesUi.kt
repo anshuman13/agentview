@@ -78,6 +78,7 @@ import no.pradhan.agentview.nativeapp.ui.select
 import kotlin.math.abs
 
 private const val FOLD = 5
+private const val MOVED = "It may have moved or been deleted"
 
 internal fun parseSketches(body: String): List<SketchFile> = protocolJson.decodeFromString(
     ListSerializer(SketchFile.serializer()),
@@ -90,6 +91,19 @@ fun SketchesScreen(hub: Hub, onBack: () -> Unit) {
     val chat by hub.store.state.select { it.shownId }
     val (load, reload) = rememberLoad(chat) { hub.sketches() }
     var open by rememberSaveable(chat) { mutableStateOf<String?>(null) }
+    // A sketch opened from a chat shows by its path, without the list, and Back returns to that chat.
+    var direct by rememberSaveable(chat) { mutableStateOf(hub.sketchPath.value) }
+    val path by hub.sketchPath.collectAsStateWithLifecycle()
+    LaunchedEffect(path) {
+        path?.let {
+            direct = it
+            hub.sketchPath.value = null
+        }
+    }
+    direct?.let {
+        SketchView(hub, SketchFile(sketchName(it), it), ready = true, onBack = onBack)
+        return
+    }
     var want by remember { mutableStateOf<String?>(null) }
     val slug by hub.sketchSlug.collectAsStateWithLifecycle()
     LaunchedEffect(slug) {
@@ -361,7 +375,8 @@ private fun SketchView(hub: Hub, file: SketchFile, ready: Boolean, onBack: () ->
                     icon = "paintcan",
                     action = { Button("Retry", reload, size = ButtonSize.Sm) }
                 )
-                f.binary || f.error != null -> SketchProblem("It may have moved. Go back to the list")
+                f.error != null -> SketchProblem(MOVED)
+                sketchProblem(f.content.length, f.mtime, f.binary) == "gone" -> SketchProblem(MOVED)
                 !ready -> Unit
                 else -> SketchPreview(f.content, isDark, desktop)
             }

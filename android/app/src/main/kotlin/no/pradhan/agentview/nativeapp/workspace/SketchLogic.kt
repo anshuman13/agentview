@@ -40,6 +40,13 @@ fun sketchRename(input: String): String? {
 
 const val MAX_SKETCH = 1_000_000
 
+// Why a read sketch cannot be shown: "gone" (also a file that is not text), "large", or null when it can.
+fun sketchProblem(length: Int, mtime: Double?, binary: Boolean): String? = when {
+    binary || mtime == 0.0 -> "gone"
+    length > MAX_SKETCH -> "large"
+    else -> null
+}
+
 const val SKETCH_WIDE = 1280
 
 @Serializable

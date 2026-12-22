@@ -12,6 +12,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -240,6 +241,7 @@ import no.pradhan.agentview.nativeapp.workspace.pathCopies
 import no.pradhan.agentview.nativeapp.workspace.revertBlock
 import no.pradhan.agentview.nativeapp.workspace.sketchDoc
 import no.pradhan.agentview.nativeapp.workspace.sketchMatches
+import no.pradhan.agentview.nativeapp.workspace.sketchProblem
 import no.pradhan.agentview.nativeapp.workspace.sketchRename
 import no.pradhan.agentview.nativeapp.workspace.specProgress
 import no.pradhan.agentview.nativeapp.workspace.specPrompt
@@ -1574,6 +1576,14 @@ class SharedCasesTest {
         for (c in cases(
             "sketch-path"
         )) assertEquals(c.str("name"), c.getValue("sketch").jsonPrimitive.booleanOrNull, isSketchPath(c.str("path")))
+    }
+
+    @Test fun sketchProblems() {
+        for (c in cases("sketch-problem")) {
+            fun of(key: String) = c.getValue(key).jsonPrimitive
+            val got = sketchProblem(of("length").content.toInt(), of("mtime").doubleOrNull, of("binary").boolean)
+            assertEquals(c.str("name"), of("problem").contentOrNull, got)
+        }
     }
 
     @Test fun sketchFilter() {

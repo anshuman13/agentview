@@ -37,6 +37,9 @@ import java.net.InetSocketAddress
 const val CHAT = "fx"
 const val CWD = "/repo"
 const val EDITED = "src/Greeting.kt"
+
+// A file whose name holds this reads as the server answers for one that is not there.
+const val GONE = "gone"
 const val FILE_TEXT = "fun greet(name: String) = \"Hello, \$name!\""
 
 // A chat for the screen tests: a Hub on a local stand-in server (only /api/file answers), so nothing reaches the live
@@ -44,7 +47,9 @@ const val FILE_TEXT = "fun greet(name: String) = \"Hello, \$name!\""
 class ChatFixture {
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
         createContext("/") { ex ->
-            val body = if (ex.requestURI.path == "/api/file") {
+            val body = if (GONE in ex.requestURI.query.orEmpty()) {
+                """{"content":"","original":"","mtime":0}"""
+            } else if (ex.requestURI.path == "/api/file") {
                 """{"content":${JsonPrimitive(
                     FILE_TEXT
                 )},"original":${JsonPrimitive("fun greet() = \"Hello\"")}}"""

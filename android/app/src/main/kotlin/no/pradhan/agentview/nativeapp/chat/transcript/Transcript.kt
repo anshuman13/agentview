@@ -82,7 +82,6 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.isSketchPath
-import no.pradhan.agentview.nativeapp.workspace.sketchName
 import androidx.compose.foundation.lazy.items as lazyItems
 
 internal fun Modifier.gap(d: Dp?) = if (d == null) this else padding(top = d)
@@ -526,7 +525,7 @@ internal fun ItemRow(
         } else if (isSketchPath(it.path)) {
             SketchCard(
                 hub,
-                sketchName(it.path),
+                it.path,
                 if (it.uses.first().name == "Write") "Sketch written" else "Sketch edited \u00B7 +${it.add} -${it.del}"
             )
         } else {

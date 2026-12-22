@@ -198,6 +198,9 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val link = MutableStateFlow<DeepLink?>(null)
     val sketchSlug = MutableStateFlow<String?>(null)
 
+    // The path of a sketch a chat opens; the Sketches page takes it.
+    val sketchPath = MutableStateFlow<String?>(null)
+
     // finance?symbol= and finance?view=watchlist: the Finance page opens that stock page or the watchlist screen.
     val financeLink = MutableStateFlow<DeepLink?>(null)
 

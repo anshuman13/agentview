@@ -7,6 +7,7 @@ const GUARD: &str = "<meta http-equiv=\"Content-Security-Policy\" content=\"defa
 
 // The list shows a search box once it holds more than this many sketches.
 pub const SEARCH_MIN: usize = 6;
+const MAX_SKETCH: usize = 1_000_000;
 
 static META: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(?i)<meta\b(?:[^>"']|"[^"]*"|'[^']*')*>"#).unwrap());
 static EQUIV: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\bhttp-equiv\b").unwrap());
@@ -34,6 +35,15 @@ pub fn sketch_doc(html: &str, theme: &str) -> String {
         "{doctype}<html data-theme=\"{theme}\"><head>{GUARD}</head>{}",
         &clean[doctype.len()..]
     )
+}
+
+// Why a read sketch cannot be shown: "gone" (also a file that is not text), "large", or None when it can.
+pub fn sketch_problem(length: usize, mtime: Option<f64>, binary: bool) -> Option<&'static str> {
+    if binary || mtime == Some(0.) {
+        Some("gone")
+    } else {
+        (length > MAX_SKETCH).then_some("large")
+    }
 }
 
 pub fn sketch_title(name: &str) -> &str {
@@ -105,6 +115,15 @@ mod tests {
                 "{}",
                 c["name"]
             );
+        }
+    }
+
+    #[test]
+    fn problem_cases() {
+        for c in cases("sketch-problem") {
+            let length = c["length"].as_u64().unwrap() as usize;
+            let got = sketch_problem(length, c["mtime"].as_f64(), c["binary"].as_bool().unwrap());
+            assert_eq!(got, c["problem"].as_str(), "{}", c["name"]);
         }
     }
 
