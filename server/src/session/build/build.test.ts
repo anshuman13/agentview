@@ -102,7 +102,7 @@ describe('a task that failed for a passing reason', () => {
     const f = fake(null);
     const enqueue = vi.fn();
     const follow = vi.fn();
-    Object.assign(f.s, { cwd: dir, enqueue, pushEvent: () => undefined, waiting: { follow } });
+    Object.assign(f.s, { cwd: dir, enqueue, pushEvent: () => undefined, waiting: { follow, hold: () => undefined } });
     Object.assign(f.run, { spec: 'x.md', auto: true, sent: { task: '1. One', times: 1 }, ...more });
     const settle = async () => {
       // The clock is stopped, so real time for the spec's file reads is given by blocking.
@@ -345,7 +345,7 @@ test('a task set aside as [~] does not count as a resend of the next one', async
   expect(run.state).toBe('running');
 });
 
-test('an interrupted task turn sends the same task again after the steered turn, without a clear or a pause', async () => {
+test('a steered task turn sends the same task again after the steered turn, without a clear or a pause', async () => {
   const { mkdtemp, writeFile } = await import('node:fs/promises');
   const dir = await mkdtemp('/tmp/build-interrupt-');
   await writeFile(`${dir}/x.md`, '# X\n\n## Tasks\n- [ ] 1. One\n- [ ] 2. Two\n');
@@ -354,7 +354,7 @@ test('an interrupted task turn sends the same task again after the steered turn,
   Object.assign(s, { cwd: dir, enqueue, pushEvent: () => undefined });
   Object.assign(run, { spec: 'x.md', auto: false });
   const settle = () => new Promise((r) => setTimeout(r, 20));
-  // Stop with nothing waiting: the task goes again at once.
+  // A stop that was not yours, with nothing waiting: the task goes again at once.
   await loop.record('progress', false, true);
   await calls(enqueue, 1);
   expect(enqueue).toHaveBeenCalledTimes(1);
@@ -390,4 +390,174 @@ test('a build stopped with its Stop control does not send the task again', async
   await loop.record('progress', false, true);
   await new Promise((r) => setTimeout(r, 20));
   expect(enqueue).not.toHaveBeenCalled();
+});
+
+describe('Stop pauses the build', () => {
+  async function building(more: Partial<ChatRun> = {}) {
+    const { mkdtemp, writeFile } = await import('node:fs/promises');
+    const dir = await mkdtemp('/tmp/build-stop-');
+    await writeFile(`${dir}/x.md`, '# X\n\nFinal check: skip\n\n## Tasks\n- [ ] 1. One\n- [ ] 2. Two\n');
+    const f = fake(null);
+    const enqueue = vi.fn();
+    const follow = vi.fn();
+    const hold = vi.fn();
+    const end = vi.fn();
+    Object.assign(f.s, { cwd: dir, enqueue, pushEvent: () => undefined, waiting: { follow, hold } });
+    Object.assign(f.s.runs, { end });
+    Object.assign(f.run, { spec: 'x.md', auto: false, sent: { task: '1. One', times: 1 }, startedAt: T0, ...more });
+    f.s.state.session.running = true;
+    const settle = () => new Promise((r) => setTimeout(r, 30));
+    // The turn ends: its result is recorded, then the session is idle.
+    const ended = async (interrupted: boolean, loop = f.loop) => {
+      const done = loop.record('progress', false, interrupted);
+      f.s.state.session.running = false;
+      await done;
+      await settle();
+    };
+    const sent = () => enqueue.mock.calls.map((c) => c[0] as string);
+    return { ...f, dir, sent, enqueue, follow, end, ended, settle };
+  }
+  const PAUSED = { state: 'paused', why: 'Paused by you' } as const;
+
+  test('at once, and Resume sends the task again in a fresh context', async () => {
+    const { loop, run, s, sent, ended, enqueue, follow } = await building();
+    loop.pause();
+    expect(run).toMatchObject(PAUSED);
+    await ended(true);
+    expect(run).toMatchObject(PAUSED);
+    expect(sent()).toEqual([]);
+    loop.control('resume');
+    await calls(enqueue, 1);
+    expect(sent()).toEqual(['/clear']);
+    expect(follow).not.toHaveBeenCalled();
+    s.state.session.sessionId = 's2';
+    await ended(false);
+    await calls(enqueue, 2);
+    expect(sent()[1]).toContain('Build run, task 1 of 2. The user stopped the last try at this task.');
+    expect(follow).toHaveBeenCalledTimes(1);
+  });
+
+  test('a message to a build you paused gets its answer and nothing goes on', async () => {
+    const { loop, run, s, sent, ended } = await building();
+    loop.pause();
+    await ended(true);
+    s.state.session.running = true;
+    await ended(false);
+    expect(run).toMatchObject(PAUSED);
+    expect(sent()).toEqual([]);
+  });
+
+  test('Resume while the stop is still under way goes on once the turn has ended', async () => {
+    const { loop, run, sent, ended, enqueue } = await building();
+    loop.pause();
+    loop.control('resume');
+    expect(run.state).toBe('running');
+    expect(sent()).toEqual([]);
+    await ended(true);
+    await calls(enqueue, 1);
+    expect(sent()).toEqual(['/clear']);
+  });
+
+  test('during the clear before a task sends no brief', async () => {
+    const { loop, run, s, sent, ended } = await building({ clearing: true });
+    loop.pause();
+    s.state.session.sessionId = 's2';
+    await ended(false);
+    expect(run).toMatchObject({ ...PAUSED, clearing: false });
+    expect(sent()).toEqual([]);
+  });
+
+  test('between two tasks sends nothing more', async () => {
+    const { loop, run, s, sent, settle } = await building();
+    s.state.session.running = false;
+    const next = loop.record('done', false);
+    loop.pause();
+    await next;
+    await settle();
+    expect(run).toMatchObject(PAUSED);
+    expect(sent()).toEqual([]);
+  });
+
+  test('in the final check saves no result, and Resume runs the check again', async () => {
+    const { loop, run, dir, sent, ended, enqueue } = await building({ phase: 'check' });
+    const { writeFile } = await import('node:fs/promises');
+    await writeFile(`${dir}/x.md`, '# X\n\n## Tasks\n- [x] 1. One\n');
+    loop.pause();
+    await ended(true);
+    expect(run).toMatchObject({ ...PAUSED, phase: 'check' });
+    expect(run.check).toBeUndefined();
+    loop.control('resume');
+    await calls(enqueue, 1);
+    expect(sent()).toEqual(['/clear']);
+    expect(run).toMatchObject({ state: 'running', phase: 'check' });
+  });
+
+  test('in the recap keeps the run open, and Resume writes the recap again', async () => {
+    const { loop, run, dir, sent, ended, enqueue, end } = await building({ phase: 'recap' });
+    const { writeFile } = await import('node:fs/promises');
+    await writeFile(`${dir}/x.md`, '# X\n\nFinal check: skip\n\n## Tasks\n- [x] 1. One\n');
+    loop.pause();
+    await ended(true);
+    expect(end).not.toHaveBeenCalled();
+    expect(run).toMatchObject(PAUSED);
+    loop.control('resume');
+    await calls(enqueue, 1);
+    expect(run.phase).toBe('recap');
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0]).not.toBe('/clear');
+  });
+
+  test('while the spec is written keeps the run, and Resume asks for the spec again', async () => {
+    const { loop, run, sent, ended, enqueue, end } = await building({
+      phase: 'spec',
+      spec: undefined,
+      sent: undefined,
+      what: 'Add a dark theme',
+      startedAt: Date.now() + 60_000,
+    });
+    loop.pause();
+    await ended(true);
+    expect(end).not.toHaveBeenCalled();
+    expect(run).toMatchObject({ ...PAUSED, phase: 'spec' });
+    loop.control('resume');
+    await calls(enqueue, 1);
+    expect(sent()[0]).toContain('Add a dark theme');
+    expect(run).toMatchObject({ state: 'running', phase: 'spec' });
+  });
+
+  test('a build waiting for a retry or a reset stays paused past its time', async () => {
+    for (const why of ['Retrying at 02:01, connection failed', 'Waiting for the 5-hour reset at 02:30']) {
+      const { loop, run, s, sent } = await building();
+      vi.useFakeTimers({ now: T0 });
+      s.state.session.running = false;
+      Object.assign(run, { state: 'paused', why, nextAt: T0 + 60_000 });
+      loop.kick();
+      loop.pause();
+      expect(run).toMatchObject({ ...PAUSED, nextAt: null });
+      vi.advanceTimersByTime(3_600_000);
+      expect(run).toMatchObject(PAUSED);
+      expect(sent()).toEqual([]);
+      vi.useRealTimers();
+    }
+  });
+
+  test('a restart leaves it paused until Resume', async () => {
+    const { loop, run, s, sent, ended, settle, enqueue } = await building();
+    loop.pause();
+    await ended(true);
+    const next = new BuildLoop(s as unknown as AgentSession);
+    next.kick();
+    await settle();
+    expect(run).toMatchObject(PAUSED);
+    expect(sent()).toEqual([]);
+    next.control('resume');
+    await calls(enqueue, 1);
+    expect(sent()).toEqual(['/clear']);
+  });
+
+  test('a spec that waits for Build all keeps waiting for it', async () => {
+    const { loop, run } = await building({ state: 'paused', why: 'Approve the spec: Build all', phase: 'spec' });
+    loop.pause();
+    expect(run.why).toBe('Approve the spec: Build all');
+  });
 });

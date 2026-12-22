@@ -36,6 +36,34 @@ export function changesBuild(text: string) {
   return b !== null && b !== 'usage' && !b.spec && !b.request;
 }
 
+const PAUSE_REQUEST = new RegExp(
+  [
+    '^(?:(?:please|ok|okay|hey)[, ]+)*(?:(?:can|could|would) you (?:please )?)?',
+    '(?<verb>pause|stop)',
+    '(?<what> (?:it|this|(?<build>(?:the|this) (?:build|run))))?',
+    '(?<when> (?:now|right now|here|for now|(?<after>(?:after|when|once) (?:this|the|the current) task(?: is (?:done|finished))?)))?',
+    '(?<polite>,? (?:please|thanks|thank you))?',
+    '(?<end>[.!?\\n]|, |$)',
+  ].join(''),
+  'i',
+);
+
+// after: once the task is done, else at once. more: the message goes on after the request, so the agent reads it too.
+export type PauseRequest = { after: boolean; more: boolean };
+
+// A typed message that asks to pause its build: it has to start with the request, in one of these wordings.
+export function parsePause(text: string): PauseRequest | null {
+  const typed = text.trim();
+  const m = PAUSE_REQUEST.exec(typed);
+  if (!m?.groups) return null;
+  const { verb, what, build, when, after, polite, end } = m.groups;
+  const more = /[^\s.!?]/.test(typed.slice(m[0].length));
+  // "Stop. Use the other file" corrects the agent, and "Pause, Resume and Stop need icons" is a list.
+  if (more && verb.toLowerCase() === 'stop' && !build) return null;
+  if (end === ', ' && !what && !when && !polite) return null;
+  return { after: Boolean(after), more };
+}
+
 function leadingFlags(text: string) {
   let rest = text;
   let auto = false;
@@ -206,7 +234,7 @@ export const STALLED = 'Needs you: the task stalled twice';
 export const MAX_SENDS = 3;
 export const REPEATED = `Needs you: a task was sent ${MAX_SENDS} times and is not done`;
 // Why a task is sent again.
-export type RetryWhy = 'failed' | 'limit' | 'restart' | 'stall' | 'exit' | 'unfinished';
+export type RetryWhy = 'failed' | 'limit' | 'restart' | 'stall' | 'exit' | 'unfinished' | 'stopped';
 const RETRY_NOTE: Record<RetryWhy, string> = {
   failed: 'The last try at this task ended in an error.',
   limit: 'The last try at this task stopped at the usage limit.',
@@ -215,6 +243,7 @@ const RETRY_NOTE: Record<RetryWhy, string> = {
     'The last try at this task showed no activity for 8 minutes and was stopped. Put a time limit of 2 minutes or less on anything that can hang.',
   exit: 'The agent process ended during the last try at this task.',
   unfinished: 'The last try at this task ended without its box ticked.',
+  stopped: 'The user stopped the last try at this task.',
 };
 export const retryNote = (why: RetryWhy) =>
   `${RETRY_NOTE[why]} Look at uncommitted changes and at helper worktrees first. They may be unfinished work from the last try, or belong to someone else. Continue your own, and do not discard what you did not make.`;

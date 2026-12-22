@@ -31,6 +31,7 @@ import {
   type BuildArgs,
   type BuildStep,
   type BuildUsage,
+  type PauseRequest,
   type RetryWhy,
 } from '../../../../shared/build/build.js';
 import { checkBrief, endLine, recapBrief, withFixes } from '../../../../shared/build/recap.js';
@@ -57,6 +58,8 @@ export class BuildLoop {
   private stalls = 0;
   // An interrupted task turn waits to be sent again.
   private redo = false;
+  // Resumed during a turn that is not a step of the build, which goes on once that turn ends.
+  private resumed = false;
   // The session the pending /clear was sent from.
   private clearFrom: string | null = null;
   // A step not started because a host restart is pending.
@@ -154,6 +157,9 @@ export class BuildLoop {
     if (!run) return;
     const { runs } = this.s;
     runs.update(run.id, { sessionId: this.s.state.session.sessionId ?? run.sessionId });
+    // What ends in a build you paused is the turn you stopped or an answer to you, never a step.
+    if (run.state === 'paused' && run.why === PAUSED_BY_YOU) return;
+    if (this.resumed) return this.next();
     if (run.clearing) return this.cleared(run);
     if (run.phase === 'recap') return this.recapped(run, failed, passing);
     if (this.stopped) return this.retryStall(run);
@@ -187,7 +193,7 @@ export class BuildLoop {
 
   private async afterTurn(run: ChatRun, outcome: RoundOutcome, failed: boolean, interrupted: boolean, reply: string) {
     const { runs } = this.s;
-    // A task turn you stopped or steered goes again, once any message the steer sent has had its turn.
+    // A task turn you steered goes again, once any message the steer sent has had its turn.
     if (interrupted && run.state === 'running' && (run.phase === 'task' || run.phase === 'check') && !run.pausing)
       this.redo = true;
     if (this.redo && run.state === 'running') return this.again(run);
@@ -261,8 +267,47 @@ export class BuildLoop {
       if (this.s.state.session.running) void this.s.interrupt();
     } else if (op === 'pause') {
       if (this.s.state.session.running) runs.update(run.id, { pausing: true, why: 'Pausing after this task' });
-      else runs.update(run.id, { state: 'paused', why: PAUSED_BY_YOU, nextAt: null });
+      else this.pause();
     } else this.resume();
+  }
+
+  // Pauses at once, whatever the build does or waits for. True when that changed anything.
+  pause() {
+    const run = this.run;
+    // A spec that waits for Build all has not started, and its own button starts it.
+    if (!run || (run.state === 'paused' && (run.why === APPROVE || run.why === PAUSED_BY_YOU))) return false;
+    const { runs, state, waiting } = this.s;
+    const cut = state.session.running && !run.clearing;
+    this.stopped = this.redo = this.resumed = false;
+    this.stalls = 0;
+    this.clearFrom = null;
+    runs.update(run.id, {
+      state: 'paused',
+      why: PAUSED_BY_YOU,
+      nextAt: null,
+      pausing: false,
+      clearing: false,
+      ...(cut && { retry: 'stopped' }),
+    });
+    this.armWait();
+    // What waited for the reset would start a turn then; a running turn's Stop holds the queue itself.
+    if (!state.session.running) waiting.hold();
+    return true;
+  }
+
+  // A typed request to pause (parsePause). The agent reads it only when it says more than that.
+  async askedToPause(text: string, { after, more }: PauseRequest, id: string = randomUUID(), voice = false) {
+    const s = this.s;
+    if (!more) s.pushEvent({ id, kind: 'user', text, at: Date.now(), ...(voice && { voice }) });
+    if (after && s.state.session.running && this.run?.state === 'running') {
+      this.control('pause');
+      if (more) return s.queueNext(text, id, voice);
+      return s.system('The build pauses after this task');
+    }
+    const paused = this.pause();
+    void s.interrupt();
+    if (more) return s.prompt(text, id, voice);
+    s.system(paused ? 'Build paused. Resume starts the open task again' : 'The build is already waiting for you');
   }
 
   stalled() {
@@ -277,6 +322,7 @@ export class BuildLoop {
   exited() {
     const run = this.run;
     if (run?.state !== 'running') return;
+    if (this.resumed) return this.next();
     this.stalls++;
     if (this.stalls > 1) return this.s.runs.update(run.id, { state: 'paused', why: FAILED, retry: 'exit' });
     this.s.waiting.follow();
@@ -322,18 +368,38 @@ export class BuildLoop {
   }
 
   private goOn(run: ChatRun) {
+    const { running } = this.s.state.session;
+    this.resumed = running && run.state === 'paused';
     this.s.runs.update(run.id, {
       state: 'running',
       why: '',
       pausing: false,
       nextAt: null,
-      ...(run.phase === 'spec' && { phase: 'task' }),
+      ...(run.phase === 'spec' && run.spec && { phase: 'task' }),
     });
-    if (!this.s.state.session.running) void this.advance(null);
+    if (!running) this.proceed(run);
+  }
+
+  private proceed(run: ChatRun) {
+    if (run.phase !== 'spec') return void this.advance(null);
+    // Stopped before the spec was written.
+    this.s.waiting.follow();
+    this.send(buildSpecPrompt(run.what));
+  }
+
+  // After the turn has ended, and after a message of yours that has the next one.
+  private next() {
+    setImmediate(() => {
+      const run = this.run;
+      if (run?.state !== 'running' || this.s.state.session.running) return;
+      this.resumed = false;
+      this.proceed(run);
+    });
   }
 
   private async specWritten(run: ChatRun, failed: boolean) {
     const spec = await this.newestSpec(run.startedAt);
+    if (run.why === PAUSED_BY_YOU) return;
     // A failed or stopped spec turn waits for your next message, which writes the spec.
     if (!spec && failed) return this.s.runs.update(run.id, { state: 'paused', why: FAILED });
     if (!spec) return this.s.runs.end(run.id, 'no spec was written');
@@ -394,6 +460,8 @@ export class BuildLoop {
 
   private async go(run: ChatRun, spec: string, step: BuildStep) {
     const { runs } = this.s;
+    // You paused it while the files were read.
+    if (run.state !== 'running') return;
     if (step.kind === 'pause') return runs.update(run.id, { state: 'paused', why: step.why, pausing: false });
     if (runs.holdSteps) {
       this.held = 'advance';
@@ -467,7 +535,7 @@ export class BuildLoop {
   }
 
   private async sendStep(run: ChatRun, again = false) {
-    if (!run.spec) return;
+    if (!run.spec || run.state !== 'running') return;
     if (this.s.runs.holdSteps) {
       this.held = 'step';
       return;
@@ -546,6 +614,8 @@ export class BuildLoop {
     const id = randomUUID();
     // After the turn has ended, so the brief is a new turn.
     setImmediate(() => {
+      // You paused it meanwhile.
+      if (this.run?.state !== 'running') return;
       this.s.pushEvent({ id, kind: 'user', text, at: Date.now() });
       this.s.enqueue(`${text}\n\n${ROUND_INSTRUCTION}`, id);
     });

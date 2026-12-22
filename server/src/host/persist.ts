@@ -28,7 +28,9 @@ export function saveAndExit() {
   if (!hub.serving) process.exit(0);
   const open: PersistedChat[] = [...live.values()].flatMap(({ chat }) => {
     const { sessionId } = chat.state.session;
-    const stopped = stoppedOf(chat.state.events, chat.driver.runningTasks?.() ?? [], chat.state.session.running);
+    const { running, stopping } = chat.state.session;
+    // A turn you just stopped does not go on after the restart.
+    const stopped = stoppedOf(chat.state.events, chat.driver.runningTasks?.() ?? [], running && !stopping);
     return sessionId
       ? [
           {

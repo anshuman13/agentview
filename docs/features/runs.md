@@ -19,7 +19,15 @@ that makes the change, runs the checks, commits without pushing, ticks the box a
 auto the run pauses for "Build all" after the spec and for you on a blocked task or a failed spec turn; a task sent 3 times in a row with its box still unticked pauses the run for you until Resume (`MAX_SENDS`); with auto that task becomes `[~]` ("skipped: sent 3 times, not done") and the run goes on; the count follows the task's text, so tasks set aside one after another are not counted as one; with auto a blocked task becomes `[~]`
 and the run goes on. With until it asks for 1 to 3 more tasks for the goal when the list runs out, until that time or two
 searches find nothing. It ends with a final check and a recap at the stop time or when the tasks are done, at 95% weekly usage with the recap alone; Pause
-takes effect after the current task. A message from you in a blocked or failed build sets it Running at once. A running
+takes effect after the current task. Stop in the chat pauses the build at once, as "Paused by you" (`BuildLoop.pause`), also while it
+writes the spec, waits for a retry or a reset, or is in the final check or recap; a spec that waits for Build all keeps waiting.
+It stays paused, also after a restart and after messages you send meanwhile, until Resume starts the open step again in a fresh context
+and tells the agent you stopped it. Queued messages wait and follow the task sent after Resume. Background helpers are not stopped.
+A typed message pauses it the same way when it starts with the request (`parsePause`): "pause" or "stop", with
+"please" or "can you" before it and "it", "this", "the build", "now", "here" or "for now" after it. "after this task" gives the
+later pause of the Pause button. The request alone is not sent to the agent. With more text after a full stop, a line break, or a
+comma ("Pause the build, what changed?") the build pauses and the agent answers; a bare "Pause, ..." and a "Stop. ..." without "the build"
+are ordinary messages, as is any other mention of a pause. A message from you in a blocked or failed build sets it Running at once. A running
 build chat with no activity for 8 minutes (`BUILD_STALL_MS`; other chats 10) is stopped and told to retry the step with a
 2-minute limit on anything that can hang, and a push says so; a second stall in a row pauses it as "Needs you: the task
 stalled twice". A task that fails because the connection, the provider's servers or its capacity failed goes again after 1, 5 and

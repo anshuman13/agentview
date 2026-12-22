@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'bun:test';
 import { BLOCKED } from '../../../shared/build/build.js';
 import { READ_ONLY, type AgentSession } from './session.js';
+import { command } from '../host/commands.js';
 import { prFrom } from './build/pr.js';
 import { busy } from '../host/restore.js';
 import { fireTime } from './wakeups.js';
@@ -481,6 +482,104 @@ describe('waiting messages are kept', () => {
       expect(waiting()).toEqual(['A']);
       expect(sent()).toEqual([]);
       s.build.control('stop');
+    }
+  });
+
+  const PAUSED = { state: 'paused', why: 'Paused by you' };
+
+  it('Stop in a build pauses it, keeps them and sends nothing', async () => {
+    const { s, interrupt, result, sent, waiting } = started();
+    building(s);
+    await s.prompt('A', 'a');
+    command(s, { type: 'interrupt' });
+    expect(s.runs.buildFor(s.id)).toMatchObject(PAUSED);
+    expect(interrupt).toHaveBeenCalledTimes(1);
+    result('r1', 'error_during_execution');
+    await Bun.sleep(20);
+    expect(s.runs.buildFor(s.id)).toMatchObject(PAUSED);
+    expect(s.state.session).toMatchObject({ running: false, queueHeld: { until: null } });
+    expect(waiting()).toEqual(['A']);
+    expect(sent()).toEqual([]);
+  });
+
+  it('a typed pause stops the turn and is not sent to the agent', async () => {
+    for (const type of ['prompt', 'queue', 'steer'] as const) {
+      const { s, interrupt, result, sent, waiting } = started();
+      building(s);
+      await s.prompt('A', 'a');
+      command(s, { type, text: 'Pause the build', id: 'p' });
+      expect(s.runs.buildFor(s.id)).toMatchObject(PAUSED);
+      expect(interrupt).toHaveBeenCalledTimes(1);
+      result('r1', 'error_during_execution');
+      await Bun.sleep(20);
+      expect(waiting()).toEqual(['A']);
+      expect(sent()).toEqual([]);
+      expect(s.state.events.find((e) => e.id === 'p')).toMatchObject({ text: 'Pause the build' });
+    }
+  });
+
+  it('a typed pause with more to say pauses the build and gets an answer', async () => {
+    const { s, result, sent } = started();
+    building(s);
+    // The faked CLI cannot restart, and a build's CLI is already lean.
+    Object.assign(s.driver, { setLean: undefined });
+    command(s, { type: 'steer', text: 'Pause the build, what changed?', id: 'p' });
+    expect(s.runs.buildFor(s.id)).toMatchObject(PAUSED);
+    result('r1', 'error_during_execution');
+    expect(sent()).toEqual(['Pause the build, what changed?']);
+    result('r2');
+    await Bun.sleep(20);
+    expect(s.runs.buildFor(s.id)).toMatchObject(PAUSED);
+    expect(sent()).toHaveLength(1);
+  });
+
+  it('a typed pause after this task lets the turn run', () => {
+    const { s, interrupt, sent } = started();
+    building(s);
+    command(s, { type: 'queue', text: 'pause after this task', id: 'p' });
+    expect(s.runs.buildFor(s.id)).toMatchObject({ state: 'running', pausing: true });
+    expect(interrupt).not.toHaveBeenCalled();
+    expect(sent()).toEqual([]);
+  });
+
+  it('a typed pause does not start a blocked build', () => {
+    const s = fakeSession().s;
+    building(s);
+    s.runs.update(s.runs.buildFor(s.id)?.id, { state: 'paused', why: BLOCKED });
+    command(s, { type: 'prompt', text: 'pause', id: 'p' });
+    expect(s.runs.buildFor(s.id)).toMatchObject(PAUSED);
+    expect(s.state.session.running).toBe(false);
+  });
+
+  it('a message that mentions a pause, and "pause" without a build, go to the agent', async () => {
+    const { s, interrupt, sent } = started();
+    building(s);
+    command(s, { type: 'queue', text: 'the pause button is too small', id: 'p' });
+    expect(s.runs.buildFor(s.id)?.state).toBe('running');
+    const plain = started();
+    command(plain.s, { type: 'queue', text: 'pause', id: 'p' });
+    expect(sent()).toEqual(['the pause button is too small']);
+    expect(plain.sent()).toEqual(['pause']);
+    expect(interrupt).not.toHaveBeenCalled();
+    expect(plain.interrupt).not.toHaveBeenCalled();
+  });
+
+  it('messages held at a usage limit stay when the build is paused, also after the reset', async () => {
+    vi.useFakeTimers({ now: 1_800_000_000_000 });
+    try {
+      const { s, sent, waiting, result } = started();
+      building(s);
+      await s.prompt('A', 'a');
+      limitedUntil(s, Date.now() + 60_000);
+      result('r1');
+      expect(s.runs.buildFor(s.id)?.why).toStartWith('Waiting for the 5-hour reset');
+      command(s, { type: 'prompt', text: 'pause', id: 'p' });
+      vi.advanceTimersByTime(3_600_000);
+      expect(s.runs.buildFor(s.id)).toMatchObject(PAUSED);
+      expect(waiting()).toEqual(['A']);
+      expect(sent()).toEqual([]);
+    } finally {
+      vi.useRealTimers();
     }
   });
 

@@ -488,6 +488,12 @@ export class AgentSession implements AgentHost {
     return this.stopper.interrupt();
   }
 
+  // Your Stop: a build pauses instead of sending its task again.
+  stop() {
+    this.build.pause();
+    return this.interrupt();
+  }
+
   stopTask(toolUseId: string) {
     return this.stopper.task(toolUseId);
   }

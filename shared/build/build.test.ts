@@ -7,6 +7,7 @@ import {
   helperCount,
   nextStep,
   parseBuild,
+  parsePause,
   retryNote,
   taskBrief,
   untilAt,
@@ -243,6 +244,7 @@ describe('retry brief', () => {
     stall: 'no activity for 8 minutes',
     exit: 'The agent process ended',
     unfinished: 'without its box ticked',
+    stopped: 'The user stopped the last try',
   };
   for (const [why, words] of Object.entries(said) as [RetryWhy, string][])
     it(`says why: ${why}`, () => {
@@ -251,4 +253,54 @@ describe('retry brief', () => {
       expect(brief).toContain('do not discard what you did not make. Read x.md');
       for (const other of Object.values(said)) if (other !== words) expect(retryNote(why)).not.toContain(other);
     });
+});
+
+describe('a typed request to pause', () => {
+  for (const text of [
+    'pause',
+    'Pause.',
+    'stop',
+    'Stop it!',
+    'please pause the build',
+    'Can you pause the build for now?',
+    'ok, pause here please',
+    'stop the build',
+  ])
+    it(`pauses now: ${text}`, () => expect(parsePause(text)).toEqual({ after: false, more: false }));
+
+  for (const text of [
+    'pause after this task',
+    'Pause the build when this task is done.',
+    'stop after the current task',
+  ])
+    it(`pauses after the task: ${text}`, () => expect(parsePause(text)).toEqual({ after: true, more: false }));
+
+  for (const text of [
+    'Pause. The colours are wrong',
+    'pause the build, I want to look first',
+    'Pause it, the list looks odd',
+    'stop the build, I want to look first',
+    'pause\nWhat did you change?',
+  ])
+    it(`pauses and has more to say: ${text}`, () => expect(parsePause(text)).toEqual({ after: false, more: true }));
+
+  for (const text of [
+    'the pause button is too small',
+    'Pause button is too small',
+    'Pause, Resume and Stop need icons',
+    'Pause the music when a call starts',
+    'pause the build when a test fails',
+    "don't pause",
+    'do not stop the build',
+    'why did you pause?',
+    'Should the build pause here?',
+    'stop the server',
+    'Stop. Use the other file',
+    'stop it, wrong file',
+    'pause: the label is wrong',
+    'Add a page. Pause the build',
+    '/pause',
+    '',
+  ])
+    it(`does not pause: ${text || '(empty)'}`, () => expect(parsePause(text)).toBeNull());
 });

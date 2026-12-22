@@ -1,7 +1,7 @@
 import type { ClientMessage } from '../../../shared/protocol.js';
 import { errText } from '../../../shared/util.js';
 import type { AgentSession } from '../session/session.js';
-import { parseBuild } from '../../../shared/build/build.js';
+import { parseBuild, parsePause } from '../../../shared/build/build.js';
 import { subtask } from './chats.js';
 import { parseSubtask } from '../session/commands.js';
 import { randomUUID } from 'node:crypto';
@@ -16,18 +16,23 @@ const notSent = (chat: AgentSession, sent: Promise<unknown>, id: string | undefi
 function promptCommand(chat: AgentSession, msg: Msg<'prompt'>) {
   if (typeof msg.text !== 'string') return;
   const id = shortId(msg.id);
-  if (ownCommand(chat, msg.text, id)) return;
+  if (ownCommand(chat, msg.text, id, msg.voice === true)) return;
   // The composer sends steer to stop Claude; a prompt during a run (Fix, Compact) waits its turn.
   notSent(chat, chat.prompt(msg.text, id, msg.voice === true), id);
 }
 
-// The commands the host runs itself: /subtask and /build.
-function ownCommand(chat: AgentSession, text: string, id: string | undefined) {
+// What the host runs itself: /subtask, /build and a typed request to pause a build.
+function ownCommand(chat: AgentSession, text: string, id: string | undefined, voice = false) {
   // Sent again by a client that did not hear the first one arrive.
   if (id && chat.log.get(id)) return true;
   const task = parseSubtask(text);
   if (task !== null) {
     subtask(chat, text, task, id ?? randomUUID());
+    return true;
+  }
+  const pause = parsePause(text);
+  if (pause && chat.runs.buildFor(chat.id)) {
+    notSent(chat, chat.build.askedToPause(text, pause, id, voice), id);
     return true;
   }
   const build = parseBuild(text);
@@ -36,7 +41,7 @@ function ownCommand(chat: AgentSession, text: string, id: string | undefined) {
 }
 
 function queueCommand(chat: AgentSession, msg: Msg<'queue'>) {
-  if (typeof msg.text !== 'string' || ownCommand(chat, msg.text, shortId(msg.id))) return;
+  if (typeof msg.text !== 'string' || ownCommand(chat, msg.text, shortId(msg.id), msg.voice === true)) return;
   notSent(chat, chat.queueNext(msg.text, shortId(msg.id), msg.voice === true), shortId(msg.id));
 }
 
@@ -105,7 +110,7 @@ export function command(chat: AgentSession, msg: ClientMessage): Promise<unknown
       return chat.runControl(String(msg.run), msg.op);
     case 'interrupt':
       console.log(`stop from a client: chat ${chat.id}`);
-      return void chat.interrupt();
+      return void chat.stop();
     case 'rewind':
       return chat.rewind(String(msg.id));
     case 'stop_task':
