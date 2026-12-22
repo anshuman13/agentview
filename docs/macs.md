@@ -139,14 +139,19 @@ seeded chats and hub rows, among them a meeting to join, Slack chats and a claim
 data (`scripts/stub/stub.ts`), and prints the folder, server, pid and bridge port. `--stub --idle` leaves no chat running,
 `--at <url>` uses a sandbox or stub that is already up, `--size 800x600` and `--theme dark` set the window,
 `--large` adds the generated hub rows of a year of use (`scripts/audit/seed-large.ts`: 1,500 tasks, 1,000 meetings, 300 cards,
-300 Library pages with 3,000 claims, 60 routines, very long titles and empty fields), and
+300 Library pages with 3,000 claims, 60 routines, very long titles and empty fields) and makes the sandbox's demo folder a
+repository with 3,000 changed files, a folder of 5,000 files and a file of 50,000 lines (`scripts/audit/seed-repo.ts`); with `--stub`
+it fills the tool pages instead (`scripts/stub/large.ts`: 3,000 transactions, 150 positions, 300 watched symbols, 80 trips, 200 pull
+requests, 300 sketches, 60 MCP servers), and
 `scripts/desktop-test.sh stop <dir>` ends everything it started. It refuses ports 7777 and 7790 and any address off this
 Mac. `AGENTVIEW_SERVER` replaces `http://127.0.0.1:7777` as this Mac's server in the test copy, so the update row and This
 computer stay off the live server too. `GET /stub/writes` on the stub lists the writes a click sent, and
 `DELETE /stub/writes` empties the list. `bun scripts/desktop-idle.ts <dir> <page>...` counts frames and CPU per idle page; it needs an
 unlocked screen, since macOS draws no windows behind the lock. `--binary <path>` starts an older build to compare with.
-`bun scripts/desktop-steps.ts <dir> tasks meetings+earlier wiki+review` measures the CPU time of opening a hub page, a scroll
-step, a letter in its search field and, with `--hub=<sandbox hub>`, one changed row from the hub; it works behind the lock too.
+`bun scripts/desktop-steps.ts <dir> tasks meetings+earlier wiki+review` measures the CPU time of opening a page, a scroll
+step, a letter in its search field, a press of its Show more and, with `--hub=<sandbox hub>`, one changed row from the hub; it works behind the lock too.
+The tool pages need the stub (`finance+transactions travel+trip usage+tokens mcp+tools sketches+all pulls+pull`), the repository
+pages the sandbox (`changes+diff explorer+many editor+big`).
 `POST /stub/chat` with `idle`, `running [1-3]` or `streaming [1-3]` as the body scripts the stub's open chat and how many
 chats run; streaming sends 20 appends a second. `POST /stub/send` passes server messages (one or a list, as JSON) to the
 windows on the open chat, such as a `pending` card, and `POST /stub/get?path=/api/sessions` answers that path with the body.

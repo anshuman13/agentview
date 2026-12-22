@@ -1,9 +1,10 @@
 #!/bin/bash
 # Starts a release build of the desktop app as a test copy beside the installed one, with its own data folder and bridge
 # port, on a sandbox server and hub (scripts/audit/sandbox.sh) or on the stub (scripts/stub/stub.ts).
-#   scripts/desktop-test.sh [--large | --stub [--idle]] [--at URL] [--size WxH] [--theme light|dark] [--no-build | --binary PATH]
+#   scripts/desktop-test.sh [--large] [--stub [--idle]] [--at URL] [--size WxH] [--theme light|dark] [--no-build | --binary PATH]
 #   scripts/desktop-test.sh stop <dir>     stop everything the start began
-# --large fills the sandbox hub with the rows of a year of use. --idle leaves no chat running on the stub. --at uses a
+# --large fills the sandbox hub, or the stub's tool pages, with a year of use, and makes the sandbox's demo folder a
+# repository with thousands of changed files (scripts/audit/seed-repo.ts). --idle leaves no chat running on the stub. --at uses a
 # sandbox or stub that is already up and leaves it running.
 # --binary runs an older build, to compare the two. Prints the folder and ports. Then: AGENTVIEW_BRIDGE_PORT=<bridge> bun scripts/desktop.ts state
 set -euo pipefail
@@ -61,7 +62,7 @@ if [ -n "$at" ]; then
 elif [ "$stub" = 1 ]; then
   port="$(free_port)"
   server="http://127.0.0.1:$port"
-  STUB_PORT="$port" STUB_IDLE="$idle" STUB_LOG=1 nohup bun "$repo/scripts/stub/stub.ts" >"$dir/stub.log" 2>&1 &
+  STUB_PORT="$port" STUB_IDLE="$idle" STUB_LARGE="$large" STUB_LOG=1 nohup bun "$repo/scripts/stub/stub.ts" >"$dir/stub.log" 2>&1 &
   echo $! >>"$dir/pids"
 else
   args=(--hub --seed)

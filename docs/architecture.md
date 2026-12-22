@@ -153,7 +153,7 @@ lanes in `lanes.rs`), `workspace/terminal/` (the ⌘J panel: an `alacritty_termi
 `/api/terms` terminal painted on a canvas, plus run-in-terminal), `hub/` (the local hub copy as a GPUI entity: opens
 `assistant.db` in the app data folder, keeps the shown rows per synced table and syncs through
 `/api/assistant/sync` once a minute and after each edit; `hub/home/` the Home page, `hub/tasks/` the Tasks page, `hub/meetings/` the Meetings pages, `hub/wiki/` the Library (index, page, Review), `hub/board/` the Board, `hub/jobs/` Routines, `hub/search/` the hub Search page, `hub/ask/` the Ask bar under hub pages, `hub/rows.rs` shared row helpers, `hub/plan.rs` the day planner,
-`hub/long.rs` a whole page as one list that builds only the rows in view, `hub/memo.rs` values computed once per change of the
+`hub/long.rs` a whole page as one list that builds only the rows in view, `theme/in_view.rs` the same for a card of equally high rows inside a scrolling page, `hub/memo.rs` values computed once per change of the
 rows, and `hub/time.rs` local-time helpers), `finance/` (the Finance page: Markets, Portfolio, Watchlist, My finances and a stock
 or instrument page over the server's `/api/finance*` routes, `net/finance.rs`; `rules.rs`, `market.rs`, `world.rs` and
 `personal_rules.rs` port the shared finance view logic with `finance.json`, `market.json`, `money.json` and

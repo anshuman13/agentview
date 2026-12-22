@@ -1,5 +1,6 @@
 // Stands in for the AgentView server and the hub: the desktop test copy
-// (scripts/desktop-test.sh --stub) talks to it. STUB_IDLE=1 leaves no chat and no build running.
+// (scripts/desktop-test.sh --stub) talks to it. STUB_IDLE=1 leaves no chat and no build running, STUB_LARGE=1 gives the
+// tool pages a year of generated rows (large.ts).
 // POST /stub/chat scripts the open chat for energy measurements: `idle`, `running [chats]` (no new content) or
 // `streaming [chats]` (20 appends a second), with 1 to 3 chats running.
 // POST /stub/send passes server messages (one or a list, as JSON) to the windows that show the open chat.
@@ -18,6 +19,7 @@ import live from './fixtures/live.json';
 import personal from './fixtures/personal.json';
 import sessions from './fixtures/sessions.json';
 import spawned from './fixtures/spawned.json';
+import { largeGet } from './large';
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -1161,6 +1163,8 @@ const LONG: Record<string, (u: URL) => unknown> = {
   '/api/finance': () => longHoldings(financePage()),
 };
 
+const LARGE = process.env.STUB_LARGE === '1' ? largeGet(GET) : {};
+
 // With the cookie av-slow=1 every answer but the event stream waits 700ms, so the loading states show.
 const isSlow = (req: Request) => /(^|;\s*)av-slow=1/.test(req.headers.get('cookie') ?? '');
 
@@ -1292,7 +1296,7 @@ function answer(req: Request) {
     const stock = stockPage(u.searchParams.get('symbol'));
     return stock ? json(stock) : json({ error: 'Not on the watchlist' }, 404);
   }
-  const get = (isLong(req) ? LONG[u.pathname] : undefined) ?? GET[u.pathname];
+  const get = (isLong(req) ? LONG[u.pathname] : undefined) ?? LARGE[u.pathname] ?? GET[u.pathname];
   if (get) return reply(withConflict(req, u.pathname, get(u)));
   if (process.env.STUB_LOG) console.error('stub: unhandled, answered []', req.method, u.pathname);
   return json([]);

@@ -2,7 +2,8 @@
 # Starts a server (and with --hub a hub) whose state all lives in a fresh temp dir, for audit measurements that must not
 # touch ~/.agentview, the live server on :7777 or the live hub on :7790.
 #   scripts/audit/sandbox.sh [--hub] [--seed] [--large]   start; prints the dir and ports, writes <dir>/sandbox.env;
-#                                               --large adds the hub rows of a year of use (seed-large.ts)
+#                                               --large adds the hub rows of a year of use (seed-large.ts) and
+#                                               makes demo a repository with 3,000 changed files (seed-repo.ts)
 #   scripts/audit/sandbox.sh stop <dir>         stop the processes started for <dir>
 #   scripts/audit/sandbox.sh quit <dir>         stop them as the menu bar's Quit does, and check the host saved and left
 #
@@ -104,6 +105,7 @@ if [ "$seed" = 1 ]; then
   [ "$hub" = 1 ] && args+=(--hub-rows 500)
   [ "$large" = 1 ] && args+=(--large)
   bun "$repo/scripts/audit/seed-chats.ts" "$dir" "${args[@]+"${args[@]}"}"
+  [ "$large" = 0 ] || bun "$repo/scripts/audit/seed-repo.ts" "$PROJECT_DIR"
 fi
 
 : >"$dir/pids"
