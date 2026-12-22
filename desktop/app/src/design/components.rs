@@ -1,7 +1,7 @@
 // The Components and Other pages sections: the window's shared view pieces, each page with a live demo (`demos.rs`).
 use gpui_kit::{AnyElement, Context};
 
-use super::{Design, demos};
+use super::{Design, charts, demos};
 
 pub struct Component {
     pub slug: &'static str,
@@ -161,9 +161,9 @@ pub const HELPERS: [Component; 10] = [
     Component {
         slug: "chart",
         name: "Line chart and sparkline",
-        summary: "A line scaled to its range, and a small one for rows",
-        pieces: &["finance::view::line_chart", "finance::view::spark"],
-        demo: demos::chart,
+        summary: "A period's values over real dates, and a small line for rows",
+        pieces: &["theme::chart::chart", "theme::chart::head", "theme::chart::spark"],
+        demo: charts::charts,
     },
     Component {
         slug: "note",

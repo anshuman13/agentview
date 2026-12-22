@@ -49,9 +49,10 @@ and options (the regular monthly expiry nearest 91 days out). A change that star
 The VIX page shows the term structure.
 
 **Portfolio** has the total in NOK with its line, Accounts, Holdings with Returns, Transactions with filters, and Dividends
-and fees. Returns rebases the portfolio, SPY and QQQ to 100; the portfolio line uses IB's time-weighted returns where they
+and fees. Returns shows the portfolio, SPY and QQQ in percent from the same first day; the portfolio line uses IB's time-weighted returns where they
 cover the range, so deposits are not gains. The tax estimate is net unrealised gain (at least 0) x 0.22 x 1.72, which
-ignores ASK and the shielding deduction.
+ignores ASK and the shielding deduction. Point at a chart, or click it and use Left and Right (with Shift a week), to read a
+day's value above it.
 
 **Watchlist** lives only in AgentView. It holds every current holding, which cannot be removed, plus symbols you add.
 

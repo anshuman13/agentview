@@ -7,11 +7,12 @@ use super::Finance;
 use super::data::{WorldRow, WorldSection};
 use super::page;
 use super::rules::sync_error_hint;
-use super::view::{error_line, link, nb, note, pct, price, spark, tone, trail, when};
+use super::view::{error_line, link, nb, note, pct, price, tone, trail, when};
 use super::world::{
     SECTOR_RANGES, has_data, heat_step, markets_as_of, movers, no_data_text, own_as_of, sector_rows, treemap,
     watch_mover_rows,
 };
+use crate::theme::chart::spark;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 

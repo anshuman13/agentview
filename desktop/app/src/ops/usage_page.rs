@@ -6,10 +6,11 @@ use serde_json::{Value, json};
 
 use super::data::{UsageAccount, UsageReport};
 use super::usage::{self, TOKEN_KINDS};
-use crate::finance::page;
+use crate::finance::view::nb;
 use crate::hub::now_ms;
 use crate::net::Api;
 use crate::shell::history::{PageScroll, Spot};
+use crate::theme::chart::{self, Series};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
@@ -22,6 +23,8 @@ pub struct UsagePage {
     pub pick: String,
     pub tokens_open: bool,
     scroll: PageScroll,
+    // The day the 7 days' chart points at.
+    chart: Entity<chart::Cursor>,
 }
 
 impl UsagePage {
@@ -35,6 +38,7 @@ impl UsagePage {
             pick: String::new(),
             tokens_open: false,
             scroll: PageScroll::default(),
+            chart: chart::cursor(cx),
         }
     }
 
@@ -178,36 +182,19 @@ impl UsagePage {
         kit::list(rows, kit::ROW_PAD, c)
     }
 
-    fn week_el(a: &UsageAccount, c: &Colors) -> Option<Div> {
+    fn week_el(&self, a: &UsageAccount, c: &Colors) -> Option<Div> {
         let (five, week) = usage::day_peaks(&a.series, now_ms(), &TimeZone::system());
         if five.is_empty() && week.is_empty() {
             return None;
         }
-        let m = page::marks(c);
-        let series = vec![
-            page::Series {
-                label: "5-hour".into(),
-                color: m.one,
-                points: five,
-            },
-            page::Series {
-                label: "Weekly".into(),
-                color: m.six,
-                points: week,
-            },
-        ]
-        .into_iter()
-        .filter(|s| !s.points.is_empty())
-        .collect();
+        let series = [("5-hour", c.chart1, five), ("Weekly", c.chart6, week)]
+            .into_iter()
+            .filter(|(_, _, points)| !points.is_empty())
+            .map(|(name, color, points)| Series::new(name, color, points))
+            .collect();
         Some(kit::group(
             kit::section("Last 7 days", c),
-            kit::card(c).p(tokens::SPACE_16).child(page::line_chart(
-                series,
-                Some(0.0),
-                |n| format!("{}%", usage::jround(n)),
-                page::long_day,
-                c,
-            )),
+            chart::chart("usage-week", &self.chart, series, |n| format!("{}%", nb(n, 0, 1))).baseline(0.0),
         ))
     }
 
@@ -334,7 +321,7 @@ impl Render for UsagePage {
                         }));
                     col = col
                         .child(kit::group(kit::section("Limits", &c), Self::limits_el(a, &c)))
-                        .children(Self::week_el(a, &c))
+                        .children(self.week_el(a, &c))
                         .child(kit::list(vec![tokens_row.into_any_element()], kit::LEAD_INSET, &c));
                 }
             }

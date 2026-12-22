@@ -703,9 +703,8 @@ impl Meetings {
         .detach();
     }
 
-    // What shows, for Back and Forward.
     // The list of the open mode.
-    fn rows(&self) -> &LongList {
+    fn open_list(&self) -> &LongList {
         if self.mode == Mode::Log {
             &self.decisions.list
         } else {
@@ -713,10 +712,11 @@ impl Meetings {
         }
     }
 
+    // What shows, for Back and Forward.
     pub fn place(&self) -> Spot {
         match &self.view {
             View::List if self.mode == Mode::List => Spot::new(&[], self.list.at()),
-            View::List => Spot::new(&["mode", self.mode.label()], self.rows().at()),
+            View::List => Spot::new(&["mode", self.mode.label()], self.open_list().at()),
             View::Meeting(k) => Spot::new(&["meeting", k], self.page.at()),
             View::Series { profile, title } => Spot::new(&["series", profile, title], self.page.at()),
             View::Person(name) => Spot::new(&["person", name], self.page.at()),
@@ -750,7 +750,7 @@ impl Meetings {
             self.enter(window, cx);
         }
         let list = if self.view == View::List {
-            self.rows()
+            self.open_list()
         } else {
             &self.page
         };

@@ -1,5 +1,5 @@
-// The pieces every Finance view draws with: Norwegian number text, value rows, stat tiles, segmented choices and line
-// charts, and the page frame with the view switch and the actions.
+// The pieces every Finance view draws with: Norwegian number text, value rows, stat tiles and segmented choices,
+// and the page frame with the view switch and the actions.
 use crate::theme::kit::Tip as _;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -51,6 +51,25 @@ pub fn pct(n: Option<f64>) -> String {
     n.map_or("-".into(), |n| {
         format!("{}{}%", if n > 0.0 { "+" } else { "" }, nb(n, 2, 2))
     })
+}
+
+// "+20,2%", for the change of a period.
+pub fn pct1(n: f64) -> String {
+    let n = (n * 10.0).round() / 10.0;
+    format!("{}{}%", if n > 0.0 { "+" } else { "" }, nb(n, 1, 1))
+}
+
+// The words for a chart's period, after its change.
+pub fn period(range: &str) -> &'static str {
+    match range {
+        "1M" => "past month",
+        "6M" => "past 6 months",
+        "1Y" => "past year",
+        "2Y" => "past 2 years",
+        "5Y" => "past 5 years",
+        "10Y" => "past 10 years",
+        _ => "all time",
+    }
 }
 
 pub fn share(n: Option<f64>) -> String {
@@ -214,66 +233,12 @@ pub fn stats(tiles: impl IntoIterator<Item = Div>) -> Div {
         .children(tiles)
 }
 
-// A line over `values`, scaled to its own range; `marks` are dots at value indexes.
-pub fn line_chart(
-    values: Vec<f64>,
-    color: Hsla,
-    w: impl Into<Length> + Clone,
-    h: Pixels,
-    marks: Vec<(usize, Hsla)>,
-) -> AnyElement {
-    canvas(
-        |_, _, _| {},
-        move |b, _, window, _| {
-            if values.len() < 2 {
-                return;
-            }
-            let (lo, hi) = values
-                .iter()
-                .fold((f64::MAX, f64::MIN), |(lo, hi), v| (lo.min(*v), hi.max(*v)));
-            let span = if hi > lo { hi - lo } else { 1.0 };
-            let (bw, bh) = (
-                f64::from(f32::from(b.size.width)),
-                f64::from(f32::from(b.size.height)) - 4.0,
-            );
-            let at = |i: usize, v: f64| {
-                let x = bw * i as f64 / (values.len() - 1) as f64;
-                let y = 2.0 + bh - (v - lo) / span * bh;
-                point(b.origin.x + px(x as f32), b.origin.y + px(y as f32))
-            };
-            let mut p = PathBuilder::stroke(px(1.5));
-            p.move_to(at(0, values[0]));
-            for (i, v) in values.iter().enumerate().skip(1) {
-                p.line_to(at(i, *v));
-            }
-            if let Ok(path) = p.build() {
-                window.paint_path(path, color);
-            }
-            let r = px(3.);
-            for (i, tone) in &marks {
-                if let Some(v) = values.get(*i) {
-                    let c = at(*i, *v);
-                    let dot = Bounds::new(point(c.x - r, c.y - r), size(r * 2., r * 2.));
-                    window.paint_quad(fill(dot, *tone).corner_radii(r));
-                }
-            }
-        },
-    )
-    .flex_none()
-    .w(w)
-    .h(h)
-    .into_any_element()
-}
-
-pub fn spark(closes: &[f64], _up: Option<bool>, c: &Colors) -> AnyElement {
-    line_chart(closes.to_vec(), c.fg_muted, px(64.), px(16.), vec![])
-}
-
+// A price line's colour: its period's direction.
 pub fn chart_color(change: Option<f64>, c: &Colors) -> Hsla {
     match change.map(super::rules::line_tone) {
-        Some("ok") => c.ok,
-        Some("err") => c.err,
-        _ => c.accent,
+        Some("ok") => c.gain,
+        Some("err") => c.loss,
+        _ => c.fg_muted,
     }
 }
 

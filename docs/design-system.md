@@ -191,7 +191,7 @@ Stage, Unstage and Discard show on hover in the same place, so nothing moves.
 
 ## Charts
 
-Rules for every chart in both clients (Finance value, stock price, gain bars, allocation, VIX term, sparklines). The desktop draws them in `finance/view.rs` and `finance/market.rs` with the colours of `Marks` in `finance/page.rs`; the phone in `nativeapp/ui/Charts.kt`. The token names below are the phone's.
+Rules for every chart in both clients (Finance value, stock price, gain bars, allocation, VIX term, sparklines). The desktop draws every line with `theme/chart.rs` and the bars and heat map in `finance/`; the phone uses `nativeapp/ui/Charts.kt`. The token names below are the phone's.
 
 Form:
 - Change over time is a line, a comparison of amounts is a horizontal bar, shares of a whole are share bars. A single number is a stat, not a chart.
@@ -210,7 +210,18 @@ Marks:
 - Trade markers: an up triangle for a buy, a down triangle for a sell, in `fg` with the `bg` ring.
 - Sparklines are 1.5px, no axis or labels, coloured `gain` or `loss` by the period's direction (`sparkline().up`), neutral `fgMuted` when unknown.
 
-Axes and labels (no chart junk):
+The desktop's line chart (`theme/chart.rs`, shown on the Design page under Line chart and sparkline):
+- One chart for every line: portfolio, stock, index, returns and Usage's 7 days. It takes the full width of the page column, without a card or frame. The plot is 240px high from 700px width, else 180px, with the dates under it.
+- A single series has an area in its own colour, 18% at the line's top to 0% at the bottom. Two or more have none, and a legend above the plot names each with its value.
+- Three value labels on the right at round steps (1, 2, 2.5 or 5 times a power of ten), each with a 1px `chartGrid` line. The range has 8% air above and below and spans at least 2% of the value, so a tiny change stays small. It does not start at 0.
+- Five dates from 700px width, else three: "14 Dec" for up to 3 months, "Oct" for up to 2 years, "2024" beyond. "Dec 2025" replaces "Dec" where the same month would show twice in a row.
+- x is the real date. More than 7 days without data leaves a hole, with a 2px dash of `chartGrid` across. One point is a dot, and no points say "No values for this period" in the chart's height.
+- A stock's or index's line takes `gain` or `loss` by its period's change. The portfolio's stays `chart1`, and the change above it takes the colour.
+- In percent mode the 0% line is drawn and always labelled, and the area lies between it and the line on both sides.
+- Under the mouse, a 1px `fgMuted` line marks the nearest day with an 8px dot on each series. The number above the chart (`chart::head`), its change and the period's name turn into that day's value, change since the start and date. With the chart focused, Left and Right move a day, Shift with them a week, and Escape ends it. Nothing floats over the line.
+- Sparklines (`chart::spark`) are 64x24px.
+
+Axes and labels on the phone (no chart junk):
 - One quiet axis: min and max value labels in Caption `fgMuted`, start and end dates under the first and last point (end labels sit in a gutter beside the plot, not over the dates). No gridlines beyond one `chartGrid` baseline (zero for gain bars, the range start for rebased lines). No chart borders, shadows or 3D, and no fill under a line except `area` on a single series.
 - At most 3 series: label each directly at its line end with its name, no legend. More than 3: a legend row of swatch and name above the plot, in series order.
 - Never a number on every point; the readout carries values.
@@ -231,9 +242,9 @@ Treemap (heatmap of companies):
 - A Heatmap / Table toggle sits above, remembered per device; the table is the accessible view with the same numbers.
 
 Interaction:
-- On the phone a tap or drag on the plot shows a readout (date, each series' value); it clears on lift or a tap outside. The hit target is the full plot height. The desktop has no readout.
+- On the phone a tap or drag on the plot shows a readout (date, each series' value); it clears on lift or a tap outside. The hit target is the full plot height. The desktop's is described above.
 - Ranges (1M / 6M / 1Y / 2Y, or 1M / 1Y / All) are a segmented control above the chart; the default is chosen per chart in the spec.
-- An empty range shows a one-line empty state in place of the plot, not an empty axis.
+- An empty range shows a one-line empty state in place of the plot, not an empty axis. The range buttons stay.
 
 ## Phone (native Android)
 

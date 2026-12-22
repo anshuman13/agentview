@@ -11,11 +11,12 @@ use super::market::{
 };
 use super::rules::{add_days, holding_rows, trade_gap};
 use super::view::{
-    Row, card_group, chart_color, error_line, line_chart, nb, nok, note, pct, price, qty, section, value_row, when,
+    Row, card_group, chart_color, error_line, nb, nok, note, pct, pct1, period, price, qty, section, value_row, when,
 };
 use super::world::no_data_text;
 use crate::hub::now_ms;
 use crate::hub::wiki::AskChat;
+use crate::theme::chart::{self, Series};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
@@ -101,56 +102,44 @@ impl Finance {
             },
             cx,
         );
-        let dots: Vec<(usize, Hsla)> = marks
-            .iter()
-            .filter_map(|(day, buy)| {
-                series
-                    .points
-                    .iter()
-                    .position(|p| p.day >= *day)
-                    .map(|i| (i, if *buy { c.ok } else { c.err }))
-            })
-            .collect();
-        let change = series.change_abs.map(|a| {
-            let sign = if a > 0.0 { "+" } else { "" };
-            format!(
+        let many = series.points.len() > 1;
+        let line = Series::new(
+            "",
+            chart_color(series.change_abs, &c),
+            series.points.into_iter().map(|p| (p.day, p.close)),
+        );
+        let head = line.read(self.chart.read(cx).day()).map(|r| {
+            let sign = if r.change > 0.0 { "+" } else { "" };
+            let change = format!(
                 "{sign}{}{cur}{}",
-                nb(a, 2, 2),
-                series
-                    .change_pct
-                    .map_or(String::new(), |p| format!(" {}", pct(Some(p))))
+                nb(r.change, 2, 2),
+                r.pct.map_or(String::new(), |p| format!("  {}", pct1(p)))
+            );
+            chart::head(
+                format!("{}{cur}", price(Some(r.value))),
+                many.then(|| (change, super::view::tone(Some(r.change), &c))),
+                r.day
+                    .map_or_else(|| period(self.stock_range).to_string(), chart::day_text),
+                &c,
             )
         });
-        let values: Vec<f64> = series.points.iter().map(|p| p.close).collect();
+        let traded = !marks.is_empty();
+        let plot = chart::chart("fn-price", &self.chart, vec![line], |n| {
+            nb(n, 0, if n.abs() < 10.0 { 4 } else { 2 })
+        })
+        .marks(marks);
+        let small = |text: String| div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(text);
         let body = div()
             .flex()
             .flex_col()
-            .gap(tokens::SPACE_8)
-            .p(tokens::SPACE_16)
-            .children(change.map(|t| {
-                div()
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(super::view::tone(series.change_abs, &c))
-                    .child(t)
-            }))
-            .when(!marks.is_empty(), |d| {
-                d.child(
-                    div()
-                        .text_size(tokens::TEXT_SMALL)
-                        .text_color(c.fg_muted)
-                        .child("Dots: green buy, red sell"),
-                )
+            .gap(tokens::SPACE_16)
+            .children(head)
+            .child(plot)
+            .when(traded, |d| {
+                d.child(small("Triangles: up for a buy, down for a sell".into()))
             })
-            .child(if values.len() > 1 {
-                line_chart(values, chart_color(series.change_abs, &c), relative(1.), px(180.), dots).into_any_element()
-            } else {
-                div()
-                    .text_color(c.fg_muted)
-                    .child("No closes stored yet")
-                    .into_any_element()
-            })
-            .children(foot.map(|f| div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(f)));
-        card_group([section("Price", Some(picker.into_any_element()), &c), body]).into_any_element()
+            .children(foot.map(small));
+        kit::group(section("Price", Some(picker.into_any_element()), &c), body).into_any_element()
     }
 
     fn stock_el(&self, s: &StockPage, cx: &mut Context<Self>) -> Div {

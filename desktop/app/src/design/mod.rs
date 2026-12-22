@@ -1,6 +1,7 @@
 // The Design page, the design system site in the window: an overview, the guidelines from `docs/design`, the tokens
 // in both themes and the shared view pieces with live demos. The nav has a search field; Up and Down move over it, Enter
 // opens. A narrow window shows either the overview or a page, not the nav beside it.
+mod charts;
 mod components;
 mod demos;
 mod examples;
@@ -22,6 +23,7 @@ use swatches::TOKEN_GROUPS;
 
 use crate::hub::reveal::Reveal;
 use crate::shell::history::{Spot, Top};
+use crate::theme::chart;
 
 actions!(design, [NextPage, PrevPage, OpenPage, FocusSearch, Back]);
 
@@ -94,6 +96,7 @@ pub struct Design {
     seg: &'static str,
     on: bool,
     field: Entity<InputState>,
+    charts: [Entity<chart::Cursor>; charts::EXAMPLES],
     _sub: Subscription,
 }
 
@@ -132,6 +135,7 @@ impl Design {
             seg: demos::SEG_OPTIONS[0].0,
             on: true,
             field: cx.new(|cx| InputState::new(window, cx).placeholder("Search tasks")),
+            charts: std::array::from_fn(|_| chart::cursor(cx)),
             _sub: sub,
         }
     }

@@ -4,8 +4,9 @@ use gpui_kit::*;
 
 use super::Finance;
 use super::market::{WATCH_SORTS, WatchRow, quotes_as_of, sparkline, watch_rows};
-use super::view::{Row, card_group, link, nb, note, price, spark, value_row, when};
+use super::view::{Row, card_group, link, nb, note, price, value_row, when};
 use crate::hub::now_ms;
+use crate::theme::chart::spark;
 use crate::theme::{Theme, kit};
 
 fn sign(n: f64) -> String {

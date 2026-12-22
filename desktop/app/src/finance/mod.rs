@@ -31,6 +31,7 @@ use crate::net::Api;
 use crate::shell::history::{PageScroll, Spot, Top};
 use crate::shell::wake::{self, Scope};
 use crate::sidebar::Page;
+use crate::theme::chart;
 use data::{FinanceData, InstrumentPage, MarketData, PersonalPage, StockPage, WorldView};
 use rules::TxnFilter;
 
@@ -42,6 +43,7 @@ const TXN_PAGE: usize = 100;
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([KeyBinding::new("escape", Back, Some(CONTEXT))]);
+    chart::init(cx);
 }
 
 // One route's data, its error and whether a fetch runs.
@@ -99,6 +101,8 @@ pub struct Finance {
     pub txn_text: Entity<InputState>,
     pub note: Option<String>,
     pub menu: bool,
+    // The day the shown chart points at; one page shows one chart.
+    pub chart: Entity<chart::Cursor>,
     pub heat_w: std::rc::Rc<std::cell::Cell<f32>>,
     // The list keeps its place while a stock or instrument is open over it.
     pub scroll: ScrollHandle,
@@ -147,6 +151,7 @@ impl Finance {
             txn_text,
             note: None,
             menu: false,
+            chart: chart::cursor(cx),
             heat_w: Default::default(),
             scroll: ScrollHandle::new(),
             detail_scroll: PageScroll::default(),

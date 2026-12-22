@@ -140,6 +140,9 @@ pub fn watch_editor(view: &Entity<EditorState>) -> impl IntoElement + use<> {
 
 #[cfg(test)]
 mod tests {
+    // Over the test macro that gpui_kit exports.
+    use core::prelude::v1::test;
+
     use super::*;
 
     fn by(x: f32, y: f32) -> ScrollDelta {

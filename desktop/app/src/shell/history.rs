@@ -192,6 +192,9 @@ impl Trail {
 
 #[cfg(test)]
 mod tests {
+    // Over the test macro that gpui_kit exports.
+    use core::prelude::v1::test;
+
     use super::*;
 
     fn at(item: &[&str]) -> Place {

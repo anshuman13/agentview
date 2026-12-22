@@ -11,7 +11,7 @@ use gpui_kit::*;
 use super::Design;
 use crate::finance::view as finance;
 use crate::ops;
-use crate::theme::{Colors, Theme, kit, tokens};
+use crate::theme::{Colors, Theme, chart, kit, tokens};
 
 pub const SEG_OPTIONS: [(&str, &str); 3] = [("day", "Day"), ("week", "Week"), ("month", "Month")];
 
@@ -297,7 +297,7 @@ pub fn value_row(_: &Design, cx: &mut Cx) -> AnyElement {
             change: Some("+1,4 %".into()),
             tone: Some(1.),
         },
-        Some(finance::spark(&SERIES, Some(true), &c)),
+        Some(chart::spark(&SERIES, Some(true), &c)),
         &c,
     )
     .into_any_element()
@@ -311,21 +311,6 @@ pub fn stat(_: &Design, cx: &mut Cx) -> AnyElement {
         finance::stat("This year", "-1,2 %".into(), Some(-1.), None, &c),
     ])
     .into_any_element()
-}
-
-pub fn chart(_: &Design, cx: &mut Cx) -> AnyElement {
-    let c = colors(cx);
-    line()
-        .items_end()
-        .child(finance::line_chart(
-            SERIES.to_vec(),
-            c.accent,
-            px(240.),
-            px(120.),
-            vec![(11, c.accent)],
-        ))
-        .child(finance::spark(&SERIES, Some(false), &c))
-        .into_any_element()
 }
 
 pub fn note(_: &Design, cx: &mut Cx) -> AnyElement {

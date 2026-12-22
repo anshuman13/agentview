@@ -10,17 +10,17 @@ use super::data::{Account, FinanceData, Txn};
 use super::market::{
     INDEX_SYMBOLS, Line, drawdown, gain_bars, portfolio_line, realised_gain, rebased, sector_shares, tax_estimate,
 };
-use super::page;
 use super::rules::{
     HOLDING_SORTS, HoldingRow, SERIES_RANGES, Share, TXN_TYPES, dividends_and_fees, filter_txns, holding_rows,
     staleness, summary, sync_error_hint, trade_gap, value_series,
 };
 use super::view::{
-    Row, card_group, error_line, link, nb, nok, note, qty, section, share, signed_nok, stat, stat_tile, stats,
-    value_row,
+    Group, Row, card_group, error_line, link, nb, nok, note, pct1, period, qty, section, share, signed_nok, stat,
+    stats, tone, value_row,
 };
 use crate::hub::now_ms;
 use crate::hub::wiki::index::small;
+use crate::theme::chart::{self, Series};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
@@ -35,7 +35,7 @@ fn today() -> String {
     crate::hub::time::local(now_ms()).date().to_string()
 }
 
-fn pct1(n: Option<f64>) -> String {
+fn drop_pct(n: Option<f64>) -> String {
     n.map_or("-".into(), |n| format!("{}%", nb(n, 0, 1)))
 }
 
@@ -115,16 +115,6 @@ impl Finance {
         let c = Theme::of(cx).c;
         let s = summary(d);
         let pts = value_series(&d.snapshots, self.range, &today());
-        let change = (pts.len() > 1).then(|| pts[pts.len() - 1].value_nok - pts[0].value_nok);
-        let sub = [
-            change.map(|ch| format!("{} in {}", signed_nok(Some(ch)), self.range)),
-            Some(s.note.clone()),
-        ]
-        .into_iter()
-        .flatten()
-        .filter(|t| !t.is_empty())
-        .collect::<Vec<_>>()
-        .join(" · ");
         let picker = self.seg(
             "fn-range",
             &ranges(),
@@ -135,31 +125,27 @@ impl Finance {
             },
             cx,
         );
-        let first = pts.first().map(|p| p.value_nok);
-        let last = pts.last().map(|p| p.value_nok);
-        let change_text = match (first, last) {
-            (Some(b), Some(v)) if pts.len() > 1 && b != 0.0 => {
-                let tenths = ((v - b) * 1000.0 / b.abs()).round();
-                let m = page::marks(&c);
-                Some(if tenths == 0.0 {
-                    ("0.0%".to_string(), c.fg_muted)
-                } else {
-                    (
-                        format!("{}{:.1}%", if tenths > 0.0 { "+" } else { "-" }, tenths.abs() / 10.0),
-                        if tenths > 0.0 { m.gain } else { m.loss },
-                    )
-                })
-            }
-            _ => None,
-        };
-        let series = vec![page::Series {
-            label: String::new(),
-            color: page::marks(&c).one,
-            points: pts.iter().map(|p| (p.day.clone(), p.value_nok)).collect(),
-        }];
-        kit::card(&c)
-            .gap(tokens::SPACE_12)
-            .p(tokens::SPACE_16)
+        let many = pts.len() > 1;
+        let line = Series::new("", c.chart1, pts.into_iter().map(|p| (p.day, p.value_nok)));
+        let read = line.read(self.chart.read(cx).day());
+        let pointed = read.filter(|r| r.day.is_some());
+        let change = read.filter(|_| many).map(|r| {
+            let pct = r.pct.map_or(String::new(), |p| format!("{}  ", pct1(p)));
+            (format!("{pct}{}", signed_nok(Some(r.change))), tone(Some(r.change), &c))
+        });
+        let head = chart::head(
+            nok(Some(pointed.map_or(s.total_nok, |r| r.value))),
+            change,
+            pointed
+                .and_then(|r| r.day)
+                .map_or_else(|| period(self.range).to_string(), chart::day_text),
+            &c,
+        );
+        let plot = chart::chart("fn-value", &self.chart, vec![line], |n| nb(n, 0, 2));
+        div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_16)
             .child(
                 div()
                     .flex()
@@ -167,20 +153,11 @@ impl Finance {
                     .items_start()
                     .justify_between()
                     .gap(tokens::SPACE_8)
-                    .child(
-                        stat_tile(
-                            "Total",
-                            nok(Some(s.total_nok)),
-                            c.fg_strong,
-                            change_text,
-                            Some(sub).filter(|t| !t.is_empty()),
-                            &c,
-                        )
-                        .flex_none(),
-                    )
+                    .child(head)
                     .child(picker),
             )
-            .child(page::line_chart(series, None, |n| nok(Some(n)), page::long_day, &c))
+            .child(plot)
+            .when(!s.note.is_empty(), |d| d.child(note(s.note, &c).p_0()))
     }
 
     fn account_row(&self, a: &Account, s: Option<&Share>, mine: bool, c: &Colors) -> Div {
@@ -319,7 +296,7 @@ impl Finance {
             .as_ref()
             .map(|m| sector_shares(d, m))
             .unwrap_or_default();
-        let mut out = super::view::Group::default();
+        let mut out = Group::default();
         for (label, rows) in [
             (
                 "Accounts",
@@ -370,33 +347,19 @@ impl Finance {
             points: closes(s),
         }));
         let lines = rebased(&series, self.range, &today);
-        let vs: Vec<String> = lines
-            .iter()
-            .filter_map(|l| {
-                l.points.last().map(|p| {
-                    format!(
-                        "{} {}{}",
-                        l.key,
-                        if p.close > 100.0 { "+" } else { "" },
-                        pct1(Some(p.close - 100.0))
-                    )
-                })
-            })
-            .collect();
         let source = if line.source == "twr" {
             "Time-weighted return, deposits excluded"
         } else {
             "NOK value, deposits count as gains"
         };
-        let colors = [c.accent, c.ok, c.warn];
-        let chart = lines
+        let colors = [c.chart1, c.chart2, c.chart3];
+        let series = lines
             .iter()
             .zip(colors)
             .filter(|(l, _)| l.points.len() > 1)
-            .map(|(l, color)| page::Series {
-                label: l.key.clone(),
-                color,
-                points: l.points.iter().map(|p| (p.day.clone(), p.close)).collect(),
+            .map(|(l, color)| {
+                let points = l.points.iter().map(|p| (p.day.clone(), p.close - 100.0));
+                Series::new(l.key.clone(), color, points)
             })
             .collect();
         let realised_note = match (&gap, realised.skipped) {
@@ -458,48 +421,46 @@ impl Finance {
             },
             cx,
         );
-        card_group([
-            section("Returns", Some(picker.into_any_element()), &c),
-            note(format!("{source} · rebased to 100 · {}", vs.join(" · ")), &c),
-            div().p(tokens::SPACE_16).child(page::line_chart(
-                chart,
-                Some(100.0),
-                |n| nb(n, 0, 1),
-                page::long_day,
-                &c,
-            )),
-        ])
-        .when(!missing.is_empty(), |d| {
-            d.child(note(format!("No price history for {} yet", missing.join(" and ")), &c))
-        })
-        .child(stats([
-            stat("From peak", pct1(dd.current_pct), dd.current_pct, None, &c),
-            stat(
-                &format!("Largest drop, {}", self.range),
-                pct1(dd.max_pct),
-                dd.max_pct,
-                dd_days,
-                &c,
-            ),
-            stat(
-                "Realised",
-                signed_nok(Some(realised.total_nok)),
-                Some(realised.total_nok),
-                Some(realised_note),
-                &c,
-            ),
-            stat(
-                "Unrealised",
-                signed_nok(Some(unrealised)),
-                Some(unrealised),
-                Some("Current holdings".into()),
-                &c,
-            ),
-            stat("Tax estimate", nok(Some(tax.tax_nok)), None, Some(tax.note.clone()), &c),
-        ]))
-        .section(section("Gain per holding", None, &c))
-        .children(bars)
-        .into_any_element()
+        let lines = div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_16)
+            .child(note(source, &c).p_0())
+            .child(chart::chart("fn-returns", &self.chart, series, pct1).percent())
+            .when(!missing.is_empty(), |d| {
+                d.child(note(format!("No price history for {} yet", missing.join(" and ")), &c).p_0())
+            });
+        let numbers = Group::default()
+            .child(stats([
+                stat("From peak", drop_pct(dd.current_pct), dd.current_pct, None, &c),
+                stat(
+                    &format!("Largest drop, {}", self.range),
+                    drop_pct(dd.max_pct),
+                    dd.max_pct,
+                    dd_days,
+                    &c,
+                ),
+                stat(
+                    "Realised",
+                    signed_nok(Some(realised.total_nok)),
+                    Some(realised.total_nok),
+                    Some(realised_note),
+                    &c,
+                ),
+                stat(
+                    "Unrealised",
+                    signed_nok(Some(unrealised)),
+                    Some(unrealised),
+                    Some("Current holdings".into()),
+                    &c,
+                ),
+                stat("Tax estimate", nok(Some(tax.tax_nok)), None, Some(tax.note.clone()), &c),
+            ]))
+            .section(section("Gain per holding", None, &c))
+            .children(bars);
+        kit::group(section("Returns", Some(picker.into_any_element()), &c), lines)
+            .child(numbers)
+            .into_any_element()
     }
 
     fn transactions_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> AnyElement {
@@ -673,7 +634,7 @@ impl Finance {
                 .child(back)
                 .child(head)
                 .child(match page {
-                    "accounts" => super::view::Group::default()
+                    "accounts" => Group::default()
                         .children(
                             d.accounts
                                 .iter()
