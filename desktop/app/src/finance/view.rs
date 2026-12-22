@@ -429,6 +429,27 @@ impl Finance {
         list_row(id, Some("eye-closed"), label, None, vec![show.into_any_element()], &c)
     }
 
+    // A row that opens its stock's page, where the stock has one.
+    pub(super) fn to_stock(&self, row: Stateful<Div>, symbol: &str, cx: &mut Context<Self>) -> Stateful<Div> {
+        if symbol.is_empty() || !self.is_watched(symbol) {
+            return row;
+        }
+        let c = Theme::of(cx).c;
+        let symbol = symbol.to_string();
+        link(row, &c, cx).on_click(cx.listener(move |f, _, window, cx| f.open(symbol.clone(), window, cx)))
+    }
+
+    // "Show all 40" under the first rows of a Portfolio sub page.
+    pub(super) fn all_row(&self, n: usize, cx: &mut Context<Self>) -> Stateful<Div> {
+        let c = Theme::of(cx).c;
+        kit::show_all("fn-all-rows", n, &c)
+            .pl(kit::ROW_PAD)
+            .on_click(cx.listener(|f, _, _, cx| {
+                f.all_rows = true;
+                cx.notify();
+            }))
+    }
+
     // Choices as web's SegmentedControl.
     pub fn seg(
         &self,

@@ -94,6 +94,8 @@ pub struct Finance {
     pub view: &'static str,
     // A Portfolio sub page: returns, transactions, dividends or accounts.
     pub page: Option<&'static str>,
+    // That page shows all its rows.
+    pub all_rows: bool,
     // The open stock or instrument, over the view.
     pub detail: Option<String>,
     pub data: Load<FinanceData>,
@@ -157,6 +159,7 @@ impl Finance {
             // Markets hides nothing on a device that starts hidden.
             view: view.unwrap_or("markets"),
             page: None,
+            all_rows: false,
             detail: None,
             data: Load::default(),
             market: Load::default(),
@@ -418,6 +421,7 @@ impl Finance {
 
     pub fn open_page(&mut self, page: Option<&'static str>, cx: &mut Context<Self>) {
         self.page = page;
+        self.all_rows = false;
         self.scroll.set_offset(Point::default());
         self.load_indexes(cx);
         cx.notify();

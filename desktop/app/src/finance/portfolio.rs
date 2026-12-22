@@ -23,8 +23,8 @@ pub(super) const PAGES: [(&str, &str); 4] = [
     ("dividends", "Dividends and fees"),
     ("accounts", "Accounts"),
 ];
-// What Compare offers: a fund that follows the index, and the index's name.
-const INDEXES: [(&str, &str); 2] = [("SPY", "S&P 500"), ("QQQ", "Nasdaq 100")];
+// What Compare and Returns offer: a fund that follows the index, and the index's name.
+pub(super) const INDEXES: [(&str, &str); 2] = [("SPY", "S&P 500"), ("QQQ", "Nasdaq 100")];
 
 pub(super) fn today() -> String {
     crate::hub::time::local(now_ms()).date().to_string()

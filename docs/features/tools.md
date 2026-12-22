@@ -62,10 +62,12 @@ above the table. From four holdings on, Allocation splits the value by holding, 
 currency or account; with fewer, one line names the currencies. Below that are Returns, Transactions with filters, Dividends
 and fees, and Accounts, which is marked only when a sync failed or is late.
 
-Returns shows the portfolio, SPY and QQQ in percent from the same first day; the portfolio line uses IB's time-weighted returns where they
-cover the range, so deposits are not gains. The tax estimate is net unrealised gain (at least 0) x 0.22 x 1.72, which
-ignores ASK and the shielding deduction. Point at a chart, or click it and use Left and Right (with Shift a week), to read a
-day's value above it.
+Returns shows the portfolio, S&P 500 (SPY) and Nasdaq 100 (QQQ) in percent from the same first day; the portfolio line uses
+IB's time-weighted returns where they cover the range, so deposits are not gains. Under it are what was realised this year
+and in all years (sells against the average cost, fees included), the unrealised gain, the largest drop of the period and
+the tax estimate: net unrealised gain (at least 0) x 0.22 x 1.72, which ignores ASK and the shielding deduction. Gain per
+holding has losses to the left and gains to the right of one line; folded, it keeps the seven largest of both together.
+Point at a chart, or click it and use Left and Right (with Shift a week), to read a day's value above it.
 
 **Watchlist** lives only in AgentView. It holds every current holding, which cannot be removed, plus symbols you add.
 
