@@ -8,7 +8,7 @@ use regex::Regex;
 use serde_json::Value;
 
 use crate::hub::rows::{key, live, same_event};
-use crate::hub::time::{at_time, clock, day_end, day_start, local};
+use crate::hub::time::{at_time, clock, day_end, day_start, week_day};
 
 pub const DAY: i64 = 86_400_000;
 
@@ -516,17 +516,13 @@ pub fn is_live_now(m: &Row, now: i64) -> bool {
     starts(m).is_some_and(|s| s <= now && ends(m).unwrap_or(s) > now)
 }
 
-pub fn day_label(t: i64) -> String {
-    local(t).strftime("%a %-d %b").to_string()
-}
-
 pub fn meeting_meta(m: &Row, now: i64, no_day: bool) -> String {
     let Some(s) = starts(m) else {
         return String::new();
     };
     let other_day = s >= day_end(now) || s < day_start(now);
     let day = if !no_day && other_day {
-        format!("{}, ", day_label(s))
+        format!("{}, ", week_day(s, now))
     } else {
         String::new()
     };
@@ -665,7 +661,7 @@ pub fn group_meetings(meetings: &[Row], now: i64) -> Vec<(String, Vec<Row>)> {
         let label = if day_start(s) == today {
             "Today".to_string()
         } else {
-            day_label(s)
+            week_day(s, now)
         };
         match groups.last_mut() {
             Some(g) if g.0 == label => g.1.push(m),
@@ -891,11 +887,11 @@ pub fn open_questions(meetings: &[Row], now: i64) -> Vec<Question> {
     list
 }
 
-pub fn page_meta(m: &Row, event: bool) -> String {
+pub fn page_meta(m: &Row, event: bool, now: i64) -> String {
     let n = people_of(m).len();
     let time = starts(m).map_or_else(String::new, |s| {
         let end = ends(m).map_or_else(String::new, |e| format!("-{}", clock(e)));
-        format!("{} {}{end}", day_label(s), clock(s))
+        format!("{} {}{end}", week_day(s, now), clock(s))
     });
     if event {
         return time;

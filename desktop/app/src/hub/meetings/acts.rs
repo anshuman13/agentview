@@ -11,7 +11,7 @@ use hubstore::sync::{Row, text};
 
 use super::deeds;
 use super::list::{header, line};
-use super::rules::{actions_of, day_label, display_name, first_name, people_of, same_name, starts};
+use super::rules::{actions_of, display_name, first_name, people_of, same_name, starts};
 use super::text::to_markdown;
 use super::{Meetings, View};
 use crate::hub::home::OpenTask;
@@ -19,7 +19,7 @@ use crate::hub::menu::{self, Entry};
 use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title, shown_title};
 use crate::hub::tasks::actions::{self, Deed};
-use crate::hub::time::{at_time, when};
+use crate::hub::time::{at_time, week_day, when};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
@@ -280,7 +280,7 @@ impl Meetings {
         let k = key(r);
         let meta = if on_person {
             deeds::point_meeting(r, self.meetings(cx)).map(|m| {
-                let day = starts(m).map(day_label).unwrap_or_default();
+                let day = starts(m).map(|s| week_day(s, now_ms())).unwrap_or_default();
                 format!("{} \u{b7} {day}", meeting_title(m))
             })
         } else {

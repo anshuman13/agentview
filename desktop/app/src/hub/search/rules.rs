@@ -6,9 +6,10 @@ use serde_json::Value;
 
 use crate::hub::jobs::rules::job_name;
 use crate::hub::meetings::rules::{attends, rank_meetings, starts};
+use crate::hub::now_ms;
 use crate::hub::rows::{deleted, live, meeting_title, shown_title};
 use crate::hub::tasks::search::{hit_state, match_hits, parse_query, search_tasks};
-use crate::hub::time::{local, meeting_when, when};
+use crate::hub::time::{day, meeting_when, when};
 use crate::hub::wiki::rules::{page_title, rank, search_wiki, sources_of};
 
 pub const GROUP_CAP: usize = 5;
@@ -34,11 +35,6 @@ pub fn shown_scope(scope: &'static str, hits: usize) -> &'static str {
 
 pub fn filter_chips_shown(scope: &str) -> bool {
     scope == "all" || scope == "tasks"
-}
-
-// Web's `dayLabel`: "3 Dec".
-pub fn day_label(t: i64) -> String {
-    local(t).strftime("%-d %b").to_string()
 }
 
 fn lower_chars(s: &str) -> Vec<char> {
@@ -216,7 +212,7 @@ fn task_hit(r: &Row, query: &str, now: i64) -> Hit {
         snippet,
         page: (!meeting.is_empty()).then(|| meeting.into()),
         when: None,
-        state: hit_state(r, now, |at| when(at, now), day_label),
+        state: hit_state(r, now, |at| when(at, now), |at| day(at, now)),
         done: text(r, "status") == "done",
         title_hits,
         snippet_hits,
@@ -355,7 +351,7 @@ pub fn transcript_hits(said: &[(String, String)], meetings: &[Row], plain: &str,
     said.iter()
         .filter_map(|(k, t)| {
             let m = by_key.get(k)?;
-            Some(meeting_hit(m, t.clone(), starts(m).map(day_label)).marked(plain))
+            Some(meeting_hit(m, t.clone(), starts(m).map(|s| day(s, now_ms()))).marked(plain))
         })
         .collect()
 }
@@ -423,7 +419,7 @@ pub fn opened_hits(keys: &[String], data: &Data, now: i64) -> Vec<(Kind, Hit)> {
                         Hit {
                             title: meeting_title(&m),
                             snippet: "Meeting".into(),
-                            when: starts(&m).map(day_label),
+                            when: starts(&m).map(|s| day(s, now)),
                             ..base()
                         },
                     ))

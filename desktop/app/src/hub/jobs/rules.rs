@@ -3,9 +3,9 @@
 use hubstore::sync::{Row, num, parse_times, text};
 use serde_json::{Map, Value, json};
 
-use crate::hub::meetings::rules::day_label;
+use crate::hub::now_ms;
 use crate::hub::rows::deleted;
-use crate::hub::time::{clock, day_start, local};
+use crate::hub::time::{clock, day_start, local, week_day};
 
 pub const FAILED_JOB_MS: i64 = 24 * 3_600_000;
 pub const DAYS: [&str; 7] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -105,7 +105,8 @@ pub fn describe(s: Option<&str>) -> String {
             let once: Vec<&str> = raw.split_whitespace().collect();
             match once.as_slice() {
                 [w, d, t] if w.eq_ignore_ascii_case("once") => {
-                    let day = crate::hub::time::parse(&format!("{d}T00:00:00")).map_or(d.to_string(), day_label);
+                    let day = crate::hub::time::parse(&format!("{d}T00:00:00"))
+                        .map_or(d.to_string(), |t| week_day(t, now_ms()));
                     format!("Once, {day} at {t}")
                 }
                 _ => format!("Cron {raw}"),
@@ -128,7 +129,7 @@ pub fn at(t: i64, now: i64) -> String {
         0 => "today".to_string(),
         1 => "tomorrow".to_string(),
         -1 => "yesterday".to_string(),
-        _ => day_label(t),
+        _ => week_day(t, now),
     };
     format!("{day} {}", clock(t))
 }

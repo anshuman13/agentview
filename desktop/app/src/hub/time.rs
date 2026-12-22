@@ -1,5 +1,6 @@
-// Local-time helpers for hub pages, as web's `Date` in the Mac's time zone.
-use jiff::civil::DateTime;
+// Local time in the Mac's time zone, and the one way the app writes it: 24 hours, the day before the month, and the year
+// only when it is not this one.
+use jiff::civil::{Date, DateTime};
 use jiff::tz::TimeZone;
 use jiff::{Timestamp, Zoned};
 use serde_json::Value;
@@ -57,6 +58,35 @@ pub fn clock(t: i64) -> String {
     local(t).strftime("%H:%M").to_string()
 }
 
+fn written(d: Date, form: &str, now: i64) -> String {
+    let year = if d.year() == local(now).year() { "" } else { " %Y" };
+    d.strftime(&format!("{form}{year}")).to_string()
+}
+
+// "22 Dec", or "22 Dec 2025".
+pub fn day(t: i64, now: i64) -> String {
+    written(local(t).date(), "%-d %b", now)
+}
+
+// "Tue 22 Dec".
+pub fn week_day(t: i64, now: i64) -> String {
+    written(local(t).date(), "%a %-d %b", now)
+}
+
+// "21:09" today, else "22 Dec 21:09".
+pub fn stamp(t: i64, now: i64) -> String {
+    if day_start(t) == day_start(now) {
+        return clock(t);
+    }
+    format!("{} {}", day(t, now), clock(t))
+}
+
+// `day` of a YYYY-MM-DD day, and the text itself when it is none.
+pub fn day_text(text: &str, now: i64) -> String {
+    let date = text.parse::<Date>();
+    date.map_or_else(|_| text.to_owned(), |d| written(d, "%-d %b", now))
+}
+
 // A local date and time without a zone ("2026-12-03T08:30:00") or an instant with one.
 pub fn parse(s: &str) -> Option<i64> {
     if let Ok(t) = s.parse::<Timestamp>() {
@@ -90,7 +120,7 @@ pub fn when(at: i64, now: i64) -> String {
         1 => format!("tomorrow {time}"),
         -1 => format!("yesterday {time}"),
         2..=6 => format!("{} {time}", d.strftime("%a")),
-        _ => d.strftime("%-d %b").to_string(),
+        _ => day(at, now),
     }
 }
 
@@ -104,9 +134,28 @@ pub fn meeting_when(at: i64, now: i64) -> String {
         1 => format!("tomorrow {time}"),
         -1 => format!("yesterday {time}"),
         2..=6 => format!("{} {time}", d.strftime("%a")),
-        _ => format!("{} {time}", d.strftime("%-d %b")),
+        _ => format!("{} {time}", day(at, now)),
     };
     let mut c = s.chars();
     c.next()
         .map_or_else(String::new, |f| f.to_uppercase().chain(c).collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_year_shows_only_when_it_is_another() {
+        let t = |s: &str| parse(s).unwrap();
+        let now = t("2026-12-22T12:00:00");
+        assert_eq!(stamp(t("2026-12-22T21:09:00"), now), "21:09");
+        assert_eq!(stamp(t("2026-12-21T09:05:00"), now), "21 Dec 09:05");
+        assert_eq!(stamp(t("2025-12-22T21:09:00"), now), "22 Dec 2025 21:09");
+        assert_eq!(week_day(t("2026-12-22T00:00:00"), now), "Tue 22 Dec");
+        assert_eq!(when(t("2027-01-31T10:00:00"), now), "31 Jan 2027");
+        assert_eq!(day_text("2027-01-31", now), "31 Jan 2027");
+        assert_eq!(day_text("2026-01-05", now), "5 Jan");
+        assert_eq!(day_text("next week", now), "next week");
+    }
 }

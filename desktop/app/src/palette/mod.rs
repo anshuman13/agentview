@@ -16,7 +16,7 @@ use crate::hub::Hub;
 use crate::hub::jobs::rules::job_name;
 use crate::hub::meetings::rules::starts;
 use crate::hub::rows::{live, meeting_title, shown_title};
-use crate::hub::search::rules::{Kind, day_label, is_task};
+use crate::hub::search::rules::{Kind, is_task};
 use crate::hub::wiki::rules::page_title;
 use crate::sidebar::{ChatName, PAGES};
 use crate::theme::{Theme, kit, tokens};
@@ -121,7 +121,9 @@ pub fn hub_commands(hub: &Hub) -> Vec<Command> {
     let mut meetings: Vec<&HubRow> = live(hub.rows("meetings")).collect();
     meetings.sort_by_key(|m| std::cmp::Reverse(starts(m)));
     out.extend(meetings.into_iter().map(|m| {
-        let day = starts(m).map(day_label).unwrap_or_default();
+        let day = starts(m)
+            .map(|s| crate::hub::time::day(s, crate::hub::now_ms()))
+            .unwrap_or_default();
         hit(Kind::Meeting, m, meeting_title(m), "Meeting", &day)
     }));
     out.extend(live(hub.rows("pages")).map(|p| hit(Kind::Wiki, p, page_title(p), "Library", "")));

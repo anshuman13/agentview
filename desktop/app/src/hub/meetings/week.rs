@@ -171,13 +171,7 @@ pub fn week(meetings: &[Row], items: &[Row], mail: &[Mail], now: i64, back: i64)
 }
 
 fn week_label(start: i64, now: i64) -> String {
-    let day = local(start);
-    let form = if day.year() == local(now).year() {
-        "%-d %b"
-    } else {
-        "%-d %b %Y"
-    };
-    format!("Week of {}", day.strftime(form))
+    format!("Week of {}", crate::hub::time::day(start, now))
 }
 
 // The report as it stands on the page. `decided` has the decisions by meeting title.

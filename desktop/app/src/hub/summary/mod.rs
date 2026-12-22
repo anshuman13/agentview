@@ -15,8 +15,8 @@ use serde_json::{Value, json};
 use super::home::Go;
 use super::rows::deleted;
 use super::search::Open;
-use super::search::rules::{Kind, day_label};
-use super::time::clock;
+use super::search::rules::Kind;
+use super::time::{clock, day};
 use super::wiki::index::ago;
 use super::{Hub, now_ms};
 use crate::shell::history::{Spot, Top};
@@ -175,7 +175,7 @@ impl Summary {
             brief_head(&lines, BRIEF_LINES)
         };
         let from = num(b, "from_at");
-        let range = format!("{} {} to {}", day_label(from), clock(from), clock(num(b, "to_at")));
+        let range = format!("{} {} to {}", day(from, now_ms()), clock(from), clock(num(b, "to_at")));
         let head = div()
             .flex()
             .items_center()
@@ -366,7 +366,7 @@ impl Render for Summary {
                     kit::row(SharedString::from(format!("sm-{}-{i}", g.name)), &c)
                         .child(kit::check(done, &c))
                         .child(kit::lines(l.text, None, &c))
-                        .child(kit::meta(day_label(l.at), if late { c.err } else { c.fg_muted }))
+                        .child(kit::meta(day(l.at, now), if late { c.err } else { c.fg_muted }))
                         .on_click(cx.listener(move |_, _, _, cx| cx.emit(open.clone())))
                         .into_any_element()
                 })

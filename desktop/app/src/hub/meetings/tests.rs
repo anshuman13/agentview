@@ -103,12 +103,9 @@ fn meetings_cases() {
         );
     }
     for c in list(&f["pageMeta"]) {
-        assert_eq!(
-            page_meta(&meeting_of(&c["meeting"]), false),
-            c["expected"],
-            "{}",
-            c["name"]
-        );
+        let m = meeting_of(&c["meeting"]);
+        let now = super::rules::starts(&m).unwrap_or(0);
+        assert_eq!(page_meta(&m, false, now), c["expected"], "{}", c["name"]);
     }
     for c in list(&f["inSeries"]) {
         let ms: Vec<Row> = list(&c["meetings"]).iter().map(meeting_of).collect();

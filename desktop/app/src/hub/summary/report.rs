@@ -3,8 +3,7 @@ use hubstore::sync::{Row, num, text};
 use jiff::tz::TimeZone;
 
 use crate::hub::rows::{deleted, shown_title, status_time};
-use crate::hub::search::rules::day_label;
-use crate::hub::time::{at_hour, at_time, day_start, local};
+use crate::hub::time::{at_hour, at_time, day, day_start, local};
 
 pub const RANGES: [(&str, &str); 4] = [
     ("today", "Today"),
@@ -82,9 +81,9 @@ pub fn build_report(items: &[Row], range: &str, status: &str, now: i64) -> Repor
     done.sort_by_key(|l| l.at);
     open.sort_by_key(|l| l.at);
     let title = if range == "today" {
-        day_label(from)
+        day(from, now)
     } else {
-        format!("{} - {}", day_label(from), day_label(to - 1))
+        format!("{} - {}", day(from, now), day(to - 1, now))
     };
     let groups: Vec<Group> = [
         Group {
@@ -103,7 +102,7 @@ pub fn build_report(items: &[Row], range: &str, status: &str, now: i64) -> Repor
     for g in &groups {
         md.push(String::new());
         md.push(format!("### {}", g.name));
-        md.extend(g.lines.iter().map(|l| format!("- [{}] {}", day_label(l.at), l.text)));
+        md.extend(g.lines.iter().map(|l| format!("- [{}] {}", day(l.at, now), l.text)));
     }
     Report {
         title,

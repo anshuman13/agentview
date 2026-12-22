@@ -6,9 +6,9 @@ use std::sync::LazyLock;
 use hubstore::sync::{Row, num, text};
 use regex::Regex;
 
-use crate::hub::meetings::rules::{day_label, others_of, starts};
+use crate::hub::meetings::rules::{others_of, starts};
 use crate::hub::rows::{deleted, live, meeting_title, shown_title};
-use crate::hub::time::{at_hour, at_time, clock, local};
+use crate::hub::time::{at_hour, at_time, clock, local, week_day};
 
 const DAY: i64 = 86_400_000;
 
@@ -78,7 +78,7 @@ fn others_text(meetings: &[Row], now: i64) -> Vec<String> {
     live(meetings)
         .filter(|m| starts(m).is_some_and(|s| s > now - 14 * DAY && s < now))
         .flat_map(|m| {
-            let (day, title) = (day_label(starts(m).unwrap_or(0)), meeting_title(m));
+            let (day, title) = (week_day(starts(m).unwrap_or(0), now), meeting_title(m));
             others_of(m)
                 .into_iter()
                 .map(move |(who, what)| format!("- {day} \"{title}\": {who}: {what}"))
@@ -99,7 +99,7 @@ fn plans_text(meetings: &[Row], now: i64) -> String {
         .take(30)
         .map(|m| {
             let s = starts(m).unwrap_or(0);
-            format!("- {} {} {}", day_label(s), clock(s), meeting_title(m))
+            format!("- {} {} {}", week_day(s, now), clock(s), meeting_title(m))
         })
         .collect();
     let body = if lines.is_empty() {

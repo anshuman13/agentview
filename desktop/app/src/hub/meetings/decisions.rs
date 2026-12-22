@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 use super::load::monday;
 use super::rules::{
-    Decision, day_label, decision_log, display_name, first_name, people_of, same_name, series_title, shares_guests,
+    Decision, decision_log, display_name, first_name, people_of, same_name, series_title, shares_guests,
 };
 use super::text::decisions_markdown;
 use super::{Meetings, View};
@@ -25,7 +25,7 @@ use crate::hub::now_ms;
 use crate::hub::rows::{deleted, key, meeting_title};
 use crate::hub::tasks::actions::Deed;
 use crate::hub::tasks::search::{match_hits, parse_query};
-use crate::hub::time::{day_start, local};
+use crate::hub::time::{day, day_start, local, week_day};
 use crate::hub::undo::Change;
 use crate::hub::wiki::claims::{DecisionKey, decision_key, may_change, state, title_words};
 use crate::hub::wiki::never_store::never_store;
@@ -577,7 +577,7 @@ impl Meetings {
     // The meeting's name, day and people over its decisions.
     pub(super) fn log_group(&self, g: &Group, query: &str, cx: &mut Context<Self>) -> Stateful<Div> {
         let c = Theme::of(cx).c;
-        let (day, people) = (day_label(g.at), who(&g.people));
+        let (day, people) = (week_day(g.at, now_ms()), who(&g.people));
         let before = if people.is_empty() {
             day
         } else {
@@ -631,7 +631,7 @@ impl Meetings {
                 div()
                     .flex_none()
                     .text_color(c.fg_muted)
-                    .child(format!("Maybe changed {}:", local(newer.at).strftime("%-d %b"))),
+                    .child(format!("Maybe changed {}:", day(newer.at, now_ms()))),
             )
             .child(
                 div()

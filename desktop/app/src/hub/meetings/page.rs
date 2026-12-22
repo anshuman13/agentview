@@ -14,9 +14,9 @@ use super::acts::with_menu;
 use super::deeds::{points_for, said_line};
 use super::list::{back_bar, header, line, muted};
 use super::rules::{
-    Prior, Question, State, action_count, actions_of, countdown, day_label, display_name, first_name, is_event,
-    is_solo, links_of, list_of, meeting_empty, meeting_state, my_actions, open_questions, others_of, page_meta,
-    people_of, pins_of, prior_with, starts,
+    Prior, Question, State, action_count, actions_of, countdown, display_name, first_name, is_event, is_solo, links_of,
+    list_of, meeting_empty, meeting_state, my_actions, open_questions, others_of, page_meta, people_of, pins_of,
+    prior_with, starts,
 };
 use super::text::{agenda_markdown, notes_template_chips, to_markdown};
 use super::{Meetings, Transcript, View};
@@ -24,6 +24,7 @@ use crate::hub::long::{card_row, in_column};
 use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title, shown_title};
 use crate::hub::tasks::search::match_hits;
+use crate::hub::time::week_day;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::workspace::files::char_ranges;
@@ -101,7 +102,7 @@ impl Meetings {
             format!(
                 "{} · {}",
                 meeting_title(pm),
-                starts(pm).map(day_label).unwrap_or_default()
+                starts(pm).map(|s| week_day(s, now_ms())).unwrap_or_default()
             )
         };
         let raise_to = self.raise_to(m, None, cx);
@@ -358,7 +359,7 @@ impl Meetings {
         let count = action_count(items, m);
         let state = meeting_state(m, now);
         let event = is_event(m);
-        let meta = page_meta(m, event);
+        let meta = page_meta(m, event, now);
         let decisions = list_of(text(m, "decisions"));
         let people = people_of(m);
         let others = others_of(m);

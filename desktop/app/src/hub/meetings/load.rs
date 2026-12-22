@@ -17,7 +17,7 @@ use crate::hub::memo::Memo;
 use crate::hub::menu;
 use crate::hub::now_ms;
 use crate::hub::rows::{key, live, meeting_title};
-use crate::hub::time::{at_hour, hour_minute, local};
+use crate::hub::time::{at_hour, day, hour_minute, local};
 use crate::hub::wiki::index::plural;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
@@ -299,7 +299,7 @@ fn weeks_el(weeks: &[LoadWeek], c: &Colors) -> Div {
             .text_center()
             .whitespace_nowrap()
             .text_color(if i == last { c.fg_strong } else { c.fg_muted })
-            .child(local(w.start).strftime("%-d %b").to_string())
+            .child(day(w.start, now_ms()))
     });
     let chart = div()
         .flex()

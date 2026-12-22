@@ -15,14 +15,14 @@ use super::inbox::{claims_mentioning, person_inbox};
 use super::list::{back_bar, header, line, muted};
 use super::modes::{Block, Line, To};
 use super::rules::{
-    Decision, Question, State, cadence_of, commitments_of, day_label, decision_log, decisions_with, list_of,
-    meeting_state, meetings_of, name_of, next_in_series, open_questions, series_meetings, series_people, starts,
+    Decision, Question, State, cadence_of, commitments_of, decision_log, decisions_with, list_of, meeting_state,
+    meetings_of, name_of, next_in_series, open_questions, series_meetings, series_people, starts,
 };
 use super::text::decisions_markdown;
 use crate::hub::long::in_column;
 use crate::hub::menu;
 use crate::hub::rows::{key, meeting_title, shown_title};
-use crate::hub::time::clock;
+use crate::hub::time::{clock, week_day};
 use crate::hub::wiki::index::ago;
 use crate::hub::wiki::rules::{page_of, page_title};
 use crate::hub::{Hub, now_ms};
@@ -195,7 +195,7 @@ impl Meetings {
         .flatten()
         .collect();
         let at = starts(m).unwrap_or(0);
-        let label = format!("{}, {}", day_label(at), clock(at));
+        let label = format!("{}, {}", week_day(at, now_ms()), clock(at));
         self.meeting_link(format!("occurrence-{i}"), label, Some(meta.join(", ")), m, cx)
             .when(meeting_state(m, now_ms()) == State::Missing, |d| d.opacity(0.6))
     }
@@ -236,7 +236,7 @@ impl Meetings {
                 self.meeting_link(
                     format!("series-open-{i}"),
                     shown_title(r),
-                    starts(m).map(day_label),
+                    starts(m).map(|s| week_day(s, now_ms())),
                     m,
                     cx,
                 )
