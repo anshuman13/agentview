@@ -44,6 +44,19 @@ fn changed(old: &[String], new: &[String]) -> Option<(Range<usize>, usize)> {
     Some((start..old.len() - end, new_left.len() - end))
 }
 
+// Where the row at the top of the view went, or the next one that is still there: the list itself would go to the first
+// replaced row.
+fn kept_top(old: &[String], new: &[String], top: ListOffset) -> Option<ListOffset> {
+    old.iter().enumerate().skip(top.item_ix).find_map(|(i, key)| {
+        let item_ix = new.iter().position(|k| k == key)?;
+        let offset_in_item = if i == top.item_ix { top.offset_in_item } else { px(0.) };
+        Some(ListOffset {
+            item_ix,
+            offset_in_item,
+        })
+    })
+}
+
 impl LongList {
     // Scrolls the cursor's row into view at the next `set`.
     pub fn ask(&self) {
@@ -60,26 +73,47 @@ impl LongList {
     // has the focus, so the keys still reach the page.
     pub fn set(&self, rows: Vec<(String, Option<FocusHandle>)>, cursor: Option<usize>) {
         let (keys, mut handles): (Vec<String>, Vec<_>) = rows.into_iter().unzip();
-        if let Some((old, n)) = changed(&self.keys.borrow(), &keys) {
-            let new = old.start..old.start + n;
-            self.state.splice_focusable(old, handles.drain(new));
+        let old = self.keys.replace(keys);
+        let keys = self.keys.borrow();
+        // Whether the cursor's row was in view before the change; new rows have no height until they are drawn.
+        let seen = cursor.is_some_and(|i| {
+            let row = old.iter().position(|k| *k == keys[i]);
+            row.is_some_and(|i| self.in_view(i))
+        });
+        if let Some((range, n)) = changed(&old, &keys) {
+            let top = self.state.logical_scroll_top();
+            let new = range.start..range.start + n;
+            self.state.splice_focusable(range.clone(), handles.drain(new));
+            if range.contains(&top.item_ix)
+                && let Some(top) = kept_top(&old, &keys, top)
+            {
+                self.state.scroll_to(top);
+            }
         }
-        *self.keys.borrow_mut() = keys;
         if self.due.take()
             && let Some(i) = cursor
         {
-            self.reveal(i);
+            self.reveal(i, seen);
         }
     }
 
-    fn reveal(&self, i: usize) {
+    fn in_view(&self, i: usize) -> bool {
+        let view = self.state.viewport_bounds();
+        let row = self.state.bounds_for_item(i);
+        row.is_some_and(|r| r.top() >= view.top() && r.bottom() <= view.bottom())
+    }
+
+    fn reveal(&self, i: usize, seen: bool) {
         let view = self.state.viewport_bounds();
         let Some(row) = self.state.bounds_for_item(i) else {
             // Above the view, or never drawn: the list starts at it.
-            return self.state.scroll_to(ListOffset {
-                item_ix: i,
-                offset_in_item: px(0.),
-            });
+            if !seen {
+                self.state.scroll_to(ListOffset {
+                    item_ix: i,
+                    offset_in_item: px(0.),
+                });
+            }
+            return;
         };
         if row.bottom() > view.bottom() {
             self.state
@@ -126,7 +160,7 @@ pub fn card_row(mut row: AnyElement, first: bool, last: bool, inset: Option<Pixe
 
 #[cfg(test)]
 mod tests {
-    use super::changed;
+    use super::{ListOffset, changed, kept_top, px};
 
     fn keys(s: &str) -> Vec<String> {
         s.chars().map(String::from).collect()
@@ -142,5 +176,18 @@ mod tests {
         assert_eq!(at("abcd", "axyd"), Some((1..3, 2)));
         assert_eq!(at("aaa", "aa"), Some((2..3, 0)));
         assert_eq!(at("abc", ""), Some((0..3, 0)));
+    }
+    #[test]
+    fn the_row_at_the_top_stays_there_when_rows_around_it_change() {
+        let at = |a: &str, b: &str, i: usize| {
+            let top = ListOffset {
+                item_ix: i,
+                offset_in_item: px(7.),
+            };
+            kept_top(&keys(a), &keys(b), top).map(|t| (t.item_ix, t.offset_in_item))
+        };
+        assert_eq!(at("abcde", "acdbe", 2), Some((1, px(7.))));
+        assert_eq!(at("abcde", "axxde", 1), Some((3, px(0.))));
+        assert_eq!(at("abc", "xyz", 1), None);
     }
 }
