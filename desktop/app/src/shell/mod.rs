@@ -691,6 +691,7 @@ impl Shell {
             "events": store.chats.events.len(),
             "lastEventId": store.chats.events.last().and_then(|e| e.id()),
             "earlier": store.chats.earlier,
+            "unpaged": store.unpaged(),
             "atLatest": store.chats.at_latest,
             "transcriptRows": self.transcript.read(cx).row_count(),
             "composer": self.transcript.read(cx).composer.read(cx).text(cx),

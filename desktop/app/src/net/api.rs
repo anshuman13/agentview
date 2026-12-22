@@ -99,15 +99,7 @@ impl Api {
             "/api/chat/events",
             &[("chat", chat), ("before", before), ("limit", &limit)],
         );
-        let body = self
-            .agent
-            .get(&url)
-            .call()?
-            .into_body()
-            .with_config()
-            .limit(64 << 20)
-            .read_to_string()?;
-        Ok(serde_json::from_str(&body)?)
+        Ok(serde_json::from_str(&self.get_text(&url)?)?)
     }
 }
 

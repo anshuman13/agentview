@@ -25,7 +25,7 @@ use crate::net::SavedSession;
 use crate::protocol::{ChatEvent, ClientMessage, PendingRequest};
 use crate::shell::frames;
 use crate::store::{Drafts, Store};
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
 
 // Longest tool input or result text an open tool row shows.
 const DETAIL_MAX: usize = 4000;
@@ -40,6 +40,8 @@ pub struct Transcript {
     open: HashSet<String>,
     // Options picked per pending question request.
     picks: HashMap<String, Picks>,
+    // Whether the first row was last measured with the line for older events that did not load.
+    unpaged: bool,
     // Repaints the working line's clock each second while a turn runs.
     tick: Option<Task<()>>,
     // Saved chats, read on each chat switch for the "Started from" line.
@@ -67,6 +69,7 @@ impl Transcript {
             chat: String::new(),
             open: HashSet::new(),
             picks: HashMap::new(),
+            unpaged: false,
             tick: None,
             saved: Vec::new(),
             _subs: subs,
@@ -122,6 +125,10 @@ impl Transcript {
         let pending = &self.store.read(cx).chats.pending;
         self.picks.retain(|id, _| pending.iter().any(|p| p.id() == id));
         self.rows = new;
+        let unpaged = self.store.read(cx).unpaged().is_some();
+        if std::mem::replace(&mut self.unpaged, unpaged) != unpaged && !self.rows.is_empty() {
+            self.scroller.update(cx, |s, cx| s.remeasure_items(0..1, cx));
+        }
         if running != self.tick.is_some() {
             self.tick = running.then(|| {
                 cx.spawn(async move |this, cx| {
@@ -191,6 +198,18 @@ impl Transcript {
             },
             cx,
         );
+    }
+
+    // Over the first row: the older events did not load, with Retry.
+    fn unpaged(this: &Entity<Self>, why: &str, cx: &App) -> Div {
+        let c = Theme::of(cx).c;
+        let store = this.read(cx).store.clone();
+        let retry = kit::button("earlier-retry", "Retry", &c)
+            .on_click(move |_, _, cx| store.update(cx, |s, cx| s.load_earlier(cx)));
+        div()
+            .px(tokens::SPACE_16)
+            .pb(tokens::SPACE_8)
+            .child(kit::failed(why.to_owned(), Some(retry), &c))
     }
 
     fn row(this: &Entity<Self>, ix: usize, cx: &App) -> AnyElement {
@@ -394,13 +413,24 @@ impl Render for Transcript {
         let c = Theme::of(cx).c;
         // At the top of the list the page before the first held event loads.
         let store = self.store.read(cx);
-        if store.chats.earlier > 0 && !store.paging && self.scroller.read(cx).logical_scroll_top().item_ix == 0 {
+        if store.chats.earlier > 0
+            && !store.paging
+            && store.unpaged().is_none()
+            && self.scroller.read(cx).logical_scroll_top().item_ix == 0
+        {
             let store = self.store.clone();
             cx.defer(move |cx| store.update(cx, |s, cx| s.load_earlier(cx)));
         }
         let this = cx.entity();
         let list = MessageScroller::new("transcript", self.scroller.clone(), move |ix, _, cx| {
-            Transcript::row(&this, ix, cx)
+            let row = Transcript::row(&this, ix, cx);
+            match this.read(cx).store.read(cx).unpaged().filter(|_| ix == 0) {
+                Some(why) => div()
+                    .child(Transcript::unpaged(&this, why, cx))
+                    .child(row)
+                    .into_any_element(),
+                None => row,
+            }
         })
         .with_row_style(StyleRefinement::default().px_0().pb_0())
         .with_bottom_fade(c.surf_bg);

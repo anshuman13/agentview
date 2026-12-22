@@ -27,6 +27,8 @@ pub struct Store {
     pub linked: bool,
     // A page of older events is on its way.
     pub paging: bool,
+    // The chat whose page of older events failed to load, and why. Only Retry asks again.
+    unpaged: Option<(String, String)>,
     // The chat whose last command failed, and why.
     failed: Option<(String, String)>,
     // The text and id of the last Ask that failed: the server may have it all the same.
@@ -78,6 +80,7 @@ impl Store {
                 chats: Chats::new(),
                 linked: false,
                 paging: false,
+                unpaged: None,
                 failed: None,
                 unheard: None,
                 switches: 0,
@@ -223,6 +226,14 @@ impl Store {
         self.switch(ClientMessage::View { id: chat.to_owned() }, cx);
     }
 
+    // Why the open chat's older events did not load.
+    pub fn unpaged(&self) -> Option<&str> {
+        self.unpaged
+            .as_ref()
+            .filter(|(chat, _)| chat == self.chat_id())
+            .map(|(_, why)| why.as_str())
+    }
+
     // Loads the page of events before the first held one.
     pub fn load_earlier(&mut self, cx: &mut Context<Self>) {
         let Some(first) = self.chats.events.first().and_then(|e| e.id()).map(str::to_owned) else {
@@ -232,7 +243,10 @@ impl Store {
             return;
         }
         self.paging = true;
+        self.unpaged = None;
+        cx.notify();
         let (api, chat) = (self.api.clone(), self.chat_id().to_owned());
+        let of = chat.clone();
         let page = cx.background_spawn(async move { api.earlier(&chat, &first, ROW_WINDOW).map(|p| (first, p)) });
         cx.spawn(async move |this, cx| {
             let page = page.await;
@@ -242,7 +256,7 @@ impl Store {
                     Ok((first, page)) => {
                         store.chats.prepend(&first, page);
                     }
-                    Err(e) => log::warn!("earlier events failed: {e}"),
+                    Err(e) => store.unpaged = Some((of, format!("Older messages not loaded: {e}"))),
                 }
                 cx.notify();
             })
