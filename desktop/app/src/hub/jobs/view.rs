@@ -127,9 +127,8 @@ impl Jobs {
                 let row = card_row(row, i == 0, i + 1 == n, Some(kit::ROW_PAD), &c);
                 in_column(menu::on_right_click(&key(j), row, menu), px(0.))
             } else if p.hub.read(cx).tables.contains_key("jobs") {
-                let none =
-                    "No routines yet. A routine runs a prompt on a schedule, can add tasks, and sends you the result";
-                in_column(kit::empty(none, &c), px(0.))
+                let text = "A routine runs a prompt on a schedule, can add tasks, and sends you the result.";
+                in_column(kit::empty_state("history", "No routines yet", text, &c), px(0.))
             } else {
                 in_column(kit::loading("jobs-loading", 6), px(0.))
             };

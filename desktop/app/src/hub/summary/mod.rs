@@ -312,8 +312,8 @@ impl Render for Summary {
         } else if !hub.tables.contains_key("chats") {
             col = col.child(kit::loading("sm-loading", 6));
         } else if none {
-            let line = "Nothing read yet. Slack is read every 15 minutes on weekdays from 07 to 19";
-            col = col.child(kit::empty(line, &c));
+            let text = "Slack is read every 15 minutes on weekdays from 07 to 19.";
+            col = col.child(kit::empty_state("comment-discussion", "Nothing read yet", text, &c));
         }
         let page = kit::held(head, kit::page("summary-body", col).track_scroll(&self.scroll));
         keys::over(div().id("summary"), "Summary", Some(&self.scroll))

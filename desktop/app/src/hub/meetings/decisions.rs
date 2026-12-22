@@ -772,7 +772,12 @@ impl Meetings {
                         in_column(p.log_row(&log.groups[g], j, (first, last), &query, cx), above)
                     }
                     Item::Empty => in_column(
-                        kit::empty("Decisions from your meeting summaries appear here", &c),
+                        kit::empty_state(
+                            "checklist",
+                            "No decisions yet",
+                            "Decisions from your meeting summaries appear here.",
+                            &c,
+                        ),
                         tokens::SPACE_4,
                     ),
                     Item::NoHit => in_column(p.no_hit(&query, cx), tokens::SPACE_4),

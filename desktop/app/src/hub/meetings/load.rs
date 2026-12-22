@@ -494,7 +494,12 @@ impl Meetings {
                     in_column(muted(said, &c).px(tokens::SPACE_4), px(28.))
                 }
                 Item::Empty => in_column(
-                    kit::empty("The hours of the meetings in your calendar appear here", &c),
+                    kit::empty_state(
+                        "calendar",
+                        "No meetings yet",
+                        "The hours of the meetings in your calendar appear here.",
+                        &c,
+                    ),
                     tokens::SPACE_4,
                 ),
             };

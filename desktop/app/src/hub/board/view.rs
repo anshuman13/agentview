@@ -542,35 +542,9 @@ impl Render for Board {
         let shown = self.shown(cx);
         let empty = shown.cards.is_empty() && self.adding.is_none();
         let body = if empty {
-            div()
-                .flex()
-                .flex_col()
-                .items_center()
-                .gap(tokens::SPACE_8)
+            let text = "Cards are the work you plan, from an idea to done.";
+            kit::empty_state("project", "No cards yet", text, &c)
                 .mx(px(32.))
-                .mt(tokens::SPACE_24)
-                .py(px(40.))
-                .rounded(tokens::R_CARD)
-                .border_1()
-                .border_dashed()
-                .border_color(c.border)
-                .child(kit::tile("project", c.accent))
-                .child(
-                    div()
-                        .text_size(tokens::TEXT_HEADLINE)
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(c.fg_strong)
-                        .child("No cards yet"),
-                )
-                .child(
-                    div()
-                        .text_color(c.fg_muted)
-                        .child("Cards are the work you plan, from an idea to done"),
-                )
-                .child(
-                    kit::action("board-first", "Add a card", "add", &c)
-                        .on_click(cx.listener(|b, _, window, cx| b.add_idea(window, cx))),
-                )
                 .into_any_element()
         } else {
             self.columns_el(&shown.columns, cx)
