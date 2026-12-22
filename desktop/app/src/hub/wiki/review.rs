@@ -8,7 +8,7 @@ use gpui_kit::*;
 use hubstore::sync::{Row, text};
 
 use super::acts::entries;
-use super::desk::struck;
+use super::desk::{alike, struck};
 use super::index::{plural, small};
 use super::rules::{self, REJECT_REASONS};
 use super::{Approve, GAP, Reject, Skip, View, Wiki};
@@ -194,7 +194,7 @@ impl Wiki {
         let replaced = replaced.map(|old| struck(text(old, "text"), "Replaces:", &c).px(px(0.)));
         let similar = self.desk.similar(cx).get(&k).cloned().map(|old| {
             let new = f.clone();
-            struck(text(&old, "text"), "Similar to:", &c)
+            alike(text(&old, "text"), "Similar to:", &c)
                 .px(px(0.))
                 .items_center()
                 .child(

@@ -54,8 +54,17 @@ impl Word {
     }
 }
 
-// A claim another one replaces or repeats, struck through under it.
+// A claim that another one replaces, struck through under it.
 pub fn struck(t: &str, label: &str, c: &Colors) -> Div {
+    beside(div().line_through().child(t.to_string()), label, c)
+}
+
+// A claim that another one is like. It stays, so it is not struck through.
+pub fn alike(t: &str, label: &str, c: &Colors) -> Div {
+    beside(div().child(t.to_string()), label, c)
+}
+
+fn beside(said: Div, label: &str, c: &Colors) -> Div {
     div()
         .flex()
         .gap(tokens::SPACE_6)
@@ -63,7 +72,7 @@ pub fn struck(t: &str, label: &str, c: &Colors) -> Div {
         .text_size(tokens::TEXT_SMALL)
         .text_color(c.fg_muted)
         .child(div().flex_none().child(label.to_string()))
-        .child(div().flex_1().min_w_0().line_through().child(t.to_string()))
+        .child(said.flex_1().min_w_0())
 }
 
 impl Desk {
@@ -304,7 +313,7 @@ impl Desk {
         }
         out.extend(old.iter().map(|o| struck(text(o, "text"), "Replaces", c)));
         if let Some(s) = self.similar(cx).get(&key(f)) {
-            out.push(struck(text(s, "text"), "Similar to", c));
+            out.push(alike(text(s, "text"), "Similar to", c));
         }
         out
     }
