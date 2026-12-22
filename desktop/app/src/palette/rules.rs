@@ -1,20 +1,53 @@
-// Command ranking: word-start and subsequence matching, recent commands first, then pages and actions before the rows
-// of chats and the hub.
+// Command ranking: word-start and subsequence matching. Before typing the last used rows and then the pages; a typed text
+// lists pages, actions, chats and the hub's rows in the order of `Kind`.
 use std::collections::HashMap;
+
+// What a row is, in the order a typed text lists them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Kind {
+    Page,
+    Action,
+    Chat,
+    Task,
+    Meeting,
+    Library,
+    Routine,
+    // The last row, which searches the hub.
+    Everything,
+}
+
+impl Kind {
+    pub fn name(self) -> &'static str {
+        match self {
+            Kind::Page => "Page",
+            Kind::Action => "Action",
+            Kind::Chat => "Chat",
+            Kind::Task => "Task",
+            Kind::Meeting => "Meeting",
+            Kind::Library => "Library",
+            Kind::Routine => "Routine",
+            Kind::Everything => "",
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Command {
     pub id: String,
     pub label: String,
     pub key: Option<&'static str>,
-    pub from: Option<From>,
+    pub kind: Kind,
+    // Shown after the kind: a chat's repo or a meeting's day.
+    pub more: String,
 }
 
-// Where a found row comes from: its kind, which has a limit of its own, and what is shown beside it.
-#[derive(Debug, Clone, PartialEq)]
-pub struct From {
-    pub kind: &'static str,
-    pub note: String,
+impl Command {
+    pub fn note(&self) -> String {
+        match self.more.as_str() {
+            "" => self.kind.name().to_owned(),
+            more => format!("{} · {more}", self.kind.name()),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -27,14 +60,13 @@ pub struct Match {
 pub struct Row {
     pub cmd: Command,
     pub hits: Vec<usize>,
-    pub recent: bool,
 }
 
 pub const MAX_ROWS: usize = 12;
 // Rows of one kind, so a name many meetings share leaves room for the rest.
 pub const MAX_KIND: usize = 4;
-// What a page or an action scores over a chat or hub row that matches as well.
-const COMMAND: f64 = 30.0;
+// The last used rows shown before typing.
+pub const RECENT: usize = 5;
 
 fn boundary(lower: &[char], i: usize) -> bool {
     i == 0 || !lower[i - 1].is_ascii_lowercase() && !lower[i - 1].is_ascii_digit()
@@ -109,36 +141,52 @@ pub fn match_command(label: &str, query: &str, loose: bool) -> Option<Match> {
     })
 }
 
-// Without a query: recent commands first, then definition order. With one: recent matches first, then by score.
+// The last used rows, then the pages.
+fn untyped(commands: &[Command], recent: &[String]) -> Vec<Row> {
+    let used = recent.iter().filter_map(|id| commands.iter().find(|c| c.id == *id));
+    let used: Vec<&Command> = used.take(RECENT).collect();
+    let pages = commands.iter().filter(|c| c.kind == Kind::Page && !used.contains(c));
+    let rows = used.iter().copied().chain(pages);
+    rows.map(|c| Row {
+        cmd: c.clone(),
+        hits: vec![],
+    })
+    .collect()
+}
+
+// By kind, and in a kind the full name first, then what was used last, then by score. A page or an action that has the
+// letters only somewhere in its name comes after all that have the words.
 pub fn rank_commands(commands: &[Command], query: &str, recent: &[String], max: usize) -> Vec<Row> {
-    let at = |c: &Command| recent.iter().position(|r| *r == c.id);
-    let mut rows: Vec<(&Command, Match)> = commands
+    let query = query.trim();
+    if query.is_empty() {
+        return untyped(commands, recent);
+    }
+    let order = |c: &Command, loose: bool| {
+        let named = c.label.to_lowercase() == query.to_lowercase();
+        let used = recent.iter().any(|r| *r == c.id);
+        (loose, c.kind, !named, !used)
+    };
+    let mut rows: Vec<_> = commands
         .iter()
         .filter_map(|c| {
-            let own = c.from.is_none();
-            let mut m = match_command(&c.label, query, own)?;
-            m.score += if own { COMMAND } else { 0.0 };
-            Some((c, m))
+            if let Some(m) = match_command(&c.label, query, false) {
+                return Some((order(c, false), c, m));
+            }
+            let own = matches!(c.kind, Kind::Page | Kind::Action);
+            let m = own.then(|| match_command(&c.label, query, true)).flatten()?;
+            Some((order(c, true), c, m))
         })
         .collect();
-    rows.sort_by(|(a, ma), (b, mb)| match (at(a), at(b)) {
-        (Some(x), Some(y)) if query.trim().is_empty() => x.cmp(&y),
-        (Some(_), None) => std::cmp::Ordering::Less,
-        (None, Some(_)) => std::cmp::Ordering::Greater,
-        (x, y) => mb.score.total_cmp(&ma.score).then(x.cmp(&y)),
-    });
-    let mut kinds: HashMap<&str, usize> = HashMap::new();
+    rows.sort_by(|(a, _, ma), (b, _, mb)| a.cmp(b).then(mb.score.total_cmp(&ma.score)));
+    let mut kinds: HashMap<Kind, usize> = HashMap::new();
     rows.into_iter()
-        .filter(|(c, _)| {
-            c.from.as_ref().is_none_or(|f| {
-                let n = kinds.entry(f.kind).or_default();
-                *n += 1;
-                *n <= MAX_KIND
-            })
+        .filter(|(_, c, _)| {
+            let n = kinds.entry(c.kind).or_default();
+            *n += 1;
+            *n <= MAX_KIND
         })
         .take(max)
-        .map(|(c, m)| Row {
-            recent: at(c).is_some(),
+        .map(|(_, c, m)| Row {
             cmd: c.clone(),
             hits: m.hits,
         })
@@ -156,47 +204,100 @@ pub fn remember(recent: &[String], id: &str, max: usize) -> Vec<String> {
 mod tests {
     use super::*;
 
-    fn cmd(id: &str, label: &str) -> Command {
+    fn cmd(kind: Kind, label: &str) -> Command {
         Command {
-            id: id.into(),
+            id: format!("{}:{label}", kind.name()),
             label: label.into(),
             key: None,
-            from: None,
+            kind,
+            more: String::new(),
         }
     }
 
-    fn found(kind: &'static str, label: &str) -> Command {
-        let note = String::new();
-        Command {
-            from: Some(From { kind, note }),
-            ..cmd(&format!("{kind}:{label}"), label)
-        }
+    fn labels(cmds: &[Command], query: &str, recent: &[&str]) -> Vec<String> {
+        let recent: Vec<String> = recent.iter().map(|r| r.to_string()).collect();
+        let rows = rank_commands(cmds, query, &recent, MAX_ROWS);
+        rows.into_iter().map(|r| r.cmd.id).collect()
     }
 
     #[test]
-    fn finds_one_row_of_each_kind() {
-        let mut cmds = vec![cmd("page", "Codex: Plan"), cmd("action", "Chat: Plan a Chat")];
-        for kind in ["Meeting", "Open chat", "Chat", "Task", "Library", "Routine"] {
-            cmds.push(found(kind, "Plan the week"));
-        }
-        let ids = |q: &str| -> Vec<String> {
-            let rows = rank_commands(&cmds, q, &[], MAX_ROWS);
-            rows.into_iter().map(|r| r.cmd.id).collect()
-        };
-        let all = ids("plan");
-        assert_eq!(all.len(), 8);
-        assert_eq!(all[..2], ["page", "action"]);
-        // Only a page or an action is found by letters in between.
-        assert_eq!(ids("cpln"), ["page", "action"]);
+    fn a_text_finds_pages_then_actions_chats_tasks_and_meetings() {
+        let kinds = [
+            Kind::Page,
+            Kind::Action,
+            Kind::Chat,
+            Kind::Task,
+            Kind::Meeting,
+            Kind::Library,
+            Kind::Routine,
+        ];
+        // Listed the other way round, and the last kinds match best.
+        let cmds: Vec<Command> = kinds.iter().rev().map(|k| cmd(*k, "The week plan")).collect();
+        let want: Vec<String> = kinds.iter().map(|k| format!("{}:The week plan", k.name())).collect();
+        assert_eq!(labels(&cmds, "plan", &[]), want);
+        // What was used last leads in its own kind only.
+        assert_eq!(labels(&cmds, "plan", &["Task:The week plan"]), want);
+        // Only a page or an action is found by letters in between, and after what has the words.
+        assert_eq!(labels(&cmds, "wkpl", &[]), want[..2]);
+        let cmds = [cmd(Kind::Page, "Work list"), cmd(Kind::Chat, "Fix wk")];
+        assert_eq!(labels(&cmds, "wk", &[]), ["Chat:Fix wk", "Page:Work list"]);
     }
 
     #[test]
     fn one_kind_leaves_room_for_the_others() {
-        let mut cmds: Vec<Command> = (0..20).map(|n| found("Meeting", &format!("Standup {n}"))).collect();
-        cmds.push(found("Task", "Write notes after the standup"));
-        let rows = rank_commands(&cmds, "standup", &[], MAX_ROWS);
+        let mut cmds: Vec<Command> = (0..20)
+            .map(|n| cmd(Kind::Task, &format!("Write notes for standup {n}")))
+            .collect();
+        cmds.push(cmd(Kind::Meeting, "Standup"));
+        let rows = labels(&cmds, "standup", &[]);
         assert_eq!(rows.len(), MAX_KIND + 1);
-        assert_eq!(rows[MAX_KIND].cmd.from.as_ref().unwrap().kind, "Task");
+        assert_eq!(rows[MAX_KIND], "Meeting:Standup");
+    }
+
+    #[test]
+    fn before_typing_come_the_five_last_used_and_then_the_pages() {
+        let mut cmds: Vec<Command> = ["Home", "Tasks", "Usage"].map(|p| cmd(Kind::Page, p)).to_vec();
+        cmds.extend(["a", "b", "c", "d", "e"].map(|t| cmd(Kind::Task, t)));
+        let used = [
+            "Task:c",
+            "Page:Usage",
+            "Task:gone",
+            "Task:a",
+            "Task:b",
+            "Task:e",
+            "Task:d",
+        ];
+        assert_eq!(
+            labels(&cmds, " ", &used),
+            [
+                "Task:c",
+                "Page:Usage",
+                "Task:a",
+                "Task:b",
+                "Task:e",
+                "Page:Home",
+                "Page:Tasks"
+            ]
+        );
+        assert_eq!(labels(&cmds, "", &[]), ["Page:Home", "Page:Tasks", "Page:Usage"]);
+    }
+
+    #[test]
+    fn a_full_name_comes_before_what_was_used_last() {
+        let cmds = [
+            cmd(Kind::Page, "Search hub"),
+            cmd(Kind::Page, "Search"),
+            cmd(Kind::Page, "Research"),
+        ];
+        let used = ["Page:Search hub"];
+        assert_eq!(
+            labels(&cmds, "search", &used),
+            ["Page:Search", "Page:Search hub", "Page:Research"]
+        );
+        assert_eq!(
+            labels(&cmds, "sea", &used),
+            ["Page:Search hub", "Page:Search", "Page:Research"]
+        );
     }
 
     #[test]
@@ -225,22 +326,6 @@ mod tests {
         assert_eq!(sub.hits, vec![0, 6, 12]);
         assert!(sub.score < match_command("Chat: Compact Context", "compact", true).unwrap().score);
         assert!(match_command("Chat: Stop the Agent", "xyz", true).is_none());
-    }
-
-    #[test]
-    fn recent_first_then_order_or_score() {
-        let cmds = [
-            cmd("a", "View: Explorer"),
-            cmd("b", "View: Search"),
-            cmd("c", "Chat: Stop"),
-        ];
-        let ids = |rows: Vec<Row>| rows.into_iter().map(|r| r.cmd.id).collect::<Vec<_>>();
-        assert_eq!(ids(rank_commands(&cmds, "", &[], 2)), ["a", "b"]);
-        let recent = ["c".to_string(), "b".to_string()];
-        let rows = rank_commands(&cmds, "", &recent, MAX_ROWS);
-        assert_eq!(rows.iter().map(|r| r.recent).collect::<Vec<_>>(), [true, true, false]);
-        assert_eq!(ids(rows), ["c", "b", "a"]);
-        assert_eq!(ids(rank_commands(&cmds, "view", &recent, MAX_ROWS)), ["b", "a"]);
     }
 
     #[test]

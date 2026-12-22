@@ -56,7 +56,7 @@ const TITLES: Record<string, string> = {
 console.log('| Page | Frames in 30 s | CPU % | Active |\n| --- | --- | --- | --- |');
 for (const page of pages) {
   await raiseWhenUnused();
-  await call('keys', `cmd+shift+p\ntext : ${TITLES[page] ?? page}`);
+  await call('keys', `cmd+shift+p\ntext ${TITLES[page] ?? page}`);
   await Bun.sleep(500);
   await call('keys', 'Enter');
   await Bun.sleep(10_000);

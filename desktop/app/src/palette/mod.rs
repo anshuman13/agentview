@@ -1,6 +1,6 @@
-// ⌘K, ⇧⌘P or F1: the one search, over every page. It finds the pages, the workbench actions with their keys, open and
-// saved chats, open tasks, meetings, Library pages and routines, recent ones first (kept in `gpui-palette.json`). Its last
-// row takes the text to the hub Search page, the only place that asks the hub for transcripts.
+// ⌘K, ⇧⌘P or F1: the one search, over every page. It opens on the last used rows (kept in `gpui-palette.json`) and the
+// pages. A typed text finds pages, workbench actions with their keys, open and saved chats, open tasks, meetings, Library
+// pages and routines. Its last row takes the text to the hub Search page, the only place that asks the hub for transcripts.
 // Up/Down pick, Enter runs, Escape closes and gives the keys back.
 pub mod rules;
 
@@ -16,12 +16,12 @@ use crate::hub::Hub;
 use crate::hub::jobs::rules::job_name;
 use crate::hub::meetings::rules::starts;
 use crate::hub::rows::{live, meeting_title, shown_title};
-use crate::hub::search::rules::{Kind, is_task};
+use crate::hub::search::rules::{Kind as Hit, is_task};
 use crate::hub::wiki::rules::page_title;
 use crate::sidebar::{ChatName, PAGES};
 use crate::theme::{Theme, kit, tokens};
 use crate::workspace::files::char_ranges;
-use rules::{Command, From, MAX_ROWS, Row, rank_commands, remember};
+use rules::{Command, Kind, MAX_ROWS, Row, rank_commands, remember};
 
 const FILE: &str = "gpui-palette.json";
 
@@ -44,6 +44,7 @@ pub struct Palette {
     shown: Vec<Row>,
     path: PathBuf,
     input: Entity<InputState>,
+    scroll: ScrollHandle,
     back: Option<FocusHandle>,
     _sub: Subscription,
 }
@@ -51,83 +52,69 @@ pub struct Palette {
 impl EventEmitter<Run> for Palette {}
 impl EventEmitter<Closed> for Palette {}
 
-fn cmd(id: impl Into<String>, label: impl Into<String>, key: Option<&'static str>) -> Command {
+fn cmd(kind: Kind, id: impl Into<String>, label: impl Into<String>, key: Option<&'static str>) -> Command {
     Command {
         id: id.into(),
         label: label.into(),
         key,
-        from: None,
+        kind,
+        more: String::new(),
     }
 }
 
-fn found(id: String, label: String, kind: &'static str, more: &str) -> Command {
-    let note = match more {
-        "" => kind.to_owned(),
-        more => format!("{kind} · {more}"),
-    };
+fn found(kind: Kind, id: String, label: String, more: String) -> Command {
     Command {
-        from: Some(From { kind, note }),
-        ..cmd(id, label, None)
+        more,
+        ..cmd(kind, id, label, None)
     }
 }
 
 // Every page, the workbench actions, then the chats.
 pub fn commands(chats: Vec<ChatName>) -> Vec<Command> {
-    let page_key = |name: &str| match name {
-        "search" => Some("⇧⌘F"),
-        "settings" => Some("⌘,"),
-        _ => None,
-    };
-    let mut out = vec![cmd("page:chat", "View: Chat", Some("⇧⌘Space"))];
+    // The chat with the keys in the message box.
+    let mut out = vec![cmd(Kind::Page, "composer", "Chat", Some("⇧⌘Space"))];
     out.extend(PAGES.iter().map(|(page, title)| {
-        let prefix = if page.is_hub() { "Codex" } else { "View" };
-        cmd(
-            format!("page:{}", page.name()),
-            format!("{prefix}: {title}"),
-            page_key(page.name()),
-        )
+        let key = (page.name() == "settings").then_some("⌘,");
+        cmd(Kind::Page, format!("page:{}", page.name()), *title, key)
     }));
+    let act = |id: &str, label: &str, key: &'static str| cmd(Kind::Action, id, label, Some(key));
     out.extend([
-        cmd("file", "Go to File", Some("⌘P")),
-        cmd("back", "Back", Some("⌘[")),
-        cmd("forward", "Forward", Some("⌘]")),
-        cmd("findInFiles", "Search: Find in Files", Some("⇧⌘F")),
-        cmd("terminal", "View: Toggle Terminal", Some("⌘J")),
-        cmd("newChat", "Chat: New Chat", Some("⌘N")),
-        cmd("nextChat", "Chat: Next Chat That Needs You", Some("⇧⌘N")),
-        cmd("composer", "Chat: Focus Composer", Some("⇧⌘Space")),
-        cmd("settings", "Preferences: Open Settings", Some("⌘,")),
+        act("newChat", "New chat", "⌘N"),
+        act("nextChat", "Next chat that needs you", "⇧⌘N"),
+        act("file", "Go to file", "⌘P"),
+        act("findInFiles", "Find in files", "⇧⌘F"),
+        act("terminal", "Toggle terminal", "⌘J"),
+        act("back", "Back", "⌘["),
+        act("forward", "Forward", "⌘]"),
     ]);
     out.extend(chats.into_iter().map(|c| {
-        let (id, kind) = if c.open {
-            (format!("chat:{}", c.id), "Open chat")
-        } else {
-            (format!("saved:{}", c.id), "Chat")
-        };
-        found(id, c.title, kind, &c.project)
+        let id = if c.open { "chat" } else { "saved" };
+        found(Kind::Chat, format!("{id}:{}", c.id), c.title, c.project)
     }));
     out
 }
 
 // The hub's open tasks, meetings with the latest first, Library pages and routines.
 pub fn hub_commands(hub: &Hub) -> Vec<Command> {
-    let hit = |kind: Kind, r: &HubRow, label: String, name: &'static str, more: &str| {
-        let id = format!("hit:{}:{}:{}", kind.name(), text(r, "profile"), text(r, "id"));
-        found(id, label, name, more)
+    let hit = |kind: Kind, of: Hit, r: &HubRow, label: String, more: String| {
+        let id = format!("hit:{}:{}:{}", of.name(), text(r, "profile"), text(r, "id"));
+        found(kind, id, label, more)
     };
     let tasks = hub.rows("items").iter();
     let tasks = tasks.filter(|r| is_task(r) && text(r, "status") != "done");
-    let mut out: Vec<Command> = tasks.map(|r| hit(Kind::Task, r, shown_title(r), "Task", "")).collect();
+    let mut out: Vec<Command> = tasks
+        .map(|r| hit(Kind::Task, Hit::Task, r, shown_title(r), String::new()))
+        .collect();
     let mut meetings: Vec<&HubRow> = live(hub.rows("meetings")).collect();
     meetings.sort_by_key(|m| std::cmp::Reverse(starts(m)));
     out.extend(meetings.into_iter().map(|m| {
         let day = starts(m)
             .map(|s| crate::hub::time::day(s, crate::hub::now_ms()))
             .unwrap_or_default();
-        hit(Kind::Meeting, m, meeting_title(m), "Meeting", &day)
+        hit(Kind::Meeting, Hit::Meeting, m, meeting_title(m), day)
     }));
-    out.extend(live(hub.rows("pages")).map(|p| hit(Kind::Wiki, p, page_title(p), "Library", "")));
-    out.extend(live(hub.rows("jobs")).map(|j| hit(Kind::Job, j, job_name(j), "Routine", "")));
+    out.extend(live(hub.rows("pages")).map(|p| hit(Kind::Library, Hit::Wiki, p, page_title(p), String::new())));
+    out.extend(live(hub.rows("jobs")).map(|j| hit(Kind::Routine, Hit::Job, j, job_name(j), String::new())));
     out
 }
 
@@ -162,6 +149,7 @@ impl Palette {
             recent: load(&path),
             path,
             input,
+            scroll: ScrollHandle::new(),
             back: None,
             _sub: sub,
         }
@@ -187,14 +175,15 @@ impl Palette {
         if !query.is_empty() {
             self.shown.push(Row {
                 cmd: cmd(
+                    Kind::Everything,
                     format!("{EVERYTHING}{query}"),
                     format!("Search everything for “{query}”"),
                     None,
                 ),
                 hits: vec![],
-                recent: false,
             });
         }
+        self.scroll.scroll_to_item(0);
     }
 
     pub fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -228,6 +217,7 @@ impl Palette {
             "escape" => self.close(window, cx),
             _ => return,
         }
+        self.scroll.scroll_to_item(self.picked);
         cx.stop_propagation();
         cx.notify();
     }
@@ -254,8 +244,9 @@ impl Render for Palette {
                 div()
                     .id(("palette-row", i))
                     .flex()
+                    .flex_none()
                     .items_center()
-                    .gap(tokens::SPACE_8)
+                    .gap(tokens::SPACE_12)
                     .h(tokens::H_NAV)
                     .px(tokens::SPACE_8)
                     .rounded(tokens::R_CONTROL)
@@ -268,8 +259,7 @@ impl Render for Palette {
                             c.accent,
                         )),
                     ))
-                    .when(r.recent, |d| d.child(kit::meta("recently used", c.fg_muted)))
-                    .children(r.cmd.from.as_ref().map(|f| kit::meta(f.note.clone(), c.fg_muted)))
+                    .child(kit::meta(r.cmd.note(), c.fg_muted))
                     .children(r.cmd.key.map(|k| kit::meta(k, c.fg_muted)))
                     .on_click(cx.listener(move |p, _, window, cx| p.choose(i, window, cx)))
             })
@@ -294,8 +284,10 @@ impl Render for Palette {
                     .id("palette-rows")
                     .flex()
                     .flex_col()
+                    .min_h_0()
                     .overflow_y_scroll()
                     .restrict_scroll_to_axis()
+                    .track_scroll(&self.scroll)
                     .children(rows),
             )
     }

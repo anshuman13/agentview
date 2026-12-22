@@ -156,7 +156,7 @@ for (const view of views) {
   if (!p || !opening) throw new Error(`unknown view ${view}`);
   const open = async ({ name, side }: Page) => {
     if (name) {
-      await call('keys', `cmd+shift+p\ntext : ${name}`);
+      await call('keys', `cmd+shift+p\ntext ${name}`);
       await Bun.sleep(400);
       await frame();
     }

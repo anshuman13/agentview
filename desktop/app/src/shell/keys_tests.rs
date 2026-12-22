@@ -55,9 +55,9 @@ fn the_palette_finds_pages_and_chats_and_ends_in_the_full_search(cx: &mut TestAp
         cx.run_until_parked();
         serde_json::from_value(state(&shell, cx)["palette"]["rows"].clone()).unwrap()
     };
-    assert_eq!(rows("mcp servers")[0], "View: MCP servers");
-    assert_eq!(rows("design system")[0], "View: Design system");
-    assert_eq!(rows("slack summary")[0], "Codex: Slack summary");
+    assert_eq!(rows("mcp servers")[0], "MCP servers");
+    assert_eq!(rows("design system")[0], "Design system");
+    assert_eq!(rows("slack summary")[0], "Slack summary");
     assert_eq!(rows("old plan"), ["Old plan", "Search everything for “old plan”"]);
     assert_eq!(rows("zzqx"), ["Search everything for “zzqx”"]);
     cx.simulate_keystrokes("enter");
