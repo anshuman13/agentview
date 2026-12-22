@@ -106,7 +106,7 @@ describe('a task that failed for a passing reason', () => {
     Object.assign(f.run, { spec: 'x.md', auto: true, sent: { task: '1. One', times: 1 }, ...more });
     const settle = async () => {
       // The clock is stopped, so real time for the spec's file reads is given by blocking.
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < 40; i++) {
         Bun.sleepSync(1);
         vi.advanceTimersByTime(0);
         await new Promise((r) => setImmediate(r));
@@ -195,7 +195,11 @@ describe('a task that failed for a passing reason', () => {
   test('a first try is not called a retry', async () => {
     const { loop, cleared } = await failing({ sent: undefined });
     loop.kick();
-    expect(await cleared()).toContain('Build run, task 1 of 1. Read x.md');
+    const brief = await cleared();
+    expect(brief).toContain('Build run, task 1 of 1. Read /');
+    // The file the brief names holds this task's part of the spec.
+    const file = /Read (\S+\.tasks\/1\.md)/.exec(brief)?.[1] ?? '';
+    expect(await Bun.file(file).text()).toContain('# Task 1 of 1');
   });
 
   test('a process exit is not called a stall', async () => {
