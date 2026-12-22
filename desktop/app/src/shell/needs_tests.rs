@@ -92,6 +92,18 @@ fn home_lists_what_needs_you_and_what_runs(cx: &mut TestAppContext) {
     go(&shell, Page::Home, cx);
     assert_eq!(calls(&shell, cx), ("s3 s2".into(), 0));
 
+    // At rest the page draws nothing.
+    let mut frames = || {
+        for _ in 0..3000 {
+            cx.executor().advance_clock(Duration::from_millis(10));
+            cx.run_until_parked();
+            cx.update(|window, cx| window.simulate_next_frame(cx));
+        }
+        shell.read_with(cx, |s, _| s.frames.take())["frames"].as_u64()
+    };
+    assert!(frames() > Some(0));
+    assert_eq!(frames(), Some(0));
+
     let at = cx.debug_bounds("needs-row-s2").expect("a row").center();
     cx.simulate_click(at, Modifiers::default());
     cx.run_until_parked();
