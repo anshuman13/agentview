@@ -252,7 +252,7 @@ impl Jobs {
 
     pub fn run_now(&mut self, j: &Row, cx: &mut Context<Self>) {
         self.edit(j, json!({ "next_run_at": now_ms() }), cx);
-        self.say("Starts within a minute", None, cx);
+        self.say("Queued, the hub starts it within a minute", None, cx);
     }
 
     pub fn enable(&mut self, j: &Row, on: bool, cx: &mut Context<Self>) {
