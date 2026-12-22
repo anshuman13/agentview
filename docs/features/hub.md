@@ -318,7 +318,8 @@ new chats (`preferences-left.json`). One search covers memories, folders and fil
   The files are read when the folder opens and after an edit. A file an agent changed meanwhile is not written over
 - A search hit on a memory opens it here
 
-The page is `desktop/app/src/hub/memory/`.
+The page is `desktop/app/src/hub/memory/`. The line a chat shows about what it learned is in
+[chats.md](chats.md#memory).
 
 ### Routines
 

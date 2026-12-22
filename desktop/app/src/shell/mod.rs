@@ -256,6 +256,7 @@ impl Shell {
         let hub = Hub::open(store.read(cx).api(), dir.clone(), cx);
         let setup = transcript.read(cx).setup.clone();
         let home = cx.new(|cx| Home::new(hub.clone(), setup.clone(), dir.clone(), cx));
+        transcript.update(cx, |t, cx| t.follow_memory(hub.clone(), cx));
         let recent = cx.new(|_| Recents::open(&dir));
         let tasks = cx.new(|cx| Tasks::new(hub.clone(), recent.clone(), window, cx));
         let meetings = cx.new(|cx| Meetings::new(hub.clone(), &dir, window, cx));
@@ -837,6 +838,7 @@ impl Shell {
         });
         state["flow"] = self.transcript.read(cx).flow_state(cx);
         state["setup"] = self.transcript.read(cx).setup.read(cx).bridge_state();
+        state["learned"] = self.transcript.read(cx).learned_state(cx);
         state["design"] = self.design.read(cx).bridge_state(cx);
         state["summary"] = self.summary.read(cx).bridge_state(cx);
         state["sketches"] = self.sketches.read(cx).bridge_state(cx);
@@ -1137,6 +1139,8 @@ fn bounds(f: Rect) -> Bounds<Pixels> {
     }
 }
 
+#[cfg(test)]
+mod learned_tests;
 #[cfg(test)]
 mod open_file_tests;
 #[cfg(test)]

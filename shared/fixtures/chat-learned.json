@@ -1,0 +1,82 @@
+[
+  {
+    "name": "a memory saved from your words in the newest turn is remembered",
+    "chat": "s1", "turn": 1000, "running": false,
+    "facts": [{ "id": "said:a", "state": "live", "text": "Use pnpm", "added_by": "claude:s1", "at": 2000 }],
+    "want": [{ "id": "said:a", "text": "Remembered: Use pnpm" }]
+  },
+  {
+    "name": "a suggestion waits for your OK",
+    "chat": "s1", "turn": 1000, "running": false,
+    "facts": [{ "id": "learn:a", "state": "proposed", "text": "Never use npm", "added_by": "claude:s1", "at": 2000, "replaces": "old" }],
+    "want": [{ "id": "learn:a", "text": "Wants to remember: Never use npm" }]
+  },
+  {
+    "name": "a claim without a state counts as saved, and the oldest comes first",
+    "chat": "s1", "turn": 1000, "running": false,
+    "facts": [
+      { "id": "learn:b", "state": "proposed", "text": "Second", "added_by": "claude:s1", "at": 3000 },
+      { "id": "said:a", "state": null, "text": "First", "added_by": "claude:s1", "at": 2000 }
+    ],
+    "want": [
+      { "id": "said:a", "text": "Remembered: First" },
+      { "id": "learn:b", "text": "Wants to remember: Second" }
+    ]
+  },
+  {
+    "name": "the next turn hides what the one before taught",
+    "chat": "s1", "turn": 2000, "running": false,
+    "facts": [
+      { "id": "said:a", "state": "live", "text": "Older", "added_by": "claude:s1", "at": 1500 },
+      { "id": "learn:b", "state": "proposed", "text": "At the same time", "added_by": "claude:s1", "at": 2000 }
+    ],
+    "want": []
+  },
+  {
+    "name": "nothing shows while a turn runs",
+    "chat": "s1", "turn": 1000, "running": true,
+    "facts": [{ "id": "said:a", "state": "live", "text": "Use pnpm", "added_by": "claude:s1", "at": 2000 }],
+    "want": []
+  },
+  {
+    "name": "another chat's memories and those without a chat stay out",
+    "chat": "s1", "turn": 1000, "running": false,
+    "facts": [
+      { "id": "said:a", "state": "live", "text": "Other chat", "added_by": "claude:s2", "at": 2000 },
+      { "id": "said:b", "state": "live", "text": "By you", "added_by": "you", "at": 2000 },
+      { "id": "said:c", "state": "live", "text": "No author", "at": 2000 }
+    ],
+    "want": []
+  },
+  {
+    "name": "decided, replaced, deleted and page claims stay out",
+    "chat": "s1", "turn": 1000, "running": false,
+    "facts": [
+      { "id": "said:undone", "state": "rejected", "text": "Undone", "added_by": "claude:s1", "at": 2000 },
+      { "id": "said:retired", "state": "retired", "text": "Retired", "added_by": "claude:s1", "at": 2000 },
+      { "id": "said:replaced", "state": "live", "text": "Replaced", "added_by": "claude:s1", "at": 2000, "superseded_by": "x" },
+      { "id": "said:deleted", "state": "live", "text": "Deleted", "added_by": "claude:s1", "at": 2000, "deleted": true },
+      { "id": "learn:page", "state": "proposed", "text": "On a page", "added_by": "claude:s1", "at": 2000, "page_id": "p" },
+      { "id": "learn:approved", "state": "live", "text": "Approved already", "added_by": "claude:s1", "at": 2000 }
+    ],
+    "want": []
+  },
+  {
+    "name": "a Codex chat is known by its thread id, whichever agent the label names",
+    "chat": "0199-thread", "turn": 1000, "running": false,
+    "facts": [
+      { "id": "said:a", "state": "live", "text": "Use British spelling", "added_by": "claude:0199-thread", "at": 2000 },
+      { "id": "said:b", "state": "live", "text": "Keep commits small", "added_by": "codex:0199-thread", "at": 2001 }
+    ],
+    "want": [
+      { "id": "said:a", "text": "Remembered: Use British spelling" },
+      { "id": "said:b", "text": "Remembered: Keep commits small" }
+    ]
+  },
+  {
+    "name": "a chat without a session id has none",
+    "chat": "", "turn": 0, "running": false,
+    "facts": [{ "id": "said:a", "state": "live", "text": "Use pnpm", "added_by": "claude:", "at": 2000 }],
+    "want": []
+  }
+]

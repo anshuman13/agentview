@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 
 use super::groups::Folder;
 use super::marks::{mark_of, where_of};
-use super::rules::{can_undo, given, reach_line, undone};
+use super::rules::{can_undo, given, learned, reach_line, undone};
 use super::view::folder_line;
 use crate::hub::wiki::tests::{fixture, list, row, rows};
 use crate::net::MemoryFile;
@@ -118,4 +118,21 @@ fn a_folder_says_what_it_has() {
         line(&["/w/CLAUDE.md", "/m/a.md", "/m/b.md"]),
         "Rules and 2 memory files"
     );
+}
+
+#[test]
+fn chat_learned() {
+    for c in list(&fixture("chat-learned")) {
+        let facts = rows(&json!({ "profile": "work" }), &c["facts"]);
+        let got: Vec<Value> = learned(
+            &facts,
+            c["chat"].as_str().unwrap(),
+            c["turn"].as_i64().unwrap(),
+            c["running"].as_bool().unwrap(),
+        )
+        .iter()
+        .map(|l| json!({ "id": text(&l.fact, "id"), "text": l.line() }))
+        .collect();
+        assert_eq!(json!(got), c["want"], "{}", c["name"]);
+    }
 }

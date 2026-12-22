@@ -1,10 +1,11 @@
-// The Memory page's own rules: how many memories new chats get and what a memory saved from your words can take back.
+// The Memory page's own rules: how many memories new chats get, what a memory saved from your words can take back, and
+// what a chat learned in its newest turn.
 use hubstore::sync::{Row, num, text};
 use serde_json::json;
 
-use crate::hub::rows::live;
+use crate::hub::rows::{deleted, live};
 use crate::hub::undo::Change;
-use crate::hub::wiki::claims::{DAY, link, state};
+use crate::hub::wiki::claims::{DAY, chat_of, link, state};
 use crate::hub::wiki::rules::{page_of, sources_of};
 
 // `PREFERENCE_CHARS` in shared/workspace/preferences.ts.
@@ -77,4 +78,45 @@ pub fn chat_title(f: &Row) -> String {
         .into_iter()
         .find(|s| s.kind == "chat" && !s.label.trim().is_empty())
         .map_or_else(|| "Untitled chat".into(), |s| s.label)
+}
+
+pub struct Learned {
+    pub fact: Row,
+    // It waits for your OK, else it is saved already.
+    pub asks: bool,
+}
+
+impl Learned {
+    pub fn line(&self) -> String {
+        let what = if self.asks { "Wants to remember" } else { "Remembered" };
+        format!("{what}: {}", text(&self.fact, "text"))
+    }
+}
+
+// What the chat with this session id learned since `turn`, when your message that began its newest turn was sent:
+// memories saved from your words, and those that wait for your OK. Nothing while a turn runs.
+pub fn learned(facts: &[Row], chat: &str, turn: i64, running: bool) -> Vec<Learned> {
+    if running || chat.is_empty() {
+        return Vec::new();
+    }
+    let mut out: Vec<Learned> = facts
+        .iter()
+        .filter(|f| {
+            !deleted(f)
+                && page_of(f).is_none()
+                && link(f, "superseded_by").is_none()
+                && num(f, "at") > turn
+                && chat_of(f) == Some(chat)
+        })
+        .filter_map(|f| {
+            let asks = match state(f) {
+                Some("proposed") => true,
+                None | Some("live") if is_said(f) => false,
+                _ => return None,
+            };
+            Some(Learned { fact: f.clone(), asks })
+        })
+        .collect();
+    out.sort_by_key(|l| num(&l.fact, "at"));
+    out
 }

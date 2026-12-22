@@ -14,7 +14,7 @@ use crate::theme::Theme;
 // A port nothing listens on, so the window never reaches a real server.
 const NOWHERE: &str = "http://127.0.0.1:9";
 
-fn window(cx: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext) {
+pub fn window(cx: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext) {
     cx.executor().allow_parking();
     let dir = std::env::temp_dir().join(format!("agentview-open-file-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -37,14 +37,14 @@ fn window(cx: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext) {
     (shell, cx)
 }
 
-fn say(shell: &Entity<Shell>, msg: &Value, cx: &mut VisualTestContext) {
+pub fn say(shell: &Entity<Shell>, msg: &Value, cx: &mut VisualTestContext) {
     let msg = parse_message(&msg.to_string()).expect("message");
     let store = shell.read_with(cx, |s, _| s.store.clone());
     store.update(cx, |s, cx| s.take(StreamEvent::Message(Box::new(msg)), cx));
     cx.run_until_parked();
 }
 
-fn state(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
+pub fn state(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
     cx.update(|window, cx| shell.read(cx).state(window, cx))
 }
 

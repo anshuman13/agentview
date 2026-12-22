@@ -7,6 +7,7 @@ mod flow;
 mod fold;
 mod head;
 mod history;
+mod learned;
 mod pending;
 mod review;
 mod row;
@@ -32,8 +33,10 @@ use gpui_kit::*;
 use find::Find;
 use fitted::Fitted;
 use flow::Flow;
+use learned::LearnedLine;
 use row::RowView;
 
+use crate::hub::Hub;
 use crate::hub::setup::Setup;
 use crate::net::SavedSession;
 use crate::protocol::{ClientMessage, PendingRequest};
@@ -54,6 +57,8 @@ pub struct Transcript {
     pub setup: Entity<Setup>,
     working: Entity<Working>,
     flow: Fitted<Flow>,
+    // What the newest turn taught Memory, once the hub is there.
+    learned: Option<Fitted<LearnedLine>>,
     // The width the shell gives the chat, which the heights of its rows and box belong to.
     pub room: Pixels,
     rows: Vec<Row>,
@@ -102,6 +107,7 @@ impl Transcript {
         let mut t = Self {
             working: cx.new(|cx| Working::new(store.clone(), cx)),
             flow: Fitted::new(flow, cx),
+            learned: None,
             store,
             scroller,
             box_: Fitted::new(composer.clone(), cx),
@@ -129,6 +135,17 @@ impl Transcript {
     fn empty(&self, cx: &App) -> bool {
         let chats = &self.store.read(cx).chats;
         chats.settled && chats.events.is_empty() && !self.shown.0
+    }
+
+    pub fn follow_memory(&mut self, hub: Entity<Hub>, cx: &mut Context<Self>) {
+        let line = cx.new(|cx| LearnedLine::new(&self.store, hub, cx));
+        self._subs.push(cx.observe(&line, |_, _, cx| cx.notify()));
+        self.learned = Some(Fitted::new(line, cx));
+    }
+
+    pub fn learned_state(&self, cx: &App) -> serde_json::Value {
+        let line = self.learned.as_ref().map(|l| l.view.read(cx).bridge_state());
+        line.unwrap_or_default()
     }
 
     pub fn row_count(&self) -> usize {
@@ -605,6 +622,8 @@ impl Render for Transcript {
         .with_row_style(StyleRefinement::default().px_0().pb_0())
         .with_bottom_fade(c.surf_bg);
         let start = self.empty(cx).then(|| start::start(&self.setup, window, cx)).flatten();
+        let learned = self.learned.as_ref().filter(|l| l.view.read(cx).shows());
+        let learned = learned.map(|l| l.element(self.room));
         let working = self.shown.0.then(|| self.working.clone());
         div()
             .flex()
@@ -616,6 +635,7 @@ impl Render for Transcript {
             .children(self.find_bar(&c, cx))
             .child(div().flex_1().min_h_0().pt(tokens::SPACE_12).child(list))
             .children(working)
+            .children(learned)
             .children(self.pending(cx))
             .children(start)
             .child(self.box_.element(self.room))

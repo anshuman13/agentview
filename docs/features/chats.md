@@ -206,6 +206,9 @@ from `/api/memory` (a Codex chat lists AGENTS.md and `~/.codex/AGENTS.md`).
 - A memory row is marked Conflicts (like a Memory claim you rejected), In wiki (a current claim restates it) or Stale
   (over 90 days old), by `memoryMark` and `shared/fixtures/memory-marks.json`
 - On the desktop the files are on the Memory page ([hub.md](hub.md#memory-desktop))
+- **What a chat learned** (desktop): under the newest finished turn, "Remembered: ..." with Undo for a memory saved from
+  your words, or "Wants to remember: ..." with Approve and Reject. It comes from the synced claims by the chat's session id
+  (`chat-learned.json`, `desktop/app/src/chat/learned.rs`), so it shows within a minute, and goes when the next turn starts
 - "From the wiki" lists the Memory claims new chats get: pinned first, then newest, up to 6000 characters
   (`shared/fixtures/preferences-left.json`), each with Open in wiki and Retire
 - The turn menu (long press on the task head) lists the claims a turn used and proposed and the memories it wrote
