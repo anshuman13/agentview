@@ -8,3 +8,13 @@ private val ASK = Regex(
 
 // The desktop's is_question and shared/chat/outline.ts; shared/fixtures/question.json.
 fun isQuestion(text: String) = text.trimEnd().endsWith("?") || ASK.containsMatchIn(text.trim())
+
+enum class AskMode(val label: String) {
+    Task("Task"),
+    Ask("Ask Claude");
+
+    val other get() = if (this == Ask) Task else Ask
+}
+
+// What Send does with the ask box's text; a tap on the chip wins over the rule.
+fun askMode(text: String, picked: AskMode?) = picked ?: if (isQuestion(text)) AskMode.Ask else AskMode.Task

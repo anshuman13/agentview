@@ -95,7 +95,6 @@
     <ID>CognitiveComplexMethod:MeetingsUi.kt$@Composable fun MeetingsListPage( hub: Hub, st: CodexState, profile: String?, now: Long, chips: Set&lt;String&gt;, onChip: (String) -&gt; Unit, onNotes: (Row) -&gt; Unit, onOpen: (Row) -&gt; Unit, onSaid: (Row, String) -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:MemoryUi.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun MemorySheet(hub: Hub, cwd: String, instructionFiles: List&lt;String&gt;, initial: String? = null, onDismiss: () -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:NewChatUi.kt$@Composable fun NewChatSheet( hub: Hub, repoKey: String?, repos: List&lt;RepoChoice&gt;, onDismiss: () -&gt; Unit, initial: String? = null, text: ((String?) -&gt; String)? = null )</ID>
-    <ID>CognitiveComplexMethod:OverviewPage.kt$@Composable fun AskBar(hub: Hub, st: CodexState, profile: String?)</ID>
     <ID>CognitiveComplexMethod:Pending.kt$@Composable private fun OptionRow( multi: Boolean, on: Boolean, label: String, description: String, preview: String?, muted: Boolean = false, onPick: () -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:Pending.kt$@Composable private fun QuestionAsk(q: Pending.Question, hub: Hub)</ID>
     <ID>CognitiveComplexMethod:PersonUi.kt$internal fun LazyListScope.seriesRows(prior: List&lt;Row&gt;, repeats: Repeats?, decisions: List&lt;Pair&lt;Row, String&gt;&gt;, undone: List&lt;Pair&lt;Row, Row&gt;&gt;, onMeeting: (Row) -&gt; Unit)</ID>
@@ -287,7 +286,6 @@
     <ID>CyclomaticComplexMethod:NewChatUi.kt$@Composable fun NewChatSheet( hub: Hub, repoKey: String?, repos: List&lt;RepoChoice&gt;, onDismiss: () -&gt; Unit, initial: String? = null, text: ((String?) -&gt; String)? = null )</ID>
     <ID>CyclomaticComplexMethod:NoticeActions.kt$suspend fun runNoticeAction( remote: NoticeRemote, readOnly: Boolean, op: String, chat: String, text: String = "", requestId: String = "", newId: () -&gt; String = { UUID.randomUUID().toString() } ): ActionResult</ID>
     <ID>CyclomaticComplexMethod:OpsLogic.kt$fun mcpState(r: McpRow): Pair&lt;String, BadgeTone&gt;</ID>
-    <ID>CyclomaticComplexMethod:OverviewPage.kt$@Composable fun AskBar(hub: Hub, st: CodexState, profile: String?)</ID>
     <ID>CyclomaticComplexMethod:Pending.kt$@Composable private fun OptionRow( multi: Boolean, on: Boolean, label: String, description: String, preview: String?, muted: Boolean = false, onPick: () -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:Pending.kt$@Composable private fun QuestionAsk(q: Pending.Question, hub: Hub)</ID>
     <ID>CyclomaticComplexMethod:PersonalForm.kt$fun formChange(edit: PersonalEdit, form: PersonalForm): FormChange</ID>
@@ -909,7 +907,6 @@
     <ID>ModifierMissing:MoreUi.kt$PinList</ID>
     <ID>ModifierMissing:MoreUi.kt$QuestionList</ID>
     <ID>ModifierMissing:NewChatUi.kt$NewChatSheet</ID>
-    <ID>ModifierMissing:OverviewPage.kt$AskBar</ID>
     <ID>ModifierMissing:OverviewPage.kt$OverviewPage</ID>
     <ID>ModifierMissing:PagesUi.kt$CodeLine</ID>
     <ID>ModifierMissing:PagesUi.kt$Counts</ID>

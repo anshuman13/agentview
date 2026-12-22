@@ -282,7 +282,7 @@ fun CodexScreen(hub: Hub) {
                         { refresh() },
                         Modifier.weight(1f)
                     ) { CodexBody(hub, st, nav, profile, now, actions, ops) }
-                    if (nav.page == Overview && nav.route == null && st.loaded) AskBar(hub, st, profile)
+                    if (nav.page == Overview && nav.route == null && st.loaded) AskBar(hub, st, profile, now)
                 }
                 if (nav.route == null && nav.picked == null && fabShown(nav.page)) {
                     Fab(

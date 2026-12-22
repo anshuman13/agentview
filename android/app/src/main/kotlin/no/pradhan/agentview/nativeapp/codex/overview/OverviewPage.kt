@@ -10,13 +10,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,35 +21,20 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.flow.update
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.askCodex
-import no.pradhan.agentview.nativeapp.app.hub.codexProfile
-import no.pradhan.agentview.nativeapp.chat.composer.AttachButton
-import no.pradhan.agentview.nativeapp.chat.composer.appendWord
-import no.pradhan.agentview.nativeapp.chat.voice.Dictation
-import no.pradhan.agentview.nativeapp.chat.voice.VoiceButton
 import no.pradhan.agentview.nativeapp.codex.CodexState
-import no.pradhan.agentview.nativeapp.codex.DEFAULT_RECIPES
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
-import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.TaskRowView
-import no.pradhan.agentview.nativeapp.codex.WORK
-import no.pradhan.agentview.nativeapp.codex.askIn
 import no.pradhan.agentview.nativeapp.codex.clock
-import no.pradhan.agentview.nativeapp.codex.guessProfile
-import no.pradhan.agentview.nativeapp.codex.matchRecipes
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.isLive
 import no.pradhan.agentview.nativeapp.codex.meetings.joinMinutes
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
-import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.tasks.Split
 import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.net.LiveChat
@@ -63,86 +45,16 @@ import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.ChipTone
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
-
-@Composable
-fun AskBar(hub: Hub, st: CodexState, profile: String?) {
-    val text by hub.codexDraft.collectAsStateWithLifecycle()
-    val uploading by hub.codexUploads.collectAsStateWithLifecycle()
-    var picked by rememberSaveable { mutableStateOf<String?>(null) }
-    val guess = profile ?: picked ?: remember(text, st.meetings) { guessProfile(text, st.meetings, hub.codexProfile) }
-    val send = {
-        val q = text.trim()
-        if (q.isNotEmpty() && uploading == 0) {
-            val p = guess
-            picked = null
-            hub.askCodex(askIn(st, q, p), p)
-            hub.setCodexDraft("")
-        }
-    }
-    val recipes = remember(text) { matchRecipes(DEFAULT_RECIPES, text) }
-    Column {
-        if (profile == null && text.isNotBlank()) {
-            Row(Modifier.padding(start = Tokens.listPad, top = Tokens.sp4)) {
-                Chip(profileLabel(guess), {
-                    picked = if (guess == WORK) PERSONAL else WORK
-                }, tone = if (guess == WORK) ChipTone.Work else ChipTone.Personal)
-            }
-        }
-        if (recipes.isNotEmpty()) {
-            Group {
-                recipes.forEachIndexed { i, r ->
-                    if (i > 0) Hairline()
-                    ListRow(r.title, onClick = { hub.setCodexDraft(r.text) })
-                }
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            AttachButton(hub, { n ->
-                hub.codexUploads.update {
-                    it + n
-                }
-            }, choose = false) { mark -> hub.setCodexDraft(appendWord(hub.codexDraft.value, "$mark ")) }
-            TextField(
-                text,
-                hub::setCodexDraft,
-                Modifier.weight(1f),
-                placeholder = if (uploading > 0) "Uploading image…" else "Ask Codex or type /",
-                singleLine = true,
-                pill = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { send() })
-            )
-            val dictation = remember { Dictation() }
-            VoiceButton({ spoken, final ->
-                dictation.apply(text, text.length, spoken, final)?.let {
-                    hub.setCodexDraft(it.first)
-                }
-            }, { hub.notify(it) })
-            IconBtn("send", "Send", {
-                send()
-            }, enabled = text.isNotBlank() && uploading == 0, on = text.isNotBlank() && uploading == 0)
-        }
-    }
-}
 
 private class HomeData(
     val s: Split,

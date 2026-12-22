@@ -21,6 +21,7 @@ internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
     "chat/composer/Composer.kt: maxLines = 1," to "inline completion in the input: accepting it puts the full text in the field",
     "chat/composer/Composer.kt: overflow = TextOverflow.Ellipsis" to "inline completion in the input: accepting it puts the full text in the field",
     "chat/composer/Composer.kt: maxLines = 6," to FIELD,
+    "codex/overview/AskBar.kt: maxLines = MAX_LINES," to FIELD,
     "chat/composer/Pending.kt: maxLines = if (long && !open) LONG_VALUE_LINES else Int.MAX_VALUE" to "Show more under the text expands it in place",
     "chat/transcript/UserRow.kt: maxLines = if (open) Int.MAX_VALUE else FOLD_LINES," to "Show more under the text expands it in place",
     "chat/transcript/UserRow.kt: overflow = TextOverflow.Ellipsis," to "Show more under the text expands it in place",

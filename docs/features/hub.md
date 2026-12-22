@@ -61,14 +61,20 @@ its newer value for a field that was not typed in, and shows the line under a fi
 Text that ends in ? or starts with what, how, can and the like opens a new chat; anything else becomes a task
 (`shared/fixtures/question.json`, on the phone `codex/AskModeLogic.kt`). A chat gets
 the open items and the recent meetings' commitments (work), or the next days of personal meetings (personal), in the
-guessed profile. Typed text shows the Task or Ask Claude and Work or Personal chips; an empty bar shows one recipe: Prep
+guessed profile. Typed text shows the Task or Ask Claude and Work or Personal chips, and a tap switches each; on the
+desktop an empty bar shows one recipe: Prep
 next meeting within an hour of one, Draft my weekly update on Thursday and Friday afternoons, else Plan my day, What's
 next or Wrap up my day.
 
 On the desktop a question that does not reach the server goes back in the bar with one line saying why, and the page
 stays; the chat opens once the server has it.
 
-On the phone the bar also has a mic. On the desktop a new task is undated. Phone dictation keeps listening through pauses until tapped again (`Voice.kt`).
+On the phone the bar is under Home (`codex/overview/AskBar.kt`) and grows to 4 lines. A task is read as Add task reads
+it: "call the bank tomorrow 10" is due tomorrow at 10:00, shown beside the chips while you type, and the message after it
+has Undo. A photo or a canned question from / is always for Claude unless you tap the chip.
+On the desktop a new task is undated.
+
+The phone's bar also has a mic. Phone dictation keeps listening through pauses until tapped again (`Voice.kt`).
 
 ### Tasks
 

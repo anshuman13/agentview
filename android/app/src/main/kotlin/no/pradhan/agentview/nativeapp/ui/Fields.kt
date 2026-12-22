@@ -191,7 +191,7 @@ private fun FieldFrame(
     invalid: Boolean = false,
 ) {
     val c = av
-    val shape = RoundedCornerShape(if (pill) Tokens.radiusPill else Tokens.radius)
+    val shape = RoundedCornerShape(if (pill) size.height / 2 else Tokens.radius)
     Row(
         Modifier.fillMaxWidth().heightIn(
             min = size.height

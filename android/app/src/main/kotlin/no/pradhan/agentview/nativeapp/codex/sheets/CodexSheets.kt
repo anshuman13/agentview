@@ -519,11 +519,9 @@ fun AddSheet(
         val c = parsed
         if (c.title.isNotEmpty()) {
             val rule = pick?.cadence?.takeIf { it != "never" && it != "custom" }?.let { cadenceLine(it, c.at, now) }
-            val body = (c.repeat ?: rule)?.let { withRule(notes.trim(), it) } ?: notes.trim()
-            val captured = if (body.isNotEmpty()) "${c.title}\n$body" else c.title
-            if (hub.codex.capture(captured, "open", target, c.at) != null) {
+            if (hub.codex.capture(c.text(notes.trim(), rule), "open", target, c.at) != null) {
                 if (profile == null) hub.codexProfile = target
-                val line = c.title + (c.at?.let { " · ${whenText(it, now)}" } ?: "")
+                val line = c.line(now)
                 onAdded(line)
                 added = line
                 title = ""
@@ -547,10 +545,7 @@ fun AddSheet(
                 keyboardActions = KeyboardActions(onSend = { add() })
             )
             TextField(notes, { notes = it }, placeholder = "Description", minLines = 2)
-            val hint = listOfNotNull(
-                parsed.at?.let { "Due ${whenText(it, now)}" },
-                parsed.repeat?.substringAfter("Repeats: ")
-            ).joinToString(" · ")
+            val hint = parsed.hint(now)
             if (hint.isNotEmpty()) {
                 Text(hint, style = Type.subheadline, color = av.fgMuted)
             } else {
@@ -605,7 +600,20 @@ fun AddSheet(
     }
 }
 
-class Capture(val title: String, val at: Long?, val repeat: String?)
+class Capture(val title: String, val at: Long?, val repeat: String?) {
+    // The text a new task is saved with; a rule in the title wins over a picked one.
+    fun text(notes: String = "", rule: String? = null): String {
+        val body = (repeat ?: rule)?.let { withRule(notes, it) } ?: notes
+        return if (body.isNotEmpty()) "$title\n$body" else title
+    }
+
+    fun line(now: Long) = title + (at?.let { " · ${whenText(it, now)}" } ?: "")
+
+    fun hint(now: Long) = listOfNotNull(
+        at?.let { "Due ${whenText(it, now)}" },
+        repeat?.substringAfter("Repeats: ")
+    ).joinToString(" · ")
+}
 
 // How the add sheet reads a typed task: a picked date wins, else a "every monday 9"
 // rule, else a time in the text.

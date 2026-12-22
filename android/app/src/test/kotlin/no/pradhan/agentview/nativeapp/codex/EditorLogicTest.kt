@@ -43,6 +43,18 @@ class EditorLogicTest {
         )
     }
 
+    @Test fun theAskBoxMakesATaskOrAsks() {
+        assertEquals(AskMode.Task, askMode("call the bank tomorrow 10", null))
+        assertEquals(AskMode.Ask, askMode("what is due tomorrow", null))
+        assertEquals(AskMode.Ask, askMode("call the bank tomorrow 10", AskMode.Ask))
+        assertEquals(AskMode.Task, askMode("what is due tomorrow", AskMode.Task))
+        val task = parseCapture("call the bank tomorrow 10", null, false, NOW)
+        assertEquals("call the bank", task.text())
+        assertEquals(NOW + DAY_MS - 30 * MINUTE_MS, task.at)
+        val weekly = parseCapture("water plants every monday 9", null, false, NOW)
+        assertEquals("water plants\nRepeats: every monday 09:00", weekly.text())
+    }
+
     @Test fun quickAddReadsTheTimeAndLeavesTagsAndDurationsAsTyped() {
         val timed = parseCapture("#home write doc friday 10:00 30m", null, false, NOW)
         assertEquals("#home write doc 30m", timed.title)
