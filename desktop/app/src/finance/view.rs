@@ -6,7 +6,7 @@ use gpui_kit::*;
 
 use super::market::period_from;
 use super::page;
-use super::rules::{VIEWS, jround};
+use super::rules::{SyncFailure, VIEWS, jround};
 use super::{CONTEXT, Finance};
 use crate::hub::now_ms;
 use crate::hub::time::{day_text, local, stamp};
@@ -48,13 +48,7 @@ pub fn signed_nok(n: Option<f64>) -> String {
     }
 }
 
-pub fn pct(n: Option<f64>) -> String {
-    n.map_or("-".into(), |n| {
-        format!("{}{}%", if n > 0.0 { "+" } else { "" }, nb(n, 2, 2))
-    })
-}
-
-// "+20,2%", for the change of a period.
+// "+20,2%", for every change in percent.
 pub fn pct1(n: f64) -> String {
     let n = (n * 10.0).round() / 10.0;
     format!("{}{}%", if n > 0.0 { "+" } else { "" }, nb(n, 1, 1))
@@ -451,11 +445,25 @@ impl Finance {
             .child(kit::segmented(items, &c).flex_wrap().max_w_full())
     }
 
+    fn syncing(&self) -> bool {
+        self.data.data.as_ref().is_some_and(|d| d.syncing) || self.world.data.as_ref().is_some_and(|w| w.syncing)
+    }
+
+    // A failed sync, on the page whose numbers are old because of it. Why it failed is in the tooltip.
+    pub(super) fn sync_failed_el(&self, f: SyncFailure, cx: &mut Context<Self>) -> Stateful<Div> {
+        let c = Theme::of(cx).c;
+        let again = (!self.syncing())
+            .then(|| kit::button("fn-sync-again", "Sync now", &c).on_click(cx.listener(|f, _, _, cx| f.sync(cx))));
+        div()
+            .id("fn-sync-failed")
+            .child(kit::failed(f.text, again, &c))
+            .tip(f.why)
+    }
+
     fn actions_el(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let c = Theme::of(cx).c;
         let mine = self.mine();
-        let syncing =
-            self.data.data.as_ref().is_some_and(|d| d.syncing) || self.world.data.as_ref().is_some_and(|w| w.syncing);
+        let syncing = self.syncing();
         let eye = if mine { "eye-closed" } else { "eye" };
         let close = |f: &mut Finance| f.menu = false;
         let menu = self.menu.then(|| {
@@ -544,8 +552,11 @@ impl Render for Finance {
         });
         let stale = self.stale().map(|e| self.failed(e, cx));
         let as_of = (self.view == "markets")
-            .then(|| self.world.data.as_ref().and_then(super::world::markets_as_of))
+            .then_some(self.world.data.as_ref())
             .flatten()
+            // The line about a failed sync has the time.
+            .filter(|w| super::world::world_failure(w, now_ms()).is_none())
+            .and_then(super::world::markets_as_of)
             .map(|t| format!("As of {}", when(t)));
         let head = div()
             .flex()

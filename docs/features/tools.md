@@ -41,11 +41,13 @@ opens again.
 positions and your trade marks, and Ask the agent sends a markets prompt without them. Overview, each page behind it, and
 Portfolio are then one row with Show. Market data is never hidden. A new device starts hidden. The `finance` agent tool is not affected.
 
-**Markets** has Macro, Indexes by region (US, Europe, Nordics, Asia, Other), then folded Biggest companies (heatmap or
-table), Movers (top 5 up and down of the latest session) and US sectors. The header shows the newest "as of"; a section
+**Markets** starts on the desktop with a line per region (US, Europe, Nordics, Asia, Other): its best and worst index today.
+A click opens the region's indexes under the lines, another click closes them. Then come Macro, with USD/NOK and EUR/NOK first, and
+folded Biggest companies (heatmap or table), Movers (top 5 up and down of the latest session) and US sectors. Every table has
+Today, 1M, YTD and 1Y; a narrow window leaves out 1M and 1Y. The header shows the newest "as of"; a section
 names its own when it is over an hour from that. An index IB has no data for falls back to its proxy ETF ("via EWZ (ETF)");
 an instrument with neither is named under "No data" with the reason, never with a number from elsewhere. Market cap is
-shares outstanding times last times the USD rate. The headings of the companies' table sort it.
+shares outstanding times last times the USD rate. The headings of the companies' and the sectors' table sort them.
 
 **An instrument** opens its own page with a price chart, key numbers, and for stocks and ETFs your buys and sells, earnings
 and options (the regular monthly expiry nearest 91 days out). On the desktop it starts with the price, the change since the
@@ -125,6 +127,11 @@ The desktop page (`desktop/app/src/finance/`) refetches every 5 s while a sync r
 most 6 times, and keeps the eye, tab, region, Log and folds in `gpui-finance.json`. When a reload fails, the older data stays
 under one line with the error and Retry; a first load that fails shows the same line. The phone's search can also open a hit
 that is not on the watchlist, and its page shows while its history loads.
+
+**A failed sync** is said on the desktop in one line, on the page whose numbers are old because of it: Portfolio for an account,
+Watchlist for the quotes, Markets for a region. "IB is not connected. Prices from 21 Dec 22:41" has the time of the last good
+data, the tooltip says why, and Sync now tries again. Overview's line opens that page, and Accounts says per account when it was
+last tried.
 
 ### Syncs
 

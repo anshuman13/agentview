@@ -1,6 +1,7 @@
 // The Markets view logic of shared/finance/world.ts over the server's world view.
 use super::data::{Changes, MarketData, WorldRow, WorldView};
 use super::market::{fix2, signed};
+use super::rules::{SyncFailure, sync_failure};
 
 const HOUR: i64 = 3_600_000;
 
@@ -17,6 +18,41 @@ pub fn markets_as_of(w: &WorldView) -> Option<i64> {
     let mut times = vec![w.macro_.as_of, w.companies.as_of, w.sectors.as_of];
     times.extend(w.regions.iter().map(|r| r.as_of));
     newest_as_of(&times)
+}
+
+// The regions whose sync failed, in one sentence, with the time of the oldest of their prices.
+pub fn world_failure(w: &WorldView, now: i64) -> Option<SyncFailure> {
+    let failed: Vec<_> = w.regions.iter().filter(|r| r.error.is_some()).collect();
+    let all = [&w.macro_, &w.companies, &w.sectors];
+    let error = failed.iter().copied().chain(all).find_map(|s| s.error.as_ref())?;
+    let at = if failed.is_empty() {
+        markets_as_of(w)
+    } else {
+        failed.iter().filter_map(|r| r.as_of).min()
+    };
+    let names: Vec<&str> = failed
+        .iter()
+        .map(|r| r.name.as_str())
+        .filter(|n| *n != "Other")
+        .collect();
+    let who = if names.is_empty() || failed.len() == w.regions.len() {
+        "The markets".to_string()
+    } else {
+        names.join(", ")
+    };
+    Some(sync_failure(&who, error, at.unwrap_or(0), now))
+}
+
+// The indexes that rose and fell most today. One index alone is no best and worst, so the second is None then.
+pub fn best_and_worst(rows: &[WorldRow]) -> (Option<&WorldRow>, Option<&WorldRow>) {
+    let mut known: Vec<(f64, &WorldRow)> = rows
+        .iter()
+        .filter(|r| has_data(r) && !r.stale)
+        .filter_map(|r| Some((r.changes.day?, r)))
+        .collect();
+    known.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let worst = known.last().filter(|_| known.len() > 1);
+    (known.first().map(|k| k.1), worst.map(|k| k.1))
 }
 
 pub fn has_data(r: &WorldRow) -> bool {
@@ -216,7 +252,15 @@ pub fn watch_mover_rows(market: &MarketData) -> Vec<WorldRow> {
         .collect()
 }
 
-pub const SECTOR_RANGES: [(&str, &str); 3] = [("day", "Day"), ("m1", "1M"), ("ytd", "YTD")];
+// A row's change over the period of a heading.
+pub fn change_of(r: &WorldRow, range: &str) -> Option<f64> {
+    match range {
+        "m1" => r.changes.m1,
+        "ytd" => r.changes.ytd,
+        "y1" => r.changes.y1,
+        _ => r.changes.day,
+    }
+}
 
 // Sector ETFs with data, by their change over the range, unknown last.
 pub fn sector_rows(view: &WorldView, range: &str) -> Vec<(WorldRow, Option<f64>)> {
@@ -225,14 +269,7 @@ pub fn sector_rows(view: &WorldView, range: &str) -> Vec<(WorldRow, Option<f64>)
         .rows
         .iter()
         .filter(|r| r.status == "ok")
-        .map(|r| {
-            let v = match range {
-                "m1" => r.changes.m1,
-                "ytd" => r.changes.ytd,
-                _ => r.changes.day,
-            };
-            (r.clone(), v)
-        })
+        .map(|r| (r.clone(), change_of(r, range)))
         .collect();
     rows.sort_by(|a, b| match (a.1, b.1) {
         (None, None) => std::cmp::Ordering::Equal,
@@ -241,4 +278,67 @@ pub fn sector_rows(view: &WorldView, range: &str) -> Vec<(WorldRow, Option<f64>)
         (Some(x), Some(y)) => y.total_cmp(&x),
     });
     rows
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::data::WorldSection;
+    use super::*;
+
+    fn index(name: &str, day: Option<f64>) -> WorldRow {
+        WorldRow {
+            name: name.into(),
+            status: "ok".into(),
+            last: Some(100.0),
+            changes: Changes {
+                day,
+                ..Default::default()
+            },
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_region_says_its_best_and_worst_index_of_today() {
+        let names = |rows: &[WorldRow]| {
+            let (best, worst) = best_and_worst(rows);
+            [best, worst].map(|r| r.map(|r| r.name.clone()))
+        };
+        let mut rows = vec![
+            index("A", Some(-1.0)),
+            index("B", None),
+            index("C", Some(0.4)),
+            index("D", Some(9.0)),
+        ];
+        // From an earlier day.
+        rows[3].stale = true;
+        assert_eq!(names(&rows), [Some("C".into()), Some("A".into())]);
+        assert_eq!(names(&rows[..2]), [Some("A".into()), None]);
+        assert_eq!(names(&rows[1..2]), [None, None]);
+    }
+
+    #[test]
+    fn a_failed_region_is_named_with_the_time_of_its_prices() {
+        let now = crate::hub::time::parse("2026-12-22T12:00:00").unwrap();
+        let at = crate::hub::time::parse("2026-12-21T22:41:00");
+        let region = |name: &str, error: Option<&str>| WorldSection {
+            name: name.into(),
+            as_of: at,
+            error: error.map(Into::into),
+            ..Default::default()
+        };
+        let mut w = WorldView {
+            regions: vec![region("US", None), region("Asia", Some("Timed out"))],
+            ..Default::default()
+        };
+        let text = |w: &WorldView| world_failure(w, now).map(|f| f.text);
+        assert_eq!(text(&w).as_deref(), Some("Asia did not sync. Prices from 21 Dec 22:41"));
+        w.regions[0].error = Some("Timed out".into());
+        assert_eq!(
+            text(&w).as_deref(),
+            Some("The markets did not sync. Prices from 21 Dec 22:41")
+        );
+        w.regions.iter_mut().for_each(|r| r.error = None);
+        assert_eq!(text(&w), None);
+    }
 }

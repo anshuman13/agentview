@@ -99,7 +99,8 @@ struct Prefs {
     shown: bool,
     // The last tab.
     view: String,
-    region: String,
+    // The region whose indexes show, "" for none.
+    open_region: String,
     companies_table: bool,
     companies_open: bool,
     movers_open: bool,
@@ -139,6 +140,8 @@ pub struct Finance {
     // Every close of the indexes, which the market data has for 3 months only.
     indexes: HashMap<&'static str, Vec<Bar>>,
     pub watch_sort: Sort,
+    // The Watchlist shows only what is held.
+    pub held_only: bool,
     find: find::Find,
     // The stocks whose options are being read from IB.
     reading: Vec<String>,
@@ -150,7 +153,7 @@ pub struct Finance {
     // The open forms, at most one for each page behind Overview.
     forms: Vec<edit::Form>,
     pub stock_range: &'static str,
-    pub sector_range: &'static str,
+    pub sector_sort: Sort,
     pub company_sort: Sort,
     pub all_companies: bool,
     pub txn: TxnFilter,
@@ -215,6 +218,7 @@ impl Finance {
             comparing: false,
             indexes: HashMap::new(),
             watch_sort: Sort::up("name"),
+            held_only: false,
             find: find::Find::new(window, cx),
             reading: vec![],
             range: "1Y",
@@ -223,7 +227,7 @@ impl Finance {
             extra_text,
             forms: vec![],
             stock_range: "1Y",
-            sector_range: "day",
+            sector_sort: Sort::down("day"),
             company_sort: Sort::down("cap"),
             all_companies: false,
             txn: TxnFilter::default(),
@@ -265,11 +269,13 @@ impl Finance {
     }
 
     pub fn region(&self) -> &str {
-        &self.prefs.region
+        &self.prefs.open_region
     }
 
-    pub fn set_region(&mut self, name: String, cx: &mut Context<Self>) {
-        self.prefs.region = name;
+    // Shows the indexes of a region, or hides them when they show.
+    pub fn toggle_region(&mut self, name: String, cx: &mut Context<Self>) {
+        let open = &mut self.prefs.open_region;
+        *open = if *open == name { String::new() } else { name };
         self.save_prefs();
         cx.notify();
     }

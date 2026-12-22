@@ -13,7 +13,8 @@ use crate::theme::tokens::{self, Colors};
 use crate::theme::{Theme, kit};
 
 const WIDE: Pixels = px(700.);
-const ROW_H: Pixels = px(52.);
+// A row of two lines, on every tab of Finance; one of a single line is `tokens::ROW_H`.
+pub const ROW_H: Pixels = px(52.);
 const GAP: Pixels = tokens::SPACE_16;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

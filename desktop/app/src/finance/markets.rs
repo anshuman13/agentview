@@ -1,51 +1,53 @@
-// Markets: macro grid, indexes per region, the biggest companies (treemap or table), movers and US sectors. Each
-// section names its own sync time only when it is over an hour from the page's.
+// Markets: a line per region with its best and worst index today, which opens its indexes, then Macro, the biggest
+// companies (treemap or table), movers and US sectors. All tables have the same columns. Each section names its own sync
+// time only when it is over an hour from the page's.
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::Finance;
 use super::data::{WorldRow, WorldSection};
-use super::returns::Zero;
-use super::rules::sync_error_hint;
 use super::table::{self, Column, Sort, number, table};
-use super::view::{error_line, link, nb, note, pct, price, tone, when};
+use super::view::{link, nb, note, pct1, price, tone, when};
 use super::world::{
-    SECTOR_RANGES, has_data, heat_step, markets_as_of, movers, no_data_text, own_as_of, sector_rows, treemap,
-    watch_mover_rows,
+    best_and_worst, change_of, has_data, heat_step, markets_as_of, movers, no_data_text, own_as_of, sector_rows,
+    treemap, watch_mover_rows, world_failure,
 };
 use crate::hub::now_ms;
 use crate::hub::time::day_text;
-use crate::theme::chart::spark;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
 const GAP: f64 = 2.0;
-const INDEXES: [Column; 5] = [
-    Column::first("Index", ""),
-    Column::new("3 months", "", px(64.)).wide_only(),
-    Column::new("YTD", "", px(80.)).wide_only(),
-    Column::new("Last", "", px(96.)),
-    Column::new("Day", "", px(72.)),
+
+// The columns of every table here: the name, one number of its own and the four changes. A narrow window has two of them.
+const fn columns(name: Column, second: Column, sorts: bool) -> [Column; 6] {
+    const W: Pixels = px(72.);
+    [
+        name,
+        second,
+        Column::new("Today", if sorts { "day" } else { "" }, W),
+        Column::new("1M", if sorts { "m1" } else { "" }, W).wide_only(),
+        Column::new("YTD", if sorts { "ytd" } else { "" }, W),
+        Column::new("1Y", if sorts { "y1" } else { "" }, W).wide_only(),
+    ]
+}
+
+const LAST: Column = Column::new("Last", "", px(96.));
+const REGIONS: [Column; 3] = [
+    Column::first("Region", ""),
+    Column::new("Best today", "", px(144.)),
+    Column::new("Worst today", "", px(144.)),
 ];
-const COMPANIES: [Column; 5] = [
+const MACRO: [Column; 6] = columns(Column::first("Name", ""), LAST, false);
+const INDEXES: [Column; 6] = columns(Column::first("Index", ""), LAST, false);
+const COMPANIES: [Column; 6] = columns(
     Column::first("Company", "name"),
-    Column::new("Market cap", "cap", px(88.)),
-    Column::new("YTD", "ytd", px(80.)).wide_only(),
-    Column::new("Last", "", px(88.)),
-    Column::new("Day", "day", px(72.)),
-];
-const GAINERS: [Column; 3] = [
-    Column::first("Top gainers", ""),
-    Column::new("Last", "", px(80.)),
-    Column::new("Day", "", px(72.)),
-];
-const LOSERS: [Column; 3] = [
-    Column::first("Top losers", ""),
-    Column::new("Last", "", px(80.)),
-    Column::new("Day", "", px(72.)),
-];
-// The least width of a macro number; the second of a line goes under the first in a narrow window.
-const MACRO_W: Pixels = px(280.);
+    Column::new("Market cap", "cap", px(96.)),
+    true,
+);
+const GAINERS: [Column; 6] = columns(Column::first("Top gainers", ""), LAST, false);
+const LOSERS: [Column; 6] = columns(Column::first("Top losers", ""), LAST, false);
+const SECTORS: [Column; 6] = columns(Column::first("Sector", ""), LAST, true);
 // The order the server gives, for a table without headings that sort.
 const AS_GIVEN: Sort = Sort::up("");
 const TICKS: [(f32, &str); 5] = [(1.0, "-2%"), (2.0, "-1%"), (3.5, "0"), (5.0, "+1%"), (6.0, "+2%")];
@@ -65,14 +67,13 @@ fn cap_text(n: Option<f64>) -> Option<String> {
     }
 }
 
-// A share's price with its currency under it.
-fn share_price(r: &WorldRow, c: &Colors) -> AnyElement {
-    let last = r.last.map_or("-".into(), |l| nb(l, 2, 2));
-    number(last, c.fg_strong, Some(r.currency.clone()), c)
+// A share's price with its currency.
+fn share_price(r: &WorldRow) -> String {
+    format!("{} {}", price(r.last), r.currency)
 }
 
 fn change(n: Option<f64>, c: &Colors) -> AnyElement {
-    number(pct(n), tone(n, c), None, c)
+    number(n.map_or("-".into(), pct1), tone(n, c), None, c)
 }
 
 // The heat scale: -3 to 3, losses red, gains teal.
@@ -137,29 +138,27 @@ fn text_w(s: &str) -> f64 {
 }
 
 impl Finance {
-    fn head(&self, id: &'static str, label: &str, s: &WorldSection, at: Option<i64>, cx: &mut Context<Self>) -> Div {
+    // A section's label, which folds it when `folds` says so.
+    fn head(
+        &self,
+        id: &'static str,
+        label: &str,
+        as_of: Option<i64>,
+        at: Option<i64>,
+        folds: bool,
+        cx: &mut Context<Self>,
+    ) -> Div {
         let c = Theme::of(cx).c;
-        let meta = match s.as_of {
+        let meta = match as_of {
             None => Some("not synced yet".to_string()),
             Some(t) if own_as_of(Some(t), at) => Some(format!("as of {}", when(t))),
             _ => None,
         };
-        let open = (id != "macro" && id != "indexes").then(|| self.fold(id));
+        let open = folds.then(|| self.fold(id));
         let meta = meta.map(|m| div().child(m).into_any_element());
         let head = super::view::head_row(SharedString::from(format!("fn-head-{id}")), label, meta, open, &c)
-            .when(open.is_some(), |d| {
-                d.on_click(cx.listener(move |f, _, _, cx| f.toggle(id, cx)))
-            });
-        let err = s.error.as_ref().map(|e| {
-            let hint = sync_error_hint(e);
-            let hint = if hint.is_empty() {
-                String::new()
-            } else {
-                format!(". {hint}")
-            };
-            error_line(format!("Last sync failed: {e}{hint}"), &c)
-        });
-        div().flex().flex_col().gap(tokens::SPACE_8).child(head).children(err)
+            .when(folds, |d| d.on_click(cx.listener(move |f, _, _, cx| f.toggle(id, cx))));
+        div().flex().flex_col().gap(tokens::SPACE_8).child(head)
     }
 
     fn opener(&self, el: Stateful<Div>, key: &str, cx: &mut Context<Self>) -> Stateful<Div> {
@@ -168,124 +167,97 @@ impl Finance {
             .on_click(cx.listener(move |f, _, window, cx| f.open(key.clone(), window, cx)))
     }
 
-    fn macro_cell(&self, r: &WorldRow, cx: &mut Context<Self>) -> Stateful<Div> {
+    // A row of any table here: the name over `under`, the table's own number, then the changes.
+    fn world_row(&self, r: &WorldRow, under: Option<String>, second: AnyElement, cx: &mut Context<Self>) -> table::Row {
         let c = Theme::of(cx).c;
-        let el = div()
-            .id(SharedString::from(format!("fn-macro-{}", r.key)))
-            .flex()
-            .flex_1()
-            .min_w(MACRO_W)
-            .items_center()
-            .gap(tokens::SPACE_8)
-            .h(px(36.))
-            .px(tokens::SPACE_8)
-            .rounded(px(8.))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .overflow_hidden()
-                    .text_ellipsis()
-                    .whitespace_nowrap()
-                    .text_color(c.fg)
-                    .child(r.name.clone()),
-            )
-            .child(
-                div()
-                    .flex_none()
-                    .w(px(84.))
-                    .text_right()
-                    .whitespace_nowrap()
-                    .text_color(c.fg_strong)
-                    .child(last_text(r)),
-            )
-            .child(
-                div()
-                    .flex_none()
-                    .w(px(68.))
-                    .text_right()
-                    .whitespace_nowrap()
-                    .text_color(tone(r.changes.day, &c))
-                    .child(pct(r.changes.day)),
-            );
-        self.opener(link(el, &c, cx), &r.key, cx)
-    }
-
-    fn macro_el(&self, s: &WorldSection, at: Option<i64>, cx: &mut Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
-        let rows: Vec<&WorldRow> = s.rows.iter().filter(|r| has_data(r)).collect();
-        let mut lines = vec![];
-        for pair in rows.chunks(2) {
-            let mut line = div().flex().flex_wrap().gap_x(tokens::SPACE_16);
-            for r in pair {
-                line = line.child(self.macro_cell(r, cx));
-            }
-            if pair.len() == 1 {
-                line = line.child(div().flex_1().min_w(MACRO_W));
-            }
-            lines.push(line);
-        }
-        let missing: Vec<&WorldRow> = s.rows.iter().filter(|r| !has_data(r)).collect();
-        self.head("macro", "Macro", s, at, cx).child(
-            kit::card(&c)
-                .p(tokens::SPACE_6)
-                .children(lines)
-                .children(no_data(&missing, &c)),
-        )
-    }
-
-    fn indexes_el(&self, regions: &[WorldSection], at: Option<i64>, cx: &mut Context<Self>) -> Option<Div> {
-        let c = Theme::of(cx).c;
-        let shown: Vec<&WorldSection> = regions.iter().filter(|r| !r.rows.is_empty()).collect();
-        let region = shown
-            .iter()
-            .find(|r| r.name == self.region())
-            .or(shown.first())
-            .copied()?;
-        let tabs: Vec<_> = shown
-            .iter()
-            .map(|r| {
-                let name = r.name.clone();
-                kit::seg_item(
-                    SharedString::from(format!("fn-region-{name}")),
-                    name.clone(),
-                    r.name == region.name,
-                    &c,
-                )
-                .on_click(cx.listener(move |f, _, _, cx| f.set_region(name.clone(), cx)))
-            })
-            .collect();
-        let (known, missing): (Vec<&WorldRow>, Vec<&WorldRow>) = region.rows.iter().partition(|r| has_data(r));
-        let rows: Vec<WorldRow> = known.into_iter().cloned().collect();
-        let list = table(
-            "fn-indexes",
-            &INDEXES,
-            AS_GIVEN,
-            |_, _, _| {},
-            rows.len(),
-            cx.processor(move |f, i: usize, _, cx| f.index_row(&rows[i], cx)),
-        )
-        .foot(no_data(&missing, &c));
-        Some(
-            self.head("indexes", "Indexes", region, at, cx)
-                .child(div().flex().child(kit::segmented(tabs, &c).flex_wrap().max_w_full()))
-                .child(list),
-        )
-    }
-
-    fn index_row(&self, r: &WorldRow, cx: &mut Context<Self>) -> table::Row {
-        let c = Theme::of(cx).c;
-        let frame = div().id(SharedString::from(format!("fn-index-{}", r.key)));
+        let name = if r.name.is_empty() { &r.symbol } else { &r.name };
+        let frame = div().id(SharedString::from(format!("fn-world-{}", r.key)));
+        let ch = &r.changes;
         table::Row {
             frame: self.opener(link(frame, &c, cx), &r.key, cx),
             cells: vec![
-                // An index without data of its own says whose number it shows.
-                kit::lines(r.name.clone(), r.via.clone(), &c).into_any_element(),
-                spark(&r.spark.closes, r.spark.up, &c),
-                change(r.changes.ytd, &c),
-                number(last_text(r), c.fg_strong, None, &c),
-                change(r.changes.day, &c),
+                kit::lines(name.clone(), under, &c).into_any_element(),
+                second,
+                change(ch.day, &c),
+                change(ch.m1, &c),
+                change(ch.ytd, &c),
+                change(ch.y1, &c),
             ],
+        }
+    }
+
+    // The rows with a number in the server's order, and the others named under them.
+    fn plain_table(
+        &self,
+        id: &'static str,
+        columns: &'static [Column],
+        rows: &[WorldRow],
+        cx: &mut Context<Self>,
+    ) -> table::Table {
+        let c = Theme::of(cx).c;
+        let (known, missing): (Vec<&WorldRow>, Vec<&WorldRow>) = rows.iter().partition(|r| has_data(r));
+        let rows: Vec<WorldRow> = known.into_iter().cloned().collect();
+        let n = rows.len();
+        let draw = move |f: &mut Self, i: usize, _: &mut Window, cx: &mut Context<Self>| {
+            let (r, c) = (&rows[i], Theme::of(cx).c);
+            // One without data of its own says whose number it shows.
+            f.world_row(r, r.via.clone(), number(last_text(r), c.fg_strong, None, &c), cx)
+        };
+        table(id, columns, AS_GIVEN, |_, _, _| {}, n, cx.processor(draw)).foot(no_data(&missing, &c))
+    }
+
+    fn macro_el(&self, s: &WorldSection, at: Option<i64>, cx: &mut Context<Self>) -> Div {
+        self.head("macro", "Macro", s.as_of, at, false, cx)
+            .child(self.plain_table("fn-macro", &MACRO, &s.rows, cx))
+    }
+
+    // A line per region, and under them the indexes of the one that is open.
+    fn regions_el(&self, regions: &[WorldSection], at: Option<i64>, cx: &mut Context<Self>) -> Option<Div> {
+        let shown: Vec<WorldSection> = regions.iter().filter(|r| !r.rows.is_empty()).cloned().collect();
+        let n = shown.len();
+        if n == 0 {
+            return None;
+        }
+        let open = shown.iter().find(|r| r.name == self.region()).map(|r| {
+            self.head("region", &r.name, r.as_of, at, false, cx)
+                .child(self.plain_table("fn-indexes", &INDEXES, &r.rows, cx))
+        });
+        let draw = cx.processor(move |f, i: usize, _, cx| f.region_row(&shown[i], cx));
+        let list = table("fn-regions", &REGIONS, AS_GIVEN, |_, _, _| {}, n, draw);
+        Some(
+            self.head("indexes", "Indexes", at, at, false, cx)
+                .child(list)
+                .children(open.map(|el| el.pt(tokens::SPACE_8))),
+        )
+    }
+
+    fn region_row(&self, s: &WorldSection, cx: &mut Context<Self>) -> table::Row {
+        let c = Theme::of(cx).c;
+        let icon = if s.name == self.region() {
+            "chevron-down"
+        } else {
+            "chevron-right"
+        };
+        let name = div()
+            .flex()
+            .items_center()
+            .gap(tokens::SPACE_8)
+            .child(kit::icon(icon, px(12.), c.fg_muted))
+            .child(div().text_color(c.fg_strong).child(s.name.clone()));
+        let day = |r: Option<&WorldRow>| match r {
+            Some(r) => {
+                let n = r.changes.day;
+                number(n.map_or("-".into(), pct1), tone(n, &c), Some(r.name.clone()), &c)
+            }
+            None => change(None, &c),
+        };
+        let (best, worst) = best_and_worst(&s.rows);
+        let region = s.name.clone();
+        let frame = link(div().id(SharedString::from(format!("fn-region-{region}"))), &c, cx)
+            .on_click(cx.listener(move |f, _, _, cx| f.toggle_region(region.clone(), cx)));
+        table::Row {
+            frame,
+            cells: vec![name.into_any_element(), day(best), day(worst)],
         }
     }
 
@@ -305,7 +277,7 @@ impl Finance {
                 continue;
             };
             let (w, h) = ((t.w - GAP).max(0.0), (t.h - GAP).max(0.0));
-            let p = pct(r.changes.day);
+            let p = r.changes.day.map_or("-".into(), pct1);
             let full = w >= 56.0 && h >= 36.0 && w >= text_w(&r.symbol) && w >= text_w(&p);
             let sym = full || (w >= 32.0 && h >= 20.0 && w >= text_w(&r.symbol));
             let step = heat_step(r.changes.day);
@@ -376,7 +348,7 @@ impl Finance {
 
     fn companies_el(&self, s: &WorldSection, at: Option<i64>, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let out = self.head("companies", "Biggest companies", s, at, cx);
+        let out = self.head("companies", "Biggest companies", s.as_of, at, true, cx);
         if !self.fold("companies") {
             return out;
         }
@@ -427,9 +399,8 @@ impl Finance {
         let (mut known, missing): (Vec<&WorldRow>, Vec<&WorldRow>) = s.rows.iter().partition(|r| has_data(r));
         known.sort_by(|a, b| match sort.by {
             "name" => sort.words(&a.name, &b.name),
-            "ytd" => sort.numbers(a.changes.ytd, b.changes.ytd),
-            "day" => sort.numbers(a.changes.day, b.changes.day),
-            _ => sort.numbers(a.cap, b.cap),
+            "cap" => sort.numbers(a.cap, b.cap),
+            by => sort.numbers(change_of(a, by), change_of(b, by)),
         });
         let n = known.len();
         let shown = if self.all_companies { n } else { n.min(kit::FOLD) };
@@ -460,122 +431,73 @@ impl Finance {
 
     fn company_row(&self, r: &WorldRow, cx: &mut Context<Self>) -> table::Row {
         let c = Theme::of(cx).c;
-        let frame = div().id(SharedString::from(format!("fn-co-{}", r.key)));
         let cap = cap_text(r.cap).unwrap_or_else(|| "-".into());
-        table::Row {
-            frame: self.opener(link(frame, &c, cx), &r.key, cx),
-            cells: vec![
-                kit::lines(r.name.clone(), Some(r.symbol.clone()), &c).into_any_element(),
-                number(cap, c.fg_strong, None, &c),
-                change(r.changes.ytd, &c),
-                share_price(r, &c),
-                change(r.changes.day, &c),
-            ],
-        }
+        let cap = number(cap, c.fg_strong, Some(share_price(r)), &c);
+        self.world_row(r, Some(r.symbol.clone()), cap, cx)
     }
 
-    fn mover_col(
+    fn movers_table(
         &self,
         id: &'static str,
         columns: &'static [Column],
         rows: Vec<WorldRow>,
         cx: &mut Context<Self>,
-    ) -> Div {
+    ) -> table::Table {
         let c = Theme::of(cx).c;
         let none = rows.is_empty().then(|| note("None", &c));
-        let list = table(
+        table(
             id,
             columns,
             AS_GIVEN,
             |_, _, _| {},
             rows.len(),
-            cx.processor(move |f, i: usize, _, cx| f.mover_row(&rows[i], cx)),
-        );
-        div().flex_1().min_w(px(280.)).child(list.foot(none))
-    }
-
-    fn mover_row(&self, r: &WorldRow, cx: &mut Context<Self>) -> table::Row {
-        let c = Theme::of(cx).c;
-        let frame = div().id(SharedString::from(format!("fn-mover-{}", r.key)));
-        table::Row {
-            frame: self.opener(link(frame, &c, cx), &r.key, cx),
-            cells: vec![
-                kit::lines(r.symbol.clone(), Some(r.name.clone()), &c).into_any_element(),
-                share_price(r, &c),
-                change(r.changes.day, &c),
-            ],
-        }
+            cx.processor(move |f, i: usize, _, cx| {
+                let (r, c) = (&rows[i], Theme::of(cx).c);
+                let last = number(price(r.last), c.fg_strong, Some(r.currency.clone()), &c);
+                f.world_row(r, Some(r.symbol.clone()), last, cx)
+            }),
+        )
+        .foot(none)
     }
 
     fn movers_el(&self, s: &WorldSection, at: Option<i64>, cx: &mut Context<Self>) -> Div {
         let watch = self.market.data.as_ref().map(watch_mover_rows).unwrap_or_default();
         let (up, down) = movers(&s.rows, 5, &watch);
-        let out = self.head("movers", "Movers", s, at, cx);
+        let out = self.head("movers", "Movers", s.as_of, at, true, cx);
         if !self.fold("movers") {
             return out;
         }
-        let gain = self.mover_col("fn-gainers", &GAINERS, up, cx);
-        let lose = self.mover_col("fn-losers", &LOSERS, down, cx);
-        out.child(div().flex().flex_wrap().gap(tokens::SPACE_12).child(gain).child(lose))
+        let gain = self.movers_table("fn-gainers", &GAINERS, up, cx);
+        let lose = self.movers_table("fn-losers", &LOSERS, down, cx);
+        out.child(gain).child(lose)
     }
 
     fn sectors_el(&self, s: &WorldSection, at: Option<i64>, cx: &mut Context<Self>) -> Option<Div> {
-        let c = Theme::of(cx).c;
         let view = self.world.data.as_ref()?;
         if s.rows.is_empty() {
             return None;
         }
-        let rows = sector_rows(view, self.sector_range);
-        let out = self.head("sectors", "US sectors", s, at, cx);
+        let sort = self.sector_sort;
+        let mut rows = sector_rows(view, sort.by);
+        rows.sort_by(|a, b| sort.numbers(a.1, b.1));
+        let out = self.head("sectors", "US sectors", s.as_of, at, true, cx);
         if !self.fold("sectors") {
             return Some(out);
         }
-        let zero = Zero::of(rows.iter().filter_map(|(_, v)| *v));
-        let ranges = self.seg(
-            "fn-sector",
-            &SECTOR_RANGES,
-            self.sector_range,
-            |f, v, cx| {
-                f.sector_range = v;
+        Some(out.child(table(
+            "fn-sectors",
+            &SECTORS,
+            sort,
+            cx.processor(|f, sort: Sort, _, cx| {
+                f.sector_sort = sort;
                 cx.notify();
-            },
-            cx,
-        );
-        let mut bars = vec![];
-        for (r, v) in rows {
-            let el = div()
-                .id(SharedString::from(format!("fn-sector-{}", r.key)))
-                .flex()
-                .items_center()
-                .gap(tokens::SPACE_6)
-                .h(px(22.))
-                .text_size(tokens::TEXT_SMALL)
-                .child(
-                    div()
-                        .w(px(96.))
-                        .flex_none()
-                        .overflow_hidden()
-                        .text_ellipsis()
-                        .whitespace_nowrap()
-                        .text_color(c.fg)
-                        .child(r.name.clone()),
-                )
-                .child(zero.bar(v.unwrap_or(0.0), &c))
-                .child(
-                    div()
-                        .flex_none()
-                        .w(px(68.))
-                        .text_right()
-                        .whitespace_nowrap()
-                        .text_color(tone(v, &c))
-                        .child(pct(v)),
-                );
-            bars.push(self.opener(el, &r.key, cx));
-        }
-        Some(
-            out.child(ranges)
-                .child(kit::card(&c).px(tokens::SPACE_16).py(tokens::SPACE_12).children(bars)),
-        )
+            }),
+            rows.len(),
+            cx.processor(move |f, i: usize, _, cx| {
+                let (r, c) = (&rows[i].0, Theme::of(cx).c);
+                f.world_row(r, None, number(last_text(r), c.fg_strong, None, &c), cx)
+            }),
+        )))
     }
 
     pub(super) fn markets_el(&self, cx: &mut Context<Self>) -> Div {
@@ -590,8 +512,9 @@ impl Finance {
             .flex()
             .flex_col()
             .gap(px(28.))
+            .children(world_failure(&w, now_ms()).map(|f| self.sync_failed_el(f, cx)))
+            .children(self.regions_el(&w.regions, at, cx))
             .child(self.macro_el(&w.macro_, at, cx))
-            .children(self.indexes_el(&w.regions, at, cx))
             .child(self.companies_el(&w.companies, at, cx))
             .child(self.movers_el(&w.companies, at, cx))
             .children(self.sectors_el(&w.sectors, at, cx))

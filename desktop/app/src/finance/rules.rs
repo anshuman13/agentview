@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use serde::{Deserialize, Serialize};
 
 use super::data::{Account, FinanceData, Holding, Snapshot, Txn};
+use crate::hub::time::{day_text, stamp};
 
 pub const VIEWS: [(&str, &str); 4] = [
     ("overview", "Overview"),
@@ -162,6 +163,28 @@ pub struct HoldingRow {
     pub weight: Option<f64>,
 }
 
+// What the holdings gained since they were bought, over the `known` of all `held` that have a cost.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Bought {
+    pub gain_nok: f64,
+    pub pct: Option<f64>,
+    pub known: usize,
+    pub held: usize,
+}
+
+pub fn since_purchase(data: &FinanceData) -> Option<Bought> {
+    let rows = holding_rows(data, "value");
+    let known: Vec<(f64, f64)> = rows.iter().filter_map(|r| r.gain_nok.zip(r.cost_nok)).collect();
+    let gain: f64 = known.iter().map(|k| k.0).sum();
+    let cost: f64 = known.iter().map(|k| k.1).sum();
+    (!known.is_empty()).then(|| Bought {
+        gain_nok: gain,
+        pct: (cost != 0.0).then(|| gain / cost.abs() * 100.0),
+        known: known.len(),
+        held: rows.len(),
+    })
+}
+
 pub fn holding_rows(data: &FinanceData, sort: &str) -> Vec<HoldingRow> {
     let total = summary(data).total_nok;
     let mut rows: Vec<HoldingRow> = current_holdings(data)
@@ -206,6 +229,38 @@ pub fn sync_error_hint(message: &str) -> &'static str {
     } else {
         ""
     }
+}
+
+// A failed sync in words, with why it failed.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SyncFailure {
+    pub text: String,
+    pub why: String,
+}
+
+// `at` is when the data that still shows is from, 0 when there is none.
+pub fn sync_failure(who: &str, error: &str, at: i64, now: i64) -> SyncFailure {
+    let what = if error == IB_NOT_CONNECTED {
+        "IB is not connected".to_string()
+    } else {
+        format!("{who} did not sync")
+    };
+    let hint = sync_error_hint(error);
+    SyncFailure {
+        text: if at > 0 {
+            format!("{what}. Prices from {}", stamp(at, now))
+        } else {
+            what
+        },
+        why: if hint.is_empty() { error } else { hint }.into(),
+    }
+}
+
+// Of several accounts that failed, the one with the oldest data.
+pub fn accounts_failure(accounts: &[Account], now: i64) -> Option<SyncFailure> {
+    let failed = accounts.iter().filter_map(|a| Some((a, a.last_error.as_ref()?)));
+    let (a, e) = failed.min_by_key(|(a, _)| a.updated_at)?;
+    Some(sync_failure(&a.name, &e.message, a.updated_at, now))
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -271,6 +326,42 @@ pub fn filter_txns<'a>(txns: &'a [Txn], f: &TxnFilter) -> Vec<&'a Txn> {
         .collect();
     out.sort_by(|a, b| b.date.cmp(&a.date).then_with(|| a.key.cmp(&b.key)));
     out
+}
+
+// The filter of the currency exchanges. They are stored as "other", with a pair such as USD.NOK as their symbol.
+pub const EXCHANGE: &str = "exchange";
+
+pub fn is_exchange(t: &Txn) -> bool {
+    let code = |s: &str| s.len() == 3 && s.bytes().all(|b| b.is_ascii_uppercase());
+    let pair = t.symbol.split_once('.');
+    t.kind == "other" && pair.is_some_and(|(from, to)| code(from) && code(to))
+}
+
+// `filter_txns` without the currency exchanges, or with only them when the filter asks for those.
+pub fn shown_txns<'a>(txns: &'a [Txn], f: &TxnFilter) -> Vec<&'a Txn> {
+    let exchange = f.kind == EXCHANGE;
+    let mut f = f.clone();
+    if exchange {
+        f.kind.clear();
+    }
+    let mut rows = filter_txns(txns, &f);
+    rows.retain(|t| is_exchange(t) == exchange);
+    rows
+}
+
+// The day of the last transaction. IB exchanges a few kroner by itself, which is not one.
+pub fn last_txn(txns: &[Txn]) -> Option<&str> {
+    txns.iter().filter(|t| !is_exchange(t)).map(|t| t.date.as_str()).max()
+}
+
+// Said when no buy or sell is known. The sync reaches back to its first row of any kind.
+pub fn no_trades(txns: &[Txn], now: i64) -> Option<String> {
+    if txns.iter().any(|t| t.kind == "buy" || t.kind == "sell") {
+        return None;
+    }
+    let since = txns.iter().map(|t| t.date.as_str()).min();
+    let since = since.map_or(" yet".into(), |day| format!(" since {}", day_text(day, now)));
+    Some(format!("No buys or sells{since}. Older ones come from an IB statement"))
 }
 
 fn nok_rate(t: &Txn) -> Option<f64> {

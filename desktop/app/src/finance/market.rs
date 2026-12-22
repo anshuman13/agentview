@@ -8,7 +8,8 @@ use serde::{Deserialize, Serialize};
 
 use super::data::{Bar, Earnings, FinanceData, Gauge, MarketData, OptionSide, OptionSnap, Quote, Snapshot, Txn};
 use super::rules::{
-    HoldingRow, SeriesPoint, Share, add_days, current_holdings, holding_rows, jround, round2, summary, value_series,
+    HoldingRow, SeriesPoint, Share, SyncFailure, add_days, current_holdings, holding_rows, jround, round2, summary,
+    sync_failure, value_series,
 };
 
 pub const VIX_SYMBOLS: [(&str, &str); 4] = [("VIX9D", "9D"), ("VIX", "30D"), ("VIX3M", "3M"), ("VIX6M", "6M")];
@@ -134,6 +135,13 @@ pub fn quotes_as_of(market: &MarketData) -> Option<QuotesAsOf> {
         at,
         session: quote_session(at, &e.currency).into(),
     })
+}
+
+// The market sync that failed, with the time of the newest price there is.
+pub fn market_failure(m: &MarketData, now: i64) -> Option<SyncFailure> {
+    let e = m.sync.last_error.as_ref()?;
+    let at = quotes_as_of(m).map_or(m.sync.last_run, |q| q.at);
+    Some(sync_failure("The market", &e.message, at, now))
 }
 
 pub fn iv_note(s: &OptionSnap, market: &str) -> Option<String> {
