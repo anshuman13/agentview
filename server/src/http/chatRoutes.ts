@@ -22,15 +22,12 @@ import { deployUrl } from '../settings.js';
 import { gitRoute } from '../workspace/git.js';
 import { historyRoute } from '../workspace/history/route.js';
 import { formatFile, listFormatters } from '../workspace/language/format.js';
-import { lintFile } from '../workspace/language/lint.js';
-import { lintRule } from '../workspace/language/lintRule.js';
 import { createPath, deletePath, renamePath } from '../workspace/fileOps.js';
 import { tsRequest } from '../workspace/language/tsserver.js';
 import { PY_FILE, pyRequest } from '../workspace/language/pyright.js';
-import { projectSnippets } from '../workspace/language/snippets.js';
 import { localHistory } from '../workspace/localHistory.js';
 import { searchFiles, searchOptions } from '../workspace/search.js';
-import type { ClientMessage, LintDiagnostic } from '../../../shared/protocol.js';
+import type { ClientMessage } from '../../../shared/protocol.js';
 import { failed } from '../../../shared/node/json.js';
 import { readBody } from '../../../shared/node/http.js';
 import { isPhone } from '../presence.js';
@@ -226,27 +223,6 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
         text: z.string().optional(),
         formatter: z.string().optional(),
         list: z.boolean().optional(),
-      }),
-    ),
-    'ANY /api/snippets': entry(({ chat }) => projectSnippets(codeDir(chat))),
-    'POST /api/lint': entry(
-      ({ body, chat }) => lintFile(codeDir(chat), body.path, body.text),
-      z.object({ path: z.string(), text: z.string() }),
-    ),
-    'POST /api/lint-rule': entry(
-      ({ body, chat }) => lintRule(codeDir(chat), body.path, body.text, body.action, body.diagnostic as LintDiagnostic),
-      z.object({
-        path: z.string(),
-        text: z.string(),
-        action: z.enum(['fix', 'disable']),
-        diagnostic: z
-          .object({
-            line: z.number(),
-            endLine: z.number(),
-            rule: z.string(),
-            tool: z.enum(['ruff', 'eslint']).optional(),
-          })
-          .passthrough(),
       }),
     ),
     'POST /api/ts': entry(

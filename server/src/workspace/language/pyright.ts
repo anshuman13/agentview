@@ -916,7 +916,6 @@ const OPS: Partial<Record<TsOp, (a: Ask) => Promise<TsReply>>> = {
   diagnostics: async (a) => ({
     diagnostics: (await a.server.diagnostics(a.file)).filter((d) => (d.severity ?? 1) <= 3).map(diagnosticOf),
   }),
-  // ruff's fix all comes from /api/lint.
   codeFixes,
   refactors: async () => ({ refactors: [] }),
 };

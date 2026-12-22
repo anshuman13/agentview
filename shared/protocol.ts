@@ -952,9 +952,6 @@ export type TsCompletion = {
   action?: true;
   snippet?: true;
 };
-// A snippet of the project's .vscode/*.code-snippets (GET /api/snippets): body in VS Code syntax, scope language ids.
-export type ProjectSnippet = { name: string; prefix: string[]; body: string; scope?: string[]; description?: string };
-
 // One Local History snapshot of a file: the disk text before a save from the editor or an agent write.
 export type HistoryKind = 'save' | 'agent';
 export type HistoryEntry = { id: string; at: number; kind: HistoryKind };
@@ -972,18 +969,6 @@ export type TsDiagnostic = Omit<TsSpan, 'path' | 'text'> & {
 };
 // projectDiagnostics: a diagnostic of any file of the asking file's tsserver project, or its pyright project folder.
 export type TsProblem = TsDiagnostic & { path: string };
-// POST /api/lint: the project's Biome diagnostics (rule like lint/style/useConst) and the text with its safe fixes, or
-// ESLint's when there is no Biome config (tool 'eslint', rule like prefer-const), ruff's for Python (tool 'ruff', rule
-// like F401). url is the rule's docs page.
-export type LintDiagnostic = Omit<TsDiagnostic, 'code'> & {
-  rule: string;
-  fixable: boolean;
-  tool?: 'ruff' | 'eslint';
-  url?: string;
-};
-export type LintReply = { diagnostics: LintDiagnostic[]; fixed?: string } | { error: string };
-// POST /api/lint-rule: the text after one diagnostic's own fix or its disable comment, with the caret to place in it.
-export type LintRuleReply = { fixed: string; caret?: number } | { error: string };
 // Edits in one file (a rename, a fix): 1-based spans in tsserver's text of it, each replaced by insert.
 export type TsFileEdits = { path: string; edits: (Omit<TsSpan, 'path' | 'text'> & { insert: string })[] };
 // fixId names the fix's kind, so fixAll can apply it everywhere in the file.

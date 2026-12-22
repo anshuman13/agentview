@@ -59,7 +59,7 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
 | `session/` | Provider-neutral chat session: send queue, turns, runs (`runs.ts`, tries and jobs), approvals, findings, pull request parsing |
 | `host/` | Agent host process, socket protocol and the API server's client for it |
 | `http/` | Access control, request bodies, SSE ring buffer, the phone's diagram page (`diagram/`), Mac discovery |
-| `workspace/` | Files, git, worktrees, terminals; `language/` the editor's language features (tsserver, pyright, format, lint, CSS vars, JSON schema, snippets) |
+| `workspace/` | Files, git, worktrees, terminals; `language/` the editor's language features (tsserver, pyright, format) |
 | `integrations/` | GitHub, attention inbox, notifications, Deploy, MCP client, the assistant hub proxy (`/api/assistant/*`) |
 | `chrome/` | AgentView's own Chrome profile, and opening links in Chrome |
 | `usage/` | Claude usage store (`~/.agentview/usage.db`, SQLite): the 5-minute limit sampler, per-call token recording from the Claude driver, the one-time transcript backfill and the `GET /api/usage` report |

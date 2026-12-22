@@ -56,23 +56,6 @@ function nearest(dirs: string[], has: (d: string) => boolean, tool: string) {
   return null;
 }
 
-export const projectBiome = (root: string, file: string) =>
-  nearest(chain(path.resolve(root), file), hasBiomeConfig, 'biome');
-
-function hasEslintConfig(dir: string) {
-  const names = existsSync(dir) ? readdirSync(dir) : [];
-  if (names.some((n) => n.startsWith('eslint.config.') || n.startsWith('.eslintrc'))) return true;
-  if (!names.includes('package.json')) return false;
-  try {
-    return 'eslintConfig' in JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8'));
-  } catch {
-    return false;
-  }
-}
-
-export const projectEslint = (root: string, file: string) =>
-  nearest(chain(path.resolve(root), file), hasEslintConfig, 'eslint');
-
 export function projectRuff(root: string, file: string) {
   for (const d of chain(path.resolve(root), file))
     for (const v of ['.venv', 'venv']) {

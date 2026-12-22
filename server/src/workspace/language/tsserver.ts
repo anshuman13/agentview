@@ -60,7 +60,7 @@ const offsetAt = (text: string, loc: Loc) => {
   return at + loc.offset - 1;
 };
 
-export function readJsonc(file: string): Record<string, unknown> {
+function readJsonc(file: string): Record<string, unknown> {
   try {
     const text = readFileSync(file, 'utf8')
       .replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_, s) => s ?? '')
