@@ -8,7 +8,7 @@ use super::repeat::next_repeat;
 use super::rules::{drop_order, move_to, next_nine, snooze_later_at};
 use super::when::due_when;
 use crate::hub::rows::key;
-use crate::hub::time::{at_time, day_end, today_at};
+use crate::hub::time::{at_time, day_end, day_start, hour_minute, today_at};
 use crate::hub::undo::{Change, obj};
 
 #[derive(Clone, Debug)]
@@ -107,8 +107,16 @@ pub fn remove(row: &Row) -> Deed {
     one(row, json!({ "deleted": 1 }), "Deleted")
 }
 
+// When a task moved to today is due. One due at 00:00 has only a day and keeps it so.
+pub fn due_today(at: Option<i64>, now: i64) -> i64 {
+    match at {
+        Some(t) if hour_minute(t) == (0, 0) => day_start(now),
+        _ => today_at(at, now),
+    }
+}
+
 pub fn to_today(rows: &[Row], now: i64) -> Deed {
-    let to = |r: &Row| edit(r, on_day(Some(today_at(at_time(r.get("at")), now))));
+    let to = |r: &Row| edit(r, on_day(Some(due_today(at_time(r.get("at")), now))));
     Deed {
         said: match rows.len() {
             1 => "Moved to Today".into(),
@@ -259,6 +267,26 @@ mod tests {
         assert_eq!(next.row["text"], json!("Repeats: every day 09:00\nNotes"));
         assert_eq!(next.undo, obj(json!({ "deleted": 1 })));
         assert_eq!(deed.changes.len(), 3);
+    }
+
+    #[test]
+    fn a_task_moved_to_today_gets_no_time_it_did_not_have() {
+        let now = at("2026-11-03T14:37");
+        let rows = [
+            row("day", Some("2026-11-02T00:00")),
+            row("passed", Some("2026-11-02T09:00")),
+            row("ahead", Some("2026-11-02T16:00")),
+        ];
+        let due: Vec<Value> = to_today(&rows, now)
+            .changes
+            .iter()
+            .map(|c| c.patch["at"].clone())
+            .collect();
+        assert_eq!(
+            due,
+            [json!(at("2026-11-03T00:00")), json!(now), json!(at("2026-11-03T16:00"))]
+        );
+        assert_eq!(due_today(None, now), now);
     }
 
     #[test]

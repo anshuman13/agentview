@@ -11,7 +11,7 @@ use gpui_kit::*;
 use hubstore::sync::{Row, text};
 use serde_json::{Map, Value, json};
 
-use super::actions::{self, Deed, due_patch};
+use super::actions::{self, Deed, due_patch, due_today};
 use super::parts::{Sent, has_parts, join_note, join_title, note_of, plain_title, with_minutes};
 use super::repeat::{Cadence, REPEATS, cadence_line, cadence_of, move_rule, skip_target, with_rule};
 use super::rules::{add_check, check_items, late_days, next_nine, toggle_check};
@@ -19,7 +19,7 @@ use super::when::due_when;
 use crate::held::Field;
 use crate::hub::plan::{estimate_min, minutes_text};
 use crate::hub::rows::key;
-use crate::hub::time::{at_hour, at_time, local, today_at};
+use crate::hub::time::{at_hour, at_time, local};
 use crate::hub::undo::obj;
 use crate::hub::{Hub, now_ms};
 use crate::theme::kit::Tip;
@@ -549,7 +549,7 @@ impl Render for Sheet {
         let due_text = at.map_or_else(|| "No date".to_string(), |a| capital(&due_when(a, now)));
         let due_row = self.part_el(Part::Due, "Due", due_text, due_tone, cx);
         let presets: [(&'static str, Option<i64>); 4] = [
-            ("Today", Some(today_at(at, now))),
+            ("Today", Some(due_today(at, now))),
             ("Tomorrow", Some(next_nine(now, &profile))),
             ("Next week", Some(next_week(now))),
             ("No date", None),

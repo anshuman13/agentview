@@ -150,7 +150,8 @@ listed task.
   A "- [ ]" line typed in the note becomes a step (`desktop/app/src/hub/tasks/parts.rs`)
 - An estimate such as "~2h" is not shown in the title, here and on the other pages. The saved title keeps it, at the
   end once the title or the estimate is edited, and a "~30m" typed in the title replaces it
-- A task due at 00:00 has only a day and shows no time
+- A task due at 00:00 has only a day and shows no time. Moved to today, it still has only the day; a task with a time that
+  has passed gets the time it is now
 - Add task reads a time, a repeat, an estimate and tags in the line ("friday 10", "every monday 9", 30m, #tags) and shows what
   it read under the field (`parse-when.json`, `quick-add.json`). The task goes to the shown profile, else to work
 - Repeat has None, Daily, Weekdays, Weekly, Monthly and Skip to the next time. Done, also on Home and for a selection, adds
