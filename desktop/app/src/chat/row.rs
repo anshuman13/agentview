@@ -4,7 +4,7 @@ use gpui_kit::component::text::TextViewState;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::rows::{Kind, Row, step_label};
+use super::rows::{Kind, Row, said, step_label};
 use super::{Transcript, head, note, review, timeline};
 use crate::protocol::{ChatEvent, ClientMessage};
 use crate::shell::frames;
@@ -26,7 +26,7 @@ impl RowView {
     pub fn new(list: WeakEntity<Transcript>, row: &Row, event: &ChatEvent, cx: &mut Context<Self>) -> Self {
         let text = match event {
             ChatEvent::Assistant { text, .. } if row.fold.is_none() => {
-                Some(cx.new(|cx| TextViewState::markdown(text, cx)))
+                Some(cx.new(|cx| TextViewState::markdown(&said(text), cx)))
             }
             _ => None,
         };
@@ -47,7 +47,7 @@ impl RowView {
     pub fn read(&mut self, event: &ChatEvent, cx: &mut Context<Self>) {
         if let (Some(state), ChatEvent::Assistant { text, .. }) = (&self.text, event) {
             self.grew = true;
-            state.update(cx, |s, cx| s.set_text(text, cx));
+            state.update(cx, |s, cx| s.set_text(&said(text), cx));
         }
     }
 
@@ -104,7 +104,7 @@ impl Render for RowView {
                 Some(state) if row.kind == Kind::Note => timeline::note(state, &c).into_any_element(),
                 Some(state) => {
                     let shows = row.newest || self.copy.is_focused(window);
-                    timeline::reply(id, state, text, *at, shows, &self.copy, &c)
+                    timeline::reply(id, state, &said(text), *at, shows, &self.copy, &c)
                 }
                 None => div().into_any_element(),
             },

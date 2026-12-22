@@ -1,6 +1,6 @@
 // What the build's list and the line above the box say, and whether the list fits beside the chat. The server decides
 // which tasks are worked on (`shared/build/flow.ts`); nothing here changes that.
-use crate::chat::rows::{Kind, Row, rows, step_label};
+use crate::chat::rows::{Kind, Row, rows, said, step_label};
 use crate::protocol::{BuildFlow, BuildRun, ChatEvent, FlowState, FlowStep, FlowTask};
 
 pub const PANEL_W: f32 = 340.;
@@ -363,7 +363,7 @@ pub fn work(events: &[ChatEvent], helper: &str, live: bool, cwd: &str) -> Vec<Wo
         (None, Some(ChatEvent::Assistant { text, .. })) if matches!(r.kind, Kind::Note | Kind::Reply) => {
             Some(Work::Text {
                 key: r.key.clone(),
-                text: text.clone(),
+                text: said(text).into_owned(),
             })
         }
         _ => None,

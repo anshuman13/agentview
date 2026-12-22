@@ -6,6 +6,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::Transcript;
+use super::rows::said;
 use crate::protocol::ChatEvent;
 use crate::theme::{Colors, kit, tokens};
 
@@ -20,20 +21,20 @@ pub fn find_in_chat(events: &[ChatEvent], query: &str) -> Vec<String> {
     let words: Vec<&str> = query.split_whitespace().collect();
     events
         .iter()
-        .filter_map(|e| match e {
-            ChatEvent::User {
-                id,
-                text,
-                queued: false,
-                ..
-            }
-            | ChatEvent::Assistant {
-                id, text, parent: None, ..
-            } => {
-                let text = text.to_lowercase();
-                words.iter().all(|w| text.contains(w)).then(|| id.clone())
-            }
-            _ => None,
+        .filter_map(|e| {
+            let (id, text) = match e {
+                ChatEvent::User {
+                    id,
+                    text,
+                    queued: false,
+                    ..
+                } => (id, text.to_lowercase()),
+                ChatEvent::Assistant {
+                    id, text, parent: None, ..
+                } => (id, said(text).to_lowercase()),
+                _ => return None,
+            };
+            words.iter().all(|w| text.contains(w)).then(|| id.clone())
         })
         .collect()
 }

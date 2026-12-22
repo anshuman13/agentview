@@ -1,10 +1,12 @@
 mod command;
+mod markers;
 
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
 use super::fold::{Fold, folded};
 use crate::protocol::ChatEvent;
+pub use markers::said;
 
 // How a row reads: a tool step sits on the turn's timeline, a fold stands for a run of them, the turn's last text is the
 // reply and its other text notes, which read the same. The rest stand alone.
@@ -96,7 +98,7 @@ pub fn rows(events: &[ChatEvent], live: bool, open: &HashSet<String>) -> Vec<Row
             ChatEvent::Result { is_error: false, .. } => continue,
             ChatEvent::ToolUse { name, .. } if hidden_tool(name) => continue,
             ChatEvent::Assistant { text, streaming, .. } => {
-                if text.trim().is_empty() && !streaming {
+                if !streaming && said(text).trim().is_empty() {
                     continue;
                 }
                 (text_ver(text, *streaming), None, Kind::Reply)
