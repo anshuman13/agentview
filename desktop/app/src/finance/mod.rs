@@ -211,6 +211,18 @@ impl Finance {
         again: fn(&T) -> bool,
         cx: &mut Context<Self>,
     ) {
+        self.fetch_try(path, query, slot, again, 0, cx);
+    }
+
+    fn fetch_try<T: DeserializeOwned + Send + 'static>(
+        &mut self,
+        path: &'static str,
+        query: Vec<(&'static str, String)>,
+        slot: fn(&mut Self) -> &mut Load<T>,
+        again: fn(&T) -> bool,
+        tries: u32,
+        cx: &mut Context<Self>,
+    ) {
         if slot(self).busy {
             return;
         }
@@ -224,7 +236,7 @@ impl Finance {
                     api.finance_get::<T>(path, &q)
                 })
                 .await;
-            let retry = got.as_ref().is_ok_and(again);
+            let retry = got.as_ref().is_ok_and(again) && rules::ask_again(path, tries);
             let shown = this.update(cx, |f, cx| {
                 if !rules::still_shown(path, &again_query, f.detail.as_deref()) {
                     return false;
@@ -245,7 +257,7 @@ impl Finance {
                 cx.background_executor().timer(Duration::from_secs(5)).await;
                 let _ = this.update(cx, |f, cx| {
                     if rules::still_shown(path, &again_query, f.detail.as_deref()) {
-                        f.fetch(path, again_query, slot, again, cx);
+                        f.fetch_try(path, again_query, slot, again, tries + 1, cx);
                     }
                 });
             }

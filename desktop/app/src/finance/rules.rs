@@ -601,3 +601,12 @@ pub fn still_shown(path: &str, query: &[(&str, String)], open: Option<&str>) -> 
     let detail = matches!(path, "/api/finance/stock" | "/api/finance/instrument");
     !detail || query.first().is_some_and(|(_, key)| Some(key.as_str()) == open)
 }
+
+// How often a stock page asks again, 5 s apart, for prices the server does not have yet.
+const STOCK_TRIES: u32 = 6;
+
+// Whether a reply that is still waiting for data is asked for again. The server ends every other wait itself, while a
+// stock IB has no prices for would wait for as long as it is open.
+pub fn ask_again(path: &str, tries: u32) -> bool {
+    path != "/api/finance/stock" || tries < STOCK_TRIES
+}

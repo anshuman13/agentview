@@ -387,3 +387,12 @@ fn a_late_reply_for_another_stock_is_dropped() {
     assert!(!rules::still_shown("/api/finance/instrument", &q("SPX"), None));
     assert!(rules::still_shown("/api/finance", &[], Some("NVDA")));
 }
+
+#[test]
+fn a_stock_without_prices_stops_asking() {
+    let asks = (0..100)
+        .take_while(|&n| rules::ask_again("/api/finance/stock", n))
+        .count();
+    assert_eq!(asks, 6);
+    assert!(rules::ask_again("/api/finance/market", 1000));
+}
