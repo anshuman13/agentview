@@ -35,7 +35,7 @@ Routes are `/api/travel*` (`server/src/http/travelRoutes.ts`); the shared cases 
 
 Finance shows the world's markets and the Interactive Brokers portfolio in NOK. AgentView only reads: nothing on the page
 or in the `finance` tool places, drafts or changes an order. The tabs on the desktop are Overview, Portfolio, Watchlist and Markets, and the last one used
-opens again.
+opens again. Escape and the arrow at the top of a page behind a tab return to the place the tab was at.
 
 **The eye** (Hide amounts, Show amounts) hides every personal number on that device: hidden, the page leaves out totals, holdings, transactions,
 positions and your trade marks, and Ask the agent sends a markets prompt without them. Overview, each page behind it, and

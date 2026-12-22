@@ -165,6 +165,8 @@ pub struct Finance {
     pub heat_w: std::rc::Rc<std::cell::Cell<f32>>,
     // The list keeps its place while a stock or instrument is open over it.
     pub scroll: ScrollHandle,
+    // Where the view stood when the page behind it was opened.
+    view_top: Top,
     pub detail_scroll: PageScroll,
     _subs: Vec<Subscription>,
 }
@@ -237,6 +239,7 @@ impl Finance {
             chart: chart::cursor(cx),
             heat_w: Default::default(),
             scroll: ScrollHandle::new(),
+            view_top: Top::default(),
             detail_scroll: PageScroll::default(),
             _subs: subs,
         }
@@ -489,11 +492,19 @@ impl Finance {
     }
 
     pub fn open_page(&mut self, page: Option<&'static str>, cx: &mut Context<Self>) {
+        let top = match (self.page, page) {
+            (Some(_), None) => self.view_top,
+            (None, Some(_)) => {
+                self.view_top = Top::of(&self.scroll);
+                Top::default()
+            }
+            _ => Top::default(),
+        };
         self.page = page;
         self.leave_forms(cx);
         self.all_rows = false;
         self.what_if = Default::default();
-        self.scroll.set_offset(Point::default());
+        top.put(&self.scroll);
         self.load_indexes(cx);
         cx.notify();
     }
@@ -512,7 +523,7 @@ impl Finance {
     pub fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.detail.take().is_none() && self.page.take().is_some() {
             self.leave_forms(cx);
-            self.scroll.set_offset(Point::default());
+            self.view_top.put(&self.scroll);
         }
         self.focus.focus(window, cx);
         cx.notify();
