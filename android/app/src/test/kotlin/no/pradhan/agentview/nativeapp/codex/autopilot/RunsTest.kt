@@ -5,7 +5,9 @@ import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveNow
 import no.pradhan.agentview.nativeapp.net.LiveRun
 import no.pradhan.agentview.nativeapp.net.Round
+import no.pradhan.agentview.nativeapp.net.RunDesign
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -42,6 +44,11 @@ class RunsTest {
         assertEquals("Paused \u00b7 $retry", runLine(waits))
         assertEquals("Task 4 of 7 \u00b7 Add the footer", buildHead(waits.copy(why = "Paused by you")))
         assertEquals("Final check and review", buildHead(build.copy(phase = "check", progress = "7 of 7")))
+        val design = build.copy(phase = "design", design = RunDesign("work", "design"))
+        assertEquals("Drawing the design", buildHead(design))
+        assertEquals("Look at the design", buildHead(design.copy(state = "paused", why = "Look at the design")))
+        assertTrue(hasDesign(design))
+        assertFalse(hasDesign(design.copy(design = RunDesign("work", "picture"), phase = "task")))
     }
 
     @Test fun askLineIsTheSentenceOfAWaitingQuestionOrBlockedRound() {

@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.SpecLink
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.post
+import no.pradhan.agentview.nativeapp.app.hub.showDesign
 import no.pradhan.agentview.nativeapp.app.hub.stopTask
 import no.pradhan.agentview.nativeapp.chat.ChatPanels
 import no.pradhan.agentview.nativeapp.chat.ChatTone
@@ -20,7 +21,9 @@ import no.pradhan.agentview.nativeapp.chat.composer.ChecklistItem
 import no.pradhan.agentview.nativeapp.chat.work.openWork
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunActions
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunRows
+import no.pradhan.agentview.nativeapp.codex.autopilot.SHOW_DESIGN
 import no.pradhan.agentview.nativeapp.codex.autopilot.activeRun
+import no.pradhan.agentview.nativeapp.codex.autopilot.asksDesign
 import no.pradhan.agentview.nativeapp.codex.autopilot.loopNow
 import no.pradhan.agentview.nativeapp.codex.autopilot.runLine
 import no.pradhan.agentview.nativeapp.net.ChatRun
@@ -202,6 +205,7 @@ private fun BuildRow(hub: Hub, b: RunningBuild, onSpec: (String) -> Unit, onOpen
     var sent by remember(b.row.status) { mutableStateOf(false) }
     val resume = b.row.resume?.takeIf { !sent }
     val spec = b.row.spec
+    val asks = asksDesign(hub, b.row.resume?.run)
     ListRow(
         b.row.title,
         b.line,
@@ -211,9 +215,13 @@ private fun BuildRow(hub: Hub, b: RunningBuild, onSpec: (String) -> Unit, onOpen
         } else {
             {
                 resume?.let { r ->
-                    Button(r.label, {
-                        hub.post(runCmd(r.run, "resume"), r.chat)
-                        sent = true
+                    Button(if (asks) SHOW_DESIGN else r.label, {
+                        if (asks) {
+                            hub.showDesign(r.chat)
+                        } else {
+                            hub.post(runCmd(r.run, "resume"), r.chat)
+                            sent = true
+                        }
                     }, variant = ButtonVariant.Filled, size = ButtonSize.Sm)
                 }
                 spec?.let { Button("Open spec", { onSpec(it) }, size = ButtonSize.Sm) }

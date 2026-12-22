@@ -75,13 +75,14 @@ fun sketchDoc(html: String, theme: String): String {
 // A WebView without scripts shows a page at 980px unless a viewport meta says otherwise; the desktop frame asks for
 // 1280 in our own
 // head, after the file's own viewport metas are removed.
-fun sketchPage(html: String, theme: String, desktop: Boolean): String {
-    if (!desktop) return sketchDoc(html, theme)
+fun sketchPage(html: String, theme: String, desktop: Boolean): String =
+    if (desktop) widePage(html, theme, SKETCH_WIDE) else sketchDoc(html, theme)
+
+// The page as wide as a screen of this many CSS pixels; the web view shrinks it to fit.
+fun widePage(html: String, theme: String, width: Int): String {
     val own = html.replace(META) { if (VIEWPORT.containsMatchIn(it.value)) "" else it.value }
-    return sketchDoc(
-        own,
-        theme
-    ).replaceFirst("</head>", "<meta name=\"viewport\" content=\"width=$SKETCH_WIDE\"></head>")
+    val viewport = "<meta name=\"viewport\" content=\"width=$width\">"
+    return sketchDoc(own, theme).replaceFirst("</head>", "$viewport</head>")
 }
 
 // The WebView settings a sketch frame needs off, so tests can check them without a WebView.

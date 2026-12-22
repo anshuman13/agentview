@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.app
 
 import kotlinx.serialization.Serializable
+import no.pradhan.agentview.nativeapp.codex.autopilot.asksDesign
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
@@ -30,8 +31,12 @@ data class Notice(
     val sub: String = "",
     val options: List<String> = emptyList(),
     // A run that stopped for you: it keeps its sound in quiet hours.
-    val needsYou: Boolean = false
+    val needsYou: Boolean = false,
+    // The build waits for an answer about its design, so a tap opens that.
+    val design: Boolean = false
 )
+
+fun noticeLink(n: Notice) = if (n.design) designLink(n.chatId) else chatLink(n.chatId)
 
 fun noticeId(n: Notice) = (n.kind.channel + n.chatId).hashCode()
 
@@ -84,7 +89,7 @@ fun runNotice(before: ChatRun, r: ChatRun, chat: LiveChat?, muted: Boolean): Not
     val needs = r.needsYou && !before.needsYou && !told
     if (!ended && !needs) return null
     val title = "${runWord(r)} ${if (needs) "needs you" else "ended"}${inRepo(chat?.cwd ?: r.cwd)}"
-    val n = Notice(runKind(r), r.chatId, title, r.title, needsYou = needs)
+    val n = Notice(runKind(r), r.chatId, title, r.title, needsYou = needs, design = needs && asksDesign(r))
     return if (r.why.isEmpty()) n else n.copy(body = r.why, sub = r.title)
 }
 

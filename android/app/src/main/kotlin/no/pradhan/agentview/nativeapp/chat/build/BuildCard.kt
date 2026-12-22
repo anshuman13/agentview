@@ -22,9 +22,12 @@ import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.SpecLink
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.post
+import no.pradhan.agentview.nativeapp.app.hub.showDesign
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.chat.work.openWork
+import no.pradhan.agentview.nativeapp.codex.autopilot.SHOW_DESIGN
+import no.pradhan.agentview.nativeapp.codex.autopilot.asksDesign
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
 import no.pradhan.agentview.nativeapp.net.pollBuilds
 import no.pradhan.agentview.nativeapp.net.runCmd
@@ -63,7 +66,8 @@ internal fun BuildCard(hub: Hub, it: Item.Step) {
 
     var sent by remember { mutableStateOf<String?>(null) }
     val resume = card.resume?.takeIf { r -> sent != "${r.run}:${card.status}" }
-    val actions = cardActions(hub, card, resume, scope) { sent = it }
+    val asks = asksDesign(hub, resume?.run)
+    val actions = cardActions(hub, card, resume, asks, scope) { sent = it }
     val meta = listOf(card.tasks, card.round).filter { s -> s.isNotEmpty() }.joinToString(" · ")
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.groupCard)) {
         ListRow(
@@ -103,6 +107,7 @@ private fun cardActions(
     hub: Hub,
     card: BuildCardText,
     resume: BuildCardResume?,
+    asksDesign: Boolean,
     scope: CoroutineScope,
     onSent: (String) -> Unit
 ): List<CardAction> {
@@ -113,9 +118,13 @@ private fun cardActions(
     }
     return listOfNotNull(
         resume?.let { r ->
-            CardAction(r.label, ButtonVariant.Gray) {
-                hub.post(runCmd(r.run, "resume"), r.chat)
-                onSent("${r.run}:${card.status}")
+            if (asksDesign) {
+                CardAction(SHOW_DESIGN, ButtonVariant.Gray) { hub.showDesign(r.chat) }
+            } else {
+                CardAction(r.label, ButtonVariant.Gray) {
+                    hub.post(runCmd(r.run, "resume"), r.chat)
+                    onSent("${r.run}:${card.status}")
+                }
             }
         },
         card.spec?.let { spec ->

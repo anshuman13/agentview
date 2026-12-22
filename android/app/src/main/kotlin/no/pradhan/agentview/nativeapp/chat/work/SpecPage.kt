@@ -20,13 +20,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.designAct
 import no.pradhan.agentview.nativeapp.app.hub.post
 import no.pradhan.agentview.nativeapp.app.hub.readFile
+import no.pradhan.agentview.nativeapp.app.hub.showDesign
 import no.pradhan.agentview.nativeapp.chat.composer.planFeedback
 import no.pradhan.agentview.nativeapp.chat.composer.planParagraphs
 import no.pradhan.agentview.nativeapp.chat.composer.planQuote
+import no.pradhan.agentview.nativeapp.chat.design.offersDesign
+import no.pradhan.agentview.nativeapp.chat.design.startLabel
 import no.pradhan.agentview.nativeapp.codex.autopilot.BUILD_APPROVE
+import no.pradhan.agentview.nativeapp.codex.autopilot.asksDesign
 import no.pradhan.agentview.nativeapp.net.ChatRun
+import no.pradhan.agentview.nativeapp.net.pathAct
 import no.pradhan.agentview.nativeapp.net.promptCmd
 import no.pradhan.agentview.nativeapp.net.runCmd
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -166,7 +172,7 @@ private fun Paragraphs(
 // chat is null once the build's chat is closed.
 @Composable
 private fun SpecFoot(hub: Hub, chat: String?, run: ChatRun?, notes: Int, onBuild: () -> Unit, onSend: () -> Unit) {
-    val waits = run?.takeIf { it.state == "paused" && chat != null }
+    val waits = run?.takeIf { it.state == "paused" && chat != null && !asksDesign(it) }
     if (waits == null && notes == 0) return
     Hairline()
     Row(
@@ -175,6 +181,7 @@ private fun SpecFoot(hub: Hub, chat: String?, run: ChatRun?, notes: Int, onBuild
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         if (notes > 0) SendNotes(chat != null, notes, onSend, Modifier.weight(1f))
+        if (waits != null && notes == 0 && offersDesign(waits)) StartDesign(hub, waits, onBuild)
         if (waits != null) StartBuild(hub, waits, notes > 0, onBuild, Modifier.weight(1f))
     }
 }
@@ -187,6 +194,21 @@ private fun SendNotes(open: Boolean, notes: Int, onSend: () -> Unit, modifier: M
     variant = ButtonVariant.Filled,
     enabled = open,
     fill = true
+)
+
+// Back to the design step before anything is built; its page opens in place of the spec.
+@Composable
+private fun StartDesign(hub: Hub, run: ChatRun, onStart: () -> Unit) = Button(
+    startLabel("design"),
+    {
+        hub.designAct(run.chatId, pathAct("design")) { started ->
+            if (started) {
+                onStart()
+                hub.showDesign(run.chatId)
+            }
+        }
+    },
+    enabled = !hub.readOnly
 )
 
 @Composable

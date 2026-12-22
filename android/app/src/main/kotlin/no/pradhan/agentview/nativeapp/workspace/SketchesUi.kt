@@ -406,7 +406,7 @@ internal fun SketchPreview(html: String, dark: Boolean, desktop: Boolean, modifi
 @Composable
 private fun SketchProblem(hint: String) = EmptyState("Could not show the sketch", hint, icon = "paintcan")
 
-private fun WebSettings.asSketch() = object : SketchSettings {
+internal fun WebSettings.asSketch() = object : SketchSettings {
     override var javaScript by this@asSketch::javaScriptEnabled
     override var blockNetwork by this@asSketch::blockNetworkLoads
     override var fileAccess by this@asSketch::allowFileAccess

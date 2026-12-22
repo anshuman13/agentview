@@ -1,0 +1,59 @@
+package no.pradhan.agentview.nativeapp.chat.design
+
+import no.pradhan.agentview.nativeapp.net.protocolJson
+import no.pradhan.agentview.nativeapp.workspace.SketchSettings
+import no.pradhan.agentview.nativeapp.workspace.lockSketch
+import kotlin.math.roundToInt
+
+// The scroll and the whole size of a page, in pixels of the screen.
+data class FrameBox(val x: Float = 0f, val y: Float = 0f, val width: Float = 0f, val height: Float = 0f)
+
+// Where a spot of the page is in its frame.
+fun FrameBox.place(px: Double, py: Double): Pair<Float, Float> =
+    (width * px / PERCENT - x).toFloat() to (height * py / PERCENT - y).toFloat()
+
+// A tapped spot, in percent of the whole page from its top left.
+data class Spot(val x: Double, val y: Double, val reach: Reach, val under: String = "")
+
+private const val PERCENT = 100.0
+private const val TENTHS = 10.0
+
+private fun percent(at: Float, size: Float) =
+    (at / size * PERCENT).coerceIn(0.0, PERCENT).let { (it * TENTHS).roundToInt() / TENTHS }
+
+// x and y are in the frame and reach is how far a finger may miss a pin, all in pixels. Null before the page is drawn.
+fun spotAt(box: FrameBox, x: Float, y: Float, reach: Float): Spot? {
+    if (box.width <= 0f || box.height <= 0f) return null
+    val near = Reach(reach / box.width * PERCENT, reach / box.height * PERCENT)
+    return Spot(percent(box.x + x, box.width), percent(box.y + y, box.height), near)
+}
+
+private const val MAX_UNDER = 200
+
+// The text of the nearest element around a spot that has some, by the rules of desktop/app/src/design/pins.js. x and y
+// are parts of the frame; the visual viewport turns them into the page's own pixels at any zoom.
+fun underScript(x: Float, y: Float) = """
+(() => {
+  const v = window.visualViewport;
+  let at = document.elementFromPoint(v.offsetLeft + $x * v.width, v.offsetTop + $y * v.height);
+  for (; at && at !== document.body && at !== document.documentElement; at = at.parentElement) {
+    const shown = (at.innerText ?? at.textContent ?? '').trim();
+    const said = shown || at.getAttribute('aria-label') || at.getAttribute('alt') || at.getAttribute('placeholder');
+    const text = (said ?? '').replace(/\s+/g, ' ').trim();
+    if (text) return [...text].slice(0, $MAX_UNDER).join('');
+  }
+  return '';
+})()
+""".trim()
+
+// What the script answered, as JSON.
+fun underText(answer: String?): String = answer?.let {
+    runCatching { protocolJson.decodeFromString<String?>(it) }.getOrNull()
+}.orEmpty()
+
+// A design's web view is locked as a sketch's is, except that the app may run its own script in it. The page's policy
+// still stops every script of the page.
+fun lockDesign(s: SketchSettings) {
+    lockSketch(s)
+    s.javaScript = true
+}

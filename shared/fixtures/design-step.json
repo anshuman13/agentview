@@ -1,0 +1,757 @@
+{
+  "about": "The rules of a build's design that the desktop (design/step/rules.rs) and the phone (chat/design/DesignLogic.kt) share. A case's design is laid over the base; its null removes a field.",
+  "base": {
+    "run": "r1",
+    "slug": "work",
+    "title": "Work page",
+    "at": 1,
+    "step": "design",
+    "path": "design",
+    "reason": "1 new screen, 1 new layout",
+    "screens": [
+      {
+        "id": "work",
+        "name": "Work",
+        "app": "desktop",
+        "change": "new",
+        "why": "",
+        "designed": true,
+        "versions": [
+          {
+            "version": 1,
+            "at": 100,
+            "summary": "A list",
+            "states": [
+              "filled",
+              "empty"
+            ],
+            "file": "work-v1.html"
+          },
+          {
+            "version": 2,
+            "at": 300,
+            "summary": "A list",
+            "states": [
+              "filled",
+              "empty"
+            ],
+            "file": "work-v2.html"
+          }
+        ],
+        "notes": [
+          {
+            "version": 2,
+            "notes": [
+              {
+                "state": "empty",
+                "x": 50.5,
+                "y": 20.5,
+                "under": "Add",
+                "text": "One button"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "phone",
+        "name": "Work on the phone",
+        "app": "phone",
+        "change": "layout",
+        "why": "",
+        "designed": true,
+        "versions": [
+          {
+            "version": 1,
+            "at": 200,
+            "summary": "A list",
+            "states": [
+              "filled",
+              "empty"
+            ],
+            "file": "work-v1.html"
+          }
+        ],
+        "approved": 1,
+        "notes": []
+      },
+      {
+        "id": "row",
+        "name": "Sidebar",
+        "app": "desktop",
+        "change": "small",
+        "why": "",
+        "designed": false,
+        "versions": [],
+        "notes": []
+      }
+    ],
+    "shown": {
+      "screen": "work",
+      "version": 2
+    }
+  },
+  "counted": [
+    {
+      "changes": [],
+      "want": ""
+    },
+    {
+      "changes": [
+        "new"
+      ],
+      "want": "1 screen: 1 new"
+    },
+    {
+      "changes": [
+        "new",
+        "layout",
+        "small"
+      ],
+      "want": "3 screens: 1 new, 1 new layout, 1 small change"
+    },
+    {
+      "changes": [
+        "new",
+        "new",
+        "layout",
+        "layout",
+        "small"
+      ],
+      "want": "5 screens: 2 new, 2 new layouts, 1 small change"
+    },
+    {
+      "changes": [
+        "small",
+        "small"
+      ],
+      "want": "2 screens: 2 small changes"
+    }
+  ],
+  "body": [
+    {
+      "name": "the choice waits",
+      "design": {
+        "step": "choose"
+      },
+      "running": false,
+      "pick": null,
+      "want": {
+        "screen": "work",
+        "body": "choose",
+        "version": null
+      }
+    },
+    {
+      "name": "the built screens wait",
+      "design": {
+        "step": "compare"
+      },
+      "running": false,
+      "pick": null,
+      "want": {
+        "screen": "work",
+        "body": "compare",
+        "version": null
+      }
+    },
+    {
+      "name": "the version on show",
+      "design": {},
+      "running": false,
+      "pick": null,
+      "want": {
+        "screen": "work",
+        "body": "version",
+        "version": 2
+      }
+    },
+    {
+      "name": "a version you picked",
+      "design": {},
+      "running": false,
+      "pick": {
+        "screen": "work",
+        "version": 1
+      },
+      "want": {
+        "screen": "work",
+        "body": "version",
+        "version": 1
+      }
+    },
+    {
+      "name": "a version that is gone from the list is the newest",
+      "design": {},
+      "running": false,
+      "pick": {
+        "screen": "work",
+        "version": 9
+      },
+      "want": {
+        "screen": "work",
+        "body": "version",
+        "version": 2
+      }
+    },
+    {
+      "name": "another screen shows its approved version",
+      "design": {},
+      "running": false,
+      "pick": {
+        "screen": "phone",
+        "version": null
+      },
+      "want": {
+        "screen": "phone",
+        "body": "version",
+        "version": 1
+      }
+    },
+    {
+      "name": "a small change is never on show",
+      "design": {},
+      "running": false,
+      "pick": {
+        "screen": "row",
+        "version": null
+      },
+      "want": {
+        "screen": "work",
+        "body": "version",
+        "version": 2
+      }
+    },
+    {
+      "name": "the next version is drawn",
+      "design": {
+        "drawing": [
+          {
+            "screen": "work",
+            "version": 3
+          }
+        ]
+      },
+      "running": true,
+      "pick": null,
+      "want": {
+        "screen": "work",
+        "body": "drawing",
+        "version": 3
+      }
+    },
+    {
+      "name": "the turn that drew it did not finish",
+      "design": {
+        "drawing": [
+          {
+            "screen": "work",
+            "version": 3
+          }
+        ]
+      },
+      "running": false,
+      "pick": null,
+      "want": {
+        "screen": "work",
+        "body": "unfinished",
+        "version": 3
+      }
+    },
+    {
+      "name": "an older version stays while the next is drawn",
+      "design": {
+        "drawing": [
+          {
+            "screen": "work",
+            "version": 3
+          }
+        ]
+      },
+      "running": true,
+      "pick": {
+        "screen": "work",
+        "version": 1
+      },
+      "want": {
+        "screen": "work",
+        "body": "version",
+        "version": 1
+      }
+    },
+    {
+      "name": "another screen while one is drawn",
+      "design": {
+        "drawing": [
+          {
+            "screen": "work",
+            "version": 3
+          }
+        ]
+      },
+      "running": true,
+      "pick": {
+        "screen": "phone",
+        "version": null
+      },
+      "want": {
+        "screen": "phone",
+        "body": "version",
+        "version": 1
+      }
+    },
+    {
+      "name": "the screen drawn next to the one on show",
+      "design": {
+        "drawing": [
+          {
+            "screen": "phone",
+            "version": 2
+          }
+        ]
+      },
+      "running": true,
+      "pick": null,
+      "want": {
+        "screen": "phone",
+        "body": "drawing",
+        "version": 2
+      }
+    },
+    {
+      "name": "a first draft",
+      "design": {
+        "shown": null,
+        "drawing": [
+          {
+            "screen": "phone",
+            "version": 1
+          }
+        ],
+        "screens": [
+          {
+            "id": "work",
+            "name": "Work",
+            "app": "desktop",
+            "change": "new",
+            "why": "",
+            "designed": true,
+            "versions": [],
+            "notes": []
+          },
+          {
+            "id": "phone",
+            "name": "Work on the phone",
+            "app": "phone",
+            "change": "layout",
+            "why": "",
+            "designed": true,
+            "versions": [],
+            "notes": []
+          }
+        ]
+      },
+      "running": true,
+      "pick": null,
+      "want": {
+        "screen": "phone",
+        "body": "drawing",
+        "version": 1
+      }
+    },
+    {
+      "name": "a screen before its first draft",
+      "design": {
+        "shown": null,
+        "drawing": [
+          {
+            "screen": "phone",
+            "version": 1
+          }
+        ],
+        "screens": [
+          {
+            "id": "work",
+            "name": "Work",
+            "app": "desktop",
+            "change": "new",
+            "why": "",
+            "designed": true,
+            "versions": [],
+            "notes": []
+          },
+          {
+            "id": "phone",
+            "name": "Work on the phone",
+            "app": "phone",
+            "change": "layout",
+            "why": "",
+            "designed": true,
+            "versions": [],
+            "notes": []
+          }
+        ]
+      },
+      "running": true,
+      "pick": {
+        "screen": "work",
+        "version": null
+      },
+      "want": {
+        "screen": "work",
+        "body": "empty",
+        "version": null
+      }
+    },
+    {
+      "name": "the build's own steps keep the approved design",
+      "design": {
+        "step": "build",
+        "shown": null
+      },
+      "running": true,
+      "pick": null,
+      "want": {
+        "screen": "work",
+        "body": "version",
+        "version": 2
+      }
+    }
+  ],
+  "state": [
+    {
+      "states": [
+        "filled",
+        "empty"
+      ],
+      "picked": "empty",
+      "want": "empty"
+    },
+    {
+      "states": [
+        "filled",
+        "empty"
+      ],
+      "picked": "failed",
+      "want": "filled"
+    },
+    {
+      "states": [
+        "loading"
+      ],
+      "picked": "filled",
+      "want": "loading"
+    },
+    {
+      "states": [],
+      "picked": "empty",
+      "want": "filled"
+    }
+  ],
+  "near": [
+    {
+      "state": "empty",
+      "x": 51.5,
+      "y": 20,
+      "want": 0
+    },
+    {
+      "state": "filled",
+      "x": 51.5,
+      "y": 20,
+      "want": null
+    },
+    {
+      "state": "empty",
+      "x": 53.5,
+      "y": 20,
+      "want": null
+    },
+    {
+      "state": "empty",
+      "x": 50.5,
+      "y": 22.5,
+      "want": null
+    }
+  ],
+  "written": [
+    {
+      "name": "a new note is last",
+      "at": null,
+      "text": "Two",
+      "want": [
+        "One button",
+        "Two"
+      ]
+    },
+    {
+      "name": "a pinned note changes",
+      "at": 0,
+      "text": "Two",
+      "want": [
+        "Two"
+      ]
+    },
+    {
+      "name": "a note without text goes",
+      "at": 0,
+      "text": "",
+      "want": []
+    },
+    {
+      "name": "an empty new note is none",
+      "at": null,
+      "text": "",
+      "want": [
+        "One button"
+      ]
+    },
+    {
+      "name": "a number that is gone is a new note",
+      "at": 7,
+      "text": "Two",
+      "want": [
+        "One button",
+        "Two"
+      ]
+    }
+  ],
+  "foot": [
+    {
+      "name": "one screen, not approved",
+      "design": {
+        "screens": [
+          {
+            "id": "work",
+            "name": "Work",
+            "app": "desktop",
+            "change": "new",
+            "why": "",
+            "designed": true,
+            "versions": [
+              {
+                "version": 1,
+                "at": 100,
+                "summary": "A list",
+                "states": [
+                  "filled",
+                  "empty"
+                ],
+                "file": "work-v1.html"
+              },
+              {
+                "version": 2,
+                "at": 300,
+                "summary": "A list",
+                "states": [
+                  "filled",
+                  "empty"
+                ],
+                "file": "work-v2.html"
+              }
+            ],
+            "notes": [
+              {
+                "version": 2,
+                "notes": [
+                  {
+                    "state": "empty",
+                    "x": 50.5,
+                    "y": 20.5,
+                    "under": "Add",
+                    "text": "One button"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "running": false,
+      "want": "Not approved yet. The spec starts when it is."
+    },
+    {
+      "name": "some approved",
+      "design": {},
+      "running": false,
+      "want": "1 of 2 screens approved. The spec starts when all are."
+    },
+    {
+      "name": "the spec is written",
+      "design": {
+        "step": "spec"
+      },
+      "running": true,
+      "want": "All 2 screens are approved. The spec is being written."
+    },
+    {
+      "name": "the spec waits",
+      "design": {
+        "step": "spec"
+      },
+      "running": false,
+      "want": "All 2 screens are approved. Build all starts the build."
+    },
+    {
+      "name": "one screen, spec waits",
+      "design": {
+        "step": "spec",
+        "screens": [
+          {
+            "id": "work",
+            "name": "Work",
+            "app": "desktop",
+            "change": "new",
+            "why": "",
+            "designed": true,
+            "versions": [
+              {
+                "version": 1,
+                "at": 100,
+                "summary": "A list",
+                "states": [
+                  "filled",
+                  "empty"
+                ],
+                "file": "work-v1.html"
+              },
+              {
+                "version": 2,
+                "at": 300,
+                "summary": "A list",
+                "states": [
+                  "filled",
+                  "empty"
+                ],
+                "file": "work-v2.html"
+              }
+            ],
+            "notes": [
+              {
+                "version": 2,
+                "notes": [
+                  {
+                    "state": "empty",
+                    "x": 50.5,
+                    "y": 20.5,
+                    "under": "Add",
+                    "text": "One button"
+                  }
+                ]
+              }
+            ],
+            "approved": 2
+          }
+        ]
+      },
+      "running": false,
+      "want": "The screen is approved. Build all starts the build."
+    },
+    {
+      "name": "the build works",
+      "design": {
+        "step": "build"
+      },
+      "running": true,
+      "want": "All 2 screens are approved."
+    }
+  ],
+  "stuck": [
+    {
+      "name": "the last turn failed",
+      "design": {},
+      "state": "paused",
+      "why": "The last turn failed",
+      "want": true
+    },
+    {
+      "name": "paused by you",
+      "design": {
+        "step": "spec"
+      },
+      "state": "paused",
+      "why": "Paused by you",
+      "want": true
+    },
+    {
+      "name": "the design waits",
+      "design": {},
+      "state": "paused",
+      "why": "Look at the design",
+      "want": false
+    },
+    {
+      "name": "the spec waits",
+      "design": {
+        "step": "spec"
+      },
+      "state": "paused",
+      "why": "Approve the spec: Build all",
+      "want": false
+    },
+    {
+      "name": "an unfinished version says it itself",
+      "design": {
+        "drawing": [
+          {
+            "screen": "work",
+            "version": 3
+          }
+        ]
+      },
+      "state": "paused",
+      "why": "The last turn failed",
+      "want": false
+    },
+    {
+      "name": "works",
+      "design": {},
+      "state": "running",
+      "why": "",
+      "want": false
+    },
+    {
+      "name": "another step",
+      "design": {
+        "step": "build"
+      },
+      "state": "paused",
+      "why": "Paused by you",
+      "want": false
+    }
+  ],
+  "asksForVersion": [
+    {
+      "text": "iterate",
+      "want": true
+    },
+    {
+      "text": "",
+      "want": true
+    },
+    {
+      "text": "Approve Work",
+      "want": false
+    },
+    {
+      "text": "approve",
+      "want": false
+    },
+    {
+      "text": "  APPROVE all",
+      "want": false
+    },
+    {
+      "text": "/compact",
+      "want": false
+    },
+    {
+      "text": "Ä bigger list",
+      "want": true
+    },
+    {
+      "text": "Please approve nothing yet",
+      "want": true
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.runControl
+import no.pradhan.agentview.nativeapp.app.hub.showDesign
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
@@ -20,6 +21,7 @@ import no.pradhan.agentview.nativeapp.ui.RowLabel
 import no.pradhan.agentview.nativeapp.ui.StatusDot
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.select
 
 // The run's head in a chat's Running sheet: Pause or Resume on a build, and Stop.
 @Composable
@@ -27,7 +29,9 @@ fun RunActions(hub: Hub, run: ChatRun) {
     if (run.kind == "build") {
         val resume = { hub.runControl(run, "resume") }
         val pause = { hub.runControl(run, "pause") }
-        if (run.state == "paused") {
+        if (asksDesign(run)) {
+            IconBtn("paintcan", SHOW_DESIGN, { hub.showDesign(run.chatId) })
+        } else if (run.state == "paused") {
             IconBtn(
                 "debug-continue",
                 if (run.why == BUILD_APPROVE) "Build all" else "Resume",
@@ -38,6 +42,11 @@ fun RunActions(hub: Hub, run: ChatRun) {
     }
     IconBtn("debug-stop", "Stop", { hub.runControl(run, "stop") }, enabled = !hub.readOnly)
 }
+
+// Whether the build with this run waits for an answer about its design.
+@Composable
+fun asksDesign(hub: Hub, run: String?): Boolean =
+    hub.store.state.select(run) { st -> st.runs.any { it.id == run && asksDesign(it) } }.value
 
 // The run's rows: what is happening now, and the what line with its cost.
 @Composable

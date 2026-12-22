@@ -25,6 +25,9 @@ class ShellState {
     // A build's spec to open, taken by the shell.
     val spec = MutableStateFlow<SpecLink?>(null)
 
+    // The chat of the build whose design to open, taken by the shell.
+    val design = MutableStateFlow<String?>(null)
+
     // The session of the chat the shown side chat was copied from.
     val mainOf = MutableStateFlow<String?>(null)
 }

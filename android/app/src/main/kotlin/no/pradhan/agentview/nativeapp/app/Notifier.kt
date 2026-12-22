@@ -164,7 +164,7 @@ class Notifier(private val app: Application) {
             .setSmallIcon(R.drawable.ic_notify)
             .setContentTitle(n.title)
             .setContentText(n.body)
-            .setContentIntent(open(chatLink(n.chatId), id))
+            .setContentIntent(open(noticeLink(n), id))
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
         if (silent) builder.setSilent(true).setPriority(NotificationCompat.PRIORITY_LOW)

@@ -64,6 +64,16 @@ Redacted blocks arrive empty and Codex chats send none.
     it. A click on a pin or a note edits it. The notes go along with the next message
   - While the design waits, the box ("Say what to change") asks for the next version of the one on show, also empty when
     notes are pinned there. "Approve ..." and commands go as typed
+- **Design of a build on the phone** (`chat/design/`, rules shared with the desktop in `design-step.json`): a full page over the
+  chat, opened by Show design where the build waits for it (chat, Tasks, Running, build card), Design in the chat's menu or on the
+  line above a build's chat, the build's notification, and Start design beside Build all under the spec. Back returns to the chat.
+  It has the three paths, or a tab per screen, the versions, a menu for the state, the design, Approve and the box
+  - A tap pins a numbered note, written in a sheet; a tap on a pin edits it, and "2 notes to send" lists them all, also those
+    of another state. A drag scrolls and a pinch zooms
+  - The design has the policy of a sketch, never gets the tap itself, and has no interface to the app. Only the app's own call reads
+    the text under the finger (`DesignPreview.kt`)
+  - Compare shows the approved version with the built picture under it, its differences numbered on it and listed, then Send back
+    and Looks right. A picture that is missing says why
 - **Waiting messages** (`waiting.rs`, `queue-strip.json`): under the running line, one line each with Remove and Send now (icons with a tooltip);
   more than two are a count that opens. The line says what they wait for: the agent's next step, Send now, or the time a
   usage limit resets. Remove puts the text back in an empty box, so it is also how you edit. One the agent had read by

@@ -35,6 +35,7 @@ import no.pradhan.agentview.nativeapp.net.TurnTokens
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
 import org.robolectric.RuntimeEnvironment
 import java.net.InetSocketAddress
+import java.net.URI
 import java.util.Collections
 
 const val CHAT = "fx"
@@ -43,16 +44,22 @@ const val EDITED = "src/Greeting.kt"
 
 // A file whose name holds this reads as the server answers for one that is not there.
 const val GONE = "gone"
+private val POSTS = setOf("/api/cmd", "/api/build/design")
 const val FILE_TEXT = "fun greet(name: String) = \"Hello, \$name!\""
 
 // A chat for the screen tests: a Hub on a local stand-in server (only /api/file, /api/cmd and `answers` by path), so
-// nothing reaches the live server.
-class ChatFixture(private val answers: Map<String, String> = emptyMap(), readOnly: Boolean = true) {
-    // The commands the app posted.
+// nothing reaches the live server. `files` answers a request for bytes by its path and query.
+class ChatFixture(
+    private val answers: Map<String, String> = emptyMap(),
+    readOnly: Boolean = true,
+    private val files: (URI) -> ByteArray? = { null }
+) {
+    // The commands and the answers to a design the app posted.
     val sent: MutableList<String> = Collections.synchronizedList(mutableListOf())
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
         createContext("/") { ex ->
-            if (ex.requestURI.path == "/api/cmd") sent += ex.requestBody.readBytes().decodeToString()
+            val posts = ex.requestMethod == "POST" && ex.requestURI.path in POSTS
+            if (posts) sent += ex.requestBody.readBytes().decodeToString()
             val body = if (GONE in ex.requestURI.query.orEmpty()) {
                 """{"content":"","original":"","mtime":0}"""
             } else if (ex.requestURI.path == "/api/file") {
@@ -62,8 +69,9 @@ class ChatFixture(private val answers: Map<String, String> = emptyMap(), readOnl
             } else {
                 answers[ex.requestURI.path] ?: "{}"
             }
-            val bytes = body.toByteArray()
-            val known = ex.requestURI.path in answers.keys + listOf("/api/file", "/api/cmd")
+            val file = files(ex.requestURI)
+            val bytes = file ?: body.toByteArray()
+            val known = file != null || ex.requestURI.path in answers.keys + listOf("/api/file", "/api/cmd")
             ex.sendResponseHeaders(if (known) 200 else 404, bytes.size.toLong())
             ex.responseBody.use { it.write(bytes) }
         }
