@@ -253,7 +253,7 @@ impl Shell {
         let home = cx.new(|cx| Home::new(hub.clone(), dir.clone(), cx));
         let recent = cx.new(|_| Recents::open(&dir));
         let tasks = cx.new(|cx| Tasks::new(hub.clone(), recent.clone(), window, cx));
-        let meetings = cx.new(|cx| Meetings::new(hub.clone(), window, cx));
+        let meetings = cx.new(|cx| Meetings::new(hub.clone(), &dir, window, cx));
         let wiki = cx.new(|cx| Wiki::new(hub.clone(), window, cx));
         let board = cx.new(|cx| Board::new(hub.clone(), window, cx));
         let jobs = cx.new(|cx| Jobs::new(hub.clone(), window, cx));
@@ -332,6 +332,9 @@ impl Shell {
                 s.sidebar.update(cx, |b, cx| b.open_chat(&open.0, cx));
             }),
             cx.subscribe_in(&hub_search, window, |s, _, open: &search::Open, window, cx| {
+                s.open_hit(open, window, cx);
+            }),
+            cx.subscribe_in(&meetings, window, |s, _, open: &search::Open, window, cx| {
                 s.open_hit(open, window, cx);
             }),
             cx.subscribe_in(&summary, window, |s, _, open: &search::Open, window, cx| {

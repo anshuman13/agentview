@@ -1,5 +1,5 @@
 // The series page (cadence, people, what is open across it, its occurrences) and the person page (commitments, open
-// questions, decisions with them, their meetings).
+// questions, decisions with them, their meetings, and what is between us: Slack, mail, tasks and Library claims).
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -7,11 +7,13 @@ use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
-use hubstore::sync::{Row, text};
+use hubstore::sync::{Row, num, text};
 
 use super::Meetings;
 use super::deeds::points_of;
+use super::inbox::{claims_mentioning, person_inbox};
 use super::list::{back_bar, header, line, muted};
+use super::modes::{Block, Line, To};
 use super::rules::{
     Decision, Question, State, cadence_of, commitments_of, day_label, decision_log, decisions_with, list_of,
     meeting_state, meetings_of, name_of, next_in_series, open_questions, series_meetings, series_people, starts,
@@ -19,13 +21,18 @@ use super::rules::{
 use super::text::decisions_markdown;
 use crate::hub::long::in_column;
 use crate::hub::menu;
-use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title, shown_title};
 use crate::hub::time::clock;
+use crate::hub::wiki::index::ago;
+use crate::hub::wiki::rules::{page_of, page_title};
+use crate::hub::{Hub, now_ms};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
 const DECISIONS_SHOWN: usize = 20;
+const BLOCK_SHOWN: usize = 5;
+// The key of a person's decisions among the sections that show all.
+const DECISIONS: &str = "Decisions";
 
 #[derive(Clone, Copy)]
 enum PersonItem {
@@ -34,6 +41,7 @@ enum PersonItem {
     AllDecisions,
     Meetings,
     Meeting(usize),
+    Claims,
 }
 
 fn plural(n: usize, one: &str) -> String {
@@ -69,6 +77,44 @@ pub struct Person {
     decisions: Vec<Decision>,
     mine: Vec<Row>,
     points: Vec<Row>,
+    // What waits between us, above the rest of the page.
+    pub(super) between: Vec<Block>,
+    pub(super) claims: Block,
+}
+
+// Their Slack DM, what waits on me, mail they have not answered and the open tasks with their name.
+fn between(person: &str, hub: &Hub) -> Vec<Block> {
+    let inbox = person_inbox(person, hub.rows("items"), hub.rows("chats"), hub.rows("briefs"));
+    let link = |url: &str| {
+        if url.starts_with("https://") {
+            To::Link(url.into())
+        } else {
+            To::Nothing
+        }
+    };
+    let dm = inbox.dm.iter().map(|d| {
+        let at = num(d, "last_at");
+        let last = if at > 0 { ago(at) } else { String::new() };
+        let said = text(d, "summary").lines().next().unwrap_or("");
+        Line::new(said, last, link(text(d, "url")))
+    });
+    let mail = inbox
+        .mail
+        .iter()
+        .map(|w| Line::new(w.subject.clone(), format!("sent {}", ago(w.sent_at)), link(&w.url)));
+    let tasks = inbox.tasks.iter().map(|r| Line::task(r, now_ms()));
+    let mut out = vec![
+        Block::new("Slack DM", BLOCK_SHOWN, dm).uncounted(),
+        Block::new(
+            "Waiting on you",
+            BLOCK_SHOWN,
+            inbox.asks.iter().chain(&inbox.promises).map(Line::ask),
+        ),
+        Block::new("Unanswered mail", BLOCK_SHOWN, mail),
+        Block::new("Open tasks", BLOCK_SHOWN, tasks),
+    ];
+    out.retain(|b| !b.lines.is_empty());
+    out
 }
 
 impl Meetings {
@@ -95,7 +141,7 @@ impl Meetings {
             let members = series_meetings(meetings, profile, series, now);
             let mut by_meeting: HashMap<&str, Vec<&Row>> = HashMap::new();
             for r in self.items(cx) {
-                if hubstore::sync::num(r, "deleted") == 0
+                if num(r, "deleted") == 0
                     && text(r, "status") == "open"
                     && text(r, "profile") == profile
                     && !text(r, "meeting_id").is_empty()
@@ -106,7 +152,7 @@ impl Meetings {
             let mut open: Vec<(Row, Row)> = Vec::new();
             for m in members.iter().rev() {
                 let mut rows = by_meeting.get(text(m, "id")).cloned().unwrap_or_default();
-                rows.sort_by_key(|r| hubstore::sync::num(r, "updated_at"));
+                rows.sort_by_key(|r| num(r, "updated_at"));
                 open.extend(rows.into_iter().map(|r| (m.clone(), r.clone())));
             }
             Series {
@@ -204,12 +250,22 @@ impl Meetings {
             .child(header(format!("Occurrences ({})", s.members.len()), &c))
     }
 
-    fn person_of(&self, person: &str, cx: &App) -> Rc<Person> {
+    pub(super) fn person_of(&self, person: &str, cx: &App) -> Rc<Person> {
         self.person.get((self.hub.read(cx).stamp(), person.to_string()), || {
+            let hub = self.hub.read(cx);
             let meetings = self.meetings(cx);
             let mine = meetings_of(meetings, person);
+            let shown = name_of(meetings, person);
+            let facts = claims_mentioning(hub.rows("facts"), &shown);
+            let page = |f: &Row| {
+                let id = page_of(f)?;
+                hub.rows("pages").iter().find(|p| text(p, "id") == id).map(page_title)
+            };
+            let claims = facts.iter().map(|f| Line::claim(f, page(f).unwrap_or_default()));
             Person {
-                shown: name_of(meetings, person),
+                between: between(person, hub),
+                claims: Block::new("In the Library", BLOCK_SHOWN, claims),
+                shown,
                 commitments: commitments_of(meetings, person),
                 questions: open_questions(&mine, now_ms()),
                 decisions: decisions_with(decision_log(meetings), person),
@@ -229,7 +285,7 @@ impl Meetings {
     pub fn person_list(&self, person: String, cx: &mut Context<Self>) -> List {
         let who = self.person_of(&person, cx);
         let total = who.decisions.len();
-        let shown = if self.all_decisions {
+        let shown = if self.opened.contains(DECISIONS) {
             total
         } else {
             total.min(DECISIONS_SHOWN)
@@ -246,6 +302,9 @@ impl Meetings {
                 .enumerate()
                 .map(|(i, m)| (PersonItem::Meeting(i), key(m))),
         );
+        if !who.claims.lines.is_empty() {
+            rows.push((PersonItem::Claims, "claims".into()));
+        }
         let (items, rows): (Vec<_>, Vec<_>) = rows.into_iter().map(|(i, k)| (i, (k, None))).unzip();
         self.page.set(rows, None);
         self.page.view(cx.processor(move |p: &mut Self, i: usize, _, cx| {
@@ -265,7 +324,7 @@ impl Meetings {
                         .pl(tokens::SPACE_8)
                         .rounded(tokens::R_DIALOG)
                         .on_click(cx.listener(|p, _, _, cx| {
-                            p.all_decisions = true;
+                            p.opened.insert(DECISIONS.into());
                             cx.notify();
                         }));
                     in_column(more, px(0.))
@@ -276,6 +335,7 @@ impl Meetings {
                         .when(who.mine.is_empty(), |d| d.child(muted("No meetings", &c))),
                     px(0.),
                 ),
+                PersonItem::Claims => in_column(div().children(p.section_el(&who.claims, cx)), px(0.)),
                 PersonItem::Meeting(i) => {
                     let m = &who.mine[i];
                     let row = p.meeting_row(m, false, cx);
@@ -296,6 +356,8 @@ impl Meetings {
             decisions,
             mine,
             points,
+            between,
+            claims: _,
         } = who;
         let to = [person.to_string()];
         let email = person.contains('@').then(|| person.trim().to_string());
@@ -322,12 +384,14 @@ impl Meetings {
                 self.said_row(&id, row, &q.text, m, &to, cx)
             })
             .collect();
+        let between: Vec<Div> = between.iter().filter_map(|b| self.section_el(b, cx)).collect();
         div()
             .flex()
             .flex_col()
             .child(back_bar(self.back_label(), cx))
             .child(title(shown.clone(), &c))
             .child(muted(sub, &c))
+            .children(between)
             .when(!commit_rows.is_empty(), |d| {
                 d.child(header(format!("Commitments ({})", commit_rows.len()), &c))
                     .children(commit_rows)

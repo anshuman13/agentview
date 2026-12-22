@@ -144,9 +144,11 @@ import no.pradhan.agentview.nativeapp.codex.meetings.notesTemplateCaret
 import no.pradhan.agentview.nativeapp.codex.meetings.notesTemplateChips
 import no.pradhan.agentview.nativeapp.codex.meetings.notesTemplateText
 import no.pradhan.agentview.nativeapp.codex.meetings.pageMeta
+import no.pradhan.agentview.nativeapp.codex.meetings.personInbox
 import no.pradhan.agentview.nativeapp.codex.meetings.sameName
 import no.pradhan.agentview.nativeapp.codex.meetings.seriesTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.stepMatch
+import no.pradhan.agentview.nativeapp.codex.meetings.unanswered
 import no.pradhan.agentview.nativeapp.codex.overview.SyncPaused
 import no.pradhan.agentview.nativeapp.codex.overview.afterNextMeeting
 import no.pradhan.agentview.nativeapp.codex.overview.nextFreeSlot
@@ -2121,6 +2123,27 @@ class SharedCasesTest {
             c.getValue("expected").jsonPrimitive.boolean,
             isLate(at(c, "since"), at(c, "now"))
         )
+    }
+
+    @Test fun personInboxOfAPerson() {
+        fun rows(c: JsonObject, k: String, table: String) = c.getValue(k).jsonArray.map { it.jsonObject }.map { r ->
+            val id = r["id"]?.jsonPrimitive?.content ?: ""
+            Row(table, id, WORK, deleted = r["deleted"]?.jsonPrimitive?.int == 1, f = r)
+        }
+        for (c in cases("person-inbox")) {
+            val got = personInbox(
+                c.str("person"),
+                rows(c, "items", "items"),
+                rows(c, "chats", "chats"),
+                unanswered(rows(c, "briefs", "briefs"))
+            )
+            val want = c.getValue("expected").jsonObject
+            fun ids(k: String) = want.getValue(k).jsonArray.map { it.jsonPrimitive.content }
+            assertEquals(c.str("name"), want.getValue("dm").jsonPrimitive.contentOrNull, got.dm?.id)
+            assertEquals(c.str("name"), ids("asks"), got.asks.map { it.id })
+            assertEquals(c.str("name"), ids("promises"), got.promises.map { it.id })
+            assertEquals(c.str("name"), ids("mail"), got.mail.map { it.thread })
+        }
     }
 
     @Test fun freeSlot() {

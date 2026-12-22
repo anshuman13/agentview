@@ -1,0 +1,26 @@
+[
+  {"name": "their messages, what I told them, their DM and mail", "person": "Ada Lovelace",
+    "items": [
+      {"id": "slack:1", "source": "slack", "status": "open", "people": "Ada Lovelace · #rollout"},
+      {"id": "gmail:1", "source": "gmail", "status": "suggested", "people": "Ada Lovelace <ada@example.com>"},
+      {"id": "said:1", "source": "slack", "status": "suggested", "people": "ada.lovelace@example.com"},
+      {"id": "slack:2", "source": "slack", "status": "done", "people": "Ada Lovelace"},
+      {"id": "slack:3", "source": "slack", "status": "open", "people": "Ada Lovelace", "deleted": 1},
+      {"id": "slack:4", "source": "slack", "status": "open", "people": "Grace Hopper · with Ada Lovelace"},
+      {"id": "task", "source": "manual", "status": "open", "people": "Ada Lovelace"}
+    ],
+    "chats": [
+      {"id": "c1", "kind": "channel", "name": "Ada Lovelace", "summary": "A channel"},
+      {"id": "c2", "kind": "dm", "name": "Ada Lovelace", "summary": ""},
+      {"id": "c3", "kind": "dm", "name": "Grace Hopper", "summary": "Another person"},
+      {"id": "c4", "kind": "dm", "name": "ada lovelace", "summary": "Agreed on the next step"}
+    ],
+    "briefs": [
+      {"kind": "waiting", "text": "[{\"thread\":\"t1\",\"url\":\"https://mail.example.com/t1\",\"to\":\" Ada Lovelace \",\"subject\":\"Budget\",\"sent_at\":1000},{\"thread\":\"t2\",\"url\":\"\",\"to\":\"Grace Hopper\",\"subject\":\"Slides\",\"sent_at\":1000},{\"thread\":\"t3\",\"url\":\"\",\"to\":\"Ada Lovelace\",\"subject\":\" \",\"sent_at\":1000}]"},
+      {"kind": "slack", "text": "[{\"thread\":\"t4\",\"url\":\"\",\"to\":\"Ada Lovelace\",\"subject\":\"Not mail\",\"sent_at\":1000}]"},
+      {"kind": "waiting", "text": "not json"}
+    ],
+    "expected": {"dm": "c4", "asks": ["slack:1", "gmail:1"], "promises": ["said:1"], "mail": ["t1"]}},
+  {"name": "nothing from them", "person": "Bo", "items": [], "chats": [], "briefs": [],
+    "expected": {"dm": null, "asks": [], "promises": [], "mail": []}}
+]

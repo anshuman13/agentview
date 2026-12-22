@@ -57,7 +57,7 @@ impl Meetings {
     }
 
     // A menu item that acts on this page.
-    fn entry(
+    pub(super) fn entry(
         &self,
         label: impl Into<SharedString>,
         icon: &'static str,
@@ -210,7 +210,7 @@ impl Meetings {
     }
 
     // The menu of something said in a meeting: a decision, a question or what someone took on. `m` gets the task.
-    fn said_menu(&self, said: &str, m: &Row, to: &[String], cx: &Context<Self>) -> Rc<Vec<Entry>> {
+    pub(super) fn said_menu(&self, said: &str, m: &Row, to: &[String], cx: &Context<Self>) -> Rc<Vec<Entry>> {
         let (words, of) = (said.to_string(), m.clone());
         let task = move |p: &mut Self, _: &mut Window, cx: &mut Context<Self>| {
             p.run(deeds::make_task(&words, &of, now_ms()), cx);

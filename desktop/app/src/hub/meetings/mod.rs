@@ -1,17 +1,22 @@
 // The Meetings page over the hub copy: the list (Today, Next 7 days, Earlier with routine meetings folded, or search
-// results by day with filter chips), a meeting (actions, review, summary, decisions, prep, notes, people, transcript),
+// results by day with filter chips and tracked topics) and its other modes (Decisions, Load, Week), a meeting (actions, review, summary, decisions, prep, notes, people, transcript),
 // a series and a person. What a page changes is said in a note with an Undo. Keys on the list: j/k or Up/Down, Enter opens, / searches; Escape goes back.
 mod acts;
 mod deeds;
+mod inbox;
 pub(crate) mod list;
+mod load;
+mod modes;
 mod page;
 mod people;
 pub mod rules;
 #[cfg(test)]
 mod tests;
 pub mod text;
+mod topics;
 
 use std::collections::{HashMap, HashSet};
+use std::path::Path;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -26,15 +31,18 @@ use super::home::OpenTask;
 use super::long::LongList;
 use super::memo::Memo;
 use super::rows::{key, live};
+use super::search::Open;
 use super::tasks::search::parse_query;
 use super::undo::Note;
 use super::{Hub, now_ms};
 use crate::held::Field;
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
+use modes::{Block, Mode, Sheet};
 use page::{Prep, Said};
 use people::{Person, Series};
 use rules::{Entry, series_title};
+use topics::Topics;
 
 actions!(meetings, [NextRow, PrevRow, OpenRow, SearchMeetings, Back]);
 
@@ -84,16 +92,27 @@ pub struct Meetings {
     back: Vec<View>,
     search: Entity<InputState>,
     chips: Vec<&'static str>,
+    mode: Mode,
+    // Who the decision log is narrowed to; empty is everyone.
+    log_person: String,
+    topics: Topics,
+    // The field that adds a topic, while it shows.
+    tracking: bool,
+    topic: Entity<InputState>,
     earlier_open: bool,
     folds: HashSet<String>,
     cursor: Option<String>,
     list: LongList,
     // The rows of the open meeting, series or person.
     page: LongList,
-    // Whether the open person shows all their decisions.
-    all_decisions: bool,
+    // The sections that show all their rows.
+    opened: HashSet<String>,
     // What the views compute from all rows, by the hub's stamp and what they show.
     shown: Memo<Shown, Vec<(String, Vec<ListRow>)>>,
+    sheet: Memo<((u64, i64), Mode, String), Sheet>,
+    history: Memo<((u64, i64), String), Vec<Block>>,
+    // How much is new on each topic.
+    fresh: Memo<Tracked, Vec<usize>>,
     in_series: Memo<u64, HashSet<String>>,
     prep: Memo<((u64, i64), String), Prep>,
     person: Memo<((u64, i64), String), Person>,
@@ -118,9 +137,21 @@ pub struct Meetings {
 }
 
 impl EventEmitter<OpenTask> for Meetings {}
+impl EventEmitter<Open> for Meetings {}
 
-// The hub's stamp, the query, how many transcripts have its words, the chips, whether Earlier is open and the open folds.
-type Shown = ((u64, i64), String, usize, Vec<&'static str>, bool, HashSet<String>);
+// The hub's stamp, the query, how many transcripts have its words, the chips, the topics, whether Earlier is open and the open folds.
+type Shown = (
+    (u64, i64),
+    String,
+    usize,
+    Vec<&'static str>,
+    Vec<String>,
+    bool,
+    HashSet<String>,
+);
+
+// The hub's stamp and the topics.
+type Tracked = ((u64, i64), Vec<topics::Topic>);
 
 // One shown list row: a meeting, or a fold of routine meetings keyed by its first one.
 pub enum ListRow {
@@ -138,13 +169,14 @@ impl ListRow {
 }
 
 impl Meetings {
-    pub fn new(hub: Entity<Hub>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(hub: Entity<Hub>, dir: &Path, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let search = cx.new(|cx| InputState::new(window, cx).placeholder("Search meetings (words, @person)"));
         let notes = cx.new(|cx| TextareaState::new(window, cx).auto_grow(4, 24).placeholder("My notes"));
         let transcript_query = cx.new(|cx| InputState::new(window, cx).placeholder("Search transcript"));
         let action =
             cx.new(|cx| InputState::new(window, cx).placeholder("Add an action, like: send the slides friday"));
         let point = cx.new(|cx| InputState::new(window, cx).placeholder("Add a point for your next meeting"));
+        let topic = cx.new(|cx| InputState::new(window, cx).placeholder("Track a topic"));
         let heard = cx.new(|_| Heard::new(hub.clone()));
         let subs = vec![
             cx.observe(&heard, |_, _, cx| cx.notify()),
@@ -152,6 +184,11 @@ impl Meetings {
                 InputEvent::PressEnter { .. } => m.add_action(window, cx),
                 InputEvent::Blur => m.action.stash(cx),
                 _ => {}
+            }),
+            cx.subscribe_in(&topic, window, |m, _, ev: &InputEvent, window, cx| {
+                if let InputEvent::PressEnter { .. } = ev {
+                    m.add_topic(window, cx);
+                }
             }),
             cx.subscribe_in(&point, window, |m, _, ev: &InputEvent, window, cx| match ev {
                 InputEvent::PressEnter { .. } => m.add_point(window, cx),
@@ -194,13 +231,21 @@ impl Meetings {
             back: Vec::new(),
             search,
             chips: Vec::new(),
+            mode: Mode::List,
+            log_person: String::new(),
+            topics: Topics::open(dir),
+            tracking: false,
+            topic,
             earlier_open: false,
             folds: HashSet::new(),
             cursor: None,
             list: LongList::default(),
             page: LongList::default(),
-            all_decisions: false,
+            opened: HashSet::new(),
             shown: Memo::default(),
+            sheet: Memo::default(),
+            history: Memo::default(),
+            fresh: Memo::default(),
             in_series: Memo::default(),
             prep: Memo::default(),
             person: Memo::default(),
@@ -272,6 +317,7 @@ impl Meetings {
             self.query(cx),
             self.heard.read(cx).hits(&self.words(cx)).len(),
             self.chips.clone(),
+            self.topics.on.clone(),
             self.earlier_open,
             self.folds.clone(),
         );
@@ -283,8 +329,11 @@ impl Meetings {
         let meetings = self.meetings(cx);
         let items = self.items(cx);
         let q = self.query(cx);
-        if !q.is_empty() || !self.chips.is_empty() {
-            let filtered = rules::filter_meetings(meetings, items, &self.chips, now);
+        if !self.plain(cx) {
+            let mut filtered = rules::filter_meetings(meetings, items, &self.chips, now);
+            if !self.topics.on.is_empty() {
+                filtered.retain(|m| topics::on_any(m, &self.topics.on));
+            }
             let found: Vec<Row> = if q.is_empty() {
                 filtered
             } else {
@@ -339,7 +388,15 @@ impl Meetings {
         out
     }
 
+    // Whether nothing narrows the list.
+    fn plain(&self, cx: &App) -> bool {
+        self.query(cx).is_empty() && self.chips.is_empty() && self.topics.on.is_empty()
+    }
+
     fn keys(&self, cx: &App) -> Vec<String> {
+        if self.mode != Mode::List {
+            return self.line_keys(cx);
+        }
         self.rows(cx)
             .iter()
             .flat_map(|(_, rows)| rows.iter().map(ListRow::key))
@@ -358,7 +415,7 @@ impl Meetings {
         self.transcript_open = false;
         self.transcript_query.update(cx, |i, cx| i.set_value("", window, cx));
         self.page.top();
-        self.all_decisions = false;
+        self.opened.clear();
         self.jump = None;
         self.note.clear();
         self.mark_raised(cx);
@@ -416,7 +473,11 @@ impl Meetings {
     pub fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.save_typed(cx);
         if self.view == View::List {
-            if !self.query(cx).is_empty() {
+            if self.mode != Mode::List {
+                self.set_mode(Mode::List, cx);
+            } else if self.tracking {
+                self.track(window, cx);
+            } else if !self.query(cx).is_empty() {
                 self.search.update(cx, |i, cx| i.set_value("", window, cx));
             }
         } else {
@@ -464,6 +525,10 @@ impl Meetings {
         let Some(k) = self.cursor.clone() else {
             return;
         };
+        if self.mode != Mode::List {
+            self.open_line_at(&k, window, cx);
+            return;
+        }
         match k.strip_prefix("fold:") {
             Some(f) => self.toggle_fold(f.to_string(), cx),
             None => {
@@ -475,6 +540,9 @@ impl Meetings {
     }
 
     fn search_key(&mut self, _: &SearchMeetings, window: &mut Window, cx: &mut Context<Self>) {
+        if self.mode != Mode::List {
+            self.set_mode(Mode::List, cx);
+        }
         self.list.top();
         self.search.update(cx, |i, cx| i.focus(window, cx));
     }
@@ -498,6 +566,31 @@ impl Meetings {
             }
             None => self.chips.push(chip),
         }
+        self.cursor = None;
+        cx.notify();
+    }
+
+    // Shows or hides the field that adds a topic.
+    fn track(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.tracking = !self.tracking;
+        self.topic.update(cx, |i, cx| i.set_value("", window, cx));
+        if self.tracking {
+            self.topic.update(cx, |i, cx| i.focus(window, cx));
+        } else {
+            self.focus.focus(window, cx);
+        }
+        cx.notify();
+    }
+
+    fn add_topic(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let typed = self.topic.read(cx).value().to_string();
+        if self.topics.add(&typed, now_ms()) {
+            self.track(window, cx);
+        }
+    }
+
+    fn toggle_topic(&mut self, name: &str, cx: &mut Context<Self>) {
+        self.topics.toggle(name, now_ms());
         self.cursor = None;
         cx.notify();
     }
@@ -613,7 +706,22 @@ impl Meetings {
             View::Series { profile, title } => json!({ "kind": "series", "profile": profile, "title": title }),
             View::Person(name) => json!({ "kind": "person", "name": name }),
         };
-        let sections: Vec<Value> = if self.view == View::List {
+        let block = |b: &Block| {
+            json!({
+                "label": b.label,
+                "rows": b.lines.iter().map(|l| format!("{} | {}", l.label, l.meta)).collect::<Vec<_>>(),
+            })
+        };
+        let blocks: Vec<Value> = match &self.view {
+            View::List if self.mode == Mode::List => self.history(cx).iter().map(block).collect(),
+            View::List => self.sheet(cx).blocks.iter().map(block).collect(),
+            View::Person(name) => {
+                let who = self.person_of(name, cx);
+                who.between.iter().chain([&who.claims]).map(block).collect()
+            }
+            View::Meeting(_) | View::Series { .. } => Vec::new(),
+        };
+        let sections: Vec<Value> = if self.view == View::List && self.mode == Mode::List {
             self.rows(cx)
                 .iter()
                 .map(|(label, rows)| {
@@ -633,6 +741,10 @@ impl Meetings {
             "view": view,
             "query": self.query(cx),
             "chips": self.chips,
+            "mode": self.mode.label(),
+            "blocks": blocks,
+            "topics": self.topics.list.iter().map(|t| &t.name).collect::<Vec<_>>(),
+            "on": self.topics.on,
             "sections": sections,
             "cursor": self.cursor,
             "note": self.note.text,

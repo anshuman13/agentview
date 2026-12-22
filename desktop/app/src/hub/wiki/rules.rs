@@ -535,11 +535,11 @@ pub fn drift_facts(facts: &[Row], pages: &[Row], meetings: &[Row], now: i64, day
     out
 }
 
-fn query_words(q: &str) -> Vec<String> {
+pub(crate) fn query_words(q: &str) -> Vec<String> {
     q.to_lowercase().split_whitespace().map(str::to_string).collect()
 }
 
-fn has_all(words: &[String], parts: &[&str]) -> bool {
+pub(crate) fn has_all(words: &[String], parts: &[&str]) -> bool {
     let hay = parts.join(" ").to_lowercase();
     !words.is_empty() && words.iter().all(|w| hay.contains(w.as_str()))
 }

@@ -200,8 +200,17 @@ on a person opens their page.
   has Make task and Unpin
 - A meeting's row menu has Open, Open calendar, Open series and Copy as Markdown
 - Each change shows a line with Undo until another change or page replaces it
+- Beside List, the head has three more modes. **Decisions** is the log of all meetings, narrowed to one person, with Copy as
+  Markdown. **Load** has the hours of the last 4 weeks, how many meetings were recorded, who and which series took the most
+  time, and the series value over 8 weeks (`series-audit.json`). **Week** has what happened since Monday (decisions, new
+  claims, tasks done, open meeting actions), the tasks that slipped or are stuck (moved 3 times or over 30 days old) and who
+  I wait on, where a click copies a nudge (`late-promise.json`)
+- Track a topic keeps words as a chip on this Mac (`gpui-topics.json`) with how much is new since the last look. A chosen
+  topic narrows the list; one alone also shows its open questions and its history of meetings, decisions and claims
+- The person page starts with their Slack DM summary, Waiting on you, Unanswered mail and open tasks, and ends with the
+  Library claims that name them (`person-inbox.json`)
 
-It has no topics, Log, Load or Week views, Unassigned and Not mine lists, or a person's inbox and Slack parts.
+It has no Unassigned and Not mine lists.
 
 **Phone**, in addition:
 
