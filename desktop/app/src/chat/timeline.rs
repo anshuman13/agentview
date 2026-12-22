@@ -277,6 +277,8 @@ pub fn user(
                 .child(
                     div()
                         .flex_1()
+                        .min_w_0()
+                        .truncate()
                         .text_color(c.fg_muted)
                         .child(format!("Waiting for {label}'s next step")),
                 )
