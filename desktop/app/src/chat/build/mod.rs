@@ -20,7 +20,7 @@ use crate::store::{Changed, Chats, Store};
 use helpers::Ask;
 pub use line::BuildLine;
 use rules::{Act, Work};
-pub use rules::{PANEL_W, Room, fit};
+pub use rules::{PANEL_W, Room, fit, names_task, plain_name};
 
 // What the flow is read from: it is read again when any of it changes.
 #[derive(Debug, Clone, PartialEq)]
@@ -290,6 +290,7 @@ impl Build {
 
     pub fn took(&mut self, got: Result<Option<BuildFlow>, String>, cx: &mut Context<Self>) {
         let reading = self.read.take().is_some();
+        let got = got.map(|flow| flow.map(rules::plain_names));
         match got {
             Ok(flow) if self.failed.is_none() && flow == self.flow => {
                 // The agents left out by name meanwhile are known now.

@@ -1,5 +1,6 @@
 use serde_json::Value;
 
+use crate::chat::{names_task, plain_name};
 use crate::net::SavedSession;
 use crate::protocol::LiveChat;
 
@@ -164,6 +165,7 @@ pub fn work_lines(c: &LiveChat) -> Vec<String> {
         .flatten()
         .filter_map(|a| a["description"].as_str())
         .filter(|d| !d.is_empty())
+        .map(|d| if names_task(d, None) { plain_name(d) } else { d })
         .map(str::to_owned)
         .collect();
     let more = names.len().saturating_sub(SHOWN);
@@ -284,10 +286,10 @@ mod tests {
         assert_eq!(w(r#"{"id":"a","status":"Reading"}"#), ["Reading"]);
         assert_eq!(
             w(
-                r#"{"id":"a","status":"Waiting","agentList":[{"description":"Task 6"},{"description":"Task 12"}],
+                r#"{"id":"a","status":"Waiting","agentList":[{"description":"Task 6: Header (S3, V1)"},{"description":"Task 12"}],
                 "run":{"progress":"7 of 18"}}"#
             ),
-            ["7 of 18 done", "Task 6", "Task 12"]
+            ["7 of 18 done", "Task 6: Header", "Task 12"]
         );
         assert!(w(r#"{"id":"a"}"#).is_empty());
     }

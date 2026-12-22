@@ -1,4 +1,4 @@
-use crate::chat::asked;
+use crate::chat::{asked, plain_name};
 use crate::protocol::{BuildRun, LiveChat, PendingRequest};
 use crate::sidebar::{NeedsRow, RowState};
 
@@ -72,7 +72,8 @@ fn works_on(c: &LiveChat, builds: &[BuildRun]) -> Option<String> {
     let run = c.rest.get("run").and_then(|r| r["id"].as_str());
     let build = builds.iter().find(|b| Some(b.id.as_str()) == run);
     let now = c.rest.get("now").and_then(|n| n["text"].as_str());
-    [build.and_then(|b| b.task.as_deref()), now, Some(c.status.as_str())]
+    let task = build.and_then(|b| b.task.as_deref()).map(plain_name);
+    [task, now, Some(c.status.as_str())]
         .into_iter()
         .flatten()
         .find_map(first_line)

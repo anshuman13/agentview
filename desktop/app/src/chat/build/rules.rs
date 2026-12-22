@@ -1,5 +1,9 @@
 // What the build's list and the line above the box say, and whether the list fits beside the chat. The server decides
 // which tasks are worked on (`shared/build/flow.ts`); nothing here changes that.
+use std::sync::LazyLock;
+
+use regex::Regex;
+
 use crate::chat::rows::{Kind, Row, rows, said, step_label};
 use crate::protocol::{BuildFlow, BuildRun, ChatEvent, FlowState, FlowStep, FlowTask};
 
@@ -24,6 +28,22 @@ pub fn fit(open: bool, room: f32) -> Room {
         true if room >= PANEL_W + CHAT_MIN => Room::Beside,
         true => Room::Instead,
     }
+}
+
+static CODES: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\s*\([A-Z]{1,2}\d+(?:\s*(?:,|to|-)\s*[A-Z]{0,2}\d+)*\)\s*$").expect("pattern")
+});
+
+// A task's name without the requirements the spec names after it, "Page shell (S3, V1)".
+pub fn plain_name(name: &str) -> &str {
+    CODES.find(name).map_or(name, |codes| &name[..codes.start()])
+}
+
+pub fn plain_names(mut flow: BuildFlow) -> BuildFlow {
+    for t in flow.lanes.iter_mut().flat_map(|l| &mut l.tasks) {
+        t.text.truncate(plain_name(&t.text).len());
+    }
+    flow
 }
 
 // The flow's tasks in the order the list shows them.
@@ -449,6 +469,14 @@ mod tests {
         assert_eq!(fit(true, 819.), Room::Instead);
         // Beside the editor the chat has at most 574.
         assert_eq!(fit(true, 574.), Room::Instead);
+    }
+
+    #[test]
+    fn a_task_is_named_without_its_requirements() {
+        assert_eq!(plain_name("Page shell (S3, V1)"), "Page shell");
+        assert_eq!(plain_name("Task 4: Page shell (S1 to S9)"), "Task 4: Page shell");
+        assert_eq!(plain_name("Page shell (S3) and rows"), "Page shell (S3) and rows");
+        assert_eq!(plain_name("Page shell (light and dark)"), "Page shell (light and dark)");
     }
 
     #[test]

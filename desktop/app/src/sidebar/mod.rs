@@ -24,6 +24,7 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::menu::ContextMenuExt;
 use serde_json::{Value, json};
 
+use crate::chat::names_task;
 use crate::net::{Binned, SavedSession};
 use crate::ops::pulls::Pulls;
 use crate::protocol::LiveChat;
@@ -971,8 +972,9 @@ impl Sidebar {
                         .into_any_element(),
                 })
                 .children(work.into_iter().flatten().map(|line| {
+                    // A build's task shows its whole name.
                     div()
-                        .truncate()
+                        .when(!names_task(&line, None), |d| d.truncate())
                         .text_size(tokens::TEXT_META)
                         .text_color(c.fg_muted)
                         .child(line)

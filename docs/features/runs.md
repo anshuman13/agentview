@@ -113,7 +113,7 @@ build waits for you or for a time, its one button (`desktop/app/src/chat/build/`
 keeps 480 px, else in its place, and the line shrinks to "Build 22 of 35 · Hide". On top is what needs you, with the
 question or permission to answer; it shows above the box only while the list is closed. Then come all tasks somebody works
 on ("Main agent", "Helper 2 · Editing view.rs", "Helper done, waiting to merge"), Next by lane, the tasks set aside and
-Done, folded. A paused, waiting, retrying or finished build says so first, with Build all, Resume, Try now or Review
+Done, folded. A task's name shows whole there and in the chat list, without the requirements after it ("(S3, V1)"). A paused, waiting, retrying or finished build says so first, with Build all, Resume, Try now or Review
 changes. A click on a task opens it in the same panel: its helper's work with Stop helper, or the commits of a finished one, each opening in Changes. The ···
 menu has Open spec, Pause after this task and the number of helpers (None to 5), sent as `/build helpers N` at once.
 The MCP tool `approve_build` works from the calling chat on either client: every paused build it

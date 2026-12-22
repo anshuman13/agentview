@@ -2,7 +2,7 @@
 // `RunningLogic.kt` runs the same cases (`shell-rows.json`, `build-rows.json`, `build-card.json`, `agent-rows.json`).
 use serde::Deserialize;
 
-use crate::chat::head;
+use crate::chat::{head, plain_name};
 use crate::protocol::{AgentEvent, ChatEvent, LiveChat, PendingRequest, SpawnedBuild};
 use crate::store::Chats;
 
@@ -214,11 +214,11 @@ fn build_item(b: &SpawnedBuild, chats: &Chats) -> Item {
         .run_id
         .as_ref()
         .and_then(|id| chats.builds.iter().find(|r| r.id == *id));
-    let task = run.and_then(|r| r.task.clone()).unwrap_or_default();
+    let task = run.and_then(|r| r.task.as_deref()).map_or("", plain_name);
     let rest = if task.is_empty() {
         build_meta(b)
     } else {
-        joined(&[&build_tasks(b), &task])
+        joined(&[&build_tasks(b), task])
     };
     // With an open question the answer lets the build go on.
     let act = build_act(b).filter(|_| ask.is_none());

@@ -1,5 +1,5 @@
 // The list: what needs you, every task somebody works on, then Next by lane and Done. No tooltip in it: one would cover
-// the rows beside it, so a title is cut after two lines and the task's page has it whole.
+// the rows beside it, so a title takes the lines it needs.
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
 use gpui_kit::component::{Disableable, Icon, Sizable};
@@ -479,7 +479,7 @@ fn line(mark: Div, body: Div) -> Div {
         .child(body)
 }
 
-// A numbered title of at most two lines, what is said about it, and a time on the right.
+// A numbered title, what is said about it, and a time on the right.
 fn body(n: Option<u32>, title: &str, text: String, time: String, c: &Colors) -> Div {
     let number = n.map(|n| format!("{n} ")).unwrap_or_default();
     let muted_number = HighlightStyle {
@@ -492,7 +492,7 @@ fn body(n: Option<u32>, title: &str, text: String, time: String, c: &Colors) -> 
         .flex_col()
         .flex_1()
         .min_w_0()
-        .child(div().line_clamp(2).text_ellipsis().child(title))
+        .child(div().child(title))
         .children((!text.is_empty()).then(|| muted(text, c).line_height(px(17.)).truncate()));
     div()
         .flex()
