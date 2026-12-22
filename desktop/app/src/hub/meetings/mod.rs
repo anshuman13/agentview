@@ -15,6 +15,7 @@ pub mod rules;
 mod tests;
 pub mod text;
 mod topics;
+mod week;
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -46,6 +47,7 @@ use page::{Prep, Said};
 use people::{Person, Series};
 use rules::{Entry, series_title};
 use topics::Topics;
+use week::WeekView;
 
 actions!(meetings, [NextRow, PrevRow, OpenRow, SearchMeetings, Back]);
 
@@ -97,6 +99,7 @@ pub struct Meetings {
     chips: Vec<&'static str>,
     mode: Mode,
     decisions: Decisions,
+    week: WeekView,
     topics: Topics,
     // The field that adds a topic, while it shows.
     tracking: bool,
@@ -238,6 +241,7 @@ impl Meetings {
             chips: Vec::new(),
             mode: Mode::List,
             decisions,
+            week: WeekView::default(),
             topics: Topics::open(dir),
             tracking: false,
             topic,
@@ -403,7 +407,8 @@ impl Meetings {
         match self.mode {
             Mode::List => {}
             Mode::Log => return self.log_keys(cx),
-            Mode::Load | Mode::Week => return self.line_keys(cx),
+            Mode::Load => return self.line_keys(cx),
+            Mode::Week => return self.week_keys(cx),
         }
         self.rows(cx)
             .iter()
@@ -543,7 +548,8 @@ impl Meetings {
         match self.mode {
             Mode::List => {}
             Mode::Log => return self.open_log_key(&k, window, cx),
-            Mode::Load | Mode::Week => return self.open_line_at(&k, window, cx),
+            Mode::Load => return self.open_line_at(&k, window, cx),
+            Mode::Week => return self.open_week_key(&k, window, cx),
         }
         match k.strip_prefix("fold:") {
             Some(f) => self.toggle_fold(f.to_string(), cx),
@@ -790,6 +796,7 @@ impl Meetings {
         let blocks: Vec<Value> = match &self.view {
             View::List if self.mode == Mode::List => self.history(cx).iter().map(block).collect(),
             View::List if self.mode == Mode::Log => self.log_state(cx),
+            View::List if self.mode == Mode::Week => self.week_state(cx),
             View::List => self.sheet(cx).blocks.iter().map(block).collect(),
             View::Person(name) => {
                 let who = self.person_of(name, cx);

@@ -1,18 +1,24 @@
 // What is between me and other people: a person's Slack DM, messages, mail without an answer and tasks, and who I wait on.
-use std::collections::HashMap;
 use std::sync::LazyLock;
 
-use hubstore::sync::{Row, num, text};
+use hubstore::sync::{Row, num, parse_times, text};
 use regex::Regex;
 use serde_json::Value;
 
-use super::load::{is_open, made_at};
-use super::rules::{DAY, same_name};
+use super::rules::{DAY, display_name, same_name};
 use crate::hub::rows::{live, shown_title};
-use crate::hub::time::local;
 use crate::hub::wiki::rules::fact_time;
 
-const LATE_WORKDAYS: i32 = 3;
+pub fn made_at(r: &Row) -> i64 {
+    let times = parse_times(r.get("field_times"));
+    let first = times.values().copied().filter(|t| *t > 0).min();
+    first.map_or(num(r, "updated_at"), |t| t.min(num(r, "updated_at")))
+}
+
+// An open task of mine, not a calendar entry.
+pub fn is_open(r: &Row) -> bool {
+    num(r, "deleted") == 0 && text(r, "status") == "open" && text(r, "source") != "calendar"
+}
 
 // Sent mail the hub found no answer to.
 #[derive(Debug, Clone, PartialEq)]
@@ -114,20 +120,6 @@ pub fn claims_mentioning(facts: &[Row], person: &str) -> Vec<Row> {
     out
 }
 
-// Whether something waits for over 3 days from Monday to Friday.
-pub fn is_late(since: i64, now: i64) -> bool {
-    let mut at = local(since);
-    let mut n = 0;
-    while n < LATE_WORKDAYS {
-        let Ok(next) = at.tomorrow() else { return false };
-        at = next;
-        if at.weekday().to_monday_zero_offset() < 5 {
-            n += 1;
-        }
-    }
-    now > at.timestamp().as_millisecond()
-}
-
 static WAITS: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)^(?:waiting\s+(?:on|for)\s+([^:,\-\n(]+)|@(\S+))").unwrap());
 static WAITING: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\bwaiting\b").unwrap());
@@ -143,67 +135,65 @@ fn waiting_on(r: &Row) -> Option<String> {
     (!first.is_empty() && WAITING.is_match(&format!("{title} {}", text(r, "text")))).then(|| first.to_string())
 }
 
-pub struct WaitingRow {
-    pub title: String,
-    pub days: i64,
-    pub late: bool,
-}
-
+// One task or sent mail that waits on someone.
 pub struct Waiting {
     pub name: String,
-    pub rows: Vec<WaitingRow>,
+    pub title: String,
+    pub days: i64,
+    pub task: Option<Row>,
+    // Where the mail opens.
+    pub url: String,
 }
 
-// Tasks and mail that wait on someone, by person: the late ones and those that wait longest first.
-pub fn waiting_by_person(items: &[Row], mail: &[Mail], now: i64) -> Vec<Waiting> {
-    let mut groups: HashMap<String, Waiting> = HashMap::new();
-    let mut add = |name: String, title: String, since: i64| {
-        let group = groups
-            .entry(name.to_lowercase())
-            .or_insert_with(|| Waiting { name, rows: Vec::new() });
-        group.rows.push(WaitingRow {
-            title,
-            days: ((now - since) / DAY).max(0),
-            late: is_late(since, now),
-        });
-    };
-    for r in items.iter().filter(|r| is_open(r)) {
-        let Some(name) = waiting_on(r) else { continue };
+pub fn waiting(items: &[Row], mail: &[Mail], now: i64) -> Vec<Waiting> {
+    let days = |since: i64| ((now - since) / DAY).max(0);
+    let task = |r: &Row| {
+        let name = display_name(&waiting_on(r)?);
         let shown = shown_title(r);
         let rest = WAITS.replace(&shown, "");
-        let rest = rest.trim_start_matches(|c: char| c.is_whitespace() || matches!(c, ':' | ',' | '-'));
-        let title = if rest.trim().is_empty() { &shown } else { rest.trim() };
-        add(name, title.to_string(), made_at(r));
-    }
-    for w in mail {
-        add(w.to.clone(), w.subject.clone(), w.sent_at);
-    }
-    let mut out: Vec<Waiting> = groups.into_values().collect();
-    for g in &mut out {
-        g.rows.sort_by_key(|r| std::cmp::Reverse((r.late, r.days)));
-    }
-    out.sort_by_key(|g| {
-        (
-            std::cmp::Reverse((g.rows[0].late, g.rows[0].days)),
-            g.name.to_lowercase(),
-        )
+        let rest = rest
+            .trim_start_matches(|c: char| c.is_whitespace() || matches!(c, ':' | ',' | '-'))
+            .trim_end();
+        Some(Waiting {
+            name,
+            title: if rest.is_empty() {
+                shown.clone()
+            } else {
+                rest.to_string()
+            },
+            days: days(made_at(r)),
+            task: Some(r.clone()),
+            url: String::new(),
+        })
+    };
+    let sent = mail.iter().map(|w| Waiting {
+        name: match person_of(&w.to) {
+            name if name.is_empty() => display_name(w.to.trim_matches(['<', '>'])),
+            name => display_name(&name),
+        },
+        title: w.subject.clone(),
+        days: days(w.sent_at),
+        task: None,
+        url: w.url.clone(),
     });
-    out
+    items
+        .iter()
+        .filter(|r| is_open(r))
+        .filter_map(task)
+        .chain(sent)
+        .collect()
 }
 
-pub fn nudge_text(g: &Waiting) -> String {
-    let first = g.name.split(' ').next().unwrap_or("");
-    let what: Vec<&str> = g.rows.iter().map(|r| r.title.as_str()).collect();
+pub fn nudge_text(w: &Waiting) -> String {
+    let first = w.name.split(' ').next().unwrap_or("");
     format!(
         "Hi {first}, a quick nudge on {}. Any update when you have a moment? Thanks!",
-        what.join("; ")
+        w.title
     )
 }
 
 #[cfg(test)]
 mod tests {
-    use jiff::civil::date;
-    use jiff::tz::TimeZone;
     use serde_json::json;
 
     use super::*;
@@ -239,19 +229,7 @@ mod tests {
     }
 
     #[test]
-    fn a_promise_is_late_as_the_fixtures_say() {
-        for case in fixture("late-promise") {
-            let at = |k: &str| {
-                let n = |i: usize| i16::try_from(case[k][i].as_i64().unwrap()).unwrap();
-                let day = date(n(0), n(1) as i8, n(2) as i8).at(n(3) as i8, 0, 0, 0);
-                day.to_zoned(TimeZone::system()).unwrap().timestamp().as_millisecond()
-            };
-            assert_eq!(is_late(at("since"), at("now")), case["expected"], "{}", case["name"]);
-        }
-    }
-
-    #[test]
-    fn tasks_and_mail_wait_together_by_person() {
+    fn tasks_and_mail_say_who_they_wait_on() {
         let now = 100 * DAY;
         let item = |title: &str, people: &str, days: i64| {
             obj(
@@ -266,15 +244,26 @@ mod tests {
         let mail = [Mail {
             thread: "t".into(),
             url: String::new(),
-            to: "ana".into(),
+            to: "Ana Berg <ana@example.com>".into(),
             subject: "Budget".into(),
             sent_at: now - 10 * DAY,
         }];
-        let got = waiting_by_person(&items, &mail, now);
-        assert_eq!(got.iter().map(|g| g.name.as_str()).collect::<Vec<_>>(), ["Ana", "Bo"]);
+        let got = waiting(&items, &mail, now);
+        let shown: Vec<(&str, &str, i64)> = got
+            .iter()
+            .map(|w| (w.name.as_str(), w.title.as_str(), w.days))
+            .collect();
         assert_eq!(
-            nudge_text(&got[0]),
-            "Hi Ana, a quick nudge on Budget; contract. Any update when you have a moment? Thanks!"
+            shown,
+            [
+                ("Ana", "contract", 1),
+                ("Bo", "Slides, still waiting", 0),
+                ("Ana Berg", "Budget", 10)
+            ]
+        );
+        assert_eq!(
+            nudge_text(&got[2]),
+            "Hi Ana, a quick nudge on Budget. Any update when you have a moment? Thanks!"
         );
     }
 }

@@ -251,9 +251,12 @@ on a person opens their page.
   decision. The icon copies what shows as Markdown, and a row's menu has Copy, Open meeting and Add to Library, which
   proposes the decision on the page it or its meeting names, or on a new proposed page with the meeting's name
 - **Load** has the hours of the last 4 weeks, how many meetings were recorded, who and which series took the most
-  time, and the series value over 8 weeks (`series-audit.json`). **Week** has what happened since Monday (decisions, new
-  claims, tasks done, open meeting actions), the tasks that slipped or are stuck (moved 3 times or over 30 days old) and who
-  I wait on, where a click copies a nudge (`late-promise.json`)
+  time, and the series value over 8 weeks (`series-audit.json`)
+- **Week** is a report of one week, Monday to Sunday: Done, Decided (by meeting, as in Decisions) and Still open. Still open
+  has each task once with why: it waits on someone, slipped from a day of this week, comes from a meeting of this week, was
+  moved 3 times or is over 30 days old. Sent mail without an answer is there too. `‹ ›` steps to earlier weeks, which have
+  only what belongs to them. The icon copies the report as Markdown, and the row menu of what waits on someone has Copy a
+  nudge
 - Track a topic keeps words as a chip on this Mac (`gpui-topics.json`) with how much is new since the last look. A chosen
   topic narrows the list; one alone also shows its open questions and its history of meetings, decisions and claims
 - The person page starts with their Slack DM summary, Waiting on you, Unanswered mail and open tasks, and ends with the

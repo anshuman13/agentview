@@ -1,12 +1,11 @@
-// Where the meeting time of the last weeks went, and what the running week brought: the rules of the Load and Week modes.
+// Where the meeting time of the last weeks went: the rules of the Load mode.
 use std::collections::{HashMap, HashSet};
 
-use hubstore::sync::{Row, num, parse_times, text};
+use hubstore::sync::{Row, num, text};
 
-use super::rules::{DAY, Decision, decision_log, display_name, ends, people_of, series_title, starts};
-use crate::hub::rows::{key, live, meeting_title, status_time};
-use crate::hub::time::{at_hour, at_time, hour_minute, local};
-use crate::hub::wiki::rules::fact_time;
+use super::rules::{DAY, display_name, ends, people_of, series_title, starts};
+use crate::hub::rows::{key, live, meeting_title};
+use crate::hub::time::{at_hour, hour_minute, local};
 
 const HOUR: i64 = 3_600_000;
 // A longer meeting counts as this much.
@@ -14,8 +13,6 @@ const MAX_MS: i64 = 8 * HOUR;
 const WEEKS: i64 = 4;
 const PEOPLE: usize = 5;
 const SERIES: usize = 8;
-const STUCK_ROLLS: i64 = 3;
-const STUCK_DAYS: i64 = 30;
 
 pub fn hours_text(h: f64) -> String {
     format!("{h:.1} h")
@@ -176,72 +173,6 @@ fn series_time(meetings: &[Row], items: &[Row], now: i64) -> Vec<SeriesTime> {
         .collect()
 }
 
-pub struct Week {
-    pub start: i64,
-    pub meetings: usize,
-    pub hours: f64,
-    pub decisions: Vec<Decision>,
-    pub claims: Vec<Row>,
-    pub done: Vec<Row>,
-    // Open actions of this week's meetings.
-    pub open: Vec<Row>,
-    // Open tasks that were due this week and are past it or were moved.
-    pub slipped: Vec<Row>,
-    // Open tasks that were moved often or are old.
-    pub stuck: Vec<Row>,
-}
-
-pub fn made_at(r: &Row) -> i64 {
-    let times = parse_times(r.get("field_times"));
-    let first = times.values().copied().filter(|t| *t > 0).min();
-    first.map_or(num(r, "updated_at"), |t| t.min(num(r, "updated_at")))
-}
-
-// An open task of mine, not a calendar entry.
-pub fn is_open(r: &Row) -> bool {
-    num(r, "deleted") == 0 && text(r, "status") == "open" && text(r, "source") != "calendar"
-}
-
-// What happened since Monday.
-pub fn week(meetings: &[Row], facts: &[Row], items: &[Row], now: i64) -> Week {
-    let start = monday(now, 0);
-    let end = monday(now, -1);
-    let so_far = |t: i64| t >= start && t <= now;
-    let held: HashSet<String> = live(meetings)
-        .filter(|m| starts(m).is_some_and(so_far))
-        .map(key)
-        .collect();
-    let mut claims: Vec<Row> = live(facts)
-        .filter(|f| text(f, "superseded_by").is_empty() && so_far(fact_time(f)))
-        .cloned()
-        .collect();
-    claims.sort_by_key(|f| std::cmp::Reverse(fact_time(f)));
-    let mut done: Vec<Row> = items
-        .iter()
-        .filter(|r| num(r, "deleted") == 0 && text(r, "status") == "done" && so_far(status_time(r)))
-        .cloned()
-        .collect();
-    done.sort_by_key(|r| std::cmp::Reverse(status_time(r)));
-    let open: Vec<&Row> = items.iter().filter(|r| is_open(r)).collect();
-    let has_slipped = |r: &Row| {
-        let (at, from) = (at_time(r.get("at")), at_time(r.get("rolled_from")));
-        from.or(at).is_some_and(|due| due >= start && due < end) && (from.is_some() || at.is_some_and(|a| a < now))
-    };
-    let is_stuck = |r: &Row| num(r, "rolls") >= STUCK_ROLLS || now - made_at(r) > STUCK_DAYS * DAY;
-    let pick = |f: &dyn Fn(&Row) -> bool| -> Vec<Row> { open.iter().filter(|r| f(r)).map(|r| (*r).clone()).collect() };
-    Week {
-        start,
-        meetings: held.len(),
-        hours: weeks(meetings, now, 1).0[0].hours,
-        decisions: decision_log(meetings).into_iter().filter(|d| so_far(d.at)).collect(),
-        claims,
-        done,
-        open: pick(&|r| held.contains(&format!("{}:{}", text(r, "profile"), text(r, "meeting_id")))),
-        slipped: pick(&has_slipped),
-        stuck: pick(&|r| is_stuck(r) && !has_slipped(r)),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use serde_json::{Value, json};
@@ -310,57 +241,5 @@ mod tests {
         let s = &got[0];
         assert_eq!((text(&s.latest, "id"), s.minutes, s.change), ("a", 120, Some(90)));
         assert_eq!((s.done, s.total, s.oldest_open), (1, 3, Some(5)));
-    }
-
-    #[test]
-    fn a_week_has_what_happened_since_monday() {
-        let now = parse("2026-10-29T12:00").unwrap();
-        let at = |s: &str| parse(s).unwrap();
-        let all = [
-            meeting("this", "2026-10-27T09:00", 1., json!({ "decisions": "[\"Ship it\"]" })),
-            meeting("last", "2026-10-23T09:00", 1., json!({ "decisions": "[\"Old\"]" })),
-        ];
-        let fact = |id: &str, day: &str, by: Value| {
-            obj(json!({ "id": id, "profile": "work", "deleted": 0, "at": at(day), "superseded_by": by }))
-        };
-        let facts = [
-            fact("new", "2026-10-27T09:00", Value::Null),
-            fact("replaced", "2026-10-27T09:00", json!("new")),
-            fact("old", "2026-10-20T09:00", Value::Null),
-        ];
-        let item = |id: &str, more: Value| {
-            let mut r = obj(
-                json!({ "id": id, "profile": "work", "deleted": 0, "status": "open", "updated_at": at("2026-10-28T09:00") }),
-            );
-            r.extend(obj(more));
-            r
-        };
-        let items = [
-            item("done", json!({ "status": "done" })),
-            item(
-                "done-before",
-                json!({ "status": "done", "updated_at": at("2026-10-23T09:00") }),
-            ),
-            item("action", json!({ "meeting_id": "this" })),
-            item("late", json!({ "at": at("2026-10-27T10:00"), "rolls": 5 })),
-            item(
-                "moved",
-                json!({ "at": at("2026-11-04T10:00"), "rolled_from": at("2026-10-26T10:00") }),
-            ),
-            item("ahead", json!({ "at": at("2026-10-30T10:00") })),
-            item("rolled", json!({ "at": at("2026-11-04T10:00"), "rolls": 3 })),
-            item(
-                "aged",
-                json!({ "field_times": json!({ "title": at("2026-09-01T10:00") }).to_string() }),
-            ),
-        ];
-        let w = week(&all, &facts, &items, now);
-        let ids = |rows: &[Row]| rows.iter().map(|r| text(r, "id").to_string()).collect::<Vec<_>>();
-        assert_eq!((w.meetings, w.hours, w.decisions.len()), (1, 1., 1));
-        assert_eq!(ids(&w.claims), ["new"]);
-        assert_eq!(ids(&w.done), ["done"]);
-        assert_eq!(ids(&w.open), ["action"]);
-        assert_eq!(ids(&w.slipped), ["late", "moved"]);
-        assert_eq!(ids(&w.stuck), ["rolled", "aged"]);
     }
 }

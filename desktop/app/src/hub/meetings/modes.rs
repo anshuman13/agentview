@@ -1,17 +1,13 @@
-// The Meetings list's modes. Decisions is in decisions.rs. Load (where the time went) and Week (what happened since
-// Monday, what slipped and who I wait on) are here: each is blocks of lines, as are a topic's history and
-// the parts of a person's page, so one row draws them all.
+// The Meetings list's modes. Decisions is in decisions.rs and Week in week.rs. Load (where the time went) is here: it is
+// blocks of lines, as are a topic's history and the parts of a person's page, so one row draws them all.
 use std::rc::Rc;
 
-use gpui_kit::component::Sizable;
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, text};
 use jiff::tz::TimeZone;
 
 use super::acts::with_menu;
-use super::inbox::{nudge_text, unanswered, waiting_by_person};
 use super::list::{header, icon_line};
 use super::load::{self, hours_text};
 use super::rules::{DAY, people_of};
@@ -31,8 +27,8 @@ use crate::hub::wiki::rules::page_of;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
-// Rows of a week's section until Show all.
-const WEEK_SHOWN: usize = 8;
+// Rows of a topic's block until Show all.
+const SHOWN: usize = 8;
 // Who a decision can be raised with from the log.
 const RAISE_TO: usize = 6;
 const BAR_W: Pixels = px(180.);
@@ -68,8 +64,6 @@ pub enum To {
     Task(Row),
     Claim(Row),
     Link(String),
-    // Copies a text; the second is what the note calls it.
-    Copy(String, &'static str),
 }
 
 pub struct Line {
@@ -167,8 +161,6 @@ impl Block {
 #[derive(Default)]
 pub struct Sheet {
     sub: String,
-    // What Copy copies, when there is something.
-    copy: String,
     pub blocks: Vec<Block>,
     empty: String,
 }
@@ -265,107 +257,6 @@ fn load_sheet(meetings: &[Row], items: &[Row], now: i64) -> Sheet {
     }
 }
 
-fn week_sheet(meetings: &[Row], facts: &[Row], items: &[Row], briefs: &[Row], now: i64) -> Sheet {
-    let w = load::week(meetings, facts, items, now);
-    let waiting = waiting_by_person(items, &unanswered(briefs), now);
-    let of = |r: &Row| {
-        let k = format!("{}:{}", text(r, "profile"), text(r, "meeting_id"));
-        meetings
-            .iter()
-            .find(|m| key(m) == k)
-            .map(meeting_title)
-            .unwrap_or_default()
-    };
-    let block = |label, rows: Vec<Line>| Block::new(label, WEEK_SHOWN, rows);
-    let tasks = |rows: &[Row]| rows.iter().map(|r| Line::task(r, now)).collect::<Vec<_>>();
-    let blocks = vec![
-        block(
-            "Decisions",
-            w.decisions
-                .iter()
-                .map(|d| {
-                    let to = To::Meeting(d.meeting.clone());
-                    Line::new(d.text.clone(), from_meeting(&d.meeting, d.at, now), to).said()
-                })
-                .collect(),
-        ),
-        block("New claims", w.claims.iter().map(|f| Line::claim(f, "")).collect()),
-        block("Tasks done", tasks(&w.done)),
-        block(
-            "Open meeting actions",
-            w.open
-                .iter()
-                .map(|r| Line {
-                    meta: of(r),
-                    ..Line::task(r, now)
-                })
-                .collect(),
-        ),
-        block("Slipped", tasks(&w.slipped)),
-        block("Stuck", tasks(&w.stuck)),
-        block(
-            "Waiting on",
-            waiting
-                .iter()
-                .map(|g| {
-                    let what: Vec<String> = g.rows.iter().map(|r| format!("{} ({}d)", r.title, r.days)).collect();
-                    Line {
-                        flag: g.rows[0].late.then_some("Late"),
-                        ..Line::new(
-                            format!("{}: {}", g.name, what.join(", ")),
-                            "Copy a nudge",
-                            To::Copy(nudge_text(g), "Nudge"),
-                        )
-                    }
-                })
-                .collect(),
-        ),
-    ];
-    let day = short_day(w.start);
-    let held = format!("{}, {}", plural(w.meetings, "meeting"), hours_text(w.hours));
-    let mut md = vec![
-        format!("# Week of {day}"),
-        String::new(),
-        format!("{held} in meetings"),
-        String::new(),
-    ];
-    let mut list = |title: &str, rows: Vec<String>| {
-        if !rows.is_empty() {
-            md.push(format!("## {title} ({})", rows.len()));
-            md.extend(rows.into_iter().map(|r| format!("- {r}")));
-            md.push(String::new());
-        }
-    };
-    let titles = |rows: &[Row]| rows.iter().map(shown_title).collect::<Vec<_>>();
-    let decided = w
-        .decisions
-        .iter()
-        .map(|d| format!("{} ({})", d.text, meeting_title(&d.meeting)));
-    list("Decisions", decided.collect());
-    list(
-        "New claims",
-        w.claims.iter().map(|f| text(f, "text").to_string()).collect(),
-    );
-    list("Tasks done", titles(&w.done));
-    list("Open meeting actions", titles(&w.open));
-    list("Slipped", titles(&w.slipped));
-    list("Stuck", titles(&w.stuck));
-    let waits = waiting.iter().flat_map(|g| {
-        let days = |n: i64| plural(usize::try_from(n).unwrap_or(0), "day");
-        g.rows
-            .iter()
-            .map(move |r| format!("{}: {} ({})", g.name, r.title, days(r.days)))
-    });
-    list("Waiting on", waits.collect());
-    Sheet {
-        sub: format!("Since {day}: {held}"),
-        copy: md.join("\n").trim().to_string(),
-        blocks,
-        empty: "Nothing this week yet".into(),
-        ..Default::default()
-    }
-}
-
 // The questions and the history of the one topic that narrows the list.
 fn topic_blocks(topic: &str, meetings: &[Row], facts: &[Row], now: i64) -> Vec<Block> {
     let asked = topics::questions(topic, meetings, now);
@@ -383,8 +274,8 @@ fn topic_blocks(topic: &str, meetings: &[Row], facts: &[Row], now: i64) -> Vec<B
         if e.kind == Kind::Decision { l.said() } else { l }
     });
     let mut out = vec![
-        Block::new("Open questions", WEEK_SHOWN, asked),
-        Block::new("History", WEEK_SHOWN, events),
+        Block::new("Open questions", SHOWN, asked),
+        Block::new("History", SHOWN, events),
     ];
     out.retain(|b| !b.lines.is_empty());
     out
@@ -405,9 +296,8 @@ impl Meetings {
             let hub = self.hub.read(cx);
             let (meetings, items, now) = (hub.rows("meetings"), hub.rows("items"), now_ms());
             let mut sheet = match self.mode {
-                Mode::List | Mode::Log => Sheet::default(),
                 Mode::Load => load_sheet(meetings, items, now),
-                Mode::Week => week_sheet(meetings, hub.rows("facts"), items, hub.rows("briefs"), now),
+                Mode::List | Mode::Log | Mode::Week => Sheet::default(),
             };
             sheet.blocks.retain(|b| !b.lines.is_empty());
             sheet
@@ -432,6 +322,7 @@ impl Meetings {
 
     pub(super) fn set_mode(&mut self, mode: Mode, cx: &mut Context<Self>) {
         self.mode = mode;
+        self.week.back = 0;
         self.cursor = None;
         self.opened.clear();
         self.note.clear();
@@ -490,11 +381,10 @@ impl Meetings {
                 });
             }
             To::Link(url) => cx.open_url(url),
-            To::Copy(body, what) => self.copy(body.clone(), what, cx),
         }
     }
 
-    fn task_menu(&self, r: &Row, cx: &Context<Self>) -> Rc<Vec<Entry>> {
+    pub(super) fn task_menu(&self, r: &Row, cx: &Context<Self>) -> Rc<Vec<Entry>> {
         let open = r.clone();
         let mut out = vec![self.entry(
             "Open",
@@ -526,7 +416,7 @@ impl Meetings {
         Rc::new(out)
     }
 
-    fn done_check(&self, id: &str, r: &Row, c: &Colors, cx: &mut Context<Self>) -> Stateful<Div> {
+    pub(super) fn done_check(&self, id: &str, r: &Row, c: &Colors, cx: &mut Context<Self>) -> Stateful<Div> {
         let done = text(r, "status") == "done";
         let row = r.clone();
         div()
@@ -670,21 +560,12 @@ impl Meetings {
 
     pub(super) fn mode_head(&self, sheet: &Sheet, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let copy = (!sheet.copy.is_empty()).then(|| {
-            let body = sheet.copy.clone();
-            Button::new("mode-copy")
-                .label("Copy as Markdown")
-                .ghost()
-                .small()
-                .on_click(cx.listener(move |p, _, _, cx| p.copy(body.clone(), "Week", cx)))
-        });
         let tools = div()
             .flex()
             .items_center()
             .gap(tokens::SPACE_8)
             .min_h(px(28.))
-            .child(div().flex_1().text_color(c.fg_muted).child(sheet.sub.clone()))
-            .children(copy);
+            .child(div().flex_1().text_color(c.fg_muted).child(sheet.sub.clone()));
         div()
             .flex()
             .flex_col()

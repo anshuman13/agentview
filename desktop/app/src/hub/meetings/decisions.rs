@@ -250,7 +250,7 @@ pub fn to_library(said: &str, m: &Row, pages: &[Row], now: i64) -> Deed {
 
 // What the page derives from all meetings: the groups and the choices of its two menus.
 pub struct Log {
-    groups: Vec<Group>,
+    pub groups: Vec<Group>,
     people: Vec<String>,
     // Each series by its key, with the title of its newest meeting.
     series: Vec<(String, String)>,
@@ -274,6 +274,12 @@ impl Log {
         people.sort_by_key(|p| p.to_lowercase());
         series.sort_by_key(|(_, title)| title.to_lowercase());
         Self { groups, people, series }
+    }
+
+    // The meetings of a stretch of time, by their place in `groups`.
+    pub fn within(&self, from: i64, to: i64) -> Vec<usize> {
+        let inside = |i: &usize| (from..to).contains(&self.groups[*i].at);
+        (0..self.groups.len()).filter(inside).collect()
     }
 }
 
@@ -339,7 +345,7 @@ enum Item {
     NoHit,
 }
 
-fn said_key(g: &Group, j: usize) -> String {
+pub(super) fn said_key(g: &Group, j: usize) -> String {
     format!("{}#{j}", g.key)
 }
 
@@ -349,7 +355,7 @@ fn marked(s: &str, query: &str, c: &Colors) -> StyledText {
 }
 
 impl Meetings {
-    fn log(&self, cx: &App) -> Rc<Log> {
+    pub(super) fn log(&self, cx: &App) -> Rc<Log> {
         let (hub, now) = (self.hub.read(cx), now_ms());
         self.decisions
             .log
@@ -569,7 +575,7 @@ impl Meetings {
     }
 
     // The meeting's name, day and people over its decisions.
-    fn log_group(&self, g: &Group, query: &str, cx: &mut Context<Self>) -> Stateful<Div> {
+    pub(super) fn log_group(&self, g: &Group, query: &str, cx: &mut Context<Self>) -> Stateful<Div> {
         let c = Theme::of(cx).c;
         let (day, people) = (day_label(g.at), who(&g.people));
         let before = if people.is_empty() {
@@ -640,7 +646,7 @@ impl Meetings {
             }))
     }
 
-    fn log_row(
+    pub(super) fn log_row(
         &self,
         g: &Group,
         j: usize,
