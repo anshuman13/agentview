@@ -12,10 +12,11 @@ import { emptyBin, helperWorktrees, listBin, restoreSession } from '../agent/cla
 import { pinsRoute, removeChat } from '../agent/claude/sessions/pins.js';
 import { resolvedRoute } from '../agent/claude/sessions/resolved.js';
 import { listAll, markMissing, renameChat, savedChat, searchAll } from '../agent/allChats.js';
-import { seenRoute } from '../agent/claude/sessions/seen.js';
+import { readMarks, rowMark, seenRoute } from '../agent/claude/sessions/seen.js';
 import { continuations, firstUserAfter, listSides, listSpawned, rowOf, spawnedOf } from '../session/build/spawned.js';
 import { boardInfo, listSpecs } from '../board/board.js';
 import { tokensByChat } from '../usage/store.js';
+import { rootOf } from '../../../shared/chat/subChats.js';
 import { listNests, setNest } from '../session/build/nested.js';
 import { listSections, setSection } from '../session/sections.js';
 import { groupOf, listLinks, roundOf } from '../session/build/subChats.js';
@@ -97,9 +98,13 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     ),
     'ANY /api/sessions/pins': entry(({ method, url }) => pinsRoute(method, url.searchParams.get('id'))),
     'ANY /api/questions/resolved': entry(({ method, url }) => resolvedRoute(method, url.searchParams.get('key'))),
-    'ANY /api/sessions/seen': entry(({ method, url }) =>
-      seenRoute(method, url.searchParams.get('id'), url.searchParams.get('unread') === '1'),
-    ),
+    'ANY /api/sessions/seen': entry(async ({ method, url }) => {
+      const id = url.searchParams.get('id');
+      const row = id && (await groupOf(id))[0];
+      const res = await seenRoute(method, row, url.searchParams.get('unread') === '1');
+      if (method === 'POST' && row) d.host.notify({ op: 'seen', row });
+      return res;
+    }),
     'DELETE /api/sessions/bin': entry(async () => {
       await emptyBin();
       return { ok: true };
@@ -125,7 +130,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       return { ok: true };
     }),
     'ANY /api/sessions': entry(async () => {
-      const [list, bin, summaries, links, spawned, sides, nests, sections] = await Promise.all([
+      const [list, bin, summaries, links, spawned, sides, nests, sections, marks] = await Promise.all([
         listAll(),
         listBin(),
         readSummaries(),
@@ -134,13 +139,18 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         listSides(),
         listNests(),
         listSections(),
+        readMarks(),
       ]);
+      const listed = new Set(list.map((s) => s.sessionId));
       const binned = new Set(bin.map((b) => b.sessionId));
       const linked = (s: SavedSession): SavedSession => {
         const l = links[s.sessionId];
         const by = spawned[s.sessionId]?.parent;
+        const row = rootOf(links, s.sessionId);
         return {
           ...s,
+          // On the row only; a sub-chat whose first session is not listed is a row of its own.
+          ...((row === s.sessionId || !listed.has(row)) && rowMark(marks, row)),
           ...(l && { parentId: l.parent, via: l.via, startedAt: l.at }),
           ...(by && { spawnedBy: by }),
           ...(sides[s.sessionId] && { sideOf: sides[s.sessionId].parent }),

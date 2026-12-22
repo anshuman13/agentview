@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, utimesSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'bun:test';
-import type { LiveChat } from '../../../shared/protocol.js';
+import type { LiveChat, SavedSession } from '../../../shared/protocol.js';
 
 const mocks = {
   helperWorktrees: vi.fn(async (_id: string) => [] as Array<{ path: string; branch: string }>),
@@ -14,7 +14,7 @@ const mocks = {
   removeChat: vi.fn(),
   listBin: vi.fn(),
   listTerminals: vi.fn(),
-  listLinks: vi.fn(async () => ({})),
+  listLinks: vi.fn(async (): Promise<object> => ({})),
   listSpawned: vi.fn(async () => ({})),
   groupOf: vi.fn(async (id: string) => [id]),
   restoreSession: vi.fn(),
@@ -157,6 +157,26 @@ describe('routes', () => {
       path: '/r/.claude/worktrees/agent-a',
       branch: 'worktree-agent-a',
     });
+  });
+
+  it('marks the row of a sub-chat as unread, tells the host and lists the mark on the row only', async () => {
+    mocks.groupOf.mockResolvedValue(['row-1', 'sub-1']);
+    mocks.listSessions.mockResolvedValue([
+      { sessionId: 'row-1', summary: 'Row', lastModified: 1 },
+      { sessionId: 'sub-1', summary: 'Sub', lastModified: 2 },
+      { sessionId: 'other', summary: 'Other', lastModified: 3 },
+    ]);
+    mocks.listBin.mockResolvedValue([]);
+    mocks.listLinks.mockResolvedValue({ 'sub-1': { parent: 'row-1', via: 'clear', at: 1 } });
+    const notify = vi.fn();
+    const host = { req: async () => undefined, notify } as unknown as RouteDeps['host'];
+    const unseen = async () =>
+      ((await call('GET', '/api/sessions')).json as SavedSession[]).filter((x) => x.unseen).map((x) => x.sessionId);
+    expect((await call('POST', '/api/sessions/seen?id=sub-1&unread=1', undefined, { host })).code).toBe(200);
+    expect(notify).toHaveBeenCalledWith({ op: 'seen', row: 'row-1' });
+    expect(await unseen()).toEqual(['row-1']);
+    await call('POST', '/api/sessions/seen?id=sub-1', undefined, { host });
+    expect(await unseen()).toEqual([]);
   });
 
   it('refuses a file save whose mtime is older than the file on disk', async () => {

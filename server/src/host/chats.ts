@@ -16,6 +16,7 @@ import { removeRunWorktree } from '../workspace/worktrees.js';
 import { errText } from '../../../shared/util.js';
 import { BUILD_CAP_PCT, parseBuild } from '../../../shared/build/build.js';
 import { latestSample } from '../usage/store.js';
+import { log } from '../log.js';
 import { loadSettings } from '../settings.js';
 import { desktopActive } from '../presence.js';
 import { notifyAway, watched } from '../integrations/notify.js';
@@ -24,6 +25,7 @@ import { applyInitialModel } from './initialModel.js';
 import { watchFiles } from './watchFiles.js';
 import { lastActive } from './summary.js';
 import { broadcastLive, learning, runs, seenRunning, summaryOf } from './listing.js';
+import { endedFailed, noteSeen, refreshMarks } from './seen.js';
 import { savedChanged, remember, saveSoon, saveWhenNew } from './persist.js';
 import type { HostRequest } from './protocol.js';
 import { callTool } from '../agent/tools/index.js';
@@ -51,6 +53,10 @@ function onChatMessage(chat: AgentSession, m: ServerMessage) {
   const listed =
     m.type === 'event' ? m.event.kind === 'user' : m.type === 'session' ? listedChanged(chat) : m.type !== 'append';
   if (woke || listed) broadcastLive();
+  noteSeen(chat, m).then(
+    (changed) => changed && broadcastLive(),
+    (err) => log('seen', `could not save the state of ${chat.id}`, err),
+  );
 }
 
 function linkPendingSpawn(chatId: string, sessionId: string) {
@@ -97,6 +103,7 @@ export async function createChat(
   chat.onSubChat = (child, parent, via) =>
     void linkSubChat(child, parent, via)
       .then(async () => {
+        await refreshMarks();
         chat.title ||= (await rootTitle(child)) ?? '';
       })
       .catch(() => {
@@ -104,6 +111,9 @@ export async function createChat(
       });
   chat.resumeLine = (id, dir, sessionId, account) => provider(id, route.runtime).resume(dir, sessionId, account);
   chat.title = title;
+  // A build that goes again by itself shows its wait instead of Failed.
+  const building = runs.list().some((r) => r.kind === 'build' && r.state !== 'done' && r.sessionId === resume);
+  chat.failed = Boolean(resume && !fork && !building && endedFailed(resume));
   chat.onIdle = () => learning.later(chat);
   const job = runs.jobOfSession(resume);
   if (job) runs.update(job.id, { chatId: chat.id });

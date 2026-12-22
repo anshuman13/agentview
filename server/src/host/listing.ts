@@ -14,6 +14,7 @@ import {
 } from '../integrations/notify.js';
 import { sendWhenChanged } from './changed.js';
 import { LearnQueue } from './learnQueue.js';
+import { unseenChat } from './seen.js';
 import { openTool, summary } from './summary.js';
 import { broadcast, hub, live, viewers } from './state.js';
 
@@ -54,7 +55,12 @@ const stalls = stallWatch(
 export const seenRunning = (chat: AgentSession, running: boolean) => stalls.seen(chat.id, running);
 
 export const summaryOf = (chat: AgentSession) =>
-  summary(chat, { stalled: stalls.stalled(chat.id), run: runs.activeFor(chat.id), refresh: broadcastLive });
+  summary(chat, {
+    stalled: stalls.stalled(chat.id),
+    unseen: unseenChat(chat),
+    run: runs.activeFor(chat.id),
+    refresh: broadcastLive,
+  });
 export const liveList = () =>
   [...live.values()].map((l) => summaryOf(l.chat)).sort((a, b) => b.lastActive - a.lastActive);
 

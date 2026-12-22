@@ -1,0 +1,68 @@
+[
+  {
+    "name": "needs you, failed, finished, running",
+    "chats": [
+      { "id": "r", "title": "Run", "lastActive": 90, "running": true },
+      { "id": "d", "title": "Done", "lastActive": 80, "unseen": true },
+      { "id": "f", "title": "Fail", "lastActive": 10, "failed": true, "unseen": true },
+      { "id": "n", "title": "Ask", "lastActive": 70, "pending": 1 }
+    ],
+    "expected": [["n", "needs"], ["f", "failed"], ["d", "finished"], ["r", "running"]]
+  },
+  {
+    "name": "the longest wait comes first, the newest finished comes first",
+    "chats": [
+      { "id": "n2", "title": "B", "lastActive": 50, "pending": 1 },
+      { "id": "n1", "title": "A", "lastActive": 20, "pending": 2 },
+      { "id": "d1", "title": "C", "lastActive": 30, "unseen": true },
+      { "id": "d2", "title": "D", "lastActive": 60, "unseen": true }
+    ],
+    "expected": [["n1", "needs"], ["n2", "needs"], ["d2", "finished"], ["d1", "finished"]]
+  },
+  {
+    "name": "running goes by title, then id",
+    "chats": [
+      { "id": "z", "title": "Beta", "lastActive": 99, "running": true },
+      { "id": "b", "title": "Alpha", "lastActive": 10, "running": true },
+      { "id": "a", "title": "Alpha", "lastActive": 50, "agents": 1 }
+    ],
+    "expected": [["a", "running"], ["b", "running"], ["z", "running"]]
+  },
+  {
+    "name": "a failed chat you have seen keeps its label but leaves the list",
+    "chats": [{ "id": "f", "title": "Fail", "lastActive": 10, "failed": true }],
+    "states": { "f": "failed" },
+    "expected": []
+  },
+  {
+    "name": "an idle chat you have seen has no state",
+    "chats": [{ "id": "i", "title": "Idle", "lastActive": 10 }],
+    "states": { "i": null },
+    "expected": []
+  },
+  {
+    "name": "a chat that asks again after a failure needs you",
+    "chats": [{ "id": "n", "title": "Ask", "lastActive": 10, "pending": 1, "failed": true, "unseen": true, "running": true }],
+    "expected": [["n", "needs"]]
+  },
+  {
+    "name": "a build between two tasks is one running row, not a finished one",
+    "chats": [{ "id": "b", "title": "Build", "lastActive": 10, "unseen": true, "agents": 2, "run": { "kind": "build", "state": "running", "needsYou": false } }],
+    "expected": [["b", "running"]]
+  },
+  {
+    "name": "a build that waits for you needs you, one that waits by itself has no state",
+    "chats": [
+      { "id": "w", "title": "Waits", "lastActive": 10, "unseen": true, "run": { "kind": "build", "state": "paused", "needsYou": true } },
+      { "id": "t", "title": "Retries", "lastActive": 20, "unseen": true, "run": { "kind": "build", "state": "paused", "needsYou": false } }
+    ],
+    "states": { "t": null },
+    "expected": [["w", "needs"]]
+  },
+  {
+    "name": "a stalled chat is not running, and not finished either",
+    "chats": [{ "id": "s", "title": "Stalled", "lastActive": 10, "running": true, "stalled": true, "unseen": true }],
+    "states": { "s": null },
+    "expected": []
+  }
+]

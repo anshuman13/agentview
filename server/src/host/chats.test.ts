@@ -31,6 +31,7 @@ const linkSubChat = vi.fn(async () => ({}));
 const latest: Record<string, string> = {};
 vi.mock('../session/build/subChats.js', () => ({
   linkSubChat,
+  listLinks: async () => ({}),
   latestOf: async (id: string) => latest[id] ?? id,
   rootOf: async (id: string) => id,
   groupOf: async (id: string) => [id],

@@ -79,8 +79,16 @@ Installing and updating the phone app is in [macs.md](../macs.md#native-android-
 The rules both clients or the server apply:
 
 - **States**: Needs you (amber question mark), Failed (red dot, the last turn errored, cleared when the next starts),
-  Running (amber arc) and Done (green dot, activity since you last opened the chat). The time you last opened each chat
-  is kept in `~/.agentview/seen.json`, so opening a chat clears Done on every device; a chat with no entry is never Done
+  Running (amber arc) and Done (green dot, a turn ended since you last had the chat on screen)
+- **Seen** is kept on the server, per row, so a chat split by /clear or run by a build has one mark. `seen.json` in
+  `~/.agentview` holds when you last opened the chat (0 is Mark as unread) and `turn-ends.json` when its last turn ended
+  and whether it failed. Your first message in a chat makes its entry; a chat with no entry, such as a scheduled job
+  you never opened, is never unseen. The server works out `unseen` for open and saved chats and sends a `seen` message
+  to every client when a mark changes (`server/src/host/seen.ts`). An open chat's own fields win over the saved ones.
+  The phone still compares times itself, and the desktop app does not report or show it yet
+- **What needs you**, in order: needs you (longest wait first), failed and unseen, finished and unseen (newest first),
+  running (by title). A failed chat you have seen keeps its label but leaves the list. The rule is `needsYou` in
+  `shared/chat/needsYou.ts`, with its cases in `shared/fixtures/needs-you.json`; neither app uses it yet
 - **Title**: your own name for the chat, else its first prompt. A first prompt that starts with @mentions is titled by
   its next text, then "About store.ts" for a file or "Follow-up chat" for a chat, at most 80 characters
 - **Search** finds chats by every word of the query across title, saved title, first prompt, summary, branch and repo

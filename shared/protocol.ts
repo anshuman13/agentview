@@ -452,6 +452,8 @@ export type ServerMessage =
   | { type: 'session'; session: SessionUpdate }
   | { type: 'live'; chats: LiveChat[] }
   | { type: 'runs'; runs: ChatRun[] }
+  // A chat was opened, marked as unread or ended a turn: the marks of its row in the saved list.
+  | { type: 'seen'; sessionId: string; unseen: boolean; failed: boolean }
   | { type: 'attention'; items: AttentionItem[] }
   | { type: 'restarting'; waitingOn?: RestartWait[] }
   | { type: 'restart_cancelled'; text: string }
@@ -496,6 +498,8 @@ export type LiveChat = {
   mcpFailed?: number;
   stalled?: boolean;
   failed?: boolean;
+  // Its last turn ended after you last had the chat on screen, or you marked it as unread.
+  unseen?: boolean;
   model?: string;
   provider?: Provider;
   last?: string;
@@ -569,6 +573,9 @@ export type SavedSession = {
   section?: string;
   // The chat's folder no longer exists; it opens read-only.
   missing?: boolean;
+  // As on LiveChat, on the chat's row only; an open chat's own fields win.
+  unseen?: boolean;
+  failed?: boolean;
 };
 
 // How a sub-chat started: a /clear typed in the chat, or one sent by the chat's build run.

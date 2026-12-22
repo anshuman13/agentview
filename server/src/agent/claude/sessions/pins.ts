@@ -2,7 +2,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { jsonFile, failed } from '../../../../../shared/node/json.js';
 import { removeSession } from './bin.js';
-import { unseen } from './seen.js';
+import { forgetMarks } from './seen.js';
 
 const store = jsonFile<string[]>(path.join(os.homedir(), '.agentview', 'pins.json'), []);
 
@@ -21,7 +21,7 @@ export const removeChat = async (id: string, purge: boolean) => {
   const r = await removeSession(id, purge);
   if (!r.purged) return r;
   await unpin(id);
-  await unseen(id);
+  await forgetMarks(id);
   return r;
 };
 

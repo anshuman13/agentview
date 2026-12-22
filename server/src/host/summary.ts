@@ -73,14 +73,14 @@ export function firstRequest(r: PendingRequest | undefined): PendingRequest | un
   return { ...r, input: cut(r.input) as Record<string, unknown> };
 }
 
-type SummaryInputs = { stalled: boolean; run: Parameters<typeof runField>[0]; refresh: () => void };
+type SummaryInputs = { stalled: boolean; unseen: boolean; run: Parameters<typeof runField>[0]; refresh: () => void };
 
 function prChecksField(cwd: string, pr: number, refresh: () => void) {
   const checks = prChecks(cwd, pr, refresh);
   return checks && checks !== 'none' ? { prChecks: checks } : {};
 }
 
-export function summary(chat: AgentSession, { stalled, run, refresh }: SummaryInputs): LiveChat {
+export function summary(chat: AgentSession, { stalled, unseen, run, refresh }: SummaryInputs): LiveChat {
   const s = chat.state;
   const todos = latestTodos(s.events);
   const progress = todos && todoCount(todos);
@@ -110,6 +110,7 @@ export function summary(chat: AgentSession, { stalled, run, refresh }: SummaryIn
     ...(Object.keys(spend.week).length > 0 && { spend }),
     stalled,
     ...(chat.failed && { failed: true }),
+    ...(unseen && { unseen: true }),
     ...modelField(s.session.model),
     ...(s.session.provider && { provider: s.session.provider }),
     last: replyLine(s.events),

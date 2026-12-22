@@ -510,7 +510,7 @@ sealed interface ServerMessage {
 
 // ServerMessage types the phone reads as Other on purpose.
 // shared/protocolParity.test.ts checks these plus the branches below equal shared/protocol.ts ServerMessage.
-internal val IGNORED = setOf("attention", "status", "open_file")
+internal val IGNORED = setOf("attention", "status", "open_file", "seen")
 
 fun parseMessage(data: String): ServerMessage {
     val o = protocolJson.parseToJsonElement(data).jsonObject

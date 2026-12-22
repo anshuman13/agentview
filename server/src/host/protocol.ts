@@ -38,6 +38,7 @@ export type HostRequest =
   | { op: 'run_revise'; id: string; text: string }
   | { op: 'close'; id: string }
   | { op: 'rename'; sessionId: string; title: string }
+  | { op: 'seen'; row: string }
   | { op: 'ask'; cwd: string; prompt: string; from?: string; fresh?: boolean }
   | { op: 'mcp_add'; id: string; name: string }
   | { op: 'mcp_login'; id: string; name: string }

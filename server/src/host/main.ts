@@ -24,6 +24,7 @@ import {
 import { liveList, broadcastLive, runs } from './listing.js';
 import { cancelRestart, restart, restartStatus, sweepIdle } from './lifecycle.js';
 import { startMorningDigest } from '../integrations/morningDigest.js';
+import { refreshMarks, sendMark } from './seen.js';
 import { LAST, remember, saveAndExit } from './persist.js';
 import { runningAgents } from './restore.js';
 import { restoreChats } from './restoreChats.js';
@@ -148,6 +149,9 @@ async function handle(req: HostRequest): Promise<unknown> {
       return closeByUser(get(req.id));
     case 'rename':
       return renameChat(req.sessionId, req.title);
+    case 'seen':
+      await sendMark(req.row);
+      return broadcastLive();
     case 'ask':
       return prompt(req.cwd, req.prompt, req.from, req.fresh);
     case 'mcp_add':
@@ -200,6 +204,7 @@ hub.serving = true;
 writePid(hostPidFile(SOCK));
 console.log(`agent host on ${SOCK} for ${PROJECT}`);
 
+await refreshMarks();
 void hubRows('facts').catch(() => undefined);
 const last = await readJson<{ sessionId?: string } | null>(LAST, null);
 hub.lastViewed =
