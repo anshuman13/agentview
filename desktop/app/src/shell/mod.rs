@@ -45,8 +45,8 @@ use crate::palette::{self, Closed, Palette, Run};
 use crate::settings::Settings;
 use crate::settings::prefs::{self, Prefs};
 use crate::sidebar::{self, PAGES, Page, Sidebar};
-use crate::sketches::{self, Sketches};
-use crate::store::{Changed, Drafts, Store};
+use crate::sketches::{self, Sketches, rules::is_sketch_path};
+use crate::store::{Changed, Drafts, ShowFile, Store};
 use crate::theme::{Theme, tokens};
 use crate::travel::{self, Travel};
 use crate::workspace::{Opened, Pane, Workspace};
@@ -277,6 +277,9 @@ impl Shell {
         cx.set_global(frames.clone());
         let mut subs = vec![
             cx.subscribe(&store, |s, _, _: &Changed, _| s.frames.ask(Cause::Store)),
+            cx.subscribe_in(&store, window, |s, _, file: &ShowFile, window, cx| {
+                s.show_file(file, window, cx)
+            }),
             cx.intercept_keystrokes({
                 let frames = frames.clone();
                 move |_, _, _| frames.input()
@@ -589,6 +592,20 @@ impl Shell {
                 }
             }
         }
+    }
+
+    // The chat's agent shows a file: a sketch on the Sketches page, any other in the editor. Only while the window is on
+    // that chat or its files, so another page is never taken away.
+    fn show_file(&mut self, file: &ShowFile, window: &mut Window, cx: &mut Context<Self>) {
+        if self.page != Page::Chat && self.page != Page::Sketches && !self.page.is_workspace() {
+            return;
+        }
+        if !is_sketch_path(&file.path) {
+            return self.workspace.update(cx, |w, cx| w.show_file(file, window, cx));
+        }
+        self.close_overlay(window, cx);
+        self.sidebar.update(cx, |b, cx| b.open_page(Page::Sketches, cx));
+        self.sketches.update(cx, |k, cx| k.open_path(&file.path, window, cx));
     }
 
     // The sketch preview covers anything drawn over it, so it hides while the palette shows.
@@ -1089,6 +1106,8 @@ fn bounds(f: Rect) -> Bounds<Pixels> {
     }
 }
 
+#[cfg(test)]
+mod open_file_tests;
 #[cfg(test)]
 mod redraw_tests;
 

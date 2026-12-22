@@ -7,7 +7,7 @@ pub mod terminal;
 
 use gpui_kit::*;
 
-use crate::store::{Changed, Store};
+use crate::store::{Changed, ShowFile, Store};
 use changes::history::{CloseHistory, History};
 use changes::{Changes, OpenDiff, ShowHistory, Wrote};
 use editor::{Editor, GitChanged};
@@ -226,6 +226,15 @@ impl Workspace {
     fn open(&mut self, ev: &OpenFile, window: &mut Window, cx: &mut Context<Self>) {
         self.show_history = false;
         self.editor.update(cx, |e, cx| e.open(&ev.path, ev.line, window, cx));
+        cx.emit(Opened);
+    }
+
+    // A file the open chat's agent shows.
+    pub fn show_file(&mut self, file: &ShowFile, window: &mut Window, cx: &mut Context<Self>) {
+        self.follow_chat(cx);
+        self.show_history = false;
+        self.editor
+            .update(cx, |e, cx| e.show(&file.path, file.line, window, cx));
         cx.emit(Opened);
     }
 

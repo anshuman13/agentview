@@ -264,6 +264,13 @@ impl Editor {
         self.open_at(path, line.map(|l| (l, 1)), window, cx);
     }
 
+    // Opens the file for the chat's agent: the keys stay where the user types.
+    pub fn show(&mut self, path: &str, line: Option<usize>, window: &mut Window, cx: &mut Context<Self>) {
+        self.groups[self.focused].open(path);
+        self.groups[self.focused].pin(path);
+        self.show_file(path, line.map(|l| (l, 1)), false, window, cx);
+    }
+
     // Shows the file as the focused group's preview tab, which the next preview replaces until it is pinned.
     pub fn preview(&mut self, path: &str, window: &mut Window, cx: &mut Context<Self>) {
         let g = self.focused;
@@ -521,8 +528,13 @@ impl Editor {
                 continue;
             };
             if let Some((line, col)) = doc.go_to.take() {
-                self.take_focus = false;
+                let keys = std::mem::take(&mut self.take_focus);
+                let typing = window.focused(cx).filter(|_| !keys);
                 view.update(cx, |s, cx| reveal(s, line, col, 3, window, cx));
+                // Moving the caret takes the keys.
+                if let Some(typing) = typing {
+                    typing.focus(window, cx);
+                }
             } else if std::mem::take(&mut self.take_focus) {
                 // The code view is not drawn behind a diff, so it would lose the keys.
                 if self.groups[g].diff.is_none() && self.groups[g].shows_source(&path) {

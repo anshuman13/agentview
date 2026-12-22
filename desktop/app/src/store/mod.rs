@@ -52,6 +52,15 @@ pub struct Store {
 
 impl EventEmitter<Changed> for Store {}
 
+// The open chat's agent shows the user a file, at a line when it named one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShowFile {
+    pub path: String,
+    pub line: Option<usize>,
+}
+
+impl EventEmitter<ShowFile> for Store {}
+
 impl Store {
     // Opens the event stream for `chat` and applies its messages on the foreground thread.
     pub fn connect(api: Api, chat: &str, cx: &mut App) -> Entity<Self> {
@@ -100,6 +109,14 @@ impl Store {
                 ServerMessage::Error { text } => {
                     self.refused(text);
                     Changed::link()
+                }
+                // Until the init of the chat being opened, the message is the old chat's.
+                ServerMessage::OpenFile { path, line } => {
+                    if self.chats.settled {
+                        let line = line.filter(|l| *l > 0).map(|l| l as usize);
+                        cx.emit(ShowFile { path, line });
+                    }
+                    return;
                 }
                 msg => {
                     answers = !matches!(msg, ServerMessage::Append { .. } | ServerMessage::Live { .. });

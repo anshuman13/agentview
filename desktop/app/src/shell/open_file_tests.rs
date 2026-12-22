@@ -1,0 +1,101 @@
+// What the window does when its chat opens a file for the user.
+use gpui_kit::{Entity, TestAppContext, VisualTestContext, WindowAppearance};
+use serde_json::{Value, json};
+
+use super::quick::QuickEntry;
+use super::{Shell, wake};
+use crate::net::{Api, StreamEvent};
+use crate::protocol::parse_message;
+use crate::settings::prefs::{self, Prefs};
+use crate::sidebar::Page;
+use crate::store::Store;
+use crate::theme::Theme;
+
+// A port nothing listens on, so the window never reaches a real server.
+const NOWHERE: &str = "http://127.0.0.1:9";
+
+fn window(cx: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext) {
+    cx.executor().allow_parking();
+    let dir = std::env::temp_dir().join(format!("agentview-open-file-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let store = cx.update(|cx| {
+        gpui_kit::init(cx);
+        cx.set_global(crate::held::Unsaved::open(&dir));
+        prefs::apply(Prefs::load(&dir), cx);
+        Theme::follow(WindowAppearance::Dark, cx);
+        wake::stand(true, true, cx);
+        Store::connect(Api::new(NOWHERE), "", cx)
+    });
+    let (shell, cx) = cx.add_window_view(|window, cx| Shell::new(store, QuickEntry::none(), dir, window, cx));
+    say(
+        &shell,
+        &json!({ "type": "init", "state": {
+            "session": { "id": "c1", "cwd": "/tmp/repo" }, "events": [], "earlier": 0,
+        } }),
+        cx,
+    );
+    (shell, cx)
+}
+
+fn say(shell: &Entity<Shell>, msg: &Value, cx: &mut VisualTestContext) {
+    let msg = parse_message(&msg.to_string()).expect("message");
+    let store = shell.read_with(cx, |s, _| s.store.clone());
+    store.update(cx, |s, cx| s.take(StreamEvent::Message(Box::new(msg)), cx));
+    cx.run_until_parked();
+}
+
+fn state(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
+    cx.update(|window, cx| shell.read(cx).state(window, cx))
+}
+
+fn go(shell: &Entity<Shell>, page: Page, cx: &mut VisualTestContext) {
+    let sidebar = shell.read_with(cx, |s, _| s.sidebar.clone());
+    sidebar.update(cx, |b, cx| b.open_page(page, cx));
+    cx.run_until_parked();
+}
+
+#[gpui_kit::test]
+fn a_file_the_chat_opens_shows_in_the_editor(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    say(
+        &shell,
+        &json!({ "type": "open_file", "path": "src/a.ts", "line": 4 }),
+        cx,
+    );
+    let s = state(&shell, cx);
+    assert_eq!(
+        (s["page"].as_str(), &s["editor"]["openFiles"]),
+        (Some("files"), &json!(["src/a.ts"]))
+    );
+}
+
+#[gpui_kit::test]
+fn a_sketch_the_chat_opens_shows_in_sketches(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    say(
+        &shell,
+        &json!({ "type": "open_file", "path": ".agentview/sketches/login.html" }),
+        cx,
+    );
+    let s = state(&shell, cx);
+    assert_eq!(
+        (s["page"].as_str(), s["sketches"]["open"].as_str()),
+        (Some("sketches"), Some("login.html"))
+    );
+}
+
+#[gpui_kit::test]
+fn a_file_opens_only_for_the_chat_that_is_shown(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    let open = json!({ "type": "open_file", "path": "src/a.ts" });
+    // Another page is up: the chat works out of sight.
+    go(&shell, Page::Tasks, cx);
+    say(&shell, &open, cx);
+    assert_eq!(state(&shell, cx)["page"], "tasks");
+    // On the way to another chat the message is still the old one's.
+    go(&shell, Page::Chat, cx);
+    let store = shell.read_with(cx, |s, _| s.store.clone());
+    store.update(cx, |s, _| s.chats.open());
+    say(&shell, &open, cx);
+    assert_eq!(state(&shell, cx)["page"], "chat");
+}

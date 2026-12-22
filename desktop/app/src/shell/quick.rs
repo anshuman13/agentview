@@ -10,6 +10,15 @@ pub struct QuickEntry {
 }
 
 impl QuickEntry {
+    // No global key, for a test window.
+    #[cfg(test)]
+    pub fn none() -> Self {
+        Self {
+            _manager: None,
+            failure: None,
+        }
+    }
+
     // Registers the key on the main thread; each press arrives on the returned channel.
     pub fn register() -> (Self, async_channel::Receiver<()>) {
         let (tx, rx) = async_channel::unbounded();

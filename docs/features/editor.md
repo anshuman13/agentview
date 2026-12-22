@@ -11,6 +11,9 @@ A file opens from the Explorer, the ⌘P switcher or a ⇧⌘F search result, at
   asks Save, Don't Save or Cancel. A new tab scrolls into view
 - A single click in the Explorer opens a preview tab, and a double click keeps it. A preview click leaves the keys in
   the Explorer, so F2 and Delete act on the row
+- The chat's agent opens a file with its `open_file` tool: it shows here at its line, or on the Sketches page for a sketch,
+  and the keys stay in the composer. Only the open chat's files do, and only while the window is on the chat, its files or
+  Sketches
 - Unsaved text and each chat's open tabs are kept in `gpui-editor.json` in the app data folder (last 20 chats), so a
   restart brings them back (`editor/drafts.rs`)
 - Open files, change bars and git marks are read again after a save, a git action, when the keys leave the terminal and

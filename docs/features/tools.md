@@ -105,7 +105,7 @@ to the app: each client adds a policy that blocks every load but inline styles a
 or over 1 MB is not shown and the page says so (`sketch-problem.json`).
 
 - **Desktop** (`desktop/app/src/sketches/`): the preview is the app's only web view, hidden while another page or the
-  palette shows
+  palette shows. A sketch the chat opens with the `open_file` tool shows here
 - **Phone**: a WebView with JavaScript, network and file access off. A chat shows a card for a sketch it wrote or opened; a
   tap on it, or on a sketch's path in a reply, opens the preview, and Back returns to the same place in the chat. The menu
   has the copy items and Download
