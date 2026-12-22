@@ -204,7 +204,8 @@ class DesignScreenshotTest {
         snap("note")
         rule.onNodeWithText("Pin note").performClick()
         rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
-        val note = """{"state":"filled","x":50.0,"y":25.0,"under":"","text":"Larger"}"""
+        // A quarter down the frame, on a page that is taller than it.
+        val note = """{"state":"filled","x":50.0,"y":16.9,"under":"","text":"Larger"}"""
         assertEquals("""{"op":"notes","screen":"memory-phone","version":3,"notes":[$note]}""", fx.sent.single())
         rule.onNodeWithContentDescription("Note 1: Larger").assertExists()
     }

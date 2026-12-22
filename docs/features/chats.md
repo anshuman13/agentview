@@ -77,7 +77,8 @@ Redacted blocks arrive empty and Codex chats send none.
   - The design has the policy of a sketch, never gets the tap itself, and has no interface to the app. Only the app's own call reads
     the text under the finger (`DesignPreview.kt`)
   - Compare shows the approved version with the built picture under it, its differences numbered on it and listed, then Send back
-    and Looks right. A picture that is missing says why
+    and Looks right, also for a screen that waits to go back. A picture that is missing says why, and a comparison that
+    stopped has Try again
 - **Waiting messages** (`waiting.rs`, `queue-strip.json`): under the running line, one line each with Remove and Send now (icons with a tooltip);
   more than two are a count that opens. The line says what they wait for: the agent's next step, Send now, or the time a
   usage limit resets. Remove puts the text back in an empty box, so it is also how you edit. One the agent had read by

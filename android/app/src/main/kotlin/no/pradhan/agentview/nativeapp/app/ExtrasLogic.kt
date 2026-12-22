@@ -81,10 +81,13 @@ fun runKind(r: ChatRun) = if (r.kind == "job") NoticeKind.Routines else NoticeKi
 
 private fun runWord(r: ChatRun) = if (r.kind == "job") "Routine" else "Build"
 
+private fun hasEnded(before: ChatRun, r: ChatRun) =
+    before.state != RUN_DONE && r.state == RUN_DONE && r.why != STOPPED_BY_YOU
+
 // The notice a build or a routine in a repo earns when it ends or stops for you. A run whose chat
 // already waits or failed says nothing more: the chat has its own notice.
 fun runNotice(before: ChatRun, r: ChatRun, chat: LiveChat?, muted: Boolean): Notice? {
-    val ended = before.state != RUN_DONE && r.state == RUN_DONE && r.why != STOPPED_BY_YOU && !muted
+    val ended = hasEnded(before, r) && !muted
     val told = chat != null && (chat.pending > 0 || chat.failed)
     val needs = r.needsYou && !before.needsYou && !told
     if (!ended && !needs) return null

@@ -76,7 +76,7 @@ internal fun DesignFoot(
 }
 
 @Composable
-private fun Stuck(hub: Hub, facts: DesignFacts) = Row(
+internal fun Stuck(hub: Hub, facts: DesignFacts) = Row(
     Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad),
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
     verticalAlignment = Alignment.CenterVertically
@@ -98,17 +98,9 @@ private fun VersionBox(
     val notes = book.notes
     var text by rememberSaveable(facts.run.id) { mutableStateOf("") }
     var sending by remember(at) { mutableStateOf(false) }
-    var listing by remember(at) { mutableStateOf(false) }
     val canSend = !hub.readOnly && !sending && (text.isNotBlank() || notes.isNotEmpty())
     Column(Modifier.fillMaxWidth().padding(start = Tokens.listPad, end = Tokens.sp4)) {
-        if (notes.isNotEmpty()) {
-            Button(
-                "${plural(notes.size, "note")} to send",
-                { listing = true },
-                variant = ButtonVariant.Plain,
-                size = ButtonSize.Sm
-            )
-        }
+        if (notes.isNotEmpty()) NotesToSend(at, book)
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
             TextField(
                 text,
@@ -126,8 +118,19 @@ private fun VersionBox(
             }) { AvIcon("arrow-up", null, Tokens.iconLg, tint = if (canSend) av.bg else av.fgMuted) }
         }
     }
+}
+
+@Composable
+private fun NotesToSend(at: ScreenVersion, book: NoteBook) {
+    var listing by remember(at) { mutableStateOf(false) }
+    Button(
+        "${plural(book.notes.size, "note")} to send",
+        { listing = true },
+        variant = ButtonVariant.Plain,
+        size = ButtonSize.Sm
+    )
     if (listing) {
-        NoteList(notes, { i ->
+        NoteList(book.notes, { i ->
             listing = false
             book.open(i)
         }) { listing = false }

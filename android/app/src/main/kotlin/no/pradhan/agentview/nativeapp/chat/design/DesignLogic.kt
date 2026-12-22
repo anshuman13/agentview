@@ -86,9 +86,16 @@ fun pickedVersion(d: BuildDesign, s: DesignScreen, pick: Pick?): DesignVersion? 
 fun drawnVersion(d: BuildDesign, s: DesignScreen): Int? = d.drawing.firstOrNull { it.screen == s.id }?.version
 
 fun designBody(d: BuildDesign, running: Boolean, pick: Pick?): DesignBody {
-    if (d.stage() == DesignStage.Choose) return DesignBody.Choose
-    if (d.stage() == DesignStage.Compare) return DesignBody.Compare
-    val s = pickedScreen(d, pick) ?: return DesignBody.Empty
+    val s = pickedScreen(d, pick)
+    return when {
+        d.stage() == DesignStage.Choose -> DesignBody.Choose
+        d.stage() == DesignStage.Compare -> DesignBody.Compare
+        s == null -> DesignBody.Empty
+        else -> screenBody(d, s, running, pick)
+    }
+}
+
+private fun screenBody(d: BuildDesign, s: DesignScreen, running: Boolean, pick: Pick?): DesignBody {
     val drawn = drawnVersion(d, s)
     val version = pickedVersion(d, s, pick)
     // A version you tap stays on show while the next one is drawn.

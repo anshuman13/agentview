@@ -30,6 +30,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.designFile
 import no.pradhan.agentview.nativeapp.chat.transcript.decodeSampled
@@ -89,7 +90,7 @@ internal fun DesignCompare(
 
 @Composable
 private fun ColumnScope.ComparedScreen(hub: Hub, facts: DesignFacts, screen: DesignScreen) {
-    val states = screen.built?.let(::builtStates).orEmpty()
+    val states = builtStates(screen)
     var picked by rememberSaveable(screen.id) { mutableStateOf<String?>(null) }
     val state = picked?.takeIf { it in states } ?: states.firstOrNull() ?: DESIGN_STATES.first()
     Column(
@@ -213,39 +214,46 @@ private fun Difference(n: Int, one: DesignDifference, shown: Boolean, onShow: ()
 
 @Composable
 private fun CompareFoot(hub: Hub, facts: DesignFacts, screen: DesignScreen, onDone: () -> Unit) {
-    var writing by rememberSaveable(screen.id) { mutableStateOf(false) }
-    var sending by remember(screen.id, facts.design.at) { mutableStateOf(false) }
-    val enabled = !hub.readOnly && !sending
     Column(
         Modifier.aboveSnacks(hub.shell.snackFloor).fillMaxWidth().padding(bottom = Tokens.sp4),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         Hairline()
+        if (compareStopped(facts.run)) Stuck(hub, facts)
         Text(
             compareFoot(facts.design, screen),
             Modifier.padding(horizontal = Tokens.listPad),
             style = Type.footnote,
             color = av.fgMuted
         )
-        if (takesLook(screen, facts.run, facts.running)) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad),
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-            ) {
-                Button("Send back", { writing = true }, Modifier.weight(1f), enabled = enabled, fill = true)
-                Button("Looks right", {
-                    sending = true
-                    hub.answer(facts, acceptAct(screen.id)) { ok -> if (ok) onDone() else sending = false }
-                }, Modifier.weight(1f), variant = ButtonVariant.Filled, enabled = enabled, fill = true)
-            }
-        }
+        if (takesLook(screen, facts.run, facts.running)) CompareAnswer(hub, facts, screen, onDone)
     }
-    if (writing) {
-        SendBackSheet(screen, {
-            sending = true
-            hub.answer(facts, backAct(screen.id, it)) { ok -> if (ok) onDone() else sending = false }
-        }) { writing = false }
+}
+
+@Composable
+private fun CompareAnswer(hub: Hub, facts: DesignFacts, screen: DesignScreen, onDone: () -> Unit) {
+    var writing by rememberSaveable(screen.id) { mutableStateOf(false) }
+    var sending by remember(screen.id, facts.design.at) { mutableStateOf(false) }
+    val enabled = !hub.readOnly && !sending
+    val answer = { act: JsonObject ->
+        sending = true
+        hub.answer(facts, act) { ok -> if (ok) onDone() else sending = false }
     }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+    ) {
+        Button("Send back", { writing = true }, Modifier.weight(1f), enabled = enabled, fill = true)
+        Button(
+            "Looks right",
+            { answer(acceptAct(screen.id)) },
+            Modifier.weight(1f),
+            variant = ButtonVariant.Filled,
+            enabled = enabled,
+            fill = true
+        )
+    }
+    if (writing) SendBackSheet(screen, { answer(backAct(screen.id, it)) }) { writing = false }
 }
 
 @Composable

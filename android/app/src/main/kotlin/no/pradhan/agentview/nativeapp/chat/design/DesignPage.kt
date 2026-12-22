@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,12 +12,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.serialization.json.JsonObject
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.buildDesign
-import no.pradhan.agentview.nativeapp.app.hub.designAct
 import no.pradhan.agentview.nativeapp.net.BuildDesign
-import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.EmptyState
@@ -31,20 +27,6 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
-
-// The build whose design is shown. running: an agent works in its chat now.
-@Immutable
-internal class DesignFacts(
-    val run: ChatRun,
-    val design: BuildDesign,
-    val running: Boolean,
-    val frame: DesignFrame
-) {
-    val chat get() = run.chatId
-}
-
-internal fun Hub.answer(facts: DesignFacts, act: JsonObject, done: (Boolean) -> Unit = {}) =
-    designAct(facts.chat, act, done)
 
 @Composable
 internal fun isDarkApp(hub: Hub): Boolean = when (hub.theme.collectAsStateWithLifecycle().value) {

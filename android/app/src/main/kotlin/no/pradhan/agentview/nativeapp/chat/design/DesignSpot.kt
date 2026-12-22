@@ -24,7 +24,7 @@ private fun percent(at: Float, size: Float) =
 // x and y are in the frame and reach is how far a finger may miss a pin, all in pixels. Null before the page is drawn.
 fun spotAt(box: FrameBox, x: Float, y: Float, reach: Float): Spot? {
     if (box.width <= 0f || box.height <= 0f) return null
-    val near = Reach(reach / box.width * PERCENT, reach / box.height * PERCENT)
+    val near = Reach(reach * PERCENT / box.width, reach * PERCENT / box.height)
     return Spot(percent(box.x + x, box.width), percent(box.y + y, box.height), near)
 }
 

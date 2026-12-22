@@ -145,10 +145,23 @@ class DesignLogicTest {
         val d = design().copy(step = "compare", screens = listOf(done, back, work))
         assertEquals("work", comparedScreen(d, null)?.id)
         assertEquals("done", comparedScreen(d, Pick("done"))?.id)
+    }
+
+    @Test fun compareSaysAndAsksWhatTheDesktopDoes() = cases("compare").forEach { c ->
+        val d = design(c["design"])
         val look = waiting.copy(why = LOOK_AT_BUILT)
-        assertEquals(listOf(false, true, true), d.screens.map { takesLook(it, look, false) })
-        assertFalse(takesLook(work, look, true))
-        assertEquals("Work, 3 of 3 screens. Not compared yet.", compareFoot(d, work))
+        val s = checkNotNull(comparedScreen(d, c.text("pick")?.let { Pick(it) }))
+        val want = c.getValue("want").jsonObject
+        val said = listOf(s.id, designedLabel(s), compareFoot(d, s))
+        assertEquals(c.text("name"), listOf("screen", "label", "foot").map { want.text(it) }, said)
+        assertEquals(c.text("name"), want.flag("asks"), takesLook(s, look, false))
+        assertFalse(takesLook(s, look, true))
+    }
+
+    @Test fun aComparisonThatStoppedIsTriedAgain() {
+        assertTrue(compareStopped(waiting.copy(why = "The last turn failed")))
+        assertFalse(compareStopped(waiting.copy(why = LOOK_AT_BUILT)))
+        assertFalse(compareStopped(waiting.copy(state = "running", why = "")))
     }
 
     @Test fun aMissingPictureHasItsReason() {
@@ -158,16 +171,12 @@ class DesignLogicTest {
         assertEquals(light, pictureOf(listOf(light), "empty", dark = true))
         assertNull(pictureOf(listOf(light), "filled", dark = false))
         val built = BuiltScreen(listOf(light), listOf(DesignDifference("filled", text = "Too wide")))
-        assertEquals(listOf("filled", "empty"), builtStates(built))
+        assertEquals(emptyList<String>(), builtStates(work))
+        // An approved state without a picture is there too, with its reason.
+        val drawn = work.copy(versions = listOf(DesignVersion(2, states = listOf("filled", "failed"))))
+        assertEquals(listOf("filled", "empty", "failed"), builtStates(drawn.copy(built = built)))
         assertTrue(needsNote(work))
         assertFalse(needsNote(work.copy(built = built)))
-    }
-
-    @Test fun whatStandsOverTheBuiltPicture() {
-        assertEquals("Approved, version 2", designedLabel(work))
-        assertEquals("Not designed", designedLabel(work.copy(approved = null, undesigned = true)))
-        val before = listOf(DesignPicture(theme = "light", file = "b.png"))
-        assertEquals("Before", designedLabel(work.copy(approved = null, beforeBuild = before)))
     }
 
     // The server refuses a note without its place, and 0 is a place.

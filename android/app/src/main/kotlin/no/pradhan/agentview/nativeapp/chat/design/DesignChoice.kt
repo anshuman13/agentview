@@ -97,7 +97,7 @@ private fun PathOption(path: PathText, label: String?, on: Boolean, enabled: Boo
     Column(
         Modifier.fillMaxWidth().clip(shape).background(if (on) av.selected else av.groupCard)
             .border(Tokens.hairline, if (on) av.accent else av.border, shape)
-            .selectable(on, enabled, Role.RadioButton, onClick)
+            .selectable(on, enabled, Role.RadioButton, onClick = onClick)
             .padding(Tokens.sp8),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp2)
     ) {

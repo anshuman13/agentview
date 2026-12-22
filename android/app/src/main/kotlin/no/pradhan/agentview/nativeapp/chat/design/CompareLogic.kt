@@ -10,18 +10,26 @@ import no.pradhan.agentview.nativeapp.net.DesignVersion
 
 // What Compare shows of a built screen, and what it asks.
 
-private fun isAsked(s: DesignScreen) = s.waits && !s.accepted
-
 fun comparedScreen(d: BuildDesign, pick: Pick?): DesignScreen? =
-    d.screens.firstOrNull { it.id == pick?.screen } ?: d.screens.firstOrNull { isAsked(it) && it.back == null }
+    d.screens.firstOrNull { it.id == pick?.screen }
+        ?: d.screens.firstOrNull { it.waits && !it.accepted && it.back == null }
         ?: d.screens.firstOrNull { it.built != null } ?: d.screens.firstOrNull()
 
 // Your answer is asked, also in place of a Send back that has not started.
-fun takesLook(s: DesignScreen, run: ChatRun, running: Boolean) =
-    isAsked(s) && run.state == "paused" && !running && run.why == LOOK_AT_BUILT
+fun takesLook(s: DesignScreen, run: ChatRun, running: Boolean): Boolean {
+    val asks = !s.accepted && (s.waits || s.back != null)
+    return asks && !running && run.state == "paused" && run.why == LOOK_AT_BUILT
+}
 
-fun builtStates(b: BuiltScreen): List<String> =
-    DESIGN_STATES.filter { st -> b.pictures.any { it.state == st } || b.differences.any { it.state == st } }
+// The turn that compares ended without its result.
+fun compareStopped(run: ChatRun) = run.state == "paused" && run.why != LOOK_AT_BUILT
+
+// The states Compare has something to show of: those of the approved version, and any other that was built.
+fun builtStates(s: DesignScreen): List<String> {
+    val b = s.built ?: return emptyList()
+    val seen = approvedVersion(s)?.states.orEmpty() + b.pictures.map { it.state } + b.differences.map { it.state }
+    return DESIGN_STATES.filter { it in seen }
+}
 
 // The version you approved, which the built screen is compared with.
 fun approvedVersion(s: DesignScreen): DesignVersion? = s.versions.firstOrNull { it.version == s.approved }
