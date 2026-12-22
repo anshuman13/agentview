@@ -47,6 +47,7 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.aboveSnacks
 import no.pradhan.agentview.nativeapp.ui.av
 
 private const val MAX_LINES = 4
@@ -71,7 +72,7 @@ fun AskBar(hub: Hub, st: CodexState, profile: String?, now: Long, modifier: Modi
         pickedMode = AskMode.Ask
         hub.setCodexDraft(t)
     }
-    Column(modifier) {
+    Column(modifier.aboveSnacks(hub.shell.snackFloor)) {
         if (!blank) {
             val hint = remember(text, mode, now) { hintFor(text, mode, now) }
             AskChips(mode, { pickedMode = mode.other }, hint) {

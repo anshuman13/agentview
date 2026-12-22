@@ -340,7 +340,8 @@ never import material3.
 - `FormSheet`: a full-height form with Close, one button fixed above the keyboard, and "Discard changes?"
 - `Dialog`, `ConfirmDialog`, `TextDialog`: a dialog, Cancel and one verb, and one focused field with a save verb
 - `DateDialog`, `TimeDialog`: a day picker and a 24-hour time picker on `raised`
-- `Toast`, `SnackHost`, `ToastCard`: the message with Undo, its host, and its card alone for screenshots
+- `Toast`, `SnackHost`, `ToastCard`: the message with Undo, its host, and its card alone for screenshots.
+  `aboveSnacks` marks an input box; with its `SnackFloor` the host shows a message above that box, also over the keyboard
 
 **Status**
 - `Badge`: a pill with the status word: waiting, sent, done, failed, late, skipped, new or running. One per row

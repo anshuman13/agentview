@@ -71,8 +71,8 @@ stays; the chat opens once the server has it.
 
 On the phone the bar is under Home (`codex/overview/AskBar.kt`) and grows to 4 lines. A task is read as Add task reads
 it: "call the bank tomorrow 10" is due tomorrow at 10:00, shown beside the chips while you type, and the message after it
-has Undo. A photo or a canned question from / is always for Claude unless you tap the chip.
-On the desktop a new task is undated.
+has Undo. A photo or a canned question from / is always for Claude unless you tap the chip. Messages show above the bar
+and above a chat's composer, also with the keyboard open. On the desktop a new task is undated.
 
 The phone's bar also has a mic. Phone dictation keeps listening through pauses until tapped again (`Voice.kt`).
 

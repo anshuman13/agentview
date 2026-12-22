@@ -292,7 +292,7 @@ fun CodexScreen(hub: Hub) {
                         Modifier.align(Alignment.BottomEnd).padding(end = Tokens.sp8, bottom = Tokens.sp8),
                     )
                 }
-                SnackHost(snack, Modifier.align(Alignment.BottomCenter))
+                SnackHost(snack, Modifier.align(Alignment.BottomCenter), hub.shell.snackFloor)
             }
         }
         CodexSheetsHost(hub, st, nav, profile, now, actions, ops, editing, snack)

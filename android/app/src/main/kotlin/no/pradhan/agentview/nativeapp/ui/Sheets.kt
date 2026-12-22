@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -50,10 +51,13 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -69,17 +73,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 // Bottom sheet (web Sheet): a card that rises over a scrim, with a drag handle and a title row. With `onBack`, a back
 // arrow leads the title row and system Back calls it instead of closing the sheet.
@@ -374,11 +382,41 @@ fun MoreButton(
     }
 }
 
+// Where the input boxes on screen start, so a snack shows above them, also with the keyboard open.
+class SnackFloor {
+    private val tops = mutableStateMapOf<Any, Float>()
+
+    fun set(box: Any, top: Float) {
+        if (tops[box] != top) tops[box] = top
+    }
+
+    fun clear(box: Any) = tops.remove(box)
+
+    // How far a snack that ends at bottom has to move.
+    fun shift(bottom: Float) = ((tops.values.minOrNull() ?: bottom) - bottom).coerceAtMost(0f)
+}
+
+// Marks an input box a snack must not cover.
+@Composable
+fun Modifier.aboveSnacks(floor: SnackFloor): Modifier {
+    val box = remember { Any() }
+    DisposableEffect(floor) { onDispose { floor.clear(box) } }
+    return onGloballyPositioned { floor.set(box, it.positionInRoot().y) }
+}
+
 // Snackbar (web .as-snack): inverse surface with an inverse primary action. A tap or a sideways swipe dismisses it.
+// With a floor it stays above the input box.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SnackHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
-    SnackbarHost(state, modifier) { data ->
+fun SnackHost(state: SnackbarHostState, modifier: Modifier = Modifier, floor: SnackFloor? = null) {
+    var bottom by remember { mutableFloatStateOf(0f) }
+    val place = if (floor == null) {
+        modifier
+    } else {
+        modifier.onGloballyPositioned { bottom = it.positionInRoot().y + it.size.height }
+            .offset { IntOffset(0, floor.shift(bottom).roundToInt()) }
+    }
+    SnackbarHost(state, place) { data ->
         val swipe =
             key(data) {
                 rememberSwipeToDismissBoxState(confirmValueChange = { v ->
@@ -507,7 +545,7 @@ fun ConfirmDialog(
 
 // Toast (web Toast): the app's toast host, over SnackHost; raise one with rememberShowSnack.
 @Composable
-fun Toast(state: SnackbarHostState, modifier: Modifier = Modifier) = SnackHost(state, modifier)
+fun Toast(state: SnackbarHostState, floor: SnackFloor? = null) = SnackHost(state, floor = floor)
 
 @Composable
 fun ToastCard(text: String, action: String? = null, onAction: () -> Unit = {}, modifier: Modifier = Modifier) {

@@ -54,11 +54,12 @@ typealias ToastResult = SnackbarResult
 @Composable
 fun AppScaffold(
     toast: ToastState,
+    floor: SnackFloor,
     bottomBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) =
     Scaffold(containerColor = av.bg, contentColor = av.fg, snackbarHost = {
-        Toast(toast)
+        Toast(toast, floor)
     }, bottomBar = bottomBar, content = content)
 
 class RailItem(val label: String, val selected: Boolean, val onClick: () -> Unit, val icon: @Composable () -> Unit)

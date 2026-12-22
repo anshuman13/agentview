@@ -416,6 +416,7 @@ fun App(hub: Hub) {
     Box(Modifier.fillMaxSize()) {
         AppScaffold(
             snack,
+            hub.shell.snackFloor,
             bottomBar = {
                 // While writing in a chat the bar goes without animating once the keyboard covers it, and comes back
                 // the same way,

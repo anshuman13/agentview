@@ -85,6 +85,7 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
+import no.pradhan.agentview.nativeapp.ui.aboveSnacks
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.fileMention
@@ -152,7 +153,7 @@ internal fun Composer(
         if (multiline || s.marks.isNotEmpty()) Tokens.radiusLg else Tokens.radiusPill
     )
     Column(
-        Modifier.fillMaxWidth().background(
+        Modifier.aboveSnacks(hub.shell.snackFloor).fillMaxWidth().background(
             c.bg
         ).padding(start = Tokens.listPad, end = Tokens.listPad, top = Tokens.sp4, bottom = Tokens.sp2),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp2)
