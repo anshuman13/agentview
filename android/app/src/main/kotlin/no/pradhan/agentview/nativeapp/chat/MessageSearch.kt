@@ -33,6 +33,16 @@ fun messageMeta(h: MessageHit, now: Long): String =
         it.isNotEmpty()
     }.joinToString(" · ")
 
+private val HIT_LINK = Regex("!?\\[([^\\]]*)]\\([^)]*\\)")
+private val HIT_LEAD = Regex("(?m)^\\s*(?:#{1,6}|>|[-*+]|\\d+\\.)\\s+")
+
+// Code marks, bold, struck and italic pairs. A lone * or _ stays: it is a wildcard or part of a name.
+private val HIT_MARKS = Regex("`+|\\*\\*|__|~~|(?<!\\S)[*_](?=\\S[^*_]*[*_])|(?<=\\S)[*_](?=[\\s.,;:!?)]|$)")
+
+// A found message without its Markdown marks, on one line.
+fun hitText(text: String) = text.replace(HIT_LINK, "$1").replace(HIT_LEAD, "").replace(HIT_MARKS, "")
+    .replace(Regex("\\s+"), " ").trim()
+
 fun boldMatches(text: String, query: String): AnnotatedString = buildAnnotatedString {
     append(text)
     val low = text.lowercase()

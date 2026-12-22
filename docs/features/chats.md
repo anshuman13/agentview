@@ -151,7 +151,7 @@ On the phone, unless a line says otherwise. All of it needs a provider that supp
   22:00-07:00 or 20:00-08:00) post Finished notices silently inside the window
 - A prompt starting with ! runs as a shell command in the chat's terminal, on both clients
 - The Sessions search also searches every chat's prompts and replies from 3 characters (`/api/sessions/search`, newest
-  first, at most 3 per chat)
+  first, at most 3 per chat). The phone shows the found text without its Markdown marks
 
 ## Tries
 

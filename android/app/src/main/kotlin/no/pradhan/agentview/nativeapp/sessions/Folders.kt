@@ -371,17 +371,6 @@ data class ChatItem(val live: LiveChat?, val saved: SavedSession?, val repo: Str
     val heldKey get() = live?.heldKey ?: saved!!.sessionId
 }
 
-enum class StatusFilter(val label: String) {
-    All("All"), Running("Running"), Needs("Needs you"), Done("Done");
-
-    fun matches(s: ChatState?) = when (this) {
-        All -> true
-        Running -> s == ChatState.Running
-        Needs -> s == ChatState.Needs || s == ChatState.Failed
-        Done -> s == ChatState.Done
-    }
-}
-
 fun ChatItem.state(
     saved: Map<String, SavedSession>,
     seen: Map<String, Long>,
@@ -402,7 +391,7 @@ const val GROUP_SHOWN = 5
 // sit in their own lists); held keeps each row in place while its state changes (web RepoGroupView).
 fun groupItems(g: RepoGroup, pins: Set<String>, saved: Map<String, SavedSession>, held: HeldOrder?): List<ChatItem> =
     (
-        g.open.filter { it.pending == 0 && saved.rowId(it.sessionId) !in pins }.map {
+        g.open.filter { !it.waits && saved.rowId(it.sessionId) !in pins }.map {
             ChatItem(it, null, g.name) to it.lastActive
         } + g.recent.filter { it.sessionId !in pins }.map { ChatItem(null, it, g.name) to it.lastModified }
         ).sortedByDescending { it.second }.map { it.first }.heldBy(held?.recent) { it.heldKey }
@@ -415,15 +404,6 @@ fun projectGroups(
 ): List<Pair<RepoGroup, List<ChatItem>>> =
     groups.map { it to groupItems(it, pins, saved, held) }.filter { it.second.isNotEmpty() }
         .sortedByDescending { it.first.last }
-
-fun statusCount(
-    groups: List<RepoGroup>,
-    status: StatusFilter,
-    saved: Map<String, SavedSession>,
-    seen: Map<String, Long>,
-    live: List<LiveChat> = emptyList()
-) =
-    groups.sumOf { g -> g.items().count { status.matches(it.state(saved, seen, live)) } }
 
 fun mutedIds(muted: Set<String>, saved: List<SavedSession>) = muted + saved.filter {
     it.sessionId in muted
@@ -492,7 +472,7 @@ fun waitingRows(live: List<LiveChat>, ws: Workspace, filter: String): List<LiveC
     val saved = rowsById(ws.saved)
     return live.filter { c ->
         val s = saved[c.sessionId]
-        c.pending > 0 &&
+        c.waits &&
             (words.isEmpty() || chatMatches(words, c.title, s, folderName(folderKey(c.cwd, ws.repos, ws.trees))))
     }.sortedWith(byUrgency)
 }

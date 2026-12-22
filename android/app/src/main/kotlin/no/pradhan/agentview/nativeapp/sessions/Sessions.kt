@@ -1,18 +1,13 @@
 package no.pradhan.agentview.nativeapp.sessions
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -42,20 +37,18 @@ import no.pradhan.agentview.nativeapp.chat.MessageHit
 import no.pradhan.agentview.nativeapp.chat.NewChatSheet
 import no.pradhan.agentview.nativeapp.chat.RepoChoice
 import no.pradhan.agentview.nativeapp.chat.boldMatches
+import no.pradhan.agentview.nativeapp.chat.hitText
 import no.pradhan.agentview.nativeapp.chat.messageMeta
 import no.pradhan.agentview.nativeapp.chat.messageQuery
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.net.BinnedSession
-import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.ops.AccountUsageRow
 import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chevron
 import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.ChipTone
+import no.pradhan.agentview.nativeapp.ui.ChipRow
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Fab
@@ -63,6 +56,7 @@ import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.MenuLabel
 import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.PageHeader
@@ -137,6 +131,11 @@ private class SessionsFilters(
     var status by statusState
     var repoKey by repo
     val byStatus get() = status != StatusFilter.All
+
+    fun closeRepo() {
+        repoKey = null
+        status = StatusFilter.All
+    }
 }
 
 @Composable
@@ -161,72 +160,45 @@ private fun rememberMessageHits(hub: Hub, filter: String): List<MessageHit> {
     return hits
 }
 
+// All, Needs you, Running and Done, each with the number of rows it opens.
 @Composable
-private fun ChipRow(content: @Composable () -> Unit) {
-    Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Tokens.listPad, vertical = Tokens.sp3),
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)
-    ) { content() }
-}
-
-@Composable
-private fun StatusChips(of: List<RepoGroup>, rows: ChatRows, filters: SessionsFilters) {
-    val status = filters.status
-    StatusFilter.entries.filter { it != StatusFilter.All }.forEach { f ->
-        val n = statusCount(of, f, rows.saved, rows.seen, rows.live)
-        if (n > 0 || status == f) {
-            Chip(
-                "${f.label} $n",
-                { filters.status = if (status == f) StatusFilter.All else f },
-                on = status == f
-            )
+private fun StatusChips(chats: List<ChatItem>, rows: ChatRows, filters: SessionsFilters) {
+    val states = remember(chats, rows) { chats.map { it.ownState(rows.saved, rows.seen, rows.live) } }
+    ChipRow {
+        StatusFilter.entries.forEach { f ->
+            Chip("${f.label} ${states.count(f::matches)}", { filters.status = f }, on = filters.status == f)
         }
     }
-    // Slack's mark all read, while the Done chip is on.
-    if (status == StatusFilter.Done) {
-        val done = doneChats(of.flatMap { it.open }, of.flatMap { it.recent }, rows.seen, rows.saved)
-        if (done.isNotEmpty()) Chip("Mark all read", { rows.hub.markRead(done) })
-    }
+}
+
+private fun ChatRows.matching(chats: List<ChatItem>, status: StatusFilter) =
+    chats.filter { status.matches(it.ownState(saved, seen, live)) }
+
+// Slack's mark all read, in the page's menu.
+@Composable
+private fun MarkAllRead(hub: Hub, done: List<String>, close: () -> Unit) {
+    if (done.isEmpty()) return
+    MenuItem("Mark all read", "check-all", {
+        close()
+        hub.markRead(done)
+    })
 }
 
 @Composable
 private fun RepoSessions(repo: RepoGroup, rows: ChatRows, filters: SessionsFilters, onNewChat: (RepoChoice) -> Unit) {
     val status = filters.status
-    BackHandler { filters.repoKey = null }
+    val chats = remember(repo) { repo.items().map { it.copy(repo = null) } }
+    val items = remember(chats, rows, status) { rows.matching(chats, status) }
+    val done = remember(repo, rows) { doneChats(repo.open, repo.recent, rows.seen, rows.saved) }
+    BackHandler { filters.closeRepo() }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            PageHeader(repo.name, onBack = { filters.repoKey = null })
-            ChipRow { StatusChips(listOf(repo), rows, filters) }
-            val items = repo.items().map {
-                it.copy(
-                    repo = null
-                )
-            }.filter { status.matches(it.state(rows.saved, rows.seen, rows.live)) }
-            if (items.isEmpty()) {
-                EmptyState(
-                    if (filters.byStatus) {
-                        "No ${status.label.lowercase()} chats in ${repo.name}"
-                    } else {
-                        "No chats in ${repo.name} yet"
-                    },
-                    icon = "comment-discussion",
-                    small = false,
-                    action = {
-                        Button(
-                            "New chat",
-                            { onNewChat(RepoChoice(repo.key, repo.name)) },
-                            variant = ButtonVariant.Tinted,
-                            icon = "add"
-                        )
-                    }
-                )
-            } else {
-                LazyColumn(
-                    Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = Tokens.sp3, bottom = Tokens.fabClear)
-                ) {
-                    lazyGroup(items, { "c-${it.key}" }) { rows.Row(it) }
-                }
+            PageHeader(repo.name, onBack = { filters.closeRepo() }) {
+                if (done.isNotEmpty()) MoreButton { close -> MarkAllRead(rows.hub, done, close) }
+            }
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Tokens.fabClear)) {
+                item(key = "chips") { StatusChips(chats, rows, filters) }
+                pickedRows(rows, items, noChats(status, " in ${repo.name}"))
             }
         }
         Fab(
@@ -236,6 +208,34 @@ private fun RepoSessions(repo: RepoGroup, rows: ChatRows, filters: SessionsFilte
             Modifier.align(Alignment.BottomEnd).padding(Tokens.listPad)
         )
     }
+}
+
+// The parts of the list for a search, and the chats of the profile you have not read since they finished.
+private class SessionsData(val sections: SessionSections, val done: List<String>)
+
+@Composable
+private fun rememberSessionsData(rows: ChatRows, filter: String, segment: String, held: HeldOrder): SessionsData {
+    val live = rows.live
+    val ws = rows.ws
+    val groups = remember(live, ws, filter, held, segment) {
+        groupByRepo(live, ws, filter, held).filter { segmentOf(it.key) == segment }
+    }
+    val pins = remember(ws.pins, ws.saved) {
+        rowPins(ws, rows.saved).toSet() + ws.saved.filter { it.section != null }.map { it.sessionId }
+    }
+    val sections = remember(groups, pins, rows.saved) {
+        SessionSections(
+            waitingRows(live, ws, filter),
+            pinnedRows(live, ws, filter),
+            sectionRows(live, ws, filter),
+            projectGroups(groups, pins, rows.saved, held)
+        )
+    }
+    val done = remember(live, ws, segment) {
+        val mine = groupByRepo(live, ws).filter { segmentOf(it.key) == segment }
+        doneChats(mine.flatMap { it.open }, mine.flatMap { it.recent }, rows.seen, rows.saved)
+    }
+    return SessionsData(sections, done)
 }
 
 @Composable
@@ -248,25 +248,11 @@ private fun AllSessions(
     onNewChat: (RepoChoice) -> Unit
 ) {
     val hub = rows.hub
-    val live = rows.live
     val ws = rows.ws
     val connected by hub.connected.collectAsStateWithLifecycle()
     val segment by hub.chatSegment.collectAsStateWithLifecycle()
-    val filter = filters.filter
-    val all = remember(live, ws, filter, held) { groupByRepo(live, ws, filter, held) }
-    val groups = remember(all, segment) { all.filter { segmentOf(it.key) == segment } }
-    val pinned = remember(live, ws, filter) { pinnedRows(live, ws, filter) }
-    val sections = remember(live, ws, filter) { sectionRows(live, ws, filter) }
-    val waiting = remember(live, ws, filter) { waitingRows(live, ws, filter) }
-    val pins = remember(ws.pins, ws.saved) {
-        rowPins(ws, rows.saved).toSet() + ws.saved.filter { it.section != null }.map { it.sessionId }
-    }
-    val projects = remember(groups, pins, held, rows.saved) { projectGroups(groups, pins, rows.saved, held) }
-    val waitingForServer = !connected && live.isEmpty() && ws.saved.isEmpty() && ws.repos.isEmpty()
-    val done = remember(live, ws, segment) {
-        val mine = groupByRepo(live, ws).filter { segmentOf(it.key) == segment }
-        doneChats(mine.flatMap { it.open }, mine.flatMap { it.recent }, rows.seen, rows.saved)
-    }
+    val data = rememberSessionsData(rows, filters.filter, segment, held)
+    val waitingForServer = !connected && rows.live.isEmpty() && ws.saved.isEmpty() && ws.repos.isEmpty()
     var refreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val refresh = {
@@ -282,43 +268,29 @@ private fun AllSessions(
     }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            PageHeader("Sessions") {
+            PageHeader("Sessions", trailing = profileLabel(segment)) {
                 IconBtn("mic", "Ask by voice", { hub.voiceRequest.tryEmit(Unit) })
                 MoreButton { close ->
-                    if (done.isNotEmpty()) {
-                        MenuItem("Mark all read", "check-all", {
+                    MenuLabel("Show")
+                    listOf(WORK, PERSONAL).forEach { k ->
+                        MenuItem(profileLabel(k), "", {
                             close()
-                            hub.markRead(done)
-                        })
+                            hub.setChatSegment(k)
+                        }, checked = segment == k)
                     }
+                    MenuSeparator()
+                    MarkAllRead(hub, data.done, close)
                     MenuItem("Refresh", "refresh", {
                         close()
                         refresh()
                     })
                 }
             }
-            SearchField(filter, { filters.filter = it }, "Search repos and sessions")
-            ChipRow {
-                listOf(WORK, PERSONAL).forEach { k ->
-                    Chip(
-                        "${profileLabel(k)} ${all.count { segmentOf(it.key) == k }}",
-                        { hub.setChatSegment(k) },
-                        on = segment == k,
-                        tone = if (k == WORK) ChipTone.Work else ChipTone.Personal
-                    )
-                }
-            }
             PullToRefresh(refreshing, { refresh() }, Modifier.weight(1f)) {
-                when {
-                    waitingForServer -> OfflineSessions(rows)
-                    else -> {
-                        SessionsList(rows, filters, projects, pinned, sections, waiting, hits, onNewChat) {
-                            if (filter.isBlank()) {
-                                AccountUsageRow(hub, onUsage)
-                                ResumeRow(rows)
-                            }
-                        }
-                    }
+                if (waitingForServer) {
+                    OfflineSessions(rows)
+                } else {
+                    SessionsList(rows, filters, data.sections, hits, onUsage, onNewChat)
                 }
             }
         }
@@ -352,91 +324,159 @@ private fun OfflineSessions(rows: ChatRows) {
     }
 }
 
+// Which projects are unfolded: the ones the user opened or closed against their default (open unless idle for 2 days),
+// and every one while searching.
+private class Folds(private val flipped: MutableState<List<String>>, val searching: Boolean) {
+    private val now = System.currentTimeMillis()
+
+    fun open(g: RepoGroup) = searching || groupIdle(g.open.size, g.last, now) == (g.key in flipped.value)
+
+    fun flip(g: RepoGroup) {
+        flipped.value = if (g.key in flipped.value) flipped.value - g.key else flipped.value + g.key
+    }
+}
+
+// Search and the chips scroll away with the list. All shows the sections, another chip its chats in one group.
 @Composable
 private fun SessionsList(
     rows: ChatRows,
     filters: SessionsFilters,
-    projects: List<Pair<RepoGroup, List<ChatItem>>>,
-    pinned: List<ChatItem>,
-    sections: List<Pair<String, List<ChatItem>>>,
-    waiting: List<LiveChat>,
+    list: SessionSections,
     hits: List<MessageHit>,
-    onNewChat: (RepoChoice) -> Unit,
-    head: @Composable () -> Unit
+    onUsage: () -> Unit,
+    onNewChat: (RepoChoice) -> Unit
 ) {
     val filter = filters.filter
-    val segment by rows.hub.chatSegment.collectAsStateWithLifecycle()
-    val none = projects.isEmpty() && pinned.isEmpty() && waiting.isEmpty() && hits.isEmpty()
-    val empty = emptyText(none, filter, segment)
-    // Groups the user opened or closed against their default (open unless idle for 2 days).
-    var flipped by rememberSaveable { mutableStateOf(listOf<String>()) }
-    val now = System.currentTimeMillis()
-    val bin by rows.hub.bin.collectAsStateWithLifecycle()
-    var binOpen by remember { mutableStateOf(false) }
-    var emptying by remember { mutableStateOf(false) }
-    var deleting by remember { mutableStateOf<BinnedSession?>(null) }
     val searching = filter.isNotBlank()
-    LaunchedEffect(searching) { binOpen = false }
+    val flipped = rememberSaveable { mutableStateOf(listOf<String>()) }
+    val folds = Folds(flipped, searching)
+    val picked = remember(list, rows, filters.status) { rows.matching(list.chats, filters.status) }
+    val bin = rememberBinState(rows, searching)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Tokens.fabClear)) {
-        item(key = "head") { head() }
-        if (empty != null) {
-            item(key = "empty") {
-                if (filter.isNotBlank()) {
-                    EmptyState(empty, icon = "search", small = false)
-                } else {
-                    EmptyState(empty, "Chats you start show here", icon = "comment-discussion", small = false)
-                }
-            }
+        item(key = "search") { SearchField(filter, { filters.filter = it }, "Search repos and sessions") }
+        item(key = "chips") { StatusChips(list.chats, rows, filters) }
+        if (filters.byStatus) {
+            pickedRows(rows, picked, noChats(filters.status))
+        } else {
+            if (!searching) resumeRow(rows, list.first(folds::open))
+            noRows(rows, list, hits, searching)
+            chatSections(rows, list)
+            projects(rows, list, folds, { filters.repoKey = it.key }, onNewChat)
+            if (hits.isNotEmpty()) messageHits(rows, hits, filter)
+            binPart(rows, bin, filter)
+            if (!searching) item(key = "usage") { AccountUsageRow(rows.hub, onUsage) }
         }
-        if (waiting.isNotEmpty()) {
-            item(key = "needs-head") {
-                SectionHeader("Needs you", waiting.size.toString(), color = av.warn, caps = true)
-            }
-            lazyGroup(
-                waiting,
-                { "needs-${it.id}" }
-            ) { rows.LiveRow(it) }
-        }
-        if (pinned.isNotEmpty()) {
-            item(key = "pinned-head") { SectionHeader("Pinned", pinned.size.toString(), caps = true) }
-            lazyGroup(pinned, { "pin-${it.key}" }) { rows.Row(it) }
-        }
-        for ((name, items) in sections) {
-            item(key = "sec-head-$name") { SectionHeader(name, items.size.toString(), caps = true) }
-            lazyGroup(items, { "sec-$name-${it.key}" }) { rows.Row(it) }
-        }
-        for ((g, items) in projects) {
-            val open = searching || groupIdle(g.open.size, g.last, now) == (g.key in flipped)
-            val shown = if (!open) emptyList() else if (searching) items else items.take(GROUP_SHOWN)
-            projectGroup(rows, ProjectView(g, open, shown, items.size), {
-                flipped = if (g.key in flipped) flipped - g.key else flipped + g.key
-            }, { filters.repoKey = g.key }) { onNewChat(RepoChoice(g.key, g.name)) }
-        }
-        if (hits.isNotEmpty()) messageHits(rows, hits, filter)
-        binRows(rows, bin, filter, binOpen, { binOpen = !binOpen }, { emptying = true }) { deleting = it }
     }
-    if (emptying) {
+    BinDialogs(rows.hub, bin)
+}
+
+private fun LazyListScope.noRows(
+    rows: ChatRows,
+    list: SessionSections,
+    hits: List<MessageHit>,
+    searching: Boolean
+) {
+    if (list.chats.isEmpty() && hits.isEmpty()) item(key = "empty") { EmptySessions(rows.hub, searching) }
+}
+
+private fun LazyListScope.projects(
+    rows: ChatRows,
+    list: SessionSections,
+    folds: Folds,
+    onAll: (RepoGroup) -> Unit,
+    onNewChat: (RepoChoice) -> Unit
+) {
+    for ((g, items) in list.projects) {
+        projectGroup(rows, projectView(g, items, folds.open(g), folds.searching), { folds.flip(g) }, { onAll(g) }) {
+            onNewChat(RepoChoice(g.key, g.name))
+        }
+    }
+}
+
+private fun projectView(g: RepoGroup, items: List<ChatItem>, open: Boolean, all: Boolean) = ProjectView(
+    g,
+    open,
+    if (!open) emptyList() else if (all) items else items.take(GROUP_SHOWN),
+    items.size
+)
+
+private fun noneOf(status: StatusFilter) =
+    if (status == StatusFilter.Needs) "No chat needs you" else "No ${status.label.lowercase()} chats"
+
+private fun noChats(status: StatusFilter, where: String = "") =
+    if (status == StatusFilter.All) "No chats$where yet" else "${noneOf(status)}$where"
+
+private fun LazyListScope.pickedRows(rows: ChatRows, chats: List<ChatItem>, empty: String) {
+    if (chats.isEmpty()) {
+        item(key = "empty") { EmptyState(empty, icon = "comment-discussion", small = false) }
+    }
+    lazyGroup(chats, { "st-${it.key}" }) { rows.Row(it) }
+}
+
+private fun LazyListScope.resumeRow(rows: ChatRows, first: ChatItem?) {
+    val chat = resumeChat(rows.live, rows.ws.saved)?.takeIf { !it.isRow(first) } ?: return
+    item(key = "resume") { ResumeRow(rows, chat) }
+}
+
+private fun LazyListScope.chatSections(rows: ChatRows, list: SessionSections) {
+    // No count here: the Needs you chip has it.
+    if (list.waiting.isNotEmpty()) {
+        item(key = "needs-head") { SectionHeader("Needs you", color = av.warn, caps = true) }
+        lazyGroup(list.waiting, { "needs-${it.id}" }) { rows.LiveRow(it) }
+    }
+    if (list.pinned.isNotEmpty()) {
+        item(key = "pinned-head") { SectionHeader("Pinned", list.pinned.size.toString(), caps = true) }
+        lazyGroup(list.pinned, { "pin-${it.key}" }) { rows.Row(it) }
+    }
+    for ((name, items) in list.sections) {
+        item(key = "sec-head-$name") { SectionHeader(name, items.size.toString(), caps = true) }
+        lazyGroup(items, { "sec-$name-${it.key}" }) { rows.Row(it) }
+    }
+}
+
+private class BinState {
+    var chats by mutableStateOf(emptyList<BinnedSession>())
+    var open by mutableStateOf(false)
+    var emptying by mutableStateOf(false)
+    var deleting by mutableStateOf<BinnedSession?>(null)
+}
+
+private fun LazyListScope.binPart(rows: ChatRows, bin: BinState, filter: String) =
+    binRows(rows, bin.chats, filter, bin.open, { bin.open = !bin.open }, { bin.emptying = true }) { bin.deleting = it }
+
+@Composable
+private fun rememberBinState(rows: ChatRows, searching: Boolean): BinState {
+    val chats by rows.hub.bin.collectAsStateWithLifecycle()
+    val state = remember { BinState() }
+    LaunchedEffect(chats) { state.chats = chats }
+    LaunchedEffect(searching) { state.open = false }
+    return state
+}
+
+@Composable
+private fun BinDialogs(hub: Hub, bin: BinState) {
+    if (bin.emptying) {
         ConfirmDialog(
             "Empty the bin?",
-            "${plural(bin.size, "chat")}\n\nThe transcripts are removed permanently.",
+            "${plural(bin.chats.size, "chat")}\n\nThe transcripts are removed permanently.",
             "Empty bin",
             {
-                emptying = false
-                rows.hub.emptyBin()
+                bin.emptying = false
+                hub.emptyBin()
             },
-            onDismiss = { emptying = false }
+            onDismiss = { bin.emptying = false }
         )
     }
-    deleting?.let { b ->
+    bin.deleting?.let { b ->
         ConfirmDialog(
             "Delete this chat?",
             "${b.title.ifBlank { UNTITLED }}\n\nThe transcript is removed permanently.",
             "Delete",
             {
-                deleting = null
-                rows.hub.deleteFromBin(b.sessionId)
+                bin.deleting = null
+                hub.deleteFromBin(b.sessionId)
             },
-            onDismiss = { deleting = null }
+            onDismiss = { bin.deleting = null }
         )
     }
 }
@@ -552,7 +592,7 @@ private fun LazyListScope.messageHits(rows: ChatRows, hits: List<MessageHit>, fi
         val h = r.hit
         val meta = messageMeta(h.copy(title = rows.saved[r.session]?.title?.ifBlank { null } ?: h.title), now)
         ListRow(
-            boldMatches(h.text, filter),
+            boldMatches(hitText(h.text), filter),
             meta,
             onClick = {
                 rows.openSaved(
@@ -566,14 +606,13 @@ private fun LazyListScope.messageHits(rows: ChatRows, hits: List<MessageHit>, fi
 
 private const val SEARCH_DEBOUNCE_MS = 400L
 
+// The chat touched last, on its own row while it is not the first one of the list.
 @Composable
-private fun ResumeRow(rows: ChatRows) {
-    val chat = remember(rows.live, rows.ws.saved) { resumeChat(rows.live, rows.ws.saved) } ?: return
+private fun ResumeRow(rows: ChatRows, chat: ResumeChat) {
     val ws = rows.ws
-    SectionHeader("Resume", caps = true)
     ListRow(
         chat.title.ifBlank { UNTITLED },
-        folderName(folderKey(chat.cwd, ws.repos, ws.trees)),
+        "Resume · ${folderName(folderKey(chat.cwd, ws.repos, ws.trees))}",
         leading = { AvIcon("history", tint = av.fgMuted) },
         trailing = { RowAge(chat.at) },
         clamp = ROW_TITLE_LINES,
@@ -590,8 +629,17 @@ private fun ResumeRow(rows: ChatRows) {
 }
 
 // The one line an empty list shows: no match while searching, else no chats in the profile yet.
-private fun emptyText(none: Boolean, filter: String, segment: String): String? = when {
-    !none -> null
-    filter.isNotBlank() -> "No repo or chat matches"
-    else -> "No ${profileLabel(segment).lowercase()} chats yet"
+@Composable
+private fun EmptySessions(hub: Hub, searching: Boolean) {
+    val segment by hub.chatSegment.collectAsStateWithLifecycle()
+    if (searching) {
+        EmptyState("No repo or chat matches", icon = "search", small = false)
+    } else {
+        EmptyState(
+            "No ${profileLabel(segment).lowercase()} chats yet",
+            "Chats you start show here",
+            icon = "comment-discussion",
+            small = false
+        )
+    }
 }

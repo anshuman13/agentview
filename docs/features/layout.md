@@ -95,15 +95,19 @@ The rules both clients or the server apply:
 
 On the phone:
 
-- The Sessions tab has Account usage, a Resume row (the chat touched last), then every project with chats as a group,
-  the most recently active first. A group with no open chat and none in the last 2 days starts folded; an open one
-  shows its 5 newest chats, then Show all N, which opens the project's page with the Running, Needs you and Done chips
+- The Sessions tab starts with a search field and the chips All, Needs you, Running and Done, which scroll away with the
+  list. A chip's number is the rows it opens (`ListLogic.kt`); Needs you also counts failed chats and builds that
+  stopped for you. Work or Personal is picked in the header's menu and shows after the title
+- Below them is a Resume row (the chat touched last), left out when that chat is already the first row, then every
+  project with chats as a group, the most recently active first. A group with no open chat and none in the last 2 days
+  starts folded; an open one shows its 5 newest chats, then Show all N, which opens the project's page with the same
+  chips. Account usage ends the list
 - A row is the state icon, the title and its age, with a meta line under it. A chat's builds fold behind a twistie, and
   each build row shows "3 of 18" while it runs
 - The row menu (long press) has Resume for a stalled chat, Retry for a failed one, Answer for one that needs you, Pin,
   Mark as unread, Mute, Rename, Close chat and Archive. A row swipes right to pin and left to archive, which asks first.
   A running or waiting chat only swipes right, and nothing swipes in read-only mode
-- The Bin at the end of the list shows "<repo> · 6d left" per chat, with Restore, Delete for good and Empty bin. While
+- The Bin under the projects shows "<repo> · 6d left" per chat, with Restore, Delete for good and Empty bin. While
   the search has text, a last row "Show N in the bin" lists the binned matches (`shared/fixtures/bin-search.json`)
 - An open chat that failed ends with "Claude stopped: <the error's first line>" and Retry; a stalled one has Resume above
   the composer, which stops the hung turn and sends "continue" once
