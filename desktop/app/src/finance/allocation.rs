@@ -16,7 +16,7 @@ const PARTS: usize = 6;
 // With this many holdings or fewer the table is enough.
 const FEW: usize = 3;
 
-fn by_holding(d: &FinanceData) -> Vec<Share> {
+pub(super) fn by_holding(d: &FinanceData) -> Vec<Share> {
     let mut out: Vec<Share> = vec![];
     for r in holding_rows(d, "value") {
         let (Some(value_nok), Some(weight)) = (r.value_nok, r.weight) else {

@@ -1,307 +1,271 @@
-// Overview, your own finances: income, cash, mortgage, budget, pension and net worth, read only. Hidden with the
-// portfolio.
-use std::collections::BTreeMap;
-
+// Cash, Income, Budget and Pension, behind Overview. Read only.
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::Finance;
-use super::page;
-use super::personal_rules::{budget_summary, mortgage_split, net_worth};
-use super::view::{Row, card_group, nb, nok, note, section, stat, stats, value_row};
+use super::data::{Payslip, PersonalData};
+use super::holdings::whole;
+use super::overview::month_el;
+use super::personal_rules::{IncomeTotal, budget_summary, cash_summary, income_totals, last_months, net_change};
+use super::table::{self, Column, Sort, number, table};
+use super::view::{nb, nok, note, pct1, section, share, tone};
 use crate::hub::now_ms;
 use crate::hub::time::day_text;
+use crate::hub::wiki::index::plural;
+use crate::theme::chart;
+use crate::theme::kit::Tip as _;
+use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
-fn pct1(n: Option<f64>) -> String {
-    n.map_or("-".into(), |n| format!("{}%", nb(n, 0, 1)))
+const MONTHS: i32 = 12;
+const BARS_H: f32 = 160.;
+const YEARS: [Column; 5] = [
+    Column::first("Year", ""),
+    Column::new("Gross", "", px(96.)),
+    Column::new("Tax", "", px(96.)).wide_only(),
+    Column::new("Net", "", px(96.)),
+    Column::new("Tax rate", "", px(72.)),
+];
+
+// "Dec 2026", or "Dec", for a YYYY-MM month.
+fn month_text(month: &str, form: &str) -> String {
+    let day = format!("{month}-01").parse::<jiff::civil::Date>();
+    day.map_or_else(|_| month.to_string(), |d| d.strftime(form).to_string())
 }
 
-fn as_of(d: &Option<String>) -> Option<String> {
-    d.as_ref().map(|d| format!("as of {}", day_text(d, now_ms())))
+// A row of two lines with its number at the end.
+fn line(id: String, name: &str, under: Option<String>, end: AnyElement, c: &Colors) -> AnyElement {
+    div()
+        .id(SharedString::from(id))
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_12)
+        .min_h(kit::ROW_MIN)
+        .px(kit::ROW_PAD)
+        .py(tokens::SPACE_6)
+        .child(kit::lines(name.to_string(), under, c))
+        .child(div().flex_none().child(end))
+        .into_any_element()
 }
 
-impl Finance {
-    pub(super) fn personal_el(&self, cx: &mut Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
-        if !self.mine() {
-            return kit::list(
-                vec![
-                    self.hidden_row("fn-hidden-personal", "My finances hidden", cx)
-                        .into_any_element(),
-                ],
-                kit::ROW_PAD,
-                &c,
-            );
-        }
-        let Some(page) = &self.personal.data else {
-            return match &self.personal.error {
-                Some(e) => self.failed(format!("Could not load my finances: {e}"), cx),
-                None => kit::loading("fn-personal-loading", 6),
-            };
-        };
-        let d = &page.data;
-        let w = net_worth(d, page.investments);
-        let m = mortgage_split(&d.mortgage);
-        let b = budget_summary(d);
-        let year = crate::hub::time::local(now_ms()).year().to_string();
-        let mut years: BTreeMap<String, (f64, f64, f64, usize)> = BTreeMap::new();
-        for p in &d.payslips {
-            let y = years.entry(p.month.chars().take(4).collect()).or_default();
-            y.0 += p.gross.unwrap_or(0.0);
-            y.1 += p.tax.unwrap_or(0.0);
-            y.2 += p.net.unwrap_or(0.0);
-            y.3 += 1;
-        }
-        let amount = |n: Option<f64>| n.map_or("-".into(), |n| nb(n.round(), 0, 0));
-        let plural = |n: usize| format!("{n} {}", if n == 1 { "month" } else { "months" });
-        let row = |id: String, label: String, meta: String, value: String| {
-            value_row(
-                SharedString::from(id),
-                Row {
-                    label,
-                    meta,
-                    value,
-                    change: None,
-                    tone: None,
-                },
-                None,
-                &c,
-            )
-        };
-        let ytd = years.get(&year).copied().unwrap_or_default();
-        let per_year: Vec<Stateful<Div>> = years
-            .iter()
-            .rev()
-            .map(|(y, (gross, _, net, n))| {
-                row(
-                    format!("fn-income-{y}"),
-                    y.clone(),
-                    format!("Net {} · from payslips, {}", amount(Some(*net)), plural(*n)),
-                    amount(Some(*gross)),
-                )
-            })
-            .collect();
-        let mut months = d.payslips.clone();
-        months.sort_by(|a, b| b.month.cmp(&a.month));
-        let month_rows: Vec<Stateful<Div>> = months
-            .iter()
-            .map(|p| {
-                let meta = [
-                    p.pay_date.as_ref().map(|d| format!("paid {d}")),
-                    Some(format!("net {}", amount(p.net))),
-                ]
-                .into_iter()
-                .flatten()
-                .collect::<Vec<_>>()
-                .join(" · ");
-                row(
-                    format!("fn-month-{}", p.month),
-                    month_label(&p.month),
-                    meta,
-                    amount(p.gross),
-                )
-            })
-            .collect();
-        let recent: Vec<_> = months.iter().take(12).rev().collect();
-        let marks = page::marks(&c);
-        let (one, two) = (marks.one, marks.six);
-        let top = recent
-            .iter()
-            .flat_map(|p| [p.gross, p.net])
-            .flatten()
-            .fold(0.0, f64::max)
-            .max(1.0);
-        let grid = page::marks(&c).grid;
-        let bars = recent.iter().map(|p| {
-            let bar = |v: Option<f64>, col: Hsla| {
-                div()
-                    .h(px(6.))
-                    .w(relative((v.unwrap_or(0.0) / top) as f32))
-                    .rounded_r(px(4.))
-                    .bg(col)
-            };
+// What the mouse gets to read on a month.
+fn slip_text(p: &Payslip) -> String {
+    let parts = [("gross", p.gross), ("tax", p.tax), ("net", p.net)];
+    let known = parts
+        .into_iter()
+        .filter_map(|(name, n)| Some(format!("{name} {}", nok(Some(n?)))));
+    format!(
+        "{}: {}",
+        month_text(&p.month, "%b %Y"),
+        known.collect::<Vec<_>>().join(", ")
+    )
+}
+
+// A column per month with the net in front of the gross. The columns touch, so their lower edges make one line.
+fn month_bars(months: &[(String, Option<&Payslip>)], c: &Colors) -> Div {
+    let slips = months.iter().filter_map(|(_, p)| *p);
+    let top = slips.flat_map(|p| [p.gross, p.net]).flatten().fold(1.0, f64::max);
+    let columns = months.iter().map(|(month, slip)| {
+        let bar = |n: Option<f64>, color: Hsla| {
+            let h = (n.unwrap_or(0.0).max(0.0) / top) as f32 * BARS_H;
             div()
-                .flex()
-                .items_center()
-                .gap(tokens::SPACE_6)
-                .child(
-                    div()
-                        .w(px(96.))
-                        .flex_none()
-                        .text_size(tokens::TEXT_SMALL)
-                        .child(month_label(&p.month)),
-                )
-                .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .flex_1()
-                        .gap(tokens::SPACE_2)
-                        .border_l_1()
-                        .border_color(grid)
-                        .child(bar(p.gross, one))
-                        .child(bar(p.net, two)),
-                )
+                .absolute()
+                .bottom_0()
+                .left_0()
+                .w_full()
+                .h(px(h))
+                .rounded_t(px(4.))
+                .bg(color)
+        };
+        let bars = slip.map(|p| {
+            div()
+                .relative()
+                .w(px(32.))
+                .max_w(relative(0.8))
+                .h_full()
+                .child(bar(p.gross, c.chart2))
+                .child(bar(p.net, c.chart1))
         });
-        let swatch = |label: &'static str, col: Hsla| {
-            div()
-                .flex()
-                .items_center()
-                .gap(tokens::SPACE_4)
-                .child(div().size(px(8.)).rounded(px(4.)).bg(col))
-                .child(label)
-        };
-        let pairs = div()
+        div()
+            .id(SharedString::from(format!("fn-month-{month}")))
             .flex()
             .flex_col()
-            .gap(tokens::SPACE_2)
-            .p(tokens::SPACE_16)
+            .flex_1()
+            .min_w_0()
+            .items_center()
+            .child(div().flex().justify_center().w_full().h(px(BARS_H)).children(bars))
+            .child(div().w_full().h(px(1.)).bg(c.chart_grid))
             .child(
                 div()
-                    .flex()
-                    .gap(tokens::SPACE_8)
+                    .pt(tokens::SPACE_4)
                     .text_size(tokens::TEXT_SMALL)
                     .text_color(c.fg_muted)
-                    .child(swatch("Gross", one))
-                    .child(swatch("Net", two)),
+                    .child(month_text(month, "%b")),
             )
-            .children(bars);
-        let income = if d.payslips.is_empty() {
-            div().child(card_group([section("Income", None, &c)]).child(note(
-                "No payslips yet. Import them with the finance tool's import_payslips.",
-                &c,
-            )))
-        } else {
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(28.))
-                .child(card_group([
-                    section("Income", None, &c),
-                    stats([
-                        stat(
-                            &format!("Gross {year}"),
-                            nok(Some(ytd.0)),
-                            None,
-                            Some(plural(ytd.3)),
-                            &c,
-                        ),
-                        stat(&format!("Tax {year}"), nok(Some(ytd.1)), None, None, &c),
-                        stat(&format!("Net {year}"), nok(Some(ytd.2)), None, None, &c),
-                    ]),
-                ]))
-                .child(card_group([section("Last 12 months", None, &c), pairs]))
-                .child(card_group([section("Per year", None, &c)]).children(per_year))
-                .child(card_group([section("Months", None, &c)]).children(month_rows))
-        };
-        let cash_total: f64 = d.cash.iter().map(|a| a.balance).sum();
-        let cash: Vec<Stateful<Div>> = d
-            .cash
-            .iter()
-            .map(|a| {
-                let meta = [a.bank.clone(), format!("as of {}", day_text(&a.as_of, now_ms()))]
-                    .into_iter()
-                    .filter(|s| !s.is_empty())
-                    .collect::<Vec<_>>()
-                    .join(" · ");
-                row(format!("fn-cash-{}", a.id), a.name.clone(), meta, nok(Some(a.balance)))
-            })
-            .collect();
-        let lines: Vec<Stateful<Div>> = b
-            .lines
-            .iter()
-            .map(|l| {
-                row(
-                    format!("fn-budget-{}", l.id),
-                    l.name.clone(),
-                    String::new(),
-                    nok(Some(l.amount)),
-                )
-            })
-            .collect();
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(28.))
-            .child(income)
-            .child(
-                card_group([
-                    section("Cash", None, &c),
-                    stats([stat("Total cash", nok(Some(cash_total)), None, None, &c)]),
-                ])
-                .children(cash),
-            )
-            .child(card_group([
-                section("Mortgage", None, &c),
-                stats([
-                    stat(
-                        "Property value",
-                        nok(d.mortgage.property_value),
-                        None,
-                        as_of(&d.mortgage.value_as_of),
-                        &c,
-                    ),
-                    stat("Balance", nok(d.mortgage.balance), None, as_of(&d.mortgage.as_of), &c),
-                    stat(
-                        "Equity",
-                        nok(m.equity),
-                        None,
-                        Some(format!("loan to value {}", pct1(m.ltv_pct))),
-                        &c,
-                    ),
-                    stat("Monthly payment", nok(m.payment), None, None, &c),
-                    stat("Interest this month", nok(m.interest), None, None, &c),
-                    stat("Principal this month", nok(m.principal), None, None, &c),
-                ]),
-            ]))
-            .child(
-                card_group([
-                    section("Budget", None, &c),
-                    stats([
-                        stat("Monthly income", nok(b.income), None, None, &c),
-                        stat("Outgoings", nok(Some(b.outgoings)), None, None, &c),
-                        stat(
-                            "Surplus",
-                            nok(b.surplus),
-                            b.surplus,
-                            Some(format!("savings rate {}", pct1(b.savings_rate_pct))),
-                            &c,
-                        ),
-                    ]),
-                ])
-                .children(lines),
-            )
-            .child(card_group([
-                section("Pension", None, &c),
-                stats([
-                    stat("Balance", nok(d.pension.balance), None, as_of(&d.pension.as_of), &c),
-                    stat("Employer rate", pct1(d.pension.rate_pct), None, None, &c),
-                ]),
-            ]))
-            .child(card_group([
-                section("Net worth", None, &c),
-                stats([
-                    stat("Total", nok(Some(w.total)), None, None, &c),
-                    stat("Cash", nok(Some(w.cash)), None, None, &c),
-                    stat(
-                        "Investments",
-                        nok(page.investments.map(|_| w.investments)),
-                        None,
-                        None,
-                        &c,
-                    ),
-                    stat("Home equity", nok(Some(w.equity)), None, None, &c),
-                    stat("Pension", nok(Some(w.pension)), None, None, &c),
-                ]),
-            ]))
+            .when_some(*slip, |d, p| d.tip(slip_text(p)))
+    });
+    div().flex().w_full().children(columns)
+}
+
+fn year_row(y: &IncomeTotal, c: &Colors) -> table::Row {
+    let from = if y.from_payslips {
+        plural(y.months, "payslip")
+    } else {
+        "Annual statement".to_string()
+    };
+    let amount = |n: Option<f64>| number(n.map_or("-".into(), whole), c.fg_strong, None, c);
+    let rate = y.tax_pct().map_or("-".into(), |n| format!("{}%", nb(n, 1, 1)));
+    table::Row {
+        frame: div().id(SharedString::from(format!("fn-income-{}", y.year))),
+        cells: vec![
+            kit::lines(y.year.to_string(), Some(from), c).into_any_element(),
+            amount(y.gross),
+            amount(y.tax),
+            amount(y.known_net()),
+            number(rate, c.fg_muted, None, c),
+        ],
     }
 }
 
-// "Dec 2026" for a YYYY-MM month.
-fn month_label(month: &str) -> String {
-    format!("{month}-01")
-        .parse::<jiff::civil::Date>()
-        .map(|d| d.strftime("%b %Y").to_string())
-        .unwrap_or_else(|_| month.to_string())
+fn page() -> Div {
+    div().flex().flex_col().gap(px(28.))
+}
+
+impl Finance {
+    pub(super) fn cash_el(&self, d: &PersonalData, cx: &mut Context<Self>) -> AnyElement {
+        let c = Theme::of(cx).c;
+        if d.cash.is_empty() {
+            return kit::empty("No cash accounts yet. Add one in the phone app", &c).into_any_element();
+        }
+        let s = cash_summary(d);
+        let words = s
+            .months_covered
+            .map_or(String::new(), |n| format!("covers {} months of outgoings", nb(n, 0, 1)));
+        let mut accounts = d.cash.clone();
+        accounts.sort_by(|a, b| b.balance.total_cmp(&a.balance));
+        let rows = accounts
+            .iter()
+            .map(|a| {
+                let day = (!a.as_of.is_empty()).then(|| day_text(&a.as_of, now_ms()));
+                let bank = (!a.bank.is_empty()).then(|| a.bank.clone());
+                let under = [bank, day].into_iter().flatten().collect::<Vec<_>>().join(", ");
+                let end = number(whole(a.balance), c.fg_strong, None, &c);
+                line(format!("fn-cash-{}", a.id), &a.name, Some(under), end, &c)
+            })
+            .collect();
+        page()
+            .child(chart::head(nok(Some(s.total)), None, words, &c))
+            .child(kit::list(rows, kit::ROW_PAD, &c))
+            .into_any_element()
+    }
+
+    pub(super) fn income_el(&self, d: &PersonalData, cx: &mut Context<Self>) -> AnyElement {
+        let c = Theme::of(cx).c;
+        let years = income_totals(d);
+        let Some(newest) = years.first() else {
+            return kit::empty(
+                "No payslips yet. Add a month in the phone app, or ask an agent to import them",
+                &c,
+            )
+            .into_any_element();
+        };
+        let change = net_change(&d.payslips, newest.year);
+        let words = match change {
+            Some(_) => format!("net in {}, from {}", newest.year, newest.year - 1),
+            None => format!("net in {}", newest.year),
+        };
+        let change = change.map(|n| (pct1(n), tone(Some(n), &c)));
+        let head = chart::head(nok(newest.known_net()), change, words, &c);
+        let months = last_months(&d.payslips, MONTHS);
+        let bars = (!months.is_empty()).then(|| {
+            let key = |label: &'static str, color: Hsla| {
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(tokens::SPACE_6)
+                    .child(div().size(px(8.)).rounded_full().bg(color))
+                    .child(label)
+            };
+            let keys = div()
+                .flex()
+                .gap(tokens::SPACE_16)
+                .child(key("Net", c.chart1))
+                .child(key("Gross", c.chart2));
+            let head = section("Per month", Some(keys.into_any_element()), &c);
+            kit::group(head, month_bars(&months, &c))
+        });
+        let n = years.len();
+        let per_year = table(
+            "fn-income-years",
+            &YEARS,
+            Sort::down("year"),
+            |_, _, _| {},
+            n,
+            move |i, _, _| year_row(&years[i], &c),
+        );
+        page().child(head).children(bars).child(per_year).into_any_element()
+    }
+
+    pub(super) fn budget_el(&self, d: &PersonalData, cx: &mut Context<Self>) -> AnyElement {
+        let c = Theme::of(cx).c;
+        let mut b = budget_summary(d);
+        if b.income.is_none() && b.lines.is_empty() {
+            return kit::empty("No budget yet. Add its lines in the phone app", &c).into_any_element();
+        }
+        b.lines.sort_by(|a, b| b.amount.total_cmp(&a.amount));
+        let income = b.income.filter(|i| *i > 0.0);
+        let rows: Vec<AnyElement> = b
+            .lines
+            .iter()
+            .map(|l| {
+                let part = income.map(|i| share(Some(l.amount / i)));
+                let end = number(whole(l.amount), c.fg_strong, part, &c);
+                line(format!("fn-budget-{}", l.id), &l.name, None, end, &c)
+            })
+            .collect();
+        let average = d.budget.income.is_none() && b.income.is_some();
+        page()
+            .child(month_el(d, &b, &c))
+            .children((!rows.is_empty()).then(|| {
+                let label = if income.is_some() {
+                    "Outgoings and their share of the income"
+                } else {
+                    "Outgoings"
+                };
+                kit::group(section(label, None, &c), kit::list(rows, kit::ROW_PAD, &c))
+            }))
+            .children(average.then(|| {
+                note(
+                    "Income is the average net of the last three payslips, holiday pay left out",
+                    &c,
+                )
+                .p_0()
+            }))
+            .into_any_element()
+    }
+
+    pub(super) fn pension_el(&self, d: &PersonalData, cx: &mut Context<Self>) -> AnyElement {
+        let c = Theme::of(cx).c;
+        let p = &d.pension;
+        if p.balance.is_none() && p.rate_pct.is_none() {
+            return kit::empty("No pension yet. Add its balance in the phone app", &c).into_any_element();
+        }
+        let head = p.balance.map(|n| {
+            let day = p.as_of.as_ref().filter(|d| !d.is_empty());
+            let words = day.map_or(String::new(), |d| format!("as of {}", day_text(d, now_ms())));
+            chart::head(nok(Some(n)), None, words, &c)
+        });
+        let rate = p.rate_pct.map(|n| {
+            let end = number(format!("{}%", nb(n, 0, 1)), c.fg_strong, None, &c);
+            let row = line(
+                "fn-pension-rate".into(),
+                "Employer pays",
+                Some("Of your salary".into()),
+                end,
+                &c,
+            );
+            kit::list(vec![row], kit::ROW_PAD, &c)
+        });
+        page().children(head).children(rate).into_any_element()
+    }
 }

@@ -516,7 +516,7 @@ impl Finance {
         match self.view {
             "portfolio" => self.portfolio_el(window, cx).into_any_element(),
             "watchlist" => self.watchlist_el(cx).into_any_element(),
-            "overview" => self.personal_el(cx).into_any_element(),
+            "overview" => self.mine_el(cx).into_any_element(),
             _ => self.markets_el(cx).into_any_element(),
         }
     }

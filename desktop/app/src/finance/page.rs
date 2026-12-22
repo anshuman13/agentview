@@ -69,8 +69,6 @@ pub fn menu_item(id: impl Into<ElementId>, lead: &str, label: impl Into<SharedSt
 
 pub struct Marks {
     pub grid: Hsla,
-    pub one: Hsla,
-    pub six: Hsla,
     pub gain: Hsla,
     pub loss: Hsla,
 }
@@ -78,8 +76,6 @@ pub struct Marks {
 pub fn marks(c: &Colors) -> Marks {
     Marks {
         grid: c.chart_grid,
-        one: c.chart1,
-        six: c.chart6,
         gain: c.gain,
         loss: c.loss,
     }

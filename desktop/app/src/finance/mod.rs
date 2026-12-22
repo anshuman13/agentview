@@ -1,14 +1,16 @@
-// Finance: Overview (your own finances), Portfolio (its value line, holdings and allocation, with returns, transactions,
-// dividends and accounts behind it), Watchlist, Markets (macro, indexes, companies, movers, sectors) and a stock or
-// instrument page over the view it was opened from. Data comes from the server's finance routes; the portfolio switch
-// hides everything personal.
+// Finance: Overview (net worth, with Home, Cash, Income, Budget and Pension behind it), Portfolio (its value line,
+// holdings and allocation, with returns, transactions, dividends and accounts behind it), Watchlist, Markets (macro,
+// indexes, companies, movers, sectors) and a stock or instrument page over the view it was opened from. Data comes from
+// the server's finance routes; the eye hides everything personal.
 mod allocation;
 pub mod data;
 mod detail;
 mod dividends;
 mod holdings;
+mod home_loan;
 pub mod market;
 mod markets;
+mod overview;
 pub mod page;
 mod personal;
 pub mod personal_rules;
@@ -94,7 +96,7 @@ pub struct Finance {
     path: PathBuf,
     prefs: Prefs,
     pub view: &'static str,
-    // A Portfolio sub page: returns, transactions, dividends or accounts.
+    // A page behind Overview (`overview::PAGES`) or Portfolio (`portfolio::PAGES`).
     pub page: Option<&'static str>,
     // That page shows all its rows.
     pub all_rows: bool,
@@ -119,6 +121,8 @@ pub struct Finance {
     indexes: HashMap<&'static str, Vec<Bar>>,
     pub watch_sort: Sort,
     pub range: &'static str,
+    // Overview's period, which offers fewer than the portfolio's.
+    pub worth_range: &'static str,
     pub stock_range: &'static str,
     pub sector_range: &'static str,
     pub company_sort: Sort,
@@ -178,6 +182,7 @@ impl Finance {
             indexes: HashMap::new(),
             watch_sort: Sort::up("name"),
             range: "1Y",
+            worth_range: "1Y",
             stock_range: "1Y",
             sector_range: "day",
             company_sort: Sort::down("cap"),
@@ -561,7 +566,7 @@ impl Finance {
         }
     }
 
-    // What shows, for Back and Forward: the view, the Portfolio sub page and the open stock, "" for none.
+    // What shows, for Back and Forward: the view, the page behind it and the open stock, "" for none.
     pub fn place(&self) -> Spot {
         let detail = self.detail.as_deref().unwrap_or_default();
         let top = if detail.is_empty() {
@@ -580,7 +585,8 @@ impl Finance {
         let Some(view) = rules::VIEWS.iter().map(|v| v.0).find(|v| v == view) else {
             return false;
         };
-        let page = portfolio::PAGES.iter().map(|p| p.0).find(|p| p == page);
+        let pages = overview::PAGES.iter().chain(&portfolio::PAGES);
+        let page = pages.map(|p| p.0).find(|p| p == page);
         if self.view != view {
             self.set_view(view, cx);
         }

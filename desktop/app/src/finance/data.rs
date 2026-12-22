@@ -294,7 +294,6 @@ pub struct InstrumentPage {
 #[serde(rename_all = "camelCase", default)]
 pub struct Extra {
     pub label: String,
-    pub amount: f64,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -306,6 +305,18 @@ pub struct Payslip {
     pub tax: Option<f64>,
     pub net: Option<f64>,
     pub extras: Vec<Extra>,
+}
+
+// A year's pay as the employer states it, which names no net.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Annual {
+    pub year: i32,
+    pub base: Option<f64>,
+    pub holiday_pay: Option<f64>,
+    pub overtime: Option<f64>,
+    pub hourly: Option<f64>,
+    pub tax: Option<f64>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -352,14 +363,33 @@ pub struct Pension {
     pub as_of: Option<String>,
 }
 
+// The four parts of net worth on one day; the home counts without its loan.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct WorthDay {
+    pub day: String,
+    pub equity: f64,
+    pub cash: f64,
+    pub investments: f64,
+    pub pension: f64,
+}
+
+impl WorthDay {
+    pub fn total(&self) -> f64 {
+        self.equity + self.cash + self.investments + self.pension
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct PersonalData {
     pub payslips: Vec<Payslip>,
+    pub annual: Vec<Annual>,
     pub cash: Vec<CashAccount>,
     pub mortgage: Mortgage,
     pub budget: Budget,
     pub pension: Pension,
+    pub snapshots: Vec<WorthDay>,
 }
 
 // GET /api/finance/personal

@@ -23,11 +23,11 @@ pub(super) fn title(r: &HoldingRow) -> &str {
     if r.name.is_empty() { &r.symbol } else { &r.name }
 }
 
-fn whole(n: f64) -> String {
+pub(super) fn whole(n: f64) -> String {
     nb(jround(n), 0, 0)
 }
 
-fn signed(n: f64) -> String {
+pub(super) fn signed(n: f64) -> String {
     format!("{}{}", if jround(n) > 0.0 { "+" } else { "" }, whole(n))
 }
 

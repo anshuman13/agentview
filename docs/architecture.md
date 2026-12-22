@@ -179,8 +179,8 @@ lanes in `lanes.rs`), `workspace/terminal/` (the ⌘J panel: an `alacritty_termi
 `hub/long.rs` a whole page as one list that builds only the rows in view, `theme/in_view.rs` the same for a card of equally high rows inside a scrolling page, `hub/memo.rs` values computed once per change of the
 rows, and `hub/time.rs` local-time helpers), `finance/` (the Finance page: Overview, Portfolio, Watchlist, Markets and a stock
 or instrument page over the server's `/api/finance*` routes, `net/finance.rs`; `rules.rs`, `market.rs`, `world.rs` and
-`personal_rules.rs` port the shared finance view logic with `finance.json`, `market.json`, `money.json` and
-`world.json`), `travel/` (the Travel page: the trip list, a trip's itinerary, checklist, receipts and notes over
+`personal_rules.rs` port the shared finance view logic with `finance.json`, `market.json`, `money.json`,
+`personal.json` and `world.json`), `travel/` (the Travel page: the trip list, a trip's itinerary, checklist, receipts and notes over
 `/api/travel*`, `net/travel.rs`; `rules.rs` ports the page's part of `shared/finance/travel.ts` with `travel.json`),
 `ops/` (Deploy, Pull requests, MCP servers and Usage over the chat's ops routes, `net/ops.rs`; `mcp_rules.rs`,
 `usage.rs` and `github.rs` hold the page rules, run against `mcp-groups.json`, `mcp-detail.json`, `toggle-connector.json`

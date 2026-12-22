@@ -6,6 +6,7 @@ use serde_json::Value;
 
 use super::data::{Bar, FinanceData, Gauge, Holding, MarketData, OptionSide, OptionSnap, Quote, Snapshot, Txn};
 use super::market::{self, AskInput, KeyNumbers, Line};
+use super::personal_rules;
 use super::rules::{self, HoldingRow, SeriesPoint, TxnFilter};
 use super::world;
 
@@ -583,4 +584,26 @@ fn realised_this_year_uses_the_cost_of_earlier_buys() {
     assert_eq!(market::realised_in(&txns, "2024"), None);
     // A sell whose buy is not there has no known gain.
     assert_eq!(market::realised_in(&txns[2..], "2026"), None);
+}
+
+#[test]
+fn my_finances() {
+    let p = fixture("personal");
+    for c in cases(&p["mortgageSplit"]) {
+        check(
+            name(c),
+            personal_rules::mortgage_split(&de(&c["mortgage"])),
+            &c["expected"],
+        );
+    }
+    for c in cases(&p["cashSummary"]) {
+        check(name(c), personal_rules::cash_summary(&de(&c["data"])), &c["expected"]);
+    }
+    for c in cases(&p["incomeTotals"]) {
+        let got = personal_rules::income_totals(&de(&c["data"]));
+        check(name(c), &got, &c["expected"]["years"]);
+        // A statement with a payslip for only some of its months has no net for the year.
+        let mut partial = got.iter().filter(|y| !y.from_payslips && y.months < 12);
+        assert!(partial.all(|y| y.known_net().is_none()), "{}", name(c));
+    }
 }

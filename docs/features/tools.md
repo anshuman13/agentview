@@ -35,11 +35,11 @@ Routes are `/api/travel*` (`server/src/http/travelRoutes.ts`); the shared cases 
 
 Finance shows the world's markets and the Interactive Brokers portfolio in NOK. AgentView only reads: nothing on the page
 or in the `finance` tool places, drafts or changes an order. The tabs on the desktop are Overview, Portfolio, Watchlist and Markets, and the last one used
-opens again. Overview shows My finances.
+opens again.
 
 **The eye** hides every personal number on that device: hidden, the page leaves out totals, holdings, transactions,
-positions and your trade marks, and Ask the agent sends a markets prompt without them. Portfolio is then one row with
-Show. Market data is never hidden. A new device starts hidden. The `finance` agent tool is not affected.
+positions and your trade marks, and Ask the agent sends a markets prompt without them. Overview, each page behind it, and
+Portfolio are then one row with Show. Market data is never hidden. A new device starts hidden. The `finance` agent tool is not affected.
 
 **Markets** has Macro, Indexes by region (US, Europe, Nordics, Asia, Other), then folded Biggest companies (heatmap or
 table), Movers (top 5 up and down of the latest session) and US sectors. The header shows the newest "as of"; a section
@@ -86,10 +86,29 @@ and interest. Under it is what every holding paid in all years.
 desktop its headings sort like those of the holdings, From high being the distance from the 52-week high; a narrow window
 leaves that and the 3-month line out. The cross on hover, or a right click, removes a symbol.
 
-**My finances** is your own snapshot: Income, Cash, Mortgage, Budget, Pension and Net worth. A net worth snapshot is stored
-at most once per day. Payslips are SD Worx text files or password-protected PDFs read in memory; the password is used for
+**My finances** is your own snapshot: Income, Cash, Mortgage, Budget, Pension and Net worth. The phone shows it as one
+list, the desktop as Overview. A net worth snapshot is stored at most once per day. Payslips are SD Worx text files or password-protected PDFs read in memory; the password is used for
 that one call and never stored. A re-import replaces a month unless it was edited by hand. These numbers never go into Ask
 Claude prompts.
+
+**Overview** is the desktop's first tab. It starts with net worth and its change, the line from the stored days up to today
+with 1M, 3M, 1Y and All, and one bar of Home (value minus loan), Cash, Investments and Pension. Their rows give the amount,
+share and change over the period, and follow the day you point at. A row opens its page, Investments the Portfolio tab. A
+part without data says "Add" and its page says where.
+
+Under them come at most three facts, and nothing when there is none (`worth_a_look` in `personal_rules.rs`), in this order:
+a failed sync with how old the numbers are, a balance older than 45 days, a balance dated in the future, a holding above
+40% of the portfolio, cash for less than 3 months of outgoings, and earnings of a held stock within 14 days. Each opens the
+place it is about. Each month splits the income into interest, principal, other outgoings and what is left, and opens
+Budget. Income gives the newest year's net, compared with the year before only when both know the same months.
+
+- **Home**: equity, loan, value and the loan to value, the monthly payment, and the loan down to 0 with the interest still to
+  pay
+- **Cash**: the total, the months of outgoings it covers, and the accounts, the largest first
+- **Income**: net in front of gross for the last 12 months, then each year's gross, tax, net and tax rate. A year from an
+  annual statement has no net unless its 12 payslips are there
+- **Budget**: the month, then the outgoings, the largest first, with their share of the income
+- **Pension**: the balance with its date, and the employer's rate
 
 The desktop page (`desktop/app/src/finance/`) refetches every 5 s while a sync runs, asks again for a
 stock without prices at most 6 times, and keeps the eye, tab, region, Log and folds in
