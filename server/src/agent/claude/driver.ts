@@ -16,6 +16,7 @@ import { passingFailure } from '../passing.js';
 import type { AgentDriver, AgentHost, DriverFactory, History } from '../types.js';
 import { Handed, type Lifecycle } from './stream/handed.js';
 import { InputQueue } from './stream/inputQueue.js';
+import { LongCommand } from './stream/longCommand.js';
 import { TranscriptWatch } from './sessions/transcriptWatch.js';
 import type { SystemMessage } from './stream/sdkTypes.js';
 import { TaskTracker } from './stream/taskTracker.js';
@@ -95,6 +96,7 @@ export class ClaudeDriver implements AgentDriver {
   private watcher: TranscriptWatch;
   readonly toolHooks: ToolHooks;
   private tasks: TaskTracker;
+  private longCommand: LongCommand;
   private rewinds = new Rewinds();
   private handed = new Handed();
   private messages: Messages;
@@ -128,6 +130,11 @@ export class ClaudeDriver implements AgentDriver {
     this.live = new StreamText(host);
     this.toolHooks = new ToolHooks(host);
     this.tasks = new TaskTracker(host);
+    this.longCommand = new LongCommand(
+      this.tasks,
+      () => this.handed.waiting,
+      async (toolUseId) => this.q?.backgroundTasks(toolUseId),
+    );
     this.messages = new Messages(host, this.tasks, this.rewinds, () => (this.openrouter ? null : this.account));
     this.systemMessages = new SystemMessages(host, this.tasks, (msg) => this.onInit(msg));
     this.watcher = new TranscriptWatch({
@@ -211,6 +218,7 @@ export class ClaudeDriver implements AgentDriver {
     this.input.release(true);
     this.tasks.clear();
     this.handed.lost();
+    this.longCommand.close();
     this.messages.dropEdits();
   }
 
@@ -241,6 +249,7 @@ export class ClaudeDriver implements AgentDriver {
 
   close() {
     this.closed = true;
+    this.longCommand.close();
     clearInterval(this.usageTimer);
     this.watchHistory(false);
     this.input.release(false);
@@ -496,6 +505,7 @@ export class ClaudeDriver implements AgentDriver {
   private onLifecycle(msg: Lifecycle) {
     const message = this.handed.note(msg);
     if (message?.state === 'read') this.host.taken(message.id);
+    if (message?.state === 'queued') this.longCommand.check();
   }
 
   private handle(msg: SDKMessage | Lifecycle) {
@@ -507,7 +517,9 @@ export class ClaudeDriver implements AgentDriver {
       case 'rate_limit_event':
         return this.onRateLimit(msg);
       case 'system':
-        return this.systemMessages.handle(msg);
+        this.systemMessages.handle(msg);
+        if (msg.subtype === 'task_started') this.longCommand.check();
+        return;
       case 'stream_event':
         if (!msg.parent_tool_use_id) this.live.event(msg.event);
         return;

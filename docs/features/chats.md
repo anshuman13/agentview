@@ -137,6 +137,9 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 - Stop, a failed turn and a crash keep the queued messages, also one the agent was handed but had not read. They wait
   for Send now; a new message goes first and they follow after a turn that ends well. A turn the agent starts by itself
   does not send them
+- A message Claude would read at its next step does not wait for a long command: once the command has run 5 seconds it
+  goes on in the background (`stream/longCommand.ts`), Claude reads the message, and the command wakes the chat when it
+  ends. Claude only, and never a subagent's command
 - Remove takes back any message Claude has not read, also one it was already handed: the CLI says per message when it is
   queued and read (`stream/handed.ts`). One it read by then stays in the chat with `alreadyRead`. The server marks a
   waiting message `removable`; Codex cannot give back a message it was handed, so that one is not

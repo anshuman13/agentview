@@ -27,6 +27,14 @@ export class TaskTracker {
     return [...this.running.values()];
   }
 
+  // The commands the main agent waits for; one of a subagent does not hold up the chat.
+  foreground() {
+    return this.list().filter((t) => {
+      const use = t.shell === false ? this.host.eventById(t.toolUseId) : undefined;
+      return use?.kind === 'tool_use' && !use.parent;
+    });
+  }
+
   clear() {
     this.running.clear();
     this.endedShells.clear();
