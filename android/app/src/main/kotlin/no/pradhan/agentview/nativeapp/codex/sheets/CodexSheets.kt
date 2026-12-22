@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.ImeAction
 import kotlinx.coroutines.delay
@@ -35,10 +36,13 @@ import no.pradhan.agentview.nativeapp.app.hub.codexProfile
 import no.pradhan.agentview.nativeapp.app.hub.linkTitle
 import no.pradhan.agentview.nativeapp.app.hub.parseTask
 import no.pradhan.agentview.nativeapp.codex.CheckCircle
+import no.pradhan.agentview.nativeapp.codex.ClosedMeta
+import no.pradhan.agentview.nativeapp.codex.NOT_MINE
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.ReplyOps
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
+import no.pradhan.agentview.nativeapp.codex.TaskPart
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.addCheck
 import no.pradhan.agentview.nativeapp.codex.canMarkNotDone
@@ -51,10 +55,13 @@ import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.moved
 import no.pradhan.agentview.nativeapp.codex.notDonePatch
 import no.pradhan.agentview.nativeapp.codex.otherProfile
+import no.pradhan.agentview.nativeapp.codex.overview.isAsk
 import no.pradhan.agentview.nativeapp.codex.parseWhen
 import no.pradhan.agentview.nativeapp.codex.profileLabel
+import no.pradhan.agentview.nativeapp.codex.replyDrafts
 import no.pradhan.agentview.nativeapp.codex.stripWhen
 import no.pradhan.agentview.nativeapp.codex.taskChatPrompt
+import no.pradhan.agentview.nativeapp.codex.taskParts
 import no.pradhan.agentview.nativeapp.codex.tasks.LINK_LIMIT
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceLine
 import no.pradhan.agentview.nativeapp.codex.tasks.linkDomain
@@ -63,7 +70,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.linksIn
 import no.pradhan.agentview.nativeapp.codex.tasks.moveRule
 import no.pradhan.agentview.nativeapp.codex.tasks.parseRepeat
 import no.pradhan.agentview.nativeapp.codex.tasks.sourceLink
-import no.pradhan.agentview.nativeapp.codex.tasks.suggestionsOf
 import no.pradhan.agentview.nativeapp.codex.tasks.tagList
 import no.pradhan.agentview.nativeapp.codex.tidyInput
 import no.pradhan.agentview.nativeapp.codex.toggleCheck
@@ -82,6 +88,8 @@ import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.ShowAll
@@ -118,12 +126,15 @@ fun EditorSheet(
     var title by remember(row.key) { mutableStateOf(row.title ?: "") }
     var text by remember(row.key) { mutableStateOf(row.text ?: "") }
     var pickDue by remember { mutableStateOf(false) }
-    val uri = LocalUriHandler.current
     val latest by rememberUpdatedState(row)
     val commit = {
         val patch = editorPatch(latest, title, text)
         if (patch.isNotEmpty()) actions.edit(latest, patch)
     }
+    val draft = TaskDraft(title, text, { title = it }, { text = it })
+    val ctx = EditorCtx(hub, row, { latest }, draft, actions, commit, onDismiss)
+    val data = EditorData(items, meetings, now, replies)
+    val links = EditorLinks(from, onMeeting, onAsk, onChat, onOpenChat)
     Sheet(
         onDismiss = {
             commit()
@@ -141,33 +152,8 @@ fun EditorSheet(
             Modifier.imePadding().padding(vertical = Tokens.sp4),
             verticalArrangement = Arrangement.spacedBy(Tokens.sp6)
         ) {
-            FieldLabel("Title")
-            TextField(title, { title = it }, placeholder = "Title", style = Type.title)
-            closedMeta(
-                row
-            )?.let { c ->
-                Group {
-                    ListRow(
-                        c.text,
-                        trailing = c.url?.let { u -> { IconBtn("link-external", "Evidence", { uri.openUri(u) }) } }
-                    )
-                }
-            }
-            FieldLabel("Notes")
-            TextField(text, { text = it }, placeholder = "Notes", minLines = 3)
-            NoteLinks(hub, text)
-            Checklist(text, !hub.readOnly && (row.status == "open" || row.status == "done")) { text = it }
-            TaskReply(row, actions, replies)
-            DueField(row, now, hub.readOnly, actions) { pickDue = true }
-            SnoozeField(row, meetings, now, actions)
-            if (row.status == "open") RepeatField(row, text, now) { text = it }
-            EditorButtons(hub, row, {
-                latest
-            }, title, text, from, actions, commit, { title = it }, { text = it }, onMeeting, onAsk, onChat, onOpenChat, onDismiss)
-            RelatedSection(items, meetings, row, now) { r ->
-                commit()
-                onDismiss()
-                onMeeting(r)
+            for (part in taskParts(row, text, hub.readOnly)) key(part) {
+                EditorPart(part, ctx, data, links) { pickDue = true }
             }
         }
     }
@@ -183,78 +169,159 @@ fun EditorSheet(
     }
 }
 
-// The editor's buttons by status; Tidy rewrites the sheet's title and notes from the hub's parse.
+private class TaskDraft(
+    val title: String,
+    val text: String,
+    val onTitle: (String) -> Unit,
+    val onText: (String) -> Unit
+)
+
+private class EditorCtx(
+    val hub: Hub,
+    val row: Row,
+    val latest: () -> Row,
+    val draft: TaskDraft,
+    val actions: TaskActions,
+    val commit: () -> Unit,
+    val onDismiss: () -> Unit
+)
+
+private class EditorData(val items: List<Row>, val meetings: List<Row>, val now: Long, val replies: ReplyOps)
+
+private class EditorLinks(
+    val from: Row?,
+    val onMeeting: (Row) -> Unit,
+    val onAsk: (Row) -> Unit,
+    val onChat: ((String?) -> String) -> Unit,
+    val onOpenChat: (String) -> Unit
+)
+
+@Composable
+private fun EditorPart(part: TaskPart, c: EditorCtx, d: EditorData, links: EditorLinks, onPickDue: () -> Unit) {
+    val row = c.row
+    val text = c.draft.text
+    val onText = c.draft.onText
+    when (part) {
+        TaskPart.Text -> TaskText(c.draft.title, c.draft.onTitle, text, onText)
+        TaskPart.Closed -> closedMeta(row)?.let { ClosedRow(it) }
+        TaskPart.Checklist -> Checklist(text, onText)
+        TaskPart.Reply -> TaskReply(row, c.actions, d.replies)
+        TaskPart.Due -> DueField(row, d.now, c.hub.readOnly, c.actions, onPickDue)
+        TaskPart.Buttons -> EditorButtons(c, links)
+        TaskPart.Snooze -> SnoozeField(row, d.meetings, d.now, c.actions)
+        TaskPart.Repeat -> RepeatField(row, text, d.now, onText)
+        TaskPart.Subtask -> SubtaskField(text, onText)
+        TaskPart.Links -> NoteLinks(c.hub, text)
+        TaskPart.Related -> RelatedSection(d.items, d.meetings, row, d.now) { r ->
+            c.commit()
+            c.onDismiss()
+            links.onMeeting(r)
+        }
+    }
+}
+
+private const val TEXT_LINES = 8
+
+// The title and the notes as one block. Long notes show their first lines until they are tapped, so the reply and the
+// buttons stay in reach.
+@Composable
+private fun TaskText(title: String, onTitle: (String) -> Unit, text: String, onText: (String) -> Unit) {
+    var typing by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+        TextField(title, onTitle, placeholder = "Title", style = Type.headline)
+        TextField(
+            text,
+            onText,
+            Modifier.onFocusChanged { typing = it.hasFocus },
+            placeholder = "Notes",
+            maxLines = if (typing) Int.MAX_VALUE else TEXT_LINES
+        )
+    }
+}
+
+@Composable
+private fun ClosedRow(c: ClosedMeta) {
+    val uri = LocalUriHandler.current
+    Group {
+        ListRow(
+            c.text,
+            trailing = c.url?.let { u -> { IconBtn("link-external", "Evidence", { uri.openUri(u) }) } }
+        )
+    }
+}
+
+// The buttons you act with by status, the rest in the More menu.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun EditorButtons(
-    hub: Hub,
-    row: Row,
-    latest: () -> Row,
-    title: String,
-    text: String,
-    from: Row?,
-    actions: TaskActions,
-    commit: () -> Unit,
-    onTitle: (String) -> Unit,
-    onText: (String) -> Unit,
-    onMeeting: (Row) -> Unit,
-    onAsk: (Row) -> Unit,
-    onChat: ((String?) -> String) -> Unit,
-    onOpenChat: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val copyText = rememberCopyText()
+private fun EditorButtons(c: EditorCtx, links: EditorLinks) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        StatusButtons(row, latest, text, actions, commit, onText, onDismiss)
-        val other = otherProfile(row.profile)
-        Button("Move to ${profileLabel(other)}", { actions.move(row, other) })
-        if (from != null) {
+        StatusButtons(c.row, c.latest, c.draft.text, c.actions, c.commit, c.draft.onText, c.onDismiss)
+        SourceButton(c.row, c.commit, links.onOpenChat)
+        links.from?.let { from ->
             Button("Open meeting", {
-                commit()
-                onDismiss()
-                onMeeting(from)
+                c.commit()
+                c.onDismiss()
+                links.onMeeting(from)
             }, icon = "record")
         }
-        SourceButton(row, commit, onOpenChat)
         Button("Ask Claude", {
-            commit()
-            onAsk(latest())
-            onDismiss()
+            c.commit()
+            links.onAsk(c.latest())
+            c.onDismiss()
         })
-        if (row.status == "open" && !hub.readOnly) TidyButton(hub, row, latest, title, text, actions, onTitle, onText)
-        Button(
-            "Start a chat…",
-            {
-                commit()
-                onChat { repo ->
-                    taskChatPrompt(
-                        row.id,
-                        row.status,
-                        title,
-                        text,
-                        row.sourceUrl,
-                        repo != null && segmentOf(repo) == row.profile
-                    )
-                }
-                onDismiss()
+        EditorMenu(c, links.onChat)
+    }
+}
+
+@Composable
+private fun EditorMenu(c: EditorCtx, onChat: ((String?) -> String) -> Unit) {
+    val copyText = rememberCopyText()
+    val row = c.row
+    val other = otherProfile(row.profile)
+    // Held here, not in the menu, so it runs on after the menu closes.
+    val tidy = rememberTidy(c)
+    MoreButton { close ->
+        MenuItem("Start a chat…", "comment", {
+            close()
+            c.commit()
+            onChat { repo ->
+                val mine = repo != null && segmentOf(repo) == row.profile
+                taskChatPrompt(row.id, row.status, c.draft.title, c.draft.text, row.sourceUrl, mine)
             }
-        )
-        row.draft?.takeIf { it.isNotBlank() }?.let { d ->
-            Button(
-                "Copy draft",
-                {
-                    copyText(d, "Draft")
-                },
-                icon = "copy"
-            )
+            c.onDismiss()
+        })
+        if (row.status == "open" && !c.hub.readOnly) {
+            MenuItem(if (tidy == null) "Tidying…" else "Tidy", "wand", {
+                close()
+                tidy?.invoke()
+            }, enabled = tidy != null)
         }
-        Button("Delete", {
-            actions.delete(row)
-            onDismiss()
-        }, variant = ButtonVariant.Danger)
+        row.draft?.takeIf { it.isNotBlank() }?.let { d ->
+            MenuItem("Copy draft", "copy", {
+                close()
+                copyText(d, "Draft")
+            })
+        }
+        MenuItem("Move to ${profileLabel(other)}", "arrow-swap", {
+            close()
+            c.actions.move(row, other)
+        })
+        if (row.status == "open" && isAsk(row)) {
+            MenuItem("Not mine", "circle-slash", {
+                close()
+                c.commit()
+                c.actions.dismiss(row, NOT_MINE)
+                c.onDismiss()
+            })
+        }
+        MenuItem("Delete", "trash", {
+            close()
+            c.actions.delete(row)
+            c.onDismiss()
+        }, danger = true)
     }
 }
 
@@ -282,6 +349,18 @@ private fun StatusButtons(
             },
             variant = ButtonVariant.Filled
         )
+    }
+    if (row.status == "suggested") {
+        Button("Mine", {
+            commit()
+            actions.accept(row)
+            onDismiss()
+        }, variant = ButtonVariant.Filled)
+        Button("Not mine", {
+            commit()
+            actions.dismiss(row, NOT_MINE)
+            onDismiss()
+        })
     }
     if (canMarkNotDone(
             row
@@ -323,36 +402,29 @@ private fun SourceButton(row: Row, commit: () -> Unit, onOpenChat: (String) -> U
     }
 }
 
+// Tidy rewrites the sheet's title and notes from the hub's parse; null while it runs.
 @Composable
-private fun TidyButton(
-    hub: Hub,
-    row: Row,
-    latest: () -> Row,
-    title: String,
-    text: String,
-    actions: TaskActions,
-    onTitle: (String) -> Unit,
-    onText: (String) -> Unit
-) {
+private fun rememberTidy(c: EditorCtx): (() -> Unit)? {
     var tidying by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    Button(if (tidying) "Tidying…" else "Tidy", {
+    if (tidying) return null
+    return {
         tidying = true
         scope.launch {
             try {
-                val p = hub.parseTask(tidyInput(title, text), row.profile)
-                onTitle(p.title)
-                onText(p.details ?: "")
-                if (p.at != null && latest().at == null) actions.edit(latest(), mapOf("at" to p.at))
+                val p = c.hub.parseTask(tidyInput(c.draft.title, c.draft.text), c.row.profile)
+                c.draft.onTitle(p.title)
+                c.draft.onText(p.details ?: "")
+                if (p.at != null && c.latest().at == null) c.actions.edit(c.latest(), mapOf("at" to p.at))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                actions.say("Not tidied: ${e.message}")
+                c.actions.say("Not tidied: ${e.message}")
             } finally {
                 tidying = false
             }
         }
-    }, variant = ButtonVariant.Plain, icon = "wand", enabled = !tidying)
+    }
 }
 
 // The http(s) links in the notes as typed: the page title, else the domain; a tap opens
@@ -389,37 +461,37 @@ private fun NoteLinks(hub: Hub, text: String) {
 }
 
 @Composable
-private fun Checklist(text: String, canAdd: Boolean, onText: (String) -> Unit) {
+private fun Checklist(text: String, onText: (String) -> Unit) {
     val checks = remember(text) { checkItems(text) }
-    var label by remember { mutableStateOf("") }
     Column {
-        if (checks.isNotEmpty()) {
-            SectionHeader("Checklist", "${checks.count { it.done }} of ${checks.size}")
-            Group {
-                checks.forEachIndexed { i, c ->
-                    if (i > 0) Hairline()
-                    ListRow(
-                        c.label,
-                        leading = { CheckCircle(c.done, "Tick ${c.label}") { onText(toggleCheck(text, i)) } },
-                        strike = c.done
-                    )
-                }
+        SectionHeader("Checklist", "${checks.count { it.done }} of ${checks.size}")
+        Group {
+            checks.forEachIndexed { i, c ->
+                if (i > 0) Hairline()
+                ListRow(
+                    c.label,
+                    leading = { CheckCircle(c.done, "Tick ${c.label}") { onText(toggleCheck(text, i)) } },
+                    strike = c.done
+                )
             }
         }
-        if (canAdd) {
-            TextField(
-                label,
-                { label = it },
-                placeholder = "Add subtask",
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = {
-                    onText(addCheck(text, label))
-                    label = ""
-                })
-            )
-        }
     }
+}
+
+@Composable
+private fun SubtaskField(text: String, onText: (String) -> Unit) {
+    var label by remember { mutableStateOf("") }
+    TextField(
+        label,
+        { label = it },
+        placeholder = "Add subtask",
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = {
+            onText(addCheck(text, label))
+            label = ""
+        })
+    )
 }
 
 // Quick capture: "call the bank tomorrow 9" becomes a task due tomorrow 09:00; the sheet stays open to add more.
@@ -550,8 +622,7 @@ fun parseCapture(typed: String, pickedAt: Long?, picked: Boolean, now: Long): Ca
 // text as shown, Not now skips the ask. A needs-you ask's draft is a holding note and Send is quiet.
 @Composable
 private fun TaskReply(row: Row, actions: TaskActions, replies: ReplyOps) {
-    val ask = row.source == "slack" && (row.status == "open" || row.status == "suggested")
-    val list = if (ask) suggestionsOf(row.draft, row.str("solutions")) else emptyList()
+    val list = replyDrafts(row)
     if (list.isEmpty()) return
     var pick by remember(row.key) { mutableStateOf(0) }
     var busy by remember(row.key) { mutableStateOf(false) }

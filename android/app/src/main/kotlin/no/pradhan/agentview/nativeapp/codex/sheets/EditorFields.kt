@@ -69,7 +69,6 @@ internal fun RelatedSection(items: List<Row>, meetings: List<Row>, row: Row, now
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DueField(row: Row, now: Long, readOnly: Boolean, actions: TaskActions, onPick: () -> Unit) {
-    FieldLabel("Due")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         val late = isLate(row, now)
         Chip(

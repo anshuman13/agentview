@@ -3,8 +3,11 @@ package no.pradhan.agentview.nativeapp.codex
 import no.pradhan.agentview.nativeapp.codex.meetings.meetingGroupTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.Day
 import no.pradhan.agentview.nativeapp.codex.tasks.Split
+import no.pradhan.agentview.nativeapp.codex.tasks.Suggestion
 import no.pradhan.agentview.nativeapp.codex.tasks.WEEKDAYS
 import no.pradhan.agentview.nativeapp.codex.tasks.channelOf
+import no.pradhan.agentview.nativeapp.codex.tasks.linksIn
+import no.pradhan.agentview.nativeapp.codex.tasks.suggestionsOf
 import java.time.Instant
 
 // What the task editor sheet (EditorSheet in CodexSheets.kt) and the Tasks page (TasksPage in CodexPages.kt) work out
@@ -24,6 +27,29 @@ fun editorPatch(row: Row, title: String, text: String): Map<String, Any?> = buil
     if (title.trim().isNotEmpty() && title.trim() != (row.title ?: "")) put("title", title.trim())
     if (text != (row.text ?: "")) put("text", text.trim().ifEmpty { null })
 }
+
+// The task sheet from top to bottom: what you act on first, Related last.
+enum class TaskPart { Text, Closed, Checklist, Reply, Due, Buttons, Snooze, Repeat, Subtask, Links, Related }
+
+fun taskParts(row: Row, text: String, readOnly: Boolean): List<TaskPart> = TaskPart.entries.filter {
+    when (it) {
+        TaskPart.Closed -> closedMeta(row) != null
+        TaskPart.Checklist -> checkItems(text).isNotEmpty()
+        TaskPart.Reply -> replyDrafts(row).isNotEmpty()
+        TaskPart.Repeat -> row.status == "open"
+        TaskPart.Subtask -> !readOnly && (row.status == "open" || row.status == "done")
+        TaskPart.Links -> linksIn(text).isNotEmpty()
+        else -> true
+    }
+}
+
+// The replies to pick from on a Slack ask that is still open.
+fun replyDrafts(row: Row): List<Suggestion> =
+    if (row.source == "slack" && (row.status == "open" || row.status == "suggested")) {
+        suggestionsOf(row.draft, row.str("solutions"))
+    } else {
+        emptyList()
+    }
 
 fun repeatChoices(at: Long?): List<Pair<String, String>> {
     val z = at?.let { Instant.ofEpochMilli(it).atZone(codexZone) }

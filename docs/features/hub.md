@@ -109,11 +109,13 @@ It has no reminders, priority or tag fields, estimate suggestions, time log, foc
   "friday 10", "next tue 3pm", "in 3 days 3pm", "end of week" and repeats (`parse-when.json`)
 - A row swipes right for Done and left to snooze, far left to delete. The row menu has Open, Move to today, Snooze,
   Tomorrow, Move to the other profile and Delete, and a long press starts selection
-- The task sheet has the due date (`date-sheet.json`), repeat with Skip to the next time, the links in the notes with
-  their page titles (`/api/link-title`), the checklist, and Related last, under the buttons
+- The task sheet opens with what you act on: title and notes (8 lines until tapped), the checklist, the draft reply, the
+  due date (`date-sheet.json`) and the buttons. Under them are Snooze, Repeat with Skip to the next time, Add subtask, the
+  links in the notes with their page titles (`/api/link-title`), and Related last (`taskParts` in `CodexLogic.kt`)
 - Priority, tags, reminders, estimates and time spent are not shown. They still sync, and an edit leaves them as they are
-- Its foot has Done, Move, Ask Claude, Tidy (the hub's parse cleans the title and notes and reads a due time), Start a
-  chat, which opens a coding chat with the task as its first message (`task-chat-prompt.json`), and Delete
+- Its buttons are Done, or Mine and Not mine on a task to review, the source, Open meeting and Ask Claude. The More menu
+  has Start a chat, which opens a coding chat with the task as its first message (`task-chat-prompt.json`), Tidy (the
+  hub's parse cleans the title and notes and reads a due time), Copy draft, Move, Not mine on an ask, and Delete
 - "Is this yours?" rows have Mine and Not mine
 - Picking a new due time for a repeating task moves its rule with it (`cadence.json`)
 

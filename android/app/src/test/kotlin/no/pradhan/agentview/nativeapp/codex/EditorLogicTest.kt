@@ -27,6 +27,22 @@ class EditorLogicTest {
         assertEquals(mapOf("text" to "more"), editorPatch(row, "task a", "more\n"))
     }
 
+    @Test fun theTaskSheetOpensWithWhatYouActOn() {
+        val note = "Look at https://docs.example.com\n- [ ] Ask Ada"
+        val ask = item("a", "open", null, WORK, "source" to "slack", "draft" to "Yes, on Friday", "text" to note)
+        assertEquals(
+            listOf(
+                TaskPart.Text, TaskPart.Checklist, TaskPart.Reply, TaskPart.Due, TaskPart.Buttons, TaskPart.Snooze,
+                TaskPart.Repeat, TaskPart.Subtask, TaskPart.Links, TaskPart.Related
+            ),
+            taskParts(ask, note, readOnly = false)
+        )
+        assertEquals(
+            listOf(TaskPart.Text, TaskPart.Due, TaskPart.Buttons, TaskPart.Snooze, TaskPart.Related),
+            taskParts(item("a", "suggested"), "", readOnly = false)
+        )
+    }
+
     @Test fun quickAddReadsTheTimeAndLeavesTagsAndDurationsAsTyped() {
         val timed = parseCapture("#home write doc friday 10:00 30m", null, false, NOW)
         assertEquals("#home write doc 30m", timed.title)
