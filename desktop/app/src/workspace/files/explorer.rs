@@ -1,4 +1,4 @@
-// The Explorer pane: Open Editors, then the chat folder as a tree (folders open on click and load on first open,
+// The Explorer pane: the chat folder as a tree (folders open on click and load on first open,
 // files open in the editor, git changes tinted), then the Outline and Timeline folds. The Files header creates,
 // renames (a new folder in the path moves it) and deletes (to the trash) the selected entry.
 use crate::theme::kit::Tip as _;
@@ -11,7 +11,7 @@ use gpui_kit::component::menu::{ContextMenuExt, PopupMenuItem};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::{OpenFile, PreviewFile, Search, TreeRow, fetch, join, moved_path, outline, parent_of, tree_rows};
+use super::{OpenFile, PreviewFile, TreeRow, fetch, join, moved_path, outline, parent_of, tree_rows};
 use crate::net::{Api, GraphCommit, NO_ANSWER, NO_SERVER, NetResult, TreeEntry, has_language};
 use crate::sidebar::parts;
 use crate::theme::{Theme, file_icon, icons, kit, tokens};
@@ -36,17 +36,15 @@ pub struct Explorer {
     // Why a folder could not be listed.
     unread: Option<String>,
     input: Entity<InputState>,
-    search: Entity<Search>,
-    // The editor's open files with their unsaved state, and the shown one.
-    pub open: Vec<(String, bool)>,
+    // The file the editor shows.
     pub shown: Option<String>,
     root: String,
     cwd: String,
     focus: FocusHandle,
     branch: String,
     changed: HashMap<String, String>,
-    // Open Editors, Outline and Timeline folds.
-    folds: [bool; 3],
+    // The Outline and Timeline folds.
+    folds: [bool; 2],
     // The shown file's Outline symbols and Timeline commits, and the file each was loaded for.
     symbols: Vec<outline::Symbol>,
     commits: Vec<GraphCommit>,
@@ -61,11 +59,6 @@ pub struct Explorer {
 
 impl EventEmitter<OpenFile> for Explorer {}
 impl EventEmitter<PreviewFile> for Explorer {}
-
-// Asks the editor to close a file.
-pub struct CloseFile(pub String);
-
-impl EventEmitter<CloseFile> for Explorer {}
 
 // A file or folder was moved to `to`, or deleted without one.
 pub struct Moved {
@@ -84,7 +77,7 @@ pub struct ShowCommit {
 impl EventEmitter<ShowCommit> for Explorer {}
 
 impl Explorer {
-    pub fn new(api: Api, search: Entity<Search>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(api: Api, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let input = cx.new(|cx| InputState::new(window, cx));
         let sub = cx.subscribe(&input, |e, _, ev: &InputEvent, cx| {
             if let InputEvent::PressEnter { .. } = ev {
@@ -104,15 +97,13 @@ impl Explorer {
             error: None,
             unread: None,
             input,
-            search,
-            open: vec![],
             shown: None,
             root: String::new(),
             cwd: String::new(),
             focus: cx.focus_handle(),
             branch: String::new(),
             changed: HashMap::new(),
-            folds: [true, false, false],
+            folds: [false, false],
             symbols: vec![],
             commits: vec![],
             loaded: [String::new(), String::new()],
@@ -132,14 +123,12 @@ impl Explorer {
         }
     }
 
-    pub fn set_open(&mut self, open: Vec<(String, bool)>, shown: Option<String>, cx: &mut Context<Self>) {
-        if open == self.open && shown == self.shown {
+    pub fn set_shown(&mut self, shown: Option<String>, cx: &mut Context<Self>) {
+        if shown == self.shown {
             return;
         }
-        let follow = shown != self.shown;
-        self.open = open;
         self.shown = shown.clone();
-        if let Some(path) = shown.filter(|_| follow) {
+        if let Some(path) = shown {
             let mut p = parent_of(&path);
             while !p.is_empty() {
                 self.expanded.insert(p.to_owned());
@@ -161,7 +150,7 @@ impl Explorer {
         if self.chat.is_empty() {
             return;
         }
-        if self.folds[1] && self.loaded[0] != path {
+        if self.folds[0] && self.loaded[0] != path {
             self.loaded[0] = path.clone();
             let (api, chat, p, at) = (self.api.clone(), self.chat.clone(), path.clone(), path.clone());
             fetch(
@@ -196,7 +185,7 @@ impl Explorer {
                 },
             );
         }
-        if self.folds[2] && self.loaded[1] != path {
+        if self.folds[1] && self.loaded[1] != path {
             self.loaded[1] = path.clone();
             let (api, chat, p) = (self.api.clone(), self.chat.clone(), path.clone());
             fetch(
@@ -542,103 +531,6 @@ impl Render for Explorer {
                 })
         };
 
-        // Open Editors.
-        let editors_open = self.folds[0];
-        let count = self.open.len();
-        let mut editors = header("open-editors", "Open editors", Some((0, editors_open)))
-            .when(count > 0, |d| {
-                d.child(
-                    act("close-all", "close-all", "Close all")
-                        .invisible()
-                        .group_hover("open-editors", |s| s.visible())
-                        .on_click(cx.listener(|e, _, _, cx| {
-                            for (p, _) in e.open.clone() {
-                                cx.emit(CloseFile(p));
-                            }
-                            cx.stop_propagation();
-                        })),
-                )
-                .child(parts::count_pill(count, &c))
-            })
-            .into_any_element();
-        let mut editor_rows: Vec<AnyElement> = vec![];
-        if editors_open {
-            for (i, (path, dirty)) in self.open.iter().enumerate() {
-                let (dir, name) = path.rsplit_once('/').unwrap_or(("", path));
-                let on = self.shown.as_deref() == Some(path.as_str());
-                let group: SharedString = format!("oe-{i}").into();
-                let (open_path, close_path) = (path.clone(), path.clone());
-                editor_rows.push(
-                    div()
-                        .id(("oe", i))
-                        .group(group.clone())
-                        .flex()
-                        .items_center()
-                        .gap(tokens::SPACE_6)
-                        .h(tokens::H_TREE)
-                        .pl(px(28.))
-                        .pr(tokens::SPACE_12)
-                        .whitespace_nowrap()
-                        .overflow_hidden()
-                        .cursor_pointer()
-                        .when(on, |d| d.bg(c.list_selected))
-                        .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
-                        .child(file_icon::icon(name, false, false))
-                        .child(div().flex_none().child(name.to_owned()))
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w_0()
-                                .overflow_hidden()
-                                .text_ellipsis()
-                                .text_size(tokens::TEXT_SMALL)
-                                .text_color(c.fg_muted)
-                                .child(dir.to_owned()),
-                        )
-                        .child(
-                            div()
-                                .id(("oe-close", i))
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .size(px(18.))
-                                .rounded(tokens::R_ROW)
-                                .hover(|d| d.bg(c.list_selected))
-                                .when(*dirty, |d| d.child(icon("circle-filled", c.fg).size(px(10.))))
-                                .when(!*dirty, |d| {
-                                    d.invisible()
-                                        .group_hover(group.clone(), |s| s.visible())
-                                        .child(icon("close", c.fg))
-                                })
-                                .on_click(cx.listener(move |_, _, _, cx| {
-                                    cx.emit(CloseFile(close_path.clone()));
-                                    cx.stop_propagation();
-                                })),
-                        )
-                        .on_click(cx.listener(move |_, _, _, cx| {
-                            cx.emit(OpenFile {
-                                path: open_path.clone(),
-                                line: None,
-                            })
-                        }))
-                        .into_any_element(),
-                );
-            }
-            if self.open.is_empty() {
-                editor_rows.push(
-                    div()
-                        .h(tokens::H_TREE)
-                        .pl(px(28.))
-                        .text_color(c.fg_muted)
-                        .child("No open files")
-                        .into_any_element(),
-                );
-            }
-        }
-        if !editors_open {
-            editors = div().child(editors).into_any_element();
-        }
-
         // Files: header, repo row, the inline field, the tree.
         let files_header = header("files-header", "Files", None).child(
             div()
@@ -715,7 +607,6 @@ impl Render for Explorer {
             })
             .collect();
         let selected = self.selected.clone();
-        let searching = self.search.read(cx).active(cx);
         let tree = uniform_list("explorer-rows", rows.len(), move |range, _, _| {
             range
                 .map(|i| {
@@ -906,18 +797,8 @@ impl Render for Explorer {
             .size_full()
             .text_size(tokens::TEXT_BODY)
             .child(parts::title("Explorer", &c))
-            .child(editors)
-            .children(editor_rows)
-            .child(div().h(tokens::SPACE_8).flex_none())
             .child(files_header)
             .child(repo)
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .when(searching, |d| d.flex_1().min_h_0())
-                    .child(self.search.clone()),
-            )
             .children(editing)
             .children(self.confirm_delete.then(|| {
                 let path = self.selected.as_deref().unwrap_or_default();
@@ -969,14 +850,14 @@ impl Render for Explorer {
                     .flex_none()
                     .mx(tokens::SPACE_8)
             }))
-            .when(!searching, |d| d.child(tree))
-            .child(fold("outline", "Outline", 1))
-            .when(self.folds[1], |d| match unfolded(0, "ex-outline-retry") {
+            .child(tree)
+            .child(fold("outline", "Outline", 0))
+            .when(self.folds[0], |d| match unfolded(0, "ex-outline-retry") {
                 Some(failed) => d.child(failed),
                 None => d.child(fold_list(outline_rows, "No symbols")),
             })
-            .child(fold("timeline", "Timeline", 2))
-            .when(self.folds[2], |d| match unfolded(1, "ex-timeline-retry") {
+            .child(fold("timeline", "Timeline", 1))
+            .when(self.folds[1], |d| match unfolded(1, "ex-timeline-retry") {
                 Some(failed) => d.child(failed),
                 None => d.child(fold_list(timeline_rows, "No commits")),
             })

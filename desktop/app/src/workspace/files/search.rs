@@ -95,11 +95,6 @@ impl Search {
         self.search(cx);
     }
 
-    // A query is typed, so its results stand in for the Explorer tree.
-    pub fn active(&self, cx: &App) -> bool {
-        !self.q.read(cx).value().trim().is_empty()
-    }
-
     pub fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
         self.q.update(cx, |i, cx| i.focus(window, cx));
     }
@@ -360,7 +355,6 @@ impl Render for Search {
                 if files == 1 { "file" } else { "files" },
             )),
         };
-        let active = !self.q.read(cx).value().trim().is_empty();
         let form = div()
             .flex()
             .gap(px(2.))
@@ -407,11 +401,10 @@ impl Render for Search {
         div()
             .flex()
             .flex_col()
-            .when(active, |d| d.size_full())
-            .w_full()
+            .size_full()
             .gap(tokens::SPACE_4)
-            .py(tokens::SPACE_4)
             .text_size(tokens::TEXT_BODY)
+            .child(parts::title("Search", &c))
             .child(form)
             .child(div().flex().justify_end().pr(tokens::SPACE_12).child(
                 tool("details", "ellipsis", self.show_details).on_click(cx.listener(|s, _, _, cx| {
@@ -455,17 +448,16 @@ impl Render for Search {
                     .text_color(c.fg_muted)
                     .child(s)
             }))
-            .when(active, |d| {
-                d.child(
-                    div()
-                        .id("search-hits")
-                        .flex()
-                        .flex_col()
-                        .flex_1()
-                        .overflow_y_scroll()
-                        .children(groups),
-                )
-            })
+            .child(
+                div()
+                    .id("search-hits")
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .children(groups),
+            )
     }
 }
 

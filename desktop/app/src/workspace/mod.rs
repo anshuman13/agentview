@@ -1,5 +1,5 @@
-// The chat folder's workspace: the editor (or the history graph) with the terminal panel under it, the explorer
-// (with search across files) or Source Control pane the sidebar shows, and the ⌘P switcher over the window.
+// The chat folder's workspace: the editor (or the history graph) with the terminal panel under it, the Explorer,
+// Search or Source Control pane the sidebar shows, and the ⌘P switcher over the window.
 pub mod changes;
 pub mod editor;
 pub mod files;
@@ -11,13 +11,14 @@ use crate::store::{Changed, ShowFile, ShowRange, Store};
 use changes::history::{CloseHistory, History};
 use changes::{Changes, OpenDiff, ShowHistory, Wrote};
 use editor::{Editor, GitChanged};
-use files::{CloseFile, Explorer, Moved, OpenFile, PreviewFile, Search, ShowCommit, Switcher, search::FilesChanged};
+use files::{Explorer, Moved, OpenFile, PreviewFile, Search, ShowCommit, Switcher, search::FilesChanged};
 use std::path::PathBuf;
 use terminal::Terminal;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pane {
     Explorer,
+    Search,
     Changes,
 }
 
@@ -45,7 +46,7 @@ impl Workspace {
     pub fn new(store: Entity<Store>, dir: PathBuf, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let api = store.read(cx).api();
         let search = cx.new(|cx| Search::new(api.clone(), window, cx));
-        let explorer = cx.new(|cx| Explorer::new(api.clone(), search.clone(), window, cx));
+        let explorer = cx.new(|cx| Explorer::new(api.clone(), window, cx));
         let switcher = cx.new(|cx| Switcher::new(api.clone(), window, cx));
         let changes = cx.new(|cx| Changes::new(api.clone(), window, cx));
         let history = cx.new(|cx| History::new(api.clone(), window, cx));
@@ -124,15 +125,9 @@ impl Workspace {
                 w.editor.update(cx, |e, cx| e.focus_shown(cx));
                 cx.notify();
             }),
-            cx.subscribe(&explorer, |w, _, ev: &CloseFile, cx| {
-                w.editor.update(cx, |e, cx| e.close_everywhere(&ev.0, cx))
-            }),
             cx.observe(&editor, |w, editor, cx| {
-                let (open, shown) = {
-                    let e = editor.read(cx);
-                    (e.open_files(), e.shown().map(str::to_owned))
-                };
-                w.explorer.update(cx, |x, cx| x.set_open(open, shown, cx));
+                let shown = editor.read(cx).shown().map(str::to_owned);
+                w.explorer.update(cx, |x, cx| x.set_shown(shown, cx));
             }),
             cx.subscribe_in(&editor, window, |w, _, _: &GitChanged, window, cx| {
                 w.changes.update(cx, |c, cx| c.refresh(cx));
@@ -272,6 +267,7 @@ impl Workspace {
         self.pane = pane;
         match pane {
             Pane::Explorer => self.explorer.update(cx, |e, cx| e.refresh(cx)),
+            Pane::Search => {}
             Pane::Changes => self.changes.update(cx, |c, cx| c.refresh(cx)),
         }
         cx.notify();
@@ -281,6 +277,7 @@ impl Workspace {
     pub fn pane_view(&self) -> AnyView {
         match self.pane {
             Pane::Explorer => self.explorer.clone().into(),
+            Pane::Search => self.search.clone().into(),
             Pane::Changes => self.changes.clone().into(),
         }
     }

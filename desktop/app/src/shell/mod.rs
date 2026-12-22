@@ -504,7 +504,8 @@ impl Shell {
             composer.update(cx, |c, cx| c.stop_voice(cx));
         }
         let pane = match page {
-            Page::Search | Page::Files => Some(Pane::Explorer),
+            Page::Files => Some(Pane::Explorer),
+            Page::Search => Some(Pane::Search),
             Page::Changes => Some(Pane::Changes),
             _ => None,
         };
@@ -830,7 +831,7 @@ impl Shell {
 
     fn find_in_files(&mut self, _: &FindInFiles, window: &mut Window, cx: &mut Context<Self>) {
         self.close_overlay(window, cx);
-        self.sidebar.update(cx, |s, cx| s.open_page(Page::Files, cx));
+        self.sidebar.update(cx, |s, cx| s.open_page(Page::Search, cx));
         let search = self.workspace.read(cx).search.clone();
         search.update(cx, |s, cx| s.focus(window, cx));
     }
