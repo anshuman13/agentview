@@ -353,8 +353,23 @@ pub fn repo_name(repo: &str) -> String {
         .to_string()
 }
 
-pub fn hidden_text(n: usize) -> String {
-    format!("{n} {} hidden", if n == 1 { "card" } else { "cards" })
+// What the board leaves out: "Check, Dropped and 2 cards hidden". An empty Dropped column is no loss, but any other
+// hidden column is named, since this line is the way back to it.
+pub fn hidden_line(columns: &[String], cards: &[Card], left_out: usize) -> Option<String> {
+    let mut parts: Vec<String> = columns
+        .iter()
+        .filter(|col| *col != "dropped" || cards.iter().any(|c| c.column == "dropped"))
+        .map(|col| column_label(col).to_string())
+        .collect();
+    if left_out > 0 {
+        parts.push(format!("{left_out} {}", if left_out == 1 { "card" } else { "cards" }));
+    }
+    let last = parts.pop()?;
+    Some(if parts.is_empty() {
+        format!("{last} hidden")
+    } else {
+        format!("{} and {last} hidden", parts.join(", "))
+    })
 }
 
 pub fn moved_text(col: &str, count: usize, limit: Option<i64>) -> String {

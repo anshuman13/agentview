@@ -2,8 +2,8 @@ use gpui_kit::KeyContext;
 use serde_json::{Value, json};
 
 use super::rules::{
-    Card, Grid, column_of, drop_order, format_tokens, lanes, parse_tokens, read_view, sort_cards, token_chip,
-    view_cards, wip,
+    Card, Grid, column_of, drop_order, format_tokens, hidden_line, lanes, parse_tokens, read_view, sort_cards,
+    token_chip, view_cards, wip,
 };
 
 fn fixture(name: &str) -> Value {
@@ -158,4 +158,21 @@ fn the_arrows_stay_in_a_lane() {
     assert_eq!(at(&plain, "a1", 0, 1), Some(("ideas", 1)));
     assert_eq!(at(&plain, "a2", 0, -1), Some(("ideas", 1)));
     assert_eq!(at(&plain, "b2", 1, 0), Some(("planned", 1)));
+}
+
+#[test]
+fn a_hidden_column_can_always_be_brought_back() {
+    let dropped = [card(&json!({ "id": "a", "board": "dropped" }))];
+    let line = |cols: &[&str], cards: &[Card], n| {
+        let cols: Vec<String> = cols.iter().map(|c| c.to_string()).collect();
+        hidden_line(&cols, cards, n)
+    };
+    assert_eq!(line(&["dropped"], &[], 0), None);
+    assert_eq!(line(&["dropped"], &dropped, 0).as_deref(), Some("Dropped hidden"));
+    assert_eq!(line(&["check", "dropped"], &[], 0).as_deref(), Some("Check hidden"));
+    assert_eq!(line(&[], &dropped, 1).as_deref(), Some("1 card hidden"));
+    assert_eq!(
+        line(&["check", "dropped"], &dropped, 2).as_deref(),
+        Some("Check, Dropped and 2 cards hidden")
+    );
 }

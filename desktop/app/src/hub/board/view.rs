@@ -1,5 +1,5 @@
-// How the Board draws: the head with the view choices, the hidden-columns row, columns (or lanes by repo, or the
-// list) of cards, the hidden-cards line and the card sheet beside them.
+// How the Board draws: the head with the layout and the filter menu, columns (or lanes by repo, or the list) of cards,
+// the line for what is hidden and the card sheet beside them.
 use crate::theme::kit::Tip as _;
 use gpui_kit::component::input::Input;
 use gpui_kit::prelude::*;
@@ -7,178 +7,130 @@ use gpui_kit::*;
 use serde_json::Value;
 
 use super::rules::{
-    COLUMNS, Card, ORDERS, PERIODS, column_label, hidden_text, lanes, repo_name, token_chip, token_total, wip,
+    BoardView, COLUMNS, Card, column_label, hidden_line, lanes, repo_name, token_chip, token_total, wip,
 };
 use super::{Board, CONTEXT};
+use crate::hub::menu::{self, Entry};
 use crate::hub::sheet_alone;
-use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
-const COLUMN_W: f32 = 260.;
+// The columns share the page's width down to this, then the board scrolls.
+const COLUMN_MIN: f32 = 220.;
 const SHEET_W: Pixels = px(340.);
 
-// The full width of a row of columns: without it the row is as wide as the page, which then has nothing to scroll to.
+// The least width of a row of columns: without it the row is as wide as the page, which then has nothing to scroll to.
 fn row_width(columns: usize) -> Pixels {
     let n = columns as f32;
-    px(COLUMN_W) * n + tokens::SPACE_12 * (n - 1.).max(0.) + px(64.)
+    px(COLUMN_MIN) * n + tokens::SPACE_12 * (n - 1.).max(0.) + px(64.)
 }
 
-fn next_of<'a>(all: &[&'a str], now: &str) -> &'a str {
-    let i = all.iter().position(|x| *x == now).map_or(0, |i| (i + 1) % all.len());
-    all[i]
-}
-
-fn title_case(s: &str) -> String {
-    let mut c = s.chars();
-    c.next().map_or(String::new(), |f| f.to_uppercase().chain(c).collect())
-}
-
-fn tone(col: &str, c: &Colors) -> Hsla {
-    match col {
-        "planned" => c.accent,
-        "building" => c.accent,
-        "check" => c.warn,
-        "done" => c.ok,
-        "dropped" => c.border_strong,
-        _ => c.fg_muted,
-    }
-}
-
-fn dot(color: Hsla) -> Div {
-    div().flex_none().size(px(8.)).rounded_full().bg(color)
+// An entry of the filter menu that changes the saved view.
+fn choice(
+    label: impl Into<SharedString>,
+    on: bool,
+    cx: &Context<Board>,
+    set: impl Fn(&mut BoardView) + 'static,
+) -> Entry {
+    let me = cx.entity().downgrade();
+    Entry::toggle(label, on, move |_, cx| {
+        let _ = me.update(cx, |b, cx| b.save_view(|v| set(v), cx));
+    })
 }
 
 impl Board {
+    // Which cards show and how: the repo, the order, lanes, and since when the done ones.
+    fn filter_el(&self, v: &BoardView, cards: &[Card], cx: &Context<Self>) -> impl IntoElement + use<> {
+        let mut repos: Vec<&String> = cards.iter().filter_map(|c| c.repo.as_ref()).collect();
+        repos.sort();
+        repos.dedup();
+        let mut entries = Vec::new();
+        if !repos.is_empty() {
+            entries.push(choice("All repos", v.repo.is_none(), cx, |v| v.repo = None));
+        }
+        for repo in repos {
+            let to = repo.clone();
+            entries.push(choice(repo_name(repo), v.repo.as_ref() == Some(repo), cx, move |v| {
+                v.repo = Some(to.clone());
+            }));
+        }
+        let orders = [
+            ("manual", "Manual order"),
+            ("priority", "By priority"),
+            ("newest", "Newest first"),
+        ];
+        for (i, (order, label)) in orders.into_iter().enumerate() {
+            let entry = choice(label, v.order == order, cx, move |v| v.order = order.into());
+            entries.push(if i == 0 { entry.apart() } else { entry });
+        }
+        if v.layout != "list" {
+            let next = if v.rows == "repo" { "none" } else { "repo" };
+            entries.push(choice("Lanes by repo", v.rows == "repo", cx, move |v| v.rows = next.into()).apart());
+        }
+        let periods = [
+            ("week", "Done this week"),
+            ("month", "Done this month"),
+            ("all", "All that is done"),
+        ];
+        for (i, (period, label)) in periods.into_iter().enumerate() {
+            let entry = choice(label, v.period == period, cx, move |v| v.period = period.into());
+            entries.push(if i == 0 { entry.apart() } else { entry });
+        }
+        let plain = v.repo.is_none() && v.order == "manual" && !v.has_lanes() && v.period == "week";
+        menu::filter_on("board-filter", !plain, entries)
+    }
+
     fn head(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let shown = self.shown(cx);
         let v = &shown.view;
-        let mut repos: Vec<String> = shown.cards.iter().filter_map(|c| c.repo.clone()).collect();
-        repos.sort();
-        repos.dedup();
-        let repo_label = v.repo.as_deref().map_or("All repos".to_string(), repo_name);
         let layout = |id: &'static str, value: &'static str, label: &'static str| {
             kit::seg_item(id, label, (v.layout == "list") == (value == "list"), &c)
                 .on_click(cx.listener(move |b, _, _, cx| b.save_view(|v| v.layout = value.into(), cx)))
         };
-        let bar = div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap(tokens::SPACE_4)
-            .child(kit::segmented(
-                [
-                    layout("board-layout-board", "board", "Board"),
-                    layout("board-layout-list", "list", "List"),
-                ],
-                &c,
-            ))
-            .child(div().w(tokens::SPACE_4))
-            .when(v.layout != "list", |d| {
-                d.child(
-                    kit::action(
-                        "board-rows",
-                        if v.rows == "repo" { "Lanes by repo" } else { "No lanes" },
-                        "split-horizontal",
-                        &c,
-                    )
-                    .on_click(cx.listener(|b, _, _, cx| {
-                        b.save_view(
-                            |v| v.rows = if v.rows == "repo" { "none".into() } else { "repo".into() },
-                            cx,
-                        )
-                    })),
-                )
-            })
-            .child(
-                kit::action(
-                    "board-order",
-                    format!("Order: {}", title_case(&v.order)),
-                    "list-filter",
-                    &c,
-                )
-                .on_click(cx.listener(|b, _, _, cx| b.save_view(|v| v.order = next_of(&ORDERS, &v.order).into(), cx))),
-            )
-            .child(
-                kit::action(
-                    "board-period",
-                    format!("Done: {}", title_case(&v.period)),
-                    "history",
-                    &c,
-                )
-                .on_click(
-                    cx.listener(|b, _, _, cx| b.save_view(|v| v.period = next_of(&PERIODS, &v.period).into(), cx)),
-                ),
-            )
-            .when(!repos.is_empty(), |d| {
-                d.child(
-                    kit::action("board-repo", repo_label, "repo", &c).on_click(cx.listener(move |b, _, _, cx| {
-                        let repos = repos.clone();
-                        b.save_view(
-                            move |v| {
-                                let i = v.repo.as_ref().and_then(|r| repos.iter().position(|x| x == r));
-                                v.repo = match i {
-                                    None => repos.first().cloned(),
-                                    Some(i) => repos.get(i + 1).cloned(),
-                                };
-                            },
-                            cx,
-                        )
-                    })),
-                )
-            });
-        div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_16)
-            .px(px(32.))
-            .pt(tokens::SPACE_24)
-            .pb(tokens::SPACE_16)
-            .child(
-                kit::title_bar("Board", None, &c).child(
+        let layouts = kit::segmented(
+            [
+                layout("board-layout-board", "board", "Board"),
+                layout("board-layout-list", "list", "List"),
+            ],
+            &c,
+        );
+        div().px(px(32.)).pt(tokens::SPACE_24).pb(tokens::SPACE_16).child(
+            kit::title_bar("Board", None, &c)
+                .child(layouts)
+                .child(self.filter_el(v, &shown.cards, cx))
+                .child(
                     kit::primary("board-new", "Add card", "add", &c)
                         .on_click(cx.listener(|b, _, window, cx| b.add_idea(window, cx))),
                 ),
-            )
-            .child(bar)
+        )
     }
 
-    fn rail(&self, cx: &mut Context<Self>) -> Option<Div> {
+    // What is hidden, with the way to show it.
+    fn foot(&self, cx: &mut Context<Self>) -> Option<Div> {
         let c = Theme::of(cx).c;
         let shown = self.shown(cx);
-        let (v, cards) = (&shown.view, &shown.cards);
-        if v.hidden.is_empty() {
-            return None;
-        }
-        let buttons = v.hidden.iter().map(|col| {
-            let n = cards.iter().filter(|c| c.column == col.as_str()).count();
-            let col = col.clone();
-            kit::action(
-                SharedString::from(format!("board-show-{col}")),
-                format!("{} {n}", column_label(&col)),
-                "eye",
-                &c,
+        let said = hidden_line(&shown.view.hidden, &shown.cards, shown.hidden)?;
+        let all = kit::action("board-show-all", "Show all", "eye", &c).on_click(cx.listener(|b, _, _, cx| {
+            b.save_view(
+                |v| {
+                    v.period = "all".into();
+                    v.repo = None;
+                    v.hidden.clear();
+                },
+                cx,
             )
-            .on_click(cx.listener(move |b, _, _, cx| {
-                let col = col.clone();
-                b.save_view(move |v| v.hidden.retain(|h| *h != col), cx)
-            }))
-        });
+        }));
         Some(
             div()
                 .flex()
-                .flex_wrap()
                 .items_center()
-                .gap(tokens::SPACE_4)
+                .gap(tokens::SPACE_8)
                 .px(px(32.))
-                .pb(tokens::SPACE_12)
-                .child(
-                    div()
-                        .text_size(tokens::TEXT_SMALL)
-                        .text_color(c.fg_muted)
-                        .child("Hidden"),
-                )
-                .children(buttons),
+                .py(tokens::SPACE_8)
+                .text_size(tokens::TEXT_SMALL)
+                .text_color(c.fg_muted)
+                .child(said)
+                .child(all),
         )
     }
 
@@ -208,8 +160,10 @@ impl Board {
         } else {
             None
         };
-        let chip = has("tokens")
-            .then(|| token_chip(Some(token_total(info.and_then(|i| i.get("tokens")))), card.est))
+        // An estimate alone says nothing yet.
+        let used = token_total(info.and_then(|i| i.get("tokens")));
+        let chip = (has("tokens") && used > 0.0)
+            .then(|| token_chip(Some(used), card.est))
             .flatten();
         let picked = self.cursor.as_deref() == Some(card.id.as_str());
         let id = card.id.clone();
@@ -288,7 +242,9 @@ impl Board {
             .gap(tokens::SPACE_8)
             .h(px(28.))
             .px(tokens::SPACE_4)
-            .child(dot(tone(col, &c)))
+            .when(col == "building", |d| {
+                d.child(div().flex_none().size(px(8.)).rounded_full().bg(c.agent))
+            })
             .child(
                 div()
                     .text_size(tokens::TEXT_SMALL)
@@ -330,7 +286,6 @@ impl Board {
             .flex()
             .flex_col()
             .flex_none()
-            .w(px(COLUMN_W))
             .gap(tokens::SPACE_8)
             .p(tokens::SPACE_8)
             .rounded(tokens::R_CARD)
@@ -382,11 +337,12 @@ impl Board {
         if !v.has_lanes() || all.is_empty() {
             let els: Vec<Div> = cols
                 .iter()
-                .map(|(col, cards)| self.column_el(col, cards, None, cx))
+                .map(|(col, cards)| self.column_el(col, cards, None, cx).flex_1().min_w(px(COLUMN_MIN)))
                 .collect();
             return div()
                 .flex()
                 .items_start()
+                .w_full()
                 .min_w(row_width(cols.len()))
                 .gap(tokens::SPACE_12)
                 .px(px(32.))
@@ -414,6 +370,8 @@ impl Board {
                 .map(|(col, cards)| {
                     let mine: Vec<Card> = cards.iter().filter(|x| x.repo == lane).cloned().collect();
                     self.column_el(col, &mine, Some(&lane), cx)
+                        .flex_1()
+                        .min_w(px(COLUMN_MIN))
                 })
                 .collect();
             els.push(
@@ -425,6 +383,7 @@ impl Board {
                     )))
                     .flex()
                     .items_start()
+                    .w_full()
                     .min_w(row_width(cols.len()))
                     .gap(tokens::SPACE_12)
                     .px(px(32.))
@@ -576,7 +535,6 @@ impl Render for Board {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let shown = self.shown(cx);
-        let (cols, hidden) = (&shown.columns, shown.hidden);
         let empty = shown.cards.is_empty() && self.adding.is_none();
         let body = if empty {
             div()
@@ -610,33 +568,11 @@ impl Render for Board {
                 )
                 .into_any_element()
         } else {
-            self.columns_el(cols, cx)
+            self.columns_el(&shown.columns, cx)
         };
         let sheet = self.sheet_card(cx).map(|card| self.sheet_el(&card, cx));
-        let hidden_line = (hidden > 0).then(|| {
-            div()
-                .flex()
-                .items_center()
-                .gap(tokens::SPACE_8)
-                .px(px(32.))
-                .py(tokens::SPACE_8)
-                .text_size(tokens::TEXT_SMALL)
-                .text_color(c.fg_muted)
-                .child(hidden_text(hidden))
-                .child(
-                    kit::action("board-show-all", "Show all", "eye", &c).on_click(cx.listener(|b, _, _, cx| {
-                        b.save_view(
-                            |v| {
-                                v.period = "all".into();
-                                v.repo = None;
-                            },
-                            cx,
-                        )
-                    })),
-                )
-        });
+        let foot = self.foot(cx);
         let alone = sheet.is_some() && sheet_alone(self.room, SHEET_W);
-        let rail = self.rail(cx);
         let close = cx.listener(|b, undo: &bool, _, cx| b.close_note(*undo, cx));
         let note = self.note.el("board-note", close, &c);
         let page = div()
@@ -651,7 +587,6 @@ impl Render for Board {
                         .min_w_0()
                         .h_full()
                         .child(self.head(cx))
-                        .children(rail)
                         .child(
                             kit::sideways(div().id("board-scroll"), &self.reveal.scroll)
                                 .flex_1()
@@ -660,7 +595,7 @@ impl Render for Board {
                                 .pb(tokens::SPACE_16)
                                 .child(body),
                         )
-                        .children(hidden_line),
+                        .children(foot),
                 )
             })
             .children(sheet);

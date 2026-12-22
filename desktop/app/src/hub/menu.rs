@@ -17,6 +17,8 @@ pub struct Entry {
     pub label: SharedString,
     icon: &'static str,
     danger: bool,
+    // Starts a new part of the menu, with a line above.
+    apart: bool,
     on: bool,
     act: Act,
 }
@@ -31,6 +33,7 @@ impl Entry {
             label: label.into(),
             icon,
             danger: false,
+            apart: false,
             on: false,
             act: Rc::new(act),
         }
@@ -48,6 +51,11 @@ impl Entry {
         self.danger = true;
         self
     }
+
+    pub fn apart(mut self) -> Self {
+        self.apart = true;
+        self
+    }
 }
 
 fn icon(name: &str) -> Icon {
@@ -56,7 +64,7 @@ fn icon(name: &str) -> Icon {
 
 fn fill(menu: PopupMenu, entries: &[Entry]) -> PopupMenu {
     entries.iter().enumerate().fold(menu, |m, (i, e)| {
-        let m = if e.danger && i > 0 && !entries[i - 1].danger {
+        let m = if i > 0 && (e.apart || e.danger && !entries[i - 1].danger) {
             m.separator()
         } else {
             m
@@ -131,6 +139,11 @@ pub fn more(id: &'static str, entries: Vec<Entry>) -> impl IntoElement {
 // The filters of a page, at the right of its search field. It stays lit while one is on.
 pub fn filter(id: &'static str, entries: Vec<Entry>) -> impl IntoElement {
     let on = entries.iter().any(|e| e.on);
+    filter_on(id, on, entries)
+}
+
+// The same for choices of which one always has the tick: `on` says whether they narrow or change what shows.
+pub fn filter_on(id: &'static str, on: bool, entries: Vec<Entry>) -> impl IntoElement {
     Button::new(id)
         .icon(icon("list-filter"))
         .ghost()

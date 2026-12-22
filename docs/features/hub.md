@@ -329,11 +329,13 @@ A planning board of cards in Ideas, Planned, Building, Check, Done and Dropped t
 - A build chat started on a card's spec in the card's repo links itself to the card (`server/src/board/link.ts`) and never
   moves it
 
-**Desktop** (`desktop/app/src/hub/board/`): the head cycles Layout (Board, List), Lanes by repo, Order, the Done period and
-the repo filter. Hidden columns have Show buttons, and "N cards hidden" has Show all. A column header has its count or
-limit, + and Hide. Arrows move the cursor, ⌥ with an arrow moves the card and Enter opens the sheet: title, column,
-priority, repo, spec, tokens, linked chat count, Drop and Delete with Undo. It has no drag, card menus, tags, linked chat
-list, and no way to set limits or card fields.
+**Desktop** (`desktop/app/src/hub/board/`): the header has Board or List, the filter menu and Add card. The menu has the
+repo, the order, Lanes by repo and the Done period. The columns share the page's width down to 220 px each, then the board
+scrolls. One line at the foot names what is hidden, "Dropped and 2 cards hidden", with Show all, which also ends the repo
+filter and the Done period; an empty hidden Dropped column does not count. A card shows tokens once some are used. A column
+header has its count or limit, + and Hide, and only Building has a dot. Arrows move the cursor, ⌥ with an arrow moves the
+card and Enter opens the sheet: title, column, priority, repo, spec, tokens, linked chat count, Drop and Delete with Undo.
+It has no drag, card menus, tags, linked chat list, and no way to set limits or card fields.
 
 **Phone** (`codex/board/`): Display has the same choices plus the card fields and column toggles. Columns snap one at a
 time. A long press picks a card up to drag it, and the card menu has Open, Move to, Priority and Delete. The sheet
