@@ -33,7 +33,6 @@ import no.pradhan.agentview.nativeapp.ui.Chevron
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.SearchField
@@ -57,7 +56,6 @@ fun WikiIndexPage(
     onOpen: (Row) -> Unit,
     onClaim: (Row) -> Unit,
     onReview: () -> Unit,
-    onMemory: () -> Unit,
     onAsk: ((String) -> Unit)?
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -65,11 +63,12 @@ fun WikiIndexPage(
     val facts = remember(st.facts, profile) { st.facts.filter { matchesProfile(profile, it) } }
     val overview = remember(pages) { liveRows(pages).firstOrNull { it.str("section") == "overview" } }
     val sections = remember(pages) { wikiSections(pages) }
-    val stats = remember(facts) { statsByPage(facts) }
     val hits = remember(pages, facts, query) { searchWiki(pages, facts, query) }
     val titles = remember(pages) { pages.associate { it.id to pageTitle(it) } }
     val meetings = remember(st.meetings, profile) { st.meetings.filter { matchesProfile(profile, it) } }
-    val stale = remember(pages, facts, meetings, now / MINUTE_MS) { staleFacts(facts, pages, meetings, now) }
+    val stale = remember(pages, facts, meetings, now / MINUTE_MS) {
+        staleFacts(pageFacts(facts), pages, meetings, now)
+    }
     val drift = remember(pages, facts, meetings, now / MINUTE_MS) { driftFacts(facts, pages, meetings, now) }
     var sheet by remember { mutableStateOf<IndexSheet?>(null) }
     val archived = remember(pages, query) { searchArchived(pages, query) }
@@ -123,13 +122,6 @@ fun WikiIndexPage(
                     onClick = onReview,
                     trailing = { Chevron() }
                 )
-                Hairline()
-                ListRow(
-                    "Memory",
-                    plural(stats[null]?.claims ?: 0, "claim"),
-                    onClick = onMemory,
-                    trailing = { Chevron() }
-                )
             }
         }
         pageSections(overview, sections, facts, readOnly, actions, onOpen) { sheet = IndexSheet.Create }
@@ -177,31 +169,25 @@ fun WikiPageView(
     onBack: () -> Unit,
     onOpenChat: (String) -> Unit,
     anchor: String? = null,
-    onRemember: ((String) -> Unit)? = null,
     onAsk: ((String) -> Unit)? = null,
     readOnly: Boolean = false,
     onTask: (Row) -> Unit = {},
     onMeeting: (Row) -> Unit = {}
 ) {
-    val memory = page.id == MEMORY
-    val pid = if (memory) null else page.id
     val facts = remember(
         st.facts,
         page.profile,
-        profile,
-        memory
-    ) { st.facts.filter { if (memory) matchesProfile(profile, it) else it.profile == page.profile } }
-    val groups = remember(facts, pid, now / MINUTE_MS) { pageClaims(facts, pid, now) }
+    ) { st.facts.filter { it.profile == page.profile } }
+    val groups = remember(facts, page.id, now / MINUTE_MS) { pageClaims(facts, page.id, now) }
     val mentionable = remember(st.items, st.meetings) { mentionables(st.items, st.meetings) }
-    val mentions = remember(groups, mentionable, page.title) { claimMentions(groups, mentionable, page.title, memory) }
-    val older = remember(facts, pid, now / MINUTE_MS) { olderClaims(facts, pid, now) }
-    val stat = remember(facts) { statsByPage(facts)[pid] }
+    val mentions = remember(groups, mentionable, page.title) { claimMentions(groups, mentionable, page.title) }
+    val older = remember(facts, page.id, now / MINUTE_MS) { olderClaims(facts, page.id, now) }
+    val stat = remember(facts) { statsByPage(facts)[page.id] }
     var showOlder by rememberSaveable(page.key) { mutableStateOf(false) }
-    val ungiven = remember(facts, memory) { if (memory) ungivenPreferences(facts) else emptySet() }
-    val staleIds = remember(facts, pid, now / MINUTE_MS) { staleIds(facts, pid, now) }
+    val staleIds = remember(facts, page.id, now / MINUTE_MS) { staleIds(facts, page.id, now) }
     var renaming by rememberSaveable(page.key) { mutableStateOf(false) }
     var asking by rememberSaveable(page.key) { mutableStateOf(false) }
-    val proposed = remember(facts, pid) { pageProposals(facts, pid) }
+    val proposed = remember(facts, page.id) { pageProposals(facts, page.id) }
     var decided by remember(page.key) { mutableStateOf<String?>(null) }
     var rejecting by remember(page.key) { mutableStateOf(false) }
     val title = pageTitle(page)
@@ -261,12 +247,12 @@ fun WikiPageView(
     LazyColumn(Modifier.fillMaxWidth(), listState) {
         item {
             WikiPageHead(
-                page, groups, stat, now, memory, readOnly, profile, actions, proposed, decided,
+                page, groups, stat, now, readOnly, profile, actions, proposed, decided,
                 onAsk?.let { {
                     asking = true
                 }
                 },
-                { renaming = true }, onReview, onBack, onRemember,
+                { renaming = true }, onReview, onBack,
                 { rejecting = true }
             ) {
                 review.approve(
@@ -310,7 +296,6 @@ fun WikiPageView(
                     title,
                     onOpenChat,
                     stale = it.fact.id in staleIds,
-                    ungiven = it.fact.key in ungiven,
                     flash = it.fact.id == flash,
                     mentions = mentions[it.fact.key].orEmpty(),
                     onTask = onTask,
@@ -337,19 +322,11 @@ fun WikiPageView(
         }
         if (groups.isEmpty() && older.isEmpty()) {
             item {
-                if (memory) {
-                    EmptyState(
-                        "Nothing remembered yet",
-                        "Use Remember to add one",
-                        icon = "book"
-                    )
-                } else {
-                    EmptyState(
-                        "No claims yet",
-                        "They appear here as meetings, Slack threads and issues mention $title",
-                        icon = "book"
-                    )
-                }
+                EmptyState(
+                    "No claims yet",
+                    "They appear here as meetings, Slack threads and issues mention $title",
+                    icon = "book"
+                )
             }
         }
         item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }

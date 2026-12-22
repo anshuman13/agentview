@@ -5,7 +5,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
-import no.pradhan.agentview.nativeapp.app.hub.rememberInMemory
 import no.pradhan.agentview.nativeapp.app.hub.review
 import no.pradhan.agentview.nativeapp.codex.CodexOps
 import no.pradhan.agentview.nativeapp.codex.CodexState
@@ -24,13 +23,10 @@ import no.pradhan.agentview.nativeapp.codex.meetings.SeriesPage
 import no.pradhan.agentview.nativeapp.codex.meetings.newNotes
 import no.pradhan.agentview.nativeapp.codex.overview.saidOf
 import no.pradhan.agentview.nativeapp.codex.overview.saidRoute
-import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
-import no.pradhan.agentview.nativeapp.codex.wiki.MEMORY
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewListPage
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewNav
 import no.pradhan.agentview.nativeapp.codex.wiki.WikiIndexPage
 import no.pradhan.agentview.nativeapp.codex.wiki.WikiPageView
-import no.pradhan.agentview.nativeapp.codex.wiki.memoryPage
 import no.pradhan.agentview.nativeapp.codex.wiki.proposalProfile
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
@@ -65,10 +61,15 @@ fun routeTitle(route: String, st: CodexState): String = when {
 private fun jobTitle(route: String, st: CodexState) =
     st.jobs.firstOrNull { it.key == keyOf(route) && !it.deleted }?.let(::jobName) ?: "Job"
 
+// "wiki:memory", ending in #<id> to open one: the Memory page under More, not a page of the Codex tab.
+private const val MEMORY_ROUTE = "wiki:memory"
+
+fun isMemoryRoute(route: String) = route.substringBefore('#') == MEMORY_ROUTE
+
 fun claimRoute(f: Row): String = (
     f.str("page_id")?.ifEmpty {
         null
-    }?.let { "wiki:${f.profile}:$it" } ?: "wiki:$MEMORY"
+    }?.let { "wiki:${f.profile}:$it" } ?: MEMORY_ROUTE
     ) + "#${f.id}"
 
 @Composable
@@ -143,18 +144,8 @@ fun ExtraContent(
         route == "wiki" -> WikiIndexPage(
             st, profile, now, actions, hub.readOnly, {
                 push("wiki:${it.key}")
-            }, { f -> push(claimRoute(f)) }, { push("review") }, { push("wiki:$MEMORY") },
+            }, { f -> push(claimRoute(f)) }, { push("review") },
             if (hub.readOnly) null else ({ text -> hub.askCodex(text, proposalProfile(null, profile)) })
-        )
-        wikiRoute == "wiki:$MEMORY" -> WikiPageView(
-            st,
-            memoryPage(
-                st.facts.filter {
-                    matchesProfile(profile, it)
-                }
-            ),
-            profile, now, actions, ops.review, { push("review") }, pop, openChat, anchor,
-            if (hub.readOnly) null else ({ text -> hub.rememberInMemory(text, proposalProfile(null, profile)) })
         )
         route.startsWith("wiki:") -> {
             val p = st.pages.firstOrNull { it.key == keyOf(wikiRoute) && !it.deleted }

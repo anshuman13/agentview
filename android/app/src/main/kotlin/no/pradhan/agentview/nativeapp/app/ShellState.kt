@@ -14,6 +14,9 @@ class ShellState {
     val snackFloor = SnackFloor()
     val codexRoute = MutableStateFlow<String?>(null)
 
+    // The memory to show on the Memory page, by id, taken by the page.
+    val memory = MutableStateFlow<String?>(null)
+
     // A build's spec to open, taken by the shell.
     val spec = MutableStateFlow<SpecLink?>(null)
 

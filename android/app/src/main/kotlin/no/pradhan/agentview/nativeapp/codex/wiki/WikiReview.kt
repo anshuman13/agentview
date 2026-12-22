@@ -219,9 +219,9 @@ private fun rememberReviewLists(st: CodexState, profile: String?, now: Long, fil
         val meetings = st.meetings.filter { matchesProfile(profile, it) }
         ReviewLists(
             reviewList(pages, facts, filter),
-            staleFacts(facts, pages, meetings, now),
+            staleFacts(pageFacts(facts), pages, meetings, now),
             driftFacts(facts, pages, meetings, now),
-            wikiFeed(facts).take(RECENT_SHOWN),
+            wikiFeed(pageFacts(facts)).take(RECENT_SHOWN),
             pages,
             facts
         )

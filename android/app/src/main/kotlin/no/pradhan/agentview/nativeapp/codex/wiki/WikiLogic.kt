@@ -207,20 +207,6 @@ fun restatedClaim(text: String, facts: List<Row>, profile: String): Row? {
     ) { it.str("text") ?: "" }
 }
 
-const val MEMORY = "memory"
-
-// It holds the claims with no page.
-fun memoryPage(facts: List<Row>): Row = Row(
-    "pages",
-    MEMORY,
-    WORK,
-    updatedAt = liveRows(facts).filter { it.str("page_id").isNullOrEmpty() }.maxOfOrNull(::factTime) ?: 0L,
-    f = mapOf(
-        "title" to JsonPrimitive("Memory"),
-        "summary" to JsonPrimitive("What Claude remembers about you and your work outside the wiki pages.")
-    ),
-)
-
 class PageStats(val claims: Int, val contested: Int, val updated: Long)
 
 fun statsByPage(facts: List<Row>): Map<String?, PageStats> {
@@ -400,12 +386,15 @@ fun proposals(facts: List<Row>) = facts.filter {
 }.sortedByDescending { it.long("at") ?: 0L }
 
 // The proposals Review lists. Those without a page are memories, on the Memory page.
-fun reviewProposals(facts: List<Row>) = proposals(facts).filter { !it.str("page_id").isNullOrEmpty() }
+fun reviewProposals(facts: List<Row>) = proposals(pageFacts(facts))
 
 // The proposed claims on the page; a null page id is Memory, the claims with no page (web WikiPage pending).
 fun pageProposals(facts: List<Row>, pageId: String?) = proposals(
     facts
 ).filter { it.str("page_id")?.ifEmpty { null } == pageId }
+
+// The claims Library lists; the ones without a page are memories, on the Memory page.
+fun pageFacts(facts: List<Row>) = facts.filter { !it.str("page_id").isNullOrEmpty() }
 
 enum class FeedKind { Added, Updated, Contested }
 

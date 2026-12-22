@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.ExtraContent
 import no.pradhan.agentview.nativeapp.app.ExtraMenu
 import no.pradhan.agentview.nativeapp.app.hub.Hub
@@ -42,6 +43,7 @@ import no.pradhan.agentview.nativeapp.app.hub.searchRecent
 import no.pradhan.agentview.nativeapp.app.hub.setCodexFilter
 import no.pradhan.agentview.nativeapp.app.hub.setSearchRecent
 import no.pradhan.agentview.nativeapp.app.hub.track
+import no.pradhan.agentview.nativeapp.app.isMemoryRoute
 import no.pradhan.agentview.nativeapp.app.popRoute
 import no.pradhan.agentview.nativeapp.app.pushRoute
 import no.pradhan.agentview.nativeapp.app.routeTitle
@@ -110,6 +112,8 @@ private fun greeting(now: Long) = when (
 private fun fabShown(page: CodexPage) = page == Tasks
 
 private class CodexNav(private val pageS: MutableState<CodexPage>, private val routeS: MutableState<String>, private val editS: MutableState<String?>, private val addingS: MutableState<Boolean>, private val chipS: MutableState<String>, private val searchingS: MutableState<Boolean>, private val queryS: MutableState<String>, private val pickS: MutableState<Set<String>?>) {
+    var onMemory: (String) -> Unit = {}
+
     var page by pageS
     var routeText by routeS
     var editKey by editS
@@ -126,7 +130,9 @@ private class CodexNav(private val pageS: MutableState<CodexPage>, private val r
     val sub get() = route != null
     val chips get() = chipS.value.split(',').filter { it.isNotEmpty() }.toSet()
 
-    fun push(r: String) { routeText = pushRoute(routeText, r) }
+    fun push(r: String) {
+        if (isMemoryRoute(r)) onMemory(r) else routeText = pushRoute(routeText, r)
+    }
     fun pop() { routeText = popRoute(routeText) }
     fun go(p: CodexPage) {
         routeText = ""
@@ -149,7 +155,7 @@ private class CodexNav(private val pageS: MutableState<CodexPage>, private val r
 }
 
 @Composable
-private fun rememberCodexNav() = CodexNav(
+private fun rememberCodexNav(onMemory: (String) -> Unit) = CodexNav(
     rememberSaveable(stateSaver = CodexPageSaver) { mutableStateOf(Overview) },
     rememberSaveable { mutableStateOf("") },
     rememberSaveable { mutableStateOf<String?>(null) },
@@ -158,7 +164,7 @@ private fun rememberCodexNav() = CodexNav(
     rememberSaveable { mutableStateOf(false) },
     rememberSaveable { mutableStateOf("") },
     remember { mutableStateOf<Set<String>?>(null) },
-)
+).also { it.onMemory = onMemory }
 
 @Composable
 private fun rememberCodexNow(hub: Hub, st: CodexState): Long {
@@ -188,7 +194,7 @@ fun CodexScreen(hub: Hub) {
     val st by hub.codex.state.collectAsStateWithLifecycle()
     val filterKey by hub.codexFilter.collectAsStateWithLifecycle()
     val profile = filterKey.takeIf { it != "all" }
-    val nav = rememberCodexNav()
+    val nav = rememberCodexNav { hub.link.value = DeepLink(codexRoute = it) }
     val addRequest by hub.shell.addTask.collectAsStateWithLifecycle()
     LaunchedEffect(addRequest) {
         if (addRequest) {
@@ -341,12 +347,18 @@ private fun withShow(
     if (!root) return items
     return { close ->
         items?.invoke(close)
-        val next = SHOW_FILTERS[(SHOW_FILTERS.indexOf(filterKey) + 1) % SHOW_FILTERS.size]
-        MenuItem("Show: ${if (filterKey == "all") "All" else profileLabel(filterKey)}", "filter", {
-            close()
-            hub.setCodexFilter(next)
-        })
+        ShowItem(hub, filterKey, close)
     }
+}
+
+// The menu item that steps the work or personal filter.
+@Composable
+internal fun ShowItem(hub: Hub, filterKey: String, close: () -> Unit) {
+    val next = SHOW_FILTERS[(SHOW_FILTERS.indexOf(filterKey) + 1) % SHOW_FILTERS.size]
+    MenuItem("Show: ${if (filterKey == "all") "All" else profileLabel(filterKey)}", "filter", {
+        close()
+        hub.setCodexFilter(next)
+    })
 }
 
 private val SHOW_FILTERS = listOf("all", WORK, PERSONAL)

@@ -74,6 +74,7 @@ import no.pradhan.agentview.nativeapp.chat.transcript.codeColors
 import no.pradhan.agentview.nativeapp.chat.voice.VoiceHost
 import no.pradhan.agentview.nativeapp.chat.work.SpecPage
 import no.pradhan.agentview.nativeapp.codex.CodexScreen
+import no.pradhan.agentview.nativeapp.codex.memory.MemoryScreen
 import no.pradhan.agentview.nativeapp.finance.FinanceScreen
 import no.pradhan.agentview.nativeapp.net.OFFLINE_DELAY_MS
 import no.pradhan.agentview.nativeapp.net.OfflineEvent
@@ -206,7 +207,13 @@ private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState) {
         l.term?.let { hub.termId.value = it }
         if (l.action == Shortcut.NEW_CHAT) hub.newChat()
         if (l.action == Shortcut.ADD_TASK) hub.shell.addTask.value = true
-        l.codexRoute?.let { hub.shell.codexRoute.value = it }
+        l.codexRoute?.let {
+            if (isMemoryRoute(it)) {
+                hub.shell.memory.value = it.substringAfter('#', "").ifEmpty { null }
+            } else {
+                hub.shell.codexRoute.value = it
+            }
+        }
         val route = routeFor(l)
         when {
             route == null -> Unit
@@ -544,6 +551,7 @@ private fun MorePage(m: MoreItem, hub: Hub, onBack: () -> Unit, onOrigin: () -> 
     "sketches" -> SketchesScreen(hub, onBack)
     "travel" -> TravelScreen(hub, onBack)
     "finance" -> FinanceScreen(hub, onBack)
+    "memory" -> MemoryScreen(hub, onBack)
     "usage" -> UsageScreen(hub, onBack)
     else -> SettingsScreen(hub, onBack, onOrigin)
 }

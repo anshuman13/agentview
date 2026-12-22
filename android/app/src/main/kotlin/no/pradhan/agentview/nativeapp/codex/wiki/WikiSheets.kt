@@ -35,8 +35,6 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import androidx.compose.foundation.layout.Row as LayoutRow
 
-private const val REMEMBER_MAX = 400
-
 @Composable
 internal fun PageIcon(p: Row) = IconTile(pageGlyph(p.str("section")))
 
@@ -190,23 +188,5 @@ internal fun ProposeClaim(page: Row?, filter: String?, actions: TaskActions) {
                 actions.create(it, "Claim proposed")
             }
         }
-    }
-}
-
-@Composable
-internal fun RememberClaim(onRemember: (String) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Button("Remember", { open = true }, variant = ButtonVariant.Filled, icon = "add")
-    if (open) {
-        ClaimTextSheet(
-            "Remember",
-            "",
-            "Save",
-            { open = false },
-            "What to remember",
-            REMEMBER_MAX,
-            claim = true,
-            onSave = onRemember
-        )
     }
 }

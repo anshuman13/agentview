@@ -48,7 +48,6 @@ internal fun ClaimRow(
     page: String,
     onOpenChat: (String) -> Unit,
     stale: Boolean = false,
-    ungiven: Boolean = false,
     flash: Boolean = false,
     mentions: List<Row> = emptyList(),
     onTask: (Row) -> Unit = {},
@@ -66,7 +65,6 @@ internal fun ClaimRow(
             if (length > 0) append(" · ")
             if (style != null) withStyle(style) { append(text) } else append(text)
         }
-        if (ungiven) part("Not given to chats")
         if (f.str("state") == "proposed") part("Proposed")
         contest?.let { part("Contested by ${it.by} - ${agoText(it.at, now)}", warn) }
         sourcesOf(f).firstOrNull()?.let { part(it.label) }

@@ -41,7 +41,7 @@ private val PALETTE = make(
 val FEATURES: List<Feature> =
     make("page", {
         it != "settings"
-    }, "deploy" to "Deploy", "mcp" to "MCP Servers", "sketches" to "Sketches", "travel" to "Travel", "finance" to "Finance", "usage" to "Usage", "settings" to "Settings") +
+    }, "deploy" to "Deploy", "mcp" to "MCP Servers", "memory" to "Memory", "sketches" to "Sketches", "travel" to "Travel", "finance" to "Finance", "usage" to "Usage", "settings" to "Settings") +
         make("tab", { false }, "codex" to "Codex", "chat" to "Chat", "sessions" to "Sessions") +
         make("list", {
             false

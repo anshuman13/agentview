@@ -70,6 +70,7 @@ export const FEATURES: Feature[] = [
     [
       ['deploy', 'Deploy'],
       ['mcp', 'MCP Servers'],
+      ['memory', 'Memory'],
       ['sketches', 'Sketches'],
       ['travel', 'Travel'],
       ['finance', 'Finance'],

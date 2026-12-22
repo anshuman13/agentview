@@ -21,7 +21,7 @@ data class DeepLink(
 
 fun sketchLink(path: String) = DeepLink(page = "sketches", sketch = path)
 
-val PAGE_IDS = listOf("sketches", "travel", "finance", "usage", "deploy", "mcp", "settings")
+val PAGE_IDS = listOf("sketches", "travel", "finance", "usage", "deploy", "mcp", "settings", "memory")
 
 fun parseDeepLink(uri: String?): DeepLink? {
     val query = uri?.let { runCatching { URI(it).rawQuery }.getOrNull() } ?: return null

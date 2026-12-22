@@ -78,7 +78,6 @@ class WikiViewLogicTest {
         val old = listOf(row("facts", "a", "state" to "retired", "at" to 1L), row("facts", "b", "at" to 1L))
         assertEquals(setOf("b"), staleIds(old, null, RETIRE_AFTER * 2))
         assertEquals(listOf("b"), pageClaims(old, null, RETIRE_AFTER * 2).flatMap { it.claims }.map { it.fact.id })
-        assertEquals(emptyMap<String, List<Row>>(), claimMentions(listOf(g), emptyList(), "T", memory = true))
-        assertEquals(listOf("$WORK:b"), claimMentions(listOf(g), emptyList(), "T", memory = false).keys.toList())
+        assertEquals(listOf("$WORK:b"), claimMentions(listOf(g), emptyList(), "T").keys.toList())
     }
 }

@@ -278,10 +278,10 @@ only Open.
 ### Library
 
 The wiki is built from claims with sources (Slack, Linear, PR, Doc, Meeting, Chat). A page belongs to Teams, Projects,
-People, Practices or Pages; claims without a page are Memory, which has its own page on the desktop.
+People, Practices or Pages; claims without a page are Memory, which has its own page.
 
 - **Index**: a search over pages and claims, New page, Propose claim (phone), Ask (a new chat with the claims), Review,
-  the sections with Needs review marks, and Memory on the phone
+  and the sections with Needs review marks. Memories are left out of the index and of Review
 - **Claims to look at**: claims and memories untouched for 90 days (Stale, `stale-claims.json`), claims a later decision may have changed (Maybe changed,
   `drift-claims.json`) and the newest current claims. The desktop index has them as a folded Needs a look, 3 each until
   Show all, and Feed; it also has Archived with Restore. On the phone Review has a chip for each, with Confirm and Retire
@@ -320,6 +320,18 @@ new chats (`preferences-left.json`). One search covers memories, folders and fil
 
 The page is `desktop/app/src/hub/memory/`. The line a chat shows about what it learned is in
 [chats.md](chats.md#memory).
+
+#### Memory page on the phone
+
+More > Memory (`codex/memory/`). A `wiki:memory` link and a search hit on a memory open it, at that memory.
+
+- **Groups**, hidden when empty: Needs your OK, You (pinned first, then newest), Still true? (over 90 days old), Projects
+  and a folded Retired (`memoryGroups`). One search covers the claims and the files; the menu picks work or personal
+- **Line at the top**: how many memories reach new chats, up to 6000 characters (`preferences-left.json`)
+- **Row**: the text, when, and the chat it came from as a link. Approve, Edit, Reject, Pin, Retire, Confirm and Restore each
+  have Undo. Undo on a rule saved from a chat rejects it with the reason "Undone", so it is not learned again
+- **Projects**: the folders with rule or memory files. A folder opens its files, with Edit, Forget and Add a rule
+- **Offline**: claims show and change from the phone's copy; files say "Needs the Mac"
 
 ### Routines
 

@@ -197,14 +197,19 @@ fun reviewMeta(proposed: Int, stale: Int, changed: Int): String? = listOfNotNull
     if (changed > 0) "$changed maybe changed" else null
 ).joinToString(" · ").ifEmpty { null }
 
-class ReviewOps(private val store: CodexStore, private val snack: (String, (() -> Unit)?) -> Unit) {
+class ReviewOps(
+    private val store: CodexStore,
+    private val snack: (String, (() -> Unit)?) -> Unit,
+    private val word: String = "claim",
+    private val words: String = word + "s"
+) {
     private fun run(changes: List<Change>, text: String) {
         var any = false
         for (c in changes) any = store.update(c.row, c.patch) || any
         if (any) snack(text) { changes.reversed().forEach { store.update(it.row, it.undo) } }
     }
 
-    private fun noun(n: Int) = plural(n, "claim")
+    private fun noun(n: Int) = plural(n, word, words)
     fun approve(list: List<Row>) {
         val s = store.state.value
         run(
@@ -216,12 +221,15 @@ class ReviewOps(private val store: CodexStore, private val snack: (String, (() -
         val s = store.state.value
         run(
             replaceChanges(fact, old, s.pages, s.facts),
-            "Approved 1 claim, replacing the old one"
+            "Approved 1 $word, replacing the old one"
         )
     }
     fun edit(fact: Row, text: String) {
         val next = editedClaimText(fact.str("text"), text) ?: return
-        run(listOf(Change(fact, mapOf("text" to next), mapOf("text" to fact.str("text")))), "Claim updated")
+        run(
+            listOf(Change(fact, mapOf("text" to next), mapOf("text" to fact.str("text")))),
+            "${word.replaceFirstChar(Char::uppercase)} updated"
+        )
     }
     fun reject(list: List<Row>, reason: String? = null) {
         val s = store.state.value

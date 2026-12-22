@@ -261,7 +261,6 @@ internal fun LazyListScope.pageSections(
 private fun PageMenu(
     page: Row,
     groups: List<ClaimGroup>,
-    memory: Boolean,
     pending: Boolean,
     actions: TaskActions,
     onAsk: (() -> Unit)?,
@@ -277,8 +276,8 @@ private fun PageMenu(
                 act()
             }
         }
-        if (!memory && onAsk != null) MenuItem("Ask", "sparkle", pick(onAsk))
-        if (!memory) MenuItem("Rename", "edit", pick(onRename))
+        if (onAsk != null) MenuItem("Ask", "sparkle", pick(onAsk))
+        MenuItem("Rename", "edit", pick(onRename))
         if (pending) MenuItem("Review", "checklist", pick(onReview))
         if (hasLiveClaims(groups)) {
             MenuItem(
@@ -289,18 +288,16 @@ private fun PageMenu(
                 }
             )
         }
-        if (!memory) {
-            MenuSeparator()
-            MenuItem(
-                "Archive",
-                "archive",
-                pick {
-                    actions.change(page, mapOf("state" to "retired"), "Archived ${pageTitle(page)}")
-                    onBack()
-                },
-                danger = true
-            )
-        }
+        MenuSeparator()
+        MenuItem(
+            "Archive",
+            "archive",
+            pick {
+                actions.change(page, mapOf("state" to "retired"), "Archived ${pageTitle(page)}")
+                onBack()
+            },
+            danger = true
+        )
     }
 }
 
@@ -310,7 +307,6 @@ internal fun WikiPageHead(
     groups: List<ClaimGroup>,
     stat: PageStats?,
     now: Long,
-    memory: Boolean,
     readOnly: Boolean,
     profile: String?,
     actions: TaskActions,
@@ -320,7 +316,6 @@ internal fun WikiPageHead(
     onRename: () -> Unit,
     onReview: () -> Unit,
     onBack: () -> Unit,
-    onRemember: ((String) -> Unit)?,
     onRejectAll: () -> Unit,
     onApproveAll: () -> Unit
 ) {
@@ -335,7 +330,7 @@ internal fun WikiPageHead(
             // to line up with the rows' More buttons.
             Box(Modifier.padding(end = Tokens.listPad)) {
                 CompositionLocalProvider(LocalRowEnd provides true) {
-                    PageMenu(page, groups, memory, proposed.isNotEmpty(), actions, onAsk, onRename, onReview, onBack)
+                    PageMenu(page, groups, proposed.isNotEmpty(), actions, onAsk, onRename, onReview, onBack)
                 }
             }
         }
@@ -352,9 +347,7 @@ internal fun WikiPageHead(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        if (!memory && !readOnly) {
-            ProposeClaim(page, profile, actions)
-        } else if (onRemember != null) RememberClaim(onRemember)
+        if (!readOnly) ProposeClaim(page, profile, actions)
         PendingBanner(page, proposed, decided, readOnly, onRejectAll, onApproveAll)
     }
 }

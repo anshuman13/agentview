@@ -52,21 +52,10 @@ fun olderHeading(toConfirm: Int) = "Not used by Claude" + if (toConfirm > 0) " Â
 
 fun openProposals(g: ClaimGroup) = g.claims.map { it.fact }.filter { it.str("state") == "proposed" }
 
-fun claimMentions(
-    groups: List<ClaimGroup>,
-    rows: List<Mentionable>,
-    title: String?,
-    memory: Boolean
-): Map<String, List<Row>> =
-    if (memory) {
-        emptyMap()
-    } else {
-        groups.flatMap { g ->
-            g.claims.map {
-                it.fact
-            }
-        }.filter { it.str("state") != "proposed" }.associate { it.key to mentionsOf(rows, it, title) }
-    }
+fun claimMentions(groups: List<ClaimGroup>, rows: List<Mentionable>, title: String?): Map<String, List<Row>> =
+    groups.flatMap { g -> g.claims.map { it.fact } }
+        .filter { it.str("state") != "proposed" }
+        .associate { it.key to mentionsOf(rows, it, title) }
 
 fun feedMeta(e: FeedEntry, titles: Map<String, String>, now: Long): String {
     val f = e.fact

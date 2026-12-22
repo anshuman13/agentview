@@ -12,6 +12,7 @@ class MoreItem(val route: String, val label: String, val icon: String)
 // counted as "more:<route>", a page as "page:<route>" (FeatureUseLogic.kt).
 val MORE_MAIN = listOf(
     MoreItem("settings", "Settings", "settings-gear"),
+    MoreItem("memory", "Memory", "bookmark"),
     MoreItem("usage", "Usage", "graph"),
     MoreItem("finance", "Finance", "graph-line"),
     MoreItem("mcp", "MCP servers", "plug"),
@@ -30,7 +31,7 @@ val MORE_OTHER = listOf(
 
 // The pages the shell keeps to a reading width; Codex caps its own content so its Add task button stays at the screen
 // edge.
-private val CAPPED_ROUTES = setOf("settings", "mcp", "github", "deploy", "travel", "finance", "usage")
+private val CAPPED_ROUTES = setOf("settings", "mcp", "github", "deploy", "travel", "finance", "usage", "memory")
 
 fun cappedRoute(route: String) = route in CAPPED_ROUTES
 
@@ -43,6 +44,7 @@ fun shownMore(items: List<MoreItem>, deploy: Boolean, hidden: Collection<String>
 }
 
 fun routeFor(link: DeepLink): String? = when {
+    link.codexRoute?.let(::isMemoryRoute) == true -> "more/memory"
     link.action == Shortcut.ADD_TASK || link.codexRoute != null -> Tab.Codex.route
     link.action == Shortcut.NEW_CHAT -> Tab.Chat.route
     link.chat != null || link.session != null -> Tab.Chat.route
