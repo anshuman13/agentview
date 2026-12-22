@@ -12,10 +12,10 @@ each header's More menu has Show (All, Work, Personal).
 
 The phone's Home has a status line with up to three facts: new tasks, chats running, then the sync error, the paused
 reason or "Synced 18:50" (`codex/overview/StatusFact.kt`). A tap opens the Status sheet: Activity, Routines and Settings
-with Sync now and each scan. When calendars fail, one line under it says "2 calendars not syncing" and opens Settings,
-where the failed scans come first and a calendar has Reconnect. While the hub cannot be reached a banner says how old the data is. While a scan is held by
-an account's usage limit, a line names it and the time the limit ends. On the desktop a line under the Ask bar
-says "Not synced, your changes stay on this Mac: ..." until a sync succeeds; edits are kept and sent then.
+with Sync now and each scan, where the failed scans come first and a calendar has Reconnect. On Home a failing scan is a
+Setup row. While the hub cannot be reached a banner says how old the data is. While a scan is held by an account's usage
+limit, a line names it and the time the limit ends. On the desktop a line under the Ask bar says "Not synced, your
+changes stay on this Mac: ..." until a sync succeeds; edits are kept and sent then.
 
 On the desktop a task's title and description, a meeting's notes, a card's title and a routine's fields save when they
 lose the focus and when the app quits (`desktop/app/src/held.rs`). An open field that was not typed in follows a change
@@ -50,14 +50,17 @@ its newer value for a field that was not typed in, and shows the line under a fi
 - **Plan your day** (desktop) proposes slots for today's estimated tasks in the free work gaps, with Accept and Accept all
 - **Titles**: a task shows its title, else the first non-blank line of its text (120 characters), else "Untitled"
   (`shared/fixtures/shown-title.json`)
-- **Setup** (desktop, `desktop/app/src/hub/setup/`): what AgentView still needs, above Today and above the box of an empty
-  chat: each row of `GET /api/setup` that is not ok, as one sentence with one button. With nothing to do it does not show. It is
-  read when Home or an empty chat opens and when the window becomes the active one, at most once a minute, and again after
-  Try again, Check again or a sign-in. Reconnect opens the connectors on claude.ai, a terminal action runs in the chat's
-  terminal, Show address opens Settings > Macs
-- **Sign in** opens the provider's page. Claude's page shows a code to paste in the row; Codex's page asks for the code the row
-  shows, and the row asks the server if it went through when the window becomes active again, or on Check. Cancel ends it, a
-  failure says why with Try again. Settings > Models has the same sign-in for Codex
+- **Setup** (`desktop/app/src/hub/setup/`, on the phone `codex/setup/`): what AgentView still needs, on the desktop
+  above Today and above the box of an empty chat, on the phone's Home under the chats that need you: each row of `GET
+  /api/setup` that is not ok, as one sentence with one button. With nothing to do it does not show. It is read when Home
+  or an empty chat opens and when the window becomes the active one, at most once a minute, and again after Try again,
+  Check again or a sign-in. Reconnect opens the connectors on claude.ai, a terminal action runs in the chat's terminal,
+  Show address opens Settings > Macs. On the phone Reconnect opens claude.ai on the Mac and a terminal action copies its
+  command
+- **Sign in** opens the provider's page. Claude's page shows a code to paste in the row; Codex's page asks for the code
+  the row shows, and the row asks the server if it went through when the window or the phone app becomes active again,
+  or on Check. Cancel ends it, a failure says why with Try again; one the server no longer knows says "This sign-in is
+  over". Settings > Models has the same sign-in for Codex
 - **Desktop**: a task row opens the task on Tasks, a meeting row the meeting, and the circle marks a task done. It has no
   row menus or Undo
 - **Phone**: the inbox (`codex/overview/InboxLogic.kt`), in this order. A section without rows does not show, and with
@@ -65,6 +68,7 @@ its newer value for a field that was not typed in, and shows the line under a fi
   - **Needs you**: up to 3 chats and builds, open or closed, that need you, failed or finished since you looked, in the
     order of [What needs you](layout.md#chat-lists), with what each asks or last said, or Failed. A tap opens the chat,
     "N more in Sessions" the list. Running chats are only counted in the status line
+  - **Setup**: the rows above
   - **Asks from people**: the 5 newest open Slack and mail asks without a date, those of one person together, then "N
     more in Tasks". The circle or a swipe right is Done, a swipe left Not mine. Reply opens the task when it has a draft
     to send in Slack, else the thread. A snoozed ask moves to its day

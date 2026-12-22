@@ -55,6 +55,8 @@ import no.pradhan.agentview.nativeapp.codex.CodexStore
 import no.pradhan.agentview.nativeapp.codex.Unsaved
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.meetings.parseResolved
+import no.pradhan.agentview.nativeapp.codex.setup.SetupApi
+import no.pradhan.agentview.nativeapp.codex.setup.SetupState
 import no.pradhan.agentview.nativeapp.net.Api
 import no.pradhan.agentview.nativeapp.net.BinnedSession
 import no.pradhan.agentview.nativeapp.net.ChatTitles
@@ -248,6 +250,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         )
 
     init { viewModelScope.launch { codex.restore() } }
+
+    val setup = SetupState(viewModelScope, SetupApi(api))
 
     // The notification kinds that are on, read from Android's channels; notifyOn is any of them.
     val noticesOn = MutableStateFlow(notifier.kindsOn())

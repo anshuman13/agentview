@@ -1,0 +1,123 @@
+package no.pradhan.agentview.nativeapp.codex.setup
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+data class Signing(val id: String, val step: Step, val notYet: Boolean = false)
+
+// The setup rows on Home. They are read when Home opens and when the app comes back to it, at most once a minute, and
+// after an action.
+class SetupState(private val scope: CoroutineScope, private val api: SetupApi) {
+    var rows by mutableStateOf<List<SetupRow>>(emptyList())
+        private set
+
+    // The row whose action runs, and the one whose action failed with why.
+    var busy by mutableStateOf<String?>(null)
+        private set
+    var failed by mutableStateOf<Pair<String, String>?>(null)
+        private set
+    var signing by mutableStateOf<Signing?>(null)
+        private set
+    private var last = 0L
+
+    // Count the requests: the answer to an earlier one is dropped.
+    private var reads = 0
+    private var asks = 0
+
+    fun signingOf(row: SetupRow) = signing?.takeIf { row.button?.kind == "signin" && it.id == row.button?.value }
+
+    fun look() {
+        check(pressed = false)
+        if (setupDue(last, System.currentTimeMillis())) read()
+    }
+
+    // Another Mac has its own rows.
+    fun reset() {
+        reads++
+        asks++
+        last = 0
+        rows = emptyList()
+        busy = null
+        failed = null
+        signing = null
+    }
+
+    private fun read() {
+        last = System.currentTimeMillis()
+        val n = ++reads
+        scope.launch {
+            val got = api.rows()
+            if (n != reads) return@launch
+            val acted = busy
+            busy = null
+            if (signing?.step == Step.Done) signing = null
+            got.onSuccess { rows = shownSetup(it) }.onFailure {
+                last = 0
+                if (acted != null) failed = acted to failure(it)
+            }
+        }
+    }
+
+    fun recheck(row: SetupRow) {
+        failed = null
+        busy = row.id
+        read()
+    }
+
+    fun post(row: SetupRow, path: String) {
+        failed = null
+        busy = row.id
+        val n = reads
+        scope.launch {
+            val done = api.run(path)
+            if (n != reads) return@launch
+            done.onSuccess { read() }.onFailure {
+                busy = null
+                failed = row.id to failure(it)
+            }
+        }
+    }
+
+    // Starts the sign-in on the Mac and opens its page here. Only one runs, so another one ends.
+    fun signIn(id: String, open: (String) -> Unit) {
+        if (signing?.let { it.id != id } == true) cancel()
+        failed = null
+        ask(id, Step.Starting, { api.signIn(id) }) { reply -> started(reply).also { it.page?.let(open) } }
+    }
+
+    fun sendCode(code: String) {
+        val id = signing?.takeIf { it.step is Step.Paste }?.id ?: return
+        ask(id, Step.Checking, { api.sendCode(id, code.trim()) }, ::afterCode)
+    }
+
+    // Whether a sign-in that waits for its page went through, asked on coming back from it and on Check.
+    fun check(pressed: Boolean) {
+        val s = signing?.takeIf { it.step.page != null } ?: return
+        ask(s.id, s.step, { api.signInState(s.id) }) { reply ->
+            looked(reply) ?: s.step.also { if (pressed) signing = s.copy(notYet = true) }
+        }
+    }
+
+    fun cancel() {
+        val s = signing ?: return
+        asks++
+        signing = null
+        scope.launch { api.cancel(s.id) }
+    }
+
+    // Sends one request of the sign-in and shows `step` meanwhile; `next` gives the step after it.
+    private fun ask(id: String, step: Step, call: suspend () -> Result<SignIn>, next: (Result<SignIn>) -> Step) {
+        val n = ++asks
+        if (signing?.step != step) signing = Signing(id, step)
+        scope.launch {
+            val reply = call()
+            if (n != asks) return@launch
+            val to = next(reply)
+            if (signing?.step != to) signing = Signing(id, to)
+            if (to == Step.Done) read()
+        }
+    }
+}

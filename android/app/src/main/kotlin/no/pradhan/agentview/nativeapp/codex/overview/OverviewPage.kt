@@ -38,6 +38,7 @@ import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.isLive
 import no.pradhan.agentview.nativeapp.codex.meetings.joinMinutes
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
+import no.pradhan.agentview.nativeapp.codex.setup.setupSection
 import no.pradhan.agentview.nativeapp.codex.tasks.Split
 import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.net.LiveChat
@@ -57,6 +58,7 @@ import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 
@@ -99,8 +101,8 @@ class HomeLinks(
     val onRoute: (String) -> Unit
 )
 
-// Home is the inbox: chats that need you or finished, asks from people, today with the unread morning brief first, then
-// the tasks without a date. Everything scrolls, the status line too.
+// Home is the inbox: chats that need you or finished, what setup needs, asks from people, today with the unread morning
+// brief first, then the tasks without a date. Everything scrolls, the status line too.
 @Composable
 fun OverviewPage(
     hub: Hub,
@@ -116,6 +118,8 @@ fun OverviewPage(
     var reading by remember { mutableStateOf<List<Row>?>(null) }
     val d = rememberHomeData(st, profile, now, unread.isNotEmpty())
     val chats = rememberHomeChats(hub)
+    val connected by hub.connected.collectAsStateWithLifecycle()
+    WhileStarted(connected) { if (connected) hub.setup.look() }
     val scope = rememberCoroutineScope()
     val open = { c: LiveChat -> scope.openChat(hub, c) }
     val brief = unread.firstOrNull()?.let { b ->
@@ -128,10 +132,11 @@ fun OverviewPage(
     LazyColumn(Modifier.fillMaxSize()) {
         item(key = "status") { StatusLine(hub, st, now, { links.onTasks(null) }, links.onRoute) }
         chatSection(chats, now, open) { hub.link.value = DeepLink(view = "sessions") }
+        setupSection(hub)
         askSection(d.asks, now, actions, links)
         todaySection(d, now, actions, brief, links)
         undatedSection(d.undated, now, actions, links)
-        if (chats.rows.isEmpty() && d.empty) {
+        if (chats.rows.isEmpty() && hub.setup.rows.isEmpty() && d.empty) {
             item(key = "nothing") { EmptyState("Nothing needs you") }
         }
         item(key = "end") { Spacer(Modifier.padding(bottom = Tokens.sp20)) }

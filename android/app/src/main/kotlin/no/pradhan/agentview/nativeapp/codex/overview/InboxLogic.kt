@@ -72,5 +72,3 @@ fun homeChatText(r: NeedsRow): String {
     val line = said.orEmpty().lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: return plain
     return if (line.length > CHAT_TEXT_MAX) line.take(CHAT_TEXT_MAX).trimEnd() + "..." else line
 }
-
-fun calendarsText(n: Int) = if (n == 1) "1 calendar not syncing" else "$n calendars not syncing"

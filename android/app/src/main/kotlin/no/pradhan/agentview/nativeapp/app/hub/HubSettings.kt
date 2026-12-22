@@ -82,6 +82,7 @@ fun Hub.saveOrigin(value: String) {
     liveLoaded.value = false
     store.reset()
     codex.reset()
+    setup.reset()
     workspace.value = Workspace()
     workspaceAt = 0
     mcpGroups.value = emptyMap()

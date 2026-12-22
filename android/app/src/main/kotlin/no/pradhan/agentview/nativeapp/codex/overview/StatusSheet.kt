@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,7 +30,6 @@ import no.pradhan.agentview.nativeapp.codex.jobName
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.syncLine
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
-import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.Chip
@@ -57,8 +55,8 @@ private fun added(items: List<Row>) =
         it.statusTime
     }
 
-// First on Home: new tasks since Tasks was last opened, running chats and the sync fact, then one line when calendars
-// fail. New tasks opens Tasks, the rest the Status sheet.
+// First on Home: new tasks since Tasks was last opened, running chats and the sync fact. New tasks opens Tasks, the
+// rest the Status sheet. A failing scan is a setup row.
 @Composable
 fun StatusLine(
     hub: Hub,
@@ -68,36 +66,24 @@ fun StatusLine(
     push: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val failed = remember(st.scans) { failedCalendars(st.scans) }
     val running by hub.store.state.select { s -> s.live.count { it.running } }
-    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var open by rememberSaveable { mutableStateOf(false) }
     val since = hub.prefs.getLong(TASKS_SEEN, 0L)
     val facts = lineFacts(st, added(st.items).count { it.statusTime > since }, running, now)
-    Column(modifier.fillMaxWidth()) {
-        Row(Modifier.padding(horizontal = Tokens.listPad)) {
-            facts.forEachIndexed { i, f ->
-                Text(
-                    (if (i > 0) " · " else "") + f.text,
-                    Modifier.clickable { if (f.kind == "tasks") onTasks() else open = TABS[0] }
-                        .padding(vertical = Tokens.sp4),
-                    style = Type.footnote,
-                    color = av.fgMuted
-                )
-            }
-        }
-        if (failed.isNotEmpty()) {
-            ListRow(
-                calendarsText(failed.size),
-                leading = { AvIcon("warning", tint = av.warn) },
-                compact = true,
-                modifier = Modifier.heightIn(min = Tokens.touch),
-                onClick = { open = SETTINGS_TAB }
+    Row(modifier.fillMaxWidth().padding(horizontal = Tokens.listPad)) {
+        facts.forEachIndexed { i, f ->
+            Text(
+                (if (i > 0) " · " else "") + f.text,
+                Modifier.clickable { if (f.kind == "tasks") onTasks() else open = true }
+                    .padding(vertical = Tokens.sp4),
+                style = Type.footnote,
+                color = av.fgMuted
             )
         }
     }
-    open?.let { tab ->
-        StatusSheet(hub, st, now, tab, { open = null }) {
-            open = null
+    if (open) {
+        StatusSheet(hub, st, now, { open = false }) {
+            open = false
             push(it)
         }
     }
@@ -111,8 +97,7 @@ private fun lineFacts(st: CodexState, newTasks: Int, running: Int, now: Long) = 
     if (st.reconnecting) "" else st.error.orEmpty()
 )
 
-private const val SETTINGS_TAB = "Settings"
-private val TABS = listOf("Activity", "Routines", SETTINGS_TAB)
+private val TABS = listOf("Activity", "Routines", "Settings")
 
 // The Status sheet (web StatusSheet): Activity, Routines and Settings tabs.
 @Composable
@@ -120,11 +105,10 @@ private fun StatusSheet(
     hub: Hub,
     st: CodexState,
     now: Long,
-    first: String,
     onDismiss: () -> Unit,
     onRoute: (String) -> Unit
 ) {
-    var tab by rememberSaveable { mutableStateOf(first) }
+    var tab by rememberSaveable { mutableStateOf(TABS[0]) }
     Sheet(onDismiss, "Status", padded = false) {
         ChipRow { TABS.forEach { t -> Chip(t, { tab = t }, on = t == tab) } }
         when (tab) {
