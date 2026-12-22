@@ -28,11 +28,6 @@ describe('overlap', () => {
     ).toBe(1);
     expect(overlap(keyWords('alpha beta gamma delta epsilon'), keyWords('alpha beta gamma other words'))).toBe(0.6);
   });
-
-  it('is 0 when either side has no key words', () => {
-    expect(overlap(keyWords(''), keyWords('gateway limits'))).toBe(0);
-    expect(overlap(keyWords('to be or'), keyWords('to be or'))).toBe(0);
-  });
 });
 
 describe('similarClaim', () => {

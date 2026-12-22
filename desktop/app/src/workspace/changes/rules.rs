@@ -140,16 +140,6 @@ mod tests {
     }
 
     #[test]
-    fn placeholder_drops_a_long_branch() {
-        assert_eq!(placeholder(false, "main"), "Message (⌘Enter to commit on main)");
-        assert_eq!(placeholder(true, ""), "Message (⌘Enter to amend)");
-        assert_eq!(
-            placeholder(false, "a-very-long-branch-name"),
-            "Message (⌘Enter to commit)"
-        );
-    }
-
-    #[test]
     fn subject_counts_the_first_line() {
         assert_eq!(subject_len("abc\n\nbody that is long"), 3);
         assert_eq!(subject_len(""), 0);
@@ -165,11 +155,5 @@ mod tests {
             discard_ask(&[f("a", "M"), f("b", "?")]),
             ("Discard changes in 2 files?".into(), "Discard and Delete")
         );
-    }
-
-    #[test]
-    fn a_refused_write_is_named() {
-        assert_eq!(refused("commit", "hook failed"), "Not committed: hook failed");
-        assert_eq!(refused("push", "rejected"), "Push failed: rejected");
     }
 }

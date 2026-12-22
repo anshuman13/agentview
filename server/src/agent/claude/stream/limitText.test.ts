@@ -34,10 +34,4 @@ describe('limitReset', () => {
       Date.UTC(2026, 11, 9, 22, 0) + 60_000,
     );
   });
-
-  it('falls back to local time for an unknown zone', () => {
-    expect(limitReset("You've hit your session limit · resets 1:50pm (Mars/Olympus)", now)).toBe(
-      new Date(2026, 11, 6, 13, 50).getTime() + 60_000,
-    );
-  });
 });

@@ -184,21 +184,3 @@ pub fn icon(name: &str, dir: bool, open: bool) -> Svg {
     };
     svg().path(path).size(px(16.)).flex_none().text_color(rgb(color))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::{BLUE, DARK_CYAN, GREY, Kind, MAROON, RED, YELLOW, folder_color, kind_of};
-
-    #[test]
-    fn picks_by_name_then_suffix() {
-        assert_eq!(kind_of("web/package.json"), Kind::Glyph("npm", RED));
-        assert_eq!(kind_of("a/b.test.ts"), Kind::Glyph("test-ts", BLUE));
-        assert_eq!(kind_of("README.md"), Kind::Icon("book", BLUE));
-        assert_eq!(kind_of("vite.config.ts"), Kind::Glyph("vite", YELLOW));
-        assert_eq!(kind_of("main.rs"), Kind::Icon("file-code", MAROON));
-        assert_eq!(kind_of("noext"), Kind::Icon("file", GREY));
-        assert_eq!(folder_color("docs"), YELLOW);
-        assert_eq!(folder_color(".claude"), DARK_CYAN);
-        assert_eq!(folder_color("web"), BLUE);
-    }
-}

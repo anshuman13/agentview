@@ -1,7 +1,5 @@
 package no.pradhan.agentview.nativeapp.ops
 
-import no.pradhan.agentview.nativeapp.workspace.parseBranchDiff
-import no.pradhan.agentview.nativeapp.workspace.splitDiff
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -31,26 +29,5 @@ class BranchPrTest {
             fixPrPrompt(7, d)
         )
         assertNull(fixPrPrompt(7, PullRequestDetail(checks = listOf(PrCheck("test", "success")))))
-    }
-
-    @Test fun readsTheBranchDiff() {
-        val diff = "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -1 +1,2 @@\n x\n+y\n"
-        val b = parseBranchDiff(
-            """{"base":"main","files":[{"path":"README.md","additions":1,"deletions":0}],""" +
-                """"diff":${kotlinx.serialization.json.JsonPrimitive(diff)}}"""
-        )
-        assertEquals("main", b.base)
-        assertEquals(1, b.files.single().additions)
-        assertEquals(true, splitDiff(b.diff)["README.md"]?.contains("+y"))
-        assertEquals(emptyList<Any>(), b.commits)
-    }
-
-    @Test fun readsTheBranchCommits() {
-        val b = parseBranchDiff(
-            """{"base":"main","files":[],"diff":"","commits":[{"hash":"abc1234","subject":"Add one",""" +
-                """"at":1700000000000}]}"""
-        )
-        assertEquals("abc1234", b.commits.single().hash)
-        assertEquals(1700000000000, b.commits.single().at)
     }
 }

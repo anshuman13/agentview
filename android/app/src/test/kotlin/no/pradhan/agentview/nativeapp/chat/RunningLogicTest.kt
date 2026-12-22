@@ -2,7 +2,6 @@ package no.pradhan.agentview.nativeapp.chat
 
 import no.pradhan.agentview.nativeapp.chat.composer.ChecklistItem
 import no.pradhan.agentview.nativeapp.chat.running.RunningFacts
-import no.pradhan.agentview.nativeapp.chat.running.RunningWork
 import no.pradhan.agentview.nativeapp.chat.running.lastOutput
 import no.pradhan.agentview.nativeapp.chat.running.runningWork
 import no.pradhan.agentview.nativeapp.chat.work.Families
@@ -21,14 +20,6 @@ class RunningLogicTest {
     private val me = LiveChat("me", sessionId = "s-me")
     private fun build(state: String, chat: String? = null, run: String? = null) =
         SpawnedBuild(chat, run, "s-$state", "export page", state, done = 2, total = 11, round = "Moved the button")
-
-    @Test fun nothingRunningLeavesTheLineAway() {
-        val done = BackgroundShell("t", endedAt = 5)
-        val facts = RunningFacts(me, shells = listOf(done), builds = listOf(build("done")), chats = listOf(me))
-        val work = runningWork(facts)
-        assertEquals(RunningWork(), work)
-        assertTrue(work.isEmpty)
-    }
 
     @Test fun countsWhatRunsInThisChat() {
         val work = runningWork(

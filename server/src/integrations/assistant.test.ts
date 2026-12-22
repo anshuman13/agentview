@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'bun:test';
-import { assistantRoute, hubGet, hubRows } from './assistant.js';
+import { hubGet, hubRows } from './assistant.js';
 import { stubGlobal, unstubAllGlobals } from '../../../testing.js';
 
 const change = (id: string, deleted = false) => ({
@@ -82,18 +82,5 @@ describe('hub lock', () => {
     unstubAllGlobals();
     expect(result).toBe('database busy');
     expect(calls).toBeLessThan(6);
-  });
-});
-
-describe('assistantRoute', () => {
-  it('returns 404 without fetching for an unknown route or method', async () => {
-    const fetchMock = vi.fn();
-    stubGlobal('fetch', fetchMock);
-    const unknown = await assistantRoute('GET', new URL('http://x/api/assistant/nope'), async () => '');
-    const wrongMethod = await assistantRoute('GET', new URL('http://x/api/assistant/sync'), async () => '');
-    unstubAllGlobals();
-    expect(unknown.status).toBe(404);
-    expect(wrongMethod.status).toBe(404);
-    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

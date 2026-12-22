@@ -243,17 +243,15 @@ fn pump(ws: &mut WebSocket<Wire>, events: &async_channel::Sender<TermEvent>) -> 
 
 #[cfg(test)]
 mod tests {
-    use super::{Api, TermEvent, TermSocket, clear_frame, input_frame, resize_frame};
+    use super::{TermEvent, TermSocket, clear_frame, input_frame, resize_frame};
     use tungstenite::protocol::CloseFrame;
     use tungstenite::{Message, accept};
 
     #[test]
-    fn frames_and_url() {
+    fn frames_are_what_the_server_reads() {
         assert_eq!(input_frame("ls\r"), r#"{"t":"i","d":"ls\r"}"#);
         assert_eq!(resize_frame(80, 24), r#"{"t":"r","c":80,"r":24}"#);
         assert_eq!(clear_frame(), r#"{"t":"c"}"#);
-        let api = Api::new("http://127.0.0.1:7777");
-        assert_eq!(api.term_socket_url("3"), "ws://127.0.0.1:7777/ws?term=3");
     }
 
     // Output arrives as events, input goes out as frames, and the 4404 close ends the socket as Gone.

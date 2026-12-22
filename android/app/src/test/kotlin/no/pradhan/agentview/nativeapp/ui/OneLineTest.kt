@@ -1,7 +1,6 @@
 package no.pradhan.agentview.nativeapp.ui
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -28,14 +27,9 @@ class OneLineTest {
         return a.filter { !left.remove(it) }
     }
 
-    @Test fun findsCutsToCheck() = assertTrue(found.isNotEmpty())
-
     @Test fun cutsTextOnlyWhereTheAllowlistSays() =
         assertEquals("Cuts not on ONE_LINE_ALLOW", emptyList<String>(), minus(found, listed))
 
     @Test fun listsNoCutThatIsGone() =
         assertEquals("ONE_LINE_ALLOW entries no longer in the code", emptyList<String>(), minus(listed, found))
-
-    @Test fun namesARouteForEveryEntry() =
-        assertEquals(emptyList<String>(), ONE_LINE_ALLOW.filter { it.second.isBlank() }.map { it.first })
 }

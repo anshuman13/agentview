@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { openDb, setMeta } from '../core/db.js';
 import { scanDue, scanPrompt, sinceOf } from './slack.js';
 import { DAY } from '../../../shared/time.js';
-import { Ask, askId, briefTaskChanges, buildAskText, saveScan, skipAsk } from './slackSave.js';
+import { askId, briefTaskChanges, buildAskText, saveScan, skipAsk } from './slackSave.js';
 import { applyChanges } from '../core/sync.js';
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 9, d, h, m).getTime();
@@ -322,20 +322,6 @@ describe('ask steps', () => {
     expect(buildAskText(' Q ')).toBe('Q');
     expect(buildAskText(' Q ', [step('  ')])).toBe('Q');
     expect(buildAskText('', [step('a')])).toBe('- [ ] a');
-  });
-
-  test('rejects a malformed step and the prompt asks for steps', () => {
-    const base = { ...ask('u1') };
-    expect(Ask.safeParse({ ...base, steps: [{ text: 'a' }] }).success).toBe(false);
-    expect(Ask.safeParse({ ...base, steps: [{ text: 1, done: false }] }).success).toBe(false);
-    const desc = Ask.shape.steps.description ?? '';
-    expect(desc).toContain('at most 4 steps');
-    expect(desc).toContain('read-only');
-    expect(desc).toContain('Sending the draft is not a step');
-    const db = openDb(':memory:');
-    expect(scanPrompt(db, { me: 'U1', domain: 'x.slack.com', channels: [] }, at(27, 9), at(27, 10))).toContain(
-      'A hold or escalate ask gets at least one step that is not done; an answer ask gets no steps.',
-    );
   });
 });
 

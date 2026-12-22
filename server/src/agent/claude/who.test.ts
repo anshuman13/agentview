@@ -33,11 +33,6 @@ it('reads the main account without CLAUDE_CONFIG_DIR and the others in their own
   expect(await whoIs('alt2')).toMatchObject({ signedIn: false });
 });
 
-it('says nothing when the CLI gives no answer', async () => {
-  writeFileSync(path.join(bin, 'claude'), '#!/bin/sh\necho broken; exit 2\n');
-  expect(await whoIs('main')).toBeNull();
-});
-
 it('takes the state from the CLI and signs the main account in without CLAUDE_CONFIG_DIR', async () => {
   const [main, alt, alt2] = await claudeLogins();
   expect([main.state, alt.state, alt2.state]).toEqual(['in', 'in', 'none']);

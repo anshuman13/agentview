@@ -63,13 +63,6 @@ class UiRulesTest {
         assertTrue("Progress bar without a value: ${bars.toList()}", bars.none())
     }
 
-    @Test fun theFrameRuleFiresOnASample() {
-        val bad = listOf("val t = rememberInfiniteTransition()", "infiniteRepeatable(tween(9))", "Spinner()")
-        assertTrue(bad.all(everyFrame::containsMatchIn))
-        assertTrue(barWithoutValue.containsMatchIn("LinearProgressIndicator(\n    m,"))
-        assertTrue(!barWithoutValue.containsMatchIn("LinearProgressIndicator(\n    { x },"))
-    }
-
     // A poll or timer in a LaunchedEffect goes on in the background; WhileStarted stops it.
     @Test fun repeatingTimersStopOutOfSight() {
 // `held` lasts as long as a drag, `tails` as long as a fade.

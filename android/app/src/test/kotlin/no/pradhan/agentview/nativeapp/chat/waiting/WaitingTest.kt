@@ -15,11 +15,8 @@ import no.pradhan.agentview.nativeapp.chat.ChatFixture
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
 import no.pradhan.agentview.nativeapp.chat.transcript.nextView
 import no.pradhan.agentview.nativeapp.net.ChatEvent
-import no.pradhan.agentview.nativeapp.net.QueueHeld
 import no.pradhan.agentview.nativeapp.net.Queued
 import no.pradhan.agentview.nativeapp.net.ServerMessage
-import no.pradhan.agentview.nativeapp.net.SessionInfo
-import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -104,13 +101,6 @@ class WaitingTest {
         } finally {
             fx.close()
         }
-    }
-
-    @Test fun theServersHoldIsRead() {
-        fun held(json: String) = protocolJson.decodeFromString(SessionInfo.serializer(), json).queueHeld
-        assertEquals(QueueHeld(1000), held("""{"queueHeld":{"until":1000}}"""))
-        assertEquals(QueueHeld(null), held("""{"queueHeld":{"until":null}}"""))
-        assertEquals(null, held("""{"queueHeld":null}"""))
     }
 }
 

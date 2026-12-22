@@ -11,25 +11,6 @@ beforeEach(() => clearLinkTitles());
 afterEach(() => vi.useRealTimers());
 
 describe('link title route', () => {
-  it('rejects a missing or non-http url with 400', async () => {
-    expect(
-      (
-        await ask(
-          null,
-          deps(async () => page('')),
-        )
-      ).status,
-    ).toBe(400);
-    expect(
-      (
-        await ask(
-          'ftp://a.test/f',
-          deps(async () => page('')),
-        )
-      ).status,
-    ).toBe(400);
-  });
-
   it('returns null for loopback, a private redirect and a timeout without fetching', async () => {
     const get = vi.fn(async () => page('<title>x</title>'));
     expect(

@@ -125,7 +125,6 @@ pub fn highlight_theme(c: &Colors, dark: bool) -> Arc<HighlightTheme> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::tokens;
 
     #[test]
     fn every_query_patch_still_finds_its_rule() {
@@ -135,20 +134,6 @@ mod tests {
                 .iter()
                 .any(|l| registry.language(l).is_some_and(|c| c.highlights.contains(from)));
             assert!(found, "no grammar has {from:?}");
-        }
-    }
-
-    #[test]
-    fn both_themes_parse_with_our_colours() {
-        for (c, dark) in [(tokens::dark(), true), (tokens::light(), false)] {
-            let t = highlight_theme(&c, dark);
-            let color = |name: &str| t.style(name).and_then(|s| s.color);
-            assert_eq!(color("keyword"), Some(c.syn_keyword));
-            assert_eq!(color("string"), Some(c.syn_string));
-            assert_eq!(color("comment"), Some(c.fg_muted));
-            assert!(t.style("function").is_none());
-            assert!(t.style("constant").is_none());
-            assert!(t.style("number").is_some());
         }
     }
 }

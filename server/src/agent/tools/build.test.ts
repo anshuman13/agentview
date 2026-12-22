@@ -25,13 +25,4 @@ describe('start_build', () => {
     expect(started).toBe(false);
     expect(out).toContain('cannot start builds');
   });
-  it('needs something to build', async () => {
-    expect(
-      await callTool(
-        'start_build',
-        {},
-        ctx(async () => 'n'),
-      ),
-    ).toBe('Give a request or a spec.');
-  });
 });

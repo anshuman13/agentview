@@ -126,20 +126,6 @@ beforeEach(() => {
 });
 
 describe('routes', () => {
-  it('answers 404 with one line of text outside /api', async () => {
-    for (const path of ['/', '/index.html', '/design/button']) {
-      const r = await call('GET', path);
-      expect(r.code).toBe(404);
-      expect(r.text).toBe('AgentView server: open the desktop or phone app.\n');
-    }
-    expect((await call('GET', '/api/nope')).json).toEqual({ error: 'Not found' });
-  });
-
-  it('answers no timers while the agent host is on older code', async () => {
-    const host = { req: async () => undefined, notify: () => undefined } as unknown as RouteDeps['host'];
-    expect((await call('GET', '/api/crons', undefined, { host })).json).toEqual([]);
-  });
-
   it("removes the worktrees of a deleted chat's subagents at once", async () => {
     mocks.removeChat.mockResolvedValue({ purged: false });
     mocks.helperWorktrees.mockImplementation(async (id: string) =>

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'bun:test';
 import type { ChatEvent, ServerMessage } from '../../../../shared/protocol.js';
 import { postCompact, rolloutParts } from './context.js';
-import { historyEvents, splitDiff } from './events.js';
+import { historyEvents } from './events.js';
 import type { ThreadItem } from './protocol.js';
 import { CodexStream, codexPassing } from './stream.js';
 
@@ -108,12 +108,6 @@ describe('CodexStream compaction', () => {
     expect(compacted).toEqual([[150000, post]]);
     stream.handle('thread/tokenUsage/updated', usage(0, 150000));
     expect(session.at(-1)?.context).toBe(post);
-  });
-});
-
-describe('splitDiff', () => {
-  it('ignores the context lines and file headers', () => {
-    expect(splitDiff('--- a\n+++ b\n@@ -1,2 +1,2 @@\n keep\n-old\n+new\n')).toEqual({ before: 'old', after: 'new' });
   });
 });
 

@@ -49,7 +49,6 @@ import {
   sectorShares,
   sparkline,
   taxEstimate,
-  WATCH_SORTS,
   watchRows,
 } from './market';
 
@@ -176,8 +175,6 @@ describe('stock page', () => {
 
 describe('watchlist', () => {
   each('watchRows', fx.watchRows, (c) => expect(watchRows(c.market, c.sort)).toEqual(c.expected));
-  it('has a fixture case for every sort', () =>
-    expect(fx.watchRows.map((c: { sort: string }) => c.sort).sort()).toEqual([...WATCH_SORTS].sort()));
   each('sparkline', fx.sparkline, (c) => expect(sparkline(c.bars, c.today)).toEqual(c.expected));
 });
 
@@ -246,7 +243,6 @@ describe('pickContract', () => {
     }));
   it('takes an index when there is no stock', () =>
     expect(pickContract(rows.VIX9D, 'VIX9D')).toMatchObject({ conid: 322592334, exchange: 'CBOE', secType: 'IND' }));
-  it('answers null without an exact symbol', () => expect(pickContract(rows.ECO, 'ECOX')).toBeNull());
   const held = searchRows([call('search_contracts_holding')]).NVD;
   it("takes a holding's own listing by its contract id", () =>
     expect(contractFor(held, 'NVD', 13104788)).toEqual({

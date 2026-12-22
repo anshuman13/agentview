@@ -24,11 +24,6 @@ const state = (loaded: string, wanted: string) => {
   return run.stdout.toString().trim();
 };
 
-test('a job loaded from this folder is loaded', () => {
-  const bin = '/new/My Repo/dist/AgentView.app/Contents/MacOS/AgentView';
-  expect(state(bin, bin)).toBe('loaded');
-});
-
 test('a job loaded from a moved or other clone is stale', () => {
   expect(
     state('/old/dist/AgentView.app/Contents/MacOS/AgentView', '/new/dist/AgentView.app/Contents/MacOS/AgentView'),

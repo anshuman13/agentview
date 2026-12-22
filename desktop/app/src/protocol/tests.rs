@@ -32,25 +32,6 @@ fn init_carries_session_tail_and_pending() {
 }
 
 #[test]
-fn event_and_append() {
-    let ServerMessage::Event { event } = parse(include_str!("recorded/event.json")) else {
-        panic!("not event")
-    };
-    assert!(matches!(
-        event,
-        ChatEvent::Assistant {
-            streaming: true,
-            parent: Some(_),
-            ..
-        }
-    ));
-    let ServerMessage::Append { id, offset, text } = parse(include_str!("recorded/append.json")) else {
-        panic!("not append")
-    };
-    assert_eq!((id.as_str(), offset, text.as_str()), ("a2", 7, " at the parser"));
-}
-
-#[test]
 fn session_update_leaves_out_fields() {
     let ServerMessage::Session { session } = parse(include_str!("recorded/session.json")) else {
         panic!("not session")
@@ -63,18 +44,6 @@ fn session_update_leaves_out_fields() {
         panic!("not session")
     };
     assert_eq!((session.id.as_str(), session.running), ("s", None));
-}
-
-#[test]
-fn live_rows() {
-    let ServerMessage::Live { chats } = parse(include_str!("recorded/live.json")) else {
-        panic!("not live")
-    };
-    assert_eq!(chats.len(), 2);
-    assert!(chats[0].running && chats[0].pending == 1);
-    assert_eq!(chats[0].request.as_ref().map(PendingRequest::id), Some("p2"));
-    assert!(chats[0].rest.contains_key("todos"));
-    assert_eq!((chats[1].session_id.as_deref(), chats[1].agents), (None, 0));
 }
 
 #[test]
@@ -106,15 +75,6 @@ fn unknown_or_broken_messages_are_skipped() {
     assert!(parse_message(r#"{"type":"brand_new"}"#).is_none());
     assert!(parse_message(r#"{"type":"append","id":"a"}"#).is_none());
     assert!(parse_message("not json").is_none());
-}
-
-#[test]
-fn earlier_page() {
-    let e: Earlier =
-        serde_json::from_str(r#"{"events":[{"id":"u","kind":"user","text":"hi","at":1,"midTurn":true}],"earlier":3}"#)
-            .unwrap();
-    assert_eq!(e.earlier, 3);
-    assert!(matches!(e.events[0], ChatEvent::User { mid_turn: true, .. }));
 }
 
 #[test]

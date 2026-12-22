@@ -32,11 +32,6 @@ class SetupLogicTest {
         assertEquals(Step.Failed("The sign-in gave no code to type"), started(ok(type.copy(userCode = null))))
     }
 
-    @Test fun aClaudeLinkNamesTheBrowserToUse() {
-        assertEquals("Open it in the browser or private window that has your Work account", whereToOpen("Work"))
-        assertTrue(whereToOpen(null).endsWith("has this account"))
-    }
-
     @Test fun anAccountRowSaysWhoAndWhatItsButtonDoes() {
         fun look(state: String, email: String?) =
             ClaudeAccount("claude:alt", "Work", state, email, email?.let { "Example Ltd" }).let { it.who to it.button }

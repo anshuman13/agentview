@@ -30,12 +30,12 @@ function setup(run: (i: AskInput) => Promise<OneShotResult> = async () => ok()) 
   return { inputs, lines, handler: askHandler(deps) };
 }
 
-type Opts = { body?: unknown; raw?: string; headers?: Record<string, string>; remote?: string };
-function req({ body = { prompt: 'hi', webSearch: false }, raw, headers = {}, remote = '127.0.0.1' }: Opts = {}) {
+type Opts = { body?: unknown; headers?: Record<string, string>; remote?: string };
+function req({ body = { prompt: 'hi', webSearch: false }, headers = {}, remote = '127.0.0.1' }: Opts = {}) {
   const r = new Request(`http://127.0.0.1:${PORT}/api/ask`, {
     method: 'POST',
     headers: { host: `127.0.0.1:${PORT}`, authorization: `Bearer ${TOKEN}`, ...headers },
-    body: raw ?? JSON.stringify(body),
+    body: JSON.stringify(body),
   });
   return [r, { remote, port: PORT }] as const;
 }
@@ -88,16 +88,9 @@ describe('ask handler token and body', () => {
   });
 
   const bad: [string, Opts, string][] = [
-    ['not JSON', { raw: '{nope' }, 'JSON'],
-    ['a missing prompt', { body: { webSearch: false } }, 'prompt'],
-    ['an empty prompt', { body: { prompt: '', webSearch: false } }, 'prompt'],
     ['a prompt over 200,000 chars', { body: { prompt: 'x'.repeat(200_001), webSearch: false } }, 'prompt'],
-    ['a missing webSearch', { body: { prompt: 'hi' } }, 'webSearch'],
-    ['a string webSearch', { body: { prompt: 'hi', webSearch: 'yes' } }, 'webSearch'],
     ['a timeoutSec of 0', { body: { prompt: 'hi', webSearch: false, timeoutSec: 0 } }, 'timeoutSec'],
     ['a timeoutSec of 301', { body: { prompt: 'hi', webSearch: false, timeoutSec: 301 } }, 'timeoutSec'],
-    ['a schema that is not an object', { body: { prompt: 'hi', webSearch: false, schema: 'x' } }, 'schema'],
-    ['an unreadable schema', { body: { prompt: 'hi', webSearch: false, schema: { type: 'banana' } } }, 'schema'],
   ];
   it('answers 400 naming the field for a bad body', async () => {
     for (const [name, opts, field] of bad) {

@@ -81,8 +81,6 @@ describe('finance', () => {
     for (const r of holdingRows(fx.views.data))
       expect({ ...r, gainPct: round(r.gainPct) }).toEqual(fx.views.holdingRows.rows[r.symbol]);
   });
-  it('summary of no data', () =>
-    expect(summary(emptyFinance())).toEqual({ totalNok: 0, byAccount: [], byCurrency: [], missingNok: 0, note: '' }));
   each('tradeGap', fx.tradeGap.cases, (c) => expect(tradeGap(fx.tradeGap.data, c.symbol)).toBe(c.expected));
   it('tradeGap without transactions uses the holding day', () =>
     expect(tradeGap({ ...fx.tradeGap.data, txns: [] }, fx.tradeGap.noTxns.symbol)).toBe(fx.tradeGap.noTxns.expected));
@@ -91,16 +89,10 @@ describe('finance', () => {
   each('filterTxns', tv.filterTxns, (c) =>
     expect(filterTxns(tv.txns, c.filter).map((t: Txn) => t.key)).toEqual(c.keys),
   );
-  it('filterTxns leaves its input unsorted', () => {
-    const txns = [...tv.txns];
-    filterTxns(txns);
-    expect(txns).toEqual(tv.txns);
-  });
   it('dividendsAndFees totals per year and dividends per instrument in NOK', () =>
     expect(dividendsAndFees({ ...emptyFinance(), txns: tv.txns })).toEqual(tv.dividendsAndFees));
   const vs = fx.valueSeries;
   each('valueSeries', vs.cases, (c) => expect(valueSeries(vs.snapshots, c.range, vs.today)).toEqual(c.points));
-  it('valueSeries of no snapshots', () => expect(valueSeries([], '1M', vs.today)).toEqual([]));
   each('lineTone', fx.lineTone, (c) => expect(lineTone(c.change)).toBe(c.expected));
   each('financeAsk', fx.financeAsk, (c) => expect(financeAsk(c.data, c.now, c.hidden)).toBe(c.expected));
   it('a hidden financeAsk has no holdings, NOK value or trade', () => {

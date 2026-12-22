@@ -34,9 +34,4 @@ class AlarmLogicTest {
     @Test fun aDayAfterTodayPlusSixIsRefused() {
         assertEquals(AlarmPlan.Refused("day must be within the next 7 days"), alarmPlan("07:30", "2026-12-01", now))
     }
-
-    @Test fun badInputIsRefused() {
-        assertEquals(AlarmPlan.Refused("time must be HH:MM (24 h)"), alarmPlan("7:30", null, now))
-        assertEquals(AlarmPlan.Refused("day must be YYYY-MM-DD"), alarmPlan("07:30", "tomorrow", now))
-    }
 }

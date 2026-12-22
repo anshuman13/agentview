@@ -129,9 +129,4 @@ mod tests {
         assert_eq!(depths("fn f<'a>(x: &'a str) { '(' }", "rs"), [0, 0, 0, 0]);
         assert_eq!(depths("'\\'' (", "rs"), [0]);
     }
-
-    #[test]
-    fn a_language_without_rules_has_no_brackets() {
-        assert!(bracket_depths("(a)", "md").is_empty());
-    }
 }

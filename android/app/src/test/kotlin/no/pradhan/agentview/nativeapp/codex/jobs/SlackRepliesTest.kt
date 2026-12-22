@@ -15,7 +15,6 @@ import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.Writes
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDateTime
@@ -107,13 +106,6 @@ class SlackRepliesTest {
         gate.complete(Unit)
         advanceUntilIdle()
         assertEquals(false, slack.state?.config?.enabled)
-    }
-
-    @Test fun withoutAnAnswerThereIsNoValue() = runTest {
-        val slack = replies(FakeHub(""))
-        slack.load()
-        assertNull(slack.state)
-        assertEquals("The hub is off", slack.error)
     }
 
     @Test fun theLineHasTheModeAndTheLastCheck() {

@@ -23,7 +23,7 @@ const DOMAINS: [RegExp, string][] = [
   [/adobe/i, 'adobe.com'],
 ];
 
-export function iconDomain(name: string, url?: string): string | null {
+function iconDomain(name: string, url?: string): string | null {
   const bare = name.replace(/^claude\.ai /i, '').replace(/\s*\(\d+\)$/, '');
   const known = DOMAINS.find(([re]) => re.test(bare))?.[1];
   if (known) return known;

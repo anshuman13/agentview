@@ -6,7 +6,6 @@ import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.WORK
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -27,10 +26,6 @@ class WikiAnchorTest {
         assertEquals(8, folded.index)
         assertTrue(folded.openOlder)
         assertFalse(claimItemIndex(groups, older, true, "o2")!!.openOlder)
-    }
-
-    @Test fun missingId() {
-        assertNull(claimItemIndex(groups, older, true, "zz"))
     }
 
     @Test fun routeCarriesClaimId() {

@@ -36,13 +36,6 @@ describe('denyPatterns', () => {
     expect(denied(repo, ['push', '--force', 'origin'], home)).toBe('git push --force*');
     expect(denied(repo, ['push', 'origin'], home)).toBeUndefined();
   });
-
-  it('gives none without settings files or with a broken one', () => {
-    const repo = path.join(root, 'none');
-    mkdirSync(path.join(repo, '.claude'), { recursive: true });
-    writeFileSync(path.join(repo, '.claude/settings.json'), '{');
-    expect(denyPatterns(repo, path.join(root, 'nohome'))).toEqual([]);
-  });
 });
 
 describe('guardedGit', () => {

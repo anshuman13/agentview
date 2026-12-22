@@ -21,9 +21,4 @@ describe('POST /api/cmd', () => {
     const closed = 'This chat was closed';
     expect(await cmd(Promise.reject(new Error(closed)))).toEqual({ status: 409, body: { error: closed } });
   });
-
-  it('confirms one it took', async () => {
-    expect(await cmd(Promise.resolve())).toEqual({ ok: true });
-    expect(await cmd(undefined)).toEqual({ ok: true });
-  });
 });

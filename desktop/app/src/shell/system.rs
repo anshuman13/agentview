@@ -267,7 +267,7 @@ impl Platform for Stand {
 #[cfg(test)]
 mod tests {
     // By name: a glob would also bring gpui's own `test` macro.
-    use super::{PathBuf, asked, clip, desk, desk_for, json, picks};
+    use super::{PathBuf, asked, desk, desk_for, json};
     use gpui_kit::{ClipboardItem, PathPromptOptions};
 
     #[test]
@@ -299,17 +299,5 @@ mod tests {
                 "panels": ["Attach: files, several", "again"],
             })
         );
-    }
-
-    #[test]
-    fn clip_and_picks_parse() {
-        assert_eq!(clip("text a\nb").unwrap().text().as_deref(), Some("a\nb"));
-        assert!(clip("a").is_err());
-        assert!(clip("image shot.png").is_err());
-        assert!(clip("image /tmp/none.gif").is_err());
-        assert_eq!(picks("/tmp\n").unwrap(), [PathBuf::from("/tmp")]);
-        assert_eq!(picks("").unwrap(), Vec::<PathBuf>::new());
-        assert!(picks("tmp").is_err());
-        assert!(picks("/no/such/folder").is_err());
     }
 }

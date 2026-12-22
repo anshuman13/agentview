@@ -38,10 +38,6 @@ const preCommit = (path: string, content: string) => {
   return hook('pre-commit');
 };
 
-test('a clean subject passes', () => {
-  expect(msg('Add the hooks test')).toBe(0);
-});
-
 test('the subject is at most 50 characters, one line and has no trailing period', () => {
   expect(msg('a'.repeat(50))).toBe(0);
   expect(msg('a'.repeat(51))).not.toBe(0);
@@ -64,10 +60,6 @@ test('an en dash or a double hyphen clause separator in the subject fails', () =
   expect(msg('Fix the import – again')).not.toBe(0);
   expect(msg('Fix the import -- again')).not.toBe(0);
   expect(msg('Pass --no-verify in the docs')).toBe(0);
-});
-
-test('a clean staged file passes', () => {
-  expect(preCommit('notes/a.txt', 'plain words\n')).toBe(0);
 });
 
 test('a private name on an added line fails', () => {

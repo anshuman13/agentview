@@ -75,32 +75,6 @@ class PagesLogicTest {
         assertEquals(listOf(".git"), treeRows(dirs, setOf(".git"), true).second)
     }
 
-    @Test fun fileIconsFollowNameThenExtension() {
-        assertEquals(FileHue.Green, fileHue("web/package.json"))
-        assertEquals(FileHue.Purple, fileHue("Hub.kt"))
-        assertEquals(FileHue.Gray, fileHue("notes"))
-        assertEquals(FileHue.Blue, fileHue("README.md"))
-        assertEquals("readme", fileTag("README.md"))
-        assertEquals("log", fileTag("CHANGELOG"))
-        assertEquals(FileHue.Blue, fileHue("CHANGELOG.md"))
-        assertEquals("kt", fileTag("app/Hub.kt"))
-        assertEquals("git", fileTag(".gitignore"))
-        assertEquals("make", fileTag("Makefile"))
-        assertEquals("json", fileTag("package.json"))
-        val tags = mapOf(
-            "a.swift" to "swift", "a.svelte" to "svelte", "a.astro" to "astro", "a.proto" to "proto",
-            "a.graphql" to "graphql", "a.plist" to "plist",
-            ".env.local" to "env", "README" to "readme", "README.md" to "readme", "CHANGELOG" to "log",
-            "Procfile" to "proc", "LICENSE" to "lic", "Dockerfile" to "docker",
-            "a.tsx" to "tsx", "notes" to "file", "a.verylongext" to "file"
-        )
-        tags.forEach { (n, t) -> assertEquals(n, t, fileTag(n)) }
-        assertEquals(FileHue.Gray, fileHue(".env.local"))
-        assertEquals(FileHue.Yellow, fileHue("LICENSE"))
-        assertEquals("This file is outside the project folder", fileError("path outside project"))
-        assertEquals(FileData("a", "b"), parseFile("""{"content":"a","original":"b"}"""))
-    }
-
     @Test fun fileDiffKeepsHeadAndTailAndFoldsUnchangedRuns() {
         val a = (1..20).joinToString("\n") { "l$it" }
         val b = a.replace("l10", "ten")

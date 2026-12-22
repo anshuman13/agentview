@@ -193,7 +193,7 @@ function addStatuses(job: DeployJob, seen: Set<number>, statuses: Status[]) {
   }
 }
 
-export async function follow(cwd: string, repo: string, id: number, job: DeployJob) {
+async function follow(cwd: string, repo: string, id: number, job: DeployJob) {
   const seen = new Set<number>();
   const until = Date.now() + 60 * 60_000;
   try {

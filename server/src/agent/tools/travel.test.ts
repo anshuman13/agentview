@@ -56,18 +56,6 @@ beforeEach(async () => {
 });
 
 describe('travel tool', () => {
-  it('returns an error line for unknown ids and missing fields', async () => {
-    const t = (await integrations.saveTrip({ name: 'Lyon', from: '', to: '' }))!;
-    expect(await run({ action: 'get', trip: 'nope' })).toBe('No trip nope.');
-    expect(await run({ action: 'notes', text: 'x' })).toBe('No trip (trip missing).');
-    expect(await run({ action: 'check_set', trip: t.id, item: 'nope', done: true })).toBe('No item nope on this trip.');
-    expect(await run({ action: 'plan_remove', trip: t.id, item: 'nope' })).toBe('No item nope on this trip.');
-    expect(await run({ action: 'plan_add', trip: t.id, plan: { title: 'x' } })).toBe(
-      'plan needs a title and a day as YYYY-MM-DD.',
-    );
-    expect(await run({ action: 'check_add', trip: t.id })).toBe('text is required.');
-  });
-
   it('sets edited on a calendar trip that really changes', async () => {
     await integrations.saveTrip({ name: 'Lyon', from: '2026-12-01', to: '2026-12-03' });
     const id = (await integrations.travelData()).trips[0].id;

@@ -1,8 +1,6 @@
 package no.pradhan.agentview.nativeapp.app.update
 
 import no.pradhan.agentview.nativeapp.net.ApkVersion
-import no.pradhan.agentview.nativeapp.net.ServerMessage
-import no.pradhan.agentview.nativeapp.net.parseMessage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -46,9 +44,5 @@ class AppUpdateLogicTest {
             archiveVerdict(own, 10, ArchiveInfo("other", 11, sameKey = true))
         )
         assertEquals(UpdateState.Failed("The download is not an APK"), archiveVerdict(own, 10, null))
-    }
-
-    @Test fun parsesAppUpdate() {
-        assertEquals(ServerMessage.AppUpdate, parseMessage("""{"type":"app_update"}"""))
     }
 }

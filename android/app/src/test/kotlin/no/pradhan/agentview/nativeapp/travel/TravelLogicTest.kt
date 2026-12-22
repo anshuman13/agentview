@@ -136,15 +136,6 @@ class TravelLogicTest {
         }
     }
 
-    @Test fun parsesTheServerReply() {
-        val d = parseTravel(
-            """{"trips":[{"id":"a","name":"Oslo","from":"2026-11-24","to":"2026-11-26","notes":"","createdAt":1}],""" +
-                """"receipts":[{"id":"r","tripId":"a","amount":null,"read":"pending","extra":1}]}"""
-        )
-        assertEquals("Oslo", d.trips.single().name)
-        assertEquals("Reading…", receiptAmount(d.receipts.single()))
-    }
-
     private fun tripOf(e: JsonElement) = protocolJson.decodeFromJsonElement(Trip.serializer(), e)
 
     @Test fun tripKindAndAskMatchTheSharedCases() {

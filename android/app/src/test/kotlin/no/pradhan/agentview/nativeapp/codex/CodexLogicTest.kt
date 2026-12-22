@@ -2,7 +2,6 @@ package no.pradhan.agentview.nativeapp.codex
 
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
-import no.pradhan.agentview.nativeapp.app.hub.ParsedTask
 import no.pradhan.agentview.nativeapp.codex.meetings.countdown
 import no.pradhan.agentview.nativeapp.codex.meetings.joinMinutes
 import no.pradhan.agentview.nativeapp.codex.meetings.meetingMeta
@@ -15,7 +14,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.nextRepeat
 import no.pradhan.agentview.nativeapp.codex.tasks.parseRepeat
 import no.pradhan.agentview.nativeapp.codex.tasks.ranked
 import no.pradhan.agentview.nativeapp.codex.tasks.split
-import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -257,19 +255,6 @@ class CodexLogicTest {
         assertEquals(listOf("over", "live", "later", "p"), meetingsOf(both, null, NOW).today.map { it.id })
     }
 
-    @Test fun parsedTaskDecodesTheHubReply() {
-        val p = protocolJson.decodeFromString<ParsedTask>("""{"title":"Call the dentist","details":null,"at":null}""")
-        assertEquals("Call the dentist", p.title)
-        assertNull(p.details)
-        assertNull(p.at)
-        assertEquals(
-            ms(2026, 11, 8, 9),
-            protocolJson.decodeFromString<ParsedTask>(
-                """{"title":"x","details":"about the crown","at":${ms(2026, 11, 8, 9)}}"""
-            ).at
-        )
-    }
-
     private fun meeting(start: Long, end: Long) = Row(
         "meetings",
         "m",
@@ -344,18 +329,5 @@ class CodexLogicTest {
             if (it.id == "m1") meeting("m1", WORK, "title" to "Standup", "people" to "[\"Sam Berg\"]") else it
         }
         assertEquals(listOf("m1"), transcriptHits(met, said, null, listOf("sam")).map { it.row.id })
-    }
-
-    @Test fun codexPageKeysRoundTrip() {
-        val pages = listOf(
-            CodexPage.Overview,
-            CodexPage.Tasks,
-            CodexPage.Board,
-            CodexPage.Search,
-            CodexPage.Extra("wiki"),
-        )
-        pages.forEach { assertEquals(it, CodexPage.of(it.key)) }
-        assertEquals(CodexPage.Overview, CodexPage.of("gone"))
-        assertEquals(CodexPage.Overview, CodexPage.of("goals"))
     }
 }

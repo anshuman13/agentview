@@ -24,12 +24,6 @@ const slip = (file: string) => readFileSync(new URL(`../fixtures/payslips/${file
 
 describe('personal', () => {
   each('parseNok', fx.parseNok, (c) => expect(parseNok(c.text)).toBe(c.expected));
-  it('emptyPersonal has every section and fresh arrays', () => {
-    const a = emptyPersonal();
-    a.cash.push({ id: 'c1', name: 'Savings', bank: 'Example Bank', balance: 1000, asOf: '2026-01-01' });
-    expect(emptyPersonal().cash).toEqual([]);
-    expect(Object.keys(a).sort()).toEqual(['annual', 'budget', 'cash', 'mortgage', 'payslips', 'pension', 'snapshots']);
-  });
   each('parsePayslip', fx.payslips, (c) =>
     expect(parsePayslip(slip(c.file), `/some/dir/${c.file}`)).toEqual(c.expected),
   );

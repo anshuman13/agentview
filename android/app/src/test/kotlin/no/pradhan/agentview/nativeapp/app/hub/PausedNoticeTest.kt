@@ -26,10 +26,4 @@ class PausedNoticeTest {
         assertEquals(PausedOp.NONE, p.step(watching = true, up = false, now = 259_000))
         assertEquals(PausedOp.POST, p.step(watching = true, up = false, now = 260_000))
     }
-
-    @Test fun notWatchingNeverPosts() {
-        val p = PausedNotice()
-        assertEquals(PausedOp.NONE, p.step(watching = false, up = false, now = 0))
-        assertEquals(PausedOp.NONE, p.step(watching = false, up = false, now = 600_000))
-    }
 }

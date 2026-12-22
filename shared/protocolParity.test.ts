@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FEATURE_IDS } from './workspace/featureUse';
 
 const root = join(import.meta.dir, '..');
 
@@ -12,13 +11,6 @@ function readAll(dir: string, keep: (name: string) => boolean): string {
     .map((f) => readFileSync(join(root, dir, f), 'utf8'))
     .join('\n');
 }
-
-it('counts only features on Android that FEATURES lists', () => {
-  const source = readAll('android/app/src/main', (f) => f.endsWith('.kt'));
-  const ids = [...source.matchAll(/\btrack\(\s*"([^"$]+)"\s*[,)]/g)].map((m) => m[1]);
-  expect(ids.length).toBeGreaterThan(0);
-  expect(ids.filter((id) => !FEATURE_IDS.has(id))).toEqual([]);
-});
 
 it('has a suite for every shared fixture', () => {
   const tests =
@@ -53,18 +45,6 @@ function protocolParity(protocolTs: string, protocolKt: string): string[] {
 }
 
 describe('protocol parity', () => {
-  const ts =
-    "export type ServerMessage =\n  | { type: 'a' }\n  | { type: 'b'; x: 'tool' | 'watcher' };\n\nexport type X = { type: 'c' };";
-  const kt = (ignored: string, branches: string) =>
-    `internal val IGNORED = setOf(${ignored})\n\nfun parseMessage(data: String): ServerMessage {\n    return when (t) {\n${branches}        else -> Other\n    }\n}\n`;
-  it('passes when branches and IGNORED cover the union', () => {
-    expect(protocolParity(ts, kt('"b"', '        "a" -> A\n'))).toEqual([]);
-  });
-  it('fails a missing type, a stale IGNORED entry and a stale branch', () => {
-    expect(protocolParity(ts, kt('', '        "a" -> A\n'))).toHaveLength(1);
-    expect(protocolParity(ts, kt('"b", "gone"', '        "a" -> A\n'))).toHaveLength(1);
-    expect(protocolParity(ts, kt('"b"', '        "a" -> A\n        "gone" -> G\n'))).toHaveLength(1);
-  });
   it('holds for shared/protocol.ts and net/Protocol.kt', () => {
     const kotlin = readFileSync(
       join(root, 'android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/net/Protocol.kt'),

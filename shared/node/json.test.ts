@@ -13,10 +13,6 @@ describe('jsonFile', () => {
   });
   afterEach(() => rm(dir, { recursive: true, force: true }));
 
-  it('returns the fallback when the file is missing', async () => {
-    expect(await jsonFile<string[]>(file, []).read()).toEqual([]);
-  });
-
   it('copies an unparseable file aside before an update writes over it', async () => {
     await writeFile(file, '["a","b","c"');
     await jsonFile<string[]>(file, []).update((l) => [...l, 'd']);

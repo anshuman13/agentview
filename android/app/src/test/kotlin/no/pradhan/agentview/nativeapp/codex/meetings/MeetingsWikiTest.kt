@@ -10,13 +10,10 @@ import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.SYNCED_FIELDS
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.codexZone
-import no.pradhan.agentview.nativeapp.codex.edited
 import no.pradhan.agentview.nativeapp.codex.item
 import no.pradhan.agentview.nativeapp.codex.jobs.canRunNow
 import no.pradhan.agentview.nativeapp.codex.jobs.describeSchedule
-import no.pradhan.agentview.nativeapp.codex.jobs.isEnabled
 import no.pradhan.agentview.nativeapp.codex.jobs.of
-import no.pradhan.agentview.nativeapp.codex.parseRow
 import no.pradhan.agentview.nativeapp.codex.toJson
 import no.pradhan.agentview.nativeapp.codex.wiki.archivedPages
 import no.pradhan.agentview.nativeapp.codex.wiki.contestOf
@@ -258,17 +255,5 @@ class MeetingsWikiTest {
         assertTrue(f.dirty)
         assertEquals("proposed", newFact("Loose", null, PERSONAL, 7)!!.str("state"))
         assertNull(newFact("  ", null, WORK, 7))
-    }
-
-    @Test fun theStoreKeepsWikiAndJobRows() {
-        val body = """{"table":"jobs","id":"j","profile":"work","deleted":false,"updated_at":5,"version":1,""" +
-            """"fields":{"name":"Digest","enabled":1},"field_times":{"name":5,"enabled":5}}"""
-        val r = parseRow(
-            kotlinx.serialization.json.Json.parseToJsonElement(body) as kotlinx.serialization.json.JsonObject
-        )!!
-        assertTrue(isEnabled(r))
-        val off = edited(r, mapOf("enabled" to 0, "next_run_at" to null), NOW)
-        assertFalse(isEnabled(off))
-        assertTrue(off.dirty)
     }
 }

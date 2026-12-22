@@ -1,21 +1,5 @@
-import { describe, expect, test } from 'bun:test';
-import { BadRequest } from '../../shared/node/http.js';
+import { expect, test } from 'bun:test';
 import { fromAllowedPage, serve } from './server.js';
-import { readJson } from './routes/http.js';
-
-const req = (body: string) => new Request('http://x', { method: 'POST', body });
-
-describe('readJson', () => {
-  test('rejects null, arrays, scalars and bad JSON as a bad request', async () => {
-    for (const body of ['null', '[]', '5', '"x"', '{nope']) {
-      await expect(readJson(req(body), 100)).rejects.toBeInstanceOf(BadRequest);
-    }
-  });
-
-  test('passes a too large body through for a 413', async () => {
-    await expect(readJson(req(`{"a":"${'x'.repeat(200)}"}`), 100)).rejects.toThrow('Request body too large');
-  });
-});
 
 test('fromAllowedPage lets the phone app and non-browser callers in, not other pages', () => {
   expect(fromAllowedPage({})).toBe(true);

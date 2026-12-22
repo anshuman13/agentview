@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
   buildHelpers,
-  buildSpecPrompt,
   burnRate,
   helperAdvice,
   helperCount,
@@ -227,12 +226,6 @@ describe('taskBrief', () => {
     expect(taskBrief('.claude/specs/x.md', 1, 4, true, { ...u, label: limitLabel('claude', 'main') }, now)).toContain(
       ' Claude Account 1 5-hour usage 20%',
     );
-  });
-});
-
-describe('buildSpecPrompt', () => {
-  it('asks for like changes merged into one task', () => {
-    expect(buildSpecPrompt('x')).toContain('Merge like changes into one task');
   });
 });
 

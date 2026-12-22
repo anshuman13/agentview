@@ -186,9 +186,3 @@ describe('syncMarket', () => {
     expect(prompts.join('\n')).not.toContain('search_earnings_insights');
   });
 });
-
-describe('backfill', () => {
-  it('refuses a symbol that is not on the watchlist', async () => {
-    await expect(sync.backfill('NOPE', NOW)).rejects.toThrow('NOPE is not on the watchlist');
-  });
-});

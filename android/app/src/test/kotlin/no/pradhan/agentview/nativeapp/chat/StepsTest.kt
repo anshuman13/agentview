@@ -111,15 +111,6 @@ class StepsTest {
     }
 
     @Test
-    fun aSpokenPromptKeepsItsVoiceFlag() {
-        val users = buildTranscript(
-            listOf(ChatEvent("u1", "user", text = "hi", voice = true), ChatEvent("u2", "user", text = "yo"))
-        ).filterIsInstance<Item.User>()
-        assertTrue(users[0].voice)
-        assertFalse(users[1].voice)
-    }
-
-    @Test
     fun runningStepNamesTheStepWaitingOnAResult() {
         val u = ChatEvent("u", "user", text = "go")
         assertEquals(

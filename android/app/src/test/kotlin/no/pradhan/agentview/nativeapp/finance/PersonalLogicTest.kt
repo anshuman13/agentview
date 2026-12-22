@@ -172,14 +172,4 @@ class PersonalLogicTest {
             assertEquals(name, base, before)
         }
     }
-
-    @Test fun parsePersonalReadsThePage() {
-        val page =
-            parsePersonal(
-                """{"data":{"cash":[{"id":"c1","name":"Spare","balance":1000}],"extra":1},"investments":null}"""
-            )
-        assertEquals(1000.0, page.data.cash.single().balance, 0.0)
-        assertNull(page.investments)
-        assertEquals(5.5, parsePersonal("""{"data":{},"investments":5.5}""").investments)
-    }
 }

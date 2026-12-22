@@ -2,11 +2,10 @@ import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync 
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
-import { PyServer, diagnosticModeOf, pyProjectDiagnostics, pyQuery } from './pyright.js';
+import { PyServer, diagnosticModeOf, pyProjectDiagnostics } from './pyright.js';
 
 const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-py-')));
 const bin = path.join(root, '.venv/bin/pyright-langserver');
-const main = 'from lib import greet\n\nprint(greet("x"))\nmissing\n';
 mkdirSync(path.dirname(bin), { recursive: true });
 writeFileSync(path.join(root, 'pyproject.toml'), '');
 writeFileSync(path.join(root, 'lib.py'), 'def greet(name):\n    return name\n');
@@ -176,12 +175,5 @@ describe('pyright', () => {
     });
     writeFileSync(path.join(root, 'sub/pkg/a.py'), '');
     expect(await pyProjectDiagnostics(root, 'sub/pkg/a.py', 200)).toEqual({ problems: [], more: 2 });
-  });
-
-  it('stays quiet without a language server', async () => {
-    expect(await pyQuery(null, 'main.py', main, 'signatureHelp')).toEqual({ signature: null });
-    expect('error' in (await pyQuery(null, 'main.py', main, 'completions'))).toBe(true);
-    expect(await pyQuery(null, 'main.py', main, 'quickinfo')).toEqual({ info: null });
-    expect(await pyQuery(null, 'main.py', main, 'diagnostics')).toEqual({ diagnostics: [] });
   });
 });

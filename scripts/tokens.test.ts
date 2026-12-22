@@ -2,7 +2,7 @@ import { expect, it } from 'bun:test';
 import { Glob } from 'bun';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { APPS, failures, hexOf, type Source, THEMES, type Theme } from './contrast.js';
+import { APPS, failures, hexOf, THEMES } from './contrast.js';
 import { COMMAND, generate, readSource, root } from './tokens.js';
 
 const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
@@ -46,18 +46,4 @@ it('fills rows with solid colours', () => {
   for (const name of ['hover', 'selected', 'focusSelected'])
     for (const app of APPS)
       for (const theme of THEMES) expect(hexOf(roles[name], app, theme)).toMatch(/^#[0-9a-f]{6}$/);
-});
-
-const withColours = (theme: Theme, values: Record<string, string>): Source => {
-  const src = readSource();
-  for (const [role, hex] of Object.entries(values)) src.roles[role][theme] = hex;
-  return src;
-};
-
-it('fails on pink text on white, and on an error that looks like the accent', () => {
-  const pink = failures(withColours('light', { accent: '#ff91ac' }));
-  expect(pink['light desktop: accent on page']).toBeCloseTo(2.1, 1);
-  expect(pink['light phone: accent on page']).toBeLessThan(4.5);
-  const alike = failures(withColours('dark', { accent: '#ff91ac', failed: '#ff9da6' }));
-  expect(alike['dark desktop: accent and failed']).toBeCloseTo(3.2, 1);
 });

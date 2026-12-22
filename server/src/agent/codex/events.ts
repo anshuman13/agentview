@@ -14,7 +14,7 @@ import type {
 const DENIED = 'User denied this action in the AgentView UI.';
 
 // A unified diff as the text it removes and the text it adds, so a file change reads like an Edit. A diff without hunks is the whole file.
-export function splitDiff(diff: string): { before: string; after: string } {
+function splitDiff(diff: string): { before: string; after: string } {
   if (!/^@@/m.test(diff)) return { before: '', after: diff };
   const before: string[] = [];
   const after: string[] = [];

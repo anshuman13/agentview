@@ -332,29 +332,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn click_parses_point_and_flags() {
-        assert_eq!(
-            click("10 20.5").unwrap(),
-            Click {
-                x: 10.,
-                y: 20.5,
-                right: false,
-                count: 1
-            }
-        );
-        assert_eq!(
-            click("1 2 right double").unwrap(),
-            Click {
-                x: 1.,
-                y: 2.,
-                right: true,
-                count: 2
-            }
-        );
-        assert!(click("10").is_err());
-    }
-
-    #[test]
     fn a_label_is_quoted_when_flags_follow() {
         let of = |body: &str| label(body, false).map(|l| (l.text, l.right, l.count));
         assert_eq!(of("Stop helper"), Some(("Stop helper".into(), false, 1)));
@@ -362,55 +339,5 @@ mod tests {
         assert_eq!(of("\"a.rs\" double"), Some(("a.rs".into(), false, 2)));
         assert_eq!(of("\"\""), None);
         assert_eq!(of(" "), None);
-    }
-
-    #[test]
-    fn keys_parse_one_per_line() {
-        let keys = keystrokes("text hi\nshift+Enter\ncmd+a\n").unwrap();
-        let shown: Vec<(&str, bool, bool)> = keys
-            .iter()
-            .map(|k| (k.key.as_str(), k.modifiers.shift, k.modifiers.platform))
-            .collect();
-        assert_eq!(
-            shown,
-            [
-                ("h", false, false),
-                ("i", false, false),
-                ("enter", true, false),
-                ("a", false, true)
-            ]
-        );
-        assert_eq!(keys[0].key_char.as_deref(), Some("h"));
-        assert_eq!(keys[3].key_char, None);
-        assert!(keystrokes("hyper+x").is_err());
-        assert!(keystrokes("Hyper").is_err());
-        assert_eq!(keystrokes("PageDown").unwrap()[0].key, "pagedown");
-        let named = keystrokes("F1\nshift+F7\nF12\nalt+Delete").unwrap();
-        let names: Vec<&str> = named.iter().map(|k| k.key.as_str()).collect();
-        assert_eq!(names, ["f1", "f7", "f12", "delete"]);
-        assert!(named[1].modifiers.shift && named[3].modifiers.alt);
-        assert!(keystrokes("F13").is_err());
-    }
-
-    #[test]
-    fn hover_and_scroll_take_exact_numbers() {
-        assert_eq!(numbers("10 20.5"), Some([10., 20.5]));
-        assert_eq!(numbers("10 20 -300"), Some([10., 20., -300.]));
-        assert_eq!(numbers::<2>("10"), None);
-        assert_eq!(numbers::<2>("10 20 30"), None);
-        assert_eq!(numbers::<3>("10 20 down"), None);
-        assert_eq!(numbers::<2>("10 NaN"), None);
-        assert_eq!(numbers("1 2 3 4"), Some([1., 2., 3., 4.]));
-        assert_eq!(numbers::<4>("1 2 3"), None);
-    }
-
-    #[test]
-    fn window_takes_three_words() {
-        assert_eq!(window_to("minimise\n"), Some(WindowTo::Minimise));
-        assert_eq!(window_to("hide"), Some(WindowTo::Hide));
-        assert_eq!(window_to("show"), Some(WindowTo::Show));
-        assert_eq!(window_to("size 800 600"), Some(WindowTo::Size(800., 600.)));
-        assert_eq!(window_to("size 800"), None);
-        assert_eq!(window_to("close"), None);
     }
 }

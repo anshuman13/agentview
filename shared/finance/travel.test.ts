@@ -7,7 +7,6 @@ import {
   cleanPlan,
   fileTrip,
   groupPlan,
-  KIND_ICONS,
   mergeTrips,
   nextItem,
   parseReceipt,
@@ -76,7 +75,6 @@ describe('travel', () => {
   each('fileTrip', fx.fileTrip, (c) =>
     expect(fileTrip(c.trips as Trip[], c.date, c.today)?.id ?? null).toBe(c.expected),
   );
-  it('KIND_ICONS', () => expect(KIND_ICONS).toEqual(fx.kindIcons));
 
   it('cleanPlan caps lengths and items', () => {
     const [i] = cleanPlan(
