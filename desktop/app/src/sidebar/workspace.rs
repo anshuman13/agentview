@@ -311,15 +311,8 @@ impl WorkspaceView {
         on: bool,
         c: &Colors,
     ) -> Stateful<Div> {
-        div()
-            .id(id)
-            .flex()
-            .items_start()
-            .gap(tokens::SPACE_6)
+        parts::chat_row(id, px(36.), tokens::SPACE_6)
             .min_h(tokens::H_NAV)
-            .py(tokens::SPACE_4)
-            .pl(px(36.))
-            .pr(INSET)
             .cursor_pointer()
             .when(on, |d| d.bg(c.list_selected))
             .when(!on, |d| d.hover(|s| s.bg(c.list_hover)))

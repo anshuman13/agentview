@@ -745,11 +745,13 @@ impl Sidebar {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn chat_row(
         &self,
         chat: &SavedSession,
         live: Option<&LiveChat>,
         under: usize,
+        indent: Pixels,
         viewing: Option<&str>,
         focused: bool,
         cx: &Context<Self>,
@@ -763,85 +765,82 @@ impl Sidebar {
         let id = chat.session_id.clone();
         let fold_id = id.clone();
         let cursor = focused && self.cursor.as_deref() == Some(chat.session_id.as_str());
-        div()
-            .id(SharedString::from(format!("chat-{id}")))
-            .flex()
-            .relative()
-            .items_start()
-            .gap(tokens::SPACE_4)
-            .py(tokens::SPACE_4)
-            .pl(px(10.))
-            .pr(parts::INSET)
-            .cursor_pointer()
-            .when(on, |d| d.bg(c.list_selected))
-            .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
-            .when(cursor, |d| d.bg(c.list_focus_selected).child(self.revealer()))
-            .child(
-                div()
-                    .id(SharedString::from(format!("fold-{id}")))
-                    .w(px(16.))
-                    .h(px(20.))
-                    .flex()
-                    .items_center()
-                    .flex_none()
-                    .when(under > 0, |d| {
-                        d.child(Self::icon(
-                            if open { "chevron-down" } else { "chevron-right" },
-                            px(14.),
-                            c.fg_muted,
-                        ))
-                        .on_click(cx.listener(move |s, _, _, cx| {
-                            cx.stop_propagation();
-                            if let Some(i) = s.unfolded.iter().position(|x| *x == fold_id) {
-                                s.unfolded.remove(i);
-                            } else {
-                                s.unfolded.push(fold_id.clone());
-                            }
-                            cx.notify();
-                        }))
-                    }),
-            )
-            .child(
-                div()
-                    .w(px(16.))
-                    .h(px(20.))
-                    .flex()
-                    .items_center()
-                    .flex_none()
-                    .children(state.map(|s| Self::mark(s, &c))),
-            )
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .child(div().line_clamp(2).text_ellipsis().child(if chat.title.is_empty() {
-                        "New chat".to_string()
-                    } else {
-                        chat.title.clone()
+        parts::chat_row(
+            SharedString::from(format!("chat-{id}")),
+            px(10.) + indent,
+            tokens::SPACE_4,
+        )
+        .relative()
+        .cursor_pointer()
+        .when(on, |d| d.bg(c.list_selected))
+        .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
+        .when(cursor, |d| d.bg(c.list_focus_selected).child(self.revealer()))
+        .child(
+            div()
+                .id(SharedString::from(format!("fold-{id}")))
+                .w(px(16.))
+                .h(px(20.))
+                .flex()
+                .items_center()
+                .flex_none()
+                .when(under > 0, |d| {
+                    d.child(Self::icon(
+                        if open { "chevron-down" } else { "chevron-right" },
+                        px(14.),
+                        c.fg_muted,
+                    ))
+                    .on_click(cx.listener(move |s, _, _, cx| {
+                        cx.stop_propagation();
+                        if let Some(i) = s.unfolded.iter().position(|x| *x == fold_id) {
+                            s.unfolded.remove(i);
+                        } else {
+                            s.unfolded.push(fold_id.clone());
+                        }
+                        cx.notify();
                     }))
-                    .children(work.into_iter().flatten().map(|line| {
-                        div()
-                            .truncate()
-                            .text_size(tokens::TEXT_META)
-                            .text_color(c.fg_muted)
-                            .child(line)
-                    })),
-            )
-            .child(
-                div()
-                    .flex_none()
-                    .h(px(20.))
-                    .flex()
-                    .items_center()
-                    .text_size(tokens::TEXT_META)
-                    .text_color(c.fg_muted)
-                    .child(projects::ago(now() - last)),
-            )
-            .on_click(cx.listener(move |s, _, window, cx| {
-                s.focus.focus(window, cx);
-                s.cursor = Some(id.clone());
-                s.open_saved(&id, cx);
-            }))
+                }),
+        )
+        .child(
+            div()
+                .w(px(16.))
+                .h(px(20.))
+                .flex()
+                .items_center()
+                .flex_none()
+                .children(state.map(|s| Self::mark(s, &c))),
+        )
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .child(div().line_clamp(2).text_ellipsis().child(if chat.title.is_empty() {
+                    "New chat".to_string()
+                } else {
+                    chat.title.clone()
+                }))
+                .children(work.into_iter().flatten().map(|line| {
+                    div()
+                        .truncate()
+                        .text_size(tokens::TEXT_META)
+                        .text_color(c.fg_muted)
+                        .child(line)
+                })),
+        )
+        .child(
+            div()
+                .flex_none()
+                .h(px(20.))
+                .flex()
+                .items_center()
+                .text_size(tokens::TEXT_META)
+                .text_color(c.fg_muted)
+                .child(projects::ago(now() - last)),
+        )
+        .on_click(cx.listener(move |s, _, window, cx| {
+            s.focus.focus(window, cx);
+            s.cursor = Some(id.clone());
+            s.open_saved(&id, cx);
+        }))
     }
 
     fn sessions_view(&self, focused: bool, cx: &Context<Self>) -> Div {
@@ -875,8 +874,9 @@ impl Sidebar {
                     .gap(tokens::SPACE_6)
                     .h(tokens::H_NAV)
                     .mt(tokens::SPACE_2)
-                    .pl(parts::INSET)
-                    .pr(parts::INSET)
+                    .mx(parts::ROW_INSET)
+                    .px(parts::INSET - parts::ROW_INSET)
+                    .rounded(tokens::R_CONTROL)
                     .cursor_pointer()
                     .hover(|d| d.bg(c.list_hover))
                     .child(Self::icon(
@@ -917,16 +917,17 @@ impl Sidebar {
                 let of = |id: &str| live_of(&live, id);
                 let row_live = of(&row.chat.session_id);
                 let under = row.under.len();
-                list = list.child(self.chat_row(row.chat, row_live, under, viewing.as_deref(), focused, cx));
+                list = list.child(self.chat_row(row.chat, row_live, under, px(0.), viewing.as_deref(), focused, cx));
                 for u in projects::under(row, &self.unfolded, |id| of(id).and_then(row_state).is_some()) {
-                    list = list.child(div().pl(tokens::SPACE_16).child(self.chat_row(
+                    list = list.child(self.chat_row(
                         u,
                         of(&u.session_id),
                         0,
+                        tokens::SPACE_16,
                         viewing.as_deref(),
                         focused,
                         cx,
-                    )));
+                    ));
                 }
             }
         }
@@ -988,15 +989,8 @@ impl Sidebar {
             let id = b.session_id.clone();
             let group: SharedString = format!("bin-{id}").into();
             let repo = b.cwd.rsplit('/').next().unwrap_or("").to_owned();
-            div()
-                .id(group.clone())
+            parts::chat_row(group.clone(), px(30.), tokens::SPACE_6)
                 .group(group.clone())
-                .flex()
-                .items_start()
-                .gap(tokens::SPACE_6)
-                .py(tokens::SPACE_4)
-                .pl(px(30.))
-                .pr(parts::INSET)
                 .hover(|d| d.bg(c.list_hover))
                 .child(
                     div()

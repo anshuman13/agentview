@@ -8,6 +8,23 @@ use crate::theme::tokens::{self, Colors};
 // The left and right inset of titles, section headers and rows.
 pub const INSET: Pixels = px(12.);
 
+// How far the fill of a chat or project row stays from the sidebar's edges.
+pub const ROW_INSET: Pixels = px(8.);
+
+// A chat's row, its fill inset and rounded; `left` is where its content starts from the sidebar's edge.
+pub fn chat_row(id: impl Into<ElementId>, left: Pixels, gap: Pixels) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .items_start()
+        .gap(gap)
+        .mx(ROW_INSET)
+        .py(tokens::SPACE_4)
+        .pl(left - ROW_INSET)
+        .pr(INSET - ROW_INSET)
+        .rounded(tokens::R_CONTROL)
+}
+
 pub fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
     svg().path(icons::path(name)).size(size).flex_none().text_color(color)
 }

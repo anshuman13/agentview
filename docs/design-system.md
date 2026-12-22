@@ -54,7 +54,8 @@ page:
 - **Quiet chrome, solid colours.** Surfaces and list colours are solid, so a row looks the same on any pane. Hover is
   instant; nothing glows, lifts or bounces
 - **Two densities on the desktop.** The workbench (sidebar, explorer, Source Control, transcript) has square 22px and 28px
-  rows that run edge to edge. Hub pages have 40px rows in one rounded card per group
+  rows that run edge to edge. Only the sidebar's chat rows, and the projects in Sessions, have an inset, rounded fill.
+  Hub pages have 40px rows in one rounded card per group
 - **Few sizes.** Hierarchy comes from weight and space first
 - **One accent.** Pink is for focus, position, links and switches that are on; the one primary action is filled with ink. Everything else is grey
 - **Honest hover.** Only what can be clicked has a hover fill or a pointer
