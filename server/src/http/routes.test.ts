@@ -82,6 +82,7 @@ vi.mock('../session/build/subChats.js', () => ({
 }));
 vi.mock('../session/build/spawned.js', () => ({
   listSpawned: mocks.listSpawned,
+  listSides: async () => ({}),
   rowOf: (id: string) => mocks.groupOf(id),
   spawnedOf: async () => [],
   continuations: realSpawned.continuations,

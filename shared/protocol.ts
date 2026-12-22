@@ -289,6 +289,8 @@ export type Round = {
   line: string;
   tokens?: TurnTokens;
   sessionId?: string;
+  // The spec task a build's round worked on.
+  task?: string;
 };
 
 // One chat of a /tries run: its Claude session, and the worktree branch it works on.
@@ -463,6 +465,8 @@ export type LiveChat = {
   firstSession?: string;
   // The session of the chat that started this build chat, so lists can fold it before its own session is saved.
   spawnedBy?: string;
+  // The session of the chat this side chat was copied from with /subtask.
+  sideOf?: string;
   cwd: string;
   // The worktree the agent last edited in when it is not the chat's folder; file and git routes use it.
   workDir?: string;
@@ -549,6 +553,7 @@ export type SavedSession = {
   via?: SubVia;
   startedAt?: number;
   spawnedBy?: string;
+  sideOf?: string;
   nestedIn?: string;
   section?: string;
   // The chat's folder no longer exists; it opens read-only.
@@ -558,8 +563,9 @@ export type SavedSession = {
 // How a sub-chat started: a /clear typed in the chat, or one sent by the chat's build run.
 export type SubVia = 'clear' | 'build';
 
-// A chat started by another chat (a build from the start_build tool), keyed by the child's Claude session id.
-export type SpawnLink = { parent: string; kind: 'build'; at: number };
+// A chat started by another chat (a build from the start_build tool, a side chat from /subtask), keyed by the child's
+// session id.
+export type SpawnLink = { parent: string; kind: 'build' | 'side'; at: number };
 
 export type BuildCardState = 'spec' | 'approval' | 'running' | 'paused' | 'needs' | 'done' | 'stopped';
 

@@ -35,6 +35,18 @@ describe('spawn links', () => {
   });
 });
 
+describe('side chats', () => {
+  it('stay out of the builds and belong to the chat they were copied from', async () => {
+    await spawned.linkSide('side', 'c', 5);
+    await spawned.linkSide('side', 'q', 6);
+    expect(await spawned.listSides()).toEqual({ side: { parent: 'c', kind: 'side', at: 5 } });
+    expect(await spawned.listSpawned()).not.toHaveProperty('side');
+    expect(await spawned.spawnedOf('c')).toEqual([]);
+    await spawned.linkSpawned('of-side', 'side', 7);
+    expect((await spawned.listSpawned())['of-side'].parent).toBe('side');
+  });
+});
+
 describe('build continuations', () => {
   const chain = [
     { sessionId: 'b', lastModified: 10 },

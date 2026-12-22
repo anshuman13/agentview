@@ -36,7 +36,8 @@ vi.mock('../session/build/subChats.js', () => ({
   groupOf: async (id: string) => [id],
 }));
 const linkSpawned = vi.fn(async () => ({}));
-vi.mock('../session/build/spawned.js', () => ({ linkSpawned, spawnedOf: async () => [] }));
+const linkSide = vi.fn(async () => ({}));
+vi.mock('../session/build/spawned.js', () => ({ linkSide, linkSpawned, spawnedOf: async () => [] }));
 vi.mock('./watchFiles.js', () => ({
   watchFiles: () => ({
     close() {
@@ -59,7 +60,7 @@ const { ClaudeDriver } = await import('../agent/claude/driver.js');
 const { CodexDriver } = await import('../agent/codex/driver.js');
 const { markLimited } = await import('../agent/claude/accounts.js');
 const { jobRepo } = await import('../workspace/testRepo.js');
-const { buildChat, chatTool, createChat, jobChat, newInFolder, reviewJob } = await import('./chats.js');
+const { buildChat, chatTool, createChat, jobChat, newInFolder, reviewJob, subtask } = await import('./chats.js');
 await import('../session/session.js');
 const { PROJECT, live } = await import('./state.js');
 
@@ -165,6 +166,21 @@ describe('chatTool', () => {
         'An unattended chat cannot create or change jobs.',
       );
     }
+  });
+});
+
+describe('subtask', () => {
+  it('links the copy to the chat it came from', async () => {
+    const parent = await createChat('/tmp', 'side-parent', 'Trip');
+    parent.setSession({ sessionId: 'side-parent' });
+    parent.forkAt = async () => 'side-child';
+    const before = new Set(live.keys());
+    subtask(parent, '/subtask What does it cost?', 'What does it cost?', 'q1');
+    while (live.size === before.size) await new Promise((r) => setTimeout(r, 5));
+    const id = must([...live.keys()].find((k) => !before.has(k)));
+    await new Promise((r) => setTimeout(r, 5));
+    expect(chatOf(id).sideOf).toBe('side-parent');
+    expect(linkSide).toHaveBeenCalledWith(chatOf(id).state.session.sessionId, 'side-parent');
   });
 });
 

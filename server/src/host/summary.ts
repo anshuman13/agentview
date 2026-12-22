@@ -93,6 +93,7 @@ export function summary(chat: AgentSession, { stalled, run, refresh }: SummaryIn
     sessionId: s.session.sessionId,
     ...(chat.firstSession && chat.firstSession !== s.session.sessionId && { firstSession: chat.firstSession }),
     ...(chat.spawnedBy && { spawnedBy: chat.spawnedBy }),
+    ...(chat.sideOf && { sideOf: chat.sideOf }),
     cwd: chat.cwd,
     ...(s.session.workDir && { workDir: s.session.workDir }),
     title: chat.title || (firstPrompt ? chatTitle(firstPrompt.text) : 'New chat'),

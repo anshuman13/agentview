@@ -63,7 +63,10 @@ export class RunLinks {
     }
     const build = runs.buildFor(this.s.id);
     if (build) {
-      if (!build.clearing) runs.addRound(build.id, { n: build.rounds.length + 1, ...result });
+      if (!build.clearing) {
+        const task = build.phase === 'task' ? build.task : undefined;
+        runs.addRound(build.id, { n: build.rounds.length + 1, ...result, ...(task && { task }) });
+      }
       void this.s.build.record(result.outcome, turn.lastError, Boolean(r.interrupted));
     }
     if (this.compareRun) {

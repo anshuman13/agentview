@@ -13,7 +13,7 @@ import { pinsRoute, removeChat } from '../agent/claude/sessions/pins.js';
 import { resolvedRoute } from '../agent/claude/sessions/resolved.js';
 import { listAll, markMissing, renameChat, savedChat, searchAll } from '../agent/allChats.js';
 import { seenRoute } from '../agent/claude/sessions/seen.js';
-import { continuations, firstUserAfter, listSpawned, rowOf, spawnedOf } from '../session/build/spawned.js';
+import { continuations, firstUserAfter, listSides, listSpawned, rowOf, spawnedOf } from '../session/build/spawned.js';
 import { boardInfo, listSpecs } from '../board/board.js';
 import { tokensByChat } from '../usage/store.js';
 import { listNests, setNest } from '../session/build/nested.js';
@@ -125,12 +125,13 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       return { ok: true };
     }),
     'ANY /api/sessions': entry(async () => {
-      const [list, bin, summaries, links, spawned, nests, sections] = await Promise.all([
+      const [list, bin, summaries, links, spawned, sides, nests, sections] = await Promise.all([
         listAll(),
         listBin(),
         readSummaries(),
         listLinks(),
         listSpawned(),
+        listSides(),
         listNests(),
         listSections(),
       ]);
@@ -142,6 +143,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
           ...s,
           ...(l && { parentId: l.parent, via: l.via, startedAt: l.at }),
           ...(by && { spawnedBy: by }),
+          ...(sides[s.sessionId] && { sideOf: sides[s.sessionId].parent }),
           ...(nests[s.sessionId] && { nestedIn: nests[s.sessionId] }),
           ...(sections[s.sessionId] && { section: sections[s.sessionId] }),
         };
@@ -156,6 +158,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         .sort((a, b) => b.lastModified - a.lastModified);
     }),
     // The earlier sessions of a chat, oldest first: each one's first prompt, the build round it ran and the first commit it made.
+    // With all=1 the newest session too, for a build's checklist.
     'ANY /api/chat/subchats': entry(async ({ url }) => {
       const ids = await groupOf(url.searchParams.get('session') ?? '');
       const [list, links] = await Promise.all([listAll(), listLinks()]);
@@ -167,7 +170,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         .flatMap((r) => r.rounds)
         .sort((a, b) => a.at - b.at);
       return Promise.all(
-        members.slice(0, -1).map(async ({ sessionId, startedAt }) => {
+        (url.searchParams.get('all') === '1' ? members : members.slice(0, -1)).map(async ({ sessionId, startedAt }) => {
           const saved = byId.get(sessionId);
           const round = roundOf(sessionId, members, rounds);
           const commit = await strategyOf(sessionId).transcripts.firstCommit(sessionId);

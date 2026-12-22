@@ -8,26 +8,38 @@ type Spawned = Record<string, SpawnLink>;
 
 const store = jsonFile<Spawned>(path.join(os.homedir(), '.agentview', 'spawned.json'), {});
 
-export const listSpawned = () => store.read();
+const ofKind = (links: Spawned, kind: SpawnLink['kind']): Spawned =>
+  Object.fromEntries(Object.entries(links).filter(([, l]) => l.kind === kind));
+
+export const listSpawned = async () => ofKind(await store.read(), 'build');
+
+export const listSides = async () => ofKind(await store.read(), 'side');
 
 // Records that child was started by parent. A child never gets a second parent and never links to itself.
 // A build started from a build chat belongs to the chat that started that one, so rows stay one level deep.
 export async function linkSpawned(child: string, parent: string, at = Date.now()) {
   const mine = await groupOf(parent);
   return store.update((links) => {
-    const top = mine.map((m) => links[m]?.parent).find(Boolean) ?? parent;
+    const builds = ofKind(links, 'build');
+    const top = mine.map((m) => builds[m]?.parent).find(Boolean) ?? parent;
     return links[child] || child === top ? links : { ...links, [child]: { parent: top, kind: 'build', at } };
   });
 }
 
+// A side chat belongs to the chat it was copied from, also when that is a build.
+export const linkSide = (child: string, parent: string, at = Date.now()) =>
+  store.update((links) =>
+    links[child] || child === parent ? links : { ...links, [child]: { parent, kind: 'side', at } },
+  );
+
 export const spawnedOf = async (parent: string) =>
-  Object.entries(await store.read())
+  Object.entries(await listSpawned())
     .filter(([, l]) => l.parent === parent)
     .sort(([, a], [, b]) => a.at - b.at)
     .map(([child]) => child);
 
 export async function rowOf(id: string) {
-  const links = await store.read();
+  const links = await listSpawned();
   const mine = await groupOf(id);
   const parent = mine.map((m) => links[m]?.parent).find(Boolean);
   const own = parent ? await groupOf(parent) : mine;

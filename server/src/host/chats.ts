@@ -7,7 +7,7 @@ import { AgentSession } from '../session/session.js';
 import { phoneAlarm } from './phoneAlarm.js';
 import { READY, firstSentence } from '../session/build/runs.js';
 import { groupOf, latestOf, linkSubChat, rootOf } from '../session/build/subChats.js';
-import { linkSpawned, spawnedOf } from '../session/build/spawned.js';
+import { linkSide, linkSpawned, spawnedOf } from '../session/build/spawned.js';
 import { linkBuild } from '../board/link.js';
 import { UNATTENDED_INSTRUCTION } from '../session/prompts.js';
 import { hasWork } from '../workspace/git.js';
@@ -237,8 +237,15 @@ export function subtask(chat: AgentSession, text: string, task: string, id: stri
   if (!chat.driver.capabilities.forkAt) return chat.system('This chat cannot start a subtask', true);
   forkFrom(chat, null, firstSentence(task, 70)).then(
     (copy) => {
+      const parent = chat.state.session.sessionId;
+      const child = copy.state.session.sessionId;
+      copy.sideOf = parent;
+      if (parent && child)
+        void linkSide(child, parent).catch(() => {
+          /* best effort: the side chat runs fine without the link to its parent */
+        });
       copy.prompt(task).catch((err) => copy.system(`Not sent: ${errText(err)}`, true));
-      chat.system('Started the subtask in a new chat', false, undefined, copy.state.session.sessionId ?? undefined);
+      chat.system('Started the subtask in a new chat', false, undefined, child ?? undefined);
     },
     (err) => chat.system(`Subtask not started: ${errText(err)}`, true),
   );
