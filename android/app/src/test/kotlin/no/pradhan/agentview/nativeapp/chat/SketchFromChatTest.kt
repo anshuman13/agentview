@@ -57,6 +57,12 @@ class SketchFromChatTest {
 
     private fun top() = rule.onNodeWithText("Draw the login page").fetchSemanticsNode().positionInRoot.y
 
+    // The reply under the prompt is laid out a moment after the list has scrolled there.
+    private fun tapPath(path: String) {
+        rule.waitUntilAtLeastOneExists(hasText(path), WAIT_MS)
+        rule.onNodeWithText(path).performFirstLinkClick()
+    }
+
     private fun opensAndComesBack(tap: () -> Unit) {
         val before = top()
         tap()
@@ -81,20 +87,20 @@ class SketchFromChatTest {
     @Test fun pathInAReplyOpensTheSketch() {
         show { listOf(say("`$SKETCH`")) }
         scrollTo(hasText("Draw the login page"))
-        opensAndComesBack { rule.onNodeWithText(SKETCH).performFirstLinkClick() }
+        opensAndComesBack { tapPath(SKETCH) }
     }
 
     @Test fun aSketchThatIsGoneSaysSo() {
         show { listOf(say("`.agentview/sketches/$GONE.html`")) }
         scrollTo(hasText("Draw the login page"))
-        rule.onNodeWithText(".agentview/sketches/$GONE.html").performFirstLinkClick()
+        tapPath(".agentview/sketches/$GONE.html")
         rule.waitUntilAtLeastOneExists(hasText("Could not show the sketch"), WAIT_MS)
     }
 
     @Test fun otherFilesStillOpenInTheFileSheet() {
         show { listOf(say("`$EDITED`")) }
         scrollTo(hasText("Draw the login page"))
-        rule.onNodeWithText(EDITED).performFirstLinkClick()
+        tapPath(EDITED)
         rule.waitUntilAtLeastOneExists(hasText("File"), WAIT_MS)
     }
 

@@ -7,6 +7,7 @@ fn main() {
     let Some((links, raises)) = instance::claim(&dir) else {
         return;
     };
+    thin_text();
     let app = system::application().with_assets(icons::Assets);
     app.on_reopen(|cx: &mut App| shell::raise(false, cx));
     app.on_open_urls(move |urls| {
@@ -35,3 +36,13 @@ fn dock_icon() {
 
 #[cfg(not(target_os = "macos"))]
 fn dock_icon() {}
+
+// macOS thickens the strokes of light text, which blurs it. gpui reads this preference once, before the first text.
+#[cfg(target_os = "macos")]
+fn thin_text() {
+    use objc2_foundation::{NSUserDefaults, ns_string};
+    NSUserDefaults::standardUserDefaults().setInteger_forKey(0, ns_string!("AppleFontSmoothing"));
+}
+
+#[cfg(not(target_os = "macos"))]
+fn thin_text() {}

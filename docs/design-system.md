@@ -21,17 +21,17 @@ change or add a colour, edit the JSON and run the command.
 
 - `roles`: per role its name in each app and its dark and light value, `#rrggbb` or `#rrggbbaa`. A value is
   `{ "desktop": ..., "phone": ... }` where the apps still differ.
+- `werk`: the n8n Werk colour the role copies, dark / light where they differ. Never adjust such a value; take it again
+  from Werk. See-through colours are stored as they look on Werk's surface.
 - `contrast`: text and mark roles, the surfaces they sit on and the lowest ratio, 4.5 for text and 3 for marks. A surface is a
   role (`page`), a see-through role on another (`selected over page`) or a wash (`own 10% over card`, where `own` is the text's
-  own colour). A pair is checked in each app that has both roles.
-- `apart`: the roles whose meanings must not be confused, with the lowest OKLab distance between two of them, and the lowest with
-  protanopia and deuteranopia.
+  own colour). A pair is checked in each app that has both roles. A role with `werk` is not checked.
 
 `scripts/tokens.test.ts` runs in `bun run check`. It fails when a generated file is out of date, when a pair misses its
 minimum, and on a raw colour in a view of either app.
 
-The palette comes from n8n Werk (Apache 2.0): its surfaces, ink, pink and most terminal
-colours. The status colours, syntax hues and the values below 4.5:1 are ours.
+The palette is an exact copy of n8n Werk's (Apache 2.0). Only the roles without `werk`, such as charts, the heat map and
+a few folder colours, are ours, because Werk has none.
 
 ## Guidelines
 

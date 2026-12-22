@@ -37,7 +37,7 @@ it('has no raw colours in the views', () => {
   expect(read('android/tokens.css')).not.toMatch(/#[0-9a-f]{3,8}\b|\brgba?\(/i);
 });
 
-it('keeps text readable and meanings apart', () => {
+it('keeps our own colours readable', () => {
   expect(failures(readSource())).toEqual({});
 });
 

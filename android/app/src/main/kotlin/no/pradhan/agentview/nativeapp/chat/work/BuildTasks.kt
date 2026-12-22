@@ -107,7 +107,7 @@ private fun PartHead(row: FlowRow.Head, onFold: (Boolean) -> Unit) = SectionHead
     "${row.part.label} \u00b7 ${row.count}",
     open = row.open,
     onToggle = row.open?.let { { onFold(!it) } },
-    color = if (row.part == FlowPart.Needs) av.warn else av.fgMuted
+    color = if (row.part == FlowPart.Needs) av.accent else av.fgMuted
 )
 
 @Composable

@@ -60,6 +60,7 @@ pub fn colours(c: &Colors) -> Vec<(&'static str, Hsla)> {
         control,
         fg,
         fg_strong,
+        fg_prose,
         fg_muted,
         list_hover,
         list_selected,

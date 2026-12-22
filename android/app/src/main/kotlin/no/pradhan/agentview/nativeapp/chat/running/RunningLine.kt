@@ -102,7 +102,7 @@ private fun Elsewhere(work: RunningWork, onClick: () -> Unit) = Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
 ) {
-    Text(work.elsewhere, style = Type.footnote, color = if (work.needsElsewhere) av.warn else av.fgMuted)
+    Text(work.elsewhere, style = Type.footnote, color = if (work.needsElsewhere) av.accent else av.fgMuted)
     AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
 }
 

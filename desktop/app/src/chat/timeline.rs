@@ -233,18 +233,19 @@ pub fn file(store: &Entity<Store>, key: &str, path: &str, line: Option<usize>, c
 }
 
 // Claude's text in a turn. The turn's reply reads the same, with its copy button and time under it.
-pub fn note(state: &Entity<TextViewState>) -> Div {
+pub fn note(state: &Entity<TextViewState>, c: &Colors) -> Div {
     div().py(tokens::SPACE_8).child(
         div()
             .text_size(tokens::TEXT_READING)
             .line_height(px(21.))
+            .text_color(c.fg_prose)
             .child(dressed(TextView::new(state))),
     )
 }
 
 pub fn reply(id: &str, state: &Entity<TextViewState>, text: &str, at: i64, c: &Colors) -> AnyElement {
     let copy = text.to_owned();
-    note(state)
+    note(state, c)
         .pb(tokens::SPACE_24)
         .child(
             div()

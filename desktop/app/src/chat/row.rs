@@ -98,7 +98,7 @@ impl Render for RowView {
                 ..
             } => timeline::user(text, *already_read, *sending, &c),
             ChatEvent::Assistant { id, text, at, .. } => match &self.text {
-                Some(state) if row.kind == Kind::Note => timeline::note(state).into_any_element(),
+                Some(state) if row.kind == Kind::Note => timeline::note(state, &c).into_any_element(),
                 Some(state) => timeline::reply(id, state, text, *at, &c),
                 None => div().into_any_element(),
             },

@@ -151,7 +151,7 @@ private fun NeedsYou(
     val builds = work.builds.filter { it.needs }
     val sides = work.sides.filter { it.needs }
     if (builds.isEmpty() && sides.isEmpty()) return
-    SectionHeader("Needs you", (builds.size + sides.size).toString(), color = av.warn)
+    SectionHeader("Needs you", (builds.size + sides.size).toString(), color = av.accent)
     Group {
         Rows(builds, build)
         if (builds.isNotEmpty() && sides.isNotEmpty()) Hairline(lead = true)

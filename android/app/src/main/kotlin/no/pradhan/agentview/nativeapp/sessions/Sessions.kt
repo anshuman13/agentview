@@ -417,7 +417,7 @@ private fun LazyListScope.resumeRow(rows: ChatRows, first: ChatItem?) {
 private fun LazyListScope.chatSections(rows: ChatRows, list: SessionSections) {
     // No count here: the Needs you chip has it.
     if (list.waiting.isNotEmpty()) {
-        item(key = "needs-head") { SectionHeader("Needs you", color = av.warn, caps = true) }
+        item(key = "needs-head") { SectionHeader("Needs you", color = av.accent, caps = true) }
         lazyGroup(list.waiting, { "needs-${it.id}" }) { rows.LiveRow(it) }
     }
     if (list.pinned.isNotEmpty()) {

@@ -15,7 +15,7 @@ fn dot(color: Hsla) -> Div {
 }
 
 fn mark(i: &Item, c: &Colors) -> AnyElement {
-    let color = if i.needs { c.warn } else { c.fg_muted };
+    let color = if i.needs { c.accent } else { c.fg_muted };
     match i.kind {
         Kind::Agent => dot(c.agent).into_any_element(),
         Kind::Build => kit::icon("tasklist", px(14.), color).into_any_element(),
@@ -70,7 +70,7 @@ impl Running {
                     .flex_1()
                     .min_w_0()
                     .truncate()
-                    .text_color(if item.needs { c.warn } else { c.fg_muted })
+                    .text_color(if item.needs { c.accent } else { c.fg_muted })
                     .child(item.line.clone()),
             );
         let line = above::row()
@@ -130,7 +130,7 @@ impl Render for Running {
                     cx.notify();
                 }))
                 .child(rules::counts(&self.work))
-                .when(needs, |d| d.child(div().text_color(c.warn).child("Needs you")))
+                .when(needs, |d| d.child(div().text_color(c.accent).child("Needs you")))
                 .child(above::chevron(self.open, &c))
         });
         let rows: Vec<Div> = if self.listed() {

@@ -260,8 +260,8 @@ impl Render for StatusBar {
         let needs = (waiting > 0).then(|| {
             Self::press(Self::item("needs", &c), &c)
                 .debug_selector(|| "status-needs".into())
-                .text_color(c.warn)
-                .child(Self::icon("bell", c.warn))
+                .text_color(c.accent)
+                .child(Self::icon("bell", c.accent))
                 .child(format!("{waiting} {} you", if waiting == 1 { "needs" } else { "need" }))
                 .on_click(cx.listener(|s, _, _, cx| s.sidebar.update(cx, |b, cx| b.open_next(cx))))
         });

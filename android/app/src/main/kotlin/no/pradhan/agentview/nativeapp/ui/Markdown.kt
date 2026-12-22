@@ -174,7 +174,12 @@ private fun MdBlocks(
 
 @Composable
 private fun MdBlockView(b: MdBlock, reading: Boolean, muted: Boolean) {
-    val body = (if (reading) Type.reading else Type.body).copy(color = if (muted) av.fgMuted else av.fg)
+    val color = when {
+        muted -> av.fgMuted
+        reading -> av.fgProse
+        else -> av.fg
+    }
+    val body = (if (reading) Type.reading else Type.body).copy(color = color)
     when (b) {
         is MdBlock.Para -> Text(fadedText(inlineText(b.inlines), body.color), style = body)
         is MdBlock.Heading -> Text(

@@ -66,7 +66,8 @@ private fun ColumnScope.ChatGroups(hub: Hub, rows: List<NeedsRow>, onOpen: (Stri
     val asking = rows.filter { !hub.readOnly && it.chat.request != null }.map { it.id }
     val answering = picked?.takeIf { it in asking } ?: asking.firstOrNull()
     for ((state, list) in rows.groupBy { it.state }) {
-        SectionHeader(state.group, list.size.toString(), color = if (state == ChatState.Needs) av.warn else av.fgMuted)
+        val color = if (state == ChatState.Needs) av.accent else av.fgMuted
+        SectionHeader(state.group, list.size.toString(), color = color)
         Group {
             for (r in list) key(r.id) {
                 val open = { onOpen(r.id) }

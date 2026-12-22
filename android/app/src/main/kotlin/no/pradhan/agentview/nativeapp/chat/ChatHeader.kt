@@ -282,7 +282,7 @@ private fun ChatSubtitle(place: String, live: LiveChat, session: SessionInfo?, r
         }
     }
     val toneColor = when (status.tone) { ChatTone.Running -> av.agent
-        ChatTone.Needs -> av.warn
+        ChatTone.Needs -> av.accent
         ChatTone.Failed -> av.err
         ChatTone.Warn -> av.warn
         ChatTone.Idle -> av.fgMuted }

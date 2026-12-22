@@ -849,7 +849,7 @@ impl Sidebar {
         let dot = |color| div().size(tokens::SPACE_6).rounded_full().bg(color).into_any_element();
         match state {
             RowState::Running => dot(c.agent),
-            RowState::Needs => dot(c.warn),
+            RowState::Needs => dot(c.accent),
             RowState::Failed => dot(c.err),
             RowState::Finished => dot(c.ok),
         }

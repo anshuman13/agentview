@@ -18,7 +18,7 @@ example: many-primaries
 ```
 
 ## Status
-- `ok` is green for done, `warn` yellow for waiting and at risk, `err` orange-red for failed, late or destructive. A status colour always appears next to a word
+- `ok` is green for done, `warn` blue-grey for warnings and at risk, `accent` pink for what needs you, `err` red-pink for failed, late or destructive. A status colour always appears next to a word
   or an icon, never alone.
 - A soft tint of a status colour holds a pill, badge or banner: 10% behind coloured text, 14% behind the icon of a tile.
   The phone uses the solid status containers instead.
@@ -37,10 +37,10 @@ example: colour-only
 - A profile is a dot next to its word in Codex lists, and never in the chat.
 
 ## Agents and pages
-- Agents and running work are cyan (`agent`) everywhere, so they never read as a control or as failed.
+- Agents and running work are sky blue (`agent`) everywhere, so they never read as a control or as failed.
 - Page and area icons are neutral on the phone: `fgMuted`, on a `sunken` tile in page headers and lists. Colour stays on
   state, Work and Personal, charts and file types.
-- No state or interaction role is violet.
+- No state or interaction role is violet. Replies use `fg_prose`, one step under `fg`.
 
 ## Surfaces
 - Two levels keep the panes apart: pages, the editor and the chat; and, darker, the sidebar, tab strips and the title,

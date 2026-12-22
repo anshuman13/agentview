@@ -172,7 +172,7 @@ fun StateIcon(state: RowState?, modifier: Modifier = Modifier) {
     Box(modifier.then(named).size(Tokens.stateIcon), contentAlignment = Alignment.Center) {
         when (state) {
             RowState.Running -> WorkArc()
-            RowState.Needs -> AvIcon("question", null, Tokens.stateIcon, tint = av.warn)
+            RowState.Needs -> AvIcon("question", null, Tokens.stateIcon, tint = av.accent)
             RowState.Done, RowState.Failed -> Box(
                 Modifier.size(Tokens.dot).clip(CircleShape).background(if (state == RowState.Done) av.ok else av.err)
             )
