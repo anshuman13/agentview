@@ -140,7 +140,7 @@ On the phone:
   to archive, which asks first. A running or waiting chat only swipes right, and nothing swipes in read-only mode
 - The Bin under the projects shows "<repo> · 6d left" per chat, with Restore, Delete for good and Empty bin. While
   the search has text, a last row "Show N in the bin" lists the binned matches (`shared/fixtures/bin-search.json`)
-- An open chat that failed ends with "Claude stopped: <the error's first line>" and Retry; a stalled one has Resume above
+- An open chat that failed ends with "<Provider> stopped: <the error's first line>" and Retry; a stalled one has Resume above
   the composer, which stops the hung turn and sends "continue" once
 
 ## Chat transcript
@@ -151,7 +151,7 @@ itself when a chat opens with fewer than 3 replies, keeps a "Show earlier (N hid
 folds a prompt of more than 6 lines behind Show more.
 
 On the phone a tap on the chat's title opens the outline: one row per prompt, newest first, with what came of it
-(Claude's "done" lines, else the first line of the reply, or the question it waits on), the files changed and the time.
+(the agent's "done" lines, else the first line of the reply, or the question it waits on), the files changed and the time.
 It has day headings, a search and the chips All, Questions and Changed files. A tap goes to that turn and loads the pages
 up to it first. The host builds it for the whole chat (`shared/chat/outline.ts`, `GET /api/chat/outline`, cases in
 `shared/fixtures/outline.json`); when the host cannot, the phone lists the loaded messages and says "Loaded messages
@@ -161,7 +161,7 @@ only".
 
 - **Spec tasks**: a Markdown file under `.agentview/specs/`, `.claude/specs/` or `.kiro/specs/` with `- [ ]` or `- [x]`
   lines gets a Tasks header with "N of M done" in the desktop editor and the phone's file view. Start sends that task to
-  the chat with the rule to mark it in progress and tick it when done, queued while Claude runs. The parser is
+  the chat with the rule to mark it in progress and tick it when done, queued while the agent runs. The parser is
   `shared/build/specTasks.ts` with `shared/fixtures/spec-tasks.json`, mirrored in `workspace/FilesLogic.kt` and
   `workspace/editor/spec.rs`
 - **A spec from a request**: `/build <request>` writes one first and waits for Build all ([Runs](runs.md))

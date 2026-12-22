@@ -4,7 +4,7 @@
 
 Every build and every coding job of the hub ([autopilot.md](../autopilot.md)) is a run, kept in the host in
 `~/.agentview/runs.json` (active runs and the latest 100 ended ones, each with its last 50 rounds) and served at
-`GET /api/runs`. A round is the outcome of one turn, its one-line summary and its cost. A build's prompt tells Claude
+`GET /api/runs`. A round is the outcome of one turn, its one-line summary and its cost. A build's prompt tells the agent
 to answer first in plain sentences and finish the reply with `ROUND: <done|progress|blocked|question|nothing> <one sentence>`;
 the line is read by the server and hidden from the transcript, the chat row and push bodies. A round without the line
 counts as progress. A run that ends pushes "Build ended in <repo>" or "Job ended in <repo>" with its reason, unless you

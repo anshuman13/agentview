@@ -8,6 +8,6 @@ What each feature does on the two clients, the desktop app and the Android phone
 - [Chats](features/chats.md): timeline, steering, review findings, context, specs, sub-chats, agents
 - [Models and accounts](features/models.md): models, Claude accounts, usage
 - [Workspace and notifications](features/workspace.md): workspace folders, notifications
-- [Runs](features/runs.md): tries, build runs
+- [Runs](features/runs.md): build runs
 - [Tools](features/tools.md): travel, finance, sketches, diagrams, the ask endpoint
 - [Keyboard](features/keyboard.md): desktop shortcuts, keyboard and screen readers

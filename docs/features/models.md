@@ -2,7 +2,7 @@
 
 ## Models
 
-New chats start in Auto mode: Claude asks only before risky actions.
+New chats start in Auto mode: the agent asks only before risky actions.
 
 The model menu lists the newest version of each family, models without a version and the current model; the rest are under
 More models (desktop) or Older models (phone) (`shared/fixtures/newest-models.json`).
@@ -36,7 +36,7 @@ metadata. Free choices require a free route and zero prices for every listed cha
 the desktop app: Settings > Models > Codex has Sign in, which opens the ChatGPT page and shows the code to type there. A login that
 was lost also has its row on Home and on an empty chat (see [hub.md](hub.md)). Start one from the Provider section of the phone's new chat sheet, or on the desktop by making Codex the provider for new chats. The
 "New chats" choice in Settings > Models sets the provider a chat starts on when none is picked
-(`defaultProvider` in settings.json); Fork chat and tries keep the parent's provider. The
+(`defaultProvider` in settings.json); Fork chat keeps the parent's provider. The
 model menu lists Codex's models and the effort menu only the levels the chosen model lists. The permission menu
 offers the provider's own modes: Default (asks before every edit and command, network off), Auto (never asks, network on) and
 Read only (only reads), with no Plan; Plan first on the new chat sheet starts in Read only. Default and Auto can also write the

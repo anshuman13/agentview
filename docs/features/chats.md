@@ -1,6 +1,7 @@
 # Chats
 
-Claude chats are kept until the user deletes them: every SDK query AgentView starts passes `cleanupPeriodDays: 36500`
+Codex threads stay in Codex's own store and OpenRouter chats in AgentView's journal ([models.md](models.md)). Claude
+chats are kept until the user deletes them: every SDK query AgentView starts passes `cleanupPeriodDays: 36500`
 (`shared/node/transcripts.ts`) as flag settings, so Claude Code's own 30-day cleanup does not delete old, pinned or
 binned transcripts. The frozen summaries query (`server/src/agent/claude/sessions/summaries.ts`) does not pass it yet.
 
@@ -9,8 +10,8 @@ the ones under [Desktop](#desktop).
 
 ## Status and progress
 
-Claude reports progress through a `set_status` tool added to every chat: current step, finished parts and next
-steps. Each finished task is one call with `done`: one plain sentence saying what changed, never a process step like
+The agent reports progress through a `set_status` tool, in every Claude and Codex chat and on OpenRouter models with
+tools: current step, finished parts and next steps. Each finished task is one call with `done`: one plain sentence saying what changed, never a process step like
 "Read the code". Subagents get the same rule; their calls carry the agent id and never change the chat's status line.
 
 The final reply follows one rule for Claude, Codex and OpenRouter (`REPLY_RULES` in `server/src/agent/tools/status.ts`):
@@ -27,7 +28,7 @@ Redacted blocks arrive empty and Codex chats send none.
 
 - **Transcript** (`desktop/app/src/chat/`): each turn is its prompt, its work and the reply. An older turn's work is
   one line ("Edited 7 files, ran 10 commands · 1 failed · 9m"); a click opens it in place to its finished tasks, notes and
-  steps. The newest turn keeps Claude's text and folds each run of steps the same way, naming the step that runs. A step
+  steps. The newest turn keeps the agent's text and folds each run of steps the same way, naming the step that runs. A step
   line is the tool's name, what it did and the number of output lines; a click opens its input and output. Find opens the
   line its match is in. `set_status`, `ToolSearch` and `TodoWrite` calls, thinking, and subagents' own steps are left out.
   The rules are in `fold.rs` and `rows.rs`
@@ -37,7 +38,7 @@ Redacted blocks arrive empty and Codex chats send none.
   them fails, a line over the first message says why; only its Retry asks again
 - **Place**: a chat opens where you left it, for as long as the app runs: the same row at the top, loading older pages
   until it is there, and the lines you opened still open. A chat left at its end opens at its end (`place.rs`)
-- **A failed turn** ends with what happened ("Claude stopped: ...", or the text alone when it names the agent) and Retry,
+- **A failed turn** ends with what happened ("<Provider> stopped: ...", or the text alone when it names the agent) and Retry,
   which sends the last prompt again, not a message that waits. A build that tries again by itself has no Retry (`retry.rs`)
 - **Empty chat** (`start.rs`): the Needs you list and the Setup rows of [Home](hub.md#home), above the box, until you send
   the first message. With nothing to show the page stays empty
@@ -102,7 +103,7 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   goes to the start of the turn. While you scroll down or the keyboard is open the header is one low line with that
   prompt, or the title when there is none, and the tab bar and the Running line hide. Scrolling up or reaching the end
   brings them back
-- An older turn shows its prompt, one line for its work and its final reply. The last turn keeps Claude's text between its
+- An older turn shows its prompt, one line for its work and its final reply. The last turn keeps the agent's text between its
   runs of steps, in order (`foldTurns` in `WorkFold.kt`, `shared/fixtures/work-fold.json`)
 - A run of steps is one muted line in words, "Edited 3 files, ran 2 commands", with failures counted in red (`stepWords` in
   `TimelineLogic.kt`, `shared/fixtures/timeline-rows.json`). While it runs the line names the current step
@@ -117,7 +118,7 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   the first 3, "+N more agents" and a combined line (`shared/fixtures/agent-rows.json`). Progress summaries are on for
   Claude chats only and cost a small cached fork of the agent every 30 s
 - **Running line**: one line above the composer. The left part counts what runs in this chat ("2 agents, 1 build, 3
-  commands", or "To do 2 of 5" when only Claude's list is open), with "needs you" when a build or side chat waits. The
+  commands", or "To do 2 of 5" when only the agent's list is open), with "needs you" when a build or side chat waits. The
   right part says how many other chats need you, else how many run, by the counts Sessions uses, and opens the Chats
   sheet. A build or side chat of this chat counts on the left only. The line is away when nothing runs, and while you scroll down
   or type it shows only when something needs you
@@ -149,7 +150,7 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 - A swipe left on the chat title goes to the next of these chats, right to the previous one, also from the low line shown
   while reading. It passes each chat once before it starts over (`stepChat` in `ChatsLogic.kt`)
 - A red New line marks the first reply since you last saw the chat, and a chat with a finished reply after it opens there.
-  When Claude reported finished tasks meanwhile it says "3 things done", and a tap lists them (`doneWhileAway`). Leaving the app counts as leaving the chat
+  When the agent reported finished tasks meanwhile it says "3 things done", and a tap lists them (`doneWhileAway`). Leaving the app counts as leaving the chat
 - A long press on a prompt opens a menu headed "Sent 5m" with Use again. Day dividers separate the days
 - "Find in chat" searches the loaded prompts and replies, with Load earlier when there is no hit
 - The composer shows "No update for Ns" when nothing has arrived for 30 s. The link reopens by itself after 50 s
@@ -160,7 +161,7 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   seconds without that event it says "Sending…". When the send fails it goes away and the text is back in the box
   (`shared/fixtures/sent-message.json`). A message the server took but could not send is named by the `unsent` of the
   line that says so
-- Sending with stop while Claude works stops whatever it is doing, including an open permission or question, and
+- Sending with stop while the agent works stops whatever it is doing, including an open permission or question, and
   continues with your message. A queued message is read at the agent's next step
 - Stop, a failed turn and a crash keep the queued messages, also one the agent was handed but had not read. They wait
   for Send now; a new message goes first and they follow after a turn that ends well. A turn the agent starts by itself
@@ -183,7 +184,7 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 - **Plan card on the phone**: tapping a paragraph stages a comment on it, and Keep planning sends one reason
   that quotes each commented paragraph, then what is typed in the field
 - A hook that blocks a tool or fails shows in the chat in the error colour. Hooks that run fine show nothing
-- **Review each turn** (Supervised in the phone's Chat settings) lets Claude edit freely, and after a turn that changed
+- **Review each turn** (Claude chats; Supervised in the phone's Chat settings) lets Claude edit freely, and after a turn that changed
   files adds a Review card with each file's hunks. The server reads a file's text in a PreToolUse hook before the first
   edit of the turn, and Undo puts the hunk back in the file's current text. A hunk edited since says so. Undo file on a
   new file deletes it; binary files and files over 1 MB can only be kept. The setting and the before-texts live in the

@@ -58,7 +58,7 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
 | Folder | Contents |
 | --- | --- |
 | `agent/` | `AgentDriver` interface (`types.ts`), the provider registry (`registry.ts`: the `ProviderStrategy` per provider, see Providers, and the saved provider and runtime of each chat), the Claude driver (`claude/`, also legacy OpenRouter through the SDK's base URL): SDK query, message handling, history, MCP, and the Codex driver (`codex/`): JSON-RPC to `codex app-server`, event mapping, approvals, plan usage, and the native OpenRouter driver (`openrouter/`, see Native OpenRouter). The `agentview` tools (status, wiki, data, chat search, report findings, run code) are one registry in `tools/`, served in process to Claude and over stdio to Codex. Run code (`runCode.ts`, through the permission mode like Bash on Claude, asked before each run on Codex) runs a Bun script whose `callMCPTool`, `listMCPTools` and `listMCPServers` reach the folder's MCP servers (`codeRunner.ts`), so large results are filtered before the model sees them; servers that need an OAuth login are not reachable |
-| `session/` | Provider-neutral chat session: send queue, turns, runs (`runs.ts`, tries and jobs), approvals, findings, pull request parsing |
+| `session/` | Provider-neutral chat session: send queue, turns, runs (`runs.ts`, builds and jobs), approvals, findings, pull request parsing |
 | `host/` | Agent host process, socket protocol and the API server's client for it |
 | `http/` | Access control, request bodies, SSE ring buffer, the phone's diagram page (`diagram/`), Mac discovery |
 | `workspace/` | Files, git, worktrees, terminals; `language/` the editor's language features (tsserver, pyright, format) |
@@ -318,7 +318,7 @@ Paths are under `android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/`.
 ## Providers
 
 A chat has a provider and a runtime (`Provider` and `AgentRuntime` in `shared/protocol.ts`). The runtime is pinned
-when the chat starts and kept on resume, fork, tries, builds and restore:
+when the chat starts and kept on resume, fork, builds and restore:
 
 | Provider | Runtime | Driver | Models |
 | --- | --- | --- | --- |
@@ -358,7 +358,7 @@ anything else.
 9. New chats use the explicit provider or `defaultProvider`. An unavailable route stops startup.
    `chat-providers.json` stores provider and runtime by session ID. Old strings select the SDK for Claude and
    legacy OpenRouter, or app-server for Codex. Unmarked Claude transcripts still open. Conflicting transcript
-   stores and missing native journals stop recovery. Forks, tries, builds and restore records carry the runtime.
+   stores and missing native journals stop recovery. Forks, builds and restore records carry the runtime.
    `strategyOf(sessionId)` resolves saved history.
 10. Strategy: `agent/registry.ts` holds `PROVIDERS`, typed `Record<Provider, ProviderStrategy>` (`agent/types.ts`), with
    the objects beside each driver (`agent/claude/strategy.ts` for Claude and legacy OpenRouter, `agent/openrouter/strategy.ts` for native, and `agent/codex/strategy.ts`).

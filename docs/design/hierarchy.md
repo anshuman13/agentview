@@ -30,7 +30,7 @@ example: many-sizes
 - Actions on a message are small and sit at its end. A queued message sits above the box, says what it waits for and has Send now.
 
 ```do
-Waiting for Claude's next step · Send now (small, muted)
+Waiting for the agent's next step · Send now (small, muted)
 ```
 
 ```dont
