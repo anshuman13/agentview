@@ -42,7 +42,7 @@ sealed interface Lane {
     data class To(val repo: String?) : Lane
 }
 
-// Add, move, edit, drop and delete cards, and save the view; each with the snack the design asks for.
+// Add, move, edit and delete cards, and save the view; each with the snack the design asks for.
 class BoardActions(
     private val store: CodexStore,
     private val say: (String, (() -> Unit)?) -> Unit,
@@ -81,13 +81,6 @@ class BoardActions(
 
     fun edit(card: Row, patch: Map<String, Any?>) {
         if (patch.isNotEmpty()) store.update(card, patch)
-    }
-
-    fun drop(card: Row) {
-        val before = mapOf("board" to card.board, "board_order" to card.boardOrder)
-        if (store.update(card, mapOf("board" to Column.Dropped.key))) {
-            say("Moved to Dropped") { store.update(card, before) }
-        }
     }
 
     fun remove(card: Row) {

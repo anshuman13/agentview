@@ -385,10 +385,10 @@ private fun ListsDrawer(page: CodexPage, go: (CodexPage) -> Unit) {
             color = av.fg,
             modifier = Modifier.padding(horizontal = Tokens.sp4 + Tokens.listPad, vertical = Tokens.sp4)
         )
-        DRAWER_ROWS.filter { it.first != Search && it.first != Extra("jobs") }.forEach { (id, label, icon) ->
+        DRAWER_ROWS.filter { it.first != Search }.forEach { (id, label, icon) ->
             if (id == Board) {
                 Text(
-                    "Planning",
+                    "Other",
                     style = Type.label,
                     color = av.fgMuted,
                     modifier = Modifier.padding(
@@ -401,7 +401,7 @@ private fun ListsDrawer(page: CodexPage, go: (CodexPage) -> Unit) {
             ListRow(
                 if (page == id) AnnotatedString(label, SpanStyle(fontWeight = FontWeight.Medium)) else label,
                 leading = { AvIcon(icon, tint = areaHue(id.key, av) ?: currentContentColor) },
-                // The icon box is as wide as the glyph, so icon, title and Planning all start 24dp in.
+                // The icon box is as wide as the glyph, so icon, title and Other all start 24dp in.
                 leadMin = Tokens.icon,
                 selected = page == id,
                 compact = true,

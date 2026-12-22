@@ -148,7 +148,6 @@ internal fun ColumnScope.CardMenu(card: ItemRow, readOnly: Boolean, act: CardOps
         )
     }
     MenuSeparator()
-    if (card.column != Column.Dropped) MenuItem("Drop", "circle-slash", { run { act.drop(card) } })
     MenuItem("Delete", "trash", { run { act.remove(card) } }, danger = true)
 }
 
@@ -157,7 +156,6 @@ interface CardOps {
     fun open(card: ItemRow)
     fun moveTo(card: ItemRow, col: Column)
     fun edit(card: ItemRow, patch: Map<String, Any?>)
-    fun drop(card: ItemRow)
     fun remove(card: ItemRow)
 }
 

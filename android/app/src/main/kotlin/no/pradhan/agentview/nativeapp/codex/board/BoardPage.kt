@@ -72,7 +72,9 @@ import no.pradhan.agentview.nativeapp.codex.Row as ItemRow
 private val PEEK = Tokens.sp16
 private val GAP = Tokens.sp4
 private val EDGE = Tokens.sp16
-private val BOTTOM = Tokens.sp24 + Tokens.sp16
+
+// The last card scrolls clear of the add button.
+private val BOTTOM = Tokens.fabClear
 private const val EDGE_STEP = 24f
 private const val FRAME_MS = 16L
 private const val INFO_MS = 60_000L
@@ -402,7 +404,6 @@ private fun cardOps(view: BoardView, act: BoardActions, sheets: BoardSheets) = o
     }
     override fun moveTo(card: ItemRow, col: Column) = act.move(card, col, Int.MAX_VALUE, view)
     override fun edit(card: ItemRow, patch: Map<String, Any?>) = act.edit(card, patch)
-    override fun drop(card: ItemRow) = act.drop(card)
     override fun remove(card: ItemRow) = act.remove(card)
 }
 

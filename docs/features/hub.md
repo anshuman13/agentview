@@ -7,8 +7,8 @@ exist on both sides are checked by one `shared/fixtures/*.json` list. Rows belon
 ## Codex
 
 On the desktop the pages are rows of the Codex view in the sidebar (`desktop/app/src/hub/`), with the Ask bar under each
-page. On the phone a Lists button opens them as a drawer, each header's More menu has Show (All, Work, Personal), and
-Routines opens from the Status sheet.
+page. On the phone a Lists button opens a drawer with Home, Tasks, Meetings, Library, Routines and, under Other, Board;
+each header's More menu has Show (All, Work, Personal).
 
 The phone's Home has a status line with up to three facts: new tasks, chats running, then the sync error, the paused
 reason or "Synced 18:50" (`codex/overview/StatusFact.kt`). A tap opens the Status sheet: Activity, Routines and Settings
@@ -239,7 +239,7 @@ priority, repo, spec, tokens, linked chat count, Drop and Delete with Undo. It h
 list, and no way to set limits or card fields.
 
 **Phone** (`codex/board/`): Display has the same choices plus the card fields and column toggles. Columns snap one at a
-time. A long press picks a card up to drag it, and the card menu has Open, Move to, Priority, Drop and Delete. The sheet
+time. A long press picks a card up to drag it, and the card menu has Open, Move to, Priority and Delete. The sheet
 has every field, the specs of the repo (`GET /api/board/specs`), the pull request and the linked chats. Read-only mode has
 only Open.
 
