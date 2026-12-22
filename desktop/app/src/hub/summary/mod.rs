@@ -309,12 +309,6 @@ impl Render for Summary {
                         .on_click(cx.listener(|s, _, _, cx| s.summarize(cx)))
                 }),
             )
-            .children(
-                self.hub
-                    .read(cx)
-                    .status()
-                    .map(|s| div().text_color(c.fg_muted).child(s)),
-            )
             .child(
                 div()
                     .flex()

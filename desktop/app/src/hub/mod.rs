@@ -110,7 +110,7 @@ impl Hub {
         })
     }
 
-    // What a page says over its rows: why the copy is locked or not in step with the hub.
+    // What the Ask bar says under every hub page: why the copy is locked or not in step with the hub.
     pub fn status(&self) -> Option<String> {
         Some(self.message.clone()).filter(|m| !m.is_empty())
     }

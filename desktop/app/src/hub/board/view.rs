@@ -10,7 +10,6 @@ use super::rules::{
     COLUMNS, Card, ORDERS, PERIODS, column_label, hidden_text, lanes, repo_name, token_chip, token_total, wip,
 };
 use super::{Board, CONTEXT};
-use crate::hub::meetings::list::muted;
 use crate::hub::sheet_alone;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
@@ -590,8 +589,6 @@ impl Board {
 impl Render for Board {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
-        let hub = self.hub.read(cx);
-        let status = (!hub.ready || !hub.message.is_empty()).then(|| hub.message.clone());
         let (cols, hidden) = self.columns(cx);
         let empty = self.cards(cx).is_empty() && self.adding.is_none();
         let body = if empty {
@@ -682,11 +679,6 @@ impl Render for Board {
                         .flex_1()
                         .min_w_0()
                         .h_full()
-                        .children(
-                            status
-                                .filter(|s| !s.is_empty())
-                                .map(|s| muted(s, &c).px(px(32.)).pt(tokens::SPACE_12)),
-                        )
                         .child(self.head(cx))
                         .children(rail)
                         .child(

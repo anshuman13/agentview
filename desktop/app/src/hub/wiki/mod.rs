@@ -565,8 +565,6 @@ impl Wiki {
 impl Render for Wiki {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = crate::theme::Theme::of(cx).c;
-        let hub = self.hub.read(cx);
-        let status = (!hub.ready || !hub.message.is_empty()).then(|| hub.message.clone());
         let index = self.view == View::Index;
         let mut body = Some(match self.view.clone() {
             View::Index => self.index_el(cx),
@@ -596,12 +594,6 @@ impl Render for Wiki {
                     div().id("wiki-index").size_full().overflow_y_scroll().child(
                         kit::column()
                             .gap(crate::theme::tokens::SPACE_12)
-                            .children(
-                                status
-                                    .clone()
-                                    .filter(|s| !s.is_empty())
-                                    .map(|s| crate::hub::meetings::list::muted(s, &c)),
-                            )
                             .child(body.take().unwrap_or_else(div)),
                     ),
                 )
@@ -616,11 +608,6 @@ impl Render for Wiki {
                         .h_full()
                         .px(px(32.))
                         .pt(px(28.))
-                        .children(
-                            status
-                                .filter(|s| !s.is_empty())
-                                .map(|s| crate::hub::meetings::list::muted(s, &c)),
-                        )
                         .child(div().flex_1().min_h_0().children(body)),
                 )
             })

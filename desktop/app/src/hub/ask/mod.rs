@@ -44,6 +44,7 @@ impl AskBar {
         let text = drafts.read(cx).get(ASK).to_owned();
         input.update(cx, |i, cx| i.set_value(text, window, cx));
         let subs = vec![
+            cx.observe(&hub, |_, _, cx| cx.notify()),
             cx.subscribe_in(&input, window, |a, _, ev: &InputEvent, window, cx| match ev {
                 InputEvent::PressEnter { .. } => a.submit(None, window, cx),
                 InputEvent::Change => {
@@ -251,12 +252,29 @@ impl Render for AskBar {
                 if typed { c.on_accent } else { c.fg_muted },
             ))
             .on_click(cx.listener(|a, _, window, cx| a.submit(None, window, cx)));
+        // In the bar's own bottom margin, so nothing on the page moves when it comes or goes.
+        let status = self.hub.read(cx).status().map(|s| {
+            div()
+                .absolute()
+                .bottom(px(2.))
+                .left_0()
+                .right_0()
+                .flex()
+                .justify_center()
+                .px(px(44.))
+                .text_size(tokens::TEXT_META)
+                .line_height(px(16.))
+                .text_color(c.fg_muted)
+                .child(div().min_w_0().truncate().child(s))
+        });
         div()
+            .relative()
             .flex()
             .justify_center()
             .px(px(32.))
             .pt(tokens::SPACE_8)
-            .pb(px(14.))
+            .pb(px(20.))
+            .children(status)
             .child(
                 div()
                     .flex()

@@ -566,12 +566,6 @@ impl Render for Home {
         let c = Theme::of(cx).c;
         let now = now_ms();
         let t = self.now(cx);
-        let hub = self.hub.read(cx);
-        let status = if !hub.ready || !hub.message.is_empty() {
-            Some(hub.message.clone()).filter(|s| !s.is_empty())
-        } else {
-            None
-        };
         let tasks = t
             .entries
             .iter()
@@ -601,20 +595,6 @@ impl Render for Home {
                     .child(date),
             )
             .child(kit::title_bar(greeting(now), Some(sub), &c));
-        let status = status.map(|s| {
-            div()
-                .flex()
-                .items_center()
-                .gap(tokens::SPACE_8)
-                .px(tokens::SPACE_12)
-                .py(tokens::SPACE_8)
-                .rounded(tokens::R_DIALOG)
-                .bg(c.card)
-                .text_size(tokens::TEXT_SMALL)
-                .text_color(c.fg_muted)
-                .child(kit::icon("info", px(14.), c.fg_muted))
-                .child(div().flex_1().min_w_0().child(s))
-        });
         let note = self.note.clone().map(|n| {
             let close = kit::icon_button("home-note-close", "close", &c).on_click(cx.listener(|h, _, _, cx| {
                 h.note = None;
@@ -626,7 +606,6 @@ impl Render for Home {
             "home",
             kit::column()
                 .child(top)
-                .children(status)
                 .children(self.brief_card(&t, cx))
                 .children(self.morning_card(now, cx))
                 .children(self.plan_card(&t, cx))

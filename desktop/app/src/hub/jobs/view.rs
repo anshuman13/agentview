@@ -406,8 +406,6 @@ impl Jobs {
 impl Render for Jobs {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
-        let hub = self.hub.read(cx);
-        let status = (!hub.ready || !hub.message.is_empty()).then(|| hub.message.clone());
         let body = match self.job(cx) {
             Some(j) => self.page_el(&j, cx),
             None => self.list_el(cx),
@@ -432,10 +430,7 @@ impl Render for Jobs {
             .size_full()
             .child(kit::page(
                 if self.open.is_some() { "job-page" } else { "jobs-list" },
-                kit::column()
-                    .gap(tokens::SPACE_12)
-                    .children(status.filter(|s| !s.is_empty()).map(|s| muted(s, &c)))
-                    .child(body),
+                kit::column().gap(tokens::SPACE_12).child(body),
             ))
             .children(note)
     }

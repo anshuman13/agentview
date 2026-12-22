@@ -453,8 +453,6 @@ impl Tasks {
 impl Render for Tasks {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
-        let hub = self.hub.read(cx);
-        let status = (!hub.ready || !hub.message.is_empty()).then(|| hub.message.clone());
         let titles: HashMap<String, String> = self.meetings(cx).iter().map(|m| (key(m), meeting_title(m))).collect();
         let board = self.board && !self.searching && self.picked.is_none();
         let sections = if board { Vec::new() } else { self.sections(cx) };
@@ -508,16 +506,6 @@ impl Render for Tasks {
                 .on_click(cx.listener(|t, _, window, cx| t.start_add(window, cx))),
             )
         });
-        let status = status.filter(|s| !s.is_empty()).map(|s| {
-            div()
-                .px(tokens::SPACE_12)
-                .py(tokens::SPACE_8)
-                .rounded(tokens::R_DIALOG)
-                .bg(c.card)
-                .text_size(tokens::TEXT_SMALL)
-                .text_color(c.fg_muted)
-                .child(s)
-        });
         let note = self.note.clone().map(|n| {
             let close = kit::icon_button("tasks-note-close", "close", &c).on_click(cx.listener(|t, _, _, cx| {
                 t.note = None;
@@ -527,7 +515,6 @@ impl Render for Tasks {
         });
         let column = kit::column()
             .child(head)
-            .children(status)
             .when(self.searching, |d| {
                 d.child(
                     div()
