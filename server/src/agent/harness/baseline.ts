@@ -54,8 +54,8 @@ assert.deepEqual(provider('openrouter').accounts(), []);
 if (phase === 'seed') {
   assert.deepEqual(await enabled(), ['claude']);
   await saveSettings({ ...loadSettings(), defaultProvider: 'codex' });
-  await assert.rejects(createChat(cwd), /codex login/);
-  await assert.rejects(createChat(cwd, undefined, '', false, 'codex'), /codex login/);
+  await assert.rejects(createChat(cwd), /Codex is not signed in/);
+  await assert.rejects(createChat(cwd, undefined, '', false, 'codex'), /Codex is not signed in/);
   await assert.rejects(createChat(cwd, undefined, '', false, 'openrouter'), /unavailable/);
   Bun.env.ANTHROPIC_API_KEY = 'fixture';
   await assert.rejects(createChat(cwd, undefined, '', false, 'claude'), /Conflicting Claude/);

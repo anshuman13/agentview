@@ -18,7 +18,7 @@ export function codexBin(env: NodeJS.ProcessEnv = process.env, home = os.homedir
   return dirs.map((d) => path.join(d, 'codex')).find((f) => existsSync(f)) ?? 'codex';
 }
 
-export const NOT_SIGNED_IN = 'Run codex login on this Mac';
+export const NOT_SIGNED_IN = 'Codex is not signed in: open Settings > Models on the desktop';
 
 // Codex is installed and chats ran on it, so a missing login is a lost one.
 export function codexUsed() {

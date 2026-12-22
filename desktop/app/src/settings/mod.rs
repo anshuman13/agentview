@@ -15,6 +15,7 @@ use serde_json::{Value, json};
 
 use crate::held::Field;
 use crate::hub::home::Go;
+use crate::hub::setup::{Setup, SignedIn};
 use crate::net::Api;
 use crate::theme::Theme;
 use data::{Connect, Mac, PublicSettings, RouterView};
@@ -24,6 +25,8 @@ pub const GROUPS: [&str; 6] = ["Appearance", "Editor", "Models", "Macs", "Tools"
 
 pub struct Settings {
     api: Api,
+    // Its sign-in, for Codex.
+    pub setup: Entity<Setup>,
     dir: PathBuf,
     pub focus: FocusHandle,
     pub group: &'static str,
@@ -51,11 +54,13 @@ fn not_saved(e: String) -> String {
 }
 
 impl Settings {
-    pub fn new(api: Api, dir: PathBuf, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(api: Api, setup: Entity<Setup>, dir: PathBuf, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let mac_label = cx.new(|cx| InputState::new(window, cx).placeholder("Hostname"));
         let key = cx.new(|cx| InputState::new(window, cx).masked(true).placeholder("OpenRouter key"));
         let model = cx.new(|cx| InputState::new(window, cx).placeholder("Search or enter a model ID"));
         let subs = vec![
+            cx.observe(&setup, |_, _, cx| cx.notify()),
+            cx.subscribe_in(&setup, window, |s, _, _: &SignedIn, window, cx| s.load(window, cx)),
             cx.subscribe_in(&mac_label, window, |s, _, ev: &InputEvent, window, cx| {
                 if matches!(ev, InputEvent::Blur | InputEvent::PressEnter { .. }) {
                     s.save_label(window, cx);
@@ -74,6 +79,7 @@ impl Settings {
         ];
         Self {
             api,
+            setup,
             dir,
             focus: cx.focus_handle(),
             group: GROUPS[0],

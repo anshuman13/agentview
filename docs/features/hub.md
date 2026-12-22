@@ -57,7 +57,7 @@ its newer value for a field that was not typed in, and shows the line under a fi
   terminal, Show address opens Settings > Macs
 - **Sign in** opens the provider's page. Claude's page shows a code to paste in the row; Codex's page asks for the code the row
   shows, and the row asks the server if it went through when the window becomes active again, or on Check. Cancel ends it, a
-  failure says why with Try again
+  failure says why with Try again. Settings > Models has the same sign-in for Codex
 - **Desktop**: a task row opens the task on Tasks, a meeting row the meeting, and the circle marks a task done. It has no
   row menus or Undo
 - **Phone**: the inbox (`codex/overview/InboxLogic.kt`), in this order. A section without rows does not show, and with

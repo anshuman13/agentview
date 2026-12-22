@@ -268,7 +268,7 @@ impl Shell {
         sidebar.update(cx, |s, _| s.pulls = Some(pulls.clone()));
         let mcp = cx.new(|cx| McpPage::new(store.read(cx).api(), store.clone(), window, cx));
         let usage = cx.new(|cx| UsagePage::new(store.read(cx).api(), cx));
-        let settings = cx.new(|cx| Settings::new(store.read(cx).api(), dir.clone(), window, cx));
+        let settings = cx.new(|cx| Settings::new(store.read(cx).api(), setup.clone(), dir.clone(), window, cx));
         let design = cx.new(|cx| Design::new(window, cx));
         let sketches = cx.new(|cx| Sketches::new(store.read(cx).api(), store.clone(), window, cx));
         let ask = cx.new(|cx| AskBar::new(hub.clone(), drafts, window, cx));
