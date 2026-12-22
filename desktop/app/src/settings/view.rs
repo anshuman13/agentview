@@ -158,7 +158,7 @@ impl Settings {
     fn models(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let c = Theme::of(cx).c;
         let Some(public) = self.public.clone() else {
-            return vec![loading(&c)];
+            return self.unread().is_none().then(|| loading(&c)).into_iter().collect();
         };
         let mut out = vec![];
         let router_btn = kit::button("st-router", if self.router_open { "Close" } else { "Configure" }, &c)
@@ -319,7 +319,7 @@ impl Settings {
     fn macs(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let c = Theme::of(cx).c;
         let Some(connect) = self.connect.clone() else {
-            return vec![loading(&c)];
+            return self.unread().is_none().then(|| loading(&c)).into_iter().collect();
         };
         let base = self.api.base().to_string();
         let mut out = vec![setting(
@@ -450,7 +450,12 @@ impl Render for Settings {
                             .child(self.group),
                     ),
             )
-            .child(kit::list(rows, kit::ROW_PAD, &c))
+            .children(self.unread().cloned().map(|e| {
+                let retry =
+                    kit::button("st-retry", "Retry", &c).on_click(cx.listener(|s, _, window, cx| s.load(window, cx)));
+                kit::failed(format!("Could not load these settings: {e}"), Some(retry), &c)
+            }))
+            .when(!rows.is_empty(), |d| d.child(kit::list(rows, kit::ROW_PAD, &c)))
             .children(notes);
         let note = self
             .note

@@ -34,6 +34,9 @@ pub struct Settings {
     pub note: Option<String>,
     // The note says what was saved, not what went wrong.
     pub note_ok: bool,
+    // Why the server's settings, or the list of Macs, could not be read.
+    unread: Option<String>,
+    unlisted: Option<String>,
     pub mac_label: Entity<InputState>,
     pub key: Entity<InputState>,
     pub model: Entity<InputState>,
@@ -75,6 +78,8 @@ impl Settings {
             router_open: false,
             busy: false,
             note: None,
+            unread: None,
+            unlisted: None,
             note_ok: false,
             mac_label,
             key,
@@ -116,17 +121,52 @@ impl Settings {
 
     pub fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.fetch(
-            |api| api.settings(),
-            |s, v, window, cx| s.got_public(v, window, cx),
+            |api| Ok(api.settings()),
+            |s, got, window, cx| match got {
+                Ok(v) => {
+                    s.unread = None;
+                    s.got_public(v, window, cx);
+                }
+                Err(e) => s.unread = Some(e),
+            },
             window,
             cx,
         );
-        self.fetch(|api| api.connect(), |s, v, _, _| s.connect = Some(v), window, cx);
+        self.load_macs(window, cx);
+    }
+
+    fn load_macs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.fetch(
+            |api| Ok(api.connect()),
+            |s, got, _, _| match got {
+                Ok(v) => {
+                    s.connect = Some(v);
+                    s.unlisted = None;
+                }
+                Err(e) => s.unlisted = Some(e),
+            },
+            window,
+            cx,
+        );
+    }
+
+    // What could not be read of what the open group shows.
+    pub fn unread(&self) -> Option<&String> {
+        match self.group {
+            "Models" | "About" => self.unread.as_ref(),
+            "Macs" => self.unlisted.as_ref(),
+            _ => None,
+        }
     }
 
     fn got_public(&mut self, v: PublicSettings, window: &mut Window, cx: &mut Context<Self>) {
-        let label = v.mac_label.clone().unwrap_or_default();
-        self.mac_label.update(cx, |i, cx| i.set_value(label, window, cx));
+        // A name typed and not saved yet stays.
+        let held = self.public.as_ref().map(|p| p.mac_label.clone().unwrap_or_default());
+        let typed = self.mac_label.read(cx).value().trim().to_string();
+        if typed == held.unwrap_or_default() {
+            let label = v.mac_label.clone().unwrap_or_default();
+            self.mac_label.update(cx, |i, cx| i.set_value(label, window, cx));
+        }
         self.public = Some(v);
     }
 
@@ -134,7 +174,7 @@ impl Settings {
         self.group = group;
         self.note = None;
         if group == "Macs" {
-            self.fetch(|api| api.connect(), |s, v, _, _| s.connect = Some(v), window, cx);
+            self.load_macs(window, cx);
         }
         cx.notify();
     }
@@ -203,7 +243,8 @@ impl Settings {
         }
         self.busy = true;
         self.note = None;
-        let first = patch.is_none() && !refresh;
+        let first = self.router.is_none();
+        let key = patch.as_ref().and_then(|p| p["key"].as_str().map(str::to_owned));
         self.fetch(
             move |api| {
                 if let Some(p) = patch {
@@ -215,6 +256,10 @@ impl Settings {
                 if first && let Some(sel) = &v.selection {
                     let id = sel.id.clone();
                     s.model.update(cx, |i, cx| i.set_value(id, window, cx));
+                }
+                // The typed key leaves its field once the server has it.
+                if key.is_some_and(|k| s.key.read(cx).value().trim() == k) {
+                    s.key.update(cx, |i, cx| i.set_value("", window, cx));
                 }
                 s.router = Some(v);
             },
@@ -233,7 +278,6 @@ impl Settings {
         if self.busy || (!remove && key.is_empty()) {
             return;
         }
-        self.key.update(cx, |i, cx| i.set_value("", window, cx));
         let patch = if remove {
             json!({ "key": null })
         } else {
@@ -265,6 +309,8 @@ impl Settings {
             "router": self.router.as_ref().map(|r| json!({ "hasKey": r.has_key, "selection": r.selection.as_ref().map(|s| &s.id) })),
             "routerOpen": self.router_open,
             "note": self.note,
+            "unread": self.unread(),
+            "typed": { "macName": self.mac_label.read(cx).value().to_string(), "key": !self.key.read(cx).value().is_empty() },
         })
     }
 }
