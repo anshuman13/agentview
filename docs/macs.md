@@ -217,7 +217,8 @@ Steps for Claude:
 2. Unpack `~/Downloads/mini-config.tgz` into `~` without overwriting existing files, then delete it
 3. Run `scripts/start.sh`
 4. Check that `curl -s http://localhost:7777/api/connect` lists a NetBird address
-5. `brew install rustup && rustup default stable`, then `sh desktop/install.sh`, which builds the desktop app
+5. Skip this step on a Mac that is only used remotely: it needs just the server. Otherwise
+   `brew install rustup && rustup default stable`, then `sh desktop/install.sh`, which builds the desktop app
    and installs it at `/Applications/AgentView.app`
 6. Tell me to turn on Open at login in the AgentView menu bar menu,
    click Allow in Chrome's remote debugging prompt, and add the MCP servers (`claude mcp add`, then `/mcp` to sign in)
