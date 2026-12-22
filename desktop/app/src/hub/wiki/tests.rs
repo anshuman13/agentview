@@ -5,8 +5,8 @@ use super::super::memory::groups::{Folder, memory_groups};
 use super::claims::{ClaimIndex, edited_claim_text, is_old, past_age, replace_target};
 use super::never_store::never_store;
 use super::rules::{
-    Mentions, approve_all_changes, approve_changes, drift_facts, page_lines, recent_pages, reject_changes, review_list,
-    search_wiki, stale_facts,
+    Mentions, approve_all_changes, approve_changes, drift_facts, next_claim, page_lines, recent_pages, reject_changes,
+    review_list, search_wiki, stale_facts, step_claim,
 };
 
 pub fn fixture(name: &str) -> Value {
@@ -235,6 +235,35 @@ fn a_memory_that_replaces_a_pinned_one_is_pinned() {
     let c = &approved(json!(3))[0];
     assert_eq!((&c.patch["pinned"], &c.undo["pinned"]), (&json!(7), &Value::Null));
     assert!(!approved(Value::Null)[0].patch.contains_key("pinned"));
+}
+
+fn names(list: &[&str]) -> Vec<String> {
+    list.iter().map(ToString::to_string).collect()
+}
+
+#[test]
+fn review_goes_on_to_the_next_claim_left() {
+    let order = names(&["a", "b", "c", "d"]);
+    let next = |at: &str, gone: &[&str]| next_claim(&order, at, &names(gone));
+    assert_eq!(next("b", &["b"]).as_deref(), Some("c"));
+    // After the last one the skipped ones come again.
+    assert_eq!(next("d", &["d"]).as_deref(), Some("a"));
+    // Deciding on others leaves the focus where it is, unless it is one of them.
+    assert_eq!(next("b", &["a", "d"]).as_deref(), Some("b"));
+    assert_eq!(next("b", &["b", "c"]).as_deref(), Some("d"));
+    assert_eq!(next_claim(&names(&["a"]), "a", &names(&["a"])), None);
+}
+
+#[test]
+fn the_arrows_stop_at_the_first_and_last_claim() {
+    let order = names(&["a", "b"]);
+    let step = |at: Option<&str>, down: bool| step_claim(&order, at, down);
+    assert_eq!(step(None, true).as_deref(), Some("a"));
+    assert_eq!(step(None, false), None);
+    assert_eq!(step(Some("a"), true).as_deref(), Some("b"));
+    assert_eq!(step(Some("b"), true).as_deref(), Some("b"));
+    assert_eq!(step(Some("a"), false).as_deref(), Some("a"));
+    assert_eq!(step_claim(&[], Some("a"), true), None);
 }
 
 #[test]

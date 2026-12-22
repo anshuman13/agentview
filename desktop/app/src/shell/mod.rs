@@ -415,6 +415,9 @@ impl Shell {
             cx.subscribe_in(&wiki, window, |s, _, open: &OpenMemory, window, cx| {
                 s.open_memory(&open.0, window, cx);
             }),
+            cx.subscribe(&wiki, |s, _, open: &OpenSession, cx| {
+                s.sidebar.update(cx, |b, cx| b.open_saved(&open.0, cx));
+            }),
             cx.subscribe(&memory, |s, _, open: &OpenSession, cx| {
                 s.sidebar.update(cx, |b, cx| b.open_saved(&open.0, cx));
             }),

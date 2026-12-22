@@ -343,16 +343,20 @@ People, Practices or Pages; claims without a page are Memory, which has its own 
 - **Page**: claims by heading, with what they replaced, similar claims (`similar-claim.json`) and the tasks and meetings
   that mention the page (`claim-mentions.json`), and a folded Older. A page with proposals has Approve all and Reject all
 - **Claim actions**: Approve, Reject or Replace it on a proposal; else Confirm when stale, Edit, Cite, Resolve on a contested
-  claim, Retire or Restore, each with Undo. Contest is on the desktop only
+  claim, Retire or Restore, each with Undo. Contest is on the desktop only.
 - **Memory** never expires by age: a memory over 90 days old stays in the list, with Confirm. It has Remember, which saves a live claim at once and replaces one it restates; a page has Propose, which saves
   a proposal for Review
 - **Review** lists every proposal for a page with filter chips per source, and leaves a proposed memory to the Memory page; picked claims are approved, or rejected with a
   reason, in one step (`review-batch.json`)
+- **Review on the desktop**: one claim has the focus. A approves, R rejects, S skips, and the next one follows; after the
+  last come the skipped ones. The bar at the foot has the same three, and acts on the picked claims once there are any. A
+  row shows the claim, its page (over the card when it has 2 or more, with Pick all), where it was said as a link, and
+  what it replaces. Undo goes back to that claim. The chips are left out when all proposals are for one page
 - The hub proposes claims from meetings and Slack channel decisions of the last two weeks, and up to 3 stated preferences
   from a chat idle for 5 minutes ([codex-wiki.md](../codex-wiki.md)). It does not propose a claim like a rejected one, from
   a source you mostly reject, or about one task, file or ticket
 
-The desktop page is `desktop/app/src/hub/wiki/`; its `desk.rs` holds the claim actions the Memory page uses too; it has no rename, Notes, row menus, or opening of a mentioned task or
+The desktop page is `desktop/app/src/hub/wiki/`; its `desk.rs` holds the claim actions the Memory page uses too; it has no rename, Notes, or opening of a mentioned task or
 meeting. The phone also has Notes, Rename, Copy as Markdown, Open chat on a claim a chat proposed, and swipes to approve
 and reject. In read-only mode it hides every write.
 

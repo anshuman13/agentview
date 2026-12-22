@@ -246,6 +246,25 @@ pub fn recent_pages(pages: &[Row], lines: &HashMap<String, PageLine>, n: usize) 
     list.into_iter().take(n).cloned().collect()
 }
 
+// The claim that follows `at` once `gone` are decided or skipped: the next one left, and after the last one the first.
+pub fn next_claim(order: &[String], at: &str, gone: &[String]) -> Option<String> {
+    let i = order.iter().position(|k| k == at).unwrap_or(0);
+    let mut round = order[i..].iter().chain(&order[..i]);
+    round.find(|k| !gone.contains(k)).cloned()
+}
+
+// Where ↑ and ↓ lead: ↓ starts at the first claim, and both stop at the ends.
+pub fn step_claim(order: &[String], at: Option<&str>, down: bool) -> Option<String> {
+    let i = at.and_then(|k| order.iter().position(|o| o == k));
+    let next = match (i, down) {
+        (None, true) => 0,
+        (None, false) => return None,
+        (Some(i), true) => (i + 1).min(order.len() - 1),
+        (Some(i), false) => i.saturating_sub(1),
+    };
+    order.get(next).cloned()
+}
+
 pub fn proposed_page_ids(facts: &[Row]) -> HashSet<String> {
     facts
         .iter()

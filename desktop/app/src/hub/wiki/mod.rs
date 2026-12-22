@@ -1,6 +1,7 @@
 // The Library (wiki) over the hub copy: the index (search, the pages changed last, sections, Needs a look, Ask,
-// archived pages), a page (propose, pending proposals, claims by heading with their edits, Older), and the Review list
-// (filter chips, pick, approve or reject with a reason). Escape goes back; the last edit can be undone.
+// archived pages), a page (propose, pending proposals, claims by heading with their edits, Older), and Review (one
+// claim at a time by the keys, or picked ones together). Escape goes back; the last edit can be undone.
+mod acts;
 pub mod claims;
 pub mod desk;
 pub(crate) mod index;
@@ -21,6 +22,7 @@ use serde_json::{Value, json};
 
 use super::long::LongList;
 use super::memo::Memo;
+use super::memory::OpenSession;
 use super::rows::{deleted, key};
 use super::undo::Change;
 use super::{Hub, now_ms};
@@ -34,14 +36,25 @@ use never_store::never_store;
 use page::PageData;
 use rules::{page_of, page_title};
 
-actions!(wiki, [Back]);
+actions!(wiki, [Back, NextClaim, PrevClaim, OpenClaim, Approve, Reject, Skip]);
 
 const CONTEXT: &str = "Wiki";
+// Review has a cursor of its own over its claims.
+const REVIEW: &str = "WikiReview";
+const REVIEW_ONLY: &str = "WikiReview && !Input";
 // Above each part of a page and of Review.
 const GAP: Pixels = px(20.);
 
 pub fn init(cx: &mut App) {
-    cx.bind_keys([KeyBinding::new("escape", Back, Some(CONTEXT))]);
+    cx.bind_keys([
+        KeyBinding::new("escape", Back, Some(CONTEXT)),
+        KeyBinding::new("down", NextClaim, Some(REVIEW_ONLY)),
+        KeyBinding::new("up", PrevClaim, Some(REVIEW_ONLY)),
+        KeyBinding::new("enter", OpenClaim, Some(REVIEW_ONLY)),
+        KeyBinding::new("a", Approve, Some(REVIEW_ONLY)),
+        KeyBinding::new("r", Reject, Some(REVIEW_ONLY)),
+        KeyBinding::new("s", Skip, Some(REVIEW_ONLY)),
+    ]);
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -86,6 +99,10 @@ pub struct Wiki {
     desk: Desk,
     // The claim whose actions show.
     cursor: Option<String>,
+    // The claim of Review the keys act on, which stays while its page is open.
+    review_at: Option<String>,
+    // The claim decided on last in Review, which Undo goes back to.
+    decided: Option<String>,
     // The sections that show all their pages.
     open_sections: HashSet<String>,
     // A search shows every claim it found.
@@ -110,6 +127,7 @@ pub struct Wiki {
 
 impl EventEmitter<AskChat> for Wiki {}
 impl EventEmitter<OpenMemory> for Wiki {}
+impl EventEmitter<OpenSession> for Wiki {}
 
 impl Wiki {
     pub fn new(hub: Entity<Hub>, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -165,6 +183,8 @@ impl Wiki {
             drafting: false,
             desk,
             cursor: None,
+            review_at: None,
+            decided: None,
             open_sections: HashSet::new(),
             all_hits: false,
             older_open: false,
@@ -270,6 +290,22 @@ impl Wiki {
             cx.notify();
         } else if !self.query(cx).is_empty() {
             self.search.update(cx, |i, cx| i.set_value("", window, cx));
+        }
+    }
+
+    fn step(&mut self, down: bool, cx: &mut Context<Self>) {
+        let order = self.review_order(cx);
+        let at = self.review_focus(&order);
+        self.review_at = rules::step_claim(&order, at.as_deref(), down);
+        self.list.ask();
+        cx.notify();
+    }
+
+    // Enter opens the claim's page.
+    fn open_key(&mut self, _: &OpenClaim, window: &mut Window, cx: &mut Context<Self>) {
+        let at = self.review_focus(&self.review_order(cx));
+        if let Some(f) = at.and_then(|k| self.desk.find(&k, cx)) {
+            self.open_from_review(&f, window, cx);
         }
     }
 
@@ -527,6 +563,7 @@ impl Wiki {
                     "sections": v.sections.iter().map(|s| json!({
                         "title": s.title, "claims": s.claims.iter().map(|f| text(f, "text")).collect::<Vec<_>>(),
                     })).collect::<Vec<_>>(),
+                    "at": self.review_focus(&self.review_order(cx)),
                     "picked": self.picked.len(),
                 })
             }
@@ -546,7 +583,12 @@ impl Wiki {
     // What the last action did, with its Undo.
     fn note_el(&self, cx: &mut Context<Self>) -> Option<Div> {
         let c = crate::theme::Theme::of(cx).c;
-        let close = cx.listener(|w, undo: &bool, _, cx| w.act(cx, |d, cx| d.close_note(*undo, cx)));
+        let close = cx.listener(|w, undo: &bool, _, cx| {
+            if *undo && let Some(k) = w.decided.take() {
+                w.review_at = Some(k);
+            }
+            w.act(cx, |d, cx| d.close_note(*undo, cx));
+        });
         self.desk.note.el("wiki-note", close, &c)
     }
 }
@@ -558,9 +600,23 @@ impl Render for Wiki {
             View::Page(id) => self.page_el(&id, cx),
             View::Review => self.review_el(cx),
         };
-        // Review keeps it above its bar for the picked claims.
+        // Review keeps it above its bar.
         let note = (self.view != View::Review).then(|| self.note_el(cx)).flatten();
-        keys::over(div().id("wiki"), CONTEXT, None)
+        let root = div().id("wiki");
+        let mut own = KeyContext::default();
+        own.add(CONTEXT);
+        own.add(REVIEW);
+        let root = match self.view {
+            View::Index | View::Page(_) => keys::over(root, CONTEXT, None),
+            View::Review => root
+                .key_context(own)
+                .on_action(cx.listener(Self::approve_key))
+                .on_action(cx.listener(Self::reject_key))
+                .on_action(cx.listener(Self::skip_key)),
+        };
+        root.on_action(cx.listener(|w, _: &NextClaim, _, cx| w.step(true, cx)))
+            .on_action(cx.listener(|w, _: &PrevClaim, _, cx| w.step(false, cx)))
+            .on_action(cx.listener(Self::open_key))
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::back_key))
             .on_action(cx.listener(|w, _: &gpui_kit::component::input::Escape, window, cx| w.escape(window, cx)))

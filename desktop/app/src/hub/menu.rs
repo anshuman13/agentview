@@ -75,11 +75,15 @@ fn fill(menu: PopupMenu, entries: &[Entry]) -> PopupMenu {
 
 // The last child of a `kit::row`.
 pub fn button(key: &str, entries: Rc<Vec<Entry>>) -> impl IntoElement {
+    button_on(key, false, entries)
+}
+
+// The same, which also shows while its row is `on`: the one the keys act on.
+pub fn button_on(key: &str, on: bool, entries: Rc<Vec<Entry>>) -> impl IntoElement {
     div()
         .id(SharedString::from(format!("menu-of-{key}")))
         .flex_none()
-        .opacity(0.)
-        .group_hover(kit::ROW_GROUP, |s| s.opacity(1.))
+        .when(!on, |d| d.opacity(0.).group_hover(kit::ROW_GROUP, |s| s.opacity(1.)))
         // A click on the button does not open the row.
         .on_click(|_, _, cx| cx.stop_propagation())
         .child(
