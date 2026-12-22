@@ -60,7 +60,16 @@ allowed domains).
 
 `scripts/claude-alt.sh` sets up `~/.claude-alt` for a work Claude login and `scripts/claude-alt.sh 2` sets up `~/.claude-alt2` for a third
 account, next to the personal one in `~/.claude`. Each shares settings, skills, plugins and chat history with `~/.claude` and keeps its own
-login; log in once with `CLAUDE_CONFIG_DIR=<dir> claude` and `/login`. A new chat under the `personalRoot` folder starts on
+login. Run the script before the first sign-in, then sign in under Settings > Models.
+
+Settings > Models, on the desktop and the phone, lists the Claude accounts of the Mac the app is connected to, which it names. Each
+shows the email and organisation it is signed in with, and Sign in, or Switch account when it is signed in. The link is
+opened by hand, with Open page or Copy link, in the browser or private window that has that account, and the page's code is pasted
+in the row, which then shows the account it got. Two that hold the same email and organisation both say "Same account as Work", and Home
+has a Setup row for it. The list is read when the page opens and after a sign-in (`GET /api/setup/accounts`). Emails are
+shown in the apps only, never logged.
+
+A new chat under the `personalRoot` folder starts on
 Personal and any other folder on Work; a reopened chat goes back to the account it was last on. Every Ask Claude question opens a new
 chat in its profile's own folder: work ones in `~/.agentview/codex-work`, so they get the Work account and the work wiki and data, and
 personal ones in `~/.agentview/codex-personal`, which counts as personal (`ASK_DIRS` in `shared/workspace/workspace.ts`). When a turn ends on a usage limit, the chat moves to the next

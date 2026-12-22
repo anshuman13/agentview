@@ -4,7 +4,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::Setup;
-use super::rules::{Kind, SetupRow, Step};
+use super::rules::{Kind, SetupRow, Step, where_to_open};
 use crate::shell::frames;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
@@ -78,6 +78,12 @@ impl Setup {
             let url = url.to_owned();
             kit::button("signin-open", "Open page", c).on_click(move |_, _, cx| cx.open_url(&url))
         };
+        let copy_link = |url: &str| {
+            let url = url.to_owned();
+            let label = if signing.copied { "Link copied" } else { "Copy link" };
+            kit::button("signin-copy-link", label, c)
+                .on_click(cx.listener(move |s, _, _, cx| s.copy_link(url.clone(), cx)))
+        };
         let out = div().flex().flex_col().gap(tokens::SPACE_8);
         Some(match &signing.step {
             Step::Starting => out.child(
@@ -85,11 +91,10 @@ impl Setup {
                     .child(said("Getting the sign-in page", c.fg_muted))
                     .child(cancel("Cancel")),
             ),
-            Step::Paste { url } => out
-                .child(said(
-                    "Sign in on the page that opened, then paste the code it shows",
-                    c.fg_muted,
-                ))
+            Step::Paste { url, slot } => out
+                .child(said(where_to_open(slot.as_deref()), c.fg_muted))
+                .child(line().child(again(url)).child(copy_link(url)))
+                .child(said("Then paste the code the page shows", c.fg_muted))
                 .child(
                     line()
                         .child(div().flex_1().min_w(px(180.)).child(Input::new(&self.code).small()))
@@ -97,7 +102,6 @@ impl Setup {
                             kit::primary("signin-send", "Send code", "check", c)
                                 .on_click(cx.listener(|s, _, _, cx| s.send_code(cx))),
                         )
-                        .child(again(url))
                         .child(cancel("Cancel")),
                 ),
             Step::Type { url, code } => {
@@ -121,10 +125,11 @@ impl Setup {
                                 .text_color(c.fg_strong)
                                 .child(code.clone()),
                         )
-                        .child(kit::button("signin-copy", "Copy", c).on_click(move |_, _, cx| {
+                        .child(kit::button("signin-copy", "Copy code", c).on_click(move |_, _, cx| {
                             cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
                         }))
                         .child(again(url))
+                        .child(copy_link(url))
                         .child(
                             kit::button("signin-check", "Check", c)
                                 .on_click(cx.listener(|s, _, _, cx| s.check_sign_in(true, cx))),

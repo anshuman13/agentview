@@ -4,7 +4,9 @@ use gpui_kit::prelude::*;
 use gpui_kit::{Entity, TestAppContext, VisualTestContext, WindowAppearance, div};
 use serde_json::json;
 
-use super::rules::{Kind, SetupRow, SignIn, Step, after_code, due, looked, shown, started};
+use super::rules::{
+    Kind, SetupRow, SignIn, Step, after_code, due, looked, settings_group, shown, started, where_to_open,
+};
 use super::{Setup, Signing};
 use crate::net::{Api, local};
 use crate::shell::frames::Frames;
@@ -44,9 +46,15 @@ fn a_read_waits_for_a_minute() {
 #[test]
 fn a_sign_in_asks_for_what_its_page_needs() {
     let url = "https://example.com/a";
-    let paste = json!({ "id": "claude:main", "state": "waiting", "paste": true, "url": url });
+    let paste = json!({ "id": "claude:alt", "slot": "Work", "state": "waiting", "paste": true, "url": url });
     let typed = json!({ "id": "codex", "state": "waiting", "paste": false, "url": url, "userCode": "AB-12" });
-    assert_eq!(started(reply(paste.clone())), Step::Paste { url: url.into() });
+    assert_eq!(
+        started(reply(paste.clone())),
+        Step::Paste {
+            url: url.into(),
+            slot: Some("Work".into())
+        }
+    );
     assert_eq!(
         started(reply(typed.clone())),
         Step::Type {
@@ -67,6 +75,16 @@ fn a_sign_in_asks_for_what_its_page_needs() {
     assert!(matches!(looked(Err("No sign-in".into())), Some(Step::Failed(_))));
     let failed = json!({ "state": "failed", "error": "Expired" });
     assert_eq!(looked(reply(failed)), Some(Step::Failed("Expired".into())));
+}
+
+#[test]
+fn a_claude_link_names_the_browser_to_use() {
+    assert_eq!(
+        where_to_open(Some("Work")),
+        "Open it in the browser or private window that has your Work account"
+    );
+    assert!(where_to_open(None).ends_with("has this account"));
+    assert_eq!([settings_group("models"), settings_group("macs")], ["Models", "Macs"]);
 }
 
 struct Root(Entity<Setup>, Frames);
@@ -146,6 +164,7 @@ fn a_cancelled_sign_in_does_not_come_back(cx: &mut TestAppContext) {
                 code: "AB-12".into(),
             },
             not_yet: false,
+            copied: false,
         });
         let late = |_: &Api, _: &str| reply(json!({ "state": "done" }));
         s.ask("codex", Step::Checking, late, cx, |_, r, _| looked(r));

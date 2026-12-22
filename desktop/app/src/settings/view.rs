@@ -70,7 +70,7 @@ fn footnote(text: impl Into<SharedString>, c: &Colors) -> Div {
         .child(text.into())
 }
 
-fn loading(c: &Colors) -> AnyElement {
+pub(super) fn loading(c: &Colors) -> AnyElement {
     div()
         .flex()
         .items_center()
@@ -480,6 +480,7 @@ impl Render for Settings {
                     kit::button("st-retry", "Retry", &c).on_click(cx.listener(|s, _, window, cx| s.load(window, cx)));
                 kit::failed(format!("Could not load these settings: {e}"), Some(retry), &c)
             }))
+            .when(self.group == "Models", |d| d.child(self.accounts_card(cx)))
             .when(!rows.is_empty(), |d| d.child(kit::list(rows, kit::ROW_PAD, &c)))
             .children(notes);
         let tone = if self.note_ok { c.fg_strong } else { c.err };

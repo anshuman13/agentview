@@ -17,10 +17,10 @@ use crate::net::Api;
 use crate::ops::mcp::CONNECTORS_URL;
 use crate::shell::{RunInTerminal, wake};
 use crate::sidebar::Page;
-use rules::{Kind, SetupAction, SetupRow, SignIn, Step, after_code, due, looked, shown, started};
+use rules::{Kind, SetupAction, SetupRow, SignIn, Step, after_code, due, looked, settings_group, shown, started};
 
-// Asks the shell for the Mac address in Settings.
-pub struct ShowMacs;
+// Asks the shell for a group of Settings.
+pub struct ShowSettings(pub &'static str);
 
 // A sign-in went through.
 pub struct SignedIn;
@@ -30,6 +30,8 @@ struct Signing {
     step: Step,
     // Check was pressed and the page had not been finished.
     not_yet: bool,
+    // Its link was copied.
+    copied: bool,
 }
 
 pub struct Setup {
@@ -51,7 +53,7 @@ pub struct Setup {
     _subs: Vec<Subscription>,
 }
 
-impl EventEmitter<ShowMacs> for Setup {}
+impl EventEmitter<ShowSettings> for Setup {}
 impl EventEmitter<SignedIn> for Setup {}
 
 impl Setup {
@@ -157,7 +159,7 @@ impl Setup {
             ),
             Kind::Post => self.post(id, action.value.clone(), cx),
             Kind::Connectors => cx.open_url(CONNECTORS_URL),
-            Kind::Page => cx.emit(ShowMacs),
+            Kind::Page => cx.emit(ShowSettings(settings_group(&action.value))),
             Kind::Recheck => {
                 self.busy = Some(id.to_owned());
                 self.read(cx);
@@ -184,7 +186,8 @@ impl Setup {
         .detach();
     }
 
-    // Starts the sign-in on the server and opens its link here. Only one runs, so another one ends.
+    // Starts the sign-in on the server. Codex's link opens here; Claude's waits for the user to pick the browser, since
+    // the page approves the account that browser is signed in to. Only one runs, so another one ends.
     pub fn sign_in(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
         if self.signing.as_ref().is_some_and(|s| s.id != id) {
             self.cancel(cx);
@@ -194,8 +197,7 @@ impl Setup {
         self.ask(id, Step::Starting, Api::sign_in, cx, move |s, reply, cx| {
             let step = started(reply);
             match &step {
-                Step::Paste { url } => {
-                    cx.open_url(url);
+                Step::Paste { .. } => {
                     let field = s.code.clone();
                     cx.defer(move |cx| {
                         let _ = window.update(cx, |_, window, cx| field.update(cx, |i, cx| i.focus(window, cx)));
@@ -261,6 +263,7 @@ impl Setup {
             id: id.clone(),
             step,
             not_yet: false,
+            copied: false,
         });
         cx.spawn(async move |this, cx| {
             let reply = cx.background_spawn(async move { call(&api, &id) }).await;
@@ -274,6 +277,14 @@ impl Setup {
             });
         })
         .detach();
+    }
+
+    fn copy_link(&mut self, url: String, cx: &mut Context<Self>) {
+        cx.write_to_clipboard(ClipboardItem::new_string(url));
+        if let Some(s) = &mut self.signing {
+            s.copied = true;
+        }
+        cx.notify();
     }
 
     fn stepped(&mut self, step: Step, cx: &mut Context<Self>) {

@@ -62,12 +62,15 @@ its newer value for a field that was not typed in, and shows the line under a fi
   /api/setup` that is not ok, as one sentence with one button. With nothing to do it does not show. It is read when Home
   or an empty chat opens and when the window becomes the active one, at most once a minute, and again after Try again,
   Check again or a sign-in. Reconnect opens the connectors on claude.ai, a terminal action runs in the chat's terminal,
-  Show address opens Settings > Macs. On the phone Reconnect opens claude.ai on the Mac and a terminal action copies its
+  Show address opens Settings > Macs, and Show accounts, on the row for two Claude accounts with the same login, opens
+  Settings > Models. On the phone Reconnect opens claude.ai on the Mac and a terminal action copies its
   command
-- **Sign in** opens the provider's page. Claude's page shows a code to paste in the row; Codex's page asks for the code
-  the row shows, and the row asks the server if it went through when the window or the phone app becomes active again,
+- **Sign in** for Claude shows Open page and Copy link, with which browser to open it in: the browser approves the account
+  it is already signed in to, so nothing opens on its own. The page then shows a code to paste in the row. For Codex its
+  page opens at once and asks for the code the row shows, and the row asks the server if it went through when the window or the phone app becomes active again,
   or on Check. Cancel ends it, a failure says why with Try again; one the server no longer knows says "This sign-in is
-  over". Settings > Models has the same sign-in for Codex
+  over". Settings > Models has the same sign-in for each Claude account
+  ([models.md](models.md#personal-and-work-claude-accounts)) and, on the desktop, for Codex
 - **Desktop**: a task row opens the task on Tasks, a meeting row the meeting, and the circle marks a task done. It has no
   row menus or Undo
 - **Phone**: the inbox (`codex/overview/InboxLogic.kt`), in this order. A section without rows does not show, and with

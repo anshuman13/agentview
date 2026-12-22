@@ -1,4 +1,5 @@
-use super::data::{Mac, ProviderOption, RouterCatalog, RouterModel, RouterView};
+use super::accounts::looks;
+use super::data::{ClaudeAccount, Mac, ProviderOption, RouterCatalog, RouterModel, RouterView};
 use super::prefs::Prefs;
 use super::rules::{choice, current_provider, mac_rows, router_detail, saved_mac, suggestions};
 
@@ -66,6 +67,28 @@ fn router_suggestions_and_detail() {
         "Unverified, charges possible · Chat only · Context unknown"
     );
     assert_eq!(router_detail("paid", true, Some(8)), "Paid · Tools · Context 8");
+}
+
+#[test]
+fn an_account_row_says_who_and_what_its_button_does() {
+    let a = |state: &str, email: Option<&str>| ClaudeAccount {
+        state: state.into(),
+        email: email.map(Into::into),
+        org: email.map(|_| "Example Ltd".into()),
+        ..ClaudeAccount::default()
+    };
+    let sam = Some("sam@example.com");
+    let look = |state, email| looks(&a(state, email));
+    assert_eq!(
+        look("in", sam),
+        ("sam@example.com · Example Ltd".into(), "Switch account")
+    );
+    assert_eq!(look("in", None), ("Signed in".into(), "Switch account"));
+    assert_eq!(
+        look("lost", sam),
+        ("Signed out · sam@example.com · Example Ltd".into(), "Sign in")
+    );
+    assert_eq!(look("none", None), ("Not signed in".into(), "Sign in"));
 }
 
 #[test]

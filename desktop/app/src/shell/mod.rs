@@ -33,7 +33,7 @@ use crate::hub::memory::{self, Memory, OpenSession};
 use crate::hub::search::recent::Recents;
 use crate::hub::search::rules::Kind;
 use crate::hub::search::{self, HubSearch};
-use crate::hub::setup::ShowMacs;
+use crate::hub::setup::ShowSettings;
 use crate::hub::summary::Summary;
 use crate::hub::tasks::{self, Tasks};
 use crate::hub::wiki::{self, AskChat, OpenMemory, Wiki};
@@ -334,9 +334,9 @@ impl Shell {
                 let page = go.0;
                 s.sidebar.update(cx, |b, cx| b.open_page(page, cx));
             }),
-            cx.subscribe_in(&setup, window, |s, _, _: &ShowMacs, window, cx| {
+            cx.subscribe_in(&setup, window, |s, _, show: &ShowSettings, window, cx| {
                 s.sidebar.update(cx, |b, cx| b.open_page(Page::Settings, cx));
-                s.settings.update(cx, |p, cx| p.open("Macs", window, cx));
+                s.settings.update(cx, |p, cx| p.open(show.0, window, cx));
             }),
             cx.subscribe_in(&home, window, |s, _, open: &OpenMeeting, window, cx| {
                 s.sidebar.update(cx, |b, cx| b.open_page(Page::Meetings, cx));

@@ -1,4 +1,4 @@
-// The settings routes' replies: `/api/settings`, `/api/connect` and `/api/openrouter/native`.
+// The settings routes' replies: `/api/settings`, `/api/connect`, `/api/openrouter/native` and `/api/setup/accounts`.
 use serde::Deserialize;
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -67,4 +67,24 @@ pub struct RouterView {
     pub favorites: Vec<String>,
     pub selection: Option<RouterChoice>,
     pub catalog: RouterCatalog,
+}
+
+// `ClaudeAccounts` in shared/workspace/setup.ts. No Debug: it holds emails, which never go to a log.
+#[derive(Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct ClaudeAccounts {
+    pub mac: String,
+    pub accounts: Vec<ClaudeAccount>,
+}
+
+#[derive(Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct ClaudeAccount {
+    // The login id for `POST /api/signin`.
+    pub id: String,
+    pub slot: String,
+    pub state: String,
+    pub email: Option<String>,
+    pub org: Option<String>,
+    pub same: Option<String>,
 }

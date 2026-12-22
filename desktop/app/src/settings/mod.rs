@@ -1,5 +1,6 @@
 // The Settings page: Appearance and Editor saved on this Mac (`prefs.rs`), Models and the Mac name on the server,
 // and Macs, which picks the server this window talks to and restarts the app on it.
+mod accounts;
 pub mod data;
 pub mod prefs;
 pub mod rules;
@@ -18,20 +19,21 @@ use crate::hub::home::Go;
 use crate::hub::setup::{Setup, SignedIn};
 use crate::net::Api;
 use crate::theme::Theme;
-use data::{Connect, Mac, PublicSettings, RouterView};
+use data::{ClaudeAccounts, Connect, Mac, PublicSettings, RouterView};
 use prefs::Prefs;
 
 pub const GROUPS: [&str; 6] = ["Appearance", "Editor", "Models", "Macs", "Tools", "About"];
 
 pub struct Settings {
     api: Api,
-    // Its sign-in, for Codex.
+    // Its sign-in, for Codex and the Claude accounts.
     pub setup: Entity<Setup>,
     dir: PathBuf,
     pub focus: FocusHandle,
     pub group: &'static str,
     pub public: Option<PublicSettings>,
     pub connect: Option<Connect>,
+    pub accounts: Option<ClaudeAccounts>,
     pub router: Option<RouterView>,
     pub router_open: bool,
     pub busy: bool,
@@ -41,6 +43,7 @@ pub struct Settings {
     // Why the server's settings, or the list of Macs, could not be read.
     unread: Option<String>,
     unlisted: Option<String>,
+    accounts_unread: Option<String>,
     pub mac_label: Field<InputState>,
     pub key: Entity<InputState>,
     pub model: Entity<InputState>,
@@ -85,12 +88,14 @@ impl Settings {
             group: GROUPS[0],
             public: None,
             connect: None,
+            accounts: None,
             router: None,
             router_open: false,
             busy: false,
             note: None,
             unread: None,
             unlisted: None,
+            accounts_unread: None,
             note_ok: false,
             mac_label: Field::new(mac_label),
             key,
@@ -144,6 +149,9 @@ impl Settings {
             cx,
         );
         self.load_macs(window, cx);
+        if self.group == "Models" {
+            self.load_accounts(window, cx);
+        }
     }
 
     fn load_macs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -187,6 +195,9 @@ impl Settings {
         self.note = None;
         if group == "Macs" {
             self.load_macs(window, cx);
+        }
+        if group == "Models" {
+            self.load_accounts(window, cx);
         }
         cx.notify();
     }
@@ -347,6 +358,11 @@ impl Settings {
             "macLabel": self.public.as_ref().and_then(|s| s.mac_label.clone()),
             "macs": self.connect.as_ref().map(|c| rules::mac_rows(self.api.base(), &c.macs).into_iter().map(|m| m.name).collect::<Vec<_>>()),
             "router": self.router.as_ref().map(|r| json!({ "hasKey": r.has_key, "selection": r.selection.as_ref().map(|s| &s.id) })),
+            // Without the emails: this state is printed.
+            "accounts": self.accounts.as_ref().map(|v| json!({
+                "mac": v.mac,
+                "slots": v.accounts.iter().map(|a| json!([a.slot, a.state, a.same])).collect::<Vec<_>>(),
+            })),
             "routerOpen": self.router_open,
             "note": self.note,
             "unread": self.unread(),

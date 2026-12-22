@@ -39,6 +39,11 @@ pub fn shown(rows: Vec<SetupRow>) -> Vec<SetupRow> {
     rows.into_iter().filter(|r| r.state != "ok").collect()
 }
 
+// The Settings group a row's Page action opens.
+pub fn settings_group(page: &str) -> &'static str {
+    if page == "models" { "Models" } else { "Macs" }
+}
+
 pub fn due(last: Option<Instant>, now: Instant) -> bool {
     last.is_none_or(|l| now.saturating_duration_since(l) >= EVERY)
 }
@@ -47,6 +52,8 @@ pub fn due(last: Option<Instant>, now: Instant) -> bool {
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SignIn {
+    // The Claude account it signs in, such as Work.
+    pub slot: Option<String>,
     pub state: String,
     pub paste: bool,
     pub url: Option<String>,
@@ -58,7 +65,7 @@ pub struct SignIn {
 pub enum Step {
     Starting,
     // The page shows a code to paste here.
-    Paste { url: String },
+    Paste { url: String, slot: Option<String> },
     // The page asks for this code.
     Type { url: String, code: String },
     Checking,
@@ -83,6 +90,12 @@ impl Step {
     }
 }
 
+// Where to open a Claude sign-in: a browser approves the account it is already signed in to.
+pub fn where_to_open(slot: Option<&str>) -> String {
+    let account = slot.map_or("this account".into(), |s| format!("your {s} account"));
+    format!("Open it in the browser or private window that has {account}")
+}
+
 pub fn started(reply: Result<SignIn, String>) -> Step {
     let s = match reply {
         Ok(s) => s,
@@ -90,7 +103,7 @@ pub fn started(reply: Result<SignIn, String>) -> Step {
     };
     match (s.state.as_str(), s.url.filter(|u| u.starts_with("https://"))) {
         ("done", _) => Step::Done,
-        ("waiting", Some(url)) if s.paste => Step::Paste { url },
+        ("waiting", Some(url)) if s.paste => Step::Paste { url, slot: s.slot },
         ("waiting", Some(url)) => match s.user_code {
             Some(code) => Step::Type { url, code },
             None => Step::Failed("The sign-in gave no code to type".into()),
