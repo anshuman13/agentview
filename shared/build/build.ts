@@ -170,7 +170,7 @@ function setHelpers(u: BuildUsage) {
 export const buildHelpers = (u: BuildUsage | null | undefined, now = Date.now()) =>
   u && !u.solo ? (setHelpers(u) ?? Math.min(BUILD_HELPERS, helperCount({ ...u, mins: minsTo(u, now) }))) : 0;
 
-function usageBrief(u: BuildUsage, now: number) {
+function usageBrief(u: BuildUsage, now: number, parts?: string) {
   const mins = minsTo(u, now);
   const reset = u.resetsAt === null || mins === null ? '' : `, resets ${hhmm(u.resetsAt)} (${Math.round(mins)} min)`;
   const rate = u.solo
@@ -182,13 +182,20 @@ function usageBrief(u: BuildUsage, now: number) {
   const head = ` ${u.label ? `${u.label} ` : ''}5-hour usage ${u.pct}%${reset}, ${rate}${week}:`;
   const n = buildHelpers(u, now);
   if (!n) return `${head} work alone, without helper agents.`;
-  return `${head} start up to ${n} helper${n > 1 ? 's' : ''}. For each of the next unchecked tasks that is independent of yours and of the others, start one subagent with the Agent tool and isolation "worktree" and a description that starts with "Task N:", N being the task's place in the spec's list, telling it to do only that task, run the checks and commit, without touching the spec. Keep tasks that touch the same files, need the emulator or need the browser for later rounds. Do your own task meanwhile, then cherry-pick each helper's commit onto this branch, run the checks again, and tick those tasks too with their lines in the notes. When you tick more than one task, end your reply with a line "Task N: <commit hashes>" for each, before the ROUND line.`;
+  const part = parts
+    ? ` Tell it to read ${parts}/<N>.md for what its task needs, in place of the spec and the notes.`
+    : '';
+  return `${head} start up to ${n} helper${n > 1 ? 's' : ''}. For each of the next unchecked tasks that is independent of yours and of the others, start one subagent with the Agent tool and isolation "worktree" and a description that starts with "Task N:", N being the task's place in the spec's list, telling it to do only that task, run the checks and commit, without touching the spec.${part} Keep tasks that touch the same files, need the emulator or need the browser for later rounds. Do your own task meanwhile, then cherry-pick each helper's commit onto this branch, run the checks again, and tick those tasks too with their lines in the notes. When you tick more than one task, end your reply with a line "Task N: <commit hashes>" for each, before the ROUND line.`;
 }
 
 // The marker buildFlow reads a task's step from.
 const STEP_MARKER =
   'While a task is worked on, by you or a helper, keep its spec line ending in the step it is on: " (in progress: build)", then test, evaluate and merge, or " (in progress: built)" while it waits for its test. When a check sends it back, add the round and what failed, as in " (in progress: build, round 2, 2 of 9 failed)".';
 
+const UNCLEAR =
+  'When a message from me can mean more than one thing, say in one line how you read it and ask, before you change anything for it.';
+
+// parts: the folder with each open task's own part of the spec and notes, place: this task's file there.
 export function taskBrief(
   spec: string,
   n: number,
@@ -197,12 +204,16 @@ export function taskBrief(
   usage?: BuildUsage | null,
   now = Date.now(),
   retry?: RetryWhy,
+  own?: { parts: string; place: number },
 ) {
   const notes = notesPath(spec);
+  const read = own
+    ? `Read ${own.parts}/${own.place}.md, which holds what this task needs from the spec and the notes. If something is missing there, search ${spec} and ${notes} for it by name; do not read them whole. Do only this task, the first unchecked one`
+    : `Read ${spec} and ${notes} if it exists, then do only the first unchecked task`;
   const stuck = auto
     ? 'If you cannot finish it, change its box to [~] with the reason after the task, add that to the notes, and finish with ROUND: blocked.'
     : 'If you cannot finish it or need a decision from me, say what you need and finish with ROUND: blocked or ROUND: question.';
-  return `Build run, task ${n} of ${of}. ${retry ? `${retryNote(retry)} ` : ''}Read ${spec} and ${notes} if it exists, then do only the first unchecked task: make the change, run this repo's checks, and commit without pushing. Give every command that can hang (network, scripts, SDK queries) a time limit of 2 minutes or less. ${STEP_MARKER} Then tick its box in the spec, without that marker, and add 2 to 4 lines to ${notes}: what changed, the commit, and what the next task needs to know. ${stuck}${usage ? usageBrief(usage, now) : ''}`;
+  return `Build run, task ${n} of ${of}. ${retry ? `${retryNote(retry)} ` : ''}${read}: make the change, run this repo's checks, and commit without pushing. Give every command that can hang (network, scripts, SDK queries) a time limit of 2 minutes or less. ${STEP_MARKER} Then tick its box in the spec, without that marker, and add a section to ${notes} that starts with "## Task ${own?.place ?? n}: <name> (<its requirements>), <commits>" and has 2 to 4 short lines: what changed, and what a later task needs to know, with that task's number or requirement. ${UNCLEAR} ${stuck}${usage ? usageBrief(usage, now, own?.parts) : ''}`;
 }
 
 export const moreBrief = (spec: string, until: number) =>

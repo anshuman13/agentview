@@ -1,0 +1,185 @@
+import { DOING, taskLines } from './specTasks.js';
+
+// A task's own part of a spec: what belongs to every task, the requirements it names and the notes that concern it.
+type Doc = { path: string; text: string };
+type Task = { n: number; text: string; open: boolean; lines: string[] };
+type Block = { lines: string[]; heading: number };
+
+const REF = /^([A-Z]{0,2})(\d+)(?:\s*(?:to|-)\s*([A-Z]{0,2})(\d+))?(.*)$/;
+const MAX_LINE = 160;
+const LATEST_NOTES = 1;
+const LOOSE_NOTES = 40;
+
+// Sections every task needs, when a task names its requirements and the rest can go.
+const SHARED = /\b(rules?|checks?|constraints?|conventions?|when it is done|definition of done)\b/i;
+
+const clip = (s: string) => (s.length > MAX_LINE ? `${s.slice(0, MAX_LINE)}...` : s);
+
+function span(letters: string, from: number, to: number) {
+  if (to < from || to - from > 50) return [`${letters}${from}`];
+  return Array.from({ length: to - from + 1 }, (_, i) => `${letters}${from + i}`);
+}
+
+// The requirements a task names in brackets: "(C2, C4 to C6)", "(A7, server only)" or, without letters, "(16, 19)".
+export function taskRefs(text: string) {
+  return [...text.matchAll(/\(([^()]*)\)/g)].flatMap(([, inside]) =>
+    inside.split(/,|\band\b/).flatMap((part) => {
+      const m = REF.exec(part.trim());
+      if (!m || (!m[1] && m[5].trim()) || (m[5] && !/^\W/.test(m[5]))) return [];
+      return span(m[1], +m[2], +(m[4] ?? m[2]));
+    }),
+  );
+}
+
+const mentions = (text: string) =>
+  [...text.matchAll(/\b([A-Z]{1,2})(\d+)\b(?:\s+to\s+([A-Z]{1,2})(\d+)\b)?/g)].flatMap((m) =>
+    span(m[1], +m[2], m[3] === m[1] ? +m[4] : +m[2]),
+  );
+
+// The requirement a block opens with: "**C1. ...", "- **M3, ...", "### V8", "| C1 |" or "16. ...".
+function opens(line: string) {
+  const letters = /^\s*(?:#+|[-*+|]|\d+[.)])?\s*\**([A-Z]{1,2}\d+)\b/.exec(line)?.[1];
+  return letters ?? /^(\d+)[.)]\s/.exec(line)?.[1];
+}
+
+const STARTS = /^(?:[-*+|]|\d+[.)]|\*\*[A-Z]{1,2}\d)/;
+
+function blocks(lines: { line: string; code: boolean }[]) {
+  const out: Block[] = [];
+  let open = false;
+  for (const { line, code } of lines) {
+    const heading = code ? 0 : (/^(#+)\s/.exec(line)?.[1].length ?? 0);
+    const blank = !line.trim();
+    const last = out.at(-1);
+    const follows = code || blank || (!heading && !STARTS.test(line) && (open || /^\s/.test(line)));
+    if (follows && last && !last.heading) last.lines.push(line);
+    else if (!blank) out.push({ lines: [line], heading });
+    open = !blank && !heading;
+  }
+  return out;
+}
+
+// The blocks that pass, each under the headings it stands below. A requirement in a heading goes for its whole section.
+type Ids = { own: string[]; named: string[]; titles: string[] };
+function pick(all: Block[], keep: (ids: Ids, b: Block) => boolean, known: Set<string>) {
+  const out: string[] = [];
+  let path: { b: Block; own: string[]; shown: boolean }[] = [];
+  const isKnown = (id: string) => known.has(id);
+  const kept = (b: Block) => {
+    const own = [opens(b.lines[0]) ?? ''].filter(isKnown);
+    const section = path.findLast((h) => h.own.length)?.own ?? [];
+    const titles = path.filter((h) => h.b.heading > 1).map((h) => h.b.lines[0]);
+    const named = mentions(b.lines.join('\n')).filter(isKnown);
+    return keep({ own: own.length ? own : section, named, titles }, b);
+  };
+  for (const b of all) {
+    if (b.heading) {
+      path = path.filter((h) => h.b.heading < b.heading);
+      path.push({ b, own: mentions(b.lines[0]).filter(isKnown), shown: false });
+    } else if (kept(b)) {
+      for (const h of path.filter((x) => !x.shown)) {
+        out.push('', ...h.b.lines);
+        h.shown = true;
+      }
+      out.push(...b.lines);
+    }
+  }
+  return out;
+}
+
+function splitTasks(markdown: string) {
+  const tasks: Task[] = [];
+  const rest: { line: string; code: boolean }[] = [];
+  let task: Task | null = null;
+  for (const { line, m, code } of taskLines(markdown)) {
+    if (m) {
+      task = { n: tasks.length + 1, text: m[2].replace(DOING, ''), open: m[1] === ' ', lines: [] };
+      tasks.push(task);
+    } else if (task && /^\s+\S/.test(line)) task.lines.push(line);
+    else {
+      task = null;
+      rest.push({ line, code });
+    }
+  }
+  return { tasks, rest };
+}
+
+// The spec's own detail files, such as `werk-parts/memory.md`.
+export const linkedParts = (markdown: string) => [
+  ...new Set([...markdown.matchAll(/`((?:[\w-]+\/)+[\w.-]+\.md)`/g)].map((m) => m[1])),
+];
+
+function notesFor(notes: string, n: number, refs: Set<string>) {
+  const sections = notes.split(/^(?=## )/m).filter((s) => s.startsWith('## '));
+  if (!sections.length) return notes.trim().split('\n').slice(-LOOSE_NOTES);
+  const mine = new RegExp(`\\bTask ${n}\\b`, 'i');
+  const kept: string[] = [];
+  sections.forEach((s, i) => {
+    const [title, ...lines] = s.trimEnd().split('\n');
+    const whole = i >= sections.length - LATEST_NOTES || mine.test(title) || mentions(title).some((id) => refs.has(id));
+    const found = whole ? lines : lines.filter((l) => mine.test(l) || mentions(l).some((id) => refs.has(id)));
+    if (found.length) kept.push('', `#${title}`, ...found);
+  });
+  return kept;
+}
+
+export const openPlaces = (markdown: string) =>
+  splitTasks(markdown)
+    .tasks.filter((t) => t.open)
+    .map((t) => t.n);
+
+export function taskPart(spec: Doc, notes: Doc, parts: Doc[], n: number) {
+  const { tasks, rest } = splitTasks(spec.text);
+  const task = tasks.find((t) => t.n === n);
+  if (!task) return '';
+  const refs = new Set(taskRefs(task.text));
+  const known = new Set(tasks.flatMap((t) => taskRefs(t.text)));
+  const found = new Set<string>();
+  const general = pick(
+    blocks(rest),
+    ({ own, named, titles }) => {
+      const mine = own.filter((id) => refs.has(id));
+      for (const id of mine) found.add(id);
+      if (own.length) return mine.length > 0;
+      if (named.length) return named.some((id) => refs.has(id));
+      return !refs.size || !titles.length || titles.some((t) => SHARED.test(t));
+    },
+    known,
+  );
+  const detail = parts.flatMap((p) => {
+    const lines = pick(
+      blocks(taskLines(p.text)),
+      ({ own, named }, b) => {
+        const mine = own.filter((id) => /^[A-Z]/.test(id) && refs.has(id));
+        for (const id of mine) found.add(id);
+        return mine.length > 0 || (b.lines[0].startsWith('|') && named.some((id) => refs.has(id)));
+      },
+      known,
+    );
+    return lines.length ? ['', `## From ${p.path}`, ...lines] : [];
+  });
+  const missing = [...refs].filter((id) => !found.has(id));
+  const others = tasks.filter((t) => t.open && t.n !== n).map((t) => `- Task ${t.n}: ${clip(t.text)}`);
+  return `${[
+    `# Task ${n} of ${tasks.length}`,
+    '',
+    task.text,
+    ...task.lines,
+    '',
+    `Made from ${spec.path} and ${notes.path}. What belongs to other tasks is left out.`,
+    ...(missing.length
+      ? [
+          `Not found by name: ${missing.join(', ')}. Search for them in ${[spec, ...parts].map((p) => p.path).join(', ')}.`,
+        ]
+      : []),
+    ...(others.length ? ['', '## Other open tasks', ...others] : []),
+    '',
+    '## From the spec',
+    ...general,
+    ...detail,
+    ...(notes.text.trim() ? ['', '## From the notes', ...notesFor(notes.text, n, refs)] : []),
+  ]
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trimEnd()}\n`;
+}

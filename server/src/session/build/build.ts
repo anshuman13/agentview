@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   APPROVE,
@@ -9,6 +9,7 @@ import {
   CHECKING,
   FAILED,
   MAX_SENDS,
+  MAX_SET_HELPERS,
   PAUSED_BY_YOU,
   REPEATED,
   STALLED,
@@ -25,6 +26,7 @@ import {
   hhmm,
   moreBrief,
   nextStep,
+  notesPath,
   proofBrief,
   taskBrief,
   untilAt,
@@ -39,6 +41,7 @@ import { buildFlow } from '../../../../shared/build/flow.js';
 import type { ChatRun, LiveAgent, PendingRequest, RoundOutcome } from '../../../../shared/protocol.js';
 import { limitLabel } from '../../../../shared/workspace/providers.js';
 import { SPEC_DIRS, addTasks, finalCheck, skipFirstTask, specTasks } from '../../../../shared/build/specTasks.js';
+import { linkedParts, openPlaces, taskPart } from '../../../../shared/build/taskPart.js';
 import { plural } from '../../../../shared/util.js';
 import { log } from '../../log.js';
 import { samplesSince } from '../../usage/store.js';
@@ -575,7 +578,31 @@ export class BuildLoop {
     const usage = this.usage(run);
     this.s.runs.update(run.id, { helpers: buildHelpers(usage), ...work });
     const why: RetryWhy | undefined = before && !again ? (retry ?? 'unfinished') : undefined;
-    this.send(taskBrief(spec, n, tasks.length, Boolean(run.auto), usage, Date.now(), why));
+    const own = await this.writeParts(spec, text);
+    this.send(taskBrief(spec, n, tasks.length, Boolean(run.auto), usage, Date.now(), why, own));
+  }
+
+  // What this task and the ones a helper may take need from the spec and the notes, in <slug>.tasks/<place>.md.
+  private async writeParts(spec: string, text: string) {
+    const places = openPlaces(text).slice(0, 1 + MAX_SET_HELPERS);
+    if (!places.length) return undefined;
+    const file = this.abs(spec);
+    const notes = { path: notesPath(spec), text: await this.specText(notesPath(spec)) };
+    const parts: { path: string; text: string }[] = [];
+    for (const rel of linkedParts(text)) {
+      const found = await readFile(path.join(path.dirname(file), rel), 'utf8').catch(() => '');
+      if (found) parts.push({ path: path.join(path.dirname(spec), rel), text: found });
+    }
+    const dir = file.replace(/\.\w+$/, '.tasks');
+    try {
+      await mkdir(dir, { recursive: true });
+      for (const n of places)
+        await writeFile(path.join(dir, `${n}.md`), taskPart({ path: spec, text }, notes, parts, n));
+    } catch (err) {
+      log('build', 'task parts', err);
+      return undefined;
+    }
+    return { parts: dir, place: places[0] };
   }
 
   private usage(run: ChatRun): BuildUsage | null {

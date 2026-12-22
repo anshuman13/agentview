@@ -15,7 +15,10 @@ While a chat has an open build run, its Claude CLI runs lean (`lean` in `agent/c
 `/build [auto] [until HH:MM] [helpers N] <request or spec path>` is a build run in its own chat (`shared/build/build.ts`, `session/build/build.ts`):
 a request first gets a spec with a Goal line, then each unchecked task runs in a fresh context (`/clear`, then a brief;
 the brief waits for the session to change, so a turn that ends before the clear ran, such as a helper reporting back, sends nothing)
-that makes the change, runs the checks, commits without pushing, ticks the box and adds to `<slug>.notes.md`. Without
+that makes the change, runs the checks, commits without pushing, ticks the box and adds to `<slug>.notes.md`.
+Before each task the server writes `<slug>.tasks/<N>.md` for it and for the tasks a helper may take (`shared/build/taskPart.ts`): the task, the
+goal and rules, the requirements it names in brackets, also from the spec's own part files, and the notes that name them. The agent reads that
+file in place of the whole spec and notes, and searches those only for what is missing. Without
 auto the run pauses for "Build all" after the spec and for you on a blocked task or a failed spec turn; a task sent 3 times in a row with its box still unticked pauses the run for you until Resume (`MAX_SENDS`); with auto that task becomes `[~]` ("skipped: sent 3 times, not done") and the run goes on; the count follows the task's text, so tasks set aside one after another are not counted as one; with auto a blocked task becomes `[~]`
 and the run goes on. With until it asks for 1 to 3 more tasks for the goal when the list runs out, until that time or two
 searches find nothing. It ends with a final check and a recap at the stop time or when the tasks are done, at 95% weekly usage with the recap alone; Pause

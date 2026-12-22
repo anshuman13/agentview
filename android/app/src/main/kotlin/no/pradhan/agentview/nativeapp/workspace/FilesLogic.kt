@@ -217,8 +217,15 @@ fun startTaskPrompt(t: SpecTask, path: String) =
         "its box and remove that suffix in one edit before moving on."
 
 fun specPrompt(request: String) =
-    "Write a spec for the request below in .agentview/specs/<slug>.md with three sections: Requirements (numbered, " +
-        "each with testable acceptance criteria), Design, and Tasks (`- [ ]` lines, each one small step). When the " +
+    "Write a spec for the request below in .agentview/specs/<slug>.md with three sections: " +
+        "Requirements (each starts its line with a short id such as R1, and has testable acceptance " +
+        "criteria), Design, and Tasks (`- [ ]` lines, each one small step). Say exactly what is meant: when " +
+        "the request can be read in two ways, ask me first. A task line names one outcome and ends with the " +
+        "ids it covers, as in \"(R1, R3)\". Indented under it: \"Files:\" with the files it changes, " +
+        "\"Screens:\" with each screen it changes by name, if any, and \"Done when:\" with the check that " +
+        "proves it. Never write \"every changed screen\", \"the docs\" or \"final checks\" as a task: each " +
+        "task updates its own docs and takes its own pictures. " +
+        "When the " +
         "change has a process or flow of three or more steps, put one Mermaid flowchart of it (at most about 15 " +
         "nodes, labels of a few words) at the top of Design. Do not change any code; stop for review when the spec " +
         "is written. When the tasks are done later, tick each box right after finishing it (one edit per task) and " +
