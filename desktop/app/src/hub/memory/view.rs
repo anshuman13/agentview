@@ -229,7 +229,7 @@ impl Memory {
             let id = id.to_string();
             div()
                 .id(ElementId::Name(format!("memory-chat-{}", key(f)).into()))
-                .min_w_0()
+                .max_w_full()
                 .truncate()
                 .text_color(c.accent)
                 .cursor_pointer()
@@ -240,14 +240,20 @@ impl Memory {
                     cx.emit(OpenSession(id.clone()));
                 }))
         });
+        // In a narrow page the chat goes under the rest, whole. The dot stays at the end of the line above it.
+        let mut from = parts.join(" · ");
+        if chat.is_some() {
+            from.push_str(" ·");
+        }
         div()
             .flex()
-            .gap(tokens::SPACE_4)
+            .flex_wrap()
+            .gap_x(tokens::SPACE_4)
             .text_size(tokens::TEXT_SMALL)
             .text_color(c.fg_muted)
-            .child(div().flex_none().child(parts.join(" · ")))
-            .children(chat.map(|chat| div().flex().min_w_0().gap(tokens::SPACE_4).child("·").child(chat)))
-            .children(contest.map(|t| div().min_w_0().truncate().text_color(c.warn).child(format!("· {t}"))))
+            .child(div().max_w_full().child(from))
+            .children(chat)
+            .children(contest.map(|t| div().max_w_full().truncate().text_color(c.warn).child(format!("· {t}"))))
     }
 
     // The one or two things a memory asks for, at the end of its row.
