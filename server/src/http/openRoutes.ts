@@ -24,7 +24,9 @@ import { pageBefore } from '../session/eventLog.js';
 import { readSummaries } from '../agent/summaryStore.js';
 import { assistantRoute } from '../integrations/assistant.js';
 import { linkTitleRoute } from '../integrations/linkTitle.js';
-import { macLabel, otherMacs, validMacLabel } from './macs.js';
+import { macLabel, otherMacs, peerPhone, validMacLabel } from './macs.js';
+import { readSetup } from './setup.js';
+import { phoneSeen } from '../presence.js';
 import { desktopApp, selfUpdate } from '../integrations/selfUpdate.js';
 import { hideableIds } from '../../../shared/workspace/featureUse.js';
 import {
@@ -432,6 +434,7 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
   return {
     // The menu bar watchdog's probe: answers without touching the host or the disk.
     'GET /api/health': entry(() => ({ ok: true })),
+    'GET /api/setup': entry(() => readSetup(() => peerPhone(String(d.PORT)))),
     'ANY /api/link-title': entry(({ url }) => linkTitleRoute(url)),
     'ANY /api/mcp/icon': entry(({ url }) => mcpIconRoute(url)),
     // The chat's (or provider's) ConnectorGroup[]; Claude when neither is given.
@@ -590,8 +593,17 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         .flat()
         .flatMap((a) => (a && a.family === 'IPv4' && !a.internal && d.allowedPeer(a.address) ? [a.address] : []));
       const running = [...d.chats().values()].filter((c) => c.running).length;
-      const { macs, problem } = url.searchParams.has('peer') ? { macs: [] } : await otherMacs(port, ip);
-      return { hostname: macLabel(), urls: ips.map((ip) => `http://${ip}:${port}`), running, macs, netbird: problem };
+      const peer = url.searchParams.has('peer');
+      const { macs, problem } = peer ? { macs: [] } : await otherMacs(port, ip);
+      return {
+        hostname: macLabel(),
+        urls: ips.map((ip) => `http://${ip}:${port}`),
+        running,
+        macs,
+        netbird: problem,
+        // Another Mac asks, so its setup list knows the phone connects here.
+        ...(peer && { phone: phoneSeen() }),
+      };
     }),
   };
 }

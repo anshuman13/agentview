@@ -20,6 +20,7 @@ import { searchMessages } from './sessions/search.js';
 import { fileTail, listSessions, renameClaude, savedSession, sessionInfo } from './sessions/sessions.js';
 import { loadOpenRouter, openRouterView, saveOpenRouter } from './openrouter.js';
 import type { RawUsage } from '../../usage/store.js';
+import { claudeLogins } from './signIn.js';
 import { claudeRules, sandboxOf } from './unattended.js';
 import { claudeResume } from '../resume.js';
 import { accountLabels } from '../../settings.js';
@@ -58,6 +59,7 @@ export function claudeStrategy({ openrouter = false } = {}): ProviderStrategy {
       await Promise.all(loggedInAccounts().map((a) => verifyLimit(a)));
     },
     accounts: openrouter ? () => [] : () => loggedInAccounts(),
+    logins: async () => (openrouter ? [] : claudeLogins()),
     rememberAccount: (id, a) => rememberAccount(id, a),
     usage: openrouter
       ? { keys: async () => [], sample: async () => null, chatKey: () => 'openrouter' }

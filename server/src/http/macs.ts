@@ -30,7 +30,7 @@ export const macLabel = (s: Settings = loadSettings()) =>
 export const validMacLabel = (v: unknown): v is string =>
   typeof v === 'string' && v.trim().length <= 64 && !/\p{Cc}/u.test(v);
 
-type Found = { name: string; url: string; running: number; ips: string[] };
+type Found = { name: string; url: string; running: number; phone: boolean; ips: string[] };
 
 async function probe(fqdn: string, ips: string[], port: string): Promise<Found | null> {
   if (!/^[a-z0-9.-]+$/i.test(fqdn)) return null;
@@ -38,9 +38,15 @@ async function probe(fqdn: string, ips: string[], port: string): Promise<Found |
   try {
     const res = await fetch(`${url}/api/connect?peer=1`, { redirect: 'error', signal: AbortSignal.timeout(6000) });
     if (!res.ok || Number(res.headers.get('content-length') ?? 0) > 4096) return null;
-    const d = (await res.json()) as { hostname?: unknown; running?: unknown };
+    const d = (await res.json()) as { hostname?: unknown; running?: unknown; phone?: unknown };
     if (typeof d.hostname !== 'string' || !d.hostname || d.hostname.length > 64) return null;
-    return { name: macName(d.hostname), url, running: typeof d.running === 'number' ? d.running : 0, ips };
+    return {
+      name: macName(d.hostname),
+      url,
+      running: typeof d.running === 'number' ? d.running : 0,
+      phone: d.phone === true,
+      ips,
+    };
   } catch {
     return null;
   }
@@ -83,8 +89,11 @@ function probeMacs(port: string) {
 
 export async function otherMacs(port: string, from: string): Promise<{ macs: Mac[]; problem?: string }> {
   const [found, status] = await Promise.all([findMacs(port), netbirdStatus()]);
-  const macs = found.map(({ ips, ...m }) => ({ ...m, self: ips.includes(from) }));
+  const macs = found.map(({ ips, phone: _, ...m }) => ({ ...m, self: ips.includes(from) }));
   return { macs, problem: status ? netbirdProblem(status) : 'NetBird is not running on this Mac.' };
 }
+
+// Whether the phone app has connected to another Mac.
+export const peerPhone = (port: string) => findMacs(port).then((found) => found.some((m) => m.phone));
 
 export const peerMacs = (port: string) => findMacs(port).then((found) => found.map((m) => m.url));

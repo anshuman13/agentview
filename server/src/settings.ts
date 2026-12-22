@@ -61,6 +61,12 @@ export const EMPTY_SETTINGS: Settings = {
 // Paths go to the hub Mac relative to the home folder, so they resolve under its own home.
 export const homeRelative = (p: string) =>
   p === os.homedir() || p.startsWith(`${os.homedir()}/`) ? `~${p.slice(os.homedir().length)}` : p;
+// A path as a shell word, with a leading ~ left outside the quotes so the shell expands it.
+export function shellPath(p: string) {
+  const [, home, rest] = /^(~\/)?(.*)$/s.exec(homeRelative(p)) ?? ['', '', p];
+  return `${home ?? ''}${/^[\w./-]+$/.test(rest) ? rest : `'${rest.replaceAll("'", `'\\''`)}'`}`;
+}
+
 export const expandHome = (p: string) => p.replace(/^~(?=\/|$)/, os.homedir());
 const resolveHome = (dir: string) => path.resolve(expandHome(dir));
 

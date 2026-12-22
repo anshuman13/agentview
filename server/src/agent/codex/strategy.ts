@@ -7,7 +7,7 @@ import { codexInstructionFiles } from './instructions.js';
 import { codexRules, codexSandbox } from './unattended.js';
 import { codexMcpConfig, codexMcpDef, codexMcpProbe, readCodexServers } from './mcp.js';
 import { codexInfo, codexTranscript, renameThread } from './threads.js';
-import { codexSignedIn, NOT_SIGNED_IN } from './binary.js';
+import { codexSignedIn, codexUsed, NOT_SIGNED_IN } from './binary.js';
 import { codexUsage } from './usage.js';
 import { codexFirstCommit, codexList, codexRead, searchRollouts } from './transcripts.js';
 
@@ -19,6 +19,10 @@ export const codexStrategy: ProviderStrategy = {
     if (!(await codexSignedIn())) throw new Error(NOT_SIGNED_IN);
   },
   accounts: () => [],
+  logins: async () => {
+    const lost = () => (codexUsed() ? 'lost' : 'none');
+    return [{ id: 'codex', name: 'Codex', state: (await codexSignedIn()) ? 'in' : lost(), command: 'codex login' }];
+  },
   usage: {
     keys: async () => ((await codexSignedIn()) ? ['codex'] : []),
     sample: () => codexUsage(),

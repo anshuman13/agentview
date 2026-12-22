@@ -92,6 +92,13 @@ last `limit` events (150, `ROW_WINDOW`) plus `earlier`, the count left out. Olde
 `GET /api/chat/events?chat=&before=<event id>&limit=` (host op `events_before`, `Session.before`), at most 500 per page.
 `GET /api/chat/outline?chat=` (host op `outline`) lists all its prompts with what came of each.
 `GET /api/crons` (host op `crons`, `shared/chat/crons.ts`) lists the timers and repeating checks the open chats have set, with the next run.
+`GET /api/setup` (`server/src/http/setup.ts`, rows in `shared/workspace/setup.ts`) lists what AgentView needs, each with a state
+(ok, missing, expired, failing), one sentence and, when it is not ok, one action: the Claude accounts, Codex, a project folder, the hub, the
+phone and each failing hub scan. A Claude account is expired from a turn its sign-in refused until the next good turn
+(`~/.agentview/claude-signin.json`), or when its login is gone and chats have used it. Codex is expired when it is installed, chats ran on it
+and `codex login status` fails. A provider never set up has no row while another one works. The phone counts as set up once its
+app has connected to this Mac (`~/.agentview/phone-seen.json`) or to another Mac on NetBird; a readonly check does not count.
+A scan's error is left out when it holds a key or an address.
 `/api/state` holds every event; the `init` the session broadcasts (queue changes, history replace) is a tail too. A tail `init`
 for the chat on screen keeps the older events already paged in while the count before its first id still adds up, else it
 stands alone; older events changed in place by a history replace keep their old copy until paged again (`mergeTail` in Android's `chat/ChatStore.kt` and the desktop app's `store/rules.rs`, cases in `shared/fixtures/merge-tail.json`).
@@ -346,7 +353,7 @@ anything else.
    the objects beside each driver (`agent/claude/strategy.ts` for Claude and legacy OpenRouter, `agent/openrouter/strategy.ts` for native, and `agent/codex/strategy.ts`).
    Feature code (`http/`, `host/`, `session/`, `usage/`, `workspace/`, `agent/tools/`, `index.ts`) calls
    `provider(id).<part>` and never imports `agent/claude/`, apart from the neutral chat state allowed by the
-   `noRestrictedImports` overrides in `biome.json`. Its parts: `driver` (takes `unattended` and an account), `verifyLimits`, `accounts`,
+   `noRestrictedImports` overrides in `biome.json`. Its parts: `driver` (takes `unattended` and an account), `verifyLimits`, `accounts`, `logins` (the sign-ins for `/api/setup`),
    `rememberAccount`, `memory`, `memoryDirs`, `resume`, `modelSet`, `settings` (OpenRouter's page);
    `transcripts` (`path`, `list`, `read`, `tail`, `search`, `firstCommit`, `info`, `rename`; cross-provider callers such
    as Sessions, chat search and summaries merge every store through `agent/allChats.ts`); `usage` (`keys`, `sample`,

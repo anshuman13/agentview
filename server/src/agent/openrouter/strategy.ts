@@ -17,6 +17,7 @@ export const nativeStrategy: ProviderStrategy = {
     throw new Error(unavailable);
   },
   accounts: () => [],
+  logins: async () => [{ id: 'openrouter', name: 'OpenRouter', state: configured() ? 'in' : 'none', command: '' }],
   usage: { keys: async () => [], sample: async () => null, chatKey: () => 'openrouter' },
   transcripts,
   connectors: null,

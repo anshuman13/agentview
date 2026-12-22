@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { ChatEvent } from '../../../shared/protocol.js';
+import type { ScanHealth } from '../../../shared/hub/types.js';
 import { errText } from '../../../shared/util.js';
 import { loadSettings } from '../settings.js';
 
@@ -201,6 +202,20 @@ export async function hubGet<T>(path: string): Promise<T> {
     throw new Error(typeof body?.error === 'string' ? body.error : `Hub returned HTTP ${resp.status}`);
   }
   return (await resp.json()) as T;
+}
+
+const HEALTH_TIMEOUT = 5_000;
+
+// How the hub's scans went, with no rows: the changes asked for start at the hub's own version.
+export async function hubScans(): Promise<{ scans: ScanHealth[]; paused: string[] }> {
+  const get = async <T>(path: string) => {
+    const resp = await hubFetch(path, {}, HEALTH_TIMEOUT);
+    if (!resp.ok) throw new Error(`Hub returned HTTP ${resp.status}`);
+    return (await resp.json()) as T;
+  };
+  const { version } = await get<{ version: number }>('/health');
+  const r = await get<{ scans?: ScanHealth[]; paused?: { scan: string }[] }>(`/changes?since=${version}&full=1`);
+  return { scans: r.scans ?? [], paused: (r.paused ?? []).map((p) => p.scan) };
 }
 
 export async function hubPush(changes: HubChange[]) {

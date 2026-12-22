@@ -41,6 +41,7 @@ import {
   otherAccount,
   reopenAccount,
 } from './accounts.js';
+import { noteSignIn } from './signIn.js';
 import { claudeRules } from './unattended.js';
 import { loadSettings, unattendedLimits } from '../../settings.js';
 import { ToolHooks } from './mcp/toolHooks.js';
@@ -135,7 +136,7 @@ export class ClaudeDriver implements AgentDriver {
       () => this.handed.waiting,
       async (toolUseId) => this.q?.backgroundTasks(toolUseId),
     );
-    this.messages = new Messages(host, this.tasks, this.rewinds, () => (this.openrouter ? null : this.account));
+    this.messages = new Messages(host, this.tasks, this.rewinds, () => this.claudeAccount);
     this.systemMessages = new SystemMessages(host, this.tasks, (msg) => this.onInit(msg));
     this.watcher = new TranscriptWatch({
       host,
@@ -171,6 +172,10 @@ export class ClaudeDriver implements AgentDriver {
 
   get provider(): Provider {
     return this.openrouter ? 'openrouter' : 'claude';
+  }
+
+  private get claudeAccount() {
+    return this.openrouter ? null : this.account;
   }
 
   accounts(): Account[] {
@@ -479,8 +484,11 @@ export class ClaudeDriver implements AgentDriver {
   private async consume() {
     const q = this.q;
     if (!q) return;
+    // The account this process runs on; the chat may move to another while its last messages arrive.
+    const account = this.claudeAccount;
     try {
       for await (const msg of q) {
+        noteSignIn(account, msg);
         // A bug in handling one message must not end the CLI and the turn with it.
         try {
           this.handle(msg);

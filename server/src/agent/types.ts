@@ -212,11 +212,17 @@ export type ProviderUsage = UsageSource & {
   backfill?(): void;
 };
 
+// in: signed in. lost: a login chats have used is refused or gone. none: never set up.
+// name starts a sentence; command signs in from a terminal, empty when the provider has none.
+export type ProviderLogin = { id: string; name: string; state: 'in' | 'lost' | 'none'; command: string };
+
 export type ProviderStrategy = {
   driver(cwd: string, resume?: string, fork?: boolean, unattended?: boolean, account?: Account): DriverFactory;
   // Clears a limit mark the provider no longer deserves, so a chat does not start on a wrong one.
   verifyLimits(cwd: string, resume?: string, account?: Account): Promise<unknown>;
   accounts(): Account[];
+  // The sign-ins the setup list shows, one per account.
+  logins(): Promise<ProviderLogin[]>;
   // Notes the account a chat runs on, so it reopens there.
   rememberAccount?(sessionId: string, account: Account): void;
   usage: ProviderUsage;

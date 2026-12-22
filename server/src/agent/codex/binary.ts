@@ -20,6 +20,13 @@ export function codexBin(env: NodeJS.ProcessEnv = process.env, home = os.homedir
 
 export const NOT_SIGNED_IN = 'Run codex login on this Mac';
 
+// Codex is installed and chats ran on it, so a missing login is a lost one.
+export function codexUsed() {
+  // biome-ignore lint/style/noProcessEnv: under the temp HOME in tests, which clear CODEX_HOME
+  const home = process.env.CODEX_HOME || path.join(os.homedir(), '.codex');
+  return existsSync(codexBin()) && existsSync(path.join(home, 'sessions'));
+}
+
 const TTL = 30_000;
 let cached: { at: number; value: Promise<boolean> } | null = null;
 

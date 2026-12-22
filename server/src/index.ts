@@ -30,7 +30,7 @@ import { allowedPeer, allowedRequest, appOrigin, listenOn, requester } from '../
 import { Host } from './host/client.js';
 import { migrateSettings } from './migrateSettings.js';
 import { applyAccountLabels, askSettings, expandHome, profileOf } from './settings.js';
-import { createPresence, isPhone } from './presence.js';
+import { createPresence, isPhone, notePhone } from './presence.js';
 import type { Hello } from './host/protocol.js';
 import { protocolHash } from './http/protocolHash.js';
 import { PORT } from './config.js';
@@ -344,6 +344,7 @@ function openEvents(req: Request, url: URL, chat: string, found = true) {
   };
   clients.add(client);
   touchDesktop(client);
+  if (client.app && !client.readOnly) notePhone();
   streams.set(cid, client);
   const missed = found
     ? ring.since(Number(req.headers.get('last-event-id') ?? url.searchParams.get('last')), chat)

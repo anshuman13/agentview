@@ -240,6 +240,10 @@ const chatAccounts: Record<string, Account> = readJsonSync<Record<string, Accoun
 
 export const chatAccount = (sessionId: string): Account | undefined => chatAccounts[sessionId];
 
+// Whether any chat ran on the account. The agent host writes the file, so it is read again.
+export const accountUsed = (a: Account) =>
+  Object.values(readJsonSync<Record<string, Account> | null>(CHATS, null) ?? {}).includes(a);
+
 export function rememberAccount(sessionId: string, a: Account) {
   if (chatAccounts[sessionId] === a) return;
   chatAccounts[sessionId] = a;
@@ -251,11 +255,15 @@ export const reopenAccount = (sessionId: string | undefined, cwd: string, now = 
   return a && usable(a, now) ? a : freshAccount(cwd, now);
 };
 
-export function assertSubscriptionAccount(account: Account) {
+// Unlike loggedIn, this also reads the main account's own login.
+export function signedIn(account: Account) {
   // biome-ignore lint/style/noProcessEnv: match the main CLI profile directory
   const dir = configDir(account) ?? process.env.CLAUDE_CONFIG_DIR ?? os.homedir();
-  if (!readJsonSync<{ oauthAccount?: unknown } | null>(path.join(dir, '.claude.json'), null)?.oauthAccount)
-    throw new Error('Claude subscription login unavailable');
+  return Boolean(readJsonSync<{ oauthAccount?: unknown } | null>(path.join(dir, '.claude.json'), null)?.oauthAccount);
+}
+
+export function assertSubscriptionAccount(account: Account) {
+  if (!signedIn(account)) throw new Error('Claude subscription login unavailable');
 }
 
 export function assertSubscriptionEnv() {

@@ -32,6 +32,7 @@ import { tsRequest } from '../../server/src/workspace/language/tsserver';
 import { PyServer, pyQuery } from '../../server/src/workspace/language/pyright';
 import { quoteSession } from '../../shared/finance/market';
 import type { PlanKind, TravelData } from '../../shared/finance/travel';
+import type { SetupRow } from '../../shared/workspace/setup';
 import {
   MACRO,
   SECTOR_ETFS,
@@ -1033,6 +1034,18 @@ const GET: Record<string, (u: URL) => unknown> = {
     replies: [],
   }),
   '/api/sessions/seen': () => ({}),
+  '/api/setup': (): SetupRow[] => [
+    { id: 'claude:main', state: 'ok', text: 'The Personal Claude account is signed in' },
+    { id: 'folder', state: 'ok', text: 'A project folder is set up' },
+    { id: 'hub', state: 'ok', text: 'The hub answers' },
+    { id: 'phone', state: 'ok', text: 'The phone app has connected' },
+    {
+      id: 'scan:calendar:work',
+      state: 'failing',
+      text: 'The work calendar does not sync: the calendar connector is not signed in',
+      action: { label: 'Reconnect', kind: 'connectors', value: 'alt' },
+    },
+  ],
   '/api/travel': () => travel(),
   '/api/sessions': () => sessions.chats.map((c) => ({ ...c, lastModified: Date.now() - 3_600_000 })),
   '/api/repos': () => sessions.repos,
