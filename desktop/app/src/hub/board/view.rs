@@ -51,10 +51,9 @@ fn dot(color: Hsla) -> Div {
 impl Board {
     fn head(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let v = self.view(cx);
-        let cards = self.cards(cx);
-        let n = cards.len();
-        let mut repos: Vec<String> = cards.into_iter().filter_map(|c| c.repo).collect();
+        let shown = self.shown(cx);
+        let (v, n) = (&shown.view, shown.cards.len());
+        let mut repos: Vec<String> = shown.cards.iter().filter_map(|c| c.repo.clone()).collect();
         repos.sort();
         repos.dedup();
         let repo_label = v.repo.as_deref().map_or("All repos".to_string(), repo_name);
@@ -151,11 +150,11 @@ impl Board {
 
     fn rail(&self, cx: &mut Context<Self>) -> Option<Div> {
         let c = Theme::of(cx).c;
-        let v = self.view(cx);
+        let shown = self.shown(cx);
+        let (v, cards) = (&shown.view, &shown.cards);
         if v.hidden.is_empty() {
             return None;
         }
-        let cards = self.cards(cx);
         let buttons = v.hidden.iter().map(|col| {
             let n = cards.iter().filter(|c| c.column == col.as_str()).count();
             let col = col.clone();
@@ -190,7 +189,8 @@ impl Board {
 
     fn card_el(&self, card: &Card, lanes: bool, cx: &mut Context<Self>) -> Stateful<Div> {
         let c = Theme::of(cx).c;
-        let v = self.view(cx);
+        let shown = self.shown(cx);
+        let v = &shown.view;
         let info = self.info.get(&card.id);
         let has = |f: &str| v.fields.iter().any(|x| x == f);
         let repo = (has("repo") && !lanes)
@@ -280,7 +280,8 @@ impl Board {
     ) -> Div {
         let lanes = lane.is_some();
         let c = Theme::of(cx).c;
-        let v = self.view(cx);
+        let shown = self.shown(cx);
+        let v = &shown.view;
         let count = wip(cards.len(), v.limit(col));
         let repo = lane.cloned().unwrap_or_else(|| v.repo.clone());
         let adding = self.adding == Some(col) && lane.is_none_or(|l| *l == self.add_repo);
@@ -364,7 +365,8 @@ impl Board {
 
     fn columns_el(&self, cols: &[(&'static str, Vec<Card>)], cx: &mut Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
-        let v = self.view(cx);
+        let shown = self.shown(cx);
+        let v = &shown.view;
         if v.layout == "list" {
             let mut els: Vec<AnyElement> = Vec::new();
             for (col, cards) in cols {
@@ -591,8 +593,9 @@ impl Board {
 impl Render for Board {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
-        let (cols, hidden) = self.columns(cx);
-        let empty = self.cards(cx).is_empty() && self.adding.is_none();
+        let shown = self.shown(cx);
+        let (cols, hidden) = (&shown.columns, shown.hidden);
+        let empty = shown.cards.is_empty() && self.adding.is_none();
         let body = if empty {
             div()
                 .flex()
@@ -625,7 +628,7 @@ impl Render for Board {
                 )
                 .into_any_element()
         } else {
-            self.columns_el(&cols, cx)
+            self.columns_el(cols, cx)
         };
         let sheet = self.sheet_card(cx).map(|card| self.sheet_el(&card, cx));
         let hidden_line = (hidden > 0).then(|| {

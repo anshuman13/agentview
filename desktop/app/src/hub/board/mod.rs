@@ -6,6 +6,7 @@ pub mod rules;
 mod tests;
 mod view;
 
+use std::rc::Rc;
 use std::time::Duration;
 
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -14,6 +15,7 @@ use gpui_kit::*;
 use hubstore::sync::{Row, new_capture, text};
 use serde_json::{Map, Value, json};
 
+use super::memo::Memo;
 use super::reveal::Reveal;
 use super::rows::deleted;
 use super::{Hub, now_ms};
@@ -49,6 +51,15 @@ pub fn init(cx: &mut App) {
     cx.bind_keys(bindings());
 }
 
+// What the board shows, computed once per change of the rows.
+pub struct Shown {
+    pub view: BoardView,
+    pub cards: Vec<Card>,
+    pub columns: Vec<(&'static str, Vec<Card>)>,
+    // How many cards the period and repo filter leave out.
+    pub hidden: usize,
+}
+
 pub struct Board {
     hub: Entity<Hub>,
     pub focus: FocusHandle,
@@ -60,6 +71,7 @@ pub struct Board {
     // The repo a new card gets: the lane it is added in, or the repo filter.
     add_repo: Option<String>,
     reveal: Reveal,
+    shown: Memo<(u64, i64), Shown>,
     // The width the page has in the window, set by the shell.
     pub room: Pixels,
     add: Entity<InputState>,
@@ -117,6 +129,7 @@ impl Board {
             adding: None,
             add_repo: None,
             reveal: Reveal::default(),
+            shown: Memo::default(),
             room: px(0.),
             add,
             info: json!({}),
@@ -128,7 +141,27 @@ impl Board {
         }
     }
 
-    pub fn cards(&self, cx: &App) -> Vec<Card> {
+    pub fn shown(&self, cx: &App) -> Rc<Shown> {
+        self.shown.get(self.hub.read(cx).stamp(), || {
+            let view = self.view(cx);
+            let cards = self.cards(cx);
+            let since = rules::period_start(&view.period, now_ms());
+            let mut out = view_cards(&cards, &view.order, view.repo.as_deref(), since);
+            let columns = COLUMNS
+                .iter()
+                .filter(|c| !view.hidden.iter().any(|h| h == *c))
+                .map(|c| (*c, out.columns.remove(c).unwrap_or_default()))
+                .collect();
+            Shown {
+                view,
+                cards,
+                columns,
+                hidden: out.hidden,
+            }
+        })
+    }
+
+    fn cards(&self, cx: &App) -> Vec<Card> {
         self.hub
             .read(cx)
             .rows("items")
@@ -167,19 +200,6 @@ impl Board {
         let patch = json!({ "kind": VIEW_ID, "text": v.to_json().to_string() });
         let patch = patch.as_object().cloned().unwrap_or_default();
         self.hub.update(cx, |h, cx| h.edit_row("briefs", row, patch, cx));
-    }
-
-    // Each shown column's cards in order, and how many the period and repo filter leave out.
-    pub fn columns(&self, cx: &App) -> (Vec<(&'static str, Vec<Card>)>, usize) {
-        let v = self.view(cx);
-        let since = rules::period_start(&v.period, now_ms());
-        let mut out = view_cards(&self.cards(cx), &v.order, v.repo.as_deref(), since);
-        let shown = COLUMNS
-            .iter()
-            .filter(|c| !v.hidden.iter().any(|h| h == *c))
-            .map(|c| (*c, out.columns.remove(c).unwrap_or_default()))
-            .collect();
-        (shown, out.hidden)
     }
 
     fn fetch_info(&mut self, cx: &mut Context<Self>) {
@@ -296,7 +316,7 @@ impl Board {
     fn add_idea(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let v = self.view(cx);
         let repo = if v.repo.is_none() && v.has_lanes() {
-            let shown: Vec<Card> = self.columns(cx).0.into_iter().flat_map(|c| c.1).collect();
+            let shown: Vec<Card> = self.shown(cx).columns.iter().flat_map(|c| c.1.clone()).collect();
             rules::lanes(&shown).into_iter().next().flatten()
         } else {
             v.repo
@@ -367,7 +387,7 @@ impl Board {
 
     pub fn sheet_card(&self, cx: &App) -> Option<Card> {
         let id = self.sheet.as_ref()?;
-        self.cards(cx).into_iter().find(|c| &c.id == id)
+        self.shown(cx).cards.iter().find(|c| &c.id == id).cloned()
     }
 
     pub fn close_sheet(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -399,8 +419,9 @@ impl Board {
 
     fn step(&mut self, dx: i32, dy: i32, cx: &mut Context<Self>) {
         self.reveal.ask();
-        let (cols, _) = self.columns(cx);
-        let Some((i, j)) = self.at_cursor(&cols) else {
+        let shown = self.shown(cx);
+        let cols = &shown.columns;
+        let Some((i, j)) = self.at_cursor(cols) else {
             self.cursor = cols.iter().find_map(|(_, cs)| cs.first()).map(|c| c.id.clone());
             cx.notify();
             return;
@@ -426,8 +447,9 @@ impl Board {
     // Alt with an arrow: up and down within the column, left and right to the next shown column at the same place.
     fn shift(&mut self, dx: i32, dy: i32, cx: &mut Context<Self>) {
         self.reveal.ask();
-        let (cols, _) = self.columns(cx);
-        let Some((i, j)) = self.at_cursor(&cols) else { return };
+        let shown = self.shown(cx);
+        let cols = &shown.columns;
+        let Some((i, j)) = self.at_cursor(cols) else { return };
         let card = cols[i].1[j].clone();
         if dy != 0 {
             // The index counts the column without the card, so one down is past the next card.
@@ -440,8 +462,8 @@ impl Board {
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {
-        let v = self.view(cx);
-        let (cols, hidden) = self.columns(cx);
+        let shown = self.shown(cx);
+        let (v, cols, hidden) = (&shown.view, &shown.columns, shown.hidden);
         json!({
             "view": v.to_json(),
             "columns": cols.iter().map(|(c, cs)| json!({
