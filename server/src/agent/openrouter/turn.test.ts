@@ -9,7 +9,7 @@ import { waitFor } from '../../../../testing.js';
 import { AgentSession } from '../../session/session.js';
 import { nativeDriver } from './driver.js';
 import { nativeSettings } from './settings.js';
-import { REPLY_RULES, STATUS_RULES } from '../tools/status.js';
+import { REPLY_RULES, STATUS_RULES, WRITING_RULES } from '../tools/status.js';
 import { limits, type RouterTools, type Message } from './turn.js';
 
 const key = 'fake-openrouter-sentinel';
@@ -108,7 +108,9 @@ test('interleaved calls finish in index order, denial returns once and steering 
   expect(results[0].costUsd).toBeNull();
   expect(calls).toEqual(['a', 'b']);
   expect(requests.map((r) => r.model)).toEqual(Array(4).fill(selection.id));
-  expect(systems).toEqual(Array(4).fill({ role: 'system', content: `${STATUS_RULES} ${REPLY_RULES}` }));
+  expect(systems).toEqual(
+    Array(4).fill({ role: 'system', content: `${STATUS_RULES} ${REPLY_RULES} ${WRITING_RULES}` }),
+  );
   expect(requests[0]).toMatchObject({ provider: { allow_fallbacks: false, max_price: { prompt: 0, completion: 0 } } });
   expect(requests[1].messages.slice(-2)).toMatchObject([
     { tool_call_id: 'a', content: 'ok' },
@@ -137,7 +139,7 @@ test('manual requests omit tools and cannot run calls or bypass a spend cap', as
   replies.push(batch());
   expect(await finish(chat())).toMatchObject([{ isError: true }]);
   expect(requests[0].tools).toBeUndefined();
-  expect(systems).toEqual([{ role: 'system', content: REPLY_RULES }]);
+  expect(systems).toEqual([{ role: 'system', content: `${REPLY_RULES} ${WRITING_RULES}` }]);
   expect(await finish(chat({ usd: 1 }))).toMatchObject([{ isError: true }]);
   expect(requests).toHaveLength(1);
   expect(calls).toEqual([]);
@@ -276,7 +278,7 @@ test('small windows compact completed exchanges, preserve instructions and rejec
   await finish(first);
   const id = first.state.session.sessionId ?? '';
   // Room for the system message, a fifth of the window being kept for the reply, plus a small chat.
-  const tokens = Math.ceil(1.25 * (REPLY_RULES.length + 60)) + 800;
+  const tokens = Math.ceil(1.25 * (JSON.stringify(REPLY_RULES + WRITING_RULES).length + 61)) + 800;
   const s = new AgentSession('/tmp', (host) => nativeDriver(host, undefined, { ...limits, tokens }, id), id);
   await s.loadHistory();
   s.sendPrompt('second');

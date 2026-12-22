@@ -7,7 +7,7 @@ import { findingsTool } from './findings.js';
 import { OPEN_FILE_RULES, openFileTool } from './openFile.js';
 import { PHONE_ALARM_RULES, phoneAlarmTool } from './phoneAlarm.js';
 import { runCodeTool } from './runCode.js';
-import { REPLY_RULES, STATUS_RULES, statusTool } from './status.js';
+import { REPLY_RULES, STATUS_RULES, WRITING_RULES, statusTool } from './status.js';
 import type { Tool, ToolCtx } from './tool.js';
 import { TRAVEL_RULES, travelTool } from './travel.js';
 import { WIKI_RULES, wikiPageTool, wikiProposeTool, wikiRetireTool, wikiSearchTool } from './wiki.js';
@@ -49,6 +49,7 @@ export const TOOL_INSTRUCTIONS = [
   OPEN_FILE_RULES,
   STATUS_RULES,
   REPLY_RULES,
+  WRITING_RULES,
   WIKI_RULES,
   DATA_RULES,
   BUILD_RULES,

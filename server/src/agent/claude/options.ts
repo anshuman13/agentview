@@ -14,6 +14,7 @@ import {
 } from '@anthropic-ai/claude-agent-sdk';
 import { BIG_BRO, type Effort } from '../../../../shared/protocol.js';
 import { ASK_TOOLS, TOOLS, TOOL_INSTRUCTIONS } from '../tools/index.js';
+import { WRITING_RULES } from '../tools/status.js';
 import { RUN_CODE_RULES } from '../tools/runCode.js';
 import type { ToolCtx } from '../tools/tool.js';
 import { ownChromeMcp, ownProfile } from '../../chrome/launch.js';
@@ -119,7 +120,7 @@ export function agentOptions(o: {
     systemPrompt: {
       type: 'preset',
       preset: 'claude_code',
-      append: [LEAN_STATUS, repoInstructions(o.cwd)].join('\n\n'),
+      append: [LEAN_STATUS, WRITING_RULES, repoInstructions(o.cwd)].join('\n\n'),
     },
     settingSources: [],
     allowedTools: ['mcp__agentview__set_status'],

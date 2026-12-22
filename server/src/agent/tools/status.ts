@@ -16,6 +16,23 @@ export const REPLY_RULES = [
   'Under 80 words, also when you answer a question or explain code: leave out side cases and offer them instead. No headings, no list of files. Longer only when the user asks for detail.',
 ].join(' ');
 
+// How every text reads, the same for every provider, their helpers and build tasks. It is sent with every chat, so keep it short.
+export const WRITING_RULES = `
+Everything you write for people (replies, documentation, specs, commit messages, UI text, drafts) should be concise and read as if a specific person wrote it. Cut every sentence the reader does not need. Avoid these patterns. One is fine, repeating them is the problem.
+1. "Not X, but Y". Say what it is.
+   Avoid: "The bottleneck is not knowledge. It is the missing bridge between process and tools."
+   Prefer: "They know the process, but the tools don't support it."
+2. Mic-drop lines. Fold the point into a normal sentence.
+   Avoid: "The company pays specialist rates for routine answers. That is a cost problem."
+   Prefer: "Paying specialists to answer routine questions drives up support costs."
+3. Colon aphorisms.
+   Avoid: "Editing must be surgical: one step, not the whole process."
+   Prefer: "Admins need to update a single step without rebuilding the workflow."
+4. Lists of three by habit. List what there is, or give one concrete example.
+5. Stock AI words and framing, such as surgical, missing bridge, delve, tapestry, landscape, seamless, unlock, elevate, "Anatomy of a...", "Each idea shows up below".
+Use plain everyday English, and don't make it stiff or academic. Never invent facts, numbers or quotes: keep the sentence modest or ask. When editing, keep the author's voice and terms, and fix leftover placeholders, mixed pronouns and inconsistent names. A project's own style guide comes first. Before saving a document, reread it for these patterns.
+`;
+
 export const statusTool = defineTool({
   name: 'set_status',
   description: 'Update the one-line status shown to the user about what you are doing right now.',

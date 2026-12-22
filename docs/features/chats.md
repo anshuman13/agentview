@@ -18,6 +18,10 @@ The final reply follows one rule for Claude, Codex and OpenRouter (`REPLY_RULES`
 the outcome or answer first, in one sentence that makes sense without the question, then only what helps, under 80 words
 also for a question about the code, and longer when the user asks for detail. Subagents and lean build tasks keep their own shorter report rules.
 
+`WRITING_RULES` in the same file covers every text a model writes: replies, documentation, specs, commit messages and
+drafts. It asks for concise text, lists five AI writing patterns to avoid with an example of the first three, and forbids
+invented facts. Chats, lean build tasks and Claude's subagents get it. A project's own style guide comes first.
+
 The server keeps the running turn's start and streamed output tokens in the session's `turn` field (other providers than
 Claude have the time only). Both clients show them under the transcript with the elapsed time.
 

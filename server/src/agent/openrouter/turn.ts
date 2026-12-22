@@ -4,7 +4,7 @@ import type { RouterChoice } from '../../../../shared/workspace/openrouter.js';
 import type { AgentHost } from '../types.js';
 import { LiveText } from '../liveText.js';
 import { passingFailure } from '../passing.js';
-import { REPLY_RULES, STATUS_RULES } from '../tools/status.js';
+import { REPLY_RULES, STATUS_RULES, WRITING_RULES } from '../tools/status.js';
 import { completion, requestModel } from './settings.js';
 import { type RouterCall, stream, TurnError } from './stream.js';
 
@@ -36,7 +36,7 @@ const OUT_OF_STEPS = 'The turn used all its steps. Ask it to continue.';
 // Sent first with every request and never saved in the journal. A model without tools has no status to report.
 const instructions = (tools: boolean): System => ({
   role: 'system',
-  content: tools ? `${STATUS_RULES} ${REPLY_RULES}` : REPLY_RULES,
+  content: [...(tools ? [STATUS_RULES] : []), REPLY_RULES, WRITING_RULES].join(' '),
 });
 
 export function size(messages: (Message | System)[], schemas?: RouterTools['schemas']) {
