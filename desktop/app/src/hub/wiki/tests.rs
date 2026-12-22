@@ -4,19 +4,21 @@ use serde_json::{Value, json};
 use super::super::memory::groups::{Folder, memory_groups};
 use super::claims::{ClaimIndex, edited_claim_text, is_old, past_age, replace_target};
 use super::never_store::never_store;
-use super::rules::{Mentions, approve_all_changes, drift_facts, reject_changes, review_list, stale_facts};
+use super::rules::{
+    Mentions, approve_all_changes, approve_changes, drift_facts, reject_changes, review_list, stale_facts,
+};
 
-fn fixture(name: &str) -> Value {
+pub fn fixture(name: &str) -> Value {
     let path = format!("{}/../../shared/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 
-fn list(v: &Value) -> &Vec<Value> {
+pub fn list(v: &Value) -> &Vec<Value> {
     v.as_array().unwrap()
 }
 
 // A fixture row over defaults, with `deleted: true` as 1 like the store keeps it.
-fn row(defaults: Value, v: &Value) -> Row {
+pub fn row(defaults: Value, v: &Value) -> Row {
     let mut r = defaults.as_object().unwrap().clone();
     for (k, x) in v.as_object().unwrap() {
         let x = match x {
@@ -28,7 +30,7 @@ fn row(defaults: Value, v: &Value) -> Row {
     r
 }
 
-fn rows(defaults: &Value, v: &Value) -> Vec<Row> {
+pub fn rows(defaults: &Value, v: &Value) -> Vec<Row> {
     list(v).iter().map(|x| row(defaults.clone(), x)).collect()
 }
 
@@ -218,4 +220,18 @@ fn claim_mentions() {
             .collect();
         assert_eq!(json!(got), c["expected"], "{}", c["name"]);
     }
+}
+
+#[test]
+fn a_memory_that_replaces_a_pinned_one_is_pinned() {
+    let base = json!({ "profile": "work" });
+    let new = row(
+        base.clone(),
+        &json!({ "id": "new", "state": "proposed", "replaces": "old" }),
+    );
+    let old = |pinned: Value| row(base.clone(), &json!({ "id": "old", "state": "live", "pinned": pinned }));
+    let approved = |pinned: Value| approve_changes(&new, &[], &[new.clone(), old(pinned)], 7);
+    let c = &approved(json!(3))[0];
+    assert_eq!((&c.patch["pinned"], &c.undo["pinned"]), (&json!(7), &Value::Null));
+    assert!(!approved(Value::Null)[0].patch.contains_key("pinned"));
 }

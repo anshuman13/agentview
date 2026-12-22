@@ -401,6 +401,11 @@ pub fn approve_changes(fact: &Row, pages: &[Row], facts: &[Row], at: i64) -> Vec
         });
     }
     if let Some(old) = replaced_claim(fact, facts) {
+        // The memory that takes a pinned one's place is pinned too.
+        if num(old, "pinned") > 0 && num(fact, "pinned") == 0 {
+            out[0].patch.insert("pinned".into(), json!(at));
+            out[0].undo.insert("pinned".into(), Value::Null);
+        }
         out.push(Change {
             table: "facts",
             row: old.clone(),
