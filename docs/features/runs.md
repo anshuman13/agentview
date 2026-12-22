@@ -110,12 +110,13 @@ again the line says "Retrying at 02:14, connection failed", and at the end it sa
 The desktop app has the "Started from" line and its back arrow, but no build card: open the build chat from the sidebar
 and answer there. A build chat has a line above its box, "Build 22 of 35 · 3 working · 2h 4m", with Show and, when the
 build waits for you or for a time, its one button (`desktop/app/src/chat/build/`). Show opens the build's list beside the chat if the chat
-keeps 480 px, else in its place, and the line shrinks to "Build 22 of 35 · Hide". On top is what needs you, with the
+keeps 480 px, else in its place, and the line shrinks to "Build 22 of 35 · Hide". The list's first line has the
+state (Running, Waiting for you, Paused, Blocked or Done), "22 of 35", the time and Spec, which opens the spec in the editor. Under it is what needs you, with the
 question or permission to answer; it shows above the box only while the list is closed. Then come all tasks somebody works
 on ("Main agent", "Helper 2 · Editing view.rs", "Helper done, waiting to merge"), Next by lane, the tasks set aside and
 Done, folded. A task's name shows whole there and in the chat list, without the requirements after it ("(S3, V1)"). A paused, waiting, retrying or finished build says so first, with Build all, Resume, Try now or Review
 changes. A click on a task opens it in the same panel: its helper's work with Stop helper, or the commits of a finished one, each opening in Changes. The ···
-menu has Open spec, Pause after this task and the number of helpers (None to 5), sent as `/build helpers N` at once.
+menu has Pause after this task and the number of helpers (None to 5), sent as `/build helpers N` at once.
 The MCP tool `approve_build` works from the calling chat on either client: every paused build it
 started resumes, or only the one its `chat` names. Agents call it when you say a waiting build looks good.
 

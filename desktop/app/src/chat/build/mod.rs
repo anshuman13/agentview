@@ -383,8 +383,8 @@ impl Build {
         let next: Vec<Value> = next
             .map(|(lane, ts)| json!({ "lane": lane, "rows": rows(ts) }))
             .collect();
-        let notice = self.run.as_ref().zip(self.flow.as_ref());
-        let notice = notice.and_then(|(r, f)| rules::notice(r, f, self.asking()));
+        let both = self.run.as_ref().zip(self.flow.as_ref());
+        let notice = both.and_then(|(r, f)| rules::notice(r, f, self.asking()));
         let task = self.task.as_ref().map(|s| {
             json!({
                 "n": s.n,
@@ -400,6 +400,7 @@ impl Build {
             "open": self.is_open(),
             "instead": self.instead,
             "asks": self.asking(),
+            "state": both.map(|(r, f)| rules::state(r, f, self.asking())),
             "notice": notice.map(|n| json!([n.title, n.sub])),
             "needs": rows(&lists.needs),
             "working": rules::working(&lists),

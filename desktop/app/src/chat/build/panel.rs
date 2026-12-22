@@ -119,56 +119,59 @@ impl Build {
                 .children(self.stop_button(cx))
                 .children(close);
         }
-        let name = if self.instead {
-            back("Chat")
-                .on_click(cx.listener(|b, _, _, cx| b.toggle(cx)))
-                .into_any_element()
-        } else {
-            title("Build").into_any_element()
-        };
-        let tally = self
-            .flow
-            .as_ref()
-            .map(|f| format!("{} of {} · {}", f.merged, f.total, self.took_time()));
-        bar.child(name)
-            .child(
-                muted(tally.unwrap_or_default(), c)
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
-                    .pl(tokens::SPACE_6),
-            )
-            .child(self.menu(cx))
+        let chat = self
+            .instead
+            .then(|| back("Chat").on_click(cx.listener(|b, _, _, cx| b.toggle(cx))));
+        let on = self.run.as_ref().zip(self.flow.as_ref());
+        let state = on.map_or("Build", |(r, f)| rules::state(r, f, self.asking()));
+        let tally = on.map(|(_, f)| format!("· {} of {} · {}", f.merged, f.total, self.took_time()));
+        let spec = self.run.as_ref().filter(|r| r.spec.is_some()).map(|_| {
+            Button::new("build-spec")
+                .label("Spec")
+                .debug_selector(|| "build-spec".into())
+                .xsmall()
+                .on_click(cx.listener(|b, _, _, cx| b.open_spec(cx)))
+        });
+        bar.children(chat)
+            .child(title(state))
+            .child(muted(tally.unwrap_or_default(), c).flex_1().min_w_0().truncate())
+            .children(spec)
+            .children(self.menu(cx))
             .children(close)
     }
 
-    // Open spec, Pause or Resume, and how many helpers the next tasks may use.
-    fn menu(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+    // Pause, and how many helpers the next tasks may use; none once the build is done.
+    fn menu(&self, cx: &Context<Self>) -> Option<impl IntoElement + use<>> {
         let me = cx.entity().downgrade();
-        let state = self.run.as_ref().map(|r| (r.state.clone(), r.pausing));
+        let pause = self.run.as_ref().is_some_and(|r| r.state == "running" && !r.pausing);
         let helpers = self.helpers(cx);
-        icon_button("build-more", "ellipsis", "More").dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| {
-            let item = |label: SharedString, f: fn(&mut Build, u32, &mut Context<Build>), n: u32| {
-                let me = me.clone();
-                PopupMenuItem::new(label).on_click(move |_, _, cx| {
-                    let _ = me.update(cx, |b, cx| f(b, n, cx));
+        let menu = icon_button("build-more", "ellipsis", "More").dropdown_menu_with_anchor(
+            Anchor::TopRight,
+            move |m, _, _| {
+                let item = |label: SharedString, f: fn(&mut Build, u32, &mut Context<Build>), n: u32| {
+                    let me = me.clone();
+                    PopupMenuItem::new(label).on_click(move |_, _, cx| {
+                        let _ = me.update(cx, |b, cx| f(b, n, cx));
+                    })
+                };
+                let m = if pause {
+                    m.item(item(
+                        "Pause after this task".into(),
+                        |b, _, cx| b.control("pause", cx),
+                        0,
+                    ))
+                    .separator()
+                } else {
+                    m
+                };
+                let Some(helpers) = helpers else { return m };
+                (0..=MOST).fold(m.label("Helpers"), |m, n| {
+                    let label = if n == 0 { "None".into() } else { n.to_string().into() };
+                    m.item(item(label, |b, n, cx| b.pick_helpers(n, cx), n).checked(n == helpers))
                 })
-            };
-            let m = m.item(item("Open spec".into(), |b, _, cx| b.open_spec(cx), 0));
-            let m = match &state {
-                Some((s, false)) if s == "running" => m.item(item(
-                    "Pause after this task".into(),
-                    |b, _, cx| b.control("pause", cx),
-                    0,
-                )),
-                _ => m,
-            };
-            let Some(helpers) = helpers else { return m };
-            (0..=MOST).fold(m.separator().label("Helpers"), |m, n| {
-                let label = if n == 0 { "None".into() } else { n.to_string().into() };
-                m.item(item(label, |b, n, cx| b.pick_helpers(n, cx), n).checked(n == helpers))
-            })
-        })
+            },
+        );
+        (pause || helpers.is_some()).then_some(menu)
     }
 
     fn list(&self, flow: &BuildFlow, c: &Colors, cx: &Context<Self>) -> Stateful<Div> {
@@ -383,14 +386,6 @@ impl Build {
                 .disabled(self.acting)
                 .on_click(cx.listener(move |b, _, _, cx| b.act(act, cx)))
         });
-        let spec = n.spec.then(|| {
-            Button::new("build-spec")
-                .label("Open spec")
-                .debug_selector(|| "build-spec".into())
-                .small()
-                .on_click(cx.listener(|b, _, _, cx| b.open_spec(cx)))
-        });
-        let buttons = act.is_some() || spec.is_some();
         div()
             .flex()
             .flex_col()
@@ -405,16 +400,7 @@ impl Build {
                     .child(n.title),
             )
             .children((!n.sub.is_empty()).then(|| muted(n.sub, c)))
-            .when(buttons, |d| {
-                d.child(
-                    div()
-                        .flex()
-                        .gap(tokens::SPACE_8)
-                        .mt(tokens::SPACE_8)
-                        .children(act)
-                        .children(spec),
-                )
-            })
+            .children(act.map(|act| div().flex().mt(tokens::SPACE_8).child(act)))
     }
 }
 

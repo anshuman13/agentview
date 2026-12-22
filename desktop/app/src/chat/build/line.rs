@@ -101,7 +101,7 @@ fn said(b: &Build) -> Option<Said> {
         rest: match failed {
             Some(why) => why,
             None if open || asks => String::new(),
-            None => rules::strip(run, flow, asks),
+            None => rules::strip(run, flow),
         },
         act,
         open,

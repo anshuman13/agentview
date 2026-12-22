@@ -13,6 +13,8 @@ const CHAT_MIN: f32 = 480.;
 // The tasks a lane shows, and the finished ones, before "N more".
 const LANE_SHOWN: usize = 2;
 pub const DONE_SHOWN: usize = 3;
+// As BLOCKED in shared/build/build.ts.
+const BLOCKED: &str = "Needs you: a task is blocked";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Room {
@@ -30,9 +32,8 @@ pub fn fit(open: bool, room: f32) -> Room {
     }
 }
 
-static CODES: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\s*\([A-Z]{1,2}\d+(?:\s*(?:,|to|-)\s*[A-Z]{0,2}\d+)*\)\s*$").expect("pattern")
-});
+static CODES: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\s*\([A-Z]{1,2}\d+(?:\s*(?:,|to|-)\s*[A-Z]{0,2}\d+)*\)\s*$").expect("pattern"));
 
 // A task's name without the requirements the spec names after it, "Page shell (S3, V1)".
 pub fn plain_name(name: &str) -> &str {
@@ -165,9 +166,20 @@ pub struct Notice {
     pub act: Option<Act>,
     // The act is what the build waits for.
     pub primary: bool,
-    pub spec: bool,
     // It waits for you.
     pub needs: bool,
+}
+
+// The build's state in one word or two, in the list's first line.
+pub fn state(run: &BuildRun, flow: &BuildFlow, asks: bool) -> &'static str {
+    match run.state.as_str() {
+        "done" => "Done",
+        _ if asks => "Waiting for you",
+        "running" => "Running",
+        _ if run.why == BLOCKED => "Blocked",
+        _ if notice(run, flow, asks).is_some_and(|n| n.needs) => "Waiting for you",
+        _ => "Paused",
+    }
 }
 
 // `asks`: a question waits in the chat, and its answer lets the build go on.
@@ -178,7 +190,6 @@ pub fn notice(run: &BuildRun, flow: &BuildFlow, asks: bool) -> Option<Notice> {
         sub,
         act: Some(Act::Resume("Resume")),
         primary: true,
-        spec: false,
         needs: false,
     };
     if run.state == "done" {
@@ -203,7 +214,6 @@ pub fn notice(run: &BuildRun, flow: &BuildFlow, asks: bool) -> Option<Notice> {
     Some(match run.why.as_str() {
         w if w.starts_with("Approve the spec") => Notice {
             act: Some(Act::Resume("Build all")),
-            spec: true,
             needs: true,
             ..resume(
                 format!("Ready to build · {}", plural(flow.total as usize, "task")),
@@ -227,12 +237,11 @@ pub fn notice(run: &BuildRun, flow: &BuildFlow, asks: bool) -> Option<Notice> {
         "Paused by you" => resume("Paused by you".into(), format!("{tally}.")),
         w => {
             let title = match blocked {
-                Some(t) if w == "Needs you: a task is blocked" => format!("Task {} is blocked", t.n),
+                Some(t) if w == BLOCKED => format!("Task {} is blocked", t.n),
                 _ => capital(w.strip_prefix("Needs you: ").unwrap_or(w)),
             };
             let why = blocked.and_then(|t| t.why.clone()).filter(|y| !w.ends_with(y.as_str()));
             Notice {
-                spec: true,
                 needs: true,
                 ..resume(title, why.unwrap_or_default())
             }
@@ -283,7 +292,6 @@ fn finished(run: &BuildRun, flow: &BuildFlow, tally: &str) -> Notice {
         sub: format!("{aside}{commits}").trim_end().to_owned(),
         act: run.base.is_some().then_some(Act::Review),
         primary: true,
-        spec: false,
         needs: false,
     }
 }
@@ -304,11 +312,8 @@ fn clock(ms: i64) -> String {
 }
 
 // The line above the box while the list is closed, after "Build 22 of 35".
-pub fn strip(run: &BuildRun, flow: &BuildFlow, asks: bool) -> String {
-    if asks {
-        return "Build asks".into();
-    }
-    if let Some(n) = notice(run, flow, asks) {
+pub fn strip(run: &BuildRun, flow: &BuildFlow) -> String {
+    if let Some(n) = notice(run, flow, false) {
         // The line starts with the count already.
         let tally = tally(flow);
         let parts: Vec<&str> = n.title.split(" · ").filter(|p| *p != tally).collect();
@@ -546,10 +551,26 @@ mod tests {
         // An answer lets the build go on, so Resume would only be in its way.
         let stuck = run(json!({ "state": "paused", "why": "waiting for your approval" }));
         assert_eq!(notice(&stuck, &f, true), None);
-        assert_eq!(strip(&stuck, &f, true), "Build asks");
         let blocked = flow("a blocked task needs you and says what was asked");
         let v = json!({ "state": "paused", "why": "Needs you: a task is blocked" });
         assert_eq!(told(v, &blocked), ("Task 2 is blocked".into(), "Which colour?".into()));
+    }
+
+    #[test]
+    fn the_first_line_says_the_state() {
+        let f = flow(LANES);
+        let said = |at: &str, why: &str, asks: bool| state(&run(json!({ "state": at, "why": why })), &f, asks);
+        assert_eq!(said("running", "", false), "Running");
+        assert_eq!(said("running", "", true), "Waiting for you");
+        assert_eq!(said("paused", "Paused by you", false), "Paused");
+        assert_eq!(said("paused", "Waiting for the 5-hour reset at 18:01", false), "Paused");
+        assert_eq!(said("paused", "Approve the spec: Build all", false), "Waiting for you");
+        assert_eq!(
+            said("paused", "Needs you: the task stalled twice", false),
+            "Waiting for you"
+        );
+        assert_eq!(said("paused", BLOCKED, false), "Blocked");
+        assert_eq!(said("done", "you stopped it", false), "Done");
     }
 
     #[test]
@@ -557,7 +578,7 @@ mod tests {
         let f = flow("a merged task shows its commits, or why there are none");
         let tally = format!("{} of {} done", f.merged, f.total);
         let v = json!({ "state": "done", "why": "3 of 3 done, checks passed", "check": { "result": "passed" } });
-        assert_eq!(strip(&run(v.clone()), &f, false), "Checks pass");
+        assert_eq!(strip(&run(v.clone()), &f), "Checks pass");
         assert_eq!(told(v, &f), (format!("{tally} · checks pass"), "2 commits.".into()));
         let v = json!({ "state": "done", "why": "you stopped it" });
         assert_eq!(told(v, &f).0, format!("Stopped by you · {tally}"));
