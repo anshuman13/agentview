@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -107,6 +108,7 @@ fun Transcript(
     finding: Boolean,
     onOpenAgent: (String) -> Unit,
     onOpenSteps: (String) -> Unit,
+    onPrompt: (Item.User?) -> Unit,
     modifier: Modifier = Modifier,
     queued: List<Queued> = emptyList(),
     failed: String? = null,
@@ -128,7 +130,7 @@ fun Transcript(
     }
     val fresh = remember(chatId) { FreshReplies() }
     remember(items) { fresh.update(items) }
-    val seen = remember(chatId) { hub.leftAt(chatId) to System.currentTimeMillis() }
+    val seen = rememberSeen(hub, chatId)
     val newId = remember(items, seen) { newMarker(items, view.ats, seen.first, seen.second) }
     val newKey = remember(list, newId) {
         newId?.let { id ->
@@ -143,7 +145,7 @@ fun Transcript(
             }?.key
         }
     }
-    DisposableEffect(chatId) { onDispose { hub.leftChat(chatId) } }
+    val away = remember(view.events.size, seen) { doneWhileAway(view.events, seen.first, seen.second) }
     val listState = rememberSaveable(chatId, saver = LazyListState.Saver) { LazyListState() }
     val loading by hub.loadingEarlier.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -171,6 +173,7 @@ fun Transcript(
     val open = remember(items, newId, newKey) { if (openAtNew(items, newId) != null) newKey else null }
     val pin = remember(chatId) { mutableStateOf(false) }
     val lead = queued.size + (if (failed != null) 1 else 0) + (if (running) 1 else 0)
+    TrackPrompt(listState, list, lead, atBottom, onPrompt)
     FollowNewest(hub, view, list, listState, stick, pin, atBottom, chatId, open, lead)
     JumpToTurn(hub, jump, list, listState, stick, pin, lead)
     val margin = with(LocalDensity.current) { Tokens.touch.roundToPx() }
@@ -234,6 +237,7 @@ fun Transcript(
                 view,
                 list,
                 newKey,
+                away,
                 chatId,
                 cwd,
                 running,
@@ -287,7 +291,7 @@ fun Transcript(
     }
 }
 
-private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List<FoldRow>, newKey: String?, chatId: String, cwd: String, running: Boolean, canRewind: Boolean, canFork: Boolean, fresh: FreshReplies, aloud: ReadAloud, onOpenAgent: (String) -> Unit, onOpenSteps: (String) -> Unit) {
+private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List<FoldRow>, newKey: String?, away: List<String>, chatId: String, cwd: String, running: Boolean, canRewind: Boolean, canFork: Boolean, fresh: FreshReplies, aloud: ReadAloud, onOpenAgent: (String) -> Unit, onOpenSteps: (String) -> Unit) {
     // Fields that keep their identity while a reply streams, so the rows do not capture the view, which does not.
     val days = view.days
     val docCards = view.docCards
@@ -303,7 +307,7 @@ private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List<Fo
         Column(Modifier.gap(gapAbove(list.getOrNull(i + 1), r))) {
             val it = (r as? FoldRow.Row)?.it
             it?.let { row -> days[row.id]?.let { DayDivider(it) } }
-            if (r.key == newKey) NewLine()
+            if (r.key == newKey) NewLine(away)
             when {
                 r is FoldRow.Fold -> TaskLines(hub, r, cwd, running && r.last, i == 0, onOpenSteps)
                 it == null -> {}
@@ -378,15 +382,56 @@ private fun DayPill(label: String, modifier: Modifier) {
     )
 }
 
+// When the chat was last seen and when it was opened. The app going out of sight counts as leaving the chat.
 @Composable
-private fun NewLine() {
+private fun rememberSeen(hub: Hub, chatId: String): Pair<Long, Long> {
+    var seen by remember(chatId) { mutableStateOf(hub.leftAt(chatId) to System.currentTimeMillis()) }
+    var left by remember(chatId) { mutableStateOf(false) }
+    LifecycleStartEffect(chatId) {
+        if (left) seen = hub.leftAt(chatId) to System.currentTimeMillis()
+        onStopOrDispose {
+            left = true
+            hub.leftChat(chatId)
+        }
+    }
+    return seen
+}
+
+// Where the unread part starts, with what was finished meanwhile; a tap lists it.
+@Composable
+private fun NewLine(done: List<String>) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    if (done.isEmpty()) {
+        NewRule("New")
+        return
+    }
+    Column(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Hide" else "Show") { open = !open }) {
+        NewRule(plural(done.size, "thing") + " done", Modifier.heightIn(min = Tokens.touch), open)
+        if (open) {
+            Column(Modifier.padding(bottom = Tokens.sp8), verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
+                done.forEach { line ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+                        AvIcon("check", null, Tokens.iconSm, tint = av.fgMuted)
+                        Text(line, Modifier.weight(1f), style = Type.footnote, color = av.fg)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NewRule(label: String, modifier: Modifier = Modifier, open: Boolean? = null) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = Tokens.sp4),
+        modifier.fillMaxWidth().padding(vertical = Tokens.sp4),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         Divider(Modifier.weight(1f), color = av.err, thickness = Tokens.hairline)
-        Text("New", style = Type.label, color = av.err, fontWeight = FontWeight.SemiBold)
+        Text(label, style = Type.label, color = av.err, fontWeight = FontWeight.SemiBold)
+        if (open != null) {
+            AvIcon(if (open) "chevron-up" else "chevron-down", null, Tokens.iconSm, tint = av.err)
+        }
     }
 }
 

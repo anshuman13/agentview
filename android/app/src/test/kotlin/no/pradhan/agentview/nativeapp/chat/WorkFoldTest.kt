@@ -9,8 +9,10 @@ import no.pradhan.agentview.nativeapp.chat.transcript.SheetRow
 import no.pradhan.agentview.nativeapp.chat.transcript.Work
 import no.pradhan.agentview.nativeapp.chat.transcript.buildTranscript
 import no.pradhan.agentview.nativeapp.chat.transcript.buildView
+import no.pradhan.agentview.nativeapp.chat.transcript.doneWhileAway
 import no.pradhan.agentview.nativeapp.chat.transcript.foldOf
 import no.pradhan.agentview.nativeapp.chat.transcript.foldTurns
+import no.pradhan.agentview.nativeapp.chat.transcript.promptAbove
 import no.pradhan.agentview.nativeapp.chat.transcript.sheetRows
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.TurnTokens
@@ -243,5 +245,42 @@ class WorkFoldTest {
             listOf("/Users/x/.claude-alt/projects/-Users-x-repo/memory/prefs.md"),
             fold(events).filterIsInstance<FoldRow.Fold>().single().remembered
         )
+    }
+
+    private fun status(done: String): ChatEvent {
+        val input = JsonObject(mapOf("done" to JsonPrimitive(done)))
+        return tool("mcp__agentview__set_status", input)
+    }
+
+    @Test
+    fun theHeaderNamesThePromptAboveTheTopRow() {
+        val old = user()
+        val bash = tool("Bash")
+        val new = user()
+        val list = fold(listOf(old, bash, result(bash), say("a"), new, say("b"))).asReversed()
+        val at = list.indices.associate { list[it].key to promptAbove(list, it)?.id }
+        assertEquals(new.id, at[list.first().key])
+        assertEquals(null, at[new.id])
+        assertEquals(old.id, promptAbove(list, list.lastIndex - 1)?.id)
+        assertEquals(old.id, promptAbove(list, list.lastIndex, cut = true)?.id)
+        assertEquals(null, promptAbove(list, list.size))
+        assertEquals(null, promptAbove(list, -1))
+    }
+
+    @Test
+    fun theNewLineCountsWhatWasDoneWhileAway() {
+        val before = status("Read the code.")
+        val events = listOf(
+            before,
+            status("Fixed the list."),
+            status("Fixed the list"),
+            status(""),
+            status("From a helper").copy(parent = "x"),
+            status("Ran the tests"),
+            status("After opening")
+        )
+        val opened = events[5].at
+        assertEquals(listOf("Fixed the list", "Ran the tests"), doneWhileAway(events, before.at, opened))
+        assertEquals(emptyList<String>(), doneWhileAway(events, 0, opened))
     }
 }

@@ -16,13 +16,17 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.first
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.loadEarlier
+import no.pradhan.agentview.nativeapp.ui.Tokens
 
+// The bars make room while the reader scrolls down through the chat; scrolling up or the end brings them back.
 @Composable
 internal fun HideNavOnScroll(hub: Hub, listState: LazyListState, atBottom: Boolean) {
+    val bottom by rememberUpdatedState(atBottom)
     LaunchedEffect(listState) {
         var last = Int.MAX_VALUE to Int.MAX_VALUE
         snapshotFlow {
@@ -34,14 +38,47 @@ internal fun HideNavOnScroll(hub: Hub, listState: LazyListState, atBottom: Boole
         }.collect { (moving, index, offset) ->
             val pos = index to offset
             if (moving && last.first != Int.MAX_VALUE) {
-                if (index > last.first || (index == last.first && offset > last.second)) {
-                    hub.shell.navHidden.value = true
-                } else if (pos != last) hub.shell.navHidden.value = false
+                val older = index > last.first || (index == last.first && offset > last.second)
+                if (pos != last) hub.shell.navHidden.value = !older && !bottom
             }
             last = pos
         }
     }
     LaunchedEffect(atBottom) { if (atBottom) hub.shell.navHidden.value = false }
+}
+
+// The prompt of the turn the row at this place of the newest-first list is in; null on a prompt whose start shows.
+internal fun promptAbove(list: List<FoldRow>, at: Int, cut: Boolean = false): Item.User? {
+    fun userAt(i: Int) = (list.getOrNull(i) as? FoldRow.Row)?.it as? Item.User
+    if (at !in list.indices || (!cut && userAt(at) != null)) return null
+    return (at..list.lastIndex).firstNotNullOfOrNull(::userAt)
+}
+
+// Tells the header which prompt the top of the screen belongs to once the start of that prompt is out of view.
+@Composable
+internal fun TrackPrompt(
+    listState: LazyListState,
+    list: List<FoldRow>,
+    lead: Int,
+    atBottom: Boolean,
+    onPrompt: (Item.User?) -> Unit
+) {
+    val rows by rememberUpdatedState(list)
+    val before by rememberUpdatedState(lead)
+    val bottom by rememberUpdatedState(atBottom)
+    val tell by rememberUpdatedState(onPrompt)
+    val firstLine = with(LocalDensity.current) { (Tokens.sp12 + Tokens.sp6).roundToPx() }
+    LaunchedEffect(listState, firstLine) {
+        snapshotFlow {
+            val info = listState.layoutInfo
+            val top = info.visibleItemsInfo.lastOrNull()
+            if (bottom || top == null) {
+                null
+            } else {
+                promptAbove(rows, top.index - before, top.offset + top.size - info.viewportEndOffset > firstLine)
+            }
+        }.collect { tell(it) }
+    }
 }
 
 // Puts the row at the top of the list; reversed, that is its far edge, so the offset is how much of it is taller than

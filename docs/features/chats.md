@@ -78,6 +78,9 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   opens Context) and the menu, which starts with New chat and has the chat that started this one, its pull request and
   its agents when there are any. At most one more row sits under it: offline, the build's task line, or the builds this
   chat started, folded
+- Inside a turn whose prompt starts above the screen, the prompt takes the place of the folder and state line, and a tap
+  goes to the start of the turn. While you scroll down or the keyboard is open the header is one low line with that
+  prompt, or the title when there is none, and the tab bar hides. Scrolling up or reaching the end brings both back
 - An older turn shows its prompt, one line for its work and its final reply. The last turn keeps Claude's text between its
   runs of steps, in order (`foldTurns` in `WorkFold.kt`, `shared/fixtures/work-fold.json`)
 - A run of steps is one muted line in words, "Edited 3 files, ran 2 commands", with failures counted in red (`stepWords` in
@@ -96,7 +99,8 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   (`BackgroundShellsLogic.kt`, `shared/fixtures/shell-rows.json`). On the phone the list
   scrolls after four rows, and a tap on the Running heading folds it to one line in every chat until it is opened again
 - The latest to-do list shows as a card above the composer until all items are done and the turn has ended
-- A red New line marks the first reply since you last saw the chat, and a chat with a finished reply after it opens there
+- A red New line marks the first reply since you last saw the chat, and a chat with a finished reply after it opens there.
+  When Claude reported finished tasks meanwhile it says "3 things done", and a tap lists them (`doneWhileAway`). Leaving the app counts as leaving the chat
 - A long press on a prompt opens a menu headed "Sent 5m" with Use again. Day dividers separate the days
 - "Find in chat" searches the loaded prompts and replies, with Load earlier when there is no hit
 - The composer shows "No update for Ns" when nothing has arrived for 30 s. The link reopens by itself after 50 s

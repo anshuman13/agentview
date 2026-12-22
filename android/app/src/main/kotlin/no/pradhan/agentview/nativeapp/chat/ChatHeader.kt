@@ -1,14 +1,18 @@
 package no.pradhan.agentview.nativeapp.chat
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -34,6 +39,7 @@ import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatView
 import no.pradhan.agentview.nativeapp.app.hub.closeChat
+import no.pradhan.agentview.nativeapp.app.hub.jumpTo
 import no.pradhan.agentview.nativeapp.app.hub.setChatTranscriptView
 import no.pradhan.agentview.nativeapp.app.hub.setOutputStyle
 import no.pradhan.agentview.nativeapp.chat.composer.OUTPUT_STYLES
@@ -44,6 +50,8 @@ import no.pradhan.agentview.nativeapp.chat.composer.outputStyleValue
 import no.pradhan.agentview.nativeapp.chat.composer.reviewLabel
 import no.pradhan.agentview.nativeapp.chat.composer.usageHigh
 import no.pradhan.agentview.nativeapp.chat.composer.usageText
+import no.pradhan.agentview.nativeapp.chat.outline.promptText
+import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.TRANSCRIPT_VIEWS
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.SessionInfo
@@ -69,10 +77,57 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 
+// While the reader scrolls down or types, one low line with the prompt being read; else the full header.
+@Composable
+internal fun ChatHeader(
+    hub: Hub,
+    live: LiveChat,
+    session: SessionInfo?,
+    panels: ChatPanels,
+    cwd: String,
+    facts: HeaderFacts,
+    onChats: (() -> Unit)?
+) {
+    val reading by hub.shell.navHidden.collectAsStateWithLifecycle()
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    val typing by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    Box(Modifier.fillMaxWidth().animateContentSize(tween(Tokens.dur * 2))) {
+        if (reading || typing) {
+            ReadingLine(hub, live, panels)
+        } else {
+            FullHeader(hub, live, session, panels, cwd, facts, onChats)
+        }
+    }
+}
+
+@Composable
+private fun ReadingLine(hub: Hub, live: LiveChat, panels: ChatPanels) {
+    val prompt = panels.prompt
+    OneLine(
+        prompt?.let { promptText(it.text) } ?: live.title.ifBlank { UNTITLED },
+        Modifier.fillMaxWidth()
+            .clickable(onClickLabel = if (prompt == null) "Outline" else TO_PROMPT) {
+                if (prompt == null) panels.outline = true else hub.toPrompt(live, prompt)
+            }
+            .padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+        style = Type.footnote,
+        inRow = true,
+        popup = false
+    )
+}
+
+private const val TO_PROMPT = "Go to this prompt"
+
+private fun Hub.toPrompt(live: LiveChat, prompt: Item.User) {
+    shell.navHidden.value = false
+    jumpTo(live.id, prompt.id)
+}
+
 // One line: Chats, the title over its folder and state, the context ring and the menu.
 // Takes the fields it shows, not the ChatView, so a streamed token batch does not redraw the header.
 @Composable
-internal fun ChatHeader(
+private fun FullHeader(
     hub: Hub,
     live: LiveChat,
     session: SessionInfo?,
@@ -90,20 +145,7 @@ internal fun ChatHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onChats != null) IconBtn("menu", "Chats", onChats, tint = av.fg) else Spacer(Modifier.width(Tokens.sp6))
-        // The outline has the full title.
-        Column(
-            Modifier.weight(1f).heightIn(min = Tokens.touch)
-                .clickable(onClickLabel = "Outline") { panels.outline = true }.padding(horizontal = Tokens.sp2),
-            verticalArrangement = Arrangement.Center
-        ) {
-            OneLine(
-                live.title.ifBlank { UNTITLED },
-                style = Type.headline.copy(fontWeight = FontWeight.Medium),
-                inRow = true,
-                popup = false
-            )
-            ChatSubtitle(chatPlace(ws, cwd), live, session, facts.replyAt)
-        }
+        HeaderTitle(hub, live, session, panels, chatPlace(ws, cwd), facts.replyAt, Modifier.weight(1f))
         contextPercent(session?.context, session?.contextWindow)?.takeIf { session?.readOnly != true }?.let { pct ->
             ContextRing(pct) { panels.composerSheet = Picker.Ring }
         }
@@ -134,6 +176,45 @@ internal fun ChatHeader(
         }
     }
     if (newChat) NewChatFromHeader(hub, cwd) { newChat = false }
+}
+
+// The prompt being read takes the place of the folder and state.
+@Composable
+private fun HeaderTitle(
+    hub: Hub,
+    live: LiveChat,
+    session: SessionInfo?,
+    panels: ChatPanels,
+    place: String,
+    replyAt: Long?,
+    modifier: Modifier = Modifier
+) {
+    // The outline has the full title.
+    Column(
+        modifier.heightIn(min = Tokens.touch)
+            .clickable(onClickLabel = "Outline") { panels.outline = true }.padding(horizontal = Tokens.sp2),
+        verticalArrangement = Arrangement.Center
+    ) {
+        OneLine(
+            live.title.ifBlank { UNTITLED },
+            style = Type.headline.copy(fontWeight = FontWeight.Medium),
+            inRow = true,
+            popup = false
+        )
+        val prompt = panels.prompt
+        if (prompt == null) {
+            ChatSubtitle(place, live, session, replyAt)
+        } else {
+            OneLine(
+                promptText(prompt.text),
+                Modifier.fillMaxWidth().clickable(onClickLabel = TO_PROMPT) { hub.toPrompt(live, prompt) },
+                style = Type.footnote,
+                color = av.fgMuted,
+                inRow = true,
+                popup = false
+            )
+        }
+    }
 }
 
 // The chat that started this one: a build chat's own link once its session is saved, before that the live link. Back in

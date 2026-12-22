@@ -622,6 +622,14 @@ fun newMarker(items: List<Item>, ats: Map<String, Long>, seen: Long, openedAt: L
     return items.firstOrNull { it !is Item.User && (ats[it.id] ?: 0L).let { at -> at > seen && at <= openedAt } }?.id
 }
 
+// What Claude reported as done in that same time, each line once.
+fun doneWhileAway(events: List<ChatEvent>, seen: Long, openedAt: Long): List<String> = events
+    .filter { it.kind == "tool_use" && it.parent == null && it.name.endsWith("__set_status") }
+    .filter { seen > 0 && it.at > seen && it.at <= openedAt }
+    .map { it.input.s("done").trim().removeSuffix(".") }
+    .filter { it.isNotEmpty() }
+    .distinct()
+
 // The New line a chat opens at: only when a finished reply sits at or after it.
 fun openAtNew(items: List<Item>, newId: String?): String? {
     val at = items.indexOfFirst { it.id == newId }

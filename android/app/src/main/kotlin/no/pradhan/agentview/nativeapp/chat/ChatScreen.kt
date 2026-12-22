@@ -30,6 +30,7 @@ import no.pradhan.agentview.nativeapp.chat.composer.PendingList
 import no.pradhan.agentview.nativeapp.chat.composer.Picker
 import no.pradhan.agentview.nativeapp.chat.outline.OutlineSheet
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
+import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.StepsSheet
 import no.pradhan.agentview.nativeapp.chat.transcript.Transcript
 import no.pradhan.agentview.nativeapp.chat.transcript.lastReplyAt
@@ -76,6 +77,9 @@ class ChatPanels {
     var tools by mutableStateOf(false)
     var find by mutableStateOf(false)
     var outline by mutableStateOf(false)
+
+    // The prompt of the turn being read, once it is scrolled out of view.
+    var prompt by mutableStateOf<Item.User?>(null)
     var file by mutableStateOf<FilePath?>(null)
     var dialog by mutableStateOf<String?>(null)
 
@@ -229,6 +233,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
                     panels.find,
                     onOpenAgent,
                     { panels.steps = it },
+                    { panels.prompt = it },
                     Modifier.fillMaxSize(),
                     remember(
                         queued,

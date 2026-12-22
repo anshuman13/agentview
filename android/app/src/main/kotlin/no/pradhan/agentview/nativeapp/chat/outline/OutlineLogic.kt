@@ -38,7 +38,7 @@ private val ASK = Regex(
 
 private fun clip(s: String, max: Int) = if (s.length > max) "${s.take(max - 1).trimEnd()}…" else s
 
-private fun promptText(text: String): String {
+internal fun promptText(text: String): String {
     val words = text.replace(MARK, " ").replace(SPACES, " ").trim()
     return clip(words.ifEmpty { MARK.find(text)?.groupValues?.get(1) ?: "Message" }, PROMPT_MAX)
 }
