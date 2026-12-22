@@ -366,3 +366,26 @@ fn a_chat_opens_where_it_was_left(cx: &mut TestAppContext) {
     show(&mut b, "c2");
     assert_eq!(top(&mut b), None);
 }
+
+#[gpui_kit::test]
+fn retry_shows_only_on_the_last_failed_turn(cx: &mut TestAppContext) {
+    let mut b = Bench::new(cx);
+    let retry = |b: &mut Bench| {
+        b.root
+            .read_with(b.cx, |r, cx| r.transcript.read(cx).retry_on().map(str::to_owned))
+    };
+    let live = |failed: bool| json!({ "type": "live", "chats": [{ "id": "c1", "failed": failed }] });
+    b.say(&json!({ "type": "event", "event": {
+        "kind": "result", "id": "r1", "text": "Request failed", "isError": true, "at": 100,
+    } }));
+    b.say(&json!({ "type": "session", "session": { "id": "c1", "running": false } }));
+    b.pass(500);
+    // A build that waits to try again is not failed.
+    assert_eq!(retry(&mut b), None);
+    b.say(&live(true));
+    b.pass(500);
+    assert_eq!(retry(&mut b).as_deref(), Some("r1"));
+    b.say(&json!({ "type": "event", "event": { "kind": "user", "id": "u9", "text": "Again", "at": 101 } }));
+    b.pass(500);
+    assert_eq!(retry(&mut b), None);
+}

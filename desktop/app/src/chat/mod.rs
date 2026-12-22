@@ -10,6 +10,7 @@ mod history;
 mod learned;
 mod pending;
 mod place;
+mod retry;
 mod review;
 mod row;
 mod rows;
@@ -79,6 +80,9 @@ pub struct Transcript {
     places: HashMap<String, Place>,
     // The row the open chat goes back to, until it is on screen.
     seek: Option<Seek>,
+    // The error that has Retry, and the last one Retry was clicked on.
+    retry: Option<String>,
+    retried: Option<String>,
     // Options picked per pending question request.
     picks: HashMap<String, Picks>,
     // The line for older events that did not load, over the first row.
@@ -131,6 +135,8 @@ impl Transcript {
             resized: false,
             places: HashMap::new(),
             seek: None,
+            retry: None,
+            retried: None,
             picks: HashMap::new(),
             unpaged: None,
             find: None,
@@ -179,6 +185,7 @@ impl Transcript {
         if changed.all || changed.link || !changed.events.is_empty() || !changed.grown.is_empty() {
             self.refind(cx);
         }
+        self.offer_retry(cx);
         if changed.pending || changed.live {
             let pending = &self.store.read(cx).chats.pending;
             self.picks.retain(|id, _| pending.iter().any(|p| p.id() == id));

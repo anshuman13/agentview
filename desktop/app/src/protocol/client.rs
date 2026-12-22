@@ -55,6 +55,8 @@ pub enum ClientMessage {
         op: &'static str,
     },
     Interrupt,
+    // Sends the last prompt again after a failed turn.
+    Retry,
     SetModel {
         model: String,
     },

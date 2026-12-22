@@ -52,17 +52,22 @@ fun turnEnd(events: List<ChatEvent>, label: String): String {
     for (e in events.asReversed()) {
         if (e.kind == "user") break
         if (e.kind == "assistant" && e.parent == null && e.text.isNotBlank()) return "$label: ${e.text}"
-        if (e.kind == "result" && e.isError) return "$label stopped: ${e.text}"
+        if (e.kind == "result" && e.isError) return stopped(e.text, label)
     }
     return "$label finished"
 }
 
-// The line under a failed chat's transcript (web failedLine): the turnEnd text cut to its first line, null when the
-// turn did not end in an error.
+// A text that names the agent itself stands alone.
+private fun stopped(text: String, label: String) =
+    if (text.trimStart().startsWith(label)) text else "$label stopped: $text"
+
+// The line under a failed chat's transcript: the turnEnd text cut to its first line, null when the turn did not end in
+// an error.
 fun failedLine(events: List<ChatEvent>, label: String): String? {
-    val end = turnEnd(events, label)
-    val prefix = "$label stopped:"
-    return if (end.startsWith(prefix)) "$prefix ${firstLine(end.removePrefix(prefix))}".trimEnd() else null
+    val last = events.asReversed().takeWhile { it.kind != "user" }.firstOrNull {
+        (it.kind == "assistant" && it.parent == null && it.text.isNotBlank()) || (it.kind == "result" && it.isError)
+    }
+    return last?.takeIf { it.kind == "result" }?.let { stopped(firstLine(it.text), label).trimEnd() }
 }
 
 fun runningText(live: LiveChat) = live.status.takeIf { it != "Idle" }.orEmpty().ifBlank { "Working" }
