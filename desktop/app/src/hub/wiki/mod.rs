@@ -135,7 +135,7 @@ impl EventEmitter<OpenSession> for Wiki {}
 
 impl Wiki {
     pub fn new(hub: Entity<Hub>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let search = cx.new(|cx| InputState::new(window, cx).placeholder("Search"));
+        let search = cx.new(|cx| InputState::new(window, cx).placeholder("Search pages and claims"));
         let new_page = cx.new(|cx| InputState::new(window, cx).placeholder("Page title"));
         let ask = cx.new(|cx| InputState::new(window, cx).placeholder("Ask the Library"));
         let draft = cx.new(|cx| InputState::new(window, cx).placeholder("New claim (Enter to save)"));
