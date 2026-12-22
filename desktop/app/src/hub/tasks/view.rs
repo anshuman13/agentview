@@ -1,5 +1,5 @@
-// How the Tasks page draws: header with the search field, add field, week strip or board, the sections, the bulk bar and
-// the editor sheet.
+// How the Tasks page draws: header with the search field, add field, week strip, the sections, the bulk bar and the
+// editor sheet. The week board is in week.rs.
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
@@ -21,7 +21,7 @@ use super::{Kind, RECENT, Section, TaskDrag, Tasks, pickable};
 use crate::hub::long::{card_row, in_column};
 use crate::hub::menu::{self, Entry};
 use crate::hub::plan::{estimate_min, minutes_text};
-use crate::hub::rows::{deleted, key, meeting_title, shown_title};
+use crate::hub::rows::{deleted, key, shown_title};
 use crate::hub::time::{EVENING, MORNING, at_time, clock, day_start, hour_minute};
 use crate::hub::{now_ms, sheet_alone};
 use crate::theme::kit::Tip;
@@ -30,7 +30,7 @@ use crate::workspace::files::char_ranges;
 
 // When a row is due: "2 days late", the day and time, or in a day's group just the time, unless it is on the 09:00 or
 // 19:00 slot or the task has only its day.
-fn due_text(r: &Row, now: i64, in_day: bool) -> Option<String> {
+pub(super) fn due_text(r: &Row, now: i64, in_day: bool) -> Option<String> {
     let at = at_time(r.get("at"))?;
     if matches!(text(r, "status"), "note" | "done") {
         return None;
@@ -109,7 +109,7 @@ impl Render for Ghost {
 }
 
 // Lets an open task be dragged to another place or day.
-fn dragged(row: Stateful<Div>, r: &Row) -> Stateful<Div> {
+pub(super) fn dragged(row: Stateful<Div>, r: &Row) -> Stateful<Div> {
     row.on_drag(TaskDrag(r.clone()), |d, _, _, cx| {
         let title = shown_title(&d.0);
         cx.new(|_| Ghost(title))
@@ -250,7 +250,7 @@ impl Tasks {
     }
 
     // The row menu, as the phone has it.
-    fn menu(&self, r: &Row, cx: &Context<Self>) -> Rc<Vec<Entry>> {
+    pub(super) fn menu(&self, r: &Row, cx: &Context<Self>) -> Rc<Vec<Entry>> {
         let now = now_ms();
         let entry = |label: &str, icon, act: fn(&Row, i64) -> Deed| {
             let (me, row) = (cx.entity().downgrade(), r.clone());
@@ -469,7 +469,8 @@ impl Tasks {
             Item::Read => in_column(self.read_el(cx), tokens::SPACE_8),
             Item::Add => in_column(self.field_el("add", &self.add.input, cx), gap),
             Item::Strip => in_column(self.strip_el(cx), tokens::SPACE_16),
-            Item::Week => in_column(self.board_el(cx), gap),
+            // As wide as the page, so that a day has room for its names.
+            Item::Week => div().px(tokens::SPACE_24).pt(gap).child(self.board_el(cx)),
             Item::Label(i) => {
                 let above = if i == 0 { tokens::SPACE_16 } else { gap };
                 in_column(self.section_head(&sections[i], cx), above)
@@ -561,105 +562,6 @@ impl Tasks {
                 .on_click(cx.listener(move |t, _, _, cx| t.pick_day(day, cx)))
         });
         kit::card(&c).flex_row().gap(tokens::SPACE_4).p(px(3.)).children(cells)
-    }
-
-    fn board_el(&self, cx: &mut Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
-        let now = now_ms();
-        let week = self.days(cx);
-        let (b, items, meetings) = (&week.board, &week.items, &week.meetings);
-        let columns = b.columns.iter().enumerate().map(|(i, col)| {
-            let label = if i == 0 {
-                "Today".to_string()
-            } else {
-                day_label(col.day, now)
-            };
-            let ms = col.meetings.iter().filter_map(|k| meetings.get(k)).map(|m| {
-                div()
-                    .flex()
-                    .flex_col()
-                    .pl(tokens::SPACE_6)
-                    .border_l_2()
-                    .border_color(c.accent.opacity(0.6))
-                    .child(
-                        div()
-                            .text_size(tokens::TEXT_META)
-                            .text_color(c.fg_muted)
-                            .child(clock(at_time(m.get("starts_at")).unwrap_or(0))),
-                    )
-                    .child(
-                        div()
-                            .text_size(tokens::TEXT_SMALL)
-                            .overflow_hidden()
-                            .text_ellipsis()
-                            .whitespace_nowrap()
-                            .child(meeting_title(m)),
-                    )
-            });
-            let ts = col.tasks.iter().filter_map(|k| items.get(k)).map(|r| {
-                let open = r.clone();
-                let late = at_time(r.get("at")).is_some_and(|a| late_days(a, now) > 0);
-                let card = div()
-                    .id(SharedString::from(format!("board-{}", key(r))))
-                    .px(tokens::SPACE_8)
-                    .py(tokens::SPACE_6)
-                    .rounded(tokens::R_DIALOG)
-                    .border_1()
-                    .border_color(if late { c.err.opacity(0.5) } else { c.border })
-                    .bg(c.surf_bg)
-                    .text_size(tokens::TEXT_SMALL)
-                    .cursor_pointer()
-                    .hover(|d| d.bg(c.card_hover))
-                    .child(div().line_clamp(4).text_ellipsis().child(shown_title(r)))
-                    .on_click(cx.listener(move |t, _, window, cx| t.open(&open, window, cx)));
-                menu::on_right_click(&key(r), dragged(card, r), self.menu(r, cx))
-            });
-            let picked = self.day == Some(col.day);
-            let (day, name, over) = (col.day, label.clone(), c.accent);
-            let card = kit::card(&c)
-                .drag_over::<TaskDrag>(move |d, _, _, _| d.border_color(over))
-                .on_drop(cx.listener(move |t, d: &TaskDrag, _, cx| t.drop_on_day(&d.0, day, &name, cx)))
-                .when(picked, |d| d.border_color(c.accent))
-                .gap(tokens::SPACE_6)
-                .flex_1()
-                .min_w(px(96.))
-                .flex_shrink_0()
-                .min_h(px(160.))
-                .p(tokens::SPACE_8)
-                .child(
-                    div()
-                        .pb(tokens::SPACE_4)
-                        .text_size(tokens::TEXT_SMALL)
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(if i == 0 { c.accent } else { c.fg_muted })
-                        .child(label),
-                )
-                .children(ms)
-                .children(ts);
-            if picked { self.week.mark(card) } else { card }
-        });
-        let rest = [("later", "Later", b.later), ("nodate", "No date", b.nodate)]
-            .into_iter()
-            .filter(|r| r.2 > 0)
-            .map(|(id, label, n)| {
-                kit::chip(id, format!("{label} · {n}"), false, &c).on_click(cx.listener(|t, _, _, cx| {
-                    t.board = false;
-                    cx.notify();
-                }))
-            });
-        div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_12)
-            .child(
-                kit::sideways(div().id("task-week"), &self.week.scroll)
-                    .flex()
-                    .gap(tokens::SPACE_6)
-                    .overflow_x_scroll()
-                    .restrict_scroll_to_axis()
-                    .children(columns),
-            )
-            .child(div().flex().gap(tokens::SPACE_8).children(rest))
     }
 
     // Whose tasks show, and while searching the filter words of the query.

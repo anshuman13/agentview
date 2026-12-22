@@ -127,6 +127,8 @@ listed task.
 
 - The strip over the list (`week-strip.json`) has the number of tasks per day, and a dot on a day with meetings. A click on
   a day shows only that day, and the week marks it; a second click or Escape shows all again
+- The week takes the page's width. A day is at least 150 px wide, and in a narrower page the week scrolls sideways from
+  Today. Overdue tasks are in Today, with how late they are in red
 - After No date comes Waiting on others: undated tasks whose title starts with "Waiting on" or "Waiting for". Overdue shows
   5 rows and the other groups 7, then "Show all N"; Today always shows all
 - ⌘-click, `x` or Select in the row menu starts a selection. `d`, `s` and Delete then act on all picked rows, and taking out
