@@ -230,7 +230,7 @@ impl Render for StatusBar {
         let clock_text = head::turn(session)
             .filter(|_| store.linked && session.running == Some(true))
             .map(|(at, _)| timeline::meter(now_ms() - at, 0));
-        let state_icon = Self::icon(state_icon, if tone == Tone::Running { c.ok } else { c.fg_muted });
+        let state_icon = Self::icon(state_icon, if tone == Tone::Running { c.agent } else { c.fg_muted });
         let (running, waiting) = run_counts(&store.chats.live);
         let active = if session.provider.as_deref() == Some("codex") {
             Some("codex".to_string())
