@@ -117,7 +117,7 @@ private val NAMED_SOURCES = mapOf(
 // Where a proposed claim came from, checked by shared/fixtures/proposal-source.json; shared/build/proposalSource.ts
 // says the same.
 fun proposalSource(id: String, addedBy: String?): ProposalSource? {
-    if (id.startsWith("learn:")) return ProposalSource("chat", "Chat learning")
+    if (id.startsWith("learn:") || id.startsWith("said:")) return ProposalSource("chat", "Chat learning")
     if (id.startsWith("upd:")) return ProposalSource("update", "Decision update")
     val by = addedBy ?: ""
     return when {

@@ -1,5 +1,6 @@
 [
   {"name": "chat learning by id", "id": "learn:abc", "added_by": "claude:chat1", "expected": {"key": "chat", "label": "Chat learning"}},
+  {"name": "your own words, saved at once", "id": "said:abc", "added_by": "claude:chat1", "expected": {"key": "chat", "label": "Chat learning"}},
   {"name": "faq keeps its channel", "id": "f1", "added_by": "faq:general", "expected": {"key": "faq:general", "label": "Slack FAQ"}},
   {"name": "empty is not a proposal", "id": "f8", "added_by": "", "expected": null}
 ]

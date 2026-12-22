@@ -2,6 +2,7 @@ import { each } from '../testEach';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
+import { savedId } from '../wiki/savedAtOnce.js';
 import { decisionHistory, examplesFor, gateProposal, type FactRow } from './proposalGate.js';
 
 type Case = {
@@ -37,6 +38,34 @@ describe('gateProposal', () => {
 });
 
 describe('examplesFor', () => {
+  it('counts a memory saved at once as approved only when it was kept or edited, and an undone one as rejected', () => {
+    const day = 86_400_000;
+    const saved = (text: string, at: number, extra: Partial<FactRow> = {}): FactRow => ({
+      id: savedId(text),
+      text,
+      added_by: 'claude:c1',
+      state: 'live',
+      updated_at: at,
+      at,
+      ...extra,
+    });
+    const history = decisionHistory(
+      [
+        saved('Kept rule', 80 * day),
+        saved('New rule', 99 * day),
+        saved('Undone rule', 98 * day, { state: 'rejected', decided_at: 99 * day, reject_reason: 'Undone' }),
+      ],
+      100 * day,
+    );
+    expect(examplesFor(history, 'chat')).toEqual([
+      'Approved before, propose claims like these:',
+      '- Kept rule',
+      '',
+      'Rejected before, do not propose claims like these:',
+      '- Undone rule [Undone]',
+    ]);
+  });
+
   it('lists the newest approved and rejected claims of the source, a reason in brackets', () => {
     const history = decisionHistory([
       { id: 'a', text: 'Old approved', added_by: 'voice', state: 'live', updated_at: 1 },

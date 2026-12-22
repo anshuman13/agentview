@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { openDb } from '../core/db.js';
-import { learnFromChat, type LearnChat } from './learn.js';
+import { learnFromChat, learnPrompt, type LearnChat, type Taught } from './learn.js';
+import { savedId } from '../../../shared/wiki/savedAtOnce.js';
 import { applyChanges } from '../core/sync.js';
 
 const chat = (events: LearnChat['events'], title = 'Setup'): LearnChat => ({
@@ -219,5 +220,166 @@ describe('learn from chats', () => {
     expect(db.prepare("SELECT text, why FROM facts WHERE id LIKE 'learn:%' AND state = 'proposed'").all()).toEqual([
       { text: 'Run tests before commits.', why: 'I said so' },
     ]);
+  });
+});
+
+describe('memories saved at once', () => {
+  const DAY = 86_400_000;
+  const now = 200 * DAY;
+  const words = 'please always write short commit messages';
+  const rule: Taught = { text: 'Always write short commit messages.', why: 'Always write  short commit messages' };
+  const said = (text: string, extra: Partial<LearnChat> = {}, kind = 'user'): LearnChat => ({
+    ...chat([user('u0', 10, 'hi'), { id: 'x', kind, text, at: 11 }]),
+    ...extra,
+  });
+  type Fields = Record<string, unknown>;
+  const put = (db: ReturnType<typeof openDb>, id: string, fields: Fields, updated_at = now - 30 * DAY) =>
+    applyChanges(db, [{ table: 'facts', id, profile: 'work', updated_at, fields }]);
+  const learn = (db: ReturnType<typeof openDb>, c: LearnChat, t: Taught = rule, at = now) =>
+    learnFromChat(db, c, at, async () => ({ claims: [t], decisions: [] }));
+  const facts = (db: ReturnType<typeof openDb>) =>
+    db.prepare('SELECT id, state, replaces, why, superseded_by FROM facts ORDER BY rowid').all() as {
+      id: string;
+      state: string;
+      replaces: string | null;
+      why: string | null;
+      superseded_by: string | null;
+    }[];
+  const stateAfter = async (c: LearnChat, t: Taught = rule) => {
+    const db = openDb(':memory:');
+    await learn(db, c, t);
+    return facts(db)[0]?.state;
+  };
+
+  it('saves what you said live, with your words', async () => {
+    const db = openDb(':memory:');
+    await learn(db, said(words));
+    expect(facts(db)).toEqual([
+      { id: savedId(rule.text), state: 'live', replaces: null, why: rule.why as string, superseded_by: null },
+    ]);
+  });
+
+  it('asks when the words are not yours', async () => {
+    const waits: [string, LearnChat, Taught?][] = [
+      ['only the assistant said it', said(words, {}, 'assistant')],
+      ['made up', said('something else entirely')],
+      ['in a code block', said(`look:\n\`\`\`\n${words}\n\`\`\``)],
+      ['in a code block cut short', said(`look:\n\`\`\`\n${words}\nmore`)],
+      ['in a pasted block', said(`<pasted_content id="1">\n${words}\n</pasted_content>\nwhat is this?`)],
+      ['in a quoted line', said(`they wrote\n> ${words}\nis that right?`)],
+      ['in a very long message', said(`${words}. ${'other text '.repeat(150)}`)],
+      ['across a block', said('always write\n```\nx\n```\nshort commit messages')],
+      ['two words', said(words), { ...rule, why: 'commit messages' }],
+      ['part of a word', said('rewrite short commit messagesets'), { ...rule, why: 'write short commit messages' }],
+      ['no words given', said(words), { text: rule.text }],
+      ['a chat a run writes in', said(words, { scripted: true })],
+    ];
+    for (const [name, c, t] of waits) expect([name, await stateAfter(c, t)]).toEqual([name, 'proposed']);
+    expect(await stateAfter(said(`\`\`\`\ncode\n\`\`\`\n${words}`))).toBe('live');
+  });
+
+  it('does not take words from before the last run as said now', async () => {
+    const db = openDb(':memory:');
+    const c = chat([user('u1', now - 10, words)]);
+    await learnFromChat(db, c, now, async () => ({ claims: [], decisions: [] }));
+    await learn(db, { ...c, events: [...c.events, user('u2', now - 5, 'thanks')] });
+    expect(facts(db)[0]?.state).toBe('proposed');
+  });
+
+  for (const pinned of [null, 5])
+    it(`asks when a rule changes a ${pinned ? 'pinned ' : ''}memory, which stays until you approve`, async () => {
+      const db = openDb(':memory:');
+      put(db, 'old', { text: 'Always write long commit messages.', state: 'live', at: 1, pinned });
+      const never = { text: 'Never write long commit messages.', why: 'never write long commit messages' };
+      const c = said('never write long commit messages');
+      const known: string[][] = [];
+      await learnFromChat(db, c, now, async (_c, _e, memory) => {
+        known.push(memory);
+        return { claims: [{ ...never, changes: '[old]' }], decisions: [] };
+      });
+      expect(known).toEqual([['[old] Always write long commit messages.']]);
+      expect(facts(db)).toMatchObject([
+        { id: 'old', state: 'live', superseded_by: null },
+        { state: 'proposed', replaces: 'old', why: never.why },
+      ]);
+      // The same change in other words is not asked twice, also after you turned it down.
+      const again = { text: 'Do not write long commit messages, never.', why: never.why, changes: 'old' };
+      const suggestion = facts(db)[1].id;
+      for (const state of ['proposed', 'rejected']) {
+        put(db, suggestion, { state }, now + 1);
+        await learn(db, { ...c, chat: `c-${state}` }, again, now + DAY);
+        expect(facts(db)).toHaveLength(2);
+      }
+    });
+
+  it('drops a restatement that names no change, and asks when the named memory does not exist', async () => {
+    const db = openDb(':memory:');
+    put(db, 'old', { text: 'Always write long commit messages.', state: 'live', at: 1 });
+    await learn(db, said('never write long commit messages'), {
+      text: 'Never write long commit messages.',
+      why: 'never write long commit messages',
+    });
+    expect(facts(db)).toHaveLength(1);
+    await learn(db, said('prefer tabs over spaces', { chat: 'c2' }), {
+      text: 'Prefer tabs over spaces.',
+      why: 'prefer tabs over spaces',
+      changes: 'gone',
+    });
+    expect(facts(db)[1]).toMatchObject({ state: 'proposed', replaces: null });
+  });
+
+  it('can go back to a rule that was replaced', async () => {
+    const db = openDb(':memory:');
+    await learn(db, said(words));
+    const first = savedId(rule.text);
+    put(db, 'new', { text: 'Never write short commit messages.', state: 'live', at: 1 });
+    put(db, first, { superseded_by: 'new' }, now + 1);
+    await learn(db, said(words, { chat: 'c2' }), { ...rule, changes: 'new' }, now + DAY);
+    expect(facts(db)).toHaveLength(3);
+    expect(facts(db)[2]).toMatchObject({ state: 'proposed', replaces: 'new' });
+  });
+
+  it('does not learn a rule again after Undo', async () => {
+    const db = openDb(':memory:');
+    await learn(db, said(words));
+    put(db, savedId(rule.text), { state: 'rejected', decided_at: now + 1, reject_reason: 'Undone' }, now + 1);
+    await learn(db, said(words, { chat: 'c2' }), rule, now + DAY);
+    await learn(
+      db,
+      said(words, { chat: 'c3' }),
+      { ...rule, text: 'Commit messages: always write short ones.' },
+      now + DAY,
+    );
+    expect(facts(db)).toMatchObject([{ state: 'rejected' }]);
+  });
+
+  it('asks while most of what it saved was undone, and stops at two a day with saved ones counted', async () => {
+    const db = openDb(':memory:');
+    const topics = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'];
+    for (const t of topics)
+      put(db, savedId(`${t} topic`), { text: `${t} topic`, state: 'rejected', decided_at: now - DAY, at: 1 });
+    await learn(db, said(words));
+    expect(facts(db).at(-1)).toMatchObject({ state: 'proposed' });
+
+    const day = openDb(':memory:');
+    for (const [i, t] of ['tabs over spaces', 'bun over other runners', 'plain words everywhere'].entries())
+      await learn(day, said(`prefer ${t}`, { chat: `c${i}` }), { text: `Prefer ${t}.`, why: `prefer ${t}` });
+    expect(facts(day).map((f) => f.state)).toEqual(['live', 'live']);
+  });
+
+  it('tells the learner what never to save and what does not count as said', () => {
+    const prompt = learnPrompt([user('u1', 1, words)], [], null, now, []);
+    for (const part of [
+      'account balances',
+      'salary',
+      'health',
+      "other people's private details",
+      'addresses',
+      'travel bookings',
+      'file contents',
+      'a fact about one project',
+      'a tool, a web page, a file or a text I pasted',
+    ])
+      expect(prompt).toContain(part);
   });
 });

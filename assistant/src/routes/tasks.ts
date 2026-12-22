@@ -105,12 +105,17 @@ export const taskRoutes: Routes = {
     send(c.res, 200, { saved: saveShippedPr(c.getDb(), profile, { title: title.trim(), repo: repo.trim(), url }) });
   },
 
-  // Proposes what a finished chat taught as memory claims: POST /wiki/learn with { chat, title, profile, events }.
+  // Saves or proposes what a finished chat taught: POST /wiki/learn with { chat, title, profile, events } and
+  // scripted: true for a chat whose messages may be written by an agent or a run.
   'POST /wiki/learn': async (c) => {
-    const data = await body<{ chat?: unknown; title?: unknown; folder?: unknown; profile?: unknown; events?: unknown }>(
-      c,
-      500_000,
-    );
+    const data = await body<{
+      chat?: unknown;
+      title?: unknown;
+      folder?: unknown;
+      profile?: unknown;
+      events?: unknown;
+      scripted?: unknown;
+    }>(c, 500_000);
     if (!data) return;
     if (!isProfile(data.profile) || typeof data.chat !== 'string' || !data.chat || !Array.isArray(data.events)) {
       send(c.res, 400, { error: 'Missing chat, profile or events' });
@@ -121,6 +126,7 @@ export const taskRoutes: Routes = {
       profile: data.profile,
       title: typeof data.title === 'string' ? data.title : '',
       ...(typeof data.folder === 'string' && { folder: data.folder }),
+      scripted: data.scripted === true,
       events: data.events as ChatEvent[],
     };
     let started = false;

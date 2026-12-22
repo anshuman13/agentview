@@ -1,4 +1,5 @@
 import { neverStore } from '../wiki/neverStore.js';
+import { isSavedAtOnce, verdict } from '../wiki/savedAtOnce.js';
 import { keyWords, overlap, SIMILAR } from '../wiki/claimMatch.js';
 import { proposalSource } from './proposalSource.js';
 
@@ -44,16 +45,20 @@ export type FactRow = {
   added_by: string | null;
   state: string | null;
   updated_at: number;
+  at?: number | null;
   decided_at?: number | null;
   reject_reason?: string | null;
+  superseded_by?: string | null;
+  field_times?: string | null;
 };
 
-export function decisionHistory(rows: FactRow[]): Decided[] {
+// A memory saved at once is live without your approval, so it counts as approved only when you kept or edited it.
+const approved = (f: FactRow, now: number) =>
+  (f.state ?? 'live') === 'live' && !!proposalSource(f) && (!isSavedAtOnce(f.id) || !!verdict(f, now));
+
+export function decisionHistory(rows: FactRow[], now = Date.now()): Decided[] {
   return rows
-    .filter(
-      (f): f is FactRow & { text: string } =>
-        !!f.text && (f.state === 'rejected' || ((f.state ?? 'live') === 'live' && !!proposalSource(f))),
-    )
+    .filter((f): f is FactRow & { text: string } => !!f.text && (f.state === 'rejected' || approved(f, now)))
     .map((f) => ({
       text: f.text,
       words: gateWords(f.text),
@@ -114,8 +119,8 @@ export type ProposalRun = ReturnType<typeof proposalRun>;
 export function proposalRun(history: Decided[], source: string) {
   const skipped = new Map<string, number>();
   return {
-    skip(text: string, onPage: boolean) {
-      const reason = gateProposal(text, source, onPage, history);
+    skip(text: string, onPage: boolean, against = history) {
+      const reason = gateProposal(text, source, onPage, against);
       if (reason) skipped.set(reason, (skipped.get(reason) ?? 0) + 1);
       return reason != null;
     },

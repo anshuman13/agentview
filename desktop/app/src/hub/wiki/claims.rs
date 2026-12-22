@@ -152,7 +152,7 @@ pub fn replace_target<'a>(facts: &'a [Row], id: &str, profile: &str) -> Option<&
 
 pub fn proposal_source(f: &Row) -> Option<&'static str> {
     let id = text(f, "id");
-    if id.starts_with("learn:") {
+    if id.starts_with("learn:") || id.starts_with("said:") {
         return Some("Chat learning");
     }
     if id.starts_with("upd:") {
