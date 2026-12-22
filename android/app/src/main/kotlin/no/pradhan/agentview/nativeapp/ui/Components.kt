@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import no.pradhan.agentview.nativeapp.ui.colors.AvColors
 
 private const val CODE_FONT_MIN = 11
 private const val CODE_FONT_MAX = 16

@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.ui
 
 import androidx.compose.ui.graphics.Color
+import no.pradhan.agentview.nativeapp.ui.colors.AvColors
 
 // String.hashCode is the h*31+c hash the desktop app uses, checked by shared/fixtures/name-hue.json.
 const val NAME_HUE_COUNT = 8

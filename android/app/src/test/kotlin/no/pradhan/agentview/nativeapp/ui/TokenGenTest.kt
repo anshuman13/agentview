@@ -10,34 +10,26 @@ import java.io.File
 class TokenGenTest {
     private val css = """
         /* comment { with braces } */
-        :root { --sp-4: 8px; --fs-md: 13px; --list-pad: var(--sp-4); --hairline: 1px solid var(--border);
-          --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.45); --lh: 1.5; --z-sheet: 50; }
-        :root, :root[data-theme='dark'] { --bg: #000000; --border: rgba(84, 84, 88, 0.6); --accent-text: #409cff; }
-        :root[data-theme='light'] { --bg: #ffffff; --border: #e5e5ea; --accent-text: #007aff; }
-        :root { --accent-soft: color-mix(in srgb, var(--accent-text) 18%, transparent);
-          --hover2: color-mix(in oklch, var(--bg) 50%, white);
-          --type-body-size: var(--fs-md); --type-body-weight: 400; --type-body-line: var(--lh); }
+        :root { --sp-4: 8px; --fs-md: 13px; --list-pad: var(--sp-4); --hairline: 1px;
+          --shadow-sm: 0 4px 16px; --lh: 1.5; --z-sheet: 50; }
+        :root { --type-body-size: var(--fs-md); --type-body-weight: 400; --type-body-line: var(--lh); }
         @media (pointer: coarse) { :root { --fs-md: 16px; } input { font-size: 16px !important; } }
         @media (max-width: 900px) { :root { --sp-4: 99px; } }
     """.trimIndent()
 
     @Test fun parsesBlocksAndMedia() {
         val blocks = TokenGen.parse(css)
-        assertEquals(7, blocks.size)
-        assertEquals(listOf(":root", ":root[data-theme='dark']"), blocks[1].selectors)
-        assertEquals("(pointer: coarse)", blocks[4].media)
-        assertEquals("16px", blocks[4].decls["fs-md"])
-        assertEquals("rgba(84, 84, 88, 0.6)", blocks[1].decls["border"])
+        assertEquals(5, blocks.size)
+        assertEquals(listOf(":root"), blocks[1].selectors)
+        assertEquals("(pointer: coarse)", blocks[2].media)
+        assertEquals("16px", blocks[2].decls["fs-md"])
+        assertEquals("0 4px 16px", blocks[0].decls["shadow-sm"])
     }
 
-    @Test fun themesCascadeAndTouchOverridesApply() {
-        val blocks = TokenGen.parse(css)
-        val light = TokenGen.vars(blocks, "light")
-        val dark = TokenGen.vars(blocks, "dark")
-        assertEquals("#ffffff", light["bg"])
-        assertEquals("#000000", dark["bg"])
-        assertEquals("16px", dark["fs-md"])
-        assertEquals("8px", dark["sp-4"])
+    @Test fun touchOverridesApplyAndNarrowWindowsDoNot() {
+        val vars = TokenGen.vars(TokenGen.parse(css))
+        assertEquals("16px", vars["fs-md"])
+        assertEquals("8px", vars["sp-4"])
     }
 
     @Test fun resolvesVarChainsAndFallbacks() {
@@ -48,17 +40,10 @@ class TokenGenTest {
         assertNull(TokenGen.resolve("var(--missing)", vars))
     }
 
-    @Test fun nativeColorsOverrideBaseTokensAndFollowVar() {
-        val out = TokenGen.generate(
-            ":root { --bg: #000000; --accent-text: #409cff; --link: var(--accent-text); --border: #123456; }",
-            "x"
-        )
-        val dark = out.substringAfter("val DarkColors").substringBefore("val LightColors")
-        val light = out.substringAfter("val LightColors")
-        assertTrue(dark.contains("    accentText = Color(0xFF7AA7F0),"))
-        assertTrue(dark.contains("    link = Color(0xFF7AA7F0),"))
-        assertTrue(light.contains("    link = Color(0xFF2B59A8),"))
-        assertTrue(dark.contains("    border = Color(0xFF393A3A),"))
+    @Test fun sizesOfLinesAndShadows() {
+        val out = TokenGen.generate(css, "x")
+        assertTrue(out.contains("    val hairline = 1.dp"))
+        assertTrue(out.contains("    val shadowSm = 8.dp"))
     }
 
     @Test fun committedTokensMatchTheCss() {

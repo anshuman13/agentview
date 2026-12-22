@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.ui
 
 import androidx.compose.ui.graphics.Color
+import no.pradhan.agentview.nativeapp.ui.colors.AvColors
 
 // Page key to Codex area, checked by shared/fixtures/area.json.
 private val AREA_BY_KEY = mapOf(

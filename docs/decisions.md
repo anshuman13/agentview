@@ -37,7 +37,7 @@ and each session reports its driver's capabilities, so another provider can be a
 
 **The board replaces weekly goals.** Planning in Codex lists only the Board; the Goals page, the task goal link and the goals blocks are gone from web and Android (6 Dec 2026). Goal rows stay in the database and backups with no migration, so nothing is lost and they can be read again if ever needed.
 
-**Charts are design system parts.** Every chart and chart part lives in `web/src/ui/charts/` (exported from `ui`) and Android `nativeapp/ui/Charts.kt`, with one series colour order tied by `shared/fixtures/chart-colours.json`; an area chart is the `area` prop on LineChart, a share of a whole is a ShareBar, never a donut (6 Dec 2026).
+**Charts are design system parts.** Every chart and chart part lives in `web/src/ui/charts/` (exported from `ui`) and Android `nativeapp/ui/Charts.kt`, with one series colour order with its colours in `shared/design/colours.json`; an area chart is the `area` prop on LineChart, a share of a whole is a ShareBar, never a donut (6 Dec 2026).
 
 **Data display parts live in `ui/stats/`.** StatTile, Meter, KeyValueList and TimelineRow are in `web/src/ui/stats/` (a `ui/data/` folder would clash with `ui/Data.tsx` on a case-insensitive disk) and in Android `ui/Data.kt` (`ui/` is at the 25-file limit); SettingsRow sits beside FormRow in `ui/Pane.tsx` and Android `ui/Structure.kt`. Their change and limit rules are tied across platforms by `shared/fixtures/stat-change.json` and `meter-state.json` (6 Dec 2026).
 - 6 Dec 2026: Settings opens on a list of groups, one page per group; settings that are set once or only read (versions, Mac name, Design, Feature use) live in About.

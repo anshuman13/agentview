@@ -31,6 +31,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import no.pradhan.agentview.nativeapp.ui.colors.AvColors
+import no.pradhan.agentview.nativeapp.ui.colors.DarkColors
+import no.pradhan.agentview.nativeapp.ui.colors.LightColors
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset

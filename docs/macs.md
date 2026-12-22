@@ -20,9 +20,9 @@ not a list of names lets in only this Mac.
 `no.pradhan.agentview.native`). The earlier WebView phone app was removed on 9 Nov 2026. It talks to the same
 server as the desktop app: the `/api/events` stream, `POST /api/cmd` and the `/api/assistant/*` hub proxy.
 
-Colors, type and spacing come from `android/tokens.css` (the phone's own token file) and the icons from the codicons in `node_modules`:
+Type and spacing come from `android/tokens.css` (the phone's own token file) and the icons from the codicons in `node_modules`:
 `./gradlew generateTokens generateIcons` writes `Tokens.kt` and `Codicons.kt`, so a change to that file reaches the app on the
-next generate and build. TokenGen applies native overrides, listed under Phone in `design-system.md`. Screens build from the shared components in `Components.kt`.
+next generate and build. Colours come from `shared/design/colours.json`: `bun scripts/tokens.ts` writes `Colors.kt`. TokenGen applies native overrides, listed under Phone in `design-system.md`. Screens build from the shared components in `Components.kt`.
 The two text fonts in `res/font` are Latin subsets (Basic Latin, Latin-1 and Latin Extended-A, general punctuation, arrows): redo them with `hb-subset <font>.ttf --unicodes=... --layout-features='*'` when the UI needs a glyph outside that.
 
 Each running chat has an ongoing, silent notification on the channel "Running chats": title, status, elapsed time and Stop,

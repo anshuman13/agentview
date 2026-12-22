@@ -2,8 +2,8 @@ import { expect, it } from 'bun:test';
 import { Glob } from 'bun';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { type App, failures, type Source, type Theme } from './contrast.js';
-import { COMMAND, colours, generate, readSource, root } from './tokens.js';
+import { failures, type Source, type Theme } from './contrast.js';
+import { COMMAND, generate, readSource, root } from './tokens.js';
 
 const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
 
@@ -12,34 +12,11 @@ it('has generated both apps from the source', () => {
     expect(read(file) === text, `${file} is out of date: run ${COMMAND} and commit the result`).toBe(true);
 });
 
-// Until the phone reads its generated file, its own list must say the same. Goes when it does.
-it('holds the colours the phone uses now', () => {
-  const inUse = (file: string, blocks: Record<Theme, RegExp>, value: RegExp, hex: (m: RegExpMatchArray) => string) => {
-    const list = (theme: Theme) =>
-      Object.fromEntries([...(blocks[theme].exec(read(file))?.[0] ?? '').matchAll(value)].map((m) => [m[1], hex(m)]));
-    return { dark: list('dark'), light: list('light') };
-  };
-  const source = (app: App) => {
-    const all = colours(readSource(), app);
-    return {
-      dark: Object.fromEntries(all.map((c) => [c.name, c.dark])),
-      light: Object.fromEntries(all.map((c) => [c.name, c.light])),
-    };
-  };
-  expect(
-    inUse(
-      'android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/ui/Tokens.kt',
-      { dark: /val DarkColors[\s\S]*?\n\)/, light: /val LightColors[\s\S]*?\n\)/ },
-      /(\w+) = Color\(0x(\w\w)(\w{6})\)/g,
-      (m) => `#${m[3]}${m[2] === 'FF' ? '' : m[2]}`.toLowerCase(),
-    ),
-  ).toEqual(source('phone'));
-});
-
 // The files that may write a colour by its value: the generated ones, the file icons' brand marks and the terminal's 256
 // colours. Tests may too.
-const RAW_ALLOWED = ['theme/colours.rs', 'theme/file_icon.rs', 'workspace/terminal/rules.rs'];
+const RAW_ALLOWED = ['theme/colours.rs', 'theme/file_icon.rs', 'workspace/terminal/rules.rs', 'ui/colors/Colors.kt'];
 const RAW_RUST = /0x[0-9a-f]{6}(?:[0-9a-f]{2})?\b|"#[0-9a-f]{3,8}"|\b(?:white|black)\(\)|\bhsla\(/gi;
+const RAW_KOTLIN = /\bColor\(\s*(?:0x|\d|red\b)|\bparseColor\b|\b0x[0-9a-f]{8}\b/gi;
 
 function rawColours(dir: string, ext: string, raw: RegExp): string[] {
   return [...new Glob(`**/*.${ext}`).scanSync(path.join(root, dir))]
@@ -55,6 +32,9 @@ function rawColours(dir: string, ext: string, raw: RegExp): string[] {
 
 it('has no raw colours in the views', () => {
   expect(rawColours('desktop/app/src', 'rs', RAW_RUST)).toEqual([]);
+  const android = 'android/app/src/main/kotlin/no/pradhan/agentview/nativeapp';
+  expect(rawColours(android, 'kt', RAW_KOTLIN)).toEqual([]);
+  expect(read('android/tokens.css')).not.toMatch(/#[0-9a-f]{3,8}\b|\brgba?\(/i);
 });
 
 // What today's colours do not reach, with the value they do. The new palette empties this list. Only a role

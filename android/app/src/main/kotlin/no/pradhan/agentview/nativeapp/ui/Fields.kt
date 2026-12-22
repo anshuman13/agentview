@@ -47,6 +47,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import no.pradhan.agentview.nativeapp.ui.colors.AvColors
 import androidx.compose.material3.Checkbox as M3Checkbox
 import androidx.compose.material3.Switch as M3Switch
 

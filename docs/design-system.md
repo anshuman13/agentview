@@ -6,18 +6,18 @@ meanings, the chart rules and the wording.
 
 | | Desktop | Phone |
 | --- | --- | --- |
-| Tokens | `desktop/app/src/theme/tokens.rs` | `android/tokens.css`, generated into `Tokens.kt` |
+| Colours | `shared/design/colours.json`, generated into `theme/colours.rs` | the same file, generated into `ui/colors/Colors.kt` |
+| Sizes and type | `desktop/app/src/theme/tokens.rs` | `android/tokens.css`, generated into `Tokens.kt` |
 | Shared parts | `theme/kit.rs`, gpui-component, a few page helpers | `nativeapp/ui/` |
 | Icons | `theme/icons.rs`, `theme/file_icon.rs` | `Codicons.kt`, from `@vscode/codicons` |
 
-Sizes and type are edited apart, because the two apps have different densities. Colours are moving to one source.
+Sizes and type are edited apart, because the two apps have different densities. Colours have one source.
 
 ### One colour source
 
 `shared/design/colours.json` holds every colour token of both apps. `bun scripts/tokens.ts` writes them to
-`desktop/app/src/theme/colours.rs` and the phone's `ui/colors/Colors.kt`; commit all three. The desktop reads its file. The
-phone does not yet: until it does, its colour changes in the JSON and in its own list (`tokens.css` or `NATIVE_COLORS`), and
-a test fails when they differ.
+`desktop/app/src/theme/colours.rs` and the phone's `ui/colors/Colors.kt`; commit all three. To
+change or add a colour, edit the JSON and run the command.
 
 - `roles`: per role its name in each app and its dark and light value, `#rrggbb` or `#rrggbbaa`. A value is
   `{ "desktop": ..., "phone": ... }` where the apps still differ.
@@ -28,7 +28,7 @@ a test fails when they differ.
   protanopia and deuteranopia.
 
 `scripts/tokens.test.ts` runs in `bun run check`. It fails when a generated file is out of date, when a pair misses its
-minimum, and on a raw colour in a desktop view. What today's colours do not reach is listed there as `KNOWN` with its value;
+minimum, and on a raw colour in a view of either app. What today's colours do not reach is listed there as `KNOWN` with its value;
 only a role that moves in from a view may add to it.
 
 ## Guidelines
@@ -179,7 +179,7 @@ Form:
 - One y-axis. Two measures of different scale are two charts or rebased to a common base (portfolio vs SPY and QQQ is indexed to 100 at the range start).
 
 Colour:
-- Series take `chart1..6` in token order, by entity, never by rank: portfolio `chart1` (blue), SPY `chart2` (orange), QQQ `chart3` (aqua), then yellow, magenta, violet; holdings, currencies and sectors in share bars take the same order. A filter that drops a series does not repaint the rest. The palette never cycles: a 7th row gets `fgMuted` (`chartColor`), so long lists should fold into "Other". `shared/fixtures/chart-colours.json` holds the order and each theme's hex; Android's `ContrastTest` checks the tokens against it and that series marked as line marks reach 3:1 on the surface.
+- Series take `chart1..6` in token order, by entity, never by rank: portfolio `chart1` (blue), SPY `chart2` (orange), QQQ `chart3` (aqua), then yellow, magenta, violet; holdings, currencies and sectors in share bars take the same order. A filter that drops a series does not repaint the rest. The palette never cycles: a 7th row gets `fgMuted` (`chartColor`), so long lists should fold into "Other". `scripts/tokens.test.ts` checks that each reaches 3:1 on the surfaces, but for the light ones it lists as known.
 - Gain and loss are `gain` and `loss`, not the status `ok` and `err`: numbers, gain bars and sparklines. Both reach 4.5:1 as text (light `#1a7f37`/`#cf222e`, dark `#3fb950`/`#f47067`) and always carry a sign or a word as well (`+1 240 kr`, `-3.2%`, "Loss"), since red and green alone fail for colour-blind readers. Gains and losses sit on either side of one zero baseline.
 - Baselines and gridlines are `chartGrid`; the crosshair and the "Prev close" line are `fgMuted`. Stale account data and the VIX stress note use `warn`, always as text.
 - Text is `fg` or `fgMuted`, never a series colour; a coloured line, dot or swatch beside it carries identity.
@@ -218,7 +218,7 @@ Interaction:
 
 ## Phone (native Android)
 
-Rules for the native app in `android/`. It keeps its own Material look and does not follow the desktop's sizes. Its tokens come from `android/tokens.css`: `generateTokens` reads it, and TokenGen applies `NATIVE_OVERRIDES`, `NATIVE_COLORS`, `NATIVE_SIZES` and `NATIVE_TYPE` on top and leaves out the tokens no Android code reads (`DROP`), so `Tokens.kt` stays generated. Change a native value in TokenGen. Screens follow the same [Content patterns](design/patterns.md) as the desktop.
+Rules for the native app in `android/`. It keeps its own Material look and does not follow the desktop's sizes. Its colours come from [the colour source](#one-colour-source) and its other tokens from `android/tokens.css`: `generateTokens` reads it, and TokenGen applies `NATIVE_OVERRIDES`, `NATIVE_SIZES` and `NATIVE_TYPE` on top and leaves out the tokens no Android code reads (`DROP`), so `Tokens.kt` stays generated. Change a native value in TokenGen. Screens follow the same [Content patterns](design/patterns.md) as the desktop.
 
 ### Foundations
 - **Spacing** is on the 4dp grid: sp2 4, sp4 8, sp6 12, sp8 16, sp12 24, sp16 32. Two 2dp tokens sit off the grid: `gapXs` for tight gaps and `strokeBold` for line widths. sp1, sp3, sp5 and sp7 exist only so old call sites compile; new code does not use them. The screen margin is 16dp (`listPad`) on both sides and groups sit 24dp apart.
@@ -254,7 +254,7 @@ Rules for the native app in `android/`. It keeps its own Material look and does 
 - **Reading width**: the Codex tab and the list pages of More (Settings, MCP, Pull Requests, Deploy, Travel; `cappedRoute` in `app/Tabs.kt`) sit in a centred column of at most `pageMax` (760dp) on wider windows. Codex caps its content inside `CodexScreen`, so the Add task button and the snackbar keep the full width. Chat, Sessions, agent and work screens and the tools (Files, Source Control, Terminal, Sketches) use the full width.
 
 ### Colour
-Colours are Material 3 roles. `NATIVE_COLORS` in TokenGen sets each value for both themes (Claude desktop neutrals as of 26 Nov 2026, until Claude Android is sampled), and `Theme.kt` maps every `colorScheme` slot, so Switch, pickers, dialogs and sheets need no call-site colours.
+Colours are Material 3 roles. `shared/design/colours.json` sets each value for both themes (Claude desktop neutrals as of 26 Nov 2026, until Claude Android is sampled), and `Theme.kt` maps every `colorScheme` slot, so Switch, pickers, dialogs and sheets need no call-site colours.
 
 | Role | Token | Dark | Light | Use |
 |---|---|---|---|---|
@@ -291,7 +291,7 @@ Status pairs: the colour is for text and icons on the surfaces; the container ho
 
 Profile dots: work #7BA3E6 / #285092, personal #E8A3FF / #8E3FAA. Sheets and the Material scrim use `scrim` (60% black dark, 50% light, Claude's dialog scrim, 26 Nov 2026).
 
-Contrast ratios (worst case is text on `sunken`; `ContrastTest` checks them).
+Contrast ratios (worst case is text on `sunken`; `scripts/tokens.test.ts` checks them).
 
 | Theme | Text on surfaces | Icons only | Fill pairs |
 |---|---|---|---|
@@ -408,5 +408,5 @@ The Wiki page keeps 16dp side margins and 16dp above the title. In the hero, tit
 - **Phone**: `nativeapp/ui/EnforceTest.kt` (baseline `android/app/src/test/resources/enforce-baseline.json`, which only
   shrinks) fails outside `ui/` on `material3-import`, `material3-qualified`, `raw-dp` and `raw-sp` (use `Tokens`),
   `raw-canvas` (use `ui/Charts.kt`) and `local-part` (a `fun` named like a shared part). `undocumented`: every public
-  PascalCase `fun` in `ui/` is named in this doc. `UiRulesTest`, `ContrastTest` and `OneLineTest` check text colours,
+  PascalCase `fun` in `ui/` is named in this doc. `UiRulesTest` and `OneLineTest` check text colours,
   contrast and cut text

@@ -3,7 +3,7 @@
 ## Contrast
 - Text, link and status colours reach 4.5:1 on the surfaces they are used on, in both themes. `bun run check`
   tests the pairs of [the colour source](../design-system.md#one-colour-source) for both apps and lists what today's colours
-  miss; on the phone `ContrastTest` checks its own pairs too. The desktop's Colour page shows each token in dark and light.
+  miss. The desktop's Colour page shows each token in dark and light.
 - Muted text is `fg_muted`. On the phone `fgFaint` is for icons and disabled states only, never text.
 - A field is identified by its fill and label, never by its outline alone.
 

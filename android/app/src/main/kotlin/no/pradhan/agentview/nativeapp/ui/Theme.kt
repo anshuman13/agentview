@@ -30,6 +30,9 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import no.pradhan.agentview.nativeapp.R
+import no.pradhan.agentview.nativeapp.ui.colors.AvColors
+import no.pradhan.agentview.nativeapp.ui.colors.DarkColors
+import no.pradhan.agentview.nativeapp.ui.colors.LightColors
 import kotlin.math.roundToInt
 
 private const val FONT_LIGHT = 300

@@ -2,8 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ArgumentListWrapping:Tokens.kt$Type$(400)</ID>
-    <ID>ArgumentListWrapping:Tokens.kt$Type$(fontFamily = AppFont, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight(400))</ID>
     <ID>CognitiveComplexMethod:AgentsUi.kt$@Composable fun AgentBody(hub: Hub, a: Agent, cwd: String, chat: String, onOpenAgent: (String) -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:Attach.kt$@Composable fun rememberAttach( hub: Hub, onUploading: (Int) -&gt; Unit, send: suspend (name: String, mime: String, bytes: ByteArray) -&gt; String? = { n, m, b -&gt; hub.attach(n, m, b)?.let { attachMark(m, it) } }, scan: Boolean = false, onPath: (String) -&gt; Unit, ): Attach</ID>
     <ID>CognitiveComplexMethod:BuildCard.kt$@Composable internal fun BuildCard(hub: Hub, it: Item.Step)</ID>
@@ -312,8 +310,6 @@
     <ID>CyclomaticComplexMethod:TermLogic.kt$TermScreen$fun write(data: String)</ID>
     <ID>CyclomaticComplexMethod:TermLogic.kt$TermScreen$private fun csi(params: String, final: Char)</ID>
     <ID>CyclomaticComplexMethod:TerminalUi.kt$@Composable fun TerminalScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
-    <ID>CyclomaticComplexMethod:TokenGen.kt$TokenGen$fun color(v: String): Long?</ID>
-    <ID>CyclomaticComplexMethod:TokenGen.kt$TokenGen$fun generate(css: String, pkg: String): String</ID>
     <ID>CyclomaticComplexMethod:Transcript.kt$@Composable fun Transcript( hub: Hub, view: ChatView, earlier: Int, settled: Boolean, chatId: String, cwd: String, running: Boolean, finding: Boolean, onOpenAgent: (String) -&gt; Unit, onOpenSteps: (String) -&gt; Unit, onPrompt: (Item.User?) -&gt; Unit, modifier: Modifier = Modifier, queued: List&lt;Queued&gt; = emptyList(), failed: String? = null, sessionId: String? = null, subFind: FindRequest? = null )</ID>
     <ID>CyclomaticComplexMethod:Transcript.kt$@Composable internal fun ItemRow( hub: Hub, it: Item, chat: String, cwd: String, settled: Boolean, onOpenAgent: (String) -&gt; Unit, rewind: Item.User? = null, card: Boolean = false, answer: Boolean = false, readOnly: Boolean = false, fresh: Boolean = false, fork: Boolean = false, last: Boolean = false, aloud: ReadAloud? = null )</ID>
     <ID>CyclomaticComplexMethod:Transcript.kt$private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List&lt;FoldRow&gt;, newKey: String?, away: List&lt;String&gt;, chatId: String, cwd: String, running: Boolean, canRewind: Boolean, canFork: Boolean, fresh: FreshReplies, aloud: ReadAloud, onOpenAgent: (String) -&gt; Unit, onOpenSteps: (String) -&gt; Unit)</ID>
@@ -432,7 +428,6 @@
     <ID>LongParameterList:StockUi.kt$( symbol: String, stock: StockPage, data: FinanceData, mine: Boolean, range: String, log: Boolean, today: String, onRange: (String) -&gt; Unit, onLog: (Boolean) -&gt; Unit )</ID>
     <ID>LongParameterList:TasksSections.kt$( query: String, setQuery: (String) -&gt; Unit, recent: SearchRecent, onRecent: (SearchRecent) -&gt; Unit, selecting: Boolean, hit: List&lt;Row&gt;, now: Long, actions: TaskActions, onOpen: (Row) -&gt; Unit, onFound: (Row) -&gt; Unit, onSearchAll: (String) -&gt; Unit )</ID>
     <ID>LongParameterList:TasksSections.kt$(label: String?, rows: List&lt;Row&gt;, meetings: List&lt;Row&gt;, now: Long, actions: TaskActions, showProfile: Boolean, onOpen: (Row) -&gt; Unit, onMeeting: (Row) -&gt; Unit)</ID>
-    <ID>LongParameterList:Tokens.kt$AvColors$( val metaFg: Color, val groupCard: Color, val sunken: Color, val field: Color, val scrim: Color, val bg: Color, val surface: Color, val raised: Color, val hover: Color, val selected: Color, val fgMutedSelected: Color, val border: Color, val borderStrong: Color, val borderCard: Color, val fgFaint: Color, val fgMuted: Color, val fg: Color, val fgStrong: Color, val hueViolet: Color, val hueAmber: Color, val hueTeal: Color, val hueBlue: Color, val hueMagenta: Color, val hueGreen: Color, val hueRed: Color, val hueSky: Color, val hueOrange: Color, val hueBrown: Color, val onAccent: Color, val accentFill: Color, val accentText: Color, val link: Color, val agent: Color, val claude: Color, val ok: Color, val warn: Color, val err: Color, val gain: Color, val loss: Color, val chartGrid: Color, val chart1: Color, val chart2: Color, val chart3: Color, val chart4: Color, val chart5: Color, val chart6: Color, val heatLoss3: Color, val heatLoss2: Color, val heatLoss1: Color, val heat0: Color, val heatGain1: Color, val heatGain2: Color, val heatGain3: Color, val heatInk: Color, val modified: Color, val diffAdd: Color, val diffDel: Color, val synKeyword: Color, val synString: Color, val synOperator: Color, val synNumber: Color, val synComment: Color, val synType: Color, val synProperty: Color, val synDefinition: Color, val synInvalid: Color, val accent: Color, val accentSoft: Color, val work: Color, val personal: Color, val cTask: Color, val cMeeting: Color, val cKnowledge: Color, val cJob: Color, val cTravel: Color, val cFinance: Color, val focus: Color, val diffAddSoft: Color, val diffDelSoft: Color, val containerLowest: Color, val containerLow: Color, val primaryContainer: Color, val onPrimaryContainer: Color, val onSecondaryContainer: Color, val inverseSurface: Color, val inverseOnSurface: Color, val inversePrimary: Color, val okContainer: Color, val onOkContainer: Color, val warnContainer: Color, val onWarnContainer: Color, val errContainer: Color, val onErrContainer: Color, val onErr: Color, val agentContainer: Color, val onAgentContainer: Color, val onAgent: Color, val info: Color, val infoContainer: Color, val onInfoContainer: Color, )</ID>
     <ID>LongParameterList:Transcript.kt$( hub: Hub, view: ChatView, earlier: Int, settled: Boolean, chatId: String, cwd: String, running: Boolean, finding: Boolean, onOpenAgent: (String) -&gt; Unit, onOpenSteps: (String) -&gt; Unit, onPrompt: (Item.User?) -&gt; Unit, modifier: Modifier = Modifier, queued: List&lt;Queued&gt; = emptyList(), failed: String? = null, sessionId: String? = null, subFind: FindRequest? = null )</ID>
     <ID>LongParameterList:Transcript.kt$(hub: Hub, view: ChatView, list: List&lt;FoldRow&gt;, newKey: String?, away: List&lt;String&gt;, chatId: String, cwd: String, running: Boolean, canRewind: Boolean, canFork: Boolean, fresh: FreshReplies, aloud: ReadAloud, onOpenAgent: (String) -&gt; Unit, onOpenSteps: (String) -&gt; Unit)</ID>
     <ID>LongParameterList:TranscriptFeed.kt$ChatView$( val chat: String, val events: List&lt;ChatEvent&gt;, val items: List&lt;Item&gt;, val agents: List&lt;Agent&gt;, val cost: Double, val changed: List&lt;String&gt;, // one path per edit, so a later edit of a reverted file shows again val rewinds: Map&lt;String, Item.User&gt;, // rewindReplies(items) val days: Map&lt;String, String&gt;, val dayOf: Map&lt;String, String&gt;, val ats: Map&lt;String, Long&gt;, val sent: String?, val checklist: List&lt;ChecklistItem&gt;?, val docCards: Set&lt;String&gt;, val folds: List&lt;FoldRow&gt;, val answers: Set&lt;String&gt;, // turnAnswers(items, running = false) val openAnswer: String?, // the reply a running chat's turnAnswers leaves out val replyCount: Int, )</ID>
@@ -572,8 +567,6 @@
     <ID>MagicNumber:TerminalUi.kt$6</ID>
     <ID>MagicNumber:TerminalUi.kt$8</ID>
     <ID>MagicNumber:TerminalUi.kt$9</ID>
-    <ID>MagicNumber:TokenGen.kt$TokenGen$0.5</ID>
-    <ID>MagicNumber:TokenGen.kt$TokenGen$0xff</ID>
     <ID>MagicNumber:TokenGen.kt$TokenGen$10.0</ID>
     <ID>MagicNumber:TokenGen.kt$TokenGen$100</ID>
     <ID>MagicNumber:TokenGen.kt$TokenGen$10</ID>
@@ -583,161 +576,13 @@
     <ID>MagicNumber:TokenGen.kt$TokenGen$20</ID>
     <ID>MagicNumber:TokenGen.kt$TokenGen$22</ID>
     <ID>MagicNumber:TokenGen.kt$TokenGen$24</ID>
-    <ID>MagicNumber:TokenGen.kt$TokenGen$255</ID>
     <ID>MagicNumber:TokenGen.kt$TokenGen$28</ID>
     <ID>MagicNumber:TokenGen.kt$TokenGen$32</ID>
     <ID>MagicNumber:TokenGen.kt$TokenGen$36</ID>
-    <ID>MagicNumber:TokenGen.kt$TokenGen$3</ID>
     <ID>MagicNumber:TokenGen.kt$TokenGen$400</ID>
     <ID>MagicNumber:TokenGen.kt$TokenGen$40</ID>
     <ID>MagicNumber:TokenGen.kt$TokenGen$500</ID>
     <ID>MagicNumber:TokenGen.kt$TokenGen$600</ID>
-    <ID>MagicNumber:TokenGen.kt$TokenGen$8</ID>
-    <ID>MagicNumber:Tokens.kt$0x1C000000</ID>
-    <ID>MagicNumber:Tokens.kt$0x24006C10</ID>
-    <ID>MagicNumber:Tokens.kt$0x2432D74B</ID>
-    <ID>MagicNumber:Tokens.kt$0x24A42629</ID>
-    <ID>MagicNumber:Tokens.kt$0x24F87F7F</ID>
-    <ID>MagicNumber:Tokens.kt$0x26FFFFFF</ID>
-    <ID>MagicNumber:Tokens.kt$0x80000000</ID>
-    <ID>MagicNumber:Tokens.kt$0x99000000</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF001A41</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF00201F</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF00210E</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF003733</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF00504A</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF0051C2</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF00522A</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF005D54</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF006796</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF006A7B</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF006C10</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF00703A</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF007067</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF008000</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF00998B</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF00AEA0</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF04857A</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF0A7218</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF0B2350</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF0F0F0F</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF151515</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF191919</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF199E70</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF1A7F37</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF1BAF7A</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF1D3B6E</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF1E1E1E</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF1E3A66</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF1F2433</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF202020</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF22C55E</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF232424</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF241A00</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF257DE0</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF285092</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF2A2A2A</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF2A78D6</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF2B2B2B</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF2B59A8</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF2F3340</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF2F6BD8</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF303030</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF32D74B</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF333333</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF343434</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF363636</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF393A3A</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF3987E5</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF3A3A3A</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF3FB950</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF40000C</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF43C9BD</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF47C3B5</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF575757</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF5A4300</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF5C0016</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF6250D6</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF64D2FF</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF666666</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF6B6B6B</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF70B8FF</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF7633E4</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF765E40</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF766100</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF767676</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF76A0E6</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF7AA7F0</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF7BA3E6</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF855703</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF858585</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF883724</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF8C1D2E</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF8E3FAA</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF9085E9</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF9A9A9A</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF9BE963</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF9CF6B8</ID>
-    <ID>MagicNumber:Tokens.kt$0xFF9FF2E7</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFA0A0A0</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFA1309C</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFA14731</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFA42629</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFA9C4F5</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFB42F00</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFBA573E</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFBB1C3C</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFC0AA8D</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFC19AFF</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFC4F2D3</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFC98500</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFCC7BF4</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFCCCCCC</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFCF222E</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFD55181</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFD6E3FF</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFD8E4FF</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFD95926</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFD97CF0</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFDA6042</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFDCDCDC</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFDEDEDE</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFE0B94D</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFE2E2E3</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFE3E3E3</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFE3E9F5</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFE49C06</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFE77B60</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFE87BA4</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFE8A3FF</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFEB6834</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFEBEBEB</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFEDA100</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFEFEFEF</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFEFEFF0</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFF3F3F3</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFF47067</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFF5967E</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFF7F7F7</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFF87F7F</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFF9F9F9</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFFCFCFC</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFFF6B7A</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFFF9D5C</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFFFD9DC</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFFFDADC</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFFFE08B</ID>
-    <ID>MagicNumber:Tokens.kt$0xFFFFFFFF</ID>
-    <ID>MagicNumber:Tokens.kt$Tokens$0.08f</ID>
-    <ID>MagicNumber:Tokens.kt$Tokens$0.14f</ID>
-    <ID>MagicNumber:Tokens.kt$Tokens$0.2f</ID>
-    <ID>MagicNumber:Tokens.kt$Tokens$0.3f</ID>
-    <ID>MagicNumber:Tokens.kt$Tokens$1.4f</ID>
-    <ID>MagicNumber:Tokens.kt$Tokens$1.5f</ID>
-    <ID>MagicNumber:Tokens.kt$Type$400</ID>
-    <ID>MagicNumber:Tokens.kt$Type$500</ID>
-    <ID>MagicNumber:Tokens.kt$Type$600</ID>
-    <ID>MagicNumber:Tokens.kt$Type$700</ID>
     <ID>MagicNumber:Voice.kt$0.45f</ID>
     <ID>MagicNumber:Voice.kt$0.85f</ID>
     <ID>MagicNumber:Voice.kt$1.15f</ID>
@@ -798,24 +643,7 @@
     <ID>MaxLineLength:MeetingPage.kt$private</ID>
     <ID>MaxLineLength:PersonUi.kt$internal</ID>
     <ID>MaxLineLength:TasksSections.kt$internal</ID>
-    <ID>MaxLineLength:TokenGen.kt$TokenGen$"accent" to "#2B59A8"</ID>
-    <ID>MaxLineLength:TokenGen.kt$TokenGen$"accent" to "#7AA7F0"</ID>
-    <ID>MaxLineLength:TokenGen.kt$TokenGen$"agent-container" to "#00504A"</ID>
-    <ID>MaxLineLength:TokenGen.kt$TokenGen$"agent-container" to "#9FF2E7"</ID>
-    <ID>MaxLineLength:TokenGen.kt$TokenGen$"fg-muted" to "#666666"</ID>
-    <ID>MaxLineLength:TokenGen.kt$TokenGen$"fg-muted" to "#A0A0A0"</ID>
-    <ID>MaxLineLength:TokenGen.kt$TokenGen$"group-card" to "#202020"</ID>
-    <ID>MaxLineLength:TokenGen.kt$TokenGen$"group-card" to "#F7F7F7"</ID>
-    <ID>MaxLineLength:TokenGen.kt$TokenGen$"on-ok-container" to "#00210E"</ID>
-    <ID>MaxLineLength:TokenGen.kt$TokenGen$"on-ok-container" to "#9CF6B8"</ID>
-    <ID>MaxLineLength:TokenGen.kt$TokenGen$"on-primary-container" to "#0B2350"</ID>
-    <ID>MaxLineLength:TokenGen.kt$TokenGen$"on-primary-container" to "#D8E4FF"</ID>
-    <ID>MaxLineLength:TokenGen.kt$TokenGen$// Material 3 colour roles for the native app, Claude desktop's neutral greys until Claude Android is sampled, applied to each theme's vars before resolve (docs/design-system.md, Phone).</ID>
     <ID>MaxLineLength:TokenGen.kt$TokenGen$listOf("large-title", "title", "headline", "body", "callout", "subheadline", "footnote", "caption", "meta", "display", "label", "reading")</ID>
-    <ID>MaxLineLength:TokenGen.kt$TokenGen$private fun argb(a: Int, r: Int, g: Int, b: Int)</ID>
-    <ID>MaxLineLength:TokenGen.kt$TokenGen$val line = native?.second?.toDouble() ?: (Math.round(size * (resolve("var(--type-$r-line)", dark)?.toDoubleOrNull() ?: 1.0) * 10) / 10.0)</ID>
-    <ID>MaxLineLength:TokenGen.kt$TokenGen$val size = native?.first?.toDouble() ?: resolve("var(--type-$r-size)", dark)?.removeSuffix("px")?.toDoubleOrNull() ?: return@mapNotNull null</ID>
-    <ID>MaxLineLength:Tokens.kt$Type$val subheadline = TextStyle(fontFamily = AppFont, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight(400))</ID>
     <ID>MaxLineLength:Transcript.kt$private</ID>
     <ID>MaximumLineLength:ChangesUi.kt$GitOps$private</ID>
     <ID>MaximumLineLength:CodexRows.kt$ </ID>
@@ -834,12 +662,7 @@
     <ID>MaximumLineLength:PersonUi.kt$internal</ID>
     <ID>MaximumLineLength:TasksSections.kt$internal</ID>
     <ID>MaximumLineLength:TokenGen.kt$TokenGen$ </ID>
-    <ID>MaximumLineLength:Tokens.kt$Type$ </ID>
     <ID>MaximumLineLength:Transcript.kt$private</ID>
-    <ID>MayBeConst:Tokens.kt$Tokens$val lh = 1.5f</ID>
-    <ID>MayBeConst:Tokens.kt$Tokens$val lhSnug = 1.4f</ID>
-    <ID>MayBeConst:Tokens.kt$Tokens$val stateHover = 0.08f</ID>
-    <ID>MayBeConst:Tokens.kt$Tokens$val tint = 0.14f</ID>
     <ID>ModifierMissing:AgentsUi.kt$AgentBody</ID>
     <ID>ModifierMissing:AgentsUi.kt$AgentScreen</ID>
     <ID>ModifierMissing:Attach.kt$AttachButton</ID>
@@ -991,7 +814,6 @@
     <ID>ParameterNaming:TerminalUi.kt$onGone</ID>
     <ID>ParameterNaming:TravelSheets.kt$onSaved</ID>
     <ID>ParameterNaming:WatchlistUi.kt$onChanged</ID>
-    <ID>PropertyWrapping:Tokens.kt$Type$val subheadline = TextStyle(fontFamily = AppFont, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight(400))</ID>
     <ID>ReturnCount:AgentsLogic.kt$fun agentSummary(it: Item.Agent): String</ID>
     <ID>ReturnCount:AgentsLogic.kt$fun reportText(a: Agent): String</ID>
     <ID>ReturnCount:AlarmLogic.kt$fun alarmPlan(time: String, day: String?, now: ZonedDateTime): AlarmPlan</ID>
@@ -1063,17 +885,14 @@
     <ID>ReturnCount:Steps.kt$fun stepLabel(name: String, input: JsonObject, cwd: String = "", result: ChatEvent? = null): Label</ID>
     <ID>ReturnCount:StreamFade.kt$@Composable fun fadedText(text: AnnotatedString, color: Color): AnnotatedString</ID>
     <ID>ReturnCount:TermLogic.kt$TermScreen$fun write(data: String)</ID>
-    <ID>ReturnCount:TokenGen.kt$TokenGen$fun color(v: String): Long?</ID>
     <ID>ReturnCount:TokenGen.kt$TokenGen$fun resolve(value: String, vars: Map&lt;String, String&gt;, depth: Int = 0): String?</ID>
     <ID>ReturnCount:TokenGen.kt$TokenGen$fun scale(name: String, value: String): String?</ID>
-    <ID>ReturnCount:TokenGen.kt$TokenGen$private fun stop(arg: String): Pair&lt;Long, Double?&gt;?</ID>
     <ID>ReturnCount:TranscriptFeed.kt$private fun patched(prev: ChatView, events: List&lt;ChatEvent&gt;): ChatView?</ID>
     <ID>ReturnCount:TravelLogic.kt$fun clockTime(s: String): String</ID>
     <ID>ReturnCount:VoiceLogic.kt$fun voiceAnswer(events: List&lt;ChatEvent&gt;, question: String, before: Int = 0, busy: Boolean = false): String?</ID>
     <ID>ReturnCount:VoiceMode.kt$VoiceMode$fun resume()</ID>
     <ID>ReturnCount:WikiReviewLogic.kt$fun proposalSource(id: String, addedBy: String?): ProposalSource?</ID>
     <ID>ReturnCount:WorkFold.kt$fun foldTurns( items: List&lt;Item&gt;, events: List&lt;ChatEvent&gt;, prevItems: List&lt;Item&gt;, prevEvents: List&lt;ChatEvent&gt;, prevFolds: List&lt;FoldRow&gt; ): List&lt;FoldRow&gt;</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:Tokens.kt$Tokens$// Sizes tokens.css does not have.</ID>
     <ID>SpreadOperator:MeetingsLogic.kt$(r.updatedAt, *r.times.values.filter { it &gt; 0 }.toLongArray())</ID>
     <ID>SpreadOperator:WikiLogic.kt$( w, f.str("text"), *sourcesOf(f).map { it.label }.toTypedArray() )</ID>
     <ID>SwallowedException:CodexStore.kt$CodexStore$e: Exception</ID>
