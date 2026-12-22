@@ -88,6 +88,10 @@ enum Item {
     Section(usize),
     Page(usize, usize),
     Look,
+    Stale(usize),
+    AllStale,
+    Drift(usize),
+    AllDrift,
     NoHits,
     HitPages,
     HitPage(usize),
@@ -394,18 +398,10 @@ impl Wiki {
     }
 
     // Needs a look: stale claims to confirm and claims a later decision may have changed.
-    fn look_el(&self, cx: &mut Context<Self>) -> Div {
-        let (now, colors) = (now_ms(), Theme::of(cx).c);
-        let (c, pages, lib) = (&colors, self.rows("pages", cx), self.library(cx));
-        let (stale, drift) = (&lib.stale, &lib.drift);
-        let title = |f: &Row| {
-            pages
-                .iter()
-                .find(|p| Some(text(p, "id")) == page_of(f) && text(p, "profile") == text(f, "profile"))
-                .map_or_else(String::new, page_title)
-        };
-        let head = kit::section("Needs a look", c)
-            .child(kit::pill((stale.len() + drift.len()).to_string(), c.warn))
+    fn look_head(&self, n: usize, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        kit::section("Needs a look", &c)
+            .child(kit::pill(n.to_string(), c.warn))
             .child(
                 small("wiki-look", if self.look_open { "Hide" } else { "Show" }).on_click(cx.listener(
                     |w, _, _, cx| {
@@ -413,55 +409,56 @@ impl Wiki {
                         cx.notify();
                     },
                 )),
-            );
-        if !self.look_open {
-            return head;
-        }
-        let mut rows: Vec<AnyElement> = Vec::new();
-        for f in stale.iter().take(LOOK_CAP) {
-            let months = (now - num(f, "at")) / (30 * 86_400_000);
-            let used = num(f, "used_count");
-            let used = if used > 0 {
-                format!(" · Used on {}", plural(used as usize, "day"))
-            } else {
-                String::new()
-            };
-            let meta = format!("Stale · {} · {}{used}", title(f), plural(months as usize, "month"));
-            let (pid, row) = (page_of(f).map(str::to_string), f.clone());
-            rows.push(
-                kit::row(SharedString::from(format!("stale-{}", key(f))), c)
-                    .child(kit::icon("history", px(15.), c.warn))
-                    .child(kit::lines(text(f, "text").to_string(), Some(meta), c))
-                    .child(
-                        kit::chip(format!("confirm-{}", key(f)), "Confirm", false, c).on_click(cx.listener(
-                            move |w, _, _, cx| {
-                                cx.stop_propagation();
-                                w.confirm(&row, cx);
-                            },
-                        )),
-                    )
-                    .on_click(cx.listener(move |w, _, window, cx| w.open(pid.as_deref(), window, cx)))
-                    .into_any_element(),
-            );
-        }
-        for (f, d) in drift.iter().take(LOOK_CAP) {
-            let meta = format!(
-                "Maybe changed · {} · {}, {}: {}",
-                title(f),
-                meeting_title(&d.meeting),
-                when(d.at, now),
-                d.text
-            );
-            let pid = page_of(f).map(str::to_string);
-            rows.push(
-                kit::row(SharedString::from(format!("drift-{}", key(f))), c)
-                    .child(kit::icon("warning", px(15.), c.warn))
-                    .child(kit::lines(text(f, "text").to_string(), Some(meta), c))
-                    .on_click(cx.listener(move |w, _, window, cx| w.open(pid.as_deref(), window, cx)))
-                    .into_any_element(),
-            );
-        }
-        kit::group(head, kit::list(rows, px(41.), c))
+            )
+    }
+
+    fn claim_page(&self, f: &Row, cx: &App) -> String {
+        self.rows("pages", cx)
+            .iter()
+            .find(|p| Some(text(p, "id")) == page_of(f) && text(p, "profile") == text(f, "profile"))
+            .map_or_else(String::new, page_title)
+    }
+
+    fn stale_row(&self, f: &Row, cx: &mut Context<Self>) -> Stateful<Div> {
+        let c = Theme::of(cx).c;
+        let months = (now_ms() - num(f, "at")) / (30 * 86_400_000);
+        let used = num(f, "used_count");
+        let used = if used > 0 {
+            format!(" · Used on {}", plural(used as usize, "day"))
+        } else {
+            String::new()
+        };
+        let page = self.claim_page(f, cx);
+        let meta = format!("Stale · {page} · {}{used}", plural(months as usize, "month"));
+        let (pid, row) = (page_of(f).map(str::to_string), f.clone());
+        kit::row(SharedString::from(format!("stale-{}", key(f))), &c)
+            .child(kit::icon("history", px(15.), c.warn))
+            .child(kit::lines(text(f, "text").to_string(), Some(meta), &c))
+            .child(
+                kit::chip(format!("confirm-{}", key(f)), "Confirm", false, &c).on_click(cx.listener(
+                    move |w, _, _, cx| {
+                        cx.stop_propagation();
+                        w.confirm(&row, cx);
+                    },
+                )),
+            )
+            .on_click(cx.listener(move |w, _, window, cx| w.open(pid.as_deref(), window, cx)))
+    }
+
+    fn drift_row(&self, f: &Row, d: &Decision, cx: &mut Context<Self>) -> Stateful<Div> {
+        let c = Theme::of(cx).c;
+        let meta = format!(
+            "Maybe changed · {} · {}, {}: {}",
+            self.claim_page(f, cx),
+            meeting_title(&d.meeting),
+            when(d.at, now_ms()),
+            d.text
+        );
+        let pid = page_of(f).map(str::to_string);
+        kit::row(SharedString::from(format!("drift-{}", key(f))), &c)
+            .child(kit::icon("warning", px(15.), c.warn))
+            .child(kit::lines(text(f, "text").to_string(), Some(meta), &c))
+            .on_click(cx.listener(move |w, _, window, cx| w.open(pid.as_deref(), window, cx)))
     }
 
     pub fn index_el(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -484,6 +481,9 @@ impl Wiki {
                 claims: claims.into_iter().take(CLAIMS_SHOWN).cloned().collect(),
             }
         });
+        let shown = |all: bool, n: usize| if all { n } else { n.min(LOOK_CAP) };
+        let stale_shown = shown(self.all_stale, lib.stale.len());
+        let drift_shown = shown(self.all_drift, lib.drift.len());
         if q.is_empty() {
             if lib.waiting > 0 {
                 items.push((Item::ToReview, "review".into(), None));
@@ -499,6 +499,18 @@ impl Wiki {
             }
             if !lib.stale.is_empty() || !lib.drift.is_empty() {
                 items.push((Item::Look, "look".into(), None));
+            }
+            if self.look_open {
+                let rows = lib.stale.iter().take(stale_shown).enumerate();
+                items.extend(rows.map(|(i, f)| (Item::Stale(i), format!("stale:{}", key(f)), None)));
+                if stale_shown < lib.stale.len() {
+                    items.push((Item::AllStale, "all-stale".into(), None));
+                }
+                let rows = lib.drift.iter().take(drift_shown).enumerate();
+                items.extend(rows.map(|(i, (f, _))| (Item::Drift(i), format!("drift:{}", key(f)), None)));
+                if drift_shown < lib.drift.len() {
+                    items.push((Item::AllDrift, "all-drift".into(), None));
+                }
             }
         } else {
             if hits.pages.is_empty() && hits.claims.is_empty() {
@@ -516,6 +528,9 @@ impl Wiki {
         let (items, rows): (Vec<Item>, Vec<_>) = items.into_iter().map(|(i, k, f)| (i, (k, f))).unzip();
         self.list.set(rows, None);
         let plain = q.to_lowercase().split_whitespace().collect::<Vec<_>>().join(" ");
+        // The rows of each card, with its Show all.
+        let stale_rows = stale_shown + usize::from(stale_shown < lib.stale.len());
+        let drift_rows = drift_shown + usize::from(drift_shown < lib.drift.len());
         let row = move |w: &mut Self, i: usize, _: &mut Window, cx: &mut Context<Self>| {
             let c = Theme::of(cx).c;
             let gap = px(24.);
@@ -545,7 +560,28 @@ impl Wiki {
                     let pages = &lib.sections[i].1;
                     card(w.page_row(&pages[j], cx), j, pages.len(), px(54.))
                 }
-                Item::Look => in_column(w.look_el(cx), gap),
+                Item::Look => in_column(w.look_head(lib.stale.len() + lib.drift.len(), cx), gap),
+                Item::Stale(i) => card(w.stale_row(&lib.stale[i], cx), i, stale_rows, px(41.)),
+                Item::AllStale => {
+                    let more = kit::more_row("wiki-all-stale", format!("Show all {} stale", lib.stale.len()), &c);
+                    let more = more.on_click(cx.listener(|w, _, _, cx| {
+                        w.all_stale = true;
+                        cx.notify();
+                    }));
+                    card(more, stale_shown, stale_rows, px(41.))
+                }
+                Item::Drift(i) => {
+                    let (f, d) = &lib.drift[i];
+                    card(w.drift_row(f, d, cx), i, drift_rows, px(41.))
+                }
+                Item::AllDrift => {
+                    let label = format!("Show all {} maybe changed", lib.drift.len());
+                    let more = kit::more_row("wiki-all-drift", label, &c).on_click(cx.listener(|w, _, _, cx| {
+                        w.all_drift = true;
+                        cx.notify();
+                    }));
+                    card(more, drift_shown, drift_rows, px(41.))
+                }
                 Item::NoHits => in_column(kit::empty(format!("Nothing in the wiki matches “{q}”"), &c), gap),
                 Item::HitPages => in_column(label("Pages".into(), hits.pages.len()), gap),
                 Item::HitPage(i) => card(w.hit_page(&hits.pages[i], &plain, cx), i, hits.pages.len(), px(41.)),

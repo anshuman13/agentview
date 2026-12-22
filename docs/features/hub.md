@@ -222,7 +222,8 @@ People, Practices or Pages; claims without a page are Memory.
 
 - **Index**: a search over pages and claims, New page, Feed (the newest current claims), Ask (a new chat with the claims),
   Archived with Restore, "N claims to review", Memory, the sections with Needs review marks, and a folded Needs a look:
-  claims untouched for 90 days (Stale) and claims a later decision may have changed (Maybe changed, `drift-claims.json`)
+  claims untouched for 90 days (Stale) and claims a later decision may have changed (Maybe changed, `drift-claims.json`).
+  Each part shows 3 until Show all
 - **Page**: claims by heading, with what they replaced, similar claims (`similar-claim.json`) and the tasks and meetings
   that mention the page (`claim-mentions.json`), and a folded Older. A page with proposals has Approve all and Reject all
 - **Claim actions**: Approve, Reject or Replace it on a proposal; else Confirm when stale, Edit, Cite, Contest or Resolve,
