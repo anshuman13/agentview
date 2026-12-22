@@ -523,6 +523,13 @@ impl Asks {
         found
     }
 
+    // The first choice of the first question that has any.
+    pub fn choice(&self, cx: &App) -> Option<FocusHandle> {
+        self.0
+            .iter()
+            .find_map(|(card, _)| card.read(cx).choices.first()?.first().cloned())
+    }
+
     pub fn cards(&self) -> impl Iterator<Item = Entity<AskCard>> {
         self.0.iter().map(|c| c.0.clone())
     }

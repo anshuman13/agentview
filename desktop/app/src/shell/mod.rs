@@ -54,7 +54,7 @@ use crate::ops::usage_page::UsagePage;
 use crate::palette::{self, Closed, Palette, Run};
 use crate::settings::Settings;
 use crate::settings::prefs::{self, Prefs};
-use crate::sidebar::{self, PAGES, Page, RowState, Sidebar};
+use crate::sidebar::{self, OpenSelected, PAGES, Page, RowState, Sidebar};
 use crate::sketches::{self, Sketches, rules::is_sketch_path};
 use crate::store::{Changed, Drafts, ShowFile, ShowRange, Store};
 use crate::theme::{Colors, Theme, keys, kit, tokens};
@@ -597,6 +597,9 @@ impl Shell {
             });
         }
         self.ask.update(cx, |a, cx| a.on_page(page, cx));
+        if page == Page::Chat {
+            self.type_in_chat(window, cx);
+        }
         if page == Page::Home {
             self.home.read(cx).focus.clone().focus(window, cx);
         }
@@ -809,8 +812,10 @@ impl Shell {
             self.sidebar.update(cx, |s, cx| s.open_page(page, cx));
         } else if let Some(chat) = id.strip_prefix("chat:") {
             self.sidebar.update(cx, |s, cx| s.open_chat(chat, cx));
+            self.type_in_chat(window, cx);
         } else if let Some(session) = id.strip_prefix("saved:") {
             self.sidebar.update(cx, |s, cx| s.open_saved(session, cx));
+            self.type_in_chat(window, cx);
         } else if let Some(text) = id.strip_prefix(palette::EVERYTHING) {
             self.sidebar.update(cx, |s, cx| s.open_page(Page::HubSearch, cx));
             self.hub_search
@@ -884,6 +889,19 @@ impl Shell {
     fn next_chat(&mut self, _: &NextChat, window: &mut Window, cx: &mut Context<Self>) {
         self.close_overlay(window, cx);
         self.sidebar.update(cx, |s, cx| s.open_next(cx));
+        self.open_selected(&OpenSelected, window, cx);
+    }
+
+    // A chat that was opened takes the keys.
+    fn type_in_chat(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.transcript.update(cx, |t, cx| t.take_keys(window, cx));
+    }
+
+    // After the sidebar opened the chat its cursor is on.
+    fn open_selected(&mut self, _: &OpenSelected, window: &mut Window, cx: &mut Context<Self>) {
+        if self.sidebar.read(cx).page == Page::Chat {
+            self.type_in_chat(window, cx);
+        }
     }
 
     // The editor's own ⌘F comes first when it has the keys.
@@ -1561,6 +1579,7 @@ impl Render for Shell {
             .on_action(cx.listener(Self::open_settings))
             .on_action(cx.listener(Self::new_chat))
             .on_action(cx.listener(Self::next_chat))
+            .on_action(cx.listener(Self::open_selected))
             .on_action(cx.listener(Self::on_back))
             .on_action(cx.listener(Self::on_forward))
             .child(self.gestures(cx))

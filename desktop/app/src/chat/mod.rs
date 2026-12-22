@@ -231,6 +231,14 @@ impl Transcript {
         }
     }
 
+    // For a chat that was opened: an open question gets the keys, or the box.
+    pub fn take_keys(&self, window: &mut Window, cx: &mut Context<Self>) {
+        match self.asks.choice(cx) {
+            Some(choice) => choice.focus(window, cx),
+            None => self.composer.update(cx, |b, cx| b.focus(window, cx)),
+        }
+    }
+
     // Brings the chat back when its build's list has its place.
     pub fn uncover(&self, cx: &mut Context<Self>) {
         self.build.update(cx, |b, cx| {

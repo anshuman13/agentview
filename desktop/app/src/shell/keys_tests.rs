@@ -107,6 +107,17 @@ fn a_new_chat_starts_with_the_composer(cx: &mut TestAppContext) {
     assert_eq!(state(&shell, cx)["composer"], "Hello");
 }
 
+// Enter on a chat of Home left the keys on the row that was gone, so what was typed went nowhere.
+#[gpui_kit::test]
+fn an_opened_chat_takes_what_is_typed(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| cx.bind_keys(bindings()));
+    go(&shell, Page::Home, cx);
+    go(&shell, Page::Chat, cx);
+    cx.simulate_input("Hello");
+    assert_eq!(state(&shell, cx)["composer"], "Hello");
+}
+
 #[test]
 fn the_terminal_keeps_its_clear_key() {
     let bindings = bindings();

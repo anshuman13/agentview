@@ -22,6 +22,8 @@ One picker is open at a time: another of these keys, Escape or a click outside c
 
 ## Chat and sidebar
 
+An opened chat takes the keys: type to answer. An open question takes them first.
+
 | Key | Action |
 | --- | --- |
 | Enter | Send, or queue while the agent works |

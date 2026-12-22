@@ -1263,7 +1263,11 @@ impl Render for Sidebar {
             .track_focus(&self.focus)
             .on_action(cx.listener(|s, _: &SelectPrev, _, cx| s.select(-1, cx)))
             .on_action(cx.listener(|s, _: &SelectNext, _, cx| s.select(1, cx)))
-            .on_action(cx.listener(|s, _: &OpenSelected, _, cx| s.open_cursor(cx)))
+            .on_action(cx.listener(|s, _: &OpenSelected, _, cx| {
+                s.open_cursor(cx);
+                // The shell hands the keys to the chat.
+                cx.propagate();
+            }))
             .flex()
             .h_full()
             .child(self.activity_bar(cx))
