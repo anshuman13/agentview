@@ -77,20 +77,12 @@ impl Memory {
         let c = Theme::of(cx).c;
         let search = field(kit::icon("search", px(14.), c.fg_muted), &self.search, &c).flex_1();
         let (head, tools) = match self.profile() {
-            None => (
-                kit::heading(
-                    "Overview",
-                    "What every new chat is told, and what waits for your answer.",
-                    &c,
-                ),
-                div().flex().child(search),
-            ),
+            None => (kit::heading("Overview", None, &c), div().flex().child(search)),
             Some(p) => {
-                let sub = format!("What every new {p} chat is told before you write.");
                 let add = kit::primary("memory-add", "Add memory", "add", &c)
                     .on_click(cx.listener(|m, _, window, cx| m.start_draft(window, cx)));
                 (
-                    kit::heading(profile_label(p), sub, &c).child(add),
+                    kit::heading(profile_label(p), None, &c).child(add),
                     div()
                         .flex()
                         .items_center()
@@ -240,20 +232,16 @@ impl Memory {
                     cx.emit(OpenSession(id.clone()));
                 }))
         });
-        // In a narrow page the chat goes under the rest, whole. The dot stays at the end of the line above it.
-        let mut from = parts.join(" · ");
-        if chat.is_some() {
-            from.push_str(" ·");
-        }
+        // In a narrow page the chat goes under the rest, whole, so no dot stands between them.
         div()
             .flex()
             .flex_wrap()
-            .gap_x(tokens::SPACE_4)
+            .gap_x(tokens::SPACE_8)
             .text_size(tokens::TEXT_SMALL)
             .text_color(c.fg_muted)
-            .child(div().max_w_full().child(from))
+            .child(div().max_w_full().child(parts.join(" · ")))
             .children(chat)
-            .children(contest.map(|t| div().max_w_full().truncate().text_color(c.warn).child(format!("· {t}"))))
+            .children(contest.map(|t| div().max_w_full().truncate().text_color(c.warn).child(t)))
     }
 
     // The one or two things a memory asks for, at the end of its row.

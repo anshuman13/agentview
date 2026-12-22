@@ -148,9 +148,9 @@ pub fn title_bar(title: impl Into<SharedString>, sub: Option<String>, c: &Colors
     )
 }
 
-// The head of a page that has its own list beside it: what the page is, one line that says what it is for, and its
-// actions on the right with `.child`.
-pub fn heading(title: impl Into<SharedString>, sub: impl Into<SharedString>, c: &Colors) -> Div {
+// The head of a page that has its own list beside it: what the page is, a line under it when there is
+// something to tell, and its actions on the right with `.child`.
+pub fn heading(title: impl Into<SharedString>, sub: Option<String>, c: &Colors) -> Div {
     div().flex().items_center().gap(tokens::SPACE_12).child(
         div()
             .flex()
@@ -165,7 +165,7 @@ pub fn heading(title: impl Into<SharedString>, sub: impl Into<SharedString>, c: 
                     .text_color(c.fg_strong)
                     .child(title.into()),
             )
-            .child(div().text_size(tokens::TEXT_BODY).text_color(c.fg).child(sub.into())),
+            .children(sub.map(|s| div().text_size(tokens::TEXT_BODY).text_color(c.fg).child(s))),
     )
 }
 

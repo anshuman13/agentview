@@ -440,7 +440,7 @@ impl FolderPage {
             }
             None => (name.clone(), self.folder.clone()),
         };
-        let mut bar = kit::heading(title, sub, &c);
+        let mut bar = kit::heading(title, Some(sub), &c);
         if let Some(f) = file.filter(|f| f.editable && !self.editing && !self.busy) {
             if !f.rules && !is_index(&f.path) {
                 bar = bar.child(
