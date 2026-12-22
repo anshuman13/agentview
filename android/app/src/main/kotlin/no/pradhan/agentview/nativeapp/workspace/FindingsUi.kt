@@ -13,7 +13,6 @@ import no.pradhan.agentview.nativeapp.net.Finding
 import no.pradhan.agentview.nativeapp.sessions.since
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
@@ -52,7 +51,7 @@ fun Findings(hub: Hub, target: String, onOpen: ((Finding) -> Unit)? = null) {
                     if (showFixAll) {
                         Button("Fix all", {
                             hub.askChat(findingsFixPrompt(review.findings))
-                        }, size = ButtonSize.Sm, variant = ButtonVariant.Plain)
+                        }, size = ButtonSize.Sm)
                     }
                 }
                 )

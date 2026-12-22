@@ -360,7 +360,6 @@ private fun LazyListScope.pullChecks(pc: PullCtx, d: PullRequestDetail) {
                         Button(
                             "Fix with the agent",
                             { pc.fix(c) },
-                            variant = ButtonVariant.Tinted,
                             size = ButtonSize.Sm,
                             enabled = pc.ui.idle && !pc.hub.readOnly
                         )

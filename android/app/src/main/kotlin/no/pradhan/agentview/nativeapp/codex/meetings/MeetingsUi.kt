@@ -46,7 +46,6 @@ import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.EmptyState
@@ -144,7 +143,6 @@ private fun WaitingRowView(g: Waiting) {
                 {
                     copyText(nudgeText(g), "Nudge")
                 },
-                variant = ButtonVariant.Plain,
                 size = ButtonSize.Sm
             )
             if (links.isNotEmpty()) {
@@ -380,7 +378,6 @@ private fun ShowMore(n: Int, onClick: () -> Unit) =
         "Show more ($n)",
         onClick,
         Modifier.padding(start = Tokens.listPad),
-        variant = ButtonVariant.Plain,
         size = ButtonSize.Sm
     )
 
@@ -431,7 +428,6 @@ fun ActionLine(
                 Button(
                     primary.first,
                     primary.second,
-                    variant = ButtonVariant.Plain,
                     size = ButtonSize.Sm,
                     enabled = !readOnly
                 )

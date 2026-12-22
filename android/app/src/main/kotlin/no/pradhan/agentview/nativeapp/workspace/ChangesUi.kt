@@ -688,7 +688,7 @@ fun ChangesPager(
                 Modifier.weight(
                     1f
                 ),
-                variant = if (kept) ButtonVariant.Tinted else ButtonVariant.Gray,
+                variant = if (kept) ButtonVariant.Outlined else ButtonVariant.Outlined,
                 icon = "check",
                 fill = true
             )

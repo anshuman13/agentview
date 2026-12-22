@@ -44,7 +44,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.taskSearchSection
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.ChipRow
 import no.pradhan.agentview.nativeapp.ui.EmptyState
@@ -351,7 +350,6 @@ internal fun SearchPage(
                         Button(
                             "Clear",
                             { onRecent(clearQueries(recent)) },
-                            variant = ButtonVariant.Plain,
                             size = ButtonSize.Sm
                         )
                     }
@@ -377,7 +375,6 @@ internal fun SearchPage(
                         Button(
                             "Clear",
                             { onRecent(recent.copy(opened = emptyList())) },
-                            variant = ButtonVariant.Plain,
                             size = ButtonSize.Sm
                         )
                     }
@@ -442,7 +439,6 @@ internal fun SearchPage(
                             "Show more ($left)",
                             { shown += SCOPE_PAGE },
                             Modifier.padding(start = Tokens.listPad),
-                            variant = ButtonVariant.Plain,
                             size = ButtonSize.Sm
                         )
                     }

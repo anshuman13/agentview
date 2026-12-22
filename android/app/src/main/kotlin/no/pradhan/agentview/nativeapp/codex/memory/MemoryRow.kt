@@ -113,7 +113,7 @@ internal fun MemoryRow(f: Row, kind: MemoryKind, ops: MemoryOps, info: MemoryRow
 }
 
 @Composable
-private fun Small(text: String, variant: ButtonVariant = ButtonVariant.Gray, onClick: () -> Unit) =
+private fun Small(text: String, variant: ButtonVariant = ButtonVariant.Outlined, onClick: () -> Unit) =
     Button(text, onClick, variant = variant, size = ButtonSize.Sm)
 
 // The buttons under a row; null when it has none.

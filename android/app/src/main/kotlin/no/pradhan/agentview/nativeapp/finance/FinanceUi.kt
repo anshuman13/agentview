@@ -244,8 +244,7 @@ private fun FinancePages(hub: Hub, onBack: () -> Unit) {
         PageHeader(
             "Finance",
             onBack,
-            subtitle = asOf?.let { t -> { SlotText("as of ${marketsTime(t)}", color = av.fgMuted) } },
-            icon = "graph-line"
+            subtitle = asOf?.let { t -> { SlotText("as of ${marketsTime(t)}", color = av.fgMuted) } }
         ) {
             IconBtn("search", "Search", { searching = true })
             MoreButton { close ->

@@ -265,7 +265,7 @@ private fun ColumnScope.FileDraft(text: String, saving: Boolean, onText: (String
             variant = ButtonVariant.Filled,
             size = ButtonSize.Sm
         )
-        Button("Cancel", { onText(null) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+        Button("Cancel", { onText(null) }, size = ButtonSize.Sm)
     }
 }
 

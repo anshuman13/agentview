@@ -538,7 +538,7 @@ fun ConfirmDialog(
         onDismiss,
         detail = detail,
         actions = {
-            Button("Cancel", onDismiss, variant = ButtonVariant.Plain)
+            Button("Cancel", onDismiss)
             Button(action, {
                 onConfirm()
                 onDismiss()
@@ -616,6 +616,6 @@ fun TextDialog(
                 }, variant = ButtonVariant.Filled)
             }
         },
-        dismissButton = { DisableSelection { Button("Cancel", onDismiss, variant = ButtonVariant.Plain) } },
+        dismissButton = { DisableSelection { Button("Cancel", onDismiss) } },
     )
 }

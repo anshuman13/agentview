@@ -7,7 +7,7 @@ import java.util.Locale
 // The app is touch only, so the (pointer: coarse) overrides apply.
 object TokenGen {
     private val NATIVE_SIZES = listOf(
-        "buttonMd" to "40",
+        "buttonMd" to "44",
         "menuMin" to "200",
         "bar" to "3",
         "stroke" to "1.5",
@@ -17,6 +17,8 @@ object TokenGen {
         "emptyHint" to "320",
         "fab" to "56",
         "leadWidth" to "24",
+        "ringText" to "50",
+        "timeW" to "44",
         "dot" to "8",
         "stateIcon" to "16",
         "arc" to "12",
@@ -48,7 +50,7 @@ object TokenGen {
 
     // Type roles on a 4dp line grid: size, line height, and a weight when it differs from the CSS.
     private val NATIVE_TYPE = mapOf(
-        "large-title" to Triple(32, 40, null), "display" to Triple(28, 36, null), "title" to Triple(22, 28, null),
+        "large-title" to Triple(32, 40, null), "display" to Triple(28, 36, null), "title" to Triple(20, 28, 600),
         "headline" to Triple(16, 24, 600), "body" to Triple(16, 24, null), "callout" to Triple(14, 20, 500),
         "subheadline" to Triple(14, 20, null), "meta" to Triple(14, 20, null), "footnote" to Triple(14, 20, null),
         "caption" to Triple(12, 16, null), "label" to Triple(12, 16, 500), "reading" to Triple(16, 24, null),

@@ -28,6 +28,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
@@ -458,7 +459,7 @@ private fun NoteLinks(hub: Hub, text: String) {
             }
         }
         if (!all && urls.size > LINK_LIMIT) {
-            ShowAll(urls.size, { all = true }, Modifier)
+            ShowAll(urls.size, { all = true }, start = 0.dp)
         }
     }
 }

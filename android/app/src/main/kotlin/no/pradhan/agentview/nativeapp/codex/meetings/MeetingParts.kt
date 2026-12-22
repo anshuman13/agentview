@@ -97,7 +97,7 @@ internal fun RoomMic(hub: Hub, m: Row) {
         ListRow("On the room mic?", room, trailing = {
             Button("No", {
                 hub.codex.update(m, mapOf("room_me" to 0))
-            }, variant = ButtonVariant.Plain, size = ButtonSize.Sm, enabled = !busy)
+            }, size = ButtonSize.Sm, enabled = !busy)
             Button(if (busy) "Reading" else "Yes", {
                 busy = true
                 hub.readWithRoomMic(m) { busy = false }

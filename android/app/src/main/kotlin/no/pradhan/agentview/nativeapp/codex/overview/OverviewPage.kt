@@ -298,7 +298,7 @@ private fun TodayHead(folded: List<Row>?, done: String?, actions: TaskActions) {
         if (folded != null) {
             Button("Move ${folded.size} overdue to today", {
                 actions.moveToToday(folded)
-            }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+            }, size = ButtonSize.Sm)
         }
         if (done != null) Badge(done, BadgeTone.Quiet)
     }

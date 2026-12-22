@@ -12,11 +12,16 @@ private const val BUTTON = "button: fixed short labels"
 private const val FIELD = "input field: the editable text scrolls inside the field"
 private const val CLAMP = "ListRow clamp: a tap on the row shows the whole title (wiki claims, tasks, chats, meetings)"
 
+private const val ITEM = "ItemRow: a tap opens the item, whose page shows it all"
+
 internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
     "ui/Components.kt: maxLines = if (open) Int.MAX_VALUE else lines," to ONE_LINE,
     "ui/Components.kt: overflow = TextOverflow.Ellipsis," to ONE_LINE,
     "ui/Components.kt: maxLines = clamp," to CLAMP,
     "ui/Components.kt: overflow = TextOverflow.Ellipsis," to CLAMP,
+    "ui/Rows.kt: Text(title, style = Type.body, color = av.fg, maxLines = lines, overflow = TextOverflow.Ellipsis)" to ITEM,
+    "ui/Rows.kt: maxLines = 1," to ITEM,
+    "ui/Rows.kt: overflow = TextOverflow.Ellipsis" to ITEM,
     "ui/Layout.kt: overflow: TextOverflow = TextOverflow.Clip," to "default only: Text wraps unless a caller passes maxLines",
     "chat/composer/Composer.kt: maxLines = 1," to "inline completion in the input: accepting it puts the full text in the field",
     "chat/composer/Composer.kt: overflow = TextOverflow.Ellipsis" to "inline completion in the input: accepting it puts the full text in the field",

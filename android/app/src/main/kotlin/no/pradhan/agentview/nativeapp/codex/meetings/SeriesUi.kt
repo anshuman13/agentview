@@ -35,7 +35,6 @@ import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.SerifTitle
 import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -80,7 +79,7 @@ fun SeriesPage(hub: Hub, st: CodexState, key: String, now: Long, actions: TaskAc
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
                 ) {
-                    Text(meetingTitle(members[0]), Modifier.weight(1f), style = SerifTitle)
+                    Text(meetingTitle(members[0]), Modifier.weight(1f), style = Type.title)
                     if (next != null) {
                         Button(
                             "Open next",

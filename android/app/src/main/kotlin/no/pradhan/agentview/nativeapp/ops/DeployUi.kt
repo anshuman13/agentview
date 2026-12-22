@@ -31,7 +31,6 @@ import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
@@ -296,7 +295,7 @@ private fun LazyListScope.deployJobSection(j: DeployJob, link: (String) -> Unit,
                     if (!j.done) "Deploying" else if (j.ok) "Deployed" else "Failed",
                     if (!j.done) BadgeTone.Running else if (j.ok) BadgeTone.Done else BadgeTone.Failed
                 )
-                if (j.done) Button("Close", onClose, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                if (j.done) Button("Close", onClose, size = ButtonSize.Sm)
             },
         )
     }

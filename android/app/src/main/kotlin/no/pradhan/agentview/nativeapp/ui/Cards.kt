@@ -206,12 +206,12 @@ private fun ApprovalHead(title: String, facts: List<ApprovalFact>, onEdit: (() -
 private fun ApprovalBar(label: String, quiet: Boolean, busy: Boolean, onNotNow: (() -> Unit)?, onAct: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4, Alignment.End)) {
         if (onNotNow != null) {
-            Button("Not now", onNotNow, variant = ButtonVariant.Plain, size = ButtonSize.Sm, enabled = !busy)
+            Button("Not now", onNotNow, size = ButtonSize.Sm, enabled = !busy)
         }
         Button(
             label,
             onAct,
-            variant = if (quiet) ButtonVariant.Gray else ButtonVariant.Filled,
+            variant = if (quiet) ButtonVariant.Outlined else ButtonVariant.Filled,
             size = ButtonSize.Sm,
             enabled = !busy
         )

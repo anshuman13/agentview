@@ -37,7 +37,6 @@ import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
@@ -46,7 +45,6 @@ import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.SerifTitle
 import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -148,7 +146,7 @@ private fun PersonHead(shown: String, email: String?, meetings: Int, markdown: (
         Modifier.padding(start = Tokens.sp8, end = Tokens.sp4, top = Tokens.sp4),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(shown, Modifier.weight(1f), style = SerifTitle)
+        Text(shown, Modifier.weight(1f), style = Type.title)
         IconBtn("copy", "Copy as Markdown", {
             copyText(markdown(), firstName(shown))
         })
@@ -192,7 +190,7 @@ private fun WaitingAsk(r: Row, now: Long, readOnly: Boolean, actions: TaskAction
         } else {
             (
                 {
-                    Button("Done", { actions.done(r) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                    Button("Done", { actions.done(r) }, size = ButtonSize.Sm)
                 }
                 )
         },

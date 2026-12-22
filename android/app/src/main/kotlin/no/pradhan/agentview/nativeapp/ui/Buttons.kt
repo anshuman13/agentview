@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,6 +35,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -54,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import no.pradhan.agentview.nativeapp.R
 
 private const val DISABLED_ALPHA = 0.38f
+private const val OUTLINE_ALPHA = 0.2f
 
 // Line icons are drawn on a 20 unit grid with their ink inside 2.75 to 17.25. Drawing the middle 18 units across the
 // box gives them the same visible size as a codicon glyph of the same box size.
@@ -61,17 +64,18 @@ private const val ICON_VIEW = 18f
 private const val ICON_INSET = 1f
 private const val DASH_STROKES = 3
 
-enum class ButtonVariant { Filled, Tinted, Gray, Plain, Danger }
+enum class ButtonVariant { Filled, Outlined, Danger }
 
 enum class ButtonSize { Sm, Md, Lg }
 
-// Button (web Button, iOS styles): an 8 dp rounded rectangle with a filled, tinted, gray, plain or danger fill.
+// Button: a pill, filled with ink for the one action the user most likely wants and outlined in the text colour for
+// every other. Danger is outlined with its label in red.
 @Composable
 fun Button(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    variant: ButtonVariant = ButtonVariant.Gray,
+    variant: ButtonVariant = ButtonVariant.Outlined,
     size: ButtonSize = ButtonSize.Md,
     icon: String? = null,
     enabled: Boolean = true,
@@ -80,24 +84,24 @@ fun Button(
     val c = av
     val (bg, fg) = when (variant) {
         ButtonVariant.Filled -> c.primary to c.onPrimary
-        ButtonVariant.Tinted -> c.accentSoft to c.onSecondaryContainer
-        ButtonVariant.Gray -> c.sunken to c.accentText
-        ButtonVariant.Plain -> Color.Transparent to c.accentText
-        ButtonVariant.Danger -> c.errContainer to c.onErrContainer
+        ButtonVariant.Outlined -> Color.Transparent to c.fg
+        ButtonVariant.Danger -> Color.Transparent to c.err
     }
     val (h, pad, style) = when (size) {
-        ButtonSize.Sm -> Triple(Tokens.controlSm, Tokens.sp6, Type.callout)
+        ButtonSize.Sm -> Triple(Tokens.controlSm, Tokens.sp8, Type.callout)
         ButtonSize.Md -> Triple(Tokens.buttonMd, Tokens.sp8, Type.body.copy(fontWeight = FontWeight.Medium))
         ButtonSize.Lg -> Triple(Tokens.buttonLg, Tokens.sp12, Type.body.copy(fontWeight = FontWeight.SemiBold))
     }
     val gap = when (size) { ButtonSize.Sm -> Tokens.sp2
         ButtonSize.Md -> Tokens.sp4
         ButtonSize.Lg -> Tokens.sp4 }
-    val shape = if (size == ButtonSize.Lg) RoundedCornerShape(Tokens.radiusLg) else RoundedCornerShape(Tokens.radius)
+    val shape = RoundedCornerShape(Tokens.radiusPill)
     Row(
         modifier.minimumInteractiveComponentSize().then(
             if (fill) Modifier.fillMaxWidth() else Modifier
-        ).height(h).alpha(if (enabled) 1f else DISABLED_ALPHA).clip(shape).background(bg)
+        ).heightIn(
+            min = h
+        ).alpha(if (enabled) 1f else DISABLED_ALPHA).clip(shape).background(bg).then(outline(variant, shape))
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = pad),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
@@ -105,6 +109,12 @@ fun Button(
         if (icon != null) AvIcon(icon, null, Tokens.iconSm, tint = fg)
         Text(text, style = style, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+}
+
+@Composable
+private fun outline(variant: ButtonVariant, shape: Shape): Modifier = when (variant) {
+    ButtonVariant.Filled -> Modifier
+    else -> Modifier.border(Tokens.hairline, av.fg.copy(alpha = OUTLINE_ALPHA), shape)
 }
 
 // A codicon glyph (web Icon): drawn from the bundled font at a fixed size that ignores the font scale.
@@ -165,7 +175,16 @@ private fun LineIcon(d: String, fill: Boolean, desc: String?, size: Dp, modifier
     }
 }
 
-// Icon button (web IconButton): a muted glyph with a touch-sized target, accent when on.
+// Two or three buttons side by side at the page's edges; each takes Modifier.weight(1f).
+@Composable
+fun ButtonRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) = Row(
+    modifier.fillMaxWidth().padding(horizontal = if (LocalSheetPadded.current) 0.dp else Tokens.listPad),
+    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
+    verticalAlignment = Alignment.CenterVertically,
+    content = content
+)
+
+// Icon button (web IconButton): a muted glyph with a touch-sized target, in the text colour when on.
 @Composable
 fun IconBtn(
     icon: String,
@@ -188,7 +207,7 @@ fun IconBtn(
             onClick = onClick
         ).alpha(if (enabled) 1f else DISABLED_ALPHA),
         contentAlignment = Alignment.Center,
-    ) { AvIcon(icon, label, iconSize, tint = tint ?: if (on) av.accentText else av.fgMuted) }
+    ) { AvIcon(icon, label, iconSize, tint = tint ?: if (on) av.fg else av.fgMuted) }
 }
 
 enum class ChipTone { Default, Work, Personal }

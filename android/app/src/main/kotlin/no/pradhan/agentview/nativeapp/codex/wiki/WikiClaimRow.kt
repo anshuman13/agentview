@@ -25,7 +25,6 @@ import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
@@ -169,7 +168,6 @@ internal fun ClaimRow(
                         "confirm" -> Button(
                             "Confirm",
                             { actions.confirmClaim(f) },
-                            variant = ButtonVariant.Tinted,
                             size = ButtonSize.Sm
                         )
                         else -> MoreButton(expanded = menu, content = menuContent)
@@ -230,8 +228,8 @@ internal fun PendingBanner(
             color = av.fg
         )
         if (!readOnly) {
-            Button("Reject all", onReject, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-            Button("Approve all", onApprove, variant = ButtonVariant.Tinted, size = ButtonSize.Sm)
+            Button("Reject all", onReject, size = ButtonSize.Sm)
+            Button("Approve all", onApprove, size = ButtonSize.Sm)
         }
     }
 }

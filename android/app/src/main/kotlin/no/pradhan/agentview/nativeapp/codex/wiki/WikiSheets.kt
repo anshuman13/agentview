@@ -50,7 +50,7 @@ internal fun ArchivedRow(p: Row, now: Long, actions: TaskActions, readOnly: Bool
         {
             Button("Restore", {
                 actions.change(p, mapOf("state" to null), "Restored ${pageTitle(p)}")
-            }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+            }, size = ButtonSize.Sm)
         }
     }
 )
@@ -162,7 +162,7 @@ internal fun ClaimTextSheet(
         }, Modifier.padding(vertical = Tokens.sp4), placeholder = placeholder, minLines = 2)
         never?.let { Text("Not saved: it contains $it", style = Type.footnote, color = av.err) }
         LayoutRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4, Alignment.End)) {
-            Button("Cancel", onDismiss, variant = ButtonVariant.Plain)
+            Button("Cancel", onDismiss)
             Button(save, {
                 never = if (claim) neverStore(text) else null
                 if (never == null) {

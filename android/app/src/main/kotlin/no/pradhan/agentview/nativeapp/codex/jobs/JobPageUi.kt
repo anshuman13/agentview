@@ -269,11 +269,11 @@ private fun RunsSheet(
                     ) {
                         Button("Copy output", {
                             copyText(output, "Output")
-                        }, variant = ButtonVariant.Plain, size = ButtonSize.Sm, icon = "copy")
+                        }, size = ButtonSize.Sm, icon = "copy")
                         if (ask != null) {
                             Button("Ask the agent", {
                                 ask(r, output)
-                            }, variant = ButtonVariant.Plain, size = ButtonSize.Sm, icon = "sparkle")
+                            }, size = ButtonSize.Sm, icon = "sparkle")
                         }
                     }
                     if (i == 0) {

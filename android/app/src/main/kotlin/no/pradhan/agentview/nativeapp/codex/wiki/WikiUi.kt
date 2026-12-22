@@ -28,7 +28,6 @@ import no.pradhan.agentview.nativeapp.sessions.matchesWords
 import no.pradhan.agentview.nativeapp.sessions.queryWords
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chevron
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.EmptyState
@@ -108,7 +107,7 @@ fun WikiIndexPage(
                     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
                 ) {
                     ProposeClaim(null, profile, actions)
-                    Button("New page", { sheet = IndexSheet.Create }, variant = ButtonVariant.Plain, icon = "add")
+                    Button("New page", { sheet = IndexSheet.Create }, icon = "add")
                 }
             }
         }
@@ -267,7 +266,6 @@ fun WikiPageView(
                 SectionHeader(
                     g.heading,
                     g.claims.size.toString(),
-                    serif = true,
                     action = if (readOnly || open.size < 2) {
                         null
                     } else {
@@ -276,7 +274,6 @@ fun WikiPageView(
                                 Button(
                                     "Approve ${open.size}",
                                     { review.approve(open) },
-                                    variant = ButtonVariant.Plain,
                                     size = ButtonSize.Sm
                                 )
                             }

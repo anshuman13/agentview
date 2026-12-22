@@ -69,7 +69,6 @@ import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
@@ -283,7 +282,6 @@ fun McpScreen(hub: Hub, onBack: () -> Unit) {
                                                 query = ""
                                                 setFilter(McpFilter())
                                             },
-                                            variant = ButtonVariant.Plain,
                                             size = ButtonSize.Sm
                                         )
                                     }

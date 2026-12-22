@@ -95,7 +95,6 @@ import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.BadgedIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ContentColor
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
@@ -533,7 +532,7 @@ private fun OfflineBanner(onRetry: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text("Offline. Trying to reconnect…", color = av.onWarnContainer, style = Type.subheadline)
-        Button("Retry", onRetry, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+        Button("Retry", onRetry, size = ButtonSize.Sm)
     }
 }
 

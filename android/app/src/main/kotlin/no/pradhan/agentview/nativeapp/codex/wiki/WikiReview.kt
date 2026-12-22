@@ -174,7 +174,7 @@ private fun ReviewSelectionBar(
     ) {
         IconBtn("close", "Clear selection", onClear)
         Text("$count selected", Modifier.weight(1f), color = av.fg, style = Type.callout)
-        Button("Select all", onAll, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+        Button("Select all", onAll, size = ButtonSize.Sm)
         Button("Approve", onApprove, variant = ButtonVariant.Filled, size = ButtonSize.Sm)
         var reasons by remember { mutableStateOf(false) }
         Box {
@@ -247,7 +247,6 @@ private fun LazyListScope.proposalSections(
                     Button(
                         "Select",
                         { onSelect(s.claims.map { it.key }.toSet()) },
-                        variant = ButtonVariant.Plain,
                         size = ButtonSize.Sm
                     )
                 }

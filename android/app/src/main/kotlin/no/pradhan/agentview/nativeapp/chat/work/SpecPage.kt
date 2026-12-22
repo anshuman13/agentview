@@ -225,7 +225,7 @@ private fun StartBuild(
         onBuild()
     },
     modifier,
-    variant = if (second) ButtonVariant.Gray else ButtonVariant.Filled,
+    variant = if (second) ButtonVariant.Outlined else ButtonVariant.Filled,
     enabled = !hub.readOnly,
     fill = true
 )

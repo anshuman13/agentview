@@ -75,7 +75,6 @@ import no.pradhan.agentview.nativeapp.ops.branchPr
 import no.pradhan.agentview.nativeapp.sessions.rowId
 import no.pradhan.agentview.nativeapp.sessions.rowsById
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.FilePath
 import no.pradhan.agentview.nativeapp.ui.Hairline
@@ -337,7 +336,6 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
                 Button(
                     "Resume",
                     { hub.submit("continue", true) {} },
-                    variant = ButtonVariant.Tinted,
                     icon = "debug-continue"
                 )
             }

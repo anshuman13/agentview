@@ -213,7 +213,7 @@ fun TravelScreen(hub: Hub, onBack: () -> Unit) {
             )
         } else {
             Column(Modifier.fillMaxSize()) {
-                PageHeader("Travel", onBack, icon = "briefcase") {
+                PageHeader("Travel", onBack) {
                     if (data != null) {
                         IconBtn("add", "New trip", { adding = true })
                         MoreButton { close ->

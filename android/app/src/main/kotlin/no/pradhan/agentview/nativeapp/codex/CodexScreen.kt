@@ -583,13 +583,11 @@ private fun CodexTopBar(
     menu: (@Composable (() -> Unit) -> Unit)?,
     area: String? = null
 ) {
-    val icon = area?.let { a -> DRAWER_ROWS.firstOrNull { it.first.key == a }?.third }
     PageHeader(
         title,
         back,
         onMenu = onMenu,
-        trailing = profileLabel,
-        icon = icon
+        trailing = profileLabel
     ) {
         if (onSearch != null) IconBtn("search", if (area == Tasks.key) "Search tasks" else "Search", onSearch)
         if (onDisplay != null) IconBtn("settings", "Display", onDisplay)

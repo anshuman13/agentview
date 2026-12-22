@@ -26,7 +26,6 @@ import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
@@ -36,7 +35,6 @@ import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.SerifTitle
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -116,7 +114,6 @@ internal fun LazyListScope.wikiSearchSection(
                     "Show more ($left)",
                     onMoreClaims,
                     Modifier.padding(start = Tokens.listPad),
-                    variant = ButtonVariant.Plain,
                     size = ButtonSize.Sm
                 )
             }
@@ -148,7 +145,7 @@ internal fun LazyListScope.staleClaims(
         trailing = if (readOnly) {
             null
         } else {
-            { Button("Confirm", { actions.confirmClaim(f) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) }
+            { Button("Confirm", { actions.confirmClaim(f) }, size = ButtonSize.Sm) }
         },
         menu = if (readOnly) {
             null
@@ -221,7 +218,7 @@ internal fun LazyListScope.pageSections(
                 } else {
                     (
                         {
-                            Button("New page", onCreate, variant = ButtonVariant.Tinted)
+                            Button("New page", onCreate)
                         }
                         )
                 }
@@ -325,7 +322,7 @@ internal fun WikiPageHead(
         verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         LayoutRow(verticalAlignment = Alignment.CenterVertically) {
-            Text(pageTitle(page), Modifier.weight(1f), style = SerifTitle)
+            Text(pageTitle(page), Modifier.weight(1f), style = Type.title)
             // The claim cards below sit inside the page margin, so the More glyph takes a card row's end inset
             // to line up with the rows' More buttons.
             Box(Modifier.padding(end = Tokens.listPad)) {

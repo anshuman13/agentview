@@ -12,7 +12,6 @@ import no.pradhan.agentview.nativeapp.codex.meetings.summaryLines
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
@@ -51,7 +50,7 @@ fun QuestionList(rows: List<Question>, now: Long, onOpen: (Row) -> Unit, onResol
                 q.text,
                 "${meetingTitle(q.meeting)} · ${whenText(q.at, now)}",
                 onClick = { onOpen(q.meeting) },
-                trailing = { Button("Resolve", { onResolve(q) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) }
+                trailing = { Button("Resolve", { onResolve(q) }, size = ButtonSize.Sm) }
             )
         }
     }
@@ -71,7 +70,6 @@ fun PinList(pins: List<Row>, ops: CodexOps, onOpen: ((Row) -> Unit)? = null) {
                     Button(
                         "Unpin",
                         { ops.pins.unpin(r) },
-                        variant = ButtonVariant.Plain,
                         size = ButtonSize.Sm
                     )
                 }

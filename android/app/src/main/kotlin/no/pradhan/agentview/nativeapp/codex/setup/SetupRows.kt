@@ -117,7 +117,7 @@ internal fun SignInSteps(setup: SetupState, signing: Signing, modifier: Modifier
             Text(step.why, style = Type.footnote, color = av.err)
             Actions {
                 Button("Try again", { setup.signIn(signing.id, open) }, size = ButtonSize.Sm)
-                Button("Close", setup::cancel, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                Button("Close", setup::cancel, size = ButtonSize.Sm)
             }
         }
     }
@@ -135,7 +135,7 @@ private fun Waiting(text: String, setup: SetupState) {
 
 @Composable
 private fun Cancel(setup: SetupState) =
-    Button("Cancel", setup::cancel, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+    Button("Cancel", setup::cancel, size = ButtonSize.Sm)
 
 @Composable
 private fun PasteCode(setup: SetupState, step: Step.Paste, onOpen: () -> Unit) {

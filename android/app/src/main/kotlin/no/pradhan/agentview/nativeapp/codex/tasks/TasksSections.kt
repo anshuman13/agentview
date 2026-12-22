@@ -68,7 +68,7 @@ internal fun LazyListScope.taskSearchSection(
     if (recentQueries.isNotEmpty()) {
         item {
             SectionHeader("Recent searches") {
-                Button("Clear", { onRecent(clearQueries(recent)) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                Button("Clear", { onRecent(clearQueries(recent)) }, size = ButtonSize.Sm)
             }
         }
         item {
@@ -131,7 +131,7 @@ internal fun LazyListScope.overdueSection(
                     {
                         Button("Move all to today", {
                             actions.moveToToday(rows)
-                        }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                        }, size = ButtonSize.Sm)
                     }
                     )
             } else {
@@ -167,7 +167,7 @@ internal fun LazyListScope.doneSection(
             action = if (open) {
                 (
                     {
-                        Button("Clear", { actions.clear(rows) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                        Button("Clear", { actions.clear(rows) }, size = ButtonSize.Sm)
                     }
                     )
             } else {
@@ -217,7 +217,6 @@ internal fun LazyListScope.daySection(
                     "${d.rows.size - SOURCE_MORE} more",
                     { all = true },
                     Modifier.padding(start = Tokens.listPad),
-                    variant = ButtonVariant.Plain,
                     size = ButtonSize.Sm
                 )
             }
@@ -243,7 +242,6 @@ internal fun LazyListScope.reviewSection(label: String?, rows: List<Row>, meetin
                             Button(
                                 "Open meeting",
                                 { onMeeting(m) },
-                                variant = ButtonVariant.Plain,
                                 size = ButtonSize.Sm
                             )
                         }
@@ -304,7 +302,7 @@ internal fun LazyListScope.reviewSection(label: String?, rows: List<Row>, meetin
                         }, variant = ButtonVariant.Filled, size = ButtonSize.Sm)
                         Button("Dismiss all ${g.rows.size}", {
                             actions.dismissAll(g.rows)
-                        }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                        }, size = ButtonSize.Sm)
                     }
                 }
             }

@@ -69,7 +69,7 @@ class RailItem(val label: String, val selected: Boolean, val onClick: () -> Unit
 @Composable
 fun NavRail(items: List<RailItem>) = NavigationRail(containerColor = av.surface) {
     val colors = NavigationRailItemDefaults.colors(
-        selectedIconColor = av.onSecondaryContainer,
+        selectedIconColor = av.fg,
         selectedTextColor = av.fg,
         indicatorColor = av.selected,
         unselectedIconColor = av.fgMuted,

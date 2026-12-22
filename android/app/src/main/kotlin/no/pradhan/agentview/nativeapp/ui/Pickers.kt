@@ -63,11 +63,11 @@ fun DateDialog(
                             Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
                         }
                     )
-                }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                }, size = ButtonSize.Sm)
             }
         },
         dismissButton = {
-            DisableSelection { Button(dismiss, onDismissButton, variant = ButtonVariant.Plain, size = ButtonSize.Sm) }
+            DisableSelection { Button(dismiss, onDismissButton, size = ButtonSize.Sm) }
         },
     ) { DisableSelection { DatePicker(picker) } }
 }
@@ -97,13 +97,12 @@ fun TimeDialog(
                 Button(
                     confirm,
                     { onConfirm(time.hour, time.minute) },
-                    variant = ButtonVariant.Plain,
                     size = ButtonSize.Sm
                 )
             }
         },
         dismissButton = {
-            DisableSelection { Button(dismiss, onDismissButton, variant = ButtonVariant.Plain, size = ButtonSize.Sm) }
+            DisableSelection { Button(dismiss, onDismissButton, size = ButtonSize.Sm) }
         },
     )
 }

@@ -139,8 +139,7 @@ fun MemoryScreen(hub: Hub, onBack: () -> Unit, modifier: Modifier = Modifier) {
         PageHeader(
             "Memory",
             onBack,
-            trailing = filter.takeIf { it != "all" }?.let(::profileLabel),
-            icon = "lightbulb"
+            trailing = filter.takeIf { it != "all" }?.let(::profileLabel)
         ) {
             MoreButton { close -> ShowItem(hub, filter, close) }
         }

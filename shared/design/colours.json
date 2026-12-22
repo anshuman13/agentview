@@ -32,6 +32,7 @@
     "waiting": { "desktop": ["warn", "modified"], "phone": ["warn", "modified"], "dark": "#b9cad6", "light": "#445562", "werk": "color-warning-ink" },
     "failed": { "desktop": ["err"], "phone": ["err", "diffDel", "synInvalid"], "dark": "#ff9da6", "light": "#9f0712", "werk": "color-error-ink" },
     "agent": { "desktop": ["agent"], "phone": ["agent"], "dark": "#74d4ff", "light": "#0084d1", "werk": "color-sky-300 / color-sky-600" },
+    "needsYou": { "phone": ["needsYou"], "dark": "#e5c07b", "light": "#a36b00", "werk": "ansi-yellow" },
     "work": { "phone": ["work", "info"], "dark": "#51a2ff", "light": "#155dfc", "werk": "color-blue-400 / color-blue-600" },
     "personal": { "phone": ["personal"], "dark": "#8e51ff", "light": "#8e51ff", "werk": "color-violet-500" },
     "primaryContainer": { "phone": ["primaryContainer"], "dark": "#44001b", "light": "#ffe8ec", "werk": "color-accent-2" },

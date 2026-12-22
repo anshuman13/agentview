@@ -260,7 +260,7 @@ Rules for the native app in `android/`. It keeps its own Material look and does 
 |---|---|---|
 | largeTitle | 32/40 | 700 |
 | display | 28/36 | 700 |
-| title | 22/28 | 700 |
+| title | 20/28 | 600 |
 | headline, body | 16/24 | 600, 400 |
 | reading | 16/24 | 400 |
 | callout | 14/20 | 500 |
@@ -272,11 +272,11 @@ Rules for the native app in `android/`. It keeps its own Material look and does 
 - **Chat header** (`ChatHeader`) is 52dp: a hamburger that opens the Sessions tab, a one-line headline title over one muted line with the folder and state, `PercentRing` with the context used, and the chat menu, which starts with New chat. The prompt being read replaces the muted line, and while you scroll down or type the header is that one line, 34dp. Everything above the messages is at most 104dp. The Sessions tab bar (`PillTabBar` below 840dp) is a floating `surface` pill with a 1px `border`, icon above label and a neutral `selected` pill on the active tab; the rail from 840dp takes the same indicator. A selected ListRow is `selected` too, with `fgMutedSelected` meta. The composer (`ComposerBox`) is a one-row pill of Add, field and mic while empty, and a `radiusLg` box with the text over its controls while you type, dictate or have a draft. Dictating, the controls are Cancel, `LevelLine`, Stop and Send.
 - **Running line** (`RunningLine`) sits on a hairline above the composer, 48dp, in footnote text: what runs in the chat in `fg` on the left, other chats in `fgMuted` with a chevron on the right, each its own tap target. Only the words that need the user are `warn`.
 - **Chats sheet** (`ChatsSheet`) is flat: sections of rows on the sheet with `StateIcon`, and one `AskCard` under the first chat that asks something, so no card sits in another. A new card takes no taps for half a second, because it appears where the last answer was given.
-- **Header** is at least 64dp with a 22sp title that wraps and an optional muted subheadline subtitle, and at most one action on a page (more go in a More menu). The scope chip shows only on tab roots, never on a page with a back button. Codex roots have no chip: a Lists button (`menu`, opening the drawer) replaces Back, and the profile label is muted text after the title (`PageHeader` `trailing`).
-- **Sheet** opens with a title row (56dp, 22sp, an optional count and one trailing icon action), and its rows sit in Groups.
+- **Header** is at least 64dp with a 20sp semibold title that wraps and at most two icons at the right (more go in a More menu). There is no icon beside the title. A muted line under it is only for a page whose data has a date that matters. The scope chip shows only on tab roots, never on a page with a back button. Codex roots have no chip: a Lists button (`menu`, opening the drawer) replaces Back, and the profile label is muted text after the title (`PageHeader` `trailing`).
+- **Sheet** opens with a title row (56dp, 20sp, an optional count and one trailing icon action), and its rows sit in Groups.
 - **Menu icons** are 24dp, and a menu opened from a kebab keeps 12dp from the screen edge.
-- **Show all and Copy**: a folded list ends in `ShowAll` (plain small "Show all N" button after the Group, never a row inside it). Copying goes through `rememberCopyText()`, which shows "<what> copied"; only `ui/` calls `setText` (`UiRulesTest`).
-- **Loading and EmptyState**: a loading page shows `Loading` (spinner and one line). A page-level EmptyState has an icon and `small = false`. It fills the height it is given and sits in its middle; in a LazyColumn wrap it in `Box(Modifier.fillParentMaxSize())`. A section's EmptyState is small and sits under its SectionHeader, never inside a Group.
+- **Show all and Copy**: a folded list ends in `ShowAll` or `MoreRow` (a muted line after the rows, never a row inside the Group). Copying goes through `rememberCopyText()`, which shows "<what> copied"; only `ui/` calls `setText` (`UiRulesTest`).
+- **Loading and EmptyState**: a loading page shows `Loading` (spinner and one line). A page-level EmptyState has `small = false`, one line and one button, and starts a third down the window on every page. `FailedState` is the same for an error: what failed, one way on, and the raw text behind "Show details". A section's EmptyState is small and sits under its SectionHeader, never inside a Group.
 
 - **Separation** is by tone (see Colour below): `bg` page, `surface` for bars and cards, `raised` for menus and dialogs. Hairlines only sit between rows of a group.
 - **Reading width**: the Codex tab and the list pages of More (Settings, MCP, Pull Requests, Deploy, Travel; `cappedRoute` in `app/Tabs.kt`) sit in a centred column of at most `pageMax` (760dp) on wider windows. Codex caps its content inside `CodexScreen`, so the Add task button and the snackbar keep the full width. Chat, Sessions, agent and work screens and the tools (Files, Source Control, Terminal, Sketches) use the full width.
@@ -292,7 +292,7 @@ Colours are Material 3 roles. `shared/design/colours.json` sets each value for b
 | container | `surface` | nav bar, rail, terminal |
 | card | `groupCard` | grouped cards and tool result cards: one tone over the page in dark |
 | containerHigh | `raised` | composer, menus, dialogs, pickers, active tab |
-| containerHighest | `sunken` / `hover` | text fields, Gray button, Default and Quiet badges, icon tiles |
+| containerHighest | `sunken` / `hover` | text fields, Default and Quiet badges, icon tiles |
 | onSurface | `fg`, `fgStrong` | text |
 | onSurfaceVariant | `fgMuted`, `metaFg` | secondary text |
 | outline | `fgFaint` / `borderStrong` | icons, disabled, check rings; never text |
@@ -302,7 +302,7 @@ Colours are Material 3 roles. `shared/design/colours.json` sets each value for b
 | onPrimary | `onPrimary` | text on the fill and on `accent` |
 | primaryContainer | `primaryContainer` | the current search match |
 | onPrimaryContainer | `onPrimaryContainer` | FAB glyph |
-| secondaryContainer | `accentSoft` | selected chip, Tinted button, selected row |
+| secondaryContainer | `accentSoft` | selected chip, selected row |
 | onSecondaryContainer | `onSecondaryContainer` | content on those |
 | inverseSurface | `inverseSurface` | snackbar |
 | inverseOnSurface | `inverseOnSurface` | snackbar text |
@@ -312,6 +312,7 @@ Status pairs: the colour is for text and icons on the surfaces; the container ho
 
 | Status | Colour | Container, text on it |
 |---|---|---|
+| needs you | `needsYou` | none: only the ring and the state's word |
 | done | `ok` | `okContainer`, `onOkContainer` |
 | waiting, at risk | `warn` | `warnContainer`, `onWarnContainer` |
 | failed, late | `err` | `errContainer`, `onErrContainer` |
@@ -360,7 +361,7 @@ never import material3.
 
 **Frame and layout**
 - `AgentViewTheme`: the Material theme and `av` colours for light, dark or the system setting; wraps every screen
-- `PageHeader`: title, optional subtitle and at most one action
+- `PageHeader`: title, optional subtitle and at most two icons
 - `SectionHeader`: a group's label and count in the callout style, wraps; `caps = true` gives the uppercase label
 - `Group`, `Card`, `Panel`: grouped rows on a tone, a plain card, and a grey card with a hairline ring
 - `CardGrid`: cards in as many columns as fit
@@ -376,6 +377,13 @@ never import material3.
 - `AvIcon`: a codicon or line icon at a fixed size that ignores the font scale
 
 **Rows**
+- `ItemRow`: the row of tasks, asks, chats, routines and meetings: a `RowLead` (ring, time or blank), a title on one line
+  (two from 1.3 text size), one muted line and one short time. A tap opens it, a tap on the ring completes it, the swipes
+  (`doneSwipe`, `laterSwipe`) are also TalkBack actions, and a long press opens its menu
+- `StateRing`: the ring at the start of a row: needs you `needsYou`, working `agent`, ready `ok`, a plain task `fgMuted`.
+  `stateLine` puts the state's word in its colour on the muted line
+- `itemGroup`, `GroupHeading`, `MoreRow`: a muted heading without a count, the first three rows, then "Show N more". A
+  group without rows is not shown
 - `ListRow`: title and meta that wrap, a leading icon and one trailing slot; with `toggle` the row is a switch, and with
   `onClick` too the row opens and only the switch at its end toggles
 - `SettingsRow`: a label, an optional hint and one trailing control, value or `Chevron`
@@ -384,10 +392,13 @@ never import material3.
 - `TimelineRow`: one step of an itinerary or log on a rail, with its time
 - `RailRow`: one line of the chat's step timeline, a status dot on a hairline rail ([Step timeline](design/patterns.md#step-timeline))
 - `RowLabel`: a short status word at the end of a row, in a status colour
-- `ShowAll`: the "Show all N" button under a folded group
+- `ShowAll`: the muted "Show all N" line under a folded group
 
 **Controls**
-- `Button`, `IconBtn`, `MoreButton`, `Fab`: the buttons; `Fab` is the floating add button
+- `Button`, `IconBtn`, `MoreButton`, `Fab`: the buttons; `Fab` is the floating add button. One `Filled` button per screen,
+  the action the user most likely wants; every other is `Outlined` in the text colour, and `Danger` has a red label. No
+  button is pink
+- `ButtonRow`: buttons side by side between the page's edges, never stacked
 - `Chip`, `ChipRow`: a filter chip, and chips that scroll sideways at the screen margin
 - `Switch`, `Checkbox`, `TextField`, `SearchField`: on/off, a tick, a field with its label and error, a search pill
 - `ThemePicker`: the colour mode as three previews of a chat, System half light and half dark
@@ -405,12 +416,13 @@ never import material3.
 
 **Status**
 - `Badge`: a pill with the status word: waiting, sent, done, failed, late, skipped, new or running. One per row
-- `StateIcon`: the state of a chat or build as one icon (an arc in the agent colour, amber question mark, green or red dot)
+- `StateIcon`: the state of a chat or build as one icon (an arc in the agent colour, yellow question mark, green or red dot)
 - `PercentRing`: a 32dp ring filled to a percent with the number inside, for one share in a header (the context used)
 - `StatusDot`: a dot that dims every other second while running
 - `WorkArc`: an open ring that makes a quarter turn each second, for a step or chat that works for as long as it takes
 - `Tag`: a static status word on its status container (pull request review state)
 - `SwipeLabel`: the colour, icon and label behind a swiped row
+- `FailedState`: what failed, one button and "Show details"
 - `EmptyState`, `Loading`, `Spinner`, `Progress`: nothing here, loading, a short load, and work with a known end
 
 **Cards**

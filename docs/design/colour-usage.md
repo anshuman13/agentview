@@ -18,7 +18,7 @@ example: many-primaries
 ```
 
 ## Status
-- `ok` is green for done, `warn` blue-grey for warnings and at risk, `accent` pink for what needs you, `err` red-pink for failed, late or destructive. A status colour always appears next to a word
+- `ok` is green for done, `warn` blue-grey for warnings and at risk, `accent` pink for what needs you on the desktop and yellow `needsYou` on the phone, `err` red-pink for failed, late or destructive. A status colour always appears next to a word
   or an icon, never alone.
 - A soft tint of a status colour holds a pill, badge or banner: 10% behind coloured text, 14% behind the icon of a tile.
   The phone uses the solid status containers instead.

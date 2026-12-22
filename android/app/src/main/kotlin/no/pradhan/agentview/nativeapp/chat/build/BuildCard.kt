@@ -119,9 +119,9 @@ private fun cardActions(
     return listOfNotNull(
         resume?.let { r ->
             if (asksDesign) {
-                CardAction(SHOW_DESIGN, ButtonVariant.Gray) { hub.showDesign(r.chat) }
+                CardAction(SHOW_DESIGN, ButtonVariant.Outlined) { hub.showDesign(r.chat) }
             } else {
-                CardAction(r.label, ButtonVariant.Gray) {
+                CardAction(r.label, ButtonVariant.Outlined) {
                     hub.post(runCmd(r.run, "resume"), r.chat)
                     onSent("${r.run}:${card.status}")
                 }
@@ -129,9 +129,9 @@ private fun cardActions(
         },
         card.spec?.let { spec ->
             val chat = (card.open as? BuildCardOpen.Chat)?.id.orEmpty()
-            CardAction("Open spec", ButtonVariant.Plain) { hub.shell.spec.value = SpecLink(spec, chat) }
+            CardAction("Open spec", ButtonVariant.Outlined) { hub.shell.spec.value = SpecLink(spec, chat) }
         },
-        go?.let { CardAction("Open", ButtonVariant.Plain, it) },
+        go?.let { CardAction("Open", ButtonVariant.Outlined, it) },
     )
 }
 

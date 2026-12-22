@@ -350,7 +350,6 @@ private fun SpecTasks(hub: Hub, path: String, tasks: List<SpecTask>) {
                             hub.track("action:buildAll")
                             hub.askChat("/build $path")
                         },
-                        variant = ButtonVariant.Plain,
                         size = ButtonSize.Sm,
                         enabled = !hub.readOnly
                     )
@@ -379,7 +378,6 @@ private fun SpecTasks(hub: Hub, path: String, tasks: List<SpecTask>) {
                                 hub.track("action:startTask")
                                 hub.askChat(startTaskPrompt(t, path))
                             },
-                            variant = ButtonVariant.Plain,
                             size = ButtonSize.Sm,
                             enabled = !hub.readOnly
                         )

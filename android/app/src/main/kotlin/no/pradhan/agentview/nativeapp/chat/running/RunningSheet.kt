@@ -154,7 +154,7 @@ private fun NeedsYou(
     val builds = work.builds.filter { it.needs }
     val sides = work.sides.filter { it.needs }
     if (builds.isEmpty() && sides.isEmpty()) return
-    SectionHeader("Needs you", (builds.size + sides.size).toString(), color = av.accent)
+    SectionHeader("Needs you", (builds.size + sides.size).toString(), color = av.needsYou)
     Group {
         Rows(builds, build)
         if (builds.isNotEmpty() && sides.isNotEmpty()) Hairline(lead = true)
@@ -190,7 +190,6 @@ private fun AgentRow(hub: Hub, a: RunningAgent, now: () -> Long, canStop: Boolea
 private fun StopAll(hub: Hub, agents: List<RunningAgent>) = Button(
     "Stop all",
     { agents.forEach { hub.stopTask(it.id) } },
-    variant = ButtonVariant.Plain,
     size = ButtonSize.Sm,
     enabled = !hub.readOnly
 )

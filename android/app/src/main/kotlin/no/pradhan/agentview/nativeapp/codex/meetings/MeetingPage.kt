@@ -83,7 +83,6 @@ import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.SerifTitle
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -368,7 +367,7 @@ private fun MeetingTitle(c: MeetingCtx, state: MState, all: List<Row>, notes: He
     ) {
         if (isEvent(m)) Text("Event", style = Type.footnote, color = av.fgMuted)
         LRow(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-            Text(meetingTitle(m), Modifier.weight(1f), style = SerifTitle)
+            Text(meetingTitle(m), Modifier.weight(1f), style = Type.title)
             if (link != null || copyable || canRead || hasNotes || !c.hub.readOnly) {
                 MoreButton { close ->
                     if (!c.hub.readOnly) {
@@ -509,7 +508,6 @@ private fun LazyListScope.reviewActions(c: MeetingCtx, review: List<Row>) {
                                 "${review.size} added to Today"
                             ) { review.forEach { r -> actions.edit(r, mapOf("status" to "suggested")) } }
                         },
-                        variant = ButtonVariant.Plain,
                         size = ButtonSize.Sm
                     )
                 }
@@ -524,7 +522,7 @@ private fun LazyListScope.meetingSummary(c: MeetingCtx, folds: MeetingFolds) {
     item {
         SectionHeader("Summary", action = {
             if (readable(m, c.now) && !c.hub.readOnly) SummaryFormatButton(c)
-            Button("Pin", { folds.pinning.value = true }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+            Button("Pin", { folds.pinning.value = true }, size = ButtonSize.Sm)
         })
     }
     item { Markdown(m.str("summary").orEmpty(), Modifier.padding(horizontal = Tokens.listPad)) }
@@ -546,7 +544,6 @@ private fun SummaryFormatButton(c: MeetingCtx) {
         Button(
             if (busy) "Rewriting" else "Format",
             { open = true },
-            variant = ButtonVariant.Plain,
             size = ButtonSize.Sm,
             icon = "chevron-down",
             enabled = !busy
@@ -707,7 +704,7 @@ private fun NotesHeader(c: MeetingCtx, all: List<Row>) {
                             "Added ${made.size} ${if (made.size == 1) "action" else "actions"}"
                         ) { made.forEach { c.hub.codex.update(it, mapOf("deleted" to true)) } }
                     }
-                }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                }, size = ButtonSize.Sm)
             }
         }
     )

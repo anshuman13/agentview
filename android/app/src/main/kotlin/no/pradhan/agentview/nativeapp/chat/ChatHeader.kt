@@ -53,7 +53,6 @@ import no.pradhan.agentview.nativeapp.sessions.groupByRepo
 import no.pradhan.agentview.nativeapp.sessions.newChatChoices
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuSeparator
@@ -263,9 +262,9 @@ internal fun BuildHead(
     ) {
         val lines = if (resume == null) 1 else 2
         OneLine(text, Modifier.weight(1f), style = Type.footnote, color = av.fgMuted, lines = lines)
-        if (onTasks != null) Button("Tasks", onTasks, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-        if (onSpec != null) Button("Spec", onSpec, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-        if (onDesign != null) Button("Design", onDesign, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+        if (onTasks != null) Button("Tasks", onTasks, size = ButtonSize.Sm)
+        if (onSpec != null) Button("Spec", onSpec, size = ButtonSize.Sm)
+        if (onDesign != null) Button("Design", onDesign, size = ButtonSize.Sm)
         resume?.let { (label, go) -> Button(label, go, size = ButtonSize.Sm) }
     }
 }
@@ -290,7 +289,7 @@ private fun ChatSubtitle(place: String, live: LiveChat, session: SessionInfo?, r
         }
     }
     val toneColor = when (status.tone) { ChatTone.Running -> av.agent
-        ChatTone.Needs -> av.accent
+        ChatTone.Needs -> av.needsYou
         ChatTone.Failed -> av.err
         ChatTone.Warn -> av.warn
         ChatTone.Idle -> av.fgMuted }

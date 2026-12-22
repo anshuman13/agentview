@@ -48,7 +48,6 @@ import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Fab
 import no.pradhan.agentview.nativeapp.ui.Group
@@ -442,7 +441,7 @@ private fun BoardBody(
                 if (!s.readOnly) {
                     Button("Show all", {
                         act.saveView(s.view.copy(period = Period.All, repo = null))
-                    }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                    }, size = ButtonSize.Sm)
                 }
             }
         }
