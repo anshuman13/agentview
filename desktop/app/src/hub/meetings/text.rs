@@ -1,13 +1,12 @@
-// Notes and summary templates, the series audit, and the Markdown a meeting, its decisions or its agenda copy as.
+// Notes and summary templates, and the Markdown a meeting, its decisions or its agenda copy as.
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-use hubstore::sync::{Row, num, text};
-use jiff::tz::TimeZone;
+use hubstore::sync::{Row, text};
 use regex::Regex;
 
-use super::rules::{Decision, ends, list_of, people_of, series_title, starts};
-use crate::hub::rows::{live, meeting_title, shown_title};
+use super::rules::{Decision, list_of, people_of, series_title, starts};
+use crate::hub::rows::{meeting_title, shown_title};
 use crate::hub::time::local;
 
 pub const NOTES_TEMPLATES: [(&str, &str, &[&str]); 3] = [
@@ -111,111 +110,6 @@ pub fn template_for(m: &Row, series: &[Row], picks: &HashMap<String, String>) ->
     } else {
         "default"
     }
-}
-
-#[derive(Debug, Clone)]
-pub struct SeriesValue {
-    pub title: String,
-    pub latest: Row,
-    pub count: usize,
-    pub hours: f64,
-    pub decisions: usize,
-    pub actions: usize,
-    pub recent_hours: f64,
-    pub quiet: bool,
-}
-
-const HOUR: i64 = 3_600_000;
-const WEEK: i64 = 7 * 24 * HOUR;
-
-fn midnight(t: i64, tz: &TimeZone) -> bool {
-    let z = jiff::Timestamp::from_millisecond(t).map(|s| s.to_zoned(tz.clone()));
-    z.is_ok_and(|z| z.hour() == 0 && z.minute() == 0 && z.second() == 0 && z.subsec_nanosecond() == 0)
-}
-
-// Recurring series of the last eight weeks with their hours, decisions and my actions; quiet ones (time in the last
-// four weeks but nothing decided or taken on) first.
-pub fn series_audit(meetings: &[Row], items: &[Row], now: i64, tz: &TimeZone) -> Vec<SeriesValue> {
-    let mut mine: HashMap<String, usize> = HashMap::new();
-    for r in items {
-        if num(r, "deleted") != 0 || text(r, "meeting_id").is_empty() || !matches!(text(r, "status"), "open" | "done") {
-            continue;
-        }
-        *mine
-            .entry(format!("{}:{}", text(r, "profile"), text(r, "meeting_id")))
-            .or_default() += 1;
-    }
-    let mut order: Vec<String> = Vec::new();
-    let mut rows: HashMap<String, (SeriesValue, usize)> = HashMap::new();
-    for m in live(meetings) {
-        let (Some(s), Some(e)) = (starts(m), ends(m)) else {
-            continue;
-        };
-        if e <= s || s > now || s < now - 8 * WEEK || (midnight(s, tz) && midnight(e, tz)) {
-            continue;
-        }
-        let title = series_title(text(m, "title"));
-        if title.is_empty() {
-            continue;
-        }
-        let k = format!("{}:{title}", text(m, "profile"));
-        let (row, recent_value) = rows.entry(k.clone()).or_insert_with(|| {
-            order.push(k);
-            (
-                SeriesValue {
-                    title: String::new(),
-                    latest: m.clone(),
-                    count: 0,
-                    hours: 0.0,
-                    decisions: 0,
-                    actions: 0,
-                    recent_hours: 0.0,
-                    quiet: false,
-                },
-                0,
-            )
-        });
-        let hours = ((e.min(now) - s) as f64 / HOUR as f64).min(8.0);
-        let decisions = list_of(text(m, "decisions")).len();
-        let actions = mine
-            .get(&format!("{}:{}", text(m, "profile"), text(m, "id")))
-            .copied()
-            .unwrap_or(0);
-        row.count += 1;
-        row.hours += hours;
-        row.decisions += decisions;
-        row.actions += actions;
-        if s >= now - 4 * WEEK {
-            row.recent_hours += hours;
-            *recent_value += decisions + actions;
-        }
-        if s >= starts(&row.latest).unwrap_or(0) {
-            row.latest = m.clone();
-        }
-    }
-    let mut out: Vec<SeriesValue> = order
-        .iter()
-        .filter_map(|k| rows.remove(k))
-        .filter(|(r, _)| r.count > 1)
-        .map(|(mut r, value)| {
-            r.title = meeting_title(&r.latest);
-            r.quiet = r.recent_hours > 0.0 && value == 0;
-            r
-        })
-        .collect();
-    out.sort_by(|a, b| {
-        b.quiet
-            .cmp(&a.quiet)
-            .then_with(|| {
-                if a.quiet {
-                    b.recent_hours.total_cmp(&a.recent_hours)
-                } else {
-                    b.hours.total_cmp(&a.hours)
-                }
-            })
-            .then_with(|| a.title.cmp(&b.title))
-    });
-    out
 }
 
 fn date_of(m: &Row) -> String {

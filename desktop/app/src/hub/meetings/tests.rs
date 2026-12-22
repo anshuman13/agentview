@@ -10,7 +10,7 @@ use super::rules::{
 };
 use super::text::{
     SUMMARY_TEMPLATES, decisions_markdown, notes_template_caret, notes_template_chips, notes_template_text,
-    series_audit, template_for,
+    template_for,
 };
 use crate::hub::time::parse;
 
@@ -256,50 +256,6 @@ fn templates() {
             "{}",
             c["name"]
         );
-    }
-}
-
-#[test]
-fn series_audits() {
-    for c in list(&fixture("series-audit")) {
-        let tz = jiff::tz::TimeZone::get(c["zone"].as_str().unwrap_or("Europe/Oslo")).unwrap();
-        let ms: Vec<Row> = list(&c["meetings"])
-            .iter()
-            .map(|m| {
-                let mut r = row(json!({ "profile": "work", "deleted": 0, "decisions": null }));
-                r.extend(row(m.clone()));
-                r
-            })
-            .collect();
-        let items: Vec<Row> = list(&c["items"])
-            .iter()
-            .map(|i| {
-                let mut r = row(json!({ "profile": "work", "deleted": 0 }));
-                r.extend(row(i.clone()));
-                r
-            })
-            .collect();
-        let got: Vec<Value> = series_audit(&ms, &items, c["now"].as_i64().unwrap(), &tz)
-            .iter()
-            .map(|r| {
-                json!({
-                    "title": r.title, "quiet": r.quiet, "count": r.count, "hours": r.hours,
-                    "recentHours": r.recent_hours, "decisions": r.decisions, "actions": r.actions,
-                    "latest": r.latest["id"],
-                })
-            })
-            .collect();
-        let want: Vec<Value> = list(&c["expected"])
-            .iter()
-            .map(|e| {
-                let mut e = e.clone();
-                for k in ["hours", "recentHours"] {
-                    e[k] = json!(e[k].as_f64().unwrap());
-                }
-                e
-            })
-            .collect();
-        assert_eq!(json!(got), json!(want), "{}", c["name"]);
     }
 }
 

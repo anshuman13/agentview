@@ -375,10 +375,7 @@ impl Render for Meetings {
         let body = match self.view.clone() {
             View::List if self.mode == Mode::Log => self.log_view(cx).into_any_element(),
             View::List if self.mode == Mode::Week => self.week_view(cx).into_any_element(),
-            View::List if self.mode != Mode::List => {
-                let sheet = self.sheet(cx);
-                kit::held(self.mode_head(&sheet, cx), self.mode_list(cx)).into_any_element()
-            }
+            View::List if self.mode == Mode::Load => self.load_view(cx).into_any_element(),
             View::List => kit::held(self.list_head(cx), self.list_el(cx)).into_any_element(),
             View::Meeting(k) => match self.find(&k, cx) {
                 Some(m) => self.page_list(m, cx).into_any_element(),

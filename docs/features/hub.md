@@ -250,8 +250,10 @@ on a person opens their page.
   the older one is muted and links to it; Hide changed in the series menu leaves those out. A click opens the meeting at the
   decision. The icon copies what shows as Markdown, and a row's menu has Copy, Open meeting and Add to Library, which
   proposes the decision on the page it or its meeting names, or on a new proposed page with the meeting's name
-- **Load** has the hours of the last 4 weeks, how many meetings were recorded, who and which series took the most
-  time, and the series value over 8 weeks (`series-audit.json`)
+- **Load** says how many hours of this week go to meetings, coming ones included, and how far that is from the average of the
+  earlier weeks with meetings, over a bar for each of 8 weeks. Where the time goes has the series of the last 4 weeks with
+  their hours, how often and how long they met, and the decisions and actions that came out. It is sorted by hours or by Least
+  came out of it. Most time with is folded under it, and the foot says how many of the meetings were recorded
 - **Week** is a report of one week, Monday to Sunday: Done, Decided (by meeting, as in Decisions) and Still open. Still open
   has each task once with why: it waits on someone, slipped from a day of this week, comes from a meeting of this week, was
   moved 3 times or is over 30 days old. Sent mail without an answer is there too. `‹ ›` steps to earlier weeks, which have

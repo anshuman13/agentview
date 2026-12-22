@@ -1,17 +1,14 @@
-// The Meetings list's modes. Decisions is in decisions.rs and Week in week.rs. Load (where the time went) is here: it is
-// blocks of lines, as are a topic's history and the parts of a person's page, so one row draws them all.
+// The Meetings list's modes, each in its own file but the list, and the blocks of lines that a topic's history and the
+// parts of a person's page are made of, so one row draws them all.
 use std::rc::Rc;
 
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, text};
-use jiff::tz::TimeZone;
 
 use super::acts::with_menu;
 use super::list::{header, icon_line};
-use super::load::{self, hours_text};
-use super::rules::{DAY, people_of};
-use super::text::series_audit;
+use super::rules::people_of;
 use super::topics::{self, Kind};
 use super::{Meetings, View};
 use crate::hub::home::OpenTask;
@@ -21,8 +18,8 @@ use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title, shown_title};
 use crate::hub::search::{self, Open};
 use crate::hub::tasks::actions;
-use crate::hub::time::{at_time, local, when};
-use crate::hub::wiki::index::{ago, plural};
+use crate::hub::time::{at_time, when};
+use crate::hub::wiki::index::ago;
 use crate::hub::wiki::rules::page_of;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
@@ -31,7 +28,6 @@ use crate::theme::{Theme, kit, tokens};
 const SHOWN: usize = 8;
 // Who a decision can be raised with from the log.
 const RAISE_TO: usize = 6;
-const BAR_W: Pixels = px(180.);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
@@ -59,8 +55,6 @@ impl Mode {
 pub enum To {
     Nothing,
     Meeting(Row),
-    Series(Row),
-    Person(String),
     Task(Row),
     Claim(Row),
     Link(String),
@@ -70,8 +64,6 @@ pub struct Line {
     pub label: String,
     pub meta: String,
     icon: Option<&'static str>,
-    // How full its bar is, 0 to 1.
-    bar: Option<f32>,
     flag: Option<&'static str>,
     // Something said in the meeting it opens, so it can become a task or a point.
     said: bool,
@@ -84,7 +76,6 @@ impl Line {
             label: label.into(),
             meta: meta.into(),
             icon: None,
-            bar: None,
             flag: None,
             said: false,
             to,
@@ -157,18 +148,6 @@ impl Block {
     }
 }
 
-// What a mode shows.
-#[derive(Default)]
-pub struct Sheet {
-    sub: String,
-    pub blocks: Vec<Block>,
-    empty: String,
-}
-
-fn short_day(t: i64) -> String {
-    local(t).strftime("%-d %b").to_string()
-}
-
 // Row `i` of the `n` rows in a card.
 fn in_card(row: Stateful<Div>, i: usize, n: usize, c: &Colors) -> Div {
     card_row(row.into_any_element(), i == 0, i + 1 == n, Some(kit::ROW_PAD), c)
@@ -176,85 +155,6 @@ fn in_card(row: Stateful<Div>, i: usize, n: usize, c: &Colors) -> Div {
 
 fn from_meeting(m: &Row, at: i64, now: i64) -> String {
     format!("{} \u{b7} {}", meeting_title(m), when(at, now))
-}
-
-fn load_sheet(meetings: &[Row], items: &[Row], now: i64) -> Sheet {
-    let load = load::load(meetings, items, now);
-    let recorded: usize = load.weeks.iter().map(|w| w.recorded).sum();
-    let total = recorded + load.weeks.iter().map(|w| w.unrecorded).sum::<usize>();
-    let empty = "No meetings in the last 4 weeks".to_string();
-    if total == 0 {
-        return Sheet {
-            empty,
-            ..Default::default()
-        };
-    }
-    let most = load.weeks.iter().map(|w| w.hours).fold(1., f64::max);
-    let weeks = load.weeks.iter().map(|w| Line {
-        bar: Some((w.hours / most) as f32),
-        ..Line::new(
-            format!("Week of {}", short_day(w.start)),
-            hours_text(w.hours),
-            To::Nothing,
-        )
-    });
-    let people = load
-        .people
-        .iter()
-        .map(|(name, hours)| Line::new(name.clone(), hours_text(*hours), To::Person(name.clone())));
-    let series = load.series.iter().map(|s| {
-        let change = match s.change {
-            None => "new".to_string(),
-            Some(n) => format!("{n:+}"),
-        };
-        let mut meta = vec![format!("{} min ({change})", s.minutes)];
-        if s.total > 0 {
-            meta.insert(0, format!("{} of {} done", s.done, s.total));
-        }
-        if let Some(at) = s.oldest_open {
-            meta.insert(1, format!("oldest open {}d", ((now - at) / DAY).max(0)));
-        }
-        Line::new(
-            meeting_title(&s.latest),
-            meta.join(" \u{b7} "),
-            To::Series(s.latest.clone()),
-        )
-    });
-    let audit = series_audit(meetings, items, now, &TimeZone::system());
-    let audit = audit.into_iter().map(|s| {
-        let meta = if s.quiet {
-            format!(
-                "Nothing for you lately \u{b7} {} in 4 weeks",
-                hours_text(s.recent_hours)
-            )
-        } else {
-            let parts = [
-                plural(s.count, "meeting"),
-                hours_text(s.hours),
-                plural(s.decisions, "decision"),
-                format!("{} for me", plural(s.actions, "action")),
-            ];
-            parts.join(" \u{b7} ")
-        };
-        Line {
-            flag: s.quiet.then_some("Quiet"),
-            ..Line::new(s.title, meta, To::Series(s.latest))
-        }
-    });
-    Sheet {
-        sub: format!(
-            "{recorded} of {total} meetings recorded ({}%)",
-            (recorded as f64 / total as f64 * 100.).round()
-        ),
-        blocks: vec![
-            Block::new("Last 4 weeks", usize::MAX, weeks).uncounted(),
-            Block::new("Most time with", usize::MAX, people).uncounted(),
-            Block::new("Time by series, against the 4 weeks before", usize::MAX, series).uncounted(),
-            Block::new("Series value, last 8 weeks", usize::MAX, audit).uncounted(),
-        ],
-        empty,
-        ..Default::default()
-    }
 }
 
 // The questions and the history of the one topic that narrows the list.
@@ -281,29 +181,7 @@ fn topic_blocks(topic: &str, meetings: &[Row], facts: &[Row], now: i64) -> Vec<B
     out
 }
 
-#[derive(Clone, Copy)]
-enum Item {
-    Empty,
-    Label(usize),
-    Line(usize, usize),
-    All(usize),
-}
-
 impl Meetings {
-    pub(super) fn sheet(&self, cx: &App) -> Rc<Sheet> {
-        let k = (self.hub.read(cx).stamp(), self.mode);
-        self.sheet.get(k, || {
-            let hub = self.hub.read(cx);
-            let (meetings, items, now) = (hub.rows("meetings"), hub.rows("items"), now_ms());
-            let mut sheet = match self.mode {
-                Mode::Load => load_sheet(meetings, items, now),
-                Mode::List | Mode::Log | Mode::Week => Sheet::default(),
-            };
-            sheet.blocks.retain(|b| !b.lines.is_empty());
-            sheet
-        })
-    }
-
     // What the list shows above its meetings while one topic narrows it.
     pub(super) fn history(&self, cx: &App) -> Rc<Vec<Block>> {
         let topic = match self.topics.on.as_slice() {
@@ -339,34 +217,10 @@ impl Meetings {
         }
     }
 
-    // The keys of the lines in screen order, for the cursor.
-    pub(super) fn line_keys(&self, cx: &App) -> Vec<String> {
-        let sheet = self.sheet(cx);
-        let of = |b: &Block| {
-            (0..self.shown_of(b))
-                .map(|i| format!("{}:{i}", b.label))
-                .collect::<Vec<_>>()
-        };
-        sheet.blocks.iter().flat_map(of).collect()
-    }
-
-    pub(super) fn open_line_at(&mut self, k: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let sheet = self.sheet(cx);
-        let to = k.rsplit_once(':').and_then(|(label, i)| {
-            let b = sheet.blocks.iter().find(|b| b.label == label)?;
-            b.lines.get(i.parse::<usize>().ok()?)
-        });
-        if let Some(l) = to {
-            self.follow_line(&l.to, window, cx);
-        }
-    }
-
     fn follow_line(&mut self, to: &To, window: &mut Window, cx: &mut Context<Self>) {
         match to {
             To::Nothing => {}
             To::Meeting(m) => self.go(View::Meeting(key(m)), window, cx),
-            To::Series(m) => self.open_series(m, window, cx),
-            To::Person(name) => self.go(View::Person(name.clone()), window, cx),
             To::Task(r) => cx.emit(OpenTask(r.clone())),
             To::Claim(f) => {
                 let (kind, id) = match page_of(f) {
@@ -435,23 +289,14 @@ impl Meetings {
             }))
     }
 
-    // One line: its text, bar, note and flag, a task's check, and the menu of what it is.
+    // One line: its text, note and flag, a task's check, and the menu of what it is.
     fn line_el(&self, id: &str, l: &Line, cx: &mut Context<Self>) -> (Stateful<Div>, Option<Rc<Vec<Entry>>>) {
         let c = Theme::of(cx).c;
         let to = l.to.clone();
         let mut row = icon_line(SharedString::from(id.to_string()), l.icon, l.label.clone(), None, &c);
-        if let Some(full) = l.bar {
-            let track = div().flex_none().w(BAR_W).h(px(6.)).rounded_full().bg(c.card_hover);
-            row = row.child(track.child(div().h_full().w(relative(full)).rounded_full().bg(c.primary)));
-        }
         row = row
             .when(!l.meta.is_empty(), |d| {
-                d.child(
-                    kit::meta(l.meta.clone(), c.fg_muted)
-                        .max_w(px(320.))
-                        // The bars of a block end at one place.
-                        .when(l.bar.is_some(), |d| d.w(px(48.)).text_right()),
-                )
+                d.child(kit::meta(l.meta.clone(), c.fg_muted).max_w(px(320.)))
             })
             .children(l.flag.map(|f| kit::pill(f, c.warn)));
 
@@ -516,10 +361,7 @@ impl Meetings {
         let c = Theme::of(cx).c;
         let id = format!("{}:{i}", b.label);
         let (row, entries) = self.line_el(&id, &b.lines[i], cx);
-        let row = row
-            .px(kit::ROW_PAD)
-            .rounded_none()
-            .when(self.cursor.as_ref() == Some(&id), |d| d.bg(c.list_focus_selected));
+        let row = row.px(kit::ROW_PAD).rounded_none();
         let row = match &entries {
             Some(e) => row.group(kit::ROW_GROUP).child(menu::button(&id, e.clone())),
             None => row,
@@ -556,55 +398,5 @@ impl Meetings {
             .on_click(cx.listener(move |p, _, _, cx| p.set_mode(m, cx)))
         });
         kit::title_bar("Meetings", None, &c).child(kit::segmented(items, &c))
-    }
-
-    pub(super) fn mode_head(&self, sheet: &Sheet, cx: &mut Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
-        let tools = div()
-            .flex()
-            .items_center()
-            .gap(tokens::SPACE_8)
-            .min_h(px(28.))
-            .child(div().flex_1().text_color(c.fg_muted).child(sheet.sub.clone()));
-        div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_12)
-            .child(self.title_el(cx))
-            .child(tools)
-    }
-
-    pub(super) fn mode_list(&self, cx: &mut Context<Self>) -> List {
-        let sheet = self.sheet(cx);
-        let mut items = vec![];
-        let mut cursor = None;
-        for (i, b) in sheet.blocks.iter().enumerate() {
-            items.push((Item::Label(i), format!("label:{}", b.label)));
-            let shown = self.shown_of(b);
-            for j in 0..shown {
-                let k = format!("{}:{j}", b.label);
-                if self.cursor.as_ref() == Some(&k) {
-                    cursor = Some(items.len());
-                }
-                items.push((Item::Line(i, j), k));
-            }
-            if shown < b.lines.len() {
-                items.push((Item::All(i), format!("all:{}", b.label)));
-            }
-        }
-        if sheet.blocks.is_empty() {
-            items.push((Item::Empty, "empty".into()));
-        }
-        let (items, rows): (Vec<Item>, Vec<_>) = items.into_iter().map(|(i, k)| (i, (k, None))).unzip();
-        self.list.set(rows, cursor);
-        self.list.view(cx.processor(move |p: &mut Self, i: usize, _, cx| {
-            let el = match items[i] {
-                Item::Empty => in_column(kit::empty(sheet.empty.clone(), &Theme::of(cx).c), px(28.)),
-                Item::Label(b) => p.card_label(&sheet.blocks[b], cx),
-                Item::Line(b, j) => div().child(p.card_line(&sheet.blocks[b], j, cx)),
-                Item::All(b) => p.card_all(&sheet.blocks[b], cx),
-            };
-            el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
-        }))
     }
 }

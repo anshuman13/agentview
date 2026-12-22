@@ -42,7 +42,8 @@ use crate::shell::history::Spot;
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
 use decisions::Decisions;
-use modes::{Block, Mode, Sheet};
+use load::LoadView;
+use modes::{Block, Mode};
 use page::{Prep, Said};
 use people::{Person, Series};
 use rules::{Entry, series_title};
@@ -99,6 +100,7 @@ pub struct Meetings {
     chips: Vec<&'static str>,
     mode: Mode,
     decisions: Decisions,
+    load: LoadView,
     week: WeekView,
     topics: Topics,
     // The field that adds a topic, while it shows.
@@ -114,7 +116,6 @@ pub struct Meetings {
     opened: HashSet<String>,
     // What the views compute from all rows, by the hub's stamp and what they show.
     shown: Memo<Shown, Vec<(String, Vec<ListRow>)>>,
-    sheet: Memo<((u64, i64), Mode), Sheet>,
     history: Memo<((u64, i64), String), Vec<Block>>,
     // How much is new on each topic.
     fresh: Memo<Tracked, Vec<usize>>,
@@ -241,6 +242,7 @@ impl Meetings {
             chips: Vec::new(),
             mode: Mode::List,
             decisions,
+            load: LoadView::default(),
             week: WeekView::default(),
             topics: Topics::open(dir),
             tracking: false,
@@ -252,7 +254,6 @@ impl Meetings {
             page: LongList::default(),
             opened: HashSet::new(),
             shown: Memo::default(),
-            sheet: Memo::default(),
             history: Memo::default(),
             fresh: Memo::default(),
             in_series: Memo::default(),
@@ -407,7 +408,7 @@ impl Meetings {
         match self.mode {
             Mode::List => {}
             Mode::Log => return self.log_keys(cx),
-            Mode::Load => return self.line_keys(cx),
+            Mode::Load => return self.load_keys(cx),
             Mode::Week => return self.week_keys(cx),
         }
         self.rows(cx)
@@ -548,7 +549,7 @@ impl Meetings {
         match self.mode {
             Mode::List => {}
             Mode::Log => return self.open_log_key(&k, window, cx),
-            Mode::Load => return self.open_line_at(&k, window, cx),
+            Mode::Load => return self.open_load_key(&k, window, cx),
             Mode::Week => return self.open_week_key(&k, window, cx),
         }
         match k.strip_prefix("fold:") {
@@ -796,8 +797,8 @@ impl Meetings {
         let blocks: Vec<Value> = match &self.view {
             View::List if self.mode == Mode::List => self.history(cx).iter().map(block).collect(),
             View::List if self.mode == Mode::Log => self.log_state(cx),
-            View::List if self.mode == Mode::Week => self.week_state(cx),
-            View::List => self.sheet(cx).blocks.iter().map(block).collect(),
+            View::List if self.mode == Mode::Load => self.load_state(cx),
+            View::List => self.week_state(cx),
             View::Person(name) => {
                 let who = self.person_of(name, cx);
                 who.between.iter().chain([&who.claims]).map(block).collect()
