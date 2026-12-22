@@ -185,7 +185,7 @@ mod tests {
     // Over the test macro that gpui_kit exports.
     use core::prelude::v1::test;
 
-    use super::super::rules::{TxnFilter, last_txn};
+    use super::super::rules::{TxnFilter, last_trade, last_txn};
     use super::*;
 
     fn txn(date: &str, key: &str) -> Txn {
@@ -256,6 +256,14 @@ mod tests {
         );
         all.push(of("2026-12-01", "sell", "EXC"));
         assert_eq!(no_trades(&all, now), None);
+        // A dividend after it is no trade, and of one day the first on the page counts.
+        all.push(of("2026-12-02", "dividend", "EXC"));
+        all.push(Txn {
+            key: "0".into(),
+            ..of("2026-12-01", "buy", "ABC")
+        });
+        assert_eq!(last_trade(&all).map(|t| t.symbol.as_str()), Some("ABC"));
+        assert_eq!(last_trade(&all[..4]), None);
     }
 
     #[test]

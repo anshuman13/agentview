@@ -88,7 +88,8 @@ Point at a chart, or click it and use Left and Right (with Shift a week), to rea
 Transactions has a card per day, the newest first, with 25 rows or a little more before Show all, since no day is cut. The
 search looks in names and symbols, and the filter button holds one type and one account; what they find shows in full. A
 row opens the page of a stock you hold or watch. Currency exchanges show only with the filter Exchange, and do not count as the
-latest transaction. Without a buy or sell the page says since which day none is known, with Add statement.
+latest transaction. The row on Portfolio that opens the page names the last buy or sell with its day, or without one the day
+of the latest transaction. Without a buy or sell the page says since which day none is known, with Add statement.
 
 Dividends and fees has a bar per year for the last six, with the year's dividends over it and "-" where none are known; point at a
 year for its tax, fees and interest. The daily sync has no dividends: without a statement the page says so and lists the fees. Under it is what every holding paid in all years.

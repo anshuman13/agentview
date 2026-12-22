@@ -9,8 +9,8 @@ use super::data::{Account, Bar, FinanceData, Quote};
 use super::edit::empty_with;
 use super::market::{Line, PERIODS, Period, Today, cut, realised_in, rebased, today_change};
 use super::rules::{
-    Share, SyncFailure, YearTotals, accounts_failure, dividends_and_fees, last_txn, older_day, since_purchase,
-    staleness, summary, sync_error_hint,
+    Share, SyncFailure, YearTotals, accounts_failure, dividends_and_fees, last_trade, last_txn, older_day,
+    since_purchase, staleness, summary, sync_error_hint,
 };
 use super::view::{
     Group, Row, error_line, link, list_row, nb, nok, note, pct1, period_words, signed_nok, tone, value_row, when,
@@ -315,6 +315,11 @@ impl Finance {
                 Some((of_year("realised"), signed_nok(Some(gain)), tone(Some(gain), &c)))
             }
             "transactions" => {
+                if let Some(t) = last_trade(&d.txns) {
+                    let done = if t.kind == "buy" { "bought" } else { "sold" };
+                    let what = if t.name.is_empty() { &t.symbol } else { &t.name };
+                    return Some((format!("{done} {what}"), day_text(&t.date, now_ms()), c.fg_strong));
+                }
                 let last = last_txn(&d.txns)?;
                 Some(("latest".into(), day_text(last, now_ms()), c.fg_strong))
             }

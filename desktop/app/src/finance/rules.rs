@@ -364,6 +364,12 @@ pub fn last_txn(txns: &[Txn]) -> Option<&str> {
     txns.iter().filter(|t| !is_exchange(t)).map(|t| t.date.as_str()).max()
 }
 
+// The last buy or sell; of one day the one that stands first on the page.
+pub fn last_trade(txns: &[Txn]) -> Option<&Txn> {
+    let trades = txns.iter().filter(|t| t.kind == "buy" || t.kind == "sell");
+    trades.min_by(|a, b| b.date.cmp(&a.date).then_with(|| a.key.cmp(&b.key)))
+}
+
 // Said when no buy or sell is known. The sync reaches back to its first row of any kind.
 pub fn no_trades(txns: &[Txn], now: i64) -> Option<String> {
     if txns.iter().any(|t| t.kind == "buy" || t.kind == "sell") {
