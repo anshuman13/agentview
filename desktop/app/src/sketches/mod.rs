@@ -30,6 +30,8 @@ const PHONE: (f32, f32) = (390., 844.);
 const STAGE_PAD: Pixels = px(16.);
 // Where a row's separator starts: its padding, the 28px tile and the gap.
 const ROW_INSET: Pixels = px(54.);
+// Two lines: the title and when it changed.
+const ROW_H: Pixels = px(57.);
 // What the preview's document reports once loaded, for the test bridge: a native view is not in `shot`.
 const PROBE: &str = "JSON.stringify({theme: document.documentElement.dataset.theme, w: innerWidth, h: innerHeight, text: (document.body && document.body.innerText || '').slice(0, 60)})";
 
@@ -543,7 +545,7 @@ impl Sketches {
                 .flex()
                 .items_center()
                 .gap(tokens::SPACE_12)
-                .min_h(kit::ROW_MIN)
+                .min_h(ROW_H)
                 .px(kit::ROW_PAD)
                 .py(tokens::SPACE_6)
                 .child(kit::tile("edit", c.accent))
@@ -570,7 +572,7 @@ impl Sketches {
                 .flex()
                 .items_center()
                 .gap(tokens::SPACE_12)
-                .min_h(kit::ROW_MIN)
+                .min_h(ROW_H)
                 .px(kit::ROW_PAD)
                 .bg(c.err.opacity(0.08))
                 .child(kit::tile("trash", c.err))
@@ -678,7 +680,7 @@ impl Sketches {
             .as_ref()
             .and_then(|r| shown.iter().position(|f| f.name == *r));
         let row = cx.processor(move |s, i: usize, _, cx| s.row_el(i, &shown[i], cx));
-        let card = list_in_view(n, kit::ROW_MIN, ROW_INSET, field, &c, row);
+        let card = list_in_view(n, ROW_H, ROW_INSET, field, &c, row);
         column.child(if n == 0 {
             kit::group(
                 kit::section(label, &c),
