@@ -1,9 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex.overview
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,46 +11,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
-import no.pradhan.agentview.nativeapp.codex.TaskRowView
 import no.pradhan.agentview.nativeapp.codex.clock
-import no.pradhan.agentview.nativeapp.codex.meetingTitle
-import no.pradhan.agentview.nativeapp.codex.meetings.isLive
-import no.pradhan.agentview.nativeapp.codex.meetings.joinMinutes
-import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
-import no.pradhan.agentview.nativeapp.codex.setup.setupSection
-import no.pradhan.agentview.nativeapp.codex.tasks.Split
-import no.pradhan.agentview.nativeapp.codex.tasks.split
-import no.pradhan.agentview.nativeapp.net.LiveChat
-import no.pradhan.agentview.nativeapp.sessions.NeedsRow
-import no.pradhan.agentview.nativeapp.sessions.everyChat
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Badge
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.GroupHeading
+import no.pradhan.agentview.nativeapp.ui.ItemRow
+import no.pradhan.agentview.nativeapp.ui.MoreRow
+import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -62,35 +38,6 @@ import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 
-private class HomeData(
-    val s: Split,
-    val today: Today,
-    val asks: Cut<Row>,
-    val undated: Cut<Row>
-) {
-    val empty get() = asks.rows.isEmpty() && today.entries.isEmpty() && undated.rows.isEmpty()
-}
-
-@Composable
-private fun rememberHomeData(st: CodexState, profile: String?, now: Long, brief: Boolean): HomeData {
-    val minute = now / MINUTE_MS
-    val s = remember(st.items, profile, minute) { split(st.items, profile, now) }
-    val mt = remember(st.meetings, profile, minute) { meetingsOf(st.meetings, profile, now) }
-    val today = remember(s, mt, brief) {
-        overviewToday(s, listOfNotNull(mt.next).filter { it !in mt.today } + mt.today, now, brief)
-    }
-    val asks = remember(st.items, profile, minute) { homeAsks(st.items, profile, now) }
-    val undated = remember(st.items, profile) { homeUndated(st.items, profile) }
-    return HomeData(s, today, asks, undated)
-}
-
-@Composable
-private fun rememberHomeChats(hub: Hub): Cut<NeedsRow> {
-    val live by hub.store.state.select { it.live }
-    val ws by hub.workspace.collectAsStateWithLifecycle()
-    return remember(live, ws.saved) { homeChats(everyChat(live, ws.saved)) }
-}
-
 private const val MORNING_READ = "morning:read"
 
 // Where a tap on Home leads. onTasks takes the Tasks group to scroll to.
@@ -98,11 +45,12 @@ class HomeLinks(
     val onOpen: (Row) -> Unit,
     val onMeeting: (Row) -> Unit,
     val onTasks: (String?) -> Unit,
-    val onRoute: (String) -> Unit
+    val onGoThrough: () -> Unit,
+    val onStatus: () -> Unit
 )
 
-// Home is the inbox: chats that need you or finished, what setup needs, asks from people, today with the unread morning
-// brief first, then the tasks without a date. Everything scrolls, the status line too.
+// Home is what needs you, then the day (HomeLists.kt): the meeting that is on or about to start, the first rows of what
+// needs you, the first of today with an unread morning brief before them, and at the end what is broken.
 @Composable
 fun OverviewPage(
     hub: Hub,
@@ -112,16 +60,17 @@ fun OverviewPage(
     actions: TaskActions,
     links: HomeLinks
 ) {
+    val minute = now / MINUTE_MS
     var read by remember { mutableStateOf(hub.prefs.getStringSet(MORNING_READ, emptySet()).orEmpty()) }
-    val mornings = remember(st.briefs, profile, now / MINUTE_MS) { morningBriefs(st.briefs, profile, now) }
+    val mornings = remember(st.briefs, profile, minute) { morningBriefs(st.briefs, profile, now) }
     val unread = mornings.filter { it.key !in read }
     var reading by remember { mutableStateOf<List<Row>?>(null) }
-    val d = rememberHomeData(st, profile, now, unread.isNotEmpty())
-    val chats = rememberHomeChats(hub)
+    val live by hub.store.state.select { it.live }
+    val lists = remember(live, st.items, st.meetings, profile, minute, unread.isEmpty()) {
+        homeLists(HomeRows(live, st.items, st.meetings), profile, now, unread.isNotEmpty())
+    }
     val connected by hub.connected.collectAsStateWithLifecycle()
     WhileStarted(connected) { if (connected) hub.setup.look() }
-    val scope = rememberCoroutineScope()
-    val open = { c: LiveChat -> scope.openChat(hub, c) }
     val brief = unread.firstOrNull()?.let { b ->
         BriefRow(liveBrief(st, b, now).headline) {
             reading = unread
@@ -129,55 +78,55 @@ fun OverviewPage(
             hub.prefs.edit().putStringSet(MORNING_READ, read).apply()
         }
     }
+    val fault = faultLine(hub.setup.rows, st.scans)
     LazyColumn(Modifier.fillMaxSize()) {
-        item(key = "status") { StatusLine(hub, st, now, { links.onTasks(null) }, links.onRoute) }
-        chatSection(chats, now, open) { hub.link.value = DeepLink(view = "sessions") }
-        setupSection(hub)
-        askSection(d.asks, now, actions, links)
-        todaySection(d, now, actions, brief, links)
-        undatedSection(d.undated, now, actions, links)
-        if (chats.rows.isEmpty() && hub.setup.rows.isEmpty() && d.empty) {
-            item(key = "nothing") { EmptyState("Nothing needs you") }
+        lists.soon?.let { m -> item(key = "soon") { SoonMeeting(m, now) { links.onMeeting(m) } } }
+        needsSection(lists.needs, now, actions, links) { hub.link.value = DeepLink(chat = it) }
+        todaySection(lists, brief) { d ->
+            TodayRow(d, now, profile == null, actions) {
+                if (d.row.table == "meetings") links.onMeeting(d.row) else links.onOpen(d.row)
+            }
         }
-        item(key = "end") { Spacer(Modifier.padding(bottom = Tokens.sp20)) }
+        val left = leftLine(lists.more, lists.earlier)
+        if (left != null) item(key = "left") { MoreRow(left, { links.onTasks(null) }) }
+        if (left == null && brief == null && lists.quiet) {
+            item(key = "nothing") { EmptyState("Nothing needs you", small = false) }
+        }
+        if (fault != null) item(key = "fault") { MoreRow(fault, links.onStatus, start = Tokens.listPad) }
     }
     reading?.let { MorningSheet(st, it, profile, now) { reading = null } }
 }
 
-private fun CoroutineScope.openChat(hub: Hub, c: LiveChat) {
-    if (hub.store.state.value.live.any { it.id == c.id }) {
-        hub.link.value = DeepLink(chat = c.id)
-    } else {
-        launch { if (hub.openSaved(c.id)) hub.link.value = DeepLink(view = "agents") }
-    }
-}
-
-private fun LazyListScope.chatSection(
-    chats: Cut<NeedsRow>,
+private fun LazyListScope.needsSection(
+    needs: List<Need>,
     now: Long,
-    onOpen: (LiveChat) -> Unit,
-    onMore: () -> Unit
+    actions: TaskActions,
+    links: HomeLinks,
+    onChat: (String) -> Unit
 ) {
-    if (chats.rows.isEmpty()) return
-    item(key = "chats") { SectionHeader("Needs you") }
-    items(chats.rows, key = { "chat:${it.chat.id}" }) { r -> HomeChatRow(r, now) { onOpen(r.chat) } }
-    if (chats.more > 0) item(key = "chats:more") { MoreLine("${chats.more} more in Sessions", onMore) }
-}
-
-private fun LazyListScope.askSection(asks: Cut<Row>, now: Long, actions: TaskActions, links: HomeLinks) {
-    if (asks.rows.isEmpty()) return
-    item(key = "asks") { SectionHeader("Asks from people") }
-    items(asks.rows, key = { "ask:${it.key}" }) { r -> AskRow(r, now, actions) { links.onOpen(r) } }
-    if (asks.more > 0) item(key = "asks:more") { MoreLine("${asks.more} more in Tasks") { links.onTasks(null) } }
-}
-
-private fun LazyListScope.undatedSection(rows: Cut<Row>, now: Long, actions: TaskActions, links: HomeLinks) {
-    if (rows.rows.isEmpty()) return
-    item(key = "undated") { SectionHeader("No date") }
-    items(rows.rows, key = { "undated:${it.key}" }) { r ->
-        TaskRowView(r, now, actions) { links.onOpen(r) }
+    if (needs.isEmpty()) return
+    item(key = "needs") { GroupHeading("Needs you") }
+    items(needs.take(NEEDS_ROWS), key = { it.key }) { n ->
+        NeedRow(n, now, actions) {
+            when (n) {
+                is Need.Chat -> onChat(n.chat.id)
+                is Need.Ask -> links.onOpen(n.row)
+                is Need.Confirm -> links.onOpen(n.row)
+            }
+        }
     }
-    if (rows.more > 0) item(key = "undated:more") { MoreLine("${rows.more} more in Tasks") { links.onTasks("nodate") } }
+    if (needs.size > 1) item(key = "go") { MoreRow("Go through all ${needs.size}", links.onGoThrough) }
+}
+
+private fun LazyListScope.todaySection(lists: HomeLists, brief: BriefRow?, row: @Composable (DayRow) -> Unit) {
+    if (lists.today.isEmpty() && brief == null) return
+    item(key = "today") { GroupHeading("Today") }
+    if (brief != null) {
+        item(key = "brief") {
+            ItemRow("Morning brief", brief.onOpen, RowLead.Time(""), line = brief.meta.ifEmpty { null })
+        }
+    }
+    items(lists.today, key = { "${it.row.table}:${it.row.key}" }) { row(it) }
 }
 
 private class BriefRow(val meta: String, val onOpen: () -> Unit)
@@ -256,93 +205,3 @@ private fun TaskLines(st: CodexState, b: Row, label: String, list: List<TaskRow>
         }
     }
 }
-
-private fun LazyListScope.todaySection(
-    d: HomeData,
-    now: Long,
-    actions: TaskActions,
-    brief: BriefRow?,
-    links: HomeLinks
-) {
-    val entries = d.today.entries
-    if (entries.isEmpty()) return
-    val done = todayDone(d.s, now)
-    val folded = entries.firstOrNull { it.kind == "fold" }?.keys?.mapNotNull { d.today.rows[it] }
-    item(key = "today") {
-        val head: (@Composable RowScope.() -> Unit)? =
-            if (done == null && folded == null) null else { { TodayHead(folded, done, actions) } }
-        SectionHeader("Today", action = head)
-    }
-    item(key = "today:rows") {
-        Column {
-            entries.forEach { x ->
-                val row = x.key?.let { d.today.rows[it] }
-                when {
-                    x.kind == "brief" -> brief?.let { BriefListRow(it) }
-                    x.kind == "fold" -> OverdueFoldRow(x.keys.size) { links.onTasks(null) }
-                    x.kind == "more" -> MoreLine("${x.count} more in Tasks") { links.onTasks(null) }
-                    row == null -> {}
-                    x.kind == "meeting" -> MeetingRow(row, now) { links.onMeeting(row) }
-                    else -> TaskRowView(row, now, actions, todayLate = x.kind == "late") {
-                        links.onOpen(row)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TodayHead(folded: List<Row>?, done: String?, actions: TaskActions) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        if (folded != null) {
-            Button("Move ${folded.size} overdue to today", {
-                actions.moveToToday(folded)
-            }, size = ButtonSize.Sm)
-        }
-        if (done != null) Badge(done, BadgeTone.Quiet)
-    }
-}
-
-@Composable
-private fun BriefListRow(b: BriefRow) = ListRow(
-    "Morning brief",
-    b.meta.ifEmpty { null },
-    leading = { AvIcon("note") },
-    dense = true,
-    onClick = b.onOpen
-)
-
-@Composable
-private fun MeetingRow(m: Row, now: Long, onClick: () -> Unit) {
-    val live = isLive(m, now)
-    val soon = joinMinutes(m, now)
-    val link = safeHref(m.str("calendar_url"))
-    val uri = LocalUriHandler.current
-    val meta = if (soon != null) "Starts in $soon min" else clock(m.startsAt!!)
-    ListRow(
-        meetingTitle(m),
-        meta,
-        leading = { AvIcon("calendar") },
-        clamp = ROW_TITLE_LINES,
-        dense = true,
-        onClick = onClick,
-        trailing = {
-            if (live) Badge("Live", BadgeTone.Running)
-            if (link != null && (live || soon != null)) {
-                Button("Join", {
-                    uri.openUri(link)
-                }, icon = "device-camera-video", variant = ButtonVariant.Filled, size = ButtonSize.Sm)
-            }
-        }
-    )
-}
-
-@Composable
-private fun OverdueFoldRow(count: Int, onClick: () -> Unit) = ListRow(
-    "$count overdue",
-    "Open Tasks to go through them",
-    leading = { AvIcon("warning", tint = av.err) },
-    dense = true,
-    onClick = onClick
-)

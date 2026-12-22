@@ -362,6 +362,7 @@ never import material3.
 **Frame and layout**
 - `AgentViewTheme`: the Material theme and `av` colours for light, dark or the system setting; wraps every screen
 - `PageHeader`: title, optional subtitle and at most two icons
+- `CloseHeader`: the header of a page over the whole screen: a cross, a short muted text in the middle and one action
 - `SectionHeader`: a group's label and count in the callout style, wraps; `caps = true` gives the uppercase label
 - `Group`, `Card`, `Panel`: grouped rows on a tone, a plain card, and a grey card with a hairline ring
 - `CardGrid`: cards in as many columns as fit

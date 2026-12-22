@@ -6,11 +6,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import no.pradhan.agentview.nativeapp.codex.overview.PlainRow
-import no.pradhan.agentview.nativeapp.codex.overview.TodayEntry
 import no.pradhan.agentview.nativeapp.codex.overview.TodayTaskText
-import no.pradhan.agentview.nativeapp.codex.overview.UpNextPick
-import no.pradhan.agentview.nativeapp.codex.overview.todayRows
 import no.pradhan.agentview.nativeapp.codex.overview.todayTaskText
 import no.pradhan.agentview.nativeapp.codex.tasks.taskDay
 import org.junit.Assert.assertEquals
@@ -25,17 +21,6 @@ class OverviewLogicTest {
             it
         ).atZone(codexZone).toInstant().toEpochMilli()
     }
-    private fun rows(c: JsonObject, k: String) = c.getValue(
-        k
-    ).jsonArray.map { it.jsonObject }.map {
-        PlainRow(
-            it.getValue("key").jsonPrimitive.content,
-            time(it, "at"),
-            time(it, "ends_at"),
-            it["status"]?.jsonPrimitive?.contentOrNull,
-            it["rank"]?.jsonPrimitive?.content?.toLong()
-        )
-    }
 
     @Test fun taskDaySharedCases() {
         codexZone = ZoneId.of("Europe/Oslo")
@@ -46,41 +31,6 @@ class OverviewLogicTest {
             val out = c.getValue("out").jsonPrimitive.content
             val want = if (out[0].isDigit()) time(c, "out").toString() else out
             assertEquals(c.getValue("name").jsonPrimitive.content, want, taskDay(time(c, "at"), time(c, "now")!!))
-        }
-    }
-
-    @Test fun todayRowsSharedCases() {
-        codexZone = ZoneId.of("Europe/Oslo")
-        val cases = Json.parseToJsonElement(
-            File("../../shared/fixtures/today-rows.json").readText()
-        ).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
-        for (c in cases) {
-            val p = c.getValue("pick").jsonObject
-            val pick = UpNextPick(
-                p["meeting"]?.jsonPrimitive?.contentOrNull,
-                p["task"]?.jsonPrimitive?.contentOrNull,
-                p["lead"]?.jsonPrimitive?.contentOrNull
-            )
-            val want = c.getValue("out").jsonArray.map { it.jsonObject }.map { o ->
-                TodayEntry(
-                    o.getValue("kind").jsonPrimitive.content,
-                    o["key"]?.jsonPrimitive?.contentOrNull,
-                    o["keys"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(),
-                    o["count"]?.jsonPrimitive?.content?.toInt() ?: 0
-                )
-            }
-            assertEquals(
-                c.getValue("name").jsonPrimitive.content,
-                want,
-                todayRows(
-                    rows(c, "overdue"),
-                    rows(c, "meetings"),
-                    rows(c, "tasks"),
-                    pick,
-                    time(c, "now")!!,
-                    c["brief"]?.jsonPrimitive?.content?.toBoolean() ?: false
-                )
-            )
         }
     }
 

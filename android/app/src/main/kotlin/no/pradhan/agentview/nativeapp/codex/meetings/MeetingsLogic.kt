@@ -656,11 +656,6 @@ fun countdown(m: Row, now: Long): String? {
 
 fun isLive(m: Row, now: Long) = m.startsAt!! <= now && (m.endsAt ?: m.startsAt!!) > now
 
-fun joinMinutes(m: Row, now: Long): Long? {
-    val left = m.startsAt!! - now
-    return if (left in 1..600_000) (left + MINUTE_MS - 1) / MINUTE_MS else null
-}
-
 fun meetingMeta(m: Row, now: Long, noDay: Boolean = false): String {
     val day = if (!noDay && (m.startsAt!! >= dayEnd(now) || m.startsAt!! < dayStart(now))) {
         "${DateTimeFormatter.ofPattern(

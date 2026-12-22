@@ -13,6 +13,9 @@ class ShellState {
     val navHidden = MutableStateFlow(false)
     val composing = MutableStateFlow(false)
     val addTask = MutableStateFlow(false)
+
+    // The Codex Status sheet, opened from Home's fault line and the Lists drawer.
+    val status = MutableStateFlow(false)
     val snackFloor = SnackFloor()
     val codexRoute = MutableStateFlow<String?>(null)
 

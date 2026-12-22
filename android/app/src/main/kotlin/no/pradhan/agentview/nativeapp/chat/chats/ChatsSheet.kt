@@ -13,8 +13,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.NewChatFromHeader
@@ -40,6 +38,7 @@ import no.pradhan.agentview.nativeapp.ui.StateIcon
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.noTaps
 
 // The other open chats. The first one that asks something shows its card, so answering clears the queue from the top.
 @Composable
@@ -111,19 +110,13 @@ private fun Asking(hub: Hub, r: NeedsRow, onOpen: () -> Unit) {
 
 // Takes no taps at first: it appears where the last answer was given, and a double tap there must not answer this one.
 @Composable
-private fun Answer(hub: Hub, chat: String, asked: Pending) = key(asked.id) {
+internal fun Answer(hub: Hub, chat: String, asked: Pending) = key(asked.id) {
     var ready by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(TAP_GUARD_MS)
         ready = true
     }
-    val guard = Modifier.pointerInput(ready) {
-        if (ready) return@pointerInput
-        awaitPointerEventScope {
-            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
-        }
-    }
-    Box(Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp8).then(guard)) {
+    Box(Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp8).noTaps(!ready)) {
         CompositionLocalProvider(LocalCardChat provides chat) { PendingAsk(asked, "", hub) }
     }
 }

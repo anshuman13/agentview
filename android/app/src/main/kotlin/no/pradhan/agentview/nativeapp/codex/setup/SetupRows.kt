@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -36,15 +34,20 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 
-fun LazyListScope.setupSection(hub: Hub) {
+// What setup still needs or what broke, each with its fix, first in the Status sheet. onLeave closes the sheet when a
+// fix is on another page.
+@Composable
+internal fun SetupList(hub: Hub, onLeave: () -> Unit) {
     val rows = hub.setup.rows
     if (rows.isEmpty()) return
-    item(key = "setup") { SectionHeader("Setup") }
-    items(rows, key = { "setup:${it.id}" }) { SetupRowView(hub, it) }
+    Column {
+        SectionHeader("Setup")
+        rows.forEach { SetupRowView(hub, it, onLeave) }
+    }
 }
 
 @Composable
-private fun SetupRowView(hub: Hub, row: SetupRow) {
+private fun SetupRowView(hub: Hub, row: SetupRow, onLeave: () -> Unit) {
     val setup = hub.setup
     val action = if (hub.readOnly) null else row.button
     val signing = setup.signingOf(row)
@@ -58,7 +61,7 @@ private fun SetupRowView(hub: Hub, row: SetupRow) {
             trailing = {
                 when {
                     setup.busy == row.id -> Note("Working")
-                    action != null && signing == null -> ActionButton(hub, row, action)
+                    action != null && signing == null -> ActionButton(hub, row, action, onLeave)
                 }
             }
         )
@@ -77,7 +80,7 @@ private fun Under(setup: SetupState, why: String?, signing: Signing?) = Column(
 }
 
 @Composable
-private fun ActionButton(hub: Hub, row: SetupRow, action: SetupAction) {
+private fun ActionButton(hub: Hub, row: SetupRow, action: SetupAction, onLeave: () -> Unit) {
     val uri = LocalUriHandler.current
     val copy = rememberCopyText()
     val terminal = action.kind == "terminal"
@@ -87,7 +90,10 @@ private fun ActionButton(hub: Hub, row: SetupRow, action: SetupAction) {
             "terminal" -> copy(action.value, "Command", "Run it in a terminal on the Mac")
             "post" -> hub.setup.post(row, action.value)
             "connectors" -> hub.openConnectors(action.value) { if (it) hub.notify("claude.ai opened on the Mac") }
-            "page" -> hub.link.value = DeepLink(page = "settings", slug = action.value)
+            "page" -> {
+                onLeave()
+                hub.link.value = DeepLink(page = "settings", slug = action.value)
+            }
             else -> hub.setup.recheck(row)
         }
     }, size = ButtonSize.Sm)

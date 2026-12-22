@@ -7,15 +7,15 @@ exist on both sides are checked by one `shared/fixtures/*.json` list. Rows belon
 ## Codex
 
 On the desktop the pages are rows of the Codex view in the sidebar (`desktop/app/src/hub/`), with the Ask bar under each
-page. On the phone a Lists button opens a drawer with Home, Tasks, Meetings, Library, Routines and, under Other, Board;
-each header's More menu has Show (All, Work, Personal).
+page. On the phone a Lists button opens a drawer with Home, Tasks, Meetings, Library, Routines and, under Other, Board
+and Status; every header but Home's has Show (All, Work, Personal) in its More menu, and Status has it under Settings.
 
-The phone's Home has a status line with up to three facts: new tasks, chats running, then the sync error, the paused
-reason or "Synced 18:50" (`codex/overview/StatusFact.kt`). A tap opens the Status sheet: Activity, Routines and Settings
-with Sync now and each scan, where the failed scans come first and a calendar has Reconnect. On Home a failing scan is a
-Setup row. While the hub cannot be reached a banner says how old the data is. While a scan is held by an account's usage
-limit, a line names it and the time the limit ends. On the desktop a line under the Ask bar says "Not synced, your
-changes stay on this Mac: ..." until a sync succeeds; edits are kept and sent then.
+The phone's Status sheet (`codex/overview/StatusSheet.kt`) opens from the drawer and from Home's last line. It starts
+with the Setup rows, then has Activity, Routines and Settings with Sync now, a paused scan's reason and each scan, where
+the failed scans come first and a calendar has Reconnect. While the hub cannot be reached a banner says how old the data
+is. While a scan is held by an account's usage limit, a line names it and the time the limit ends. On the desktop a line
+under the Ask bar says "Not synced, your changes stay on this Mac: ..." until a sync succeeds; edits are kept and sent
+then.
 
 On the desktop a task's title and description, a meeting's notes, a card's title and a routine's fields save when they
 lose the focus and when the app quits (`desktop/app/src/held.rs`). An open field that was not typed in follows a change
@@ -45,7 +45,7 @@ its newer value for a field that was not typed in, and shows the line under a fi
   what the chat says it does), and its progress with its number of agents. A click opens the chat, "N more in Sessions"
   the Sessions list. While the page is open rows keep their order and a new one goes last. A list without rows does not
   show. An empty chat has the same Needs you list, without Running
-- **Today** has the overdue tasks, then the rest of today's meetings and the timed tasks in time order, then the date-only
+- **Today** (desktop) has the overdue tasks, then the rest of today's meetings and the timed tasks in time order, then the date-only
   tasks due today. Undated tasks are one last row "N without a date" that opens Tasks. Three or more overdue tasks fold
   into "N overdue", with Move overdue to today in the header. Seven rows show, then "N more in Tasks"
   (`shared/fixtures/today-rows.json`)
@@ -57,9 +57,9 @@ its newer value for a field that was not typed in, and shows the line under a fi
 - **Plan your day** (desktop) proposes slots for today's estimated tasks in the free work gaps, with Accept and Accept all
 - **Titles**: a task shows its title, else the first non-blank line of its text (120 characters), else "Untitled"
   (`shared/fixtures/shown-title.json`)
-- **Setup** (`desktop/app/src/hub/setup/`, on the phone `codex/setup/`): what AgentView still needs, on Home
-  under the chats that need you, and on the desktop also above the box of an empty chat: each row of `GET
-  /api/setup` that is not ok, as one sentence with one button. With nothing to do it does not show. It is read when Home
+- **Setup** (`desktop/app/src/hub/setup/`, on the phone `codex/setup/`): what AgentView still needs, on
+  the desktop on Home under the chats that need you and above the box of an empty chat: each row of `GET
+  /api/setup` that is not ok, as one sentence with one button. On the phone the rows are in the Status sheet. With nothing to do it does not show. It is read when Home
   or an empty chat opens and when the window becomes the active one, at most once a minute, and again after Try again,
   Check again or a sign-in. Reconnect opens the connectors on claude.ai, a terminal action runs in the chat's terminal,
   Show address opens Settings > Macs, and Show accounts, on the row for two Claude accounts with the same login, opens
@@ -73,17 +73,22 @@ its newer value for a field that was not typed in, and shows the line under a fi
   ([models.md](models.md#personal-and-work-claude-accounts)) and, on the desktop, for Codex
 - **Desktop**: a task row opens the task on Tasks, a meeting row the meeting, and the circle marks a task done. It has no
   row menus or Undo
-- **Phone**: the inbox (`codex/overview/InboxLogic.kt`), in this order. A section without rows does not show, and with
-  nothing at all Home shows one line
-  - **Needs you**: up to 3 chats and builds, open or closed, that need you, failed or finished since you looked, in the
-    order of [What needs you](layout.md#chat-lists), with what each asks or last said, or Failed. A tap opens the chat,
-    "N more in Sessions" the list. Running chats are only counted in the status line
-  - **Setup**: the rows above
-  - **Asks from people**: the 5 newest open Slack and mail asks without a date, those of one person together, then "N
-    more in Tasks". The circle or a swipe right is Done, a swipe left Not mine. Reply opens the task when it has a draft
-    to send in Slack, else the thread. A snoozed ask moves to its day
-  - **Today**: the same list as above. Rows swipe and have the Tasks menu
-  - **No date**: the 5 newest other tasks without a date, in place of the "N without a date" row, then "N more in Tasks"
+- **Phone**: what needs you, then the day (`codex/overview/HomeLists.kt`). The title is the date. A part without rows
+  does not show, and with nothing at all Home shows one line
+  - **The meeting** that is on or starts within 30 minutes is a card with Join
+  - **Needs you**: chats that wait for an answer, open Slack and mail asks without a date, and tasks to confirm, in that
+    order with the asks that have a drafted reply first, and the newest first in each. Three rows show, then "Go through
+    all N". Failed and finished chats are only in Sessions. The circle or a swipe right is Done, a swipe left Later; on a
+    task to confirm the swipes are Add and Not mine. A long press has the rest
+  - **Today**: an unread morning brief, then meetings that are not over and tasks by time, then what has no clock time,
+    then tasks whose time has passed. Three rows show. The last line, "2 more today, 4 from earlier days", opens Tasks
+  - **A fault** is one muted last line, "Work calendar is not syncing", that opens Status. A part that was never set up
+    is only in Status
+- **Go through** (phone, `codex/overview/GoThrough.kt`) shows what needs you one at a time over the whole screen, in Home's
+  order as it was when it opened. An ask has its message, the drafted reply with Edit and Send, or Write a reply (in the
+  app for Slack, in the thread for mail), and Done, Later and Not mine; a chat has its own answers and Open chat; a task to
+  confirm Add and Not mine. After an action the next slides in, and Undo slides back. A swipe goes on without deciding.
+  Only a tap on Send posts a reply; text typed and not sent is kept as the draft
 
 ### Ask bar
 

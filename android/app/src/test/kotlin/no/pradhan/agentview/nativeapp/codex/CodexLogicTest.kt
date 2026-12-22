@@ -3,7 +3,6 @@ package no.pradhan.agentview.nativeapp.codex
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.codex.meetings.countdown
-import no.pradhan.agentview.nativeapp.codex.meetings.joinMinutes
 import no.pradhan.agentview.nativeapp.codex.meetings.meetingMeta
 import no.pradhan.agentview.nativeapp.codex.overview.TranscriptHit
 import no.pradhan.agentview.nativeapp.codex.overview.meetingsOf
@@ -248,8 +247,6 @@ class CodexLogicTest {
         assertEquals("Fri, 6 Nov, 09:00 - 10:00", meetingMeta(yesterday, NOW))
         assertEquals("09:00 - 10:00", meetingMeta(yesterday, NOW, noDay = true))
         assertEquals("08:00 - 09:00", meetingMeta(ms1[0], NOW))
-        assertEquals(4L, joinMinutes(meeting("j", NOW + 3 * 60_000 + 1, NOW + 9_000_000), NOW))
-        assertNull(joinMinutes(m.nextLater!!, NOW))
         assertEquals("later", meetingsOf(ms1.filter { it.id != "live" }, WORK, NOW).next!!.id)
         val both = ms1 + meeting("later", ms(2026, 11, 7, 14), ms(2026, 11, 7, 15), PERSONAL)
         assertEquals(listOf("over", "live", "later", "p"), meetingsOf(both, null, NOW).today.map { it.id })

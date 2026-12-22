@@ -62,9 +62,12 @@ import no.pradhan.agentview.nativeapp.codex.board.boardCards
 import no.pradhan.agentview.nativeapp.codex.board.rememberCardInfo
 import no.pradhan.agentview.nativeapp.codex.meetings.meetings
 import no.pradhan.agentview.nativeapp.codex.overview.AskBar
+import no.pradhan.agentview.nativeapp.codex.overview.GO_THROUGH
+import no.pradhan.agentview.nativeapp.codex.overview.GoThroughPage
 import no.pradhan.agentview.nativeapp.codex.overview.HomeLinks
 import no.pradhan.agentview.nativeapp.codex.overview.OverviewPage
-import no.pradhan.agentview.nativeapp.codex.overview.TASKS_SEEN
+import no.pradhan.agentview.nativeapp.codex.overview.StatusSheet
+import no.pradhan.agentview.nativeapp.codex.overview.homeTitle
 import no.pradhan.agentview.nativeapp.codex.sheets.AddSheet
 import no.pradhan.agentview.nativeapp.codex.sheets.EditorSheet
 import no.pradhan.agentview.nativeapp.codex.tasks.meetingTitles
@@ -99,15 +102,6 @@ import no.pradhan.agentview.nativeapp.ui.rememberSideDrawer
 import no.pradhan.agentview.nativeapp.ui.select
 
 private const val SYNC_EVERY_MS = 30_000L
-
-private fun greeting(now: Long) = when (
-    hourOf(
-        now
-    )
-) { in 0..4 -> "Good night"
-    in 5..11 -> "Good morning"
-    in 12..16 -> "Good afternoon"
-    else -> "Good evening" }
 
 private fun fabShown(page: CodexPage) = page == Tasks
 
@@ -264,10 +258,19 @@ fun CodexScreen(hub: Hub) {
 
     val titles = remember(st.meetings) { meetingTitles(st.meetings) }
     CompositionLocalProvider(LocalMeetingTitles provides titles) {
-        SideDrawer(drawerState, { ListsDrawer(nav.page, go) }, Modifier.clipToBounds()) {
+        val status = {
+            hub.shell.status.value = true
+            scope.launch { drawerState.close() }
+            Unit
+        }
+        SideDrawer(drawerState, { ListsDrawer(nav.page, go, status) }, Modifier.clipToBounds()) {
             Box(Modifier.fillMaxSize().background(av.bg)) {
                 Column(Modifier.align(Alignment.TopCenter).widthIn(max = Tokens.pageMax).fillMaxSize()) {
-                    CodexHeader(hub, st, nav, profile, filterKey, now) { scope.launch { drawerState.openWithMotion() } }
+                    if (nav.route != GO_THROUGH) {
+                        CodexHeader(hub, st, nav, profile, filterKey, now) {
+                            scope.launch { drawerState.openWithMotion() }
+                        }
+                    }
                     if (st.reconnecting) {
                         Group { ListRow("Reconnecting to the hub…", syncedAt(st.lastSync, now), muted = true) }
                     } else {
@@ -318,7 +321,7 @@ private fun CodexHeader(
     CodexTopBar(
         title = when {
             extra != null -> routeTitle(extra, st)
-            page == Overview -> greeting(now)
+            page == Overview -> homeTitle(now)
             else -> DRAWER_ROWS.firstOrNull { it.first == page }?.second.orEmpty()
         },
         back = if (nav.sub) nav::back else null,
@@ -330,7 +333,7 @@ private fun CodexHeader(
             else -> null
         },
         onDisplay = if (nav.route == null && page == Board) { { nav.boardDisplay = true } } else null,
-        menu = withShow(hub, filterKey, nav.route == null && !nav.sub && page != Search && !nav.searching) {
+        menu = withShow(hub, filterKey, nav.route == null && page != Overview && page != Search && !nav.searching) {
             pageMenu(hub, nav, profile, now)
         },
         area = page.key.takeIf { nav.route == null },
@@ -383,7 +386,7 @@ private val DRAWER_ROWS = listOf(
 )
 
 @Composable
-private fun ListsDrawer(page: CodexPage, go: (CodexPage) -> Unit) {
+private fun ListsDrawer(page: CodexPage, go: (CodexPage) -> Unit, onStatus: () -> Unit) {
     Column(
         Modifier.fillMaxSize().padding(vertical = Tokens.sp8),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp2)
@@ -407,19 +410,23 @@ private fun ListsDrawer(page: CodexPage, go: (CodexPage) -> Unit) {
                     )
                 )
             }
-            ListRow(
-                if (page == id) AnnotatedString(label, SpanStyle(fontWeight = FontWeight.Medium)) else label,
-                leading = { AvIcon(icon) },
-                // The icon box is as wide as the glyph, so icon, title and Other all start 24dp in.
-                leadMin = Tokens.icon,
-                selected = page == id,
-                compact = true,
-                modifier = Modifier.padding(horizontal = Tokens.sp4).clip(RoundedCornerShape(Tokens.radius)),
-                onClick = { go(id) },
-            )
+            DrawerRow(label, icon, page == id) { go(id) }
         }
+        DrawerRow("Status", "pulse", false, onStatus)
     }
 }
+
+@Composable
+private fun DrawerRow(label: String, icon: String, on: Boolean, onClick: () -> Unit) = ListRow(
+    if (on) AnnotatedString(label, SpanStyle(fontWeight = FontWeight.Medium)) else label,
+    leading = { AvIcon(icon) },
+    // The icon box is as wide as the glyph, so icon, title and Other all start 24dp in.
+    leadMin = Tokens.icon,
+    selected = on,
+    compact = true,
+    modifier = Modifier.padding(horizontal = Tokens.sp4).clip(RoundedCornerShape(Tokens.radius)),
+    onClick = onClick
+)
 
 @Composable
 private fun CodexBody(
@@ -450,10 +457,6 @@ private fun CodexBody(
         kept.remove(it)
     }
     extra?.let { kept += it }
-    // Opening Tasks marks the thread tasks seen, so the status line stops counting them as new.
-    LaunchedEffect(page) {
-        if (page == Tasks) hub.prefs.edit().putLong(TASKS_SEEN, System.currentTimeMillis()).apply()
-    }
     when {
         !st.loaded -> Loading("Loading Codex…")
         extra == "search" -> SearchPage(st, profile, searchQuery, {
@@ -462,6 +465,7 @@ private fun CodexBody(
         }, searchScope, {
             searchScope = it
         }, nav::openRow, meeting, nav::push, hub.meetings::searchTranscripts, searchRecent, setRecent)
+        extra == GO_THROUGH -> GoThroughPage(hub, st, profile, now, ops.replies, nav::openRow, nav::pop)
         extra != null -> pages.SaveableStateProvider(
             extra
         ) {
@@ -489,7 +493,7 @@ private fun CodexBody(
             HomeLinks(nav::openRow, meeting, {
                 tasksAt = it
                 nav.page = Tasks
-            }, nav::push)
+            }, { nav.push(GO_THROUGH) }, { hub.shell.status.value = true })
         )
         page == Tasks -> TasksPage(st, profile, now, actions, nav.searching, nav.query, searchRecent, setRecent, {
             nav.query = it
@@ -562,6 +566,13 @@ private fun CodexSheetsHost(
         LaunchedEffect(Unit) { hub.refreshWorkspace() }
         val (here, choices) = newChatChoices(groupByRepo(live, ws), ws, sessionCwd)
         NewChatSheet(hub, null, choices, onDismiss = { chatText = null }, initial = here, text = text)
+    }
+    val status by hub.shell.status.collectAsStateWithLifecycle()
+    if (status) {
+        StatusSheet(hub, st, now, { hub.shell.status.value = false }) {
+            hub.shell.status.value = false
+            nav.push(it)
+        }
     }
     if (nav.adding) {
         AddSheet(hub, profile, now, {

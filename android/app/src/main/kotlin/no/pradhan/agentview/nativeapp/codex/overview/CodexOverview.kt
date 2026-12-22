@@ -94,40 +94,6 @@ fun todayDone(s: Split, now: Long) = doneCount(
     (dueToday(s, now) + s.overdue).filter { it.status == "open" && it.at != null }.distinctBy { it.key }.size
 )
 
-// The Today list from todayRows, with each entry's row by key. Tasks without a date are not in it: Home lists them on
-// their own.
-class Today(
-    val entries: List<TodayEntry>,
-    val rows: Map<String, Row>
-)
-
-fun overviewToday(
-    s: Split,
-    meetings: List<Row>,
-    now: Long,
-    brief: Boolean = false
-): Today {
-    val due = dueToday(s, now).filter { it.status == "open" && it.at != null }
-    val late = s.overdue.filter { it.status == "open" }
-    val todo = due.sortedBy { it.at ?: 0L }
-    val plain = { r: Row -> PlainRow(r.key, r.at, status = r.status) }
-    val timed = meetings.filter { it.startsAt != null }
-    val entries = todayRows(
-        late.map(plain),
-        timed.map {
-            PlainRow(it.key, it.startsAt, it.endsAt)
-        },
-        todo.map(plain),
-        UpNextPick(null, null, null),
-        now,
-        brief = brief
-    )
-    return Today(
-        entries,
-        (late + todo + timed).associateBy { it.key }
-    )
-}
-
 // A weekly goal is an item with status goal; the planning board replaced the goal pages, the rows stay and search
 // leaves them out of tasks.
 const val GOAL = "goal"

@@ -137,7 +137,7 @@ private fun AskField(hub: Hub, text: String, mode: AskMode, onPhoto: (String) ->
             text,
             hub::setCodexDraft,
             Modifier.weight(1f),
-            placeholder = if (uploading > 0) "Uploading image…" else "Add a task, ask or type /",
+            placeholder = if (uploading > 0) "Uploading image…" else "Add a task or ask",
             maxLines = MAX_LINES,
             pill = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
