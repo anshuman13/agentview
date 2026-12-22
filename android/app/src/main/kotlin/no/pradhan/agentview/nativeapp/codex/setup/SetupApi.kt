@@ -13,6 +13,8 @@ private const val SIGN_IN = "/api/signin"
 class SetupApi(private val api: Api) {
     suspend fun rows() = attempt { protocolJson.decodeFromString<List<SetupRow>>(api.get("/api/setup")) }
 
+    suspend fun accounts() = attempt { protocolJson.decodeFromString<ClaudeAccounts>(api.get("/api/setup/accounts")) }
+
     suspend fun run(path: String) = attempt { api.post(path, "") }
 
     suspend fun signIn(id: String) = signIn { api.post(SIGN_IN, buildJsonObject { put("id", id) }.toString()) }

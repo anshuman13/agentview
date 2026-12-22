@@ -21,11 +21,18 @@ class SetupState(private val scope: CoroutineScope, private val api: SetupApi) {
         private set
     var signing by mutableStateOf<Signing?>(null)
         private set
+
+    // The Claude accounts in Settings, read when its Models page opens and after a sign-in.
+    var accounts by mutableStateOf<ClaudeAccounts?>(null)
+        private set
+    var accountsFailed by mutableStateOf<String?>(null)
+        private set
     private var last = 0L
 
     // Count the requests: the answer to an earlier one is dropped.
     private var reads = 0
     private var asks = 0
+    private var accountReads = 0
 
     fun signingOf(row: SetupRow) = signing?.takeIf { row.button?.kind == "signin" && it.id == row.button?.value }
 
@@ -38,7 +45,10 @@ class SetupState(private val scope: CoroutineScope, private val api: SetupApi) {
     fun reset() {
         reads++
         asks++
+        accountReads++
         last = 0
+        accounts = null
+        accountsFailed = null
         rows = emptyList()
         busy = null
         failed = null
@@ -58,6 +68,16 @@ class SetupState(private val scope: CoroutineScope, private val api: SetupApi) {
                 last = 0
                 if (acted != null) failed = acted to failure(it)
             }
+        }
+    }
+
+    fun readAccounts() {
+        val n = ++accountReads
+        scope.launch {
+            val got = api.accounts()
+            if (n != accountReads) return@launch
+            got.onSuccess { accounts = it }
+            accountsFailed = got.exceptionOrNull()?.let(::failure)
         }
     }
 
@@ -81,11 +101,14 @@ class SetupState(private val scope: CoroutineScope, private val api: SetupApi) {
         }
     }
 
-    // Starts the sign-in on the Mac and opens its page here. Only one runs, so another one ends.
+    // Starts the sign-in on the Mac. Codex's page opens here; Claude's waits for the user to pick the browser, since it
+    // approves the account that browser is signed in to. Only one runs, so another one ends.
     fun signIn(id: String, open: (String) -> Unit) {
         if (signing?.let { it.id != id } == true) cancel()
         failed = null
-        ask(id, Step.Starting, { api.signIn(id) }) { reply -> started(reply).also { it.page?.let(open) } }
+        ask(id, Step.Starting, { api.signIn(id) }) { reply ->
+            started(reply).also { if (it is Step.Type) open(it.url) }
+        }
     }
 
     fun sendCode(code: String) {
@@ -117,7 +140,10 @@ class SetupState(private val scope: CoroutineScope, private val api: SetupApi) {
             if (n != asks) return@launch
             val to = next(reply)
             if (signing?.step != to) signing = Signing(id, to)
-            if (to == Step.Done) read()
+            if (to == Step.Done) {
+                read()
+                if (accounts != null) readAccounts()
+            }
         }
     }
 }

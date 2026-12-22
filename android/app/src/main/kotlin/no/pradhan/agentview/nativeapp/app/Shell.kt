@@ -203,6 +203,7 @@ private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState) {
         l.chat?.let { hub.open(it) }
         if (l.page == "sketches") l.slug?.let { hub.sketchSlug.value = it }
         l.sketch?.let { hub.sketchPath.value = it }
+        if (l.page == "settings") hub.shell.settingsGroup.value = settingsGroup(l.slug)
         if (l.page == "finance") hub.financeLink.value = l
         l.term?.let { hub.termId.value = it }
         if (l.action == Shortcut.NEW_CHAT) hub.newChat()

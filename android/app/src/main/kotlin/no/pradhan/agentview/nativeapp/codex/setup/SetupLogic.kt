@@ -13,13 +13,44 @@ data class SetupAction(val label: String, val kind: String, val value: String = 
 @Serializable
 data class SetupRow(val id: String, val state: String, val text: String, val action: SetupAction? = null)
 
+// toString leaves the email out, so it cannot end up in a log.
+@Serializable
+data class ClaudeAccount(
+    val id: String,
+    val slot: String,
+    val state: String = "none",
+    val email: String? = null,
+    val org: String? = null,
+    val same: String? = null
+) {
+    override fun toString() = "ClaudeAccount($id, $state)"
+}
+
+@Serializable
+data class ClaudeAccounts(val mac: String = "", val accounts: List<ClaudeAccount> = emptyList())
+
+// The email and organisation, or the state when they are not known.
+val ClaudeAccount.who: String
+    get() {
+        val who = listOfNotNull(email, org).joinToString(" · ")
+        return when {
+            state == "in" -> who.ifEmpty { "Signed in" }
+            state == "lost" && who.isNotEmpty() -> "Signed out · $who"
+            else -> "Not signed in"
+        }
+    }
+
+val ClaudeAccount.button get() = if (state == "in") "Switch account" else "Sign in"
+
+// slot: the Claude account it signs in, such as Work.
 @Serializable
 data class SignIn(
     val state: String = "",
     val paste: Boolean = false,
     val url: String? = null,
     val userCode: String? = null,
-    val error: String? = null
+    val error: String? = null,
+    val slot: String? = null
 )
 
 // A row whose kind this app does not know has no button.
@@ -37,7 +68,7 @@ sealed interface Step {
     data object Starting : Step
 
     // The page shows a code to paste here.
-    data class Paste(val url: String) : Step
+    data class Paste(val url: String, val slot: String? = null) : Step
 
     // The page asks for this code.
     data class Type(val url: String, val code: String) : Step
@@ -53,6 +84,10 @@ val Step.page
         else -> null
     }
 
+// Where to open a Claude sign-in: a browser approves the account it is already signed in to.
+fun whereToOpen(slot: String?) =
+    "Open it in the browser or private window that has ${if (slot == null) "this account" else "your $slot account"}"
+
 fun failure(e: Throwable) = loadErrorText(e.message?.ifEmpty { null } ?: "Request failed")
 
 fun started(reply: Result<SignIn>): Step {
@@ -62,7 +97,7 @@ fun started(reply: Result<SignIn>): Step {
         s.state == "done" -> Step.Done
         s.state != "waiting" -> Step.Failed(s.error ?: "The sign-in failed")
         url == null -> Step.Failed("The sign-in gave no link")
-        s.paste -> Step.Paste(url)
+        s.paste -> Step.Paste(url, s.slot)
         s.userCode == null -> Step.Failed("The sign-in gave no code to type")
         else -> Step.Type(url, s.userCode)
     }

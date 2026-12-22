@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,6 +20,7 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.setDefaultProvider
 import no.pradhan.agentview.nativeapp.app.hub.setFeatureUse
 import no.pradhan.agentview.nativeapp.chat.RouterPicker
+import no.pradhan.agentview.nativeapp.codex.setup.ClaudeAccountsSection
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.IconBtn
@@ -34,10 +36,18 @@ import no.pradhan.agentview.nativeapp.workspace.PageBody
 
 private val SETTINGS_GROUPS = listOf("Appearance", "Notifications", "Models", "Privacy", "About")
 
+// The group a setup row opens; the Mac address is on the first page.
+internal fun settingsGroup(page: String?) = if (page == "models") "Models" else null
+
 // Settings: groups (Appearance, Notifications, Models, Privacy, About), each its own page, and the Mac address.
 @Composable
 fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {
     var group by rememberSaveable { mutableStateOf("") }
+    val asked by hub.shell.settingsGroup.collectAsStateWithLifecycle()
+    LaunchedEffect(asked) {
+        asked?.let { group = it }
+        hub.shell.settingsGroup.value = null
+    }
     Column(Modifier.fillMaxSize()) {
         BackHandler(group.isNotEmpty()) { group = "" }
         PageHeader(group.ifEmpty { "Settings" }, if (group.isEmpty()) onBack else { { group = "" } })
@@ -59,8 +69,7 @@ fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {
 @Composable
 private fun SettingsRoot(hub: Hub, onGroup: (String) -> Unit, onOrigin: () -> Unit) {
     val origin by hub.origin.collectAsStateWithLifecycle()
-    val providers by hub.providers.collectAsStateWithLifecycle()
-    SETTINGS_GROUPS.filter { it != "Models" || providers.size > 1 }.forEach {
+    SETTINGS_GROUPS.forEach {
         SettingsRow(it, onClick = { onGroup(it) })
     }
     SettingsRow("Mac address", hint = origin, onClick = onOrigin)
@@ -71,6 +80,8 @@ private fun ModelSettings(hub: Hub) {
     val providers by hub.providers.collectAsStateWithLifecycle()
     val default by hub.defaultProvider.collectAsStateWithLifecycle()
     var configure by remember { mutableStateOf(false) }
+    ClaudeAccountsSection(hub)
+    SectionHeader("Providers")
     ListRow("OpenRouter models", onClick = { configure = !configure })
     if (configure) RouterPicker(hub)
     providers.forEach { p -> ListRow(p.label, if (p.enabled) "Ready" else p.note) }

@@ -19,6 +19,9 @@ class ShellState {
     // The memory to show on the Memory page, by id, taken by the page.
     val memory = MutableStateFlow<String?>(null)
 
+    // The Settings group to open, taken by the page.
+    val settingsGroup = MutableStateFlow<String?>(null)
+
     // A build's spec to open, taken by the shell.
     val spec = MutableStateFlow<SpecLink?>(null)
 

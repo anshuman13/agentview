@@ -87,7 +87,7 @@ private fun ActionButton(hub: Hub, row: SetupRow, action: SetupAction) {
             "terminal" -> copy(action.value, "Command", "Run it in a terminal on the Mac")
             "post" -> hub.setup.post(row, action.value)
             "connectors" -> hub.openConnectors(action.value) { if (it) hub.notify("claude.ai opened on the Mac") }
-            "page" -> hub.link.value = DeepLink(page = "settings")
+            "page" -> hub.link.value = DeepLink(page = "settings", slug = action.value)
             else -> hub.setup.recheck(row)
         }
     }, size = ButtonSize.Sm)
@@ -98,7 +98,10 @@ private fun Note(text: String) = Text(text, style = Type.footnote, color = av.fg
 
 // The open sign-in: what to do on its page, and the field for its code.
 @Composable
-internal fun SignInSteps(setup: SetupState, signing: Signing) {
+internal fun SignInSteps(setup: SetupState, signing: Signing, modifier: Modifier = Modifier) = Column(
+    modifier,
+    verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
+) {
     val uri = LocalUriHandler.current
     val open = { url: String ->
         runCatching { uri.openUri(url) }
@@ -106,8 +109,8 @@ internal fun SignInSteps(setup: SetupState, signing: Signing) {
     }
     when (val step = signing.step) {
         Step.Starting -> Waiting("Getting the sign-in page", setup)
-        is Step.Paste -> PasteCode(setup) { open(step.url) }
-        is Step.Type -> TypeCode(setup, step.code, signing.notYet) { open(step.url) }
+        is Step.Paste -> PasteCode(setup, step) { open(step.url) }
+        is Step.Type -> TypeCode(setup, step, signing.notYet) { open(step.url) }
         Step.Checking -> Waiting("Checking the code", setup)
         Step.Done -> Text("Signed in", style = Type.footnote, color = av.ok)
         is Step.Failed -> {
@@ -135,10 +138,16 @@ private fun Cancel(setup: SetupState) =
     Button("Cancel", setup::cancel, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
 
 @Composable
-private fun PasteCode(setup: SetupState, onOpen: () -> Unit) {
+private fun PasteCode(setup: SetupState, step: Step.Paste, onOpen: () -> Unit) {
+    val copy = rememberCopyText()
     var code by rememberSaveable { mutableStateOf("") }
     val send = { if (code.isNotBlank()) setup.sendCode(code) }
-    Note("Sign in on the page that opened, then paste the code it shows")
+    Note(whereToOpen(step.slot))
+    Actions {
+        Button("Open page", onOpen, size = ButtonSize.Sm)
+        Button("Copy link", { copy(step.url, "Link") }, size = ButtonSize.Sm)
+    }
+    Note("Then paste the code the page shows")
     TextField(
         code,
         { code = it },
@@ -159,13 +168,12 @@ private fun PasteCode(setup: SetupState, onOpen: () -> Unit) {
             size = ButtonSize.Sm,
             enabled = code.isNotBlank()
         )
-        Button("Open page", onOpen, size = ButtonSize.Sm)
         Cancel(setup)
     }
 }
 
 @Composable
-private fun TypeCode(setup: SetupState, code: String, notYet: Boolean, onOpen: () -> Unit) {
+private fun TypeCode(setup: SetupState, step: Step.Type, notYet: Boolean, onOpen: () -> Unit) {
     val copy = rememberCopyText()
     Note(
         if (notYet) {
@@ -174,10 +182,11 @@ private fun TypeCode(setup: SetupState, code: String, notYet: Boolean, onOpen: (
             "Type this code on the page that opened, then come back here"
         }
     )
-    SelectionContainer { Text(code, style = Type.headline.copy(fontFamily = MonoFont), color = av.fg) }
+    SelectionContainer { Text(step.code, style = Type.headline.copy(fontFamily = MonoFont), color = av.fg) }
     Actions {
-        Button("Copy", { copy(code, "Code") }, size = ButtonSize.Sm)
+        Button("Copy code", { copy(step.code, "Code") }, size = ButtonSize.Sm)
         Button("Open page", onOpen, size = ButtonSize.Sm)
+        Button("Copy link", { copy(step.url, "Link") }, size = ButtonSize.Sm)
         Button("Check", { setup.check(pressed = true) }, size = ButtonSize.Sm)
         Cancel(setup)
     }
