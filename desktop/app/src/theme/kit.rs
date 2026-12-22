@@ -123,7 +123,8 @@ pub fn body() -> Div {
     column().pt(tokens::SPACE_4)
 }
 
-// A large title of at most two lines over an optional muted line; actions go on the right with `.child`, or below in a narrow page.
+// A large title of at most two lines over an optional muted line; actions go on the right with `.child`, or below in a
+// narrow page.
 pub fn title_bar(title: impl Into<SharedString>, sub: Option<String>, c: &Colors) -> Div {
     div().flex().flex_wrap().items_center().gap(tokens::SPACE_8).child(
         div()

@@ -432,7 +432,7 @@ impl McpPage {
                 "Working" => n.min(kit::FOLD),
                 _ => 0,
             };
-            let show = cx.listener(move |p, _, _, cx| {
+            let show = cx.listener(move |p: &mut Self, _: &ClickEvent, _, cx| {
                 p.unfolded.push(title);
                 cx.notify();
             });

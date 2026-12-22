@@ -63,15 +63,6 @@ pub fn checks_first(checks: &[PrCheck]) -> Vec<PrCheck> {
     out
 }
 
-pub fn check_mark(state: CheckState) -> &'static str {
-    match state {
-        CheckState::Success => "✓",
-        CheckState::Failure => "✗",
-        CheckState::Pending => "●",
-        CheckState::None => "○",
-    }
-}
-
 // The review state's chip text and whether it asks for attention.
 pub fn review_chip(state: &str) -> Option<(&'static str, bool)> {
     Some(match state {
