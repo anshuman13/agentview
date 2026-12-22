@@ -21,7 +21,7 @@ use super::plan::{Span, minutes_text};
 use super::rows::{key, meeting_title};
 use super::setup::Setup;
 use super::summary::Summary;
-use super::tasks::actions;
+use super::tasks::actions::{self, Deed};
 use super::tasks::parts::task_title;
 use super::tasks::when::due_when;
 use super::time::{at_time, clock, day_start, local};
@@ -35,12 +35,22 @@ use crate::theme::{Theme, keys, kit, tokens};
 use rules::{SOON, TASK_SECTIONS, TodayEntry, has_time, label, morning_lines, plural, task_rows};
 use today::{Today, all_day, brief_now, due_of, propose, span_of, today};
 
+actions!(home, [TickTask]);
+
+const CONTEXT: &str = "Home";
 const SEEN_FILE: &str = "gpui-home.json";
 const NO_TIME: &str = "No time left for it";
 const TIME_W: Pixels = px(44.);
 // What stands before every title in Today: the column of the times, then that of the checks beside a time.
 const LEAD_W: Pixels = px(70.);
 const TODAY_INSET: Pixels = px(96.);
+
+pub fn init(cx: &mut App) {
+    cx.bind_keys([KeyBinding::new("d", TickTask, Some("Home && !Input"))]);
+}
+
+// A task was ticked: its line and the changes Undo takes back, for the shell to show.
+pub struct Ticked(pub Deed);
 
 // Asks the shell to show another page.
 pub struct Go(pub Page);
@@ -69,6 +79,7 @@ pub struct Home {
 }
 
 impl EventEmitter<Go> for Home {}
+impl EventEmitter<Ticked> for Home {}
 impl EventEmitter<OpenMeeting> for Home {}
 impl EventEmitter<OpenTask> for Home {}
 
@@ -247,9 +258,22 @@ impl Home {
             .child(kit::check(false, c))
             .on_click(cx.listener(move |h, _, _, cx| {
                 cx.stop_propagation();
-                let deed = actions::done(&r, h.hub.read(cx).rows("items"), now_ms());
-                h.hub.update(cx, |hub, cx| hub.apply(&deed.changes, cx));
+                h.tick(&r, cx);
             }))
+    }
+
+    fn tick(&mut self, r: &Row, cx: &mut Context<Self>) {
+        let deed = actions::done(r, self.hub.read(cx).rows("items"), now_ms());
+        self.hub.update(cx, |hub, cx| hub.apply(&deed.changes, cx));
+        cx.emit(Ticked(deed));
+    }
+
+    // A task's row: Enter or a click opens it, and `d` ticks it while it has the keys.
+    fn task_row(id: impl Into<ElementId>, r: &Row, c: &Colors, cx: &mut Context<Self>) -> Stateful<Div> {
+        let (ticked, open) = (r.clone(), r.clone());
+        kit::stop(kit::row(id, c), c, cx)
+            .on_action(cx.listener(move |h, _: &TickTask, _, cx| h.tick(&ticked, cx)))
+            .on_click(cx.listener(move |_, _, _, cx| cx.emit(OpenTask(open.clone()))))
     }
 
     // Setup and syncs that fail, asks from Slack, then the chats that wait or failed.
@@ -320,12 +344,10 @@ impl Home {
     fn next_task(r: &Row, t: &Today, cx: &mut Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
         let risk = t.risk.contains(&key(r)).then(|| NO_TIME.to_string());
-        let open = r.clone();
-        kit::stop(kit::row("next-task", &c), &c, cx)
+        Self::task_row("next-task", r, &c, cx)
             .child(Self::check("next-done", r, &c, cx))
             .child(kit::lines(task_title(r), risk, &c))
             .children(due_of(r).map(|at| kit::end(clock(at), c.fg_muted)))
-            .on_click(cx.listener(move |_, _, _, cx| cx.emit(OpenTask(open.clone()))))
             .into_any_element()
     }
 
@@ -380,15 +402,13 @@ impl Home {
                 let time = due.filter(|_| late.is_none() && has_time(due)).map(clock);
                 let check = Self::check(("done", i), r, &c, cx);
                 let risk = t.risk.contains(key).then(|| NO_TIME.to_string());
-                let open = r.clone();
-                kit::stop(kit::row(("task", i), &c), &c, cx)
+                Self::task_row(("task", i), r, &c, cx)
                     .child(match time {
                         Some(time) => lead(time_col(time, &c), Some(check)),
                         None => lead(check, None),
                     })
                     .child(kit::lines(task_title(r), risk, &c))
                     .children(late.map(|s| kit::end(s, c.err)))
-                    .on_click(cx.listener(move |_, _, _, cx| cx.emit(OpenTask(open.clone()))))
             }
             TodayEntry::More { .. } | TodayEntry::Undated { .. } => return None,
         };
@@ -624,7 +644,7 @@ impl Render for Home {
                 .children(self.needs.update(cx, |n, cx| n.running_group(cx))),
         );
         let page = kit::held(top, page.track_scroll(&self.scroll));
-        keys::over(div().id("home-page"), "Home", Some(&self.scroll))
+        keys::over(div().id("home-page"), CONTEXT, Some(&self.scroll))
             .track_focus(&self.focus)
             .size_full()
             .child(kit::noted(page, note))

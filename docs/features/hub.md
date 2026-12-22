@@ -40,7 +40,8 @@ its newer value for a field that was not typed in, and shows the line under a fi
 ### Home
 
 - **Order** (desktop): Needs you, Next, Today, Finished, the Slack summary, Running. A part without rows does not show, and a day
-  with nothing in it is one line. The header has the date and Plan your day
+  with nothing in it is one line. The header has the date and Plan your day.
+  `d` or a click on the ring ticks a task, and a line at the foot has Undo
 - **Needs you, Finished and Running** (desktop, `desktop/app/src/needs/`): Needs you starts with what Setup still needs, such as a
   calendar that does not sync, and how many Slack asks wait for a review. Then come up to 3 chats and builds of every
   project that need you or failed, in the order of [What needs you](layout.md#chat-lists), and under Finished up to 3 that

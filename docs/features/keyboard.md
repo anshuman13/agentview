@@ -75,6 +75,7 @@ An opened chat takes the keys: type to answer. An open question takes them first
 | Space | Tasks | Open the task |
 | x | Tasks | Select |
 | d | Tasks | Done, or back to open |
+| d | Home | Tick the task, with Undo |
 | s | Tasks | Snooze |
 | Delete | Tasks | Delete |
 | n | Tasks | Add a task |

@@ -32,7 +32,7 @@ use crate::held::Unsaved;
 use crate::hub::Hub;
 use crate::hub::ask::AskBar;
 use crate::hub::board::{self, Board};
-use crate::hub::home::{Go, Home, OpenMeeting, OpenTask};
+use crate::hub::home::{self, Go, Home, OpenMeeting, OpenTask, Ticked};
 use crate::hub::jobs::{self, Jobs};
 use crate::hub::meetings::{self, Meetings};
 use crate::hub::memory::{self, Memory, OpenSession};
@@ -205,6 +205,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
     keys::init(cx);
     crate::workspace::editor::init(cx);
     crate::workspace::changes::init(cx);
+    home::init(cx);
     cx.bind_keys(bindings());
     cx.set_menus(menus());
     cx.on_action(|_: &Quit, cx| cx.quit());
@@ -406,6 +407,10 @@ impl Shell {
                 s.sidebar.update(cx, |b, cx| b.open_page(Page::Meetings, cx));
                 let view = meetings::View::Meeting(open.0.clone());
                 s.meetings.update(cx, |m, cx| m.go(view, window, cx));
+            }),
+            cx.subscribe(&home, |s, _, ticked: &Ticked, cx| {
+                s.note.say(ticked.0.said.clone(), ticked.0.changes.clone());
+                cx.notify();
             }),
             cx.subscribe_in(&home, window, |s, _, open: &OpenTask, window, cx| {
                 s.sidebar.update(cx, |b, cx| b.open_page(Page::Tasks, cx));
