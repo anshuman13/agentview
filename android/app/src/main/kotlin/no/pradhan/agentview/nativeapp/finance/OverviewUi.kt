@@ -24,7 +24,9 @@ import no.pradhan.agentview.nativeapp.ui.stateLine
 
 private const val MONTH = "This month"
 
-private val BAR_ROOM = Modifier.padding(horizontal = Tokens.listPad).padding(top = Tokens.sp6, bottom = Tokens.sp2)
+// The number, the line and the parts are as far apart as groups are: sp10, of which the number has sp4 below it.
+private val CHART_ROOM = Modifier.padding(horizontal = Tokens.listPad).padding(top = Tokens.sp6)
+private val BAR_ROOM = Modifier.padding(horizontal = Tokens.listPad).padding(top = Tokens.sp10, bottom = Tokens.sp2)
 
 // Where a tap on Overview leads.
 internal class OverviewLinks(val onPage: (FinancePage) -> Unit, val onPortfolio: () -> Unit, val onRetry: () -> Unit)
@@ -76,7 +78,7 @@ private fun WorthOverTime(page: PersonalPage, today: String) {
     val line = remember(page, today) { worthLine(page.data.snapshots, total, today) }
     Column {
         BigNumber(kroner(total), changeSince(line, today), lineChange(line))
-        Column(Modifier.padding(horizontal = Tokens.listPad)) {
+        Column(CHART_ROOM) {
             if (line.size > 1) {
                 LineChart(
                     listOf(ChartSeries("worth", color = chartColor(0), points = line)),
