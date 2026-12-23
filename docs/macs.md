@@ -213,7 +213,7 @@ timers (`shell/wake.rs`) also run behind the lock screen,
 300 Library pages with 3,000 claims, 60 routines, very long titles and empty fields) and makes the sandbox's demo folder a
 repository with 3,000 changed files, a folder of 5,000 files and a file of 50,000 lines (`scripts/audit/seed-repo.ts`); with `--stub`
 it fills the hub (`scripts/stub/hubLarge.ts`: 300 meetings, 150 open tasks, 80 Library pages, 100 memories, 40 routines), the
-sessions list (28 chats in 4 projects) and the tool pages (`scripts/stub/large.ts`: 3,000 transactions, 150 positions, 300 watched symbols, 80 trips, 200 pull
+sessions list (29 chats in 4 projects, one, `c5`, with 2,000 messages; `POST /stub/chat` with `three` leaves one finished, one asking and one running) and the tool pages (`scripts/stub/large.ts`: 3,000 transactions, 150 positions, 300 watched symbols, 80 trips, 200 pull
 requests, 300 sketches, 60 MCP servers), and
 `scripts/desktop-test.sh stop <dir>` ends everything it started and deletes the folder with its logs; a start that fails keeps it. It refuses ports 7777 and 7790 and any address off this
 Mac. `AGENTVIEW_SERVER` replaces `http://127.0.0.1:7777` as this Mac's server in the test copy, so the update row and This

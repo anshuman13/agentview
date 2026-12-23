@@ -6,6 +6,8 @@
 // works, and `filled` brings back the first data. What the page writes stays until then (finance.ts). A search for "slow" takes 8 seconds.
 // POST /stub/chat scripts the open chat for energy measurements: `idle`, `running [chats]` (no new content) or
 // `streaming [chats]` (20 appends a second), with 1 to 3 chats running.
+// With STUB_LARGE=1 the chat c5 has 2000 messages (longChat.ts) and `three` on /stub/chat leaves three chats an hour ago:
+// c8 finished, c2 asks and c1 still runs. `streaming` writes in the chat the window shows, and goes on there while it shows another.
 // POST /stub/chat with `waiting` makes the second chat, c2, ask a question; the answer to it ends the wait. A saved chat opens
 // with the messages of the first chat. With STUB_LARGE=1 ten files are changed, and staging moves them between the lists.
 // POST /stub/send passes server messages (one or a list, as JSON) to the windows that show the open chat.
@@ -40,6 +42,7 @@ import { financeGet, financeWrite, refreshed, setFinance } from './finance';
 import { hubSync, searchTranscripts, setHub, transcript } from './hub';
 import { boardInfo } from './hubRows';
 import { largeGet } from './large';
+import { LARGE_CHATS } from './longChat';
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -68,6 +71,7 @@ const noop = () => {
 const PORT = Number(process.env.STUB_PORT ?? 7788);
 if (PORT === 7777 || PORT === 7790) throw new Error(`the stub must not take port ${PORT}, a live one`);
 const IDLE = process.env.STUB_IDLE === '1';
+const LARGE_ON = process.env.STUB_LARGE === '1';
 const enc = new TextEncoder();
 
 const shift = <T extends { at: number }>(events: T[], base: number) => events.map((e) => ({ ...e, at: base + e.at }));
@@ -104,16 +108,81 @@ const second = {
 
 // The second chat asks a question.
 let waiting = false;
+// Three chats ran at once, and whether the finished one was opened since.
+let three: { seen: boolean } | null = null;
+// The chat the window shows.
+let viewed = 'c1';
 // The saved chats that were opened, as live ones.
 const openedChats = new Map<string, object>();
+const largeOf = (id: string | null) => (LARGE_ON && id ? LARGE_CHATS[id] : undefined);
+
+function runs(id: string) {
+  if (script?.mode === 'streaming' && script.into === id) return true;
+  if (three) return id === 'c1' || id === 'c2';
+  return !IDLE && id !== 'c5';
+}
+function liveChats() {
+  const now = Date.now();
+  const row = (c: (typeof live)[number], lastActive = now) => {
+    const running = runs(c.id);
+    return { ...c, ...(IDLE && !running && { status: 'Idle' }), running, lastActive };
+  };
+  const [first, second] = live;
+  const asks = waiting ? { running: true, pending: 1, ask: 'Question', request: QUESTION } : {};
+  // The titles of live.json stay outside the walk of three chats.
+  const asking = { ...second, ...(three && { title: LARGE_CHATS.c2?.title, pr: undefined }) } as typeof second;
+  const added = (id: string, more: object) => ({
+    id,
+    sessionId: LARGE_CHATS[id]?.sessionId,
+    title: LARGE_CHATS[id]?.title,
+    cwd: '/repo',
+    provider: 'claude',
+    pending: 0,
+    status: 'Idle',
+    running: runs(id),
+    lastActive: now - 3_600_000,
+    ...more,
+  });
+  return [
+    row(first),
+    { ...row(asking, three ? now - 50 * 60_000 : now), ...asks },
+    ...(LARGE_ON ? [added('c5', runs('c5') ? { status: 'Working', lastActive: now } : {})] : []),
+    ...(three ? [added('c8', { running: false, unseen: !three.seen })] : []),
+    ...openedChats.values(),
+  ];
+}
 function sendLive() {
-  const asks = waiting ? { running: true, pending: 1, ask: 'Question', request: QUESTION } : { running: !IDLE };
-  const [first, second] = live.map((c) => ({ ...c, running: !IDLE, lastActive: Date.now() }));
-  send({ type: 'live', chats: [first, { ...second, ...asks }, ...openedChats.values()] });
+  send({ type: 'live', chats: liveChats() });
+}
+// The saved rows of the large stub's own chats.
+const largeSaved = () =>
+  Object.entries(LARGE_CHATS)
+    .filter(([id]) => id === 'c5' || three)
+    .map(([id, { sessionId, title }]) => ({
+      sessionId,
+      title,
+      cwd: '/repo',
+      gitBranch: 'main',
+      provider: 'claude',
+      lastModified: Date.now() - 3_600_000,
+      ...(id === 'c8' && !three?.seen && { unseen: true }),
+    }));
+function leaveThree() {
+  if (!LARGE_ON) return json({ error: 'three needs STUB_LARGE=1' }, 400);
+  three = { seen: false };
+  waiting = true;
+  send(initMessages(viewed)[0]);
+  sendLive();
+  return json({ ok: true, watching: watching.size });
 }
 
-function stateOf(id: string | null, long: boolean) {
-  if (id === 'c5' && long) return longChat();
+function stateOf(id: string | null) {
+  const own = largeOf(id);
+  if (own && id) {
+    const session = { ...chat.session, id, sessionId: own.sessionId, running: runs(id), pr: null };
+    const status = session.running ? 'Working' : 'Idle';
+    return { ...empty, status, session, pending: id === 'c2' && waiting ? [QUESTION] : [] };
+  }
   const known = {
     c1: chat,
     c2: waiting ? { ...second, pending: [QUESTION] } : second,
@@ -130,16 +199,17 @@ function stateOf(id: string | null, long: boolean) {
 function initMessages(id: string | null, long = false) {
   // A build began before what its helpers did.
   const base = Date.now() - (build ? 125 * 60_000 : 60_000);
-  const state = stateOf(id, long);
+  const state = stateOf(id);
   // No cache when idle: its countdown draws once a second, which the idle measurements must not count.
   const cache = { at: base, ttlMs: 3_600_000, readTokens: 1, writeTokens: 2 };
-  const session = IDLE ? { ...state.session, running: false } : { ...state.session, cache };
-  const idle = IDLE ? { status: 'Idle', running: false } : {};
-  const page =
-    held && state === chat ? pageBefore(held, '') : { events: shift(state.events, base), earlier: state.earlier };
+  const still = IDLE && !runs(id ?? 'c1');
+  const session = still ? { ...state.session, running: false } : { ...state.session, ...(!IDLE && { cache }) };
+  const idle = still ? { status: 'Idle', running: false } : {};
+  const all = heldOf(id);
+  const page = all && !long ? pageBefore(all, '') : { events: shift(state.events, base), earlier: state.earlier };
   return [
     { type: 'init', state: { ...state, ...idle, session, ...page }, boot: 1 },
-    { type: 'live', chats: (long ? longLive() : live).map((c) => ({ ...c, ...idle, lastActive: Date.now() })) },
+    { type: 'live', chats: long ? longLive().map((c) => ({ ...c, ...idle, lastActive: Date.now() })) : liveChats() },
     { type: 'runs', runs: IDLE ? [] : [buildRun(base)] },
     { type: 'attention', items: [] },
   ];
@@ -168,6 +238,8 @@ const buildRun = (at: number) => ({
 });
 
 let held: ChatEvent[] | null = null;
+// The events of a chat that opens with the last page of them.
+const heldOf = (id: string | null) => (id && id !== 'c1' ? largeOf(id)?.events : held);
 
 const frame = (m: unknown) => enc.encode(`data: ${JSON.stringify(m)}\n\n`);
 
@@ -176,13 +248,15 @@ const watching = new Set<ReadableStreamDefaultController<Uint8Array>>();
 const send = (m: unknown) => {
   for (const c of watching) c.enqueue(frame(m));
 };
-let script: { mode: string; chats: number; since: number } | null = null;
+let script: { mode: string; chats: number; since: number; into: string } | null = null;
 let appends: Timer | undefined;
 
 function scripted() {
   if (!script) return [];
-  const { mode, chats, since } = script;
+  const { mode, chats, since, into } = script;
   const on = mode !== 'idle';
+  // The window shows one of the large stub's chats.
+  if (largeOf(into)) return [initMessages(into)[0], { type: 'live', chats: liveChats() }];
   const all = [...live, { ...live[1], id: 'c7', sessionId: 's7', title: 'Third running chat' }];
   return [
     {
@@ -227,15 +301,19 @@ function buildCommand(body: string) {
 function stream() {
   const word = 'The session cookie is set after the password check. ';
   let n = 0;
-  let reply = { id: '', kind: 'assistant', text: '', streaming: true, at: 0 };
+  const into = viewed;
+  const tell = (m: unknown) => viewed === into && send(m);
+  let reply = { id: '', kind: 'assistant' as const, text: '', streaming: true, at: 0 };
   appends = setInterval(() => {
     if (n++ % 400 === 0) {
-      if (reply.id) send({ type: 'event', event: { ...reply, streaming: false } });
-      reply = { ...reply, id: `stream${Date.now()}`, text: '', at: Date.now() };
-      send({ type: 'event', event: reply });
+      reply.streaming = false;
+      if (reply.id) tell({ type: 'event', event: reply });
+      reply = { ...reply, id: `stream${Date.now()}`, text: '', streaming: true, at: Date.now() };
+      heldOf(into)?.push(reply);
+      tell({ type: 'event', event: reply });
     }
     const text = n % 40 === 0 ? '\n\n' : word.slice((n * 13) % 40, ((n * 13) % 40) + 12);
-    send({ type: 'append', id: reply.id, offset: reply.text.length, text });
+    tell({ type: 'append', id: reply.id, offset: reply.text.length, text });
     reply.text += text;
   }, 50);
 }
@@ -246,10 +324,11 @@ function scriptChat(body: string) {
     sendLive();
     return json({ ok: true, watching: watching.size });
   }
+  if (body.trim() === 'three') return leaveThree();
   const [, mode = '', chats = '1'] = /^(idle|running|streaming)(?: ([1-3]))?$/.exec(body.trim()) ?? [];
-  if (!mode) return json({ error: 'body: idle, waiting, running [1-3] or streaming [1-3]' }, 400);
+  if (!mode) return json({ error: 'body: idle, waiting, three, running [1-3] or streaming [1-3]' }, 400);
   clearInterval(appends);
-  script = { mode, chats: Number(chats), since: Date.now() };
+  script = { mode, chats: Number(chats), since: Date.now(), into: viewed };
   for (const m of scripted()) send(m);
   if (mode === 'streaming') stream();
   return json({ ok: true, watching: watching.size });
@@ -260,9 +339,10 @@ function events(id: string | null, long = false) {
   let open: ReadableStreamDefaultController<Uint8Array>;
   const body = new ReadableStream<Uint8Array>({
     start(c) {
+      viewed = id ?? 'c1';
       c.enqueue(enc.encode('retry: 60000\n\n'));
       for (const m of initMessages(id, long)) c.enqueue(frame(m));
-      if (id && id !== 'c1') return;
+      if (id && id !== 'c1' && !largeOf(id)) return;
       for (const m of scripted()) c.enqueue(frame(m));
       for (const m of build ? buildState(build, live, chat.session).messages : []) c.enqueue(frame(m));
       open = c;
@@ -323,27 +403,6 @@ const longLive = () => [
   { ...live[0], id: 'cN', sessionId: 'sN', title: NON_LATIN, running: false, status: 'Idle', pr: 12345 },
   ...live,
 ];
-const longChat = () => ({
-  ...chat,
-  status: 'Idle',
-  earlier: 0,
-  pending: [],
-  session: { ...chat.session, id: 'c5', running: false },
-  events: Array.from({ length: 2000 }, (_, i) =>
-    i % 2
-      ? {
-          id: `a${i}`,
-          kind: 'assistant',
-          streaming: false,
-          at: i * 1000,
-          text:
-            i % 10 === 1
-              ? `Reply ${i}: the export reads the opening hours per store:\n\n- store ${1000 + i}\n- holiday table\n\n\`\`\`ts\nconst hours = await openingHours(store, day);\nif (!hours) return skip(store);\n\`\`\``
-              : `Reply ${i}: checked the warehouse rows for store ${1000 + i}, the counts match after the holiday fix.`,
-        }
-      : { id: `u${i}`, kind: 'user', at: i * 1000, text: `Question ${i}: does store ${1000 + i} still drop rows?` },
-  ),
-});
 const longDir = (u: URL) =>
   u.searchParams.get('path')
     ? []
@@ -737,7 +796,6 @@ function closes(base: number, days: number) {
     }));
 }
 
-const LARGE_ON = process.env.STUB_LARGE === '1';
 const WATCH = [
   { symbol: 'AAPL', name: 'APPLE INC', source: 'holding', last: 231.4, dayAbs: 1.9, dayPct: 0.83, ytdPct: 12.1 },
   { symbol: 'MSFT', name: 'MICROSOFT CORP', source: 'holding', last: 418.6, dayAbs: -2.2, dayPct: -0.52, ytdPct: 9.4 },
@@ -1229,10 +1287,12 @@ const GET: Record<string, (u: URL) => unknown> = {
       },
     ],
   }),
-  '/api/chat/events': (u) =>
-    held
-      ? pageBefore(held, u.searchParams.get('before') ?? '', Number(u.searchParams.get('limit') ?? ROW_WINDOW))
-      : { ...earlier, events: shift(earlier.events, Date.now() - 60_000) },
+  '/api/chat/events': (u) => {
+    const all = heldOf(u.searchParams.get('chat'));
+    return all
+      ? pageBefore(all, u.searchParams.get('before') ?? '', Number(u.searchParams.get('limit') ?? ROW_WINDOW))
+      : { ...earlier, events: shift(earlier.events, Date.now() - 60_000) };
+  },
   '/api/chat/outline': () => outline(held ?? (chat.events as ChatEvent[])),
   '/api/chat/spawned': (u) =>
     u.searchParams.get('session') === 's1'
@@ -1452,7 +1512,11 @@ const large = largeGet(GET);
 const largeHoldings = (u: URL) =>
   (large['/api/finance']?.(u) as ReturnType<typeof financePage> | undefined)?.holdings ?? [];
 const LARGE: typeof GET = LARGE_ON
-  ? { ...large, '/api/finance/personal': (u) => personalPage(36, 3 * 365 + 1, nokOf(largeHoldings(u))) }
+  ? {
+      ...large,
+      '/api/sessions': (u) => [...largeSaved(), ...((large['/api/sessions']?.(u) ?? []) as object[])],
+      '/api/finance/personal': (u) => personalPage(36, 3 * 365 + 1, nokOf(largeHoldings(u))),
+    }
   : {};
 
 const financePages = (u: URL) => ({
@@ -1490,13 +1554,16 @@ function setFail(req: Request, u: URL, body: string) {
 const writes: { method: string; path: string; body: string }[] = [];
 // The server answers `view` with that chat's init on the window's own stream.
 function view(body: string) {
-  const viewed = /^\{"type":"view","id":"(\w+)"\}$/.exec(body)?.[1];
-  if (viewed) send(initMessages(viewed)[0]);
+  const asked = /^\{"type":"view","id":"([\w-]+)"\}$/.exec(body)?.[1];
+  if (!asked) return;
+  viewed = asked;
+  send(initMessages(asked)[0]);
 }
 // The server answers `new_session` (⌘N) with the init of an empty chat in that folder, which the window then shows.
 function openNew(body: string) {
   const { type, cwd } = JSON.parse(body || '{}') as { type?: string; cwd?: string };
   if (type !== 'new_session') return;
+  viewed = 'c4';
   const folder = cwd || chat.session.cwd;
   const [init] = initMessages('c4') as { type: string; state: typeof chat }[];
   send({ ...init, state: { ...init.state, session: { ...init.state.session, cwd: folder, cache: null } } });
@@ -1511,11 +1578,19 @@ function openSaved(body: string) {
   if (!row) return;
   const { title, cwd } = row;
   const id = `saved-${row.sessionId}`;
+  viewed = id;
   const [init] = initMessages('c1') as { type: string; state: typeof chat }[];
   const session = { ...init.state.session, id, sessionId: row.sessionId, title, cwd, running: false };
   openedChats.set(id, { ...live[0], id, sessionId: row.sessionId, title, cwd, running: false, status: 'Idle' });
   send({ ...init, state: { ...init.state, status: 'Idle', session } });
   sendLive();
+}
+// The window showed the finished chat of the three.
+function sawFinished(u: URL) {
+  if (!three || three.seen || u.searchParams.get('id') !== 's8') return;
+  three.seen = true;
+  sendLive();
+  send({ type: 'seen', sessionId: 's8', unseen: false, failed: false });
 }
 // The answer to the question of a waiting chat.
 function answered(body: string) {
@@ -1524,6 +1599,10 @@ function answered(body: string) {
   waiting = false;
   send({ type: 'resolved', id });
   sendLive();
+}
+function acted(u: URL, body: string) {
+  if (u.pathname === '/api/cmd') command(body);
+  if (u.pathname === '/api/sessions/seen') sawFinished(u);
 }
 function command(body: string) {
   view(body);
@@ -1565,7 +1644,7 @@ async function recorded(req: Request) {
   record(req, u, body);
   const fail = failFor(req.method, u.pathname);
   if (fail) return json({ error: fail.error }, fail.status);
-  if (u.pathname === '/api/cmd') command(body);
+  acted(u, body);
   if (canned.has(u.pathname)) return json(canned.get(u.pathname));
   if (u.pathname === SYNC) return json(hubSync(body));
   if (req.method === 'POST' && /^\/api\/git\/(un)?stage$/.test(u.pathname)) return stageFiles(u.pathname, body);
