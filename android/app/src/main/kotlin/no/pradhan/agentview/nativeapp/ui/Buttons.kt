@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -246,12 +247,13 @@ fun Chip(
         else -> Modifier
     }
     Row(
-        modifier.minimumInteractiveComponentSize().height(Tokens.size2xl).clip(shape).background(bg).then(outline)
+        modifier.minimumInteractiveComponentSize().height(Tokens.size2xl).widthIn(min = Tokens.touch)
+            .clip(shape).background(bg).then(outline)
             .then(
                 if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
             ).padding(horizontal = Tokens.sp6),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4, Alignment.CenterHorizontally),
     ) {
         if (dot != null) Box(Modifier.size(Tokens.dot).clip(CircleShape).background(dot))
         if (icon != null) AvIcon(icon, null, Tokens.iconSm, tint = fg)
