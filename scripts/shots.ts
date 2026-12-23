@@ -4,7 +4,7 @@
 // A screen is a page (home, usage, chat, ...; a wrong one lists them) or a chat's id. The steps run on every screen once it
 // is open, in the words of scripts/desktop.ts: --steps 'click "Next"; hover Close; keys cmd+k'. `stub <path> <body>`
 // posts to the stub first, such as 'stub /stub/build working'. Steps of one screen stand after its name and a colon:
-// 'b2: click "Error messages"'. --before puts the old version beside the new one; that
+// 'b2: click "Error messages"'; b1 to b4 are the stub's builds. --before puts the old version beside the new one; that
 // version needs these bridge words too. A commit is built once and kept in ~/Library/Caches/agentview-shots.
 // --large fills the hub and tool pages with a year of use. --no-build takes the release build as it is.
 // Prints the sheet, the single pictures and how long it took, and stops what it started.
@@ -120,6 +120,11 @@ async function settle(copy: Copy, what: string): Promise<void> {
 
 async function take(copy: Copy, out: string): Promise<Picture[]> {
   const made: Picture[] = [];
+  // The chats with a build on the engine, which an idle stub leaves out.
+  if (screens.some((s) => /^b\d(:|$)/.test(s))) {
+    await step(copy, 'stub /stub/builds');
+    await settle(copy, 'the list of chats');
+  }
   for (const [i, screen] of screens.entries()) {
     const [, name = screen, own = ''] = screen.match(/^([^:]+):(.*)$/s) ?? [];
     // An earlier screen may have made it narrow.

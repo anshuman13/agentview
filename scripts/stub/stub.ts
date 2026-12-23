@@ -33,7 +33,7 @@
 // check, done) as the body puts a build with a spec on the open chat. An answer or Resume there leads to working.
 // The states of design.ts (design-choose to design-done) put a build with a design there.
 // The chats b1 to b4 have builds on the engine (engine/chats.ts): a plan, a running build, a question and a finished one. With
-// STUB_IDLE=1 they still open by id and are not in the list.
+// STUB_IDLE=1 they are not in the list until POST /stub/builds.
 // Requests that are not a GET are recorded, a sync only when it sends an edit: GET /stub/writes lists them, with the status of
 // a refused one, and DELETE /stub/writes empties the list.
 import chat from './fixtures/chat.json';
@@ -153,10 +153,11 @@ const engine = new EngineChats({
 // When the build of the open chat began, as its last init said.
 let begun = Date.now() - 60_000;
 const runsMessage = () => ({ type: 'runs', runs: [...(IDLE ? [] : [buildRun(begun)]), ...engine.runList()] });
-// An idle stub has runs only for a window that opens one of the engine's chats.
-const runsFor = (id: string | null) => (IDLE && !engine.has(id) ? { type: 'runs', runs: [] } : runsMessage());
+// An idle stub has runs only for a window that opens one of the engine's chats, until those are listed.
+let buildsListed = !IDLE;
+const runsFor = (id: string | null) => (!buildsListed && !engine.has(id) ? { type: 'runs', runs: [] } : runsMessage());
 const engineRows = () =>
-  IDLE || three
+  !buildsListed || three
     ? []
     : engine.rows().map((c) => {
         const { title: _, ...talk } = talkRow(c.id);
@@ -1508,12 +1509,20 @@ function scriptFile(body: string, u: URL) {
   return path ? json({ path }) : json({ error: 'no such file in the project' }, 404);
 }
 // What a test sends the stub itself, by path under /stub.
+function listBuilds() {
+  buildsListed = true;
+  send(runsMessage());
+  sendLive();
+  return json({ ok: true });
+}
+
 const SCRIPTS: Record<string, (body: string, u: URL) => Response> = {
   hub: (body) => scriptHub(body.trim()),
   finance: (body) => scriptFinance(body.trim()),
   chat: scriptChat,
   pace: (body) => (setPace(Number(body)) ? json({ ok: true }) : json({ error: 'body: 10 to 600000 (ms)' }, 400)),
   build: (body) => scriptBuild(body.trim()),
+  builds: listBuilds,
   file: scriptFile,
   git: (body) =>
     setGit(body.trim())

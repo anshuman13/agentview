@@ -204,6 +204,7 @@ nothing needs a test id. A new icon button gets its tooltip with `.tip("...")` (
 ```bash
 bun scripts/shots.ts chat usage                     # builds, then each screen in light and dark
 bun scripts/shots.ts chat --steps 'stub /stub/build working; click "Build"; click "Memory page on the phone"'
+bun scripts/shots.ts b1 'b2: click "Error messages"' 'b3: window size 700 900'  # the stub's builds, each with its own steps
 bun scripts/shots.ts home --before main --no-build  # the old version beside the new one
 bun scripts/shots.ts --all                          # every page
 ```
