@@ -70,6 +70,8 @@ import no.pradhan.agentview.nativeapp.app.hub.setDirs
 import no.pradhan.agentview.nativeapp.app.hub.submit
 import no.pradhan.agentview.nativeapp.chat.ChatPanels
 import no.pradhan.agentview.nativeapp.chat.transcript.s
+import no.pradhan.agentview.nativeapp.chat.work.buildHint
+import no.pradhan.agentview.nativeapp.chat.work.chatBuild
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.sessions.chatPlace
 import no.pradhan.agentview.nativeapp.ui.AvIcon
@@ -221,7 +223,7 @@ internal fun Composer(
                     ) {
                         ComposerInput(
                             s,
-                            composerPlaceholder(placeholderState(waiting, session?.compacting == true, running)),
+                            rememberHint(hub, chatId, placeholderState(waiting, session?.compacting == true, running)),
                             Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged {
                                 focused = it.isFocused
                             },
@@ -240,6 +242,13 @@ internal fun Composer(
             )
         }
     }
+}
+
+// The build's own hint, unless an answer or compacting goes first.
+@Composable
+private fun rememberHint(hub: Hub, chat: String, state: String): String {
+    val build by hub.store.state.select(chat) { st -> chatBuild(st.runs, chat)?.let(::buildHint) }
+    return build?.takeIf { state == "idle" || state == "running" } ?: composerPlaceholder(state)
 }
 
 @Composable

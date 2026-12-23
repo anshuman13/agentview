@@ -40,7 +40,13 @@ import no.pradhan.agentview.nativeapp.chat.composer.Picker
 import no.pradhan.agentview.nativeapp.chat.composer.contextPercent
 import no.pradhan.agentview.nativeapp.chat.composer.reviewLabel
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
+import no.pradhan.agentview.nativeapp.chat.work.BuildHead
+import no.pradhan.agentview.nativeapp.chat.work.BuildPageItems
+import no.pradhan.agentview.nativeapp.chat.work.BuildRunItems
 import no.pradhan.agentview.nativeapp.chat.work.OverLine
+import no.pradhan.agentview.nativeapp.chat.work.ViewSwitch
+import no.pradhan.agentview.nativeapp.chat.work.buildStand
+import no.pradhan.agentview.nativeapp.chat.work.rememberMinutes
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.ops.prStripMeta
@@ -121,7 +127,8 @@ private fun Hub.toPrompt(live: LiveChat, prompt: Item.User) {
     jumpTo(live.id, prompt.id)
 }
 
-// One line: Back, the title over its state and project, and the menu. The context ring is there only when it runs full.
+// One line: Back, the title over its state and project, and the menu. The context ring is there only when it runs full,
+// and not beside the two views of a build, which need its place on a narrow phone.
 // Takes the fields it shows, not the ChatView, so a streamed token batch does not redraw the header.
 @Composable
 private fun FullHeader(
@@ -147,15 +154,31 @@ private fun FullHeader(
             IconBtn("arrow-left", "Back", onBack, tint = av.fg)
         }
         HeaderTitle(hub, live, session, panels, chatPlace(ws, cwd), facts, Modifier.weight(1f))
-        contextPercent(session?.context, session?.contextWindow)?.takeIf { it >= CONTEXT_HIGH }?.let { pct ->
-            ContextRing(pct) { panels.composerSheet = Picker.Settings }
+        val view = facts.build?.view
+        if (view != null) {
+            ViewSwitch(view, facts.build.onView)
+        } else {
+            contextPercent(session?.context, session?.contextWindow)?.takeIf { it >= CONTEXT_HIGH }?.let { pct ->
+                ContextRing(pct) { panels.composerSheet = Picker.Settings }
+            }
         }
         MoreButton { close ->
+            facts.build?.let { BuildPageItems(hub, it.run, close) }
+            MenuItem(if (view == null) "Find in chat" else "Find in transcript", "search", {
+                close()
+                panels.find = true
+            })
             MenuItem("New chat", "edit", {
                 close()
                 newChat = true
             })
-            ChatMenuItems(panels, facts, live.sessionId ?: session?.sessionId, close)
+            ChatMenuItems(panels, facts, close)
+            MenuSeparator()
+            facts.build?.let { BuildRunItems(hub, it.run, close) }
+            MenuItem("Archive", "archive", {
+                close()
+                panels.dialog = "archive"
+            }, danger = true, enabled = (live.sessionId ?: session?.sessionId) != null)
         }
     }
     if (newChat) NewChatFromHeader(hub, cwd) { newChat = false }
@@ -183,7 +206,7 @@ private fun HeaderTitle(
         )
         val prompt = panels.prompt
         if (prompt == null) {
-            ChatSubtitle(place, live, session)
+            ChatSubtitle(place, live, session, facts.build)
         } else {
             OneLine(
                 promptText(prompt.text),
@@ -217,10 +240,13 @@ internal fun NewChatFromHeader(hub: Hub, cwd: String, onDismiss: () -> Unit) {
     NewChatSheet(hub, null, choices, onDismiss = onDismiss, initial = here)
 }
 
-// State and project on one line: "Working \u00b7 demo".
+// State and project on one line: "Working \u00b7 demo". A build has "Working \u00b7 6 of 12 \u00b7 1h 57m".
 @Composable
-private fun ChatSubtitle(place: String, live: LiveChat, session: SessionInfo?) {
-    val status = statusLine(live, session)
+private fun ChatSubtitle(place: String, live: LiveChat, session: SessionInfo?, build: BuildHead?) {
+    val run = build?.takeIf { it.view != null || it.run.state != "done" }?.run
+    val status = if (run == null) statusLine(live, session) else buildStand(run, live, session)
+    val time = rememberMinutes(run?.startedAt, run?.endedAt)
+    val rest = if (run == null) listOf(place) else listOfNotNull(run.progress, time.ifEmpty { null })
     val toneColor = when (status.tone) { ChatTone.Running -> av.agent
         ChatTone.Needs -> av.needsYou
         ChatTone.Failed -> av.err
@@ -229,7 +255,7 @@ private fun ChatSubtitle(place: String, live: LiveChat, session: SessionInfo?) {
     OneLine(
         buildAnnotatedString {
             withStyle(SpanStyle(color = toneColor)) { append(status.text) }
-            append(" \u00b7 $place")
+            rest.forEach { append(" \u00b7 $it") }
         },
         style = Type.footnote,
         color = av.fgMuted,
@@ -239,11 +265,7 @@ private fun ChatSubtitle(place: String, live: LiveChat, session: SessionInfo?) {
 }
 
 @Composable
-private fun ChatMenuItems(panels: ChatPanels, facts: HeaderFacts, sessionId: String?, close: () -> Unit) {
-    MenuItem("Find in chat", "search", {
-        close()
-        panels.find = true
-    })
+private fun ChatMenuItems(panels: ChatPanels, facts: HeaderFacts, close: () -> Unit) {
     facts.onReview?.let { review ->
         MenuItem(reviewLabel(running = false, hasChanges = true), "source-control", {
             close()
@@ -260,9 +282,4 @@ private fun ChatMenuItems(panels: ChatPanels, facts: HeaderFacts, sessionId: Str
         close()
         panels.composerSheet = Picker.Settings
     })
-    MenuSeparator()
-    MenuItem("Archive", "archive", {
-        close()
-        panels.dialog = "archive"
-    }, danger = true, enabled = sessionId != null)
 }

@@ -5,7 +5,6 @@ import no.pradhan.agentview.nativeapp.chat.running.RunningFacts
 import no.pradhan.agentview.nativeapp.chat.running.lastOutput
 import no.pradhan.agentview.nativeapp.chat.running.runningWork
 import no.pradhan.agentview.nativeapp.chat.work.Families
-import no.pradhan.agentview.nativeapp.codex.autopilot.BUILD_APPROVE
 import no.pradhan.agentview.nativeapp.net.BackgroundShell
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveAgent
@@ -37,14 +36,18 @@ class RunningLogicTest {
         assertFalse(work.needsYou)
     }
 
-    @Test fun theChatsOwnBuildSaysItsTaskWithoutTheText() {
-        val run = ChatRun("r", kind = "build", chatId = "me", progress = "2 of 9", task = "Draw the table")
-        val facts = RunningFacts(me.copy(agentList = listOf(LiveAgent("a"))), runs = listOf(run))
-        assertEquals("Build: task 3 of 9", runningWork(facts).here)
-        assertFalse(runningWork(facts).needsHere)
-        val asks = runningWork(facts.copy(runs = listOf(run.copy(state = "paused", why = BUILD_APPROVE))))
-        assertEquals("Build: approve the spec" to true, asks.here to asks.needsHere)
-        assertEquals("1 agent", runningWork(facts.copy(runs = listOf(run.copy(state = "done")))).here)
+    @Test fun theChatsOwnBuildIsNotOnTheLineButOtherWorkIs() {
+        val run = ChatRun("r", kind = "build", chatId = "me", progress = "2 of 9")
+        val helper = LiveAgent("h", "Task 3: Draw the table")
+        val facts = RunningFacts(me.copy(agentList = listOf(helper), todos = LiveTodos(1, 3)), true, runs = listOf(run))
+        val alone = runningWork(facts)
+        assertEquals("" to listOf("h"), alone.here to alone.allAgents.map { it.id })
+        val more = facts.copy(
+            chat = facts.chat.copy(agentList = listOf(helper, LiveAgent("a", "Read the docs"))),
+            shells = listOf(BackgroundShell("t"))
+        )
+        assertEquals("1 agent, 1 command", runningWork(more).here)
+        assertEquals("2 agents, 1 command", runningWork(more.copy(runs = listOf(run.copy(state = "done")))).here)
     }
 
     @Test fun aStartedBuildSaysItsTaskWhileNothingElseRuns() {
@@ -58,7 +61,7 @@ class RunningLogicTest {
             RunningFacts(
                 me,
                 builds = listOf(build("running", "b1", "r1"), build("running"), build("approval")),
-                runs = listOf(ChatRun("r1", task = "Draw the table"))
+                runs = listOf(ChatRun("r1", task = "Draw the table (R1, R3)"))
             )
         )
         assertEquals(

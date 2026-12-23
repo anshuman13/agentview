@@ -6,6 +6,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.net.LiveRun
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -73,6 +74,13 @@ class RowAskTest {
             putJsonArray("questions") {}
         }
         assertNull(LiveChat("c", pending = 1, request = question).rowAsk(false))
+    }
+
+    @Test fun aWaitingDesignSaysSoAndNotWhatWasDrawn() {
+        val run = LiveRun("r", "build", "paused", why = "Look at the design", needsYou = true, line = "Drew it")
+        val chat = LiveChat("c", run = run)
+        assertEquals(ChatState.Needs to "Look at the design", chat.needsState() to chat.askText())
+        assertEquals("Drew it", chat.copy(run = run.copy(why = "Needs you: a task is blocked")).askText())
     }
 
     @Test fun aLateTapAnswersNothing() {

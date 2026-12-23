@@ -1,9 +1,10 @@
 package no.pradhan.agentview.nativeapp.app
 
 import kotlinx.serialization.Serializable
-import no.pradhan.agentview.nativeapp.codex.autopilot.asksDesign
+import no.pradhan.agentview.nativeapp.codex.autopilot.STOPPED_BY_YOU
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.sessions.waits
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import java.net.URLEncoder
 
@@ -40,12 +41,8 @@ data class Notice(
     // Whether the notification shows all of what a permission asks: without that it has no Allow.
     val allow: Boolean = false,
     // Of a build or a routine: it says it all, so nothing is looked up in the chat and there is no Reply.
-    val run: Boolean = false,
-    // The build waits for an answer about its design, so a tap opens that.
-    val design: Boolean = false
+    val run: Boolean = false
 )
-
-fun noticeLink(n: Notice) = if (n.design) designLink(n.chatId) else chatLink(n.chatId)
 
 fun noticeId(n: Notice) = (n.kind.channel + n.chatId).hashCode()
 
@@ -82,8 +79,6 @@ fun notices(was: List<LiveChat>, now: List<LiveChat>, muted: Set<String> = empty
         chatNotice(before, c, c.sessionId in muted)
     }
 
-// server/src/session/build/runs.ts STOPPED_BY_YOU.
-private const val STOPPED_BY_YOU = "you stopped it"
 private const val RUN_DONE = "done"
 
 private fun runWord(r: ChatRun) = if (r.kind == "job") "Routine" else "Build"
@@ -100,7 +95,7 @@ fun runNotice(before: ChatRun, r: ChatRun, chat: LiveChat?, muted: Boolean): Not
     if (!ended && !needs) return null
     val title = "${runWord(r)} ${if (needs) "needs you" else "ended"}${inRepo(chat?.cwd ?: r.cwd)}"
     val kind = if (needs) NoticeKind.Approval else NoticeKind.Finished
-    val n = Notice(kind, r.chatId, title, r.title, run = true, design = needs && asksDesign(r))
+    val n = Notice(kind, r.chatId, title, r.title, run = true)
     return if (r.why.isEmpty()) n else n.copy(body = r.why, sub = r.title)
 }
 
@@ -142,7 +137,7 @@ data class WaitingLine(val chatId: String, val title: String, val repo: String)
 data class WaitingSnapshot(val total: Int = 0, val lines: List<WaitingLine> = emptyList())
 
 fun waitingSnapshot(live: List<LiveChat>): WaitingSnapshot {
-    val waiting = live.filter { it.pending > 0 }.sortedBy { it.lastActive }
+    val waiting = live.filter { it.waits }.sortedBy { it.lastActive }
     return WaitingSnapshot(
         waiting.size,
         waiting.take(WAITING_MAX).map { WaitingLine(it.id, it.title.ifBlank { UNTITLED }, repoName(it)) }

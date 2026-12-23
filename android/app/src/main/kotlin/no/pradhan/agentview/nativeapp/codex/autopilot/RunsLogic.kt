@@ -18,61 +18,26 @@ private val KIND = mapOf("job" to "Job", "build" to "Build")
 
 fun activeRun(runs: List<ChatRun>, chatId: String?) = runs.lastOrNull { it.chatId == chatId && it.state != "done" }
 
-// What a waiting run asked in its last round: the row's meta line carries it after the age.
-fun askLine(
-    run: LiveRun?
-): String? = run?.line?.takeIf { run.needsYou && (run.outcome == "question" || run.outcome == "blocked") }
-
 fun runLine(run: ChatRun): String = when {
-    run.state == "paused" -> if (run.why.isNotEmpty()) "Paused · ${run.why}" else "Paused"
-    run.kind == "build" -> buildLine(run)
-    else -> "Job · ${run.branch}"
-}
-
-// "Build · 3 of 7 done · until 06:00", or what it waits for.
-fun buildLine(run: ChatRun): String {
-    if (run.why.isNotEmpty()) return "Build · ${run.why}"
-    val step = when (run.phase) {
-        "spec" -> "writing the spec"
-        "recap" -> "writing the recap"
-        "more" -> "finding more work"
-        "design" -> "drawing the design"
-        "compare" -> "comparing the built screens"
-        else -> "${run.progress ?: "0 of 0"} done"
-    }
-    return "Build · $step" + (run.until?.let { " · until ${clock(it)}" } ?: "")
-}
-
-// The build's part of the running line: "Build: task 4 of 7", the step it is on, or what it waits for.
-fun buildStep(run: ChatRun): String = "Build: " + when {
-    run.why == BUILD_APPROVE -> "approve the spec"
-    run.state == "paused" && (endsByItself(run.why) || asksDesign(run)) -> run.why.replaceFirstChar { it.lowercase() }
-    run.state == "paused" -> "paused"
-    else -> PHASE_STEP[run.phase.orEmpty()] ?: taskStep(run)
+    run.state != "paused" -> "Job \u00b7 ${run.branch}"
+    run.why.isNotEmpty() -> "Paused \u00b7 ${run.why}"
+    else -> "Paused"
 }
 
 private val PHASE_STEP = mapOf(
-    "design" to "drawing the design",
-    "spec" to "writing the spec",
-    "recap" to "writing the recap",
-    "more" to "finding more work",
-    "check" to "final check and review",
-    "compare" to "comparing the built screens"
+    "design" to "Drawing the design",
+    "spec" to "Writing the spec",
+    "recap" to "Writing the recap",
+    "more" to "Finding more work",
+    "check" to "Final check and review",
+    "compare" to "Comparing the built screens"
 )
 
-private fun taskStep(run: ChatRun): String {
-    val parts = run.progress.orEmpty().split(" of ").map { it.toIntOrNull() ?: 0 }
-    val done = parts[0]
-    val total = parts.getOrElse(1) { 0 }
-    return when {
-        total == 0 -> "starting"
-        done >= total -> "all $total tasks done"
-        else -> "task ${done + 1} of $total"
-    }
-}
+// What a running build does while it is on none of its tasks.
+fun phaseStep(run: ChatRun): String? = PHASE_STEP[run.phase].takeIf { run.state == "running" }
 
-// shared/build/build.ts endsByItself: a wait for a retry or for the usage limit, with its time in words.
-private fun endsByItself(why: String) = why.startsWith("Retrying") || why.startsWith("Waiting for the 5-hour reset")
+// server/src/session/build/runs.ts STOPPED_BY_YOU.
+const val STOPPED_BY_YOU = "you stopped it"
 
 // shared/build/build.ts APPROVE: a build run waiting for Build all.
 const val BUILD_APPROVE = "Approve the spec: Build all"
@@ -85,6 +50,11 @@ const val SHOW_DESIGN = "Show design"
 private val DESIGN_ASKS = setOf(CHOOSE_PATH, LOOK_AT_DESIGN, LOOK_AT_BUILT)
 
 fun asksDesign(run: ChatRun) = run.state == "paused" && run.why in DESIGN_ASKS
+
+fun asksDesign(run: LiveRun) = run.state == "paused" && run.why in DESIGN_ASKS
+
+fun waitsForYou(run: ChatRun) =
+    run.needsYou || asksDesign(run) || (run.state == "paused" && run.why == BUILD_APPROVE)
 
 // The design's page has something to show: a choice, versions or the built screens.
 fun hasDesign(run: ChatRun): Boolean {

@@ -1,10 +1,7 @@
 package no.pradhan.agentview.nativeapp.chat.work
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,22 +14,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.buildFlow
 import no.pradhan.agentview.nativeapp.app.hub.setHelpers
-import no.pradhan.agentview.nativeapp.app.hub.showDesign
 import no.pradhan.agentview.nativeapp.app.hub.subChats
-import no.pradhan.agentview.nativeapp.chat.composer.PendingList
-import no.pradhan.agentview.nativeapp.codex.autopilot.SHOW_DESIGN
-import no.pradhan.agentview.nativeapp.codex.autopilot.asksDesign
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
@@ -53,13 +45,13 @@ private fun rememberPage(hub: Hub, live: LiveChat, run: ChatRun): Pair<Page?, St
     val session = live.sessionId ?: run.sessionId
     // Everything the server makes the lanes from.
     val agents = live.agentList.map { it.id }
-    val from = listOf(run.specAt, run.progress, run.state, run.why, run.phase, agents, live.pending)
+    val from = listOf(run.id, run.specAt, run.progress, run.state, run.why, run.phase, agents, live.pending)
     val (flow) = rememberLoad(live.id, from) { hub.buildFlow(live.id) }
     val (subs) = rememberLoad(live.id, run.progress, run.rounds.lastOrNull()?.n, session) {
         hub.subChats(session, all = true)
     }
-    var lanes by remember(live.id) { mutableStateOf(flow.data) }
-    var rounds by remember(live.id) { mutableStateOf(subs.data) }
+    var lanes by remember(live.id, run.id) { mutableStateOf(flow.data) }
+    var rounds by remember(live.id, run.id) { mutableStateOf(subs.data) }
     LaunchedEffect(flow.data) { flow.data?.let { lanes = it } }
     LaunchedEffect(subs.data) { subs.data?.let { rounds = it } }
     return remember(lanes, rounds) {
@@ -67,95 +59,82 @@ private fun rememberPage(hub: Hub, live: LiveChat, run: ChatRun): Pair<Page?, St
     } to flow.error
 }
 
-// A build's page: every task being worked on, by whom and on which step, then what is next by lane and what is done.
+// A build's page: what it needs from you, every task being worked on, by whom and on which step, then what is next by
+// lane and what is done.
 @Composable
 internal fun BuildTasks(hub: Hub, facts: BuildFacts, modifier: Modifier = Modifier) {
     val (live, run) = facts.live to facts.run
     val (page, error) = rememberPage(hub, live, run)
     val flow = page?.flow
+    val tasks = hasTasks(run)
     // The parts you opened or folded yourself, by name.
     var folds by rememberSaveable(live.id) { mutableStateOf(mapOf<String, Boolean>()) }
-    val rows = remember(flow, folds) {
-        flow?.let { flowRows(it, folds.mapKeys { (name) -> FlowPart.valueOf(name) }) }.orEmpty()
+    val rows = remember(flow, folds, run) {
+        flow?.let { pageRows(it, run, folds) }.orEmpty()
     }
-    val needs = rows.any { it is FlowRow.Task && it.task.needs }
-    Column(modifier) {
-        TasksHead(hub, live.id, run, flow)
-        if (!needs && facts.pending.isEmpty()) StateRow(hub, run)
-        if (flow == null && error.isNotEmpty()) EmptyState(error)
-        LazyColumn(Modifier.weight(1f)) {
-            items(rows, key = ::rowKey) { row ->
-                when (row) {
-                    is FlowRow.Head -> PartHead(row) { folds = folds + (row.part.name to it) }
-                    is FlowRow.Lane -> LaneTitle(row.title)
-                    is FlowRow.Task -> TaskRow(hub, facts, row.task, page?.results?.get(row.task.n))
-                }
-            }
-            item { Helpers(hub, live, run) }
-            item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
+    val asks = facts.pending.isNotEmpty() || live.pending > 0
+    val top = flowTop(run, asks, rows.any { it is FlowRow.Task && it.task.needs })
+    TranscriptUnread(hub, live.id)
+    LazyColumn(modifier) {
+        // Always there, so a card that comes later is in view and not above it.
+        item(key = "top") {
+            Spacer(Modifier.padding(top = Tokens.sp2))
+            if (top != null) BuildTop(hub, facts, top, flow)
         }
-        // Without a task to hold it, an answer still has its place.
-        if (!needs) PendingList(facts.pending, facts.mode, hub, live.provider)
+        if (page == null && error.isNotEmpty() && tasks) item { EmptyState(error) }
+        items(rows, key = ::rowKey) { row ->
+            when (row) {
+                is FlowRow.Head -> PartHead(row, flow, run.setHelpers) {
+                    folds = folds + (row.part.name to it)
+                }
+                is FlowRow.Lane -> LaneTitle(row.title)
+                is FlowRow.Free -> LaneTitle(row.text)
+                is FlowRow.Task -> TaskRow(hub, facts, row.task, page?.results?.get(row.task.n))
+            }
+        }
+        if (tasks) item { Helpers(hub, live, run) }
+        item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
     }
 }
+
+// Nobody reads the transcript here, so it may drop its oldest messages.
+@Composable
+private fun TranscriptUnread(hub: Hub, chat: String) = DisposableEffect(chat) {
+    hub.store.atLatest = true
+    onDispose { hub.store.atLatest = false }
+}
+
+private fun pageRows(flow: BuildFlow, run: ChatRun, folds: Map<String, Boolean>) =
+    flowRows(flow, folds.mapKeys { (name) -> FlowPart.valueOf(name) }, helpersFree(run, flow), run.state == "done")
 
 private fun rowKey(row: FlowRow): String = when (row) {
     is FlowRow.Head -> "part ${row.part}"
     is FlowRow.Lane -> "lane ${row.name}"
     is FlowRow.Task -> "task ${row.task.n}"
+    is FlowRow.Free -> "free"
+}
+
+// Next and Done are rows to open, the others headings.
+@Composable
+private fun PartHead(row: FlowRow.Head, flow: BuildFlow?, helpers: Int?, onFold: (Boolean) -> Unit) = when {
+    row.open != null -> FoldRow(row.part.label, "${row.count}", row.open) { onFold(!row.open) }
+    row.part == FlowPart.Needs -> NeedsHead()
+    row.part == FlowPart.Working -> SectionHeader(flow?.let { workingLabel(it, helpers) }.orEmpty())
+    row.part == FlowPart.Done -> SectionHeader(row.part.label)
+    else -> SectionHeader("${row.part.label} \u00b7 ${row.count}")
 }
 
 @Composable
-private fun PartHead(row: FlowRow.Head, onFold: (Boolean) -> Unit) = SectionHeader(
-    "${row.part.label} \u00b7 ${row.count}",
-    open = row.open,
-    onToggle = row.open?.let { { onFold(!it) } },
-    color = if (row.part == FlowPart.Needs) av.needsYou else av.fgMuted
-)
-
-@Composable
-private fun TasksHead(hub: Hub, chat: String, run: ChatRun, flow: BuildFlow?) = Row(
-    Modifier.fillMaxWidth().padding(start = Tokens.listPad, end = Tokens.sp2, top = Tokens.sp2),
-    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
-    verticalAlignment = Alignment.CenterVertically
-) {
-    Text("Build", style = Type.headline)
-    val time = rememberMinutes(run.startedAt, run.endedAt)
-    Text(
-        listOfNotNull(flow?.let { "${it.merged} of ${it.total}" }, time.ifEmpty { null }).joinToString(" \u00b7 "),
-        Modifier.weight(1f),
-        style = Type.footnote,
-        color = av.fgMuted
-    )
-    Button("Spec", { hub.openSpec(run, chat) }, size = ButtonSize.Sm)
-    Button("Messages", { hub.buildTasks.value = null }, size = ButtonSize.Sm)
-}
-
-// Why nothing goes on, with the one action that changes it.
-@Composable
-private fun StateRow(hub: Hub, run: ChatRun) {
-    if (asksDesign(run)) {
-        ListRow(run.why, trailing = {
-            Button(
-                SHOW_DESIGN,
-                { hub.showDesign(run.chatId) },
-                variant = ButtonVariant.Filled,
-                size = ButtonSize.Sm
-            )
-        })
-        return
-    }
-    val state = remember(run.state, run.why) { buildState(run) } ?: return
+private fun FoldRow(title: String, value: String, open: Boolean, onToggle: () -> Unit) = Column {
+    Hairline()
     ListRow(
-        state.title,
-        state.meta,
-        trailing = state.action?.let { label ->
-            {
-                // A wait that ends by itself asks nothing of you, so its button is quiet.
-                val variant = if (state.waits) ButtonVariant.Outlined else ButtonVariant.Filled
-                ResumeButton(hub, run, label, variant)
-            }
-        }
+        title,
+        trailing = {
+            Text(value, style = Type.footnote, color = av.fgMuted)
+            AvIcon(if (open) "chevron-down" else "chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
+        },
+        modifier = Modifier.semantics { stateDescription = if (open) "Open" else "Folded" },
+        onClick = onToggle
     )
 }
 
@@ -163,6 +142,7 @@ private fun StateRow(hub: Hub, run: ChatRun) {
 @Composable
 private fun Helpers(hub: Hub, live: LiveChat, run: ChatRun) {
     if (run.state == "done" || hub.readOnly) return
+    var open by rememberSaveable(live.id) { mutableStateOf(false) }
     val set = run.setHelpers ?: BUILD_HELPERS
     var picked by remember(live.id, run.setHelpers) { mutableStateOf<Int?>(null) }
     var sent by remember(live.id, run.setHelpers) { mutableStateOf(set) }
@@ -183,8 +163,12 @@ private fun Helpers(hub: Hub, live: LiveChat, run: ChatRun) {
         latest()
     }
     DisposableEffect(live.id) { onDispose { if (waits) latest() } }
-    Hairline()
-    HelpersRow(picked ?: set, "At most this many beside the main agent, from the next task") {
-        picked = stepHelpers(picked ?: set, it)
+    Column {
+        FoldRow("Helpers", "Up to ${picked ?: set}", open) { open = !open }
+        if (open) {
+            HelpersRow(picked ?: set, "At most this many beside the main agent, from the next task") {
+                picked = stepHelpers(picked ?: set, it)
+            }
+        }
     }
 }

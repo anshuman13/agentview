@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.chat.design
 
+import no.pradhan.agentview.nativeapp.chat.work.chatBuild
 import no.pradhan.agentview.nativeapp.codex.autopilot.BUILD_APPROVE
 import no.pradhan.agentview.nativeapp.net.BuildDesign
 import no.pradhan.agentview.nativeapp.net.ChatRun
@@ -29,7 +30,7 @@ fun stateLabel(state: String) = state.replaceFirstChar { it.uppercase() }
 
 // The chat's newest build, when it has a design.
 fun designRun(runs: List<ChatRun>, chat: String): ChatRun? =
-    runs.lastOrNull { it.chatId == chat && it.kind == "build" }?.takeIf { it.design != null }
+    chatBuild(runs, chat)?.takeIf { it.design != null }
 
 private fun counted(n: Int, one: String, many: String) = if (n == 0) null else "$n ${if (n == 1) one else many}"
 

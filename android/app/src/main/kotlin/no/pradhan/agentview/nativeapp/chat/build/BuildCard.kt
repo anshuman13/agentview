@@ -25,8 +25,8 @@ import no.pradhan.agentview.nativeapp.app.hub.post
 import no.pradhan.agentview.nativeapp.app.hub.showDesign
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.s
+import no.pradhan.agentview.nativeapp.chat.work.openOver
 import no.pradhan.agentview.nativeapp.chat.work.openSavedOver
-import no.pradhan.agentview.nativeapp.chat.work.openWork
 import no.pradhan.agentview.nativeapp.codex.autopilot.SHOW_DESIGN
 import no.pradhan.agentview.nativeapp.codex.autopilot.asksDesign
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
@@ -113,7 +113,7 @@ private fun cardActions(
     onSent: (String) -> Unit
 ): List<CardAction> {
     val go: (() -> Unit)? = when (val open = card.open) {
-        is BuildCardOpen.Chat -> ({ openWork(hub, open.id) })
+        is BuildCardOpen.Chat -> ({ hub.openOver(open.id) })
         is BuildCardOpen.Session -> ({ scope.launch { hub.openSavedOver(open.id) } })
         null -> null
     }

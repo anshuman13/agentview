@@ -262,7 +262,7 @@ private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState) {
     }
     LaunchedEffect(link) {
         val l = link ?: return@LaunchedEffect
-        l.chat?.let { hub.open(it) }
+        l.chat?.let { hub.open(it, l.transcript) }
         if (l.page == "sketches") l.slug?.let { hub.sketchSlug.value = it }
         l.sketch?.let { hub.sketchPath.value = it }
         if (l.page == "settings") hub.shell.settingsGroup.value = settingsGroup(l.slug)
@@ -288,8 +288,6 @@ private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState) {
             }
             else -> nav.goTab(route)
         }
-        // Over its chat, so Back returns there.
-        if (l.view == DESIGN_VIEW) hub.shell.design.value = l.chat
         hub.link.value = null
     }
 }

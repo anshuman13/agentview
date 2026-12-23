@@ -9,6 +9,7 @@ import no.pradhan.agentview.nativeapp.chat.transcript.ChatPlace
 import no.pradhan.agentview.nativeapp.chat.transcript.FoldRow
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.placeAt
+import no.pradhan.agentview.nativeapp.codex.autopilot.BUILD_APPROVE
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Round
@@ -86,6 +87,7 @@ class WorkLogicTest {
             is FlowRow.Head -> "${it.part.label} ${it.count}" + (it.open?.let { o -> if (o) " +" else " -" } ?: "")
             is FlowRow.Lane -> it.title
             is FlowRow.Task -> it.task.n
+            is FlowRow.Free -> it.text
         }
     }
 
@@ -129,6 +131,64 @@ class WorkLogicTest {
         assertEquals(listOf("Done 3 -"), shape(flow, FlowPart.Done to false))
     }
 
+    private val tasks = flow("lanes, a helper sent back, one waiting for its test")
+
+    @Test fun theLineAboutFreeHelpersComesAfterTheTasksInWork() {
+        val rows = flowRows(tasks, emptyMap(), "1 helper is free.")
+        val next = rows.indexOfFirst { it is FlowRow.Head && it.open == false }
+        assertEquals(FlowRow.Free("1 helper is free."), rows[next - 1])
+        val ended = flowRows(tasks, emptyMap(), ended = true)
+        assertNull(ended.filterIsInstance<FlowRow.Head>().last().open)
+    }
+
+    private val build = ChatRun("r", kind = "build", setHelpers = 3)
+    private val one = listOf(FlowTask(1, "One", "working", agent = "Helper 1", agentId = "h1"))
+    private fun lanes(vararg next: FlowTask) = BuildFlow(listOf(FlowLane("", 0, tasks = one + next)))
+
+    @Test fun workingCountsTheHelpersAgainstYourNumber() {
+        assertEquals("Working \u00b7 1 of 3 helpers", workingLabel(lanes(), 3))
+        assertEquals("Working \u00b7 1 of 1 helper", workingLabel(lanes(), 1))
+        // The number was lowered while they work, or is the server's to choose.
+        assertEquals("Working \u00b7 1 helper", workingLabel(lanes(), 0))
+        assertEquals("Working \u00b7 1 helper", workingLabel(lanes(), null))
+        assertEquals("Working", workingLabel(BuildFlow(), null))
+    }
+
+    @Test fun freeHelpersSayWhyOnlyWhenItIsKnown() {
+        val next = FlowTask(2, "Two", "waiting")
+        assertEquals("2 helpers are free.", helpersFree(build, lanes(next)))
+        assertEquals("2 helpers are free. No other task is left to start.", helpersFree(build, lanes()))
+        assertEquals(
+            "2 helpers are free. The build pauses, so no new task starts.",
+            helpersFree(build.copy(pausing = true), lanes(next))
+        )
+        val asks = build.copy(state = "paused", why = "waiting for your approval", needsYou = true)
+        assertEquals(
+            "2 helpers are free. The next tasks wait for task 8.",
+            helpersFree(asks, lanes(next, FlowTask(8, "Eight", "blocked", needs = true)))
+        )
+        val alone = BuildFlow(lanes().lanes + FlowLane("Last, alone", 0, alone = true, tasks = listOf(next)))
+        assertEquals("2 helpers are free. The next tasks start after the others.", helpersFree(build, alone))
+    }
+
+    @Test fun nothingIsSaidOfHelpersThatCannotStart() {
+        val next = FlowTask(2, "Two", "waiting")
+        assertNull(helpersFree(build.copy(setHelpers = 1), lanes(next)))
+        assertNull(helpersFree(build.copy(setHelpers = null), lanes(next)))
+        assertNull(helpersFree(build.copy(phase = "check"), lanes()))
+        assertNull(helpersFree(build.copy(state = "paused", why = "Paused by you"), lanes(next)))
+        assertNull(helpersFree(build.copy(state = "done"), lanes(next)))
+    }
+
+    @Test fun aTitleLeavesOutItsRequirements() {
+        for (codes in listOf("(R1, R3)", "(S3, V1)", "(C2, C4 to C6)", "(R23)")) {
+            assertEquals("Page shell", plainTitle("Page shell $codes"))
+        }
+        for (whole in listOf("Page shell (phone)", "Read (R1) again", "Move to Java (17)")) {
+            assertEquals(whole, plainTitle(whole))
+        }
+    }
+
     @Test fun aStartedTaskWaitsToMergeOnlyWhileTheBuildRuns() {
         val started = FlowTask(1, "One", "started")
         assertEquals("Helper done, waiting to merge", restLine(started, running = true))
@@ -147,6 +207,7 @@ class WorkLogicTest {
         assertEquals("Paused \u00b7 continues at 18:02", state("Waiting for the 5-hour reset at 18:02")?.title)
         assertEquals(BuildState("Paused by you", action = "Resume"), state("Paused by you"))
         assertNull(state("", "running"))
+        assertEquals("Build all", state(BUILD_APPROVE)?.action)
     }
 
     @Test fun aMergedTaskShowsItsCommitsOrWhyThereAreNone() {

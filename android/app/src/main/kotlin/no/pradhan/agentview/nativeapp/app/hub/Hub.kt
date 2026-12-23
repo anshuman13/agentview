@@ -272,8 +272,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     // Where each chat was being read, for the way back from an agent, build or side chat over it.
     val places = ChatPlaces()
 
-    // The build chat that shows its tasks instead of its messages.
-    val buildTasks = MutableStateFlow<String?>(null)
+    // The build chat that shows its transcript instead of its tasks (BuildView.kt). Opening a chat clears it.
+    val transcriptOf = MutableStateFlow<String?>(null)
 
     // The chat a reply's Ask on the side asks in.
     val askSide = MutableStateFlow<String?>(null)
@@ -551,7 +551,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         stream.start()
     }
 
-    fun open(id: String) {
+    fun open(id: String, transcript: Boolean = false) {
+        transcriptOf.value = id.takeIf { transcript }
         saved[CHAT_KEY] = id
         showChat(store, id)
         if (_connected.value) post(viewCmd(id), id, viewing = true)
@@ -586,6 +587,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
             store.cancelSwitch()
             return null
         }
+        transcriptOf.value = null
         saved[CHAT_KEY] = s.shownId
         return s.shownId
     }
@@ -602,7 +604,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     fun askChat(text: String) {
         val chat = store.wanted
         submit(text, false) { notify("That did not reach the chat") }
-        if (!readOnly) link.value = DeepLink(chat = chat)
+        if (!readOnly) link.value = DeepLink(chat = chat, transcript = true)
     }
 
     fun draftPrompt(text: String) {

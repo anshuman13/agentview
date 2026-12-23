@@ -12,7 +12,6 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.ChatWay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.chat.ChatPanels
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.ui.select
 
@@ -29,12 +28,6 @@ internal suspend fun Hub.openSavedOver(session: String, way: ChatWay = ChatWay.C
     if (!openSaved(session)) return false
     shell.chatOpened(way, store.wanted, before)
     return true
-}
-
-// Opens a build on its tasks, and a side chat on its messages.
-internal fun openWork(hub: Hub, chat: String, way: ChatWay = ChatWay.Chat) {
-    hub.buildTasks.value = chat
-    hub.openOver(chat, way)
 }
 
 private suspend fun Hub.openParent(session: String): Boolean {
@@ -69,20 +62,4 @@ internal fun rememberParent(hub: Hub, live: LiveChat, onBack: (() -> Unit)?): Pa
     }
     LaunchedEffect(over) { hub.shell.mainOf.value = over?.takeIf { it.side }?.parent }
     return over?.let { o -> ParentChat(o) { go() } }
-}
-
-// A build on its tasks goes to its messages for a find and a jump to a turn. Also opens the sheet
-// a reply's Ask on the side asks for.
-@Composable
-internal fun MessagesOnDemand(hub: Hub, chat: String, panels: ChatPanels) {
-    val jump by hub.jumpTurn.collectAsStateWithLifecycle()
-    val turn by hub.showTurn.collectAsStateWithLifecycle()
-    val side by hub.askSide.collectAsStateWithLifecycle()
-    LaunchedEffect(jump, turn, panels.find) {
-        if (jump != null || turn != null || panels.find) hub.buildTasks.value = null
-    }
-    LaunchedEffect(side) {
-        if (side == chat) panels.askSide = true
-        hub.askSide.value = null
-    }
 }

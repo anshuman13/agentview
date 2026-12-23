@@ -77,7 +77,6 @@ class ShellTest {
             "view=github" to "more/github",
             "chat=c" to "chat",
             "session=s" to "chat",
-            "view=design&chat=c" to "chat",
             "page=finance&symbol=NVDA" to "more/finance",
             "page=sketches&slug=a.html" to "more/sketches",
             "view=zzz" to null
@@ -87,7 +86,6 @@ class ShellTest {
         }
         assertEquals("sessions", parseDeepLink(SESSIONS_LINK)?.let(::routeFor))
         assertEquals("chat", parseDeepLink(chatLink("a b"))?.let(::routeFor))
-        assertEquals("chat", parseDeepLink(designLink("a b"))?.let(::routeFor))
     }
 
     @Test fun everyMordinTabHasItsOwnPage() {

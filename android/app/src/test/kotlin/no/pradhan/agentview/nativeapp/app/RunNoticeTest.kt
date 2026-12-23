@@ -31,9 +31,8 @@ class RunNoticeTest {
         val stopped = build.copy(state = "paused", why = "blocked", needsYou = true)
         assertEquals("Build needs you in shop", runNotice(build, stopped, chat, muted = true)?.title)
         assertNull(runNotice(stopped, stopped, chat, false))
-        assertEquals(chatLink("c"), runNotice(build, stopped, chat, false)?.let(::noticeLink))
-        val asks = stopped.copy(why = "Look at the design")
-        assertEquals(designLink("c"), runNotice(build, asks, chat, false)?.let(::noticeLink))
+        val asks = runNotice(build, stopped.copy(why = "Look at the design"), chat, false)
+        assertEquals("Build needs you in shop" to "Look at the design", asks?.title to asks?.body)
         // The chat's own question or error has told you already.
         assertNull(runNotice(build, stopped, chat.copy(pending = 1), false))
         assertNull(runNotice(build, stopped, chat.copy(failed = true), false))

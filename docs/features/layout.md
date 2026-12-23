@@ -86,7 +86,8 @@ On the way back to Home, the meetings list and Search Mordin, the row you opened
 - **Back from a chat** (`ChatBack.kt`) goes to where it was opened from: Sessions, the thread, Go through, another page, or the
   chat before it when that opened it (the running line, a build's card, a new chat). From a notification, a widget or a
   shortcut, and when the app starts again on a chat, it goes to Sessions. The swipe on the title and the line on top of a
-  build or side chat add no way back. A half-typed message stays
+  build or side chat add no way back. In a build's
+  transcript, Back goes to its tasks first. A half-typed message stays
 - **Menu** (`app/menu/`): the button at the top left opens it over the whole app. It has Library, Routines, Board and Memory,
   Finance and Travel under Personal, and Tools, Usage and Settings under Mac. Sessions, Library, Routines and Board have the
   button too. Back closes the menu first, and Back from a page opened from it returns to the page under it. A link that opens a

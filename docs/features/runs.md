@@ -147,17 +147,25 @@ round and Open, from `GET /api/chat/spawned`, refreshed when the chat's events c
 card waiting for approval has Build all, a paused or blocked one Resume, and once the run has a spec, Open spec. While a
 build the chat started is open, the Running line above the composer counts it, and the Running sheet (`RunningSheet.kt`,
 `build-rows.json`) shows its state, task and the same buttons, a build that waits on you first
-([chats.md](chats.md#phone-transcript)). The build opens over its chat, on its tasks (`chat/work/BuildTasks.kt`):
-"Build 22 of 35 · 2h 4m" with Spec and Messages, then what needs you with the answer or Resume in the task, then every task
-being worked on, whatever its lane: the main agent's, the helpers' with their latest step and time, and those nobody is on now ("Helper done, waiting to merge" while
-the build runs, or built and waiting for its test). A task has its number in the spec and the four steps when one was reported.
+([chats.md](chats.md#phone-transcript)). The build opens over its chat, on its tasks (below).
+
+On the phone a build's chat has two views, Tasks and Transcript, with two icons beside the title (`chat/work/BuildView.kt`). A build with
+tasks, or one whose design waits for you, opens on Tasks from Sessions, a notification, the build card, a link and a restart of the app. Before that it has
+only its transcript. A find, a jump to a turn and a sent message go to the transcript, and Back returns to Tasks before it leaves the chat. The line under
+the title is "Working · 6 of 12 · 1h 57m" (`buildStand` in `BuildHeadLogic.kt`): Needs you, Working, Pausing, Paused, Failed, Done or Stopped.
+Tasks (`BuildTasks.kt`) starts with what needs you: a question with its answers, Build all, Resume, or the card of a waiting design (`BuildTop.kt`,
+`chat/design/DesignAsk.kt`). That card has Show design, and Approve when the design has one screen with a version on show that can be approved; it does the
+same as Approve on the design's page. With several screens, a choice of path or built screens it only has Show design. What you type in the box meanwhile asks for a change.
+A build paused by you or until a set time says so there, with Resume, "Resume now" or "Try now", and an ended one shows its result with Open spec and Read the summary.
+Then comes every task being worked on: "Working · 2 of 3 helpers" when you set the number, a row with the latest step and time for the main agent and each helper,
+the four steps when one was reported, and tasks nobody is on now ("Helper done, waiting to merge" while the build runs, or built and waiting for its test).
+When some of your helpers are free a line says so, with the reason only when the run or the spec gives it (`helpersFree` in `FlowLogic.kt`).
 Next is grouped by lane and Done has the newest first; both are folded unless nothing stands above them, and tasks set aside are
-between them with the reason. A tap on a finished task shows its result and commits, on a helper's task its agent page, on the main agent's its messages.
-A paused build says why on top, or when it goes on by itself, with Resume, "Resume now" or "Try now".
-"Helpers: N" at the end sends `/build helpers N` a second after your last tap; the New chat form's Build has the same row. A build typed
-in the chat itself shows what it does now in the running line above the box, "Build: task 3 of 9"; while it waits to try again
-the line says "Build: retrying at 02:14, connection failed", and at the end "Build: final check and review". A tap opens the
-Running sheet with Tasks and Spec.
+between them with the reason. A tap on a finished task shows its result and commits, on a helper's task its agent page, on the main agent's the transcript.
+Titles leave out the requirements at their end ("(R1, R3)").
+Helpers at the end opens to a number that sends `/build helpers N` a second after your last tap; the New chat form's Build has the same row.
+The chat's menu has Spec, Design, Find in transcript, Pause after this task or what lets a paused build go on, and Stop build. A paused build without
+tasks says why over the box, with Resume.
 
 The desktop app has the "Started from" line and its back arrow, but no build card: open the build chat from the sidebar
 and answer there. A build chat has a line above its box, "Build 22 of 35 · Running · <tasks>" or "Build 26 of 35 · Blocked · Task 27: <why>" (whole in a tooltip), with Show and, when the
@@ -173,8 +181,8 @@ menu has the number of helpers (None to 5), sent as `/build helpers N` at once.
 The MCP tool `approve_build` works from the calling chat on either client: every paused build it
 started resumes, or only the one its `chat` names. Agents call it when you say a waiting build looks good.
 
-On the phone a chat's run heads its Running sheet (`RunActions` and `RunNow` in `RunsUi.kt`): Stop on every run,
-and Pause on a build that works; a paused one has its button under the state line. Under the state line comes the Now row (the latest status or round, whichever is newer, with the steps left). The chat header reads "Running · 2 agents" while agents run with no turn, as the
+On the phone a coding job's run heads its chat's Running sheet with Stop, its state line and the Now row (`RunNow` in `RunsUi.kt`): the latest status
+or round, whichever is newer, with the steps left. A build has its tasks and the chat's menu instead. The chat header reads "Running · 2 agents" while agents run with no turn, as the
 desktop's status bar does.
 
 A run needs you while its last round is blocked or a question, or it is paused for your approval, a choice or a look at the design or the built screens, until a later round

@@ -14,6 +14,7 @@ import no.pradhan.agentview.nativeapp.codex.meetings.Question
 import no.pradhan.agentview.nativeapp.net.Ask
 import no.pradhan.agentview.nativeapp.net.AskOption
 import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.net.LiveRun
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.permissionCmd
 import org.junit.Assert.assertEquals
@@ -128,6 +129,8 @@ class NoticeActionsTest {
         assertEquals(listOf("c7", "c6", "c5", "c4", "c3"), snap.lines.map { it.chatId })
         assertEquals("T7 · repo7", snap.lines[0].text())
         assertEquals(WaitingSnapshot(), waitingSnapshot(listOf(LiveChat(id = "x"))))
+        val design = LiveRun(kind = "build", state = "paused", why = "Look at the design", needsYou = true)
+        assertEquals(1, waitingSnapshot(listOf(LiveChat(id = "b", run = design))).total)
     }
 
     @Test fun failedChatNotifiesOnceAndNotAsFinished() {

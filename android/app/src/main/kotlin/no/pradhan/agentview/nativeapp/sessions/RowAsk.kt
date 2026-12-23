@@ -6,6 +6,7 @@ import kotlinx.serialization.json.contentOrNull
 import no.pradhan.agentview.nativeapp.app.editPreview
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.permission
+import no.pradhan.agentview.nativeapp.codex.autopilot.asksDesign
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.asked
@@ -58,7 +59,8 @@ fun Hub.answerAsk(ask: RowAsk, allow: Boolean) {
 fun LiveChat.askText(): String = when (val a = asked) {
     is Pending.Question -> a.questions.firstOrNull()?.question.orEmpty()
     is Pending.Permission -> if (a.toolName == PLAN) "Plan to approve" else a.title
-    null -> run?.line ?: run?.why ?: ask.orEmpty()
+    // The last round of a build that drew a design says what it drew, not that it waits for you.
+    null -> run?.why?.takeIf { asksDesign(run) } ?: run?.line ?: run?.why ?: ask.orEmpty()
 }.trim().cutAt(ASK_CHARS)
 
 private const val ASK_CHARS = 240

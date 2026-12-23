@@ -20,7 +20,6 @@ import no.pradhan.agentview.nativeapp.net.DesignNote
 import no.pradhan.agentview.nativeapp.net.DesignScreen
 import no.pradhan.agentview.nativeapp.net.DesignVersion
 import no.pradhan.agentview.nativeapp.net.ScreenVersion
-import no.pradhan.agentview.nativeapp.net.approveAct
 import no.pradhan.agentview.nativeapp.net.promptCmd
 import no.pradhan.agentview.nativeapp.net.sendAct
 import no.pradhan.agentview.nativeapp.ui.AvIcon
@@ -79,7 +78,7 @@ private fun ApproveButton(
     modifier: Modifier = Modifier
 ) = Button(
     "Approve ${screen.name}",
-    { hub.answer(facts, approveAct(versionAt(screen, version))) { ok -> if (ok) onApprove() } },
+    { hub.approveDesign(facts.chat, versionAt(screen, version)) { ok -> if (ok) onApprove() } },
     modifier,
     variant = ButtonVariant.Filled,
     enabled = !hub.readOnly,

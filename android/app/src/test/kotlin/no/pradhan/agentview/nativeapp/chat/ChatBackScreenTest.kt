@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.chat
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
@@ -11,6 +12,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import no.pradhan.agentview.nativeapp.app.App
 import no.pradhan.agentview.nativeapp.app.DeepLink
+import no.pradhan.agentview.nativeapp.net.ChatRun
+import no.pradhan.agentview.nativeapp.net.ServerMessage
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
 import org.junit.After
 import org.junit.Rule
@@ -59,6 +62,27 @@ class ChatBackScreenTest {
     @Test fun backFromANotificationsChatGoesToSessions() {
         start()
         openChat(DeepLink(chat = CHAT, outside = true))
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        waitForTab("Sessions")
+    }
+
+    private fun waitForView(name: String) =
+        rule.waitUntilAtLeastOneExists(hasContentDescription(name) and isSelected(), WAIT_MS)
+
+    @Test fun backFromABuildsTranscriptGoesToItsTasksFirst() {
+        start()
+        val run = ChatRun("r", kind = "build", chatId = CHAT, spec = "a.md", phase = "task")
+        fx.hub.store.handle(ServerMessage.Runs(listOf(run)))
+        openChat(DeepLink(chat = CHAT, outside = true))
+        waitForView("Tasks")
+        rule.onNodeWithContentDescription("Transcript").performClick()
+        waitForView("Transcript")
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        waitForView("Tasks")
+        rule.onNodeWithContentDescription("Transcript").performClick()
+        waitForView("Transcript")
+        rule.onNodeWithContentDescription("Back").performClick()
+        waitForView("Tasks")
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         waitForTab("Sessions")
     }

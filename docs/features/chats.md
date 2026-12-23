@@ -107,8 +107,8 @@ Redacted blocks arrive empty and Codex chats send none.
     takes a note, which a screen without differences needs. A missing picture says why, a screen nobody designed says "Not
     designed", and a small change shows the screen from before the build. An answer to send back can be changed until the build goes on
 - **Design of a build on the phone** (`chat/design/`, rules shared with the desktop in `design-step.json`): a full page over the
-  chat, opened by Show design where the build waits for it (chat, Tasks, Running, build card), Design in the
-  Running sheet, the build's notification, and Start design beside Build all under the spec. Back returns to the chat.
+  chat, opened by Show design where the build waits for it (Tasks, the Running sheet of the chat that started it, build card), Design in the
+  menu of the build's chat, and Start design beside Build all under the spec. Back returns to the chat.
   It has the three paths, or a tab per screen, the versions, a menu for the state, the design, Approve and the box
   - A tap pins a numbered note, written in a sheet; a tap on a pin edits it, and "2 notes to send" lists them all, also those
     of another state. A drag scrolls and a pinch zooms
@@ -167,7 +167,7 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 
 - The header is one line: Back, the title over "Working · project" and the menu: New chat, Find in chat, Review changes when there are some, the
   pull request when there is one, Chat settings and Archive. A ring with the context used is there only from 80%, and a tap on
-  it opens Chat settings. At most one more row sits under it: offline. Archive and Close chat go Back from the chat
+  it opens Chat settings. A build has [its own line, menu entries and two views](runs.md) there. At most one more row sits under it: offline. Archive and Close chat go Back from the chat
 - Inside a turn whose prompt starts above the screen, the prompt takes the place of the state and project line, and a tap
   goes to the start of the turn. While you scroll down or the keyboard is open the header is one low line with that
   prompt, or the title when there is none, and the Running line hides. Scrolling up or reaching the end
@@ -187,8 +187,8 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   the first 3, "+N more agents" and a combined line (`shared/fixtures/agent-rows.json`). Progress summaries are on for
   Claude chats only and cost a small cached fork of the agent every 30 s
 - **Running line**: one line above the composer. The left part counts what runs in this chat ("2 agents, 1 build, 3
-  commands", or "To do 2 of 5" when only the agent's list is open). A build says its task, "Build: task 3 of 9", its step or what it
-  waits for: always in its own chat (`buildStep` in `RunsLogic.kt`), and in the chat that started it while nothing else runs. It ends with "needs you" when a build or side chat waits. The
+  commands", or "To do 2 of 5" when only the agent's list is open). A build says its task, "Build: task 3 of 9",
+  in the chat that started it while nothing else runs. A build's own chat counts neither the build nor the helpers on its tasks. The line ends with "needs you" when a build or side chat waits. The
   right part says how many other chats need you, else how many run, by the counts Sessions uses, and opens the Chats
   sheet. A build or side chat of this chat counts on the left only. The line is away when nothing runs, and while you scroll down
   or type it shows only when something needs you
@@ -200,15 +200,14 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   stays in the chat and says "Already read". A message written offline waits here too, until the phone can send it
 - **Running sheet**: a tap on the left part lists what needs you, then Agents (latest step, time, Stop), Builds, Side
   chats (from `/subtask`, while they are open; one with a new answer still counts on the line), Commands (time, last output line, Stop; a tap shows the command and its
-  last 40 output lines) and To do. A chat on a run has the run's state on top, with Build all, Resume or
-  Show design when its build is paused, and its build's Tasks, Spec and Design. Agents that have ended are folded at
+  last 40 output lines) and To do. A chat on a coding job has the run's state on top. Agents that have ended are folded at
   the end. One function, `runningWork` in `RunningLogic.kt`, makes the counts and the groups for both; the command rows
   are in `BackgroundShellsLogic.kt` (`shared/fixtures/shell-rows.json`)
 - **Work over its chat**: an agent, build or side chat opens with a line on top, the parent's title and "2 of 3". A tap
   returns to where the parent was being read (`ChatPlace.kt`), and Back goes to where this chat was opened from. The arrows go to the previous and next one of the
   same kind (`chat/work/`, `Families`). A finished agent shows its report first, a running one its newest steps
-- A build opens on its **tasks** in lanes ([runs.md](runs.md)): who works on what and on which step, and in an opened lane
-  each finished task's result and commit and the main agent's newest steps. Messages shows its transcript, and Tasks in the Running sheet goes back. A round records the task it
+- A build opens on its **tasks** ([runs.md](runs.md)): what needs you, who works on what and on which step, and each finished
+  task's result and commit. The two icons in the header switch to the transcript and back. A round records the task it
   worked on, so results stay right when tasks are done out of order
 - **Spec page**: Open spec shows a build's spec with Build all or Resume at the foot. A tap on a paragraph adds a comment,
   and Send comments sends them all to the build's chat as one message. Back asks before it drops comments

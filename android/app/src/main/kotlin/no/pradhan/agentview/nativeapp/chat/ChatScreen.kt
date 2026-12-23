@@ -50,11 +50,13 @@ import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.chat.waiting.WaitingStrip
 import no.pradhan.agentview.nativeapp.chat.work.AskSideSheet
 import no.pradhan.agentview.nativeapp.chat.work.BuildFacts
+import no.pradhan.agentview.nativeapp.chat.work.BuildHead
 import no.pradhan.agentview.nativeapp.chat.work.BuildTasks
-import no.pradhan.agentview.nativeapp.chat.work.MessagesOnDemand
+import no.pradhan.agentview.nativeapp.chat.work.BuildView
 import no.pradhan.agentview.nativeapp.chat.work.Over
-import no.pradhan.agentview.nativeapp.chat.work.buildRun
-import no.pradhan.agentview.nativeapp.chat.work.openWork
+import no.pradhan.agentview.nativeapp.chat.work.PausedLine
+import no.pradhan.agentview.nativeapp.chat.work.openOver
+import no.pradhan.agentview.nativeapp.chat.work.rememberBuildHead
 import no.pradhan.agentview.nativeapp.chat.work.rememberParent
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunReview
 import no.pradhan.agentview.nativeapp.codex.autopilot.activeRun
@@ -140,6 +142,8 @@ internal class HeaderFacts(
     // The chat this build or side chat stands over, and what it is.
     val over: Over? = null,
     val what: String = "",
+    // The chat's newest build.
+    val build: BuildHead? = null,
     val onParent: () -> Unit = {},
     val onSibling: (String) -> Unit = {}
 )
@@ -168,12 +172,13 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
         }
         return
     }
-    val panels = rememberSaveable(saver = ChatPanels.Saver) { ChatPanels() }
+    val panels = rememberSaveable(live.id, saver = ChatPanels.Saver) { ChatPanels() }
     val ws by hub.workspace.collectAsStateWithLifecycle()
     val root = remember(ws.saved, live.sessionId) { rowsById(ws.saved).rowId(live.sessionId) }
-    val request = hub.findRequest.collectAsStateWithLifecycle().value?.takeIf {
-        settled && view.events.isNotEmpty() && (it.sessionId == live.sessionId || it.sessionId == root)
+    val asked = hub.findRequest.collectAsStateWithLifecycle().value?.takeIf {
+        it.sessionId == live.sessionId || it.sessionId == root
     }
+    val request = asked?.takeIf { settled && view.events.isNotEmpty() }
     val subFind = request?.takeIf { it.sub != null && it.sub != live.sessionId }
     val findRequest = request?.takeIf { subFind == null }
     LaunchedEffect(findRequest) { if (findRequest != null) panels.find = true }
@@ -207,10 +212,10 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
 
     val work = rememberRunningWork(hub, live, session, view)
     val parent = rememberParent(hub, live, onBack)
-    val build by hub.store.state.select(live.id) { buildRun(it.runs, live.id) }
-    val tasksOf by hub.buildTasks.collectAsStateWithLifecycle()
-    val tasks = build?.takeIf { tasksOf == live.id && it.phase != "spec" }
-    MessagesOnDemand(hub, live.id, panels)
+    val build = rememberBuildHead(hub, live.id, panels, finding = panels.find || asked != null)
+    val tasks = build?.run?.takeIf { build.view == BuildView.Tasks }
+    val toTasks = { build?.onView?.invoke(BuildView.Tasks) ?: Unit }
+    BackHandler(build?.view == BuildView.Transcript, toTasks)
     Column(Modifier.fillMaxSize()) {
         ChatHeader(
             hub,
@@ -226,9 +231,10 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
                 over = parent?.over,
                 what = if (build == null) "side chat" else "build",
                 onParent = { parent?.back?.invoke() },
-                onSibling = { openWork(hub, it, ChatWay.Step) }
+                build = build,
+                onSibling = { hub.openOver(it, ChatWay.Step) }
             ),
-            onBack
+            if (build?.view == BuildView.Transcript && onBack != null) toTasks else onBack
         )
         if (!connected && hasEvents) OfflineLine()
         if (panels.find) {
@@ -258,7 +264,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
                         BuildFacts(
                             live,
                             tasks,
-                            work.agents,
+                            work.allAgents,
                             pending.ifEmpty { listOfNotNull(live.asked) },
                             session?.permissionMode ?: "default",
                             onOpenAgent
@@ -314,6 +320,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
         run?.let { if (it.kind == "job" && it.review == "pending") RunReview(hub, it) }
         // A card and the keyboard leave no room for these rows and the box.
         if (pending.isEmpty() || !keyboardOpen()) {
+            if (build != null && build.view == null && pending.isEmpty()) PausedLine(hub, build.run)
             Running(hub, work, panels, withChats = onBack != null)
             WaitingStrip(hub, live.id, session)
         }
@@ -339,7 +346,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
     val actions = ChatActions(
         live.title.ifBlank { UNTITLED },
         onRename = if (sessionId == null) null else ({ panels.dialog = "rename" }),
-        work = workLabel(view.agents.size, run ?: build),
+        work = workLabel(maxOf(view.agents.size, live.agentList.size), run),
         onWork = { panels.running = true },
         onTools = { panels.tools = true },
         onClose = {
@@ -357,7 +364,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
 
 private fun workLabel(agents: Int, run: ChatRun?) = when {
     agents > 0 -> "Agents \u00b7 $agents"
-    run != null -> "Run"
+    run?.kind == "job" -> "Run"
     else -> null
 }
 

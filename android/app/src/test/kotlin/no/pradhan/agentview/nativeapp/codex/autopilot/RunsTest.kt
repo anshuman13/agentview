@@ -3,7 +3,6 @@ package no.pradhan.agentview.nativeapp.codex.autopilot
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveNow
-import no.pradhan.agentview.nativeapp.net.LiveRun
 import no.pradhan.agentview.nativeapp.net.Round
 import no.pradhan.agentview.nativeapp.net.RunDesign
 import org.junit.Assert.assertEquals
@@ -35,38 +34,20 @@ class RunsTest {
             branch = "job/x"
         )
 
-    @Test fun theBuildLineSaysWhenItTriesAgainAndWhenItChecks() {
-        val build = run("b", kind = "build").copy(progress = "3 of 7", task = "Add the footer")
-        assertEquals("Build: task 4 of 7", buildStep(build))
-        val retry = "Retrying at 02:14, connection failed"
-        val waits = build.copy(state = "paused", why = retry)
-        assertEquals("Build: retrying at 02:14, connection failed", buildStep(waits))
-        assertEquals("Paused \u00b7 $retry", runLine(waits))
-        assertEquals("Build: paused", buildStep(waits.copy(why = "Paused by you")))
-        assertEquals("Build: approve the spec", buildStep(waits.copy(why = BUILD_APPROVE)))
-        assertEquals("Build: final check and review", buildStep(build.copy(phase = "check", progress = "7 of 7")))
-        val design = build.copy(phase = "design", design = RunDesign("work", "design"))
-        assertEquals("Build: drawing the design", buildStep(design))
-        val look = design.copy(state = "paused", why = LOOK_AT_DESIGN)
-        assertEquals("Build: look at the design", buildStep(look))
-        assertTrue(hasDesign(design))
-        assertFalse(hasDesign(design.copy(design = RunDesign("work", "picture"), phase = "task")))
+    @Test fun aRunSaysWhyItIsPaused() {
+        assertEquals("Job \u00b7 job/x", runLine(run("j")))
+        assertEquals("Paused \u00b7 blocked", runLine(run("j", state = "paused", why = "blocked")))
+        assertEquals("Paused", runLine(run("j", state = "paused")))
     }
 
-    @Test fun askLineIsTheSentenceOfAWaitingQuestionOrBlockedRound() {
-        fun live(outcome: String?, needsYou: Boolean = true, line: String? = "Ship it?") = LiveRun(
-            "r",
-            needsYou = needsYou,
-            outcome = outcome,
-            line = line
-        )
-        assertEquals("Ship it?", askLine(live("question")))
-        assertEquals("Ship it?", askLine(live("blocked")))
-        assertEquals(null, askLine(live("progress")))
-        assertEquals(null, askLine(live("done")))
-        assertEquals(null, askLine(live("question", needsYou = false)))
-        assertEquals(null, askLine(live("question", line = null)))
-        assertEquals(null, askLine(null))
+    @Test fun aRunningBuildNamesTheStepItIsOnWithoutATask() {
+        val build = run("b", kind = "build").copy(phase = "check")
+        assertEquals("Final check and review", phaseStep(build))
+        assertEquals(null, phaseStep(build.copy(phase = "task")))
+        assertEquals(null, phaseStep(build.copy(state = "paused")))
+        val design = build.copy(phase = "design", design = RunDesign("work", "design"))
+        assertTrue(hasDesign(design))
+        assertFalse(hasDesign(design.copy(design = RunDesign("work", "picture"), phase = "task")))
     }
 
     @Test fun loopNowTakesTheNewerOfStatusAndRound() {

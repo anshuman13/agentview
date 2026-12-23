@@ -10,43 +10,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.dashedBorder
 
-// Teal where an agent works, a question mark where it needs you, a tick when merged. A task nobody works on is a ring,
-// fainter when it was never started. In a box as high as the first line of the title.
-@Composable
-internal fun TaskMark(t: FlowTask) = Box(
-    Modifier.width(Tokens.leadWidth).height(Tokens.leadWidth),
-    contentAlignment = Alignment.Center
-) {
-    val dot = Modifier.size(Tokens.dot).clip(CircleShape)
-    when {
-        t.needs -> AvIcon("question", null, Tokens.stateIcon, tint = av.needsYou)
-        t.merged -> AvIcon("check", null, Tokens.stateIcon, tint = av.ok)
-        t.state == "working" -> Box(dot.background(av.agent))
-        t.state == "built" -> Box(dot.dashedBorder(Tokens.hairline, av.fgMuted, Tokens.dot))
-        t.state == "started" -> Box(dot.border(Tokens.hairline, av.fgMuted, CircleShape))
-        else -> Box(dot.border(Tokens.hairline, av.borderStrong, CircleShape))
-    }
-}
-
-// The lane over its next tasks, in line with their titles.
+// The lane over its next tasks, or a line about the tasks above it, in line with their titles.
 @Composable
 internal fun LaneTitle(title: String) = Text(
     title,

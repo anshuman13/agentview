@@ -11,10 +11,8 @@ import no.pradhan.agentview.nativeapp.chat.composer.ChecklistItem
 import no.pradhan.agentview.nativeapp.chat.composer.checklistDone
 import no.pradhan.agentview.nativeapp.chat.composer.visibleChecklist
 import no.pradhan.agentview.nativeapp.chat.statusLine
-import no.pradhan.agentview.nativeapp.codex.autopilot.BUILD_APPROVE
+import no.pradhan.agentview.nativeapp.chat.work.plainTitle
 import no.pradhan.agentview.nativeapp.codex.autopilot.activeRun
-import no.pradhan.agentview.nativeapp.codex.autopilot.asksDesign
-import no.pradhan.agentview.nativeapp.codex.autopilot.buildStep
 import no.pradhan.agentview.nativeapp.net.BackgroundShell
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
@@ -71,6 +69,8 @@ data class ToDo(val items: List<ChecklistItem>, val done: Int, val total: Int)
 
 data class RunningWork(
     val agents: List<RunningAgent> = emptyList(),
+    // Those on a task of this chat's own build. Its tasks show them, so the line does not count them.
+    val helpers: List<RunningAgent> = emptyList(),
     val builds: List<RunningBuild> = emptyList(),
     val sides: List<SideChat> = emptyList(),
     val shells: List<BackgroundShell> = emptyList(),
@@ -85,7 +85,8 @@ data class RunningWork(
     val needsElsewhere: Boolean = false
 ) {
     val needsYou get() = needsHere || needsElsewhere
-    val isEmpty get() = agents.isEmpty() && builds.isEmpty() && sides.isEmpty() && shells.isEmpty() && todo == null
+    val allAgents get() = agents + helpers
+    val isEmpty get() = allAgents.isEmpty() && builds.isEmpty() && sides.isEmpty() && shells.isEmpty() && todo == null
 }
 
 // The counts and groups for the line and the sheet. A build or side chat of this chat counts here, not among the
@@ -94,10 +95,12 @@ fun runningWork(f: RunningFacts): RunningWork {
     val children = f.builds.mapNotNull { it.chatId }.toSet()
     val mine = f.sides.map { it.id }.toSet() + children + f.chat.id
     val others = f.chats.filter { it.id !in mine }
-    val own = activeRun(f.runs, f.chat.id)?.takeIf { it.kind == "build" }
+    val ownBuild = activeRun(f.runs, f.chat.id)?.kind == "build"
+    val (helpers, agents) = runningAgents(f).partition { ownBuild && ON_TASK.containsMatchIn(it.title) }
     val counts = appCounts(others.map(::countChat), "", 0, emptyList(), emptyMap())
     val work = RunningWork(
-        agents = runningAgents(f),
+        agents = agents,
+        helpers = helpers,
         builds = openBuilds(f.builds).map { runningBuild(it, f) }.sortedBy { !it.needs },
         sides = f.sides.map(::sideChat)
             .sortedWith(compareBy({ !it.needs }, { !it.open }, { -it.lastActive })),
@@ -105,7 +108,7 @@ fun runningWork(f: RunningFacts): RunningWork {
         todo = toDo(f)
     )
     return work.copy(
-        here = own?.let(::buildStep) ?: hereText(work, f),
+        here = hereText(if (ownBuild) work.copy(todo = null) else work, f),
         elsewhere = when {
             counts.waiting == 1 -> "1 needs you"
             counts.waiting > 1 -> "${counts.waiting} need you"
@@ -113,12 +116,13 @@ fun runningWork(f: RunningFacts): RunningWork {
             else -> ""
         },
         others = needsYou(others),
-        needsHere = work.builds.any { it.needs } || work.sides.any { it.needs } || own?.let(::waitsForYou) == true,
+        needsHere = work.builds.any { it.needs } || work.sides.any { it.needs },
         needsElsewhere = counts.waiting > 0
     )
 }
 
-private fun waitsForYou(run: ChatRun) = run.needsYou || run.why == BUILD_APPROVE || asksDesign(run)
+// shared/build/flow.ts helperTask: "Task 7: Header" is what a build calls the helper on it.
+private val ON_TASK = Regex("""^Task \d+\b""", RegexOption.IGNORE_CASE)
 
 // A build that is all that runs says its task; anything else is counted.
 private fun hereText(w: RunningWork, f: RunningFacts): String {
@@ -153,7 +157,7 @@ private fun runningAgents(f: RunningFacts): List<RunningAgent> {
 private fun runningBuild(b: SpawnedBuild, f: RunningFacts): RunningBuild {
     val row = buildRows(listOf(b)).single()
     val asks = f.chats.any { it.id == b.chatId && it.waits }
-    val task = f.runs.lastOrNull { it.id == b.runId }?.task.orEmpty()
+    val task = f.runs.lastOrNull { it.id == b.runId }?.task?.let(::plainTitle).orEmpty()
     val status = if (asks && !row.needs) "Needs you" else row.status
     val rest = if (task.isEmpty()) listOf(row.meta) else listOf(taskText(b), task)
     return RunningBuild(row, (listOf(status) + rest).filter { it.isNotEmpty() }.joinToString(" · "), row.needs || asks)

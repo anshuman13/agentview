@@ -162,8 +162,8 @@ fun Hub.submit(text: String, steer: Boolean, saved: String = text, voice: Boolea
     if (t.isEmpty()) return
     if (!readOnly) savedPrompts.add(saved.trim())
     val chat = store.wanted
-    // Shows the message instead of the build's tasks.
-    buildTasks.compareAndSet(chat, null)
+    // Shows the message and its answer instead of the build's tasks.
+    transcriptOf.value = chat
     val running = store.state.value.let { s ->
         s.session?.running ?: s.live.firstOrNull { it.id == chat }?.running
     } == true
