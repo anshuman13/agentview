@@ -1407,7 +1407,9 @@ function talkOf(id: string, state?: ServerState) {
   talks.set(id, talk);
   return talk;
 }
-const TALK = 'prompt queue steer send_now unqueue interrupt set_model set_effort set_permission_mode'.split(' ');
+const TALK = 'prompt queue steer send_now unqueue interrupt set_model set_effort set_permission_mode permission'.split(
+  ' ',
+);
 // What the window does in the chat it shows. A scripted build answers for itself.
 function talked(body: string, chatId: string | null) {
   const msg = JSON.parse(body || '{}') as ClientMessage;
