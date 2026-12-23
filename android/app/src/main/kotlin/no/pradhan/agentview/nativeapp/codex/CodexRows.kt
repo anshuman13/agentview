@@ -246,7 +246,11 @@ fun rowToCache(row: Row): JsonObject = buildJsonObject {
     put("deleted", row.deleted)
     put("fields", JsonObject(row.f))
     put("field_times", JsonObject(row.times.mapValues { JsonPrimitive(it.value) }))
+    if (row.dirty) put("dirty", true)
 }
+
+fun rowFromCache(c: JsonObject): Row? =
+    parseRow(c)?.copy(dirty = (c["dirty"] as? JsonPrimitive)?.content == "true")
 
 fun moved(row: Row, there: Row?, profile: String, now: Long, goal: String? = null): Row {
     val base = there ?: row.copy(profile = profile, version = 0, times = emptyMap(), deleted = false)

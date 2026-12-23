@@ -17,6 +17,8 @@ the failed scans come first and a calendar has Reconnect. While Mordin cannot be
 is. While a scan is held by an account's usage limit, a line names it and the time the limit ends. On the desktop a line above each Mordin page and Memory says "Could
 not sync, your changes stay on this Mac", with Retry, until a sync succeeds; edits are kept and sent then. With nothing
 synced before, it says "Could not load the tasks" (or the page's own rows) and the page leaves its empty text out.
+The phone saves each edit before it sends it, so what was added without a connection is still there, and is sent, after the
+app was closed.
 
 On the desktop a task's title and description, a meeting's notes, a card's title and a routine's fields save when they
 lose the focus and when the app quits (`desktop/app/src/held.rs`). An open field that was not typed in follows a change

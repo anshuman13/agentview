@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -144,6 +145,9 @@ class CodexStore(
     val state = MutableStateFlow(CodexState())
     private val tables = SYNCED_FIELDS.keys.associateWith { LinkedHashMap<String, Row>() }
     private val lock = Mutex()
+
+    // Held while the cache is read or written, apart from the lock a sync holds while it waits for the hub.
+    private val disk = Mutex()
     private var since = 0L
 
     // The id of the hub the rows came from; a reply from another hub starts over with a full pull.
@@ -161,14 +165,15 @@ class CodexStore(
         lock.withLock {
             tables.values.forEach { t -> t.values.removeAll { !it.dirty } }
             since = 0
-            clearCache()
+            disk.withLock { clearCache() }
             state.value = CodexState()
             publish()
+            if (state.value.pending > 0) save()
         }
     }
 
     // Shows the rows of the last sync at once; the next pull then fetches only what changed since.
-    suspend fun restore() = lock.withLock { load() }
+    suspend fun restore() = lock.withLock { disk.withLock { load() } }
 
     private fun tableFile(file: File, table: String) = File("${file.path}.$table")
 
@@ -183,22 +188,27 @@ class CodexStore(
         val file = cache ?: return
         val head = withContext(Dispatchers.IO) { file.takeIf { it.exists() }?.readText() } ?: return
         try {
-            val bodies = withContext(Dispatchers.IO) { tables.keys.associateWith { tableFile(file, it).readText() } }
+            // An update that adds a table has no file for it yet.
+            val bodies = withContext(Dispatchers.IO) {
+                tables.keys.map { tableFile(file, it) }.filter { it.exists() }.map { it.readText() }
+            }
             val (meta, rows) = withContext(parsing) {
-                protocolJson.parseToJsonElement(head).jsonObject to bodies.mapValues { (_, b) ->
-                    protocolJson.parseToJsonElement(b).jsonArray.map {
-                        parseRow(it.jsonObject)
-                    }
+                protocolJson.parseToJsonElement(head).jsonObject to bodies.flatMap { b ->
+                    protocolJson.parseToJsonElement(b).jsonArray.mapNotNull { rowFromCache(it.jsonObject) }
                 }
             }
             val version = meta["version"]?.jsonPrimitive?.content?.toLongOrNull() ?: error("Unexpected cache")
             if (since != 0L || state.value.loaded) return
-            apply(rows.values.flatten())
-            saved.putAll(tables.mapValues { it.value.values.toList() })
+            // As they were saved: a merge would time the fields an unsent row leaves out, and those would be sent too.
+            for (r in rows) tables.getValue(r.table).putIfAbsent(r.key, r)
+            prune()
+            saved.putAll(rows.groupBy { it.table })
             // A cache from a build with other columns lacks the new ones, so the next pull is full.
             if (meta["columns"]?.jsonPrimitive?.contentOrNull == COLUMNS) since = version
             hub = meta["hub"]?.jsonPrimitive?.contentOrNull
             publish(loaded = true, lastSync = meta["synced"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             clearCache()
         }
@@ -206,12 +216,12 @@ class CodexStore(
 
     private fun parked(r: Row) = (rejects[rejectKey(r)] ?: 0) >= PARK_AFTER
 
-    // Nothing is stored while a row has an edit still to send, so the copy never holds that edit as synced. A parked
-    // row is not waiting to be sent, so it is stored as it is: its edit stays visible after a restart.
-    private suspend fun save() {
+    // An edit still to send is stored as unsent, so it is sent after a restart. A parked row is tried again then.
+    private suspend fun save() = disk.withLock { write() }
+
+    private suspend fun write() {
         val file = cache ?: return
         val rows = tables.mapValues { it.value.values.toList() }
-        if (rows.values.any { l -> l.any { it.dirty && !parked(it) } }) return
         // Rows are immutable, so a table whose rows are the same objects as last time is unchanged.
         val changed = rows.filter { (t, l) ->
             saved[t]?.let { s ->
@@ -230,17 +240,17 @@ class CodexStore(
             put("synced", state.value.lastSync)
         }.toString()
         val bodies = withContext(parsing) { changed.mapValues { (_, l) -> JsonArray(l.map(::rowToCache)).toString() } }
-        withContext(Dispatchers.IO) {
+        val written = withContext(Dispatchers.IO) {
             runCatching {
-                fun write(to: File, body: String) = File(to.path + ".tmp").let {
+                fun put(to: File, body: String) = File(to.path + ".tmp").let {
                     it.writeText(body)
                     it.renameTo(to)
                 }
-                for ((t, body) in bodies) write(tableFile(file, t), body)
-                write(file, head)
-                saved.putAll(changed)
+                for ((t, body) in bodies) put(tableFile(file, t), body)
+                put(file, head)
             }
         }
+        if (written.isSuccess) saved.putAll(changed)
     }
 
     private fun publish(
@@ -434,6 +444,8 @@ class CodexStore(
             }
             publish(error = null, loaded = true, reconnecting = false)
             null
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             e
         }
@@ -447,7 +459,10 @@ class CodexStore(
         )
     ).toString()
 
-    private fun syncSoon() {
+    // Saved before it is sent, so an edit made offline is still there when the app is killed.
+    private fun afterEdit() {
+        publish()
+        scope.launch { save() }
         timer?.cancel()
         timer = scope.launch {
             delay(SYNC_DELAY_MS)
@@ -467,8 +482,7 @@ class CodexStore(
         if (!writable()) return false
         val next = edited(current(row), patch, now())
         tables.getValue(row.table)[row.key] = next
-        publish()
-        syncSoon()
+        afterEdit()
         return true
     }
 
@@ -482,16 +496,14 @@ class CodexStore(
         if (!writable()) return null
         val row = newCapture(text, status, profile, now(), at, extra)
         tables.getValue("items")[row.key] = row
-        publish()
-        syncSoon()
+        afterEdit()
         return row
     }
 
     fun add(row: Row): Boolean {
         if (!writable()) return false
         tables.getValue(row.table)[row.key] = row
-        publish()
-        syncSoon()
+        afterEdit()
         return true
     }
 
@@ -504,8 +516,7 @@ class CodexStore(
         val copy = moved(cur, there, to, t, goal)
         items[copy.key] = copy
         items[cur.key] = edited(cur, mapOf("deleted" to true), t)
-        publish()
-        syncSoon()
+        afterEdit()
         return true
     }
 }

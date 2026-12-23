@@ -1,7 +1,9 @@
 package no.pradhan.agentview.nativeapp.codex
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -19,6 +21,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import kotlin.coroutines.EmptyCoroutineContext
 
 private fun change(id: String, title: String, status: String, t: Long, version: Int, table: String = "items") =
@@ -33,10 +36,11 @@ class CodexStoreTest {
     class Fake(var pulls: MutableList<String>, var pushes: MutableList<String> = mutableListOf()) {
         val pulled = mutableListOf<Pair<Long, Boolean>>()
         var pushReply = reply(9)
+        var down = false
     }
 
     private fun store(
-        scope: TestScope,
+        scope: CoroutineScope,
         fake: Fake,
         writable: () -> Boolean = {
             true
@@ -46,10 +50,12 @@ class CodexStoreTest {
     ) = CodexStore(
         scope,
         { since, full ->
+            if (fake.down) throw IOException("offline")
             fake.pulled.add(since to full)
             fake.pulls.removeAt(0)
         },
         { body ->
+            if (fake.down) throw IOException("offline")
             fake.pushes.add(body)
             fake.pushReply
         },
@@ -274,6 +280,56 @@ class CodexStoreTest {
         val again = store(this, Fake(mutableListOf()), cache = file)
         again.restore()
         assertEquals(listOf("new"), again.state.value.items.map { it.title })
+        file.parentFile.listFiles { f -> f.name.startsWith(file.name) }?.forEach { it.delete() }
+    }
+
+    private fun sentTitles(body: String) = protocolJson.parseToJsonElement(body).jsonObject["changes"]!!.jsonArray
+        .map { it.jsonObject["fields"]!!.jsonObject["title"]!!.jsonPrimitive.content }.toSet()
+
+    @Test fun editsMadeOfflineAreSentAfterARestartAndNoPullOverwritesThem() = runTest {
+        val file = File.createTempFile("codex", ".json").also { it.delete() }
+        // The scope ends when the edits are on disk and every retry has failed, as when the app is killed offline.
+        coroutineScope {
+            val fake = Fake(mutableListOf(reply(5, change("a", "one", "open", 100, 1))))
+            val s = store(this, fake, cache = file)
+            s.sync()
+            fake.down = true
+            s.update(s.state.value.items[0], mapOf("title" to "new"))
+            s.capture("Buy milk", "open", WORK)
+        }
+        val fake = Fake(mutableListOf(reply(10)))
+        val s = store(this, fake, cache = file)
+        s.restore()
+        assertEquals(setOf("new", "Buy milk"), s.state.value.items.map { it.title }.toSet())
+        assertEquals(2, s.state.value.pending)
+        fake.pushReply = reply(9, change("a", "older", "open", 200, 8))
+        s.sync()
+        assertEquals(setOf("new", "Buy milk"), sentTitles(fake.pushes.single()))
+        assertEquals(setOf("new", "Buy milk"), s.state.value.items.map { it.title }.toSet())
+        // The hub had an older title, so the newer one goes once more.
+        fake.pushReply = reply(10)
+        s.sync()
+        val again = store(this, Fake(mutableListOf()), cache = file)
+        again.restore()
+        assertEquals(setOf("new", "Buy milk"), again.state.value.items.map { it.title }.toSet())
+        assertEquals(0, again.state.value.pending)
+        file.parentFile.listFiles { f -> f.name.startsWith(file.name) }?.forEach { it.delete() }
+    }
+
+    @Test fun anEditBeforeTheFirstSyncAndTheCacheOfAnOlderAppKeepWhatIsUnsent() = runTest {
+        val file = File.createTempFile("codex", ".json").also { it.delete() }
+        coroutineScope {
+            store(this, Fake(mutableListOf()).also { it.down = true }, cache = file).capture("Buy milk", "open", WORK)
+        }
+        // An app from before the thread table: no file for it, and other columns in the head.
+        File("${file.path}.thread").delete()
+        file.writeText(file.readText().replace("\"columns\":\"", "\"columns\":\"x"))
+        val fake = Fake(mutableListOf())
+        val s = store(this, fake, cache = file)
+        s.restore()
+        assertEquals(listOf("Buy milk"), s.state.value.items.map { it.title })
+        s.sync()
+        assertEquals(setOf("Buy milk"), sentTitles(fake.pushes.single()))
         file.parentFile.listFiles { f -> f.name.startsWith(file.name) }?.forEach { it.delete() }
     }
 
