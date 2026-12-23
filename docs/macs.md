@@ -305,6 +305,11 @@ server's real build code on a scripted Claude (`scripts/stub/claude.ts`), in a t
 ran and what Stop and a typed "pause" stopped, and fails when a free helper gets no next task or a pause leaves one running.
 A build with a design runs beside it, from the choice over a pinned note and an approval to a screen sent back from Compare.
 
+`bun scripts/stub/engineRun.ts` runs a whole build on the build engine in about 10 seconds, on a server and agent host of its own with a scripted
+Claude (`scripts/stub/engine/fakeClaude.ts`), a temp home and a temp repo: a plan, another choice, Build all, three tasks at once, a question, a
+restart of both processes in the middle, a screen sent back and the result. It prints the briefs each task got and fails unless that is exactly
+one. A build that was open before the engine was on ends on the old loop first. `--keep` leaves the temp home with its logs.
+
 A Mac cannot reach its own NetBird address, so the Mac you are on is recognised by its address and opens on
 localhost.
 Each Mac can carry a label, set in the desktop app under Settings > About > Mac name on that Mac (`macLabel` in its settings.json, at
