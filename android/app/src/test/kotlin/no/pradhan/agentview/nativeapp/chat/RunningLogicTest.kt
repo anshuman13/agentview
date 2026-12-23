@@ -2,10 +2,8 @@ package no.pradhan.agentview.nativeapp.chat
 
 import no.pradhan.agentview.nativeapp.chat.composer.ChecklistItem
 import no.pradhan.agentview.nativeapp.chat.running.RunningFacts
-import no.pradhan.agentview.nativeapp.chat.running.lastOutput
 import no.pradhan.agentview.nativeapp.chat.running.runningWork
 import no.pradhan.agentview.nativeapp.chat.work.Families
-import no.pradhan.agentview.nativeapp.net.BackgroundShell
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveAgent
 import no.pradhan.agentview.nativeapp.net.LiveChat
@@ -25,11 +23,10 @@ class RunningLogicTest {
         val work = runningWork(
             RunningFacts(
                 me.copy(agentList = listOf(LiveAgent("a", "Read the docs", startedAt = 7), LiveAgent("b"))),
-                shells = listOf(BackgroundShell("t1"), BackgroundShell("t2", endedAt = 5), BackgroundShell("t3")),
                 builds = listOf(build("running"), build("stopped"))
             )
         )
-        assertEquals("2 agents, 1 build, 2 commands", work.here)
+        assertEquals("2 agents, 1 build", work.here)
         assertEquals(listOf("Read the docs", "Sub-agent"), work.agents.map { it.title })
         assertEquals(listOf(7L, 0L), work.agents.map { it.startedAt })
         assertFalse(work.agents.any { it.loaded })
@@ -43,17 +40,17 @@ class RunningLogicTest {
         val alone = runningWork(facts)
         assertEquals("" to listOf("h"), alone.here to alone.allAgents.map { it.id })
         val more = facts.copy(
-            chat = facts.chat.copy(agentList = listOf(helper, LiveAgent("a", "Read the docs"))),
-            shells = listOf(BackgroundShell("t"))
+            chat = facts.chat.copy(agentList = listOf(helper, LiveAgent("a", "Read the docs")))
         )
-        assertEquals("1 agent, 1 command", runningWork(more).here)
-        assertEquals("2 agents, 1 command", runningWork(more.copy(runs = listOf(run.copy(state = "done")))).here)
+        assertEquals("1 agent", runningWork(more).here)
+        assertEquals("2 agents", runningWork(more.copy(runs = listOf(run.copy(state = "done")))).here)
     }
 
     @Test fun aStartedBuildSaysItsTaskWhileNothingElseRuns() {
         val facts = RunningFacts(me, builds = listOf(build("running")))
         assertEquals("Build: task 3 of 11", runningWork(facts).here)
-        assertEquals("1 build, 1 command", runningWork(facts.copy(shells = listOf(BackgroundShell("t")))).here)
+        val more = facts.copy(chat = me.copy(agentList = listOf(LiveAgent("a"))))
+        assertEquals("1 agent, 1 build", runningWork(more).here)
     }
 
     @Test fun aBuildShowsItsTaskAndOneThatNeedsYouComesFirst() {
@@ -113,15 +110,10 @@ class RunningLogicTest {
         val list = listOf(ChecklistItem("Read", "", "completed"), ChecklistItem("Test", "", "pending"))
         val facts = RunningFacts(me, running = true, checklist = list)
         assertEquals("To do 1 of 2", runningWork(facts).here)
-        assertEquals("1 command", runningWork(facts.copy(shells = listOf(BackgroundShell("t")))).here)
+        assertEquals("1 agent", runningWork(facts.copy(chat = me.copy(agentList = listOf(LiveAgent("a"))))).here)
         val stopped = runningWork(facts.copy(running = false))
         assertEquals("" to 2, stopped.here to stopped.todo?.total)
         val notLoaded = runningWork(RunningFacts(me.copy(todos = LiveTodos(2, 5)), running = true))
         assertEquals("To do 2 of 5", notLoaded.here)
-    }
-
-    @Test fun aCommandShowsItsNewestLine() {
-        assertEquals("812 pass", lastOutput(BackgroundShell("t", output = "running\n 812 pass \n\n")))
-        assertEquals("No output yet", lastOutput(BackgroundShell("t")))
     }
 }

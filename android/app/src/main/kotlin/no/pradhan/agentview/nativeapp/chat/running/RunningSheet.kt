@@ -138,7 +138,6 @@ private fun RunningList(
     }
     Section("Builds", work.builds.filter { !it.needs }) { buildRow(it) }
     Section("Side chats", work.sides.filter { !it.needs }) { side(it) }
-    Section("Commands", work.shells) { CommandRow(hub, it, now) }
     work.todo?.let { ToDoList(it) }
     EarlierAgents(earlier, idle, now, openAgent)
 }
@@ -206,7 +205,7 @@ private fun StopAll(hub: Hub, agents: List<RunningAgent>) = Button(
 )
 
 @Composable
-internal fun StopButton(hub: Hub, id: String, what: String) =
+private fun StopButton(hub: Hub, id: String, what: String) =
     IconBtn("debug-stop", "Stop $what", { hub.stopTask(id) }, enabled = !hub.readOnly)
 
 @Composable

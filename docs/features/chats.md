@@ -186,8 +186,8 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 - A subagent shows where its Agent call ran, with type, steps, tokens and time. Agents started together form one group:
   the first 3, "+N more agents" and a combined line (`shared/fixtures/agent-rows.json`). Progress summaries are on for
   Claude chats only and cost a small cached fork of the agent every 30 s
-- **Running line**: one line above the composer. The left part counts what runs in this chat ("2 agents, 1 build, 3
-  commands", or "To do 2 of 5" when only the agent's list is open). A build says its task, "Build: task 3 of 9",
+- **Running line**: one line above the composer. The left part counts what runs in this chat ("2 agents, 1 build",
+  or "To do 2 of 5" when only the agent's list is open). A build says its task, "Build: task 3 of 9",
   in the chat that started it while nothing else runs. A build's own chat counts neither the build nor the helpers on its tasks. The line ends with "needs you" when a build or side chat waits. The
   right part says how many other chats need you, else how many run, by the counts Sessions uses, and opens the Chats
   sheet. A build or side chat of this chat counts on the left only. The line is away when nothing runs, and while you scroll down
@@ -200,10 +200,9 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   anything typed, with an empty line between them. One the agent had read by then
   stays in the chat and says "Already read". A message written offline waits here too, until the phone can send it
 - **Running sheet**: a tap on the left part lists what needs you, then Agents (latest step, time, Stop), Builds, Side
-  chats (from `/subtask`, while they are open; one with a new answer still counts on the line), Commands (time, last output line, Stop; a tap shows the command and its
-  last 40 output lines) and To do. A chat on a coding job has the run's state on top. Agents that have ended are folded at
-  the end. One function, `runningWork` in `RunningLogic.kt`, makes the counts and the groups for both; the command rows
-  are in `BackgroundShellsLogic.kt` (`shared/fixtures/shell-rows.json`)
+  chats (from `/subtask`, while they are open; one with a new answer still counts on the line) and To do. Commands
+  left running in the background neither count on the line nor show in the sheet. A chat on a coding job has the run's
+  state on top. Agents that have ended are folded at the end. One function, `runningWork` in `RunningLogic.kt`, makes the counts and the groups for both
 - **Work over its chat**: an agent, build or side chat opens with a line on top, the parent's title and "2 of 3". A tap
   returns to where the parent was being read (`ChatPlace.kt`), and Back goes to where this chat was opened from. The arrows go to the previous and next one of the
   same kind (`chat/work/`, `Families`). A finished agent shows its report first, a running one its newest steps

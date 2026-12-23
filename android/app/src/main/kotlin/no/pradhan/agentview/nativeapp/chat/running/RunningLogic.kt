@@ -13,7 +13,6 @@ import no.pradhan.agentview.nativeapp.chat.composer.visibleChecklist
 import no.pradhan.agentview.nativeapp.chat.statusLine
 import no.pradhan.agentview.nativeapp.chat.work.plainTitle
 import no.pradhan.agentview.nativeapp.codex.autopilot.activeRun
-import no.pradhan.agentview.nativeapp.net.BackgroundShell
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
@@ -31,7 +30,6 @@ data class RunningFacts(
     val chat: LiveChat,
     val running: Boolean = false,
     val agents: List<Agent> = emptyList(),
-    val shells: List<BackgroundShell> = emptyList(),
     val builds: List<SpawnedBuild> = emptyList(),
     val runs: List<ChatRun> = emptyList(),
     val checklist: List<ChecklistItem>? = null,
@@ -73,7 +71,6 @@ data class RunningWork(
     val helpers: List<RunningAgent> = emptyList(),
     val builds: List<RunningBuild> = emptyList(),
     val sides: List<SideChat> = emptyList(),
-    val shells: List<BackgroundShell> = emptyList(),
     val todo: ToDo? = null,
     // The left part of the line, empty when nothing runs in this chat.
     val here: String = "",
@@ -86,7 +83,7 @@ data class RunningWork(
 ) {
     val needsYou get() = needsHere || needsElsewhere
     val allAgents get() = agents + helpers
-    val isEmpty get() = allAgents.isEmpty() && builds.isEmpty() && sides.isEmpty() && shells.isEmpty() && todo == null
+    val isEmpty get() = allAgents.isEmpty() && builds.isEmpty() && sides.isEmpty() && todo == null
 }
 
 // The counts and groups for the line and the sheet. A build or side chat of this chat counts here, not among the
@@ -104,7 +101,6 @@ fun runningWork(f: RunningFacts): RunningWork {
         builds = openBuilds(f.builds).map { runningBuild(it, f) }.sortedBy { !it.needs },
         sides = f.sides.map(::sideChat)
             .sortedWith(compareBy({ !it.needs }, { !it.open }, { -it.lastActive })),
-        shells = f.shells.filter { it.endedAt == null },
         todo = toDo(f)
     )
     return work.copy(
@@ -129,8 +125,7 @@ private fun hereText(w: RunningWork, f: RunningFacts): String {
     val counts = listOf(
         w.agents.size to "agent",
         w.builds.size to "build",
-        w.sides.count { it.open } to "side chat",
-        w.shells.size to "command"
+        w.sides.count { it.open } to "side chat"
     ).filter { it.first > 0 }.joinToString(", ") { (n, noun) -> plural(n, noun) }
     val todo = w.todo?.takeIf { f.running }?.let { "To do ${it.done} of ${it.total}" }.orEmpty()
     val task = openBuilds(f.builds).singleOrNull()?.let(::taskText).orEmpty()
@@ -179,9 +174,3 @@ private fun toDo(f: RunningFacts): ToDo? {
     if (f.checklist == null) return f.chat.todos?.let { ToDo(emptyList(), it.done, it.total) }
     return visibleChecklist(f.checklist, f.running)?.let { ToDo(it, checklistDone(it), it.size) }
 }
-
-// The newest line a command wrote.
-fun lastOutput(shell: BackgroundShell): String =
-    shell.output.orEmpty().lineSequence().lastOrNull { it.isNotBlank() }?.trim()?.take(OUTPUT_MAX) ?: "No output yet"
-
-private const val OUTPUT_MAX = 160

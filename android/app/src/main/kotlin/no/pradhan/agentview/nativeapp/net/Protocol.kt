@@ -384,7 +384,6 @@ data class SessionInfo(
     val capabilities: Capabilities = Capabilities(),
     val instructionFiles: List<String> = emptyList(),
     val resumeCommand: String? = null,
-    val shells: List<BackgroundShell> = emptyList(),
     val turn: TurnMeter? = null,
     val contextUsage: ContextUsage? = null,
     val dirs: List<String> = emptyList(),
