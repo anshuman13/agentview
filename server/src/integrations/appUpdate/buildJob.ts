@@ -1,6 +1,7 @@
 import { existsSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { alive } from '../../../../shared/node/pidLock.js';
 
 // What the desktop app and phone app builders share: git in the repo, a detached build with its log, a pid file
 // that outlives a server restart, and a macOS notification.
@@ -41,15 +42,6 @@ export const spawnLogged: Spawn = (cmd, { cwd, env, log, signal }) => {
     }
   });
   return { pid: proc.pid, exited: proc.exited };
-};
-
-export const alive = (pid: number) => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (err) {
-    return (err as NodeJS.ErrnoException).code === 'EPERM';
-  }
 };
 
 // A build outlives a server restart (its own process group), so its pid is kept on disk: a new server sees it and
