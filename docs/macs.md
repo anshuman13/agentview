@@ -233,6 +233,8 @@ row and with `filled` brings them back. An open window follows at its next `sett
 writes too (`scripts/stub/finance.ts`), and `POST /stub/finance` with `empty` leaves it without any data of yours, and with `stale`
 with two holdings, no trades and no sync that worked since yesterday 22:41; the page has to be opened again to show it. A search there for `slow` takes 8 seconds. Deploy shows production up to date, staging 4 commits
 behind and test being deployed. ⌘N (`keys cmd+n`) opens an empty new chat.
+A prompt in the stub is answered (`scripts/stub/prompt.ts`): in Plan mode with a plan, and in Default mode the agent asks before each of
+`command`, `edit` (60 lines with `long`) and `new file` that the prompt names, until Always allow.
 `POST /stub/chat` with `waiting` makes the second chat ask a question until it is answered, and a saved chat opens with the first
 chat's messages.
 Source control in the stub is a repository in memory (`scripts/stub/git.ts`), and no git runs: a stage, a commit, an amend, a discard, a

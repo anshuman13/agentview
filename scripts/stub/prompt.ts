@@ -1,6 +1,7 @@
 // A chat of the stub that answers a prompt as the server does (session/prompts.ts, messageQueue.ts, turn.ts): a few steps,
 // a streamed reply, then done. A message sent meanwhile waits for the next step. In Plan mode it looks around and asks with a
-// plan first, of three lines when the prompt has the word `short`; Keep planning brings a changed one.
+// plan first, of three lines when the prompt has the word `short`; Keep planning brings a changed one. In Default mode it asks
+// before each of `command`, `edit` (of 60 lines with `long`) and `new file` that the prompt names, until Always allow.
 import type {
   ChatEvent,
   ClientMessage,
@@ -21,6 +22,66 @@ const STEPS: [tool: string, input: Record<string, unknown>, output: string][] = 
 ];
 const WORDS = 'The session now lasts one day, and the four login tests pass. I left the rest of the file as it was.';
 const STOP_MS = 300;
+
+type Ask = { tool: string; title: string; input: Record<string, unknown>; output: string };
+const COMMAND: Ask = {
+  tool: 'Bash',
+  title: 'Clear the old sessions and run the login tests',
+  input: {
+    command: 'rm -rf .cache/sessions && bun test login',
+    description: 'Clear the old sessions and run the login tests',
+  },
+  output: '4 pass, 0 fail',
+};
+const EDIT: Ask = {
+  tool: 'Edit',
+  title: 'Edit login.ts',
+  input: {
+    file_path: '/repo/src/login.ts',
+    old_string: "import { sign } from './sign';\n\nexport const ttl = 0;",
+    new_string: "import { sign } from './sign';\n\n// One day, in seconds.\nexport const ttl = 86_400;",
+  },
+  output: 'The file has been updated.',
+};
+const routes = (n: number, line: (i: number) => string) => Array.from({ length: n }, (_, i) => line(i + 1)).join('\n');
+const LONG_EDIT: Ask = {
+  ...EDIT,
+  title: 'Edit routes.ts',
+  input: {
+    file_path: '/repo/src/routes.ts',
+    old_string: `export const routes = [\n${routes(28, (i) => `  { path: '/page/${i}', open: true },`)}\n];`,
+    new_string: `export const routes = [\n${routes(28, (i) => `  { path: '/page/${i}', open: ${i % 7 === 0}, session: 'day' },`)}\n];`,
+  },
+};
+const NEW_FILE: Ask = {
+  tool: 'Write',
+  title: 'Write session.test.ts',
+  input: {
+    file_path: '/repo/src/session.test.ts',
+    content: `import { expect, test } from 'bun:test';
+import { open, read } from './session';
+
+test('a session that has run out is refused', () => {
+  const id = open({ ttl: 0 });
+  expect(read(id)).toBeNull();
+});
+
+test('a session lasts one day', () => {
+  const id = open({ ttl: 86_400 });
+  expect(read(id)?.left).toBeGreaterThan(86_000);
+});
+`,
+  },
+  output: 'The file has been created.',
+};
+function asksOf(text: string): Ask[] {
+  const has = (word: RegExp) => word.test(text);
+  return [
+    ...(has(/\bcommand\b/i) ? [COMMAND] : []),
+    ...(has(/\bedit\b/i) ? [has(/\blong\b/i) ? LONG_EDIT : EDIT] : []),
+    ...(has(/\bnew file\b/i) ? [NEW_FILE] : []),
+  ];
+}
 // The steps before a plan only read.
 const READS = 2;
 const SHORT_PLAN = `1. Set \`ttl\` in \`src/login.ts\` to one day.
@@ -110,8 +171,11 @@ export class Talk {
   private queued: UserEvent[] = [];
   private held: { ids: Set<string>; followed: boolean } | null = null;
   private openStep: string | null = null;
-  // The plan that waits for an answer.
-  private asked: { request: PendingPermission; plan: string } | null = null;
+  // The request that waits for an answer, and what comes after it.
+  private asked: { request: PendingPermission; then: (allow: boolean, note?: string) => string } | null = null;
+  // What this turn still asks for, and the tools that were allowed for good.
+  private asks: Ask[] = [];
+  private always = new Set<string>();
   private reply: Extract<ChatEvent, { kind: 'assistant' }> | null = null;
 
   constructor(
@@ -148,7 +212,7 @@ export class Talk {
         this.stop();
         return true;
       case 'permission':
-        this.answer(msg.id, msg.allow, msg.note?.trim());
+        this.answer(msg.id, msg.allow, msg.note?.trim(), msg.always);
         return true;
       case 'set_model':
         this.session({ model: msg.model });
@@ -273,12 +337,16 @@ export class Talk {
     this.session({ sessionId, running: true, stopping: false, turn: { startedAt: Date.now(), tokens: 0 } });
     this.wire.tell({ type: 'status', text: 'Working' });
     this.wire.listed();
+    const mode = this.state.session.permissionMode;
     const plan = /\bshort\b/i.test(text) ? SHORT_PLAN : PLAN;
-    this.later(pace / 2, () => this.step(0, this.state.session.permissionMode === 'plan' ? plan : undefined));
+    this.asks = mode === 'default' ? asksOf(text) : [];
+    this.later(pace / 2, () => this.step(0, mode === 'plan' ? plan : undefined));
   }
-  // With a plan it asks once it has read.
+  // It asks once it has read.
   private step(i: number, plan?: string) {
     if (plan && i === READS) return this.propose(plan);
+    const ask = i === READS ? this.asks.shift() : undefined;
+    if (ask) return this.request(ask);
     const step = STEPS[i];
     if (!step) return this.say();
     const [name, input, text] = step;
@@ -293,19 +361,40 @@ export class Talk {
     });
   }
   private propose(plan: string) {
+    const title = 'Approve the plan to start building';
+    this.ask('ExitPlanMode', title, { plan }, false, (allow, note) => {
+      if (allow) {
+        this.session({ permissionMode: 'default' });
+        this.later(pace / 2, () => this.step(READS));
+      } else this.later(pace, () => this.propose(changed(plan, note || 'smaller steps')));
+      return 'User has approved your plan. You can now start coding.';
+    });
+  }
+  private request({ tool, title, input, output }: Ask) {
+    const go = () => this.later(pace, () => this.step(READS));
+    if (!this.always.has(tool))
+      return this.ask(tool, title, input, true, () => {
+        go();
+        return output;
+      });
+    const id = this.next('t');
+    this.event({ id, kind: 'tool_use', name: tool, input, summary: '', at: Date.now() });
+    this.event({ id: `${id}r`, kind: 'tool_result', toolUseId: id, text: output, isError: false, at: Date.now() });
+    go();
+  }
+  // `then` goes on with the turn and gives the result of an allowed step.
+  private ask(
+    toolName: string,
+    title: string,
+    input: Record<string, unknown>,
+    canAlwaysAllow: boolean,
+    then: (allow: boolean, note?: string) => string,
+  ) {
     const id = this.next('p');
-    const input = { plan };
     this.openStep = id;
-    this.event({ id, kind: 'tool_use', name: 'ExitPlanMode', input, summary: '', at: Date.now() });
-    const request: PendingPermission = {
-      id: `${id}q`,
-      kind: 'permission',
-      toolName: 'ExitPlanMode',
-      title: 'Approve the plan to start building',
-      input,
-      canAlwaysAllow: false,
-    };
-    this.asked = { request, plan };
+    this.event({ id, kind: 'tool_use', name: toolName, input, summary: '', at: Date.now() });
+    const request: PendingPermission = { id: `${id}q`, kind: 'permission', toolName, title, input, canAlwaysAllow };
+    this.asked = { request, then };
     this.state.pending = [request];
     this.wire.tell({ type: 'pending', request });
     this.wire.listed();
@@ -319,19 +408,18 @@ export class Talk {
     this.wire.listed();
   }
   // The texts of a refusal are the server's (session/approvals.ts).
-  private answer(id: string, allow: boolean, note?: string) {
+  private answer(id: string, allow: boolean, note?: string, always?: boolean) {
     const step = this.openStep;
     if (!step || this.asked?.request.id !== id || this.state.session.stopping) return;
-    const { plan } = this.asked;
+    const { request, then } = this.asked;
+    if (allow && always) this.always.add(request.toolName);
     this.settle();
     this.openStep = null;
     const refused = note ? `The user declined this and wrote: ${note}` : 'User denied this action in the AgentView UI.';
-    const text = allow ? 'User has approved your plan. You can now start coding.' : refused;
+    const done = then(allow, note);
+    const text = allow ? done : refused;
     this.event({ id: `${step}r`, kind: 'tool_result', toolUseId: step, text, isError: !allow, at: Date.now() });
     this.read();
-    if (!allow) return this.later(pace, () => this.propose(changed(plan, note || 'smaller steps')));
-    this.session({ permissionMode: 'default' });
-    this.later(pace / 2, () => this.step(READS));
   }
   private say() {
     const parts = WORDS.split(/(?<= )/);
