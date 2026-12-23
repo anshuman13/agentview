@@ -360,6 +360,16 @@ test('a stop during a check takes the merge out, and unmerged work stays', async
   await until(() => expect(trees()).toEqual(['repo-demo-abcd-task-1']));
 });
 
+test('a stop after the end changes nothing, and work added later is still merged', async () => {
+  start('true', 1);
+  await status('done');
+  runner.send({ kind: 'stop' });
+  await runner.add('Part 2', ['2.txt']);
+  await step(2, 'done');
+  await status('done');
+  expect(file('2.txt')).toBe('2.txt');
+});
+
 test('a stop that the host did not get to finish is finished after its restart', async () => {
   acts[2] = [() => undefined];
   start('echo $$ >> ../pids; sleep 60');

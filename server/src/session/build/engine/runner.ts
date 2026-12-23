@@ -162,7 +162,8 @@ export class BuildRunner {
     this.events.shift();
     for (const c of next?.commands ?? []) this.obey(c);
     if (next) this.deps.changed?.(this.saved, before);
-    if (e.kind === 'stop') this.lane.stop();
+    // A build that is done takes work again, so a stop leaves its lane alone.
+    if (e.kind === 'stop' && this.state.status === 'stopped') this.lane.stop();
     if ((e.kind === 'saved' || e.kind === 'step_done') && this.saved.design) dropShots(this.saved, e.task);
     if (['stop', 'restart', 'saved', 'agent_ended'].includes(e.kind)) this.tidy();
   }
