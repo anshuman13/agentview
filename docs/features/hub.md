@@ -444,6 +444,7 @@ A planning board of cards in Ideas, Planned, Building, Check, Done and Dropped t
 `shared/board/board.ts` with `shared/fixtures/board-*.json`.
 
 - A card is an `items` row with status `card`, so it syncs and shows in Search but not in Tasks or Today
+- The board has every card, work and personal; Show does not apply to it
 - The view (layout, lanes, order, Done period, card fields, hidden columns, limits, repo filter) is one `briefs` row
   `board-view`, so every device shows the same board. Defaults: limits Building 2 and Check 5, Dropped hidden
 - A card shows its repo, title, priority, the spec's ticked and total boxes and its tokens. Tokens are the sum over the

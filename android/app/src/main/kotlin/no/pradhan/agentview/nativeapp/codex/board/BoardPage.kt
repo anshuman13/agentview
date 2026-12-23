@@ -376,7 +376,7 @@ internal fun rememberCardInfo(cards: List<ItemRow>, api: BoardApi): Map<String, 
     return info
 }
 
-// What the page shows: the synced rows, the Show filter's profile, the time, read-only mode and the card info.
+// What the page shows: the synced rows, the profile of a new card, the time, read-only mode and the card info.
 class BoardData(
     val items: List<ItemRow>,
     val briefs: List<ItemRow>,
@@ -473,7 +473,7 @@ private fun BoardDialogs(d: BoardData, all: List<ItemRow>, view: BoardView, act:
 // header (displayOpen), Add is the FAB.
 @Composable
 internal fun BoardPage(d: BoardData, act: BoardActions, displayOpen: Boolean, setDisplay: (Boolean) -> Unit) {
-    val all = remember(d.items, d.profile) { boardCards(d.items, d.profile) }
+    val all = remember(d.items) { boardCards(d.items) }
     val view = remember(d.briefs) { readView(viewRow(d.briefs)?.str("text")) }
     val shown = remember(all, view, d.now / INFO_MS) {
         viewCards(all.map { it.toCard() }, view.order, view.repo, periodStart(view.period, d.now))

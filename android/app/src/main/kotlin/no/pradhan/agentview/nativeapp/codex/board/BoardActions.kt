@@ -31,8 +31,7 @@ fun Row.toCard(): BoardCard {
     )
 }
 
-fun boardCards(items: List<Row>, profile: String?): List<Row> =
-    items.filter { it.status == CARD && !it.deleted && (profile == null || it.profile == profile) }
+fun boardCards(items: List<Row>): List<Row> = items.filter { it.status == CARD && !it.deleted }
 
 fun viewRow(briefs: List<Row>): Row? = briefs.firstOrNull { it.str("kind") == VIEW_ID && !it.deleted }
 
@@ -48,7 +47,7 @@ class BoardActions(
     private val say: (String, (() -> Unit)?) -> Unit,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    private fun cards() = boardCards(store.state.value.items, null)
+    private fun cards() = boardCards(store.state.value.items)
 
     fun add(col: Column, title: String, profile: String, repo: String?): Row? {
         val t = title.trim()

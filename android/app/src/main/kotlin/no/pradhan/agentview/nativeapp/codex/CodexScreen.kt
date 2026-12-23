@@ -411,7 +411,7 @@ private fun CodexHeader(
         },
         back = if (nav.sub || page == Search) nav::back else null,
         onMenu = hub::openMenu,
-        profileLabel = filterKey.takeIf { it != "all" && !nav.sub }?.let { profileLabel(it) },
+        profileLabel = filterKey.takeIf { it != "all" && !nav.sub && page != Board }?.let { profileLabel(it) },
         onSearch = searchOf(nav),
         onDisplay = if (nav.route == null && page == Board) { { nav.boardDisplay = true } } else null,
         menu = pageMenu(hub, nav),
@@ -630,7 +630,7 @@ private fun taskLinks(nav: CodexNav, searchAll: (String) -> Unit) = TaskLinks(
 @Composable
 private fun BoardScreen(hub: Hub, st: CodexState, nav: CodexNav, profile: String?, now: Long) {
     val act = remember(hub) { BoardActions(hub.codex, { text, undo -> hub.notify(text, undo) }) }
-    val cards = remember(st.items, profile) { boardCards(st.items, profile) }
+    val cards = remember(st.items) { boardCards(st.items) }
     val info = rememberCardInfo(cards, remember(hub) { BoardApi(hub.api) })
     BoardPage(BoardData(st.items, st.briefs, profile, now, hub.readOnly, info), act, nav.boardDisplay) {
         nav.boardDisplay = it
