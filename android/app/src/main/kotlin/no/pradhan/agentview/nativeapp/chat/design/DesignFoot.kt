@@ -55,7 +55,9 @@ internal fun DesignFoot(
         Hairline()
         if (isStuck(facts.design, facts.run)) Stuck(hub, facts)
         val inset = Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad)
-        if (version != null && takes && canApprove(screen, version)) {
+        val lock = approveLock(facts.design, screen, facts.building)
+        val designs = facts.design.stage() == DesignStage.Design
+        if (version != null && designs && lock == null && canApprove(screen, version)) {
             Button(
                 "Approve ${screen.name}",
                 { hub.answer(facts, approveAct(versionAt(screen, version))) { ok -> if (ok) onApproved() } },

@@ -546,14 +546,15 @@ impl DesignStep {
     }
 
     // The version you may approve now.
-    fn approvable(&self, cx: &App) -> Option<(&DesignScreen, &DesignVersion)> {
+    fn approvable(&self) -> Option<(&DesignScreen, &DesignVersion)> {
+        let d = self.design.as_ref().filter(|d| d.step == DesignStage::Design)?;
         let (s, v) = self.version()?;
         let open = v.problem.is_none() && s.approved != Some(v.version);
-        (open && !self.busy && self.waits(cx)).then_some((s, v))
+        (open && !self.busy && rules::locked(d, s, self.running()).is_none()).then_some((s, v))
     }
 
     fn approve(&mut self, cx: &mut Context<Self>) {
-        let Some((s, v)) = self.approvable(cx) else { return };
+        let Some((s, v)) = self.approvable() else { return };
         let (screen, version) = (s.id.clone(), v.version);
         let next = self
             .design
@@ -568,7 +569,7 @@ impl DesignStep {
         .detach();
     }
 
-    // The design step waits for you, and no turn runs.
+    // The design step waits for you, and no turn runs, so the box writes to the design.
     fn waits(&self, cx: &App) -> bool {
         let paused = self.run.as_ref().is_some_and(|r| r.state == "paused");
         let idle = self.store.read(cx).chats.session.running != Some(true);
@@ -783,7 +784,7 @@ impl DesignStep {
             "compares": self.compares,
             "compare": self.compare_state(cx),
             "foot": rules::foot(d, self.running()),
-            "approves": self.approvable(cx).is_some(),
+            "approves": self.approvable().is_some(),
             "takesBox": self.takes_box(cx),
             "shows": self.shows,
             "zoom": self.preview.read(cx).zoom(),

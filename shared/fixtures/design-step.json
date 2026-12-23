@@ -1585,5 +1585,95 @@
       "approved": "a",
       "want": null
     }
+  ],
+  "locked": [
+    {
+      "name": "the design waits",
+      "design": {},
+      "running": false,
+      "pick": {
+        "screen": "work",
+        "version": null
+      },
+      "want": null
+    },
+    {
+      "name": "a turn that draws nothing",
+      "design": {},
+      "running": true,
+      "pick": {
+        "screen": "work",
+        "version": null
+      },
+      "want": null
+    },
+    {
+      "name": "another screen is drawn",
+      "design": {
+        "drawing": [
+          {
+            "screen": "phone",
+            "version": 2
+          }
+        ]
+      },
+      "running": true,
+      "pick": {
+        "screen": "work",
+        "version": null
+      },
+      "want": null
+    },
+    {
+      "name": "its next version is drawn",
+      "design": {
+        "drawing": [
+          {
+            "screen": "work",
+            "version": 3
+          }
+        ]
+      },
+      "running": true,
+      "pick": {
+        "screen": "work",
+        "version": null
+      },
+      "want": "Approve waits for version 3"
+    },
+    {
+      "name": "the version itself is changed",
+      "design": {
+        "drawing": [
+          {
+            "screen": "work",
+            "version": 2
+          }
+        ]
+      },
+      "running": true,
+      "pick": {
+        "screen": "work",
+        "version": null
+      },
+      "want": "Approve waits for version 2"
+    },
+    {
+      "name": "the turn did not finish",
+      "design": {
+        "drawing": [
+          {
+            "screen": "work",
+            "version": 3
+          }
+        ]
+      },
+      "running": false,
+      "pick": {
+        "screen": "work",
+        "version": null
+      },
+      "want": null
+    }
   ]
 }

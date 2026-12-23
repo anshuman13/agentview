@@ -468,7 +468,7 @@ impl DesignStep {
                 return kit::primary_off("design-approve", "Approved", "check", c);
             }
             let label = format!("Approve {}", s.name);
-            if self.approvable(cx).is_none() {
+            if self.approvable().is_none() {
                 return kit::primary_off("design-approve", label, "check", c);
             }
             kit::primary("design-approve", label, "check", c).on_click(cx.listener(|s, _, _, cx| s.approve(cx)))

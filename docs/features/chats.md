@@ -95,7 +95,8 @@ Redacted blocks arrive empty and Codex chats send none.
   Start design or Write the spec; Start design also stands beside Build all. Then the steps on top, a tab per screen
   (ticked when approved), its versions and states in one bar, the design, and a foot with what is approved, Compare with
   the reference, and Approve. A tab shows the newest version, also while a turn draws the next: the bar then says "Drawing version 4". What you
-  pick stays until the next step, and an approval goes on to the next screen that waits. A version being drawn shows "Drawing version 3" with Stop, a turn that failed its reason with
+  pick stays until the next step, and an approval goes on to the next screen that waits. Approve
+  works while a turn or a compact runs, except on a screen that turn draws. A version being drawn shows "Drawing version 3" with Stop, a turn that failed its reason with
   Try again, and a version that is gone or too large says so and offers the others. The chat has a card for each version
   - A click on the design pins a numbered note, written in the field under it, since a web view covers what the app draws on
     it. A click on a pin or a note edits it. The notes go along with the next message

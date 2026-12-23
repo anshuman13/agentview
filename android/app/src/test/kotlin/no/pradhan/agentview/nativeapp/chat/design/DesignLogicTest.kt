@@ -86,6 +86,12 @@ class DesignLogicTest {
         assertEquals(c.text("name"), c.text("want"), turnNote(design(c["design"]), c.flag("running"), picked(c)))
     }
 
+    @Test fun onlyAScreenBeingDrawnLocksItsApproval() = cases("locked").forEach { c ->
+        val d = design(c["design"])
+        val s = checkNotNull(pickedScreen(d, picked(c)))
+        assertEquals(c.text("name"), c.text("want"), approveLock(d, s, c.flag("running")))
+    }
+
     @Test fun anApprovalGoesOnToTheNextScreen() = cases("next").forEach { c ->
         val next = nextScreen(design(c["design"]), c.flag("running"), c.text("approved").orEmpty())
         assertEquals(c.text("name"), c.text("want"), next?.id)

@@ -154,6 +154,72 @@ describe('a build with a new page', () => {
     expect(b.briefs.at(-1)).toContain('Start from .agentview/designs/memory/memory.v1.html');
   });
 
+  const specs = (briefs: string[]) => briefs.filter((t) => t.startsWith('The design is approved'));
+  const HUB = screen('hub', 'Hub', 'layout');
+
+  test('the last approval during a compact starts the spec once, after it', async () => {
+    const b = build({ lists: [list(MEMORY)] });
+    await waits(b, CHOOSE);
+    b.chat.build.control('resume');
+    await waits(b, LOOK);
+    b.chat.compact();
+    expect(b.chat.state.session.running).toBe(true);
+    b.chat.build.designActs.act({ op: 'approve', screen: 'memory', version: 1 });
+    b.chat.build.designActs.act({ op: 'approve', screen: 'memory', version: 1 });
+    expect(specs(b.briefs)).toEqual([]);
+    await waits(b, APPROVE);
+    expect(specs(b.briefs)).toHaveLength(1);
+  });
+
+  test('the spec also starts after a compact that ends without a result', async () => {
+    const b = build({ lists: [list(MEMORY)] });
+    await waits(b, CHOOSE);
+    b.chat.build.control('resume');
+    await waits(b, LOOK);
+    b.chat.turnStarted('Compacting');
+    b.chat.build.designActs.act({ op: 'approve', screen: 'memory', version: 1 });
+    b.chat.turnEnded();
+    await waits(b, APPROVE);
+    expect(specs(b.briefs)).toHaveLength(1);
+  });
+
+  test('a finished version is approved during a turn, but not on the screen it draws', async () => {
+    const b = build({ lists: [list(MEMORY, HUB)], draws: [true, false, false] });
+    await waits(b, CHOOSE);
+    b.chat.build.control('resume');
+    await until('the first turn', () => b.chat.state.session.running);
+    const { designActs } = b.chat.build;
+    expect(() => designActs.act({ op: 'approve', screen: 'memory', version: 1 })).toThrow();
+    await waits(b, LOOK);
+    designActs.act({ op: 'show', screen: 'memory', version: 1 });
+    void b.chat.prompt('What is on the left?');
+    await until('the turn', () => b.chat.state.session.running);
+    writeFileSync(path.join(b.cwd, `${DIR}/memory.v2.html`), '<html></html>');
+    expect(() => designActs.act({ op: 'approve', screen: 'memory', version: 1 })).toThrow('Memory is being drawn');
+    expect(designActs.typedApproval('Approve Memory')).toBe(true);
+    expect(b.said().at(-1)).toContain('Memory is being drawn');
+    expect(designActs.typedApproval('Approve Hub')).toBe(true);
+    expect(b.view().screens[1].approved).toBe(1);
+    await waits(b, LOOK);
+    expect(specs(b.briefs)).toEqual([]);
+  });
+
+  test('the last approval during a drawing turn starts the spec once, after it', async () => {
+    const b = build({ lists: [list(MEMORY, HUB)], draws: [true, false] });
+    await waits(b, CHOOSE);
+    b.chat.build.control('resume');
+    await waits(b, LOOK);
+    const { designActs } = b.chat.build;
+    designActs.act({ op: 'approve', screen: 'memory', version: 1 });
+    designActs.act({ op: 'show', screen: 'memory', version: 1 });
+    void b.chat.prompt('What is on the left?');
+    await until('the turn', () => b.chat.state.session.running);
+    designActs.typedApproval('Approve Hub');
+    expect(specs(b.briefs)).toEqual([]);
+    await waits(b, APPROVE);
+    expect(specs(b.briefs)).toHaveLength(1);
+  });
+
   test('a stopped drawing keeps its request, and an approval drops it', async () => {
     const b = build({ lists: [list(MEMORY)] });
     await waits(b, CHOOSE);

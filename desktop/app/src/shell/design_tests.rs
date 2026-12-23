@@ -99,3 +99,15 @@ fn a_picked_screen_stays_when_the_server_shows_another(cx: &mut TestAppContext) 
         (&json!("Hub"), &json!(["version", 2, null]))
     );
 }
+
+#[gpui_kit::test]
+fn a_turn_that_draws_nothing_leaves_approve_open(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    build(&shell, "Look at the design", cx);
+    design(&shell, json!({}), cx);
+    let run = json!({ "id": "r1", "kind": "build", "chatId": "c1", "state": "running", "why": "", "phase": "design",
+        "design": { "slug": "work", "path": "design", "at": 1 } });
+    tell(&shell, &json!({ "type": "runs", "runs": [run] }), cx);
+    let s = state(&shell, cx)["buildDesign"].clone();
+    assert_eq!((&s["approves"], &s["takesBox"]), (&json!(true), &json!(false)));
+}

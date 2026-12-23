@@ -128,6 +128,10 @@ fun turnNote(d: BuildDesign, running: Boolean, pick: Pick?): String? {
     }
 }
 
+// Why a finished version of this screen cannot be approved now. Any other turn leaves Approve open.
+fun approveLock(d: BuildDesign, s: DesignScreen, running: Boolean): String? =
+    drawnVersion(d, s)?.takeIf { running }?.let { "Approve waits for version $it" }
+
 // The screen to look at once this one is approved: the next that waits for you and is not being drawn.
 fun nextScreen(d: BuildDesign, running: Boolean, approved: String): DesignScreen? = d.screens
     .filter { it.designed && it.approved == null && it.versions.isNotEmpty() && it.id != approved }
@@ -197,7 +201,7 @@ fun asksForVersion(text: String): Boolean {
     return !t.startsWith(APPROVE_WORD, ignoreCase = true) && !t.startsWith("/")
 }
 
-// Whether the box and Approve work: the design waits for you.
+// Whether the box works: the design waits for you.
 fun takesAnswers(d: BuildDesign, run: ChatRun, running: Boolean) =
     d.stage() == DesignStage.Design && run.state == "paused" && !running
 

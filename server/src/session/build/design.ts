@@ -477,8 +477,12 @@ export class DesignStep {
     return this.state(run).notes.find((n) => n.screen === at.screen && n.version === at.version)?.notes ?? [];
   }
 
-  approve(run: ChatRun, { screen, version }: Omit<Act<'approve'>, 'op'>) {
+  // turns: a turn of the build runs. The screens it draws wait for it.
+  approve(run: ChatRun, { screen, version }: Omit<Act<'approve'>, 'op'>, turns = false) {
     const state = this.state(run);
+    const name = state.list.screens.find((s) => s.id === screen)?.name;
+    const drawn = turns ? (state.turn?.drawings ?? []).map((d) => d.screen) : [];
+    if (drawn.includes(screen)) throw new Error(`${name} is being drawn. Approve it once that is done`);
     const { problem } = this.find(state, screen, version);
     const got = readVersion(this.s.cwd, run.design?.slug ?? '', screen, version);
     const why = 'problem' in got ? problemOf(got.problem) : problem;
@@ -486,21 +490,22 @@ export class DesignStep {
     state.approved[screen] = version;
     state.unseen = state.unseen.filter((id) => id !== screen);
     if (!state.draw.includes(screen)) state.draw.push(screen);
-    const next = this.waiting(state).map((id) => this.newest(state, id))[0];
+    const waiting = this.waiting(state).filter((id) => !drawn.includes(id));
+    const next = waiting.flatMap((id) => this.newest(state, id) ?? [])[0];
     state.shown = next ? { screen: next.screen, version: next.version } : { screen, version };
-    // A cut-off turn for it has nothing left to do.
-    if (state.turn?.drawings.every((d) => state.approved[d.screen])) this.dropTurn(run, state);
+    if (!turns) this.dropDone(run);
     this.changed(run);
-    this.s.system(`Approved ${state.list.screens.find((s) => s.id === screen)?.name} version ${version}`);
+    this.s.system(`Approved ${name} version ${version}`);
   }
 
   // The newest version of every screen. Returns the names of those that have none.
-  approveAll(run: ChatRun) {
+  approveAll(run: ChatRun, turns: boolean) {
     const state = this.state(run);
+    const drawn = turns ? (state.turn?.drawings ?? []).map((d) => d.screen) : [];
     return this.waiting(state).flatMap((id) => {
       const best = this.own(state, id);
-      if (!best) return [state.list.screens.find((s) => s.id === id)?.name ?? id];
-      this.approve(run, { screen: id, version: best.version });
+      if (!best || drawn.includes(id)) return [state.list.screens.find((s) => s.id === id)?.name ?? id];
+      this.approve(run, { screen: id, version: best.version }, turns);
       return [];
     });
   }
@@ -517,6 +522,13 @@ export class DesignStep {
     if (state.shown?.screen === id) return state.shown;
     const best = this.usable(state, id);
     return best ? { screen: id, version: best.version } : null;
+  }
+
+  // A turn that was cut off is not sent again once you approved what it draws.
+  dropDone(run: ChatRun) {
+    if (!run.design) return;
+    const state = this.state(run);
+    if (state.turn?.drawings.every((d) => state.approved[d.screen])) this.dropTurn(run, state);
   }
 
   // What a turn that is given up may have written is no version.

@@ -252,8 +252,11 @@ export class BuildLoop {
     if (run.phase !== 'design' || failed || interrupted) return false;
     if (run.state !== 'running' || this.s.usage.reset) return false;
     this.design.drawn(run);
-    if (!run.auto) this.lookAtDesign(run);
-    return !run.auto;
+    if (run.auto) return false;
+    // You approved the last screen while it ran.
+    if (this.design.isDone(run)) this.next();
+    else this.lookAtDesign(run);
+    return true;
   }
 
   // A recap cut off by a lost connection or a limit goes again; any other end of its turn ends the run.
@@ -530,14 +533,15 @@ export class BuildLoop {
       return;
     }
     if (run.phase === 'spec') return this.askSpec(run);
-    if (this.design.isDrawing(run)) return this.draw(run);
     if (this.design.isDone(run)) return this.askSpec(run);
+    if (this.design.isDrawing(run)) return this.draw(run);
     if (!run.auto) return this.lookAtDesign(run);
     if (this.design.round(run)) return this.draw(run);
     return this.askSpec(run);
   }
 
   private askSpec(run: ChatRun) {
+    this.design.dropDone(run);
     this.s.runs.update(run.id, { phase: 'spec' });
     this.s.waiting.follow();
     this.send(this.design.specPrompt(run));
@@ -573,8 +577,16 @@ export class BuildLoop {
 
   // A message of yours in the design step: its turn is a step of the build.
   private answered(run: ChatRun) {
+    this.resumed = false;
     this.s.runs.update(run.id, { state: 'running', why: '', nextAt: null, pausing: false });
     this.armWait();
+  }
+
+  // A compact of some agents ends without a result, so nothing was recorded.
+  idle() {
+    setImmediate(() => {
+      if (this.resumed) this.next();
+    });
   }
 
   // After the turn has ended, and after a message of yours that has the next one.

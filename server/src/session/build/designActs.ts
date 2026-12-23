@@ -51,6 +51,7 @@ export class DesignActs {
     if (!run?.design) throw new Error('This chat has no build with a design');
     if (act.op === 'show') return this.design.show(run, act);
     if (act.op === 'notes') return this.design.note(run, act);
+    if (act.op === 'approve') return this.approveOne(run, act);
     if (this.s.state.session.running || run.state !== 'paused')
       throw new Error('Wait for this turn to end, or stop it');
     if (act.op === 'path') {
@@ -59,9 +60,19 @@ export class DesignActs {
     }
     if (act.op === 'accept' || act.op === 'back') return this.look(run, act);
     if (run.phase !== 'design') throw new Error('The design step is over');
-    if (act.op === 'send') return this.sendNotes(run, act);
-    this.design.approve(run, act);
-    return this.approved(run);
+    return this.sendNotes(run, act);
+  }
+
+  // Also while a turn or a compact runs.
+  private approveOne(run: ChatRun, at: { screen: string; version: number }) {
+    if (run.phase !== 'design') throw new Error('The design step is over');
+    this.design.approve(run, at, this.turns(run));
+    this.approved(run);
+  }
+
+  // A turn of the build runs, which may draw.
+  private turns(run: ChatRun) {
+    return Boolean(this.s.state.session.running) && run.state === 'running';
   }
 
   private look(run: ChatRun, act: Extract<DesignAct, { op: 'accept' | 'back' }>) {
@@ -71,9 +82,10 @@ export class DesignActs {
     if (!this.compare.waits(run)) this.loop.compared(run);
   }
 
-  // The spec starts once every screen is approved; a run that waits for a time of its own does it then.
+  // The spec starts once every screen is approved. A run that waits for a time of its own does it then, and one whose
+  // turn runs does it after that turn.
   private approved(run: ChatRun) {
-    if (this.design.isDone(run) && !endsByItself(run.why)) this.loop.goOn(run);
+    if (this.design.isDone(run) && run.state === 'paused' && !endsByItself(run.why)) this.loop.goOn(run);
   }
 
   private sendNotes(run: ChatRun, act: Extract<DesignAct, { op: 'send' }>) {
@@ -93,13 +105,12 @@ export class DesignActs {
   // "Approve Memory", typed in the design step.
   typedApproval(text: string, id: string = randomUUID()) {
     const run = this.run;
-    if (run?.phase !== 'design' || run.state !== 'paused' || this.s.state.session.running) return false;
+    if (run?.phase !== 'design') return false;
     const version = this.design.named(run, text);
     if (!version) return false;
     this.s.pushEvent({ id, kind: 'user', text, at: Date.now() });
     try {
-      this.design.approve(run, version);
-      this.approved(run);
+      this.approveOne(run, version);
     } catch (err) {
       this.s.system(errText(err), true);
     }
@@ -115,12 +126,12 @@ export class DesignActs {
       this.loop.compared(run);
       return null;
     }
-    if (run?.phase !== 'design' || this.s.state.session.running) {
+    if (run?.phase !== 'design') {
       this.loop.resume();
       return null;
     }
-    const left = this.design.approveAll(run);
+    const left = this.design.approveAll(run, this.turns(run));
     this.approved(run);
-    return left.length ? `no version yet of ${left.join(', ')}` : null;
+    return left.length ? `no finished version yet of ${left.join(', ')}` : null;
   }
 }

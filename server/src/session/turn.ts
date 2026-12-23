@@ -130,6 +130,7 @@ export class Turn {
     this.lastError = false;
     this.interrupted = false;
     this.tokens = undefined;
+    if (idle) s.build.idle();
     if (idle && !s.state.session.running && !s.state.pending.length) s.onIdle?.();
   }
 

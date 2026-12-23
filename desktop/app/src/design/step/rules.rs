@@ -151,6 +151,12 @@ pub fn note(d: &BuildDesign, running: bool, pick: &Pick) -> Option<String> {
     })
 }
 
+// Why a finished version of this screen cannot be approved now. Any other turn leaves Approve open.
+pub fn locked(d: &BuildDesign, s: &DesignScreen, running: bool) -> Option<String> {
+    let n = drawn(d, s).filter(|_| running)?;
+    Some(format!("Approve waits for version {n}"))
+}
+
 // The screen to look at once this one is approved: the next that waits for you and is not being drawn.
 pub fn next<'a>(d: &'a BuildDesign, running: bool, approved: &str) -> Option<&'a DesignScreen> {
     let waits = |s: &&DesignScreen| s.designed && s.approved.is_none() && !s.versions.is_empty() && s.id != approved;
@@ -441,6 +447,21 @@ mod tests {
         for case in cases(&all, "note") {
             let got = note(&laid(&all, case), case["running"] == true, &picked(case));
             assert_eq!(json!(got), case["want"], "{}", case["name"]);
+        }
+    }
+
+    #[test]
+    fn only_a_screen_being_drawn_locks_its_approval() {
+        let all = shared();
+        for case in cases(&all, "locked") {
+            let d = laid(&all, case);
+            let s = screen(&d, &picked(case)).unwrap();
+            assert_eq!(
+                json!(locked(&d, s, case["running"] == true)),
+                case["want"],
+                "{}",
+                case["name"]
+            );
         }
     }
 

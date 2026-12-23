@@ -88,7 +88,8 @@ card waits with no path picked. `/build <spec>` skips this; a spec whose line `D
 
 The agent draws version 1 of each new or changed screen as `<screen>.v<N>.html`, and the run pauses with "Look at the design". Every message
 then asks for the next version of the shown screen, with the notes pinned on it; a question gets an answer and no version, and a message sent
-while a version is drawn waits for it. Approving is per screen, by button or by typing "approve <screen>", and works for an older version too; a new version takes the
+while a version is drawn waits for it. Approving is per screen, by button or by typing "approve <screen>", and works for an older version too. It also works while a turn or a compact runs, except on a screen
+that turn draws; after the last approval the spec starts once that turn ends; a new version takes the
 approval back. When all are approved, the spec is written from those files; the server adds the "Design:" line when the agent left it out, and
 each task's own file names the version to build. When the spec changes a screen that has no approved design and is not marked "(small)", the run
 waits with the card instead of Build all, unless you chose to go on without a design. Stop pauses a drawing; Resume or a message starts it again with what it was asked.
