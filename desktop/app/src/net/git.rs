@@ -167,7 +167,14 @@ impl Api {
         self.git_post_value(chat, route, body).map(|_| ())
     }
 
-    // A pull, or the end of a merge.
+    // A pull, with how many commits came in. A server from before 23 Dec 2026 does not say.
+    pub fn pull(&self, chat: &str, route: &str, body: Value) -> NetResult<(Option<Clash>, Option<i64>)> {
+        let said = self.git_post_value(chat, route, body)?;
+        let count = said["pulled"].as_i64();
+        Ok((serde_json::from_value(said).ok(), count))
+    }
+
+    // The end of a merge.
     pub fn git_post_back(&self, chat: &str, route: &str, body: Value) -> NetResult<Option<Clash>> {
         Ok(serde_json::from_value(self.git_post_value(chat, route, body)?).ok())
     }

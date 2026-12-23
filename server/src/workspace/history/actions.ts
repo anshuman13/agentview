@@ -123,9 +123,21 @@ async function puttingBack(cwd: string, args: string[], env?: Record<string, str
   return { clash: stderr.trim(), ...(torn && made.length === 1 && { kept: made[0].split(' ')[0] }) };
 }
 
+// How many of the upstream's commits the branch did not have at `before`. None when git cannot say.
+async function cameIn(cwd: string, before: string) {
+  const args = ['rev-list', '--count', '@{u}', ...(before ? [`^${before}`] : [])];
+  const count = (await git(cwd, args).catch(() => '')).trim();
+  return count ? { pulled: Number(count) } : {};
+}
+
 // `autostash` sets uncommitted changes aside for the pull, in one command.
-const pulling = (cwd: string, body: Body, flags: string[]) =>
-  body.autostash === true ? puttingBack(cwd, ['pull', ...flags, '--autostash']) : guardedGit(cwd, ['pull', ...flags]);
+async function pulling(cwd: string, body: Body, flags: string[]) {
+  const before = (await git(cwd, ['rev-parse', '--verify', '-q', 'HEAD'], [0, 1])).trim();
+  const args = ['pull', ...flags];
+  const left = body.autostash === true ? await puttingBack(cwd, [...args, '--autostash']) : {};
+  if (body.autostash !== true) await guardedGit(cwd, args);
+  return { ...left, ...(await cameIn(cwd, before)) };
+}
 
 async function ignore(cwd: string, body: Body) {
   const paths = Array.isArray(body.paths) ? body.paths.filter((p): p is string => typeof p === 'string' && !!p) : [];

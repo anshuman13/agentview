@@ -617,13 +617,13 @@ function pull(merge: boolean, autostash?: boolean) {
   if (!repo.upstream) throw new Error(NO_UPSTREAM);
   fetchRemote();
   const { ahead, behind } = counts();
-  if (!behind) return;
+  if (!behind) return { pulled: 0 };
   const clashes = clear(ahead, autostash);
   if (!ahead) repo.head = repo.upstream;
   else if (!merge) throw new Error(NO_FORWARD);
   else if (repo.upstream === PARTED.hash) stopMerge();
   else mergeCommit();
-  return clashes ? clashLogin() : undefined;
+  return { pulled: behind, ...(clashes && clashLogin()) };
 }
 
 function push() {

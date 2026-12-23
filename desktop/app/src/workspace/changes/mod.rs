@@ -88,6 +88,8 @@ pub fn init(cx: &mut App) {
 
 // What a write that went through left for the user.
 enum After {
+    // Nothing, and the page says this instead of what it would have.
+    Done(Done),
     // A step after it was refused, with the server's text.
     Refused(&'static str, String),
     Clash(Clash),
@@ -332,7 +334,7 @@ impl Changes {
     fn write(
         &mut self,
         what: &'static str,
-        done: Option<Done>,
+        mut done: Option<Done>,
         work: impl FnOnce(&Api, &str) -> NetResult<Option<After>> + Send + 'static,
         cx: &mut Context<Self>,
     ) {
@@ -371,9 +373,13 @@ impl Changes {
                         c.just_stopped = match &after {
                             Some(After::Clash(_)) => true,
                             Some(After::Refused(_, e)) => rules::hit_conflicts(e),
-                            None => false,
+                            Some(After::Done(_)) | None => false,
                         };
                         match after {
+                            Some(After::Done(said)) => {
+                                done = Some(said);
+                                None
+                            }
                             Some(After::Clash(clash)) => {
                                 let note = rules::clashed(what, &clash);
                                 if let Some(hash) = clash.kept {
@@ -392,7 +398,7 @@ impl Changes {
                     Err(e) if rules::hit_conflicts(&e) => {
                         c.just_stopped = true;
                         c.busy = None;
-                        c.done = (done == Some(Done::PulledKeeping)).then_some(Done::SetAside);
+                        c.done = matches!(done, Some(Done::PulledKeeping(_))).then_some(Done::SetAside);
                         cx.emit(Wrote);
                         return c.refresh(cx);
                     }
@@ -610,16 +616,16 @@ impl Changes {
             return;
         }
         let keeps = self.error.as_ref().is_some_and(|e| e.next == Some(Next::PullKeeping));
-        let (done, body) = if keeps {
-            (Done::PulledKeeping, json!({ "autostash": true }))
-        } else {
-            (Done::Pulled, json!({}))
-        };
+        let done = if keeps { Done::PulledKeeping } else { Done::Pulled };
+        let body = if keeps { json!({ "autostash": true }) } else { json!({}) };
         let route = rules::pull_route(self.unpushed());
         self.write(
             "pull",
-            Some(done),
-            move |api, chat| Ok(api.git_post_back(chat, route, body)?.map(After::Clash)),
+            Some(done(None)),
+            move |api, chat| {
+                let (clash, count) = api.pull(chat, route, body)?;
+                Ok(Some(clash.map_or_else(|| After::Done(done(count)), After::Clash)))
+            },
             cx,
         );
     }

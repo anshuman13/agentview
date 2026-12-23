@@ -311,9 +311,10 @@ pub fn together(a: &str, b: &str) -> String {
 pub enum Done {
     Committed,
     CommittedAndPushed,
-    Pulled,
+    // With how many commits came in, where the server says it.
+    Pulled(Option<i64>),
     // The changes that were in the way are back.
-    PulledKeeping,
+    PulledKeeping(Option<i64>),
     // The same pull stopped on conflicts, and git holds the changes until the merge ends.
     SetAside,
     // With how many commits there were to send.
@@ -331,9 +332,9 @@ pub fn done_text(done: Done, unpushed: i64) -> (String, bool) {
         Done::Committed if unpushed > 0 => ("Committed, not pushed".into(), true),
         Done::Committed => ("Committed".into(), false),
         Done::CommittedAndPushed => ("Committed and pushed".into(), false),
-        Done::Pulled if unpushed > 0 => ("Pulled, your commits are not pushed".into(), true),
-        Done::Pulled => ("Pulled".into(), false),
-        Done::PulledKeeping => ("Pulled. Your changes are back.".into(), unpushed > 0),
+        Done::Pulled(n) if unpushed > 0 => (format!("{}, your commits are not pushed", pulled(n)), true),
+        Done::Pulled(n) => (pulled(n), false),
+        Done::PulledKeeping(n) => (format!("{}. Your changes are back.", pulled(n)), unpushed > 0),
         Done::SetAside => ("Your other changes come back when the merge ends.".into(), false),
         Done::Continued("Merge") if unpushed > 0 => ("Merged, not pushed".into(), true),
         Done::Continued(name) => (format!("{name} continued"), false),
@@ -341,6 +342,14 @@ pub fn done_text(done: Done, unpushed: i64) -> (String, bool) {
         Done::Removed => ("The kept copy is removed.".into(), unpushed > 0),
         Done::Pushed(0) => ("Pushed".into(), false),
         Done::Pushed(n) => (format!("Pushed {}", commits(n)), false),
+    }
+}
+
+fn pulled(count: Option<i64>) -> String {
+    match count {
+        None => "Pulled".into(),
+        Some(0) => "Already up to date".into(),
+        Some(n) => format!("Pulled {}", commits(n)),
     }
 }
 
@@ -514,6 +523,23 @@ mod tests {
         );
         assert_eq!(r.line, "Not pulled. Your changes and new files are in the way.");
         assert_eq!(r.next, Some(Next::PullKeeping));
+    }
+
+    #[test]
+    fn a_pull_says_how_many_commits_came_in() {
+        let line = |done, unpushed| done_text(done, unpushed).0;
+        assert_eq!(line(Done::Pulled(Some(0)), 0), "Already up to date");
+        assert_eq!(line(Done::Pulled(Some(1)), 0), "Pulled 1 commit");
+        assert_eq!(
+            line(Done::Pulled(Some(3)), 2),
+            "Pulled 3 commits, your commits are not pushed"
+        );
+        assert_eq!(
+            line(Done::PulledKeeping(Some(3)), 0),
+            "Pulled 3 commits. Your changes are back."
+        );
+        // An older server does not say.
+        assert_eq!(line(Done::Pulled(None), 0), "Pulled");
     }
 
     #[test]

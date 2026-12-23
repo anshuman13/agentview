@@ -46,8 +46,8 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
   they do not offer them. Staging a file tells git it is solved, and asks when a marker is still in it. With none left, Finish
   Merge, or Continue with the operation's name, goes on
 - **How it went** stands under the files until the next write: "Committed, not pushed" with Push beside it, "Pushed 2 commits",
-  or what was refused. A refused commit keeps its message. A push refused because others pushed first has Pull & Merge beside it;
-  the text of a hook opens at its end, where the reason is
+  "Pulled 3 commits", "Already up to date" when a pull brought nothing, or what was refused. A refused commit keeps its message.
+  A push refused because others pushed first has Pull & Merge beside it; the text of a hook opens at its end, where the reason is
 - **A pull your own changes block** says so with the files' names and has Pull & keep my changes beside it, and `u` again does
   the same: git sets the changes aside, pulls and puts them back in one command. A changed file that was staged is then no
   longer staged; a new one still is. When the changes clash with the pull the line says that they are safe in the stash, and
@@ -77,8 +77,9 @@ it". The routes clients use:
 
 - `status`, `stage`, `unstage`, `stage-hunk` and `unstage-hunk` (one change block, given as the index text), `discard`,
   `ignore`, `commit` (`amend: true` is refused for a merge commit and for one any remote branch contains),
-  `commit-message`, `fetch`, `pull`, `pull-merge` and `push`. The two pulls take `autostash: true`; they, `merge-continue`
-  and `merge-abort` answer with git's text in `clash` when the changes set aside did not fit and are still in the stash
+  `commit-message`, `fetch`, `pull`, `pull-merge` and `push`. The two pulls answer with the number of
+  commits that came in, without the merge itself, in `pulled`, and take `autostash: true`; they, `merge-continue` and
+  `merge-abort` answer with git's text in `clash` when the changes set aside did not fit and are still in the stash
 - `resolve-file` (`path`, `side` `ours` or `theirs`; `force` over a file with edits beyond the conflict markers), and
   `<operation>-continue` and `<operation>-abort` for a stopped `merge`, `rebase`, `cherry-pick` or `revert`
 - `graph?skip=&limit=&scope=`: commits over all refs in date order with parents, refs and stashes, the current branch with its

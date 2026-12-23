@@ -73,6 +73,35 @@ describe('fetch, pull, push and checkout', () => {
   });
 });
 
+describe('how many commits a pull brought', () => {
+  const add = (repo: ReturnType<typeof tempRepo>, file: string) => {
+    write(repo.dir, file, `${file}\n`);
+    repo.sh(['add', '.']);
+    repo.sh(['commit', '-q', '-m', file]);
+  };
+
+  it('counts none when nothing is new, also with a commit of your own', async () => {
+    const { me } = remoteSetup();
+    expect(await post<unknown>(me.dir, 'pull', {})).toEqual({ ok: true, pulled: 0 });
+    add(me, 'mine.txt');
+    expect(await post<unknown>(me.dir, 'pull-merge', {})).toEqual({ ok: true, pulled: 0 });
+  });
+
+  it('counts those that came in, fetched before or not, without the merge it makes', async () => {
+    const { me, other } = remoteSetup();
+    for (const file of ['b.txt', 'c.txt', 'd.txt']) add(other, file);
+    other.sh(['push', '-q']);
+    expect(await post<unknown>(me.dir, 'pull', {})).toEqual({ ok: true, pulled: 3 });
+
+    for (const file of ['e.txt', 'f.txt', 'g.txt']) add(other, file);
+    other.sh(['push', '-q']);
+    me.sh(['fetch', '-q']);
+    add(me, 'mine.txt');
+    expect(await post<unknown>(me.dir, 'pull-merge', {})).toEqual({ ok: true, pulled: 3 });
+    expect(me.sh(['rev-list', '--count', '--merges', 'HEAD'])).toBe('1');
+  });
+});
+
 describe('pull with uncommitted changes in the way', () => {
   const TEN = Array.from({ length: 10 }, (_, i) => `line ${i}\n`);
   const lines = (at: number, text: string) => TEN.map((l, i) => (i === at ? `${text}\n` : l)).join('');
@@ -94,7 +123,7 @@ describe('pull with uncommitted changes in the way', () => {
     return { ...me, read, theirs: head(other.sh) };
   }
   const KEEP = { autostash: true };
-  type Answer = { ok: true; clash?: string; kept?: string };
+  type Answer = { ok: true; pulled?: number; clash?: string; kept?: string };
 
   it('puts them back, and a changed file that was staged is no longer staged', async () => {
     const { dir, sh, read, theirs } = behind();
@@ -103,7 +132,7 @@ describe('pull with uncommitted changes in the way', () => {
     write(dir, 'new.txt', 'new\n');
     sh(['add', 'b.txt', 'new.txt']);
     await expect(post(dir, 'pull', {})).rejects.toThrow('Local changes to 1 file block the pull\na.txt');
-    expect(await post<Answer>(dir, 'pull', KEEP)).toEqual({ ok: true });
+    expect(await post<Answer>(dir, 'pull', KEEP)).toEqual({ ok: true, pulled: 1 });
     expect(head(sh)).toBe(theirs);
     expect(read('a.txt')).toBe(lines(0, 'theirs').replace('line 9', 'mine'));
     expect(
@@ -118,7 +147,8 @@ describe('pull with uncommitted changes in the way', () => {
   it('says when they clash and are still in the stash', async () => {
     const { dir, sh, theirs } = behind();
     write(dir, 'a.txt', lines(0, 'mine'));
-    const { clash, kept } = await post<Answer>(dir, 'pull', KEEP);
+    const { clash, kept, pulled } = await post<Answer>(dir, 'pull', KEEP);
+    expect(pulled).toBe(1);
     expect(clash).toContain('safe in the stash');
     expect(kept).toBe(sh(['rev-parse', 'stash@{0}']));
     expect(head(sh)).toBe(theirs);
