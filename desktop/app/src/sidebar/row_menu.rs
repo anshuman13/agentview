@@ -1,5 +1,7 @@
 // The menu of a chat's row in Sessions, on a right click and from the button at its end: Mark as unread or read, Rename
 // in place, and Delete, which moves the chat to the Bin and shows Undo.
+use std::time::Duration;
+
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Escape, Input, InputEvent, InputState};
 use gpui_kit::component::menu::{DropdownMenu, PopupMenu, PopupMenuItem};
@@ -10,6 +12,9 @@ use gpui_kit::*;
 use super::rules::Mark;
 use super::{OpenSelected, RowState, SelectNext, SelectPrev, Sidebar};
 use crate::theme::{Colors, icons, kit, tokens};
+
+// How long Undo stands. The Bin still has the chat after that.
+const UNDO_FOR: Duration = Duration::from_secs(8);
 
 type Act = Box<dyn Fn(&mut Sidebar, &mut Window, &mut Context<Sidebar>)>;
 
@@ -107,6 +112,8 @@ impl Renaming {
 pub struct Note {
     pub text: String,
     deleted: Option<String>,
+    // Takes a note with Undo away. One that says what failed stays until it is closed.
+    _leaves: Option<Task<()>>,
 }
 
 impl Sidebar {
@@ -117,8 +124,21 @@ impl Sidebar {
         cx.notify();
     }
 
-    pub(super) fn say(&mut self, text: String, deleted: Option<String>, cx: &mut Context<Self>) {
-        self.note = Some(Note { text, deleted });
+    pub fn say(&mut self, text: String, deleted: Option<String>, cx: &mut Context<Self>) {
+        let leaves = deleted.is_some().then(|| {
+            cx.spawn(async move |this, cx| {
+                cx.background_executor().timer(UNDO_FOR).await;
+                let _ = this.update(cx, |s, cx| {
+                    s.note = None;
+                    cx.notify();
+                });
+            })
+        });
+        self.note = Some(Note {
+            text,
+            deleted,
+            _leaves: leaves,
+        });
         cx.notify();
     }
 

@@ -153,3 +153,23 @@ fn a_streamed_reply_draws_no_page_without_the_chat(cx: &mut TestAppContext) {
     let over: Vec<_> = pages.map(|p| (p, drawn(p))).filter(|(_, n)| *n > 7).collect();
     assert_eq!(over, []);
 }
+
+#[gpui_kit::test]
+fn a_note_with_undo_goes_by_itself_and_a_failure_stays(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    let sidebar = shell.read_with(cx, |s, _| s.sidebar.clone());
+    let mut after = |text: &str, deleted: Option<String>, secs: u64| {
+        sidebar.update(cx, |b, cx| b.say(text.into(), deleted, cx));
+        // Its timer starts first.
+        cx.run_until_parked();
+        cx.executor().advance_clock(Duration::from_secs(secs));
+        cx.run_until_parked();
+        state(&shell, cx)["sessions"]["note"].clone()
+    };
+    let gone = || Some("c1".to_owned());
+    assert_eq!(after("Chat moved to the Bin", gone(), 7), "Chat moved to the Bin");
+    // The next one has its whole time.
+    assert_eq!(after("Chat moved to the Bin", gone(), 7), "Chat moved to the Bin");
+    assert!(after("Chat moved to the Bin", gone(), 9).is_null());
+    assert_eq!(after("Not deleted: no answer", None, 60), "Not deleted: no answer");
+}

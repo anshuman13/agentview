@@ -29,7 +29,7 @@ bottom, and the terminal opens over it.
   last. Up and Down move over the listed rows, Enter opens. The footer has Help, which opens the palette
 - **Row menu** (the ··· button that takes the age's place while you hover a chat in Sessions, or a right-click,
   `sidebar/row_menu.rs`): Mark as unread or read, Rename in place (Enter or leaving the field saves, Escape keeps the old
-  name) and Delete, which moves the chat to the Bin and shows Undo until it is closed. Delete is greyed out for a chat that
+  name) and Delete, which moves the chat to the Bin and shows Undo for 8 seconds. Delete is greyed out for a chat that
   runs or waits on you, or that started one that does, also when a search hides that one (`deletable` in
   `sidebar/projects.rs`). It takes the builds a chat started with it; on such a build it takes only that one
 - **Workspace view**: the title with Start a chat in a folder and New chat here, a search, and Work or Personal when both
