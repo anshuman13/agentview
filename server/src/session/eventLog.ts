@@ -77,6 +77,15 @@ export class EventLog {
     this.reinit();
   }
 
+  // Puts events that are in no transcript between those of the loaded history, by their time.
+  weave(events: ChatEvent[]) {
+    for (const ev of events) {
+      if (this.get(ev.id)) continue;
+      const at = this.state.events.findIndex((e) => e.at > ev.at);
+      this.state.events.splice(at < 0 ? this.state.events.length : at, 0, ev);
+    }
+  }
+
   append(h: History) {
     this.state.events.push(...this.apply(h));
   }

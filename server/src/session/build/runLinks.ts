@@ -18,7 +18,7 @@ export class RunLinks {
     const job = runs.jobFor(id);
     if (job?.review !== 'pending') runs.end(job?.id, 'chat closed');
     for (const r of runs.list())
-      if (r.kind === 'build' && r.chatId === id && r.state !== 'done') runs.end(r.id, 'chat closed');
+      if (r.kind === 'build' && !r.engine && r.chatId === id && r.state !== 'done') runs.end(r.id, 'chat closed');
   }
 
   control(run: string, op: RunOp) {

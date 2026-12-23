@@ -101,3 +101,14 @@ describe('Runs', () => {
     expect(told).toEqual([WAITING, WAITING]);
   });
 });
+
+it('keeps a build on the engine out of what a chat does with its own build', () => {
+  const runs = new Runs();
+  const build = { kind: 'build', engine: true, title: 't', what: 'w', startedAt: 1, endedAt: null } as const;
+  const state = { state: 'running', why: '', nextAt: null, round: 0, max: 0, rounds: [], asked: true } as const;
+  runs.show({ ...build, ...state, id: 'b', rounds: [] }, { chatId: 'c', sessionId: 's' });
+  runs.answer('c');
+  runs.endExcept([], 'Mekk restarted');
+  expect(runs.buildFor('c')).toBeUndefined();
+  expect(runs.activeFor('c')).toMatchObject({ id: 'b', needsYou: true, state: 'running' });
+});

@@ -46,6 +46,8 @@ export function permissionTitle(toolName: string, input: Record<string, unknown>
 
 export class Approvals {
   private waiting = new Map<string, Waiting>();
+  // Requests of build tasks shown in this chat, each answered where its agent waits.
+  private shared = new Map<string, Approvals>();
 
   constructor(
     private state: ServerState,
@@ -93,12 +95,25 @@ export class Approvals {
     });
   }
 
+  share(req: PendingRequest, from: Approvals) {
+    if (this.shared.has(req.id)) return;
+    this.shared.set(req.id, from);
+    this.state.pending.push(req);
+    this.emit({ type: 'pending', request: req });
+  }
+
+  unshare(id: string) {
+    if (this.shared.delete(id)) this.drop(id);
+  }
+
   answerQuestion(id: string, answers: Record<string, string>) {
+    this.shared.get(id)?.answerQuestion(id, answers);
     const w = this.finish(id);
     w?.resolve({ behavior: 'allow', updatedInput: { ...w.input, answers } });
   }
 
   answerPermission(id: string, allow: boolean, always?: boolean, note = '') {
+    this.shared.get(id)?.answerPermission(id, allow, always, note);
     const w = this.finish(id);
     if (!w) return;
     const said = note.trim();
@@ -118,8 +133,12 @@ export class Approvals {
     if (!w) return;
     clearTimeout(w.timer);
     this.waiting.delete(id);
+    this.drop(id);
+    return w;
+  }
+
+  private drop(id: string) {
     this.state.pending = this.state.pending.filter((p) => p.id !== id);
     this.emit({ type: 'resolved', id });
-    return w;
   }
 }

@@ -111,8 +111,10 @@ export class Runs {
     return (this.get(id)?.rounds.at(-1)?.n ?? 0) + 1;
   }
 
+  // Of the builds on the engine the first open one goes on; the others wait behind it.
   activeFor(chatId: string) {
-    return this.runs.filter((r) => r.chatId === chatId && r.state !== 'done').at(-1);
+    const open = this.runs.filter((r) => r.chatId === chatId && r.state !== 'done');
+    return open.find((r) => r.engine) ?? open.at(-1);
   }
 
   jobFor(chatId: string) {
@@ -145,8 +147,29 @@ export class Runs {
     return run.id;
   }
 
+  // The chat's build that runs in the chat itself. One on the engine has sessions of its own.
   buildFor(chatId: string) {
-    return this.runs.find((r) => r.kind === 'build' && r.chatId === chatId && r.state !== 'done');
+    return this.runs.find((r) => r.kind === 'build' && !r.engine && r.chatId === chatId && r.state !== 'done');
+  }
+
+  // The record of a build on the engine, made from its state. An ended one opens again when its build goes on.
+  show(run: Omit<ChatRun, 'needsYou' | 'chatId' | 'sessionId'>, owner: Pick<ChatRun, 'chatId' | 'sessionId'>) {
+    const old = this.get(run.id);
+    const next = { needsYou: false, ...(old ?? owner), ...run };
+    if (old && JSON.stringify({ ...next, needsYou: old.needsYou }) === JSON.stringify(old)) return;
+    const ends = run.state === 'done' && old && old.state !== 'done';
+    if (old) Object.assign(old, next);
+    else this.runs.push(next);
+    this.touch();
+    if (ends) this.onEnd(next, false);
+  }
+
+  // A chat that opens again takes its builds on the engine back.
+  own(id: string, chatId: string) {
+    const run = this.get(id);
+    if (!run?.engine || run.chatId === chatId) return;
+    run.chatId = chatId;
+    this.touch();
   }
 
   update(
@@ -224,7 +247,8 @@ export class Runs {
   }
 
   answer(chatId: string) {
-    const asked = this.runs.filter((r) => r.chatId === chatId && r.asked);
+    // A message in the chat answers no build on the engine: those have their own.
+    const asked = this.runs.filter((r) => r.chatId === chatId && r.asked && !r.engine);
     for (const r of asked) r.asked = false;
     // A new turn on the chat of a run waiting for review takes it back from review.
     const reviewed = this.runs.filter((r) => r.kind === 'job' && r.chatId === chatId && r.review === 'pending');
@@ -233,6 +257,7 @@ export class Runs {
     const waiting = this.runs.filter(
       (r) =>
         r.kind === 'build' &&
+        !r.engine &&
         r.chatId === chatId &&
         r.state === 'paused' &&
         (ANSWERED.includes(r.why) || r.why.startsWith(RETRYING)),
@@ -242,7 +267,7 @@ export class Runs {
   }
 
   endExcept(keep: (string | undefined)[], why: string) {
-    for (const r of this.runs) if (r.state !== 'done' && !keep.includes(r.id)) this.end(r.id, why);
+    for (const r of this.runs) if (r.state !== 'done' && !r.engine && !keep.includes(r.id)) this.end(r.id, why);
   }
 
   flush() {
