@@ -182,7 +182,7 @@ fun revertBlock(lines: List<DiffLine>, k: Int): String {
     return out.joinToString("\n")
 }
 
-fun revertTitle(path: String) = "Revert ${path.substringAfterLast('/')}?"
+fun revertTitle(path: String) = "Discard the changes in ${path.substringAfterLast('/')}?"
 const val REVERT_DETAIL = "The file goes back to its last commit, or is deleted when it is new. This cannot be undone."
 
 fun commentPrompt(path: String, row: DiffRow, comment: String): String {

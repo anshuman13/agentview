@@ -20,6 +20,7 @@ import no.pradhan.agentview.nativeapp.ui.agoShort
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import no.pradhan.agentview.nativeapp.codex.rowProfile
 
 // The words of Home and Go through.
 
@@ -82,7 +83,7 @@ fun dayLine(d: DayRow, now: Long, all: Boolean, titles: (String) -> String?): St
     val r = d.row
     return when {
         r.table != "meetings" ->
-            stepsLine(r) ?: originOf(r, titles).ifEmpty { if (all) profileLabel(r.profile) else null }
+            stepsLine(r) ?: originOf(r, titles).ifEmpty { if (all) rowProfile(r.profile) else null }
         d.at == null -> "All day"
         d.at <= now -> soonLine(r, now)
         else -> "Meeting"

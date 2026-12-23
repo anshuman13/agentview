@@ -112,6 +112,9 @@ fun CheckCircle(done: Boolean, label: String, ring: Color? = null, onClick: () -
 
 fun profileLabel(p: String) = if (p == WORK) "Work" else "Personal"
 
+// The account in a row's muted line, where rows of both show: Work is the usual one and is not named.
+fun rowProfile(p: String): String? = profileLabel(p).takeIf { p != WORK }
+
 data class TaskMetaParts(val extra: String, val preview: String, val origin: String = "")
 
 // Meeting titles by profile:id for the origin in task meta, provided by CodexScreen.

@@ -33,6 +33,7 @@ import no.pradhan.agentview.nativeapp.codex.wiki.ClaimTextSheet
 import no.pradhan.agentview.nativeapp.codex.wiki.pageProposals
 import no.pradhan.agentview.nativeapp.codex.wiki.proposalProfile
 import no.pradhan.agentview.nativeapp.sessions.folderName
+import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.FailedState
 import no.pradhan.agentview.nativeapp.ui.IconBtn
@@ -106,7 +107,7 @@ fun MemoryScreen(hub: Hub, onBack: () -> Unit, modifier: Modifier = Modifier) {
         PageHeader("Memory", onBack, trailing = profile?.let(::profileLabel)) {
             if (!hub.readOnly) IconBtn("add", "Remember", { adding = true })
         }
-        MemoryList(hub, profile, folders, load, page)
+        MemoryList(hub, profile, folders, load, page) { adding = true }
     }
     if (adding) {
         ClaimTextSheet("Remember", "", "Save", { adding = false }, "What to remember", REMEMBER_MAX, claim = true) {
@@ -175,7 +176,8 @@ private fun MemoryList(
     profile: String?,
     folders: Loaded<List<MemoryFolder>>,
     load: () -> Unit,
-    page: MemoryPageState
+    page: MemoryPageState,
+    onAdd: () -> Unit
 ) {
     val facts = rememberProfileFacts(hub, profile)
     // The page has no clock: times are those of the last change.
@@ -190,15 +192,17 @@ private fun MemoryList(
     var editing by remember { mutableStateOf<Row?>(null) }
     val act = MemoryActs(hub.readOnly, rememberMemoryOps(hub), rememberOpenChat(hub)) { editing = it }
     val projects = Projects(groups.projects, folders, offline && !searching, load) { page.folder = it }
+    val nothing = !searching && groups.isEmpty() && !projects.waits
     LazyColumn(Modifier.fillMaxSize(), page.list) {
-        item(key = "search") { SearchField(page.query, { page.query = it }, "Search memories and files") }
+        if (!nothing) item(key = "search") { SearchField(page.query, { page.query = it }, "Search memories and files") }
         waitingSection(groups.waiting, searching, now) { page.review = it }
         memorySections(groups, page, searching) { MemoryRow(it, act, now) { page.memory = it.key } }
         projectSection(projects, page, searching)
         memorySection("Retired", groups.retired, page, searching, limit = 0) {
             MemoryRow(it, act, now) { page.memory = it.key }
         }
-        if (groups.isEmpty() && (searching || !projects.waits)) item(key = "empty") { MemoryEmpty(page.query) }
+        if (nothing) item(key = "empty") { MemoryEmpty(onAdd.takeIf { !hub.readOnly }) }
+        if (searching && groups.isEmpty()) item(key = "no-match") { EmptyState("Nothing matches “${page.query}”") }
         item(key = "end") { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
     }
     OpenMemory(hub, page, act, now)
@@ -319,8 +323,8 @@ private fun MemoryGroups.isEmpty() =
     waiting.isEmpty() && yours.isEmpty() && stale.isEmpty() && retired.isEmpty() && projects.isEmpty()
 
 @Composable
-private fun MemoryEmpty(query: String) = if (query.isBlank()) {
-    EmptyState("Nothing remembered yet", small = false)
-} else {
-    EmptyState("Nothing matches “$query”")
-}
+private fun MemoryEmpty(onAdd: (() -> Unit)?) = EmptyState(
+    "Nothing remembered yet",
+    small = false,
+    action = onAdd?.let { { Button("Remember something", it) } }
+)

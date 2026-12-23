@@ -303,7 +303,7 @@ fun hitParts(
     h: Hit,
     all: Boolean
 ): List<String> = listOfNotNull(
-    profileLabel(h.row.profile).takeIf { all },
+    rowProfile(h.row.profile).takeIf { all },
     h.state,
     h.snippet
 ).filter { it.isNotEmpty() }

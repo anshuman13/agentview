@@ -74,7 +74,7 @@ internal class SearchShow(val filter: String, val set: (String) -> Unit) {
 // Where a hit goes.
 internal class SearchLinks(val task: (Row) -> Unit, val meeting: (Row) -> Unit, val route: (String) -> Unit)
 
-// Profile only under Show All, then the task state (Overdue in the error colour), then the snippet.
+// Personal only under Show All, then the task state (Overdue in the error colour), then the snippet.
 @Composable
 private fun hitMeta(h: Hit, all: Boolean, mark: String) = buildAnnotatedString {
     hitParts(h, all).forEachIndexed { i, p ->

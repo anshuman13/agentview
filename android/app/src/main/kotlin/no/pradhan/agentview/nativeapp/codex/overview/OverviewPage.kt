@@ -25,6 +25,7 @@ import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.clock
+import no.pradhan.agentview.nativeapp.codex.meetings.TimeText
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.ItemRow
@@ -48,6 +49,9 @@ class HomeLinks(
     val onGoThrough: () -> Unit,
     val onStatus: () -> Unit
 )
+
+// The line under Today starts where the titles above it do.
+private fun moreStart(lists: HomeLists) = if (lists.today.isEmpty()) Tokens.ringText else TimeText
 
 // Home is what needs you, then the day (HomeLists.kt): the meeting that is on or about to start, the first rows of what
 // needs you, the first of today with an unread morning brief before them, and at the end what is broken.
@@ -88,7 +92,7 @@ fun OverviewPage(
             }
         }
         val left = leftLine(lists.more, lists.earlier)
-        if (left != null) item(key = "left") { MoreRow(left, { links.onTasks(null) }) }
+        if (left != null) item(key = "left") { MoreRow(left, { links.onTasks(null) }, start = moreStart(lists)) }
         if (left == null && brief == null && lists.quiet) {
             item(key = "nothing") { EmptyState("Nothing needs you", small = false) }
         }

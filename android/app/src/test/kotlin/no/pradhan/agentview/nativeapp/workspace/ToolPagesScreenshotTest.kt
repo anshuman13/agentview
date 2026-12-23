@@ -207,7 +207,7 @@ class ToolPagesScreenshotTest {
         }
         rule.onNodeWithText("1 of 7").assertIsDisplayed()
         rule.onNodeWithText("Discard").performClick()
-        rule.onNodeWithText("Revert BadgeOrder.kt?").assertIsDisplayed()
+        rule.onNodeWithText("Discard the changes in BadgeOrder.kt?").assertIsDisplayed()
     }
 
     @Test fun pullRequests() {
