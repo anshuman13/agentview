@@ -1,7 +1,7 @@
 // The Markets view logic of shared/finance/world.ts over the server's world view.
-use super::data::{Changes, MarketData, WorldRow, WorldView};
-use super::market::{fix2, signed};
-use super::rules::{SyncFailure, sync_failure};
+use crate::finance::data::{Changes, MarketData, WorldRow, WorldView};
+use crate::finance::market::{fix2, signed};
+use crate::finance::rules::{SyncFailure, sync_failure};
 
 const HOUR: i64 = 3_600_000;
 
@@ -79,7 +79,10 @@ pub fn no_data_text(status: &str, reason: Option<&str>) -> &'static str {
 
 // The markets prompt with the priced rows of each section, web's marketsAsk.
 pub fn markets_ask(view: Option<&WorldView>) -> String {
-    let mut lines: Vec<String> = super::rules::MARKETS_ASK.iter().map(|s| s.to_string()).collect();
+    let mut lines: Vec<String> = crate::finance::rules::MARKETS_ASK
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
     if let Some(v) = view {
         let mut sections = vec![("Macro".to_string(), &v.macro_)];
         sections.extend(v.regions.iter().map(|r| (format!("Indexes {}", r.name), r)));
@@ -286,8 +289,8 @@ pub fn sector_rows(view: &WorldView, range: &str) -> Vec<(WorldRow, Option<f64>)
 
 #[cfg(test)]
 mod tests {
-    use super::super::data::WorldSection;
     use super::*;
+    use crate::finance::data::WorldSection;
 
     fn index(name: &str, day: Option<f64>) -> WorldRow {
         WorldRow {

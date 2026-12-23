@@ -8,9 +8,9 @@ use super::data::{
     Bar, FinanceData, Gauge, Holding, MarketData, OptionSide, OptionSnap, Quote, Snapshot, Txn, WorthDay,
 };
 use super::market::{self, AskInput, KeyNumbers, Line};
+use super::markets::world;
 use super::personal_rules;
 use super::rules::{self, HoldingRow, SeriesPoint, TxnFilter};
-use super::world;
 
 fn fixture(name: &str) -> Value {
     let path = format!("{}/../../shared/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));

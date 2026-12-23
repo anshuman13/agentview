@@ -3,12 +3,10 @@
 // indexes, companies, movers, sectors) and a stock or instrument page over the view it was opened from. Data comes from
 // the server's finance routes; the eye hides everything personal.
 pub mod data;
-mod detail;
 mod edit;
-mod find;
 mod home_loan;
 pub mod market;
-mod markets;
+pub mod markets;
 mod overview;
 pub mod page;
 mod personal;
@@ -19,8 +17,6 @@ pub mod table;
 #[cfg(test)]
 mod tests;
 pub(crate) mod view;
-mod watchlist;
-pub mod world;
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -138,7 +134,7 @@ pub struct Finance {
     pub watch_sort: Sort,
     // The Watchlist shows only what is held.
     pub held_only: bool,
-    find: find::Find,
+    find: markets::find::Find,
     // The stocks whose options are being read from IB.
     reading: Vec<String>,
     pub range: &'static str,
@@ -220,7 +216,7 @@ impl Finance {
             indexes: HashMap::new(),
             watch_sort: Sort::up("name"),
             held_only: false,
-            find: find::Find::new(window, cx),
+            find: markets::find::Find::new(window, cx),
             reading: vec![],
             range: "1Y",
             lent: None,
@@ -644,7 +640,7 @@ impl Finance {
     pub fn ask(&mut self, cx: &mut Context<Self>) {
         let text = match (self.mine(), &self.data.data) {
             (true, Some(d)) => rules::finance_ask(&self.named(d), now_ms(), false),
-            _ => world::markets_ask(self.world.data.as_ref()),
+            _ => markets::world::markets_ask(self.world.data.as_ref()),
         };
         cx.emit(AskChat {
             text,

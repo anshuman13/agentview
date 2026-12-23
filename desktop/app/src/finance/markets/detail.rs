@@ -4,20 +4,20 @@
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::Finance;
-use super::data::{Bar, Earnings, InstrumentPage, OptionSnap, StockPage};
-use super::market::{
+use super::world::no_data_text;
+use crate::finance::Finance;
+use crate::finance::data::{Bar, Earnings, InstrumentPage, OptionSnap, StockPage};
+use crate::finance::market::{
     AskInput, STOCK_PERIODS, STRESS_NOTE, Trade, TradeMarker, against, average_cost, chart_closes, cut, distance,
     key_numbers, period_from, quote_session, range_part, stock_ask, trade_markers, trades_on, vix_term,
 };
-use super::portfolio::{PAGES, compare_chart, percent_lines};
-use super::rules::{VIEWS, add_days, holding_rows, trade_gap};
-use super::table::{self, Column, Sort, number, table};
-use super::view::{
+use crate::finance::portfolio::{PAGES, compare_chart, percent_lines};
+use crate::finance::rules::{VIEWS, add_days, holding_rows, trade_gap};
+use crate::finance::table::{self, Column, Sort, number, table};
+use crate::finance::view::{
     Group, Row, card_group, chart_color, head_row, nb, nok, pct1, period_words, price, qty, section, share, signed_nok,
     today, tone, value_row, when,
 };
-use super::world::no_data_text;
 use crate::hub::wiki::AskChat;
 use crate::theme::chart::{self, Series};
 use crate::theme::kit::Tip as _;
@@ -722,7 +722,7 @@ impl Finance {
     }
 
     // The held header with Back and the name, and what scrolls under it.
-    pub(super) fn detail_el(&self, cx: &mut Context<Self>) -> (Div, Div) {
+    pub(crate) fn detail_el(&self, cx: &mut Context<Self>) -> (Div, Div) {
         let key = self.detail.clone().unwrap_or_default();
         let err = if self.is_watched(&key) {
             if let Some(s) = self.stock.data.clone() {

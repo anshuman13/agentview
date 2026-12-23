@@ -6,12 +6,12 @@ use std::rc::Rc;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::Finance;
 use super::find::has_words;
-use super::market::{WatchRow, market_failure, quotes_as_of, sparkline, watch_rows};
-use super::rules::older_day;
-use super::table::{self, Column, Sort, number, table};
-use super::view::{link, pct1, price, tone, when};
+use crate::finance::Finance;
+use crate::finance::market::{WatchRow, market_failure, quotes_as_of, sparkline, watch_rows};
+use crate::finance::rules::older_day;
+use crate::finance::table::{self, Column, Sort, number, table};
+use crate::finance::view::{link, pct1, price, tone, when};
 use crate::theme::chart::spark;
 use crate::theme::kit::Tip as _;
 use crate::theme::menu::Entry;
@@ -78,7 +78,7 @@ fn twins(rows: &[WatchRow]) -> Vec<bool> {
 }
 
 impl Finance {
-    pub(super) fn watchlist_el(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub(crate) fn watchlist_el(&self, cx: &mut Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
         let Some(m) = self.market.data.as_ref() else {
             return match &self.market.error {
@@ -159,7 +159,7 @@ impl Finance {
             .map(|q| kit::note_line(format!("Quotes as of {}, {}", when(q.at), q.session), &c));
         let rows: Rc<[WatchRow]> = rows.into();
         let (n, of_menu, me) = (rows.len(), rows.clone(), cx.entity());
-        let today = super::view::today();
+        let today = crate::finance::view::today();
         let list = table(
             "fn-watchlist",
             &COLUMNS,

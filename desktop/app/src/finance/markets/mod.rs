@@ -1,21 +1,26 @@
 // Markets: a line per region with its best and worst index today, which opens its indexes, then Macro, the biggest
 // companies (treemap or table), movers and US sectors. All tables have the same columns. Each section names its own sync
 // time only when it is over an hour from the page's.
+mod detail;
+pub(super) mod find;
+mod watchlist;
+pub mod world;
+
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::Finance;
-use super::data::{WorldRow, WorldSection};
-use super::rules::older_day;
-use super::table::{self, Column, Sort, number, table};
-use super::view::{link, nb, pct1, price, tone, when};
-use super::world::{
-    best_and_worst, change_of, has_data, heat_step, markets_as_of, movers, no_data_text, own_as_of, sector_rows,
-    treemap, watch_mover_rows, world_failure,
-};
+use crate::finance::Finance;
+use crate::finance::data::{WorldRow, WorldSection};
+use crate::finance::rules::older_day;
+use crate::finance::table::{self, Column, Sort, number, table};
+use crate::finance::view::{link, nb, pct1, price, tone, when};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::{day_text, now_ms, parse};
+use world::{
+    best_and_worst, change_of, has_data, heat_step, markets_as_of, movers, no_data_text, own_as_of, sector_rows,
+    treemap, watch_mover_rows, world_failure,
+};
 
 const GAP: f64 = 2.0;
 
@@ -182,7 +187,7 @@ impl Finance {
         };
         let open = folds.then(|| self.fold(id));
         let meta = meta.map(|m| div().child(m).into_any_element());
-        let head = super::view::head_row(SharedString::from(format!("fn-head-{id}")), label, meta, open, &c)
+        let head = crate::finance::view::head_row(SharedString::from(format!("fn-head-{id}")), label, meta, open, &c)
             .when(folds, |d| d.on_click(cx.listener(move |f, _, _, cx| f.toggle(id, cx))));
         div().flex().flex_col().gap(tokens::SPACE_8).child(head)
     }

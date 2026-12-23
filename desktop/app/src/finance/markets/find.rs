@@ -4,11 +4,11 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::Finance;
-use super::data::{Hit, WatchEntry};
-use super::market::WatchRow;
-use super::table::ROW_H;
-use super::view::{link, section};
+use crate::finance::Finance;
+use crate::finance::data::{Hit, WatchEntry};
+use crate::finance::market::WatchRow;
+use crate::finance::table::ROW_H;
+use crate::finance::view::{link, section};
 use crate::theme::{Theme, kit, tokens};
 
 enum Answer {
@@ -19,8 +19,8 @@ enum Answer {
     Hits(Vec<Hit>),
 }
 
-pub(super) struct Find {
-    pub(super) text: Entity<InputState>,
+pub(crate) struct Find {
+    pub(crate) text: Entity<InputState>,
     // The words IB was asked for, and what came of it.
     asked: String,
     answer: Answer,
@@ -32,7 +32,7 @@ pub(super) struct Find {
 }
 
 impl Find {
-    pub(super) fn new(window: &mut Window, cx: &mut Context<Finance>) -> Self {
+    pub(crate) fn new(window: &mut Window, cx: &mut Context<Finance>) -> Self {
         let text = cx.new(|cx| InputState::new(window, cx).placeholder("Symbol or company"));
         let sub = cx.subscribe(&text, |f, _, ev: &InputEvent, cx| match ev {
             InputEvent::PressEnter { .. } => f.search_ib(cx),
@@ -65,7 +65,7 @@ impl Find {
         self._run = None;
     }
 
-    pub(super) fn hits(&self) -> Option<usize> {
+    pub(crate) fn hits(&self) -> Option<usize> {
         match &self.answer {
             Answer::Hits(hits) => Some(hits.len()),
             _ => None,
@@ -113,7 +113,7 @@ impl Finance {
     }
 
     // Empties the field, and gives up a search that runs; false when there was nothing to clear.
-    pub(super) fn clear_find(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+    pub(crate) fn clear_find(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if self.find.text.read(cx).value().is_empty() {
             return false;
         }
