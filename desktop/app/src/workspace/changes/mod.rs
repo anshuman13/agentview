@@ -2,7 +2,7 @@
 // files with stage, unstage and discard in the side pane, and the history graph with compare between refs in the
 // main area. A file opens as an inline diff against HEAD, where the editor stages, unstages or reverts one block.
 // With the keys on the list ↑ and ↓ move over the files, Enter shows the diff, F7 steps through it, Space stages
-// and c goes to the message, where Escape returns to the list.
+// and c goes to the message, where Escape returns to the list. ← folds the list the row is in and → opens it again.
 pub mod history;
 mod lanes;
 mod rules;
@@ -17,7 +17,18 @@ use super::files::{OpenFile, fetch};
 use crate::hub::reveal::Reveal;
 use crate::net::{Api, GitFile, GitStatus};
 
-actions!(source_control, [NextFile, PrevFile, ShowDiff, StageFile, WriteMessage]);
+actions!(
+    source_control,
+    [
+        NextFile,
+        PrevFile,
+        FoldList,
+        OpenList,
+        ShowDiff,
+        StageFile,
+        WriteMessage
+    ]
+);
 
 const CONTEXT: &str = "SourceControl";
 // The message box is inside the pane, so its keys are left to it.
@@ -27,6 +38,8 @@ pub fn init(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("down", NextFile, Some(LIST_ONLY)),
         KeyBinding::new("up", PrevFile, Some(LIST_ONLY)),
+        KeyBinding::new("left", FoldList, Some(LIST_ONLY)),
+        KeyBinding::new("right", OpenList, Some(LIST_ONLY)),
         KeyBinding::new("enter", ShowDiff, Some(LIST_ONLY)),
         KeyBinding::new("space", StageFile, Some(LIST_ONLY)),
         KeyBinding::new("c", WriteMessage, Some(LIST_ONLY)),
@@ -355,14 +368,38 @@ impl Changes {
             .collect()
     }
 
-    // The rows in screen order, without those of a folded list.
+    // The rows in screen order. A folded list is one row, its heading, which has no path.
     fn rows(&self) -> Vec<(bool, String)> {
-        let shown = [true, false]
-            .into_iter()
-            .filter(|staged| self.open[usize::from(!staged)]);
-        shown
-            .flat_map(|staged| self.files(staged).into_iter().map(move |f| (staged, f.path.clone())))
-            .collect()
+        let list = |staged: bool| {
+            let mut paths: Vec<String> = self.files(staged).iter().map(|f| f.path.clone()).collect();
+            if !self.open[usize::from(!staged)] && !paths.is_empty() {
+                paths = vec![String::new()];
+            }
+            paths.into_iter().map(move |p| (staged, p))
+        };
+        list(true).chain(list(false)).collect()
+    }
+
+    // Folds or opens a list; the row the keys act on stays in it.
+    fn fold(&mut self, staged: bool, open: bool, cx: &mut Context<Self>) {
+        self.open[usize::from(!staged)] = open;
+        if self.selected.as_ref().is_some_and(|s| s.0 == staged) {
+            self.selected = self.rows().into_iter().find(|r| r.0 == staged);
+            self.reveal.ask();
+        }
+        cx.notify();
+    }
+
+    fn fold_list(&mut self, _: &FoldList, _: &mut Window, cx: &mut Context<Self>) {
+        if let Some((staged, _)) = self.picked().filter(|r| !r.1.is_empty()) {
+            self.fold(staged, false, cx);
+        }
+    }
+
+    fn open_list(&mut self, _: &OpenList, _: &mut Window, cx: &mut Context<Self>) {
+        if let Some((staged, _)) = self.picked().filter(|r| r.1.is_empty()) {
+            self.fold(staged, true, cx);
+        }
     }
 
     fn step(&mut self, by: isize, cx: &mut Context<Self>) {
@@ -382,14 +419,16 @@ impl Changes {
     }
 
     fn show_diff(&mut self, _: &ShowDiff, _: &mut Window, cx: &mut Context<Self>) {
-        if let Some((_, path)) = self.picked() {
-            cx.emit(OpenDiff { path, stay: true });
+        match self.picked() {
+            Some((staged, path)) if path.is_empty() => self.fold(staged, true, cx),
+            Some((_, path)) => cx.emit(OpenDiff { path, stay: true }),
+            None => {}
         }
     }
 
     // Stages or unstages the row and goes on to the next one of its list.
     fn stage_file(&mut self, _: &StageFile, _: &mut Window, cx: &mut Context<Self>) {
-        let Some((staged, path)) = self.picked().filter(|_| self.busy.is_none()) else {
+        let Some((staged, path)) = self.picked().filter(|r| self.busy.is_none() && !r.1.is_empty()) else {
             return;
         };
         let list = self.files(staged);
@@ -419,6 +458,7 @@ impl Changes {
             "staged": paths(true),
             "unstaged": paths(false),
             "selected": self.selected,
+            "open": self.open,
             "error": self.error.clone().or_else(|| self.unread()),
             "busy": self.busy,
             "amend": self.amend,

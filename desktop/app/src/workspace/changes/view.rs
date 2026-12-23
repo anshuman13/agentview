@@ -292,7 +292,7 @@ impl Changes {
         Some(if discards { dialog.deletes() } else { dialog })
     }
 
-    fn section(&self, staged: bool, c: &Colors, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    fn section(&self, staged: bool, keys: bool, c: &Colors, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let files = self.files(staged);
         if files.is_empty() {
             return vec![];
@@ -311,10 +311,16 @@ impl Changes {
         let stage_all = all.clone();
         let mut header = parts::section(id, label, Some(open), c)
             .group(group.clone())
-            .on_click(cx.listener(move |ch, _, _, cx| {
-                ch.open[1 - i] = !ch.open[1 - i];
-                cx.notify();
-            }));
+            .on_click(cx.listener(move |ch, _, _, cx| ch.fold(staged, !open, cx)));
+        // Folded, it is the row the keys stop at.
+        if self
+            .selected
+            .as_ref()
+            .is_some_and(|(s, p)| *s == staged && p.is_empty())
+        {
+            let mark = if keys { c.list_focus_selected } else { c.list_selected };
+            header = self.reveal.mark(header.bg(mark));
+        }
         let acts = div()
             .flex()
             .items_center()
@@ -588,8 +594,9 @@ impl Render for Changes {
                 .update(cx, |m, cx| m.set_placeholder(placeholder, window, cx));
         }
         let c = Theme::of(cx).c;
-        let staged = self.section(true, &c, cx);
-        let changes = self.section(false, &c, cx);
+        let keys = self.focus.is_focused(window);
+        let staged = self.section(true, keys, &c, cx);
+        let changes = self.section(false, keys, &c, cx);
         // Nothing to commit has no commit box, unless a message was typed or the last commit is amended.
         let commits =
             self.amend || !self.text(cx).trim().is_empty() || self.status.as_ref().is_some_and(|s| !s.files.is_empty());
@@ -599,6 +606,8 @@ impl Render for Changes {
             .track_focus(&self.focus)
             .on_action(cx.listener(|ch, _: &super::NextFile, _, cx| ch.step(1, cx)))
             .on_action(cx.listener(|ch, _: &super::PrevFile, _, cx| ch.step(-1, cx)))
+            .on_action(cx.listener(Self::fold_list))
+            .on_action(cx.listener(Self::open_list))
             .on_action(cx.listener(Self::show_diff))
             .on_action(cx.listener(Self::stage_file))
             .on_action(cx.listener(Self::write_message))
