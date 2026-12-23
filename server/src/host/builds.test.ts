@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { smallTask } from '../../../shared/build/plan/testPlan.js';
+import * as assistant from '../integrations/assistant.js';
 import * as ntfy from '../../../shared/node/ntfy.js';
 import type { PushExtra } from '../../../shared/node/pushPayload.js';
 import type { BuildAct, BuildPlan, BuildView, ChatRun, ClientMessage } from '../../../shared/protocol.js';
@@ -622,4 +623,23 @@ test('only a Claude chat of yours builds on the engine', () => {
     false,
     false,
   ]);
+});
+
+test('a build links its chat to the card of its spec, also when the chat gets its session later', async () => {
+  const card = (name: string) => ({ id: name, profile: 'work', status: 'card', spec: `.mekk/specs/${name}.md`, repo });
+  const rows = vi.spyOn(assistant, 'hubRows').mockResolvedValue([card('demo'), card('late')] as never);
+  const push = vi.spyOn(assistant, 'hubPush').mockResolvedValue(undefined as never);
+  const linked = () =>
+    (push.mock.calls as unknown as [{ id: string; fields: { chats: string } }[]][]).map(([[r]]) => r);
+  spec(['One']);
+  spec(['One'], '.mekk/specs/late.md');
+  say(`/build ${SPEC}`);
+  await until(() => expect(linked()).toMatchObject([{ id: 'demo' }]));
+  expect(linked()[0].fields.chats).toContain(chat.state.session.sessionId ?? 'none');
+  const late = await createChat(repo);
+  say('/build .mekk/specs/late.md', late);
+  await until(() => expect(linked()[1]).toMatchObject({ id: 'late' }));
+  expect(linked()[1].fields.chats).toContain(late.state.session.sessionId ?? 'none');
+  rows.mockRestore();
+  push.mockRestore();
 });

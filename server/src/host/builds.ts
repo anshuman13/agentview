@@ -15,6 +15,7 @@ import { errText, plural } from '../../../shared/util.js';
 import { strategyOf } from '../agent/registry.js';
 import { rootOf } from '../agent/subChats.js';
 import type { ChatBuilds } from '../agent/types.js';
+import { linkBuild } from '../board/link.js';
 import { loadSettings } from '../settings.js';
 import { pageBefore } from '../session/eventLog.js';
 import { specFile } from '../session/build/engine/brief.js';
@@ -60,7 +61,7 @@ async function start(chat: AgentSession, { spec, title = specSlug(spec), until, 
   const cwd = await folderOf(chat);
   const { model, effort, runtime = 'claude-sdk', sessionId } = chat.state.session;
   const { check, auto, ...rest } = o;
-  return startEngineBuild(
+  const id = await startEngineBuild(
     {
       ...rest,
       title,
@@ -78,6 +79,8 @@ async function start(chat: AgentSession, { spec, title = specSlug(spec), until, 
     // A stop time that has passed since you set it does not count.
     { chatId: chat.id, check, auto, ...(until && until > Date.now() && { until }) },
   );
+  if (sessionId) void linkBuild(chat.cwd, spec, sessionId);
+  return id;
 }
 
 const startedLine = (id: string) => {
@@ -339,7 +342,11 @@ export async function takeBuilds(chat: AgentSession) {
 
 // The first session of a chat that started its build before it had one.
 export function nameChat(chat: AgentSession, sessionId: string) {
-  for (const b of allBuilds()) if (!b.chat && runs.get(b.id)?.chatId === chat.id) runnerOf(b.id)?.setChat(sessionId);
+  for (const b of allBuilds()) {
+    if (b.chat || runs.get(b.id)?.chatId !== chat.id) continue;
+    runnerOf(b.id)?.setChat(sessionId);
+    void linkBuild(b.home, b.spec, sessionId);
+  }
 }
 
 function stateText(v: BuildView) {
