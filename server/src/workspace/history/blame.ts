@@ -4,6 +4,7 @@ import type { BlameCommit, GitBlame, GraphSearch } from '../../../../shared/prot
 import { safeGit } from '../git.js';
 import { CO_AUTHORS, parseCoAuthors } from './commit.js';
 import { safeResolve } from '../paths.js';
+import { LITERAL } from './gitExec.js';
 import { logPage, paging } from './graph.js';
 
 export const UNCOMMITTED = '0'.repeat(40);
@@ -107,5 +108,5 @@ export async function fileLog(cwd: string, query: URLSearchParams): Promise<Grap
   if (lines) return logPage(cwd, ['-s', `-L${lines}:${file}`, 'HEAD'], skip, limit);
   const dir = statSync(path.join(cwd, file), { throwIfNoEntry: false })?.isDirectory();
   const args = dir ? ['HEAD', '--', file] : ['--follow', 'HEAD', '--', file];
-  return logPage(cwd, args, skip, limit);
+  return logPage(cwd, args, skip, limit, LITERAL);
 }

@@ -131,8 +131,8 @@ export function paging(query: URLSearchParams) {
   return { skip, limit };
 }
 
-export async function logPage(cwd: string, args: string[], skip: number, limit: number) {
-  const out = await safeGit(cwd, [...LOG, `--skip=${skip}`, `--max-count=${limit + 1}`, ...args], [0, 128]);
+export async function logPage(cwd: string, args: string[], skip: number, limit: number, env?: Record<string, string>) {
+  const out = await safeGit(cwd, [...LOG, `--skip=${skip}`, `--max-count=${limit + 1}`, ...args], [0, 128], env);
   const commits = parseGraphLog(out);
   return { commits: commits.slice(0, limit), more: commits.length > limit };
 }
@@ -329,7 +329,10 @@ export async function searchCommits(cwd: string, query: URLSearchParams): Promis
     ...(before ? [`--before=${before}`] : []),
     ...scope.revs,
   ];
-  const paths = files.flatMap((f) => [`:(glob,icase)**/*${f}*`, `:(glob,icase)**/*${f}*/**`]);
+  // `*` and `?` stay wildcards here, but brackets are part of names such as `[id].ts`.
+  const paths = files
+    .map((f) => f.replace(/[[\]\\]/g, '\\$&'))
+    .flatMap((f) => [`:(glob,icase)**/*${f}*`, `:(glob,icase)**/*${f}*/**`]);
   return scopedPage(cwd, scope, paths.length ? [...args, '--', ...paths] : args, skip, limit);
 }
 

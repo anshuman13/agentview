@@ -1,7 +1,7 @@
 import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
-import type { GitBlame } from '../../../../shared/protocol.js';
+import type { GitBlame, GraphSearch } from '../../../../shared/protocol.js';
 import { route, tempRepo } from './testRepo.js';
 
 // a.txt: lines 1-3 by t, line 2 changed by Alice with a two-line message; then moved to src/b.txt and line 4 added.
@@ -67,5 +67,39 @@ describe('blame ignoring revisions and whitespace', () => {
     expect(await subjectsOf({})).toEqual(['Reformat', 'Indent']);
     q.sh(['config', '--unset', 'blame.ignoreRevsFile']);
     rmSync(path.join(q.dir, '.git-blame-ignore-revs'));
+  });
+});
+
+// Git reads `[id]` in a name as a pattern that also fits `i` and `d`.
+describe('file names with brackets', () => {
+  const b = tempRepo();
+  const put = (file: string, text: string, subject: string) => {
+    mkdirSync(path.dirname(path.join(b.dir, file)), { recursive: true });
+    writeFileSync(path.join(b.dir, file), text);
+    b.sh(['add', '-A']);
+    b.sh(['commit', '-q', '-m', subject]);
+  };
+  const subjects = async (r: string, query: Record<string, string>) =>
+    (await route<GraphSearch>(b.dir, r, query)).commits.map((c) => c.subject);
+  put('src/pages/[id].ts', 'one\ntwo\nthree\n', 'Add the page');
+  put('src/pages/i.ts', 'other\n', 'Add i');
+  put('src/pages/[slug]/view.ts', 'view\n', 'Add the folder');
+  put('src/pages/s', 'other\n', 'Add s');
+
+  it('gives the history of that file or folder only', async () => {
+    expect(await subjects('log', { path: 'src/pages/[id].ts' })).toEqual(['Add the page']);
+    expect(await subjects('log', { path: 'src/pages/[slug]' })).toEqual(['Add the folder']);
+  });
+
+  it('finds the commits of that file only', async () => {
+    expect(await subjects('search', { q: 'file:[id].ts' })).toEqual(['Add the page']);
+    expect(await subjects('search', { q: 'file:pages/*.ts' })).toEqual(['Add i', 'Add the page']);
+  });
+
+  it('follows a rename', async () => {
+    b.sh(['mv', 'src/pages/[id].ts', 'src/pages/[user].ts']);
+    b.sh(['commit', '-q', '-m', 'Rename the page']);
+    put('src/pages/u.ts', 'other\n', 'Add u');
+    expect(await subjects('log', { path: 'src/pages/[user].ts' })).toEqual(['Rename the page', 'Add the page']);
   });
 });

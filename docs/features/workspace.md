@@ -57,7 +57,8 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
   that is not in git has to be moved or deleted
 - **History** (`history.rs`): `h`, a click on the branch or View History puts the graph in the main area, 200 commits a page,
   each with its author and day. A page under 720 px shows two branches or tags of a commit and keeps the rest, and the hash,
-  in the row's tooltip. The search field finds words in the messages, and takes `author:`, `file:` and `sha:`
+  in the row's tooltip. The search field finds words in the messages, and takes `author:`, `file:` and `sha:`.
+  `file:` takes part of a name, with `*` and `?` as wildcards and brackets as they are
 - **A commit** (`commit.rs`) opens with its title, author, date, hash and the rest of its message, then its files and the diff
   of the first one, against its first parent or, for the first commit, an empty folder. "← History" and Escape lead back to
   the same row
@@ -85,7 +86,8 @@ it". The routes clients use:
 - `graph?skip=&limit=&scope=`: commits over all refs in date order with parents, refs and stashes, the current branch with its
   ahead and behind counts, `lastFetch`, and `operation` while git has stopped on conflicts
 - `compare?a=&b=&mode=2|3`: files, patch and commits between two refs; `b=WORKTREE` is the files on disk
-- `file?rev=&path=` (`INDEX` for the staged text) and `log?path=`, which follows renames
+- `file?rev=&path=` (`INDEX` for the staged text) and `log?path=` for a file or folder, which takes
+  the name literally and follows a file's renames
 - `blame?path=&rev=`: line runs per commit, skipping the commits in `.git-blame-ignore-revs`
 - `branch?base=`, `branches` and `show?hash=` for the phone's "Committed since"
 - `details?hash=`: a commit's whole message, author, date and files; `search?q=&skip=&limit=`: the commits that match
