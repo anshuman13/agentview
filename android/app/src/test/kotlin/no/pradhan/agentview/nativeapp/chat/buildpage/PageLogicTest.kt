@@ -1,9 +1,17 @@
 package no.pradhan.agentview.nativeapp.chat.buildpage
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import no.pradhan.agentview.nativeapp.net.BuildNeeds
 import no.pradhan.agentview.nativeapp.net.BuildPart
 import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.BuildScreen
+import no.pradhan.agentview.nativeapp.net.BuildStep
 import no.pradhan.agentview.nativeapp.net.BuildTask
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.EngineBuild
@@ -13,6 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 // Which chats have the build page, and what is on it.
 class PageLogicTest {
@@ -58,6 +67,32 @@ class PageLogicTest {
         assertEquals(Opened(Body.Question, "2"), shown(plan, asks))
         assertEquals(Opened(Body.Running), shown(plan, build, pick = "b"))
         assertEquals(Opened(Body.Accept), shown(started, build.copy(state = "done", screens = two)))
+    }
+
+    // The desktop reads the same list. It has the question, the screens and the result on the build's one page.
+    @Test fun aPlanOrTheBuildIsFirstAsOnTheDesktop() {
+        val cases = Json.parseToJsonElement(File("../../shared/fixtures/build-first.json").readText()).jsonArray
+        for (case in cases.map { it.jsonObject }) {
+            fun word(key: String) = case.getValue(key).jsonPrimitive.contentOrNull
+            val plan = word("plan")?.let { plan.copy(started = it == "started") }
+            val build = (case.getValue("build") as? JsonObject)?.let { b ->
+                val from = if (b.getValue("needsYou").jsonPrimitive.boolean) asks else build
+                from.copy(state = b.getValue("state").jsonPrimitive.content)
+            }
+            val pick = when (word("pick")) {
+                "plan" -> PICK_PLAN
+                "build" -> "b"
+                else -> ""
+            }
+            val first = if (shown(plan, build, pick = pick)?.body == Body.Plan) "plan" else "build"
+            assertEquals(word("name"), word("expected"), first)
+        }
+    }
+
+    // A step takes no words of yours: any answer only runs it again.
+    @Test fun onlyAStepOfTheFinalCheckCanBeSkipped() {
+        val check = BuildStep(1001, "check", state = "blocked", needs = BuildNeeds("Clear that up"))
+        assertEquals(listOf(false, true), questions(asks.copy(steps = listOf(check))).map { it.step })
     }
 
     @Test fun whatWasOpenedGoesOnceItIsNotThere() {

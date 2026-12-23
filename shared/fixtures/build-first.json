@@ -1,0 +1,13 @@
+[
+  {"name": "a plan without a build", "plan": "waits", "build": null, "pick": null, "expected": "plan"},
+  {"name": "a build without a plan", "plan": null, "build": {"state": "running", "needsYou": false}, "pick": null, "expected": "build"},
+  {"name": "a plan that waits for Build all, while an earlier build runs", "plan": "waits", "build": {"state": "running", "needsYou": false}, "pick": null, "expected": "plan"},
+  {"name": "a plan that waits for Build all, while an earlier build is paused", "plan": "waits", "build": {"state": "paused", "needsYou": false}, "pick": null, "expected": "plan"},
+  {"name": "a plan that waits for Build all, after an earlier build", "plan": "waits", "build": {"state": "done", "needsYou": false}, "pick": null, "expected": "plan"},
+  {"name": "a build that asks goes before a plan that waits", "plan": "waits", "build": {"state": "running", "needsYou": true}, "pick": null, "expected": "build"},
+  {"name": "an ended build that asks goes before a plan that waits", "plan": "waits", "build": {"state": "done", "needsYou": true}, "pick": null, "expected": "build"},
+  {"name": "the build of a plan that started", "plan": "started", "build": {"state": "running", "needsYou": false}, "pick": null, "expected": "build"},
+  {"name": "the ended build of a plan that started", "plan": "started", "build": {"state": "done", "needsYou": false}, "pick": null, "expected": "build"},
+  {"name": "the plan you picked, also when a build asks", "plan": "waits", "build": {"state": "running", "needsYou": true}, "pick": "plan", "expected": "plan"},
+  {"name": "the build you picked, also when a plan waits", "plan": "waits", "build": {"state": "done", "needsYou": false}, "pick": "build", "expected": "build"}
+]
