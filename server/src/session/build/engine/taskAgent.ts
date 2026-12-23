@@ -289,6 +289,8 @@ export class TaskAgent {
     if (!s || this.over || this.stopping || this.finished) return;
     const { running } = s.state.session;
     if (s.state.pending.length) this.lastSeen = Date.now();
+    // A background command shows in no event while it runs, only in its output.
+    for (const { activeAt = 0 } of s.driver.runningTasks?.() ?? []) this.lastSeen = Math.max(this.lastSeen, activeAt);
     if ((running || this.waiting) && Date.now() - this.lastSeen > SILENT_MS)
       return this.o.report({ kind: 'silence', ...this.who });
     // What ran on has ended. Claude starts a turn for it by itself, so the turn counts as over one tick later.

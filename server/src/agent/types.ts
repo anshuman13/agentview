@@ -40,7 +40,15 @@ export type AskOptions = {
 
 export type Cron = { schedule: string; prompt: string; recurring: boolean };
 
-export type RunningTask = { toolUseId: string; tool: string; description: string; shell?: boolean; startedAt?: number };
+export type RunningTask = {
+  toolUseId: string;
+  tool: string;
+  description: string;
+  shell?: boolean;
+  startedAt?: number;
+  // When a background command last wrote output.
+  activeAt?: number;
+};
 
 export type History = { events: ChatEvent[]; context: number | null; cache: CacheInfo | null };
 

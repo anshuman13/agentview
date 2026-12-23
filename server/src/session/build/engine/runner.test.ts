@@ -299,6 +299,55 @@ test('8 minutes without activity stops the agent and resumes it once', async () 
   expect(prompts[1].text).toStartWith('You showed no activity');
 });
 
+test('output of a background command counts as activity, and a command gone silent is still stopped', async () => {
+  vi.useFakeTimers({ now: Date.now() });
+  const command = { toolUseId: 'c', tool: 'Bash', description: 'Long tests', shell: true, activeAt: Date.now() };
+  script.push((a) => {
+    a.works();
+    a.running = [command];
+    a.ends();
+  });
+  start(['One']);
+  await waitFor(() => expect(runner.state.tasks[0].tries[0]?.session).toBe('s1'), { timeout: 8000 });
+  for (let i = 0; i < 4; i++) {
+    await pass(5 * 60_000);
+    command.activeAt = Date.now();
+  }
+  expect(prompts).toHaveLength(1);
+  await pass(7 * 60_000);
+  expect(prompts).toHaveLength(1);
+  await pass(2 * 60_000);
+  await status('done');
+  expect(prompts.map((p) => p.session)).toEqual(['s1', 's1']);
+  expect(prompts[1].text).toStartWith('You showed no activity');
+});
+
+test("a background helper's work counts as activity", async () => {
+  vi.useFakeTimers({ now: Date.now() });
+  let agent: Agent | undefined;
+  script.push((a) => {
+    agent = a;
+    a.works();
+    a.running = [{ toolUseId: 'h', tool: 'Agent', description: 'Helper' }];
+    a.ends();
+  });
+  start(['One']);
+  await waitFor(() => expect(runner.state.tasks[0].tries[0]?.session).toBe('s1'), { timeout: 8000 });
+  for (let i = 0; i < 4; i++) {
+    await pass(5 * 60_000);
+    agent?.host.pushEvent({
+      id: `u${i}`,
+      kind: 'tool_use',
+      name: 'Read',
+      input: {},
+      summary: '',
+      at: Date.now(),
+      parent: 'h',
+    });
+  }
+  expect(prompts).toHaveLength(1);
+});
+
 test('nothing runs while the state cannot be saved', async () => {
   vi.useFakeTimers({ now: Date.now() });
   const { write } = deps;

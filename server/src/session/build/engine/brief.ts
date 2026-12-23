@@ -72,7 +72,8 @@ const CUT: Partial<Record<ResumeWhy, string>> = {
   limit: 'The usage limit cut you off, and it has reset.',
   crash: 'The connection or your process was lost.',
   restart: 'Mekk restarted.',
-  stall: 'You showed no activity for 8 minutes, so you were stopped. Give a command that can hang a time limit.',
+  stall:
+    'You showed no activity for 8 minutes, so you were stopped. Give a command that can hang a time limit, and let a long one print its progress.',
   paused: 'The build was paused, and it goes on now.',
 };
 

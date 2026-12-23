@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { gitEnv } from '../../../../../testing.js';
-import type { AgentDriver, AgentHost, StepReport, TaskLink } from '../../../agent/types.js';
+import type { AgentDriver, AgentHost, RunningTask, StepReport, TaskLink } from '../../../agent/types.js';
 
 export const PNG = Buffer.from('\x89PNG\r\n\x1a\n', 'latin1');
 
@@ -10,6 +10,8 @@ export const PNG = Buffer.from('\x89PNG\r\n\x1a\n', 'latin1');
 export class Agent {
   // Messages it was handed and has not read, by their id, as Claude reports them.
   unread = new Set<string>();
+  // Its background commands.
+  running: RunningTask[] = [];
 
   constructor(
     readonly host: AgentHost,
@@ -120,6 +122,7 @@ export function fakeDriver(agent: Agent, given: (a: Agent, text: string) => () =
     command: () => false,
     setModel: async () => undefined,
     setEffort: async () => undefined,
+    runningTasks: () => agent.running,
     read: (id: string) => !agent.unread.has(id),
     send(text: string) {
       const act = given(agent, text);

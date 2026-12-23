@@ -38,7 +38,7 @@ summary, or `task_blocked` with a question. The engine then merges the commits, 
 | The turn ends while a command or helper runs | Nothing. The task stays open. |
 | The turn ends with nothing running and no call | One line asks the same agent to finish or say what blocks it. The second time the task needs you. |
 | Lost connection, usage limit, crash or restart | The same session goes on where it was. |
-| No activity for 8 minutes | The agent is stopped and resumed once. The second time the task needs you. |
+| No activity for 8 minutes | The agent is stopped and resumed once. The second time the task needs you. A helper's work and new output of a background command count as activity. |
 | A merge conflict or a failed check | It goes back to the same agent. |
 | Start over | A new agent gets the task. |
 

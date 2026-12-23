@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { stat } from 'node:fs/promises';
 import type { BackgroundShell } from '../../../../../shared/protocol.js';
 import type { AgentHost, RunningTask } from '../../types.js';
 import type { SystemMessage } from './sdkTypes.js';
@@ -43,7 +44,8 @@ export class TaskTracker {
   }
 
   noteResult(toolUseId: string, text: string) {
-    const file = /Output is being written to: (\S+)/.exec(text)?.[1];
+    // A sentence follows, so the path ends in a full stop that is not part of it.
+    const file = /Output is being written to: (\S+?)\.?(?:\s|$)/.exec(text)?.[1];
     if (!file) return;
     this.outputFiles.set(toolUseId, file);
     this.watchOutput();
@@ -61,7 +63,13 @@ export class TaskTracker {
       }
       for (const t of tasks) {
         const file = this.outputFiles.get(t.toolUseId);
-        if (file) void outputTail(file).then((output) => this.setOutput(t.toolUseId, output, false));
+        if (!file) continue;
+        void outputTail(file).then((output) => this.setOutput(t.toolUseId, output, false));
+        // The time counts, because the last lines can stay the same while a command goes on printing.
+        void stat(file).then(
+          (f) => (t.activeAt = f.mtimeMs),
+          () => undefined,
+        );
       }
     }, 2000);
   }
