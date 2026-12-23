@@ -221,6 +221,19 @@ describe('a build with a new page', () => {
     expect(specs(b.briefs)).toHaveLength(1);
   });
 
+  test('the spec starts once when the turn before the approved one also just ended', async () => {
+    const b = build({ lists: [list(MEMORY)] });
+    await waits(b, CHOOSE);
+    b.chat.build.control('resume');
+    await waits(b, LOOK);
+    b.chat.build.idle();
+    b.chat.turnStarted('Compacting');
+    b.chat.build.designActs.act({ op: 'approve', screen: 'memory', version: 1 });
+    b.chat.turnEnded();
+    await waits(b, APPROVE);
+    expect(specs(b.briefs)).toHaveLength(1);
+  });
+
   test('a finished version is approved during a turn, but not on the screen it draws', async () => {
     const b = build({ lists: [list(MEMORY, HUB)], draws: [true, false, false] });
     await waits(b, CHOOSE);

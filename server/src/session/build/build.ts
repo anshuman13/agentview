@@ -95,6 +95,8 @@ export class BuildLoop {
   private redo = false;
   // Resumed during a turn that is not a step of the build, which goes on once that turn ends.
   private resumed = false;
+  // next() is on its way.
+  private goingOn = false;
   // The session the pending /clear was sent from.
   private clearFrom: string | null = null;
   // A step not started because a host restart is pending.
@@ -609,7 +611,11 @@ export class BuildLoop {
 
   // After the turn has ended, and after a message of yours that has the next one.
   private next() {
+    // Two turns that end together go on once: the brief of the first is not a running turn yet.
+    if (this.goingOn) return;
+    this.goingOn = true;
     setImmediate(() => {
+      this.goingOn = false;
       const run = this.run;
       if (run?.state !== 'running' || this.s.state.session.running) return;
       this.resumed = false;
