@@ -183,8 +183,8 @@ private fun rememberTidy(hub: Hub, task: TaskCtx, latest: () -> Row): (() -> Uni
                 if (p.at != null && latest().at == null) task.actions.edit(latest(), mapOf("at" to p.at))
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
-                task.actions.say("Not tidied: ${e.message}")
+            } catch (_: Exception) {
+                task.actions.say("Could not tidy the task")
             } finally {
                 tidying = false
             }

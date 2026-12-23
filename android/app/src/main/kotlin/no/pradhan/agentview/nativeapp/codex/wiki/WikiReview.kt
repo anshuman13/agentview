@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,19 +37,17 @@ import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.ChipRow
 import no.pradhan.agentview.nativeapp.ui.EmptyState
+import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Menu
+import no.pradhan.agentview.nativeapp.ui.MenuEntry
 import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.SwipeLabel
-import no.pradhan.agentview.nativeapp.ui.SwipeRow
-import no.pradhan.agentview.nativeapp.ui.SwipeSide
+import no.pradhan.agentview.nativeapp.ui.RowSwipe
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.lazyGroup
 import androidx.compose.foundation.layout.Row as LRow
 
 @Composable
@@ -70,19 +69,6 @@ private fun OldClaim(claim: Row, label: String, struck: Boolean, key: String) {
         )
     }
 }
-
-// A right swipe approves, a left swipe rejects; the row leaves with the data, so the box never settles open.
-@Composable
-private fun DecideSwipe(onApprove: () -> Unit, onReject: () -> Unit, content: @Composable () -> Unit) = SwipeRow(
-    onStart = onApprove,
-    onEnd = onReject,
-    background = { side ->
-        when (side) {
-            SwipeSide.Start -> SwipeLabel(av.okContainer, "check", "Approve", av.onOkContainer, start = true)
-            SwipeSide.End -> SwipeLabel(av.errContainer, "close", "Reject", av.onErrContainer)
-        }
-    },
-) { Box(Modifier.background(av.groupCard)) { content() } }
 
 @Composable
 private fun ReviewClaimRow(
@@ -108,37 +94,31 @@ private fun ReviewClaimRow(
             null
         }
     ).joinToString(" · ")
-    val row = @Composable {
-        if (readOnly) {
-            ListRow(fact.str("text") ?: "", meta)
-        } else {
-            ListRow(
-                fact.str("text") ?: "",
-                meta,
-                leading = { CheckCircle(picked, if (picked) "Deselect claim" else "Select claim") { toggle() } },
-                selected = picked,
-                onClick = toggle,
-                trailing = {
-                    Button("Approve", { ops.approve(listOf(fact)) }, size = ButtonSize.Sm)
-                },
-                menu = { dismiss ->
-                    val pick = { act: () -> Unit ->
-                        {
-                            dismiss()
-                            act()
-                        }
-                    }
-                    MenuItem("Edit", "edit", pick { editing = true })
-                    MenuItem("Open page", "book", pick { onClaim(fact) })
-                    chatOf(fact)?.let { id -> MenuItem("Open chat", "sparkle", pick { onOpenChat(id) }) }
-                    if (similar != null) MenuItem("Replace it", "arrow-swap", pick { ops.replace(fact, similar) })
-                    MenuItem("Reject", "close", pick { ops.reject(listOf(fact)) }, danger = true)
-                },
-            )
-        }
-    }
+    val approve = approveSwipe(fact, ops)
+    val reject = rejectSwipe(fact, ops)
+    val entries = listOfNotNull(
+        MenuEntry(approve.label, approve.icon, run = approve.run),
+        MenuEntry("Edit", "edit") { editing = true },
+        MenuEntry("Open page", "book") { onClaim(fact) },
+        chatOf(fact)?.let { id -> MenuEntry("Open chat", "comment") { onOpenChat(id) } },
+        similar?.let { MenuEntry("Replace it", "arrow-swap") { ops.replace(fact, it) } },
+        MenuEntry(reject.label, reject.icon, danger = true, run = reject.run)
+    )
     Column {
-        if (readOnly) row() else DecideSwipe({ ops.approve(listOf(fact)) }, { ops.reject(listOf(fact)) }, row)
+        if (readOnly) {
+            ListRow(fact.str("text").orEmpty(), meta)
+        } else {
+            ClaimSwipe(approve, reject, entries) { hold ->
+                ListRow(
+                    fact.str("text").orEmpty(),
+                    meta,
+                    leading = { CheckCircle(picked, if (picked) "Deselect claim" else "Select claim") { toggle() } },
+                    selected = picked,
+                    onClick = toggle,
+                    onLongClick = hold
+                )
+            }
+        }
         if (old != null) OldClaim(old, "Replaces", true, fact.key)
         if (similar != null) OldClaim(similar, "Similar to", false, fact.key)
     }
@@ -232,22 +212,10 @@ private fun LazyListScope.proposalSections(
     row: @Composable (Row) -> Unit
 ) = sections.forEach { s ->
     item(key = "head:${s.key}") {
-        SectionHeader(
-            s.title,
-            action = if (readOnly) {
-                null
-            } else {
-                {
-                    Button(
-                        "Select",
-                        { onSelect(s.claims.map { it.key }.toSet()) },
-                        size = ButtonSize.Sm
-                    )
-                }
-            }
-        )
+        val all = RowSwipe("Select all", "checklist") { onSelect(s.claims.map { it.key }.toSet()) }
+        GroupHeading(s.title, hold = if (readOnly) emptyList() else listOf(all))
     }
-    lazyGroup(s.claims, key = { it.key }, row = row)
+    items(s.claims, key = { it.key }) { row(it) }
 }
 
 // The claims to look at: every proposal by page with source chips and a selection to decide many at once, then the
@@ -266,9 +234,7 @@ fun ReviewListPage(
     var picked by remember { mutableStateOf(emptySet<String>()) }
     val lists = rememberReviewLists(st, profile, now, filter)
     if (lists.chips.isEmpty()) {
-        EmptyState("Nothing waits for review", icon = "check", small = false, action = {
-            Button("Back", nav.back, size = ButtonSize.Sm)
-        })
+        EmptyState("Nothing waits for review", small = false)
         return
     }
     val shown = lists.shown(filter)
@@ -309,6 +275,6 @@ fun ReviewListPage(
 @Composable
 private fun ReviewChips(chips: List<ReviewFilter>, shown: String, onPick: (String) -> Unit) = ChipRow {
     chips.forEach { c ->
-        Chip(if (c.key == RECENT) c.label else "${c.label} ${c.count}", { onPick(c.key) }, on = shown == c.key)
+        Chip(c.label, { onPick(c.key) }, on = shown == c.key)
     }
 }

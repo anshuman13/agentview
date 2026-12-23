@@ -34,6 +34,7 @@ import no.pradhan.agentview.nativeapp.codex.meetings.matchLabel
 import no.pradhan.agentview.nativeapp.codex.meetings.stepMatch
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.shownTitle
+import no.pradhan.agentview.nativeapp.codex.tasks.taskRing
 import no.pradhan.agentview.nativeapp.codex.wiki.agoText
 import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.sessions.queryWords
@@ -44,21 +45,24 @@ import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chevron
 import no.pradhan.agentview.nativeapp.ui.Group
+import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.IconBtn
+import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
+import no.pradhan.agentview.nativeapp.ui.MoreRow
+import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
+import no.pradhan.agentview.nativeapp.ui.shownRows
 import androidx.compose.foundation.layout.Row as LayoutRow
 
 private const val RUNS_SHOWN = 10
@@ -135,7 +139,7 @@ private fun JobHead(hub: Hub, actions: TaskActions, job: Row, runs: List<Row>, n
         Button("Run now", {
             runJobNow(hub, actions, job)
         }, variant = ButtonVariant.Filled, size = ButtonSize.Sm, icon = "play", enabled = canRun && !hub.readOnly)
-        MoreButton { close -> JobMenu(hub, actions, job, canRun, close, onEdit = onEdit) }
+        MoreButton { close -> JobMenu(hub, actions, job, null, close, onEdit = onEdit) }
     })
 }
 
@@ -201,32 +205,15 @@ private fun JobSettings(
 }
 
 private fun LazyListScope.jobTasksSection(job: Row, tasks: List<Row>, now: Long, onTask: (Row) -> Unit) {
-    if (tasks.isEmpty()) return
-    item { SectionHeader("Tasks it added", tasks.size.toString()) }
     item {
-        var allTasks by rememberSaveable(job.key) { mutableStateOf(false) }
-        Group {
-            (if (allTasks) tasks else tasks.take(TASKS_SHOWN)).forEachIndexed { i, t ->
-                if (i > 0) Hairline()
-                ListRow(
-                    shownTitle(
-                        t
-                    ),
-                    listOfNotNull(
-                        if (t.status == "done") "Done" else null,
-                        agoText(t.madeAt, now)
-                    ).joinToString(" · "),
-                    strike = t.status == "done",
-                    clamp = ROW_TITLE_LINES,
-                    onClick = {
-                        onTask(t)
-                    }
-                )
-            }
+        var all by rememberSaveable(job.key) { mutableStateOf(false) }
+        val shown = shownRows(tasks.size, all, TASKS_SHOWN)
+        if (tasks.isNotEmpty()) GroupHeading("Tasks it added")
+        tasks.take(shown).forEach { t ->
+            val ago = agoText(t.madeAt, now)
+            ItemRow(shownTitle(t), { onTask(t) }, RowLead.Ring(taskRing(t)), line = ago)
         }
-        if (!allTasks && tasks.size > TASKS_SHOWN) {
-            ShowAll(tasks.size, { allTasks = true })
-        }
+        if (shown < tasks.size) MoreRow("Show ${tasks.size - shown} more", { all = true })
     }
 }
 
@@ -247,7 +234,7 @@ private fun RunsSheet(
     val shown = runs.take(RUNS_SHOWN)
     var open by remember { mutableStateOf(shown.firstOrNull()?.id) }
     val copyText = rememberCopyText()
-    Sheet(onDismiss, "Runs", padded = false, count = shown.size.toString()) {
+    Sheet(onDismiss, "Runs", padded = false) {
         Group {
             shown.forEachIndexed { i, r ->
                 if (i > 0) Hairline()

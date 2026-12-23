@@ -155,7 +155,7 @@ private fun LazyListScope.pageSections(
     }
     if (overview == null && rows.sections.isEmpty()) {
         item(key = "none") {
-            EmptyState("No pages yet", "They are written from your meetings, Slack threads and issues")
+            EmptyState("No pages yet", small = false)
         }
     }
     rows.sections.forEach { s ->

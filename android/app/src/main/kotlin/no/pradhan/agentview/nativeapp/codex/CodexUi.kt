@@ -52,7 +52,8 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.MenuEntries
+import no.pradhan.agentview.nativeapp.ui.MenuEntry
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.OneLine
 import no.pradhan.agentview.nativeapp.ui.RingState
@@ -187,13 +188,7 @@ fun TaskRowView(
         if (picking != null) picking.toggle() else ringTapped(current, actions)
     }
     val menu: @Composable ColumnScope.(() -> Unit) -> Unit = { dismiss ->
-        TaskMenu(row, todayLate ?: isLateRow(row, now), dismiss, actions, onOpen)
-        if (pick != null) {
-            MenuItem("Select", "checklist", {
-                dismiss()
-                pick.toggle()
-            })
-        }
+        TaskMenu(row, todayLate ?: isLateRow(row, now), dismiss, actions, pick?.toggle)
     }
     ItemRow(
         rowTitle(row, mark),
@@ -241,61 +236,41 @@ private fun rowLine(row: Row, now: Long, mark: String?, showProfile: Boolean): C
     return lateText(row, now)?.let { stateLine(it, av.err, detail) } ?: detail
 }
 
+// The long press of a task. Its row opens it and its ring is Done, so neither is here.
 @Composable
-fun ColumnScope.TaskMenu(row: Row, late: Boolean, dismiss: () -> Unit, actions: TaskActions, onOpen: () -> Unit) {
+fun ColumnScope.TaskMenu(
+    row: Row,
+    late: Boolean,
+    dismiss: () -> Unit,
+    actions: TaskActions,
+    onSelect: (() -> Unit)? = null
+) {
     val other = if (row.profile == WORK) PERSONAL else WORK
-    OwnerItems(row, dismiss, actions)
-    for (k in taskMenu(row.status ?: "", late)) when (k) {
-        "open" -> MenuItem("Open", "arrow-right", {
-            dismiss()
-            onOpen()
-        })
-        "moveToday" -> MenuItem("Move to today", "arrow-up", {
-            dismiss()
-            actions.moveToToday(listOf(row))
-        })
-        "snooze" -> MenuItem("Snooze", "clock", {
-            dismiss()
-            actions.snoozeLater(row)
-        })
-        "tomorrow" -> MenuItem("Tomorrow", "calendar", {
-            dismiss()
-            actions.tomorrow(row)
-        })
-        "notDone" -> MenuItem("Not done", "discard", {
-            dismiss()
-            actions.reopen(row)
-        })
-        "restore" -> MenuItem("Restore", "discard", {
-            dismiss()
-            actions.restore(row)
-        })
-        "move" -> MenuItem("Move to ${profileLabel(other)}", "arrow-swap", {
-            dismiss()
-            actions.move(row, other)
-        })
-        "delete" -> MenuItem("Delete", "trash", {
-            dismiss()
-            actions.delete(row)
-        }, danger = true)
-    }
+    val entries = ownerEntries(row, actions) +
+        taskMenu(row.status.orEmpty(), late).mapNotNull { whenEntry(it, row, actions) } + listOfNotNull(
+            onSelect?.let { MenuEntry("Select", "checklist", run = it) },
+            MenuEntry("Move to ${profileLabel(other)}", "arrow-swap") { actions.move(row, other) },
+            MenuEntry("Delete", "trash", danger = true) { actions.delete(row) }
+        )
+    MenuEntries(entries, dismiss)
 }
 
 // Whether a task from a person or from a source is yours.
-@Composable
-private fun ColumnScope.OwnerItems(row: Row, dismiss: () -> Unit, actions: TaskActions) {
-    if (row.status == "suggested") {
-        MenuItem("Mine", "check", {
-            dismiss()
-            actions.accept(row)
-        })
-    }
-    if (row.status == "suggested" || isAsk(row)) {
-        MenuItem("Not mine", "circle-slash", {
-            dismiss()
-            actions.dismiss(row, NOT_MINE)
-        })
-    }
+private fun ownerEntries(row: Row, actions: TaskActions): List<MenuEntry> {
+    val asked = row.status == "suggested"
+    return listOfNotNull(
+        if (asked) MenuEntry("Mine", "check") { actions.accept(row) } else null,
+        MenuEntry("Not mine", "circle-slash") { actions.dismiss(row, NOT_MINE) }.takeIf { asked || isAsk(row) }
+    )
+}
+
+// The entries of taskMenu that change when a task is up; tomorrow is its Later swipe.
+private fun whenEntry(key: String, row: Row, actions: TaskActions) = when (key) {
+    "moveToday" -> MenuEntry("Move to today", "arrow-up") { actions.moveToToday(listOf(row)) }
+    "snooze" -> MenuEntry("Snooze", "clock") { actions.snoozeLater(row) }
+    "notDone" -> MenuEntry("Not done", "discard") { actions.reopen(row) }
+    "restore" -> MenuEntry("Restore", "discard") { actions.restore(row) }
+    else -> null
 }
 
 // A row's due day is before today (web isLateRow).

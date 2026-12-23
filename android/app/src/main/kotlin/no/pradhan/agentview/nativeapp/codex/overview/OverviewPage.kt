@@ -156,14 +156,14 @@ private fun MorningSheet(st: CodexState, briefs: List<Row>, profile: String?, no
                         modifier = Modifier.padding(top = Tokens.sp2)
                     )
                 }
-                MorningLines(st, b, live.rows)
+                MorningLines(live.rows)
             }
         }
     }
 }
 
 @Composable
-private fun MorningLines(st: CodexState, b: Row, rows: List<MorningRow>) {
+private fun MorningLines(rows: List<MorningRow>) {
     Column {
         for (l in morningLines(rows)) {
             Text(
@@ -176,12 +176,12 @@ private fun MorningLines(st: CodexState, b: Row, rows: List<MorningRow>) {
                 modifier = Modifier.padding(top = Tokens.sp2),
             )
         }
-        for ((section, label) in TASK_SECTIONS) TaskLines(st, b, label, taskRows(rows, section))
+        for ((section, label) in TASK_SECTIONS) TaskLines(label, taskRows(rows, section))
     }
 }
 
 @Composable
-private fun TaskLines(st: CodexState, b: Row, label: String, list: List<TaskRow>) {
+private fun TaskLines(label: String, list: List<TaskRow>) {
     if (list.isEmpty()) return
     Column {
         Text(
@@ -192,10 +192,9 @@ private fun TaskLines(st: CodexState, b: Row, label: String, list: List<TaskRow>
             modifier = Modifier.padding(top = Tokens.sp2)
         )
         for (c in list) {
-            val task = st.items.any { it.profile == b.profile && it.id == c.item }
             Text(
                 buildAnnotatedString {
-                    withStyle(SpanStyle(color = if (task) av.accent else av.fg)) { append(c.title) }
+                    withStyle(SpanStyle(color = av.fg)) { append(c.title) }
                     if (c.meta.isNotEmpty()) append(" (${c.meta})")
                 },
                 style = Type.subheadline,

@@ -43,7 +43,7 @@ private fun RoutineForm.scheduled(schedule: String?): RoutineForm {
     return copy(kind = s.kind, day = s.day, time = s.time, custom = schedule.takeIf { s.kind == CUSTOM })
 }
 
-fun presetForm(p: JobPreset) = RoutineForm(p.name, p.prompt).scheduled(p.schedule)
+fun presetForm(p: JobPreset) = RoutineForm(p.name, p.prompt, quiet = p.quiet).scheduled(p.schedule)
 
 fun routineForm(j: Row) = RoutineForm(
     name = j.str("name").orEmpty(),

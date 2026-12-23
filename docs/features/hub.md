@@ -8,7 +8,7 @@ exist on both sides are checked by one `shared/fixtures/*.json` list. Rows belon
 
 On the desktop the pages are rows of the Codex view in the sidebar (`desktop/app/src/hub/`), with the Ask bar under each
 page. On the phone a Lists button opens a drawer with Home, Tasks, Meetings, Library, Routines and, under Other, Board
-and Status; every header but Home's has Show (All, Work, Personal) in its More menu, and Status has it under Settings.
+and Status. Show (All, Work, Personal) is on the Search page and in Status under Settings, and holds for every page.
 
 The phone's Status sheet (`codex/overview/StatusSheet.kt`) opens from the drawer and from Home's last line. It starts
 with the Setup rows, then has Activity, Routines and Settings with Sync now, a paused scan's reason and each scan, where
@@ -160,8 +160,8 @@ It has no reminders, priority or tag fields, estimate suggestions, time log, foc
 - A row is the ring, the title without its estimate, one muted line and at most one time. Late is counted in days, "6
   days late"; a time that passed today is not late. "Move all to today" is on a long press of the From earlier days
   heading and at the end of the opened group, and Confirm all and Dismiss all are on a long press of From people
-- A row swipes right for Done and left for the next morning. A long press has Open, Move to today, Snooze, Tomorrow, Move
-  to the other profile, Delete, Mine and Not mine where they apply, and Select. Putting off a task confirms it
+- A row swipes right for Done and left for the next morning. A long press has Mine and Not mine where they apply, Move to
+  today, Snooze, Select, Move to the other profile and Delete. Putting off a task confirms it
 - The box at the bottom adds a task (Ask bar). The quick-add sheet, with title, description, date and profile, opens from
   the app's shortcut. Both read "friday 10", "next tue 3pm", "in 3 days 3pm", "end of week" and repeats
   (`parse-when.json`)
@@ -174,7 +174,7 @@ It has no reminders, priority or tag fields, estimate suggestions, time log, foc
 - When and Later open the same choices (`whenChoices`): the free gaps between today's meetings, In 1 hour, In 3 hours,
   Tonight until 19:00, Tomorrow unless a work task would skip the weekend, Next week, Pick a date (`date-sheet.json`),
   and No date when one is set
-- The More menu has what is not set (Repeat, Estimate), Skip to the next time of a repeating task, Tidy (the hub's parse
+- The More menu has six entries at most and the rest behind More: what is not set (Repeat, Estimate), Skip to the next time of a repeating task, Tidy (the hub's parse
   cleans the title and note and reads a due time), Mine and Not mine, Start a chat, which opens a coding chat with the
   task as its first message (`task-chat-prompt.json`), Related, Copy draft, Move and Delete
 - Picking a new due time for a repeating task moves its rule with it (`cadence.json`)
@@ -221,11 +221,11 @@ Tasks' search and the Search page use one task search, run on `shared/fixtures/t
 - Open and suggested tasks come first, then unassigned, notes and done. In each group rows with every word in the title
   come first. Meetings rank by title, then today's, upcoming and past. Library and routine hits rank by title, then newest
 - Matched words are bold; a snippet shows only when the title has none of them (`search-marks.json`, `snippet.json`)
-- Scope chips All, Tasks, Meetings, Transcripts, Library and Routines show their counts. All shows 5 per group with Show
-  all; a scope shows 50 at a time. A scope without hits falls back to All
+- Scope chips All, Tasks, Meetings, Transcripts, Library and Routines show their counts on the desktop. All shows 5 per
+  group with Show all (Show N more on the phone); a scope shows 50 at a time. A scope without hits falls back to All
 - Transcript hits come from the hub, which keeps each transcript's text
 - A blank field shows Recent searches and Recently opened, 5 each with Clear (`search-recent.json`), kept per device. The
-  desktop keeps them in `gpui-search.json`, which Search and Tasks share
+  desktop keeps them in `gpui-search.json`, which Search and Tasks share. The phone has Recently opened behind one line
 
 On the desktop Enter in the field moves into the hits, and / or Escape goes back. A transcript hit opens the meeting at the
 match.
@@ -288,7 +288,8 @@ It has no Unassigned and Not mine lists, and a person's page has no pinned texts
   meetings of the next 7 days by day with the time at the left, 7 rows until Show more, and the three newest that are over
   until Show all. At the end is one muted line each for the open questions and the people you wait for; a row there swipes
   right for Resolve or Copy nudge
-- A long press on a meeting has Notes and Open calendar. The magnifier opens the meetings' search, which has the chips
+- A long press on a meeting has Notes and Open calendar. The magnifier opens the meetings' search, which has the chips,
+  and the header's + takes notes for a meeting without a time
 - A meeting's page has its name as the title and opens with what fits its time (`meetings/MeetingPart.kt`). Before and
   during it: Join, what others wait for from you, what you wait for (`meetings/MeetingWaits.kt`), then your notes. After it:
   the summary, your actions and the decisions. A section without content does not show; after a meeting Write notes in the
@@ -297,14 +298,17 @@ It has no Unassigned and Not mine lists, and a person's page has no pinned texts
   meeting or an earlier one of its series was recorded in a room. After it the question is in the More menu
 - An event without other people or a call link opens a short Event page
 - An open action swipes right for Done and left for Later, one to confirm right for Add and left for Not mine; a long press
-  on the heading confirms or dismisses all of them. A long press on an action has Assign, Snooze, Edit, New Linear issue
-  (opens Linear's form in the browser), Copy as message and Delete with Undo
+  on the heading confirms or dismisses all of them. A long press on an action has Not mine, Assign, Snooze, Copy as message, New
+  Linear issue (opens Linear's form in the browser) and Delete with Undo; a tap opens its task
 - Show more on a meeting has what was decided and asked before it with related claims, the pinned texts, the links, Add an
   action, Series and people, Unassigned, Others took, Not mine, the Transcript and Ask about this meeting
   (`meeting-ask-text.json`). The More menu has Ask the agent, Open calendar, the copies (agenda, follow-up, Markdown), Pin
   from the summary, Summary format, reading the transcript again and Delete notes
-- The person page starts with their Slack DM summary, Waiting on you, Unanswered mail and open tasks, and has the claims
-  that name them
+- The series page (`meetings/SeriesUi.kt`) has the series' name in the header with Open calendar, then Open next, what is
+  still open from all of it with the same rings and swipes, the meetings that were held and the notes template
+- The person page (`meetings/PersonUi.kt`) has their name in the header with Copy as Markdown. It starts with what waits
+  for you, where the ring and a swipe right are Done, their Slack DM, unanswered mail and open tasks, and has the claims
+  that name them. Groups show three rows, then Show N more
 - It has no log of all decisions, series value or points to raise. A meeting's own decisions are on its page
 
 ### Board
@@ -327,9 +331,11 @@ priority, repo, spec, tokens, linked chat count, Drop and Delete with Undo. It h
 list, and no way to set limits or card fields.
 
 **Phone** (`codex/board/`): Display has the same choices plus the card fields and column toggles. Columns snap one at a
-time. A long press picks a card up to drag it, and the card menu has Open, Move to, Priority and Delete. The sheet
-has every field, the specs of the repo (`GET /api/board/specs`), the pull request and the linked chats. Read-only mode has
-only Open.
+time. The columns without a card are named in one line on top. A long press picks a card up to drag it to a column or to
+one of those names, and a tap opens its sheet, which moves it, sets its priority and deletes it. A long press on a
+column's name has Set limit and Hide column; the name shows its count once it is at its limit, and tokens once some were
+spent. The sheet has every field, the specs of the repo (`GET /api/board/specs`), the pull request and the linked chats. Read-only mode only
+opens cards.
 
 ### Library
 
@@ -341,6 +347,9 @@ People, Practices or Pages; claims without a page are Memory, which has its own 
 - **Index on the phone** (`codex/wiki/WikiIndex.kt`): a search, one row "3 claims to review" while any wait, then the pages
   by section, five each and then "Show N more". A page says Needs review in its muted line and has Archive on a long press.
   New page and Propose claim are in the header's +, Notes, Ask and Review claims in the More menu
+- **A page on the phone** (`codex/wiki/WikiUi.kt`) has its name in the header. A tap on a claim shows all of it and its
+  dates. A proposed claim swipes right for Approve and left for Reject, an old one for Confirm and Retire, and a long
+  press has Edit, Cite, its chat, its other sources, and the tasks and meetings that name it. Review has the same swipes
 - **Claims to look at**: claims and memories untouched for 90 days (Stale, `stale-claims.json`), claims a later decision may have changed (Maybe changed,
   `drift-claims.json`) and the newest current claims. The desktop index has them as a folded Needs a look, 3 each until
   Show all, and Feed; it also has Archived with Restore. On the phone Review has a chip for each, with Confirm and Retire
@@ -385,10 +394,10 @@ The page is `desktop/app/src/hub/memory/`. The line a chat shows about what it l
 More > Memory (`codex/memory/`). A `wiki:memory` link and a search hit on a memory open it, at that memory.
 
 - **To approve**: one row, "2 memories to approve", opens them in [Go through](#home) with Approve and Reject, and Edit in
-  the More menu. A memory says there what it would replace, and "From Fix the login bug" opens that chat
+  the header. A memory says there what it would replace, and "From Fix the login bug" opens that chat
 - **Groups**, hidden when empty (`memoryGroups`): Remembered (pinned first, then newest, seven and then "Show N more"),
   Still true? (over 90 days old; a swipe right is Confirm, left Retire), Projects and a folded Retired (a swipe right is
-  Restore). One search covers the claims and the files; the More menu picks work or personal and the header's + is Remember
+  Restore). One search covers the claims and the files, and the header's + is Remember
 - **Row**: the text and one muted line: pinned or contested, when, and where it came from. A tap opens the memory's own
   page with its whole text, the chat as a link and whether new chats get it (up to 6000 characters do,
   `preferences-left.json`). The page and a long press have Copy, Edit, Pin, Resolve, Retire and Open chat, each change with
@@ -415,7 +424,7 @@ instead, sandboxed to it, and nothing is pushed until you approve it ([autopilot
   chat starts or ends a turn; a tap opens the chat). Last, "Show N off or finished" with the routines that are off and the
   one-off ones that will not run again; one that failed stays on top for a day
 - **A phone row** says when in words, also for a cron line: "Weekdays 07:30", "Every half hour, 08 to 17"
-  (`ScheduleWords.kt`). A line that has no short words shows as it is, with the next run. A long press has Run now, Disable
+  (`ScheduleWords.kt`). A line that has no short words says Custom schedule, with the next run. A long press has Run now, Disable
   and Delete
 - **The phone's form**: the header's +, one of the four presets of an empty list, and the settings rows and instructions
   on a routine's page open it (`codex/jobs/RoutineFormUi.kt`): Instructions, Name (a new routine takes it from the first

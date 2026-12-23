@@ -45,7 +45,8 @@ fun scheduleOf(kind: String, day: String, time: String) = when (kind) {
     else -> "$kind $time"
 }
 
-class JobPreset(val name: String, val schedule: String, val prompt: String)
+// A quiet one tells you only when there is something: the hub asks the run to say so (assistant/src/jobs/jobs.ts).
+class JobPreset(val name: String, val schedule: String, val prompt: String, val quiet: Boolean = false)
 
 val WEEKLY_DIGEST = JobPreset(
     "Weekly digest",
@@ -71,7 +72,8 @@ val PR_REVIEW_DIGEST = JobPreset(
     "List the open pull requests that wait on my review and the ones I opened that have new review comments, " +
         "using the GitHub tools this job allows. For each one give the repo, the title, the author and how long " +
         "it has waited, oldest first. Add a task for each pull request that waited over 2 days. Send me the list " +
-        "with notify, or reply NOTHING NEW when there is none.",
+        "with notify when there is one.",
+    quiet = true
 )
 
 val DEPENDENCY_CHECK = JobPreset(
@@ -79,8 +81,8 @@ val DEPENDENCY_CHECK = JobPreset(
     "weekly mon 09:00",
     "Check the repo for outdated and vulnerable dependencies with its package manager's own commands (for " +
         "example bun outdated, npm audit or pip list --outdated). List the security fixes first, then major " +
-        "version updates, each with the current and latest version. Do not change any files. Reply NOTHING NEW " +
-        "when everything is up to date.",
+        "version updates, each with the current and latest version. Do not change any files.",
+    quiet = true
 )
 
 val JOB_PRESETS = listOf(WEEKLY_DIGEST, MORNING_BRIEFING, PR_REVIEW_DIGEST, DEPENDENCY_CHECK)

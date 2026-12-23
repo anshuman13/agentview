@@ -72,7 +72,8 @@ import no.pradhan.agentview.nativeapp.ui.FactRow
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.InlineField
 import no.pradhan.agentview.nativeapp.ui.Markdown
-import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.MenuEntries
+import no.pradhan.agentview.nativeapp.ui.MenuEntry
 import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.PageFrame
 import no.pradhan.agentview.nativeapp.ui.RingTap
@@ -372,102 +373,75 @@ private fun RowScope.TaskButtons(c: TaskCtx, m: TaskMoves) {
     Button(label, act, Modifier.weight(1f), if (filled) ButtonVariant.Filled else ButtonVariant.Outlined)
 }
 
-// What is not set, what is decided less often, and what moves the task away.
+// What is decided less often, what is not set, and what moves the task away.
 @Composable
 private fun ColumnScope.TaskMore(c: TaskCtx, m: TaskMoves, close: () -> Unit) {
-    if (c.row.status == "open" && !c.readOnly) UnsetItems(c, m, close)
-    OwnerItems(c, m, close)
-    MenuItem("Start a chat…", "comment", {
-        close()
-        m.onChat()
-    })
-    if (m.related.isNotEmpty()) {
-        MenuItem("Related", "link", {
-            close()
-            m.onChoose(TaskChoice.Related)
-        })
-    }
-    DraftItems(c, close)
+    val copyText = rememberCopyText()
     val other = otherProfile(c.row.profile)
-    MenuItem("Move to ${profileLabel(other)}", "arrow-swap", {
-        close()
-        c.draft.save()
-        c.actions.move(c.row, other)
-    })
-    MenuItem("Delete", "trash", {
-        close()
-        m.onClose()
-        c.actions.delete(m.latest())
-    }, danger = true)
+    val entries = ownerEntries(c, m) + MenuEntry("Start a chat…", "comment", run = m.onChat) +
+        (if (c.row.status == "open" && !c.readOnly) unsetEntries(c, m) else emptyList()) +
+        draftEntries(c) { copyText(it, "Draft") } +
+        listOfNotNull(
+            if (m.related.isEmpty()) null else MenuEntry("Related", "link") { m.onChoose(TaskChoice.Related) },
+            MenuEntry("Move to ${profileLabel(other)}", "arrow-swap") {
+                c.draft.save()
+                c.actions.move(c.row, other)
+            },
+            MenuEntry("Delete", "trash", danger = true) {
+                m.onClose()
+                c.actions.delete(m.latest())
+            }
+        )
+    MenuEntries(entries, close)
 }
 
-@Composable
-private fun ColumnScope.UnsetItems(c: TaskCtx, m: TaskMoves, close: () -> Unit) {
-    if (!isRepeat(c.draft.text.typed)) {
-        MenuItem("Repeat", "sync", {
-            close()
-            m.onChoose(TaskChoice.Repeat)
-        })
-    }
-    if (estimateOf(c.draft.title.typed) == null) {
-        MenuItem("Estimate", "watch", {
-            close()
-            m.onChoose(TaskChoice.Estimate)
-        })
-    }
+private fun unsetEntries(c: TaskCtx, m: TaskMoves): List<MenuEntry> {
     val skip = if (c.row.at == null) null else skipTarget(c.row, c.now)
-    if (skip != null) {
-        MenuItem("Skip to ${whenText(skip, c.now, true)}", "debug-step-over", {
-            close()
-            val patch = mapOf("at" to skip) + unrollFor(skip, c.now)
-            c.actions.change(c.row, patch, "Skipped · next ${whenText(skip, c.now)}")
-        })
-    }
-    MenuItem(if (m.onTidy == null) "Tidying…" else "Tidy", "wand", {
-        close()
-        m.onTidy?.invoke()
-    }, enabled = m.onTidy != null)
+    return listOfNotNull(
+        MenuEntry("Repeat", "sync") { m.onChoose(TaskChoice.Repeat) }.takeUnless { isRepeat(c.draft.text.typed) },
+        MenuEntry("Estimate", "watch") { m.onChoose(TaskChoice.Estimate) }
+            .takeIf { estimateOf(c.draft.title.typed) == null },
+        skip?.let { to ->
+            MenuEntry("Skip to ${whenText(to, c.now, true)}", "debug-step-over") {
+                val patch = mapOf("at" to to) + unrollFor(to, c.now)
+                c.actions.change(c.row, patch, "Skipped · next ${whenText(to, c.now)}")
+            }
+        },
+        MenuEntry(if (m.onTidy == null) "Tidying…" else "Tidy", "wand", enabled = m.onTidy != null) {
+            m.onTidy?.invoke()
+        }
+    )
 }
 
 // Whether the task is yours, and whether the done check was right about it.
-@Composable
-private fun ColumnScope.OwnerItems(c: TaskCtx, m: TaskMoves, close: () -> Unit) {
+private fun ownerEntries(c: TaskCtx, m: TaskMoves): List<MenuEntry> {
     val row = c.row
-    if (row.status == "suggested") {
-        MenuItem("Mine", "check", {
-            close()
-            m.onClose()
-            c.actions.accept(m.latest())
-        })
+    val asked = row.status == "suggested"
+    val mine = MenuEntry("Mine", "check") {
+        m.onClose()
+        c.actions.accept(m.latest())
     }
-    if (row.status == "suggested" || isAsk(row)) {
-        MenuItem("Not mine", "circle-slash", {
-            close()
-            m.onClose()
-            c.actions.dismiss(m.latest(), NOT_MINE)
-        })
+    val notMine = MenuEntry("Not mine", "circle-slash") {
+        m.onClose()
+        c.actions.dismiss(m.latest(), NOT_MINE)
     }
-    if (canMarkNotDone(row)) {
-        MenuItem("Not done", "discard", {
-            close()
-            c.draft.save()
-            c.actions.notDone(m.latest())
-            c.draft.text.rewritten { notDonePatch(null, it)["text"] as String }
-        })
+    val notDone = MenuEntry("Not done", "discard") {
+        c.draft.save()
+        c.actions.notDone(m.latest())
+        c.draft.text.rewritten { notDonePatch(null, it)["text"] as String }
     }
+    return listOfNotNull(
+        mine.takeIf { asked },
+        notMine.takeIf { asked || isAsk(row) },
+        notDone.takeIf { canMarkNotDone(row) }
+    )
 }
 
-@Composable
-private fun ColumnScope.DraftItems(c: TaskCtx, close: () -> Unit) {
-    val copyText = rememberCopyText()
-    val draft = c.row.draft?.takeIf { it.isNotBlank() } ?: return
-    MenuItem("Copy draft", "copy", {
-        close()
-        copyText(draft, "Draft")
-    })
-    if (replyDrafts(c.row).isEmpty() || c.readOnly) return
-    MenuItem("Skip reply", "circle-slash", {
-        close()
-        c.replies.skip(c.row)
-    })
+private fun draftEntries(c: TaskCtx, onCopy: (String) -> Unit): List<MenuEntry> {
+    val draft = c.row.draft?.takeIf { it.isNotBlank() } ?: return emptyList()
+    val skips = replyDrafts(c.row).isNotEmpty() && !c.readOnly
+    return listOfNotNull(
+        MenuEntry("Copy draft", "copy") { onCopy(draft) },
+        if (skips) MenuEntry("Skip reply", "circle-slash") { c.replies.skip(c.row) } else null
+    )
 }

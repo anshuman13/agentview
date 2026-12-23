@@ -25,10 +25,11 @@ import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -66,7 +67,7 @@ fun RunReview(hub: Hub, run: ChatRun) {
             diff != null -> {
                 DiffFiles(if (all) diff.files else diff.files.take(SHOWN_FILES), diff.diff, openFile) { openFile = it }
                 if (!all && diff.files.size > SHOWN_FILES) {
-                    ShowAll(diff.files.size, { all = true })
+                    MoreRow("Show ${diff.files.size - SHOWN_FILES} more", { all = true }, start = Tokens.listPad)
                 }
             }
             load.error.isNotEmpty() -> ListRow(
@@ -94,6 +95,7 @@ fun RunReview(hub: Hub, run: ChatRun) {
                             dismiss()
                             revising = true
                         })
+                        MenuSeparator()
                         MenuItem("Discard", "trash", {
                             dismiss()
                             asking = "discard"

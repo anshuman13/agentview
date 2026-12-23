@@ -15,18 +15,17 @@ import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.pageTitle
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.splitTitle
-import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Group
+import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.MenuSeparator
+import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.RowSwipe
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -72,21 +71,16 @@ internal fun NotesSheet(
 ) {
     var adding by remember { mutableStateOf(false) }
     var all by remember { mutableStateOf(false) }
-    Sheet(onDismiss, "Notes", padded = false, count = notes.size.toString()) {
-        if (!readOnly) Group { ListRow("New note", leading = { AvIcon("add") }, onClick = { adding = true }) }
+    Sheet(onDismiss, "Notes", padded = false, action = {
+        if (!readOnly) IconBtn("add", "New note", { adding = true })
+    }) {
         if (notes.isEmpty()) {
-            EmptyState(
-                "No notes yet",
-                "Notes you save and asks marked Nothing asked show here",
-                icon = "note"
-            )
+            EmptyState("No notes yet", small = false)
         } else {
-            Group(Modifier.padding(top = Tokens.sp4)) {
-                (if (all) notes else notes.take(NOTES_SHOWN)).forEach { NoteRow(it, now, actions, readOnly, onNote) }
-            }
+            (if (all) notes else notes.take(NOTES_SHOWN)).forEach { NoteRow(it, now, actions, readOnly, onNote) }
         }
         if (!all && notes.size > NOTES_SHOWN) {
-            ShowAll(notes.size, { all = true })
+            MoreRow("Show ${notes.size - NOTES_SHOWN} more", { all = true }, start = Tokens.listPad)
         }
     }
     if (adding) {
@@ -112,6 +106,7 @@ internal fun NoteRow(r: Row, now: Long, actions: TaskActions, readOnly: Boolean,
                         dismiss()
                         actions.toTask(r)
                     })
+                    MenuSeparator()
                     MenuItem("Delete", "trash", {
                         dismiss()
                         actions.deleteNote(r)
@@ -178,7 +173,7 @@ internal fun TaskActions.retireClaim(f: Row) = change(f, mapOf("state" to "retir
 @Composable
 internal fun ProposeClaim(page: Row?, filter: String?, actions: TaskActions) {
     var open by remember { mutableStateOf(false) }
-    Button("Propose claim", { open = true }, variant = ButtonVariant.Filled, icon = "add")
+    Button("Propose claim", { open = true })
     if (open) ProposeSheet(page, filter, actions) { open = false }
 }
 

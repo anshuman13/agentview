@@ -21,26 +21,17 @@ import no.pradhan.agentview.nativeapp.app.hub.resolveQuestion
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
-import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.askIn
 import no.pradhan.agentview.nativeapp.codex.firstName
-import no.pradhan.agentview.nativeapp.codex.overview.OVERDUE
 import no.pradhan.agentview.nativeapp.codex.prepText
-import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.snoozeChoices
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.whenText
-import no.pradhan.agentview.nativeapp.ui.Badge
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.MoreRow
-import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.itemGroup
 import no.pradhan.agentview.nativeapp.ui.plural
@@ -147,146 +138,55 @@ private fun <T> LazyListScope.quietGroup(
     }
 }
 
+// The long press of an action. Its ring and its page have the rest.
 @Composable
-fun ActionLine(
-    r: Row,
-    m: Row,
-    now: Long,
-    actions: TaskActions,
-    readOnly: Boolean,
-    from: String? = null,
-    onTask: ((Row) -> Unit)? = null
-) {
-    val status = r.status ?: ""
-    val at = r.at
-    val late = status == "open" && at != null && at < now
-    val rest = if (isDropped(r)) DROPPED_META else actionMeta(r, now, from)
-    val primary: Pair<String, () -> Unit>? = when (status) {
-        "open" -> "Done" to { actions.done(r) }
-        "done" -> "Not done" to { actions.reopen(r) }
-        "suggested" -> "Mine" to { actions.accept(r) }
-        "unassigned" -> "Take it" to { actions.accept(r) }
-        "dismissed" -> "Restore" to { actions.restore(r) }
-        else -> null
-    }
-    ListRow(
-        shownTitle(
-            r
-        ),
-        rest,
-        strike = status == "done",
-        below = if (late) {
-            (
-                {
-                    Badge(
-                        OVERDUE,
-                        BadgeTone.Failed
-                    )
-                }
-                )
-        } else {
-            null
-        },
-        clamp = if (onTask == null) Int.MAX_VALUE else ROW_TITLE_LINES,
-        onClick = onTask?.let { { it(r) } },
-        trailing = {
-            if (primary != null) {
-                Button(
-                    primary.first,
-                    primary.second,
-                    size = ButtonSize.Sm,
-                    enabled = !readOnly
-                )
-            }
-            MoreButton { close -> ActionMenuItems(r, m, now, actions, readOnly, close, onTask) }
-        }
-    )
-}
-
-@Composable
-fun ColumnScope.ActionMenuItems(
-    r: Row,
-    m: Row,
-    now: Long,
-    actions: TaskActions,
-    readOnly: Boolean,
-    close: () -> Unit,
-    onEdit: ((Row) -> Unit)?,
-    extra: @Composable ColumnScope.() -> Unit = {
-    }
-) {
+internal fun ColumnScope.ActionMenu(r: Row, c: MeetingCtx, close: () -> Unit) {
     val copyText = rememberCopyText()
     val uri = LocalUriHandler.current
     var sub by remember(r.key) { mutableStateOf<String?>(null) }
+    if (sub == "assign") return AssignItems(r, c, close)
+    if (sub == "snooze") return SnoozeItems(r, c, close)
+    val act = !c.hub.readOnly
+    val items = actionMenu(r.status.orEmpty())
+
+    @Composable
+    fun item(text: String, icon: String, danger: Boolean = false, run: () -> Unit) = MenuItem(text, icon, {
+        close()
+        run()
+    }, danger = danger)
+    if (items.notMine && act) {
+        item("Not mine", "circle-slash") { c.actions.dismiss(r, "Moved to Not mine") }
+    }
+    if (items.assign && act) MenuItem("Assign", "person", { sub = "assign" })
+    if (items.snooze && act) MenuItem("Snooze", "clock", { sub = "snooze" })
+    item("Copy as message", "copy") { copyText(draftFor(r, c.m), "Message") }
+    if (r.status == "open") item("New Linear issue", "issues") { uri.openUri(linearIssue(r, c.m)) }
+    if (act) {
+        MenuSeparator()
+        item("Delete", "trash", danger = true) { c.actions.delete(r) }
+    }
+}
+
+@Composable
+private fun ColumnScope.AssignItems(r: Row, c: MeetingCtx, close: () -> Unit) {
     val cur = r.str("assignee")?.ifEmpty { null }
     val assign = { who: String? ->
-        if (who != cur) {
-            actions.change(
-                r,
-                mapOf("assignee" to who),
-                "Assigned to ${who?.let { firstName(displayName(it)) } ?: "me"}"
-            )
-        }
+        close()
+        val to = who?.let { firstName(displayName(it)) } ?: "me"
+        if (who != cur) c.actions.change(r, mapOf("assignee" to who), "Assigned to $to")
     }
-    val items = actionMenu(r.status ?: "")
-    if (sub == "assign") {
-        MenuItem("Me", "person", {
-            close()
-            assign(null)
-        }, checked = cur == null)
-        val people = peopleOf(m)
-        (if (cur != null && cur !in people) listOf(cur) + people else people).forEach { n ->
-            MenuItem(displayName(n), "person", {
-                close()
-                assign(n)
-            }, checked = n == cur)
-        }
-    } else if (sub == "snooze") {
-        snoozeChoices(now).forEach { s ->
-            val to = s.at(now, r.profile)
-            MenuItem("${s.label} · ${whenText(to, now)}", "clock", {
-                close()
-                actions.snooze(r, to)
-            })
-        }
-    } else {
-        if (items.notMine) {
-            MenuItem(
-                "Not mine",
-                "circle-slash",
-                {
-                    close()
-                    actions.dismiss(r, "Moved to Not mine")
-                },
-                enabled = !readOnly
-            )
-        }
-        if (items.assign) MenuItem("Assign", "person", { sub = "assign" }, enabled = !readOnly)
-        if (items.snooze) MenuItem("Snooze", "clock", { sub = "snooze" }, enabled = !readOnly)
-        if (onEdit != null) {
-            MenuItem("Edit", "edit", {
-                close()
-                onEdit(r)
-            })
-        }
-        if (r.status == "open") {
-            MenuItem("New Linear issue", "issues", {
-                close()
-                uri.openUri(linearIssue(r, m))
-            })
-        }
-        MenuItem(
-            "Copy as message",
-            "copy",
-            {
-                close()
-                copyText(draftFor(r, m), "Message")
-            }
-        )
-        extra()
-        MenuItem("Delete", "trash", {
-            close()
-            actions.delete(r)
-        }, danger = true, enabled = !readOnly)
+    MenuItem("Me", "person", { assign(null) }, checked = cur == null)
+    val people = peopleOf(c.m)
+    (if (cur != null && cur !in people) listOf(cur) + people else people).forEach { n ->
+        MenuItem(displayName(n), "person", { assign(n) }, checked = n == cur)
     }
+}
+
+@Composable
+private fun ColumnScope.SnoozeItems(r: Row, c: MeetingCtx, close: () -> Unit) = snoozeChoices(c.now).forEach { s ->
+    val to = s.at(c.now, r.profile)
+    MenuItem("${s.label} · ${whenText(to, c.now)}", "clock", {
+        close()
+        c.actions.snooze(r, to)
+    })
 }

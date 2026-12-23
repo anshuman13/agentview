@@ -96,7 +96,7 @@ class RoutinesLogicTest {
         assertEquals(RoutineLine(null, "Every day 08:00"), line(daily))
         // The next run shows only when the words do not say it.
         val odd = job("a", "0 8 1 1,7 *", 1, next)
-        assertEquals(RoutineLine(null, "0 8 1 1,7 * · Next tomorrow 08:00"), line(odd))
+        assertEquals(RoutineLine(null, "Custom schedule · Next tomorrow 08:00"), line(odd))
         assertEquals(RoutineLine(JobState.Off, "Every day 08:00"), line(job("a", "daily 08:00", 0)))
         assertEquals(RoutineLine(JobState.Queued, "Starts soon"), line(job("a", "", 1, "next_run_at" to NOW)))
     }

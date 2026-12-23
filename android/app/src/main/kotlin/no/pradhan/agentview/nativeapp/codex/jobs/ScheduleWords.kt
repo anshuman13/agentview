@@ -17,13 +17,11 @@ private val WEEKDAYS = (1 until SATURDAY).toList()
 private val WEEKEND = listOf(0, SATURDAY)
 private val CRON_PART = Regex("^(?:\\*|(\\d{1,2})(?:-(\\d{1,2}))?)(?:/(\\d{1,2}))?$")
 
-// When a schedule of shared/tasks/schedule.ts runs, in words; a cron line that has none stays as it is.
-fun describeSchedule(s: String?): String {
-    val text = s?.trim().orEmpty()
-    return scheduleWords(text) ?: text
-}
+// When a schedule of shared/tasks/schedule.ts runs, in words. A cron line that has none is never shown as it is.
+fun describeSchedule(s: String?): String =
+    scheduleWords(s) ?: if (s.isNullOrBlank()) "" else "Custom schedule"
 
-// Null when only the text itself says it.
+// Null when there are no short words for it.
 fun scheduleWords(s: String?): String? {
     val text = s?.trim().orEmpty()
     val once = onceAt(text)

@@ -33,7 +33,9 @@ import no.pradhan.agentview.nativeapp.codex.overview.HomeFixture.at
 import no.pradhan.agentview.nativeapp.codex.overview.HomeFixture.now
 import no.pradhan.agentview.nativeapp.codex.wiki.LibraryNav
 import no.pradhan.agentview.nativeapp.codex.wiki.LibrarySheets
+import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
 import no.pradhan.agentview.nativeapp.codex.wiki.WikiIndexPage
+import no.pradhan.agentview.nativeapp.codex.wiki.WikiPageView
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.PageHeader
@@ -130,7 +132,37 @@ private fun memories(): List<Row> {
     )
 }
 
-// The Library, Routines, a new routine, Memory, and a memory to approve in Go through.
+// The rollout page also with claims the agent uses, one of them contested.
+private val ROLLOUT = LIBRARY.copy(
+    facts = LIBRARY.facts + listOf(
+        row(
+            "facts",
+            "f4",
+            "text" to "The first twelve shops get help on site for two weeks, then by phone",
+            "page_id" to "rollout",
+            "sources" to """[{"kind":"meeting","label":"Rollout planning"}]""",
+            "at" to now - 5 * HOURS
+        ),
+        row(
+            "facts",
+            "f5",
+            "text" to "Training is on 8 January",
+            "page_id" to "rollout",
+            "contested" to """{"by":"Ada","note":"Ada said 9 January","at":$now}""",
+            "at" to now - 7 * HOURS
+        )
+    )
+)
+
+private val SEARCHED = LIBRARY.copy(
+    items = listOf(
+        HomeFixture.item("invite", "Invite the first twelve shops", "at" to at("09:00", 21)),
+        HomeFixture.item("shops", "Call the shops in Bergen", "status" to "done")
+    ),
+    meetings = listOf(HomeFixture.meeting("shops", "Lunch with the shops team", at("11:30", 23), at("12:15", 23)))
+)
+
+// The Library and a page of it, Search, Routines, a new routine, Memory, and a memory to approve in Go through.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w393dp-h852dp-hdpi")
@@ -191,6 +223,38 @@ class PagesScreenshotTest {
         rule.onAllNodesWithText("Needs review")[0].assertIsDisplayed()
     }
 
+    @Test fun libraryPage() {
+        show {
+            val store = fixture.hub.codex
+            val review = ReviewOps(store, { _, _ -> })
+            WikiPageView(ROLLOUT, ROLLOUT.pages[1], null, now, actions(), review, {}, {}, {}, onAsk = {})
+        }
+        shootAll("library_page", "Training is on 8 January")
+        rule.onNodeWithText("Propose claim").assertIsDisplayed()
+    }
+
+    @Test fun search() {
+        val words = SearchWords(mutableStateOf(""), mutableStateOf("all"))
+        val recent = SearchRecent(listOf("rollout due:week", "badges", "@grace"), listOf("wiki:work:rollout"))
+        show {
+            Column {
+                PageHeader("Search", onMenu = {})
+                SearchPage(
+                    SEARCHED,
+                    SearchShow("all") {},
+                    words,
+                    SearchMemory(recent) {},
+                    SearchLinks({}, {}, {})
+                ) { _, _ -> emptyList() }
+            }
+        }
+        for (t in listOf("light", "dark")) shoot("search_blank", t, "Recent searches")
+        words.ask("shops")
+        shootAll("search_hits", "Lunch with the shops team")
+        words.ask("nothing like it")
+        shoot("search_none", "dark", "No matches")
+    }
+
     @Test fun routines() {
         show { Routines() }
         shootAll("routines", "Drafts only")
@@ -227,14 +291,14 @@ class PagesScreenshotTest {
     private fun actions() = TaskActions(fixture.hub.codex, { _, _ -> })
 
     @Composable
-    private fun Header(title: String) = PageHeader(title, onMenu = {}) {
+    private fun Header(title: String, more: Boolean = false) = PageHeader(title, onMenu = {}) {
         IconBtn("add", "Add", {})
-        IconBtn("kebab-vertical", "More", {})
+        if (more) IconBtn("kebab-vertical", "More", {})
     }
 
     @Composable
     private fun Library() = Column {
-        Header("Library")
+        Header("Library", more = true)
         val nav = LibraryNav({}, {}, {}, null)
         WikiIndexPage(LIBRARY, null, now, actions(), false, nav, LibrarySheets(null) {})
     }

@@ -1,9 +1,12 @@
 package no.pradhan.agentview.nativeapp.codex.wiki
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,14 +22,13 @@ import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.pageTitle
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.GroupHeading
+import no.pradhan.agentview.nativeapp.ui.PageHeader
+import no.pradhan.agentview.nativeapp.ui.RowSwipe
 import no.pradhan.agentview.nativeapp.ui.TextDialog
 import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.lazyGroup
 import no.pradhan.agentview.nativeapp.ui.plural
 
 private const val FLASH_MS = 1600L
@@ -118,89 +120,61 @@ fun WikiPageView(
             flash = null
         }
     }
-    LazyColumn(Modifier.fillMaxWidth(), listState) {
-        item {
-            WikiPageHead(
-                page, groups, stat, now, readOnly, profile, actions, proposed, decided,
-                onAsk?.let { {
-                    asking = true
-                }
-                },
-                { renaming = true }, onReview, onBack,
-                { rejecting = true }
-            ) {
-                review.approve(
-                    proposed
-                )
-                decided = "Approved ${plural(proposed.size, "claim")}"
-            }
-        }
-        groups.forEach { g ->
-            val open = openProposals(g)
+    val links = ClaimLinks(onOpenChat, onTask, onMeeting)
+    val acts = PageActs(onAsk?.let { { asking = true } }, { renaming = true }, onReview) {
+        actions.change(page, mapOf("state" to "retired"), "Archived $title")
+        onBack()
+    }
+    Column(Modifier.fillMaxSize()) {
+        PageHeader(title, onBack) { if (!readOnly) PageMenu(page, groups, proposed.isNotEmpty(), acts) }
+        LazyColumn(Modifier.fillMaxWidth(), listState) {
             item {
-                SectionHeader(
-                    g.heading,
-                    g.claims.size.toString(),
-                    action = if (readOnly || open.size < 2) {
-                        null
-                    } else {
-                        (
-                            {
-                                Button(
-                                    "Approve ${open.size}",
-                                    { review.approve(open) },
-                                    size = ButtonSize.Sm
-                                )
-                            }
-                            )
-                    }
-                )
+                WikiPageHead(page, stat, now, if (readOnly) null else ({ ProposeClaim(page, profile, actions) }))
+                PendingBanner(page, proposed, decided, readOnly, { rejecting = true }) {
+                    review.approve(proposed)
+                    decided = "Approved ${plural(proposed.size, "claim")}"
+                }
             }
-            lazyGroup(
-                g.claims,
-                key = { it.fact.key }
+            groups.forEach { g ->
+                val open = openProposals(g)
+                item {
+                    val all = RowSwipe("Approve ${open.size}", "check") { review.approve(open) }
+                    GroupHeading(g.heading, hold = if (readOnly || open.size < 2) emptyList() else listOf(all))
+                }
+                items(g.claims, key = { it.fact.key }) {
+                    ClaimRow(
+                        it,
+                        now,
+                        actions,
+                        review,
+                        title,
+                        links,
+                        ClaimNotes(it.fact.id in staleIds, it.fact.id == flash, mentions[it.fact.key].orEmpty())
+                    )
+                }
+            }
+            olderSection(
+                older,
+                older.count { it.id in staleIds },
+                showOlder,
+                { showOlder = !showOlder }
             ) {
                 ClaimRow(
-                    it,
+                    Claim(it, emptyList()),
                     now,
                     actions,
                     review,
                     title,
-                    onOpenChat,
-                    stale = it.fact.id in staleIds,
-                    flash = it.fact.id == flash,
-                    mentions = mentions[it.fact.key].orEmpty(),
-                    onTask = onTask,
-                    onMeeting = onMeeting
+                    links,
+                    ClaimNotes(it.id in staleIds, it.id == flash)
                 )
             }
-        }
-        olderSection(
-            older,
-            older.count { it.id in staleIds },
-            showOlder,
-            { showOlder = !showOlder }
-        ) {
-            ClaimRow(
-                Claim(it, emptyList()),
-                now,
-                actions,
-                review,
-                title,
-                onOpenChat,
-                stale = it.id in staleIds,
-                flash = it.id == flash
-            )
-        }
-        if (groups.isEmpty() && older.isEmpty()) {
-            item {
-                EmptyState(
-                    "No claims yet",
-                    "They appear here as meetings, Slack threads and issues mention $title",
-                    icon = "book"
-                )
+            if (groups.isEmpty() && older.isEmpty()) {
+                item {
+                    EmptyState("No claims yet", small = false)
+                }
             }
+            item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
         }
-        item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
     }
 }

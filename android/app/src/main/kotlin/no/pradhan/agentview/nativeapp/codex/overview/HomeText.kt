@@ -13,6 +13,7 @@ import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.taskOrigin
 import no.pradhan.agentview.nativeapp.codex.tasks.withoutEstimate
 import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.sessions.askText
 import no.pradhan.agentview.nativeapp.sessions.folderName
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.agoShort
@@ -35,8 +36,7 @@ fun needTitle(n: Need) = when (n) {
 }
 
 // What the chat asks or why its run waits, on one line.
-fun chatAsk(c: LiveChat) = (c.ask ?: c.run?.why).orEmpty().lineSequence().firstOrNull { it.isNotBlank() }?.trim()
-    ?: "Needs you"
+fun chatAsk(c: LiveChat) = c.askText().lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: "Needs you"
 
 // Slack gives a full name, of which the first word is enough in a row.
 private fun shortPerson(r: Row) = askPerson(r).let { if (r.source == "slack") it.substringBefore(' ') else it }

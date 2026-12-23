@@ -35,7 +35,7 @@ class ScheduleWordsTest {
         assertEquals(words, words.mapValues { scheduleWords(it.key) })
     }
 
-    @Test fun aScheduleWithoutShortWordsKeepsItsText() {
+    @Test fun aCronLineWithoutShortWordsIsNeverShown() {
         val odd = listOf(
             "0 9 1 1,7 *",
             "0 9 1 * 1",
@@ -48,7 +48,7 @@ class ScheduleWordsTest {
         )
         for (s in odd) {
             assertNull(s, scheduleWords(s))
-            assertEquals(s, describeSchedule(s))
+            assertEquals("Custom schedule", describeSchedule(s))
         }
     }
 }

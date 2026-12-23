@@ -23,8 +23,7 @@ import no.pradhan.agentview.nativeapp.codex.wiki.ungivenPreferences
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.FactRow
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.PageFrame
 import no.pradhan.agentview.nativeapp.ui.PageSheet
@@ -109,14 +108,9 @@ internal fun ClaimAsk(hub: Hub, f: Row) {
 }
 
 @Composable
-internal fun ClaimMenu(f: Row, ops: MemoryOps) {
+internal fun EditClaim(f: Row, ops: MemoryOps) {
     var editing by remember(f.key) { mutableStateOf(false) }
-    MoreButton { close ->
-        MenuItem("Edit", "edit", {
-            close()
-            editing = true
-        })
-    }
+    IconBtn("edit", "Edit", { editing = true })
     if (editing) {
         ClaimTextSheet("Edit memory", f.str("text").orEmpty(), "Save", { editing = false }, claim = true) {
             ops.edit(f, it)

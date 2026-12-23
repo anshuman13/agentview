@@ -20,7 +20,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.Markdown
-import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.RowSwipe
@@ -117,28 +116,19 @@ private fun actionTitle(r: Row): AnnotatedString {
 }
 
 @Composable
-internal fun ActionRow(r: Row, c: MeetingCtx) {
+internal fun ActionRow(r: Row, c: MeetingCtx, from: String? = null) {
     val act = !c.hub.readOnly
     val main = mainStep(r, c.actions)?.takeIf { act }
     ItemRow(
         actionTitle(r),
         { c.to.task(r) },
         RowLead.Ring(actionRing(r)),
-        line = actionLine(r, c.now),
+        line = from ?: actionLine(r, c.now),
         time = taskTime(r, c.now),
         onRing = main?.run,
         ringLabel = main?.label.orEmpty(),
         start = main.takeIf { r.status == "open" || r.status == "suggested" },
         end = sideStep(r, c)?.takeIf { act },
-        menu = { close ->
-            ActionMenuItems(r, c.m, c.now, c.actions, c.hub.readOnly, close, c.to.task) {
-                if (main != null) {
-                    MenuItem(main.label, main.icon, {
-                        close()
-                        main.run()
-                    })
-                }
-            }
-        }
+        menu = { close -> ActionMenu(r, c, close) }
     )
 }

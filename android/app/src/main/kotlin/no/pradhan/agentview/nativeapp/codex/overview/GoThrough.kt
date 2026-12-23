@@ -40,9 +40,10 @@ import no.pradhan.agentview.nativeapp.codex.ReplyOps
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.memory.ClaimAsk
-import no.pradhan.agentview.nativeapp.codex.memory.ClaimMenu
+import no.pradhan.agentview.nativeapp.codex.memory.EditClaim
 import no.pradhan.agentview.nativeapp.codex.memory.MemoryOps
 import no.pradhan.agentview.nativeapp.net.asked
+import no.pradhan.agentview.nativeapp.sessions.askText
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
@@ -192,7 +193,7 @@ private fun needMenu(hub: Hub, n: Need?, ops: NeedOps, onOpen: (Row) -> Unit): (
     val task = taskOf(n)
     return when {
         task != null -> { { NeedMenu(task) { onOpen(task) } } }
-        n is Need.Claim && !hub.readOnly -> { { ClaimMenu(n.fact, ops.memory) } }
+        n is Need.Claim && !hub.readOnly -> { { EditClaim(n.fact, ops.memory) } }
         else -> null
     }
 }
@@ -272,7 +273,7 @@ private fun ChatAsks(hub: Hub, n: Need.Chat, open: Boolean) {
         Answer(hub, c.id, asked)
     } else {
         Text(
-            (c.ask ?: c.run?.why).orEmpty().trim().ifEmpty { "Open the chat to go on" },
+            c.askText().ifEmpty { "Open the chat to go on" },
             Modifier.padding(horizontal = Tokens.listPad),
             style = Type.body,
             color = av.fg

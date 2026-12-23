@@ -20,11 +20,12 @@ import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.Toggle
+import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
 
 private const val SLACK_TITLE = "Reply for me in Slack"
@@ -54,7 +55,8 @@ internal fun SlackRow(hub: Hub, items: List<Row>, now: Long, onTask: (Row) -> Un
             open = true
         }
     }
-    val line = s?.let { slackLine(it, now) } ?: slack.error ?: "Loading…"
+    val wait = if (slack.error != null) "Could not load, tap to try again" else "Loading…"
+    val line = s?.let { slackLine(it, now) } ?: wait
     ItemRow(SLACK_TITLE, tap, RowLead.None, line = line, menu = menu)
     if (open && s != null) SlackSheet(slack, s, items, now, onTask) { open = false }
 }
@@ -117,7 +119,9 @@ private fun LastAsks(asks: List<SlackAsk>, items: List<Row>, now: Long, onTask: 
             AskRow(r, items, now, onTask)
         }
     }
-    if (!all && asks.size > ASKS_SHOWN) ShowAll(asks.size, { all = true })
+    if (!all && asks.size > ASKS_SHOWN) {
+        MoreRow("Show ${asks.size - ASKS_SHOWN} more", { all = true }, start = Tokens.listPad)
+    }
 }
 
 // A tap opens the ask's task, or its Slack message once the task is gone.

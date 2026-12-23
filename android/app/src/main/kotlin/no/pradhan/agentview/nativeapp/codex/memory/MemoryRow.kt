@@ -14,7 +14,8 @@ import no.pradhan.agentview.nativeapp.codex.wiki.pastAge
 import no.pradhan.agentview.nativeapp.codex.wiki.shortDate
 import no.pradhan.agentview.nativeapp.codex.wiki.sourcesOf
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.MenuEntries
+import no.pradhan.agentview.nativeapp.ui.MenuEntry
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.RowSwipe
 import no.pradhan.agentview.nativeapp.ui.av
@@ -99,30 +100,24 @@ internal fun ColumnScope.MemoryMenu(
     onChange: () -> Unit = {}
 ) {
     val copyText = rememberCopyText()
-    val pick = { run: () -> Unit ->
-        {
-            dismiss()
-            run()
-        }
-    }
-    val change = { run: () -> Unit ->
-        pick {
+    fun change(text: String, icon: String, danger: Boolean = false, run: () -> Unit) =
+        MenuEntry(text, icon, danger) {
             onChange()
             run()
         }
-    }
-    chatOf(f)?.let { id -> MenuItem("Open chat", "comment", change { act.onChat(id) }) }
-    MenuItem("Copy", "copy", pick { copyText(f.str("text").orEmpty(), "Memory") })
-    if (act.readOnly) return
     val ops = act.ops
-    if (isRetired(f)) return MenuItem("Restore", "history", change { ops.restore(f) })
-    MenuItem("Edit", "edit", change { act.onEdit(f) })
-    if (isPinned(f)) {
-        MenuItem("Unpin", "pinned", change { ops.unpin(f) })
-    } else {
-        MenuItem("Pin", "pin", change { ops.pin(f) })
+    val chat = chatOf(f)?.let { id -> change("Open chat", "comment") { act.onChat(id) } }
+    val copy = MenuEntry("Copy", "copy") { copyText(f.str("text").orEmpty(), "Memory") }
+    val edits = when {
+        act.readOnly -> emptyList()
+        isRetired(f) -> listOf(change("Restore", "history") { ops.restore(f) })
+        else -> listOfNotNull(
+            change("Edit", "edit") { act.onEdit(f) },
+            if (isPinned(f)) change("Unpin", "pinned") { ops.unpin(f) } else change("Pin", "pin") { ops.pin(f) },
+            if (contestOf(f) == null) null else change("Resolve", "check") { ops.resolve(f) },
+            if (showsUndo(f, now)) change("Undo", "discard") { ops.undoSaved(f) } else null,
+            change("Retire", "archive", danger = true) { ops.retire(f) }
+        )
     }
-    if (contestOf(f) != null) MenuItem("Resolve", "check", change { ops.resolve(f) })
-    if (showsUndo(f, now)) MenuItem("Undo", "discard", change { ops.undoSaved(f) })
-    MenuItem("Retire", "archive", change { ops.retire(f) }, danger = true)
+    MenuEntries(edits + listOfNotNull(copy, chat), dismiss)
 }

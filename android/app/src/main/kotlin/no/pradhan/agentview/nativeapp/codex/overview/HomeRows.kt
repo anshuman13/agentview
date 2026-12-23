@@ -151,10 +151,7 @@ internal fun TodayRow(d: DayRow, now: Long, all: Boolean, actions: TaskActions, 
             line = line,
             start = doneSwipe { actions.done(r) },
             end = laterSwipe { actions.putOff(r, now) },
-            menu = { close ->
-                Choice("Done", "check", close) { actions.done(r) }
-                TaskMenu(r, false, close, actions, onOpen)
-            }
+            menu = { close -> TaskMenu(r, false, close, actions) }
         )
     }
 }

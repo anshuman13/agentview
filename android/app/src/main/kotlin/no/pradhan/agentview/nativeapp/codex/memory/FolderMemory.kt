@@ -151,7 +151,7 @@ private fun FileList(
 ) {
     val list = files.data
     when {
-        offline -> EmptyState(NEEDS_MAC, "The files are read from the Mac and are not kept on the phone")
+        offline -> EmptyState(NEEDS_MAC, small = false)
         list == null && files.error.isEmpty() -> EmptyState("Loading files…")
         list == null -> FailedState("Could not load the files", load, details = files.error, small = true)
         else -> {

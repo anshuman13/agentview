@@ -29,7 +29,6 @@ import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.codex.weekdayDate
-import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.codex.wiki.factTime
 import no.pradhan.agentview.nativeapp.codex.ymd
 import no.pradhan.agentview.nativeapp.net.enc
@@ -201,12 +200,6 @@ fun displayName(s: String) = if ('@' in s) {
 } else {
     s.trim()
 }
-
-fun actionMeta(r: Row, now: Long, vararg extra: String?) = listOfNotNull(
-    r.at?.takeIf { r.status == "open" || r.status == "suggested" }?.let { whenText(it, now) },
-    r.str("assignee")?.takeIf { it.isNotEmpty() }?.let { firstName(displayName(it)) },
-    *extra,
-).joinToString(" · ")
 
 private fun nameKey(s: String) = words(s).joinToString(" ").lowercase()
 

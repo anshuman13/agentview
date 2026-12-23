@@ -11,11 +11,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -23,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -45,17 +47,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.delay
-import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Fab
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
+import no.pradhan.agentview.nativeapp.ui.GroupHeading
+import no.pradhan.agentview.nativeapp.ui.MoreRow
+import no.pradhan.agentview.nativeapp.ui.RowLead
+import no.pradhan.agentview.nativeapp.ui.RowSwipe
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextDialog
@@ -63,11 +61,13 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.stateLine
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.round
 import kotlin.math.roundToInt
 import no.pradhan.agentview.nativeapp.codex.Row as ItemRow
+import no.pradhan.agentview.nativeapp.ui.ItemRow as CardLine
 
 private val PEEK = Tokens.sp16
 private val GAP = Tokens.sp4
@@ -145,6 +145,10 @@ private fun Modifier.dragCard(card: ItemRow, drag: BoardDrag, haptic: HapticFeed
     }
 }
 
+// A drop area that leaves the page takes no more drops.
+@Composable
+private fun DropPlace(key: String, drag: BoardDrag) = DisposableEffect(key, drag) { onDispose { drag.areas -= key } }
+
 private fun Modifier.dropArea(key: String, drag: BoardDrag) =
     onGloballyPositioned { drag.areas[key] = it.boundsInRoot() }
 
@@ -159,8 +163,8 @@ class BoardScope(
     val readOnly: Boolean,
     val drag: BoardDrag,
     val haptic: HapticFeedback,
-    val ops: CardOps,
-    val columnMenu: (Column) -> (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)?,
+    val open: (ItemRow) -> Unit,
+    val columnHold: (Column) -> List<RowSwipe>,
 ) {
     fun context(card: ItemRow) =
         card.repo?.takeIf { Field.Repo in view.fields && view.rows != Rows.Repo }?.let(::repoName)
@@ -168,19 +172,23 @@ class BoardScope(
     fun line(key: String, cards: List<ItemRow>): Pair<Int?, List<ItemRow>> =
         drag.over?.takeIf { it.first == key }?.second to cards.filter { it.key != drag.card?.key }
 
-    fun header(c: Column, cards: List<ItemRow>) = HeaderData(
-        c,
-        cards,
-        info,
-        view.limits[c],
-        Field.Tokens in view.fields
-    )
+    // The column's name, its count once it is at its limit, and what its cards spent.
+    fun heading(c: Column, cards: List<ItemRow>): String {
+        val limit = view.limits[c]
+        val full = wip(cards.size, limit)?.text?.takeIf { limit != null && cards.size >= limit }
+        val spent = if (Field.Tokens in view.fields) spentChip(cards, info)?.text else null
+        return listOfNotNull(c.label, full, spent).joinToString(" · ")
+    }
 }
 
 @Composable
 private fun CardStack(s: BoardScope, key: String, cards: List<ItemRow>, modifier: Modifier = Modifier) {
     val (over, rest) = s.line(key, cards)
-    Column(modifier.dropArea(key, s.drag), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+    DropPlace(key, s.drag)
+    Column(
+        modifier.heightIn(min = Tokens.touch).dropArea(key, s.drag),
+        verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
+    ) {
         cards.forEach { c ->
             if (over != null && rest.indexOf(c) == over) DropLine()
             BoardItem(
@@ -188,21 +196,12 @@ private fun CardStack(s: BoardScope, key: String, cards: List<ItemRow>, modifier
                 s.info[c.id],
                 s.view.fields,
                 s.context(c),
-                s.readOnly,
-                s.ops,
+                { s.open(c) },
                 Modifier.dragCard(c, s.drag, s.haptic, !s.readOnly),
                 c.key == s.drag.card?.key
             )
         }
         if (over != null && over >= rest.size) DropLine()
-        if (cards.isEmpty()) {
-            Text(
-                "No cards",
-                Modifier.padding(vertical = Tokens.sp4),
-                style = Type.meta,
-                color = av.fgMuted
-            )
-        }
     }
 }
 
@@ -243,7 +242,7 @@ private fun ColumnsRow(
 @Composable
 private fun BoardColumn(s: BoardScope, c: Column, cards: List<ItemRow>, lane: String?, modifier: Modifier = Modifier) {
     Column(modifier) {
-        ColumnHeader(s.header(c, cards), s.columnMenu(c))
+        GroupHeading(s.heading(c, cards), hold = s.columnHold(c))
         val key = if (lane == null) c.key else c.key + LANE_SEP + lane
         val own = if (lane == null) Modifier.weight(1f).verticalScroll(rememberScrollState()) else Modifier
         CardStack(s, key, cards, own.fillMaxWidth().padding(bottom = if (lane == null) BOTTOM else Tokens.sp8))
@@ -251,14 +250,14 @@ private fun BoardColumn(s: BoardScope, c: Column, cards: List<ItemRow>, lane: St
 }
 
 @Composable
-private fun Lanes(s: BoardScope, columns: Map<Column, List<ItemRow>>) {
+private fun Lanes(s: BoardScope, columns: Map<Column, List<ItemRow>>, modifier: Modifier = Modifier) {
     val all = columns.values.flatten()
     var closed by rememberSaveable { mutableStateOf(listOf<String>()) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = BOTTOM)) {
+    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = BOTTOM)) {
         lanes(all.map { it.toCard() }).forEach { repo ->
             val key = repo.orEmpty()
             val open = key !in closed
-            SectionHeader(repo?.let(::repoName) ?: "No repo", "${all.count { it.repo == repo }}", open, {
+            SectionHeader(repo?.let(::repoName) ?: "No repo", null, open, {
                 closed = if (open) closed + key else closed - key
             })
             if (open) {
@@ -270,56 +269,67 @@ private fun Lanes(s: BoardScope, columns: Map<Column, List<ItemRow>>) {
     }
 }
 
+// The columns without a card, named in one line. A dragged card can be dropped on a name.
 @Composable
-private fun BoardList(s: BoardScope, columns: Map<Column, List<ItemRow>>, scroll: ScrollState) {
-    var closed by rememberSaveable { mutableStateOf(listOf<String>()) }
-    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = BOTTOM)) {
-        columns.forEach { (c, cards) ->
-            val open = c.key !in closed
-            Column(Modifier.dropArea(c.key, s.drag)) {
-                ColumnHeader(
-                    s.header(c, cards),
-                    s.columnMenu(c),
-                    Modifier.padding(horizontal = Tokens.listPad),
-                    { closed = if (open) closed + c.key else closed - c.key },
-                    open
+private fun EmptyColumns(s: BoardScope, columns: List<Column>) {
+    if (columns.isEmpty()) return
+    FlowRow(
+        Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
+        itemVerticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("Empty:", style = Type.subheadline, color = av.fgMuted)
+        columns.forEachIndexed { i, c ->
+            val over = s.drag.over?.first == c.key
+            DropPlace(c.key, s.drag)
+            Box(Modifier.heightIn(min = Tokens.touch).dropArea(c.key, s.drag), contentAlignment = Alignment.Center) {
+                Text(
+                    if (i < columns.lastIndex) "${c.label}," else c.label,
+                    style = Type.subheadline,
+                    color = if (over) av.fg else av.fgMuted
                 )
-                if (open && cards.isNotEmpty()) ListSection(s, c.key, cards)
             }
         }
     }
 }
 
 @Composable
-private fun CardRow(s: BoardScope, c: ItemRow) {
-    val chip = if (Field.Tokens in s.view.fields) tokenChip(s.info[c.id]?.used, c.estTokens) else null
-    val fill = if (c.key == s.drag.card?.key) av.selected else av.groupCard
-    Box(Modifier.dragCard(c, s.drag, s.haptic, !s.readOnly).background(fill)) {
-        ListRow(
-            c.title?.ifBlank { null } ?: "Untitled",
-            s.context(c),
-            leading = { AvIcon(c.column.icon, c.column.label, Tokens.icon, tint = av.fgMuted) },
-            trailing = {
-                if (chip != null) Text(chip.text, style = Type.meta, color = if (chip.over) av.warn else av.fgMuted)
-                MoreButton { dismiss -> CardMenu(c, s.readOnly, s.ops, dismiss) }
-            },
-            clamp = ROW_TITLE_LINES,
-            onClick = { s.ops.open(c) }
-        )
+private fun BoardList(
+    s: BoardScope,
+    columns: Map<Column, List<ItemRow>>,
+    scroll: ScrollState,
+    modifier: Modifier = Modifier
+) = Column(modifier.fillMaxWidth().verticalScroll(scroll).padding(bottom = BOTTOM)) {
+    columns.forEach { (c, cards) ->
+        DropPlace(c.key, s.drag)
+        Column(Modifier.dropArea(c.key, s.drag)) {
+            GroupHeading(s.heading(c, cards), hold = s.columnHold(c))
+            ListSection(s, c.key, cards)
+        }
     }
+}
+
+@Composable
+private fun CardRow(s: BoardScope, c: ItemRow) {
+    val chip = if (Field.Tokens in s.view.fields) spentChip(listOf(c), s.info) else null
+    CardLine(
+        c.title?.ifBlank { null } ?: "Untitled",
+        { s.open(c) },
+        RowLead.Blank,
+        Modifier.dragCard(c, s.drag, s.haptic, !s.readOnly),
+        line = if (chip?.over == true) stateLine(chip.text, av.warn, s.context(c)) else s.context(c) ?: chip?.text,
+        selected = c.key == s.drag.card?.key
+    )
 }
 
 @Composable
 private fun ListSection(s: BoardScope, key: String, cards: List<ItemRow>) {
     val (over, rest) = s.line(key, cards)
-    Group {
-        cards.forEachIndexed { i, c ->
-            val here = over != null && rest.indexOf(c) == over
-            if (here) DropLine() else if (i > 0) Hairline()
-            CardRow(s, c)
-        }
-        if (over != null && over >= rest.size) DropLine()
+    cards.forEach { c ->
+        if (over != null && rest.indexOf(c) == over) DropLine()
+        CardRow(s, c)
     }
+    if (over != null && over >= rest.size) DropLine()
 }
 
 private fun edgeStep(p: Float, low: Float, high: Float, edge: Float) = when {
@@ -383,29 +393,11 @@ private class BoardSheets {
     var limitFor by mutableStateOf<Column?>(null)
 }
 
-private fun columnMenu(view: BoardView, act: BoardActions, sheets: BoardSheets) =
-    { c: Column ->
-        val menu: @Composable ColumnScope.(() -> Unit) -> Unit = { dismiss ->
-            MenuItem("Set limit", "dashboard", {
-                dismiss()
-                sheets.limitFor = c
-            })
-            MenuItem("Hide column", "eye-closed", {
-                dismiss()
-                act.saveView(view.copy(hidden = view.hidden + c))
-            })
-        }
-        menu
-    }
-
-private fun cardOps(view: BoardView, act: BoardActions, sheets: BoardSheets) = object : CardOps {
-    override fun open(card: ItemRow) {
-        sheets.card = card.key
-    }
-    override fun moveTo(card: ItemRow, col: Column) = act.move(card, col, Int.MAX_VALUE, view)
-    override fun edit(card: ItemRow, patch: Map<String, Any?>) = act.edit(card, patch)
-    override fun remove(card: ItemRow) = act.remove(card)
-}
+// What a long press on a column's heading does.
+private fun columnHold(c: Column, view: BoardView, act: BoardActions, sheets: BoardSheets) = listOf(
+    RowSwipe("Set limit", "dashboard") { sheets.limitFor = c },
+    RowSwipe("Hide column", "eye-closed") { act.saveView(view.copy(hidden = view.hidden + c)) }
+)
 
 @Composable
 private fun BoardBody(
@@ -416,34 +408,25 @@ private fun BoardBody(
     act: BoardActions,
     add: () -> Unit
 ) {
-    val columns = Column.entries.filter {
-        it !in s.view.hidden
-    }.associateWith { shown.columns[it].orEmpty().map { c -> all.first { r -> r.id == c.id } } }
+    if (all.isEmpty()) {
+        EmptyState("No cards yet", small = false, action = if (s.readOnly) null else ({ Button("Add a card", add) }))
+        return
+    }
+    val (filled, empty) = Column.entries.filter { it !in s.view.hidden }
+        .map { it to shown.columns[it].orEmpty().map { c -> all.first { r -> r.id == c.id } } }
+        .partition { it.second.isNotEmpty() }
+    val columns = filled.toMap()
     Column(Modifier.fillMaxSize()) {
+        EmptyColumns(s, empty.map { it.first })
         when {
-            all.isEmpty() -> EmptyState(
-                "No cards yet",
-                "Cards are the work you plan, from an idea to done",
-                icon = "project",
-                action = if (s.readOnly) null else ({ Button("Add a card", add, icon = "add") })
-            )
-            s.view.layout == Layout.List -> BoardList(s, columns, scrolls.second)
-            s.view.rows == Rows.Repo -> Lanes(s, columns)
+            s.view.layout == Layout.List -> BoardList(s, columns, scrolls.second, Modifier.weight(1f))
+            s.view.rows == Rows.Repo -> Lanes(s, columns, Modifier.weight(1f))
             else -> ColumnsRow(s, columns, scrolls.first, null, Modifier.weight(1f))
         }
         if (shown.hidden > 0) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-            ) {
-                Text(hiddenText(shown.hidden), style = Type.meta, color = av.fgMuted)
-                if (!s.readOnly) {
-                    Button("Show all", {
-                        act.saveView(s.view.copy(period = Period.All, repo = null))
-                    }, size = ButtonSize.Sm)
-                }
-            }
+            val show = { act.saveView(s.view.copy(period = Period.All, repo = null)) }
+            val text = "${hiddenText(shown.hidden)}, show all"
+            if (!s.readOnly) MoreRow(text, show, start = Tokens.listPad)
         }
     }
 }
@@ -457,8 +440,7 @@ private fun DragGhost(s: BoardScope, origin: Offset) {
         s.info[c.id],
         s.view.fields,
         s.context(c),
-        true,
-        s.ops,
+        {},
         Modifier.width(w).offset {
             val p = s.drag.pos - s.drag.grab - origin
             IntOffset(p.x.roundToInt(), p.y.roundToInt())
@@ -468,14 +450,13 @@ private fun DragGhost(s: BoardScope, origin: Offset) {
 
 @Composable
 private fun BoardDialogs(d: BoardData, all: List<ItemRow>, view: BoardView, act: BoardActions, sheets: BoardSheets) {
-    sheets.card?.let { k ->
-        val card = all.firstOrNull { it.key == k }
-        if (card != null) {
-            CardSheet(card, d.info[card.id], d.readOnly, { patch, col ->
-                if (col != null) act.move(card, col, Int.MAX_VALUE, view)
-                act.edit(card, patch)
-            }) { sheets.card = null }
-        }
+    val card = all.firstOrNull { it.key == sheets.card }
+    if (card != null) {
+        val delete = { act.remove(card) }
+        CardSheet(card, d.info[card.id], delete.takeUnless { d.readOnly }, { patch, col ->
+            if (col != null) act.move(card, col, Int.MAX_VALUE, view)
+            act.edit(card, patch)
+        }) { sheets.card = null }
     }
     if (sheets.adding) {
         AddCardSheet({ col, title -> act.add(col, title, d.profile ?: "work", view.repo) }) { sheets.adding = false }
@@ -501,8 +482,8 @@ internal fun BoardPage(d: BoardData, act: BoardActions, displayOpen: Boolean, se
     val drag = remember { BoardDrag() }
     val scrolls = rememberScrollState() to rememberScrollState()
     var bounds by remember { mutableStateOf(Rect.Zero) }
-    val s = BoardScope(view, d.info, d.readOnly, drag, LocalHapticFeedback.current, cardOps(view, act, sheets)) {
-        if (d.readOnly) null else columnMenu(view, act, sheets)(it)
+    val s = BoardScope(view, d.info, d.readOnly, drag, LocalHapticFeedback.current, { sheets.card = it.key }) {
+        if (d.readOnly) emptyList() else columnHold(it, view, act, sheets)
     }
     drag.stacks = dropStacks(all, shown, view)
     drag.onDrop = { card, key, index -> dropAt(card, key, index, view, act) }

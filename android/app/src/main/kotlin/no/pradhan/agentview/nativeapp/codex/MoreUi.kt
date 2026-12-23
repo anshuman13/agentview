@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import no.pradhan.agentview.nativeapp.codex.meetings.Question
 import no.pradhan.agentview.nativeapp.codex.meetings.summaryLines
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -15,10 +14,12 @@ import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
+import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.MoreRow
+import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.ShowAll
 
 // What the meetings and wiki pages share: pinned text, open questions, Prep groups, the Series page
 // and Review mode.
@@ -39,21 +40,6 @@ fun ExpandRow(
         onClick = onClick ?: { open = !open },
         trailing = trailing
     )
-}
-
-@Composable
-fun QuestionList(rows: List<Question>, now: Long, onOpen: (Row) -> Unit, onResolve: (Question) -> Unit) {
-    Group {
-        rows.forEachIndexed { i, q ->
-            if (i > 0) Hairline()
-            ListRow(
-                q.text,
-                "${meetingTitle(q.meeting)} · ${whenText(q.at, now)}",
-                onClick = { onOpen(q.meeting) },
-                trailing = { Button("Resolve", { onResolve(q) }, size = ButtonSize.Sm) }
-            )
-        }
-    }
 }
 
 @Composable
@@ -98,20 +84,16 @@ fun PinSheet(m: Row, ops: CodexOps, onDismiss: () -> Unit) {
     }
 }
 
+// What is known before a meeting, folded under its heading. The rows of a plain group lead nowhere.
 @Composable
 fun GroupList(foldKey: String, group: DigestGroup, capOpen: Boolean = false, plain: Boolean = false) {
     var open by rememberSaveable(foldKey) { mutableStateOf(group.open) }
     var all by rememberSaveable(foldKey, "all") { mutableStateOf(false) }
-    SectionHeader(group.label, group.rows.size.toString(), open = open, onToggle = { open = !open })
+    SectionHeader(group.label, open = open, onToggle = { open = !open })
     if (!open) return
     val rows = visibleRows(group, all, capOpen)
-    Group {
-        rows.forEachIndexed { i, r ->
-            if (i > 0) Hairline()
-            if (plain) ListRow(r.title) else ListRow(r.title, r.meta, onClick = r.open)
-        }
+    rows.forEach { r ->
+        if (plain) ExpandRow(r.title) else ItemRow(r.title, r.open ?: {}, RowLead.Blank, line = r.meta)
     }
-    if (!all && rows.size < group.rows.size) {
-        ShowAll(group.rows.size, { all = true })
-    }
+    if (!all && rows.size < group.rows.size) MoreRow("Show ${group.rows.size - rows.size} more", { all = true })
 }

@@ -48,7 +48,7 @@ import org.robolectric.annotation.GraphicsMode
 private const val WAIT_MS = 10_000L
 private val SUMMARY = listOf("The shops start in", "Train on 8 January")
 
-// Meetings with one that is on and with none, and the page of a live, a coming and an ended meeting.
+// Meetings with one that is on and with none, the page of a live, a coming and an ended meeting, and a series.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w393dp-h852dp-hdpi")
@@ -122,6 +122,33 @@ class MeetingsScreenshotTest {
         rule.onNodeWithText("Your actions").assertIsDisplayed()
         scale = 1.3f
         shoot("meeting_large", "dark", SUMMARY)
+    }
+
+    // Two that were held with an action left open, and one to come.
+    @Test fun series() {
+        val last = MeetingFixture.full.meetings.first { it.id == "cal:design-before" }
+        val first = HomeFixture.meeting(
+            "cal:design-first",
+            "Design review",
+            HomeFixture.at("16:50", 1),
+            HomeFixture.at("17:30", 1),
+            "people" to last.str("people"),
+            "decisions" to """["Keep the old colours"]"""
+        )
+        state = CodexState(
+            items = listOf(
+                HomeFixture.item("icons", "Send the new icons to the shops team", "meeting_id" to last.id),
+                HomeFixture.item("colours", "Write down the colours", "meeting_id" to first.id)
+            ),
+            meetings = listOf(MeetingFixture.coming, last, first),
+            loaded = true
+        )
+        show { SeriesPage(fixture.hub, state, seriesKeyOf(last), now, MeetingMoves({}, {}, {}, {}, {}), ::ctx) }
+        for (t in listOf("light", "dark")) shoot("series", t)
+        rule.onNodeWithText("Open next").assertIsDisplayed()
+        rule.onNodeWithText("Send the new icons to the shops team").assertIsDisplayed()
+        scale = 1.3f
+        shoot("series_large", "dark")
     }
 
     @Composable

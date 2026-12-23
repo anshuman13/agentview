@@ -4,13 +4,10 @@ import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.app.claimRoute
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.Row
-import no.pradhan.agentview.nativeapp.codex.TaskMetaParts
 import no.pradhan.agentview.nativeapp.codex.attends
-import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.dayEnd
 import no.pradhan.agentview.nativeapp.codex.dayLabel
 import no.pradhan.agentview.nativeapp.codex.dayStart
-import no.pradhan.agentview.nativeapp.codex.dueText
 import no.pradhan.agentview.nativeapp.codex.hitSnippet
 import no.pradhan.agentview.nativeapp.codex.hitState
 import no.pradhan.agentview.nativeapp.codex.jobName
@@ -226,20 +223,3 @@ fun searchAll(st: CodexState, query: String, profile: String?, now: Long = Syste
 }
 
 const val OVERDUE = "Overdue"
-
-// A Today task's title, an overdue row's due text, else its time, extra and origin.
-data class TodayTaskText(val title: String, val due: String?, val meta: String?)
-
-fun todayTaskText(r: Row, late: Boolean, parts: TaskMetaParts, now: Long): TodayTaskText {
-    val meta = listOfNotNull(
-        r.at?.takeIf {
-            hasTime(it)
-        }?.let { clock(it) },
-        parts.origin.ifEmpty { parts.extra }.ifEmpty { null }
-    ).joinToString(" · ")
-    return TodayTaskText(
-        shownTitle(r),
-        if (late) dueText(r, now) else null,
-        if (late) null else meta.ifEmpty { null }
-    )
-}

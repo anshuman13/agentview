@@ -25,7 +25,6 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.rememberInMemory
 import no.pradhan.agentview.nativeapp.codex.ReplyOps
 import no.pradhan.agentview.nativeapp.codex.Row
-import no.pradhan.agentview.nativeapp.codex.ShowItem
 import no.pradhan.agentview.nativeapp.codex.overview.GoThroughPage
 import no.pradhan.agentview.nativeapp.codex.overview.Need
 import no.pradhan.agentview.nativeapp.codex.profileLabel
@@ -39,7 +38,6 @@ import no.pradhan.agentview.nativeapp.ui.FailedState
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.Loaded
-import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.SearchField
@@ -107,7 +105,6 @@ fun MemoryScreen(hub: Hub, onBack: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize()) {
         PageHeader("Memory", onBack, trailing = profile?.let(::profileLabel)) {
             if (!hub.readOnly) IconBtn("add", "Remember", { adding = true })
-            MoreButton { close -> ShowItem(hub, filter, close) }
         }
         MemoryList(hub, profile, folders, load, page)
     }
@@ -323,7 +320,7 @@ private fun MemoryGroups.isEmpty() =
 
 @Composable
 private fun MemoryEmpty(query: String) = if (query.isBlank()) {
-    EmptyState("Nothing remembered yet", "Rules you state in a chat show here")
+    EmptyState("Nothing remembered yet", small = false)
 } else {
     EmptyState("Nothing matches “$query”")
 }

@@ -180,7 +180,7 @@ fun DateSheet(
                                         ).clip(
                                             CircleShape
                                         ).background(
-                                            if (on) av.accent else androidx.compose.ui.graphics.Color.Transparent
+                                            if (on) av.primary else androidx.compose.ui.graphics.Color.Transparent
                                         ).clickable {
                                             day = d
                                         }.semantics {
@@ -191,9 +191,8 @@ fun DateSheet(
                                     ) {
                                         Text(
                                             "${d.dayOfMonth}",
-                                            style = Type.body,
+                                            style = if (d == today) Type.headline else Type.body,
                                             color = when { on -> av.onPrimary
-                                                d == today -> av.accentText
                                                 d < today -> av.fgFaint
                                                 else -> av.fg }
                                         )

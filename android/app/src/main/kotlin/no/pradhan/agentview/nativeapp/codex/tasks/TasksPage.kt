@@ -89,7 +89,7 @@ internal fun TasksPage(
             openTasks(groups, clear, shown)
             doneSection(done, shown)
         }
-        if (picks.keys != null && !search.on) PickBar(chosen, picks, now, actions, links.open)
+        if (picks.keys != null && !search.on) PickBar(chosen, picks, now, actions)
     }
 }
 
@@ -142,8 +142,7 @@ private fun BoxScope.PickBar(
     chosen: List<Row>,
     picks: TaskPicks,
     now: Long,
-    actions: TaskActions,
-    onOpen: (Row) -> Unit
+    actions: TaskActions
 ) = SelectionBar(
     chosen.size,
     { kind ->
@@ -159,7 +158,7 @@ private fun BoxScope.PickBar(
                 close()
                 picks.set(null)
             }
-            TaskMenu(r, isLateRow(r, now), leave, actions) { onOpen(r) }
+            TaskMenu(r, isLateRow(r, now), leave, actions)
         }
     }
 )
