@@ -6,7 +6,8 @@
 //   behind     fix-login, all pushed, and 3 commits of others to pull
 //   unfetched  the same, but the last fetch did not see those 3
 //   conflict   fix-login, 2 commits to push and 1 to pull that changed the same two files, so the pull stops
-// Each starts with the first changed files again. A message, a fetch, a pull and a push take one step of /stub/pace.
+// Each starts with the first changed files again. `slow-stage` lets the next stage take one step of /stub/pace, and
+// `failing-stage` refuses it after that. A message, a fetch, a pull and a push take one step of /stub/pace.
 // On /stub/fail the body `hook` stands for 30 lines of a failing hook.
 import { commitFiles, discardFiles, projectChanges, refillProject, setText, textOf } from './project';
 import { paceMs } from './prompt';
@@ -164,8 +165,14 @@ const start = (state: string): Repo => ({
   lastFetch: Date.now() - 300_000,
 });
 let repo = start('first');
+// How the next stage goes when it is not done at once.
+let nextStage: 'slow-stage' | 'failing-stage' | undefined;
 
 export function setGit(state: string): boolean {
+  if (state === 'slow-stage' || state === 'failing-stage') {
+    nextStage = state;
+    return true;
+  }
   if (!Object.hasOwn(STARTS, state)) return false;
   repo = start(state);
   refillProject();
@@ -585,7 +592,15 @@ const slow = async <T>(act: () => T) => {
   return act();
 };
 const ACTIONS: Record<string, (sent: Sent) => unknown> = {
-  stage: ({ paths = [] }) => stage(paths, true),
+  stage: ({ paths = [] }) => {
+    const how = nextStage;
+    nextStage = undefined;
+    if (!how) return stage(paths, true);
+    return slow(() => {
+      if (how === 'failing-stage') throw new Error("Unable to create '.git/index.lock': File exists");
+      stage(paths, true);
+    });
+  },
   unstage: ({ paths = [] }) => stage(paths, false),
   discard: ({ paths = [] }) => discard(paths),
   commit: makeCommit,

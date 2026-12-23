@@ -991,18 +991,23 @@ pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colo
 // A menu entry with its key at the right. The menu's rows stand 28px apart.
 pub fn menu_item(label: &'static str, key: &'static str, danger: bool) -> PopupMenuItem {
     PopupMenuItem::element(move |_, cx| {
-        let c = Theme::of(cx).c;
-        div()
-            .flex()
-            .flex_1()
-            .items_center()
-            .justify_between()
-            .gap(tokens::SPACE_24)
-            .when(danger, |d| d.text_color(c.err))
-            .child(label)
-            .child(div().text_size(tokens::TEXT_META).text_color(c.fg_muted).child(key))
+        let err = Theme::of(cx).c.err;
+        menu_row(label, key, cx).when(danger, |d| d.text_color(err))
     })
     .accessibility_label(label)
+}
+
+// What stands in it, for an entry that adds something of its own.
+pub fn menu_row(label: &'static str, key: &'static str, cx: &App) -> Div {
+    let c = Theme::of(cx).c;
+    div()
+        .flex()
+        .flex_1()
+        .items_center()
+        .justify_between()
+        .gap(tokens::SPACE_24)
+        .child(label)
+        .child(div().text_size(tokens::TEXT_META).text_color(c.fg_muted).child(key))
 }
 
 #[cfg(test)]

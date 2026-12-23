@@ -1,5 +1,5 @@
 // Source Control's text rules.
-use crate::net::GitFile;
+use crate::net::{GitFile, GraphPage};
 
 // The untracked count past which a crowded folder is offered for .gitignore.
 pub const CROWD_MIN: usize = 500;
@@ -192,6 +192,7 @@ pub fn refused(what: &str, e: &str) -> Refusal {
         "push" => "Not pushed".to_owned(),
         "pull" => "Not pulled".to_owned(),
         "message" => "No message written".to_owned(),
+        "amend" => "Not amended".to_owned(),
         "continue" => "Not finished".to_owned(),
         "abort" => "Not aborted".to_owned(),
         _ => {
@@ -217,6 +218,37 @@ pub fn unsent(step: &str, e: &str) -> Refusal {
     Refusal {
         line: format!("Committed. {}", r.line),
         ..r
+    }
+}
+
+// The files were not staged, so the commit that waited for them was not made either.
+pub fn uncommitted(r: Refusal) -> Refusal {
+    Refusal {
+        line: format!("Not committed. {}", r.line),
+        ..r
+    }
+}
+
+// Why the last commit cannot be amended, as the server would refuse it, or None when it can or the app cannot tell.
+// `parents` is how many the commit has, where that is known.
+pub fn no_amend(g: &GraphPage, parents: Option<usize>) -> Option<&'static str> {
+    if g.commits.is_empty() {
+        Some("There is no commit yet")
+    } else if parents.is_some_and(|n| n > 1) {
+        Some("The last commit is a merge")
+    } else if g.local.is_empty() {
+        Some("The last commit is already pushed")
+    } else {
+        None
+    }
+}
+
+// Two texts that both belong in the message box.
+pub fn together(a: &str, b: &str) -> String {
+    match (a.trim().is_empty(), b.trim().is_empty()) {
+        (true, _) => b.to_owned(),
+        (_, true) => a.to_owned(),
+        _ => format!("{a}\n\n{b}"),
     }
 }
 
@@ -397,6 +429,31 @@ mod tests {
         assert_eq!(hook.line, "Not committed");
         assert_eq!(hook.raw.as_deref(), Some("FAIL a.test.ts\n1 test failed"));
         assert_eq!(refused("stage", "No paths given").line, "Stage failed: No paths given");
+    }
+
+    #[test]
+    fn amend_is_offered_for_an_unpushed_commit_that_is_no_merge() {
+        let page = |local: &[&str]| GraphPage {
+            // The newest commit of all branches, which may be another one.
+            commits: vec![crate::net::GraphCommit {
+                hash: "c3".into(),
+                parents: vec![],
+                author: String::new(),
+                at: 0.,
+                subject: String::new(),
+                refs: vec![],
+            }],
+            local: local.iter().map(|h| h.to_string()).collect(),
+            ..Default::default()
+        };
+        assert_eq!(no_amend(&page(&["a1"]), Some(1)), None);
+        // The first commit of all.
+        assert_eq!(no_amend(&page(&["a1"]), Some(0)), None);
+        // Its parents could not be read, so the server decides.
+        assert_eq!(no_amend(&page(&["a1"]), None), None);
+        assert_eq!(no_amend(&page(&["a1"]), Some(2)), Some("The last commit is a merge"));
+        assert_eq!(no_amend(&page(&[]), None), Some("The last commit is already pushed"));
+        assert_eq!(no_amend(&GraphPage::default(), None), Some("There is no commit yet"));
     }
 
     #[test]

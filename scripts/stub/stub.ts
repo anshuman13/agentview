@@ -1462,7 +1462,9 @@ const SCRIPTS: Record<string, (body: string, u: URL) => Response> = {
   build: (body) => scriptBuild(body.trim()),
   file: scriptFile,
   git: (body) =>
-    setGit(body.trim()) ? json({ ok: true }) : json({ error: 'body: first, new, behind, unfetched or conflict' }, 400),
+    setGit(body.trim())
+      ? json({ ok: true })
+      : json({ error: 'body: first, new, behind, unfetched, conflict, slow-stage or failing-stage' }, 400),
   term: (body, u) => {
     const ended = scriptTerm(body, u);
     return ended ? json(ended) : json({ error: 'body: gone, with a terminal open' }, 400);

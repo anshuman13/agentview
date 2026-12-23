@@ -6,11 +6,15 @@
 // the message written, Delete discards the file after a question, p pushes, u pulls and h shows the history.
 // While git has stopped on conflicts a line with Abort (a) stands over the files in place of the commit box, and a file in
 // conflict opens at its first marker. In a merge m keeps my side of it and t takes theirs. With none left ⌘Enter finishes.
+// Otherwise a amends the last commit, and Escape gives that up.
+mod amend;
 mod commit;
 pub mod history;
 mod lanes;
 mod rules;
 mod view;
+
+use std::collections::HashMap;
 
 use gpui_kit::component::input::{InputEvent, TextareaState};
 use gpui_kit::*;
@@ -20,6 +24,7 @@ use super::editor::{NextChange, PreviousChange};
 use super::files::{OpenFile, fetch};
 use crate::hub::reveal::Reveal;
 use crate::net::{Api, GitFile, GitStatus, NetResult};
+use amend::{Amending, LastCommit};
 use rules::{Done, Refusal, Stopped};
 
 actions!(
@@ -39,7 +44,8 @@ actions!(
         PullBranch,
         KeepMine,
         TakeTheirs,
-        AbortStopped,
+        AbortOrAmend,
+        CancelAmend,
         FinishStopped,
         ViewHistory
     ]
@@ -66,7 +72,8 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("h", ViewHistory, Some(LIST_ONLY)),
         KeyBinding::new("m", KeepMine, Some(LIST_ONLY)),
         KeyBinding::new("t", TakeTheirs, Some(LIST_ONLY)),
-        KeyBinding::new("a", AbortStopped, Some(LIST_ONLY)),
+        KeyBinding::new("a", AbortOrAmend, Some(LIST_ONLY)),
+        KeyBinding::new("escape", CancelAmend, Some(LIST_ONLY)),
         KeyBinding::new("cmd-enter", FinishStopped, Some(LIST_ONLY)),
         KeyBinding::new("delete", DiscardFile, Some(LIST_ONLY)),
         KeyBinding::new("backspace", DiscardFile, Some(LIST_ONLY)),
@@ -107,6 +114,22 @@ struct Ask {
     run: AskRun,
 }
 
+// Text the next render puts in the message box, and where the keys go with it.
+struct Draft {
+    text: String,
+    keys: Keys,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Keys {
+    // They stay where they are.
+    Stay,
+    // To the end of the text, unless they went to another part of the window meanwhile.
+    End,
+    // To the end of the first line, so that a long message shows from its start.
+    Title,
+}
+
 // A git write finished, so files on disk and HEAD may differ from what is shown.
 pub struct Wrote;
 
@@ -138,18 +161,25 @@ pub struct Changes {
     or_ask: Option<Ask>,
     // The running write: stage, commit, fetch, pull, push...
     busy: Option<&'static str>,
-    amend: bool,
+    // The commit whose message is in the box to be changed.
+    amend: Option<Amending>,
+    last: LastCommit,
+    // Messages of an amend that was cancelled, by the commit's hash.
+    edits: HashMap<String, String>,
+    // ⌘Enter came while files were being staged: the commit follows, with what `publish` holds.
+    queued: Option<Option<bool>>,
+    // The message of the running commit, and the hash it amends.
+    sending: Option<(String, Option<String>)>,
     // Staged Changes and Changes folds, and how many rows each shows.
     open: [bool; 2],
     ask: Option<Ask>,
     // The row the keys act on, also the one whose diff was opened last, as (staged, path).
     selected: Option<(bool, String)>,
-    // A commit went through, so the next render empties the message.
+    // A commit went through, so the next render takes the keys out of the message.
     committed: bool,
     // The message box's placeholder, which names the branch.
     placeholder: String,
-    // A generated message the next render puts in the box.
-    drafted: Option<String>,
+    drafted: Option<Draft>,
     // After the commit: None, or push (false) or pull then push (true).
     publish: Option<bool>,
     // The running commit is followed by a push.
@@ -194,7 +224,11 @@ impl Changes {
             just_stopped: false,
             or_ask: None,
             busy: None,
-            amend: false,
+            amend: None,
+            last: LastCommit::default(),
+            edits: HashMap::new(),
+            queued: None,
+            sending: None,
             open: [true; 2],
             ask: None,
             selected: None,
@@ -208,6 +242,9 @@ impl Changes {
     }
 
     pub fn set_chat(&mut self, chat: &str, cx: &mut Context<Self>) {
+        self.end_amend(cx);
+        self.queued = None;
+        self.last = LastCommit::default();
         self.chat = chat.to_owned();
         self.status = None;
         self.upstream = None;
@@ -228,10 +265,14 @@ impl Changes {
             return;
         }
         let (api, chat) = (self.api.clone(), self.chat.clone());
+        let asked = chat.clone();
         fetch(
             cx,
             move || api.git_status(&chat),
-            |c, r, cx| {
+            move |c, r, cx| {
+                if c.chat != asked {
+                    return;
+                }
                 match r {
                     Ok(s) => {
                         c.status = Some(s);
@@ -244,11 +285,23 @@ impl Changes {
             },
         );
         let (api, chat) = (self.api.clone(), self.chat.clone());
+        let (asked, known) = (chat.clone(), self.last.known());
         fetch(
             cx,
-            move || api.graph(&chat, 0, 1),
-            |c, r, cx| {
-                if let Ok(g) = r {
+            move || {
+                let g = api.graph(&chat, 0, 1).ok()?;
+                let parents = amend::parents(&api, &chat, &g, known);
+                Some((g, parents))
+            },
+            move |c, r, cx| {
+                if c.chat != asked {
+                    return;
+                }
+                c.last = r
+                    .as_ref()
+                    .map(|(g, parents)| LastCommit::new(g, *parents))
+                    .unwrap_or_default();
+                if let Some((g, _)) = r {
                     c.has_remote = g.origin.is_some();
                     c.unsent = if c.has_remote { g.local.len() as i64 } else { 0 };
                     c.upstream = g.upstream;
@@ -289,7 +342,8 @@ impl Changes {
                         if what == "commit" {
                             c.count_commit();
                             c.committed = true;
-                            c.amend = false;
+                            c.clear_sent(cx);
+                            c.last = LastCommit::default();
                         }
                         if what == "continue" || what == "abort" {
                             c.stopped = None;
@@ -309,6 +363,14 @@ impl Changes {
                     }
                     Err(e) => Some(rules::refused(what, &e)),
                 };
+                if c.queued.is_some() && error.is_none() && c.ask.is_none() {
+                    cx.emit(Wrote);
+                    return c.commit_queued(what, cx);
+                }
+                let error = match c.queued.take() {
+                    Some(_) => error.map(rules::uncommitted),
+                    None => error,
+                };
                 c.done = done.filter(|_| error.is_none() && c.ask.is_none());
                 c.refuse(error);
                 cx.emit(Wrote);
@@ -324,7 +386,7 @@ impl Changes {
 
     // Counts the commit just made until git's own counts are read, so that "not pushed" does not come a moment later.
     fn count_commit(&mut self) {
-        let new = i64::from(!self.amend);
+        let new = i64::from(!matches!(self.sending, Some((_, Some(_)))));
         match &mut self.status {
             Some(s) if self.upstream.is_some() => s.ahead += new,
             _ if self.has_remote => self.unsent += new,
@@ -560,7 +622,9 @@ impl Changes {
         if self.busy.is_some() || self.chat.is_empty() || !self.has_changes() || self.stopped.is_some() {
             return;
         }
-        let (api, chat, amend) = (self.api.clone(), self.chat.clone(), self.amend);
+        let (api, chat) = (self.api.clone(), self.chat.clone());
+        let (asked, amends) = (chat.clone(), self.amends());
+        let amend = amends.is_some();
         self.busy = Some("message");
         self.error = None;
         self.done = None;
@@ -568,10 +632,12 @@ impl Changes {
         fetch(
             cx,
             move || api.commit_message(&chat, amend).map_err(|e| e.to_string()),
-            |c, r, cx| {
+            move |c, r, cx| {
                 c.busy = None;
                 match r {
-                    Ok(m) => c.drafted = Some(m),
+                    // Written for a box that is gone.
+                    _ if c.chat != asked || c.amends() != amends => {}
+                    Ok(text) => c.drafted = Some(Draft { text, keys: Keys::End }),
                     Err(e) => c.refuse(Some(rules::refused("message", &e))),
                 }
                 cx.notify();
@@ -584,7 +650,15 @@ impl Changes {
     }
 
     fn text(&self, cx: &App) -> String {
-        self.message.read(cx).value().to_string()
+        match &self.drafted {
+            Some(d) => d.text.clone(),
+            None => self.message.read(cx).value().to_string(),
+        }
+    }
+
+    // The hash of the commit that is being amended.
+    fn amends(&self) -> Option<String> {
+        self.amend.as_ref().map(|a| a.hash.clone())
     }
 
     // With nothing staged, Commit asks to stage every change first.
@@ -593,12 +667,19 @@ impl Changes {
     }
 
     fn commit_then(&mut self, publish: Option<bool>, cx: &mut Context<Self>) {
-        self.publish = publish;
-        if self.text(cx).trim().is_empty() || self.busy.is_some() || self.stopped.is_some() {
+        if self.text(cx).trim().is_empty() || self.stopped.is_some() {
             return;
         }
+        if matches!(self.busy, Some("stage" | "unstage")) {
+            self.queued = Some(publish);
+            return cx.notify();
+        }
+        if self.busy.is_some() {
+            return;
+        }
+        self.publish = publish;
         let unstaged = self.files(false).len();
-        if self.amend || !self.files(true).is_empty() {
+        if self.amend.is_some() || !self.files(true).is_empty() {
             return self.commit_now(false, cx);
         }
         if unstaged == 0 {
@@ -616,8 +697,39 @@ impl Changes {
         cx.notify();
     }
 
+    // The commit that waited for the files to be staged. It reads the lists first, as they say what goes into it.
+    fn commit_queued(&mut self, what: &'static str, cx: &mut Context<Self>) {
+        self.busy = Some(what);
+        cx.notify();
+        let (api, chat) = (self.api.clone(), self.chat.clone());
+        let asked = chat.clone();
+        fetch(
+            cx,
+            move || api.git_status(&chat).map_err(|e| e.to_string()),
+            move |c, r, cx| {
+                c.busy = None;
+                cx.notify();
+                // None after a switch to another chat or a cancelled amend.
+                let queued = c.queued.take().filter(|_| c.chat == asked);
+                match (queued, r) {
+                    (Some(publish), Ok(s)) => {
+                        c.status = Some(s);
+                        c.commit_then(publish, cx);
+                    }
+                    (Some(_), Err(e)) => c.refuse(Some(rules::refused("commit", &e))),
+                    (None, _) => {}
+                }
+                c.refresh(cx);
+            },
+        );
+    }
+
     fn commit_now(&mut self, stage_all: bool, cx: &mut Context<Self>) {
-        let (text, amend) = (self.text(cx), self.amend);
+        if self.busy.is_some() {
+            return;
+        }
+        let (text, amend) = (self.text(cx), self.amends());
+        let sending = (text.clone(), amend.clone());
         let all: Vec<String> = self.files(false).iter().map(|f| f.path.clone()).collect();
         let (publish, upstream) = (self.publish.take(), self.upstream.is_some());
         self.publishes = publish.is_some();
@@ -633,7 +745,10 @@ impl Changes {
                 if stage_all {
                     api.stage(chat, &all, true)?;
                 }
-                api.commit(chat, &text, amend)?;
+                if let Some(hash) = &amend {
+                    amend::still_last(api, chat, hash)?;
+                }
+                api.commit(chat, &text, amend.is_some())?;
                 let step = |name: &'static str, route: &str| {
                     let sent = api.git_post(chat, route, json!({}));
                     sent.err().map(|e| (name, e.to_string()))
@@ -645,6 +760,7 @@ impl Changes {
             },
             cx,
         );
+        self.sending = Some(sending);
     }
 
     fn files(&self, staged: bool) -> Vec<&GitFile> {
@@ -747,12 +863,31 @@ impl Changes {
         }
     }
 
+    fn abort_or_amend(&mut self, _: &AbortOrAmend, window: &mut Window, cx: &mut Context<Self>) {
+        if self.stopped.is_some() {
+            self.ask_abort(cx);
+        } else if self.amend.is_some() {
+            self.write_message(&WriteMessage, window, cx);
+        } else {
+            self.start_amend(cx);
+        }
+    }
+
+    // Escape on the list, which means nothing here without an amend.
+    fn escape(&mut self, _: &CancelAmend, window: &mut Window, cx: &mut Context<Self>) {
+        if self.amend.is_some() {
+            self.cancel_amend(window, cx);
+        } else {
+            cx.propagate();
+        }
+    }
+
     // Why the status could not be read.
     fn unread(&self) -> Option<String> {
         self.unread.as_ref().map(|e| format!("Could not read the changes: {e}"))
     }
 
-    pub fn bridge_state(&self) -> serde_json::Value {
+    pub fn bridge_state(&self, cx: &App) -> serde_json::Value {
         let paths = |staged| self.files(staged).iter().map(|f| f.path.clone()).collect::<Vec<_>>();
         serde_json::json!({
             "branch": self.status.as_ref().map(|s| &s.branch),
@@ -764,7 +899,10 @@ impl Changes {
             "errorText": self.error.as_ref().and_then(|e| e.raw.as_deref()),
             "done": self.done.map(|d| rules::done_text(d, self.unpushed()).0),
             "busy": self.busy,
-            "amend": self.amend,
+            "amend": self.amend.as_ref().map(|a| &a.title),
+            "noAmend": self.last.blocked,
+            "message": self.text(cx),
+            "queued": self.queued.is_some(),
             "stopped": self.halted().map(|s| rules::stopped_text(s, self.conflicts().count())),
             "ask": self.ask.as_ref().map(|a| &a.title),
             "unpushed": self.unpushed(),

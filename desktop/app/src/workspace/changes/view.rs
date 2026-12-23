@@ -9,7 +9,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::rules::{self, Next, SUBJECT_MAX, Stopped};
-use super::{AskRun, CONTEXT, Changes, NextChange, OpenDiff, PreviousChange, ShowHistory, StepDiff};
+use super::{AskRun, CONTEXT, Changes, Draft, Keys, NextChange, OpenDiff, PreviousChange, ShowHistory, StepDiff};
 use crate::net::GitFile;
 use crate::sidebar::parts;
 use crate::theme::dialog::Dialog;
@@ -49,12 +49,23 @@ fn tone(letter: &str, c: &Colors) -> Hsla {
     }
 }
 
+// Amend's entry in the menu, whose tooltip says why it is off.
+fn amend_item(why: Option<&'static str>) -> PopupMenuItem {
+    let Some(why) = why else {
+        return kit::menu_item("Amend Last Commit", "A", false);
+    };
+    PopupMenuItem::element(move |_, cx| kit::menu_row("Amend Last Commit", "A", cx).id("scm-amend").tip(why))
+        .accessibility_label("Amend Last Commit")
+        .disabled(true)
+}
+
 impl Changes {
     fn title_row(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
         let me = cx.entity().downgrade();
         let idle = self.busy.is_none();
         let halted = self.stopped.is_some();
-        let amend = self.amend;
+        let amend = self.amend.is_some();
+        let why = self.last.blocked.filter(|_| !amend);
         let has_head = self.status.as_ref().is_some_and(|s| !s.branch.is_empty());
         parts::title("Source control", c)
             .child(div().flex_1())
@@ -70,26 +81,37 @@ impl Changes {
                     .ghost()
                     .xsmall()
                     .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| {
-                        let item = |label: &'static str, run: fn(&mut Changes, &mut Context<Changes>)| {
+                        let run = |item: PopupMenuItem, run: fn(&mut Changes, &mut Context<Changes>)| {
                             let me = me.clone();
-                            PopupMenuItem::new(label).disabled(!idle).on_click(move |_, _, cx| {
+                            item.on_click(move |_, _, cx| {
                                 let _ = me.update(cx, run);
                             })
                         };
+                        let item = |label: &'static str, key: &'static str, act| {
+                            run(kit::menu_item(label, key, false).disabled(!idle), act)
+                        };
+                        let amends = amend_item(why);
+                        let amends = if !idle || !has_head || halted {
+                            amends.disabled(true)
+                        } else {
+                            amends
+                        };
                         m.min_w(px(180.))
-                            .item(item("View History", |_, cx| cx.emit(ShowHistory)))
+                            .item(item("View History", "H", |_, cx| cx.emit(ShowHistory)))
                             .separator()
-                            .item(item("Fetch", Changes::fetch_remote))
-                            .item(item("Pull", Changes::pull).disabled(!idle || halted))
-                            .item(item("Push", Changes::push).disabled(!idle || halted))
+                            .item(item("Fetch", "", Changes::fetch_remote))
+                            .item(item("Pull", "U", Changes::pull).disabled(!idle || halted))
+                            .item(item("Push", "P", Changes::push).disabled(!idle || halted))
                             .separator()
                             .item(
-                                item("Amend Last Commit", |ch, cx| {
-                                    ch.amend = !ch.amend;
-                                    cx.notify();
+                                run(amends, |ch, cx| {
+                                    if ch.amend.is_some() {
+                                        ch.end_amend(cx);
+                                    } else {
+                                        ch.start_amend(cx);
+                                    }
                                 })
-                                .checked(amend)
-                                .disabled(!idle || !has_head || halted),
+                                .checked(amend),
                             )
                     }),
             )
@@ -175,9 +197,9 @@ impl Changes {
         let text = self.text(cx);
         let changed = self.has_changes();
         let can_commit =
-            self.busy.is_none() && self.ask.is_none() && !text.trim().is_empty() && (changed || self.amend);
+            self.busy.is_none() && self.ask.is_none() && !text.trim().is_empty() && (changed || self.amend.is_some());
         let count = rules::subject_len(&text);
-        let amend = self.amend;
+        let amend = self.amend.is_some();
         let verb = if amend { "Amend" } else { "Commit" };
         let writing = self.busy == Some("message");
         let message = div()
@@ -287,8 +309,36 @@ impl Changes {
             .px(tokens::SPACE_12)
             .pt(tokens::SPACE_4)
             .pb(tokens::SPACE_8)
+            .children(self.amend_line(c, cx))
             .child(message)
             .child(button)
+    }
+
+    // Which commit the message in the box belongs to, with the way back.
+    fn amend_line(&self, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
+        let a = self.amend.as_ref()?;
+        let hash = a.hash.get(..7).unwrap_or(&a.hash);
+        Some(
+            div()
+                .flex()
+                .items_center()
+                .gap(tokens::SPACE_8)
+                .child(
+                    div()
+                        .id("scm-amends")
+                        .flex_1()
+                        .min_w_0()
+                        .truncate()
+                        .text_color(c.fg)
+                        .child(format!("Amending “{}”", a.title))
+                        .tip(format!("{hash} • {}", a.title)),
+                )
+                .child(
+                    kit::button("scm-amend-cancel", "Cancel", c)
+                        .tip("Cancel (Escape)")
+                        .on_click(cx.listener(|ch, _, window, cx| ch.cancel_amend(window, cx))),
+                ),
+        )
     }
 
     // What git stopped in and how many files are left, with the way back, and the button that goes on once none is.
@@ -347,7 +397,11 @@ impl Changes {
 
     // How the last commit, push or pull went, or what runs now, with the step that comes after it.
     fn note(&self, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
-        let doing = self.busy.and_then(|what| rules::doing(what, self.publishes));
+        let doing = if self.queued.is_some() {
+            Some("Commits when staging is done")
+        } else {
+            self.busy.and_then(|what| rules::doing(what, self.publishes))
+        };
         let (line, ink, next) = if let Some(e) = &self.error {
             (e.line.clone(), c.err, e.next)
         } else if let Some(doing) = doing {
@@ -730,25 +784,28 @@ impl Changes {
 impl Render for Changes {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if std::mem::take(&mut self.committed) {
-            self.message.update(cx, |m, cx| m.set_value("", window, cx));
             // The list hears p for Push, and the box may be gone.
             if self.message.focus_handle(cx).is_focused(window) {
                 self.focus.focus(window, cx);
             }
         }
-        if let Some(text) = self.drafted.take() {
-            // Ready to be changed, unless the keys went to another part of the window meanwhile.
-            let here = self.focus.contains_focused(window, cx);
+        if let Some(Draft { text, keys }) = self.drafted.take() {
+            let takes = match keys {
+                Keys::Stay => false,
+                Keys::End => self.focus.contains_focused(window, cx),
+                Keys::Title => true,
+            };
             self.message.update(cx, |m, cx| {
-                let end = text.len();
+                let title = text.find('\n').filter(|_| keys == Keys::Title);
+                let end = title.unwrap_or(text.len());
                 m.set_value(text, window, cx);
                 m.set_selected_range(end..end, cx);
-                if here {
+                if takes {
                     m.focus(window, cx);
                 }
             });
         }
-        let placeholder = rules::placeholder(self.amend);
+        let placeholder = rules::placeholder(self.amend.is_some());
         if self.placeholder != placeholder {
             self.placeholder = placeholder.clone();
             self.message
@@ -760,7 +817,8 @@ impl Render for Changes {
         let changes = self.section(false, keys, &c, cx);
         // Nothing to commit has no commit box, unless a message was typed or the last commit is amended.
         let halted = self.halted();
-        let commits = halted.is_none() && (self.amend || !self.text(cx).trim().is_empty() || self.has_changes());
+        let commits =
+            halted.is_none() && (self.amend.is_some() || !self.text(cx).trim().is_empty() || self.has_changes());
         let empty = self.status.as_ref().is_some_and(|s| s.files.is_empty());
         div()
             .key_context(CONTEXT)
@@ -780,9 +838,10 @@ impl Render for Changes {
             .on_action(cx.listener(|_, _: &super::ViewHistory, _, cx| cx.emit(ShowHistory)))
             .on_action(cx.listener(|ch, _: &super::KeepMine, _, cx| ch.take_picked("ours", cx)))
             .on_action(cx.listener(|ch, _: &super::TakeTheirs, _, cx| ch.take_picked("theirs", cx)))
-            .on_action(cx.listener(|ch, _: &super::AbortStopped, _, cx| ch.ask_abort(cx)))
+            .on_action(cx.listener(Self::abort_or_amend))
+            .on_action(cx.listener(Self::escape))
             .on_action(cx.listener(|ch, _: &super::FinishStopped, _, cx| ch.end("continue", cx)))
-            .on_action(cx.listener(|ch, _: &Escape, window, cx| ch.focus.focus(window, cx)))
+            .on_action(cx.listener(|ch, _: &Escape, window, cx| ch.cancel_amend(window, cx)))
             .on_action(cx.listener(|_, _: &NextChange, _, cx| cx.emit(StepDiff(true))))
             .on_action(cx.listener(|_, _: &PreviousChange, _, cx| cx.emit(StepDiff(false))))
             .flex()

@@ -29,7 +29,12 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
   the folder while the pointer is on it
 - **Commit box**, shown while there is something to commit: the message, Commit, Commit & Push and Commit & Sync. The sparkle button writes a message and puts the caret in it: the
   server reads the staged diff, or the unstaged one with nothing staged, and asks Haiku in one turn for a subject of at most
-  50 characters in the style of the last 10 (`history/commitMessage.ts`)
+  50 characters in the style of the last 10 (`history/commitMessage.ts`). ⌘Enter while files are being staged commits once
+  they are, and not at all when the stage fails
+- **Amend** (`amend.rs`): `a` or Amend Last Commit in the ··· menu puts the last commit's whole message in the box, with the
+  commit named above it and Cancel. Cancel, Escape and a switch to another chat bring back what stood in the box before; a
+  message you had changed returns with the next Amend of that commit. The entry is off for a pushed commit and for a merge,
+  and its tooltip says why. An amend is refused when another commit came on top meanwhile
 - **Sync**: Pull shows when the branch is behind. Push shows when there are commits to send, also on a branch that was never
   pushed, where it makes the branch on `origin`; Fetch and Amend Last Commit are in the ··· menu. Pull only moves the branch forward
   while all your commits are pushed. With commits of your own it merges (`pull-merge`), and so does Commit & Sync. Push never

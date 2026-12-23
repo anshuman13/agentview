@@ -123,6 +123,7 @@ All other keys go to the shell.
 | c / g | Source control | Write the commit message, or have it written and then change it; Escape goes back to the same file |
 | ⌘Enter / ⇧⌘Enter | Source control, the message | Commit, or commit and push; then the list has the keys |
 | p / u | Source control | Push, pull |
+| a | Source control | Amend the last commit, starting from its message; Escape gives it up and brings back what you had typed |
 | Enter, m / t | Source control, a file in conflict | Open it at its first conflict; in a merge keep my side or take theirs |
 | ⌘Enter / a | Source control, git stopped on conflicts | Finish once no conflict is left, or abort (asks first) |
 | h | Source control | Show the history, which then has the keys |

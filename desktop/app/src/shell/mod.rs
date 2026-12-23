@@ -1237,7 +1237,7 @@ impl Shell {
             "explorerRows": ws.explorer.read(cx).rows.iter().map(|r| &r.path).collect::<Vec<_>>(),
             "switcher": switcher.open.then(|| switcher.shown()),
             "searchHits": ws.search.read(cx).hits.len(),
-            "changes": ws.changes.read(cx).bridge_state(),
+            "changes": ws.changes.read(cx).bridge_state(cx),
             "history": ws.show_history.then(|| ws.history.read(cx).bridge_state()),
             "terminal": ws.terminal.read(cx).bridge_state(cx),
             "hub": self.hub.read(cx).bridge_state(),

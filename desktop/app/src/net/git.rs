@@ -116,6 +116,8 @@ pub struct CommitFile {
 pub struct CommitDetails {
     // The whole message, its title included.
     pub message: String,
+    #[serde(default)]
+    pub parents: Vec<String>,
     pub files: Vec<CommitFile>,
 }
 
