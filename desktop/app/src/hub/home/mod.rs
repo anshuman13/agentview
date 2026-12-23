@@ -41,6 +41,8 @@ actions!(home, [TickTask]);
 pub const CONTEXT: &str = "Home";
 const SEEN_FILE: &str = "gpui-home.json";
 const NO_TIME: &str = "No time left for it";
+// How long the line at the foot stands.
+const NOTE_FOR: Duration = Duration::from_secs(8);
 const TIME_W: Pixels = px(44.);
 // What stands before every title in Today: the column of the times, then that of the checks beside a time.
 const LEAD_W: Pixels = px(70.);
@@ -73,7 +75,8 @@ pub struct Home {
     seen: Vec<String>,
     reading: Vec<Row>,
     plan: Option<Vec<(String, Span)>>,
-    note: Option<String>,
+    // The line at the foot, and what takes it away.
+    note: Option<(String, Task<()>)>,
     scroll: ScrollHandle,
     _subs: [Subscription; 4],
     _tick: Entity<Every>,
@@ -157,11 +160,23 @@ impl Home {
         self.hub.update(cx, |h, cx| h.update(row, patch, cx));
     }
 
+    fn say(&mut self, note: String, cx: &mut Context<Self>) {
+        let leaves = cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(NOTE_FOR).await;
+            let _ = this.update(cx, |h, cx| {
+                h.note = None;
+                cx.notify();
+            });
+        });
+        self.note = Some((note, leaves));
+        cx.notify();
+    }
+
     fn start_plan(&mut self, cx: &mut Context<Self>) {
         let t = self.now(cx);
         let plan = propose(&t.meetings_today, &t.todo, now_ms());
         if plan.is_empty() {
-            self.note = Some("No estimated task fits the free time today".into());
+            self.say("No estimated task fits the free time today".into(), cx);
             self.plan = None;
         } else {
             self.plan = Some(plan);
@@ -181,7 +196,7 @@ impl Home {
                 self.edit(r, json!({ "at": span.0 }), cx);
             }
         }
-        self.note = Some(format!("Planned {}", plural(take.len(), "task")));
+        self.say(format!("Planned {}", plural(take.len(), "task")), cx);
         self.plan = (!left.is_empty()).then_some(left);
         cx.notify();
     }
@@ -210,7 +225,7 @@ impl Home {
             "headline": t.headline,
             "reading": self.reading.len(),
             "plan": self.plan.as_ref().map(|p| p.iter().map(|(k, s)| json!([k, clock(s.0), clock(s.1)])).collect::<Vec<_>>()),
-            "note": self.note,
+            "note": self.note.as_ref().map(|n| &n.0),
         })
     }
 }
@@ -618,7 +633,7 @@ impl Render for Home {
             kit::button("plan-day", "Plan your day", &c).on_click(cx.listener(|h, _, _, cx| h.start_plan(cx)))
         });
         let top = kit::title_bar(date, None, &c).children(plan);
-        let note = self.note.clone().map(|n| {
+        let note = self.note.as_ref().map(|n| n.0.clone()).map(|n| {
             let close = kit::icon_button("home-note-close", "close", &c).on_click(cx.listener(|h, _, _, cx| {
                 h.note = None;
                 cx.notify();
