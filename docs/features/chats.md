@@ -60,13 +60,13 @@ Redacted blocks arrive empty and Codex chats send none.
   under it, and nothing else. A click on a text puts it in the box; they hide once something is typed
 - **Header**: the title on one line, in full in its tooltip, and for a chat started from another one a back arrow with
   "Started from <title>"
-- **Permission card** (`ask.rs`): the command, an edit's path with its removed and added lines, a new file's path and text
-  (`changes` in `pending.rs`, `Snippet` in `diff/`), or each input of any other tool, up to 8 lines and then Show all. A
+- **Permission card** (`composer/ask.rs`): the command, an edit's path with its removed and added lines, a new file's path and text
+  (`changes` in `composer/pending.rs`, `Snippet` in `diff/`), or each input of any other tool, up to 8 lines and then Show all. A
   request for several files, as Codex makes, shows each under its own path in one text that scrolls. A path says "New",
   "Deleted", "Moved to ..." or "every match" (the text is replaced everywhere in the file) where that holds, on the
   phone too (`edit-files.json`). A plan,
   or a text that shows in full, takes the height the window has left and scrolls; the buttons and the box stay in view
-  (`plan_room` in `pending.rs`). The buttons are Allow, Always allow and Deny, or Approve and Keep planning for a plan
+  (`plan_room` in `composer/pending.rs`). The buttons are Allow, Always allow and Deny, or Approve and Keep planning for a plan
 - A new permission takes the keys, unless you are typing: they scroll it, a typed letter opens the field for the reason, and
   Enter alone never allows. ⌘Y, ⇧⌘Y and ⌘D answer the first one from anywhere on the chat's page. A key that allows does
   nothing in the first 0.4 s of a card, so one that is held does not allow the next request too. Deny and Keep planning
@@ -137,11 +137,11 @@ Redacted blocks arrive empty and Codex chats send none.
   mode, model, Keep, Undo, or opening a chat that fails says so on that line and leaves the card, choice or chat as it was
 - **Attach and paste**: a file that cannot be read or uploaded is named under the box with the reason ("Not attached:
   a.txt (permission denied)"); the others still get their marks
-- **Suggestions** (`suggest.rs`): `/` lists the session's commands, `@` the folder's files and `@chat:` the other saved
+- **Suggestions** (`composer/suggest.rs`): `/` lists the session's commands, `@` the folder's files and `@chat:` the other saved
   chats with their folder, at most 8 by best match. Up and Down move, Enter, Tab or a click takes the row, Escape or a
   click elsewhere closes the list until the word changes. A recalled prompt or a draft opens it only once it is typed in.
   A path with a space goes in as `@"my file.md"` (`file-mention.json`). Enter on a command typed in full sends it
-- **Sent prompts** (`history.rs`): Up in an empty box steps back through this chat's prompts, then the last 50 sent from
+- **Sent prompts** (`composer/history.rs`): Up in an empty box steps back through this chat's prompts, then the last 50 sent from
   any chat (`gpui-prompts.json` in the data folder), and Down comes forward to the empty box. Shift+Tab sets the next
   permission mode
 - **Ask**: a question sent again unchanged after a failure keeps its id, and the server opens the chat it already started

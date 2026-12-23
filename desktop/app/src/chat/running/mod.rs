@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use rules::{Act, Item};
 
-use super::ask::Asks;
+use super::composer::ask::Asks;
 use crate::protocol::{ClientMessage, SpawnedBuild};
 use crate::shell::wake::{self, Ticking};
 use crate::store::{Changed, Store};
@@ -218,7 +218,7 @@ impl Running {
     }
 
     #[cfg(test)]
-    pub fn cards(&self) -> Vec<gpui_kit::Entity<super::ask::AskCard>> {
+    pub fn cards(&self) -> Vec<gpui_kit::Entity<super::composer::ask::AskCard>> {
         self.asks.cards().collect()
     }
 

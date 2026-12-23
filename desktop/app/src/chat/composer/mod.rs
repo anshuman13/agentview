@@ -1,5 +1,13 @@
 // The message box under the transcript: Enter sends, Shift+Enter adds a line, Escape stops the turn, Up and Down step
-// through sent prompts and Shift+Tab changes the permission mode. `suggest.rs` is the list for `/` and `@`.
+// through sent prompts and Shift+Tab changes the permission mode. `suggest.rs` is the list for `/` and `@`,
+// `ask.rs` the question and permission cards over the box.
+pub(super) mod ask;
+#[cfg(test)]
+mod ask_tests;
+mod history;
+pub(super) mod pending;
+mod suggest;
+
 use std::time::Instant;
 
 use gpui_kit::component::button::{Button, ButtonVariants};
@@ -11,15 +19,13 @@ use gpui_kit::component::{Side, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::head::{
+use crate::chat::head::{
     Model, account_choices, can, context_percent, effort_choices, effort_label, mode_choices, mode_icon, mode_label,
     model_choices, model_label, model_row, newest_models, next_mode,
 };
-use super::history::{self, Past};
-use super::suggest::{Kind, Suggest};
-use super::timeline::icon;
-use super::voice::{self, Heard, Listening, Restarts, Words};
-use super::waiting::{self, Ask};
+use crate::chat::timeline::icon;
+use crate::chat::voice::{self, Heard, Listening, Restarts, Words};
+use crate::chat::waiting::{self, Ask};
 use crate::design::step::{DesignStep, rules::asks_for_version};
 use crate::net::by_reason;
 use crate::protocol::ClientMessage;
@@ -29,6 +35,8 @@ use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, tokens};
 use crate::workspace::files::fetch;
 use crate::workspace::terminal::rules::shell_command;
+use history::Past;
+use suggest::{Kind, Suggest};
 
 // What sending `text` posts: a new turn when idle. While a turn runs it stops the turn and sends with `stop`, else it
 // queues the text.
@@ -1009,7 +1017,7 @@ impl Render for Composer {
                 .child(icon("arrow-down", px(12.), c.fg))
                 .child("Jump to latest")
                 .tip("Jump to latest (End)")
-                .on_click(|_, window, cx| window.dispatch_action(Box::new(super::ToLatest), cx))
+                .on_click(|_, window, cx| window.dispatch_action(Box::new(crate::chat::ToLatest), cx))
         });
         div()
             // Its own keys while held: shell/repeat.rs.

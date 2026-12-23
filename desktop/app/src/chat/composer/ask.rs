@@ -12,11 +12,11 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::json;
 
-use super::above::SHARE;
-use super::build::PANEL_W;
 use super::pending::{Picks, answers, asked, changes, pick, plan_room, sends_on_click};
-use super::rows::step_label;
-use super::{Transcript, timeline};
+use crate::chat::above::SHARE;
+use crate::chat::build::PANEL_W;
+use crate::chat::rows::step_label;
+use crate::chat::{Transcript, note, timeline};
 use crate::diff::{SNIPPET_H, Snippet};
 use crate::protocol::{ClientMessage, PendingOption, PendingQuestion, PendingRequest};
 use crate::store::{Chats, Store};
@@ -566,7 +566,7 @@ impl AskCard {
                         } else {
                             format!("{n} more lines")
                         };
-                        super::note(more, c.fg_muted)
+                        note(more, c.fg_muted)
                     }))
             }))
     }
@@ -697,7 +697,7 @@ impl AskCard {
         let reason = self.fields.first().filter(|_| self.denying);
         let mut out = vec![head(title.clone(), c).into_any_element()];
         out.extend(body.map(IntoElement::into_any_element));
-        out.extend(detail.clone().map(|d| super::note(d, c.fg_muted)));
+        out.extend(detail.clone().map(|d| note(d, c.fg_muted)));
         out.push(buttons.into_any_element());
         out.extend(reason.map(|f| div().flex().child(field(f)).into_any_element()));
         out
@@ -811,7 +811,7 @@ impl AskCard {
             .collect();
         let several = question
             .multi_select
-            .then(|| super::note("Choose one or more".into(), c.fg_muted));
+            .then(|| note("Choose one or more".into(), c.fg_muted));
         div()
             .flex()
             .flex_col()
@@ -986,7 +986,7 @@ impl Render for AskCard {
             .border_color(c.border_strong)
             .text_size(tokens::TEXT_BODY)
             .children(body)
-            .children(self.failed.clone().map(|e| super::note(e, c.err)))
+            .children(self.failed.clone().map(|e| note(e, c.err)))
             .when(self.scrolls(), |d| {
                 let this = cx.entity().downgrade();
                 d.relative().on_prepaint(move |b, window, cx| {

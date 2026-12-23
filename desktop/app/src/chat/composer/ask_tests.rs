@@ -4,8 +4,8 @@ use std::time::Duration;
 use gpui_kit::{AppContext, Entity, TestAppContext, VisualTestContext, WindowAppearance};
 use serde_json::{Value, json};
 
-use super::Transcript;
 use super::ask::AskCard;
+use crate::chat::Transcript;
 use crate::net::{Api, StreamEvent};
 use crate::protocol::{ClientMessage, parse_message};
 use crate::shell::wake;

@@ -1,18 +1,15 @@
 // The open chat's transcript: a virtualized list of its events, pinned to the bottom while there, paging older
 // events in at the top. Under it, over the box: what the agent asks, what runs and what waits.
 mod above;
-mod ask;
 mod build;
 mod composer;
 mod find;
 mod fitted;
 mod fold;
 pub(crate) mod head;
-mod history;
 mod learned;
 mod marked;
 mod paging;
-mod pending;
 mod place;
 mod retry;
 mod review;
@@ -20,16 +17,15 @@ mod row;
 mod rows;
 mod running;
 mod start;
-mod suggest;
 pub(crate) mod timeline;
 mod voice;
 mod waiting;
 
-pub use ask::{Allow, AlwaysAllow, Deny};
 pub use build::{Build, Stand, names_task, plain_name};
+pub use composer::ask::{Allow, AlwaysAllow, Deny};
+pub use composer::pending::{Picks, answers, asked, pick, sends_on_click};
 pub use composer::{Composer, message};
 pub use paging::{PageDown, PageUp, ToLatest, init};
-pub use pending::{Picks, answers, asked, pick, sends_on_click};
 pub use rows::{Kind, Row, line_count, plan, rows, step_label};
 pub(crate) use timeline::markdown;
 
@@ -42,8 +38,8 @@ use gpui_kit::component::message_scroller::{MessageScroller, MessageScrollerStat
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use ask::{AskCard, Asks};
 use build::{BuildLine, Room};
+use composer::ask::{AskCard, Asks};
 use find::Find;
 use fitted::Fitted;
 use learned::LearnedLine;
@@ -772,7 +768,5 @@ impl Render for Transcript {
     }
 }
 
-#[cfg(test)]
-mod ask_tests;
 #[cfg(test)]
 mod tests;

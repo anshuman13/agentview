@@ -16,7 +16,7 @@ pub(super) const KEPT: Pixels = px(48.);
 pub(super) const FRAMES: usize = 40;
 
 pub fn init(cx: &mut App) {
-    super::ask::init(cx);
+    super::composer::ask::init(cx);
     super::marked::init(cx);
     cx.bind_keys([
         KeyBinding::new("pageup", PageUp, Some(CONTEXT)),
