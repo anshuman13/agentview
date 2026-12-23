@@ -122,9 +122,7 @@ fun editPreview(p: Pending.Permission): AskPreview? {
     val changed = edits.flatMap { e -> lineDiff(e.old, e.new).filter { it.mark != ' ' } }
     val counts = "+${changed.count { it.mark == '+' }} -${changed.count { it.mark == '-' }}"
     val names = shortNames(edits)
-    val file = edits.firstOrNull()
-    val mark = file?.mark?.takeIf { it in ONE_FILE_MARKS }?.let { " · $it" }.orEmpty()
-    val one = (file?.path ?: p.input.s("file_path")).substringAfterLast('/') + mark
+    val one = oneName(edits) ?: p.input.s("file_path").substringAfterLast('/')
     val title = if (names.size > 1) "Change ${names.size} files $counts" else "${p.toolName} $one $counts"
 
     val listed = if (names.size > 1 || edits.any { it.to.isNotEmpty() }) names else emptyList()
@@ -135,6 +133,16 @@ fun editPreview(p: Pending.Permission): AskPreview? {
     val detail = lines.joinToString("\n").ifEmpty { if (complete) "" else OPEN_FOR_ALL }
     return AskPreview(title, detail, complete, if (names.size > 1) names.joinToString() else "")
 }
+
+// The name in the title of a request for one file; where it moves stands in the text.
+private fun oneName(edits: List<FileEdit>): String? = perFile(edits).firstOrNull()?.let {
+    val mark = if (it.mark in ONE_FILE_MARKS) it.mark else ""
+    it.copy(path = it.path.substringAfterLast('/'), mark = mark, to = "").title
+}
+
+// Several edits of one file as one, which says "every match" when one of them does.
+private fun perFile(edits: List<FileEdit>) =
+    edits.groupBy { Triple(it.path, it.mark, it.to) }.values.map { same -> same[0].copy(all = same.any { it.all }) }
 
 private fun editLines(names: List<String>, changed: List<DiffLine>): List<String> {
     val room = PREVIEW_LINES - names.sumOf(::rows)
@@ -174,7 +182,7 @@ private fun shortNames(edits: List<FileEdit>): List<String> {
     val folders = edits.flatMap { listOf(it.path, it.to) }.filter { it.isNotEmpty() }.map { it.split('/').dropLast(1) }
     val shared = folders.reduceOrNull { a, b -> a.zip(b).takeWhile { (x, y) -> x == y }.map { it.first } }.orEmpty()
     fun short(path: String) = path.split('/').drop(shared.size).joinToString("/")
-    return edits.distinctBy { it.title }.map { it.copy(path = short(it.path), to = short(it.to)).title }
+    return perFile(edits).map { it.copy(path = short(it.path), to = short(it.to)).title }
 }
 
 suspend fun noticeAsk(remote: NoticeRemote, n: Notice): Notice {

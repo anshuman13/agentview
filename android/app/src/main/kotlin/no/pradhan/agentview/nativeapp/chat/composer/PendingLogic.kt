@@ -2,14 +2,25 @@ package no.pradhan.agentview.nativeapp.chat.composer
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.net.providerModes
 
 private const val QUOTE_MAX = 80
 
 // What a request changes in one file. `mark` is "New", "Deleted" or "Moved to" with the place `to`, else empty.
-data class FileEdit(val path: String, val mark: String, val to: String, val old: String, val new: String) {
-    val title get() = listOf(path, "$mark $to".trim()).filter(String::isNotEmpty).joinToString(" · ")
+data class FileEdit(
+    val path: String,
+    val mark: String,
+    val to: String,
+    val old: String,
+    val new: String,
+    // The text is replaced everywhere in the file.
+    val all: Boolean
+) {
+    val title get() = listOf(path, "$mark $to".trim(), if (all) "every match" else "")
+        .filter(String::isNotEmpty).joinToString(" · ")
 }
 
 // Desktop chat/pending.rs changes: one per edit of an edit request. An edit without a path is of the request's.
@@ -23,7 +34,8 @@ fun editFiles(tool: String, input: JsonObject): List<FileEdit> {
             else -> if (to.isEmpty()) "" else "Moved to"
         }
         val path = it.s("file_path").ifEmpty { input.s("file_path") }
-        FileEdit(path, mark, to, it.s("old_string"), it.s(if (tool == "Write") "content" else "new_string"))
+        val all = (it["replace_all"] as? JsonPrimitive)?.booleanOrNull == true
+        FileEdit(path, mark, to, it.s("old_string"), it.s(if (tool == "Write") "content" else "new_string"), all)
     }
 }
 

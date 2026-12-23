@@ -216,6 +216,34 @@ class NoticeActionsTest {
         assertEquals("a/x.ts · Moved to b/x.ts", one.detail)
     }
 
+    @Test fun anEditOfEveryMatchSaysSoAndTheWordsTakeRoom() {
+        val n = shared("an edit of every match says so")
+        assertEquals("Edit login.ts · every match +1 -1", n.title)
+        assertTrue(n.allow)
+        fun named(all: Boolean) = asked("Edit", replacing("/r/session-storage.ts", all))
+        assertTrue(named(all = false).allow)
+        assertEquals("the title is cut", false, named(all = true).allow)
+    }
+
+    @Test fun ofSeveralFilesTheOneWithEveryMatchSaysSo() {
+        val n = shared("of several files only the one with every match says so")
+        assertEquals("Change 2 files +2 -2", n.title)
+        assertEquals("login.ts · every match, session.ts", n.body)
+        assertEquals(listOf("login.ts · every match", "session.ts"), n.detail.lines().take(2))
+        assertTrue(n.allow)
+    }
+
+    @Test fun twoEditsOfOneFileAreStillOneFile() {
+        val rows = listOf(replacing("/r/a.ts", all = false), replacing("/r/a.ts", all = true))
+        val n = asked("MultiEdit", JsonObject(mapOf("edits" to JsonArray(rows))))
+        assertEquals("MultiEdit a.ts · every match +2 -2", n.title)
+    }
+
+    private fun replacing(path: String, all: Boolean) = JsonObject(
+        mapOf("file_path" to path, "old_string" to "a", "new_string" to "b").mapValues { JsonPrimitive(it.value) } +
+            ("replace_all" to JsonPrimitive(all))
+    )
+
     @Test fun filesWithTheSameNameShowTheirFolders() {
         val n = files("MultiEdit", mapOf("file_path" to "/r/src/a/index.ts"), mapOf("file_path" to "/r/src/b/index.ts"))
         assertEquals("a/index.ts\nb/index.ts", n.detail)

@@ -342,7 +342,8 @@ class SharedCasesTest {
     @Test fun editFileCases() {
         for (c in cases("edit-files")) {
             val expected = c.getValue("files").jsonArray.map { it.jsonObject }.map {
-                FileEdit(it.str("path"), it.str("mark"), it.str("to"), it.str("old"), it.str("new"))
+                val all = it.getValue("all").jsonPrimitive.boolean
+                FileEdit(it.str("path"), it.str("mark"), it.str("to"), it.str("old"), it.str("new"), all)
             }
             assertEquals(c.str("name"), expected, editFiles(c.str("tool"), c.getValue("input").jsonObject))
         }

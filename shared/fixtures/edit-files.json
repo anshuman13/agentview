@@ -54,21 +54,24 @@
         "mark": "",
         "to": "",
         "old": "const ttl = 0;",
-        "new": "const ttl = 1;"
+        "new": "const ttl = 1;",
+        "all": false
       },
       {
         "path": "/repo/src/session.ts",
         "mark": "New",
         "to": "",
         "old": "",
-        "new": "export const day = 1;"
+        "new": "export const day = 1;",
+        "all": false
       },
       {
         "path": "/repo/src/old.ts",
         "mark": "Deleted",
         "to": "",
         "old": "export const gone = 1;",
-        "new": ""
+        "new": "",
+        "all": false
       }
     ]
   },
@@ -115,14 +118,16 @@
         "mark": "Moved to",
         "to": "/repo/src/session.ts",
         "old": "",
-        "new": ""
+        "new": "",
+        "all": false
       },
       {
         "path": "/repo/src/login.ts",
         "mark": "Deleted",
         "to": "",
         "old": "",
-        "new": ""
+        "new": "",
+        "all": false
       }
     ]
   },
@@ -150,7 +155,8 @@
         "mark": "Deleted",
         "to": "",
         "old": "export const gone = 1;",
-        "new": ""
+        "new": "",
+        "all": false
       }
     ]
   },
@@ -176,14 +182,16 @@
         "mark": "",
         "to": "",
         "old": "a",
-        "new": "b"
+        "new": "b",
+        "all": false
       },
       {
         "path": "/repo/src/login.ts",
         "mark": "",
         "to": "",
         "old": "c",
-        "new": ""
+        "new": "",
+        "all": false
       }
     ]
   },
@@ -201,7 +209,67 @@
         "mark": "",
         "to": "",
         "old": "a",
-        "new": "b"
+        "new": "b",
+        "all": false
+      }
+    ]
+  },
+  {
+    "name": "an edit of every match says so",
+    "tool": "Edit",
+    "input": {
+      "file_path": "/repo/src/login.ts",
+      "old_string": "ttl",
+      "new_string": "maxAge",
+      "replace_all": true
+    },
+    "files": [
+      {
+        "path": "/repo/src/login.ts",
+        "mark": "",
+        "to": "",
+        "old": "ttl",
+        "new": "maxAge",
+        "all": true
+      }
+    ]
+  },
+  {
+    "name": "of several files only the one with every match says so",
+    "tool": "MultiEdit",
+    "input": {
+      "file_path": "/repo/src/login.ts",
+      "edits": [
+        {
+          "file_path": "/repo/src/login.ts",
+          "old_string": "ttl",
+          "new_string": "maxAge",
+          "replace_all": true
+        },
+        {
+          "file_path": "/repo/src/session.ts",
+          "old_string": "a",
+          "new_string": "b",
+          "replace_all": false
+        }
+      ]
+    },
+    "files": [
+      {
+        "path": "/repo/src/login.ts",
+        "mark": "",
+        "to": "",
+        "old": "ttl",
+        "new": "maxAge",
+        "all": true
+      },
+      {
+        "path": "/repo/src/session.ts",
+        "mark": "",
+        "to": "",
+        "old": "a",
+        "new": "b",
+        "all": false
       }
     ]
   }

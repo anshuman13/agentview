@@ -140,7 +140,10 @@ mod tests {
         for c in &cases {
             let got: Vec<Value> = changes(c["tool"].as_str().unwrap(), &c["input"])
                 .iter()
-                .map(|f| serde_json::json!({ "path": f.path, "mark": f.mark, "to": f.to, "old": f.old, "new": f.new }))
+                .map(|f| {
+                    let (path, mark, to) = (f.path, f.mark, f.to);
+                    serde_json::json!({ "path": path, "mark": mark, "to": to, "old": f.old, "new": f.new, "all": f.all })
+                })
                 .collect();
             assert_eq!(Value::from(got), c["files"], "{}", c["name"]);
         }

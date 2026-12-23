@@ -147,7 +147,7 @@ class ChatStatesScreenshotTest {
     @Test fun aRequestNamesEveryFile() {
         val edits = JsonArray(
             listOf(
-                fileEdit("src/login.ts", "export const ttl = 0;", "export const ttl = 86_400;"),
+                JsonObject(fileEdit("src/login.ts", "ttl", "maxAge") + ("replace_all" to JsonPrimitive(true))),
                 fileEdit("src/config.ts", "", "export const HOUR = 3_600;", "add"),
                 fileEdit("src/legacy/cookies.ts", "export const cookie = 'session';", "", "delete")
             )
