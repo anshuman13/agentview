@@ -193,6 +193,9 @@ impl Grid {
             if f.contains(Flags::INVERSE) {
                 (fg, bg) = (bg.unwrap_or(pal.bg), Some(fg));
             }
+            if let Some(bg) = bg {
+                fg = readable(fg, bg, pal);
+            }
             if f.contains(Flags::DIM) {
                 fg = fg.opacity(0.7);
             }
@@ -251,9 +254,39 @@ impl Grid {
     }
 }
 
+// Text on a coloured background, such as a red FAIL. Programs count on dark reds and greens with light text; where the
+// theme's are pale, or its text dark, the text takes the terminal's own light or dark.
+fn readable(fg: Hsla, bg: Hsla, pal: &Palette) -> Hsla {
+    if contrast(fg, bg) >= 3. {
+        return fg;
+    }
+    if contrast(pal.fg, bg) > contrast(pal.bg, bg) {
+        pal.fg
+    } else {
+        pal.bg
+    }
+}
+
+// The WCAG contrast of two colours, 1 to 21.
+fn contrast(a: Hsla, b: Hsla) -> f32 {
+    let light = |c: Hsla| {
+        let c = c.to_rgb();
+        let part = |v: f32| {
+            if v <= 0.04045 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * part(c.r) + 0.7152 * part(c.g) + 0.0722 * part(c.b) + 0.05
+    };
+    let (a, b) = (light(a), light(b));
+    a.max(b) / a.min(b)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{Grid, Palette};
+    use super::{Grid, Palette, contrast};
     use gpui_kit::{Hsla, rgb};
 
     fn pal() -> Palette {
@@ -284,6 +317,19 @@ mod tests {
         assert_eq!(rows[0][3].fg, pal().ansi[1]);
         assert_eq!(rows[0][0].fg, pal().fg);
         assert_eq!(cursor, Some((1, 4)));
+    }
+
+    #[test]
+    fn text_on_a_coloured_background_can_be_read() {
+        let mut p = pal();
+        p.ansi[1] = rgb(0xffa19d).into();
+        let mut g = Grid::new(20, 2);
+        g.feed("\x1b[41mFAIL\x1b[0m \x1b[41;30mx");
+        let row = &g.rows(&p).0[0];
+        assert_eq!(row[0].fg, p.bg);
+        assert!(contrast(row[0].fg, p.ansi[1]) >= 4.5);
+        // A pair that can be read stays as the program chose it.
+        assert_eq!(row[5].fg, p.ansi[0]);
     }
 
     #[test]
