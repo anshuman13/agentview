@@ -130,6 +130,10 @@ class Notifier(private val app: Application) {
         return state == PackageManager.PERMISSION_GRANTED
     }
 
+    private fun builder(channel: String) = NotificationCompat.Builder(app, channel)
+        .setSmallIcon(R.drawable.ic_notify)
+        .setColor(ContextCompat.getColor(app, R.color.notify))
+
     private fun open(link: String, code: Int): PendingIntent {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link), app, MainActivity::class.java)
         return PendingIntent.getActivity(
@@ -179,8 +183,7 @@ class Notifier(private val app: Application) {
     fun post(n: Notice, silent: Boolean = false) {
         if (!granted()) return
         val id = noticeId(n)
-        val builder = NotificationCompat.Builder(app, n.kind.channel)
-            .setSmallIcon(R.drawable.ic_notify)
+        val builder = builder(n.kind.channel)
             .setContentTitle(n.title)
             .setContentText(n.body)
             .setContentIntent(open(chatLink(n.chatId), id))
@@ -225,12 +228,11 @@ class Notifier(private val app: Application) {
                 val text = if (result is ActionResult.Failed) result.text else READ_ONLY_SENT
                 manager.notify(
                     id,
-                    NotificationCompat.Builder(
-                        app,
-                        channel
-                    ).setSmallIcon(
-                        R.drawable.ic_notify
-                    ).setContentTitle(text).setContentIntent(open(chatLink(chat), id)).setAutoCancel(true).build()
+                    builder(channel)
+                        .setContentTitle(text)
+                        .setContentIntent(open(chatLink(chat), id))
+                        .setAutoCancel(true)
+                        .build()
                 )
             }
         }
@@ -248,8 +250,7 @@ class Notifier(private val app: Application) {
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val builder = NotificationCompat.Builder(app, NoticeKind.Approval.channel)
-            .setSmallIcon(R.drawable.ic_notify)
+        val builder = builder(NoticeKind.Approval.channel)
             .setContentTitle("Set alarm $time")
             .setContentIntent(tap)
             .setAutoCancel(true)
@@ -284,8 +285,7 @@ class Notifier(private val app: Application) {
         }
         active.forEach { n ->
             val id = runningId(n.chatId)
-            val builder = NotificationCompat.Builder(app, RUNNING_CHANNEL)
-                .setSmallIcon(R.drawable.ic_notify)
+            val builder = builder(RUNNING_CHANNEL)
                 .setContentTitle(n.title)
                 .setContentText(if (n.pending > 0) "Needs you" else n.text)
                 .setWhen(n.since)
@@ -307,8 +307,7 @@ class Notifier(private val app: Application) {
     @android.annotation.SuppressLint("MissingPermission")
     fun paused(show: Boolean) {
         if (!show || !granted()) return manager.cancel(PAUSED_ID)
-        val builder = NotificationCompat.Builder(app, RUNNING_CHANNEL)
-            .setSmallIcon(R.drawable.ic_notify)
+        val builder = builder(RUNNING_CHANNEL)
             .setContentTitle("Notifications paused: not connected to Mekk")
             .setSilent(true)
             .setAutoCancel(true)
@@ -327,8 +326,7 @@ class Notifier(private val app: Application) {
         val text = "${plural(snap.total, "chat")} waiting"
         val style = NotificationCompat.InboxStyle().setBigContentTitle("Needs you").setSummaryText(text)
         snap.lines.forEach { style.addLine(it.text()) }
-        val built = NotificationCompat.Builder(app, WAITING_CHANNEL)
-            .setSmallIcon(R.drawable.ic_notify)
+        val built = builder(WAITING_CHANNEL)
             .setContentTitle("Needs you")
             .setContentText(text)
             .setStyle(style)
