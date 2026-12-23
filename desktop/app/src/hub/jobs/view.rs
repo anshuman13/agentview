@@ -10,9 +10,9 @@ use serde_json::Value;
 
 use super::rules::{
     DAYS, KINDS, account_label, can_run_now, describe, failed_run, job_account, job_name, next_text, parse_schedule,
-    row_line, run_cost, run_meta, run_title, runs_of, tasks_of,
+    row_line, run_cost, run_meta, run_opened, run_title, runs_of, tasks_of,
 };
-use super::{Back, CONTEXT, Jobs, Part, time_of};
+use super::{Back, CONTEXT, EditPrompt, Jobs, New, PAGE, Part, Remove, RunNow, Switch, time_of};
 use crate::hub::long::{card_row, in_column};
 use crate::hub::meetings::list::{line, muted};
 use crate::hub::menu::{self, Entry};
@@ -53,11 +53,27 @@ fn entry(
 
 fn delete_entry(j: &Row, cx: &Context<Jobs>) -> Entry {
     let row = j.clone();
-    entry("Delete", "trash", cx, move |p, _, cx| {
-        p.deleting = Some(row.clone());
-        cx.notify();
-    })
-    .danger()
+    entry("Delete", "trash", cx, move |p, _, cx| p.ask_delete(&row, cx)).danger()
+}
+
+// The keys that act on one routine, on its row in the list and anywhere on its page.
+fn with_keys<E: InteractiveElement>(el: E, j: &Row, cx: &Context<Jobs>) -> E {
+    let (run, flip, delete) = (j.clone(), j.clone(), j.clone());
+    el.on_action(cx.listener(move |p, _: &RunNow, _, cx| p.run_now(&run, cx)))
+        .on_action(cx.listener(move |p, _: &Switch, _, cx| p.flip(&flip, cx)))
+        .on_action(cx.listener(move |p, _: &Remove, _, cx| p.ask_delete(&delete, cx)))
+}
+
+// An opened run's title over when it ran, on as many lines as it takes.
+fn whole(title: String, meta: String, c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_w_0()
+        .gap(px(1.))
+        .child(div().text_color(c.fg_strong).child(title))
+        .child(div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(meta))
 }
 
 impl Jobs {
@@ -70,7 +86,8 @@ impl Jobs {
         let on = num(j, "enabled") != 0;
         let k = key(j);
         let (open, run, flip) = (j.clone(), j.clone(), j.clone());
-        kit::stop(kit::row(SharedString::from(format!("job-{k}")), &c), &c, cx)
+        let row = kit::stop(kit::row(SharedString::from(format!("job-{k}")), &c), &c, cx);
+        with_keys(row, j, cx)
             .child(kit::lines(job_name(j), Some(meta), &c).when(!on, |d| d.opacity(0.6)))
             .when(can_run, |d| {
                 d.child(
@@ -87,7 +104,7 @@ impl Jobs {
             .child(switch(
                 format!("job-on-{k}"),
                 on,
-                cx.listener(move |p, _, _, cx| p.enable(&flip, !on, cx)),
+                cx.listener(move |p, _, _, cx| p.flip(&flip, cx)),
                 &c,
             ))
             .on_click(cx.listener(move |p, _, window, cx| p.open_job(&open, window, cx)))
@@ -107,6 +124,7 @@ impl Jobs {
         let c = Theme::of(cx).c;
         kit::title_bar("Routines", None, &c).child(
             kit::primary("job-new", "New routine", "add", &c)
+                .tip("Add a routine (n)")
                 .on_click(cx.listener(|p, _, window, cx| p.add(window, cx))),
         )
     }
@@ -235,11 +253,11 @@ impl Jobs {
         let c = Theme::of(cx).c;
         let id = text(r, "id").to_string();
         let open = self.runs_open.contains(&id);
-        let output = text(r, "output").trim().to_string();
+        let (title, output) = run_opened(r);
         let cost = run_cost(r);
         let failed = !matches!(text(r, "status"), "running" | "ok");
         let el_id = SharedString::from(format!("run-{id}"));
-        let opens = !output.is_empty() || cost.is_some();
+        let opens = !text(r, "output").trim().is_empty() || cost.is_some();
         let row = if opens {
             kit::stop(kit::row(el_id, &c), &c, cx)
                 .on_click(cx.listener(move |p, _, _, cx| p.toggle_run(id.clone(), cx)))
@@ -247,7 +265,11 @@ impl Jobs {
             kit::still_row(el_id)
         };
         let row = row
-            .child(kit::lines(run_title(r), Some(run_meta(r, now_ms())), &c))
+            .child(if open {
+                whole(title, run_meta(r, now_ms()), &c)
+            } else {
+                kit::lines(run_title(r), Some(run_meta(r, now_ms())), &c)
+            })
             .children(failed.then(|| kit::pill("Failed", c.err)))
             .when(opens, |d| {
                 d.child(kit::icon(
@@ -263,14 +285,18 @@ impl Jobs {
             .child(kit::round_ends(row, first, false))
             .child(
                 div()
+                    .flex()
+                    .flex_col()
+                    .gap(tokens::SPACE_8)
                     .px(kit::ROW_PAD)
                     .pt(tokens::SPACE_4)
                     .pb(tokens::SPACE_12)
                     .text_color(c.fg)
-                    .children(output.lines().map(|l| div().min_h(px(18.)).child(l.to_string())))
+                    .when(!output.is_empty(), |d| {
+                        d.child(div().children(output.lines().map(|l| div().min_h(px(18.)).child(l.to_string()))))
+                    })
                     .children(cost.map(|cost| {
                         div()
-                            .pt(tokens::SPACE_8)
                             .text_size(tokens::TEXT_SMALL)
                             .text_color(c.fg_muted)
                             .child(format!("Cost {cost}"))
@@ -357,19 +383,19 @@ impl Jobs {
             .child(
                 title
                     .child(if can_run {
-                        kit::primary("job-page-run", "Run now", "play", &c).on_click(cx.listener(move |p, _, _, cx| {
-                            p.save_text(cx);
-                            p.run_now(&run, cx);
-                        }))
+                        kit::primary("job-page-run", "Run now", "play", &c)
+                            .tip("Run it once (r)")
+                            .on_click(cx.listener(move |p, _, _, cx| p.run_now(&run, cx)))
                     } else {
                         kit::primary_off("job-page-run", "Run now", "play", &c)
                     })
-                    .child(switch(
-                        "job-page-on",
-                        on,
-                        cx.listener(move |p, _, _, cx| p.enable(&flip, !on, cx)),
-                        &c,
-                    ))
+                    .child(
+                        switch("job-page-on", on, cx.listener(move |p, _, _, cx| p.flip(&flip, cx)), &c).tip(if on {
+                            "Turn off (o)"
+                        } else {
+                            "Turn on (o)"
+                        }),
+                    )
                     .child(menu::more("job-more", more)),
             )
             .children(clash)
@@ -436,11 +462,12 @@ impl Jobs {
 impl Render for Jobs {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
-        let (body, scroll) = match self.job(cx) {
+        let job = self.job(cx);
+        let (body, scroll) = match &job {
             Some(j) => {
                 let scroll = self.page.show(self.open.as_deref().unwrap_or_default(), true).clone();
-                let page = kit::page("job-page", self.page_el(&j, cx)).track_scroll(&scroll);
-                (kit::held(self.page_head(&j, cx), page), Some(scroll))
+                let page = kit::page("job-page", self.page_el(j, cx)).track_scroll(&scroll);
+                (kit::held(self.page_head(j, cx), page), Some(scroll))
             }
             None => (kit::held(self.head_el(cx), self.list_el(cx)), None),
         };
@@ -455,8 +482,15 @@ impl Render for Jobs {
             }));
             kit::note(n, c.fg_strong, undo.into_iter().chain([close]).collect(), &c)
         });
-        keys::over(div().id("jobs"), CONTEXT, scroll.as_ref())
-            .track_focus(&self.focus)
+        let context = if job.is_some() { PAGE } else { CONTEXT };
+        let root = keys::over(div().id("jobs"), context, scroll.as_ref());
+        let root = match &job {
+            Some(j) => {
+                with_keys(root, j, cx).on_action(cx.listener(|p, _: &EditPrompt, window, cx| p.edit_prompt(window, cx)))
+            }
+            None => root.on_action(cx.listener(|p, _: &New, window, cx| p.add(window, cx))),
+        };
+        root.track_focus(&self.focus)
             .on_action(cx.listener(|p, _: &Back, window, cx| p.escape(window, cx)))
             .on_action(cx.listener(|p, _: &gpui_kit::component::input::Escape, window, cx| p.escape(window, cx)))
             .size_full()

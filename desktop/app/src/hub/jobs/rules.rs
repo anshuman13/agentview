@@ -226,13 +226,28 @@ pub fn money(n: f64) -> String {
     }
 }
 
+fn without_marks(line: &str) -> String {
+    let l = line.trim().trim_start_matches(['#', '*', '-', '>', ' ']);
+    l.replace("**", "").replace('`', "").trim().to_string()
+}
+
 // The first line of what a run wrote, without its Markdown marks.
 fn first_line(r: &Row) -> Option<String> {
-    let mut lines = text(r, "output").lines().map(|l| {
-        let l = l.trim().trim_start_matches(['#', '*', '-', '>', ' ']);
-        l.replace("**", "").replace('`', "").trim().to_string()
-    });
-    lines.find(|l| !l.is_empty())
+    text(r, "output").lines().map(without_marks).find(|l| !l.is_empty())
+}
+
+// An opened run: its title in full, and what it wrote after that line.
+pub fn run_opened(r: &Row) -> (String, String) {
+    let title = run_title(r);
+    let Some(first) = first_line(r) else {
+        return (title, String::new());
+    };
+    let bare = first.trim_end_matches(['.', '!']).eq_ignore_ascii_case(&title);
+    let mut lines = text(r, "output").lines();
+    lines.find(|l| !without_marks(l).is_empty());
+    let rest = lines.collect::<Vec<_>>().join("\n");
+    let rest = rest.trim_matches('\n').trim_end().to_string();
+    (if bare { title } else { first }, rest)
 }
 
 // What a run came to.
@@ -324,6 +339,15 @@ fn made_at(r: &Row) -> i64 {
         .get("source")
         .copied()
         .unwrap_or_else(|| num(r, "updated_at"))
+}
+
+// Whether a run is on its way and the hub will write about it soon: queued without a usage limit in between, or running.
+pub fn on_its_way(j: &Row, runs: &[Row], now: i64, paused: &[Value]) -> bool {
+    job_state(j, runs, now, paused).is_some_and(|b| match b.status {
+        "running" => true,
+        "waiting" => held_until(j, paused, now).is_none(),
+        _ => false,
+    })
 }
 
 // The tasks a job added: open first, newest first inside each.

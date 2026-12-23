@@ -452,8 +452,11 @@ instead, sandboxed to it, and nothing is pushed until you approve it ([autopilot
   (`cron_words`). Run now shows on hover and in the row's menu, with Delete, which asks first and has Undo. A page has Run
   now, the switch and a menu with Rename and Delete in its header. When is one line that opens to the kind buttons, day and
   time, or a custom line the hub can run (Custom starts as once, an hour from now). Then the runs, each with its result, when
-  it started and how long it took, and in an opened run the output and cost. The prompt and the tasks the job added come
-  last. It shows the account and where the job runs but cannot change them
+  it started and how long it took. An opened run has its first line in full, then the rest of the output and the cost; a
+  failed last run is open from the start. The prompt and the tasks the job added come
+  last. It shows the account and where the job runs but cannot change them.
+  After Run now the page asks the hub every 5 seconds until the run has ended, so it is seen to start and to end. New
+  routine asks for the name, then Enter goes to the prompt; keys in [keyboard.md](keyboard.md#pages)
 - **Phone**: everything that runs by itself is on this page (`codex/jobs/RoutinesUi.kt`, groups and order in
   `RoutinesLogic.kt`): the routines, then Watching with "Reply for me in Slack" ([autopilot.md](../autopilot.md#modes)), In
   chats with the timers and repeating checks agents set in open chats, by their next run (`GET /api/crons`, read when the

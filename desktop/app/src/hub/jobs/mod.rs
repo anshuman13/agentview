@@ -1,6 +1,6 @@
 // Routines: the hub's scheduled jobs over the hub copy. The list (name, schedule in words and next run, or why the last
 // run failed; Run now, the switch and Delete), a new job, and a job's page (Run now, the switch, When, its runs with
-// their output, the prompt, and the tasks it added). Escape closes the name's field, then goes back.
+// their output, the prompt, and the tasks it added). Escape leaves a field, then goes back.
 pub mod rules;
 #[cfg(test)]
 mod tests;
@@ -8,11 +8,12 @@ mod view;
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::time::Duration;
 
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
-use hubstore::sync::{Row, text};
+use hubstore::sync::{Row, num, text};
 use serde_json::{Map, Value, json};
 
 use super::long::LongList;
@@ -21,14 +22,35 @@ use super::rows::{deleted, key};
 use super::{Hub, now_ms};
 use crate::held::Field;
 use crate::shell::history::{PageScroll, Spot, Top};
+use crate::shell::wake::{self, Every, Scope};
+use crate::sidebar::Page;
+use crate::theme::keys;
 use rules::{job_edits, job_name, parse_schedule, schedule_of};
 
-actions!(jobs, [Back]);
+actions!(jobs, [Back, New, RunNow, Switch, Remove, EditPrompt]);
 
 const CONTEXT: &str = "Jobs";
+const PAGE: &str = "JobPage";
+const LIST_ONLY: &str = "Jobs && !Input";
+const PAGE_ONLY: &str = "JobPage && !Input";
+// How often to ask the hub while a run is on its way, so it is seen to start and to end.
+const FOLLOW: Duration = Duration::from_secs(5);
 
 pub fn init(cx: &mut App) {
-    cx.bind_keys([KeyBinding::new("escape", Back, Some(CONTEXT))]);
+    cx.bind_keys([
+        KeyBinding::new("escape", Back, Some(CONTEXT)),
+        KeyBinding::new("escape", Back, Some(PAGE)),
+        KeyBinding::new("n", New, Some(LIST_ONLY)),
+        KeyBinding::new("e", EditPrompt, Some(PAGE_ONLY)),
+    ]);
+    for on in [LIST_ONLY, PAGE_ONLY] {
+        cx.bind_keys([
+            KeyBinding::new("r", RunNow, Some(on)),
+            KeyBinding::new("o", Switch, Some(on)),
+            KeyBinding::new("backspace", Remove, Some(on)),
+            KeyBinding::new("delete", Remove, Some(on)),
+        ]);
+    }
 }
 
 // A job with its own runs.
@@ -53,6 +75,9 @@ pub struct Jobs {
     // The job Delete asks about.
     deleting: Option<Row>,
     note: Option<String>,
+    // The job Run now was pressed for, with its last run then: the note about it goes once a newer one shows.
+    asked: Option<(String, Option<String>)>,
+    follow: Option<Entity<Every>>,
     undo: Option<(Row, Map<String, Value>)>,
     jobs: Memo<(u64, i64), Vec<JobRuns>>,
     list: LongList,
@@ -67,6 +92,10 @@ enum Part {
     Prompt,
     Time,
     Custom,
+}
+
+fn last_run(j: &Row, runs: &[Row]) -> Option<String> {
+    Some(text(rules::runs_of(runs, j).first()?, "id").to_string())
 }
 
 fn time_of(schedule: &str) -> String {
@@ -98,6 +127,7 @@ impl Jobs {
         let subs = vec![
             cx.observe_in(&hub, window, |j, _, window, cx| {
                 j.follow(window, cx);
+                j.follow_runs(cx);
                 cx.notify();
             }),
             cx.subscribe_in(&name, window, move |j, _, ev: &InputEvent, window, cx| {
@@ -105,7 +135,12 @@ impl Jobs {
                     j.save_text(cx);
                     let entered = !matches!(ev, InputEvent::Blur);
                     if std::mem::take(&mut j.renaming) && entered {
-                        j.focus.focus(window, cx);
+                        // A new routine needs its prompt next.
+                        if j.prompt.text(cx).trim().is_empty() {
+                            j.edit_prompt(window, cx);
+                        } else {
+                            j.focus.focus(window, cx);
+                        }
                     }
                     cx.notify();
                 }
@@ -141,6 +176,8 @@ impl Jobs {
             unnamed: false,
             deleting: None,
             note: None,
+            asked: None,
+            follow: None,
             undo: None,
             jobs: Memo::default(),
             list: LongList::default(),
@@ -186,6 +223,7 @@ impl Jobs {
 
     fn say(&mut self, t: impl Into<String>, undo: Option<(Row, Map<String, Value>)>, cx: &mut Context<Self>) {
         self.note = Some(t.into());
+        self.asked = None;
         self.undo = undo;
         cx.notify();
     }
@@ -206,9 +244,15 @@ impl Jobs {
     }
 
     pub fn open_job(&mut self, j: &Row, window: &mut Window, cx: &mut Context<Self>) {
+        if self.open.is_none() {
+            keys::leave(CONTEXT, window, cx);
+        }
         self.save(cx);
         self.drop_note();
         self.runs_open.clear();
+        // Why it failed is what one comes to read.
+        let failed = rules::failed_run(j, self.rows("runs", cx), now_ms()).map(|r| text(r, "id").to_string());
+        self.runs_open.extend(failed);
         self.unfolded.clear();
         (self.renaming, self.when_open, self.unnamed) = (false, false, false);
         let (k, schedule) = (key(j), text(j, "schedule"));
@@ -233,6 +277,33 @@ impl Jobs {
         if std::mem::take(&mut self.unnamed) {
             self.rename(window, cx);
         }
+    }
+
+    // Asks the hub more often while a run is on its way, and drops the note of Run now once that run shows.
+    fn follow_runs(&mut self, cx: &mut Context<Self>) {
+        let (now, hub) = (now_ms(), self.hub.read(cx));
+        let jobs = self.jobs(cx);
+        let due = |(j, runs): &JobRuns| rules::on_its_way(j, runs, now, &hub.paused);
+        let wanted = hub.unsynced.is_none() && jobs.iter().any(due);
+        let shows = self.asked.as_ref().is_some_and(|(k, last)| {
+            let job = jobs.iter().find(|(j, _)| key(j) == *k);
+            job.is_none_or(|(j, runs)| last_run(j, runs) != *last)
+        });
+        if shows {
+            (self.asked, self.note) = (None, None);
+        }
+        if !wanted {
+            self.follow = None;
+        } else if self.follow.is_none() {
+            let every = wake::every(FOLLOW, Scope::Page(Page::Jobs), cx, |j, cx| {
+                j.hub.update(cx, |h, cx| h.sync(cx));
+            });
+            self.follow = Some(every);
+        }
+    }
+
+    pub fn edit_prompt(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.prompt.input.update(cx, |i, cx| i.focus(window, cx));
     }
 
     pub fn rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -284,14 +355,20 @@ impl Jobs {
             self.open = None;
         }
         self.focus.focus(window, cx);
+        keys::again(CONTEXT, window, cx);
         cx.notify();
     }
 
     fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if !std::mem::take(&mut self.renaming) {
+        let typing = [
+            self.prompt.input.focus_handle(cx),
+            self.time.input.focus_handle(cx),
+            self.custom.input.focus_handle(cx),
+        ];
+        if !std::mem::take(&mut self.renaming) && !typing.iter().any(|f| f.is_focused(window)) {
             return self.back(window, cx);
         }
-        self.save_text(cx);
+        self.save(cx);
         self.focus.focus(window, cx);
         cx.notify();
     }
@@ -367,8 +444,35 @@ impl Jobs {
     }
 
     pub fn run_now(&mut self, j: &Row, cx: &mut Context<Self>) {
-        self.edit(j, json!({ "next_run_at": now_ms() }), cx);
+        // On its page the prompt may have been typed just now.
+        let prompt = if self.open.as_deref() == Some(key(j).as_str()) {
+            self.save_text(cx);
+            self.prompt.text(cx)
+        } else {
+            text(j, "prompt").to_string()
+        };
+        let now = now_ms();
+        let runs = self.rows("runs", cx);
+        if !rules::can_run_now(j, &prompt, runs, now) {
+            // Pressed by its key: the button is off then.
+            if prompt.trim().is_empty() {
+                self.say("Write a prompt first", None, cx);
+            }
+            return;
+        }
+        let last = last_run(j, runs);
+        self.edit(j, json!({ "next_run_at": now }), cx);
         self.say("Queued, the hub starts it within a minute", None, cx);
+        self.asked = Some((key(j), last));
+    }
+
+    pub fn ask_delete(&mut self, j: &Row, cx: &mut Context<Self>) {
+        self.deleting = Some(j.clone());
+        cx.notify();
+    }
+
+    pub fn flip(&mut self, j: &Row, cx: &mut Context<Self>) {
+        self.enable(j, num(j, "enabled") == 0, cx);
     }
 
     pub fn enable(&mut self, j: &Row, on: bool, cx: &mut Context<Self>) {

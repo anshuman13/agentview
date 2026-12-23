@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 
 use super::rules::{
     cron_words, custom_start, describe, failed_jobs, held_until, job_edits, job_place, job_state, parse_schedule,
-    row_line, schedule_of, tasks_of,
+    row_line, run_opened, schedule_of, tasks_of,
 };
 
 fn fixture(name: &str) -> Value {
@@ -25,6 +25,28 @@ fn row(defaults: Value, v: &Value) -> Row {
         r.insert(k.clone(), x);
     }
     r
+}
+
+#[test]
+fn an_opened_run_says_each_line_once() {
+    for (output, title, rest) in [
+        ("The log could not be read", "The log could not be read", ""),
+        (
+            "\n## Two **shops** wait\n\n- North\n- South\n",
+            "Two shops wait",
+            "- North\n- South",
+        ),
+        ("NOTHING NEW", "Nothing new", ""),
+        (
+            "NOTHING NEW since Monday\nAll read",
+            "NOTHING NEW since Monday",
+            "All read",
+        ),
+        ("", "Done, without a reply", ""),
+    ] {
+        let run = row(json!({ "status": "ok" }), &json!({ "output": output }));
+        assert_eq!(run_opened(&run), (title.to_string(), rest.to_string()), "{output}");
+    }
 }
 
 #[test]

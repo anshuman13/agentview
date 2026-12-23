@@ -115,6 +115,9 @@ All other keys go to the shell.
 | ← / → | Source control | Fold the list the file is in, open a folded list; Enter opens it too |
 | c | Source control | Write the commit message; ⌘Enter commits, Escape goes back to the same file |
 | F7 / ⇧F7 | Source control | Next or previous change in the shown diff, which opens at its first one |
+| n | Routines | New routine: type the name, Enter, then the prompt |
+| r / o / Delete | Routines, on a row or a routine's page | Run now, turn on or off, delete (asks first) |
+| e | A routine's page | Edit the prompt; Escape saves it and gives the keys back to the page |
 | Arrows | Board | Move between cards |
 | ⌥ and an arrow | Board | Move the card |
 | Escape | All pages with a detail | Close a field or sheet, then go back |
