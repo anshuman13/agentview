@@ -189,6 +189,16 @@ pub fn doing(what: &str, publishes: bool) -> Option<&'static str> {
     }
 }
 
+// The tooltip of Fetch, Pull and Push in the bar, with the key.
+pub fn sync_tip(route: &str, count: i64, unpushed: i64) -> String {
+    match route {
+        "pull" if unpushed > 0 => format!("Pull {} and merge (U)", commits(count)),
+        "pull" => format!("Pull {} (U)", commits(count)),
+        "push" => format!("Push {} (P)", commits(count)),
+        _ => "Fetching".into(),
+    }
+}
+
 pub fn commits(n: i64) -> String {
     format!("{n} commit{}", if n == 1 { "" } else { "s" })
 }

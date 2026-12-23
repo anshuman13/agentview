@@ -113,7 +113,10 @@ All other keys go to the shell.
 | ↑ / ↓, Enter | Source control | Move over the changed files, show the diff; the list keeps the keys |
 | Space | Source control | Stage or unstage the file and go on to the next |
 | ← / → | Source control | Fold the list the file is in, open a folded list; Enter opens it too |
-| c | Source control | Write the commit message; ⌘Enter commits, Escape goes back to the same file |
+| Delete | Source control | Discard the file's changes (asks first) |
+| c / g | Source control | Write the commit message, or have it written and then change it; Escape goes back to the same file |
+| ⌘Enter / ⇧⌘Enter | Source control, the message | Commit, or commit and push; then the list has the keys |
+| p / u | Source control | Push, pull |
 | F7 / ⇧F7 | Source control | Next or previous change in the shown diff, which opens at its first one |
 | n | Routines | New routine: type the name, Enter, then the prompt |
 | r / o / Delete | Routines, on a row or a routine's page | Run now, turn on or off, delete (asks first) |

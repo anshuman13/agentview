@@ -2,7 +2,8 @@
 // files with stage, unstage and discard in the side pane, and the history graph with compare between refs in the
 // main area. A file opens as an inline diff against HEAD, where the editor stages, unstages or reverts one block.
 // With the keys on the list ↑ and ↓ move over the files, Enter shows the diff, F7 steps through it, Space stages
-// and c goes to the message, where Escape returns to the list. ← folds the list the row is in and → opens it again.
+// and c goes to the message, where Escape returns to the list. ← folds the list the row is in and → opens it again. g has
+// the message written, Delete discards the file after a question, p pushes and u pulls.
 pub mod history;
 mod lanes;
 mod rules;
@@ -27,13 +28,19 @@ actions!(
         OpenList,
         ShowDiff,
         StageFile,
-        WriteMessage
+        DiscardFile,
+        WriteMessage,
+        GenerateMessage,
+        CommitAndPush,
+        PushBranch,
+        PullBranch
     ]
 );
 
 const CONTEXT: &str = "SourceControl";
-// The message box is inside the pane, so its keys are left to it.
-const LIST_ONLY: &str = "SourceControl && !Input";
+// The message box and the questions are inside the pane, so their keys are left to them.
+const LIST_ONLY: &str = "SourceControl && !Input && !Question";
+const NO_QUESTION: &str = "SourceControl && !Question";
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([
@@ -44,6 +51,13 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("enter", ShowDiff, Some(LIST_ONLY)),
         KeyBinding::new("space", StageFile, Some(LIST_ONLY)),
         KeyBinding::new("c", WriteMessage, Some(LIST_ONLY)),
+        KeyBinding::new("g", GenerateMessage, Some(LIST_ONLY)),
+        KeyBinding::new("p", PushBranch, Some(LIST_ONLY)),
+        KeyBinding::new("u", PullBranch, Some(LIST_ONLY)),
+        KeyBinding::new("delete", DiscardFile, Some(LIST_ONLY)),
+        KeyBinding::new("backspace", DiscardFile, Some(LIST_ONLY)),
+        // Also from the message.
+        KeyBinding::new("shift-cmd-enter", CommitAndPush, Some(NO_QUESTION)),
         KeyBinding::new("f7", NextChange, Some(LIST_ONLY)),
         KeyBinding::new("shift-f7", PreviousChange, Some(LIST_ONLY)),
     ]);
@@ -314,6 +328,13 @@ impl Changes {
         );
     }
 
+    // By key only when there is something to send, as the button shows.
+    fn push_branch(&mut self, _: &PushBranch, _: &mut Window, cx: &mut Context<Self>) {
+        if self.unpushed() > 0 {
+            self.push(cx);
+        }
+    }
+
     fn fetch_remote(&mut self, cx: &mut Context<Self>) {
         self.write(
             "fetch",
@@ -351,7 +372,7 @@ impl Changes {
     }
 
     fn generate(&mut self, cx: &mut Context<Self>) {
-        if self.busy.is_some() || self.chat.is_empty() {
+        if self.busy.is_some() || self.chat.is_empty() || !self.has_changes() {
             return;
         }
         let (api, chat, amend) = (self.api.clone(), self.chat.clone(), self.amend);
@@ -371,6 +392,10 @@ impl Changes {
                 cx.notify();
             },
         );
+    }
+
+    fn has_changes(&self) -> bool {
+        self.status.as_ref().is_some_and(|s| !s.files.is_empty())
     }
 
     fn text(&self, cx: &App) -> String {
@@ -513,6 +538,15 @@ impl Changes {
         self.selected = Some(next.map_or((!staged, path.clone()), |f| (staged, f.path.clone())));
         self.reveal.ask();
         self.stage(vec![path], !staged, cx);
+    }
+
+    fn discard_file(&mut self, _: &DiscardFile, _: &mut Window, cx: &mut Context<Self>) {
+        if self.busy.is_some() {
+            return;
+        }
+        if let Some((_, path)) = self.picked().filter(|(staged, path)| !staged && !path.is_empty()) {
+            self.ask_discard(vec![path], cx);
+        }
     }
 
     fn write_message(&mut self, _: &WriteMessage, window: &mut Window, cx: &mut Context<Self>) {

@@ -20,14 +20,14 @@ The desktop page (`desktop/app/src/workspace/changes/`) has the staged and unsta
 The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
 
 - **Lists**: a changed file opens as an inline diff with Stage, Unstage and Revert per block ([editor.md](editor.md)). The page
-  opens with the keys on the list: ↑ and ↓ move, Enter shows the diff, Space stages and `c` goes to the commit message
-  ([keyboard.md](keyboard.md)). A row
+  opens with the keys on the list: ↑ and ↓ move, Enter shows the diff, Space stages, `c` goes to the commit message, `g` has
+  it written and `p` pushes ([keyboard.md](keyboard.md)). A row
   and its group have Stage, Unstage and Discard, which asks first, and the row menu has Open Changes, Open File, the copy
   items and, for untracked files, Add to .gitignore
 - **A row** has the file's icon, name, folder and state letter. The folder is short, as in `src/…/session`; files of one
   name show where their paths part, as in `…/web/…/session`. The tip has the whole path, and the row's buttons lie over
   the folder while the pointer is on it
-- **Commit box**, shown while there is something to commit: the message, Commit, Commit & Push and Commit & Sync. The sparkle button writes a message: the
+- **Commit box**, shown while there is something to commit: the message, Commit, Commit & Push and Commit & Sync. The sparkle button writes a message and puts the caret in it: the
   server reads the staged diff, or the unstaged one with nothing staged, and asks Haiku in one turn for a subject of at most
   50 characters in the style of the last 10 (`history/commitMessage.ts`)
 - **Sync**: Pull shows when the branch is behind. Push shows when there are commits to send, also on a branch that was never

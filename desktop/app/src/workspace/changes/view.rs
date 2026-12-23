@@ -107,6 +107,7 @@ impl Changes {
                 _ => ("scm-push", "repo-push"),
             };
             let running = self.busy == Some(route);
+            let tip = rules::sync_tip(route, count, unpushed);
             div()
                 .flex()
                 .flex_none()
@@ -114,6 +115,7 @@ impl Changes {
                 .child(
                     act(id, if running { "loading" } else { name }, idle, c)
                         .size(px(26.))
+                        .tip(tip)
                         .when(idle, |d| d.on_click(cx.listener(move |ch, _, _, cx| run(ch, cx)))),
                 )
                 .when(count > 0, |d| {
@@ -165,11 +167,12 @@ impl Changes {
     fn commit_box(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
         let me = cx.entity().downgrade();
         let text = self.text(cx);
-        let changed = self.status.as_ref().map_or(0, |s| s.files.len());
+        let changed = self.has_changes();
         let can_commit =
-            self.busy.is_none() && self.ask.is_none() && !text.trim().is_empty() && (changed > 0 || self.amend);
+            self.busy.is_none() && self.ask.is_none() && !text.trim().is_empty() && (changed || self.amend);
         let count = rules::subject_len(&text);
-        let verb = if self.amend { "Amend" } else { "Commit" };
+        let amend = self.amend;
+        let verb = if amend { "Amend" } else { "Commit" };
         let writing = self.busy == Some("message");
         let message = div()
             .relative()
@@ -191,10 +194,11 @@ impl Changes {
                     act(
                         "scm-generate",
                         if writing { "loading" } else { "sparkle" },
-                        self.busy.is_none() && changed > 0,
+                        self.busy.is_none() && changed,
                         c,
                     )
-                    .when(self.busy.is_none() && changed > 0, |d| {
+                    .tip("Write the message (G)")
+                    .when(self.busy.is_none() && changed, |d| {
                         d.on_click(cx.listener(|ch, _, _, cx| ch.generate(cx)))
                     }),
                 ),
@@ -233,6 +237,7 @@ impl Changes {
                     .rounded_l(tokens::R_CONTROL)
                     .child(icon("check", ink))
                     .child(verb)
+                    .tip(if amend { "Amend (⌘Enter)" } else { "Commit (⌘Enter)" })
                     .when(can_commit, |d| {
                         d.cursor_pointer()
                             .hover(|d| d.bg(ink.opacity(0.12)))
@@ -249,17 +254,23 @@ impl Changes {
                     .w(px(26.))
                     .rounded_none()
                     .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| {
-                        let item = |label: String, sync: bool| {
+                        let item = |label: &'static str, key: &'static str, sync: bool| {
                             let me = me.clone();
-                            PopupMenuItem::new(label)
+                            kit::menu_item(label, key, false)
+                                .disabled(!can_commit)
                                 .icon(codicon(if sync { "refresh" } else { "repo-push" }))
                                 .on_click(move |_, _, cx| {
                                     let _ = me.update(cx, |ch, cx| ch.commit_then(Some(sync), cx));
                                 })
                         };
-                        m.min_w(px(180.))
-                            .item(item(format!("{verb} & Push"), false))
-                            .item(item(format!("{verb} & Sync"), true))
+                        let (push, sync) = if amend {
+                            ("Amend & Push", "Amend & Sync")
+                        } else {
+                            ("Commit & Push", "Commit & Sync")
+                        };
+                        m.min_w(px(200.))
+                            .item(item(push, "⇧⌘Enter", false))
+                            .item(item(sync, "", true))
                     }),
             );
         div()
@@ -286,14 +297,16 @@ impl Changes {
             (line, c.fg, push.then_some(Next::Push))
         };
         let next = next.map(|next| {
-            let label = match next {
-                Next::Pull => "Pull & Merge",
-                Next::Push => "Push",
+            let (label, tip) = match next {
+                Next::Pull => ("Pull & Merge", "Merge their commits with yours (U)"),
+                Next::Push => ("Push", "Push (P)"),
             };
-            kit::button("scm-next", label, c).on_click(cx.listener(move |ch, _, _, cx| match next {
-                Next::Pull => ch.pull(cx),
-                Next::Push => ch.push(cx),
-            }))
+            kit::button("scm-next", label, c)
+                .tip(tip)
+                .on_click(cx.listener(move |ch, _, _, cx| match next {
+                    Next::Pull => ch.pull(cx),
+                    Next::Push => ch.push(cx),
+                }))
         });
         let raw = self.error.as_ref().and_then(|e| e.raw.clone());
         Some(
@@ -508,7 +521,7 @@ impl Changes {
                 .when(!staged, |d| {
                     d.child(
                         act((key, n * 3 + 1), "discard", idle, c)
-                            .tip("Discard Changes")
+                            .tip("Discard Changes (Delete)")
                             .on_click(cx.listener(move |ch, _, _, cx| {
                                 cx.stop_propagation();
                                 ch.ask_discard(vec![gone.clone()], cx)
@@ -639,9 +652,22 @@ impl Render for Changes {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if std::mem::take(&mut self.committed) {
             self.message.update(cx, |m, cx| m.set_value("", window, cx));
+            // The list hears p for Push, and the box may be gone.
+            if self.message.focus_handle(cx).is_focused(window) {
+                self.focus.focus(window, cx);
+            }
         }
         if let Some(text) = self.drafted.take() {
-            self.message.update(cx, |m, cx| m.set_value(text, window, cx));
+            // Ready to be changed, unless the keys went to another part of the window meanwhile.
+            let here = self.focus.contains_focused(window, cx);
+            self.message.update(cx, |m, cx| {
+                let end = text.len();
+                m.set_value(text, window, cx);
+                m.set_selected_range(end..end, cx);
+                if here {
+                    m.focus(window, cx);
+                }
+            });
         }
         let placeholder = rules::placeholder(self.amend);
         if self.placeholder != placeholder {
@@ -654,8 +680,7 @@ impl Render for Changes {
         let staged = self.section(true, keys, &c, cx);
         let changes = self.section(false, keys, &c, cx);
         // Nothing to commit has no commit box, unless a message was typed or the last commit is amended.
-        let commits =
-            self.amend || !self.text(cx).trim().is_empty() || self.status.as_ref().is_some_and(|s| !s.files.is_empty());
+        let commits = self.amend || !self.text(cx).trim().is_empty() || self.has_changes();
         let empty = self.status.as_ref().is_some_and(|s| s.files.is_empty());
         div()
             .key_context(CONTEXT)
@@ -666,7 +691,12 @@ impl Render for Changes {
             .on_action(cx.listener(Self::open_list))
             .on_action(cx.listener(Self::show_diff))
             .on_action(cx.listener(Self::stage_file))
+            .on_action(cx.listener(Self::discard_file))
             .on_action(cx.listener(Self::write_message))
+            .on_action(cx.listener(|ch, _: &super::GenerateMessage, _, cx| ch.generate(cx)))
+            .on_action(cx.listener(|ch, _: &super::CommitAndPush, _, cx| ch.commit_then(Some(false), cx)))
+            .on_action(cx.listener(Self::push_branch))
+            .on_action(cx.listener(|ch, _: &super::PullBranch, _, cx| ch.pull(cx)))
             .on_action(cx.listener(|ch, _: &Escape, window, cx| ch.focus.focus(window, cx)))
             .on_action(cx.listener(|_, _: &NextChange, _, cx| cx.emit(StepDiff(true))))
             .on_action(cx.listener(|_, _: &PreviousChange, _, cx| cx.emit(StepDiff(false))))
