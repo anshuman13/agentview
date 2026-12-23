@@ -152,7 +152,10 @@ fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () 
                         FieldKind.Month -> "YYYY-MM"
                         else -> "" },
                     singleLine = true,
-                    keyboardOptions = if (f.kind == FieldKind.Number) decimal else KeyboardOptions.Default,
+                    keyboardOptions = when (f.kind) {
+                        FieldKind.Kroner, FieldKind.Number -> decimal
+                        else -> KeyboardOptions.Default
+                    },
                 )
             }
             if (lineLabel != null) {

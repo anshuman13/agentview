@@ -810,38 +810,12 @@ mod tests {
             let sent = change(&Edit::Budget, &Typed { lines, ..typed(&[""]) }).ok()?;
             sent["lines"][0]["amount"].as_f64()
         };
-        let amounts = [
-            ("2.500", 2500.0),
-            ("−2.500", -2500.0),
-            ("1.234.567", 1_234_567.0),
-            ("1.234,50", 1234.5),
-            ("2.5", 2.5),
-            ("2,5", 2.5),
-            ("2,500", 2.5),
-            ("1234.50", 1234.5),
-            ("1 234,50", 1234.5),
-            ("1 234.50", 1234.5),
-            ("0.125", 0.125),
-            (".500", 0.5),
-        ];
-        for (text, want) in amounts {
-            assert_eq!(cash(text), Some(want), "{text}");
-            assert_eq!(line(text), Some(want), "{text}");
-        }
-        // Neither thousands nor a decimal for sure.
-        for text in [
-            "1234.500",
-            "1 234.500",
-            "2.500 000",
-            "1.23.456",
-            "1.234.56",
-            "1,234.50",
-            "1,234,567",
-            "12x",
-            "5 NOK",
-        ] {
-            assert_eq!(cash(text), None, "{text}");
-            assert_eq!(line(text), None, "{text}");
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/amounts.json");
+        let cases: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for c in cases {
+            let (text, want) = (c["text"].as_str().unwrap(), c["expected"].as_f64());
+            assert_eq!(cash(text), want, "{text}");
+            assert_eq!(line(text), want, "{text}");
         }
         // The yearly rate and the years left.
         let home = change(&Edit::Home, &typed(&["5.000.000", "", "2.500", "", "5.125", "12.125"])).unwrap();

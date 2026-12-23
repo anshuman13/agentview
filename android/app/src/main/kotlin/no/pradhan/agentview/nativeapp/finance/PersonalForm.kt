@@ -7,11 +7,14 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.math.BigDecimal
 
 private const val MAX_EXACT_WHOLE = 1e15
+private const val MAX_GROUP = 3
 
 // The edit sheets' form logic.
-enum class FieldKind { Text, Number, Day, Month }
+// Kroner: an amount, in which a point may separate thousands.
+enum class FieldKind { Text, Kroner, Number, Day, Month }
 data class FormField(val key: String, val label: String, val kind: FieldKind, val required: Boolean = false)
 data class FormLine(val id: String? = null, val name: String = "", val amount: String = "")
 data class PersonalForm(val values: Map<String, String>, val lines: List<FormLine>)
@@ -28,30 +31,30 @@ sealed interface PersonalEdit {
 private val CASH = listOf(
     FormField("name", "Name", FieldKind.Text, true),
     FormField("bank", "Bank", FieldKind.Text),
-    FormField("balance", "Balance (NOK)", FieldKind.Number, true),
+    FormField("balance", "Balance (NOK)", FieldKind.Kroner, true),
     FormField("asOf", "As of", FieldKind.Day),
 )
 private val PAYSLIP = listOf(
     FormField("month", "Month", FieldKind.Month, true),
     FormField("payDate", "Pay date", FieldKind.Day),
-    FormField("gross", "Gross (NOK)", FieldKind.Number),
-    FormField("tax", "Tax withheld (NOK)", FieldKind.Number),
-    FormField("net", "Net (NOK)", FieldKind.Number),
-    FormField("base", "Base salary (NOK)", FieldKind.Number),
+    FormField("gross", "Gross (NOK)", FieldKind.Kroner),
+    FormField("tax", "Tax withheld (NOK)", FieldKind.Kroner),
+    FormField("net", "Net (NOK)", FieldKind.Kroner),
+    FormField("base", "Base salary (NOK)", FieldKind.Kroner),
 )
 private val MORTGAGE = listOf(
-    FormField("propertyValue", "Property value (NOK)", FieldKind.Number),
+    FormField("propertyValue", "Property value (NOK)", FieldKind.Kroner),
     FormField("valueAsOf", "Value as of", FieldKind.Day),
-    FormField("balance", "Balance (NOK)", FieldKind.Number),
+    FormField("balance", "Balance (NOK)", FieldKind.Kroner),
     FormField("asOf", "Balance as of", FieldKind.Day),
     FormField("ratePct", "Yearly rate (%)", FieldKind.Number),
     FormField("termYears", "Years left", FieldKind.Number),
 )
 private val BUDGET =
-    listOf(FormField("income", "Monthly income (NOK), empty for the payslip average", FieldKind.Number))
+    listOf(FormField("income", "Monthly income (NOK), empty for the payslip average", FieldKind.Kroner))
 private val PENSION = listOf(
     FormField("ratePct", "Employer rate (%)", FieldKind.Number),
-    FormField("balance", "Balance (NOK)", FieldKind.Number),
+    FormField("balance", "Balance (NOK)", FieldKind.Kroner),
     FormField("asOf", "As of", FieldKind.Day),
 )
 
@@ -77,10 +80,11 @@ fun linesLabel(edit: PersonalEdit): String? = when (edit) {
     else -> null
 }
 
+// A comma as the decimal sign: a point before three digits would be read as thousands.
 private fun text(n: Double?): String = when {
     n == null -> ""
     n == Math.rint(n) && Math.abs(n) < MAX_EXACT_WHOLE -> n.toLong().toString()
-    else -> n.toString()
+    else -> BigDecimal.valueOf(n).toPlainString().replace('.', ',')
 }
 
 private fun sourceOf(edit: PersonalEdit, data: PersonalData): Map<String, String> = when (edit) {
@@ -134,16 +138,35 @@ fun readNumber(s: String): Result<Double?> {
     return if (n != null && n.isFinite()) Result.success(n) else Result.failure(IllegalArgumentException(t))
 }
 
+// An amount in kroner: a point before exactly three digits separates thousands, and one that can be read two ways fails
+// (`shared/fixtures/amounts.json`, desktop `finance/edit.rs`).
+private val THOUSANDS = Regex("\\d{3}(\\.\\d{3})*")
+private fun readAmount(s: String): Result<Double?> {
+    val t = s.trim()
+    val whole = t.substringBefore(',')
+    val after = whole.substringAfter('.', "")
+    val first = whole.substringBefore('.').filter { it in '0'..'9' }
+    return when {
+        after.contains(SPACES) -> Result.failure(IllegalArgumentException(t))
+        // "0.125" and ".500" have no thousands to separate.
+        !THOUSANDS.matches(after) || first.all { it == '0' } -> readNumber(t)
+        first.length > MAX_GROUP -> Result.failure(IllegalArgumentException(t))
+        else -> readNumber(t.replace(".", ""))
+    }
+}
+
 private val DAY_RE = Regex("^\\d{4}-\\d{2}-\\d{2}$")
 private val MONTH_RE = Regex("^\\d{4}-\\d{2}$")
+
+private fun number(f: FormField, read: Result<Double?>): Pair<JsonPrimitive?, String?> =
+    read.getOrNull()?.let { JsonPrimitive(it) to null } ?: (null to "${f.label} must be a number")
 
 private fun readField(f: FormField, raw: String): Pair<JsonPrimitive?, String?> {
     val s = raw.trim()
     if (s.isEmpty()) return if (f.required) null to "${f.label} is needed" else JsonNull to null
     return when (f.kind) {
-        FieldKind.Number -> readNumber(s).getOrNull()?.let {
-            JsonPrimitive(it) to null
-        } ?: (null to "${f.label} must be a number")
+        FieldKind.Kroner -> number(f, readAmount(s))
+        FieldKind.Number -> number(f, readNumber(s))
         FieldKind.Day -> if (DAY_RE.matches(
                 s
             )
@@ -171,7 +194,7 @@ private fun readLines(lines: List<FormLine>): Pair<List<ReadLine>?, String?> {
     for (l in lines) {
         val name = l.name.trim()
         if (name.isEmpty() && l.amount.isBlank()) continue
-        val amount = readNumber(l.amount).getOrNull()
+        val amount = readAmount(l.amount).getOrNull()
         if (name.isEmpty()) return null to "Every line needs a name"
         if (amount == null) return null to "$name needs an amount"
         out += ReadLine(l.id, name, amount)
