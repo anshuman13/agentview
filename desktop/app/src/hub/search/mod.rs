@@ -88,6 +88,8 @@ pub struct HubSearch {
     recent: Entity<Recents>,
     heard: Entity<Heard>,
     decided: Memo<(u64, i64), Vec<decisions::Group>>,
+    // By the hub's stamp, the query, and the scope with its rows shown.
+    found: Memo<((u64, i64), String, &'static str, usize), Results>,
     _remembering: Option<Task<()>>,
     _subs: Vec<Subscription>,
 }
@@ -119,6 +121,7 @@ impl HubSearch {
             recent,
             heard,
             decided: Memo::default(),
+            found: Memo::default(),
             _remembering: None,
             _subs: subs,
         }
@@ -219,23 +222,24 @@ impl HubSearch {
         } else {
             HashMap::from([(self.scope, self.shown)])
         };
-        let r = self.results(&caps, cx);
+        let key = (self.hub.read(cx).stamp(), self.query(cx), self.scope, self.shown);
+        let r = self.found.get(key, || self.results(&caps, cx));
         let said = self.transcripts(caps.get("transcripts").copied().unwrap_or(rules::GROUP_CAP), cx);
         vec![
             ScopeGroup {
                 key: "tasks",
                 label: "Tasks and notes",
-                group: r.tasks,
+                group: r.tasks.clone(),
             },
             ScopeGroup {
                 key: "meetings",
                 label: "Meetings",
-                group: r.meetings,
+                group: r.meetings.clone(),
             },
             ScopeGroup {
                 key: "decisions",
                 label: "Decisions",
-                group: r.decisions,
+                group: r.decisions.clone(),
             },
             ScopeGroup {
                 key: "transcripts",
@@ -245,12 +249,12 @@ impl HubSearch {
             ScopeGroup {
                 key: "wiki",
                 label: "Library",
-                group: r.wiki,
+                group: r.wiki.clone(),
             },
             ScopeGroup {
                 key: "jobs",
                 label: "Routines",
-                group: r.jobs,
+                group: r.jobs.clone(),
             },
         ]
     }
