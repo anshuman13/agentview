@@ -5,7 +5,8 @@ repo's instruction file; see [On the phone](#on-the-phone).
 
 ## Files and tabs
 
-A file opens from the Explorer, the ⌘P switcher or a ⇧⌘F search result, at the result's line.
+A file opens from the Explorer, the ⌘P switcher or a ⇧⌘F search result, at the result's line. ⌘P puts a name that is the
+typed text up to its ending first ("store" finds `store.ts` before `stores.csv`), then shorter names.
 
 - Tabs sit in one or two groups. ⌘\ splits, both groups edit one buffer, and ⌘W closes. Closing a file with unsaved text
   asks Save (Enter), Don't Save (⌘D) or Cancel (Escape), and the question has the keys. A new tab scrolls into view, and

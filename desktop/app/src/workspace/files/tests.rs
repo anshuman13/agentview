@@ -49,7 +49,7 @@ fn fuzzy_prefers_the_file_name() {
         .map(String::from)
         .into();
     let best: Vec<_> = best_matches(&paths, "chat", 3).into_iter().map(|(p, _)| p).collect();
-    assert_eq!(best, ["src/store/chats.rs", "app/src/chat/Chat.tsx", "docs/cheats.md"]);
+    assert_eq!(best, ["app/src/chat/Chat.tsx", "src/store/chats.rs", "docs/cheats.md"]);
     assert_eq!(
         fuzzy_match("src/store/chats.rs", "chat").map(|m| m.hits),
         Some(vec![10, 11, 12, 13])
@@ -60,6 +60,20 @@ fn fuzzy_prefers_the_file_name() {
     );
     assert_eq!(fuzzy_match("a/b.rs", "zz"), None);
     assert_eq!(fuzzy_match("a/b.rs", " ").map(|m| m.score), Some(0.0));
+}
+
+#[test]
+fn the_name_that_is_the_text_comes_first_then_shorter_names() {
+    let paths: Vec<String> = [
+        "data/stores.csv",
+        "a/restore.ts",
+        "store-hours.ts",
+        "src/session/a-rather-long-folder-name/store.ts",
+    ]
+    .map(String::from)
+    .into();
+    let best: Vec<_> = best_matches(&paths, "store", 9).into_iter().map(|(p, _)| p).collect();
+    assert_eq!(best, [paths[3].as_str(), &paths[0], &paths[2], &paths[1]]);
 }
 
 fn replace(text: &str, q: &str, by: &str, regex: bool, lines: Option<&[usize]>) -> String {

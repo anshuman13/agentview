@@ -129,7 +129,8 @@ fn rfind(hay: &[char], needle: &[char]) -> Option<usize> {
         .find(|&i| hay[i..i + needle.len()] == *needle)
 }
 
-// A substring of the file name scores highest, then its letters in order, then the same over the whole path.
+// A name that is the typed text up to its ending scores highest, then one that starts with it, then one that holds it, each
+// with the shorter name first. After those come the name's letters in order, then the same over the whole path.
 pub fn fuzzy_match(path: &str, q: &str) -> Option<Match> {
     let needle: Vec<char> = q.to_lowercase().chars().filter(|c| !c.is_whitespace()).collect();
     if needle.is_empty() {
@@ -144,9 +145,16 @@ pub fn fuzzy_match(path: &str, q: &str) -> Option<Match> {
     let len = chars.len() as f64 / 100.0;
     let range = |s: usize| (s..s + needle.len()).collect::<Vec<_>>();
     if let Some(at) = find(&lower, &needle, base) {
-        let score = if at == base { 1100.0 } else { 1000.0 };
+        let name = &lower[base..];
+        let ending = name.iter().rposition(|&c| c == '.').filter(|&i| i > 0);
+        let score = match at == base {
+            true if ending.unwrap_or(name.len()) == needle.len() => 1200.0,
+            true => 1100.0,
+            false => 1000.0,
+        };
         return Some(Match {
-            score: score - len,
+            // The path only counts between names of one length.
+            score: score - name.len().min(99) as f64 - len / 100.0,
             hits: range(at),
         });
     }
