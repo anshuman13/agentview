@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
 import { gitEnv } from '../../../testing.js';
+import { readFileWithOriginal } from './files.js';
 import { globSpecs, hitText, searchFiles, searchOptions } from './search.js';
 
 describe('searchFiles', () => {
@@ -51,6 +52,30 @@ describe('searchFiles', () => {
     expect(res.hits.length).toBe(200);
     expect(res.more).toBe(true);
     expect((await searchFiles(tmp, 'a')).hits).toEqual([]);
+  });
+
+  it('names files from the chat folder inside the repo, and counts globs from it', async () => {
+    const src = path.join(tmp, 'src');
+    const from = async (o = {}) => (await searchFiles(src, 'needle', o)).hits.map((h) => h.path);
+    expect(await from()).toEqual(['a.ts', 'deep/b.ts']);
+    expect(await from({ include: 'deep/b.ts' })).toEqual(['deep/b.ts']);
+    expect(await from({ include: 'src/a.ts' })).toEqual([]);
+    expect(await from({ exclude: 'deep/' })).toEqual(['a.ts']);
+    expect(await readFileWithOriginal(src, 'a.ts')).toMatchObject({ content: 'const x = 1;\n  const Needle = 2;\n' });
+    execFileSync('git', ['config', 'grep.fullName', 'true'], { cwd: tmp, env: gitEnv() });
+    expect(await from()).toEqual(['a.ts', 'deep/b.ts']);
+  });
+
+  it('names files from the folder when it has no git', async () => {
+    const plain = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-search-plain-')));
+    try {
+      mkdirSync(path.join(plain, 'deep'));
+      writeFileSync(path.join(plain, 'deep', 'c.ts'), 'needle\n');
+      expect((await searchFiles(plain, 'needle')).hits.map((h) => h.path)).toEqual(['deep/c.ts']);
+      expect((await searchFiles(path.join(plain, 'deep'), 'needle')).hits.map((h) => h.path)).toEqual(['c.ts']);
+    } finally {
+      rmSync(plain, { recursive: true, force: true });
+    }
   });
 });
 

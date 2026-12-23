@@ -44,7 +44,7 @@ export async function searchFiles(cwd: string, query: string, o: SearchOptions =
   if (q.length < 2) return { hits: [], more: false };
   const re = searchRegex(q, o);
   if ('error' in re) return { hits: [], more: false, error: re.error };
-  const flags = ['-z', '-n', '-I', '--full-name', o.regex ? '-P' : '-F'];
+  const flags = ['-z', '-n', '-I', '--no-full-name', o.regex ? '-P' : '-F'];
   if (!o.caseSensitive) flags.push('-i');
   if (o.wholeWord) flags.push('-w');
   const specs = [...globSpecs(o.include, false), ...globSpecs(o.exclude, true)];
