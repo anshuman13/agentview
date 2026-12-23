@@ -26,7 +26,7 @@ import { linkTitleRoute } from '../integrations/linkTitle.js';
 import { macLabel, otherMacs, peerPhone, validMacLabel } from './macs.js';
 import { loginOf, readClaudeAccounts, readSetup } from './setup.js';
 import { phoneSeen } from '../presence.js';
-import { desktopApp, selfUpdate } from '../integrations/selfUpdate.js';
+import { desktopApp, selfUpdate } from '../integrations/appUpdate/selfUpdate.js';
 import { hideableIds } from '../../../shared/workspace/featureUse.js';
 import {
   ACCOUNT_LABEL,

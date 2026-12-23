@@ -8,7 +8,7 @@ func healthy(_ res: URLResponse?) -> Bool {
 }
 
 // True while a desktop app build runs: the server keeps the build's pid in ~/.mekk/app-build.pid (DESK-04,
-// server/src/integrations/selfUpdate.ts) and treats a dead pid, or a file older than the build's 30 minute limit, as
+// server/src/integrations/appUpdate/selfUpdate.ts) and treats a dead pid, or a file older than the build's 30 minute limit, as
 // stale. The same rule here keeps the watchdog from waiting on a build that is long gone.
 func buildRunning(_ path: String, now: Date = Date(), limit: TimeInterval = 30 * 60) -> Bool {
   guard let text = try? String(contentsOfFile: path, encoding: .utf8), let pid = pid_t(text.trimmingCharacters(in: .whitespacesAndNewlines)), pid > 0,

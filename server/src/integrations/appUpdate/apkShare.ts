@@ -1,8 +1,8 @@
 import { mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import path from 'node:path';
-import type { ApkVersion } from '../../../shared/protocol.js';
-import { STATE_DIR } from '../config.js';
-import { log } from '../log.js';
+import type { ApkVersion } from '../../../../shared/protocol.js';
+import { STATE_DIR } from '../../config.js';
+import { log } from '../../log.js';
 
 type Build = { versionCode: number; versionName: string | null; commit: string | null };
 // url: the Mac that has the build, null for this one.

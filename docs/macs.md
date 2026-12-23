@@ -81,7 +81,7 @@ and the outbox is sent on every connect.
   sets up in-app updates goes over adb once (`android/build.sh <serial>`, or a browser download of `/api/app.apk`);
   every later one is in-app or installed by the Mac that built it (both below).
 - A Mac with the Mekk keystore and the Android SDK (`/opt/homebrew/share/android-commandlinetools`), and without
-  `AGENTVIEW_NO_SELF_UPDATE`, rebuilds the phone app itself (Labrat today; `server/src/integrations/apkBuild.ts`). When
+  `AGENTVIEW_NO_SELF_UPDATE`, rebuilds the phone app itself (Labrat today; `server/src/integrations/appUpdate/apkBuild.ts`). When
   `android/` changed since the commit in `~/.mekk/apk-built.sha` (or that file is missing), the server runs
   `nice -n 15 android/build.sh` in the background once at start and after a self-update pull that touches `android/`,
   with its Gradle daemon stopping after a minute idle. The log is `~/.mekk/apk-build.log` and the pid
@@ -103,7 +103,7 @@ and the outbox is sent on every connect.
   reads "Allow installs from Mekk, then tap again" and its tap opens the "Install unknown apps" setting. A failed
   download or install shows the reason with Retry; the banner says "Building update" while the Mac builds, and is
   hidden in readonly mode.
-- Any Mac offers the update (`server/src/integrations/apkShare.ts`). `GET /api/apk/version` answers with the newest build
+- Any Mac offers the update (`server/src/integrations/appUpdate/apkShare.ts`). `GET /api/apk/version` answers with the newest build
   among this Mac and its NetBird peers; each peer gets 3 seconds, one that is offline is skipped, and their answers are
   kept for 30 seconds. An APK without `AgentView.json` next to it counts as none. `/api/app.apk` serves that same
   build: one from another Mac is first copied to `~/.mekk/apk-peer/` (only the last one is kept), because Bun
@@ -111,7 +111,7 @@ and the outbox is sent on every connect.
   than the version just reported; when the Mac that has it stopped answering, the phone gets a 503 and Retry. Macs
   ask each other with `?peer=1`, which answers from their own `dist/` only. After a good build the Mac posts
   `/api/apk/built` to its peers, and each sends `app_update` to its own phones.
-- The Mac that builds the phone app also installs it over adb (`server/src/integrations/phoneInstall.ts`), because
+- The Mac that builds the phone app also installs it over adb (`server/src/integrations/appUpdate/phoneInstall.ts`), because
   Android's Advanced Protection may block the in-app update. It is on when `phoneAddress` in `~/.mekk/settings.json`
   holds the phone's private network address (port 5555 is used), and off where the build itself is off
   (`AGENTVIEW_NO_SELF_UPDATE`, the sandbox). After a good build, and at server start for a missed one, it connects,

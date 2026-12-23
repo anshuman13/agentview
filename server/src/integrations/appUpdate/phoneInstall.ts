@@ -1,14 +1,14 @@
 import { existsSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
-import { exec, type ExecError } from '../../../shared/node/exec.js';
-import { readJsonSync, writeJsonSync } from '../../../shared/node/json.js';
-import { STATE_DIR } from '../config.js';
-import { log } from '../log.js';
-import { loadSettings } from '../settings.js';
+import { exec, type ExecError } from '../../../../shared/node/exec.js';
+import { readJsonSync, writeJsonSync } from '../../../../shared/node/json.js';
+import { STATE_DIR } from '../../config.js';
+import { log } from '../../log.js';
+import { loadSettings } from '../../settings.js';
 import { phoneApp } from './apkBuild.js';
 import { REPO } from './buildJob.js';
-import { post } from './notify.js';
+import { post } from '../notify.js';
 
 const PKG = 'no.pradhan.agentview.native';
 const PORT = 5555;

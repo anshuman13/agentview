@@ -3,7 +3,7 @@ import type os from 'node:os';
 import type { ChatRun, ClientMessage, LiveChat } from '../../../shared/protocol.js';
 import type { Host } from '../host/client.js';
 import type { Client } from './clients.js';
-import type { apkShare } from '../integrations/apkShare.js';
+import type { apkShare } from '../integrations/appUpdate/apkShare.js';
 import type { Sources } from '../integrations/attention.js';
 
 export type RouteDeps = {

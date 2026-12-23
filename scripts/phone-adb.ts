@@ -1,7 +1,7 @@
 // Opens adb port 5555 on the phone again after it restarted, so new phone builds install over adb.
 //   bun scripts/phone-adb.ts <ip:port>                          (from the phone's Wireless debugging page)
 //   bun scripts/phone-adb.ts <ip:port> <pairing ip:port> <code>  (from "Pair device with pairing code")
-import { adb, openPort } from '../server/src/integrations/phoneInstall.js';
+import { adb, openPort } from '../server/src/integrations/appUpdate/phoneInstall.js';
 import { loadSettings } from '../server/src/settings.js';
 
 const [address, pairing, code] = process.argv.slice(2);

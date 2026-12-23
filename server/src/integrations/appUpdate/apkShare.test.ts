@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { systemRoutes } from '../http/openRoutes.js';
-import type { Ctx, RouteDeps } from '../http/routeTypes.js';
+import { systemRoutes } from '../../http/openRoutes.js';
+import type { Ctx, RouteDeps } from '../../http/routeTypes.js';
 import { apkShare } from './apkShare.js';
 
 const servers: Bun.Server<undefined>[] = [];

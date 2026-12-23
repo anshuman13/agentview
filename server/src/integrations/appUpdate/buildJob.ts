@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 // What the desktop app and phone app builders share: git in the repo, a detached build with its log, a pid file
 // that outlives a server restart, and a macOS notification.
 
-export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 
 export type RunCommand = (cmd: string[]) => Promise<string>;
 

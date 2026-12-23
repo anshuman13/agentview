@@ -1,10 +1,10 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { AppState } from '../../../shared/protocol.js';
-import { log } from '../log.js';
+import type { AppState } from '../../../../shared/protocol.js';
+import { log } from '../../log.js';
 import { type apkBuilder, phoneApp } from './apkBuild.js';
-import { hubRunsHere } from './assistant.js';
+import { hubRunsHere } from '../assistant.js';
 import { notifyMac, pidGuard, REPO, type RunCommand, runJob, type Spawn, sh, spawnLogged } from './buildJob.js';
 
 const APP = '/Applications/Mekk.app';
