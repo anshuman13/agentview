@@ -214,6 +214,8 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   then the running build or its result (`baseOf` in `PageLogic.kt`). The conversation is a sheet over the page, opened by the
   box at the foot or by a find, and closed by a swipe down or Back. Back then closes what is open on the page, and leaves
   the chat last. A build of the old loop keeps its tasks and two icons
+- **What a build says** in the conversation (`Said.kt`), such as a part that is done, is a card that closes the sheet and
+  opens the part, the task or the build's page (`shared/fixtures/build-lines.json`, shared with the desktop)
 - **Plan on the phone** (`PlanBody.kt`, `PartBody.kt`): one part per slide with the top of its drawing, then your choices,
   what is not touched and the check command. A choice opens its options, and another pick asks the chat to change the plan.
   Build all is off while the plan waits for a change, with the reason above it. A tap on a slide opens the part

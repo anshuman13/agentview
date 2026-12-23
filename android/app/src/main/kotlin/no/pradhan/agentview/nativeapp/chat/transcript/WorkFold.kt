@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.chat.transcript
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.chat.build.BUILD_TOOL
+import no.pradhan.agentview.nativeapp.chat.buildpage.isBuildLine
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.wiki.replaceTarget
 import no.pradhan.agentview.nativeapp.net.ChatEvent
@@ -356,7 +357,7 @@ private fun emptyFold(id: String, last: Boolean, hidden: List<Item> = emptyList(
 
 // The items that show as their own row in every turn.
 private fun isCard(item: Item, cards: Set<String>) = item is Item.Blocked || item is Item.Review ||
-    (item is Item.System && item.error) ||
+    (item is Item.System && (item.error || isBuildLine(item.id))) ||
     (item is Item.File && item.error == null && (isSketchPath(item.path) || item.id in cards)) ||
     (item is Item.Step && item.use.name in CARD_TOOLS)
 

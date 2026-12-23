@@ -11,6 +11,7 @@ use crate::theme::{Colors, kit, tokens};
 use crate::time::{now_ms, stamp};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(test, derive(serde::Deserialize))]
 pub struct Said {
     run: String,
     // "part-list", "task-9", "check" or "end".
@@ -99,30 +100,24 @@ impl BuildPage {
 
 #[cfg(test)]
 mod tests {
-    use super::said;
+    use super::{Said, said};
     use crate::protocol::BuildRun;
 
+    // The phone reads the same list.
     #[test]
     fn a_line_of_a_build_is_known_by_its_id() {
-        let run = BuildRun {
-            id: "r1".into(),
-            title: "Build: Shop: refunds".into(),
-            engine: true,
-            ..Default::default()
-        };
-        let builds = [run];
-        let got = said(
-            "r1:part-list:1700",
-            "Shop: refunds: The list is done. Notes work.",
-            &builds,
-        )
-        .unwrap();
-        assert_eq!(
-            (got.about.as_str(), got.title.as_str()),
-            ("part-list", "The list is done")
-        );
-        assert_eq!(got.detail, "Notes work.");
-        assert_eq!(said("r12:end:1700", "It ended", &builds), None);
-        assert_eq!(said("e4", "Compacted", &builds), None);
+        #[derive(serde::Deserialize)]
+        struct Case {
+            name: String,
+            id: String,
+            text: String,
+            builds: Vec<BuildRun>,
+            expected: Option<Said>,
+        }
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/build-lines.json");
+        let cases: Vec<Case> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for c in cases {
+            assert_eq!(said(&c.id, &c.text, &c.builds), c.expected, "{}", c.name);
+        }
     }
 }

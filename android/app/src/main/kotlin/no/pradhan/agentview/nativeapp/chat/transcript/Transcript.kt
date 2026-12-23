@@ -61,6 +61,9 @@ import no.pradhan.agentview.nativeapp.chat.agents.Agent
 import no.pradhan.agentview.nativeapp.chat.build.BUILD_TOOL
 import no.pradhan.agentview.nativeapp.chat.build.BuildCard
 import no.pradhan.agentview.nativeapp.chat.build.ChangeReview
+import no.pradhan.agentview.nativeapp.chat.buildpage.LocalOpenSaid
+import no.pradhan.agentview.nativeapp.chat.buildpage.SaidByBuild
+import no.pradhan.agentview.nativeapp.chat.buildpage.said
 import no.pradhan.agentview.nativeapp.chat.composer.BlockedAsk
 import no.pradhan.agentview.nativeapp.chat.foldRows
 import no.pradhan.agentview.nativeapp.chat.rememberSubChats
@@ -499,22 +502,7 @@ internal fun ItemRow(
             }
             diagram?.let { src -> DiagramViewer(hub, src) { diagram = null } }
         }
-        is Item.System -> {
-            val scope = rememberCoroutineScope()
-            val from = it.from
-            Text(
-                it.text,
-                if (from == null) {
-                    Modifier
-                } else {
-                    Modifier.clickable {
-                        scope.launch { hub.openSavedOver(from) }
-                    }
-                },
-                style = Type.footnote,
-                color = if (it.error) av.err else av.fgMuted
-            )
-        }
+        is Item.System -> SystemRow(hub, it)
         is Item.Step -> when (it.use.name) {
             ALARM_TOOL -> AlarmCard(it, !settled)
             BUILD_TOOL -> BuildCard(hub, it)
@@ -538,6 +526,22 @@ internal fun ItemRow(
         is Item.Blocked -> BlockedAsk(it.ev, hub)
         is Item.Review -> ChangeReview(it.ev, hub)
     }
+}
+
+@Composable
+private fun SystemRow(hub: Hub, it: Item.System) {
+    val open = LocalOpenSaid.current
+    val said by hub.store.state.select(it) { st -> said(it.id, it.text, st.runs) }
+    val line = said
+    if (open != null && line != null) return SaidByBuild(line) { open(line) }
+    val scope = rememberCoroutineScope()
+    val from = it.from
+    Text(
+        it.text,
+        if (from == null) Modifier else Modifier.clickable { scope.launch { hub.openSavedOver(from) } },
+        style = Type.footnote,
+        color = if (it.error) av.err else av.fgMuted
+    )
 }
 
 fun Modifier.leftBar(color: androidx.compose.ui.graphics.Color, width: Dp = Tokens.strokeBold): Modifier =

@@ -114,6 +114,18 @@ class WorkFoldTest {
     }
 
     @Test
+    fun whatABuildSaysStaysVisible() {
+        val events = listOf(
+            user(),
+            say("started"),
+            ChatEvent("r1:part-list:1700", "system", text = "Refunds: List is done"),
+            ChatEvent("r1-said1", "system", text = "Refunds: build started"),
+        )
+        assertEquals(listOf("User", "Assistant", "System", "fold"), kinds(fold(events)))
+        assertEquals(listOf("User", "fold", "Assistant", "System"), kinds(fold(events + user()).dropLast(1)))
+    }
+
+    @Test
     fun foldCountsToolsDistinctFilesAgentsAndFailures() {
         val bad = tool("Bash")
         val agent = tool("Agent")

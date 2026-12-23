@@ -57,7 +57,9 @@ Compose:
     # LocalSheetPadded tells a SectionHeader it sits in a sheet's padded content, so it drops its own start inset.
     # LocalFlatGroups tells a Group it sits flat on the page; LocalRowFill gives swipe rows the fill under them.
     # LocalMenuDot tells every page's menu button that something waits behind the menu.
-    allowedCompositionLocals: ['LocalRowEnd', 'LocalSheetPadded', 'LocalFlatGroups', 'LocalRowFill', 'LocalMenuDot']
+    # LocalOpenSaid tells a line of the conversation that a build's page lies under it, which the line opens.
+    allowedCompositionLocals:
+      ['LocalRowEnd', 'LocalSheetPadded', 'LocalFlatGroups', 'LocalRowFill', 'LocalMenuDot', 'LocalOpenSaid']
   ContentEmitterReturningValues:
     active: true
   DefaultsVisibility:

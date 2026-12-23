@@ -24,8 +24,10 @@ import no.pradhan.agentview.nativeapp.app.hub.pulls
 import no.pradhan.agentview.nativeapp.app.hub.showTranscript
 import no.pradhan.agentview.nativeapp.app.sketchLink
 import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
+import no.pradhan.agentview.nativeapp.chat.buildpage.LocalOpenSaid
 import no.pradhan.agentview.nativeapp.chat.buildpage.PageChat
 import no.pradhan.agentview.nativeapp.chat.buildpage.PageView
+import no.pradhan.agentview.nativeapp.chat.buildpage.Said
 import no.pradhan.agentview.nativeapp.chat.buildpage.TalkSheet
 import no.pradhan.agentview.nativeapp.chat.buildpage.rememberBuildPage
 import no.pradhan.agentview.nativeapp.chat.chats.ChatsSheet
@@ -296,11 +298,19 @@ private fun TalkPage(
         if (!connected) OfflineLine("Offline. This may be out of date.")
         if (!talking) ChatAsks(hub, talk)
     }
-    if (talking) {
-        TalkSheet({
-            talk.panels.find = false
-            hub.closeTranscript(id)
-        }) { Conversation(hub, talk, withChats = onBack != null) }
+    if (!talking) return
+    val close = {
+        talk.panels.find = false
+        hub.closeTranscript(id)
+    }
+    val open: (Said) -> Unit = remember(page) {
+        {
+            close()
+            page.show(it)
+        }
+    }
+    TalkSheet(close) {
+        CompositionLocalProvider(LocalOpenSaid provides open) { Conversation(hub, talk, withChats = onBack != null) }
     }
 }
 

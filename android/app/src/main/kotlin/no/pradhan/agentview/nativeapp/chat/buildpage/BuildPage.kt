@@ -92,6 +92,12 @@ internal class BuildPage(val hub: Hub, val chat: String, saved: PagePlace) {
         place = PagePlace(pick = id)
     }
 
+    // What a line of the conversation is about. The build it is of stays on show without a pick when it was.
+    fun show(said: Said) {
+        val shows = !onPlan && build?.id == said.run
+        place = PagePlace(if (shows) place.pick else said.run, openedBy(said))
+    }
+
     // The screen to answer with Good or Send back; without an id the first that waits.
     fun lookAt(screen: String = "") {
         place = place.copy(screen = screen)
