@@ -1,5 +1,5 @@
 // What the design beside a chat says and shows. What a build does with an answer is the server's
-// (`server/src/session/build/designActs.ts`); nothing here changes that.
+// (`server/src/session/build/design/designActs.ts`); nothing here changes that.
 use crate::protocol::{
     BuildDesign, BuildRun, BuiltPicture, DesignNote, DesignScreen, DesignStage, DesignVersion, ScreenVersion,
 };

@@ -1,4 +1,4 @@
-// Ports of `shared/finance/travel.ts` the page uses (states, sorting, totals, the itinerary, the Ask prompt), and
+// Ports of `shared/travel/travel.ts` the page uses (states, sorting, totals, the itinerary, the Ask prompt), and
 // the page's labels. Cleaning, parsing and merging trips stay on the server.
 use jiff::civil::Date;
 

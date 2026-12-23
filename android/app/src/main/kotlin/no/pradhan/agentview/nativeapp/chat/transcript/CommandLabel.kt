@@ -1,6 +1,6 @@
 package no.pradhan.agentview.nativeapp.chat.transcript
 
-// The desktop's `chat/rows/command.rs` words commands the same; both run shared/fixtures/step-label.json.
+// The desktop's `chat/transcript/rows/command.rs` words commands the same; both run shared/fixtures/step-label.json.
 private val SETUP = setOf("cd", "export", "set", "source", ".", "true", "sleep")
 
 private val GIT = mapOf(

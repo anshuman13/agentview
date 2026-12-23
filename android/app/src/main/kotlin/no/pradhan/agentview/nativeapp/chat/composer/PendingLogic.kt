@@ -23,7 +23,8 @@ data class FileEdit(
         .filter(String::isNotEmpty).joinToString(" · ")
 }
 
-// Desktop chat/pending.rs changes: one per edit of an edit request. An edit without a path is of the request's.
+// Desktop chat/composer/pending.rs changes: one per edit of an edit request. An edit without a path is of the
+// request's.
 fun editFiles(tool: String, input: JsonObject): List<FileEdit> {
     val edits = if (tool == "MultiEdit") (input["edits"] as? JsonArray).orEmpty() else listOf(input)
     return edits.filterIsInstance<JsonObject>().map {

@@ -139,7 +139,7 @@ fun readNumber(s: String): Result<Double?> {
 }
 
 // An amount in kroner: a point before exactly three digits separates thousands, and one that can be read two ways fails
-// (`shared/fixtures/amounts.json`, desktop `finance/edit.rs`).
+// (`shared/fixtures/amounts.json`, desktop `finance/personal/edit.rs`).
 private val THOUSANDS = Regex("\\d{3}(\\.\\d{3})*")
 private fun readAmount(s: String): Result<Double?> {
     val t = s.trim()

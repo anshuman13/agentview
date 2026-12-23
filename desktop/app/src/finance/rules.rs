@@ -682,7 +682,7 @@ pub fn line_tone(change: f64) -> &'static str {
     }
 }
 
-// A cost as the run card shows it (shared/finance/cost.ts `money`).
+// A cost as the run card shows it (shared/usage/cost.ts `money`).
 pub fn money(n: f64, billing: &str) -> String {
     match billing {
         "plan" => "Plan".into(),

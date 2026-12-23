@@ -1,4 +1,4 @@
-// The shapes of `/api/travel`, as `shared/finance/travel.ts`. Every field defaults, as the fixtures leave most out.
+// The shapes of `/api/travel`, as `shared/travel/travel.ts`. Every field defaults, as the fixtures leave most out.
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
