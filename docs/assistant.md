@@ -144,6 +144,8 @@ with a line the phone can show. `until` is when the usage limit ends, else null.
 - Nothing else sends Gmail. A routine is refused every Gmail tool that is not for reading, drafts or labels, also when its tools name
   one, and it cannot go to Gmail in the browser (`jobs/jobs.ts`). Any other message to people, such as Slack or a Linear comment, needs its exact
   tool named in the routine: a name that ends in `*` does not cover it.
+- A routine works through connectors (MCP) and has no browser. Only one I said may use it has `browser` in its tools, or Chrome ticked
+  under Allowed tools. When a connector is missing, its result names it.
 - A connector that may not send gives 403 and "The work Gmail connection may not send mail, so nothing was sent."
 
 ## Slack and Gmail scans

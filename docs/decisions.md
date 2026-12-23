@@ -123,3 +123,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **No message goes out without a tap unless I said so outright.** Gmail is sent only by the tap on Send. Slack is sent by a tap, by away mode while I have it on, or by a routine that names the exact sending tool, because a routine runs with no one watching and may have read text that holds instructions (23 Dec 2026).
 
 **A longer job changes the row of its question, and its card is JSON in `step`.** It needs no new column, so every app keeps syncing, and an older one skips the kind. A job that asks something ends its run and goes on from its notes, so it can wait for days and over a restart. A routine has one result row that its runs update, because an hourly one would fill the thread (23 Dec 2026).
+
+**Routines work through MCP, never the browser, unless I said so for that routine.** With no one watching, a browser that is logged in can do anything I can, while a connector's tools are checked one by one (23 Dec 2026).

@@ -72,7 +72,7 @@ export const dataFindTool = defineTool({
     .map(([t, cs]) => `${t} (${cs.join(', ')})`)
     .join(
       '; ',
-    )}. items are tasks and notes: status open, suggested, note or done; at is a due time. Status goal rows are weekly goals (at is their Monday), not tasks; a task links to one by goal. A job runs its prompt on schedule, which is ${SCHEDULE_HELP}; it only reads, adds tasks to Mordin, can push a notification and turn itself off with stop_job, plus the tools it lists in tools ("browser" for AgentView's own Chrome, or MCP tool names, * matching a prefix). Every query word must match. Pass id for one full row.`,
+    )}. items are tasks and notes: status open, suggested, note or done; at is a due time. Status goal rows are weekly goals (at is their Monday), not tasks; a task links to one by goal. A job runs its prompt on schedule, which is ${SCHEDULE_HELP}; it only reads, adds tasks to Mordin, can push a notification and turn itself off with stop_job, plus the tools it lists in tools (MCP tool names, * matching a prefix). A job works through MCP connectors: put "browser" (AgentView's own Chrome) in tools only when the user said outright that this job may use the browser, and otherwise tell them which connector is missing. Every query word must match. Pass id for one full row.`,
   schema: { table: z.enum(TABLE_NAMES), query: z.string().optional(), id: z.string().optional() },
   async handler({ table, query, id }, { cwd }) {
     const rows = await own(cwd, table);

@@ -39,8 +39,8 @@ type Job = {
   provider: string | null;
 };
 
-// The tools a job may use beyond reading: "browser" for AgentView's own Chrome, or MCP tool names, where a trailing * matches a prefix,
-// except for tools that write to people.
+// The tools a job may use beyond reading: MCP tool names, where a trailing * matches a prefix, except for tools that
+// write to people. "browser" adds AgentView's own Chrome, only for a job I said may use it.
 export function jobAllows(tools: string | null) {
   const names = (tools ?? '').split(/[\s,]+/).filter(Boolean);
   const browser = names.includes('browser');
@@ -164,7 +164,9 @@ export async function runJob(db: Database, job: Job, notify = pushNtfy, query = 
       ? [
           "The mcp__browser tools drive AgentView's own Chrome, which holds its own logins. Wait for a page to finish loading before you read it.",
         ]
-      : []),
+      : [
+          'You have no browser. Get what you need through the connectors (MCP tools); when one is missing, name it in your result.',
+        ]),
     'Use ask_context to see what my wiki, meetings, Slack decisions and open tasks say about something. Use add_task for anything I need to act on, notify for anything I must see right away, and stop_job once its work is done for good. End with a short plain-text result for a phone notification. Do not use the em dash character.',
     ...(job.quiet ? ['If there is nothing new to report, start your reply with NOTHING NEW.'] : []),
   ].join('\n');
