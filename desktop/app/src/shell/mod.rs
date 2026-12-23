@@ -56,7 +56,7 @@ use crate::ops::usage_page::UsagePage;
 use crate::palette::{self, Closed, Palette, Run};
 use crate::settings::Settings;
 use crate::settings::prefs::{self, Prefs};
-use crate::sidebar::{self, ListClicked, OpenSelected, PAGES, Page, RowState, Sidebar, Started};
+use crate::sidebar::{self, ClickedAgain, ListClicked, OpenSelected, PAGES, Page, RowState, Sidebar, Started};
 use crate::sketches::{self, Sketches, rules::is_sketch_path};
 use crate::store::{Changed, Drafts, ShowFile, ShowRange, Store};
 use crate::theme::{Colors, Theme, keys, kit, tokens};
@@ -453,6 +453,16 @@ impl Shell {
                     s.travel(true, window, cx);
                 } else {
                     s.meetings.update(cx, |m, cx| m.back(window, cx));
+                }
+            }),
+            cx.subscribe_in(&sketches, window, |s, _, _: &sketches::StepBack, window, cx| {
+                if !s.travel(true, window, cx) {
+                    s.sketches.update(cx, |k, cx| k.close(window, cx));
+                }
+            }),
+            cx.subscribe_in(&sidebar, window, |s, _, _: &ClickedAgain, window, cx| {
+                if s.page == Page::Sketches {
+                    s.sketches.update(cx, |k, cx| k.close(window, cx));
                 }
             }),
             cx.subscribe(&home, |s, _, ticked: &Ticked, cx| {
@@ -934,8 +944,8 @@ impl Shell {
                         s.tasks.update(cx, |t, cx| t.open_add(window, cx))
                     });
                 }
-                "back" => self.travel(true, window, cx),
-                "forward" => self.travel(false, window, cx),
+                "back" => _ = self.travel(true, window, cx),
+                "forward" => _ = self.travel(false, window, cx),
                 _ => {}
             }
         }

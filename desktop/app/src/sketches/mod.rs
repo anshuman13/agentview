@@ -32,6 +32,11 @@ pub fn init(cx: &mut App) {
     cx.bind_keys([KeyBinding::new("escape", Back, Some(CONTEXT))]);
 }
 
+// Asks the shell to go back to the place before the open sketch.
+pub struct StepBack;
+
+impl EventEmitter<StepBack> for Sketches {}
+
 pub struct Sketches {
     api: Api,
     store: Entity<Store>,
@@ -190,7 +195,7 @@ impl Sketches {
         .detach();
     }
 
-    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.open = None;
         self.html = None;
         self.sync_preview(window, cx);
@@ -287,12 +292,12 @@ impl Sketches {
         .detach();
     }
 
-    fn back(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
+    fn back(&mut self, _: &Back, _: &mut Window, cx: &mut Context<Self>) {
         if self.renaming.take().is_some() {
             self.note = None;
             cx.notify();
-        } else {
-            self.close(window, cx);
+        } else if self.open.is_some() {
+            cx.emit(StepBack);
         }
     }
 
@@ -376,8 +381,9 @@ impl Sketches {
             .border_color(c.border)
             .child(
                 kit::icon_button("sk-back", "arrow-left", &c)
+                    .debug_selector(|| "sk-back".into())
                     .tip("Back")
-                    .on_click(cx.listener(|s, _, window, cx| s.close(window, cx))),
+                    .on_click(cx.listener(|_, _, _, cx| cx.emit(StepBack))),
             )
             .child(
                 div()

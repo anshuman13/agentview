@@ -105,15 +105,17 @@ impl Shell {
         }
     }
 
-    pub(super) fn travel(&mut self, back: bool, window: &mut Window, cx: &mut Context<Self>) {
+    // False when there is no such place, and then nothing changed.
+    pub(super) fn travel(&mut self, back: bool, window: &mut Window, cx: &mut Context<Self>) -> bool {
         self.trace(window, cx);
         if !self.trail.has(back) {
-            return;
+            return false;
         }
         self.close_overlay(window, cx);
         let mut trail = std::mem::take(&mut self.trail);
-        trail.step(back, |to| self.show_place(to, window, cx));
+        let went = trail.step(back, |to| self.show_place(to, window, cx));
         self.trail = trail;
+        went
     }
 
     fn show_place(&mut self, to: &Place, window: &mut Window, cx: &mut Context<Self>) -> bool {

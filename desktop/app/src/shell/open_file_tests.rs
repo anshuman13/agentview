@@ -1,9 +1,9 @@
 // What the window does when its chat opens a file for the user.
-use gpui_kit::{Entity, TestAppContext, VisualTestContext, WindowAppearance};
+use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext, WindowAppearance};
 use serde_json::{Value, json};
 
 use super::quick::QuickEntry;
-use super::{Shell, wake};
+use super::{Shell, bindings, wake};
 use crate::net::{Api, StreamEvent};
 use crate::protocol::parse_message;
 use crate::settings::prefs::{self, Prefs};
@@ -111,4 +111,40 @@ fn the_chat_takes_the_room_of_an_editor_with_no_file(cx: &mut TestAppContext) {
     editor.update(cx, |e, cx| e.close("src/a.ts", cx));
     cx.run_until_parked();
     assert_eq!(state(&shell, cx)["chatAlone"], true);
+}
+
+// They went to the list of sketches, where the user had not been.
+#[gpui_kit::test]
+fn back_from_a_sketch_shows_the_place_before_it(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| {
+        cx.bind_keys(bindings());
+        crate::sketches::init(cx);
+    });
+    let sketch = json!({ "type": "open_file", "path": ".mekk/sketches/login.html" });
+    let click = |what: &'static str, cx: &mut VisualTestContext| {
+        let at = cx.debug_bounds(what).expect(what).center();
+        cx.simulate_click(at, Modifiers::default());
+        cx.run_until_parked();
+    };
+    let shows = |cx: &mut VisualTestContext| {
+        let s = state(&shell, cx);
+        (s["page"].clone(), s["sketches"]["open"].clone())
+    };
+    for back in ["sk-back", "escape", "cmd-["] {
+        say(&shell, &sketch, cx);
+        assert_eq!(shows(cx), (json!("sketches"), json!("login.html")));
+        if back == "sk-back" {
+            click(back, cx);
+        } else {
+            cx.simulate_keystrokes(back);
+            cx.run_until_parked();
+        }
+        assert_eq!(shows(cx).0, "chat", "{back}");
+    }
+    // The icon shows the sketch that was left open, and the list on a second click.
+    click("act-sketches", cx);
+    assert_eq!(shows(cx), (json!("sketches"), json!("login.html")));
+    click("act-sketches", cx);
+    assert_eq!(shows(cx), (json!("sketches"), Value::Null));
 }
