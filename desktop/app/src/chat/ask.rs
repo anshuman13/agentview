@@ -1,6 +1,8 @@
 // A question or permission request with its answer buttons. A question also takes a typed answer; Deny and Keep planning
-// open a field for the reason. A plan takes the keys to be read, and what is typed on it starts the reason. The open chat
-// shows its own requests so, and the running line a child's.
+// open a field for the reason. A permission takes the keys to be read, and what is typed on it starts the reason; ⌘Y, ⇧⌘Y
+// and ⌘D answer it. The open chat shows its own requests so, and the running line a child's.
+use std::time::{Duration, Instant};
+
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{ElementExt, Sizable};
@@ -8,21 +10,37 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::build::PANEL_W;
-use super::pending::{Picks, answers, asked, pick, plan_room, sends_on_click};
-use super::timeline;
+use super::pending::{Picks, answers, asked, change, pick, plan_room, sends_on_click};
+use super::rows::step_label;
+use super::{Transcript, timeline};
+use crate::diff::{SNIPPET_H, Snippet};
 use crate::protocol::{ClientMessage, PendingOption, PendingQuestion, PendingRequest};
 use crate::store::Store;
 use crate::theme::kit::Tip as _;
 use crate::theme::{Colors, Theme, tokens};
+use crate::workspace::editor::{code_lang, grammar};
+
+actions!(ask, [Allow, AlwaysAllow, Deny]);
 
 const LINE_H: Pixels = px(18.);
 // What shows of a command before Show all: 8 lines.
 const SHORT: Pixels = px(144.);
+// A key that allows does nothing on a card this new, and each such press starts the time again: one that is held, or
+// pressed twice, would allow the next request unread.
+const UNREAD: Duration = Duration::from_millis(400);
 // The most of a plan where its card has no room of its own: in a row of the running line or in the build's list.
 const PLAN_H: Pixels = px(240.);
 // How far an arrow scrolls a plan, and what stays on screen of the page before.
 const STEP: Pixels = px(40.);
 const KEPT: Pixels = px(32.);
+
+pub fn init(cx: &mut App) {
+    cx.bind_keys([
+        KeyBinding::new("cmd-y", Allow, None),
+        KeyBinding::new("cmd-shift-y", AlwaysAllow, None),
+        KeyBinding::new("cmd-d", Deny, Some("!CodeEditor && !Terminal")),
+    ]);
+}
 
 pub struct AskCard {
     store: Entity<Store>,
@@ -36,16 +54,21 @@ pub struct AskCard {
     // The keys of the card, and of each question's choices.
     keys: FocusHandle,
     choices: Vec<Vec<FocusHandle>>,
-    // The keys of the plan's text.
+    // What a permission asks to do: its text, or for an edit or a new file the path and the lines.
+    text: String,
+    lines: Option<(String, Snippet)>,
+    // The keys of that.
     reader: FocusHandle,
-    // The first choice, or the plan, was not offered the keys yet.
+    // The first choice, or what it asks to do, was not offered the keys yet.
     fresh: bool,
+    // When it came up, or a key was pressed too early to allow.
+    since: Instant,
     // Deny was clicked, so the field for the reason shows.
     denying: bool,
-    // The command has more than 8 lines, and Show all was clicked.
+    // It asks for more than 8 lines, and Show all was clicked.
     long: bool,
     whole: bool,
-    // The plan's scroll place, and the most of it that shows.
+    // The scroll place of the text, and the most of a plan or a whole text that shows.
     scroll: ScrollHandle,
     room: Pixels,
     // An answer is on its way, and why the last one did not arrive.
@@ -85,7 +108,7 @@ impl AskCard {
         // Before the bindings: the chat takes Page Up, Page Down and End, wherever the keys are on its page.
         let this = cx.weak_entity();
         subs.push(cx.intercept_keystrokes(move |e, window, cx| {
-            let read = this.update(cx, |a, cx| a.is_plan() && a.read_key(&e.keystroke, window, cx));
+            let read = this.update(cx, |a, cx| a.permission_asked() && a.read_key(&e.keystroke, window, cx));
             if read.unwrap_or(false) {
                 cx.stop_propagation();
             }
@@ -97,18 +120,37 @@ impl AskCard {
                 .collect(),
             PendingRequest::Permission { .. } => Vec::new(),
         };
+        let (text, lines) = match &request {
+            PendingRequest::Permission { tool_name, input, .. } => {
+                let cwd = store.read(cx).chats.session.cwd.clone().unwrap_or_default();
+                let lines = change(tool_name, input).map(|w| {
+                    let mut path = step_label(tool_name, input, "", &cwd).1;
+                    if w.all {
+                        path.push_str(" · every match");
+                    }
+                    let lang = grammar(code_lang(w.path));
+                    (path, Snippet::new(w.old.unwrap_or(w.new), w.new, lang))
+                });
+                (asked(tool_name, input), lines)
+            }
+            PendingRequest::Question { .. } => Default::default(),
+        };
+        let long = lines.as_ref().is_some_and(|(_, s)| s.long());
         Self {
             store,
             chat,
             request,
+            text,
+            lines,
             picks: Picks::new(),
             fields,
             keys: cx.focus_handle(),
             choices,
             reader: cx.focus_handle().tab_index(0).tab_stop(true),
             fresh: true,
+            since: Instant::now(),
             denying: false,
-            long: false,
+            long,
             whole: false,
             scroll: ScrollHandle::new(),
             room: PLAN_H,
@@ -143,8 +185,33 @@ impl AskCard {
         cx.notify();
     }
 
-    // Page Up and Page Down scroll the plan from anywhere on its card. While the plan itself has the keys, so do the
+    // The keys that answer. False when this card has no such answer.
+    pub fn allow(&mut self, always: bool, cx: &mut Context<Self>) -> bool {
+        let PendingRequest::Permission { can_always_allow, .. } = &self.request else {
+            return false;
+        };
+        if always && (!can_always_allow || self.is_plan()) {
+            return false;
+        }
+        if self.since.elapsed() < UNREAD {
+            self.since = Instant::now();
+        } else {
+            self.decide(true, always, cx);
+        }
+        true
+    }
+
+    pub fn refuse(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let asked = self.permission_asked();
+        if asked {
+            self.deny(window, cx);
+        }
+        asked
+    }
+
+    // Page Up and Page Down scroll the text from anywhere on its card. While the text itself has the keys, so do the
     // arrows, Space, Home and End, Escape stops the turn and a typed letter starts the reason. Enter does nothing there.
+    // On one that is cut the keys that go down show all of it first.
     fn read_key(&mut self, stroke: &Keystroke, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let m = stroke.modifiers;
         if m.platform || m.control || !self.keys.contains_focused(window, cx) {
@@ -153,7 +220,17 @@ impl AskCard {
         let page = (self.scroll.bounds().size.height - KEPT).max(STEP);
         let end = self.scroll.max_offset().y;
         let reads = self.reader.is_focused(window);
-        let by = match stroke.key.as_str() {
+        let key = stroke.key.as_str();
+        if matches!(key, "pageup" | "pagedown") && end <= px(0.) && !self.long {
+            return false;
+        }
+        let down = key == "pagedown" || (reads && !m.shift && matches!(key, "space" | "down" | "end"));
+        if down && self.long && !self.whole {
+            self.whole = true;
+            cx.notify();
+            return true;
+        }
+        let by = match key {
             "pageup" => -page,
             "pagedown" => page,
             _ if !reads => return false,
@@ -163,7 +240,7 @@ impl AskCard {
             "down" => STEP,
             "home" => -end,
             "end" => end,
-            "escape" => {
+            "escape" if self.store.read(cx).chat_id() == self.chat => {
                 self.store.update(cx, |s, cx| s.send(ClientMessage::Interrupt, cx));
                 return true;
             }
@@ -194,10 +271,10 @@ impl AskCard {
         true
     }
 
-    // What takes the keys when the card comes up: the first choice of a question, or a plan's text.
+    // What takes the keys when the card comes up: the first choice of a question, or what a permission asks to do.
     fn first(&self) -> Option<FocusHandle> {
-        if self.is_plan() {
-            return Some(self.reader.clone());
+        if self.permission_asked() {
+            return (!self.text.is_empty()).then(|| self.reader.clone());
         }
         self.choices.first()?.first().cloned()
     }
@@ -310,7 +387,7 @@ impl AskCard {
         cx.notify();
     }
 
-    // The plan takes the height the window has left, which is known once the card has its place over the box.
+    // The text takes the height the window has left, which is known once the card has its place over the box.
     fn fit(&mut self, card: Bounds<Pixels>, window: &Window, cx: &mut Context<Self>) {
         let alone = self.store.read(cx).chat_id() == self.chat && card.size.width > px(PANEL_W);
         let room = if alone {
@@ -323,7 +400,10 @@ impl AskCard {
                 shown.into(),
             ))
         } else {
-            PLAN_H
+            match self.is_plan() {
+                true => PLAN_H,
+                false => window.viewport_size().height * 0.4,
+            }
         };
         if (room - self.room).abs() >= px(1.) {
             self.room = room;
@@ -331,39 +411,44 @@ impl AskCard {
         }
     }
 
+    fn permission_asked(&self) -> bool {
+        matches!(&self.request, PendingRequest::Permission { .. })
+    }
+
     fn is_plan(&self) -> bool {
         matches!(&self.request, PendingRequest::Permission { tool_name, .. } if tool_name == "ExitPlanMode")
     }
 
     // What it asks to do: a plan scrolls, anything else shows 8 lines until Show all.
-    fn asked(&self, id: &str, text: String, plan: bool, window: &Window, c: &Colors, cx: &mut Context<Self>) -> Div {
-        let most = match (plan, self.whole) {
-            (true, _) => self.room,
-            (false, true) => window.viewport_size().height * 0.4,
-            (false, false) => SHORT,
-        };
+    fn asked(&self, id: &str, plan: bool, c: &Colors, cx: &mut Context<Self>) -> Div {
+        let short = if self.lines.is_some() { SNIPPET_H } else { SHORT };
+        let most = if plan || self.whole { self.room } else { short };
         let text = if plan {
-            timeline::markdown(&format!("plan-{id}"), &text).into_any_element()
+            timeline::markdown(&format!("plan-{id}"), &self.text).into_any_element()
         } else {
             let this = cx.entity().downgrade();
-            div()
-                .font_family(tokens::FONT_CODE)
-                .text_size(tokens::TEXT_SMALL)
-                .line_height(LINE_H)
-                .child(text)
-                .on_prepaint(move |b, window, cx| {
-                    let long = b.size.height > SHORT + px(1.);
-                    let Some(card) = this.upgrade() else { return };
-                    if card.read(cx).long != long {
-                        window.defer(cx, move |_, cx| {
-                            card.update(cx, |a, cx| {
-                                a.long = long;
-                                cx.notify();
-                            });
+            let cut = self.lines.as_ref().is_some_and(|(_, s)| s.long());
+            let text = match &self.lines {
+                Some((_, lines)) => lines.draw(self.whole, cx),
+                None => div()
+                    .font_family(tokens::FONT_CODE)
+                    .text_size(tokens::TEXT_SMALL)
+                    .line_height(LINE_H)
+                    .child(self.text.clone()),
+            };
+            text.on_prepaint(move |b, window, cx| {
+                let long = cut || b.size.height > short + px(1.);
+                let Some(card) = this.upgrade() else { return };
+                if card.read(cx).long != long {
+                    window.defer(cx, move |_, cx| {
+                        card.update(cx, |a, cx| {
+                            a.long = long;
+                            cx.notify();
                         });
-                    }
-                })
-                .into_any_element()
+                    });
+                }
+            })
+            .into_any_element()
         };
         let clip = div()
             .id(ElementId::Name(format!("asked-{id}").into()))
@@ -401,36 +486,44 @@ impl AskCard {
             .border_color(c.border_card)
             .bg(c.surf_bg)
             .text_color(c.fg)
-            .when(plan, |d| d.track_focus(&self.reader).focus(|d| d.border_color(c.focus)))
+            .track_focus(&self.reader)
+            .focus(|d| d.border_color(c.focus))
             .child(clip);
+        let path = self.lines.as_ref().map(|(path, _)| {
+            div()
+                .w_full()
+                .font_family(tokens::FONT_CODE)
+                .text_size(tokens::TEXT_SMALL)
+                .text_color(c.fg_muted)
+                .child(path.clone())
+        });
         div()
             .flex()
             .flex_col()
             .items_start()
             .gap(tokens::SPACE_4)
+            .children(path)
             .child(block)
             .children(all)
     }
 
-    fn permission(&self, req: &PendingRequest, window: &Window, c: &Colors, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    fn permission(&self, req: &PendingRequest, c: &Colors, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let PendingRequest::Permission {
             id,
             title,
             detail,
             can_always_allow,
-            tool_name,
-            input,
             ..
         } = req
         else {
             return Vec::new();
         };
-        let plan = tool_name == "ExitPlanMode";
-        let text = asked(tool_name, input);
-        let body = (!text.is_empty()).then(|| self.asked(id, text, plan, window, c, cx));
-        let button = |label: &'static str| {
+        let plan = self.is_plan();
+        let body = (!self.text.is_empty()).then(|| self.asked(id, plan, c, cx));
+        let button = |label: &'static str, keys: &str| {
             Button::new(ElementId::Name(format!("{label}-{id}").into()))
                 .label(label)
+                .tooltip(format!("{label} ({keys})"))
                 .debug_selector(|| format!("ask-{label}"))
                 .h(tokens::H_CONTROL)
         };
@@ -439,15 +532,15 @@ impl AskCard {
             .flex_wrap()
             .gap(tokens::SPACE_8)
             .child(
-                button(if plan { "Approve" } else { "Allow" })
+                button(if plan { "Approve" } else { "Allow" }, "⌘Y")
                     .primary()
                     .on_click(cx.listener(|a, _, _, cx| a.decide(true, false, cx))),
             )
             .when(*can_always_allow && !plan, |d| {
-                d.child(button("Always allow").on_click(cx.listener(|a, _, _, cx| a.decide(true, true, cx))))
+                d.child(button("Always allow", "⇧⌘Y").on_click(cx.listener(|a, _, _, cx| a.decide(true, true, cx))))
             })
             .child(
-                button(if plan { "Keep planning" } else { "Deny" })
+                button(if plan { "Keep planning" } else { "Deny" }, "⌘D")
                     .on_click(cx.listener(|a, _, window, cx| a.deny(window, cx))),
             );
         let reason = self.fields.first().filter(|_| self.denying);
@@ -545,6 +638,31 @@ impl AskCard {
     }
 }
 
+fn pass_unless(done: bool, cx: &mut App) {
+    if !done {
+        cx.propagate();
+    }
+}
+
+// The keys that answer, from anywhere on the chat's page: they take its first permission.
+impl Transcript {
+    fn first_ask(&self, cx: &App) -> Option<Entity<AskCard>> {
+        self.asks.cards().find(|c| c.read(cx).permission_asked())
+    }
+
+    pub fn allow(&mut self, always: bool, cx: &mut Context<Self>) {
+        if let Some(card) = self.first_ask(cx) {
+            card.update(cx, |a, cx| a.allow(always, cx));
+        }
+    }
+
+    pub fn refuse(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(card) = self.first_ask(cx) {
+            card.update(cx, |a, cx| a.refuse(window, cx));
+        }
+    }
+}
+
 fn head(text: String, c: &Colors) -> Div {
     div()
         .font_weight(FontWeight::MEDIUM)
@@ -559,15 +677,18 @@ fn field(input: &Entity<InputState>) -> Div {
 }
 
 impl Render for AskCard {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let body = match self.request.clone() {
             PendingRequest::Question { questions, .. } => self.questions(&questions, &c, cx),
-            req @ PendingRequest::Permission { .. } => self.permission(&req, window, &c, cx),
+            req @ PendingRequest::Permission { .. } => self.permission(&req, &c, cx),
         };
         div()
             .track_focus(&self.keys)
             .on_key_down(cx.listener(Self::key))
+            .on_action(cx.listener(|a, _: &Allow, _, cx| pass_unless(a.allow(false, cx), cx)))
+            .on_action(cx.listener(|a, _: &AlwaysAllow, _, cx| pass_unless(a.allow(true, cx), cx)))
+            .on_action(cx.listener(|a, _: &Deny, window, cx| pass_unless(a.refuse(window, cx), cx)))
             .flex()
             .flex_col()
             .w_full()
@@ -580,7 +701,7 @@ impl Render for AskCard {
             .text_size(tokens::TEXT_BODY)
             .children(body)
             .children(self.failed.clone().map(|e| super::note(e, c.err)))
-            .when(self.is_plan(), |d| {
+            .when(self.is_plan() || self.whole, |d| {
                 let this = cx.entity().downgrade();
                 d.relative().on_prepaint(move |b, window, cx| {
                     window.defer(cx, move |window, cx| {
@@ -626,7 +747,7 @@ impl Asks {
         went
     }
 
-    // What takes the keys of a question or plan that came in since the last call.
+    // What takes the keys of a request that came in since the last call.
     pub fn first_choice(&self, cx: &mut App) -> Option<FocusHandle> {
         let mut found = None;
         for (card, _) in &self.0 {

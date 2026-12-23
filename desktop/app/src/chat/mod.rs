@@ -24,6 +24,7 @@ pub(crate) mod timeline;
 mod voice;
 mod waiting;
 
+pub use ask::{Allow, AlwaysAllow, Deny};
 pub use build::{Build, Stand, names_task, plain_name};
 pub use composer::{Composer, message};
 pub use paging::{PageDown, PageUp, ToLatest, init};
@@ -236,7 +237,7 @@ impl Transcript {
         self.running.view.update(cx, |r, cx| r.leave_out(ids, cx));
     }
 
-    // A new question takes the keys, unless you are typing somewhere. An answered one gives them back to the box.
+    // A new request takes the keys, unless you are typing somewhere. An answered one gives them back to the box.
     fn hand_keys(&self, went: bool, choice: Option<FocusHandle>, window: &mut Window, cx: &mut Context<Self>) {
         const TYPING: [&str; 3] = ["Input", "Terminal", "PopupMenu"];
         let stack = window.context_stack();
@@ -248,7 +249,7 @@ impl Transcript {
         }
     }
 
-    // For a chat that was opened: an open question gets the keys, or the box.
+    // For a chat that was opened: an open request gets the keys, or the box.
     pub fn take_keys(&self, window: &mut Window, cx: &mut Context<Self>) {
         match self.asks.choice(cx) {
             Some(choice) => choice.focus(window, cx),

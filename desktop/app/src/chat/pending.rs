@@ -58,6 +58,28 @@ pub fn asked(tool: &str, input: &Value) -> String {
     rows.collect::<Vec<_>>().join("\n")
 }
 
+// What an edit or a new file would write.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Change<'a> {
+    pub path: &'a str,
+    // The text it replaces, and whether everywhere in the file; a new file has none.
+    pub old: Option<&'a str>,
+    pub all: bool,
+    pub new: &'a str,
+}
+
+pub fn change<'a>(tool: &str, input: &'a Value) -> Option<Change<'a>> {
+    let text = |k: &str| input.get(k).and_then(Value::as_str);
+    let path = text("file_path").filter(|p| !p.is_empty())?;
+    let (old, new) = match tool {
+        "Edit" => (Some(text("old_string")?), text("new_string")?),
+        "Write" => (None, text("content")?),
+        _ => return None,
+    };
+    let all = input.get("replace_all").and_then(Value::as_bool) == Some(true);
+    Some(Change { path, old, all, new })
+}
+
 // A single question with a single answer goes out on its first click.
 pub fn sends_on_click(questions: &[PendingQuestion]) -> bool {
     matches!(questions, [q] if !q.multi_select)

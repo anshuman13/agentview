@@ -132,7 +132,7 @@ fn row(c: &Colors) -> Div {
         .text_color(c.fg)
 }
 
-fn inline_row(r: &InlineRow, ink: &Ink) -> Div {
+fn inline_row(r: &InlineRow, numbered: bool, ink: &Ink) -> Div {
     let c = &ink.c;
     let (n, code) = match r.mark {
         Mark::Del => (r.old, &ink.old),
@@ -145,7 +145,7 @@ fn inline_row(r: &InlineRow, ink: &Ink) -> Div {
     };
     row(c)
         .when_some(tint(r.mark, c), |d, bg| d.bg(bg))
-        .child(num(n, c))
+        .when(numbered, |d| d.child(num(n, c)))
         .child(div().flex_none().w(px(16.)).text_color(c.fg_muted).child(sign))
         .child(line(&r.text, n.unwrap_or(0), code, ink))
 }
@@ -175,6 +175,10 @@ fn split_row((l, r): &(Cell, Cell), ink: &Ink) -> Div {
 
 type Open = Rc<RefCell<HashSet<usize>>>;
 
+fn unchanged(hidden: &Range<usize>) -> String {
+    format!("{} unchanged lines", hidden.len())
+}
+
 // The line unchanged rows are folded behind; a click shows them.
 fn fold_row(hidden: &Range<usize>, open: &Open, c: &Colors) -> AnyElement {
     let (open, at) = (open.clone(), hidden.start);
@@ -199,7 +203,7 @@ fn fold_row(hidden: &Range<usize>, open: &Open, c: &Colors) -> AnyElement {
                 .flex_none()
                 .text_color(c.fg_muted),
         )
-        .child(format!("{} unchanged lines", hidden.len()))
+        .child(unchanged(hidden))
         .on_click(move |_, window, _| {
             open.borrow_mut().insert(at);
             window.refresh();
@@ -322,6 +326,54 @@ impl DiffPane {
     }
 }
 
+// How many lines a `Snippet` shows before the whole of it is asked for, and how high they are.
+pub const SNIPPET: usize = 8;
+pub const SNIPPET_H: Pixels = px(160.);
+
+// A part of a file, or a new one, in a card: its lines wrapped and without numbers, since where they stand is not known.
+pub struct Snippet {
+    rows: Vec<InlineRow>,
+    old: Rc<Code>,
+    new: Rc<Code>,
+}
+
+impl Snippet {
+    // Without a change when both sides are the same.
+    pub fn new(original: &str, content: &str, grammar: &str) -> Self {
+        Self {
+            rows: inline_rows(original, content),
+            old: Rc::new(Code::new(original, grammar)),
+            new: Rc::new(Code::new(content, grammar)),
+        }
+    }
+
+    // More than its first lines hold.
+    pub fn long(&self) -> bool {
+        let lines = folded(&self.rows, inline_changed, |_| false);
+        lines.len() > SNIPPET || lines.iter().any(|l| matches!(l, Line::Fold(_)))
+    }
+
+    // Unless `whole`, the first lines with the unchanged ones away from a change folded.
+    pub fn draw(&self, whole: bool, cx: &App) -> Div {
+        let c = Theme::of(cx).c;
+        let ink = Ink {
+            c,
+            theme: gpui_kit::component::Theme::global(cx).highlight_theme.clone(),
+            old: self.old.clone(),
+            new: self.new.clone(),
+            wrap: true,
+        };
+        let mut lines = folded(&self.rows, inline_changed, |_| whole);
+        if !whole {
+            lines.truncate(SNIPPET);
+        }
+        div().w_full().children(lines.iter().map(|l| match l {
+            Line::Row(i) => inline_row(&self.rows[*i], false, &ink),
+            Line::Fold(hidden) => row(&c).pl(px(16.)).text_color(c.fg_muted).child(unchanged(hidden)),
+        }))
+    }
+}
+
 // The diff of `original` (left, old) against `content` (right, new), coloured by `grammar`. `acting` marks the block the
 // actions take, given the row the last jump went to; None where the diff has no actions.
 #[allow(clippy::too_many_arguments)]
@@ -359,7 +411,7 @@ pub fn diff_view(
         Line::Fold(hidden) => fold_row(hidden, &open, &c),
         Line::Row(i) => {
             let row = match &rows {
-                Rows::Inline(rows) => inline_row(&rows[*i], &ink),
+                Rows::Inline(rows) => inline_row(&rows[*i], true, &ink),
                 Rows::Split(rows) => split_row(&rows[*i], &ink),
             };
             marked(row, block.contains(i), &c)

@@ -55,12 +55,14 @@ Redacted blocks arrive empty and Codex chats send none.
   under it, and nothing else. A click on a text puts it in the box; they hide once something is typed
 - **Header**: the title on one line, in full in its tooltip, and for a chat started from another one a back arrow with
   "Started from <title>"
-- **Permission card** (`ask.rs`): the command, or each input of any other tool (`asked` in `pending.rs`), up to 8 lines and
-  then Show all. The buttons are Allow, Always allow and Deny, or Approve and Keep planning for a plan. A plan takes the
-  height the window has left and scrolls; the buttons and the box stay in view (`plan_room` in `pending.rs`). A new
-  plan takes the keys, unless you are typing: they scroll it, a typed letter opens the field for the reason, Tab goes on to
-  Approve, and Enter alone never approves. Deny and Keep planning open a field for the reason; Enter in it or a second
-  click sends the answer, with or without one
+- **Permission card** (`ask.rs`): the command, an edit's path with its removed and added lines, a new file's path and text
+  (`change` in `pending.rs`, `Snippet` in `diff/`), or each input of any other tool, up to 8 lines and then Show all. A plan,
+  or a text that shows in full, takes the height the window has left and scrolls; the buttons and the box stay in view
+  (`plan_room` in `pending.rs`). The buttons are Allow, Always allow and Deny, or Approve and Keep planning for a plan
+- A new permission takes the keys, unless you are typing: they scroll it, a typed letter opens the field for the reason, and
+  Enter alone never allows. ⌘Y, ⇧⌘Y and ⌘D answer the first one from anywhere on the chat's page. A key that allows does
+  nothing in the first 0.4 s of a card, so one that is held does not allow the next request too. Deny and Keep planning
+  open a field for the reason; Enter in it or a second click sends the answer, with or without one
 - **Question card**: a new one takes the keyboard focus on its first choice, unless you are typing. The arrows move, 1 to 9
   choose and Enter answers; a choice's tooltip has its description and number. Each question also takes a typed answer,
   with Send at its right. Several questions, or one with several picks, go out together with Send or Enter once all are
