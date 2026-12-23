@@ -24,12 +24,15 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ChartPoint
 import no.pradhan.agentview.nativeapp.ui.ChartSeries
+import no.pradhan.agentview.nativeapp.ui.ErrorHint
 import no.pradhan.agentview.nativeapp.ui.Group
+import no.pradhan.agentview.nativeapp.ui.Hint
 import no.pradhan.agentview.nativeapp.ui.KeyValueItem
 import no.pradhan.agentview.nativeapp.ui.KeyValueList
 import no.pradhan.agentview.nativeapp.ui.KeyValueTone
 import no.pradhan.agentview.nativeapp.ui.LineChart
 import no.pradhan.agentview.nativeapp.ui.Loading
+import no.pradhan.agentview.nativeapp.ui.PageBody
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.SlotText
@@ -40,9 +43,6 @@ import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.chartColor
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
-import no.pradhan.agentview.nativeapp.workspace.ErrorHint
-import no.pradhan.agentview.nativeapp.workspace.Hint
-import no.pradhan.agentview.nativeapp.workspace.PageBody
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate

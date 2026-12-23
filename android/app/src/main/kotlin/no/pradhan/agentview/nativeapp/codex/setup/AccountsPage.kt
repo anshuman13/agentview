@@ -21,6 +21,7 @@ import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.FactRow
 import no.pradhan.agentview.nativeapp.ui.FailedState
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
+import no.pradhan.agentview.nativeapp.ui.Hint
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.Sheet
@@ -29,7 +30,6 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
-import no.pradhan.agentview.nativeapp.workspace.Hint
 
 private const val CODEX = "codex"
 private const val OPENROUTER = "openrouter"

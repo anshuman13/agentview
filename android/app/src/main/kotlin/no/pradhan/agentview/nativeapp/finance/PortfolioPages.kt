@@ -31,6 +31,7 @@ import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.ChipRow
 import no.pradhan.agentview.nativeapp.ui.DateDialog
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
+import no.pradhan.agentview.nativeapp.ui.Hint
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
@@ -43,7 +44,6 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.lazyGroup
 import no.pradhan.agentview.nativeapp.ui.stateLine
-import no.pradhan.agentview.nativeapp.workspace.Hint
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate

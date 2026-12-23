@@ -387,6 +387,7 @@ never import material3.
 **Frame and layout**
 - `AgentViewTheme`: the Material theme and `av` colours for light, dark or the system setting; wraps every screen
 - `PageHeader`: title, optional subtitle and at most two icons
+- `PageBody`: the full-size page background under a page's content
 - `CloseHeader`: the header of a page over the whole screen: a cross, a short muted text in the middle and one action;
   with `title` the text names the page and starts beside the cross
 - `SectionHeader`: a group's label and count in the callout style, wraps; `caps = true` gives the uppercase label
@@ -473,6 +474,8 @@ never import material3.
 - `SwipeLabel`: the colour, icon and label behind a swiped row
 - `FailedState`: what failed, one button and "Show details"
 - `EmptyState`, `Loading`, `Spinner`, `Progress`: nothing here, loading, a short load, and work with a known end
+- `LoadState`: one page request as `Loading`, `FailedState` or a retry line over data already there
+- `Hint`, `ErrorHint`: a muted line on a page, and the same line in the error colour when there is an error
 
 **Cards**
 - `AskCard`: the card a chat asks with: a permission, a plan, a question, a block or a review of changes

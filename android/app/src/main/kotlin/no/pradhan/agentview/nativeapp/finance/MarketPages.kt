@@ -25,13 +25,13 @@ import no.pradhan.agentview.nativeapp.ui.ChipRow
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.HeatLegend
 import no.pradhan.agentview.nativeapp.ui.HeatTile
+import no.pradhan.agentview.nativeapp.ui.Hint
 import no.pradhan.agentview.nativeapp.ui.Loaded
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Treemap
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.workspace.Hint
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter

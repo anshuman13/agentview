@@ -4,10 +4,8 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -18,11 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.error
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -32,16 +27,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.ui.DiffLine
-import no.pradhan.agentview.nativeapp.ui.FailedState
+import no.pradhan.agentview.nativeapp.ui.Hint
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.Loaded
-import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.Mono
-import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.codeWrap
 import no.pradhan.agentview.nativeapp.ui.select
@@ -50,39 +41,6 @@ import no.pradhan.agentview.nativeapp.ui.select
 fun pageRepo(hub: Hub): String {
     val cwd by hub.store.state.select { st -> shownCwd(st) }
     return cwd?.substringAfterLast('/').orEmpty()
-}
-
-@Composable
-fun PageBody(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().background(av.bg)) { content() }
-}
-
-@Composable
-fun Hint(text: String, color: Color = av.fgMuted) {
-    Text(
-        text,
-        Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
-        style = Type.subheadline,
-        color = color
-    )
-}
-
-@Composable
-fun ErrorHint(text: String) { if (text.isNotEmpty()) Hint(text, av.err) }
-
-// A page's request: still loading, what failed with one way on, or a line over data that is there from an earlier load.
-@Composable
-fun LoadState(what: String, load: Loaded<*>, onRetry: () -> Unit) = when {
-    load.data == null && load.error.isEmpty() -> Loading("Loading $what…")
-    load.data == null -> FailedState("Could not load $what", onRetry, details = load.error)
-    load.error.isNotEmpty() -> MoreRow("Not updated, try again", onRetry, start = Tokens.listPad)
-    else -> Unit
-}
-
-@Composable
-fun openLink(): (String) -> Unit {
-    val uri = LocalUriHandler.current
-    return { url -> runCatching { uri.openUri(url) } }
 }
 
 // The lines a file gained and lost, as the short text at the end of its row.

@@ -188,6 +188,11 @@ fun PageHeader(
     }
 }
 
+@Composable
+fun PageBody(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().background(av.bg)) { content() }
+}
+
 // True inside a padded Sheet, whose content already sits 16dp in: a SectionHeader there starts and ends at that edge,
 // with the field labels, instead of adding the list inset again.
 val LocalSheetPadded = staticCompositionLocalOf { false }
@@ -666,6 +671,28 @@ private fun Details(text: String) {
     var open by remember(text) { mutableStateOf(false) }
     MoreRow(if (open) "Hide details" else "Show details", { open = !open }, start = 0.dp, wide = false)
     if (open) SelectionContainer { Text(text, style = Type.meta, color = av.fgMuted) }
+}
+
+@Composable
+fun Hint(text: String, color: Color = av.fgMuted) {
+    Text(
+        text,
+        Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+        style = Type.subheadline,
+        color = color
+    )
+}
+
+@Composable
+fun ErrorHint(text: String) { if (text.isNotEmpty()) Hint(text, av.err) }
+
+// A page's request: still loading, what failed with one way on, or a line over data that is there from an earlier load.
+@Composable
+fun LoadState(what: String, load: Loaded<*>, onRetry: () -> Unit) = when {
+    load.data == null && load.error.isEmpty() -> Loading("Loading $what…")
+    load.data == null -> FailedState("Could not load $what", onRetry, details = load.error)
+    load.error.isNotEmpty() -> MoreRow("Not updated, try again", onRetry, start = Tokens.listPad)
+    else -> Unit
 }
 
 // Panel (web Panel): grey list card with a hairline ring.

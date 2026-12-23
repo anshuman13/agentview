@@ -489,7 +489,9 @@
     <ID>ModifierMissing:CodexUi.kt$CheckCircle</ID>
     <ID>ModifierMissing:Components.kt$EmptyState</ID>
     <ID>ModifierMissing:Components.kt$Hairline</ID>
+    <ID>ModifierMissing:Components.kt$Hint</ID>
     <ID>ModifierMissing:Components.kt$Loading</ID>
+    <ID>ModifierMissing:Components.kt$PageBody</ID>
     <ID>ModifierMissing:Components.kt$PageHeader</ID>
     <ID>ModifierMissing:Components.kt$RowLabel</ID>
     <ID>ModifierMissing:Components.kt$SectionHeader</ID>
@@ -514,8 +516,6 @@
     <ID>ModifierMissing:McpUi.kt$McpScreen</ID>
     <ID>ModifierMissing:MoreUi.kt$PinList</ID>
     <ID>ModifierMissing:PagesUi.kt$CodeLine</ID>
-    <ID>ModifierMissing:PagesUi.kt$Hint</ID>
-    <ID>ModifierMissing:PagesUi.kt$PageBody</ID>
     <ID>ModifierMissing:PagesUi.kt$PatchView</ID>
     <ID>ModifierMissing:Pending.kt$PendingList</ID>
     <ID>ModifierMissing:PullsUi.kt$PullsScreen</ID>

@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -129,3 +130,9 @@ fun Link(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, role:
     color = av.link,
     textDecoration = TextDecoration.Underline,
 )
+
+@Composable
+fun openLink(): (String) -> Unit {
+    val uri = LocalUriHandler.current
+    return { url -> runCatching { uri.openUri(url) } }
+}
