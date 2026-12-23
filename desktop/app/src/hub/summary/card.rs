@@ -8,8 +8,11 @@ use crate::format::plural;
 use crate::hub::home::Go;
 use crate::sidebar::Page;
 use crate::theme::{Theme, kit, tokens};
+use crate::time::now_ms;
 
 const CHANNELS: usize = 3;
+// An older brief is no news. The page still has it.
+const FRESH_FOR: i64 = 24 * 3_600_000;
 const NAME_W: Pixels = px(128.);
 
 impl Summary {
@@ -41,10 +44,10 @@ impl Summary {
         Some(kit::note(note, c.fg_strong, vec![close], &c))
     }
 
-    // None without a brief.
+    // None without a brief of the last 24 hours.
     pub fn home_card(&self, cx: &mut Context<Self>) -> Option<Div> {
         let c = Theme::of(cx).c;
-        let b = self.brief(cx)?;
+        let b = self.brief(cx).filter(|b| now_ms() - num(b, "to_at") < FRESH_FOR)?;
         let lines = self.channels(&b, cx);
         if lines.is_empty() {
             return None;

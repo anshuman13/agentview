@@ -290,8 +290,8 @@ colour of what needs you: a tap on the ring or a swipe right adds it, a swipe le
 ### Slack summary
 
 On the desktop Home has a card after Today: one line for each of the first 3 channels in the latest Slack brief, with
-how old it is. A click opens the page. The channel is a heading with #, else the chat a line links to, else the heading
-above it. Without a brief there is no card (`hub/summary/brief.rs`).
+how old it is, as long as the brief is under 24 hours old. A click opens the page. The channel is a heading with #, else the chat a line links to, else the heading
+above it. Without such a brief there is no card (`hub/summary/brief.rs`).
 
 The page (`desktop/app/src/hub/summary/`) says when Slack was last summarized. Below stand the asks to review under Waiting
 for you, the latest brief with its lines by channel, and Chats read: direct messages, channels, and threads with a mention
