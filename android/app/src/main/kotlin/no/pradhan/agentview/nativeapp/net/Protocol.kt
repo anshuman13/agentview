@@ -497,7 +497,7 @@ sealed interface ServerMessage {
     data class Restarting(val waitingOn: List<RestartWait>?) : ServerMessage
     data class RestartCancelled(val text: String) : ServerMessage
 
-    // A new phone APK is ready on the Mac (server/src/integrations/apkBuild.ts).
+    // A new phone APK is ready on the Mac (server/src/integrations/appUpdate/apkBuild.ts).
     data object AppUpdate : ServerMessage
     data class Other(val type: String) : ServerMessage
 }

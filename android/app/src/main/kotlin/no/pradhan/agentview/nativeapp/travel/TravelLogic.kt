@@ -17,7 +17,7 @@ private const val RANK_UNDATED = 3
 private const val CHECK_TEXT_MAX = 200
 private const val MAX_CHECK_ITEMS = 100
 
-// shared/finance/travel.ts: work trips and their receipts, kept by the Mac in ~/.mekk/travel.
+// shared/travel/travel.ts: work trips and their receipts, kept by the Mac in ~/.mekk/travel.
 val CATEGORIES = listOf("Flight", "Train", "Taxi", "Hotel", "Meal", "Other")
 
 val PLAN_KINDS = listOf("flight", "train", "taxi", "hotel", "meal", "event", "other")
@@ -121,7 +121,7 @@ fun tripStateText(t: Trip, today: String): String = when (val s = tripState(t, t
 
 data class TripFacts(val state: String, val stateText: String, val totals: String, val receipts: Int)
 
-// shared/finance/travel.ts tripFacts: what a trip row shows besides name and dates.
+// shared/travel/travel.ts tripFacts: what a trip row shows besides name and dates.
 fun tripFacts(t: Trip, receipts: List<Receipt>, today: String) = TripFacts(
     tripState(t, today),
     tripStateText(t, today),
