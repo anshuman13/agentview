@@ -2,7 +2,7 @@
 // answer from it as server/src/workspace/ does. A save, a new file, a rename and a delete stay in memory until the stub stops.
 import { matchRanges, searchRegex } from '../../shared/text/searchQuery';
 import type { SearchHit, SearchReply } from '../../shared/protocol';
-import { globSpecs, searchOptions } from '../../server/src/workspace/search';
+import { globSpecs, hitText, searchOptions } from '../../server/src/workspace/search';
 
 // `head` is the text of the last commit; a file git does not track has none.
 interface Held {
@@ -64,6 +64,10 @@ A failed sign-in does not say which of the two was wrong.
   'docs/release.md': `# Release
 
 Merge to main, wait for the checks, then press Deploy. Staging gets every merge by itself.
+
+When a release goes wrong, open Deploy and choose rollback on the release before it.
+
+Production waits for a person. Look at the sign-in page on staging first, sign in with a test user, ask for a new password, open the link in the mail, and sign out again. If one of those steps fails, leave production as it is, write down what you saw, and tell the others in the shop's chat. Nothing is lost by waiting a day, and a rollback takes ten minutes.
 `,
   'src/config.ts': `export const config = {
   port: 3000,
@@ -285,9 +289,8 @@ const globs = (list: string | undefined) =>
 function hitsIn(path: string, re: RegExp): SearchHit[] {
   const lines = files.get(path)?.text.split('\n') ?? [];
   return lines.flatMap((full, i) => {
-    const lead = full.length - full.trimStart().length;
-    const ranges = matchRanges(full, re).map(([a, b]): [number, number] => [a - lead, b - lead]);
-    return ranges.length ? [{ path, line: i + 1, text: full.trim(), ranges }] : [];
+    const found = matchRanges(full, re);
+    return found.length ? [{ path, line: i + 1, ...hitText(full, found) }] : [];
   });
 }
 

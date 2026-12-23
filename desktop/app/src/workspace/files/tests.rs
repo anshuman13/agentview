@@ -1,7 +1,8 @@
 use std::collections::{HashMap, HashSet};
 
 use super::{
-    SearchInput, best_matches, fuzzy_match, moved_path, parent_of, replace_lines, replaced, search_regex, tree_rows,
+    SearchInput, best_matches, fuzzy_match, hit_text, moved_path, parent_of, replace_lines, replaced, search_regex,
+    tree_rows,
 };
 use crate::net::TreeEntry;
 
@@ -74,6 +75,32 @@ fn the_name_that_is_the_text_comes_first_then_shorter_names() {
     .into();
     let best: Vec<_> = best_matches(&paths, "store", 9).into_iter().map(|(p, _)| p).collect();
     assert_eq!(best, [paths[3].as_str(), &paths[0], &paths[2], &paths[1]]);
+}
+
+#[test]
+fn a_hit_far_right_shows_the_line_around_it() {
+    let shown = |line: &str, ranges: &[[usize; 2]]| {
+        let (text, found) = hit_text(line, ranges);
+        let marked: Vec<String> = found.into_iter().map(|r| text[r].to_owned()).collect();
+        (text, marked)
+    };
+    let far = "  Wait for the checks, press Deploy, and take the last release back with rollback, or ask.";
+    let at = far.find("rollback").unwrap();
+    let (text, marked) = shown(far, &[[at, at + 8]]);
+    assert_eq!(
+        (text.as_str(), marked),
+        ("…back with rollback, or ask.", vec!["rollback".into()])
+    );
+    // Near the start the line stays whole, and one long word is cut inside.
+    assert_eq!(
+        shown("  let a = 1;", &[[6, 7]]),
+        ("let a = 1;".into(), vec!["a".into()])
+    );
+    let (text, marked) = shown(&format!("{}😀x;x", "é".repeat(40)), &[[42, 43], [44, 45]]);
+    assert_eq!(
+        (text, marked),
+        (format!("…{}😀x;x", "é".repeat(11)), vec!["x".into(), "x".into()])
+    );
 }
 
 fn replace(text: &str, q: &str, by: &str, regex: bool, lines: Option<&[usize]>) -> String {

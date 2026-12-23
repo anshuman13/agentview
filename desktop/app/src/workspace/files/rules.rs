@@ -1,6 +1,7 @@
 // The explorer's rows, the file switcher's fuzzy match and search's replace, as web's useFileTree, fuzzyMatch and
 // shared/text/searchQuery.
 use std::collections::{HashMap, HashSet};
+use std::ops::Range;
 
 use regex::{Captures, Regex, RegexBuilder};
 
@@ -185,6 +186,46 @@ pub fn best_matches<'a>(paths: &'a [String], q: &str, limit: usize) -> Vec<(&'a 
     out.sort_by(|a, b| b.1.score.total_cmp(&a.1.score));
     out.truncate(limit);
     out
+}
+
+// How many characters of a hit's line the side panel surely shows, and how many stay before a match further right.
+const ROOM: usize = 30;
+const BEFORE: usize = 12;
+
+// The part of a hit's line around its first match, and the matches in it as byte ranges. The server's ranges count
+// UTF-16 units, as JS does.
+pub fn hit_text(line: &str, ranges: &[[usize; 2]]) -> (String, Vec<Range<usize>>) {
+    let byte_at = |unit: usize| {
+        let mut units = 0;
+        let mut chars = line.char_indices();
+        chars
+            .find(|(_, ch)| {
+                let here = units >= unit;
+                units += ch.len_utf16();
+                here
+            })
+            .map_or(line.len(), |(b, _)| b)
+    };
+    let lead = line.len() - line.trim_start().len();
+    let found: Vec<Range<usize>> = ranges
+        .iter()
+        .map(|&[a, b]| byte_at(a)..byte_at(b))
+        .filter(|r| r.start >= lead && r.start < r.end)
+        .collect();
+    let from = match found.first() {
+        Some(r) if line[lead..r.end].chars().count() > ROOM => {
+            let before = &line[lead..r.start];
+            let near = before.char_indices().rev().nth(BEFORE - 1).map_or(0, |(b, _)| b);
+            // From the start of a word when one starts there.
+            let word = before[near..].find(' ').map_or(near, |b| near + b + 1);
+            lead + if word < before.len() { word } else { near }
+        }
+        _ => lead,
+    };
+    let dots = if from > lead { "…" } else { "" };
+    let shift = |b: usize| b - from + dots.len();
+    let found = found.iter().map(|r| shift(r.start)..shift(r.end)).collect();
+    (format!("{dots}{}", &line[from..]), found)
 }
 
 pub struct SearchInput<'a> {

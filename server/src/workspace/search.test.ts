@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
 import { gitEnv } from '../../../testing.js';
-import { globSpecs, searchFiles, searchOptions } from './search.js';
+import { globSpecs, hitText, searchFiles, searchOptions } from './search.js';
 
 describe('searchFiles', () => {
   const tmp = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-search-')));
@@ -52,6 +52,15 @@ describe('searchFiles', () => {
     expect(res.more).toBe(true);
     expect((await searchFiles(tmp, 'a')).hits).toEqual([]);
   });
+});
+
+it('sends the part of a very long line that holds the match', () => {
+  const full = `  ${'word '.repeat(100)}needle ${'word '.repeat(100)}`;
+  const at = full.indexOf('needle');
+  const { text, ranges } = hitText(full, [[at, at + 6]]);
+  expect(text.length).toBe(301);
+  expect(text.startsWith('…')).toBe(true);
+  expect(ranges.map(([a, b]) => text.slice(a, b))).toEqual(['needle']);
 });
 
 it('reads the options from the query string and turns globs into pathspecs', () => {

@@ -82,6 +82,9 @@ under it (`globSpecs` in `server/src/workspace/search.ts`).
 ↓ goes from the field to the results, Enter opens one at its line, on a folded file it unfolds it, and Escape goes back to
 the field. ⇧⌘F again selects the old words, so typing replaces them.
 
+A match far right in its line shows with the part of the line around it, after an "…" (`hit_text` in `files/rules.rs`). The
+server sends at most 300 characters of a line, also around the match.
+
 `GET /api/search?q=&case=1&word=1&regex=1&include=&exclude=` runs `git grep` and keeps a line only when the JS RegExp from
 `shared/text/searchQuery.ts` matches it. An invalid pattern comes back as `error`; the cap is 200 hits, and `more` says it
 was hit. Results are grouped by file. Replace works per file or for all shown hits with JS replacement rules (`$1` and

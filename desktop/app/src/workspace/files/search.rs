@@ -8,7 +8,7 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::{HITS, OpenFile, SearchInput, fetch, replace_lines, replaced, search_regex};
+use super::{HITS, OpenFile, SearchInput, fetch, hit_text, replace_lines, replaced, search_regex};
 use crate::net::{Api, Saved, SearchHit, SearchQuery};
 use crate::shell::FindInChat;
 use crate::sidebar::parts;
@@ -287,6 +287,10 @@ impl Render for Search {
             .child(flag("case", "case-sensitive", "Match case", self.case, 0, cx))
             .child(flag("word", "whole-word", "Whole word", self.word, 1, cx))
             .child(flag("regex", "regex", "Regular expression", self.regex, 2, cx));
+        let mark = HighlightStyle {
+            background_color: Some(c.selection),
+            ..Default::default()
+        };
         let mut groups: Vec<AnyElement> = vec![];
         let mut last: Option<&str> = None;
         for (i, h) in self.hits.iter().enumerate() {
@@ -342,6 +346,7 @@ impl Render for Search {
                 continue;
             }
             let (path, line) = (h.path.clone(), Some(h.line));
+            let (text, found) = hit_text(&h.text, &h.ranges);
             groups.push(
                 kit::stop(div().id(("hit", i)), &c, cx)
                     .flex()
@@ -355,13 +360,7 @@ impl Render for Search {
                     .overflow_hidden()
                     .cursor_pointer()
                     .hover(|d| d.bg(c.list_hover))
-                    .child(
-                        StyledText::new(h.text.trim_start().to_owned()).with_highlights(hit_ranges_trimmed(
-                            &h.text,
-                            &h.ranges,
-                            c.selection,
-                        )),
-                    )
+                    .child(StyledText::new(text).with_highlights(found.into_iter().map(|r| (r, mark))))
                     .on_click(cx.listener(move |_, _, _, cx| {
                         cx.emit(OpenFile {
                             path: path.clone(),
@@ -502,38 +501,4 @@ impl Render for Search {
                     .children(groups),
             )
     }
-}
-
-// The hit's ranges after its leading whitespace is cut off.
-fn hit_ranges_trimmed(text: &str, ranges: &[[usize; 2]], bg: Hsla) -> Vec<(std::ops::Range<usize>, HighlightStyle)> {
-    let cut = text.len() - text.trim_start().len();
-    hit_ranges(text, ranges, bg)
-        .into_iter()
-        .filter(|(r, _)| r.start >= cut)
-        .map(|(r, s)| (r.start - cut..r.end - cut, s))
-        .collect()
-}
-
-// The server's match ranges count UTF-16 units, as JS does; text styles take byte ranges.
-fn hit_ranges(text: &str, ranges: &[[usize; 2]], bg: Hsla) -> Vec<(std::ops::Range<usize>, HighlightStyle)> {
-    let style = HighlightStyle {
-        background_color: Some(bg),
-        ..Default::default()
-    };
-    let byte_at = |u: usize| {
-        let mut units = 0;
-        for (b, ch) in text.char_indices() {
-            if units >= u {
-                return b;
-            }
-            units += ch.len_utf16();
-        }
-        text.len()
-    };
-    ranges
-        .iter()
-        .map(|&[a, b]| (byte_at(a), byte_at(b)))
-        .filter(|(a, b)| a < b)
-        .map(|(a, b)| (a..b, style))
-        .collect()
 }

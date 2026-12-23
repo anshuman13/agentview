@@ -5,6 +5,8 @@ import { safeGit } from './git.js';
 
 const MAX_HITS = 200;
 const MAX_HIT_TEXT = 300;
+// What stays before a match that is past that, so the text holds it.
+const BEFORE_HIT = 40;
 
 // "files to include/exclude" as git pathspecs: comma separated globs, a bare name matches at any depth, a path with a
 // slash from the folder's root, and each one also matches everything under it.
@@ -18,6 +20,21 @@ export function globSpecs(list: string | undefined, exclude: boolean): string[] 
       const base = g.startsWith('**/') || g.includes('/') ? g.replace(/^\//, '') : `**/${g}`;
       return [`${magic}${base}`, `${magic}${base}/**`];
     });
+}
+
+// A hit's line as it is sent: trimmed, at most MAX_HIT_TEXT of it around the first match, and the matches in it.
+export function hitText(full: string, found: [number, number][]): Required<Pick<SearchHit, 'text' | 'ranges'>> {
+  const lead = full.length - full.trimStart().length;
+  const line = full.trim();
+  const [start, end] = found[0] ?? [0, 0];
+  const from = end - lead > MAX_HIT_TEXT ? Math.max(0, start - lead - BEFORE_HIT) : 0;
+  const dots = from ? '…' : '';
+  const text = dots + line.slice(from, from + MAX_HIT_TEXT);
+  const shift = dots.length - from - lead;
+  const ranges = found
+    .map(([a, b]): [number, number] => [a + shift, Math.min(b + shift, text.length)])
+    .filter(([a, b]) => a >= 0 && a < b);
+  return { text, ranges };
 }
 
 // Search of the chat's folder with VS Code's options; in a repo it skips ignored files. Each hit carries the match
@@ -51,12 +68,7 @@ export async function searchFiles(cwd: string, query: string, o: SearchOptions =
       more = true;
       break;
     }
-    const lead = full.length - full.trimStart().length;
-    const text = full.trim().slice(0, MAX_HIT_TEXT);
-    const ranges = found
-      .map(([a, b]): [number, number] => [a - lead, Math.min(b - lead, text.length)])
-      .filter(([a, b]) => a >= 0 && a < b);
-    hits.push({ path: file, line: Number(line), text, ranges });
+    hits.push({ path: file, line: Number(line), ...hitText(full, found) });
   }
   return { hits, more };
 }
