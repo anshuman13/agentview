@@ -28,9 +28,9 @@ import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.branchDiff
 import no.pradhan.agentview.nativeapp.app.hub.branches
+import no.pradhan.agentview.nativeapp.app.hub.changesStatus
 import no.pradhan.agentview.nativeapp.app.hub.commitDiff
 import no.pradhan.agentview.nativeapp.app.hub.git
-import no.pradhan.agentview.nativeapp.app.hub.gitStatus
 import no.pradhan.agentview.nativeapp.app.hub.readFile
 import no.pradhan.agentview.nativeapp.app.hub.saveFile
 import no.pradhan.agentview.nativeapp.net.Finding
@@ -55,6 +55,7 @@ import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.SlotText
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
+import no.pradhan.agentview.nativeapp.ui.TextRole
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.agoShort
@@ -130,7 +131,7 @@ fun ChangesScreen(hub: Hub, onBack: () -> Unit) {
         }, line = openLine)
         return
     }
-    val (load, reload) = rememberLoad(chat) { hub.gitStatus() }
+    val (load, reload) = rememberLoad(chat) { hub.changesStatus() }
     val pg = pager
     if (pg != null) {
         ChangesPager(hub, pg.drop(1), pg[0].toInt(), reviewed.toSet(), { reviewed = reviewed + it }, { p ->
@@ -311,6 +312,9 @@ private fun ChangesList(
                     enabled = staged.isNotEmpty() && message.value.isNotBlank(),
                     fill = true
                 )
+                status?.takeIf { files.isNotEmpty() }
+                    ?.let { alsoCommits(it.outside.staged, it.operation != null) }
+                    ?.let { Text(it, role = TextRole.Caption) }
             }
         }
         item { ErrorHint(load.error) }

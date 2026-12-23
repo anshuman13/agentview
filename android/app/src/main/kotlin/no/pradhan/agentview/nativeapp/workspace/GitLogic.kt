@@ -15,16 +15,36 @@ import no.pradhan.agentview.nativeapp.ui.lineDiff
 @Serializable
 data class GitFile(val path: String, val status: String = "M", val staged: Boolean = false)
 
+// Files outside the chat's folder, named from it (`../a.ts`).
+@Serializable
+data class GitOutside(val staged: List<String> = emptyList())
+
 @Serializable
 data class GitStatus(
     val branch: String = "",
     val ahead: Int = 0,
     val behind: Int = 0,
     val files: List<GitFile> = emptyList(),
-    val hashes: Map<String, String> = emptyMap()
+    val hashes: Map<String, String> = emptyMap(),
+    val outside: GitOutside = GitOutside(),
+    // What git has stopped in, such as a merge. The graph has it, not the status.
+    val operation: String? = null
 )
 
+@Serializable
+data class GitOperation(val operation: String? = null)
+
 fun parseGitStatus(body: String): GitStatus = protocolJson.decodeFromString(GitStatus.serializer(), body)
+
+// Says which files outside the chat's folder a commit takes too. A stopped merge has its own.
+// shared: also-commits.json, the desktop's `also_commits`.
+fun alsoCommits(staged: List<String>, stopped: Boolean): String? = when {
+    stopped || staged.isEmpty() -> null
+    staged.size == 1 -> "Also commits ${staged[0]}, staged outside this folder"
+    else -> "Also commits ${staged.size} files staged outside this folder"
+}
+
+fun parseGitOperation(body: String) = protocolJson.decodeFromString(GitOperation.serializer(), body).operation
 
 fun letterOf(f: GitFile) = if (f.status == "?") "U" else f.status
 

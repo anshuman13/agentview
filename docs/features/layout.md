@@ -256,8 +256,8 @@ the servers that need a login or failed first.
 Each file row has a menu (Attach as context, Open file, stage, unstage, discard, copy path) and a Mark as viewed circle.
 Viewed rows are kept per folder by path and blob, so a later edit clears the mark (`GitLogic.kt`, `shared/fixtures/viewed.json`). "Committed since <base>" (or "Not pushed" on the default branch) lists
 what the branch committed (`/api/git/branch`), per commit when there are several, against a base you pick. A review pager
-swipes through the changed files with Keep and Revert, where Revert restores the whole file. The desktop page is in
-[workspace.md](workspace.md).
+swipes through the changed files with Keep and Revert, where Revert restores the whole file. A line under Commit says when it
+also takes files staged outside the chat's folder. The desktop page is in [workspace.md](workspace.md).
 
 ## Settings
 

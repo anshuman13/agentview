@@ -16,12 +16,14 @@ import no.pradhan.agentview.nativeapp.codex.autopilot.parseRunDiff
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.net.protocolJson
+import no.pradhan.agentview.nativeapp.workspace.GitStatus
 import no.pradhan.agentview.nativeapp.workspace.diffPath
 import no.pradhan.agentview.nativeapp.workspace.parseBranchDiff
 import no.pradhan.agentview.nativeapp.workspace.parseBranchList
 import no.pradhan.agentview.nativeapp.workspace.parseCommitDiff
 import no.pradhan.agentview.nativeapp.workspace.parseDir
 import no.pradhan.agentview.nativeapp.workspace.parseFile
+import no.pradhan.agentview.nativeapp.workspace.parseGitOperation
 import no.pradhan.agentview.nativeapp.workspace.parseGitStatus
 import no.pradhan.agentview.nativeapp.workspace.parseSearch
 import no.pradhan.agentview.nativeapp.workspace.parseSketches
@@ -37,6 +39,13 @@ suspend fun Hub.chatFiles(chat: String): List<String> = protocolJson.decodeFromS
 suspend fun Hub.chatOutline(chat: String): List<OutlineRow> =
     protocolJson.decodeFromString(api.get("/api/chat/outline", chat))
 suspend fun Hub.gitStatus() = parseGitStatus(read("/api/git/status"))
+
+// The status, with what git has stopped in when files outside the chat's folder are staged.
+suspend fun Hub.changesStatus(): GitStatus {
+    val status = gitStatus()
+    if (status.outside.staged.isEmpty()) return status
+    return status.copy(operation = parseGitOperation(read("/api/git/graph?limit=1")))
+}
 suspend fun Hub.branchDiff(
     base: String? = null,
     hideWs: Boolean = false,

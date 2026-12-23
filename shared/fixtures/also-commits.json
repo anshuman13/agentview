@@ -1,0 +1,11 @@
+[
+  { "name": "none", "staged": [], "stopped": false, "line": null },
+  { "name": "one", "staged": ["../a.ts"], "stopped": false, "line": "Also commits ../a.ts, staged outside this folder" },
+  {
+    "name": "several",
+    "staged": ["../a.ts", "../b.ts", "../docs/c.md"],
+    "stopped": false,
+    "line": "Also commits 3 files staged outside this folder"
+  },
+  { "name": "stopped in a merge", "staged": ["../a.ts"], "stopped": true, "line": null }
+]

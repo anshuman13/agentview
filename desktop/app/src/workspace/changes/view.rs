@@ -312,6 +312,22 @@ impl Changes {
             .children(self.amend_line(c, cx))
             .child(message)
             .child(button)
+            .children(self.also_line(c).filter(|_| changed || amend))
+    }
+
+    // The files staged outside the chat's folder that the commit takes too, by name in the tooltip.
+    fn also_line(&self, c: &Colors) -> Option<Stateful<Div>> {
+        let line = div()
+            .id("scm-also-commits")
+            .text_size(tokens::TEXT_SMALL)
+            .text_color(c.fg_muted)
+            .child(self.also_commits()?);
+        let staged = self.staged_outside();
+        Some(if staged.len() > 1 {
+            line.tip(rules::some_names(staged))
+        } else {
+            line
+        })
     }
 
     // Which commit the message in the box belongs to, with the way back.
@@ -497,7 +513,7 @@ impl Changes {
         let dialog = kit::dialog(
             "scm-ask",
             ask.title.clone(),
-            ask.text,
+            ask.text.clone(),
             ask.action,
             cx.listener(|ch, _, _, cx| ch.confirm(cx)),
             cx.listener(|ch, _, _, cx| {

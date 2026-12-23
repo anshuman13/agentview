@@ -53,9 +53,11 @@ pub struct GitStatus {
     pub outside: GitOutside,
 }
 
-// Files outside the chat's folder that are in conflict, named from the folder (`../a.ts`).
+// Files outside the chat's folder that are staged or in conflict, named from the folder (`../a.ts`).
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 pub struct GitOutside {
+    #[serde(default)]
+    pub staged: Vec<String>,
     #[serde(default)]
     pub conflicts: Vec<String>,
 }

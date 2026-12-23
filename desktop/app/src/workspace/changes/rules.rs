@@ -4,6 +4,7 @@ use crate::net::{Clash, GitFile, GitStatus, GraphPage};
 // The untracked count past which a crowded folder is offered for .gitignore.
 pub const CROWD_MIN: usize = 500;
 pub const SUBJECT_MAX: usize = 50;
+const NAMES_MAX: usize = 10;
 
 // The status letter a row shows: U for untracked, ! for a conflict.
 pub fn letter(f: &GitFile) -> String {
@@ -151,6 +152,29 @@ pub fn outside_text(conflicts: &[String]) -> Option<String> {
             )
         }
     })
+}
+
+// Says which files outside the chat's folder a commit takes too. A stopped merge has its own.
+// shared: also-commits.json, Android's `alsoCommits`.
+pub fn also_commits(staged: &[String], stopped: bool) -> Option<String> {
+    match staged {
+        _ if stopped => None,
+        [] => None,
+        [one] => Some(format!("Also commits {one}, staged outside this folder")),
+        _ => Some(format!(
+            "Also commits {} files staged outside this folder",
+            staged.len()
+        )),
+    }
+}
+
+// The names behind the count, for its tooltip.
+pub fn some_names(paths: &[String]) -> String {
+    let shown = paths.iter().take(NAMES_MAX).map(String::as_str).collect::<Vec<_>>();
+    match paths.len() - shown.len() {
+        0 => shown.join(", "),
+        n => format!("{} and {n} more", shown.join(", ")),
+    }
 }
 
 // The 1-based line of the first conflict in a file.
@@ -631,6 +655,31 @@ mod tests {
             outside_text(&three).unwrap(),
             "../a.ts and 2 more are outside this chat's folder. Solve them in a chat in the repository's root."
         );
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Also {
+        name: String,
+        staged: Vec<String>,
+        stopped: bool,
+        line: Option<String>,
+    }
+
+    #[test]
+    fn also_commits_fixture() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/also-commits.json");
+        let cases: Vec<Also> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        assert!(!cases.is_empty());
+        for c in cases {
+            assert_eq!(also_commits(&c.staged, c.stopped), c.line, "{}", c.name);
+        }
+    }
+
+    #[test]
+    fn a_long_list_of_names_is_cut() {
+        let names: Vec<String> = (0..12).map(|n| format!("../{n}")).collect();
+        assert_eq!(some_names(&names[..2]), "../0, ../1");
+        assert!(some_names(&names).ends_with("../9 and 2 more"));
     }
 
     #[test]

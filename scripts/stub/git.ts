@@ -7,6 +7,7 @@
 //   unfetched  the same, but the last fetch did not see those 3
 //   conflict   fix-login, 2 commits to push and 1 to pull that changed the same two files, so the pull stops
 //   conflict-outside  a merge that has stopped on a file outside the chat's folder, and nothing changed in it
+//   staged-outside  as first, with a file staged outside the chat's folder; staged-outside-many has three
 //   blocked    3 commits to pull, and the change in src/login.ts is in the way until the pull sets it aside
 //   blocked-clash     the same, but the change does not fit the new text and stays in the stash until it is removed
 //   blocked-new       the same, but the file in the way is not in git
@@ -60,6 +61,8 @@ interface Repo {
   lastFetch: number;
   // The stash entry a clash left.
   kept?: string;
+  // Files staged outside the chat's folder, which the next commit takes.
+  stagedOutside?: string[];
   // A merge that stopped, with the texts from before it.
   stopped?: { clashes: Record<string, Clash>; before: Record<string, string>; outside?: string[] };
 }
@@ -167,7 +170,13 @@ const STARTS: Record<string, Pick<Repo, 'branch' | 'head' | 'upstream' | 'remote
   behind: { branch: 'fix-login', head: MINE, upstream: TIP, remote: TIP },
   unfetched: { branch: 'fix-login', head: MINE, upstream: MINE, remote: TIP },
   conflict: { branch: 'fix-login', head: MINE, upstream: PARTED.hash, remote: PARTED.hash },
+  'staged-outside': { branch: 'fix-login', head: MINE, upstream: MAIN, remote: MAIN },
+  'staged-outside-many': { branch: 'fix-login', head: MINE, upstream: MAIN, remote: MAIN },
   'conflict-outside': { branch: 'fix-login', head: MINE, upstream: PARTED.hash, remote: PARTED.hash },
+};
+const STAGED_OUTSIDE: Record<string, string[] | undefined> = {
+  'staged-outside': ['../a.ts'],
+  'staged-outside-many': ['../a.ts', '../b.ts', '../docs/c.md'],
 };
 const PACKAGE: Change = { path: 'package.json', status: 'M', staged: false };
 const UNTRACKED = 'src/mail/reset.ts';
@@ -177,6 +186,7 @@ const start = (state: string): Repo => ({
   ...(state.startsWith('blocked') && {
     blocked: state === 'blocked-new' ? 'new' : state === 'blocked-clash' ? 'clash' : 'back',
   }),
+  stagedOutside: STAGED_OUTSIDE[state],
   ...(state === 'conflict-outside' && { stopped: { clashes: {}, before: {}, outside: ['../a.ts'] } }),
   changed: state.startsWith('conflict')
     ? []
@@ -406,7 +416,9 @@ export const gitGet: Record<string, (u: URL) => unknown> = {
     ...counts(),
     hashes: { 'w:src/login.ts': 'a1', 's:src/session/a-rather-long-folder-name/store.ts': 'b2' },
     files: allChanged(),
-    ...(repo.stopped?.outside && { outside: { staged: [], conflicts: repo.stopped.outside } }),
+    ...((repo.stagedOutside || repo.stopped?.outside) && {
+      outside: { staged: repo.stagedOutside ?? [], conflicts: repo.stopped?.outside ?? [] },
+    }),
   }),
   '/api/git/graph': graphPage,
   '/api/git/stats': graphStats,
@@ -462,6 +474,7 @@ function makeCommit({ message = '', amend }: Sent) {
   if (!amend && !staged.length) throw new Error('Command failed: git commit -q -m ...');
   const files = staged.map((f) => ({ path: f.path, status: f.status, add: 6, del: f.status === 'A' ? 0 : 2 }));
   repo.changed = allChanged().filter((f) => !f.staged);
+  repo.stagedOutside = undefined;
   commitFiles(staged.map((f) => f.path));
   addCommit({
     parents: amend ? (last?.parents ?? []) : [repo.head],

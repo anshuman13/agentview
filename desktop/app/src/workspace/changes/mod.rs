@@ -122,7 +122,7 @@ enum AskRun {
 #[derive(Clone)]
 struct Ask {
     title: String,
-    text: &'static str,
+    text: SharedString,
     action: &'static str,
     run: AskRun,
 }
@@ -458,7 +458,7 @@ impl Changes {
                 [one] => format!("Stage {one} with a conflict in it?"),
                 _ => "Stage files with a conflict in them?".to_owned(),
             },
-            text: "The lines git put in, such as <<<<<<<, are still there.",
+            text: "The lines git put in, such as <<<<<<<, are still there.".into(),
             action: "Stage Anyway",
             run: AskRun::StageMarked(paths.clone()),
         });
@@ -488,6 +488,15 @@ impl Changes {
     // The files in conflict, also outside the chat's folder.
     fn left(&self) -> usize {
         self.status.as_ref().map_or(0, rules::files_left)
+    }
+
+    // The files staged outside the chat's folder.
+    fn staged_outside(&self) -> &[String] {
+        self.status.as_ref().map_or(&[], |s| &s.outside.staged)
+    }
+
+    fn also_commits(&self) -> Option<String> {
+        rules::also_commits(self.staged_outside(), self.stopped.is_some())
     }
 
     fn is_torn(&self, path: &str) -> bool {
@@ -537,7 +546,7 @@ impl Changes {
         };
         self.or_ask = (!force).then(|| Ask {
             title: format!("{word} side of {path}?"),
-            text: "You have edited this file since the merge stopped. Those edits are lost.",
+            text: "You have edited this file since the merge stopped. Those edits are lost.".into(),
             action,
             run: AskRun::Take(path.clone(), side),
         });
@@ -561,7 +570,7 @@ impl Changes {
         };
         self.ask = Some(Ask {
             title: format!("Abort the {}?", s.name.to_lowercase()),
-            text: "The files go back to how they were before it. What you did to solve the conflicts is lost.",
+            text: "The files go back to how they were before it. What you did to solve the conflicts is lost.".into(),
             action: s.abort,
             run: AskRun::Abort,
         });
@@ -599,7 +608,7 @@ impl Changes {
         };
         self.ask = Some(Ask {
             title: "Remove the kept copy?".to_owned(),
-            text: "It has your changes as they were before the pull. This cannot be undone.",
+            text: "It has your changes as they were before the pull. This cannot be undone.".into(),
             action: "Remove Copy",
             run: AskRun::RemoveKept(hash),
         });
@@ -674,7 +683,7 @@ impl Changes {
         let (title, action) = rules::discard_ask(&files);
         self.ask = Some(Ask {
             title,
-            text: "This cannot be undone.",
+            text: "This cannot be undone.".into(),
             action,
             run: AskRun::Discard(files.into_iter().map(|f| f.path).collect()),
         });
@@ -765,12 +774,19 @@ impl Changes {
         if unstaged == 0 {
             return;
         }
+        let text: SharedString = match self.also_commits() {
+            None => "Nothing is staged yet, so every change goes into the commit.".into(),
+            Some(also) => {
+                format!("Nothing in this folder is staged yet, so every change in it goes into the commit. {also}.")
+                    .into()
+            }
+        };
         self.ask = Some(Ask {
             title: format!(
                 "Stage all {unstaged} {} and commit?",
                 if unstaged == 1 { "change" } else { "changes" }
             ),
-            text: "Nothing is staged yet, so every change goes into the commit.",
+            text,
             action: "Stage All & Commit",
             run: AskRun::StageAllAndCommit,
         });
@@ -990,6 +1006,7 @@ impl Changes {
             "queued": self.queued.is_some(),
             "stopped": self.halted().map(|s| rules::stopped_text(s, self.left())),
             "kept": self.left_over(),
+            "alsoCommits": self.also_commits(),
             "ask": self.ask.as_ref().map(|a| &a.title),
             "unpushed": self.unpushed(),
             "lastFetch": self.last_fetch,

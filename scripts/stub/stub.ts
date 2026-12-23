@@ -1465,7 +1465,10 @@ const SCRIPTS: Record<string, (body: string, u: URL) => Response> = {
     setGit(body.trim())
       ? json({ ok: true })
       : json(
-          { error: 'body: first, new, behind, unfetched, conflict, conflict-outside, slow-stage or failing-stage' },
+          {
+            error:
+              'body: first, new, behind, unfetched, conflict, conflict-outside, staged-outside, slow-stage or failing-stage',
+          },
           400,
         ),
   term: (body, u) => {
