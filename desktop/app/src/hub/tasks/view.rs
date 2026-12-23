@@ -635,6 +635,7 @@ impl Tasks {
         };
         div()
             .flex()
+            .flex_wrap()
             .items_center()
             .gap(tokens::SPACE_8)
             .mx_auto()
@@ -651,22 +652,31 @@ impl Tasks {
             .child(
                 div()
                     .flex_1()
+                    .whitespace_nowrap()
                     .font_weight(FontWeight::MEDIUM)
                     .child(format!("{n} selected")),
             )
-            .child(act("bulk-done", "Done", Bulk::Done))
-            .child(act("bulk-tomorrow", "Move to tomorrow", Bulk::Tomorrow))
-            .child(act("bulk-snooze", "Snooze", Bulk::Snooze))
-            .child(act("bulk-delete", "Delete", Bulk::Delete))
+            // On a line of their own where they do not fit beside the count.
             .child(
-                Button::new("bulk-cancel")
-                    .label("Cancel")
-                    .ghost()
-                    .small()
-                    .on_click(cx.listener(|t, _, _, cx| {
-                        t.picked = None;
-                        cx.notify();
-                    })),
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap(tokens::SPACE_8)
+                    .child(act("bulk-done", "Done", Bulk::Done))
+                    .child(act("bulk-tomorrow", "Move to tomorrow", Bulk::Tomorrow))
+                    .child(act("bulk-snooze", "Snooze", Bulk::Snooze))
+                    .child(act("bulk-delete", "Delete", Bulk::Delete))
+                    .child(
+                        Button::new("bulk-cancel")
+                            .label("Cancel")
+                            .ghost()
+                            .small()
+                            .on_click(cx.listener(|t, _, _, cx| {
+                                t.picked = None;
+                                cx.notify();
+                            })),
+                    ),
             )
     }
 
