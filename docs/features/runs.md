@@ -110,7 +110,7 @@ changes when there is something new to read. `approve_build` approves the newest
 
 ### Plan of a build on the engine
 
-Off unless `buildEngine` is true ([architecture.md](../architecture.md)), and then only in a Claude chat of yours. The chat's agent draws the new and changed screens as in the
+On in every Claude chat of yours unless `buildEngine` is false ([architecture.md](../architecture.md)). The chat's agent draws the new and changed screens as in the
 design step and calls `write_plan` (`agent/tools/plan.ts`) with the plan: the story in 2 to 5 steps, 2 to 6 parts with their screens, tasks and proof, the choices with the pick
 and why, what stays as it is, the check command and the details for the agents. One small task is a plan of one part. A later call sends only the parts and choices that change.
 
@@ -127,8 +127,8 @@ takes one `PlanAct`: `choose`, `change`, `notes` or `approve` with the `rev` on 
 
 ### Build on the engine
 
-With `buildEngine` on, a Claude chat runs its builds beside itself: no child row, no `/clear`, and no turn of the chat's agent. Codex, OpenRouter and unattended chats keep the build loop
-described above, and so does a chat until a build that runs in it has ended.
+A Claude chat runs its builds beside itself: no child row, no `/clear`, and no turn of the chat's agent. Codex, OpenRouter and unattended chats keep the build loop
+described above, and so does a chat until a build that runs in it has ended, also over a restart. `buildEngine: false` turns the engine off.
 
 - `/build <request>` asks the chat for a plan, and Build all starts it. With `auto` the plan is approved as it is written and starts at once. `until` and `helpers` are kept with the plan.
 - `/build <spec>` typed by you starts that spec and approves its check command. When the agent starts a spec with `start_build`, or the command changes later, the build asks before it runs one.

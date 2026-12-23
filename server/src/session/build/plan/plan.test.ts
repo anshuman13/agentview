@@ -36,7 +36,6 @@ const session = (id: string) =>
 
 beforeAll(() => {
   settings = readFileSync(SETTINGS_FILE, 'utf8');
-  writeFileSync(SETTINGS_FILE, JSON.stringify({ ...JSON.parse(settings), buildEngine: true }));
 });
 afterAll(() => writeFileSync(SETTINGS_FILE, settings));
 beforeEach(() => {
@@ -254,14 +253,14 @@ it('hands an approved plan to its build once, and then keeps it as it is', async
   expect(await view()).toMatchObject({ started: true, approved: true });
 });
 
-it('is off without the setting', async () => {
+it('is off when the setting is', async () => {
   expect(toolsFor(false).map((t) => t.name)).not.toContain('write_plan');
   await written();
-  writeFileSync(SETTINGS_FILE, settings);
+  writeFileSync(SETTINGS_FILE, JSON.stringify({ ...JSON.parse(settings), buildEngine: false }));
   try {
     await expect(write(refunds())).rejects.toThrow('cannot write plans');
     expect(await approve()).toBe('The build engine is off');
   } finally {
-    writeFileSync(SETTINGS_FILE, JSON.stringify({ ...JSON.parse(settings), buildEngine: true }));
+    writeFileSync(SETTINGS_FILE, settings);
   }
 });

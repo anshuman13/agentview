@@ -13,7 +13,7 @@ export class Agent {
 
   constructor(
     readonly host: AgentHost,
-    readonly session: string,
+    public session: string,
     readonly cwd: string,
   ) {}
 
@@ -78,6 +78,12 @@ export class Agent {
     this.ends();
     return said;
   }
+  // As /clear does: the next message starts a session without what came before.
+  clear() {
+    this.session = `${this.session}+`;
+    this.host.setSession({ sessionId: this.session });
+    this.ends();
+  }
   ends = (failed?: { text: string; passing?: string }) =>
     this.host.turnResult({
       id: crypto.randomUUID(),
@@ -100,7 +106,7 @@ export class Agent {
 
 // given: called with each prompt, and returns what the agent does with it.
 export function fakeDriver(agent: Agent, given: (a: Agent, text: string) => () => unknown) {
-  const { host, session } = agent;
+  const { host } = agent;
   return {
     provider: 'claude',
     account: 'main',
@@ -111,11 +117,14 @@ export function fakeDriver(agent: Agent, given: (a: Agent, text: string) => () =
     accounts: () => [],
     limitHit: () => null,
     start: () => undefined,
+    command: () => false,
+    setModel: async () => undefined,
+    setEffort: async () => undefined,
     read: (id: string) => !agent.unread.has(id),
     send(text: string) {
       const act = given(agent, text);
       setImmediate(() => {
-        host.setSession({ sessionId: session });
+        host.setSession({ sessionId: agent.session });
         void act();
       });
     },

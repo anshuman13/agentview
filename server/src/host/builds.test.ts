@@ -25,6 +25,7 @@ const registry = { ...(await import('../agent/registry.js')) };
 type Act = (a: Agent, text: string) => unknown;
 let acts: Record<number, Act[]> = {};
 // The same for the steps of the end.
+let talk: Act | undefined;
 let stepActs: Partial<Record<TaskLink['kind'], Act[]>> = {};
 let prompts: { task?: number; step?: string; session: string; text: string }[] = [];
 let sessions = 0;
@@ -33,18 +34,24 @@ const given = (a: Agent, text: string) => {
   if (task) lastTask.set(a.session, task);
   prompts.push({ task, ...(a.host.task && a.kind !== 'task' && { step: a.kind }), session: a.session, text });
   if (a.host.task && a.kind !== 'task') return () => (stepActs[a.kind]?.shift() ?? ((x, t) => x.handIn(t)))(a, text);
-  if (!task) return () => a.ends();
+  if (!task) return () => (talk ?? ((x) => x.ends()))(a, text);
   const next = acts[task]?.shift();
   const file = `${task}.txt`;
   return () => (next ? next(a, text) : existsSync(path.join(a.cwd, file)) ? a.finish() : a.doTask(file));
 };
 const lastTask = new Map<string, number>();
+// The folder of a session that is opened again.
+const cwds = new Map<string, string>();
 const claude = {
   ...registry.provider('claude'),
   verifyLimits: async () => undefined,
   driver: (cwd: string, resume?: string) => (host: AgentHost) =>
     fakeDriver(new Agent(host, resume ?? `${host.task ? 't' : 'c'}${++sessions}-${process.pid}`, cwd), given),
-  transcripts: { path: () => '/', read: async () => [{ id: 'e', kind: 'assistant', text: 'Saved', at: 1 }] },
+  transcripts: {
+    path: () => '/',
+    info: async (id: string) => ({ sessionId: id, title: '', cwd: cwds.get(id) ?? repo }),
+    read: async () => [{ id: 'e', kind: 'assistant', text: 'Saved', at: 1 }],
+  },
 };
 vi.mock('../agent/registry.js', () => ({
   ...registry,
@@ -56,11 +63,13 @@ afterAll(() => void vi.mock('../agent/registry.js', () => registry));
 
 const { CodexDriver } = await import('../agent/codex/driver.js');
 const { closeChat, createChat } = await import('./chats.js');
-const { buildOp, flow, stopBuild } = await import('./builds.js');
+const { buildOp, flow, onEngine, stopBuild } = await import('./builds.js');
 const { command } = await import('./commands.js');
 const { allBuilds, runnerOf } = await import('./engine.js');
 const { liveList, runs } = await import('./listing.js');
 const { get, live, tasks } = await import('./state.js');
+const { restoreChats } = await import('./restore/restoreChats.js');
+const { RESTORE } = await import('./restore/persist.js');
 
 type Push = [title: string, chat: string, text: string, url: string, actions: string, extra: PushExtra];
 const SPEC = '.mekk/specs/demo.md';
@@ -70,9 +79,11 @@ let settings = '';
 let chat: AgentSession;
 const pushed = vi.spyOn(ntfy, 'pushNtfy').mockResolvedValue(undefined as never);
 
+const engine = (on?: boolean) =>
+  writeFileSync(SETTINGS_FILE, JSON.stringify({ ...JSON.parse(settings), roots: [root], buildEngine: on }));
+
 beforeAll(() => {
   settings = readFileSync(SETTINGS_FILE, 'utf8');
-  writeFileSync(SETTINGS_FILE, JSON.stringify({ ...JSON.parse(settings), buildEngine: true }));
 });
 afterAll(() => {
   writeFileSync(SETTINGS_FILE, settings);
@@ -80,6 +91,7 @@ afterAll(() => {
 });
 beforeEach(async () => {
   root = realpathSync(mkdtempSync(path.join(tmpdir(), 'builds-')));
+  engine();
   repo = path.join(root, 'shop');
   mkdirSync(path.join(repo, '.mekk/specs'), { recursive: true });
   writeFileSync(path.join(repo, '.gitignore'), '.mekk\n');
@@ -91,6 +103,7 @@ beforeEach(async () => {
     sh(repo, ...args);
   acts = {};
   stepActs = {};
+  talk = undefined;
   prompts = [];
   pushed.mockClear();
   chat = await createChat(repo);
@@ -101,6 +114,8 @@ beforeEach(async () => {
 afterEach(async () => {
   for (const b of allBuilds()) if (!['done', 'stopped'].includes(b.build.status)) stopBuild(b.id);
   await waitFor(() => expect(tasks.size).toBe(0));
+  // A stopped build still removes its worktrees, which fails once the repo is gone.
+  await until(() => expect(allBuilds().flatMap((b) => Object.keys(b.trees ?? {}))).toEqual([]));
   for (const l of [...live.values()]) closeChat(l.chat);
   rmSync(root, { recursive: true, force: true });
 });
@@ -544,4 +559,67 @@ test('a Codex chat starts the old loop in a chat of its own, as before', async (
   expect(allBuilds()).toHaveLength(builds);
   runs.end(run()?.id, 'test');
   send.mockRestore();
+});
+
+test('a build that was open before the engine was on ends on the old loop, over a restart', async () => {
+  engine(false);
+  spec(['One', 'Two', 'Three'], SPEC, 'Final check: skip');
+  const builds = allBuilds().length;
+  let cut = false;
+  const back = Promise.withResolvers<void>();
+  const does = (a: Agent, n: number) => {
+    const file = path.join(a.cwd, SPEC);
+    a.commit(`old-${n}.txt`);
+    writeFileSync(file, readFileSync(file, 'utf8').replace('- [ ]', '- [x]'));
+    a.ends();
+  };
+  talk = (a, text) => {
+    if (text === '/clear') return a.clear();
+    const n = Number(/^Build run, task (\d)/.exec(text)?.[1] ?? 0);
+    if (n === 2 && !cut) cut = true;
+    else if (n) does(a, n);
+    else if (text.startsWith('The agent host restarted')) back.promise.then(() => does(a, 2));
+    else a.ends();
+  };
+  say(`/build ${SPEC}`);
+  await until(() => expect(cut).toBe(true));
+  const run = () =>
+    runs.list().find((r) => r.kind === 'build' && !r.engine && r.spec === SPEC && r.cwd?.startsWith(`${root}/.`));
+  const { id, cwd = '', chatId = '' } = run() ?? {};
+  const sessionId = get(chatId).state.session.sessionId ?? '';
+
+  engine();
+  // The host ends as a killed process does, so no chat is closed.
+  live.clear();
+  mkdirSync(path.dirname(RESTORE), { recursive: true });
+  const stopped = { midTurn: true, tasks: [] };
+  const saved = { sessionId, provider: 'claude', runtime: 'claude-sdk', crons: [], stopped };
+  writeFileSync(RESTORE, JSON.stringify({ chats: [saved] }));
+  cwds.set(sessionId, cwd);
+  await restoreChats();
+  const again = get(run()?.chatId ?? '');
+  expect([again.id === chatId, onEngine(again)]).toEqual([false, false]);
+  say('/build helpers 2', again);
+  back.resolve();
+  expect(lines(again)).toContain("The build's next tasks may use 2 helpers");
+  await until(() => expect(run()).toMatchObject({ id, state: 'done', progress: '3 of 3' }));
+  expect(allBuilds()).toHaveLength(builds);
+  expect(prompts.filter((p) => p.text.startsWith('Build run, task')).map((p) => p.text.slice(0, 21))).toEqual([
+    'Build run, task 1 of ',
+    'Build run, task 2 of ',
+    'Build run, task 3 of ',
+  ]);
+  // The next one there is on the engine.
+  expect(onEngine(again)).toBe(true);
+});
+
+test('only a Claude chat of yours builds on the engine', () => {
+  const on = (provider: string, more: object = {}) =>
+    onEngine({ id: 'x', driver: { provider, unattended: false, ...more } } as unknown as AgentSession);
+  expect([on('claude'), on('codex'), on('openrouter'), on('claude', { unattended: true })]).toEqual([
+    true,
+    false,
+    false,
+    false,
+  ]);
 });

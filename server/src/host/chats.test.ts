@@ -3,6 +3,7 @@ import { rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import * as registry from '../agent/registry.js';
 import { Runs } from '../session/build/runs.js';
+import { loadSettings, saveSettings } from '../settings.js';
 
 const mocks = { runs: new Runs() };
 const realRegistry = { ...registry };
@@ -232,7 +233,8 @@ describe('a worktree per chat', () => {
     await until(() => chat.state.session.tree?.branch.startsWith('chat/fix-the-till') ?? false);
   });
 
-  it('starts a build in its own worktree, also when it is typed in a chat', async () => {
+  it('starts a build of the old loop in its own worktree, also when it is typed in a chat', async () => {
+    await saveSettings({ ...loadSettings(), buildEngine: false });
     const { repo } = make();
     const id = await newInFolder({ op: 'new', cwd: repo, from: '', text: '/build Add a till page' });
     expect(chatOf(id).cwd).toContain('/.tries/repo-add-a-till-page');
@@ -246,6 +248,7 @@ describe('a worktree per chat', () => {
     expect(copy.cwd).toContain('/.tries/repo-print-labels');
     expect(mocks.runs.buildFor(chat.id)).toBeUndefined();
     expect(mocks.runs.buildFor(copy.id)).toBeDefined();
+    await saveSettings({ ...loadSettings(), buildEngine: true });
   });
 });
 

@@ -51,7 +51,7 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
   the resumed turn. `session.queueHeld` tells clients that it waits, with the reset time in `until`.
 - Tries and jobs are runs (`session/build/runs.ts`) in `~/.mekk/runs.json`. The host broadcasts them as `runs` messages, the API
   server caches them like the chats and sends them to clients (last 10 rounds each).
-- The build engine (`session/build/engine/`, off unless `buildEngine` is true in `settings.json`) runs each task of a build in an agent
+- The build engine (`session/build/engine/`, on for new builds of Claude chats unless `buildEngine` is false in `settings.json`) runs each task of a build in an agent
   session of its own. `engine.ts` decides, `runner.ts` carries it out and `taskAgent.ts` turns what one session does into events.
   `host/engine.ts` opens the sessions and keeps each build in `~/.mekk/builds/<id>.json`, written before a command runs. After a restart
   the open builds go on from there. Task sessions are in `tasks` (`host/state.ts`), not in `live`, and `~/.mekk/task-sessions.json`
