@@ -343,6 +343,9 @@ export type CompareScreen = {
   states: DesignState[];
 };
 
+export const DIFFERENCE_RULE =
+  'Look at every picture beside the design in the same state and theme. A difference is something a user would see: a missing, extra or moved part, other wording, spacing, size or colour, or a state without its way out. Example content that differs is not a difference.';
+
 export function compareBrief(slug: string, screens: CompareScreen[]) {
   const [first] = screens;
   const example = first ? ` such as ${builtFile(first.screen.id, 'filled', 'light')}` : '';
@@ -357,7 +360,7 @@ export function compareBrief(slug: string, screens: CompareScreen[]) {
       : []),
     '',
     `Take a picture of the real, built screen for every state above, in light and in dark, in the way this project's AGENTS.md or CLAUDE.md says pictures are taken. Save each as a PNG in ${builtDir(slug)}, named <id>.<state>.<theme>.png,${example}. Never use a picture of the design file as the built screen. Do not end your turn while a command still takes pictures.`,
-    'Look at every picture beside the design in the same state and theme. A difference is something a user would see: a missing, extra or moved part, other wording, spacing, size or colour, or a state without its way out. Example content that differs is not a difference.',
+    DIFFERENCE_RULE,
     `Write ${comparePath(slug)} as ${COMPARE_FORMAT}. "file" is the name of the picture without its folder. "x" and "y" say where the difference is in the built picture, in percent from its left and top, and "text" says in one sentence what differs. A screen without differences has an empty list. If a picture cannot be taken, say why in "problem" and go on with the others. If the file exists, replace only the screens above and keep the rest.`,
     'Reply with one sentence per screen: how many differences it has, or why there is no picture.',
   ].join('\n');
@@ -379,12 +382,14 @@ export function sentBackTask(
     version?: number;
     differences: CompareDifference[];
     note: string;
+    // Set by a build that counts the rounds itself.
+    round?: number;
   },
 ) {
   const { slug, screen: s, version, note } = o;
   const title = `${version ? `Make the built screen ${s.name} match its design` : `Change the built screen ${s.name}`}, round`;
-  let round = 1;
-  while (markdown.includes(`${title} ${round}`)) round++;
+  let round = o.round ?? 1;
+  while (!o.round && markdown.includes(`${title} ${round}`)) round++;
   const ref = version ? screenRef({ screen: s, version }) : `${s.name}${s.change === 'small' ? ' (small)' : ''}`;
   return [
     `${title} ${round}`,

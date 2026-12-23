@@ -19,6 +19,8 @@ export const DEFAULT_AGENT_RATE = 1;
 export const MAX_HELPERS = 3;
 // Helpers a build may use unless you set another number, and the most you can set.
 export const BUILD_HELPERS = 1;
+// The last steps of a build on the engine are numbered after this, so they never share a number with a task of the spec.
+export const STEP_FROM = 1000;
 export const MAX_SET_HELPERS = 5;
 
 export type BuildArgs = { auto: boolean; until: string | null; spec: string | null; request: string; helpers?: number };

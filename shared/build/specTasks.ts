@@ -175,6 +175,19 @@ export function tickTask(markdown: string, n: number) {
     .join('\n');
 }
 
+// The spec with the open task at that place set aside as [~] with the reason, or without one open again.
+export function markAside(markdown: string, n: number, reason?: string) {
+  let at = 0;
+  return taskLines(markdown)
+    .map(({ line, m }) => {
+      if (!m || ++at !== n || m[1] !== (reason ? ' ' : '~')) return line;
+      const text = line.trimEnd().replace(DOING, '');
+      if (!reason) return text.replace('[~]', '[ ]').replace(/ \([^()]*\)$/, '');
+      return `${text.replace('[ ]', '[~]')} (${reason.replace(/[()\s]+/g, ' ').trim()})`;
+    })
+    .join('\n');
+}
+
 // The spec with its first unticked task set aside as [~] with the reason, so the run goes on to the next one.
 export function skipFirstTask(markdown: string, reason: string) {
   let skipped = false;

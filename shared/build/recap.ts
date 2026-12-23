@@ -14,6 +14,9 @@ const FIX = 'Fix from the final check:';
 
 const short = (text: string) => (text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT - 1).trimEnd()}…` : text);
 
+export const REVIEW_RULE =
+  'Commits that belong to other work are not yours to review. Look for bugs, security problems, missed edge cases, broken existing behaviour and requirements that are not met. Skip style and naming, check each problem against the code, and drop what you cannot confirm.';
+
 // screens: the names of the build's list, for a build that ends with Compare.
 export function checkBrief(
   spec: string,
@@ -32,7 +35,7 @@ export function checkBrief(
   const list = screens
     ? ` Also list every page, dialog or panel this diff adds or whose parts it moves, adds or removes, one line each: "Screen (new): <name>" or "Screen (layout): <name>".${known} Leave out a change that keeps the layout.`
     : '';
-  return `Build run: every task is finished. This is the final check and review; change no code, no spec and no notes. ${run}${run ? ' ' : ''}Review the whole change of this run, ${diff}, against ${spec} and ${notesPath(spec)}. Commits that belong to other work are not yours to review. Look for bugs, security problems, missed edge cases, broken existing behaviour and requirements that are not met. Skip style and naming, check each problem against the code, and drop what you cannot confirm. End your reply with one line per problem before the ROUND line: "Finding (serious): <file>:<line> <what fails and when>" for what must be fixed before this is used, "Finding (minor): ..." for the rest. Without problems, write that there are none.${list}`;
+  return `Build run: every task is finished. This is the final check and review; change no code, no spec and no notes. ${run}${run ? ' ' : ''}Review the whole change of this run, ${diff}, against ${spec} and ${notesPath(spec)}. ${REVIEW_RULE} End your reply with one line per problem before the ROUND line: "Finding (serious): <file>:<line> <what fails and when>" for what must be fixed before this is used, "Finding (minor): ..." for the rest. Without problems, write that there are none.${list}`;
 }
 
 export function readFindings(texts: string[]): FinalCheck['findings'] {
