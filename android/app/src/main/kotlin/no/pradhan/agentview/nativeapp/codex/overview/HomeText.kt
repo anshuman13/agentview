@@ -7,6 +7,7 @@ import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.profileLabel
+import no.pradhan.agentview.nativeapp.codex.rowProfile
 import no.pradhan.agentview.nativeapp.codex.setup.SetupRow
 import no.pradhan.agentview.nativeapp.codex.setup.button
 import no.pradhan.agentview.nativeapp.codex.shownTitle
@@ -20,7 +21,6 @@ import no.pradhan.agentview.nativeapp.ui.agoShort
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import no.pradhan.agentview.nativeapp.codex.rowProfile
 
 // The words of Home and Go through.
 
