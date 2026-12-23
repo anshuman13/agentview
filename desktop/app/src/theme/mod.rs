@@ -58,7 +58,7 @@ impl Theme {
             t.muted = c.surf_panel;
             t.muted_foreground = c.fg_muted;
             t.border = c.border;
-            t.input = c.border;
+            t.input = c.border_strong;
             t.selection = c.selection;
             t.danger = c.err;
             t.danger_hover = c.err.opacity(0.9);

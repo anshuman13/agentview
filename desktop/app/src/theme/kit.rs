@@ -836,7 +836,7 @@ pub fn field(c: &Colors) -> Div {
         .px(tokens::SPACE_12)
         .rounded(px(10.))
         .border_1()
-        .border_color(c.border_card)
+        .border_color(c.border_strong)
         .bg(c.surf_bg)
 }
 
