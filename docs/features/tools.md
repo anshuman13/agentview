@@ -108,7 +108,7 @@ Claude prompts.
 
 **Overview** is the desktop's first tab. It starts with net worth and its change, the line from the stored days up to today
 with 1M, 3M, 1Y and All, and one bar of Home (value minus loan), Cash, Investments and Pension. Their rows give the amount,
-share and change over the period, and follow the day you point at. A row opens its page, Investments the Portfolio tab. A
+share and change over the period, which a small heading names, and follow the day you point at. A row opens its page, Investments the Portfolio tab. A
 part without data says "Add" and is left out of the line, which starts on the first day that has all the others. "Add" opens its page with the form. Investments leads to the Portfolio tab, and Income says where to
 add payslips.
 

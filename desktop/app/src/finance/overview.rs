@@ -296,15 +296,16 @@ impl Finance {
         let total = bars(WorthDay::total);
         let values = line(&total);
         let day = self.chart.read(cx).day();
-        let head = values.read(day).map(|r| {
+        let reading = values.read(day);
+        let first = total.first().map(|b| b.day.as_str());
+        let words = match reading.and_then(|r| r.day) {
+            Some(day) => chart::day_text(day),
+            None if total.len() > 1 => period_words(self.worth_range, first),
+            None => String::new(),
+        };
+        let head = reading.map(|r| {
             let change = (total.len() > 1).then(|| (signed_nok(Some(r.change)), tone(Some(r.change), &c)));
-            let first = total.first().map(|b| b.day.as_str());
-            let words = match r.day {
-                Some(day) => chart::day_text(day),
-                None if total.len() > 1 => period_words(self.worth_range, first),
-                None => String::new(),
-            };
-            chart::head(nok(Some(r.value)), change, words, &c)
+            chart::head(nok(Some(r.value)), change, words.clone(), &c)
         });
         let picker = self.seg(
             "fn-worth-range",
@@ -370,6 +371,17 @@ impl Finance {
                 .child(picker)
         });
         let bar = head.is_some().then_some(bar);
+        // Over the change column, which ends before the chevron. One day has no change to name.
+        let heading = (total.len() > 1).then(|| {
+            div()
+                .flex()
+                .justify_end()
+                .pr(kit::ROW_PAD + px(14.) + tokens::SPACE_12)
+                .whitespace_nowrap()
+                .text_size(tokens::TEXT_META)
+                .text_color(c.fg_muted)
+                .child(words)
+        });
         div()
             .flex()
             .flex_col()
@@ -377,7 +389,14 @@ impl Finance {
             .children(head)
             .children(line)
             .children(bar)
-            .child(kit::list(rows, kit::ROW_PAD, &c))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(tokens::SPACE_4)
+                    .children(heading)
+                    .child(kit::list(rows, kit::ROW_PAD, &c)),
+            )
     }
 
     fn looks_el(&self, d: &PersonalData, cx: &mut Context<Self>) -> Option<Div> {
