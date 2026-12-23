@@ -2,14 +2,14 @@
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::data::FinanceData;
-use super::market::{
+use super::{INDEXES, periods};
+use crate::finance::data::FinanceData;
+use crate::finance::market::{
     GainBar, Line, Period, cut, gain_bars, period_from, realised_gain, realised_in, rebased, tax_estimate,
 };
-use super::portfolio::{INDEXES, periods};
-use super::rules::{holding_rows, trade_gap};
-use super::view::{nok, pct1, section, signed_nok, stat, stats, today, tone};
-use super::{Finance, page};
+use crate::finance::rules::{holding_rows, trade_gap};
+use crate::finance::view::{nok, pct1, section, signed_nok, stat, stats, today, tone};
+use crate::finance::{Finance, page};
 use crate::format::plural;
 use crate::theme::chart::{self, Series};
 use crate::theme::kit::Tip as _;

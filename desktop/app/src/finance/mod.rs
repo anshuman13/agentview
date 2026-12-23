@@ -2,13 +2,10 @@
 // holdings and allocation, with returns, transactions, dividends and accounts behind it), Watchlist, Markets (macro,
 // indexes, companies, movers, sectors) and a stock or instrument page over the view it was opened from. Data comes from
 // the server's finance routes; the eye hides everything personal.
-mod allocation;
 pub mod data;
 mod detail;
-mod dividends;
 mod edit;
 mod find;
-mod holdings;
 mod home_loan;
 pub mod market;
 mod markets;
@@ -17,12 +14,10 @@ pub mod page;
 mod personal;
 pub mod personal_rules;
 mod portfolio;
-mod returns;
 pub mod rules;
 pub mod table;
 #[cfg(test)]
 mod tests;
-mod transactions;
 pub(crate) mod view;
 mod watchlist;
 pub mod world;

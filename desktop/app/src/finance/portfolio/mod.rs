@@ -1,20 +1,26 @@
 // Portfolio: the total with its value line, periods and Compare, then the holdings, the allocation, and a row each for
 // Returns, Transactions, Dividends and fees and Accounts, which open as sub pages. Hidden, only a Show row is left.
+pub(super) mod allocation;
+mod dividends;
+mod holdings;
+mod returns;
+mod transactions;
+
 use std::collections::BTreeMap;
 
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::data::{Account, Bar, FinanceData, Quote};
-use super::market::{Line, PERIODS, Period, Today, against, realised_in, today_change};
-use super::rules::{
+use crate::finance::data::{Account, Bar, FinanceData, Quote};
+use crate::finance::market::{Line, PERIODS, Period, Today, against, realised_in, today_change};
+use crate::finance::rules::{
     Share, SyncFailure, YearTotals, accounts_failure, dividends_and_fees, last_trade, last_txn, older_day,
     since_purchase, staleness, summary, sync_error_hint,
 };
-use super::view::{
+use crate::finance::view::{
     Group, Row, empty_with, link, list_row, nb, nok, pct1, period_words, signed_nok, today, tone, value_row, when,
 };
-use super::{Finance, page};
+use crate::finance::{Finance, page};
 use crate::theme::chart::{self, Chart, Cursor, Series};
 use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
@@ -473,8 +479,8 @@ mod tests {
     // Over the test macro that gpui_kit exports.
     use core::prelude::v1::test;
 
-    use super::super::data::Holding;
     use super::{BTreeMap, Bar, FinanceData, Quote, last_day, line_to};
+    use crate::finance::data::Holding;
     use crate::time::parse;
 
     #[test]

@@ -2,12 +2,12 @@
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::Finance;
-use super::data::{FinanceData, Quote};
-use super::market::sparkline;
-use super::rules::{HoldingRow, holding_rows, older_day};
-use super::table::{self, Column, Sort, number, table};
-use super::view::{link, pct1, price, qty, share, signed, tone, whole};
+use crate::finance::Finance;
+use crate::finance::data::{FinanceData, Quote};
+use crate::finance::market::sparkline;
+use crate::finance::rules::{HoldingRow, holding_rows, older_day};
+use crate::finance::table::{self, Column, Sort, number, table};
+use crate::finance::view::{link, pct1, price, qty, share, signed, tone, whole};
 use crate::theme::chart::spark;
 use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, kit, tokens};
@@ -71,7 +71,7 @@ impl Finance {
                     cx.notify();
                 }))
         });
-        let today = super::view::today();
+        let today = crate::finance::view::today();
         let now = now_ms();
         let at = rows.iter().filter_map(|r| self.quote(&r.symbol)).map(|q| q.at).max();
         let newest = at.unwrap_or(now);

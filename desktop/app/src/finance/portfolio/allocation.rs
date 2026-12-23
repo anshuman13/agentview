@@ -3,12 +3,12 @@
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::Finance;
-use super::data::FinanceData;
 use super::holdings::title;
-use super::market::sector_shares;
-use super::rules::{Share, holding_rows, summary};
-use super::view::{section, share};
+use crate::finance::Finance;
+use crate::finance::data::FinanceData;
+use crate::finance::market::sector_shares;
+use crate::finance::rules::{Share, holding_rows, summary};
+use crate::finance::view::{section, share};
 use crate::theme::{Theme, kit, tokens};
 
 // As many parts as there are chart colours; the rest is one more, Other.
@@ -16,7 +16,7 @@ const PARTS: usize = 6;
 // With this many holdings or fewer the table is enough.
 const FEW: usize = 3;
 
-pub(super) fn by_holding(d: &FinanceData) -> Vec<Share> {
+pub(crate) fn by_holding(d: &FinanceData) -> Vec<Share> {
     let mut out: Vec<Share> = vec![];
     for r in holding_rows(d, "value") {
         let (Some(value_nok), Some(weight)) = (r.value_nok, r.weight) else {

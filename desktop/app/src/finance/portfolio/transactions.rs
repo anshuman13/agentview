@@ -4,11 +4,11 @@ use std::rc::Rc;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::Finance;
-use super::data::{FinanceData, Txn};
-use super::rules::{EXCHANGE, TXN_TYPES, is_exchange, no_trades, shown_txns};
-use super::table::{ROW_H, number};
-use super::view::{empty_with, nb, qty, section, signed_nok};
+use crate::finance::Finance;
+use crate::finance::data::{FinanceData, Txn};
+use crate::finance::rules::{EXCHANGE, TXN_TYPES, is_exchange, no_trades, shown_txns};
+use crate::finance::table::{ROW_H, number};
+use crate::finance::view::{empty_with, nb, qty, section, signed_nok};
 use crate::format::capital;
 use crate::theme::in_view::{blocks_in_view, list_height, list_in_view};
 use crate::theme::menu::{self, Entry};
@@ -189,8 +189,8 @@ mod tests {
     // Over the test macro that gpui_kit exports.
     use core::prelude::v1::test;
 
-    use super::super::rules::{TxnFilter, last_trade, last_txn};
     use super::*;
+    use crate::finance::rules::{TxnFilter, last_trade, last_txn};
 
     fn txn(date: &str, key: &str) -> Txn {
         Txn {

@@ -6,9 +6,9 @@ use jiff::Span;
 use jiff::civil::Date;
 use serde::Serialize;
 
-use super::allocation::by_holding;
 use super::data::{BudgetLine, FinanceData, MarketData, Mortgage, Payslip, PersonalData, WorthDay};
 use super::market::market_failure;
+use super::portfolio::allocation::by_holding;
 use super::rules::{accounts_failure, add_days, current_holdings};
 use super::view::{nb, share};
 use crate::format::jround;
