@@ -5,6 +5,7 @@ use gpui_kit::*;
 
 use super::rules::{self, Layout};
 use super::{BuildPage, Shown, Side};
+use crate::chat::build::plain_name;
 use crate::protocol::{BuildAct, BuildPlan, BuildState, BuildView, PlanAct};
 use crate::shell::frames;
 use crate::theme::kit::Tip;
@@ -178,7 +179,7 @@ impl BuildPage {
     fn side_title(&self, n: u32) -> SharedString {
         let view = self.view.as_ref();
         let step = || view?.steps.iter().find(|s| s.n == n).map(|s| s.name.clone());
-        let name = self.task_of(n).map(|t| t.text.clone()).or_else(step);
+        let name = self.task_of(n).map(|t| plain_name(&t.text).to_owned()).or_else(step);
         name.unwrap_or_else(|| format!("Task {n}")).into()
     }
 
