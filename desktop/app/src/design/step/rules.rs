@@ -93,13 +93,24 @@ pub fn screen<'a>(d: &'a BuildDesign, pick: &Pick) -> Option<&'a DesignScreen> {
         .or_else(|| d.screens.iter().find(|s| s.designed))
 }
 
-// The version of a screen that is looked at, also while its next one is drawn.
+// The version of a screen that is looked at, also while its next one is drawn. A screen picked by its tab shows its
+// newest version, and after the design step the approved one.
 pub fn version<'a>(d: &BuildDesign, s: &'a DesignScreen, pick: &Pick) -> Option<&'a DesignVersion> {
-    let picked = pick.as_ref().filter(|(id, _)| *id == s.id).and_then(|(_, v)| *v);
     let shown = d.shown.as_ref().filter(|x| x.screen == s.id).map(|x| x.version);
-    let n = picked.or(shown).or(s.approved);
+    let n = match picked(s, pick) {
+        Some(Some(n)) => Some(n),
+        Some(None) if d.step == DesignStage::Design => None,
+        Some(None) => s.approved,
+        None => shown.or(s.approved),
+    };
     n.and_then(|n| s.versions.iter().find(|v| v.version == n))
+        .or_else(|| s.versions.iter().rfind(|v| v.problem.is_none()))
         .or_else(|| s.versions.last())
+}
+
+// None when another screen is picked, else the version you picked of this one, if any.
+fn picked(s: &DesignScreen, pick: &Pick) -> Option<Option<u32>> {
+    pick.as_ref().filter(|(id, _)| *id == s.id).map(|(_, v)| *v)
 }
 
 // The version of this screen that is drawn, or was not finished.
@@ -114,16 +125,39 @@ pub fn body(d: &BuildDesign, running: bool, pick: &Pick) -> Body {
         _ => {}
     }
     let Some(s) = screen(d, pick) else { return Body::Empty };
-    // A version you click stays on show while the next one is drawn.
-    let looks = pick.as_ref().is_some_and(|(id, v)| *id == s.id && v.is_some());
-    match (drawn(d, s), version(d, s, pick)) {
-        (Some(n), None) if running => Body::Drawing(n),
-        (Some(n), None) => Body::Unfinished(n),
-        (Some(n), Some(_)) if !looks && running => Body::Drawing(n),
-        (Some(n), Some(_)) if !looks => Body::Unfinished(n),
-        (_, Some(v)) => Body::Version(v.clone()),
-        (None, None) => Body::Empty,
+    let drawn = drawn(d, s);
+    // What you pick stays on show while the next version is drawn, and so does a version that is changed.
+    let new = drawn.filter(|n| s.versions.iter().all(|v| v.version != *n));
+    let looks = picked(s, pick).is_some_and(|v| v.is_none() || v != new);
+    match (drawn, version(d, s, pick)) {
+        (_, Some(v)) if looks || new.is_none() => Body::Version(v.clone()),
+        (Some(n), _) if running => Body::Drawing(n),
+        (Some(n), _) => Body::Unfinished(n),
+        (None, _) => Body::Empty,
     }
+}
+
+// What happens to a screen while one of its finished versions is on show.
+pub fn note(d: &BuildDesign, running: bool, pick: &Pick) -> Option<String> {
+    let Body::Version(_) = body(d, running, pick) else {
+        return None;
+    };
+    let s = screen(d, pick)?;
+    let n = drawn(d, s)?;
+    Some(match s.versions.iter().any(|v| v.version == n) {
+        _ if !running => format!("Version {n} is not finished"),
+        true => format!("Changing version {n}"),
+        false => format!("Drawing version {n}"),
+    })
+}
+
+// The screen to look at once this one is approved: the next that waits for you and is not being drawn.
+pub fn next<'a>(d: &'a BuildDesign, running: bool, approved: &str) -> Option<&'a DesignScreen> {
+    let waits = |s: &&DesignScreen| s.designed && s.approved.is_none() && !s.versions.is_empty() && s.id != approved;
+    d.screens
+        .iter()
+        .filter(waits)
+        .find(|s| !running || drawn(d, s).is_none())
 }
 
 // The state a version is shown in: the one picked, or its first when it has no such state.
@@ -375,15 +409,18 @@ mod tests {
         v.as_str().unwrap()
     }
 
+    fn picked(case: &Value) -> Pick {
+        let p = case["pick"].as_object()?;
+        let version = p["version"].as_u64().map(|n| n as u32);
+        Some((text(&p["screen"]).to_owned(), version))
+    }
+
     #[test]
     fn the_area_shows_what_the_shared_cases_say() {
         let all = shared();
         for case in cases(&all, "body") {
             let d = laid(&all, case);
-            let pick: Pick = case["pick"].as_object().map(|p| {
-                let version = p["version"].as_u64().map(|n| n as u32);
-                (text(&p["screen"]).to_owned(), version)
-            });
+            let pick = picked(case);
             let (name, version) = match body(&d, case["running"] == true, &pick) {
                 Body::Choose => ("choose", None),
                 Body::Compare => ("compare", None),
@@ -395,6 +432,25 @@ mod tests {
             let on = screen(&d, &pick).map(|s| &s.id);
             let got = json!({ "screen": on, "body": name, "version": version });
             assert_eq!(got, case["want"], "{}", case["name"]);
+        }
+    }
+
+    #[test]
+    fn a_finished_version_says_what_happens_to_its_screen() {
+        let all = shared();
+        for case in cases(&all, "note") {
+            let got = note(&laid(&all, case), case["running"] == true, &picked(case));
+            assert_eq!(json!(got), case["want"], "{}", case["name"]);
+        }
+    }
+
+    #[test]
+    fn an_approval_goes_on_to_the_next_screen() {
+        let all = shared();
+        for case in cases(&all, "next") {
+            let d = laid(&all, case);
+            let got = next(&d, case["running"] == true, text(&case["approved"])).map(|s| &s.id);
+            assert_eq!(json!(got), case["want"], "{}", case["name"]);
         }
     }
 

@@ -238,7 +238,7 @@ impl DesignStep {
             versions.push(
                 kit::seg_item(("design-version", n as usize), format!("v{n}"), on.is_none(), c)
                     .debug_selector(|| format!("design-version-{n}"))
-                    .on_click(cx.listener(|s, _, _, cx| s.show_drawn(cx))),
+                    .on_click(cx.listener(move |s, _, _, cx| s.show_drawn(n, cx))),
             );
         }
         let states = self.version().filter(|(_, v)| v.problem.is_none()).map(|(_, v)| {
@@ -255,7 +255,15 @@ impl DesignStep {
             .px(tokens::SPACE_16)
             .border_b_1()
             .border_color(c.border)
-            .children((!versions.is_empty()).then(|| kit::segmented(versions, c)))
+            .child(
+                div()
+                    .flex()
+                    .min_w_0()
+                    .items_center()
+                    .gap(tokens::SPACE_12)
+                    .children((!versions.is_empty()).then(|| kit::segmented(versions, c)))
+                    .children(self.note().map(|n| small(n, c.fg_muted).truncate())),
+            )
             .children(states)
     }
 
@@ -466,7 +474,8 @@ impl DesignStep {
             kit::primary("design-approve", label, "check", c).on_click(cx.listener(|s, _, _, cx| s.approve(cx)))
         });
         let stuck = self.run.as_ref().filter(|r| rules::is_stuck(d, r));
-        let again = stuck.map(|_| self.again(c, cx));
+        let undone = !self.running() && self.note().is_some();
+        let again = (stuck.is_some() || undone).then(|| self.again(c, cx));
         let (says, tone) = match (&self.refused, stuck) {
             (Some(why), _) => (why.clone(), c.err),
             (None, Some(run)) => (run.why.clone(), c.fg),

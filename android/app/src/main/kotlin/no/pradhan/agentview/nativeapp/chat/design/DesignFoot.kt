@@ -44,7 +44,8 @@ internal fun DesignFoot(
     facts: DesignFacts,
     screen: DesignScreen,
     version: DesignVersion?,
-    book: NoteBook
+    book: NoteBook,
+    onApproved: () -> Unit
 ) {
     val takes = version != null && takesAnswers(facts.design, facts.run, facts.running)
     Column(
@@ -57,7 +58,7 @@ internal fun DesignFoot(
         if (version != null && takes && canApprove(screen, version)) {
             Button(
                 "Approve ${screen.name}",
-                { hub.answer(facts, approveAct(versionAt(screen, version))) },
+                { hub.answer(facts, approveAct(versionAt(screen, version))) { ok -> if (ok) onApproved() } },
                 inset,
                 variant = ButtonVariant.Filled,
                 enabled = !hub.readOnly,
@@ -65,7 +66,7 @@ internal fun DesignFoot(
             )
         } else {
             Text(
-                designFoot(facts.design, facts.run.state == "running"),
+                designFoot(facts.design, facts.building),
                 inset,
                 style = Type.footnote,
                 color = av.fgMuted

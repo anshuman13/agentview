@@ -29,7 +29,6 @@ import no.pradhan.agentview.nativeapp.app.hub.resumeBuild
 import no.pradhan.agentview.nativeapp.app.hub.stopTurn
 import no.pradhan.agentview.nativeapp.net.DesignScreen
 import no.pradhan.agentview.nativeapp.net.DesignVersion
-import no.pradhan.agentview.nativeapp.net.ScreenVersion
 import no.pradhan.agentview.nativeapp.net.showAct
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
@@ -42,7 +41,9 @@ import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.TabItem
 import no.pradhan.agentview.nativeapp.ui.Tabs
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.workspace.SKETCH_WIDE
@@ -77,14 +78,18 @@ internal fun DesignVersions(
             EmptyState("This build has no design to show")
         } else {
             ScreenTabs(facts, screen, look)
-            ScreenBody(hub, facts, screen, body) { look(Pick(screen.id, it)) }
+            val note = turnNote(facts.design, facts.building, pick)
+            val goOn = { nextScreen(facts.design, facts.building, screen.id)?.let { onPick(Pick(it.id)) } ?: Unit }
+            ScreenBody(hub, facts, screen, body, note, goOn) { look(Pick(screen.id, it)) }
         }
     }
 }
 
 private fun Hub.tellShown(facts: DesignFacts, pick: Pick) {
-    if (readOnly || facts.design.stage() != DesignStage.Design || pick.version == null) return
-    answer(facts, showAct(ScreenVersion(pick.screen, pick.version)))
+    val screen = pickedScreen(facts.design, pick)
+    val version = screen?.let { pickedVersion(facts.design, it, pick) }
+    if (readOnly || facts.design.stage() != DesignStage.Design || version == null) return
+    answer(facts, showAct(versionAt(screen, version)))
 }
 
 @Composable
@@ -93,6 +98,8 @@ private fun ColumnScope.ScreenBody(
     facts: DesignFacts,
     screen: DesignScreen,
     body: DesignBody,
+    note: String?,
+    onApproved: () -> Unit,
     onVersion: (Int) -> Unit
 ) {
     var picked by rememberSaveable(facts.run.id) { mutableStateOf(DESIGN_STATES.first()) }
@@ -100,6 +107,7 @@ private fun ColumnScope.ScreenBody(
     val state = if (version == null) picked else shownState(version, picked)
     val book = rememberNoteBook(hub, facts, screen, version?.version ?: 0, state) { picked = it }
     VersionBar(screen, version, state, onVersion) { picked = it }
+    if (note != null) TurnNote(hub, facts, note)
     Box(Modifier.weight(1f).fillMaxWidth()) {
         if (version == null) {
             TurnBody(hub, facts, body)
@@ -107,8 +115,18 @@ private fun ColumnScope.ScreenBody(
             VersionBody(hub, facts, OnShow(screen, version, state), book, onVersion)
         }
     }
-    DesignFoot(hub, facts, screen, version, book)
+    DesignFoot(hub, facts, screen, version, book, onApproved)
     NoteEditor(book)
+}
+
+// The next version is drawn, or its turn did not finish.
+@Composable
+private fun TurnNote(hub: Hub, facts: DesignFacts, note: String) = Row(
+    Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    Text(note, Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
+    if (!facts.building) TryAgain(hub, facts)
 }
 
 // A tab per screen, ticked when it is approved.
@@ -118,10 +136,7 @@ private fun ScreenTabs(facts: DesignFacts, screen: DesignScreen, onLook: (Pick) 
     if (designed.size < 2) return
     val items = designed.map { TabItem(it.id, if (it.approved == null) it.name else "\u2713 ${it.name}") }
     Tabs(items, screen.id, { id ->
-        // The screen being drawn shows that, any other its approved version or its newest.
-        val s = designed.first { it.id == id }
-        val drawn = drawnVersion(facts.design, s) != null
-        onLook(Pick(id, if (drawn) null else s.approved ?: s.versions.lastOrNull()?.version))
+        onLook(Pick(id))
     })
 }
 

@@ -229,8 +229,8 @@ impl DesignStep {
     pub fn took(&mut self, got: Result<Option<BuildDesign>, String>, cx: &mut Context<Self>) {
         match got {
             Ok(design) => {
-                let on = |d: &Option<BuildDesign>| d.as_ref().map(|d| (d.step, d.shown.clone(), d.drawing.clone()));
-                // What you picked stands until the server shows something else.
+                let on = |d: &Option<BuildDesign>| d.as_ref().map(|d| d.step);
+                // What you picked stands until the next step.
                 if on(&design) != on(&self.design) {
                     self.pick = None;
                 }
@@ -507,43 +507,37 @@ impl DesignStep {
         self.act(DesignAct::Path { path }, cx, |_, _, _| {})
     }
 
-    // A screen's tab, with the version you approved or the newest.
+    // A screen's tab, with its newest version.
     fn show_screen(&mut self, id: &str, cx: &mut Context<Self>) {
-        if self.compared().is_some() {
-            self.pick = Some((id.to_owned(), None));
-            return self.changed(cx);
+        self.pick = Some((id.to_owned(), None));
+        if let Some((screen, version)) = self.version().map(|(s, v)| (s.id.clone(), v.version)) {
+            self.tell_shown(screen, version, cx);
         }
-        let found = self.design.as_ref().and_then(|d| d.screens.iter().find(|s| s.id == id));
-        let Some(s) = found else { return };
-        let newest = s.versions.last().map(|v| v.version);
-        // A version still being drawn shows as that.
-        let drawn = self.design.as_ref().is_some_and(|d| rules::drawn(d, s).is_some());
-        match s.approved.or(newest).filter(|_| !drawn) {
-            Some(version) => self.show(id.to_owned(), version, cx),
-            None => {
-                self.pick = Some((id.to_owned(), None));
-                self.changed(cx);
-            }
-        }
+        self.changed(cx);
     }
 
     pub fn show(&mut self, screen: String, version: u32, cx: &mut Context<Self>) {
         self.pick = Some((screen.clone(), Some(version)));
-        // At once here; the server hears it because the next message changes this version.
-        self.act(DesignAct::Show { screen, version }, cx, |s, ok, _| {
-            if !ok {
-                s.pick = None;
-            }
-        })
-        .detach();
+        self.tell_shown(screen, version, cx);
         self.changed(cx);
     }
 
+    // It shows at once here; the server hears it because the next message is about this version.
+    fn tell_shown(&mut self, screen: String, version: u32, cx: &mut Context<Self>) {
+        self.act(DesignAct::Show { screen, version }, cx, |_, _, _| {}).detach();
+    }
+
     // The version being drawn, after a look at an older one.
-    fn show_drawn(&mut self, cx: &mut Context<Self>) {
+    fn show_drawn(&mut self, version: u32, cx: &mut Context<Self>) {
         let screen = self.design.as_ref().and_then(|d| rules::screen(d, &self.pick));
-        self.pick = screen.map(|s| (s.id.clone(), None));
+        self.pick = screen.map(|s| (s.id.clone(), Some(version)));
         self.changed(cx);
+    }
+
+    // What happens to the screen on show, beside its versions.
+    fn note(&self) -> Option<String> {
+        let d = self.design.as_ref()?;
+        rules::note(d, self.running(), &self.pick)
     }
 
     fn set_state(&mut self, state: String, cx: &mut Context<Self>) {
@@ -561,8 +555,17 @@ impl DesignStep {
     fn approve(&mut self, cx: &mut Context<Self>) {
         let Some((s, v)) = self.approvable(cx) else { return };
         let (screen, version) = (s.id.clone(), v.version);
-        self.act(DesignAct::Approve { screen, version }, cx, |_, _, _| {})
-            .detach();
+        let next = self
+            .design
+            .as_ref()
+            .and_then(|d| rules::next(d, self.running(), &screen));
+        let next = next.map(|s| (s.id.clone(), None));
+        self.act(DesignAct::Approve { screen, version }, cx, |s, ok, _| {
+            if ok && next.is_some() {
+                s.pick = next;
+            }
+        })
+        .detach();
     }
 
     // The design step waits for you, and no turn runs.
@@ -600,9 +603,14 @@ impl DesignStep {
             return Task::ready(Err("The design step is over".into()));
         };
         let text = text.trim().to_owned();
-        self.act(DesignAct::Send { screen, version, text }, cx, |s, _, _| {
+        // After a message about the newest version, a newer one shows once it is drawn.
+        let newest = self.version().is_some_and(|(s, v)| s.versions.last() == Some(v));
+        self.act(DesignAct::Send { screen, version, text }, cx, move |s, ok, _| {
             // The box says it.
             s.refused = None;
+            if let Some((_, version)) = s.pick.as_mut().filter(|_| ok && newest) {
+                *version = None;
+            }
         })
     }
 
@@ -768,6 +776,7 @@ impl DesignStep {
             "screens": screens,
             "screen": rules::screen(d, &self.pick).map(|s| &s.name),
             "state": on.map(|(_, v)| rules::state(v, &self.state)),
+            "note": self.note(),
             "notes": notes.iter().map(|n| &n.text).collect::<Vec<_>>(),
             "writes": self.draft.as_ref().map(|_| self.field.read(cx).value().to_string()),
             "pins": self.pins.len(),

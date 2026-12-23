@@ -16,6 +16,9 @@ internal class DesignFacts(
     val frame: DesignFrame
 ) {
     val chat get() = run.chatId
+
+    // A turn of the build itself runs.
+    val building get() = run.state == "running"
 }
 
 internal fun Hub.answer(facts: DesignFacts, act: JsonObject, done: (Boolean) -> Unit = {}) =

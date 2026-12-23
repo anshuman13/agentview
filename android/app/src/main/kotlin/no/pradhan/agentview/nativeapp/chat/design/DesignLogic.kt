@@ -74,12 +74,18 @@ fun pickedScreen(d: BuildDesign, pick: Pick?): DesignScreen? {
         ?: d.screens.firstOrNull { it.designed }
 }
 
-// The version of a screen that is looked at, also while its next one is drawn.
+// The version of a screen that is looked at, also while its next one is drawn. A screen picked by its tab shows its
+// newest version, and after the design step the approved one.
 fun pickedVersion(d: BuildDesign, s: DesignScreen, pick: Pick?): DesignVersion? {
-    val n = pick?.takeIf { it.screen == s.id }?.version
-        ?: d.shown?.takeIf { it.screen == s.id }?.version
-        ?: s.approved
-    return s.versions.firstOrNull { it.version == n } ?: s.versions.lastOrNull()
+    val own = pick?.takeIf { it.screen == s.id }
+    val n = when {
+        own == null -> d.shown?.takeIf { it.screen == s.id }?.version ?: s.approved
+        own.version == null && d.stage() != DesignStage.Design -> s.approved
+        else -> own.version
+    }
+    return s.versions.firstOrNull { it.version == n }
+        ?: s.versions.lastOrNull { it.problem == null }
+        ?: s.versions.lastOrNull()
 }
 
 // The version of this screen that is drawn, or was not finished.
@@ -98,15 +104,34 @@ fun designBody(d: BuildDesign, running: Boolean, pick: Pick?): DesignBody {
 private fun screenBody(d: BuildDesign, s: DesignScreen, running: Boolean, pick: Pick?): DesignBody {
     val drawn = drawnVersion(d, s)
     val version = pickedVersion(d, s, pick)
-    // A version you tap stays on show while the next one is drawn.
-    val looks = pick?.version != null && pick.screen == s.id
+    // What you pick stays on show while the next version is drawn, and so does a version that is changed.
+    val new = drawn?.takeIf { n -> s.versions.none { it.version == n } }
+    val looks = pick != null && pick.screen == s.id && (pick.version == null || pick.version != new)
     return when {
-        version != null && (drawn == null || looks) -> DesignBody.Version(version)
+        version != null && (new == null || looks) -> DesignBody.Version(version)
         drawn == null -> DesignBody.Empty
         running -> DesignBody.Drawing(drawn)
         else -> DesignBody.Unfinished(drawn)
     }
 }
+
+// What happens to a screen while one of its finished versions is on show.
+fun turnNote(d: BuildDesign, running: Boolean, pick: Pick?): String? {
+    if (designBody(d, running, pick) !is DesignBody.Version) return null
+    val s = pickedScreen(d, pick)
+    val n = s?.let { drawnVersion(d, it) }
+    return when {
+        n == null -> null
+        !running -> "Version $n is not finished"
+        s.versions.any { it.version == n } -> "Changing version $n"
+        else -> "Drawing version $n"
+    }
+}
+
+// The screen to look at once this one is approved: the next that waits for you and is not being drawn.
+fun nextScreen(d: BuildDesign, running: Boolean, approved: String): DesignScreen? = d.screens
+    .filter { it.designed && it.approved == null && it.versions.isNotEmpty() && it.id != approved }
+    .firstOrNull { !running || drawnVersion(d, it) == null }
 
 // The state a version is shown in: the one picked, or its first when it has no such state.
 fun shownState(v: DesignVersion, picked: String): String =

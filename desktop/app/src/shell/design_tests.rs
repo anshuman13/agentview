@@ -72,3 +72,30 @@ fn a_closed_design_leaves_a_line_that_opens_it(cx: &mut TestAppContext) {
     assert_eq!((&s["page"], &s["buildDesign"]["open"]), (&json!("chat"), &json!(true)));
     assert_eq!(s["above"]["design"], Value::Null);
 }
+
+#[gpui_kit::test]
+fn a_picked_screen_stays_when_the_server_shows_another(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    build(&shell, "Look at the design", cx);
+    let version =
+        |n: u32| json!({ "version": n, "at": n, "summary": "", "states": ["filled"], "file": format!("v{n}.html") });
+    let screen = |id: &str, name: &str| {
+        json!({ "id": id, "name": name, "app": "desktop", "change": "new", "why": "", "designed": true,
+            "versions": [version(1), version(2)], "notes": [] })
+    };
+    let screens = json!([screen("work", "Work"), screen("hub", "Hub")]);
+    design(&shell, json!({ "screens": screens }), cx);
+    click("design-tab-hub", cx);
+    let shown = json!({ "screen": "work", "version": 1 });
+    let drawing = json!([{ "screen": "hub", "version": 3 }]);
+    design(
+        &shell,
+        json!({ "screens": screens, "shown": shown, "drawing": drawing }),
+        cx,
+    );
+    let s = state(&shell, cx)["buildDesign"].clone();
+    assert_eq!(
+        (&s["screen"], &s["body"]),
+        (&json!("Hub"), &json!(["version", 2, null]))
+    );
+}

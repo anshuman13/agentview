@@ -70,13 +70,25 @@ class DesignLogicTest {
         is DesignBody.Version -> "version" to body.version.version
     }
 
+    private fun picked(c: JsonObject) =
+        (c["pick"] as? JsonObject)?.let { Pick(it.text("screen").orEmpty(), it.number("version")) }
+
     @Test fun showsTheRightScreenAndVersion() = cases("body").forEach { c ->
         val d = design(c["design"])
-        val pick = (c["pick"] as? JsonObject)?.let { Pick(it.text("screen").orEmpty(), it.number("version")) }
+        val pick = picked(c)
         val want = c.getValue("want").jsonObject
         val name = c.text("name")
         assertEquals(name, want.text("screen"), pickedScreen(d, pick)?.id)
         assertEquals(name, want.text("body") to want.number("version"), said(designBody(d, c.flag("running"), pick)))
+    }
+
+    @Test fun aFinishedVersionSaysWhatHappensToItsScreen() = cases("note").forEach { c ->
+        assertEquals(c.text("name"), c.text("want"), turnNote(design(c["design"]), c.flag("running"), picked(c)))
+    }
+
+    @Test fun anApprovalGoesOnToTheNextScreen() = cases("next").forEach { c ->
+        val next = nextScreen(design(c["design"]), c.flag("running"), c.text("approved").orEmpty())
+        assertEquals(c.text("name"), c.text("want"), next?.id)
     }
 
     @Test fun aStateTheVersionLacksIsItsFirst() = cases("state").forEach { c ->

@@ -70,9 +70,9 @@ internal fun DesignPage(hub: Hub, chat: String, onBack: () -> Unit, frame: Desig
 @Composable
 private fun DesignContent(hub: Hub, facts: DesignFacts, modifier: Modifier = Modifier) {
     val d = facts.design
-    // What the server shows next counts over what you picked before.
-    var pick by remember(d.step, d.shown, d.drawing) { mutableStateOf<Pick?>(null) }
-    when (val body = designBody(d, facts.run.state == "running", pick)) {
+    // What you picked stands until the next step.
+    var pick by remember(facts.run.id, d.step) { mutableStateOf<Pick?>(null) }
+    when (val body = designBody(d, facts.building, pick)) {
         DesignBody.Choose -> DesignChoice(hub, facts, modifier)
         DesignBody.Compare -> DesignCompare(hub, facts, pick, { pick = it }, modifier)
         else -> DesignVersions(hub, facts, body, pick, { pick = it }, modifier)

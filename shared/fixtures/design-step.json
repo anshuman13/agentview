@@ -416,6 +416,125 @@
         "body": "version",
         "version": 2
       }
+    },
+    {
+      "name": "a tab shows the newest finished version while the next is drawn",
+      "design": {
+        "drawing": [
+          {
+            "screen": "work",
+            "version": 3
+          }
+        ]
+      },
+      "running": true,
+      "pick": {
+        "screen": "work",
+        "version": null
+      },
+      "want": {
+        "screen": "work",
+        "body": "version",
+        "version": 2
+      }
+    },
+    {
+      "name": "a tab shows it after a turn that did not finish",
+      "design": {
+        "drawing": [
+          {
+            "screen": "work",
+            "version": 3
+          }
+        ]
+      },
+      "running": false,
+      "pick": {
+        "screen": "work",
+        "version": null
+      },
+      "want": {
+        "screen": "work",
+        "body": "version",
+        "version": 2
+      }
+    },
+    {
+      "name": "the version being drawn, picked",
+      "design": {
+        "drawing": [
+          {
+            "screen": "work",
+            "version": 3
+          }
+        ]
+      },
+      "running": true,
+      "pick": {
+        "screen": "work",
+        "version": 3
+      },
+      "want": {
+        "screen": "work",
+        "body": "drawing",
+        "version": 3
+      }
+    },
+    {
+      "name": "a version that is changed stays on show",
+      "design": {
+        "drawing": [
+          {
+            "screen": "work",
+            "version": 2
+          }
+        ]
+      },
+      "running": true,
+      "pick": null,
+      "want": {
+        "screen": "work",
+        "body": "version",
+        "version": 2
+      }
+    },
+    {
+      "name": "a pick stays when the server shows another version",
+      "design": {
+        "shown": {
+          "screen": "phone",
+          "version": 1
+        }
+      },
+      "running": false,
+      "pick": {
+        "screen": "work",
+        "version": 1
+      },
+      "want": {
+        "screen": "work",
+        "body": "version",
+        "version": 1
+      }
+    },
+    {
+      "name": "a tab shows the newest and not the one on show",
+      "design": {
+        "shown": {
+          "screen": "work",
+          "version": 1
+        }
+      },
+      "running": false,
+      "pick": {
+        "screen": "work",
+        "version": null
+      },
+      "want": {
+        "screen": "work",
+        "body": "version",
+        "version": 2
+      }
     }
   ],
   "state": [
@@ -1158,6 +1277,313 @@
         "foot": "Work. Not compared yet.",
         "asks": false
       }
+    }
+  ],
+  "note": [
+    {
+      "name": "nothing is drawn",
+      "design": {},
+      "running": true,
+      "pick": null,
+      "want": null
+    },
+    {
+      "name": "the next version is drawn",
+      "design": {
+        "drawing": [
+          {
+            "screen": "work",
+            "version": 4
+          }
+        ]
+      },
+      "running": true,
+      "pick": {
+        "screen": "work",
+        "version": null
+      },
+      "want": "Drawing version 4"
+    },
+    {
+      "name": "this version is changed",
+      "design": {
+        "drawing": [
+          {
+            "screen": "work",
+            "version": 2
+          }
+        ]
+      },
+      "running": true,
+      "pick": null,
+      "want": "Changing version 2"
+    },
+    {
+      "name": "another screen is drawn",
+      "design": {
+        "drawing": [
+          {
+            "screen": "work",
+            "version": 4
+          }
+        ]
+      },
+      "running": true,
+      "pick": {
+        "screen": "phone",
+        "version": null
+      },
+      "want": null
+    },
+    {
+      "name": "the area says it itself",
+      "design": {
+        "drawing": [
+          {
+            "screen": "work",
+            "version": 4
+          }
+        ]
+      },
+      "running": true,
+      "pick": null,
+      "want": null
+    },
+    {
+      "name": "the turn did not finish",
+      "design": {
+        "drawing": [
+          {
+            "screen": "work",
+            "version": 4
+          }
+        ]
+      },
+      "running": false,
+      "pick": {
+        "screen": "work",
+        "version": null
+      },
+      "want": "Version 4 is not finished"
+    }
+  ],
+  "next": [
+    {
+      "name": "the first that waits and has a version",
+      "design": {
+        "screens": [
+          {
+            "id": "a",
+            "name": "a",
+            "app": "desktop",
+            "change": "new",
+            "why": "",
+            "designed": true,
+            "versions": [
+              {
+                "version": 1,
+                "at": 1,
+                "summary": "",
+                "states": [
+                  "filled"
+                ],
+                "file": "a.html"
+              }
+            ],
+            "notes": []
+          },
+          {
+            "id": "b",
+            "name": "b",
+            "app": "desktop",
+            "change": "new",
+            "why": "",
+            "designed": true,
+            "versions": [],
+            "notes": []
+          },
+          {
+            "id": "c",
+            "name": "c",
+            "app": "desktop",
+            "change": "new",
+            "why": "",
+            "designed": true,
+            "versions": [
+              {
+                "version": 1,
+                "at": 1,
+                "summary": "",
+                "states": [
+                  "filled"
+                ],
+                "file": "c.html"
+              }
+            ],
+            "notes": []
+          },
+          {
+            "id": "d",
+            "name": "d",
+            "app": "desktop",
+            "change": "new",
+            "why": "",
+            "designed": true,
+            "versions": [
+              {
+                "version": 1,
+                "at": 1,
+                "summary": "",
+                "states": [
+                  "filled"
+                ],
+                "file": "d.html"
+              }
+            ],
+            "notes": []
+          }
+        ]
+      },
+      "running": false,
+      "approved": "a",
+      "want": "c"
+    },
+    {
+      "name": "not one that is drawn",
+      "design": {
+        "screens": [
+          {
+            "id": "a",
+            "name": "a",
+            "app": "desktop",
+            "change": "new",
+            "why": "",
+            "designed": true,
+            "versions": [
+              {
+                "version": 1,
+                "at": 1,
+                "summary": "",
+                "states": [
+                  "filled"
+                ],
+                "file": "a.html"
+              }
+            ],
+            "notes": []
+          },
+          {
+            "id": "b",
+            "name": "b",
+            "app": "desktop",
+            "change": "new",
+            "why": "",
+            "designed": true,
+            "versions": [],
+            "notes": []
+          },
+          {
+            "id": "c",
+            "name": "c",
+            "app": "desktop",
+            "change": "new",
+            "why": "",
+            "designed": true,
+            "versions": [
+              {
+                "version": 1,
+                "at": 1,
+                "summary": "",
+                "states": [
+                  "filled"
+                ],
+                "file": "c.html"
+              }
+            ],
+            "notes": []
+          },
+          {
+            "id": "d",
+            "name": "d",
+            "app": "desktop",
+            "change": "new",
+            "why": "",
+            "designed": true,
+            "versions": [
+              {
+                "version": 1,
+                "at": 1,
+                "summary": "",
+                "states": [
+                  "filled"
+                ],
+                "file": "d.html"
+              }
+            ],
+            "notes": []
+          }
+        ],
+        "drawing": [
+          {
+            "screen": "c",
+            "version": 2
+          }
+        ]
+      },
+      "running": true,
+      "approved": "a",
+      "want": "d"
+    },
+    {
+      "name": "nothing else waits",
+      "design": {
+        "screens": [
+          {
+            "id": "a",
+            "name": "a",
+            "app": "desktop",
+            "change": "new",
+            "why": "",
+            "designed": true,
+            "versions": [
+              {
+                "version": 1,
+                "at": 1,
+                "summary": "",
+                "states": [
+                  "filled"
+                ],
+                "file": "a.html"
+              }
+            ],
+            "notes": []
+          },
+          {
+            "id": "b",
+            "name": "b",
+            "app": "desktop",
+            "change": "new",
+            "why": "",
+            "designed": true,
+            "versions": [
+              {
+                "version": 1,
+                "at": 1,
+                "summary": "",
+                "states": [
+                  "filled"
+                ],
+                "file": "b.html"
+              }
+            ],
+            "notes": [],
+            "approved": 1
+          }
+        ]
+      },
+      "running": false,
+      "approved": "a",
+      "want": null
     }
   ]
 }
