@@ -21,11 +21,11 @@ use super::rules::{
 };
 use super::text::{NOTES_TEMPLATES, agenda_markdown, notes_template_chips, to_markdown};
 use super::{ACTIONS, Meetings, NOTES, Transcript, View};
+use crate::format::plural;
 use crate::hub::long::{card_row, in_column};
 use crate::hub::rows::{key, meeting_title};
 use crate::hub::tasks::parts::task_title;
 use crate::hub::tasks::search::match_hits;
-use crate::hub::wiki::index::plural;
 use crate::theme::kit::Tip as _;
 use crate::theme::menu::{self, Entry};
 use crate::theme::{Theme, kit, tokens};

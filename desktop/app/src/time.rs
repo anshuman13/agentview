@@ -7,6 +7,8 @@ use jiff::tz::TimeZone;
 use jiff::{Timestamp, Zoned};
 use serde_json::Value;
 
+use crate::format::capital;
+
 pub const MORNING: i8 = 9;
 pub const EVENING: i8 = 19;
 
@@ -144,9 +146,7 @@ pub fn meeting_when(at: i64, now: i64) -> String {
         2..=6 => format!("{} {time}", d.strftime("%a")),
         _ => format!("{} {time}", day(at, now)),
     };
-    let mut c = s.chars();
-    c.next()
-        .map_or_else(String::new, |f| f.to_uppercase().chain(c).collect())
+    capital(&s)
 }
 
 #[cfg(test)]

@@ -11,9 +11,10 @@ use hubstore::sync::{Row, num, text};
 
 use super::acts::{entries, entry};
 use super::claims::state;
-use super::index::{plural, small};
+use super::index::small;
 use super::rules::{self, Claim, Group, Mention, Mentions, page_of, page_title};
 use super::{GAP, Wiki};
+use crate::format::plural;
 use crate::hub::long::in_column;
 use crate::hub::meetings::list::muted;
 use crate::hub::rows::key;

@@ -8,9 +8,10 @@ use serde::{Deserialize, Serialize};
 
 use super::data::{Bar, Earnings, FinanceData, Gauge, MarketData, OptionSide, OptionSnap, Quote, Snapshot, Txn};
 use super::rules::{
-    HoldingRow, SeriesPoint, Share, SyncFailure, add_days, current_holdings, holding_rows, jround, round2, summary,
+    HoldingRow, SeriesPoint, Share, SyncFailure, add_days, current_holdings, holding_rows, round2, summary,
     sync_failure, value_series,
 };
+use crate::format::jround;
 
 pub const VIX_SYMBOLS: [(&str, &str); 4] = [("VIX9D", "9D"), ("VIX", "30D"), ("VIX3M", "3M"), ("VIX6M", "6M")];
 pub const INDEX_SYMBOLS: [&str; 2] = ["SPY", "QQQ"];

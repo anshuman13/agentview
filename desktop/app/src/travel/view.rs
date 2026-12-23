@@ -1,5 +1,6 @@
 // The Travel page in the hub's style: a large title with its actions, trips as cards, Archived folded, and the open
 // trip with its timeline in cards, from today on while it is under way, then the checklist, receipts and notes.
+use crate::format::plural;
 use crate::theme::kit::Tip as _;
 use gpui_kit::component::input::{Input, Textarea};
 use gpui_kit::prelude::*;
@@ -9,7 +10,6 @@ use super::data::{PlanItem, Receipt, Trip};
 use super::rules;
 use super::{CONTEXT, FOLD, Sheet, Travel, notes_key, today};
 use crate::held::Unsaved;
-use crate::hub::wiki::index::plural;
 use crate::theme::dialog::Dialog;
 use crate::theme::menu::{self, Entry};
 use crate::theme::tokens::Colors;

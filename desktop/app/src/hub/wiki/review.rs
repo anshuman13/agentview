@@ -9,9 +9,10 @@ use hubstore::sync::{Row, text};
 
 use super::acts::entries;
 use super::desk::{alike, struck};
-use super::index::{plural, small};
+use super::index::small;
 use super::rules::{self, REJECT_REASONS};
 use super::{Approve, GAP, Reject, Skip, View, Wiki};
+use crate::format::plural;
 use crate::hub::long::{card_row, in_column};
 use crate::hub::rows::key;
 use crate::theme::menu;

@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use serde::{Deserialize, Serialize};
 
 use super::data::{Account, FinanceData, Holding, Snapshot, Txn};
+use crate::format::{jround, plural};
 use crate::time::{day, day_start, day_text, stamp};
 
 pub const VIEWS: [(&str, &str); 4] = [
@@ -32,11 +33,6 @@ pub fn older_day(at: Option<i64>, than: i64, now: i64) -> Option<String> {
     (day_start(at) < day_start(than)).then(|| day(at, now))
 }
 
-// JS Math.round: halves go up.
-pub fn jround(n: f64) -> f64 {
-    (n + 0.5).floor()
-}
-
 pub fn round2(n: f64) -> f64 {
     jround(n * 100.0) / 100.0
 }
@@ -51,10 +47,6 @@ pub fn add_days(day: &str, n: i64) -> String {
         .ok()
         .and_then(|d| d.checked_add(jiff::Span::new().days(n)).ok())
         .map_or_else(|| day.to_string(), |d| d.to_string())
-}
-
-fn plural(n: usize, word: &str) -> String {
-    format!("{n} {word}{}", if n == 1 { "" } else { "s" })
 }
 
 pub(super) fn current_holdings(data: &FinanceData) -> Vec<&Holding> {

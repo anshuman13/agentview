@@ -20,6 +20,7 @@ use super::repeat::{Cadence, REPEATS, cadence_line, cadence_of, move_rule, skip_
 use super::rules::{add_check, check_items, late_days, next_nine, toggle_check};
 use super::when::due_when;
 use super::{EditTitle, NextField, PrevField, SHEET, pickable};
+use crate::format::capital;
 use crate::held::Field;
 use crate::hub::Hub;
 use crate::hub::plan::{estimate_min, minutes_text};
@@ -84,12 +85,6 @@ fn tidy(
     } else {
         field.put(now, row, window, cx);
     }
-}
-
-fn capital(s: &str) -> String {
-    let mut c = s.chars();
-    c.next()
-        .map_or_else(String::new, |f| f.to_uppercase().chain(c).collect())
 }
 
 fn next_week(now: i64) -> i64 {

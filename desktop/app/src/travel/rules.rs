@@ -4,7 +4,7 @@ use jiff::civil::Date;
 
 use super::data::{CheckItem, PlanItem, Receipt, Trip};
 use crate::finance::rules::add_days;
-use crate::hub::wiki::index::plural;
+use crate::format::plural;
 
 const WORK_WORDS: [&str; 10] = [
     "conference",

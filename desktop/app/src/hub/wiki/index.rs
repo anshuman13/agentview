@@ -1,5 +1,6 @@
 // How the Library index draws: the head (search, New page, Ask, Archived), search results, or Review, the pages changed
 // last, the overview, the sections and Needs a look; plus the shared row and button pieces the other views use.
+use crate::format::plural;
 use crate::theme::kit::Tip as _;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -39,10 +40,6 @@ pub fn small(id: impl Into<SharedString>, label: impl Into<SharedString>) -> But
 pub fn ago(at: i64) -> String {
     let a = age(at as f64, now_ms() as f64);
     if a == "now" { a } else { format!("{a} ago") }
-}
-
-pub fn plural(n: usize, word: &str) -> String {
-    format!("{n} {word}{}", if n == 1 { "" } else { "s" })
 }
 
 fn lit(t: &str, query: &str, c: &Colors) -> StyledText {

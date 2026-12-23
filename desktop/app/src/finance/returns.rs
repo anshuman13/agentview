@@ -10,7 +10,7 @@ use super::portfolio::{INDEXES, periods, today};
 use super::rules::{holding_rows, trade_gap};
 use super::view::{nok, pct1, section, signed_nok, stat, stats, tone};
 use super::{Finance, page};
-use crate::hub::wiki::index::plural;
+use crate::format::plural;
 use crate::theme::chart::{self, Series};
 use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;

@@ -14,12 +14,12 @@ use super::inbox::{Mail, Waiting, is_open, made_at, nudge_text, unanswered, wait
 use super::list::header;
 use super::load::monday;
 use super::rules::{DAY, starts};
+use crate::format::{capital, plural};
 use crate::hub::home::OpenTask;
 use crate::hub::long::{card_row, in_column};
 use crate::hub::memo::Memo;
 use crate::hub::rows::{key, live, meeting_title, status_time};
 use crate::hub::tasks::parts::task_title;
-use crate::hub::wiki::index::plural;
 use crate::theme::kit::Tip as _;
 use crate::theme::menu;
 use crate::theme::{Theme, kit, tokens};
@@ -81,12 +81,6 @@ pub struct Week {
     end: i64,
     pub done: Vec<Row>,
     pub open: Vec<Left>,
-}
-
-fn capital(s: &str) -> String {
-    let mut c = s.chars();
-    c.next()
-        .map_or_else(String::new, |f| f.to_uppercase().chain(c).collect())
 }
 
 fn left(w: Waiting) -> Left {

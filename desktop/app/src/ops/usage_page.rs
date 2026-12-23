@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use super::data::{UsageAccount, UsageReport};
 use super::usage::{self, TOKEN_KINDS};
 use crate::finance::view::nb;
-use crate::hub::wiki::index::plural;
+use crate::format::plural;
 use crate::net::Api;
 use crate::shell::history::{Spot, Top};
 use crate::theme::chart::{self, Series};

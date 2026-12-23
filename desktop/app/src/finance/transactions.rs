@@ -10,6 +10,7 @@ use super::edit::empty_with;
 use super::rules::{EXCHANGE, TXN_TYPES, is_exchange, no_trades, shown_txns};
 use super::table::{ROW_H, number};
 use super::view::{nb, qty, section, signed_nok};
+use crate::format::capital;
 use crate::theme::in_view::{blocks_in_view, list_height, list_in_view};
 use crate::theme::menu::{self, Entry};
 use crate::theme::{Theme, kit, tokens};
@@ -20,13 +21,6 @@ const KIND_W: Pixels = px(76.);
 const HEAD_H: Pixels = px(24.);
 // The page is this one list, so it shows more of it than a group does.
 const FIRST: usize = 25;
-
-// "Buy" for "buy".
-fn word(kind: &str) -> String {
-    let mut c = kind.chars();
-    c.next()
-        .map_or_else(String::new, |f| f.to_uppercase().chain(c).collect())
-}
 
 // "Fri 20 Nov" for 2026-11-20.
 fn heading(day: &str) -> String {
@@ -141,7 +135,7 @@ impl Finance {
                 continue;
             }
             let me = me.clone();
-            entries.push(Entry::toggle(word(kind), on, move |_, cx| {
+            entries.push(Entry::toggle(capital(kind), on, move |_, cx| {
                 let next = if on { "" } else { kind };
                 me.update(cx, |f, cx| f.set_txn(|t| t.kind = next.into(), cx));
             }));
@@ -180,7 +174,7 @@ impl Finance {
             .gap(tokens::SPACE_12)
             .h(ROW_H)
             .px(kit::ROW_PAD)
-            .child(div().flex_none().w(KIND_W).text_color(c.fg_muted).child(word(kind)))
+            .child(div().flex_none().w(KIND_W).text_color(c.fg_muted).child(capital(kind)))
             .child(kit::lines(
                 name.cloned().unwrap_or_else(|| "-".into()),
                 Some(details(t, account.map(|a| a.name.clone()))),
@@ -285,7 +279,7 @@ mod tests {
         assert_eq!(details(&t, None), "EXC · 10 at 230,5 USD · fee 1 USD");
         (t.quantity, t.fee) = (0.0, 0.0);
         assert_eq!(details(&t, Some("Savings".into())), "EXC · Savings");
-        assert_eq!(word("dividend"), "Dividend");
+        assert_eq!(capital("dividend"), "Dividend");
         assert_eq!(heading("no day"), "no day");
     }
 }

@@ -1,6 +1,7 @@
 // Home's Today list rules and the morning brief's; `tests.rs` runs their `shared/fixtures` lists.
 use serde::{Deserialize, Serialize};
 
+use crate::format::plural;
 use crate::time::{MORNING, hour_minute};
 
 pub struct PlainRow {
@@ -89,10 +90,6 @@ pub fn today_rows(
         out.push(TodayEntry::Undated { count: undated });
     }
     out
-}
-
-pub fn plural(n: usize, word: &str) -> String {
-    format!("{n} {word}{}", if n == 1 { "" } else { "s" })
 }
 
 // A meeting this close to its start is the one to be in.

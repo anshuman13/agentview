@@ -177,7 +177,7 @@ lanes in `lanes.rs`), `workspace/terminal/` (the ⌘J panel: an `alacritty_termi
 `assistant.db` in the app data folder, keeps the shown rows per synced table and syncs through
 `/api/assistant/sync` once a minute in the active window and after each edit; `hub/home/` the Home page, `hub/tasks/` the Tasks page, `hub/meetings/` the Meetings pages, `hub/wiki/` the Library (index, page, Review), `hub/board/` the Board, `hub/jobs/` Routines, `hub/search/` Mordin's Search page, `hub/ask/` the Ask bar under Mordin pages, `hub/rows.rs` shared row helpers, `hub/plan.rs` the day planner, `hub/undo.rs` the note with Undo and the edits it takes back, `theme/menu.rs` the row menu,
 `hub/long.rs` a whole page as one list that builds only the rows in view, `theme/in_view.rs` the same for a card of equally high rows, or for groups of known heights, inside a scrolling page, `hub/memo.rs` values computed once per change of the
-rows), `time.rs` (local-time helpers every page uses), `finance/` (the Finance page: Overview, Portfolio, Watchlist, Markets and a stock
+rows), `time.rs` (local-time helpers every page uses), `format.rs` (plurals, capitals and rounding), `finance/` (the Finance page: Overview, Portfolio, Watchlist, Markets and a stock
 or instrument page over the server's `/api/finance*` routes, `net/finance.rs`; `rules.rs`, `market.rs`, `world.rs` and
 `personal_rules.rs` port the shared finance view logic with `finance.json`, `market.json`, `money.json`,
 `personal.json` and `world.json`), `travel/` (the Travel page: the trip list, a trip's itinerary, checklist, receipts and notes over

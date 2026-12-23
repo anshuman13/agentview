@@ -13,8 +13,8 @@ use super::personal_rules::{
     start_day, worth_a_look, worth_days,
 };
 use super::portfolio::today;
-use super::rules::jround;
 use super::view::{link, list_row, nb, nok, pct1, period_words, section, share, signed_nok, tone, trail};
+use crate::format::jround;
 use crate::theme::chart::{self, Series};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};

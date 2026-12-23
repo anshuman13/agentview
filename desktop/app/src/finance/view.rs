@@ -1,12 +1,13 @@
 // The pieces every Finance view draws with: Norwegian number text, value rows, stat tiles and segmented choices,
 // and the page frame with the view switch and the actions.
+use crate::format::jround;
 use crate::theme::kit::Tip as _;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::market::period_from;
 use super::page;
-use super::rules::{SyncFailure, VIEWS, jround};
+use super::rules::{SyncFailure, VIEWS};
 use super::{CONTEXT, Finance};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};

@@ -3,6 +3,7 @@ use jiff::Timestamp;
 use jiff::tz::TimeZone;
 
 use super::data::{UsageAccount, UsageDay, UsageLatest, UsagePoint, UsageWindow};
+use crate::format::jround;
 
 const HOUR: i64 = 3_600_000;
 pub const FIVE_HOURS: i64 = 5 * HOUR;
@@ -13,11 +14,6 @@ pub const TOKEN_KINDS: [(&str, &str); 4] = [
     ("cacheWrite", "Cache write"),
     ("cacheRead", "Cache read"),
 ];
-
-// JS Math.round.
-pub fn jround(n: f64) -> f64 {
-    (n + 0.5).floor()
-}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct LimitRow {

@@ -4,8 +4,8 @@ use gpui_kit::*;
 use hubstore::sync::num;
 
 use super::{Summary, ago};
+use crate::format::plural;
 use crate::hub::home::Go;
-use crate::hub::wiki::index::plural;
 use crate::sidebar::Page;
 use crate::theme::{Theme, kit, tokens};
 

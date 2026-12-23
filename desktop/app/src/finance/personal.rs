@@ -10,7 +10,7 @@ use super::overview::month_el;
 use super::personal_rules::{IncomeTotal, budget_summary, cash_summary, income_totals, last_months, net_change};
 use super::table::{self, Column, ROW_H, Sort, number, table};
 use super::view::{link, nb, nok, pct1, section, share, tone};
-use crate::hub::wiki::index::plural;
+use crate::format::plural;
 use crate::theme::chart;
 use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;

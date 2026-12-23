@@ -5,6 +5,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use crate::chat::rows::{Kind, Row, rows, said, step_label};
+use crate::format::plural;
 use crate::protocol::{BuildFlow, BuildRun, ChatEvent, FlowState, FlowStep, FlowTask};
 
 pub const PANEL_W: f32 = 340.;
@@ -362,10 +363,6 @@ fn finished(run: &BuildRun, flow: &BuildFlow, tally: &str) -> Notice {
         needs: false,
         start: false,
     }
-}
-
-pub fn plural(n: usize, one: &str) -> String {
-    format!("{n} {one}{}", if n == 1 { "" } else { "s" })
 }
 
 fn capital(s: &str) -> String {

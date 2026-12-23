@@ -25,6 +25,7 @@ use super::summary::Summary;
 use super::tasks::actions::{self, Deed};
 use super::tasks::parts::task_title;
 use super::tasks::when::due_when;
+use crate::format::plural;
 use crate::needs::Needs;
 use crate::shell::history::{Spot, Top};
 use crate::shell::wake::{self, Every, Scope};
@@ -32,7 +33,7 @@ use crate::sidebar::Page;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
 use crate::time::{at_time, clock, day_start, local, now_ms};
-use rules::{SOON, TASK_SECTIONS, TodayEntry, has_time, label, morning_lines, plural, task_rows};
+use rules::{SOON, TASK_SECTIONS, TodayEntry, has_time, label, morning_lines, task_rows};
 use today::{Today, all_day, brief_now, due_of, propose, span_of, today};
 
 actions!(home, [TickTask]);

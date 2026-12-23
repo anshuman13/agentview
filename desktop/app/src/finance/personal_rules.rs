@@ -9,8 +9,9 @@ use serde::Serialize;
 use super::allocation::by_holding;
 use super::data::{BudgetLine, FinanceData, MarketData, Mortgage, Payslip, PersonalData, WorthDay};
 use super::market::market_failure;
-use super::rules::{accounts_failure, add_days, current_holdings, jround};
+use super::rules::{accounts_failure, add_days, current_holdings};
 use super::view::{nb, share};
+use crate::format::jround;
 use crate::time::{day_text, local};
 
 fn round1(n: f64) -> f64 {

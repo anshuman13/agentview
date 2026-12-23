@@ -10,15 +10,16 @@ use super::frames;
 use super::update::AppUpdate;
 use super::wake::{self, Every, Scope, Ticking};
 use crate::chat::{Build, Stand, head, timeline};
+use crate::format::jround;
 use crate::hub::setup::ShowSettings;
 use crate::ops::data::{UsageLatest, UsageReport};
-use crate::ops::usage::{jround, time_left};
+use crate::ops::usage::time_left;
 use crate::protocol::LiveChat;
 use crate::sidebar::{Page, RowState, Sidebar, row_state};
 use crate::store::{Changed, Store};
 use crate::theme::kit::Tip;
 use crate::theme::{Colors, Theme, icons, tokens};
-use crate::time::clock;
+use crate::time::{clock, now_ms};
 
 const USAGE_EVERY: Duration = Duration::from_secs(5 * 60);
 pub const H: Pixels = px(22.);
@@ -108,12 +109,6 @@ pub fn limits_text(latest: &UsageLatest, now: i64) -> String {
 pub fn cache_until(cache: &Value, now: i64) -> Option<i64> {
     let until = (cache["at"].as_f64()? + cache["ttlMs"].as_f64()?) as i64;
     (until > now).then_some(until)
-}
-
-fn now_ms() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_millis() as i64)
 }
 
 pub struct StatusBar {

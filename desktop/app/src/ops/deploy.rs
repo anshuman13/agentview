@@ -1,5 +1,6 @@
 // The Deploy page: the open chat's repo's deploy app, a row per environment with what runs there and what waits for it,
 // Deploy after a question, a typed branch and Roll back in the row's menu, and the running deploy's log.
+use crate::format::plural;
 use crate::theme::kit::Tip as _;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -13,7 +14,7 @@ use serde_json::{Value, json};
 use super::data::{DeployEnv, DeployJob, DeployRecord, DeployStatus};
 use super::{chat_id, mono, short};
 use crate::finance::view::group;
-use crate::hub::wiki::index::{plural, small};
+use crate::hub::wiki::index::small;
 use crate::net::{Api, ComparedCommit, NO_ANSWER, NO_SERVER};
 use crate::shell::history::{Spot, Top};
 use crate::shell::wake::{self, Scope};

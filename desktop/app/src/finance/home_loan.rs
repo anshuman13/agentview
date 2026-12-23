@@ -12,7 +12,7 @@ use super::overview::{legend, split_bar};
 use super::personal_rules::{Loan, loan, loan_days, months_on, mortgage_split};
 use super::portfolio::today;
 use super::view::{nb, nok, section, stat, stats};
-use crate::hub::wiki::index::plural;
+use crate::format::plural;
 use crate::theme::chart::{self, Series};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};

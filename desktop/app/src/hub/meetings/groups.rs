@@ -7,8 +7,8 @@ use hubstore::sync::{Row, text};
 use super::rules::{
     ActionCount, ends, group_meetings, is_all_day, is_call, is_event, is_live_now, links_of, list_of, starts,
 };
+use crate::format::plural;
 use crate::hub::rows::{live, same_event};
-use crate::hub::wiki::index::plural;
 use crate::time::{at_hour, day_end, day_start, week_day};
 
 // A meeting this close to its start can be joined, as on Home.
