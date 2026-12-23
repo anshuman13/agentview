@@ -193,9 +193,10 @@ impl Grid {
             if f.contains(Flags::INVERSE) {
                 (fg, bg) = (bg.unwrap_or(pal.bg), Some(fg));
             }
-            if let Some(bg) = bg {
-                fg = readable(fg, bg, pal);
-            }
+            fg = match bg {
+                Some(bg) => readable(fg, bg, pal),
+                None => on_light(fg, pal),
+            };
             if f.contains(Flags::DIM) {
                 fg = fg.opacity(0.7);
             }
@@ -267,6 +268,17 @@ fn readable(fg: Hsla, bg: Hsla, pal: &Palette) -> Hsla {
     }
 }
 
+// White and light grey text on the light terminal, which programs choose for a dark one. Colours keep their hue.
+fn on_light(fg: Hsla, pal: &Palette) -> Hsla {
+    let c = fg.to_rgb();
+    let grey = c.r.max(c.g).max(c.b) - c.r.min(c.g).min(c.b) < 0.1;
+    if grey && pal.bg.l > pal.fg.l && contrast(fg, pal.bg) < 4.5 {
+        pal.fg
+    } else {
+        fg
+    }
+}
+
 // The WCAG contrast of two colours, 1 to 21.
 fn contrast(a: Hsla, b: Hsla) -> f32 {
     let light = |c: Hsla| {
@@ -330,6 +342,21 @@ mod tests {
         assert!(contrast(row[0].fg, p.ansi[1]) >= 4.5);
         // A pair that can be read stays as the program chose it.
         assert_eq!(row[5].fg, p.ansi[0]);
+    }
+
+    #[test]
+    fn white_and_light_grey_text_can_be_read_in_light() {
+        let mut p = pal();
+        (p.fg, p.bg) = (rgb(0x1f1f1f).into(), rgb(0xf2f2f0).into());
+        (p.ansi[7], p.ansi[3]) = (rgb(0x8a8a85).into(), rgb(0xa36b00).into());
+        let mut g = Grid::new(20, 2);
+        g.feed("\x1b[37ma\x1b[38;2;255;255;255mb\x1b[33mc");
+        let row = &g.rows(&p).0[0];
+        assert_eq!((row[0].fg, row[1].fg), (p.fg, p.fg));
+        assert_eq!(row[2].fg, p.ansi[3]);
+        // In dark the same grey stays.
+        (p.fg, p.bg) = (p.bg, p.fg);
+        assert_eq!(g.rows(&p).0[0][0].fg, p.ansi[7]);
     }
 
     #[test]
