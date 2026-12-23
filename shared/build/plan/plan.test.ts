@@ -114,7 +114,14 @@ describe('the spec of a plan', () => {
       { name: 'Refund form', version: 1 },
       { name: 'Refund list', version: 2 },
     ]);
-    expect(taskList(text)[1]).toEqual({ n: 2, text: 'Show the button', open: true, files: ['src/show.ts'] });
+    expect(taskList(text)[1]).toEqual({
+      n: 2,
+      text: 'Show the button',
+      open: true,
+      files: ['src/show.ts'],
+      after: [],
+    });
+    expect(taskList(text)[11].after).toEqual([1, 11]);
     expect(buildFlow(text, { state: 'running', why: '' }, []).total).toBe(12);
     expect(text).toContain('  After: task 1\n');
   });

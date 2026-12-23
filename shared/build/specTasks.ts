@@ -49,7 +49,7 @@ export const boxes = (markdown: string) =>
 const PATHS = /`([^`]+)`|((?:[\w.@-]+\/)+[\w.@*-]*|[\w-]+\.[a-z]\w*)/gi;
 
 // What stands after a label such as "Files:" under a task, up to the next label.
-function labelled(under: string[], label: 'Files' | 'Screens') {
+function labelled(under: string[], label: 'Files' | 'Screens' | 'After') {
   const start = new RegExp(`^\\s*\\**${label}:\\**`, 'i');
   const from = under.findIndex((l) => start.test(l));
   if (from < 0) return '';
@@ -57,6 +57,10 @@ function labelled(under: string[], label: 'Files' | 'Screens') {
   const next = after.findIndex((l) => /^\s*(?:[-*+]\s|\**[A-Z][\w ]*:)/.test(l));
   return [under[from].replace(start, ''), ...(next < 0 ? after : after.slice(0, next)).map((l) => l.trim())].join(' ');
 }
+
+// The places of the tasks it comes after, from "After: task 2, task 5" under it.
+export const taskAfter = (under: string[]) =>
+  [...labelled(under, 'After').matchAll(/\btasks?\s+(\d+)/gi)].map((m) => Number(m[1]));
 
 // The files and folders on the "Files:" line under a task. What stands in brackets explains a file and is left out.
 export function taskFiles(under: string[]) {

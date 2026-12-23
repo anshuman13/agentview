@@ -1,5 +1,5 @@
 import { type DesignScreen, beforePictures, taskDesigns } from './design.js';
-import { DOING, sharedFile, specDesign, taskFiles, taskLines, taskScreens } from './specTasks.js';
+import { DOING, sharedFile, specDesign, taskAfter, taskFiles, taskLines, taskScreens } from './specTasks.js';
 
 // A task's own part of a spec: what belongs to every task, the requirements it names and the notes that concern it.
 type Doc = { path: string; text: string };
@@ -124,9 +124,15 @@ function notesFor(notes: string, n: number, refs: Set<string>) {
   return kept;
 }
 
-// Every task by its place, with the files it names.
+// Every task by its place, with the files it names and the tasks it comes after.
 export const taskList = (markdown: string) =>
-  splitTasks(markdown).tasks.map((t) => ({ n: t.n, text: t.text, open: t.open, files: taskFiles(t.lines) }));
+  splitTasks(markdown).tasks.map(({ n, text, open, lines }) => ({
+    n,
+    text,
+    open,
+    files: taskFiles(lines),
+    after: taskAfter(lines),
+  }));
 
 // An open task by its place, whether it names its files, and the open tasks it shares one with.
 export type OpenTask = { n: number; named: boolean; clashes: { n: number; file: string }[] };
