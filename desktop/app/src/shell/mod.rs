@@ -157,7 +157,7 @@ fn bindings() -> Vec<KeyBinding> {
         KeyBinding::new("cmd-shift-f", FindInFiles, None),
         KeyBinding::new("cmd-f", FindInChat, None),
         // On a page whose rows the arrows walk over; the pages with a cursor of their own bind it themselves.
-        KeyBinding::new("/", FindInChat, Some("Rows && !Input")),
+        KeyBinding::new("/", FindInChat, Some("(Rows || Memory) && !Input")),
         // A binding for the whole window outranks an earlier one for a field, so the code editor's comes after it.
         KeyBinding::new("cmd-f", gpui_kit::component::input::Search, Some("CodeEditor > Input")),
         KeyBinding::new("cmd-j", ToggleTerminal, None),

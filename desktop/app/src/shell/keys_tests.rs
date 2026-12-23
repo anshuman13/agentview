@@ -378,9 +378,9 @@ fn the_keys_go_through_the_proposals_in_memory(cx: &mut TestAppContext) {
     assert_eq!(press("r", cx), (json!("work:p01"), 28));
     assert_eq!(press("cmd-z", cx), (json!("work:p30"), 29));
     // In the search field the letters are typed.
-    let search = shell.read_with(cx, |s, cx| s.memory.read(cx).search.clone());
-    cx.update(|window, cx| search.update(cx, |i, cx| i.focus(window, cx)));
-    cx.run_until_parked();
+    assert_eq!(press("/", cx).1, 29);
     assert_eq!(press("a", cx).1, 29);
     assert_eq!(press("r", cx).1, 29);
+    let search = shell.read_with(cx, |s, cx| s.memory.read(cx).search.clone());
+    assert_eq!(search.read_with(cx, |i, _| i.value().to_string()), "ar");
 }
