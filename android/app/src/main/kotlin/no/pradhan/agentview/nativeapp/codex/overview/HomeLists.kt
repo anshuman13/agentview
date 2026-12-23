@@ -7,8 +7,10 @@ import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.codex.replyDrafts
 import no.pradhan.agentview.nativeapp.codex.tasks.TaskGroup
 import no.pradhan.agentview.nativeapp.codex.tasks.byDue
+import no.pradhan.agentview.nativeapp.codex.tasks.fromPeople
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.tasks.taskGroups
+import no.pradhan.agentview.nativeapp.codex.tasks.waitsOnOther
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.sessions.ChatState
 import no.pradhan.agentview.nativeapp.sessions.needsState
@@ -72,7 +74,7 @@ private const val CONFIRM_RANK = 3
 fun homeNeeds(chats: List<LiveChat>, items: List<Row>, profile: String?, now: Long): List<Need.Home> {
     val waiting = chats.filter { it.needsState() == ChatState.Needs }.map { Need.Chat(it) }
     val tasks = items.filter {
-        !it.deleted && (isAsk(it) || it.status == "suggested") && matchesProfile(profile, it) &&
+        !it.deleted && fromPeople(it) && matchesProfile(profile, it) &&
             (it.snoozedUntil ?: 0L) <= now
     }.map(::needOf)
     return (waiting + tasks).sortedWith(
@@ -122,8 +124,8 @@ fun homeLists(rows: HomeRows, profile: String?, now: Long, brief: Boolean = fals
     val soon = meetings.firstOrNull { !allDay(it) && (it.startsAt ?: 0L) - now <= SOON_MS }
     val end = dayEnd(now)
     val due = rows.items.filter {
-        !it.deleted && it.status == "open" && it.source != "calendar" && matchesProfile(profile, it) &&
-            (it.at ?: end) < end
+        !it.deleted && it.status == "open" && it.source != "calendar" && !waitsOnOther(it) &&
+            matchesProfile(profile, it) && (it.at ?: end) < end
     }
     val (earlier, today) = due.partition { (it.at ?: 0L) < dayStart(now) }
     val day = dayRows(meetings.filter { it != soon && (it.startsAt ?: 0L) < end }, today, now)

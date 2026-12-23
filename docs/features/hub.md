@@ -86,6 +86,7 @@ its newer value for a field that was not typed in, and shows the line under a fi
     task to confirm the swipes are Add and Not mine. A long press has the rest
   - **Today**: an unread morning brief, then meetings that are not over and tasks by time, then what has no clock time,
     then tasks whose time has passed. Three rows show. The last line, "2 more today, 4 from earlier days", opens Tasks
+  - A task or ask with an `assignee` is not on Home; Tasks has it under Waiting on others
   - **A fault** is one muted last line, "Work calendar is not syncing", that opens Status. A part that was never set up
     is only in Status
 - **Go through** (phone, `codex/overview/GoThrough.kt`) shows what needs you one at a time over the whole screen, in Home's

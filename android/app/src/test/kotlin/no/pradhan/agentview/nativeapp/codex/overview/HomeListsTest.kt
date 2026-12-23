@@ -82,6 +82,21 @@ class HomeListsTest {
         assertEquals(listOf("yes", "back"), keys(homeNeeds(emptyList(), items, WORK, now)))
     }
 
+    @Test fun whatSomeoneElseDoesIsNotOnHome() {
+        val bob = "assignee" to "Bob"
+        val items = listOf(
+            ask("ask", "a", ada, 1, bob),
+            item("today", "a", "at" to at("19:00"), bob),
+            item("undated", "a", bob),
+            item("earlier", "a", "at" to at("10:00", 21), bob),
+            item("mine", "a", "at" to at("19:00")),
+        )
+        val l = lists(items)
+        assertEquals(emptyList<String>(), keys(l.needs))
+        assertEquals(listOf("mine"), ids(l))
+        assertEquals(0 to 0, l.more to l.earlier)
+    }
+
     @Test fun nothingGivesNothing() {
         val l = lists()
         assertTrue(l.quiet)
