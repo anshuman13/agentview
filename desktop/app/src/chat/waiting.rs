@@ -114,7 +114,8 @@ pub fn line(count: usize, held: &Held, compacting: bool) -> String {
         Held::Until(time) => format!("{what} until {time}"),
         Held::Yes => format!("{what} for Send now"),
         Held::No if compacting => format!("{what} for compacting to finish"),
-        Held::No if count == 1 => format!("{what} for the agent's next step"),
+        // One that goes by itself needs no words.
+        Held::No if count == 1 => String::new(),
         Held::No => what,
     }
 }
@@ -268,7 +269,7 @@ impl Waiting {
         let buttons: Vec<_> = m.actions(self.compacting).iter().map(button).collect();
         let said = match m.sending {
             Sending::Late => Some("Sending…".to_owned()),
-            _ => alone.then(|| self.line.clone()),
+            _ => (alone && !self.line.is_empty()).then(|| self.line.clone()),
         };
         super::above::row()
             .child(kit::icon(if m.files { "file" } else { "comment" }, px(14.), c.fg_muted))
@@ -281,7 +282,7 @@ impl Waiting {
                     .child(m.text.clone()),
             )
             .children(said.map(|s| div().flex_none().text_color(c.fg_muted).child(s)))
-            .children(buttons)
+            .child(div().flex().flex_none().children(buttons))
     }
 }
 

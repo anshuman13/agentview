@@ -27,10 +27,11 @@ example: many-sizes
 
 ## Message chrome
 - In a chat only the message body uses the reading size. Meta lines (queued, time, state) are small and muted.
-- Actions on a message are small and sit at its end. A queued message sits above the box, says what it waits for and has Send now.
+- Actions on a message are small and sit at its end. A queued message sits above the box, has Send now, and says what it waits for only when it
+  does not go by itself.
 
 ```do
-Waiting for the agent's next step · Send now (small, muted)
+Waiting until 14:00 · Send now (small, muted)
 ```
 
 ```dont

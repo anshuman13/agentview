@@ -119,8 +119,8 @@ Redacted blocks arrive empty and Codex chats send none.
     stopped has Try again
 - **Waiting messages** (`waiting.rs`, `queue-strip.json`): under the running line, one line each with Remove and Send now (icons with a tooltip);
   more than two are a count that opens. After a stop, while they wait for you, the first one shows under the count with
-  its buttons. The line says what they wait for: the agent's next step, Send now, or the time a
-  usage limit resets. Remove puts the text back in the box, in front of anything typed, so it is also how you edit. In
+  its buttons. The line says what they wait for: Send now, or the time a usage limit resets. One
+  that goes at the agent's next step says nothing. Remove puts the text back in the box, in front of anything typed, so it is also how you edit. In
   an empty box ↑ takes the last one back and ⌘Enter sends the first one now; the box's hint says so while one waits. One
   the agent had read by then stays in the chat and says "Already read"
 - **Review card**: Keep and Undo per hunk and file, and Keep all
@@ -193,8 +193,8 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   sheet. A build or side chat of this chat counts on the left only. The line is away when nothing runs, and while you scroll down
   or type it shows only when something needs you
 - **Waiting messages** (`chat/waiting/`, `shared/fixtures/queue-strip.json`): between the running line and the box, never in
-  the chat: one line each, with a file mark, and what they wait for (the next step, Send now, or the time a usage limit
-  resets). Send now is an icon at the end of each line, except while the chat compacts. More than two are a count, and
+  the chat: one line each, with a file mark, and what they wait for (Send now, or the time a usage limit resets; one that
+  goes at the next step says nothing). Send now is an icon at the end of each line, except while the chat compacts. More than two are a count, and
   while you scroll down or type two are as well, so the strip takes one row. A tap on the rest
   lists them in full with Remove and Send now as icons. Remove puts the text back in the box, in front of
   anything typed, with an empty line between them. One the agent had read by then

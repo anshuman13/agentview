@@ -59,7 +59,8 @@ fun waitingLine(count: Int, held: Boolean, until: String?, compacting: Boolean):
         held && until != null -> "$what until $until"
         held -> "$what for Send now"
         compacting -> "$what for compacting to finish"
-        count == 1 -> "$what for the agent's next step"
+        // One that goes by itself needs no words.
+        count == 1 -> ""
         else -> what
     }
 }

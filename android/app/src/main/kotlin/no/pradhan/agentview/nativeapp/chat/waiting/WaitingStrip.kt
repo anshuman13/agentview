@@ -68,7 +68,7 @@ internal fun WaitingStrip(hub: Hub, chat: String, session: SessionInfo?) {
         act(hub, chat, m, action) { tapped -= m.id }
     }
     Lines(messages, line, folded, !hub.readOnly, onAct) { open = true }
-    if (open) WaitingSheet(messages, line, !hub.readOnly, onAct) { open = false }
+    if (open) WaitingSheet(messages, line.ifEmpty { "Waiting" }, !hub.readOnly, onAct) { open = false }
 }
 
 @Composable
@@ -92,7 +92,7 @@ private fun Lines(
             val alone = messages.size == 1
             if (!alone) Text(line, style = Type.footnote, color = av.fgMuted)
             if (!folded) messages.forEach { m -> MessageLine(m, enabled) { onAct(m, it) } }
-            if (alone) Text(line, style = Type.footnote, color = av.fgMuted)
+            if (alone && line.isNotEmpty()) Text(line, style = Type.footnote, color = av.fgMuted)
         }
         AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
     }
