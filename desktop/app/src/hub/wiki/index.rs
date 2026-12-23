@@ -291,6 +291,16 @@ impl Wiki {
         let line = lib.lines.get(&key(p));
         let about = line.and_then(|l| l.newest.clone());
         let about = about.unwrap_or_else(|| rules::one_line(text(p, "summary")));
+        let about = if at == At::Recent {
+            let changed = day(line.map_or(0, |l| l.changed), now_ms());
+            [changed, about]
+                .into_iter()
+                .filter(|t| !t.is_empty())
+                .collect::<Vec<_>>()
+                .join(" · ")
+        } else {
+            about
+        };
         let title: kit::Title = if plain.is_empty() {
             page_title(p).into()
         } else {
@@ -304,11 +314,6 @@ impl Wiki {
         let (id, row) = (text(p, "id").to_string(), p.clone());
         kit::row(SharedString::from(format!("{name}-{}", key(p))), &c)
             .child(kit::lines(title, Some(about), &c))
-            .when(review, |d| d.child(kit::pill("Needs review", c.accent)))
-            .when(at == At::Recent, |d| {
-                let changed = line.map_or(0, |l| l.changed);
-                d.child(kit::end(day(changed, now_ms()), c.fg_muted))
-            })
             .when(at == At::Section, |d| {
                 d.child(
                     kit::hover_button(SharedString::from(format!("archive-{}", key(p))), "archive", &c)
@@ -319,6 +324,8 @@ impl Wiki {
                         })),
                 )
             })
+            // Last in every list, so the marks stand under each other.
+            .when(review, |d| d.child(kit::pill("Needs review", c.accent)))
             .on_click(cx.listener(move |w, _, window, cx| w.open(&id, window, cx)))
     }
 

@@ -184,17 +184,14 @@ impl Wiki {
         let c = Theme::of(cx).c;
         let chat = chat_of(f).map(str::to_string);
         let mut sources = rules::sources_of(f);
+        // As in Memory, a chat without a name is no way to go.
+        sources.retain(|s| !s.label.trim().is_empty());
         if sources.is_empty() {
-            let (kind, label) = match (&chat, proposal_source(f)) {
-                (Some(_), _) => ("chat", "Untitled chat"),
-                (None, Some(from)) => ("", from),
-                (None, None) => return Vec::new(),
-            };
-            sources.push(Source {
-                kind: kind.into(),
-                label: label.into(),
+            sources.extend(proposal_source(f).map(|from| Source {
+                kind: String::new(),
+                label: from.into(),
                 url: None,
-            });
+            }));
         }
         let why = text(f, "why").trim().to_string();
         let k = key(f);

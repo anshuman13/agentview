@@ -543,6 +543,12 @@ const claims = () => [
       why: 'tag it tomorrow, once the shops have used it',
     },
   ),
+  // From a chat without a name.
+  claim('p-back', 'releases', 'How', 'A release that breaks a till is taken back the same day.', 4, doc('Handbook'), {
+    state: 'proposed',
+    added_by: 'claude:chat-9',
+    sources: '[]',
+  }),
 ];
 
 export const memory = (id: string, days: number, text: string, fields: Fields = {}, more: More = {}) =>

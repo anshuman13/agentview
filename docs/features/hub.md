@@ -371,7 +371,7 @@ People, Practices or Pages; claims without a page are Memory, which has its own 
   and the sections with Needs review marks. Memories are left out of the index and of Review
 - **Index on the desktop**: the claims to review, then Recently changed (the 5 pages whose title, summary or claims were
   edited last, left out when there are no more than 5), then the sections, 7 pages each until Show all. A row shows the
-  page's newest claim. A search lists claims first, with the words marked and the page's name below, 7 until Show all,
+  page's newest claim, after the day in Recently changed, and Needs review at its end in every list. A search lists claims first, with the words marked and the page's name below, 7 until Show all,
   then pages; a click on a claim opens its page at that claim
 - **Claims to look at**: claims and memories untouched for 90 days (Stale, `stale-claims.json`), claims a later decision may have changed (Maybe changed,
   `drift-claims.json`) and the newest current claims. The desktop index has them as a folded Needs a look, 3 each until
@@ -392,7 +392,7 @@ People, Practices or Pages; claims without a page are Memory, which has its own 
 - **Review on the desktop**: one claim has the focus. A approves, R rejects, S skips, and the next one follows; after the
   last come the skipped ones. The bar at the foot has the same three, and acts on the picked claims once there are any. A
   row shows the claim, its page (over the card when it has 2 or more, with Pick all), where it was said as a link, and
-  what it replaces. Undo goes back to that claim. The chips are left out when all proposals are for one page
+  what it replaces. A chat without a name is left out. Undo goes back to that claim. The chips are left out when all proposals are for one page
 - The hub proposes claims from meetings and Slack channel decisions of the last two weeks, and up to 3 stated preferences
   from a chat idle for 5 minutes ([codex-wiki.md](../codex-wiki.md)). It does not propose a claim like a rejected one, from
   a source you mostly reject, or about one task, file or ticket
