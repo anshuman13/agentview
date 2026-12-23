@@ -13,16 +13,15 @@ use super::{Meetings, View};
 use crate::hub::home::OpenTask;
 use crate::hub::long::in_column;
 use crate::hub::menu::Entry;
-use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title};
 use crate::hub::search::{self, Open};
 use crate::hub::tasks::actions;
 use crate::hub::tasks::parts::task_title;
-use crate::hub::time::{at_time, when};
 use crate::hub::wiki::index::ago;
 use crate::hub::wiki::rules::page_of;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
+use crate::time::{at_time, now_ms, when};
 
 // Who a decision can be raised with from the log.
 const RAISE_TO: usize = 6;

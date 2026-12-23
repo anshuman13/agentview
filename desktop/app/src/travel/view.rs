@@ -356,7 +356,7 @@ impl Travel {
             return kit::group(kit::section("Itinerary", &c), kit::empty("No plan yet", &c));
         }
         let under_way = rules::trip_state(&trip.from, &trip.to, &day) == "now";
-        let now = crate::hub::time::local(crate::hub::now_ms())
+        let now = crate::time::local(crate::time::now_ms())
             .strftime("%Y-%m-%d %H:%M")
             .to_string();
         let next = under_way.then(|| rules::next_item(&trip.plan, &now)).flatten();

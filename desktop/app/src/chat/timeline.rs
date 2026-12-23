@@ -388,7 +388,7 @@ pub fn reply(
                     div()
                         .text_size(tokens::TEXT_META)
                         .text_color(c.fg_muted)
-                        .child(crate::hub::time::stamp(at, jiff::Timestamp::now().as_millisecond())),
+                        .child(crate::time::stamp(at, jiff::Timestamp::now().as_millisecond())),
                 ),
         )
         .into_any_element()

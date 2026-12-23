@@ -22,10 +22,10 @@ use super::{Kind, RECENT, Section, TaskDrag, Tasks, pickable};
 use crate::hub::long::{card_row, in_column};
 use crate::hub::menu::{self, Entry};
 use crate::hub::rows::{deleted, key};
-use crate::hub::time::{EVENING, MORNING, at_time, clock, day_start, hour_minute};
-use crate::hub::{now_ms, sheet_alone};
+use crate::hub::sheet_alone;
 use crate::theme::kit::Tip;
 use crate::theme::{Theme, icons, kit, tokens};
+use crate::time::{EVENING, MORNING, at_time, clock, day_start, hour_minute, now_ms};
 use crate::workspace::files::char_ranges;
 
 // When a row is due: "2 days late", the day and time, or in a day's group just the time, unless it is on the 09:00 or
@@ -156,7 +156,7 @@ impl Tasks {
                 r,
                 now,
                 |a| due_when(a, now),
-                |a| crate::hub::time::local(a).strftime("%-d %b").to_string(),
+                |a| crate::time::local(a).strftime("%-d %b").to_string(),
             )
         } else {
             due_text(r, now, s.day.is_some())
@@ -513,7 +513,7 @@ impl Tasks {
             let (label, name) = if today {
                 ("Today".to_string(), "Today".to_string())
             } else {
-                let short = crate::hub::time::local(day).strftime("%a").to_string();
+                let short = crate::time::local(day).strftime("%a").to_string();
                 (short, day_label(day, now))
             };
             let on = shown == Some(day);

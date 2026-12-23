@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use hubstore::sync::{Row, num, parse_times, text};
 use serde_json::{Value, json};
 
-use crate::hub::time::{at_hour, local};
+use crate::time::{at_hour, local};
 
 pub const COLUMNS: [&str; 6] = ["ideas", "planned", "building", "check", "done", "dropped"];
 pub const CARD: &str = "card";

@@ -27,19 +27,19 @@ use gpui_kit::*;
 use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
+use super::Hub;
 use super::long::LongList;
 use super::memo::Memo;
 use super::reveal::Reveal;
 use super::rows::{is_block, key, live, meeting_title};
 use super::search::recent::Recents;
 use super::search::rules::is_task;
-use super::time::{at_time, day_start, local};
 use super::undo::Note;
-use super::{Hub, now_ms};
 use crate::held::Field;
 use crate::shell::history::Spot;
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
+use crate::time::{at_time, day_start, local, now_ms};
 use actions::{Bulk, Deed};
 use capture::{Capture, parse_capture};
 use groups::{day_label, groups, on_day, split};
@@ -927,7 +927,7 @@ impl Tasks {
             .collect();
         json!({
             "layout": if self.board { "board" } else { "list" },
-            "day": self.day_shown().map(|d| crate::hub::time::local(d).date().to_string()),
+            "day": self.day_shown().map(|d| crate::time::local(d).date().to_string()),
             "query": self.query(cx),
             "sections": sections,
             "cursor": self.cursor,

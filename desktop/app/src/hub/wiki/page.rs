@@ -16,11 +16,11 @@ use super::rules::{self, Claim, Group, Mention, Mentions, page_of, page_title};
 use super::{GAP, Wiki};
 use crate::hub::long::in_column;
 use crate::hub::meetings::list::muted;
+use crate::hub::menu;
 use crate::hub::rows::key;
-use crate::hub::time::day;
-use crate::hub::{menu, now_ms};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
+use crate::time::{day, now_ms};
 
 const MENTIONS_SHOWN: usize = 3;
 

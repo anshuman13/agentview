@@ -15,13 +15,12 @@ use gpui_kit::*;
 use serde_json::{Value, json};
 
 use crate::held::{Field, Unsaved};
-use crate::hub::now_ms;
-use crate::hub::time::local;
 use crate::hub::wiki::AskChat;
 use crate::net::Api;
 use crate::shell::history::{PageScroll, Spot};
 use crate::shell::wake::{self, Scope};
 use crate::sidebar::Page;
+use crate::time::{local, now_ms};
 use data::{CheckItem, Receipt, TravelData, Trip};
 
 actions!(travel, [Back]);

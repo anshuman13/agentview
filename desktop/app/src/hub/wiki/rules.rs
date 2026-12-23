@@ -11,8 +11,8 @@ use super::claims::{
 };
 use crate::hub::meetings::rules::{Decision, decision_log};
 use crate::hub::rows::{deleted, key, live};
-use crate::hub::time::at_time;
 use crate::hub::undo::{Change, obj};
+use crate::time::at_time;
 
 pub const UNTITLED: &str = "Untitled";
 pub const REJECT_REASONS: [&str; 4] = ["Too narrow", "Wrong", "Already known", "Not useful"];

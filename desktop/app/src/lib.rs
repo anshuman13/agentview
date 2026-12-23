@@ -17,5 +17,6 @@ pub mod sidebar;
 pub mod sketches;
 pub mod store;
 pub mod theme;
+pub mod time;
 pub mod travel;
 pub mod workspace;

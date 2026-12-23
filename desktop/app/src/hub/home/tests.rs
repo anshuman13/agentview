@@ -5,7 +5,7 @@ use super::rules::{
 };
 use super::today::today;
 use crate::hub::plan::{PlanTask, at_risk, estimate_min, minutes_text, plan_today};
-use crate::hub::time::{parse, when};
+use crate::time::{parse, when};
 
 fn fixture(name: &str) -> Value {
     let path = format!("{}/../../shared/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));

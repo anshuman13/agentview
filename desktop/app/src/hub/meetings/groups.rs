@@ -8,8 +8,8 @@ use super::rules::{
     ActionCount, ends, group_meetings, is_all_day, is_call, is_event, is_live_now, links_of, list_of, starts,
 };
 use crate::hub::rows::{live, same_event};
-use crate::hub::time::{at_hour, day_end, day_start, week_day};
 use crate::hub::wiki::index::plural;
+use crate::time::{at_hour, day_end, day_start, week_day};
 
 // A meeting this close to its start can be joined, as on Home.
 const SOON: i64 = 10 * 60_000;
@@ -136,8 +136,8 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::hub::time::parse;
     use crate::hub::undo::obj;
+    use crate::time::parse;
 
     fn meeting(id: &str, from: &str, to: &str) -> Row {
         obj(json!({

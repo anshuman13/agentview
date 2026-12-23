@@ -18,14 +18,14 @@ use super::rules::{
     meetings_of, name_of, next_in_series, open_questions, people_count, series_meetings, series_people, starts,
 };
 use super::text::decisions_markdown;
+use crate::hub::Hub;
 use crate::hub::long::in_column;
 use crate::hub::rows::{key, meeting_title};
 use crate::hub::tasks::parts::task_title;
-use crate::hub::time::{clock, day_end, day_start, week_day};
 use crate::hub::wiki::index::{ago, plural};
 use crate::hub::wiki::rules::{page_of, page_title};
-use crate::hub::{Hub, now_ms};
 use crate::theme::{Theme, kit, tokens};
+use crate::time::{clock, day_end, day_start, now_ms, week_day};
 
 // The groups of a page that show all their rows, by their name in `opened`.
 const DECISIONS: &str = "Decisions";

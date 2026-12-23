@@ -10,13 +10,12 @@ use super::overview::month_el;
 use super::personal_rules::{IncomeTotal, budget_summary, cash_summary, income_totals, last_months, net_change};
 use super::table::{self, Column, ROW_H, Sort, number, table};
 use super::view::{link, nb, nok, note, pct1, section, share, tone};
-use crate::hub::now_ms;
-use crate::hub::time::day_text;
 use crate::hub::wiki::index::plural;
 use crate::theme::chart;
 use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
+use crate::time::{day_text, now_ms};
 
 const MONTHS: i32 = 12;
 const BARS_H: f32 = 160.;

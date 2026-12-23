@@ -8,7 +8,7 @@ use jiff::{ToSpan, Zoned};
 use regex::{Captures, Regex};
 
 use super::when::{WEEKDAYS, hour_of, ms, on};
-use crate::hub::time::{at_time, local};
+use crate::time::{at_time, local};
 
 static RULE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(

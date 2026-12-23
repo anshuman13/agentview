@@ -11,7 +11,6 @@ use super::update::AppUpdate;
 use super::wake::{self, Every, Scope, Ticking};
 use crate::chat::{Build, Stand, head, timeline};
 use crate::hub::setup::ShowSettings;
-use crate::hub::time::clock;
 use crate::ops::data::{UsageLatest, UsageReport};
 use crate::ops::usage::{jround, time_left};
 use crate::protocol::LiveChat;
@@ -19,6 +18,7 @@ use crate::sidebar::{Page, RowState, Sidebar, row_state};
 use crate::store::{Changed, Store};
 use crate::theme::kit::Tip;
 use crate::theme::{Colors, Theme, icons, tokens};
+use crate::time::clock;
 
 const USAGE_EVERY: Duration = Duration::from_secs(5 * 60);
 pub const H: Pixels = px(22.);

@@ -183,7 +183,7 @@ impl Changes {
                             .text_color(c.fg_strong)
                             .child(if branch.is_empty() { "No branch".into() } else { branch }),
                     )
-                    .tip(rules::fetched_text(self.last_fetch, crate::hub::now_ms() as f64))
+                    .tip(rules::fetched_text(self.last_fetch, crate::time::now_ms() as f64))
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(ShowHistory))),
             )
             .child(div().flex_1())

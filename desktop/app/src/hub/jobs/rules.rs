@@ -3,9 +3,8 @@
 use hubstore::sync::{Row, num, parse_times, text};
 use serde_json::{Map, Value, json};
 
-use crate::hub::now_ms;
 use crate::hub::rows::deleted;
-use crate::hub::time::{clock, day_start, local, meeting_when, week_day};
+use crate::time::{clock, day_start, local, meeting_when, now_ms, week_day};
 
 const UNTITLED: &str = "Untitled job";
 pub const FAILED_JOB_MS: i64 = 24 * 3_600_000;
@@ -102,8 +101,8 @@ pub fn describe(s: Option<&str>) -> String {
             let once: Vec<&str> = raw.split_whitespace().collect();
             match once.as_slice() {
                 [w, d, t] if w.eq_ignore_ascii_case("once") => {
-                    let day = crate::hub::time::parse(&format!("{d}T00:00:00"))
-                        .map_or(d.to_string(), |t| week_day(t, now_ms()));
+                    let day =
+                        crate::time::parse(&format!("{d}T00:00:00")).map_or(d.to_string(), |t| week_day(t, now_ms()));
                     format!("Once, {day} {t}")
                 }
                 _ => cron_words(raw).unwrap_or_else(|| raw.to_string()),
@@ -535,7 +534,7 @@ pub fn valid_schedule(s: &str) -> bool {
     };
     match w.as_slice() {
         ["hourly"] => true,
-        ["once", d, t] => d.len() == 10 && crate::hub::time::parse(&format!("{d}T00:00:00")).is_some() && time_ok(t),
+        ["once", d, t] => d.len() == 10 && crate::time::parse(&format!("{d}T00:00:00")).is_some() && time_ok(t),
         ["daily" | "weekdays", t] => time_ok(t),
         ["weekly", d, t] => DAYS.contains(d) && time_ok(t),
         [mi, h, dom, mon, dow] => {

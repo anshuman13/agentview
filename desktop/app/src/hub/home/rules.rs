@@ -1,7 +1,7 @@
 // Home's Today list rules and the morning brief's; `tests.rs` runs their `shared/fixtures` lists.
 use serde::{Deserialize, Serialize};
 
-use crate::hub::time::{MORNING, hour_minute};
+use crate::time::{MORNING, hour_minute};
 
 pub struct PlainRow {
     pub key: String,

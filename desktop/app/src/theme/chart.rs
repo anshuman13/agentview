@@ -48,7 +48,7 @@ fn date(day: i64) -> Date {
 
 // "14 Dec", or "14 Dec 2025", for the text beside a hovered day's number.
 pub fn day_text(day: i64) -> String {
-    crate::hub::time::day_text(&date(day).to_string(), crate::hub::now_ms())
+    crate::time::day_text(&date(day).to_string(), crate::time::now_ms())
 }
 
 // The day a chart points at. One per chart on screen: two at once would clear each other's.

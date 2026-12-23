@@ -4,7 +4,7 @@ use hubstore::sync::Row;
 use serde_json::{Value, json};
 
 use crate::hub::meetings::decisions::groups;
-use crate::hub::time::parse;
+use crate::time::parse;
 
 use super::rules::{
     Data, Hit, SCOPES, hit_meta, names_profile, parse_recent, remember, search_all, search_marks, search_wiki_jobs,
@@ -168,7 +168,7 @@ fn work_is_named_only_beside_personal() {
 
 #[test]
 fn a_due_day_without_a_time_shows_no_clock() {
-    let now = crate::hub::time::parse("2026-12-22T14:00:00").unwrap();
+    let now = crate::time::parse("2026-12-22T14:00:00").unwrap();
     let due = |at: &str| {
         let items = [row(json!({ "id": "i", "title": "Budget", "status": "open", "at": at }))];
         let data = Data {

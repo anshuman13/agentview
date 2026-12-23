@@ -16,6 +16,7 @@ use gpui_kit::*;
 use hubstore::sync::{Row, text};
 use serde_json::{Map, json};
 
+use super::Hub;
 use super::meetings::rules::people_of;
 use super::plan::{Span, minutes_text};
 use super::rows::{key, meeting_title};
@@ -24,14 +25,13 @@ use super::summary::Summary;
 use super::tasks::actions::{self, Deed};
 use super::tasks::parts::task_title;
 use super::tasks::when::due_when;
-use super::time::{at_time, clock, day_start, local};
-use super::{Hub, now_ms};
 use crate::needs::Needs;
 use crate::shell::history::{Spot, Top};
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
+use crate::time::{at_time, clock, day_start, local, now_ms};
 use rules::{SOON, TASK_SECTIONS, TodayEntry, has_time, label, morning_lines, plural, task_rows};
 use today::{Today, all_day, brief_now, due_of, propose, span_of, today};
 

@@ -9,7 +9,7 @@ use super::rules::{
 };
 use super::search::{TASK_CHIPS, has_token, hit_state, match_hits, search_tasks, toggle_token};
 use super::when::{due_when, parse_when, strip_when};
-use crate::hub::time::{local, parse};
+use crate::time::{local, parse};
 
 fn fixture(name: &str) -> Value {
     let path = format!("{}/../../shared/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));

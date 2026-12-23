@@ -3,8 +3,8 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::hub::time::{at_hour, day_start, local};
 use crate::net::SketchFile;
+use crate::time::{at_hour, day_start, local};
 
 const GUARD: &str = "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:\"><base target=\"_blank\">";
 
@@ -181,7 +181,7 @@ mod tests {
 
     #[test]
     fn a_sketch_is_grouped_by_its_day() {
-        let at = |s: &str| crate::hub::time::parse(s).unwrap();
+        let at = |s: &str| crate::time::parse(s).unwrap();
         let file = |day: &str| SketchFile {
             name: day.into(),
             path: day.into(),

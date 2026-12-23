@@ -12,11 +12,12 @@ use gpui_kit::*;
 use hubstore::sync::new_capture;
 use serde_json::{Value, json};
 
+use super::Hub;
 use super::wiki::AskChat;
-use super::{Hub, now_ms};
 use crate::sidebar::Page;
 use crate::store::{ASK, Drafts};
 use crate::theme::{Theme, kit, tokens};
+use crate::time::now_ms;
 use rules::{ask_text, guess_profile, is_question, recipe};
 
 #[derive(Clone, Copy, PartialEq)]

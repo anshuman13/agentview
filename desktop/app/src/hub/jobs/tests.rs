@@ -105,7 +105,7 @@ fn job_held() {
 
 #[test]
 fn job_no_prompt() {
-    let time = |v: &Value| v.as_str().and_then(crate::hub::time::parse);
+    let time = |v: &Value| v.as_str().and_then(crate::time::parse);
     for c in list(&fixture("job-no-prompt")) {
         let mut job = row(json!({ "id": "j", "profile": "work" }), &c["job"]);
         job.insert("next_run_at".into(), json!(time(&c["job"]["next"])));
@@ -212,7 +212,7 @@ fn schedules_the_hub_runs() {
 
 #[test]
 fn custom_starts_an_hour_from_now() {
-    let at = |s: &str| custom_start(crate::hub::time::parse(s).unwrap());
+    let at = |s: &str| custom_start(crate::time::parse(s).unwrap());
     assert_eq!(at("2026-12-22T14:20:00"), "once 2026-12-22 15:20");
     assert_eq!(at("2026-12-22T23:30:00"), "once 2026-12-23 00:30");
 }
@@ -263,7 +263,7 @@ fn any_other_cron_line_stays_as_it_is() {
 
 #[test]
 fn failed_jobs_stand_first_and_those_off_last() {
-    let now = crate::hub::time::parse("2026-12-22T14:00:00").unwrap();
+    let now = crate::time::parse("2026-12-22T14:00:00").unwrap();
     let hour = 3_600_000;
     let job = |id: &str, on: i32, next: Value| {
         row(

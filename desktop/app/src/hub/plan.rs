@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use super::time::{at_hour, day_end};
+use crate::time::{at_hour, day_end};
 
 pub type Span = (i64, i64);
 
@@ -177,7 +177,7 @@ pub fn plan_today<T: Clone>(tasks: &[PlanTask<T>], busy: &[Span], now: i64) -> V
 
 // Dated tasks this week that the free working time before each one's due time cannot cover, with the minutes short.
 pub fn at_risk<T: Clone>(tasks: &[(T, &str, i64)], busy: &[Span], now: i64) -> Vec<(T, i64)> {
-    let weekday = i64::from(super::time::local(now).weekday().to_sunday_zero_offset());
+    let weekday = i64::from(crate::time::local(now).weekday().to_sunday_zero_offset());
     let days = 5 - weekday;
     if weekday == 0 || days < 0 {
         return Vec::new();

@@ -5,15 +5,16 @@ use gpui_kit::*;
 use hubstore::sync::text;
 use serde_json::{Value, json};
 
+use crate::hub::Hub;
 use crate::hub::memory::rules::{Learned, learned, undone};
 use crate::hub::undo::{Change, Note};
 use crate::hub::wiki::desk::struck;
 use crate::hub::wiki::rules::{approve_changes, reject_changes, replaced_claim};
-use crate::hub::{Hub, now_ms};
 use crate::protocol::ChatEvent;
 use crate::store::{Changed, Chats, Store};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
+use crate::time::now_ms;
 
 // The chat's session id, when your message that began its newest turn was sent, and whether that turn runs.
 #[derive(Debug, Clone, Default, PartialEq)]

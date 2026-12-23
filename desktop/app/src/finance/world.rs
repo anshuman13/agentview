@@ -324,8 +324,8 @@ mod tests {
 
     #[test]
     fn a_failed_region_is_named_with_the_time_of_its_prices() {
-        let now = crate::hub::time::parse("2026-12-22T12:00:00").unwrap();
-        let at = crate::hub::time::parse("2026-12-21T22:41:00");
+        let now = crate::time::parse("2026-12-22T12:00:00").unwrap();
+        let at = crate::time::parse("2026-12-21T22:41:00");
         let region = |name: &str, error: Option<&str>| WorldSection {
             name: name.into(),
             as_of: at,

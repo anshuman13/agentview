@@ -8,14 +8,13 @@ use serde_json::{Value, json};
 use super::data::{UsageAccount, UsageReport};
 use super::usage::{self, TOKEN_KINDS};
 use crate::finance::view::nb;
-use crate::hub::now_ms;
-use crate::hub::time::{clock, day_start, day_text, week_day};
 use crate::hub::wiki::index::plural;
 use crate::net::Api;
 use crate::shell::history::{Spot, Top};
 use crate::theme::chart::{self, Series};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
+use crate::time::{clock, day_start, day_text, now_ms, week_day};
 
 // "At this pace full at 18:40", or "on Thu 24 Dec" when that is another day.
 fn pace_text(full: i64, now: i64) -> String {

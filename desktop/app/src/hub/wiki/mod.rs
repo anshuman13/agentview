@@ -20,15 +20,16 @@ use gpui_kit::*;
 use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
+use super::Hub;
 use super::long::LongList;
 use super::memo::Memo;
 use super::memory::OpenSession;
 use super::rows::{deleted, key};
 use super::undo::Change;
-use super::{Hub, now_ms};
 use crate::held::{Field, Unsaved};
 use crate::shell::history::{Spot, Top};
 use crate::theme::{keys, kit};
+use crate::time::now_ms;
 use claims::{is_old, state};
 use desk::{Desk, Word};
 use index::{Hits, Library};
@@ -445,7 +446,7 @@ impl Wiki {
     }
 
     fn cite(&mut self, f: &Row, page: &str, cx: &mut Context<Self>) {
-        let body = rules::claim_cite(f, page, |at| super::time::when(at, now_ms()));
+        let body = rules::claim_cite(f, page, |at| crate::time::when(at, now_ms()));
         cx.write_to_clipboard(ClipboardItem::new_string(body));
         self.say("Claim copied", Vec::new(), cx);
     }

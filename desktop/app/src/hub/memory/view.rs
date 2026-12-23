@@ -13,16 +13,15 @@ use super::rules::{can_undo, chat_title, is_said, reach_line};
 use super::{Memory, OpenSession, Place};
 use crate::hub::long::{card_row, in_column};
 use crate::hub::menu::{self, Entry};
-use crate::hub::now_ms;
 use crate::hub::rows::key;
 use crate::hub::tasks::actions::profile_label;
-use crate::hub::time::when;
 use crate::hub::wiki::claims::{chat_of, proposal_source, state};
 use crate::hub::wiki::index::plural;
 use crate::hub::wiki::rules::{contest_of, replaced_claim};
 use crate::theme::kit::Tip;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
+use crate::time::{now_ms, when};
 
 const GAP: Pixels = px(24.);
 const INSET: Pixels = px(14.);

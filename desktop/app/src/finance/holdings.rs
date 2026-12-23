@@ -8,10 +8,10 @@ use super::market::sparkline;
 use super::rules::{HoldingRow, holding_rows, jround, older_day};
 use super::table::{self, Column, Sort, number, table};
 use super::view::{link, nb, note, pct1, price, qty, share, tone};
-use crate::hub::now_ms;
 use crate::theme::chart::spark;
 use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, kit, tokens};
+use crate::time::now_ms;
 
 const COLUMNS: [Column; 5] = [
     Column::first("Name", "name"),

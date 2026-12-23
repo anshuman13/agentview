@@ -9,12 +9,11 @@ use gpui_kit::*;
 use regex::Regex;
 use serde_json::{Value, json};
 
-use crate::hub::now_ms;
-use crate::hub::time::meeting_when;
 use crate::protocol::{ChatEvent, ClientMessage, Sending, SessionInfo};
 use crate::shell::frames;
 use crate::store::{Changed, Chats, Store};
 use crate::theme::{Colors, Theme, kit};
+use crate::time::{meeting_when, now_ms};
 
 const SHOWN: usize = 2;
 

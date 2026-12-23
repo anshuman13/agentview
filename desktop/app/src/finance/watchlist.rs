@@ -13,10 +13,10 @@ use super::rules::older_day;
 use super::table::{self, Column, Sort, number, table};
 use super::view::{link, note, pct1, price, tone, when};
 use crate::hub::menu::Entry;
-use crate::hub::now_ms;
 use crate::theme::chart::spark;
 use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, kit, tokens};
+use crate::time::now_ms;
 
 const COLUMNS: [Column; 6] = [
     Column::first("Name", "name"),

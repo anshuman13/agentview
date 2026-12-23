@@ -9,7 +9,7 @@ use super::rules::{
 };
 use crate::hub::plan::{PlanTask, Span, at_risk, plan_today, timed, work_gaps};
 use crate::hub::rows::{deleted, is_block, key, live, same_event, shown_title};
-use crate::hub::time::{MORNING, at_hour, at_time, day_end, day_start, hour_minute};
+use crate::time::{MORNING, at_hour, at_time, day_end, day_start, hour_minute};
 
 const ALL_DAY: i64 = 20 * 3_600_000;
 // When a task that has only a day is due, for the time left.

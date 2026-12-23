@@ -13,10 +13,9 @@ use super::world::{
     best_and_worst, change_of, has_data, heat_step, markets_as_of, movers, no_data_text, own_as_of, sector_rows,
     treemap, watch_mover_rows, world_failure,
 };
-use crate::hub::now_ms;
-use crate::hub::time::{day_text, parse};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
+use crate::time::{day_text, now_ms, parse};
 
 const GAP: f64 = 2.0;
 

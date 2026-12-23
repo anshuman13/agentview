@@ -37,13 +37,13 @@ use gpui_kit::*;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
-use crate::hub::now_ms;
 use crate::hub::wiki::AskChat;
 use crate::net::Api;
 use crate::shell::history::{PageScroll, Spot, Top};
 use crate::shell::wake::{self, Scope};
 use crate::sidebar::Page;
 use crate::theme::chart;
+use crate::time::now_ms;
 use data::{Bar, FinanceData, InstrumentPage, MarketData, PersonalPage, StockPage, WorldView};
 use rules::TxnFilter;
 use table::Sort;

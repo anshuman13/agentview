@@ -17,13 +17,12 @@ use super::commit::{Shown, What};
 use super::lanes::{Half, Laid, LaneRow, layout};
 use super::rules::step_to;
 use crate::diff::{DiffMode, DiffPane};
-use crate::hub::now_ms;
-use crate::hub::time::{clock, day, day_start, stamp};
 use crate::net::{Api, GraphCommit};
 use crate::shell::FindInChat;
 use crate::sidebar::parts;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
+use crate::time::{clock, day, day_start, now_ms, stamp};
 use crate::workspace::files::fetch;
 
 actions!(history, [NextRow, PrevRow, NextPage, PrevPage, OpenRow, StepBack]);

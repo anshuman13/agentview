@@ -20,11 +20,11 @@ use crate::hub::plan::split_estimate;
 use crate::hub::rows::{live, meeting_title, shown_title};
 use crate::hub::search::rules::{Kind as Hit, is_task};
 use crate::hub::tasks::capture::parse_capture;
-use crate::hub::time::local;
 use crate::hub::wiki::rules::page_title;
 use crate::shell::over_h;
 use crate::sidebar::{ChatName, PAGES};
 use crate::theme::{Theme, kit, tokens};
+use crate::time::local;
 use crate::workspace::files::char_ranges;
 use rules::{Command, Kind, MAX_ROWS, Row, rank_commands, remember};
 
@@ -133,7 +133,7 @@ pub fn hub_commands(hub: &Hub) -> Vec<Command> {
     meetings.sort_by_key(|m| std::cmp::Reverse(starts(m)));
     out.extend(meetings.into_iter().map(|m| {
         let day = starts(m)
-            .map(|s| crate::hub::time::day(s, crate::hub::now_ms()))
+            .map(|s| crate::time::day(s, crate::time::now_ms()))
             .unwrap_or_default();
         hit(Kind::Meeting, Hit::Meeting, m, meeting_title(m), day)
     }));
@@ -206,7 +206,7 @@ impl Palette {
                 ),
                 hits: vec![],
             });
-            let now = crate::hub::now_ms();
+            let now = crate::time::now_ms();
             let reads = parse_capture(query, &local(now)).reads(now).join(" · ");
             self.shown.push(Row {
                 cmd: found(Kind::Add, format!("{ADD}{query}"), format!("Add task: {query}"), reads),

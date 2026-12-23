@@ -7,13 +7,12 @@ use serde_json::Value;
 use crate::hub::jobs::rules::job_name;
 use crate::hub::meetings::decisions::{self, with_words};
 use crate::hub::meetings::rules::{attends, list_of, people_of, rank_meetings, starts};
-use crate::hub::now_ms;
 use crate::hub::rows::{deleted, key, live, meeting_title};
 use crate::hub::tasks::parts::task_title;
 use crate::hub::tasks::search::{hit_state, match_hits, parse_query, search_tasks};
 use crate::hub::tasks::when::due_when;
-use crate::hub::time::{day, meeting_when, week_day};
 use crate::hub::wiki::rules::{page_title, rank, search_wiki, sources_of};
+use crate::time::{day, meeting_when, now_ms, week_day};
 
 pub const GROUP_CAP: usize = 5;
 pub const SCOPE_PAGE: usize = 50;

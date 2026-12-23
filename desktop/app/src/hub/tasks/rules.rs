@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::hub::time::{at_clock, at_hour, day_start, local};
+use crate::time::{at_clock, at_hour, day_start, local};
 
 pub const UPCOMING_DAYS: i64 = 7;
 const DAY_MS: i64 = 86_400_000;

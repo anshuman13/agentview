@@ -15,12 +15,11 @@ use super::{Meetings, View};
 use crate::hub::long::{card_row, in_column};
 use crate::hub::memo::Memo;
 use crate::hub::menu;
-use crate::hub::now_ms;
 use crate::hub::rows::{key, live, meeting_title};
-use crate::hub::time::{at_hour, day, hour_minute, local};
 use crate::hub::wiki::index::plural;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
+use crate::time::{at_hour, day, hour_minute, local, now_ms};
 
 const HOUR: i64 = 3_600_000;
 // A longer meeting counts as this much.
@@ -540,8 +539,8 @@ mod tests {
     use serde_json::{Value, json};
 
     use super::{HOUR, LoadWeek, Sort, average, came_out, load, sentence, sorted};
-    use crate::hub::time::{local, parse};
     use crate::hub::undo::obj;
+    use crate::time::{local, parse};
 
     fn meeting(id: &str, start: &str, hours: f64, more: Value) -> Row {
         let at = parse(start).unwrap();

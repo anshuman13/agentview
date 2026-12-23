@@ -14,12 +14,13 @@ use super::claims::{edited_claim_text, state};
 use super::never_store::never_store;
 use super::rules;
 use crate::held::Field;
+use crate::hub::Hub;
 use crate::hub::memo::Memo;
 use crate::hub::rows::key;
 use crate::hub::undo::{Change, Note, obj};
-use crate::hub::{Hub, now_ms};
 use crate::theme::tokens;
 use crate::theme::tokens::Colors;
+use crate::time::now_ms;
 
 // What a page calls its rows.
 #[derive(Clone, Copy, PartialEq)]

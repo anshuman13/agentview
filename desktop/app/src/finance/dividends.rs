@@ -9,12 +9,11 @@ use super::portfolio::today;
 use super::rules::{InstrumentDividends, YearTotals, dividends_and_fees, jround};
 use super::table::{ROW_H, number};
 use super::view::{list_row, nb, nok, note, section, trail};
-use crate::hub::now_ms;
-use crate::hub::time::day_text;
 use crate::hub::wiki::index::plural;
 use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
+use crate::time::{day_text, now_ms};
 
 const YEARS: i32 = 6;
 const BARS_H: f32 = 160.;

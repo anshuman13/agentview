@@ -21,13 +21,13 @@ use super::rules::{add_check, check_items, late_days, next_nine, toggle_check};
 use super::when::due_when;
 use super::{EditTitle, NextField, PrevField, SHEET, pickable};
 use crate::held::Field;
+use crate::hub::Hub;
 use crate::hub::plan::{estimate_min, minutes_text};
 use crate::hub::rows::key;
-use crate::hub::time::{at_hour, at_time, local};
 use crate::hub::undo::obj;
-use crate::hub::{Hub, now_ms};
 use crate::theme::kit::Tip;
 use crate::theme::{Theme, icons, kit, tokens};
+use crate::time::{at_hour, at_time, local, now_ms};
 
 // Carries what was done to the task when that takes it out of the list.
 pub struct CloseSheet(pub Option<Deed>);

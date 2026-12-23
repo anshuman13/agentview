@@ -11,10 +11,10 @@ use serde_json::{Value, json};
 use rules::{Act, Item};
 
 use super::ask::Asks;
-use crate::hub::now_ms;
 use crate::protocol::{ClientMessage, SpawnedBuild};
 use crate::shell::wake::{self, Ticking};
 use crate::store::{Changed, Store};
+use crate::time::now_ms;
 
 type Key = (String, usize, Vec<Value>);
 

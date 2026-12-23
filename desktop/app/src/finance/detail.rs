@@ -18,13 +18,12 @@ use super::view::{
     share, signed_nok, tone, value_row, when,
 };
 use super::world::no_data_text;
-use crate::hub::now_ms;
-use crate::hub::time::{day, day_text, local};
 use crate::hub::wiki::AskChat;
 use crate::theme::chart::{self, Series};
 use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
+use crate::time::{day, day_text, local, now_ms};
 
 // The funds Compare offers and the indexes they follow, which have no Compare themselves.
 const NOT_COMPARED: [&str; 4] = ["SPY", "QQQ", "SPX", "NDX"];

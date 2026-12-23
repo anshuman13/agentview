@@ -3,10 +3,10 @@
 use hubstore::sync::{Row, text};
 
 use crate::hub::rows::deleted;
-use crate::hub::time::when;
 use crate::hub::wiki::claims::{ClaimIndex, RETIRE_AFTER, state};
 use crate::hub::wiki::rules::{page_of, restated_claim};
 use crate::net::MemoryFile;
+use crate::time::when;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Mark {

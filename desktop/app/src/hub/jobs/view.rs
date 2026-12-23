@@ -16,12 +16,12 @@ use super::{Back, CONTEXT, EditPrompt, Jobs, New, PAGE, Part, Remove, RunNow, Sw
 use crate::hub::long::{card_row, in_column};
 use crate::hub::meetings::list::{line, muted};
 use crate::hub::menu::{self, Entry};
-use crate::hub::now_ms;
 use crate::hub::rows::key;
 use crate::hub::tasks::parts::task_title;
 use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
+use crate::time::now_ms;
 
 const RUNS: &str = "runs";
 const TASKS: &str = "tasks";

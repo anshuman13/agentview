@@ -16,15 +16,16 @@ use gpui_kit::*;
 use hubstore::sync::{Row, edited, num, text};
 use serde_json::{Map, Value, json};
 
+use super::Hub;
 use super::long::LongList;
 use super::memo::Memo;
 use super::rows::{deleted, key};
-use super::{Hub, now_ms};
 use crate::held::Field;
 use crate::shell::history::{PageScroll, Spot, Top};
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
 use crate::theme::keys;
+use crate::time::now_ms;
 use rules::{job_edits, job_name, parse_schedule, schedule_of};
 
 actions!(jobs, [Back, New, RunNow, Switch, Remove, EditPrompt]);

@@ -9,7 +9,6 @@ use gpui_kit::*;
 use serde_json::{Value, json};
 
 use crate::design::preview::{Doc, Preview};
-use crate::hub::now_ms;
 use crate::hub::wiki::index::ago;
 use crate::net::Api;
 use crate::net::SketchFile;
@@ -19,6 +18,7 @@ use crate::theme::dialog::Dialog;
 use crate::theme::in_view::list_in_view;
 use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, keys, kit, tokens};
+use crate::time::now_ms;
 use rules::{SEARCH_MIN, by_age, sketch_matches, sketch_problem, sketch_rename, sketch_title};
 
 actions!(sketches, [Back, NewSketch]);

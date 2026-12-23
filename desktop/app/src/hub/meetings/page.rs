@@ -23,14 +23,13 @@ use super::text::{NOTES_TEMPLATES, agenda_markdown, notes_template_chips, to_mar
 use super::{ACTIONS, Meetings, NOTES, Transcript, View};
 use crate::hub::long::{card_row, in_column};
 use crate::hub::menu::{self, Entry};
-use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title};
 use crate::hub::tasks::parts::task_title;
 use crate::hub::tasks::search::match_hits;
-use crate::hub::time::week_day;
 use crate::hub::wiki::index::plural;
 use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, kit, tokens};
+use crate::time::{now_ms, week_day};
 use crate::workspace::files::char_ranges;
 
 // Between two parts of the page.

@@ -14,13 +14,12 @@ use super::rules::{MEETING_CHIPS, display_name, fold_label, is_live_now, people_
 use super::{ListRow, Meetings, SearchMeetings, Section, View, topics};
 use crate::hub::long::{card_row, in_column};
 use crate::hub::menu::{self, Entry};
-use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title};
 use crate::hub::tasks::search::match_hits;
-use crate::hub::time::{clock, week_day};
 use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
+use crate::time::{clock, now_ms, week_day};
 use crate::workspace::files::char_ranges;
 
 pub fn header(label: impl Into<String>, c: &Colors) -> Div {

@@ -10,11 +10,10 @@ use super::rules::{BoardColumn, late_days};
 use super::view::{dragged, due_text};
 use super::{TaskDrag, Tasks};
 use crate::hub::menu;
-use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title};
-use crate::hub::time::{at_time, clock};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
+use crate::time::{at_time, clock, now_ms};
 
 // A narrower page scrolls sideways from Today.
 const DAY_MIN: Pixels = px(150.);

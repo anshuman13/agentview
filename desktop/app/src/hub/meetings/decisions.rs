@@ -21,11 +21,9 @@ use super::{Meetings, View};
 use crate::hub::long::{LongList, card_row, in_column};
 use crate::hub::memo::Memo;
 use crate::hub::menu::{self, Entry};
-use crate::hub::now_ms;
 use crate::hub::rows::{deleted, key, meeting_title};
 use crate::hub::tasks::actions::Deed;
 use crate::hub::tasks::search::{match_hits, parse_query};
-use crate::hub::time::{day, day_start, local, week_day};
 use crate::hub::undo::Change;
 use crate::hub::wiki::claims::{DecisionKey, decision_key, may_change, state, title_words};
 use crate::hub::wiki::never_store::never_store;
@@ -33,6 +31,7 @@ use crate::hub::wiki::rules::{new_fact, new_page, next_sort, page_title, section
 use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
+use crate::time::{day, day_start, local, now_ms, week_day};
 use crate::workspace::files::char_ranges;
 
 // How long the decision a meeting was opened at stays marked.
@@ -834,8 +833,8 @@ mod tests {
 
     use super::{Group, Narrow, decided_in, groups, narrow, to_library, who};
     use crate::hub::meetings::rules::series_meetings;
-    use crate::hub::time::parse;
     use crate::hub::wiki::rules::new_page;
+    use crate::time::parse;
 
     // A Tuesday.
     fn now() -> i64 {

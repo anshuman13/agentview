@@ -12,7 +12,7 @@ use super::text::{
     SUMMARY_TEMPLATES, decisions_markdown, notes_template_caret, notes_template_chips, notes_template_text,
     template_for,
 };
-use crate::hub::time::parse;
+use crate::time::parse;
 
 const HOUR: i64 = 3_600_000;
 

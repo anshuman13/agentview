@@ -13,8 +13,6 @@ use super::data::{CheckState, PullRequest};
 use super::github::{self, groups};
 use super::pull_page::{self, Loaded, Opened, RowAt};
 use super::{OpenChat, chat_id, mono};
-use crate::hub::now_ms;
-use crate::hub::time::parse;
 use crate::net::Api;
 use crate::protocol::LiveChat;
 use crate::shell::history::{PageScroll, Spot};
@@ -23,6 +21,7 @@ use crate::store::{Changed, Store};
 use crate::theme::in_view::rows_in_view;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
+use crate::time::{now_ms, parse};
 use crate::workspace::editor::gutter::age;
 
 actions!(pulls, [Back]);

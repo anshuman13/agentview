@@ -3,7 +3,7 @@ use std::collections::HashSet;
 
 use hubstore::sync::{Row, num, parse_times, text};
 
-use super::time::at_time;
+use crate::time::at_time;
 
 pub fn key(r: &Row) -> String {
     format!("{}:{}", text(r, "profile"), text(r, "id"))

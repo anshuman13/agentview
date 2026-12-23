@@ -8,7 +8,7 @@ use regex::Regex;
 use super::rules::{Decision, list_of, people_of, series_title, starts};
 use crate::hub::rows::meeting_title;
 use crate::hub::tasks::parts::task_title;
-use crate::hub::time::local;
+use crate::time::local;
 
 pub const NOTES_TEMPLATES: [(&str, &str, &[&str]); 3] = [
     (

@@ -14,13 +14,12 @@ use super::text::to_markdown;
 use super::{Meetings, View};
 use crate::hub::home::OpenTask;
 use crate::hub::menu::Entry;
-use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title};
 use crate::hub::tasks::actions::{self, Deed};
 use crate::hub::tasks::parts::task_title;
-use crate::hub::time::{at_time, week_day, when};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit};
+use crate::time::{at_time, now_ms, week_day, when};
 
 // More people than this in a menu hide its other items.
 const MENU_PEOPLE: usize = 8;

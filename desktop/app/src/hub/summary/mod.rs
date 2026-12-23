@@ -11,6 +11,7 @@ use gpui_kit::*;
 use hubstore::sync::{Row, num, text};
 use serde_json::{Value, json};
 
+use super::Hub;
 use super::home::Go;
 use super::meetings::list::wrapped;
 use super::rows::deleted;
@@ -18,10 +19,10 @@ use super::search::Open;
 use super::search::rules::Kind;
 use super::tasks::parts::task_title;
 use super::wiki::index::ago;
-use super::{Hub, now_ms};
 use crate::shell::history::{Spot, Top};
 use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, keys, kit, tokens};
+use crate::time::now_ms;
 use brief::{Line, by_channel};
 use range::{RANGES, chats_in};
 

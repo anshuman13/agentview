@@ -16,12 +16,11 @@ use super::view::{
     Group, Row, error_line, link, list_row, nb, nok, note, pct1, period_words, signed_nok, tone, value_row, when,
 };
 use super::{Finance, page};
-use crate::hub::now_ms;
-use crate::hub::time::{day_start, day_text};
 use crate::theme::chart::{self, Chart, Cursor, Series};
 use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
+use crate::time::{day_start, day_text, now_ms};
 
 pub(super) const PAGES: [(&str, &str); 4] = [
     ("returns", "Returns"),
@@ -33,7 +32,7 @@ pub(super) const PAGES: [(&str, &str); 4] = [
 pub(super) const INDEXES: [(&str, &str); 2] = [("SPY", "S&P 500"), ("QQQ", "Nasdaq 100")];
 
 pub(super) fn today() -> String {
-    crate::hub::time::local(now_ms()).date().to_string()
+    crate::time::local(now_ms()).date().to_string()
 }
 
 pub(super) fn periods() -> Vec<(&'static str, &'static str)> {
@@ -481,7 +480,7 @@ mod tests {
 
     use super::super::data::Holding;
     use super::{BTreeMap, Bar, FinanceData, Quote, last_day, line_to};
-    use crate::hub::time::parse;
+    use crate::time::parse;
 
     #[test]
     fn yesterdays_change_is_not_added_to_todays() {

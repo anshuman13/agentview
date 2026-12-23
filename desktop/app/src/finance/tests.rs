@@ -527,7 +527,7 @@ fn the_return_of_a_period_leaves_a_deposit_out() {
 
 #[test]
 fn a_price_of_an_earlier_day_names_it() {
-    let at = |s: &str| crate::hub::time::parse(s).unwrap();
+    let at = |s: &str| crate::time::parse(s).unwrap();
     let now = at("2026-12-22T09:30:00");
     let of = |s: &str, than: i64| rules::older_day(Some(at(s)), than, now);
     // Under a heading that is about now.

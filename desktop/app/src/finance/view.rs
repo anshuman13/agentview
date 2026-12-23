@@ -8,10 +8,9 @@ use super::market::period_from;
 use super::page;
 use super::rules::{SyncFailure, VIEWS, jround};
 use super::{CONTEXT, Finance};
-use crate::hub::now_ms;
-use crate::hub::time::{day_text, local, stamp};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
+use crate::time::{day_text, local, now_ms, stamp};
 
 // A number as nb-NO prints it: a no-break space between thousands and a decimal comma.
 pub fn nb(n: f64, min: usize, max: usize) -> String {

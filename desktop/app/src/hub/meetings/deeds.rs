@@ -10,9 +10,9 @@ use crate::hub::rows::{key, live, meeting_title, shown_title};
 use crate::hub::tasks::actions::Deed;
 use crate::hub::tasks::parts::task_title;
 use crate::hub::tasks::when::{parse_when, strip_when};
-use crate::hub::time::{at_time, local, when};
 use crate::hub::undo::Change;
 use crate::net::enc;
+use crate::time::{at_time, local, when};
 
 // A point to raise is an item with this status that names one person; ticked off or past its meeting it is `RAISED`.
 const POINT: &str = "point";
@@ -286,8 +286,8 @@ pub fn said_line(transcript: &str, words: &str) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hub::time::parse;
     use crate::hub::undo::obj;
+    use crate::time::parse;
 
     const HOUR: i64 = 3_600_000;
 

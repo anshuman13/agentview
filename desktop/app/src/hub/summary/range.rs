@@ -3,7 +3,7 @@ use hubstore::sync::{Row, num, text};
 use jiff::tz::TimeZone;
 
 use crate::hub::rows::deleted;
-use crate::hub::time::{at_hour, day_start, local};
+use crate::time::{at_hour, day_start, local};
 
 pub const RANGES: [(&str, &str); 4] = [
     ("today", "Today"),

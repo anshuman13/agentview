@@ -11,7 +11,7 @@ use super::data::{BudgetLine, FinanceData, MarketData, Mortgage, Payslip, Person
 use super::market::market_failure;
 use super::rules::{accounts_failure, add_days, current_holdings, jround};
 use super::view::{nb, share};
-use crate::hub::time::{day_text, local};
+use crate::time::{day_text, local};
 
 fn round1(n: f64) -> f64 {
     jround(n * 10.0) / 10.0
@@ -570,7 +570,7 @@ mod tests {
     use super::super::data::{Account, CashAccount, Earnings, Holding, SyncError};
     use super::super::rules::IB_NOT_CONNECTED;
     use super::*;
-    use crate::hub::time::parse;
+    use crate::time::parse;
 
     fn mortgage(balance: f64, rate_pct: f64, term_years: f64) -> Mortgage {
         Mortgage {

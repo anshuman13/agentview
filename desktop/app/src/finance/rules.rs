@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use serde::{Deserialize, Serialize};
 
 use super::data::{Account, FinanceData, Holding, Snapshot, Txn};
-use crate::hub::time::{day, day_start, day_text, stamp};
+use crate::time::{day, day_start, day_text, stamp};
 
 pub const VIEWS: [(&str, &str); 4] = [
     ("overview", "Overview"),

@@ -8,8 +8,8 @@ use super::repeat::next_repeat;
 use super::rules::{drop_order, move_to, next_nine, snooze_later_at};
 use super::when::due_when;
 use crate::hub::rows::key;
-use crate::hub::time::{at_time, day_end, day_start, hour_minute, today_at};
 use crate::hub::undo::{Change, obj};
+use crate::time::{at_time, day_end, day_start, hour_minute, today_at};
 
 #[derive(Clone, Debug)]
 pub struct Deed {
@@ -244,7 +244,7 @@ pub fn drop_on_day(row: &Row, day: i64, label: &str) -> Option<Deed> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hub::time::parse;
+    use crate::time::parse;
 
     fn at(s: &str) -> i64 {
         parse(s).unwrap()

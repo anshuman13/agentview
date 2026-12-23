@@ -1,5 +1,7 @@
 // Local time in the Mac's time zone, and the one way the app writes it: 24 hours, the day before the month, and the year
 // only when it is not this one.
+use std::time::{SystemTime, UNIX_EPOCH};
+
 use jiff::civil::{Date, DateTime};
 use jiff::tz::TimeZone;
 use jiff::{Timestamp, Zoned};
@@ -7,6 +9,12 @@ use serde_json::Value;
 
 pub const MORNING: i8 = 9;
 pub const EVENING: i8 = 19;
+
+pub fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64)
+}
 
 pub fn local(ms: i64) -> Zoned {
     Timestamp::from_millisecond(ms)

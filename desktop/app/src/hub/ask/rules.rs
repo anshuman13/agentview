@@ -8,7 +8,7 @@ use regex::Regex;
 
 use crate::hub::meetings::rules::{others_of, starts};
 use crate::hub::rows::{deleted, live, meeting_title, shown_title};
-use crate::hub::time::{at_hour, at_time, clock, local, week_day};
+use crate::time::{at_hour, at_time, clock, local, week_day};
 
 const DAY: i64 = 86_400_000;
 

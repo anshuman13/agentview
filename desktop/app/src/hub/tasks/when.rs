@@ -6,7 +6,7 @@ use jiff::civil::Date;
 use jiff::{ToSpan, Zoned};
 use regex::{Captures, Regex};
 
-use crate::hub::time::{day_start, hour_minute, local, when};
+use crate::time::{day_start, hour_minute, local, when};
 
 pub const WEEKDAYS: [&str; 7] = [
     "sunday",

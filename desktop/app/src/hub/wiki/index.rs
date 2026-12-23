@@ -18,12 +18,11 @@ use super::{Sheet, View, Wiki};
 use crate::hub::long::{card_row, in_column};
 use crate::hub::meetings::list::line;
 use crate::hub::meetings::rules::Decision;
-use crate::hub::now_ms;
 use crate::hub::rows::{key, meeting_title};
 use crate::hub::tasks::search::match_hits;
-use crate::hub::time::{day, when};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
+use crate::time::{day, now_ms, when};
 use crate::workspace::editor::gutter::age;
 use crate::workspace::files::char_ranges;
 

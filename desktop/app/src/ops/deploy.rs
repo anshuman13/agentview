@@ -14,8 +14,6 @@ use super::data::{DeployEnv, DeployJob, DeployRecord, DeployStatus};
 use super::{chat_id, mono, short};
 use crate::finance::view::{error_line, group};
 use crate::hub::menu::{self, Entry};
-use crate::hub::now_ms;
-use crate::hub::time::{parse, stamp};
 use crate::hub::wiki::index::{plural, small};
 use crate::net::{Api, ComparedCommit, NO_ANSWER, NO_SERVER};
 use crate::shell::history::{Spot, Top};
@@ -25,6 +23,7 @@ use crate::store::Store;
 use crate::theme::dialog::Dialog;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
+use crate::time::{now_ms, parse, stamp};
 use crate::workspace::editor::gutter::age;
 
 actions!(deploy, [Cancel]);

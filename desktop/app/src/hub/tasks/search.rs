@@ -3,7 +3,7 @@
 use hubstore::sync::{Row, num, text};
 
 use crate::hub::rows::shown_title;
-use crate::hub::time::{at_hour, at_time};
+use crate::time::{at_hour, at_time};
 
 pub const TASK_CHIPS: &[(&str, &str)] = &[
     ("is:open", "Open"),

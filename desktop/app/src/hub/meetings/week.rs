@@ -18,13 +18,12 @@ use crate::hub::home::OpenTask;
 use crate::hub::long::{card_row, in_column};
 use crate::hub::memo::Memo;
 use crate::hub::menu;
-use crate::hub::now_ms;
 use crate::hub::rows::{key, live, meeting_title, status_time};
 use crate::hub::tasks::parts::task_title;
-use crate::hub::time::{at_time, day_start, local};
 use crate::hub::wiki::index::plural;
 use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, kit, tokens};
+use crate::time::{at_time, day_start, local, now_ms};
 
 const STUCK_ROLLS: i64 = 3;
 const STUCK_DAYS: i64 = 30;
@@ -172,7 +171,7 @@ pub fn week(meetings: &[Row], items: &[Row], mail: &[Mail], now: i64, back: i64)
 }
 
 fn week_label(start: i64, now: i64) -> String {
-    format!("Week of {}", crate::hub::time::day(start, now))
+    format!("Week of {}", crate::time::day(start, now))
 }
 
 // The report as it stands on the page. `decided` has the decisions by meeting title.
@@ -512,8 +511,8 @@ mod tests {
 
     use super::{Week, markdown, week};
     use crate::hub::meetings::inbox::Mail;
-    use crate::hub::time::parse;
     use crate::hub::undo::obj;
+    use crate::time::parse;
 
     fn at(s: &str) -> i64 {
         parse(s).unwrap()

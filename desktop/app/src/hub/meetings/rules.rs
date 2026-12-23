@@ -8,7 +8,7 @@ use regex::Regex;
 use serde_json::Value;
 
 use crate::hub::rows::{key, live};
-use crate::hub::time::{at_time, clock, day_end, day_start, week_day};
+use crate::time::{at_time, clock, day_end, day_start, week_day};
 
 pub const DAY: i64 = 86_400_000;
 const ALL_DAY: i64 = 20 * 3_600_000;

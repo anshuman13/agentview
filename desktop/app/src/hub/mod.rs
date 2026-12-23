@@ -17,14 +17,13 @@ pub mod search;
 pub mod setup;
 pub mod summary;
 pub mod tasks;
-pub mod time;
 pub mod undo;
 pub mod wiki;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 use gpui_kit::{App, AppContext, Context, Div, Entity, Pixels, div, px};
 use hubstore::sync::{Row, TABLES};
@@ -34,6 +33,7 @@ use serde_json::{Value, json};
 use crate::net::Api;
 use crate::shell::wake::{self, Every, Scope};
 use crate::theme::{Colors, kit};
+use crate::time::now_ms;
 
 // Whether a page's sheet takes the whole page, since the rest would be too narrow to read beside it.
 pub fn sheet_alone(room: Pixels, sheet: Pixels) -> bool {
@@ -41,12 +41,6 @@ pub fn sheet_alone(room: Pixels, sheet: Pixels) -> bool {
 }
 
 const SYNC_EVERY: Duration = Duration::from_secs(60);
-
-pub fn now_ms() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_millis() as i64)
-}
 
 pub struct Hub {
     pub ready: bool,

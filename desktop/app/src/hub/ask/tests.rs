@@ -2,7 +2,7 @@ use hubstore::sync::Row;
 use serde_json::{Value, json};
 
 use super::rules::{ask_text, guess_profile, is_question};
-use crate::hub::time::at_hour;
+use crate::time::at_hour;
 
 fn row(v: Value) -> Row {
     v.as_object().unwrap().clone()

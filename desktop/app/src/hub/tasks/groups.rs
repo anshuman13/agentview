@@ -7,7 +7,7 @@ use regex::Regex;
 
 use super::rules::{TaskDay, task_day};
 use crate::hub::rows::{deleted, shown_title, status_time};
-use crate::hub::time::{at_hour, at_time, day_start, hour_minute, local};
+use crate::time::{at_hour, at_time, day_start, hour_minute, local};
 
 pub struct Split {
     pub overdue: Vec<Row>,
@@ -145,8 +145,8 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::hub::time::parse;
     use crate::hub::undo::obj;
+    use crate::time::parse;
 
     #[test]
     fn each_open_task_is_in_one_group() {

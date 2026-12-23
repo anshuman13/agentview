@@ -19,11 +19,10 @@ use super::Hub;
 use super::heard::Heard;
 use super::meetings::decisions;
 use super::memo::Memo;
-use super::now_ms;
 use super::reveal::Reveal;
-use super::time::day_start;
 use crate::hub::tasks::search::parse_query;
 use crate::shell::history::{Spot, Top};
+use crate::time::{day_start, now_ms};
 use recent::Recents;
 use rules::{Data, Group, Hit, Kind, Results, SCOPE_PAGE, search_all, transcript_hits};
 
