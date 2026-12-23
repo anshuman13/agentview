@@ -1,7 +1,7 @@
 import { isUnseen, markStarted, markTurnEnd, readMarks, rowMark, type Marks } from '../agent/claude/sessions/seen.js';
 import { rootOf as rootIn, type SubLinks } from '../../../shared/chat/subChats.js';
 import type { ServerMessage } from '../../../shared/protocol.js';
-import { listLinks, rootOf } from '../session/build/subChats.js';
+import { listLinks, rootOf } from '../agent/subChats.js';
 import type { AgentSession } from '../session/session.js';
 import { broadcast } from './state.js';
 

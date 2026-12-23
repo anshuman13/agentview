@@ -3,7 +3,7 @@ import { linkBuildToCard } from '../../../shared/board/board.js';
 import { hubPush, hubRows } from '../integrations/assistant.js';
 import { repoKey } from '../integrations/github.js';
 import { log } from '../log.js';
-import { rootOf } from '../session/build/subChats.js';
+import { rootOf } from '../agent/subChats.js';
 
 // The builds already linked (first session and spec), so a chat's later session messages ask the hub nothing.
 const done = new Set<string>();

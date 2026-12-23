@@ -9,7 +9,7 @@ import { stubEnv, unstubAllEnvs } from '../../../testing.js';
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'host-seen-'));
 stubEnv('HOME', home);
 const store = await import('../agent/claude/sessions/seen.js');
-const { linkSubChat } = await import('../session/build/subChats.js');
+const { linkSubChat } = await import('../agent/subChats.js');
 const { apis } = await import('./state.js');
 const { endedFailed, noteSeen, refreshMarks, sendMark, unseenChat } = await import('./seen.js');
 

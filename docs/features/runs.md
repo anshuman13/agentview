@@ -148,7 +148,7 @@ clients read the flow again without polling. A merged task has its `commits`, or
 
 A build started with `start_build` belongs to the chat that called it. The host keeps the calling chat's session id
 with the new build chat and, when the build chat gets its first session id, writes `{ child: { parent, kind, at } }` to
-`~/.mekk/spawned.json` (`server/src/session/build/spawned.ts`); a session gets one parent at most, a build started
+`~/.mekk/spawned.json` (`server/src/agent/spawned.ts`); a session gets one parent at most, a build started
 from a build chat gets the parent of that build chat, and builds started any other way record nothing. `/api/sessions` returns it as `spawnedBy` on the build chat's root. 
 
 On the phone the tool call shows in the calling chat as a build card (`BuildCard.kt`, `shared/fixtures/build-card.json`): the

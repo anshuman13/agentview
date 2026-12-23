@@ -11,8 +11,8 @@ const realRegistry = { ...registry };
 const real = {
   './listing.js': { ...(await import('./listing.js')) },
   '../agent/claude/sessions/pins.js': { ...(await import('../agent/claude/sessions/pins.js')) },
-  '../session/build/subChats.js': { ...(await import('../session/build/subChats.js')) },
-  '../session/build/spawned.js': { ...(await import('../session/build/spawned.js')) },
+  '../agent/subChats.js': { ...(await import('../agent/subChats.js')) },
+  '../agent/spawned.js': { ...(await import('../agent/spawned.js')) },
   './watchFiles.js': { ...(await import('./watchFiles.js')) },
   '../agent/registry.js': { ...(await import('../agent/registry.js')) },
 };
@@ -29,7 +29,7 @@ vi.mock('./listing.js', () => ({
 vi.mock('../agent/claude/sessions/pins.js', () => ({ removeChat: vi.fn() }));
 const linkSubChat = vi.fn(async () => ({}));
 const latest: Record<string, string> = {};
-vi.mock('../session/build/subChats.js', () => ({
+vi.mock('../agent/subChats.js', () => ({
   linkSubChat,
   listLinks: async () => ({}),
   latestOf: async (id: string) => latest[id] ?? id,
@@ -38,7 +38,7 @@ vi.mock('../session/build/subChats.js', () => ({
 }));
 const linkSpawned = vi.fn(async () => ({}));
 const linkSide = vi.fn(async () => ({}));
-vi.mock('../session/build/spawned.js', () => ({ linkSide, linkSpawned, spawnedOf: async () => [] }));
+vi.mock('../agent/spawned.js', () => ({ linkSide, linkSpawned, spawnedOf: async () => [] }));
 vi.mock('./watchFiles.js', () => ({
   watchFiles: () => ({
     close() {

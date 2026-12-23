@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import { stubEnv, unstubAllEnvs } from '../../../../testing.js';
+import { stubEnv, unstubAllEnvs } from '../../../testing.js';
 
 let home: string;
 let sub: typeof import('./subChats.js');

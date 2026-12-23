@@ -6,8 +6,8 @@ import { resolveRoute, provider, rememberProvider, transcriptPath } from '../age
 import { AgentSession } from '../session/session.js';
 import { phoneAlarm } from './phoneAlarm.js';
 import { READY, firstSentence } from '../session/build/runs.js';
-import { groupOf, latestOf, linkSubChat, rootOf } from '../session/build/subChats.js';
-import { linkSide, linkSpawned, spawnedOf } from '../session/build/spawned.js';
+import { groupOf, latestOf, linkSubChat, rootOf } from '../agent/subChats.js';
+import { linkSide, linkSpawned, spawnedOf } from '../agent/spawned.js';
 import { linkBuild } from '../board/link.js';
 import { UNATTENDED_INSTRUCTION } from '../session/prompts.js';
 import { hasWork } from '../workspace/git.js';

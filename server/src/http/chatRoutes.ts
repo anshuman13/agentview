@@ -29,7 +29,7 @@ import type { ClientMessage } from '../../../shared/protocol.js';
 import { failed } from '../../../shared/node/json.js';
 import { readBody } from '../../../shared/node/http.js';
 import { isPhone } from '../presence.js';
-import { latestOf } from '../session/build/subChats.js';
+import { latestOf } from '../agent/subChats.js';
 import { currentChat, entry, type ChatCtx, type Ctx, type Entry, type Prefix, type RouteDeps } from './routeTypes.js';
 
 const MAX_FILE_BODY = 5_000_000;

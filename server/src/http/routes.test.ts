@@ -34,8 +34,8 @@ const real = {
   '../agent/claude/sessions/sessions.js': { ...(await import('../agent/claude/sessions/sessions.js')) },
   '../agent/claude/sessions/pins.js': { ...(await import('../agent/claude/sessions/pins.js')) },
   '../agent/claude/sessions/bin.js': { ...(await import('../agent/claude/sessions/bin.js')) },
-  '../session/build/subChats.js': { ...(await import('../session/build/subChats.js')) },
-  '../session/build/spawned.js': { ...(await import('../session/build/spawned.js')) },
+  '../agent/subChats.js': { ...(await import('../agent/subChats.js')) },
+  '../agent/spawned.js': { ...(await import('../agent/spawned.js')) },
   '../agent/claude/sessions/savedChat.js': realSavedChat,
   '../agent/claude/sessions/search.js': { ...(await import('../agent/claude/sessions/search.js')) },
   '../agent/allChats.js': { ...(await import('../agent/allChats.js')) },
@@ -67,15 +67,15 @@ vi.mock('../agent/claude/sessions/bin.js', () => ({
   restoreSession: mocks.restoreSession,
   helperWorktrees: mocks.helperWorktrees,
 }));
-const realSub = await import('../session/build/subChats.js');
-const realSpawned = await import('../session/build/spawned.js');
-vi.mock('../session/build/subChats.js', () => ({
+const realSub = await import('../agent/subChats.js');
+const realSpawned = await import('../agent/spawned.js');
+vi.mock('../agent/subChats.js', () => ({
   listLinks: mocks.listLinks,
   groupOf: mocks.groupOf,
   latestOf: async (id: string) => (await mocks.groupOf(id)).at(-1),
   roundOf: realSub.roundOf,
 }));
-vi.mock('../session/build/spawned.js', () => ({
+vi.mock('../agent/spawned.js', () => ({
   listSpawned: mocks.listSpawned,
   listSides: async () => ({}),
   rowOf: (id: string) => mocks.groupOf(id),

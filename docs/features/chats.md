@@ -334,7 +334,7 @@ tools, skills, memory files, free space), read through `context_usage`; Codex sh
 
 A chat that sends `/clear` (by hand or in a build run) gets a new Claude session, a sub-chat of the chat's root. The host
 records the link in `~/.mekk/subchats.json` as `{ child: { parent, via, at } }` with `via` `build` or `clear`
-(`server/src/session/build/subChats.ts`); a fork, a resume or a new chat records nothing. Chats split before this existed
+(`server/src/agent/subChats.ts`); a fork, a resume or a new chat records nothing. Chats split before this existed
 are linked by a scan (`subChatScan.ts`, `linkOlder` in `shared/chat/subChats.ts`): a session whose transcript starts with
 `/clear` links to the session in the same cwd, branch and account whose last entry is the latest one at most 2 minutes
 before it; anything ambiguous stays unlinked. `/api/sessions` returns `parentId`, `via` and `startedAt`.

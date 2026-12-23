@@ -9,8 +9,8 @@ import {
   type SubLinks,
 } from '../../../../../shared/chat/subChats.js';
 import { readJson } from '../../../../../shared/node/json.js';
-import { linkSubChats, listLinks } from '../../../session/build/subChats.js';
-import { listSpawned } from '../../../session/build/spawned.js';
+import { linkSubChats, listLinks } from '../../subChats.js';
+import { listSpawned } from '../../spawned.js';
 import { projectDir } from './history.js';
 import { provider } from '../../registry.js';
 

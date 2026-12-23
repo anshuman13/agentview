@@ -3,8 +3,8 @@ import { listBin } from './bin.js';
 import { log } from '../../../log.js';
 import { listPins, removeChat } from './pins.js';
 import { listSessions } from './sessions.js';
-import { listLinks } from '../../../session/build/subChats.js';
-import { listSpawned } from '../../../session/build/spawned.js';
+import { listLinks } from '../../subChats.js';
+import { listSpawned } from '../../spawned.js';
 import { rootOf, type SubLinks } from '../../../../../shared/chat/subChats.js';
 import type { SpawnLink } from '../../../../../shared/protocol.js';
 
