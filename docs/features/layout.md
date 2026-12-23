@@ -12,7 +12,10 @@ bottom, and the terminal opens over it.
   Workspace, then Memory, Sketches, Travel, Finance and Usage, with Settings at the foot. In a low window the
   icons move closer, and in a very low one the part above Settings scrolls. No page is a web view; only the Sketches preview is
 - **Pages without a list** (Finance, Travel, Usage, Sketches, Settings, MCP servers, Design system) close the sidebar while
-  they show, and it comes back on the next page. A view opened from the activity bar beside them stays until you leave the page
+  they show, and it comes back on the next page
+- **One icon is selected**: the page's own, else the one of the open list. Sessions and Workspace open the chat with their
+  list, but beside the editor they change only the list; Mordin opens Home. A second click closes the list, and on
+  Sketches it goes from an open sketch to the list
 - **Mordin view**: Home, Tasks, Meetings and Library; Board and Routines under Planning. Up and Down move through the
   pages (`CODEX` in `desktop/app/src/sidebar/mod.rs`). Search opens from the palette's "Search everything", the Slack summary from
   its card on Home, MCP servers and Design system from Settings > Tools; the palette finds all four

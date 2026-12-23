@@ -84,10 +84,10 @@ impl Needs {
     }
 
     fn open_sessions(&self, window: &mut Window, cx: &mut App) {
-        self.sidebar.update(cx, |s, cx| {
-            s.show_sessions(cx);
-            s.focus.focus(window, cx);
-        });
+        self.sidebar.update(cx, |s, cx| s.show_sessions(cx));
+        // After the chat took the focus.
+        let list = self.sidebar.read(cx).focus.clone();
+        window.defer(cx, move |window, cx| list.focus(window, cx));
     }
 
     pub fn bridge_state(&self) -> serde_json::Value {

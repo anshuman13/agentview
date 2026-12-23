@@ -157,7 +157,7 @@ pub enum View {
     Workspace,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Target {
     View(View),
     Page(Page),
@@ -327,6 +327,11 @@ struct ChatRow<'a> {
 
 // The icon of the Explorer or Source control was clicked, also when it shows already: its list takes the keys.
 pub struct ListClicked(pub Page);
+
+// The icon of the page that shows was clicked: it closes its open item.
+pub struct ClickedAgain;
+
+impl EventEmitter<ClickedAgain> for Sidebar {}
 
 impl EventEmitter<ListClicked> for Sidebar {}
 
@@ -507,6 +512,12 @@ impl Sidebar {
             "menu": self.menu_of,
             "note": self.note.as_ref().map(|n| &n.text),
             "walk": self.walk,
+            "icon": self.selected_icon().map(|t| match t {
+                Target::View(View::Codex) => "mordin",
+                Target::View(View::Sessions) => "sessions",
+                Target::View(View::Workspace) => "workspace",
+                Target::Page(p) => p.name(),
+            }),
         })
     }
 
@@ -651,24 +662,36 @@ impl Sidebar {
         self.open() && self.pane_shown()
     }
 
+    // The list of the view is open, beside a page that goes with it.
+    fn shows_view(&self, view: View) -> bool {
+        self.open() && self.view == view && !self.pane_shown() && self.fits(view)
+    }
+
+    // The Mordin list goes with its pages, the chat lists with the chat and the editor.
+    fn fits(&self, view: View) -> bool {
+        match view {
+            View::Codex => self.page.is_hub(),
+            View::Sessions | View::Workspace => self.page == Page::Chat || self.page.is_workspace(),
+        }
+    }
+
     fn show_view(&mut self, view: View, cx: &mut Context<Self>) {
-        let was_pane = self.pane_shown();
-        self.ws_panel = false;
-        if self.open() && self.view == view && !was_pane {
+        if self.shows_view(view) {
             self.set_open(false);
         } else {
-            self.view = view;
-            self.set_open(true);
-            if view == View::Codex && !self.page.is_hub() {
-                self.page = Page::Home;
+            if !self.fits(view) {
+                self.walk.clear();
+                self.page = if view == View::Codex { Page::Home } else { Page::Chat };
             }
+            (self.view, self.ws_panel) = (view, false);
+            self.set_open(true);
         }
         cx.notify();
     }
 
     // Opens the Sessions view, keeping it open when it already shows.
     pub fn show_sessions(&mut self, cx: &mut Context<Self>) {
-        if !(self.open() && self.view == View::Sessions && !self.pane_shown()) {
+        if !self.shows_view(View::Sessions) {
             self.show_view(View::Sessions, cx);
         }
     }
@@ -785,8 +808,10 @@ impl Sidebar {
             "files" | "git-branch" | "source-control" | "github" | "settings-gear" => px(16.),
             _ => px(18.),
         };
+        let name = format!("act-{id}");
         div()
-            .id(SharedString::from(format!("act-{id}")))
+            .id(SharedString::from(name.clone()))
+            .debug_selector(|| name)
             .relative()
             .flex()
             .items_center()
@@ -836,15 +861,27 @@ impl Sidebar {
             .bg(c.border)
     }
 
+    // The one icon that is selected: the page's own, else the one of the open list.
+    fn selected_icon(&self) -> Option<Target> {
+        let page = self.page;
+        if page.is_hub() {
+            Some(Target::View(View::Codex))
+        } else if page == Page::GitHub || PAGE_ICONS.iter().any(|(_, p)| *p == page) {
+            Some(Target::Page(page))
+        } else if !self.open() {
+            None
+        } else if self.pane_shown() {
+            Some(Target::Page(page))
+        } else {
+            Some(Target::View(self.view))
+        }
+    }
+
     fn activity_bar(&self, cx: &Context<Self>) -> Div {
         let c = Theme::of(cx).c;
+        let selected = self.selected_icon();
         let views = VIEWS.iter().map(|&(icon, name, target)| {
-            let on = match target {
-                Target::View(View::Codex) => self.page.is_hub(),
-                Target::View(v) => self.open() && self.view == v && !self.pane_shown(),
-                Target::Page(p) => self.shown && self.pane_shown() && self.page == p,
-            };
-            self.activity(name, icon, on, &c)
+            self.activity(name, icon, selected == Some(target), &c)
                 .on_click(cx.listener(move |s, _, _, cx| match target {
                     Target::View(v) => s.show_view(v, cx),
                     Target::Page(p) => {
@@ -856,8 +893,13 @@ impl Sidebar {
                 }))
         });
         let page = |&(icon, page): &(&'static str, Page)| {
-            self.activity(page.name(), icon, self.page == page, &c)
-                .on_click(cx.listener(move |s, _, _, cx| s.open_page(page, cx)))
+            self.activity(page.name(), icon, selected == Some(Target::Page(page)), &c)
+                .on_click(cx.listener(move |s, _, _, cx| {
+                    if s.page == page {
+                        cx.emit(ClickedAgain);
+                    }
+                    s.open_page(page, cx);
+                }))
         };
         let [pages @ .., settings] = &PAGE_ICONS;
         // Settings stays at the foot; in a very low window the rest scrolls above it.

@@ -204,6 +204,43 @@ fn the_side_list_closes_on_a_page_of_its_own_and_comes_back(cx: &mut TestAppCont
     assert_eq!(width(cx), open);
 }
 
+// Sessions swapped only the list: the page stayed, and its icon was selected beside the one of Sessions.
+#[gpui_kit::test]
+fn an_icon_shows_its_page_and_is_the_only_one_selected(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    let click = |icon: &'static str, cx: &mut VisualTestContext| {
+        let at = cx.debug_bounds(icon).expect(icon).center();
+        cx.simulate_click(at, Modifiers::default());
+        cx.run_until_parked();
+        let s = state(&shell, cx);
+        (s["page"].clone(), s["sessions"]["icon"].clone())
+    };
+    let is = |page: &str, icon: &str| (json!(page), json!(icon));
+    for (icon, name) in [
+        ("act-GitHub pull requests", "github"),
+        ("act-memory", "memory"),
+        ("act-finance", "finance"),
+        ("act-usage", "usage"),
+        ("act-settings", "settings"),
+    ] {
+        assert_eq!(click(icon, cx), is(name, name));
+        assert_eq!(click("act-Sessions", cx), is("chat", "sessions"), "after {name}");
+    }
+    assert_eq!(click("act-Mordin", cx), is("home", "mordin"));
+    assert_eq!(click("act-Workspace", cx), is("chat", "workspace"));
+    // The editor stays beside the list.
+    assert_eq!(click("act-Explorer", cx), is("files", "files"));
+    assert_eq!(click("act-Sessions", cx), is("files", "sessions"));
+    // A second click closes the list.
+    assert_eq!(click("act-Sessions", cx), (json!("files"), Value::Null));
+    // A chat opened from Home keeps the Mordin list, and its icon leads back.
+    click("act-Mordin", cx);
+    let sidebar = shell.read_with(cx, |s, _| s.sidebar.clone());
+    sidebar.update(cx, |b, cx| b.open_chat("c1", cx));
+    cx.run_until_parked();
+    assert_eq!(click("act-Mordin", cx), is("home", "mordin"));
+}
+
 #[gpui_kit::test]
 fn back_and_forward_step_through_pages_and_items(cx: &mut TestAppContext) {
     let (shell, cx) = window(cx);
