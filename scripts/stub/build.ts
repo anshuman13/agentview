@@ -194,6 +194,7 @@ export const BUILD_STATES: Record<string, () => State> = {
     run: {
       state: 'done',
       phase: 'recap',
+      progress: '34 of 35',
       why: '34 of 35 done, 1 skipped, checks passed',
       endedAt: Date.now(),
       check: { result: 'passed', findings: [], fixes: 0 },
