@@ -100,7 +100,7 @@ internal fun BuildTasks(hub: Hub, facts: BuildFacts, list: LazyListState, modifi
 
 // Nobody reads the transcript here, so it may drop its oldest messages.
 @Composable
-private fun TranscriptUnread(hub: Hub, chat: String) = DisposableEffect(chat) {
+internal fun TranscriptUnread(hub: Hub, chat: String) = DisposableEffect(chat) {
     hub.store.atLatest = true
     onDispose { hub.store.atLatest = false }
 }

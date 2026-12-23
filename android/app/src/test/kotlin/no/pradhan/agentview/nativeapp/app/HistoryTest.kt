@@ -47,6 +47,10 @@ class HistoryTest {
             "a row in Sessions" to (chat to listOf("sessions", "assistant")),
             "a chat from the thread" to (start.go(a) to listOf("assistant")),
             "the running line or a build's card" to (chat.go(b) to listOf("chat a", "sessions", "assistant")),
+            "a build's page after its conversation" to
+                (sessions.go(build).go(transcript).closeTo(build) to listOf("sessions", "assistant")),
+            "a build opened on its conversation, then closed" to
+                (start.go(transcript).closeTo(build) to listOf("assistant")),
             "an agent in a chat" to (chat.go(Place(AGENT_ROUTE, "x")) to listOf("chat a", "sessions", "assistant")),
             "a page of the menu" to (tasks.go(Place("more/usage")) to listOf("tasks", "assistant")),
             "a tool" to (start.go(Place("more/tools")).go(Place("more/mcp")) to listOf("more/tools", "assistant")),

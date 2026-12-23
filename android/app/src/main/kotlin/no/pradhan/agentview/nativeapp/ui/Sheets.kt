@@ -299,11 +299,12 @@ private fun HeldSheet(
 fun PageSheet(
     onDismiss: () -> Unit,
     handle: Boolean = false,
+    color: Color = av.containerLow,
     content: @Composable ColumnScope.() -> Unit
 ) = ModalBottomSheet(
     onDismissRequest = onDismiss,
     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    containerColor = av.containerLow,
+    containerColor = color,
     contentColor = av.fg,
     scrimColor = av.scrim,
     shape = RoundedCornerShape(topStart = Tokens.radiusSheet, topEnd = Tokens.radiusSheet),

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import no.pradhan.agentview.nativeapp.app.App
 import no.pradhan.agentview.nativeapp.app.DeepLink
+import no.pradhan.agentview.nativeapp.app.hub.closeTranscript
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.ServerMessage
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
@@ -32,7 +33,10 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w393dp-h852dp-hdpi")
 class ChatBackScreenTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
-    private val fx = ChatFixture(mapOf("/api/chat/subchats" to "[]"), readOnly = false)
+    private val fx = ChatFixture(
+        mapOf("/api/chat/subchats" to "[]", "/api/build/run" to """{"id":"r","title":"Refunds","state":"running"}"""),
+        readOnly = false
+    )
 
     @After fun close() = fx.close()
 
@@ -117,6 +121,22 @@ class ChatBackScreenTest {
         waitForView("Transcript")
         rule.onNodeWithContentDescription("Back").performClick()
         waitForTab("Mordin")
+    }
+
+    @Test fun theConversationOverABuildsPageClosesFirst() {
+        start()
+        val run = ChatRun("r", kind = "build", chatId = CHAT, spec = "a.md", phase = "task", engine = true)
+        fx.hub.store.handle(ServerMessage.Runs(listOf(run)))
+        fx.hub.link.value = DeepLink(chat = CHAT, starts = true)
+        rule.waitUntilAtLeastOneExists(hasText("Message this chat"), WAIT_MS)
+        rule.waitUntilAtLeastOneExists(hasText("Refunds"), WAIT_MS)
+        rule.waitUntilDoesNotExist(hasSetTextAction(), WAIT_MS)
+        rule.onNode(hasText("Message this chat")).performClick()
+        rule.waitUntilAtLeastOneExists(hasSetTextAction(), WAIT_MS)
+        rule.runOnUiThread { fx.hub.closeTranscript(CHAT) }
+        rule.waitUntilDoesNotExist(hasSetTextAction(), WAIT_MS)
+        back()
+        waitForTab("Sessions")
     }
 
     private companion object {

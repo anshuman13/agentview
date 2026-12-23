@@ -209,6 +209,11 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 - A build opens on its **tasks** ([runs.md](runs.md)): what needs you, who works on what and on which step, and each finished
   task's result and commit. The two icons in the header switch to the transcript and back, and Back from the transcript goes to the tasks only when you came from them. A round records the task it
   worked on, so results stay right when tasks are done out of order
+- **Build page** (`chat/buildpage/`): a chat with a plan, or with a build on the engine, opens on a page in place of its
+  tasks and transcript. It shows what needs you first: a question, the plan that waits for Build all, the screens to accept,
+  then the running build or its result (`baseOf` in `PageLogic.kt`). The conversation is a sheet over the page, opened by the
+  box at the foot or by a find, and closed by a swipe down or Back. Back then closes what is open on the page, and leaves
+  the chat last. A build of the old loop keeps its tasks and two icons
 - **Spec page**: Open spec shows a build's spec with Build all or Resume at the foot. A tap on a paragraph adds a comment,
   and Send comments sends them all to the build's chat as one message. Back asks before it drops comments
 - **Ask on the side**, on a reply's menu and in the + menu, sends a question to a copy of the chat (`/subtask`) and leaves

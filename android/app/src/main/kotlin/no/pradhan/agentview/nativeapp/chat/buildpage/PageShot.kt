@@ -1,0 +1,139 @@
+package no.pradhan.agentview.nativeapp.chat.buildpage
+
+import android.graphics.Bitmap
+import android.util.LruCache
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.buildFile
+import no.pradhan.agentview.nativeapp.app.hub.planFile
+import no.pradhan.agentview.nativeapp.chat.design.DesignDoc
+import no.pradhan.agentview.nativeapp.chat.design.FrameBox
+import no.pradhan.agentview.nativeapp.chat.design.FrameLook
+import no.pradhan.agentview.nativeapp.chat.design.PHONE_WIDE
+import no.pradhan.agentview.nativeapp.chat.design.Pin
+import no.pradhan.agentview.nativeapp.chat.design.Pins
+import no.pradhan.agentview.nativeapp.chat.design.Spot
+import no.pradhan.agentview.nativeapp.chat.design.WebFrame
+import no.pradhan.agentview.nativeapp.chat.design.designHtml
+import no.pradhan.agentview.nativeapp.chat.design.isDarkApp
+import no.pradhan.agentview.nativeapp.chat.transcript.decodeSampled
+import no.pradhan.agentview.nativeapp.net.ApiError
+import no.pradhan.agentview.nativeapp.ui.FailedState
+import no.pradhan.agentview.nativeapp.ui.Loading
+import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.rememberLoad
+import no.pradhan.agentview.nativeapp.workspace.SKETCH_WIDE
+import no.pradhan.agentview.nativeapp.workspace.widePage
+
+private const val PICTURE_PX = 1280
+private const val KEPT_PICTURES = 12
+private const val PHONE_TALL = 844f
+private const val DESKTOP_TALL = 800f
+
+// What a shot has loaded: the HTML of a drawing, or a picture.
+private class ShotData(val html: String?, val picture: Bitmap?)
+
+// Scrolling through the parts shows the same few again and again.
+private val kept = LruCache<String, ShotData>(KEPT_PICTURES)
+
+private suspend fun Hub.loadShot(shot: Shot): ShotData {
+    kept[shot.key]?.let { return it }
+    val bytes = when (shot.from) {
+        ShotFrom.Plan -> planFile(shot.chat, shot.owner, shot.file)
+        ShotFrom.Build -> buildFile(shot.chat, shot.owner, shot.file)
+    }
+    val data = if (shot.isDrawing) {
+        ShotData(bytes.decodeToString(), null)
+    } else {
+        val picture = withContext(Dispatchers.Default) { decodeSampled(bytes, PICTURE_PX) }
+        ShotData(null, picture ?: throw ApiError("The picture could not be read"))
+    }
+    kept.put(shot.key, data)
+    return data
+}
+
+// A drawing or a real picture of a screen, as wide as it may be. pins stand on it, and onSpot gets a tapped spot of a
+// drawing. small: a thumbnail, which says nothing while it loads or when it fails.
+@Composable
+internal fun PageShot(
+    page: BuildPage,
+    shot: Shot,
+    modifier: Modifier = Modifier,
+    small: Boolean = false,
+    pins: List<Pin> = emptyList(),
+    onSpot: ((Spot) -> Unit)? = null
+) {
+    val (load, reload) = rememberLoad(shot.key) { page.hub.loadShot(shot) }
+    val shape = RoundedCornerShape(if (small) Tokens.radius else Tokens.radiusLg)
+    Box(
+        modifier.fillMaxWidth().clip(shape).border(Tokens.hairline, av.borderStrong, shape),
+        contentAlignment = Alignment.Center
+    ) {
+        val data = load.data
+        val picture = data?.picture
+        when {
+            picture != null -> Picture(picture, shot.label, pins)
+            data?.html != null -> Drawing(shot, data.html, isDarkApp(page.hub), pins, onSpot)
+            else -> Box(Modifier.fillMaxWidth().aspectRatio(shapeOf(shot)), contentAlignment = Alignment.Center) {
+                when {
+                    small -> Unit
+                    load.error.isEmpty() -> Loading("Loading the picture")
+                    else -> FailedState("Could not load the picture", reload, details = load.error, small = true)
+                }
+            }
+        }
+    }
+}
+
+private fun shapeOf(shot: Shot) =
+    if (shot.phone) PHONE_WIDE / PHONE_TALL else SKETCH_WIDE / DESKTOP_TALL
+
+@Composable
+private fun Drawing(shot: Shot, html: String, dark: Boolean, pins: List<Pin>, onSpot: ((Spot) -> Unit)?) = Box(
+    Modifier.fillMaxWidth().aspectRatio(shapeOf(shot))
+) {
+    val doc = remember(shot, html, dark) {
+        val width = if (shot.phone) PHONE_WIDE else SKETCH_WIDE
+        val page = designHtml(widePage(html, if (dark) "dark" else "light", width), shot.state)
+        DesignDoc(shot.key, page, shot.state, dark, width)
+    }
+    val look = remember(shot.key) { FrameLook() }
+    WebFrame.Show(doc, look, onSpot, Modifier.fillMaxSize())
+    PinsOver(pins, look)
+}
+
+@Composable
+private fun Picture(picture: Bitmap, label: String, pins: List<Pin>) = Box {
+    val look = remember(picture) { FrameLook() }
+    Image(
+        picture.asImageBitmap(),
+        label,
+        Modifier.fillMaxWidth().aspectRatio(picture.width.toFloat() / picture.height)
+            .onSizeChanged { look.box = FrameBox(width = it.width.toFloat(), height = it.height.toFloat()) },
+        contentScale = ContentScale.FillBounds
+    )
+    PinsOver(pins, look)
+}
+
+@Composable
+private fun BoxScope.PinsOver(pins: List<Pin>, look: FrameLook) {
+    if (pins.isNotEmpty()) Pins(pins, look, Modifier.matchParentSize())
+}

@@ -16,7 +16,7 @@ data class Place(
     val id: String = "",
     // The chat a spec belongs to.
     val chat: String = "",
-    // A build's transcript, which is a step of its own over its tasks.
+    // A build's transcript, which is a step of its own over its tasks or its page.
     val transcript: Boolean = false,
     // Reached by a step aside, so the next one takes its place.
     val aside: Boolean = false,
@@ -56,6 +56,12 @@ data class History(val places: List<Place> = listOf(HOME)) {
     fun go(to: Place): History {
         val fresh = places.firstOrNull { it.same(to) }?.fresh ?: to.fresh
         return History((places.filterNot { it.same(to) } + to.copy(fresh = fresh)).takeLast(MAX_PLACES))
+    }
+
+    // Closes the shown place for the one it stands over, also when it was opened without that one.
+    fun closeTo(under: Place): History {
+        val rest = History(places.dropLast(1))
+        return if (rest.places.lastOrNull()?.same(under) == true) rest else rest.go(under)
     }
 
     // To a chat or agent beside this one. Back goes to where you were before the first such step.

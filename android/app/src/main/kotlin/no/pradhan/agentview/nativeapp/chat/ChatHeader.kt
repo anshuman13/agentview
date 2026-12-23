@@ -268,15 +268,21 @@ private fun ChatSubtitle(place: String, live: LiveChat, session: SessionInfo?, b
     val status = if (run == null) statusLine(live, session) else buildStand(run, live, session)
     val time = rememberMinutes(run?.startedAt, run?.endedAt)
     val rest = if (run == null) listOf(place) else listOfNotNull(run.progress, time.ifEmpty { null })
-    val toneColor = when (status.tone) { ChatTone.Running -> av.agent
+    StandLine(status, rest)
+}
+
+// A state in its colour, then what comes after it.
+@Composable
+internal fun StandLine(status: StatusLine?, rest: List<String>) {
+    val toneColor = when (status?.tone) { ChatTone.Running -> av.agent
         ChatTone.Needs -> av.needsYou
         ChatTone.Failed -> av.err
         ChatTone.Warn -> av.warn
-        ChatTone.Idle -> av.fgMuted }
+        ChatTone.Idle, null -> av.fgMuted }
     OneLine(
         buildAnnotatedString {
-            withStyle(SpanStyle(color = toneColor)) { append(status.text) }
-            rest.forEach { append(" \u00b7 $it") }
+            if (status != null) withStyle(SpanStyle(color = toneColor)) { append(status.text) }
+            rest.forEachIndexed { i, part -> append(if (status == null && i == 0) part else " \u00b7 $part") }
         },
         style = Type.footnote,
         color = av.fgMuted,
@@ -286,7 +292,7 @@ private fun ChatSubtitle(place: String, live: LiveChat, session: SessionInfo?, b
 }
 
 @Composable
-private fun ChatMenuItems(panels: ChatPanels, facts: HeaderFacts, close: () -> Unit) {
+internal fun ChatMenuItems(panels: ChatPanels, facts: HeaderFacts, close: () -> Unit) {
     facts.onReview?.let { review ->
         MenuItem(reviewLabel(running = false, hasChanges = true), "source-control", {
             close()

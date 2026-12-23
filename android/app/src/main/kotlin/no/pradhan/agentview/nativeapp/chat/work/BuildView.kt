@@ -27,9 +27,10 @@ fun chatBuild(runs: List<ChatRun>, chat: String): ChatRun? = runs.lastOrNull { i
 fun hasTasks(run: ChatRun) = !run.spec.isNullOrEmpty() && (run.phase != "spec" || run.why == BUILD_APPROVE)
 
 // The view that shows, null for a chat that has only its transcript: no build, or one with neither tasks nor a design
-// that waits for you. asked: something asked for the transcript.
+// that waits for you. One on the engine has its own page (chat/buildpage).
+// asked: something asked for the transcript.
 fun buildView(run: ChatRun?, asked: Boolean): BuildView? = when {
-    run == null || !(hasTasks(run) || asksDesign(run)) -> null
+    run == null || run.engine || !(hasTasks(run) || asksDesign(run)) -> null
     asked -> BuildView.Transcript
     else -> BuildView.Tasks
 }

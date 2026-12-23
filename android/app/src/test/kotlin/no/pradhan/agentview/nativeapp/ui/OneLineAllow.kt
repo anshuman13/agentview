@@ -34,6 +34,7 @@ internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
     "chat/composer/Composer.kt: maxLines = if (typing) TYPING_LINES else DRAFT_LINES," to FIELD,
     "codex/overview/AskBar.kt: maxLines = MAX_LINES," to FIELD,
     "chat/composer/Pending.kt: maxLines = if (long && !open) LONG_VALUE_LINES else Int.MAX_VALUE" to "Show more under the text expands it in place",
+    "chat/buildpage/PageBars.kt: TextField(text, { text = it }, Modifier.weight(1f), placeholder = hint, maxLines = BOX_LINES)" to FIELD,
     "chat/design/DesignFoot.kt: maxLines = BOX_LINES" to FIELD,
     "chat/transcript/UserRow.kt: maxLines = if (open) Int.MAX_VALUE else FOLD_LINES," to "Show more under the text expands it in place",
     "chat/transcript/UserRow.kt: overflow = TextOverflow.Ellipsis," to "Show more under the text expands it in place",

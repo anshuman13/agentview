@@ -1,20 +1,13 @@
 package no.pradhan.agentview.nativeapp.chat
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,58 +15,48 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.closeChat
+import no.pradhan.agentview.nativeapp.app.hub.closeTranscript
 import no.pradhan.agentview.nativeapp.app.hub.gitStatus
 import no.pradhan.agentview.nativeapp.app.hub.pulls
-import no.pradhan.agentview.nativeapp.app.hub.runInTerminal
-import no.pradhan.agentview.nativeapp.app.hub.submit
+import no.pradhan.agentview.nativeapp.app.hub.showTranscript
 import no.pradhan.agentview.nativeapp.app.sketchLink
+import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
+import no.pradhan.agentview.nativeapp.chat.buildpage.PageChat
+import no.pradhan.agentview.nativeapp.chat.buildpage.PageView
+import no.pradhan.agentview.nativeapp.chat.buildpage.TalkSheet
+import no.pradhan.agentview.nativeapp.chat.buildpage.rememberBuildPage
 import no.pradhan.agentview.nativeapp.chat.chats.ChatsSheet
 import no.pradhan.agentview.nativeapp.chat.chats.rememberChatStep
 import no.pradhan.agentview.nativeapp.chat.composer.ChatActions
-import no.pradhan.agentview.nativeapp.chat.composer.Composer
 import no.pradhan.agentview.nativeapp.chat.composer.ComposerSheets
-import no.pradhan.agentview.nativeapp.chat.composer.PendingList
 import no.pradhan.agentview.nativeapp.chat.composer.Picker
-import no.pradhan.agentview.nativeapp.chat.running.Running
 import no.pradhan.agentview.nativeapp.chat.running.RunningSheet
 import no.pradhan.agentview.nativeapp.chat.running.rememberRunningWork
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.StepsSheet
-import no.pradhan.agentview.nativeapp.chat.transcript.Transcript
 import no.pradhan.agentview.nativeapp.chat.transcript.relPath
-import no.pradhan.agentview.nativeapp.chat.transcript.s
-import no.pradhan.agentview.nativeapp.chat.waiting.WaitingStrip
 import no.pradhan.agentview.nativeapp.chat.work.AskSideSheet
-import no.pradhan.agentview.nativeapp.chat.work.BuildFacts
 import no.pradhan.agentview.nativeapp.chat.work.BuildHead
-import no.pradhan.agentview.nativeapp.chat.work.BuildTasks
-import no.pradhan.agentview.nativeapp.chat.work.BuildView
 import no.pradhan.agentview.nativeapp.chat.work.Over
-import no.pradhan.agentview.nativeapp.chat.work.PausedLine
+import no.pradhan.agentview.nativeapp.chat.work.TranscriptUnread
 import no.pradhan.agentview.nativeapp.chat.work.openAside
 import no.pradhan.agentview.nativeapp.chat.work.rememberBuildHead
 import no.pradhan.agentview.nativeapp.chat.work.rememberParent
-import no.pradhan.agentview.nativeapp.codex.autopilot.RunReview
 import no.pradhan.agentview.nativeapp.codex.autopilot.activeRun
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
-import no.pradhan.agentview.nativeapp.net.asked
-import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.ops.PullRequest
 import no.pradhan.agentview.nativeapp.ops.PullsScreen
 import no.pradhan.agentview.nativeapp.ops.branchPr
 import no.pradhan.agentview.nativeapp.sessions.rowId
 import no.pradhan.agentview.nativeapp.sessions.rowsById
-import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.FilePath
 import no.pradhan.agentview.nativeapp.ui.LocalOpenFile
-import no.pradhan.agentview.nativeapp.ui.LocalRunShell
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -82,7 +65,6 @@ import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
-import no.pradhan.agentview.nativeapp.ui.transcriptDensity
 import no.pradhan.agentview.nativeapp.workspace.ChangesPager
 import no.pradhan.agentview.nativeapp.workspace.isSketchPath
 
@@ -124,7 +106,7 @@ class ChatPanels {
 }
 
 // Opens a path the chat names: a sketch on the Sketches page, any other file in the File sheet.
-private fun pathOpener(hub: Hub, panels: ChatPanels, live: LiveChat): (String, Int?) -> Unit = { path, line ->
+internal fun pathOpener(hub: Hub, panels: ChatPanels, live: LiveChat): (String, Int?) -> Unit = { path, line ->
     if (isSketchPath(path)) {
         hub.link.value = sketchLink(path)
     } else {
@@ -156,9 +138,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
     val store = hub.store.state
     val shownId by store.select { it.shownId }
     val session by store.select { it.session }
-    val pending by store.select { it.pending }
     val run by store.select { st -> activeRun(st.runs, st.shownId) }
-    val earlier by store.select { it.earlier }
     val settled by store.select { it.settled }
     val hasEvents by store.select { it.events.isNotEmpty() }
     val feed by hub.transcript.view.collectAsStateWithLifecycle()
@@ -213,121 +193,39 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
     val work = rememberRunningWork(hub, live, session, view)
     val parent = rememberParent(hub, live, onBack)
     val build = rememberBuildHead(hub, live.id, panels, finding = panels.find || asked != null)
-    val tasks = build?.run?.takeIf { build.view == BuildView.Tasks }
-    val tasksList = rememberLazyListState()
-    Column(Modifier.fillMaxSize()) {
-        ChatHeader(
-            hub,
-            live,
-            session,
-            panels,
-            cwd,
-            HeaderFacts(
-                prLoad.data,
-                onReview = if (left.isEmpty()) null else ({ review = 0 }),
-                onPr = { prOpen = it },
-                onStep = rememberChatStep(hub, live.id, work.others),
-                over = parent?.over,
-                what = if (build == null) "side chat" else "build",
-                onParent = { parent?.back?.invoke() },
-                build = build,
-                onSibling = { hub.openAside(it) }
-            ),
-            onBack?.let { leave -> { if (panels.find) panels.find = false else leave() } }
-        )
-        if (!connected && hasEvents) OfflineLine()
-        if (panels.find) {
-            BackHandler { panels.find = false }
-            FindBar(hub, view.events, earlier, findRequest) { panels.find = false }
-        }
-        val runShell = if (hub.readOnly) {
-            null
-        } else {
-            remember(hub) { {
-                    cmd: String ->
-                hub.runInTerminal(cmd)
-                Unit
-            }
-            }
-        }
-        SelectionContainer(Modifier.weight(1f).fillMaxWidth()) {
-            val openFile = remember(panels, live.id, live.sessionId) { pathOpener(hub, panels, live) }
-            CompositionLocalProvider(
-                LocalOpenFile provides openFile,
-                LocalRunShell provides runShell,
-                LocalDensity provides transcriptDensity()
-            ) {
-                if (tasks != null) {
-                    BuildTasks(
-                        hub,
-                        BuildFacts(
-                            live,
-                            tasks,
-                            work.allAgents,
-                            pending.ifEmpty { listOfNotNull(live.asked) },
-                            session?.permissionMode ?: "default",
-                            onOpenAgent
-                        ),
-                        tasksList,
-                        Modifier.fillMaxSize()
-                    )
-                    return@CompositionLocalProvider
-                }
-                val failed = if (live.failed && !running && !hub.readOnly) {
-                    failedLine(
-                        view.events,
-                        providerLabel(live.provider)
-                    )
-                } else {
-                    null
-                }
-                Transcript(
-                    hub,
-                    view,
-                    earlier,
-                    settled,
-                    live.id,
-                    cwd,
-                    running,
-                    panels.find,
-                    onOpenAgent,
-                    { panels.steps = it },
-                    { panels.prompt = it },
-                    Modifier.fillMaxSize(),
-                    failed,
-                    live.sessionId,
-                    subFind
-                )
-            }
-        }
-        CompositionLocalProvider(
-            LocalRunShell provides runShell
-        ) {
-            if (tasks == null) PendingList(pending, session?.permissionMode ?: "default", hub, live.provider)
-        }
-        if (live.stalled) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
-                horizontalArrangement = Arrangement.End
-            ) {
-                Button(
-                    "Resume",
-                    { hub.submit("continue", true) {} },
-                    icon = "debug-continue"
-                )
-            }
-        }
-        run?.let { if (it.kind == "job" && it.review == "pending") RunReview(hub, it) }
-        // A card and the keyboard leave no room for these rows and the box.
-        if (pending.isEmpty() || !keyboardOpen()) {
-            if (build != null && build.view == null && pending.isEmpty()) PausedLine(hub, build.run)
-            if (tasks == null) Running(hub, work, panels, withChats = onBack != null)
-            WaitingStrip(hub, live.id, session)
-        }
-        if (session?.readOnly == true) {
-            EmptyState("Folder missing: this chat is read-only")
-        } else {
-            Composer(hub, live.id, live.sessionId, session, running, pending.isNotEmpty(), panels)
+    val page = rememberBuildPage(hub, live.id, session?.plan, build?.run)
+    val facts = HeaderFacts(
+        prLoad.data,
+        onReview = if (left.isEmpty()) null else ({ review = 0 }),
+        onPr = { prOpen = it },
+        onStep = rememberChatStep(hub, live.id, work.others),
+        over = parent?.over,
+        what = if (build == null) "side chat" else "build",
+        onParent = { parent?.back?.invoke() },
+        build = build,
+        onSibling = { hub.openAside(it) }
+    )
+    val talk = ChatTalk(live, session, panels, view, work, ChatFinds(findRequest, subFind), onOpenAgent, build)
+    val typed = remember(live.id) { TypedHere() }
+    if (page != null) {
+        val title = live.title.ifBlank { UNTITLED }
+        val saved = (live.sessionId ?: session?.sessionId) != null
+        TalkPage(hub, page, PageChat(title, cwd, saved, panels, facts), talk, typed.now, onBack)
+    } else {
+        val typing = session != null && keyboardOpen()
+        SideEffect { typed.now = typing }
+        Column(Modifier.fillMaxSize()) {
+            ChatHeader(
+                hub,
+                live,
+                session,
+                panels,
+                cwd,
+                facts,
+                onBack?.let { leave -> { if (panels.find) panels.find = false else leave() } }
+            )
+            if (!connected && hasEvents) OfflineLine()
+            Conversation(hub, talk, withChats = onBack != null)
         }
     }
     panels.steps?.let { id ->
@@ -368,14 +266,48 @@ private fun workLabel(agents: Int, run: ChatRun?) = when {
     else -> null
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+// Whether the keyboard was open in the chat before it got its page.
+private class TypedHere(var now: Boolean = false)
+
+// The build's page with the conversation over it. typing: you were writing when the chat got its page.
 @Composable
-private fun keyboardOpen() = WindowInsets.isImeVisible
+private fun TalkPage(
+    hub: Hub,
+    page: BuildPage,
+    chat: PageChat,
+    talk: ChatTalk,
+    typing: Boolean,
+    onBack: (() -> Unit)?
+) {
+    val id = page.chat
+    val history by hub.history.collectAsStateWithLifecycle()
+    val connected by hub.connected.collectAsStateWithLifecycle()
+    val talking = history.top.transcript
+    // A plan that arrives while you type does not take the box away.
+    LaunchedEffect(id) { if (typing) hub.showTranscript(id) }
+    LaunchedEffect(id, talking) {
+        if (talking) return@LaunchedEffect
+        // What the conversation told the chat's header.
+        hub.shell.reading.value = false
+        talk.panels.prompt = null
+    }
+    if (!talking) TranscriptUnread(hub, id)
+    PageView(page, chat, onBack) {
+        if (!connected) OfflineLine("Offline. This may be out of date.")
+        if (!talking) ChatAsks(hub, talk)
+    }
+    if (talking) {
+        TalkSheet({
+            talk.panels.find = false
+            hub.closeTranscript(id)
+        }) { Conversation(hub, talk, withChats = onBack != null) }
+    }
+}
 
 // The one row under the header.
 @Composable
-private fun OfflineLine() = Text(
-    "Offline. Showing the saved transcript.",
+private fun OfflineLine(text: String = "Offline. Showing the saved transcript.") = Text(
+    text,
     Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
     style = Type.footnote,
     color = av.fgMuted

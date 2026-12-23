@@ -458,7 +458,8 @@ never import material3.
 - `WriteSheet`: a box to write in right above the keyboard, as high as what it holds, with the same question
 - `PageSheet`, `PageFrame`: an item's page over its list: Close and the More menu, content that scrolls, and the buttons
   fixed at the bottom. The item's own title is the heading. `handle` gives a sheet as high as the window the drag bar, as the
-  morning brief has, and `scrollInSheet` is for what scrolls in it
+  morning brief has, `color` is its tone, `bg` for the conversation over a build's page, and `scrollInSheet` is for what
+  scrolls in it
 - `Dialog`, `ConfirmDialog`, `TextDialog`: a dialog, Cancel and one verb, and one focused field with a save verb
 - `DateDialog`, `TimeDialog`: a day picker and a 24-hour time picker on `raised`
 - `Toast`, `SnackHost`, `ToastCard`: the message with Undo, its host, and its card.

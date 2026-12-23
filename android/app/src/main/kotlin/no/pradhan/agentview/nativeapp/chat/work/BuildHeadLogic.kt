@@ -49,6 +49,7 @@ fun buildMenu(run: ChatRun) = BuildMenu(
 // The hint in the box of a build's chat. While its design waits, what you type asks for a change.
 fun buildHint(run: ChatRun): String? = when {
     run.state == "paused" && run.why == LOOK_AT_DESIGN -> "Say what to change"
+    run.engine -> "Message this chat"
     hasTasks(run) -> "Message the build"
     else -> null
 }
