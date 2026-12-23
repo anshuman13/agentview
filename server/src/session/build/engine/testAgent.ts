@@ -31,7 +31,11 @@ export class Agent {
       streaming: false,
       at: Date.now(),
     });
-  done = () => this.link.done({ summary: `Did it in ${this.session}`, works: 'You can see it' });
+  // The call itself shows in the session before the tool runs, as with a real agent.
+  done = () => {
+    this.works();
+    return this.link.done({ summary: `Did it in ${this.session}`, works: 'You can see it' });
+  };
   blocked = () =>
     this.link.blocked({
       question: 'Which colour?',

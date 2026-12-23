@@ -287,6 +287,9 @@ test('your uncommitted changes in the checkout stay as they are', async () => {
   ];
   runner.send({ kind: 'answer', task: 2, text: 'I committed them' });
   await status('done');
+  expect(told(2).slice(1)).toEqual([
+    expect.stringMatching(/^Not merged yet\.[\s\S]*\n\nMessage from the user:\nI committed them$/),
+  ]);
   expect(file('mine.txt')).toBe('theirs\n');
   expect(file('loose.txt')).toBe('untracked');
 });

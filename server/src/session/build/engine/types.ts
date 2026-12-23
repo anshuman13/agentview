@@ -121,7 +121,7 @@ export type Command =
   // The only command that sends the task's brief.
   | { kind: 'start'; task: number; try: number; say: Say[] }
   | { kind: 'resume'; task: number; try: number; session: string; why: ResumeWhy; say: Say[] }
-  | { kind: 'say'; task: number; try: number; say: Say }
+  | { kind: 'say'; task: number; try: number; say: Say[] }
   // With a session, only that one is stopped.
   | { kind: 'stop'; task: number; try: number; session?: string }
   // After a restart merge, check and save can come a second time for the same task.

@@ -371,10 +371,13 @@ const sameFile = async (a: string, b: string) => {
 };
 
 // What is not committed in a task's worktree. A copy of an untracked file from the checkout, which readyTree makes, is
-// left out: `copies` says whether there are any.
+// left out: `copies` says whether there are any. Without the optional lock, which would make a git command of the agent
+// there fail.
 export async function looseIn(dir: string) {
   const repo = await mainCheckout(dir);
-  const parts = (await safeGit(dir, ['status', '--porcelain', '-z', '-uall'])).split('\0').filter(Boolean);
+  const parts = (await safeGit(dir, ['--no-optional-locks', 'status', '--porcelain', '-z', '-uall']))
+    .split('\0')
+    .filter(Boolean);
   const files: string[] = [];
   let copies = false;
   for (let i = 0; i < parts.length; i++) {

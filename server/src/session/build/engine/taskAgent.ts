@@ -27,6 +27,7 @@ const ASKED = 'The user has the question. End your turn now: the answer comes as
 
 // Slash commands are for chats: /clear in a task would lose its brief.
 const words = (say: Say) => (say.from === 'you' ? `Message from the user:\n${say.text}` : say.text);
+const idsOf = (says: Say[]) => says.map((s) => s.id);
 
 type Options = {
   task: number;
@@ -81,26 +82,23 @@ export class TaskAgent {
       this.timer.unref?.();
       if (this.o.session) this.o.report({ kind: 'agent_started', ...this.who, session: this.o.session });
       const id = randomUUID();
-      this.says.set(
-        id,
-        says.map((x) => x.id),
-      );
+      this.says.set(id, idsOf(says));
       s.pushEvent({ id, kind: 'user', text: prompt, at: Date.now() });
       s.enqueue(prompt, id, true);
-      for (const say of this.early.splice(0)) this.tell(say);
+      if (this.early.length) this.tell(this.early.splice(0));
     } catch (err) {
       if (err instanceof SessionLost) this.link.lost(err.message);
       else this.end(errText(err));
     }
   }
 
-  tell(say: Say) {
+  tell(says: Say[]) {
     this.finished = this.waiting = false;
     if (this.over) return;
-    if (!this.s) return void this.early.push(say);
+    if (!this.s) return void this.early.push(...says);
     const id = randomUUID();
-    this.says.set(id, [say.id]);
-    void this.s.queueNext(words(say), id).catch((err) => this.end(errText(err)));
+    this.says.set(id, idsOf(says));
+    void this.s.queueNext(says.map(words).join('\n\n'), id).catch((err) => this.end(errText(err)));
   }
 
   stop() {

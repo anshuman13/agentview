@@ -52,10 +52,10 @@ function runLane(d: Draft) {
 function keepGoing(d: Draft, t: EngineTask) {
   const live = liveTry(t);
   if (t.agent === 'on' && live) {
-    for (const say of t.owed.filter((s) => !s.sent)) {
-      say.sent = true;
-      d.commands.push({ kind: 'say', task: t.n, try: live.n, say: { ...say } });
-    }
+    // As one message: with two, the agent could act on the first without having read the second.
+    const unsent = t.owed.filter((s) => !s.sent);
+    for (const s of unsent) s.sent = true;
+    if (unsent.length) d.commands.push({ kind: 'say', task: t.n, try: live.n, say: unsent.map((s) => ({ ...s })) });
   } else if (t.agent === 'off' && !held(d.b) && (t.waitUntil ?? 0) <= d.at) launch(d, t);
 }
 

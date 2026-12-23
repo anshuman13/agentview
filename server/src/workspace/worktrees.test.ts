@@ -1,5 +1,14 @@
 import { stubEnv, unstubAllEnvs } from '../../../testing.js';
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
@@ -104,6 +113,25 @@ describe('removeMergedHelper', () => {
       'worktree-open',
       'worktree-unmerged',
     ]);
+    rmSync(repo, { recursive: true, force: true });
+  });
+});
+
+describe('looseIn', () => {
+  it('leaves the index alone, so a git command of the agent there never meets its lock', async () => {
+    const repo = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'loose-')));
+    sh(repo, 'init', '-q', '-b', 'main');
+    writeFileSync(path.join(repo, 'a.txt'), 'one\n');
+    sh(repo, 'add', '-A');
+    sh(repo, 'commit', '-q', '-m', 'Start');
+    // Another time on the same file is what makes a plain git status lock and rewrite the index.
+    utimesSync(path.join(repo, 'a.txt'), 1, 1);
+    const index = () => readFileSync(path.join(repo, '.git/index'));
+    const before = index();
+    expect((await mod.looseIn(repo)).files).toEqual([]);
+    expect(index().equals(before)).toBe(true);
+    sh(repo, 'status');
+    expect(index().equals(before)).toBe(false);
     rmSync(repo, { recursive: true, force: true });
   });
 });

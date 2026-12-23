@@ -36,8 +36,9 @@ async function commitsIn(cwd: string, text: string) {
   return found.flat();
 }
 
+// Without the optional lock, which would make another git command there fail.
 export async function uncommitted(cwd: string) {
-  const out = await safeGit(cwd, ['status', '--porcelain']).catch(() => '');
+  const out = await safeGit(cwd, ['--no-optional-locks', 'status', '--porcelain']).catch(() => '');
   return out
     .split('\n')
     .filter(Boolean)

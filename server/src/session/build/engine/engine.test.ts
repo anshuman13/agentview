@@ -32,9 +32,8 @@ class Play {
   private obey(c: Command) {
     if (c.kind === 'start')
       this.send({ kind: 'agent_started', task: c.task, try: c.try, session: `s${c.task}.${c.try}` });
-    const says = c.kind === 'say' ? [c.say] : c.kind === 'start' || c.kind === 'resume' ? c.say : [];
     if (c.kind === 'say' || c.kind === 'start' || c.kind === 'resume')
-      for (const s of says) this.send({ kind: 'said', task: c.task, try: c.try, id: s.id });
+      for (const s of c.say) this.send({ kind: 'said', task: c.task, try: c.try, id: s.id });
     if (c.kind === 'stop' && !c.session)
       this.send({ kind: 'agent_ended', task: c.task, try: c.try, reason: 'stopped', passes: false });
   }
@@ -247,7 +246,7 @@ describe('when something goes wrong', () => {
     p.done();
     p.merged();
     p.checked(1, false);
-    expect(p.last('say')?.say.text).toContain('The check failed: 1 test');
+    expect(p.last('say')?.say[0].text).toContain('The check failed: 1 test');
     p.finish();
     expect(p.b.status).toBe('paused');
     expect(p.briefs(2)).toBe(0);
@@ -258,7 +257,7 @@ describe('when something goes wrong', () => {
   it('a message to a task reaches its own session', () => {
     const p = new Play([['a.ts'], ['b.ts']], 2);
     const out = p.send({ kind: 'message', task: 2, text: 'Use blue' });
-    expect(out).toMatchObject([{ kind: 'say', task: 2, try: 1, say: { from: 'you', text: 'Use blue' } }]);
+    expect(out).toMatchObject([{ kind: 'say', task: 2, try: 1, say: [{ from: 'you', text: 'Use blue' }] }]);
     expect(p.task(2).owed).toEqual([]);
   });
 
@@ -307,9 +306,18 @@ describe('a blocked task', () => {
     p.finish(2);
     p.finish(3);
     expect([p.b.status, p.task(1).step, p.last('finish')]).toEqual(['running', 'blocked', undefined]);
-    expect(p.send({ kind: 'answer', task: 1, text: 'Blue' })).toMatchObject([{ kind: 'say', say: { text: 'Blue' } }]);
+    expect(p.send({ kind: 'answer', task: 1, text: 'Blue' })).toMatchObject([{ kind: 'say', say: [{ text: 'Blue' }] }]);
     p.finish(1);
     expect(p.b.status).toBe('done');
+  });
+
+  it('gets why its merge failed and your answer in one message', () => {
+    const p = new Play([['a.ts']]);
+    p.done();
+    p.send({ kind: 'merge_result', task: 1, ok: false, yours: true, detail: 'a.ts is in the way' });
+    expect(p.send({ kind: 'answer', task: 1, text: 'Moved it' })).toMatchObject([
+      { kind: 'say', say: [{ from: 'engine' }, { from: 'you', text: 'Moved it' }] },
+    ]);
   });
 
   it('goes on before a new task once answered, and a second answer is left out', () => {
@@ -318,7 +326,7 @@ describe('a blocked task', () => {
     p.send({ kind: 'answer', task: 1, text: 'Green' });
     p.finish(2);
     expect(p.task(1).step).toBe('build');
-    expect(p.last('say')?.say.text).toBe('Blue');
+    expect(p.last('say')?.say[0].text).toBe('Blue');
     expect(p.briefs(3)).toBe(0);
   });
 
@@ -363,7 +371,7 @@ describe('what you do', () => {
     p.done();
     p.send({ kind: 'message', task: 1, text: 'Also the title' });
     p.merged();
-    expect(p.checked()).toMatchObject([{ kind: 'say', say: { text: 'Also the title' } }]);
+    expect(p.checked()).toMatchObject([{ kind: 'say', say: [{ text: 'Also the title' }] }]);
     p.finish();
     expect(p.b.status).toBe('done');
   });
