@@ -14,7 +14,7 @@ use crate::theme::{Colors, Theme, kit, tokens};
 use crate::time::now_ms;
 
 // How wide the parts get.
-const COLUMN: Pixels = px(860.);
+pub(super) const COLUMN: Pixels = px(860.);
 // The most tasks at once the menu offers.
 const MOST: u32 = 5;
 const HEADER: Pixels = px(44.);
