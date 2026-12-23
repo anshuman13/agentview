@@ -493,8 +493,8 @@ fn lines(title: &'static str, lines: Vec<String>, c: &Colors) -> Option<Div> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::protocol::ScreenCompared;
+    use super::can_go_back;
+    use crate::protocol::{BuildScreen, DesignDifference, ScreenCompared};
 
     #[test]
     fn a_screen_without_a_difference_goes_back_only_with_a_note() {

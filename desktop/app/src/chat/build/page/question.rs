@@ -408,8 +408,8 @@ fn answer_box(answer: &BuildAnswer, button: Stateful<Div>, c: &Colors) -> Div {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::protocol::{BuildStep, BuildTask, CheckAsk};
+    use super::questions;
+    use crate::protocol::{BuildAct, BuildAnswer, BuildNeeds, BuildStep, BuildTask, BuildView, CheckAsk};
 
     #[test]
     fn only_the_first_answer_runs_the_new_check_command() {
