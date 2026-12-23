@@ -8,6 +8,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import no.pradhan.agentview.nativeapp.app.hub.cancelUnsent
 import no.pradhan.agentview.nativeapp.app.hub.drawnPrompt
 import no.pradhan.agentview.nativeapp.app.hub.takeBack
 import no.pradhan.agentview.nativeapp.chat.CHAT
@@ -76,10 +77,40 @@ class WaitingTest {
         assertEquals(listOf("a", "b"), after.items.map { it.id })
     }
 
-    @Test fun removePutsTheTextBackOnlyWhenItWasNotReadAndTheBoxIsEmpty() {
+    @Test fun removePutsTheTextInFrontOfWhatIsTypedUnlessItWasRead() {
         assertEquals("two", removed(draft = "", left = emptyList()))
-        assertEquals("typed since", removed(draft = "typed since", left = emptyList()))
-        assertEquals("", removed(draft = "", left = listOf(user("b", "two", queued = false).copy(alreadyRead = true))))
+        assertEquals("two\n\ntyped since", removed(draft = "typed since", left = emptyList()))
+        val read = listOf(user("b", "two", queued = false).copy(alreadyRead = true))
+        assertEquals("", removed(draft = "", left = read))
+        assertEquals("typed since", removed(draft = "typed since", left = read))
+    }
+
+    @Test fun removeKeepsTheFilesOfBothTexts() {
+        val shot = "[Image: /tmp/a.png] "
+        val plan = "[File: /tmp/b.pdf] "
+        assertEquals("two\n\ntyped $shot$plan", cancelled(draft = "typed $plan", text = "two $shot"))
+        assertEquals("typed $shot", cancelled(draft = "typed", text = shot))
+        assertEquals("two $plan", cancelled(draft = plan, text = "two"))
+    }
+
+    @Test fun removeOfAMessageThatNeverLeftThePhoneKeepsBothTexts() {
+        assertEquals("later", cancelled(draft = "", text = "later"))
+        assertEquals("later\n\ntyped since", cancelled(draft = "typed since", text = "later"))
+    }
+
+    // The box after Remove on a message written offline.
+    private fun cancelled(draft: String, text: String): String {
+        val fx = ChatFixture(readOnly = false)
+        try {
+            fx.show(emptyList())
+            fx.hub.outbox.add(Queued("b", CHAT, text, false, 0))
+            fx.hub.setDraft(CHAT, draft)
+            fx.hub.cancelUnsent("b", CHAT, text)
+            assertEquals(emptyList<Queued>(), fx.hub.outbox.items.value)
+            return fx.hub.draft(CHAT)
+        } finally {
+            fx.close()
+        }
     }
 
     // The box after Remove on message b, when the server then shows `left` of it.

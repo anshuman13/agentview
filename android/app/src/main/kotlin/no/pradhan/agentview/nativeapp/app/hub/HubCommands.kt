@@ -7,6 +7,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.text
+import no.pradhan.agentview.nativeapp.chat.composer.joinMarks
+import no.pradhan.agentview.nativeapp.chat.composer.splitMarks
 import no.pradhan.agentview.nativeapp.chat.lastModelKey
 import no.pradhan.agentview.nativeapp.chat.modelGroup
 import no.pradhan.agentview.nativeapp.chat.modelsKey
@@ -235,7 +237,7 @@ fun Hub.allowBlocked(id: String) = post(allowBlockedCmd(id), store.wanted)
 
 fun Hub.sendNow(id: String, chat: String, done: () -> Unit = {}) = post(sendNowCmd(id), chat) { done() }
 
-// Takes a waiting message back. Its text returns to the box when that is empty, unless the agent had read it by then.
+// Takes a waiting message back. Its text returns to the box, unless the agent had read it by then.
 fun Hub.takeBack(id: String, chat: String, text: String, done: () -> Unit = {}) = post(unqueueCmd(id), chat) { ok ->
     if (!ok || readOnly) return@post done()
     viewModelScope.launch {
@@ -257,9 +259,12 @@ fun Hub.cancelUnsent(id: String, chat: String, text: String) {
     backInBox(chat, text)
 }
 
+// In front of what is typed, with an empty line between them; the files of both stay.
 private fun Hub.backInBox(chat: String, text: String) {
-    if (draft(chat).isNotBlank()) return
-    setDraft(chat, text)
+    val typed = splitMarks(draft(chat))
+    val back = splitMarks(text)
+    val body = listOf(back.body.trimEnd(), typed.body).filter(String::isNotBlank).joinToString("\n\n")
+    setDraft(chat, joinMarks(body, back.marks + typed.marks))
     draftChanged.tryEmit(chat)
 }
 
