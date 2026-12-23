@@ -181,7 +181,7 @@ impl Preview {
     }
 }
 
-fn device_size(device: &str) -> (f32, f32) {
+pub fn device_size(device: &str) -> (f32, f32) {
     if device == "phone" { PHONE } else { DESKTOP }
 }
 

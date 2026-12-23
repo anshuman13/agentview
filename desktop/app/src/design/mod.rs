@@ -1,8 +1,9 @@
 // The Design page, the design system site in the window: an overview, the guidelines from `docs/design`, the tokens
 // in both themes and the shared view pieces with live demos. The nav has a search field; Up and Down move over it, Enter
 // opens. A narrow window shows either the overview or a page, not the nav beside it.
-// `preview.rs`, `pins.rs` and `step/` are not part of that page: they show the HTML an agent drew and tell where it was
-// clicked, and `step/` is the design of a build beside its chat.
+// `preview.rs`, `camera.rs`, `pins.rs` and `step/` are not part of that page: they show the HTML an agent drew, make a
+// picture of it and tell where it was clicked, and `step/` is the design of a build beside its chat.
+pub mod camera;
 mod charts;
 mod components;
 mod demos;
