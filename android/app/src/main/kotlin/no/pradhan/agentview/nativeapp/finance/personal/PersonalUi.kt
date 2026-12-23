@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.finance
+package no.pradhan.agentview.nativeapp.finance.personal
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +13,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.finance.Amount
+import no.pradhan.agentview.nativeapp.finance.FinancePage
+import no.pradhan.agentview.nativeapp.finance.NotUpdated
+import no.pradhan.agentview.nativeapp.finance.Waiting
+import no.pradhan.agentview.nativeapp.finance.dayText
+import no.pradhan.agentview.nativeapp.finance.factsMenu
+import no.pradhan.agentview.nativeapp.finance.kroner
 import no.pradhan.agentview.nativeapp.ui.CurveLine
 import no.pradhan.agentview.nativeapp.ui.FactRow
 import no.pradhan.agentview.nativeapp.ui.GroupHeading

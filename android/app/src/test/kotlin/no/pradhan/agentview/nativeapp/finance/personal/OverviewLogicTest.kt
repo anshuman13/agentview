@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.finance
+package no.pradhan.agentview.nativeapp.finance.personal
 
 import no.pradhan.agentview.nativeapp.finance.markets.WorldRow
 import no.pradhan.agentview.nativeapp.finance.markets.WorldSection

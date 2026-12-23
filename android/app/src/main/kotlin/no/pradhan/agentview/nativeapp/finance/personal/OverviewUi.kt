@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.finance
+package no.pradhan.agentview.nativeapp.finance.personal
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -8,6 +8,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
+import no.pradhan.agentview.nativeapp.finance.Account
+import no.pradhan.agentview.nativeapp.finance.Amount
+import no.pradhan.agentview.nativeapp.finance.BigNumber
+import no.pradhan.agentview.nativeapp.finance.Dots
+import no.pradhan.agentview.nativeapp.finance.FinancePage
+import no.pradhan.agentview.nativeapp.finance.HiddenNumber
+import no.pradhan.agentview.nativeapp.finance.NotUpdated
+import no.pradhan.agentview.nativeapp.finance.Waiting
+import no.pradhan.agentview.nativeapp.finance.dayText
+import no.pradhan.agentview.nativeapp.finance.kroner
+import no.pradhan.agentview.nativeapp.finance.localDay
 import no.pradhan.agentview.nativeapp.ui.BarPart
 import no.pradhan.agentview.nativeapp.ui.ChartEmpty
 import no.pradhan.agentview.nativeapp.ui.ChartSeries

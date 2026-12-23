@@ -7,6 +7,14 @@ import no.pradhan.agentview.nativeapp.finance.markets.WatchEntry
 import no.pradhan.agentview.nativeapp.finance.markets.WorldRow
 import no.pradhan.agentview.nativeapp.finance.markets.WorldSection
 import no.pradhan.agentview.nativeapp.finance.markets.WorldView
+import no.pradhan.agentview.nativeapp.finance.personal.Budget
+import no.pradhan.agentview.nativeapp.finance.personal.BudgetLine
+import no.pradhan.agentview.nativeapp.finance.personal.CashAccount
+import no.pradhan.agentview.nativeapp.finance.personal.Mortgage
+import no.pradhan.agentview.nativeapp.finance.personal.NetWorthSnapshot
+import no.pradhan.agentview.nativeapp.finance.personal.Pension
+import no.pradhan.agentview.nativeapp.finance.personal.PersonalData
+import no.pradhan.agentview.nativeapp.finance.personal.PersonalPage
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import java.time.Instant
 

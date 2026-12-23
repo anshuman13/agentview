@@ -36,6 +36,11 @@ import no.pradhan.agentview.nativeapp.finance.markets.marketsAsk
 import no.pradhan.agentview.nativeapp.finance.markets.marketsTime
 import no.pradhan.agentview.nativeapp.finance.markets.namedHoldings
 import no.pradhan.agentview.nativeapp.finance.markets.section
+import no.pradhan.agentview.nativeapp.finance.personal.MoneyPage
+import no.pradhan.agentview.nativeapp.finance.personal.OverviewLinks
+import no.pradhan.agentview.nativeapp.finance.personal.PersonalPage
+import no.pradhan.agentview.nativeapp.finance.personal.hiddenOverview
+import no.pradhan.agentview.nativeapp.finance.personal.overview
 import no.pradhan.agentview.nativeapp.finance.portfolio.PortfolioActs
 import no.pradhan.agentview.nativeapp.finance.portfolio.PortfolioList
 import no.pradhan.agentview.nativeapp.finance.portfolio.PortfolioView

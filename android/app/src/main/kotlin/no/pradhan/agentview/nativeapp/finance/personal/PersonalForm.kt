@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.finance
+package no.pradhan.agentview.nativeapp.finance.personal
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull

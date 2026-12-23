@@ -1,10 +1,5 @@
-package no.pradhan.agentview.nativeapp.finance
+package no.pradhan.agentview.nativeapp.finance.personal
 
-import android.content.Context
-import android.net.Uri
-import android.provider.OpenableColumns
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,18 +15,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.finance.finance
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
-import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
@@ -45,63 +34,6 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 
 private const val NAME_WEIGHT = 1.4f
-
-// Finance uploads: IB activity statement CSVs from the system picker, one by one,
-// each answered in a notice.
-private const val MAX_STATEMENT_BYTES = 20_000_000L
-
-internal fun messageOf(body: String) = runCatching {
-    protocolJson.parseToJsonElement(body).jsonObject["message"]?.jsonPrimitive?.contentOrNull
-}.getOrNull() ?: ""
-
-private fun displayName(ctx: Context, uri: Uri) = ctx.contentResolver.query(uri, null, null, null, null)?.use { c ->
-    if (!c.moveToFirst()) {
-        null
-    } else {
-        c.getColumnIndex(OpenableColumns.DISPLAY_NAME).let {
-            if (it >= 0) c.getString(it) else null
-        }
-    }
-} ?: uri.lastPathSegment ?: "statement.csv"
-
-@Composable
-fun rememberStatementUpload(hub: Hub, onDone: () -> Unit): () -> Unit {
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
-        if (uris.isEmpty()) return@rememberLauncherForActivityResult
-        if (hub.readOnly) {
-            hub.notify(READ_ONLY_SENT)
-            return@rememberLauncherForActivityResult
-        }
-        scope.launch {
-            val lines = uris.map { uri ->
-                val name = displayName(ctx, uri)
-                val bytes = withContext(Dispatchers.IO) {
-                    runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
-                }
-                when {
-                    bytes == null -> "$name: could not read the file"
-                    bytes.size > MAX_STATEMENT_BYTES -> "$name: larger than 20 MB"
-                    else -> hub.finance.upload(name, bytes).fold({ "$name: $it" }, { "$name: ${it.message}" })
-                }
-            }
-            hub.notify(lines.joinToString("\n"))
-            onDone()
-        }
-    }
-    return {
-        picker.launch(
-            arrayOf(
-                "text/csv",
-                "text/comma-separated-values",
-                "application/csv",
-                "text/plain",
-                "application/octet-stream"
-            )
-        )
-    }
-}
 
 // My finances edit sheet (web PersonalSheet): posts one change to the mini, then reloads the view. Refusals show
 // inline.

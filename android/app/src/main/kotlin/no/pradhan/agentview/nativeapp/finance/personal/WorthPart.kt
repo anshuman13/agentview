@@ -1,5 +1,9 @@
-package no.pradhan.agentview.nativeapp.finance
+package no.pradhan.agentview.nativeapp.finance.personal
 
+import no.pradhan.agentview.nativeapp.finance.Account
+import no.pradhan.agentview.nativeapp.finance.FinancePage
+import no.pradhan.agentview.nativeapp.finance.dayText
+import no.pradhan.agentview.nativeapp.finance.signedKroner
 import no.pradhan.agentview.nativeapp.ui.ChartPoint
 
 // What Overview says about your money, from the data the personal route already sends.

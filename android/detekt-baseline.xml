@@ -18,6 +18,7 @@
     <ID>CognitiveComplexMethod:CodexRows.kt$fun mergeIncoming(local: Row?, inc: Row): Row</ID>
     <ID>CognitiveComplexMethod:CodexSheets.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun AddSheet( hub: Hub, profile: String?, now: Long, onDismiss: () -&gt; Unit, onAdded: (String) -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:CodexStore.kt$CodexStore$private suspend fun attempt(): Exception?</ID>
+    <ID>CognitiveComplexMethod:PersonalSheet.kt$@Composable fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () -&gt; Unit, onSaved: () -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:Split.kt$fun split(items: List&lt;Row&gt;, profile: String?, now: Long): Split</ID>
     <ID>CognitiveComplexMethod:CodexWhen.kt$private fun parseRelative(text: String, r: MatchResult, now: Long): When?</ID>
     <ID>CognitiveComplexMethod:Components.kt$@Composable fun PageHeader( title: String, onBack: (() -&gt; Unit)? = null, subtitle: (@Composable () -&gt; Unit)? = null, serif: Boolean = false, onMenu: (() -&gt; Unit)? = null, trailing: String? = null, icon: String? = null, actions: @Composable RowScope.() -&gt; Unit = { } )</ID>
@@ -37,7 +38,6 @@
     <ID>CognitiveComplexMethod:FilesUi.kt$@Composable fun FilesScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:FinanceLogic.kt$fun financeText(data: FinanceData, now: Long): String</ID>
     <ID>CognitiveComplexMethod:FinanceLogic.kt$fun holdingRows(data: FinanceData, sort: String = "value"): List&lt;HoldingRow&gt;</ID>
-    <ID>CognitiveComplexMethod:FinanceSheets.kt$@Composable fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () -&gt; Unit, onSaved: () -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:Highlight.kt$LineScan$private fun keySyn(j: Int): Syn?</ID>
     <ID>CognitiveComplexMethod:Hub.kt$Hub$private fun handle(m: ServerMessage)</ID>
     <ID>CognitiveComplexMethod:HubCommands.kt$fun Hub.newChat( cwd: String? = null, model: String? = null, fork: String? = null, mode: String? = null, draft: String? = null, provider: String? = null, text: String? = null, onOpened: () -&gt; Unit = { } )</ID>
@@ -162,6 +162,7 @@
     <ID>CyclomaticComplexMethod:CodexRows.kt$fun mergeIncoming(local: Row?, inc: Row): Row</ID>
     <ID>CyclomaticComplexMethod:CodexSheets.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun AddSheet( hub: Hub, profile: String?, now: Long, onDismiss: () -&gt; Unit, onAdded: (String) -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:CodexStore.kt$CodexStore$private suspend fun attempt(): Exception?</ID>
+    <ID>CyclomaticComplexMethod:PersonalSheet.kt$@Composable fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () -&gt; Unit, onSaved: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:Split.kt$fun split(items: List&lt;Row&gt;, profile: String?, now: Long): Split</ID>
     <ID>CyclomaticComplexMethod:CodexWhen.kt$private fun parseRelative(text: String, r: MatchResult, now: Long): When?</ID>
     <ID>CyclomaticComplexMethod:Components.kt$@Composable fun PageHeader( title: String, onBack: (() -&gt; Unit)? = null, subtitle: (@Composable () -&gt; Unit)? = null, serif: Boolean = false, onMenu: (() -&gt; Unit)? = null, trailing: String? = null, icon: String? = null, actions: @Composable RowScope.() -&gt; Unit = { } )</ID>
@@ -178,7 +179,6 @@
     <ID>CyclomaticComplexMethod:FinanceLogic.kt$fun dividendsAndFees(data: FinanceData): DividendsAndFees</ID>
     <ID>CyclomaticComplexMethod:FinanceLogic.kt$fun financeText(data: FinanceData, now: Long): String</ID>
     <ID>CyclomaticComplexMethod:FinanceLogic.kt$fun holdingRows(data: FinanceData, sort: String = "value"): List&lt;HoldingRow&gt;</ID>
-    <ID>CyclomaticComplexMethod:FinanceSheets.kt$@Composable fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () -&gt; Unit, onSaved: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:Highlight.kt$LineScan$private fun keySyn(j: Int): Syn?</ID>
     <ID>CyclomaticComplexMethod:Highlight.kt$LineScan$private fun step(): Boolean?</ID>
     <ID>CyclomaticComplexMethod:Highlight.kt$LineScan$private fun wordSyn(word: String): Syn?</ID>
@@ -259,7 +259,7 @@
     <ID>LongMethod:ExtraRoutes.kt$@Composable fun ExtraContent( route: String, hub: Hub, st: CodexState, profile: String?, now: Long, actions: TaskActions, ops: CodexOps, chips: Set&lt;String&gt;, onChip: (String) -&gt; Unit, push: (String) -&gt; Unit, pop: () -&gt; Unit, onTask: (Row) -&gt; Unit, )</ID>
     <ID>LongMethod:FilesUi.kt$@Composable fun FileScreen( hub: Hub, path: String, onBack: () -&gt; Unit, diffFirst: Boolean = true, line: Int? = null, chat: String = hub.pageChat )</ID>
     <ID>LongMethod:FilesUi.kt$@Composable fun FilesScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
-    <ID>LongMethod:FinanceSheets.kt$@Composable fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () -&gt; Unit, onSaved: () -&gt; Unit)</ID>
+    <ID>LongMethod:PersonalSheet.kt$@Composable fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () -&gt; Unit, onSaved: () -&gt; Unit)</ID>
     <ID>LongMethod:RunReview.kt$@Composable fun RunReview(hub: Hub, run: ChatRun)</ID>
     <ID>LongMethod:SharedCasesTest.kt$SharedCasesTest$@Test fun workFold()</ID>
     <ID>LongMethod:StockUi.kt$@Composable fun StockScreen( hub: Hub, symbol: String, data: FinanceData, mine: Boolean, onBack: () -&gt; Unit, onWatched: () -&gt; Unit = { } )</ID>
@@ -507,7 +507,6 @@
     <ID>ModifierMissing:FilesUi.kt$FileScreen</ID>
     <ID>ModifierMissing:FilesUi.kt$FilesScreen</ID>
     <ID>ModifierMissing:FilesUi.kt$NumberedDiffView</ID>
-    <ID>ModifierMissing:FinanceSheets.kt$PersonalSheet</ID>
     <ID>ModifierMissing:FindInChat.kt$FindBar</ID>
     <ID>ModifierMissing:FindingsUi.kt$Findings</ID>
     <ID>ModifierMissing:InstrumentUi.kt$DetailScreen</ID>
@@ -518,6 +517,7 @@
     <ID>ModifierMissing:PagesUi.kt$CodeLine</ID>
     <ID>ModifierMissing:PagesUi.kt$PatchView</ID>
     <ID>ModifierMissing:Pending.kt$PendingList</ID>
+    <ID>ModifierMissing:PersonalSheet.kt$PersonalSheet</ID>
     <ID>ModifierMissing:PullsUi.kt$PullsScreen</ID>
     <ID>ModifierMissing:RunReview.kt$RunReview</ID>
     <ID>ModifierMissing:SettingsUi.kt$SettingsScreen</ID>
@@ -567,9 +567,9 @@
     <ID>MutableStateParam:StickyScroll.kt$stick</ID>
     <ID>NestedBlockDepth:CodeColorsTest.kt$CodeColorsTest$@Test fun languageIdsMatchTheSharedFixture()</ID>
     <ID>NestedBlockDepth:CodexStore.kt$CodexStore$suspend fun sync()</ID>
-    <ID>NestedBlockDepth:FinanceSheets.kt$private fun displayName(ctx: Context, uri: Uri)</ID>
     <ID>NestedBlockDepth:SeriesLogic.kt$fun openQuestions(meetings: List&lt;Row&gt;, now: Long): List&lt;Question&gt;</ID>
     <ID>NestedBlockDepth:ShellTokens.kt$fun shellTokens(src: String): List&lt;ShellSpan&gt;</ID>
+    <ID>NestedBlockDepth:StatementUpload.kt$private fun displayName(ctx: Context, uri: Uri)</ID>
     <ID>NestedBlockDepth:Steps.kt$private fun itemsFrom( events: List&lt;ChatEvent&gt;, results: Map&lt;String, ChatEvent&gt;, children: Map&lt;String, List&lt;ChatEvent&gt;&gt;, resumed: Map&lt;String, Long&gt;, progress: Map&lt;String, String&gt;, open: Set&lt;String&gt; = emptySet() ): List&lt;Item&gt;</ID>
     <ID>NestedBlockDepth:TermLogic.kt$TermScreen$fun write(data: String)</ID>
     <ID>NestedBlockDepth:TermLogic.kt$TermScreen$private fun sgr(params: List&lt;Int&gt;)</ID>
@@ -577,8 +577,8 @@
     <ID>NestedBlockDepth:TravelLogic.kt$fun tripText(t: Trip, receipts: List&lt;Receipt&gt;): String</ID>
     <ID>NestedBlockDepth:WorkFold.kt$private fun workOf(items: List&lt;Item&gt;, span: Span): Work</ID>
     <ID>ParameterNaming:CodexSheets.kt$onAdded</ID>
-    <ID>ParameterNaming:FinanceSheets.kt$onSaved</ID>
     <ID>ParameterNaming:InstrumentUi.kt$onWatched</ID>
+    <ID>ParameterNaming:PersonalSheet.kt$onSaved</ID>
     <ID>ParameterNaming:PullsUi.kt$onChanged</ID>
     <ID>ParameterNaming:SearchSheet.kt$onAdded</ID>
     <ID>ParameterNaming:StockUi.kt$onWatched</ID>

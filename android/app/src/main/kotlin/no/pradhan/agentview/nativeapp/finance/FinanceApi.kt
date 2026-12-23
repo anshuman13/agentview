@@ -16,6 +16,7 @@ import no.pradhan.agentview.nativeapp.finance.markets.parseMarket
 import no.pradhan.agentview.nativeapp.finance.markets.parseOpened
 import no.pradhan.agentview.nativeapp.finance.markets.parseStock
 import no.pradhan.agentview.nativeapp.finance.markets.parseWorld
+import no.pradhan.agentview.nativeapp.finance.personal.parsePersonal
 import no.pradhan.agentview.nativeapp.net.Api
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.enc
@@ -82,3 +83,7 @@ internal class FinanceApi(private val api: Api) {
 }
 
 internal val Hub.finance get() = FinanceApi(api)
+
+private fun messageOf(body: String) = runCatching {
+    protocolJson.parseToJsonElement(body).jsonObject["message"]?.jsonPrimitive?.contentOrNull
+}.getOrNull() ?: ""

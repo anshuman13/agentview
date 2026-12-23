@@ -23,12 +23,10 @@ import no.pradhan.agentview.nativeapp.finance.HiddenNumber
 import no.pradhan.agentview.nativeapp.finance.NotUpdated
 import no.pradhan.agentview.nativeapp.finance.SERIES_RANGES
 import no.pradhan.agentview.nativeapp.finance.Waiting
-import no.pradhan.agentview.nativeapp.finance.changeSince
 import no.pradhan.agentview.nativeapp.finance.dividendsAndFees
 import no.pradhan.agentview.nativeapp.finance.finance
 import no.pradhan.agentview.nativeapp.finance.holdingRows
 import no.pradhan.agentview.nativeapp.finance.kroner
-import no.pradhan.agentview.nativeapp.finance.lineChange
 import no.pradhan.agentview.nativeapp.finance.localDay
 import no.pradhan.agentview.nativeapp.finance.markets.INDEX_SYMBOLS
 import no.pradhan.agentview.nativeapp.finance.markets.Line
@@ -42,6 +40,8 @@ import no.pradhan.agentview.nativeapp.finance.markets.sectorShares
 import no.pradhan.agentview.nativeapp.finance.markets.taxEstimate
 import no.pradhan.agentview.nativeapp.finance.markets.tradeGapNote
 import no.pradhan.agentview.nativeapp.finance.nokText
+import no.pradhan.agentview.nativeapp.finance.personal.changeSince
+import no.pradhan.agentview.nativeapp.finance.personal.lineChange
 import no.pradhan.agentview.nativeapp.finance.slices
 import no.pradhan.agentview.nativeapp.finance.statTone
 import no.pradhan.agentview.nativeapp.finance.summary
