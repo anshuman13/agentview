@@ -103,6 +103,7 @@ const hostile = {
     diagram.events[2],
   ],
 };
+chat.session.tree = { branch: 'fix-login', dirty: 2 };
 const empty = {
   ...chat,
   status: 'Idle',

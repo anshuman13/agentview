@@ -222,6 +222,7 @@ impl Render for StatusBar {
             .next()
             .unwrap_or_default()
             .to_string();
+        let branch = head::branch_text(session);
         let linked = store.linked;
         let live = store.chats.live.iter().find(|l| l.id == store.chat_id());
         let (text, tone) = if !store.linked {
@@ -309,6 +310,7 @@ impl Render for StatusBar {
                 .text_color(c.fg)
                 .child(Self::icon("folder", c.fg))
                 .child(project)
+                .children(branch.map(|b| div().text_color(c.fg_muted).child(b)))
                 .tip(cwd)
                 .on_click(cx.listener(|s, _, _, cx| s.sidebar.update(cx, |b, cx| b.show_sessions(cx))))
         });

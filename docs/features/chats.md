@@ -58,7 +58,7 @@ Redacted blocks arrive empty and Codex chats send none.
   which sends the last prompt again, not a message that waits. A build that tries again by itself has no Retry (`transcript/retry.rs`)
 - **Empty chat** (`start.rs`): the box in the middle of the page, the project's name over it and three texts to start from
   under it, and nothing else. A click on a text puts it in the box; they hide once something is typed
-- **Header**: the title on one line, in full in its tooltip, and for a chat started from another one a back arrow with
+- **Header**: the title on one line, in full in its tooltip, the [branch](#a-worktree-per-chat) at its right, and for a chat started from another one a back arrow with
   "Started from <title>"
 - **Permission card** (`composer/ask.rs`): the command, an edit's path with its removed and added lines, a new file's path and text
   (`changes` in `composer/pending.rs`, `Snippet` in `diff/`), or each input of any other tool, up to 8 lines and then Show all. A
@@ -165,7 +165,7 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 
 ## Phone transcript
 
-- The header is one line: Back, the title over "Working · project" and the menu: New chat, Find in chat, Review changes when there are some, the
+- The header is one line: Back, the title over "Working · project · branch" and the menu: New chat, Find in chat, Review changes when there are some, the
   pull request when there is one, Chat settings and Archive. A ring with the context used is there only from 80%, and a tap on
   it opens Chat settings. A build has [its own line, menu entries and two views](runs.md) there. At most one more row sits under it: offline. Archive and Close chat go Back from the chat
 - Inside a turn whose prompt starts above the screen, the prompt takes the place of the state and project line, and a tap
@@ -263,6 +263,34 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 - `@chat:<session id>` in a prompt adds that chat's transcript path, so Claude can read it. The phone composer lists the
   chats after `@chat:`
 - An upload is marked `[Image: path]` or `[File: path]` by its type; the server refuses files over 50 MB
+
+## A worktree per chat
+
+A new chat in a git project works in a git worktree and branch of its own (`server/src/workspace/chatTree.ts`), so chats do
+not change each other's files. It holds for every git project except Mekk's own repo, where only the main checkout
+compiles Rust. Chats from before this, folders outside git and chats started in a worktree stay where they are.
+
+- **When it is made**: Claude and OpenRouter chats get it at the first edit, so a chat that only asks makes none. Claude's
+  edit hook refuses a write to the shared checkout and names the worktree's path. A shell command runs in the worktree unless
+  every part of it is known to only read (`agent/readsOnly.ts`), and one that names the shared checkout is refused
+  (`agent/claude/mcp/treeHooks.ts`). Codex does not say beforehand what a command writes, so it gets the worktree at its first prompt in a mode
+  that can write, and its sandbox keeps the shared checkout read-only. A build has one from the start, and `/build` typed in a chat
+  goes on in a copy of that chat
+- **Not caught**: a script or MCP server that writes to the shared checkout by a path of its own, and edits to other repos
+- **Where**: branch `chat/<title>-<time>` from the default branch, with commits not pushed yet when it has any. Paseo makes it for a repo
+  that is one of its projects, else it is `.tries/<repo>-<title>` beside the repo. The chat may rename the branch
+- **Ready to work** (`readyTree.ts`): untracked settings such as `.env` are copied, `node_modules` is an APFS clone (25,000 files in 0.2 s,
+  no extra space), `uv sync` makes the Python environment, and an ignored `.mekk` or `.agentview` is a link, so specs stay in the project
+- **Uncommitted changes in the shared checkout** stay there; the chat is told how many files there are
+- **When the work is done** the chat commits, rebases onto the default branch, runs the checks and pushes the way the project's
+  rules say. A finished build is asked to do the same
+- **Removed** once its work is on the default branch or its pull request has merged, nothing is uncommitted and the chat has been quiet for 30
+  minutes. The next edit makes a new one. Deleting the chat removes it at once: uncommitted files are
+  committed to its branch first, and a branch that is not merged is kept, so a chat taken back from the Bin goes on from it
+- **Forks and /subtask copies** get their own, from their parent's last commit
+- **What shows**: the header has the branch with "3 uncommitted" or "2 not merged", or "main, shared folder" (`chat-tree.json`). Explorer, Source
+  Control, the diff and new terminals follow the worktree; a terminal from before says which folder it is in
+- A worktree that cannot be made leaves the chat in the shared folder, with a line that says why
 
 ## New chat, fork and rewind
 

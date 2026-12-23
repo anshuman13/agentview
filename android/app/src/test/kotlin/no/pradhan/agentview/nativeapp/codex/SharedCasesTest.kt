@@ -28,6 +28,7 @@ import no.pradhan.agentview.nativeapp.app.shownFeature
 import no.pradhan.agentview.nativeapp.app.splitText
 import no.pradhan.agentview.nativeapp.chat.START_MODES
 import no.pradhan.agentview.nativeapp.chat.agents.elapsed
+import no.pradhan.agentview.nativeapp.chat.branchText
 import no.pradhan.agentview.nativeapp.chat.build.BuildCardOpen
 import no.pradhan.agentview.nativeapp.chat.build.BuildCardResume
 import no.pradhan.agentview.nativeapp.chat.build.buildCard
@@ -182,6 +183,7 @@ import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.BinnedSession
 import no.pradhan.agentview.nativeapp.net.Capabilities
 import no.pradhan.agentview.nativeapp.net.ChatEvent
+import no.pradhan.agentview.nativeapp.net.ChatTree
 import no.pradhan.agentview.nativeapp.net.Connector
 import no.pradhan.agentview.nativeapp.net.Finding
 import no.pradhan.agentview.nativeapp.net.LiveAgent
@@ -1020,6 +1022,13 @@ class SharedCasesTest {
                 draft to c.nullable("first")?.jsonPrimitive?.content,
                 startTexts(m, c.nullable("text")?.jsonPrimitive?.content)
             )
+        }
+    }
+
+    @Test fun chatTrees() {
+        for (c in cases("chat-tree")) {
+            val tree = protocolJson.decodeFromJsonElement(ChatTree.serializer(), c.getValue("tree"))
+            assertEquals(c.str("name"), c.str("text"), branchText(tree))
         }
     }
 

@@ -390,7 +390,12 @@ data class SessionInfo(
     val readOnly: Boolean = false,
     // The waiting messages stay until Send now, or until a usage limit resets.
     val queueHeld: QueueHeld? = null,
+    val tree: ChatTree? = null,
 )
+
+// shared/protocol.ts ChatTreeInfo: the branch the chat's edits go to, in its own worktree or the shared folder.
+@Serializable
+data class ChatTree(val branch: String = "", val shared: Boolean = false, val dirty: Int = 0, val ahead: Int = 0)
 
 @Serializable
 data class QueueHeld(val until: Long? = null)

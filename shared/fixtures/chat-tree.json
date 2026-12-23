@@ -1,0 +1,7 @@
+[
+  {"name": "own branch, all merged", "tree": {"branch": "chat/fix-till"}, "text": "chat/fix-till"},
+  {"name": "uncommitted files come first", "tree": {"branch": "chat/fix-till", "dirty": 3, "ahead": 2}, "text": "chat/fix-till · 3 uncommitted"},
+  {"name": "commits to merge", "tree": {"branch": "chat/fix-till", "ahead": 2}, "text": "chat/fix-till · 2 not merged"},
+  {"name": "no worktree", "tree": {"branch": "main", "shared": true}, "text": "main, shared folder"},
+  {"name": "no commit checked out by name", "tree": {"branch": "HEAD"}, "text": "no branch"}
+]

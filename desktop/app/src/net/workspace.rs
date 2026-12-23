@@ -27,6 +27,8 @@ pub struct Worktree {
     pub name: String,
     pub cwd: String,
     pub dirty: u32,
+    // The number of its merged pull request.
+    pub merged: Option<u64>,
     pub last_active: f64,
 }
 

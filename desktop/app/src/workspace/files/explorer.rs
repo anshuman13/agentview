@@ -119,9 +119,10 @@ impl Explorer {
         }
     }
 
-    pub fn set_root(&mut self, cwd: &str, cx: &mut Context<Self>) {
-        self.cwd = cwd.trim_end_matches('/').to_owned();
-        let name = self.cwd.rsplit('/').next().unwrap_or(cwd).to_owned();
+    // The files are in `dir`, the chat's worktree or its folder; the title is the project's name.
+    pub fn set_root(&mut self, cwd: &str, dir: &str, cx: &mut Context<Self>) {
+        self.cwd = dir.trim_end_matches('/').to_owned();
+        let name = cwd.trim_end_matches('/').rsplit('/').next().unwrap_or(cwd).to_owned();
         if name != self.root {
             self.root = name;
             cx.notify();

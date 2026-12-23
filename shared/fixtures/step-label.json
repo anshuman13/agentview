@@ -1,5 +1,7 @@
 [
   {"name": "read in the repo", "tool": "Read", "input": {"file_path": "/r/src/a.ts"}, "cwd": "/r", "verb": "Read", "object": "src/a.ts", "tone": "read"},
+  {"name": "read in the chat's worktree", "tool": "Read", "input": {"file_path": "/w/.tries/r-fix-1/src/a.ts"}, "cwd": "/w/r", "verb": "Read", "object": "src/a.ts", "tone": "read"},
+  {"name": "read in a Paseo worktree", "tool": "Read", "input": {"file_path": "/me/.paseo/worktrees/ab12/fix-1/src/a.ts"}, "cwd": "/w/r", "verb": "Read", "object": "src/a.ts", "tone": "read"},
   {"name": "git without a description", "tool": "Bash", "input": {"command": "  git status\ngit log"}, "cwd": "/r", "verb": "Checked", "object": "git status", "cmd": "  git status\ngit log", "tone": "run"},
   {"name": "setup steps are skipped", "tool": "Bash", "input": {"command": "cd /r && export A=1 && git diff --stat"}, "cwd": "/r", "verb": "Looked at", "object": "the changes", "cmd": "cd /r && export A=1 && git diff --stat", "tone": "run"},
   {"name": "a package script", "tool": "Bash", "input": {"command": "PATH=/x:$PATH bun run check:rust 2>&1 | tail -3"}, "cwd": "/r", "verb": "Ran", "object": "check:rust", "cmd": "PATH=/x:$PATH bun run check:rust 2>&1 | tail -3", "tone": "run"},

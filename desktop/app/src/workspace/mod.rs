@@ -27,6 +27,8 @@ pub enum Pane {
 pub struct Workspace {
     store: Entity<Store>,
     chat: String,
+    // Where the chat's files are: its worktree, or its folder.
+    dir: String,
     pub pane: Pane,
     pub explorer: Entity<Explorer>,
     pub search: Entity<Search>,
@@ -153,6 +155,7 @@ impl Workspace {
         Self {
             store,
             chat: String::new(),
+            dir: String::new(),
             pane: Pane::Explorer,
             explorer,
             search,
@@ -216,20 +219,33 @@ impl Workspace {
     // A new chat folder resets the tree and search, and the editor shows that chat's tabs.
     fn follow_chat(&mut self, cx: &mut Context<Self>) {
         let id = self.store.read(cx).chat_id().to_owned();
-        if id.is_empty() || id == self.chat {
+        if id.is_empty() {
             return;
         }
-        self.chat = id.clone();
-        let cwd = self
+        let (cwd, dir) = self
             .store
             .read(cx)
             .chats
             .rows()
             .find(|c| c.id == id)
-            .map(|c| c.cwd.clone())
+            .map(|c| (c.cwd.clone(), c.work_dir.clone().unwrap_or_else(|| c.cwd.clone())))
             .unwrap_or_default();
+        let moved = dir != self.dir;
+        self.dir = dir.clone();
+        if id == self.chat {
+            // The chat's worktree was made or removed, so the same page shows other files.
+            if moved {
+                self.explorer.update(cx, |e, cx| {
+                    e.set_root(&cwd, &dir, cx);
+                    e.refresh(cx)
+                });
+                self.changes.update(cx, |c, cx| c.refresh(cx));
+            }
+            return;
+        }
+        self.chat = id.clone();
         self.explorer.update(cx, |e, cx| {
-            e.set_root(&cwd, cx);
+            e.set_root(&cwd, &dir, cx);
             e.set_chat(&id, cx)
         });
         self.search.update(cx, |s, cx| s.set_chat(&id, cx));

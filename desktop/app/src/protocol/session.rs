@@ -120,6 +120,8 @@ pub struct LiveChat {
     pub spawned_by: Option<String>,
     #[serde(default)]
     pub cwd: String,
+    // The chat's own worktree; the file and git routes use it.
+    pub work_dir: Option<String>,
     #[serde(default)]
     pub title: String,
     #[serde(default)]

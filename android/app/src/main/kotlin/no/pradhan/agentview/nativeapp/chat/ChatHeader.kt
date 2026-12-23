@@ -47,10 +47,14 @@ import no.pradhan.agentview.nativeapp.chat.work.OverLine
 import no.pradhan.agentview.nativeapp.chat.work.ViewSwitch
 import no.pradhan.agentview.nativeapp.chat.work.buildStand
 import no.pradhan.agentview.nativeapp.chat.work.rememberMinutes
+import no.pradhan.agentview.nativeapp.net.ChatTree
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.ops.prStripMeta
+import no.pradhan.agentview.nativeapp.sessions.Workspace
 import no.pradhan.agentview.nativeapp.sessions.chatPlace
+import no.pradhan.agentview.nativeapp.sessions.folderKey
+import no.pradhan.agentview.nativeapp.sessions.folderName
 import no.pradhan.agentview.nativeapp.sessions.groupByRepo
 import no.pradhan.agentview.nativeapp.sessions.newChatChoices
 import no.pradhan.agentview.nativeapp.ui.IconBtn
@@ -153,7 +157,7 @@ private fun FullHeader(
         } else {
             IconBtn("arrow-left", "Back", onBack, tint = av.fg)
         }
-        HeaderTitle(hub, live, session, panels, chatPlace(ws, cwd), facts, Modifier.weight(1f))
+        HeaderTitle(hub, live, session, panels, headerPlace(ws, cwd, session?.tree), facts, Modifier.weight(1f))
         val view = facts.build?.view
         if (view != null) {
             ViewSwitch(view, facts.build.onView)
@@ -238,6 +242,23 @@ internal fun NewChatFromHeader(hub: Hub, cwd: String, onDismiss: () -> Unit) {
     val ws by hub.workspace.collectAsStateWithLifecycle()
     val (here, choices) = newChatChoices(groupByRepo(chats, ws), ws, cwd)
     NewChatSheet(hub, null, choices, onDismiss = onDismiss, initial = here)
+}
+
+// The project and the branch the chat's edits go to.
+private fun headerPlace(ws: Workspace, cwd: String, tree: ChatTree?) = if (tree == null) {
+    chatPlace(ws, cwd)
+} else {
+    "${folderName(folderKey(cwd, ws.repos, ws.trees))} \u00b7 ${branchText(tree)}"
+}
+
+internal fun branchText(tree: ChatTree): String {
+    val branch = if (tree.branch == "HEAD") "no branch" else tree.branch
+    return when {
+        tree.shared -> "$branch, shared folder"
+        tree.dirty > 0 -> "$branch \u00b7 ${tree.dirty} uncommitted"
+        tree.ahead > 0 -> "$branch \u00b7 ${tree.ahead} not merged"
+        else -> branch
+    }
 }
 
 // State and project on one line: "Working \u00b7 demo". A build has "Working \u00b7 6 of 12 \u00b7 1h 57m".

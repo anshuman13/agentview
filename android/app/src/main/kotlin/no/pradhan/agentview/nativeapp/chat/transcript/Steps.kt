@@ -127,8 +127,11 @@ fun relPath(p: String, cwd: String): String = when {
     cwd.isEmpty() -> p
     p == cwd -> "."
     p.startsWith("$cwd/") -> p.substring(cwd.length + 1)
-    else -> p
+    else -> IN_WORKTREE.find(p)?.let { p.substring(it.range.last + 1) } ?: p
 }
+
+// The top of a chat's worktree: `.tries/<name>` beside the repo, or one of Paseo's.
+private val IN_WORKTREE = Regex("^.*?/(?:\\.tries/[^/]+|\\.paseo/worktrees/[^/]+/[^/]+)/(?=.)")
 
 fun duration(ms: Long): String = when {
     ms < SECOND_MS -> ""

@@ -199,13 +199,22 @@ pub fn plan(old: &[Row], new: &[Row]) -> Option<Vec<(Range<usize>, usize)>> {
 }
 
 // A tool step's muted tool name and the text after it.
+// A path inside a chat's worktree, from the worktree's top: `.tries/<name>` beside the repo, or one of Paseo's.
+fn in_worktree(p: &str) -> Option<&str> {
+    let (rest, levels) = match p.split_once("/.tries/") {
+        Some((_, r)) => (r, 1),
+        None => (p.split_once("/.paseo/worktrees/")?.1, 2),
+    };
+    rest.splitn(levels + 1, '/').nth(levels).filter(|r| !r.is_empty())
+}
+
 pub fn step_label(name: &str, input: &serde_json::Value, summary: &str, cwd: &str) -> (String, String) {
     let s = |k: &str| input.get(k).and_then(|v| v.as_str()).unwrap_or_default();
     let rel = |p: &str| {
         let base = cwd.trim_end_matches('/');
         match p.strip_prefix(base).and_then(|r| r.strip_prefix('/')) {
             Some(r) if !base.is_empty() && !r.is_empty() => r.to_owned(),
-            _ => p.to_owned(),
+            _ => in_worktree(p).unwrap_or(p).to_owned(),
         }
     };
     if let Some(rest) = name.strip_prefix("mcp__") {

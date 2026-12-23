@@ -112,6 +112,10 @@ mod tests {
     fn command_cases() {
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/step-label.json");
         let cases: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for c in cases.iter().filter(|c| c["tool"] == "Read") {
+            let got = step_label("Read", &c["input"], "", c["cwd"].as_str().unwrap()).1;
+            assert_eq!(got, c["object"].as_str().unwrap(), "{}", c["name"]);
+        }
         let commands: Vec<&Value> = cases.iter().filter(|c| c["tool"] == "Bash").collect();
         assert!(!commands.is_empty());
         let mut wrong = Vec::new();

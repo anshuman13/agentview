@@ -268,6 +268,25 @@ pub fn started_from(
     Some((id.to_owned(), format!("Started from {title}")))
 }
 
+// Where the chat's edits go: its worktree's branch with what is left to do there, or the shared folder's branch.
+pub fn branch_text(s: &SessionInfo) -> Option<String> {
+    let tree = s.rest.get("tree")?;
+    let branch = match tree.get("branch")?.as_str()? {
+        "HEAD" => "no branch",
+        b => b,
+    };
+    let count = |key: &str| tree.get(key).and_then(Value::as_u64).filter(|n| *n > 0);
+    Some(if tree.get("shared") == Some(&Value::Bool(true)) {
+        format!("{branch}, shared folder")
+    } else if let Some(n) = count("dirty") {
+        format!("{branch} · {n} uncommitted")
+    } else if let Some(n) = count("ahead") {
+        format!("{branch} · {n} not merged")
+    } else {
+        branch.to_owned()
+    })
+}
+
 pub fn header(store: &Entity<Store>, saved: &[SavedSession], c: &Colors, cx: &App) -> AnyElement {
     let chats = &store.read(cx).chats;
     let me = chats.live.iter().find(|l| l.id == chats.session.id);
@@ -314,7 +333,24 @@ pub fn header(store: &Entity<Store>, saved: &[SavedSession], c: &Colors, cx: &Ap
                     .text_color(c.fg_strong)
                     .child(title),
             ),
-        );
+        )
+        .children(branch_text(&chats.session).map(|text| {
+            let folder = chats.session.rest.get("workDir").and_then(Value::as_str);
+            let folder = folder.or(chats.session.cwd.as_deref()).unwrap_or_default().to_owned();
+            div()
+                .id("chat-branch")
+                .debug_selector(|| "chat-branch".into())
+                .flex()
+                .items_center()
+                .gap(tokens::SPACE_4)
+                .max_w(relative(0.5))
+                .min_w_0()
+                .text_size(tokens::TEXT_SMALL)
+                .text_color(c.fg_muted)
+                .child(icon("git-branch", px(14.), c.fg_muted))
+                .child(div().truncate().child(text))
+                .tip(folder)
+        }));
     div()
         .flex()
         .flex_col()
@@ -341,4 +377,22 @@ pub fn header(store: &Entity<Store>, saved: &[SavedSession], c: &Colors, cx: &Ap
             )
         })
         .into_any_element()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{SessionInfo, branch_text};
+    use serde_json::Value;
+
+    #[test]
+    fn the_branch_line_follows_the_shared_cases() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/chat-tree.json");
+        let cases: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for case in cases {
+            let mut s = SessionInfo::default();
+            s.rest.insert("tree".into(), case["tree"].clone());
+            assert_eq!(branch_text(&s).as_deref(), case["text"].as_str(), "{}", case["name"]);
+        }
+        assert_eq!(branch_text(&SessionInfo::default()), None);
+    }
 }

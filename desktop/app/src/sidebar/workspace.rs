@@ -363,7 +363,10 @@ impl Render for WorkspaceView {
                             format!("ws-tree-{}", w.id).into(),
                             parts::chat_state(None, &c).child(icon("git-branch", px(16.), c.fg_muted)),
                             w.name.rsplit('/').next().unwrap_or(&w.name),
-                            None,
+                            match w.dirty {
+                                0 => w.merged.map(|_| "Merged".to_owned()),
+                                n => Some(format!("{n} uncommitted")),
+                            },
                             ago(now - w.last_active),
                             &c,
                         )

@@ -114,6 +114,8 @@ and each session reports its driver's capabilities, so another provider can be a
 
 **Rust compiles in one place, in memory where a Mac asks for it.** Only the main checkout compiles, since each worktree would write gigabytes of its own, and total writes are what wears an SSD. The memory disk needs the file `~/.mekk/ram-target`, because it takes up to 10 GB of memory (22 Dec 2026).
 
+**Every chat in a git project has its own worktree.** For every project and with no switch, made at the first edit, or at the first prompt on Codex, whose sandbox needs the folder before the turn. Unmerged work is never removed by itself. Mekk's own repo is left out until worktrees can compile Rust cheaply (23 Dec 2026).
+
 **The accent is ink, and red means failed.** Pink links and switches read as failed beside a red-pink error, and blue on running work took colour from what needs you. Colour is now only for a state, a profile, a chart or code (23 Dec 2026).
 
 **The assistant is called Mordin.** Texts, notifications, prompts and docs say Mordin where they said Codex or the hub, because Codex is also the name of OpenAI's agent. Ids, routes, tables, file names and launch agents keep the old names, and so does the error text "Assistant hub unreachable", which older apps match (23 Dec 2026).

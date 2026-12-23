@@ -33,13 +33,13 @@ bottom, and the terminal opens over it.
   runs or waits on you, or that started one that does, also when a search hides that one (`deletable` in
   `sidebar/projects.rs`). It takes the builds a chat started with it; on such a build it takes only that one
 - **Workspace view**: the title with Start a chat in a folder and New chat here, a search, and Work or Personal when both
-  have repos. Then each repo, with its colour on the icon, its branch chip, New chat in this folder, its worktrees and 7
+  have repos. Then each repo, with its colour on the icon, its branch chip, New chat in this folder, its worktrees with "2 uncommitted" or "Merged", and 7
   chats before Show all. The chats look and sort as in Sessions
 - **Editor, Source Control and GitHub**: see [Editor](editor.md) and [Workspace](workspace.md). In a window too narrow
   for the editor and the chat, the chat beside the editor is hidden
 - **Terminal** (⌘J): a panel in the open chat's folder. Its bar has the tabs, New and Close, which closes the shown
   terminal and with the last one the panel. A click on the bar folds it
-- **Status bar**: the chat's folder (shows Sessions) and turn state on the left, with the turn's time while it works. The
+- **Status bar**: the chat's folder and branch (shows Sessions) and turn state on the left, with the turn's time while it works. The
   state opens the chat, or Settings, Macs while there is no connection. On the right the update item, running chats (shows
   Sessions), how many need you (opens the next one, as ⇧⌘N) and the usage of the chat's account, which opens Usage. Usage
   is the fuller of the 5 hour and week limits; its tip has both, when they reset and when the prompt cache runs out
@@ -166,7 +166,7 @@ The rules both clients or the server apply:
   (`server/src/agent/claude/sessions/bin.ts`). Hours left follow `shared/fixtures/bin-left.json`
 - **Auto-archive**: once an hour the server archives every chat idle for 7 days (`ARCHIVE_MS`), except pinned chats,
   open chats that run or wait on you, and the latest row of each folder (`autoArchive.ts`)
-- **Worktrees**: deleting a chat removes the git worktrees its helper subagents ran in, changes and all; a helper's
+- **Worktrees**: deleting a chat removes [its own worktree](chats.md#a-worktree-per-chat) and the ones its helper subagents ran in, changes and all; a helper's
   branch goes too unless it has commits the checkout lacks
 - **Pins** are kept in `~/.mekk/pins.json`, so every device sees them. A binned chat keeps its pin until it is
   deleted for good
