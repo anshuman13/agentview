@@ -75,6 +75,9 @@ pub struct ScopeGroup {
     pub group: Group,
 }
 
+// The hub's stamp, the query, and the scope with its rows shown.
+type Asked = ((u64, i64), String, &'static str, usize);
+
 pub struct HubSearch {
     hub: Entity<Hub>,
     pub focus: FocusHandle,
@@ -88,8 +91,7 @@ pub struct HubSearch {
     recent: Entity<Recents>,
     heard: Entity<Heard>,
     decided: Memo<(u64, i64), Vec<decisions::Group>>,
-    // By the hub's stamp, the query, and the scope with its rows shown.
-    found: Memo<((u64, i64), String, &'static str, usize), Results>,
+    found: Memo<Asked, Results>,
     _remembering: Option<Task<()>>,
     _subs: Vec<Subscription>,
 }
