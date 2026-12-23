@@ -1,8 +1,6 @@
 package no.pradhan.agentview.nativeapp.app
 
 import no.pradhan.agentview.nativeapp.app.hub.RunningNote
-import no.pradhan.agentview.nativeapp.app.hub.keptAsks
-import no.pradhan.agentview.nativeapp.app.hub.knownAsk
 import no.pradhan.agentview.nativeapp.app.hub.repostRunning
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import org.junit.Assert.assertEquals
@@ -26,14 +24,6 @@ class ExtrasLogicTest {
         assertEquals(true, repostRunning(notes, notes, 0L, RUNNING_TIMEOUT_MS / 3))
         // A disconnect clears the notes, which differ from the ones shown.
         assertEquals(true, repostRunning(emptyList(), notes, 0L, 10L))
-    }
-
-    @Test fun permissionIdIsFetchedAgainWhenTheRequestCountChanges() {
-        val asks = mapOf("a" to (2 to "p1"), "b" to (1 to "p2"))
-        val a2 = RunningNote("a", "Fix tests", "Working", 5L, 2)
-        assertEquals("p1", knownAsk(asks, a2))
-        assertNull(knownAsk(asks, a2.copy(pending = 1)))
-        assertEquals(setOf("a"), keptAsks(asks, listOf(a2, RunningNote("b", "Fix tests", "Working", 5L, 0))).keys)
     }
 
     @Test fun mutedChatSkipsFinishedButNotApproval() {

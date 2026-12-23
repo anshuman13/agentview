@@ -249,9 +249,9 @@ class Notifier(private val app: Application) {
 
     private fun runningId(chat: String) = (RUNNING_CHANNEL + chat).hashCode()
 
-    // One ongoing, silent notification per running chat: title, status, elapsed time and Stop, or Allow and Deny for a
-    // permission request.
-    // The actions answer under their own id, so a failed one does not replace the notification.
+    // One ongoing, silent notification per running chat: title, status, elapsed time and Stop. One that waits
+    // for you has no buttons, since there is no room for what is asked.
+    // Stop answers under its own id, so a failed one does not replace the notification.
     @android.annotation.SuppressLint("MissingPermission")
     fun running(notes: List<RunningNote>) {
         val active = if (granted()) notes else emptyList()
@@ -277,19 +277,8 @@ class Notifier(private val app: Application) {
                 .setSilent(true)
                 .setCategory(NotificationCompat.CATEGORY_PROGRESS)
                 .setContentIntent(open(chatLink(n.chatId), id))
-            if (!AppState.readOnly) {
-                val reply = id + 1
-                when {
-                    n.permissionId.isNotEmpty() -> {
-                        builder.addAction(
-                            action(NoticeOp.ALLOW, n.chatId, reply, RUNNING_CHANNEL, "Allow", n.permissionId)
-                        )
-                        builder.addAction(
-                            action(NoticeOp.DENY, n.chatId, reply, RUNNING_CHANNEL, "Deny", n.permissionId)
-                        )
-                    }
-                    n.pending == 0 -> builder.addAction(action(NoticeOp.STOP, n.chatId, reply, RUNNING_CHANNEL, "Stop"))
-                }
+            if (!AppState.readOnly && n.pending == 0) {
+                builder.addAction(action(NoticeOp.STOP, n.chatId, id + 1, RUNNING_CHANNEL, "Stop"))
             }
             manager.notify(id, builder.build())
         }

@@ -1,5 +1,8 @@
 package no.pradhan.agentview.nativeapp.app
 
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.app.hub.answer
 import no.pradhan.agentview.nativeapp.app.hub.permission
 import no.pradhan.agentview.nativeapp.app.hub.send
@@ -13,6 +16,7 @@ import no.pradhan.agentview.nativeapp.net.interruptCmd
 import no.pradhan.agentview.nativeapp.net.permissionCmd
 import no.pradhan.agentview.nativeapp.net.promptCmd
 import no.pradhan.agentview.nativeapp.net.sendFailure
+import no.pradhan.agentview.nativeapp.ui.DiffLine
 import no.pradhan.agentview.nativeapp.ui.lineDiff
 import no.pradhan.agentview.nativeapp.ui.plural
 import java.util.UUID
@@ -50,15 +54,69 @@ private fun List<Pending>.pick() = filterIsInstance<Pending.Question>().firstOrN
 private const val PREVIEW_LINES = 8
 private const val PREVIEW_WIDTH = 100
 
-// About the characters in one line of an open notification; a longer file name wraps.
+// About the characters in one row of an open notification; a longer line wraps, and wide letters take two places.
 private const val ROW_WIDTH = 40
 private val ONE_FILE_MARKS = setOf("New", "Deleted")
 
-// An edit request in the notification: every file by name, then the changed lines that still fit. `complete` is false
-// when a file had to be left out.
-class EditPreview(val title: String, val detail: String, val names: List<String>, val complete: Boolean)
+private const val WIDE_FROM = '\u2E80'
+private const val OPEN_FOR_ALL = "Open to see all of it"
 
-fun editPreview(p: Pending.Permission): EditPreview? {
+// A permission in the notification: `detail` is the open text, `listed` stands in the closed one when there is more to
+// read than the chat's title. Allow shows only when `complete`: nothing is cut, missing or unreadable.
+class AskPreview(val title: String, val detail: String, val complete: Boolean, val listed: String = "")
+
+fun askPreview(p: Pending.Permission): AskPreview = editPreview(p) ?: when (p.toolName) {
+    "Bash" -> mainInput(p, "Run a command", "command")
+    "WebFetch" -> mainInput(p, "Open a web page", "url")
+    "WebSearch" -> mainInput(p, "Search the web", "query")
+    else -> {
+        val known = p.toolName.isNotBlank() && p.input.keys.any { inputText(p.input, it).isNotBlank() }
+        textPreview("Use a tool", listOf(p.toolName) + p.input.keys.map { inputLine(p.input, it) }, known)
+    }
+}
+
+// What the agent says about its own request, and how long it may take: not part of what is allowed.
+private val SAID_BESIDE = setOf("description", "prompt", "timeout")
+
+private fun mainInput(p: Pending.Permission, title: String, key: String): AskPreview {
+    val main = p.input.s(key).trim('\n')
+    val others = p.input.keys - SAID_BESIDE - key
+    return textPreview(title, listOf(main) + others.map { inputLine(p.input, it) }, main.isNotBlank())
+}
+
+private fun inputText(input: JsonObject, key: String): String {
+    val v = input.getValue(key)
+    return if (v is JsonPrimitive && v.isString) v.content else v.toString()
+}
+
+private fun inputLine(input: JsonObject, key: String) = "$key: ${inputText(input, key)}".trimEnd()
+
+private fun textPreview(title: String, parts: List<String>, known: Boolean): AskPreview {
+    val lines = parts.filter { it.isNotBlank() }.flatMap { it.lines() }
+    val complete = known && fits(lines)
+    val text = (if (complete) lines else cutLines(lines) + OPEN_FOR_ALL).joinToString("\n")
+    return AskPreview(title, text, complete, listed = text)
+}
+
+// The lines that leave one row free, the last of them cut where the room ends.
+private fun cutLines(lines: List<String>): List<String> {
+    var room = PREVIEW_LINES - 1
+    return lines.mapNotNull { line ->
+        val left = room
+        room -= rows(line)
+        when {
+            left <= 0 -> null
+            room >= 0 -> line
+            else -> {
+                var used = 0
+                line.takeWhile { c -> (used + width(c) < left * ROW_WIDTH).also { used += width(c) } } + "…"
+            }
+        }
+    }
+}
+
+// An edit request: every file by name, then the changed lines that still fit. Null for any other tool.
+fun editPreview(p: Pending.Permission): AskPreview? {
     if (editPairs(p.toolName, p.input) == null) return null
     val edits = editFiles(p.toolName, p.input)
     val changed = edits.flatMap { e -> lineDiff(e.old, e.new).filter { it.mark != ' ' } }
@@ -70,19 +128,46 @@ fun editPreview(p: Pending.Permission): EditPreview? {
     val title = if (names.size > 1) "Change ${names.size} files $counts" else "${p.toolName} $one $counts"
 
     val listed = if (names.size > 1 || edits.any { it.to.isNotEmpty() }) names else emptyList()
-    val complete = listed.sumOf(::rows) <= PREVIEW_LINES
-    val lines = if (complete) {
-        val room = PREVIEW_LINES - listed.sumOf(::rows)
-        listed + changed.take(room).map { it.mark + it.text.take(PREVIEW_WIDTH) }
-    } else {
-        var used = 0
-        val shown = listed.takeWhile { name -> (used + rows(name) < PREVIEW_LINES).also { used += rows(name) } }
-        shown + "and ${plural(listed.size - shown.size, "more file")}"
-    }
-    return EditPreview(title, lines.joinToString("\n"), names, complete)
+    val all = listed + changed.map { it.mark + it.text }
+    val lines = editLines(listed, changed)
+    val named = listed.isNotEmpty() || fits(listOf(title), 1)
+    val complete = named && readable(p, edits) && lines == all && fits(all)
+    val detail = lines.joinToString("\n").ifEmpty { if (complete) "" else OPEN_FOR_ALL }
+    return AskPreview(title, detail, complete, if (names.size > 1) names.joinToString() else "")
 }
 
-private fun rows(name: String) = (name.length + ROW_WIDTH - 1) / ROW_WIDTH
+private fun editLines(names: List<String>, changed: List<DiffLine>): List<String> {
+    val room = PREVIEW_LINES - names.sumOf(::rows)
+    if (room >= 0) return names + changed.take(room).map { it.mark + it.text.take(PREVIEW_WIDTH) }
+    var used = 0
+    val shown = names.takeWhile { name -> (used + rows(name) < PREVIEW_LINES).also { used += rows(name) } }
+    return shown + "and ${plural(names.size - shown.size, "more file")}"
+}
+
+// Every edit names its file and says what happens to it.
+private fun readable(p: Pending.Permission, edits: List<FileEdit>): Boolean {
+    val asked = if (p.toolName == "MultiEdit") (p.input["edits"] as? JsonArray)?.size else 1
+    return edits.isNotEmpty() && edits.size == asked &&
+        edits.all { it.path.isNotBlank() && (it.mark.isNotEmpty() || it.old != it.new) }
+}
+
+private fun fits(lines: List<String>, room: Int = PREVIEW_LINES) =
+    lines.sumOf(::rows) <= room && lines.none(::hides)
+
+// Characters that can hide or reorder the text around them.
+private val HIDING = setOf(
+    Character.CONTROL,
+    Character.FORMAT,
+    Character.LINE_SEPARATOR,
+    Character.PARAGRAPH_SEPARATOR
+)
+
+private fun hides(line: String) =
+    line.codePoints().anyMatch { it != '\t'.code && Character.getType(it).toByte() in HIDING }
+
+private fun width(c: Char) = if (c >= WIDE_FROM) 2 else 1
+
+private fun rows(line: String) = maxOf(1, (line.sumOf(::width) + ROW_WIDTH - 1) / ROW_WIDTH)
 
 // Each file once, without the folders they all share, so files with the same name can be told apart.
 private fun shortNames(edits: List<FileEdit>): List<String> {
@@ -92,27 +177,22 @@ private fun shortNames(edits: List<FileEdit>): List<String> {
     return edits.distinctBy { it.title }.map { it.copy(path = short(it.path), to = short(it.to)).title }
 }
 
-// The permission the "Running chats" notification answers. It has no room for file names, so several files are
-// allowed in the app.
-fun runningAsk(n: Notice) = if (n.files > 1 || !n.allow) "" else n.permissionId
-
 suspend fun noticeAsk(remote: NoticeRemote, n: Notice): Notice {
     val open = runCatching { remote.pending(n.chatId) }.getOrNull() ?: return n
     val permission = open.permission()
     val pick = open.pick()
     return when {
         permission != null -> {
-            val preview = editPreview(permission)
-            val several = preview != null && preview.names.size > 1
+            val preview = askPreview(permission)
+            val listed = preview.listed.isNotEmpty()
             n.copy(
                 ask = NoticeAsk.Permission,
                 permissionId = permission.id,
-                title = preview?.title ?: n.title,
-                body = if (several) preview.names.joinToString() else "${permission.toolName}: ${n.body}",
-                sub = if (several) n.body else n.sub,
-                detail = preview?.detail.orEmpty(),
-                files = preview?.names?.size ?: 1,
-                allow = preview?.complete ?: true
+                title = preview.title,
+                body = if (listed) preview.listed else "${permission.toolName}: ${n.body}",
+                sub = if (listed) n.body else n.sub,
+                detail = preview.detail,
+                allow = preview.complete
             )
         }
         pick != null -> {

@@ -24,9 +24,7 @@ import no.pradhan.agentview.nativeapp.app.noticeAsk
 import no.pradhan.agentview.nativeapp.app.notices
 import no.pradhan.agentview.nativeapp.app.quietWindow
 import no.pradhan.agentview.nativeapp.app.runNotices
-import no.pradhan.agentview.nativeapp.app.runningAsk
 import no.pradhan.agentview.nativeapp.app.silentNotice
-import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.chat.runningText
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.ServerMessage
@@ -44,7 +42,6 @@ data class RunningNote(
     val text: String,
     val since: Long,
     val pending: Int,
-    val permissionId: String = "",
 )
 
 fun runningNotes(live: List<LiveChat>, was: Map<String, Long>, now: Long): List<RunningNote> = live.filter {
@@ -60,24 +57,13 @@ fun repostRunning(
     now: Long
 ) = notes != shown || now - postedAt >= RUNNING_TIMEOUT_MS / REPOSTS_PER_TIMEOUT
 
-fun knownAsk(asks: Map<String, Pair<Int, String>>, n: RunningNote): String? = asks[n.chatId]?.takeIf {
-    it.first == n.pending
-}?.second
-
-fun keptAsks(asks: Map<String, Pair<Int, String>>, notes: List<RunningNote>) = asks.filterKeys { id ->
-    notes.any {
-        it.chatId == id && it.pending > 0
-    }
-}
-
-// What the running notes last posted; the open permission id per chat is fetched again only when its count changes.
+// What the running notes last posted.
 private class RunningPosts {
     var since = emptyMap<String, Long>()
 
     // Null until the first pass, which also clears notes a killed process left behind.
     var shown: List<RunningNote>? = null
     var postedAt = 0L
-    var asks = emptyMap<String, Pair<Int, String>>()
 }
 
 internal fun Hub.watchRunning() {
@@ -99,22 +85,15 @@ internal fun Hub.watchRunning() {
     }
 }
 
-private suspend fun Hub.postRunning(posts: RunningPosts, live: List<LiveChat>?) {
+private fun Hub.postRunning(posts: RunningPosts, live: List<LiveChat>?) {
     val now = System.currentTimeMillis()
     val notes = if (live == null) emptyList() else runningNotes(live, posts.since, now)
     posts.since = notes.associate { it.chatId to it.since }
     // Notes time out so a dead process cannot leave them up; re-posting re-arms the timeout.
     if (!repostRunning(notes, posts.shown, posts.postedAt, now)) return
-    posts.asks = keptAsks(posts.asks, notes)
-    notifier.running(notes.map { n -> if (n.pending == 0) n else n.copy(permissionId = askOf(posts, n)) })
+    notifier.running(notes)
     posts.shown = notes
     posts.postedAt = now
-}
-
-private suspend fun Hub.askOf(posts: RunningPosts, n: RunningNote) = knownAsk(posts.asks, n) ?: withContext(
-    Dispatchers.IO
-) { runningAsk(noticeAsk(api, Notice(NoticeKind.Approval, n.chatId, n.title, n.text))) }.also {
-    posts.asks = posts.asks + (n.chatId to (n.pending to it))
 }
 
 internal fun Hub.notify(n: Notice) {

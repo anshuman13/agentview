@@ -5,6 +5,7 @@ import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import no.pradhan.agentview.nativeapp.app.hub.RunningNote
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -68,5 +69,23 @@ class NotifierTest {
         assertEquals(emptySet<NoticeKind>(), notifier.kindsOn())
         notifier.turn(NoticeKind.Finished, true)
         assertEquals(setOf(NoticeKind.Finished), Notifier(app).kindsOn())
+    }
+
+    private fun buttons() = manager.activeNotifications.single().notification.actions.orEmpty().map { "${it.title}" }
+
+    @Test fun allowShowsOnlyWhenTheWholeRequestDoes() {
+        val n = Notice(NoticeKind.Approval, "c1", "Run a command", "ls", NoticeAsk.Permission, "p1")
+        Notifier(app).post(n)
+        assertEquals(listOf("Deny"), buttons())
+        Notifier(app).post(n.copy(allow = true))
+        assertEquals(listOf("Allow", "Deny"), buttons())
+    }
+
+    @Test fun aRunningChatHasStopAndNothingWhileItWaits() {
+        val note = RunningNote("c1", "Fix tests", "Working", 5L, 0)
+        Notifier(app).running(listOf(note))
+        assertEquals(listOf("Stop"), buttons())
+        Notifier(app).running(listOf(note.copy(pending = 1)))
+        assertEquals(emptyList<String>(), buttons())
     }
 }

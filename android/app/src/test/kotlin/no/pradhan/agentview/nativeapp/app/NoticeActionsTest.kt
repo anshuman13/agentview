@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.app
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
@@ -193,14 +194,13 @@ class NoticeActionsTest {
             n.detail.lines().drop(3)
         )
         assertTrue(n.allow)
-        assertEquals("the running notification names no files", "", runningAsk(n))
     }
 
     @Test fun oneFileKeepsItsTitleAndSaysNewOrDeleted() {
         val plain = shared("an edit without a kind has no mark")
         assertEquals("Edit login.ts +1 -1", plain.title)
         assertEquals("Edit: Fix", plain.body)
-        assertEquals("p1", runningAsk(plain))
+        assertTrue(plain.allow)
         assertEquals("Edit old.ts · Deleted +0 -1", shared("one file alone says it too").title)
         val twice = shared("edits without a path, as from an older server, are of the one path there is")
         assertEquals("MultiEdit login.ts +1 -2", twice.title)
@@ -222,13 +222,121 @@ class NoticeActionsTest {
     }
 
     @Test fun moreFilesThanFitLeaveOutAllow() {
-        fun many(count: Int, folder: String = "") =
-            files("MultiEdit", *(1..count).map { mapOf("file_path" to "/r/$it$folder/f.ts") }.toTypedArray())
+        fun many(count: Int, folder: String = ""): Notice {
+            val edits = (1..count).map { mapOf("file_path" to "/r/$it$folder/f.ts", "kind" to "add") }
+            return files("MultiEdit", *edits.toTypedArray())
+        }
         assertTrue(many(8).allow)
         val n = many(11)
-        assertEquals((1..7).map { "$it/f.ts" } + "and 4 more files", n.detail.lines())
+        assertEquals((1..7).map { "$it/f.ts · New" } + "and 4 more files", n.detail.lines())
         assertEquals(false, n.allow)
         assertEquals("p1", n.permissionId)
         assertEquals("a long path takes two rows", false, many(5, "/deep".repeat(9)).allow)
+    }
+
+    private fun ask(tool: String, vararg kv: Pair<String, String>) =
+        asked(tool, JsonObject(kv.associate { it.first to JsonPrimitive(it.second) }))
+
+    private val cut = "Open to see all of it"
+
+    @Test fun aCommandIsShownWithAllowUnderIt() {
+        val n = ask("Bash", "command" to "bun install\nbun run build", "description" to "Look around")
+        assertEquals("Run a command", n.title)
+        assertEquals("bun install\nbun run build", n.detail)
+        assertEquals(n.detail, n.body)
+        assertEquals("Fix", n.sub)
+        assertTrue(n.allow)
+        val open = ask("Bash", "command" to "ls", "dangerouslyDisableSandbox" to "true")
+        assertEquals("ls\ndangerouslyDisableSandbox: true", open.detail)
+    }
+
+    @Test fun aLongCommandIsCutAndHasNoAllow() {
+        val n = ask("Bash", "command" to (1..20).joinToString("\n") { "echo $it" })
+        assertEquals((1..7).map { "echo $it" } + cut, n.detail.lines())
+        assertEquals(false, n.allow)
+        assertEquals("Deny still needs the request", "p1", n.permissionId)
+        assertTrue(ask("Bash", "command" to (1..8).joinToString("\n") { "echo $it" }).allow)
+        assertEquals(false, ask("Bash", "command" to "ls" + "\n".repeat(30) + "rm x").allow)
+    }
+
+    @Test fun oneLongLineCountsAsTheRowsItTakes() {
+        val n = ask("Bash", "command" to "echo " + "a".repeat(400))
+        assertEquals(listOf("echo " + "a".repeat(274) + "…", cut), n.detail.lines())
+        assertEquals(false, n.allow)
+        assertTrue(ask("Bash", "command" to "a".repeat(320)).allow)
+        assertEquals("wide letters take two places", false, ask("Bash", "command" to "字".repeat(200)).allow)
+    }
+
+    @Test fun aCommandWithHiddenCharactersHasNoAllow() {
+        for (c in listOf("ls \u202Etxt", "ls\u0008\u0008rm", "ls\u2028rm", "ls\uDB40\uDC41")) {
+            val n = ask("Bash", "command" to c)
+            assertEquals(false, n.allow)
+            assertEquals(cut, n.detail.lines().last())
+        }
+    }
+
+    @Test fun aWebRequestShowsItsAddressAndASearchItsWords() {
+        val page = ask("WebFetch", "url" to "https://example.com/a?b=1", "prompt" to "Sum it up")
+        assertEquals("Open a web page", page.title)
+        assertEquals("https://example.com/a?b=1", page.detail)
+        assertTrue(page.allow)
+        val search = ask("WebSearch", "query" to "tide tables")
+        assertEquals("Search the web", search.title)
+        assertEquals("tide tables", search.detail)
+        assertTrue(search.allow)
+    }
+
+    @Test fun anotherToolShowsItsNameAndInputs() {
+        val input = mapOf("title" to JsonPrimitive("Broken link"), "labels" to JsonArray(listOf(JsonPrimitive("bug"))))
+        val n = asked("mcp__tracker__create_issue", JsonObject(input + ("note" to JsonPrimitive(""))))
+        assertEquals("Use a tool", n.title)
+        assertEquals(
+            listOf("mcp__tracker__create_issue", "title: Broken link", "labels: [\"bug\"]", "note:"),
+            n.detail.lines()
+        )
+        assertTrue(n.allow)
+        val many = ask("mcp__tracker__fill", *(1..8).map { "k$it" to "v" }.toTypedArray())
+        assertEquals(cut, many.detail.lines().last())
+        assertEquals(false, many.allow)
+    }
+
+    @Test fun aRequestWithNothingToShowHasNoAllow() {
+        for (tool in listOf("Bash", "WebFetch", "WebSearch", "Edit", "Write", "MultiEdit")) {
+            val n = ask(tool)
+            assertEquals(tool, cut, n.detail)
+            assertEquals(tool, false, n.allow)
+            assertEquals(tool, "p1", n.permissionId)
+        }
+        assertEquals("mcp__tracker__list\n$cut", ask("mcp__tracker__list").detail)
+        assertEquals(false, ask("mcp__tracker__list").allow)
+        assertEquals(false, ask("Bash", "command" to " ", "timeout" to "5").allow)
+    }
+
+    @Test fun aRequestThatCouldNotBeReadHasNoButtons() {
+        val n = runBlocking { noticeAsk(Fake(fail = true), notice) }
+        assertEquals(NoticeAsk.None, n.ask)
+        assertEquals(false, n.allow)
+    }
+
+    @Test fun anEditThatIsCutHasNoAllowAndKeepsItsText() {
+        fun write(content: String) = ask("Write", "file_path" to "n.txt", "content" to content)
+        val n = write((1..12).joinToString("\n") { "l$it" })
+        assertEquals((1..8).map { "+l$it" }, n.detail.lines())
+        assertEquals(false, n.allow)
+        assertTrue(write((1..8).joinToString("\n") { "l$it" }).allow)
+        assertEquals("a line is cut at 100", false, write("a".repeat(101)).allow)
+        assertEquals("wrapped lines", false, write((1..5).joinToString("\n") { "$it".repeat(60) }).allow)
+        val longName = ask("Write", "file_path" to "n".repeat(60), "content" to "a")
+        assertEquals("the name is cut in the title", false, longName.allow)
+    }
+
+    @Test fun oneUnreadableEditLeavesOutAllow() {
+        val good = JsonObject(mapOf("file_path" to "a.ts", "new_string" to "x").mapValues { JsonPrimitive(it.value) })
+        val nameless = JsonObject(good - "file_path")
+        val unchanged = JsonObject(good - "new_string")
+        fun allow(vararg rows: JsonElement) =
+            asked("MultiEdit", JsonObject(mapOf("edits" to JsonArray(rows.toList())))).allow
+        assertTrue(allow(good))
+        for (bad in listOf(JsonPrimitive("b.ts"), nameless, unchanged)) assertEquals(false, allow(good, bad))
     }
 }
