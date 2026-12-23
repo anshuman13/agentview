@@ -160,7 +160,7 @@ impl Wiki {
             return row.into_any_element();
         }
         let row = row
-            .when(on, |d| d.bg(c.list_focus_selected))
+            .when(on, |d| kit::at(d, Some(&self.focus), &c))
             .hover(|d| d.bg(c.card_hover))
             .on_click(cx.listener(move |w, _, _, cx| {
                 w.cursor = Some(pick.clone()).filter(|k| w.cursor.as_ref() != Some(k));

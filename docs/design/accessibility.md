@@ -19,6 +19,7 @@ example: contrast-faint
 - Escape closes a field, sheet or menu first, then goes back.
 - Lists move with the arrows and open with Enter. The picked row scrolls into view. Letter keys of a list do nothing
   while a field has the focus.
+- The row that has the keys shows a line in `focus` at its left edge, never a grey alone. It is gone once the mouse moves.
 - Shortcuts are in [Keyboard](../features/keyboard.md).
 
 ## Targets

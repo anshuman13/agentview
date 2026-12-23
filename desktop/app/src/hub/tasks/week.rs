@@ -152,7 +152,9 @@ impl Tasks {
                     .text_size(tokens::TEXT_SMALL)
                     .cursor_pointer()
                     .when(!on, |d| d.hover(|d| d.bg(c.card_hover)))
-                    .when(on, |d| self.list.mark(self.week.mark(d.bg(c.list_focus_selected))))
+                    .when(on, |d| {
+                        self.list.mark(self.week.mark(kit::at(d, Some(&self.focus), &c)))
+                    })
                     .child(div().line_clamp(4).text_ellipsis().child(task_title(r)))
                     .children(late.map(|l| div().text_size(tokens::TEXT_META).text_color(c.err).child(l)))
                     .on_click(cx.listener(move |t, _, window, cx| t.open(&open, window, cx)));

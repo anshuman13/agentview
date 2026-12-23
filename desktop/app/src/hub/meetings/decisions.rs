@@ -685,7 +685,7 @@ impl Meetings {
         let chosen = self.view == View::List && self.cursor.as_ref() == Some(&id);
         let row = self
             .stop(kit::row(SharedString::from(id.clone()), &c), cx)
-            .when(chosen, |d| d.bg(c.list_focus_selected))
+            .when(chosen, |d| kit::at(d, Some(&self.focus), &c))
             .child(
                 div()
                     .flex()

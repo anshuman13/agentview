@@ -1540,6 +1540,7 @@ impl Shell {
 
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        Theme::sync_menus(window, cx);
         let c = Theme::of(cx).c;
         let wide = window.viewport_size().width;
         let side = self.sidebar.read(cx).width(wide);

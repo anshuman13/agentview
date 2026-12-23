@@ -216,7 +216,7 @@ impl Wiki {
             .px(kit::ROW_PAD)
             .py(px(10.))
             .cursor_pointer()
-            .when(on, |d| d.bg(c.list_focus_selected))
+            .when(on, |d| kit::at(d, Some(&self.focus), &c))
             .hover(|d| d.bg(c.card_hover))
             .on_click(cx.listener(move |w, _, _, cx| {
                 w.review_at = Some(at.clone());

@@ -135,7 +135,7 @@ impl Render for Switcher {
                     .h(tokens::H_NAV)
                     .px(tokens::SPACE_8)
                     .rounded(tokens::R_ROW)
-                    .when(i == self.picked, |d| d.bg(c.list_focus_selected))
+                    .when(i == self.picked, |d| kit::at(d, None, &c))
                     .when(i != self.picked, |d| d.hover(|d| d.bg(c.list_hover)))
                     .child(StyledText::new(name.clone()).with_highlights(char_ranges(&name, &name_hits, c.accent)))
                     .child(

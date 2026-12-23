@@ -318,8 +318,7 @@ impl Changes {
             .as_ref()
             .is_some_and(|(s, p)| *s == staged && p.is_empty())
         {
-            let mark = if keys { c.list_focus_selected } else { c.list_selected };
-            header = self.reveal.mark(header.bg(mark));
+            header = self.reveal.mark(kit::picked(header, keys, c));
         }
         let acts = div()
             .flex()
@@ -486,7 +485,7 @@ impl Changes {
             .pr(tokens::SPACE_8)
             .whitespace_nowrap()
             .cursor_pointer()
-            .when(on, |d| self.reveal.mark(d.bg(mark)))
+            .when(on, |d| self.reveal.mark(kit::picked(d, keys, c)))
             .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
             .child(file_icon::icon(name, false, false))
             .child(

@@ -921,7 +921,7 @@ impl Sidebar {
         .cursor_pointer()
         .when(on, |d| d.bg(c.list_selected))
         .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
-        .when(cursor, |d| d.bg(c.list_focus_selected).child(self.revealer()))
+        .when(cursor, |d| kit::at(d, Some(&self.focus), &c).child(self.revealer()))
         .child(
             div()
                 .id(SharedString::from(format!("fold-{id}")))

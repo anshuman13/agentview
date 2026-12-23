@@ -413,7 +413,9 @@ impl Meetings {
         let c = Theme::of(cx).c;
         let at = id.to_string();
         kit::row(SharedString::from(at.clone()), &c)
-            .when(self.cursor.as_deref() == Some(id), |d| d.bg(c.list_focus_selected))
+            .when(self.cursor.as_deref() == Some(id), |d| {
+                kit::at(d, Some(&self.focus), &c)
+            })
             .on_click(cx.listener(move |p, _, window, cx| {
                 p.cursor = Some(at.clone());
                 p.open_load_key(&at, window, cx);

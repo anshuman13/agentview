@@ -166,7 +166,7 @@ impl Memory {
             let line = reach_line(self.facts(cx), &[p]).unwrap_or_else(|| "Nothing remembered yet".into());
             let k = reach_key(p);
             kit::row(SharedString::from(format!("memory-reach-{p}")), &c)
-                .when(self.cursor.as_ref() == Some(&k), |d| d.bg(c.list_focus_selected))
+                .when(self.cursor.as_ref() == Some(&k), |d| kit::at(d, Some(&self.focus), &c))
                 .py(tokens::SPACE_12)
                 .child(kit::icon(icon, px(16.), c.fg_muted))
                 .child(kit::lines(title, Some(line), &c))
@@ -418,7 +418,7 @@ impl Memory {
                     .gap(tokens::SPACE_12)
                     .px(INSET)
                     .py(px(10.))
-                    .when(on, |d| d.bg(c.list_focus_selected))
+                    .when(on, |d| kit::at(d, Some(&self.focus), &c))
                     .hover(|d| d.bg(c.card_hover))
                     .on_click(cx.listener(move |m, _, _, cx| {
                         m.cursor = Some(at.clone());
@@ -469,7 +469,7 @@ impl Memory {
         }
         let k = folder_key(&path);
         kit::row(SharedString::from(format!("memory-folder-{path}")), &c)
-            .when(self.cursor.as_ref() == Some(&k), |d| d.bg(c.list_focus_selected))
+            .when(self.cursor.as_ref() == Some(&k), |d| kit::at(d, Some(&self.focus), &c))
             .child(kit::icon("folder", px(15.), c.fg_muted))
             .child(kit::lines(name_of(&path).to_string(), Some(meta), &c))
             .child(kit::meta(path.clone(), c.fg_muted))

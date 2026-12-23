@@ -20,7 +20,7 @@ impl HubSearch {
         };
         let on = self.cursor == Some(i);
         kit::row(("hit", i), &c)
-            .when(on, |d| self.reveal.mark(d.bg(c.list_focus_selected)))
+            .when(on, |d| self.reveal.mark(kit::at(d, Some(&self.focus), &c)))
             .when(past, |d| d.opacity(0.6))
             .child(kit::lines(
                 StyledText::new(title.clone()).with_highlights(char_ranges(&title, &hits, c.accent)),

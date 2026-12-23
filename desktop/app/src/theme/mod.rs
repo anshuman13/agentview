@@ -10,7 +10,7 @@ pub mod keys;
 pub mod kit;
 pub mod tokens;
 
-use gpui_kit::{App, Global, Hsla, Rgba, Window, WindowAppearance};
+use gpui_kit::{App, Global, Hsla, Rgba, Window, WindowAppearance, linear_color_stop, linear_gradient};
 pub use tokens::Colors;
 
 pub struct Theme {
@@ -95,7 +95,26 @@ impl Theme {
             t.switch_thumb = c.on_primary;
         });
     }
+
+    // The library draws its own menus and gives the picked row no hook, so while the keys are in use the picked row's fill
+    // has the line of `keys::at` at its left. With the mouse it is the plain grey.
+    pub fn sync_menus(window: &Window, cx: &mut App) {
+        let c = Theme::of(cx).c;
+        let grey = c.list_focus_selected;
+        let fill = if window.last_input_was_keyboard() {
+            let line = linear_color_stop(c.focus, MENU_LINE);
+            linear_gradient(90., line, linear_color_stop(grey, MENU_LINE + 0.001))
+        } else {
+            grey.into()
+        };
+        if gpui_kit::component::Theme::global(cx).tokens.accent.background != fill {
+            gpui_kit::component::Theme::global_mut(cx).tokens.accent.background = fill;
+        }
+    }
 }
+
+// The line's share of a menu's width: about 2px.
+const MENU_LINE: f32 = 0.012;
 
 // "#rrggbb", with the alpha byte when not opaque.
 pub fn hex(h: Hsla) -> String {

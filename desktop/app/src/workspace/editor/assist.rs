@@ -14,7 +14,7 @@ use lsp_types::{Range, TextEdit};
 use super::Editor;
 use super::language::{completion_item, hover_markdown, is_word, lang_id, matching, word_start};
 use crate::net::{TsCompletion, TsDetails, TsEdit, TsSignature, has_language};
-use crate::theme::{Colors, Theme, tokens};
+use crate::theme::{Colors, Theme, kit, tokens};
 use crate::workspace::files::char_ranges;
 
 const ROW: f32 = 24.;
@@ -475,7 +475,7 @@ fn names(l: &List, c: &Colors, cx: &mut Context<Editor>) -> impl IntoElement + u
                     .rounded(tokens::R_CONTROL)
                     .map(|d| {
                         if i == picked {
-                            d.bg(c.list_focus_selected)
+                            kit::at(d, None, &c)
                         } else {
                             d.hover(|d| d.bg(c.list_hover))
                         }

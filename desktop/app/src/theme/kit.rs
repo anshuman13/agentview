@@ -12,7 +12,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 pub use super::dialog::dialog;
-pub use super::keys::stop;
+pub use super::keys::{at, picked, stop};
 use super::tokens::{self, Colors};
 use super::{Theme, icons};
 use crate::shell::swipe::Swipe;

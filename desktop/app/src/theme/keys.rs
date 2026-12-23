@@ -22,6 +22,7 @@ const ORDER: isize = 1;
 // Controls stepped over on the way from the page to its first row.
 const MAX_CONTROLS: usize = 200;
 const MAX_KEPT: usize = 4000;
+const MARK_W: Pixels = px(2.);
 
 #[derive(Default)]
 struct Rows {
@@ -123,6 +124,45 @@ pub fn find(input: &Entity<InputState>, window: &mut Window, cx: &mut App) -> bo
     shown
 }
 
+// The line at the left edge of the row that has the keys, over its padding. It goes with the first move of the mouse.
+fn mark(c: &Colors, has_keys: impl Fn(&Window, &App) -> bool + 'static) -> impl IntoElement {
+    let color = c.focus;
+    canvas(
+        |_, _, _| (),
+        move |b, (), window, cx| {
+            if window.last_input_was_keyboard() && has_keys(window, cx) {
+                // Clear of the corners, which may be round.
+                let inset = (b.size.height * 0.2).min(px(12.));
+                let line = Bounds::from_corners(point(b.left(), b.top() + inset), point(b.right(), b.bottom() - inset));
+                window.paint_quad(fill(line, color).corner_radii(MARK_W / 2.));
+            }
+        },
+    )
+    .absolute()
+    .top_0()
+    .bottom_0()
+    .left_0()
+    .w(MARK_W)
+}
+
+// The row a list's own cursor is on. `focus` is what holds the keys of the list; without one the list has them for as
+// long as it shows, as a menu does.
+pub fn at<E: Styled + ParentElement>(row: E, focus: Option<&FocusHandle>, c: &Colors) -> E {
+    let focus = focus.cloned();
+    row.bg(c.list_focus_selected).child(mark(c, move |window, cx| {
+        focus.as_ref().is_none_or(|f| f.contains_focused(window, cx))
+    }))
+}
+
+// The open row of a list that the arrows move through: plain grey while the keys are elsewhere.
+pub fn picked<E: Styled + ParentElement>(row: E, keys: bool, c: &Colors) -> E {
+    if keys {
+        at(row, None, c)
+    } else {
+        row.bg(c.list_selected)
+    }
+}
+
 // A row the arrows stop at.
 pub fn stop(mut row: Stateful<Div>, c: &Colors, cx: &App) -> Stateful<Div> {
     let Some(id) = row.interactivity().element_id.clone() else {
@@ -140,8 +180,10 @@ pub fn stop(mut row: Stateful<Div>, c: &Colors, cx: &App) -> Stateful<Div> {
         handles.entry(id).or_insert_with(new).clone()
     };
     let bg = c.list_focus_selected;
+    let here = focus.clone();
     row.track_focus(&focus)
         .focus_visible(move |d| d.bg(bg))
+        .child(mark(c, move |window, _| here.is_focused(window)))
         .on_prepaint(move |b, window, cx| {
             if !focus.is_focused(window) {
                 return;

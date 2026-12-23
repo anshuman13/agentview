@@ -272,7 +272,7 @@ impl Render for Palette {
                     .h(tokens::H_NAV)
                     .px(tokens::SPACE_8)
                     .rounded(tokens::R_CONTROL)
-                    .when(i == self.picked, |d| d.bg(c.list_focus_selected))
+                    .when(i == self.picked, |d| kit::at(d, None, &c))
                     .when(i != self.picked, |d| d.hover(|d| d.bg(c.list_hover)))
                     .child(div().flex_1().min_w_0().truncate().child(
                         StyledText::new(r.cmd.label.clone()).with_highlights(char_ranges(

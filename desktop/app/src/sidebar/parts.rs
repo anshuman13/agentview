@@ -204,13 +204,9 @@ pub fn nav_row(
         .rounded(tokens::R_ROW)
         .cursor_pointer()
         .when(on, |d| {
-            d.bg(if focused {
-                c.list_focus_selected
-            } else {
-                c.list_selected
-            })
-            .text_color(c.fg_strong)
-            .font_weight(FontWeight::MEDIUM)
+            kit::picked(d, focused, c)
+                .text_color(c.fg_strong)
+                .font_weight(FontWeight::MEDIUM)
         })
         .when(!on, |d| d.text_color(c.fg).hover(move |d| d.bg(hover)))
         .child(icon(name, px(16.), if on { c.accent } else { c.fg_muted }))

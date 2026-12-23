@@ -6,7 +6,7 @@ use super::Composer;
 use crate::net::{Repo, SavedSession, Worktree};
 use crate::protocol::SessionInfo;
 use crate::sidebar::chat_place;
-use crate::theme::{Colors, file_icon, tokens};
+use crate::theme::{Colors, file_icon, kit, tokens};
 use crate::workspace::files::{char_ranges, fuzzy_match};
 
 const MAX_ROWS: usize = 8;
@@ -215,7 +215,7 @@ impl Suggest {
                 .rounded(tokens::R_CONTROL)
                 .map(|d| {
                     if i == self.picked {
-                        d.bg(c.list_focus_selected)
+                        kit::at(d, None, c)
                     } else {
                         d.hover(|d| d.bg(c.list_hover))
                     }

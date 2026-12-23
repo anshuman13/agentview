@@ -527,10 +527,11 @@ impl Explorer {
 }
 
 impl Render for Explorer {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let this = cx.entity();
         let has_sel = self.selected.is_some();
+        let keys = self.focus.is_focused(window);
         let icon = |name: &str, color: Hsla| {
             svg()
                 .path(icons::path(name))
@@ -647,7 +648,7 @@ impl Render for Explorer {
                         .pr(tokens::SPACE_12)
                         .whitespace_nowrap()
                         .cursor_pointer()
-                        .when(on, |d| d.bg(c.list_selected))
+                        .when(on, |d| kit::picked(d, keys, &c))
                         .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
                         .child(div().flex().flex_none().w(px(16.)).when(row.dir, |d| {
                             d.child(icon(if open { "chevron-down" } else { "chevron-right" }, c.fg))

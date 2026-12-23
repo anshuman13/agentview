@@ -371,7 +371,7 @@ impl Meetings {
         let day = local(status_time(r)).strftime("%A").to_string();
         let at = id.clone();
         let row = kit::row(SharedString::from(id.clone()), &c)
-            .when(self.cursor.as_ref() == Some(&id), |d| d.bg(c.list_focus_selected))
+            .when(self.cursor.as_ref() == Some(&id), |d| kit::at(d, Some(&self.focus), &c))
             .child(self.done_check(&id, r, &c, cx))
             .child(kit::lines(task_title(r), None, &c))
             .child(kit::meta(day, c.fg_muted))
@@ -411,7 +411,7 @@ impl Meetings {
             kit::still_row(SharedString::from(id.clone()))
         };
         let row = row
-            .when(self.cursor.as_ref() == Some(&id), |d| d.bg(c.list_focus_selected))
+            .when(self.cursor.as_ref() == Some(&id), |d| kit::at(d, Some(&self.focus), &c))
             .child(lead)
             .child(kit::lines(o.title.clone(), Some(o.why.text()), &c))
             .child(menu::button(&id, entries.clone()));

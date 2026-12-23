@@ -220,7 +220,7 @@ impl Tasks {
                     .on_drop(cx.listener(|t, d: &TaskDrag, _, cx| t.drop_row(&d.0, cx)))
                     .children(line)
             })
-            .when(focused, |d| d.bg(c.list_focus_selected))
+            .when(focused, |d| kit::at(d, Some(&self.focus), &c))
             .when(!marks, |d| {
                 let name = if text(r, "status") == "note" { "note" } else { "project" };
                 d.child(kit::icon(name, px(18.), c.fg_muted))
@@ -309,7 +309,7 @@ impl Tasks {
         let c = Theme::of(cx).c;
         let on = self.cursor.as_deref().and_then(|k| k.strip_prefix(RECENT)) == Some(q.as_str());
         kit::row(SharedString::from(format!("recent-{q}")), &c)
-            .when(on, |d| d.bg(c.list_focus_selected))
+            .when(on, |d| kit::at(d, Some(&self.focus), &c))
             .child(kit::icon("history", px(18.), c.fg_muted))
             .child(
                 div()

@@ -256,7 +256,7 @@ impl Meetings {
         let open = m.clone();
         let row = self
             .stop(kit::row(SharedString::from(format!("meeting-{k}")), &c), cx)
-            .when(chosen, |d| d.bg(c.list_focus_selected))
+            .when(chosen, |d| kit::at(d, Some(&self.focus), &c))
             .child(lines)
             .when(live && !soon, |d| d.child(kit::pill("Live", c.ok)))
             .children(join)
@@ -274,7 +274,7 @@ impl Meetings {
         let chevron = kit::icon(if open { "chevron-down" } else { "chevron-right" }, px(14.), c.fg_muted);
         let row = kit::row(SharedString::from(cursor.clone()), &c)
             .when(self.cursor.as_deref() == Some(cursor.as_str()), |d| {
-                d.bg(c.list_focus_selected)
+                kit::at(d, Some(&self.focus), &c)
             })
             .child(div().flex_1().text_color(c.fg_muted).child(fold_label(rows.len())))
             .child(kit::end(starts(&rows[0]).map(clock).unwrap_or_default(), c.fg_muted))
