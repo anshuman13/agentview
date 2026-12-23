@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { getMeta, setMeta } from '../core/db.js';
 import { run, slackConfig } from './run.js';
 import { PROFILE } from './slackSave.js';
+import { proposalPage, proposedClaim } from './proposals.js';
 import { applyChanges, type Change } from '../core/sync.js';
 import { proposalHistory } from '../wiki/learn.js';
 import { examplesFor, proposalRun } from '../../../shared/build/proposalGate.js';
@@ -29,25 +30,7 @@ export function voiceLines(db: Database): string[] {
   }
 }
 
-export function voicePage(db: Database, now: number) {
-  const row = db
-    .prepare(
-      "SELECT id FROM pages WHERE profile = ? AND deleted = 0 AND lower(title) = lower(?) AND COALESCE(state, 'live') != 'rejected'",
-    )
-    .get(PROFILE, VOICE_PAGE) as { id: string } | null;
-  if (row) return row.id;
-  const id = crypto.randomUUID();
-  applyChanges(db, [
-    {
-      table: 'pages',
-      id,
-      profile: PROFILE,
-      updated_at: now,
-      fields: { title: VOICE_PAGE, section: 'Me', summary: null, sort: now, state: 'proposed' },
-    },
-  ]);
-  return id;
-}
+export const voicePage = (db: Database, now: number) => proposalPage(db, VOICE_PAGE, 'Me', now);
 
 export function saveVoice(db: Database, v: Voice, now = Date.now()) {
   setMeta(db, META, JSON.stringify({ note: v.note.trim(), traits: v.traits, examples: v.examples.slice(0, 3) }));
@@ -60,23 +43,17 @@ export function saveVoice(db: Database, v: Voice, now = Date.now()) {
     const id = `voice:${hashId(text.toLowerCase())}`;
     if (db.prepare('SELECT 1 FROM facts WHERE profile = ? AND id = ?').get(PROFILE, id) || gate.skip(text, true))
       continue;
-    changes.push({
-      table: 'facts',
-      id,
-      profile: PROFILE,
-      updated_at: now,
-      fields: {
+    changes.push(
+      proposedClaim(now, {
+        id,
         text,
-        page_id: page,
+        page,
         heading: 'Style',
-        sources: JSON.stringify([{ kind: 'slack', label: 'my own messages' }]),
-        at: now,
-        state: 'proposed',
-        replaces: null,
-        added_by: 'voice',
+        source: { label: 'my own messages' },
+        by: 'voice',
         why: 'Read from your own recent Slack messages.',
-      },
-    });
+      }),
+    );
   }
   gate.log();
   return applyChanges(db, changes).applied;

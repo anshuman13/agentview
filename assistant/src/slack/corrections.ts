@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { getMeta, setMeta } from '../core/db.js';
 import { run } from './run.js';
 import { PROFILE } from './slackSave.js';
+import { proposedClaim } from './proposals.js';
 import { DAY } from '../../../shared/time.js';
 import { applyChanges, type Change } from '../core/sync.js';
 import { voicePage } from './voice.js';
@@ -82,23 +83,17 @@ export function saveRules(db: Database, rules: string[], now = Date.now()) {
     const id = `rule:${hashId(text.toLowerCase())}`;
     if (db.prepare('SELECT 1 FROM facts WHERE profile = ? AND id = ?').get(PROFILE, id) || gate.skip(text, true))
       continue;
-    changes.push({
-      table: 'facts',
-      id,
-      profile: PROFILE,
-      updated_at: now,
-      fields: {
+    changes.push(
+      proposedClaim(now, {
+        id,
         text,
-        page_id: page,
+        page,
         heading: 'Corrections',
-        sources: JSON.stringify([{ kind: 'slack', label: 'my edits to drafts' }]),
-        at: now,
-        state: 'proposed',
-        replaces: null,
-        added_by: 'corrections',
+        source: { label: 'my edits to drafts' },
+        by: 'corrections',
         why: 'Learned from your edits to Slack reply drafts.',
-      },
-    });
+      }),
+    );
   }
   gate.log();
   return applyChanges(db, changes).applied;

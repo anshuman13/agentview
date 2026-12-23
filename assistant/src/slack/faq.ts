@@ -4,6 +4,7 @@ import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { channelIds, run, slackConfig } from './slack.js';
 import { PROFILE, webUrl } from './slackSave.js';
+import { proposalPage, proposedClaim } from './proposals.js';
 import { applyChanges, type Change } from '../core/sync.js';
 import { DAY } from '../../../shared/time.js';
 import { proposalHistory } from '../wiki/learn.js';
@@ -17,28 +18,8 @@ const dateOf = (t: number) =>
 
 export type Faq = { question: string; answer: string; url: string; by: string; heading: string; at: string };
 
-function faqPage(db: Database, now: number) {
-  const row = db
-    .prepare(
-      "SELECT id FROM pages WHERE profile = ? AND deleted = 0 AND lower(title) = lower(?) AND COALESCE(state, 'live') != 'rejected'",
-    )
-    .get(PROFILE, FAQ_PAGE) as { id: string } | null;
-  if (row) return row.id;
-  const id = crypto.randomUUID();
-  applyChanges(db, [
-    {
-      table: 'pages',
-      id,
-      profile: PROFILE,
-      updated_at: now,
-      fields: { title: FAQ_PAGE, section: 'Support', summary: null, sort: now, state: 'proposed' },
-    },
-  ]);
-  return id;
-}
-
 export function saveFaqs(db: Database, channel: string, faqs: Faq[], now = Date.now()) {
-  const page = faqPage(db, now);
+  const page = proposalPage(db, FAQ_PAGE, 'Support', now);
   const gate = proposalRun(proposalHistory(db, PROFILE), `faq:${channel}`);
   const changes: Change[] = [];
   for (const f of faqs.slice(0, MAX)) {
@@ -48,23 +29,17 @@ export function saveFaqs(db: Database, channel: string, faqs: Faq[], now = Date.
     if (db.prepare('SELECT 1 FROM facts WHERE profile = ? AND id = ?').get(PROFILE, id)) continue;
     const text = `${f.question.trim().replace(/\?*$/, '?')} ${f.answer.trim()}`.slice(0, 400);
     if (gate.skip(text, true)) continue;
-    changes.push({
-      table: 'facts',
-      id,
-      profile: PROFILE,
-      updated_at: now,
-      fields: {
+    changes.push(
+      proposedClaim(now, {
+        id,
         text,
-        page_id: page,
+        page,
         heading: f.heading.trim() || 'General',
-        sources: JSON.stringify([{ kind: 'slack', label: `#${channel}, ${f.by}, ${f.at}`, url }]),
-        at: now,
-        state: 'proposed',
-        replaces: null,
-        added_by: `faq:${channel}`,
+        source: { label: `#${channel}, ${f.by}, ${f.at}`, url },
+        by: `faq:${channel}`,
         why: `A question answered in #${channel}.`,
-      },
-    });
+      }),
+    );
   }
   gate.log();
   return applyChanges(db, changes).applied;

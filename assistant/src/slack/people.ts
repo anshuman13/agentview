@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { textList } from '../core/db.js';
 import { run } from './slack.js';
 import { PROFILE, webUrl } from './slackSave.js';
+import { proposalPage, proposedClaim } from './proposals.js';
 import { applyChanges, type Change } from '../core/sync.js';
 import { localDate } from '../core/time.js';
 import { DAY } from '../../../shared/time.js';
@@ -17,28 +18,8 @@ const WITHIN = 30 * DAY;
 
 export type Owner = { person: string; thing: string; url: string; at: string; heading: string };
 
-function peoplePage(db: Database, now: number) {
-  const row = db
-    .prepare(
-      "SELECT id FROM pages WHERE profile = ? AND deleted = 0 AND lower(title) = lower(?) AND COALESCE(state, 'live') != 'rejected'",
-    )
-    .get(PROFILE, PEOPLE_PAGE) as { id: string } | null;
-  if (row) return row.id;
-  const id = crypto.randomUUID();
-  applyChanges(db, [
-    {
-      table: 'pages',
-      id,
-      profile: PROFILE,
-      updated_at: now,
-      fields: { title: PEOPLE_PAGE, section: 'Team', summary: null, sort: now, state: 'proposed' },
-    },
-  ]);
-  return id;
-}
-
 export function saveOwners(db: Database, owners: Owner[], now = Date.now()) {
-  const page = peoplePage(db, now);
+  const page = proposalPage(db, PEOPLE_PAGE, 'Team', now);
   const gate = proposalRun(proposalHistory(db, PROFILE), 'people');
   const changes: Change[] = [];
   for (const o of owners.slice(0, MAX)) {
@@ -50,23 +31,17 @@ export function saveOwners(db: Database, owners: Owner[], now = Date.now()) {
     const url = webUrl(o.url);
     const text = `As of ${o.at.trim()}, ${person} owns ${thing}.`.slice(0, 400);
     if (gate.skip(text, true)) continue;
-    changes.push({
-      table: 'facts',
-      id,
-      profile: PROFILE,
-      updated_at: now,
-      fields: {
+    changes.push(
+      proposedClaim(now, {
+        id,
         text,
-        page_id: page,
+        page,
         heading: o.heading.trim() || 'Owners',
-        sources: JSON.stringify([{ kind: 'slack', label: o.at.trim(), ...(url ? { url } : {}) }]),
-        at: now,
-        state: 'proposed',
-        replaces: null,
-        added_by: 'people',
+        source: { label: o.at.trim(), ...(url ? { url } : {}) },
+        by: 'people',
         why: 'Found in your chat summaries and meeting and channel decisions.',
-      },
-    });
+      }),
+    );
   }
   gate.log();
   return applyChanges(db, changes).applied;
