@@ -32,6 +32,8 @@
 // POST /stub/build with a state of build.ts (working, permission, command, question, round, approval, limit, retry, blocked, paused,
 // check, done) as the body puts a build with a spec on the open chat. An answer or Resume there leads to working.
 // The states of design.ts (design-choose to design-done) put a build with a design there.
+// The chats b1 to b4 have builds on the engine (engine/chats.ts): a plan, a running build, a question and a finished one. With
+// STUB_IDLE=1 they still open by id and are not in the list.
 // Requests that are not a GET are recorded, a sync only when it sends an edit: GET /stub/writes lists them, with the status of
 // a refused one, and DELETE /stub/writes empties the list.
 import chat from './fixtures/chat.json';
@@ -50,6 +52,7 @@ import { pageBefore } from '../../server/src/session/eventLog';
 import { BUILD_STATES, QUESTION, QUESTIONS, buildAfter, buildState } from './build';
 import { deployJob, deployStatus, STAGING, waitingCommits } from './deploy';
 import { DESIGN_STATES, DesignBuild } from './design';
+import { EngineChats } from './engine/chats';
 import { financeGet, financeWrite, refreshed, setFinance } from './finance';
 import { DROPPED, full, gitGet, gitWrite, HOOK, setGit } from './git';
 import { hubSync, searchTranscripts, setHub, transcript } from './hub';
@@ -130,6 +133,35 @@ let viewed = 'c1';
 const openedChats = new Map<string, object>();
 // The chats that were written to.
 const talks = new Map<string, Talk>();
+// The chats with a build on the engine.
+const engine = new EngineChats({
+  event: (id, event) => {
+    (talks.get(id)?.state.events ?? engine.events(id)).push(event);
+    if (viewed === id) send({ type: 'event', event });
+  },
+  session: (id, patch) => {
+    const talk = talks.get(id);
+    if (talk) Object.assign(talk.state.session, patch);
+    const { commands: _, mcp: __, ...session } = { ...stateOf(id).session, ...patch };
+    if (viewed === id) send({ type: 'session', session });
+  },
+  listed: () => {
+    send(runsMessage());
+    sendLive();
+  },
+});
+// When the build of the open chat began, as its last init said.
+let begun = Date.now() - 60_000;
+const runsMessage = () => ({ type: 'runs', runs: [...(IDLE ? [] : [buildRun(begun)]), ...engine.runList()] });
+// An idle stub has runs only for a window that opens one of the engine's chats.
+const runsFor = (id: string | null) => (IDLE && !engine.has(id) ? { type: 'runs', runs: [] } : runsMessage());
+const engineRows = () =>
+  IDLE || three
+    ? []
+    : engine.rows().map((c) => {
+        const { title: _, ...talk } = talkRow(c.id);
+        return talks.has(c.id) ? { ...c, ...talk } : c;
+      });
 const largeOf = (id: string | null) => (LARGE_ON && id ? LARGE_CHATS[id] : undefined);
 
 function runs(id: string) {
@@ -137,7 +169,7 @@ function runs(id: string) {
   if (talk) return talk.running;
   if (script?.mode === 'streaming' && script.into === id) return true;
   if (three) return id === 'c1' || id === 'c2';
-  return !IDLE && id !== 'c5';
+  return !IDLE && id !== 'c5' && !engine.has(id);
 }
 function liveChats() {
   const now = Date.now();
@@ -167,6 +199,7 @@ function liveChats() {
     ...(LARGE_ON ? [added('c5', runs('c5') ? { status: 'Working', lastActive: now } : {})] : []),
     ...(three ? [added('c8', { running: false, unseen: !three.seen })] : []),
     ...[...openedChats].map(([id, c]) => ({ ...c, ...(talks.has(id) && talkRow(id)) })),
+    ...engineRows(),
     ...newChats.map(({ id, cwd }) => ({
       id,
       cwd,
@@ -231,6 +264,7 @@ function stateOf(id: string | null) {
     const status = session.running ? 'Working' : 'Idle';
     return { ...empty, status, session, pending: id === 'c2' && waiting ? [waiting] : [] };
   }
+  if (id && engine.has(id)) return { ...empty, session: { ...empty.session, ...engine.session(id) } };
   const known = {
     c1: chat,
     c2: waiting ? { ...second, events: chat.events, pending: [waiting] } : second,
@@ -247,12 +281,10 @@ function stateOf(id: string | null) {
 function initMessages(id: string | null, long = false) {
   const talk = talks.get(id ?? 'c1');
   if (talk && !long)
-    return [
-      { type: 'init', state: talk.state, boot: 1 },
-      { type: 'live', chats: liveChats() },
-    ];
+    return [{ type: 'init', state: talk.state, boot: 1 }, { type: 'live', chats: liveChats() }, runsFor(id)];
   // A build began before what its helpers did.
   const base = Date.now() - (build ? 125 * 60_000 : 60_000);
+  begun = base;
   const state = stateOf(id);
   // No cache when idle: its countdown draws once a second, which the idle measurements must not count.
   const cache = { at: base, ttlMs: 3_600_000, readTokens: 1, writeTokens: 2 };
@@ -264,7 +296,7 @@ function initMessages(id: string | null, long = false) {
   return [
     { type: 'init', state: { ...state, ...idle, session, ...page }, boot: 1 },
     { type: 'live', chats: long ? longLive().map((c) => ({ ...c, ...idle, lastActive: Date.now() })) : liveChats() },
-    { type: 'runs', runs: IDLE ? [] : [buildRun(base)] },
+    runsFor(id),
     { type: 'attention', items: [] },
   ];
 }
@@ -293,7 +325,10 @@ const buildRun = (at: number) => ({
 
 let held: ChatEvent[] | null = null;
 // The events of a chat that opens with the last page of them.
-const heldOf = (id: string | null) => (id && id !== 'c1' ? largeOf(id)?.events : held);
+const heldOf = (id: string | null) => {
+  if (id && engine.has(id)) return engine.events(id);
+  return id && id !== 'c1' ? largeOf(id)?.events : held;
+};
 
 const frame = (m: unknown) => enc.encode(`data: ${JSON.stringify(m)}\n\n`);
 
@@ -407,7 +442,7 @@ function events(id: string | null, long = false) {
       viewed = id ?? 'c1';
       c.enqueue(enc.encode('retry: 60000\n\n'));
       for (const m of initMessages(id, long)) c.enqueue(frame(m));
-      if (id && id !== 'c1' && !largeOf(id) && !talks.has(id)) return;
+      if (id && id !== 'c1' && !largeOf(id) && !talks.has(id) && !engine.has(id)) return;
       for (const m of scripted()) c.enqueue(frame(m));
       for (const m of build ? buildNow().messages : []) c.enqueue(frame(m));
       open = c;
@@ -1444,6 +1479,7 @@ function command(body: string, chatId: string | null) {
   openNew(body);
   openSaved(body);
   answered(body);
+  engine.command(chatId || viewed, JSON.parse(body || '{}'));
   buildCommand(body);
 }
 function sendAll(messages: Parameters<typeof send>[0][]) {
@@ -1522,6 +1558,8 @@ async function recorded(req: Request) {
   if (fail) return json({ error: fail.error }, fail.status);
   acted(u, body);
   if (canned.has(u.pathname)) return json(canned.get(u.pathname));
+  const built = await engine.reply(req.method, u, body);
+  if (built) return built;
   const designed = await design?.reply(req.method, u, body);
   if (designed) return designed;
   if (u.pathname === SYNC) return json(hubSync(body));
