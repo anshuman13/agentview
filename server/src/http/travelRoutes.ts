@@ -11,7 +11,7 @@ import {
   updateReceipt,
 } from '../integrations/travel.js';
 import { z } from 'zod';
-import { receiptsCsv } from '../../../shared/finance/travel.js';
+import { receiptsCsv } from '../../../shared/travel/travel.js';
 import { entry, type Ctx, type Entry } from './routeTypes.js';
 
 const idBody = z.object({ id: z.string() });

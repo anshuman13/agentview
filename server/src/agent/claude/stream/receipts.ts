@@ -11,7 +11,7 @@ import {
   RECEIPT_PROMPT,
   TRIPS_PROMPT,
   type ReceiptFields,
-} from '../../../../../shared/finance/travel.js';
+} from '../../../../../shared/travel/travel.js';
 
 const TIMEOUT = 90_000;
 const IMAGES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp']);

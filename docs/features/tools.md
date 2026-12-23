@@ -12,7 +12,7 @@ in `~/.mekk/travel` (`travel.json` and `files/`); a deleted trip's or receipt's 
   Notes say what is in them ("4 of 9 done", "852 EUR", the first line), and a click on a booking code copies it
 - **Find in calendar** sends Mordin's events from 30 days back to 120 ahead to Claude (Sonnet, work account, no tools),
   which groups flights, trains, hotels and events away from home into trips. A found trip follows the calendar on the next
-  Find until you edit it, and a deleted one is not found again (`mergeTrips` in `shared/finance/travel.ts`,
+  Find until you edit it, and a deleted one is not found again (`mergeTrips` in `shared/travel/travel.ts`,
   `POST /api/travel/scan`)
 - **Ask the agent** sends a pre-trip brief to a new chat: getting to the airport, packing and weather, open items. It uses the
   Home address, and what is settled is written back with `mcp__agentview__travel`

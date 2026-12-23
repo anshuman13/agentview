@@ -66,7 +66,7 @@ import path from 'node:path';
 import { tsRequest } from '../../server/src/workspace/language/tsserver';
 import { PyServer, pyQuery } from '../../server/src/workspace/language/pyright';
 import { quoteSession } from '../../shared/finance/market';
-import type { PlanKind, TravelData } from '../../shared/finance/travel';
+import type { PlanKind, TravelData } from '../../shared/travel/travel';
 import type { SetupRow, SignIn } from '../../shared/workspace/setup';
 import type { ProviderLogin, Who } from '../../server/src/agent/types';
 import { claudeAccounts, sameAccountRow } from '../../server/src/http/claudeAccounts';

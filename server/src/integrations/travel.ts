@@ -17,7 +17,7 @@ import {
   type Trip,
   type TripFields,
   type TravelData,
-} from '../../../shared/finance/travel.js';
+} from '../../../shared/travel/travel.js';
 
 const travelDir = () => path.join(os.homedir(), '.mekk', 'travel');
 const filesDir = () => path.join(travelDir(), 'files');

@@ -181,7 +181,7 @@ rows), `time.rs` (local-time helpers every page uses), `format.rs` (plurals, cap
 or instrument page over the server's `/api/finance*` routes, `net/finance.rs`; `finance/portfolio/` Portfolio with the pages behind it, `finance/markets/` Markets, the Watchlist and the stock and instrument page, `finance/personal/` Overview with the pages and forms behind it; `rules.rs`, `market.rs`, `markets/world.rs` and
 `personal/rules.rs` port the shared finance view logic with `finance.json`, `market.json`, `money.json`,
 `personal.json` and `world.json`), `travel/` (the Travel page: the trip list, a trip's itinerary, checklist, receipts and notes over
-`/api/travel*`, `net/travel.rs`; `rules.rs` ports the page's part of `shared/finance/travel.ts` with `travel.json`),
+`/api/travel*`, `net/travel.rs`; `rules.rs` ports the page's part of `shared/travel/travel.ts` with `travel.json`),
 `ops/` (Deploy, Pull requests, MCP servers and Usage over the chat's ops routes, `net/ops.rs`; `mcp_rules.rs`,
 `usage.rs` and `github.rs` hold the page rules, run against `mcp-groups.json`, `mcp-detail.json`, `toggle-connector.json`
 and `usage.json`),

@@ -1,7 +1,7 @@
 import { assertNever } from '../../../../shared/util.js';
 import { z } from 'zod';
 import { setHome, travelData, updateTrip } from '../../integrations/travel.js';
-import { tripRange, tripText, type Trip, type TripFields } from '../../../../shared/finance/travel.js';
+import { tripRange, tripText, type Trip, type TripFields } from '../../../../shared/travel/travel.js';
 import { defineTool } from './tool.js';
 
 export const TRAVEL_RULES =
