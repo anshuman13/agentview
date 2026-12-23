@@ -320,9 +320,11 @@ them in a menu in place.
   long lines. Transcript width is there only on a screen wide enough for two panes
 - **When Mekk is closed** (`app/push/`): On, Off, Setting up or Not set up, with a line under it when there is something to
   do. It needs the ntfy app with your own server as its default. A tap registers with ntfy, and the phone sends the address
-  it gets to the Mac in use and to Mordin, again when it changed or did not arrive. Off takes it away from every Mac that
-  has it. The line says when ntfy uses another server, when a Mac has no ntfy server set or did not get the address, and,
-  checked only while Settings is open, when the phone or a Mac cannot reach the server. A read-only app changes nothing
+  it gets to the Mac in use and to Mordin, again when it changed or did not arrive. Each time the app is opened it goes to
+  every Mac that had it, since one can lose it (ntfy said it was gone, or the Mac was moved or restored). Off takes it away
+  from every Mac that has it. The line says when ntfy uses another server, when a Mac has no ntfy server set or did not get
+  the address, and, checked only while Settings is open, when the phone or a Mac cannot reach the server. A read-only app
+  changes nothing
 - **Connection**: the Mac in use ([macs.md](../macs.md#macs))
 - **About**: the version, and Count which features I use (off by default; turning it off asks first and deletes the counts).
   Counts are per feature per day, kept on the Mac for 90 days and never sent anywhere. Feature use, under it once something is

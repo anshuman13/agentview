@@ -17,6 +17,7 @@ import no.pradhan.agentview.nativeapp.net.MORDIN_PUSH_PATH
 import no.pradhan.agentview.nativeapp.net.PUSH_PATH
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.protocolJson
+import java.util.concurrent.ConcurrentHashMap
 
 private const val STATE_KEY = "state"
 private const val REFUSED_CODE = 400
@@ -64,6 +65,10 @@ class Registration(
     private val _phoneReaches = MutableStateFlow(true)
     val phoneReaches: StateFlow<Boolean> = _phoneReaches
 
+    // Who took the registration since the app was last opened. A Mac can lose it without the phone knowing: it drops an
+    // address ntfy says is gone, and a moved or restored one starts without.
+    private val confirmed = ConcurrentHashMap.newKeySet<String>()
+
     private val sending = Mutex()
     private var started = false
 
@@ -76,7 +81,7 @@ class Registration(
 
     fun installed() = distributor.installed()
 
-    // The app came to the front: once per process the distributor is asked again, and what was not sent is.
+    // The app came to the front: once per process the distributor is asked again, and everyone gets what it gave again.
     fun start() {
         if (readOnly()) return
         if (state.value.on) {
@@ -87,6 +92,7 @@ class Registration(
             }
             started = true
         }
+        confirmed.clear()
         sendSoon()
     }
 
@@ -136,9 +142,9 @@ class Registration(
         scope.launch { send() }
     }
 
-    // Gives the registration to who lacks it, or with `again` to the Mac in use and Mordin in any case. When it is off,
-    // takes it from who still has it. What fails stays as it was, for the next start or connect.
-    suspend fun send(again: Boolean = false) = sending.withLock {
+    // Gives the registration to who has not confirmed it. When it is off, takes it from who still has it. What fails
+    // stays as it was, for the next start or connect.
+    suspend fun send() = sending.withLock {
         if (readOnly()) return@withLock
         val now = state.value
         val keys = now.keys
@@ -146,7 +152,7 @@ class Registration(
         coroutineScope {
             if (keys != null) {
                 val urls = (listOf(here, MORDIN) + now.places.filter { it.sent != null }.map { it.url }).distinct()
-                urls.filter { !now.registeredAt(it) || (again && (it == here || it == MORDIN)) }
+                urls.filter { !now.registeredAt(it) || it !in confirmed }
                     .map { async { give(it, here, keys) } }.awaitAll()
             } else if (!now.on) {
                 now.places.map { async { take(it, here) } }.awaitAll()
@@ -159,8 +165,9 @@ class Registration(
         val keys = state.value.keys ?: return
         coroutineScope {
             launch { _phoneReaches.value = net.healthy(keys.endpoint) }
+            confirmed.clear()
             // In the process's scope: cut off halfway, a Mac could keep an endpoint the phone does not know it has.
-            scope.launch { send(again = true) }.join()
+            scope.launch { send() }.join()
         }
     }
 
@@ -176,6 +183,7 @@ class Registration(
     private suspend fun give(url: String, here: String, keys: PushKeys) {
         reach(url, here) { base, path -> net.register(base, path, keys) }.onSuccess { r ->
             if (!r.ok) return
+            confirmed += url
             change { s ->
                 s.with(PushPlace(url, sent = keys, reachable = r.reachable))
                     .copy(hub = r.hub.trimEnd('/').ifEmpty { s.hub })

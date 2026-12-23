@@ -105,14 +105,39 @@ class RegistrationTest {
         assertEquals(HUB, push.state.value.hub)
     }
 
-    @Test fun aStartRegistersOnceAndSendsNothingThatIsThere() {
+    @Test fun aProcessRegistersOnceAndSendsOncePerOpening() {
         registered()
         val push = start()
         push.start()
-        push.start()
         push.newEndpoint(FIRST)
+        push.sendSoon()
         assertEquals(listOf("register"), ntfy.calls)
-        assertEquals(emptyList<String>(), net.calls)
+        assertEquals(listOf("$MAC/api/push upOne", "$VIA_MAC upOne"), net.calls)
+    }
+
+    // A Mac drops an endpoint that ntfy says is gone, and a moved or restored one has none. The phone cannot see it.
+    @Test fun openingTheAppGivesItBackToWhoLostIt() {
+        val push = registered()
+        mac = OTHER
+        push.sendSoon()
+        net.calls.clear()
+        push.start()
+        assertEquals(
+            setOf("$MAC/api/push upOne", "$OTHER/api/push upOne", "$OTHER/api/assistant/push upOne"),
+            net.calls.toSet()
+        )
+    }
+
+    @Test fun whoDidNotAnswerAtTheOpeningGetsItOnTheNextConnect() {
+        val push = registered()
+        fails("$MAC/api/push")
+        push.start()
+        assertTrue(push.state.value.registeredAt(MAC))
+        net.answers.clear()
+        net.calls.clear()
+        push.sendSoon()
+        push.sendSoon()
+        assertEquals(listOf("$MAC/api/push upOne"), net.calls)
     }
 
     @Test fun aChangedEndpointReplacesTheOldOne() {
@@ -129,7 +154,7 @@ class RegistrationTest {
         assertFalse(push.state.value.registeredAt(MAC))
         net.answers.clear()
         net.calls.clear()
-        start().sendSoon()
+        push.sendSoon()
         assertEquals(listOf("$MAC/api/push upTwo"), net.calls)
     }
 
