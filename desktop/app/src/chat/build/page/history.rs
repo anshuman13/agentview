@@ -55,8 +55,11 @@ impl BuildPage {
                 div()
                     .flex()
                     .flex_col()
-                    .gap(tokens::SPACE_12)
-                    .children(lines.map(|d| decision(d, now, c)))
+                    .children(lines.enumerate().map(|(i, d)| {
+                        decision(d, now, c)
+                            .py(tokens::SPACE_8)
+                            .when(i > 0, |d| d.border_t_1().border_color(c.border))
+                    }))
                     .children(earlier)
             }
         };
@@ -66,7 +69,8 @@ impl BuildPage {
             .min_h_0()
             .overflow_y_scroll()
             .track_scroll(&self.side_scroll)
-            .p(tokens::SPACE_16)
+            .px(tokens::SPACE_16)
+            .py(tokens::SPACE_8)
             .child(body)
             .into_any_element()
     }
@@ -85,6 +89,12 @@ fn decision(d: &BuildDecision, now: i64, c: &Colors) -> Div {
         .flex_none()
         .items_start()
         .gap(tokens::SPACE_12)
-        .child(small(stamp(d.at, now), c).flex_none().line_height(px(20.)))
+        .child(
+            small(stamp(d.at, now), c)
+                .flex_none()
+                // The same for each time of the day.
+                .min_w(px(36.))
+                .line_height(px(20.)),
+        )
         .child(words)
 }

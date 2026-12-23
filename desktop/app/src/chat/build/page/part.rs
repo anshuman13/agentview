@@ -28,7 +28,8 @@ pub(super) struct State {
     states: HashMap<String, String>,
     // The pictures take the width of the page.
     wide: bool,
-    ask: Option<Ask>,
+    // By part, so that what you typed is there when you come back to it.
+    asks: HashMap<String, Ask>,
 }
 
 // The field for a change to this part.
@@ -42,15 +43,20 @@ impl State {
         Self {
             states: HashMap::new(),
             wide: false,
-            ask: None,
+            asks: HashMap::new(),
         }
     }
 
-    // For another part or chat.
-    pub fn clear(&mut self) {
+    // For another part.
+    pub fn leave(&mut self) {
         self.states.clear();
         self.wide = false;
-        self.ask = None;
+    }
+
+    // For another chat.
+    pub fn clear(&mut self) {
+        self.leave();
+        self.asks.clear();
     }
 }
 
@@ -161,7 +167,7 @@ impl BuildPage {
                 .children(works)
                 .child(kit::group(kit::section("Tasks", c), tasks))
                 .children(proof)
-                .children(open.then(|| self.ask(c, cx)))
+                .children(open.then(|| self.ask(part, c, cx)))
         };
         let head = self.part_head(part, view, c, cx);
         // Over the pictures where they take the whole width, so what the page is stands first.
@@ -206,7 +212,7 @@ impl BuildPage {
                     .gap(tokens::SPACE_8)
                     .child(strong(part.name.clone(), c).flex_1())
                     .children(count)
-                    .child(close),
+                    .child(close.mr(-tokens::SPACE_8)),
             )
             .child(small(part.notice.clone(), c.fg_muted))
     }
@@ -476,8 +482,8 @@ impl BuildPage {
     }
 
     // A change to this part goes to the chat, which writes the plan again.
-    fn ask(&self, c: &Colors, cx: &Context<Self>) -> Div {
-        let Some(ask) = &self.part_state.ask else {
+    fn ask(&self, part: &PlanPart, c: &Colors, cx: &Context<Self>) -> Div {
+        let Some(ask) = self.part_state.asks.get(&part.id) else {
             let button = kit::button("build-part-ask", "Ask for a change", c)
                 .debug_selector(|| "build-part-ask".into())
                 .on_click(cx.listener(|p, _, window, cx| p.open_ask(window, cx)));
@@ -485,15 +491,13 @@ impl BuildPage {
         };
         let field = kit::field(c)
             .debug_selector(|| "build-part-field".into())
-            .flex_1()
-            .min_w(px(200.))
+            .w_full()
             .child(div().flex_1().min_w_0().child(Input::new(&ask.field).appearance(false)));
         let send = kit::button("build-part-send", "Send", c)
             .debug_selector(|| "build-part-send".into())
             .when(self.busy, |b| b.opacity(0.5))
             .on_click(cx.listener(|p, _, _, cx| p.send_change(cx)));
-        let cancel =
-            kit::action("build-part-cancel", "Cancel", "close", c).on_click(cx.listener(|p, _, _, cx| p.drop_ask(cx)));
+        let cancel = kit::button("build-part-cancel", "Cancel", c).on_click(cx.listener(|p, _, _, cx| p.drop_ask(cx)));
         div()
             .flex()
             .flex_wrap()
@@ -506,6 +510,7 @@ impl BuildPage {
     }
 
     fn open_ask(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(part) = self.part.clone() else { return };
         let field = cx.new(|cx| InputState::new(window, cx).placeholder("What should change in this part?"));
         let sub = cx.subscribe(&field, |p: &mut Self, _, ev: &InputEvent, cx| {
             if matches!(ev, InputEvent::PressEnter { .. }) {
@@ -513,22 +518,24 @@ impl BuildPage {
             }
         });
         field.update(cx, |f, cx| f.focus(window, cx));
-        self.part_state.ask = Some(Ask { field, _sub: sub });
+        self.part_state.asks.insert(part, Ask { field, _sub: sub });
         cx.notify();
     }
 
     fn drop_ask(&mut self, cx: &mut Context<Self>) {
-        self.part_state.ask = None;
+        if let Some(part) = &self.part {
+            self.part_state.asks.remove(part);
+        }
         cx.notify();
     }
 
     // What is typed stays until the server has it.
     fn send_change(&mut self, cx: &mut Context<Self>) {
-        let Some(field) = self.part_state.ask.as_ref().map(|a| a.field.clone()) else {
+        let Some((_, part)) = self.part_on() else { return };
+        let Some(ask) = self.part_state.asks.get(&part.id) else {
             return;
         };
-        let text = field.read(cx).value().trim().to_owned();
-        let Some((_, part)) = self.part_on() else { return };
+        let (id, text) = (part.id.clone(), ask.field.read(cx).value().trim().to_owned());
         if text.is_empty() {
             return;
         }
@@ -543,9 +550,9 @@ impl BuildPage {
             text,
         };
         self.plan_act(act, cx, move |p, ok, cx| {
-            let same = p.part_state.ask.as_ref().is_some_and(|a| a.field == field);
-            if ok && same {
-                p.drop_ask(cx);
+            if ok {
+                p.part_state.asks.remove(&id);
+                cx.notify();
             }
         });
     }

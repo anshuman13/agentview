@@ -17,7 +17,7 @@ use crate::time::now_ms;
 pub(super) const COLUMN: Pixels = px(860.);
 // The most tasks at once the menu offers.
 const MOST: u32 = 5;
-const HEADER: Pixels = px(44.);
+const HEADER: Pixels = px(52.);
 
 impl Render for BuildPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -183,7 +183,7 @@ impl BuildPage {
         name.unwrap_or_else(|| format!("Task {n}")).into()
     }
 
-    // The words beside the title: what the build does, and how far it is.
+    // The words under the title: what the build does, and how far it is.
     pub(super) fn stand(&self) -> (&'static str, String) {
         match self.shown() {
             Some(Shown::Plan(plan)) => ("Plan", rules::plan_stand(plan)),
@@ -200,14 +200,11 @@ impl BuildPage {
         };
         let needs = matches!(shown, Some(Shown::Build(v)) if v.sum.needs_you);
         let (word, tally) = self.stand();
-        let small = |text: SharedString, tone: Hsla| {
-            div()
-                .flex_none()
-                .whitespace_nowrap()
-                .text_size(tokens::TEXT_SMALL)
-                .text_color(tone)
-                .child(text)
+        let tone = HighlightStyle {
+            color: Some(if needs { c.needs } else { c.fg_muted }),
+            ..Default::default()
         };
+        let stand = StyledText::new(format!("{word} {tally}")).with_highlights([(0..word.len(), tone)]);
         let narrow = rules::talk_width(f32::from(self.room)).is_none();
         let chat = narrow.then(|| {
             kit::action("build-page-chat", "Chat", "comment", c)
@@ -221,15 +218,24 @@ impl BuildPage {
         };
         let menu = shown.map(|s| menu::more("build-page-more", self.entries_of(s, cx)));
         bar(c)
+            .px(tokens::SPACE_24)
             .gap(tokens::SPACE_8)
             .child(
-                kit::cut(title)
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
                     .min_w_0()
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(c.fg_strong),
+                    .child(kit::cut(title).font_weight(FontWeight::MEDIUM).text_color(c.fg_strong))
+                    .child(
+                        div()
+                            .truncate()
+                            .text_size(tokens::TEXT_SMALL)
+                            .line_height(px(18.))
+                            .text_color(c.fg_muted)
+                            .child(stand),
+                    ),
             )
-            .child(small(word.into(), if needs { c.needs } else { c.fg_muted }))
-            .child(small(tally.into(), c.fg_muted).flex_1().min_w_0().truncate())
             .children(chat)
             .children(act)
             .children(menu)
@@ -267,9 +273,8 @@ impl BuildPage {
                     .on_click(cx.listener(|p, _, _, cx| p.tell(BuildAct::Resume, cx))),
             ),
             BuildState::Done | BuildState::Stopped => {
-                let builds = &self.store.read(cx).chats.builds;
-                let base = builds.iter().find(|r| r.id == view.sum.id)?.base.clone()?;
-                let review = kit::button("build-page-review", "Review changes", c)
+                let base = rules::base(view)?;
+                let review = kit::primary("build-page-review", "Review changes", "source-control", c)
                     .debug_selector(|| "build-page-review".into())
                     .on_click(cx.listener(move |p, _, _, cx| {
                         let base = base.clone();

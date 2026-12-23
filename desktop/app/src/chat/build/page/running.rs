@@ -13,7 +13,7 @@ use crate::theme::{Colors, Theme, kit, tokens};
 use crate::time::clock;
 
 const PICTURE_W: Pixels = px(172.);
-const PICTURE_H: Pixels = px(123.);
+const PICTURE_H: Pixels = px(108.);
 // The screens a part shows before "N more screens", which opens it.
 const PICTURES: usize = 2;
 // The narrowest text beside a picture. With less room it goes below it.
@@ -146,7 +146,7 @@ impl BuildPage {
             .flex_1()
             .min_w(TEXT_MIN)
             .gap(tokens::SPACE_4)
-            .child(self.part_title(p, &tasks, opens, view, c, cx))
+            .child(self.part_title(p, opens, c, cx))
             .child(bar(&tasks, c))
             .children(self.part_work(p, &tasks, opens, view, c, cx))
             .children((!works.is_empty()).then(|| small(works, c)));
@@ -160,22 +160,11 @@ impl BuildPage {
             .child(words)
     }
 
-    fn part_title(
-        &self,
-        p: &BuildPart,
-        tasks: &[&BuildTask],
-        opens: bool,
-        view: &BuildView,
-        c: &Colors,
-        cx: &Context<Self>,
-    ) -> Stateful<Div> {
-        let blocked = tasks.iter().any(|t| t.state == TaskState::Blocked);
-        let (word, tone) = if blocked && view.sum.needs_you {
-            ("Needs you".into(), c.needs)
-        } else if is_over(p) {
-            ("Done".into(), c.ok)
+    fn part_title(&self, p: &BuildPart, opens: bool, c: &Colors, cx: &Context<Self>) -> Stateful<Div> {
+        let word = if is_over(p) {
+            "Done".into()
         } else {
-            (format!("{} of {}", p.done, p.tasks.len()), c.fg_muted)
+            format!("{} of {}", p.done, p.tasks.len())
         };
         let name = if p.name.is_empty() { "Tasks" } else { p.name.as_str() };
         let id = p.id.clone();
@@ -194,7 +183,7 @@ impl BuildPage {
                     .text_color(c.fg_strong)
                     .child(name.to_owned()),
             )
-            .child(small(word, c).flex_none().text_color(tone))
+            .child(small(word, c).flex_none())
             .when(opens, |d| {
                 d.cursor_pointer()
                     .child(div().flex().flex_none().items_center().h(px(20.)).child(kit::icon(
@@ -275,6 +264,8 @@ impl BuildPage {
                 .flex()
                 .flex_col()
                 .child(self.labelled(picture, PICTURE_H, c, cx))
+                // The real screen takes its place.
+                .when(picture.label == "Drawing", |d| d.opacity(0.5))
                 .children(several.then(|| small((*name).clone(), c).text_size(tokens::TEXT_META)))
         });
         let id = p.id.clone();
@@ -337,7 +328,7 @@ impl BuildPage {
             TaskState::Ready => "Waits to be merged".into(),
             TaskState::Merging => "Merging".into(),
             TaskState::Checking => "Running the check".into(),
-            TaskState::Blocked if view.sum.needs_you => "Needs you".into(),
+            TaskState::Blocked if view.sum.needs_you => "Waits for your answer".into(),
             TaskState::Blocked => "Blocked".into(),
             TaskState::Aside => "Set aside".into(),
             TaskState::Done => "Done".into(),

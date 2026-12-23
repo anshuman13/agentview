@@ -128,14 +128,30 @@ pub fn plan_stand(p: &BuildPlan) -> String {
     format!("· {parts}, {}", plural(p.tasks as usize, "task"))
 }
 
-// The newest tool step in a task's log, "Edit form.tsx".
+// The commit the build started from: the parent of the first commit of the task that started first.
+pub fn base(view: &BuildView) -> Option<String> {
+    let built = view.tasks.iter().filter(|t| !t.commits.is_empty());
+    let first = built.min_by_key(|t| t.tries.first().map_or(i64::MAX, |x| x.start))?;
+    Some(format!("{}^", first.commits.first()?))
+}
+
+// The newest tool step in a task's log, "Editing form.tsx".
 pub fn last_step(events: &[ChatEvent], cwd: &str) -> Option<String> {
     events.iter().rev().find_map(|e| match e {
         ChatEvent::ToolUse {
             name, input, summary, ..
         } => {
             let (tool, object) = step_label(name, input, summary, cwd);
-            Some(format!("{tool} {object}").trim_end().to_owned())
+            let does = match tool.as_str() {
+                // Its description says it, "Run the tests".
+                "Bash" if !object.is_empty() => return Some(object),
+                "Read" => "Reading",
+                "Edit" | "MultiEdit" | "NotebookEdit" => "Editing",
+                "Write" => "Writing",
+                "Grep" | "Glob" => "Searching for",
+                other => other,
+            };
+            Some(format!("{does} {object}").trim_end().to_owned())
         }
         _ => None,
     })
@@ -166,6 +182,7 @@ pub fn before<'a>(pictures: &'a [BeforePicture], theme: &str) -> Option<&'a Befo
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::protocol::{BuildTask, BuildTry};
 
     fn view(state: BuildState) -> BuildView {
         let sum = BuildSummary {
@@ -196,6 +213,23 @@ mod tests {
             ..plan.clone()
         };
         assert!(!plan_first(None, Some(&started), Some(&view(BuildState::Done))));
+    }
+
+    #[test]
+    fn the_changes_of_a_build_start_before_its_first_commit() {
+        let task = |n: u32, start: i64, commits: &[&str]| BuildTask {
+            n,
+            commits: commits.iter().map(|c| (*c).to_owned()).collect(),
+            tries: vec![BuildTry {
+                start,
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let mut v = view(BuildState::Done);
+        assert_eq!(base(&v), None);
+        v.tasks = vec![task(1, 30, &["c"]), task(2, 10, &["a", "b"]), task(3, 5, &[])];
+        assert_eq!(base(&v).as_deref(), Some("a^"));
     }
 
     #[test]

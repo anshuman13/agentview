@@ -484,7 +484,7 @@ impl BuildPage {
 
     pub(super) fn open_part(&mut self, id: Option<String>, cx: &mut Context<Self>) {
         self.part = id;
-        self.part_state.clear();
+        self.part_state.leave();
         self.scroll = ScrollHandle::new();
         cx.notify();
     }
@@ -532,7 +532,7 @@ impl BuildPage {
         last.map_or_else(String::new, |t| time(now_ms() - t.start))
     }
 
-    // What the agent of a task does now, "Edit form.tsx".
+    // What the agent of a task does now, "Editing form.tsx".
     pub(super) fn latest(&self, n: u32) -> Option<&str> {
         self.doing.get(&n).map(String::as_str)
     }

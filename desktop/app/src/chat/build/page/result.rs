@@ -265,7 +265,7 @@ impl BuildPage {
             let (w, h) = if phone {
                 (px(92.), px(164.))
             } else {
-                (px(148.), px(98.))
+                (px(148.), px(93.))
             };
             let small = sides.iter().map(|p| self.labelled(p, h, c, cx).flex_none().w(w));
             let small = (!sides.is_empty()).then(|| {
@@ -287,7 +287,15 @@ impl BuildPage {
                 .children(small)
                 .child(said);
         }
-        let tall = if phone { px(560.) } else { px(300.) };
+        // The shape of a desktop screen, so that no room is left over it.
+        let width = self.body_width();
+        let half = (width - f32::from(tokens::SPACE_16)) / 2.;
+        let one = sides.len() < 2 || half < f32::from(LARGE_MIN);
+        let tall = if phone {
+            px(560.)
+        } else {
+            px((if one { width } else { half } * 800. / 1280.).floor())
+        };
         let picker = (states.len() > 1).then(|| {
             let items = states.iter().map(|x| {
                 let to = *x;

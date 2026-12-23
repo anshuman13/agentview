@@ -41,7 +41,7 @@ pub(super) struct Shot {
     pub state: String,
 }
 
-// What a picture is of, over it: "Now", "After", "New", "Drawing", "Real screen so far", "Real screen" or "Before".
+// What a picture is of, under it: "Now", "After", "New", "Drawing", "Real screen so far", "Real screen" or "Before".
 pub(super) struct Labelled {
     pub label: &'static str,
     pub shot: Shot,
@@ -218,13 +218,14 @@ impl BuildPage {
         }
     }
 
-    // The same under what it is of, filling the width at the height given.
+    // The same over what it is of, filling the width at the height given.
     pub(super) fn labelled(&self, p: &Labelled, tall: Pixels, c: &Colors, cx: &App) -> Div {
         div()
             .flex()
             .flex_col()
             .gap(tokens::SPACE_4)
             .min_w_0()
+            .child(div().flex_none().h(tall).child(self.picture(&p.shot, c, cx)))
             .child(
                 div()
                     .flex_none()
@@ -232,7 +233,6 @@ impl BuildPage {
                     .text_color(c.fg_muted)
                     .child(p.label),
             )
-            .child(div().flex_none().h(tall).child(self.picture(&p.shot, c, cx)))
     }
 
     // Reads the pictures the last draw had no newest one of.

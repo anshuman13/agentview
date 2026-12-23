@@ -300,7 +300,7 @@ pub struct BuildScreen {
     pub before: Vec<BeforePicture>,
     pub real: Option<RealScreen>,
     pub compared: Option<ScreenCompared>,
-    // The build has ended and you have not answered: Good or Send back.
+    // You have not answered Good or Send back. It stays so while the build goes on after another screen went back.
     pub waits: bool,
     pub accepted: bool,
     pub back: Option<ScreenBack>,

@@ -49,7 +49,8 @@ pub(super) fn strong(text: impl Into<SharedString>, c: &Colors) -> Div {
 pub(super) fn open_row(id: impl Into<ElementId>, c: &Colors) -> Stateful<Div> {
     let focus = c.focus;
     kit::row(id, c)
-        .mx(-kit::ROW_PAD)
+        // The border takes a point more.
+        .mx(-kit::ROW_PAD - px(1.))
         .rounded(tokens::R_CONTROL)
         .tab_index(0)
         .key_context(keys::CONTROL)

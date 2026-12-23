@@ -7,6 +7,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::BuildPage;
+use crate::chat::build::plain_name;
 use crate::protocol::{BuildAct, BuildAnswer, BuildNeeds, BuildView};
 use crate::theme::{Colors, kit, tokens};
 
@@ -204,7 +205,7 @@ fn questions(view: &BuildView) -> Vec<Question<'_>> {
         Some(Question {
             n: Some(t.n),
             step: false,
-            about: &t.text,
+            about: plain_name(&t.text),
             needs: t.needs.as_ref()?,
         })
     });
