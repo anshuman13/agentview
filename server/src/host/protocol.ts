@@ -4,6 +4,7 @@ import type {
   ClientMessage,
   DesignAct,
   LiveChat,
+  PlanAct,
   Provider,
   RestartWait,
 } from '../../../shared/protocol.js';
@@ -15,6 +16,7 @@ export type HostRequest =
   | { op: 'events_before'; id: string; before: string; limit?: number }
   | { op: 'build_flow'; id: string }
   | { op: 'design'; id: string; act: DesignAct }
+  | { op: 'plan'; id: string; slug: string; act: PlanAct }
   | { op: 'crons' }
   | { op: 'cmd'; id: string; msg: ClientMessage }
   | { op: 'open'; sessionId: string }

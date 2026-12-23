@@ -39,6 +39,7 @@ import { DIAGRAM_COMMAND, diagramPrompt } from '../../../shared/text/diagram.js'
 import { TASK_UNANSWERED, changesBuild } from '../../../shared/build/build.js';
 import { SPEC_REVIEW_COMMAND, SPEC_START, specReviewPrompt } from '../../../shared/build/specTasks.js';
 import { promptOnDisk } from '../workspace/mekk.js';
+import { PlanActs } from './build/plan/planActs.js';
 import { RunLinks } from './build/runLinks.js';
 import { BuildLoop } from './build/build.js';
 import { SESSION_COMMANDS, sessionCommands, withSessionCommands } from './commands.js';
@@ -92,6 +93,7 @@ export class AgentSession implements AgentHost {
   readonly wakeups = new Wakeups(this);
   readonly links = new RunLinks(this);
   readonly build = new BuildLoop(this);
+  readonly plans = new PlanActs(this);
   readonly compaction = new Compaction(this);
   readonly prompts = new Prompts(this);
   readonly stopper = new Stopper(this);

@@ -1,0 +1,105 @@
+import { z } from 'zod';
+import { APP_VIEW, DESIGN_DIR, DRAW_RULES } from '../../../../shared/build/design.js';
+import { defineTool, type Tool } from './tool.js';
+
+const ids = (what: string) => z.array(z.string()).optional().describe(what);
+
+const task = z.object({
+  id: z.string().describe('kebab-case, unique in the plan.'),
+  name: z.string().describe('One outcome in plain words.'),
+  what: z
+    .string()
+    .describe('What to build, for an agent that knows nothing of this chat. Name code by its real names.'),
+  files: ids(
+    'Files and folders it changes. Two tasks that share one never run at once; a task without any runs alone.',
+  ),
+  screens: ids('Ids of the screens it changes. Each screen of the plan needs a task.'),
+  after: ids('Ids of the tasks that have to be done first.'),
+  first: z.boolean().optional().describe('true for the riskiest task, which is then built before the others.'),
+  refs: ids(
+    'Requirement ids such as R1 that it covers, each one the start of a line in details. Without any the task gets all of details.',
+  ),
+  done: z.string().describe('The check that proves it.'),
+});
+
+const screen = z.object({
+  id: z.string().describe('kebab-case, and the name of its drawing.'),
+  name: z.string().describe('As the app shows it, without commas.'),
+  app: z.string().describe('desktop or phone. A screen that changes in both is listed twice, under two names.'),
+  change: z.string().describe('new, layout (parts moved, added or removed) or small (a label, an icon, one more row).'),
+  why: z.string().describe('What changes there, in a few words.'),
+  now: z
+    .string()
+    .optional()
+    .describe(
+      'For a screen that exists: the path in this project of a picture (PNG, JPEG, WebP) or HTML drawing of it today.',
+    ),
+  reference: z
+    .object({ name: z.string(), image: z.string() })
+    .optional()
+    .describe('An existing screen it should look like, with the path of a picture of it in this project.'),
+});
+
+const part = z.object({
+  id: z.string().describe('kebab-case. It stays the same when the part changes.'),
+  name: z.string(),
+  notice: z.string().describe('One line on what the user will notice.'),
+  screens: z.array(screen).optional().describe('Leave out for a part that changes no screen.'),
+  tasks: z.array(task),
+  proof: z.string().describe('How it is proved, in words the user knows.'),
+});
+
+const choice = z.object({
+  id: z.string().describe('kebab-case'),
+  question: z.string(),
+  options: z.array(z.string()).describe('2 to 4 short answers.'),
+  pick: z.string().describe('The option you would pick, exactly as in options.'),
+  why: z.string(),
+  shows: ids('Ids of the screens whose drawing shows the pick.'),
+});
+
+const first = 'Needed the first time.';
+
+export const planTool = defineTool({
+  name: 'write_plan',
+  description: [
+    'Write or change the plan of a build in this chat. The user sees it as pictures with Build all, which approves its drawings, tasks, choices and check command together. The full spec for the task agents is made from it, so write no spec yourself.',
+    `First draw each screen that is new or gets another layout, as ${DESIGN_DIR}/<slug>/<screen id>.v1.html (${APP_VIEW.desktop}; ${APP_VIEW.phone}). Then call this once with everything. Change no code.`,
+    'When the user picks another option, asks for a change or sends notes on a drawing: change the drawing in its own file (a complete redesign gets the next version number), then call this with the slug and only the parts and choices that change, each one whole. What you leave out stays. A question you only answer.',
+    'Use 2 to 6 parts, or one part with one task for a small change. List as choices only what the user would want to decide.',
+    'Rules for a drawing:',
+    ...DRAW_RULES,
+  ].join(' '),
+  schema: {
+    slug: z.string().describe('Short kebab-case name of the build, also of its drawings folder and its spec.'),
+    title: z.string().optional().describe(`A few words. ${first}`),
+    goal: z.string().optional().describe(`What done looks like, in one sentence. ${first}`),
+    story: z
+      .array(z.object({ title: z.string(), detail: z.string().optional() }))
+      .optional()
+      .describe('How it goes in 2 to 5 short steps, such as "Customer asks" with detail "on the order page".'),
+    parts: z.array(part).optional().describe(first),
+    choices: z.array(choice).optional().describe('What you decided for the user, who can pick another option.'),
+    untouched: ids(`What stays as it is, such as "Checkout". An empty list when there is nothing to say. ${first}`),
+    note: z.string().optional().describe('What else is good to know, in one or two sentences.'),
+    check: z
+      .string()
+      .optional()
+      .describe(
+        `The one command that runs this project's checks after each task, or "skip" for one small task. ${first}`,
+      ),
+    details: z
+      .string()
+      .optional()
+      .describe(`The requirements and the technical design in Markdown, for the task agents. ${first}`),
+    remove: ids('Ids of parts and choices to take out.'),
+    replace_spec: z
+      .boolean()
+      .optional()
+      .describe('true only after this tool said that the spec was edited outside the plan and you have read it.'),
+  },
+  async handler(args, { host, unattended }) {
+    if (unattended || !host.plans) return 'This chat cannot write plans.';
+    return host.plans.write(args);
+  },
+}) as Tool;

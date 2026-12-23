@@ -135,3 +135,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **The state folders are `~/.mekk` and `.mekk/`, and stored `.agentview/` paths stay as they are.** They are mapped where they are read, so no database changes and Macs can update at different times. The home folder keeps a link at the old name; a project gets none, because the ignore rule `.agentview/` does not match a link (23 Dec 2026).
 
 **The build engine is one function without side effects.** `server/src/session/build/engine/` takes the saved state and an event and gives the new state and commands. It reads no transcript and holds no timers, so each failure is a short test and a restart goes on from the state on disk. Only its `start` command sends a task's brief. Nothing runs it yet (23 Dec 2026).
+
+**The spec of a build on the engine is made from its plan.** The agent sends one plan and the server writes the spec, so a changed part or choice cannot miss it. A spec edited by hand ends the approval, because Build all approves exactly what you saw, the check command included (23 Dec 2026).

@@ -54,7 +54,9 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const REFERENCE_FILE = /^([a-z0-9-]+)\.reference\.(png|jpg|webp)$/;
 const BEFORE_FILE = /^([a-z0-9-]+)\.before\.(?:light|dark)\.png$/;
 const BUILT_FILE = /^([a-z0-9-]+)\.(?:filled|empty|loading|failed)\.(?:light|dark)\.png$/;
-const PICTURES = [REFERENCE_FILE, BUILT_FILE, BEFORE_FILE];
+// The screen as it is today, from a plan: a picture or an HTML drawing.
+const NOW_FILE = /^([a-z0-9-]+)\.now\.(?:png|jpg|webp|html)$/;
+const PICTURES = [REFERENCE_FILE, BUILT_FILE, BEFORE_FILE, NOW_FILE];
 
 export type SavedVersion = {
   screen: string;
@@ -161,13 +163,13 @@ function read(file: string, max: number): Read {
   }
 }
 
-function readIn(cwd: string, rel: string, name: string, max: number): Read {
+export function readIn(cwd: string, rel: string, name: string, max: number): Read {
   const dir = path.basename(name) === name ? folder(cwd, rel) : null;
   return dir ? read(path.join(dir, name), max) : { problem: 'gone' };
 }
 
 // Renamed into place, so a link with that name is replaced and not followed.
-function writeIn(cwd: string, rel: string, name: string, data: string | Buffer) {
+export function writeIn(cwd: string, rel: string, name: string, data: string | Buffer) {
   mkdirSync(onDisk(path.join(cwd, rel)), { recursive: true });
   const dir = folder(cwd, rel);
   if (!dir) throw new Error(`${rel} is not a folder of the project`);
@@ -258,22 +260,29 @@ function pictureType(data: Buffer) {
   return data.toString('latin1', 0, 4) === 'RIFF' && data.toString('latin1', 8, 12) === 'WEBP' ? 'webp' : null;
 }
 
-// Copies the picture the agent names for a reference into the design, when it is a picture inside the project.
-// Returns the name of the copy, the only one that is ever served.
-export function copyReference(cwd: string, slug: string, screen: string, image: string) {
+// Copies the picture the agent names into the design, when it is a picture inside the project. html: a drawing is fine
+// too. Returns the name of the copy, the only one that is ever served.
+function copyPicture(cwd: string, slug: string, as: string, image: string, html = false) {
   try {
     const root = realpathSync(cwd);
     const file = realpathSync(path.resolve(root, image));
-    const got = inside(file, root) ? read(file, MAX_PICTURE_BYTES) : null;
-    const type = got && 'data' in got ? pictureType(got.data) : null;
+    const drawn = html && path.extname(file) === '.html';
+    const got = inside(file, root) ? read(file, drawn ? MAX_DESIGN_BYTES : MAX_PICTURE_BYTES) : null;
+    const type = drawn ? 'html' : got && 'data' in got ? pictureType(got.data) : null;
     if (!got || !('data' in got) || !type) return null;
-    const name = `${screen}.reference.${type}`;
+    const name = `${as}.${type}`;
     writeIn(cwd, designDir(slug), name, got.data);
     return name;
   } catch {
     return null;
   }
 }
+
+export const copyReference = (cwd: string, slug: string, screen: string, image: string) =>
+  copyPicture(cwd, slug, `${screen}.reference`, image);
+
+export const copyNow = (cwd: string, slug: string, screen: string, image: string) =>
+  copyPicture(cwd, slug, `${screen}.now`, onDisk(path.resolve(cwd, image)), true);
 
 // Forgets what an earlier turn of Compare left of these screens, so an old picture never stands for the new screen.
 export function clearCompare(cwd: string, slug: string, ids: string[]) {
@@ -365,7 +374,7 @@ function builtView(cwd: string, run: ChatRun, s: SavedDesign, screen: DesignScre
   };
 }
 
-function versionView(cwd: string, slug: string, v: SavedVersion): BuildDesignVersion {
+export function versionView(cwd: string, slug: string, v: SavedVersion): BuildDesignVersion {
   const { screen, problem, ...rest } = v;
   const got = readVersion(cwd, slug, screen, v.version);
   const now = 'problem' in got ? problemOf(got.problem) : problem;

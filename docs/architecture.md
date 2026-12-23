@@ -56,6 +56,8 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
   `host/engine.ts` opens the sessions and keeps each build in `~/.mekk/builds/<id>.json`, written before a command runs. After a restart
   the open builds go on from there. Task sessions are in `tasks` (`host/state.ts`), not in `live`, and `~/.mekk/task-sessions.json`
   keeps them out of the chat list. Only they have the tools `task_done` and `task_blocked` (`agent/tools/task.ts`).
+- The plan of such a build is data (`shared/build/plan/`, `session/build/plan/`): the chat's agent writes it with `write_plan`, and the server makes the spec from it
+  ([features/runs.md](features/runs.md#plan-of-a-build-on-the-engine)).
 - A task's session is resumed by its id, with one line on what cut it off. A session that cannot be resumed gives a new try with the brief:
   Claude ends with `startup_failure_reason: resume_target_not_found`, Codex answers `no rollout found for thread id`, and OpenRouter has no
   journal. An OpenRouter task goes on after a tool that was cut off, where a chat asks for a review first.

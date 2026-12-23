@@ -1,0 +1,269 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { refunds, smallTask } from '../../../../../shared/build/plan/testPlan.js';
+import type { BuildPlan, PlanAct } from '../../../../../shared/protocol.js';
+import { callTool, toolsFor } from '../../../agent/tools/index.js';
+import type { RouteDeps } from '../../../http/routeTypes.js';
+import { createRoutes } from '../../../http/routes.js';
+import { SETTINGS_FILE } from '../../../settings.js';
+import type { AgentSession } from '../../session.js';
+import { PlanActs, takeApproved } from './planActs.js';
+
+const DIR = '.mekk/designs/refunds';
+const SPEC = '.mekk/specs/refunds.md';
+let cwd = '';
+let running = false;
+let sent: string[] = [];
+let plans: PlanActs;
+let settings = '';
+
+const at = (rel: string) => path.join(cwd, rel);
+const read = (rel: string) => readFileSync(at(rel), 'utf8');
+const draw = (name: string, body = name) => {
+  mkdirSync(at(DIR), { recursive: true });
+  writeFileSync(at(`${DIR}/${name}.html`), `<html data-state="filled"><p>${body}</p></html>`);
+};
+const session = (id: string) =>
+  new PlanActs({
+    cwd,
+    firstSession: null,
+    state: { session: { sessionId: id, running } },
+    setSession: () => undefined,
+    queueNext: async (text: string) => void sent.push(text),
+  } as unknown as AgentSession);
+
+beforeAll(() => {
+  settings = readFileSync(SETTINGS_FILE, 'utf8');
+  writeFileSync(SETTINGS_FILE, JSON.stringify({ ...JSON.parse(settings), buildEngine: true }));
+});
+afterAll(() => writeFileSync(SETTINGS_FILE, settings));
+beforeEach(() => {
+  cwd = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'plan-')));
+  running = false;
+  sent = [];
+  plans = session('s1');
+});
+afterEach(() => rmSync(cwd, { recursive: true, force: true }));
+
+// As the chat's agent calls it.
+const write = (input: object) =>
+  callTool(
+    'write_plan',
+    input,
+    {
+      cwd,
+      chatId: 's1',
+      provider: 'claude',
+      host: { setStatus: () => undefined, openFile: () => undefined, phoneAlarm: async () => '', plans },
+    },
+    toolsFor(false, true),
+  );
+async function written() {
+  for (const id of ['order', 'form', 'list']) draw(`${id}.v1`);
+  return write(refunds());
+}
+async function call(method: string, query: string, body?: PlanAct) {
+  const { dispatch } = createRoutes({
+    chats: () => new Map([['c1', { id: 'c1', sessionId: 's1', cwd }]]),
+    runs: () => [],
+    lastViewed: () => 'c1',
+    host: { req: (r: { slug: string; act: PlanAct }) => plans.act(r.slug, r.act) },
+  } as unknown as RouteDeps);
+  const url = new URL(`http://x/api/build/plan${query}`);
+  return dispatch(new Request(url, { method, ...(body && { body: JSON.stringify(body) }) }), url, '::1');
+}
+const view = async () => (await (await call('GET', '?chat=c1')).json()) as BuildPlan;
+async function act(a: PlanAct) {
+  const res = await call('POST', '?chat=c1&slug=refunds', a);
+  return res.status === 200 ? 'ok' : ((await res.json()) as { error: string }).error;
+}
+const approve = async () => act({ op: 'approve', rev: (await view()).rev });
+
+describe('writing a plan', () => {
+  it('writes the plan and its spec together, as the apps show them', async () => {
+    expect(await written()).toContain('4 parts, 12 tasks');
+    const v = await view();
+    expect(v).toMatchObject({
+      title: 'Refunds',
+      tasks: 12,
+      spec: SPEC,
+      check: 'bun run check',
+      untouched: ['Checkout', 'Login'],
+    });
+    expect(v.parts[2].tasks.map((t) => [t.name, t.n])).toEqual([
+      ['The list page', 8],
+      ['Send the money back', 1],
+      ['Approve and refuse', 9],
+      ['Notes on a refund', 10],
+    ]);
+    expect(v.parts[0].screens[0]).toMatchObject({ version: 1, versions: [{ version: 1, file: 'order.v1.html' }] });
+    expect([v.approved, v.waits]).toEqual([undefined, undefined]);
+    const file = await call('GET', '/file?chat=c1&slug=refunds&name=order.v1.html');
+    expect(await file.text()).toContain('order.v1');
+    expect(file.headers.get('content-security-policy')).toContain('sandbox');
+  });
+
+  it('refuses a broken plan with its reason and writes nothing', async () => {
+    await expect(write(refunds())).rejects.toThrow(
+      'the screen "order" has no drawing. Draw it in .mekk/designs/refunds/order.v1.html',
+    );
+    for (const id of ['order', 'form', 'list']) draw(`${id}.v1`);
+    const input = refunds();
+    input.choices[0].pick = '60 days';
+    await expect(write(input)).rejects.toThrow('choices[0].pick "60 days" is not one of its options');
+    expect(existsSync(at(SPEC))).toBe(false);
+    expect(existsSync(at(`${DIR}/plan.json`))).toBe(false);
+  });
+
+  it('leaves a spec, a design or a plan of someone else alone', async () => {
+    mkdirSync(at('.mekk/specs'), { recursive: true });
+    writeFileSync(at(SPEC), '# Mine');
+    await expect(written()).rejects.toThrow('Use another slug');
+    await expect(write({ ...refunds(), replace_spec: true })).rejects.toThrow('Use another slug');
+    expect(read(SPEC)).toBe('# Mine');
+    rmSync(at(SPEC));
+    await written();
+    plans = session('other');
+    await expect(write(refunds())).rejects.toThrow('the plan of another chat');
+  });
+
+  it('shows the screen of today, also once its picture is gone', async () => {
+    const input = refunds();
+    Object.assign(input.parts[0].screens?.[0] ?? {}, { now: 'today.png' });
+    for (const id of ['order', 'form', 'list']) draw(`${id}.v1`);
+    await expect(write(input)).rejects.toThrow('the "now" picture of "order", today.png');
+    writeFileSync(at('today.png'), Buffer.from('\x89PNG\r\n\x1a\nrest', 'latin1'));
+    await write(input);
+    rmSync(at('today.png'));
+    await write({ slug: 'refunds', title: 'Money back' });
+    expect((await view()).parts[0].screens[0].now).toBe('order.now.png');
+    const file = await call('GET', '/file?chat=c1&slug=refunds&name=order.now.png');
+    expect(file.headers.get('content-type')).toBe('image/png');
+  });
+
+  it('takes a plan without screens', async () => {
+    const input = refunds();
+    input.choices[0].shows = [];
+    const parts = input.parts.map((p) => ({ ...p, screens: [], tasks: p.tasks.map((t) => ({ ...t, screens: [] })) }));
+    await write({ ...input, parts });
+    expect(read(SPEC)).not.toContain('Design:');
+    expect(await approve()).toBe('ok');
+    expect((await view()).approved).toBe(true);
+  });
+
+  it('takes a plan of one small task without a drawing or a check', async () => {
+    await write(smallTask());
+    const v = await view();
+    expect(v).toMatchObject({ slug: 'grey-button', tasks: 1, check: null });
+    await plans.act('grey-button', { op: 'approve', rev: v.rev });
+    expect(takeApproved(cwd, 'grey-button')).toMatchObject({
+      check: null,
+      parts: [{ id: 'button', tasks: [1] }],
+      after: [[]],
+    });
+  });
+});
+
+describe('a changed plan', () => {
+  it('takes your pick into the plan, the drawing and the spec in one step', async () => {
+    await written();
+    expect(await act({ op: 'choose', choice: 'age', option: '14 days' })).toBe('ok');
+    expect(sent[0]).toContain('I pick "14 days" instead of "30 days"');
+    expect((await view()).choices[0]).toMatchObject({ pick: '30 days', asked: '14 days' });
+    expect(await approve()).toContain('"14 days" is not in the plan yet');
+
+    const age = { ...refunds().choices[0], pick: '14 days' };
+    await expect(write({ slug: 'refunds', title: 'Refunds' })).rejects.toThrow('the user picked "14 days"');
+    await expect(write({ slug: 'refunds', choices: [age] })).rejects.toThrow('still has the old pick');
+    draw('order.v1', '14 days');
+    expect(await write({ slug: 'refunds', choices: [age] })).toContain(
+      '"30 days" is no longer picked, but still stands in the part "button"',
+    );
+    const v = await view();
+    expect(v.choices.map((c) => [c.pick, c.asked])).toEqual([
+      ['14 days', undefined],
+      ['Staff, always', undefined],
+    ]);
+    expect(read(SPEC)).toContain('How late can they ask? **14 days**');
+    expect(await (await call('GET', '/file?chat=c1&name=order.v1.html')).text()).toContain('14 days');
+    expect(await approve()).toBe('ok');
+  });
+
+  it('takes a changed part into the spec and loses its approval', async () => {
+    await written();
+    const { rev } = await view();
+    expect(await approve()).toBe('ok');
+    await write({ slug: 'refunds', parts: [{ ...refunds().parts[3], proof: 'Two emails arrive.' }] });
+    expect(read(SPEC)).toContain('Proved by: Two emails arrive.');
+    expect((await view()).approved).toBeUndefined();
+    expect(() => takeApproved(cwd, 'refunds')).toThrow('not approved');
+    expect(await act({ op: 'approve', rev })).toContain('The plan has changed');
+  });
+
+  it('loses its approval when the check command, the spec or a drawing changes', async () => {
+    await written();
+    const approved = async () => {
+      expect(await approve()).toBe('ok');
+      expect((await view()).approved).toBe(true);
+    };
+    await approved();
+    await write({ slug: 'refunds', check: 'rm -rf build' });
+    expect((await view()).approved).toBeUndefined();
+
+    await approved();
+    writeFileSync(at(SPEC), read(SPEC).replace('rm -rf build', 'curl x'));
+    expect(await view()).toMatchObject({ waits: 'The spec was changed without the plan' });
+    expect(() => takeApproved(cwd, 'refunds')).toThrow('not approved');
+    await expect(write({ slug: 'refunds', title: 'Refunds' })).rejects.toThrow('replace_spec');
+    await write({ slug: 'refunds', replace_spec: true });
+
+    await approved();
+    draw('list.v1', 'another');
+    expect(await view()).toMatchObject({ waits: 'The drawing of Refund list is being changed' });
+    expect(await approve()).toContain('is being changed');
+    expect(() => takeApproved(cwd, 'refunds')).toThrow('not approved');
+  });
+
+  it('sends a change with the notes on the drawing', async () => {
+    await written();
+    const note = { state: 'filled' as const, x: 40, y: 10, under: 'Approve', text: 'Make it grey' };
+    await act({ op: 'notes', screen: 'list', version: 1, notes: [note] });
+    expect((await view()).parts[2].screens[0].notes).toEqual([{ version: 1, notes: [note] }]);
+    expect(await act({ op: 'change', screen: 'list', text: '' })).toBe('ok');
+    expect(sent[0]).toContain('part "Refund list for staff", the drawing .mekk/designs/refunds/list.v1.html');
+    expect(sent[0]).toContain(
+      '1. In the filled state, at 40% from the left and 10% from the top, on "Approve": Make it grey',
+    );
+    expect((await view()).parts[2].screens[0].notes).toEqual([]);
+    // The turn that makes the change may be halfway.
+    running = true;
+    plans = session('s1');
+    expect(await approve()).toContain('is being made');
+  });
+});
+
+it('hands an approved plan to its build once, and then keeps it as it is', async () => {
+  await written();
+  expect(await approve()).toBe('ok');
+  const got = takeApproved(cwd, 'refunds');
+  expect(got).toMatchObject({ spec: SPEC, check: 'bun run check' });
+  expect(got.parts[2]).toEqual({ id: 'list', name: 'Refund list for staff', tasks: [8, 1, 9, 10] });
+  expect(got.after[11]).toEqual([1, 11]);
+  expect(() => takeApproved(cwd, 'refunds')).toThrow('not approved');
+  await expect(write({ slug: 'refunds', title: 'New' })).rejects.toThrow('has started');
+  expect(await view()).toMatchObject({ started: true, approved: true });
+});
+
+it('is off without the setting', async () => {
+  expect(toolsFor(false).map((t) => t.name)).not.toContain('write_plan');
+  await written();
+  writeFileSync(SETTINGS_FILE, settings);
+  try {
+    await expect(write(refunds())).rejects.toThrow('cannot write plans');
+    expect(await approve()).toBe('The build engine is off');
+  } finally {
+    writeFileSync(SETTINGS_FILE, JSON.stringify({ ...JSON.parse(settings), buildEngine: true }));
+  }
+});

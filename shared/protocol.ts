@@ -8,6 +8,7 @@ import type {
   DesignTheme,
   DrawAsk,
 } from './build/design.js';
+import type { Plan, PlanChoice, PlanPart, PlanScreen, PlanTask } from './build/plan/plan.js';
 import type { TurnTokens } from './usage/prices.js';
 
 export type PendingQuestion = {
@@ -220,6 +221,8 @@ export type SessionInfo = {
   workDir?: string | null;
   // Not set outside git.
   tree?: ChatTreeInfo | null;
+  // The plan written or changed last in this chat, for GET /api/build/plan.
+  plan?: { slug: string; at: number };
   running: boolean;
   permissionMode: string | null;
   // Changed files are reviewed after each turn.
@@ -480,6 +483,50 @@ export type DesignAct =
   // every screen that waits has an answer.
   | { op: 'accept'; screen: string }
   | { op: 'back'; screen: string; text: string };
+
+// GET /api/build/plan: the plan of a chat's build, null without one. `slug` in the query names one, else it is the newest.
+// Read again when the session's `plan.at` changes.
+export type BuildPlan = Omit<Plan, 'parts' | 'choices' | 'details'> & {
+  at: number;
+  // What Build all sends back, so it only ever approves the plan on show.
+  rev: string;
+  // The path of the full spec in the project.
+  spec: string;
+  parts: BuildPlanPart[];
+  // asked: the option you picked that the plan, its drawings and the spec do not have yet.
+  choices: (PlanChoice & { asked?: string })[];
+  // How many tasks there are.
+  tasks: number;
+  // Why Build all has to wait.
+  waits?: string;
+  approved?: boolean;
+  // Its build has started, so it no longer changes.
+  started?: boolean;
+};
+export type BuildPlanPart = Omit<PlanPart, 'screens' | 'tasks'> & {
+  screens: BuildPlanScreen[];
+  tasks: BuildPlanTask[];
+};
+// n: its place in the spec's list, which is the order they are built in.
+export type BuildPlanTask = PlanTask & { n: number };
+// The versions, unsent notes and pictures are those of the design step. Files, `now` included, are a `name` for
+// GET /api/build/plan/file with the same `chat` and `slug`. A new screen has no `now`.
+export type BuildPlanScreen = PlanScreen &
+  Pick<BuildDesignScreen, 'versions' | 'notes' | 'picture'> & {
+    // The version of the plan, none for a small change without a drawing.
+    version?: number;
+  };
+
+// POST /api/build/plan, with `chat` and `slug` in the query, answered with { ok: true }.
+export type PlanAct =
+  // Another option of a choice. The agent then changes the plan, its drawings and the spec in one step.
+  | { op: 'choose'; choice: string; option: string }
+  // Asks for a change to a part or, with a screen, to its drawing. Without notes, the unsent ones of that version go along.
+  | { op: 'change'; part?: string; screen?: string; text: string; notes?: DesignNote[] }
+  // The unsent notes of one version, in place of those kept before.
+  | { op: 'notes'; screen: string; version: number; notes: DesignNote[] }
+  // Build all: the drawings, the tasks, the choices and the check command together.
+  | { op: 'approve'; rev: string };
 
 export type McpProp = {
   type?: string | string[];

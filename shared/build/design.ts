@@ -1,3 +1,5 @@
+import { Broken, KEBAB, fields, items, kebab, oneOf, read, unique, words } from './fields.js';
+
 // The design step of a build: which screens it changes, the path that follows from them, the files of a design and
 // what the agent is told in each turn. The server keeps the state, both apps show it.
 
@@ -58,8 +60,6 @@ export const DESIGN_DIR = '.mekk/designs';
 export const MAX_DESIGN_BYTES = 1_000_000;
 const SCREENS_FILE = 'screens.json';
 const COMPARE_FILE = 'compare.json';
-const KEBAB = '[a-z0-9]+(?:-[a-z0-9]+)*';
-const ID = new RegExp(`^${KEBAB}$`);
 const VERSION_FILE = new RegExp(`^(${KEBAB})\\.v([1-9]\\d{0,3})\\.html$`);
 const SCREENS_PATH = new RegExp(`(?:^|/)\\.(?:mekk|agentview)/designs/(${KEBAB})/screens\\.json$`);
 
@@ -111,57 +111,9 @@ export function designMeta(html: string): { summary: string; states: DesignState
   };
 }
 
-// Thrown while reading a file of the agent. The message goes back to it, so it names the place.
-class Broken extends Error {}
-
-type Fields = Record<string, unknown>;
-
-function fields(value: unknown, where: string): Fields {
-  if (typeof value !== 'object' || value === null || Array.isArray(value))
-    throw new Broken(`${where} is not an object`);
-  return value as Fields;
-}
-
-function items(value: unknown, where: string): unknown[] {
-  if (!Array.isArray(value)) throw new Broken(`${where} is not a list`);
-  return value;
-}
-
-function words(value: unknown, where: string): string {
-  if (typeof value !== 'string' || !value.trim()) throw new Broken(`${where} is missing`);
-  return value.trim();
-}
-
-function oneOf<T extends string>(value: unknown, known: readonly T[], where: string): T {
-  const found = known.find((k) => k === value);
-  if (!found) throw new Broken(`${where} is not one of ${known.join(', ')}`);
-  return found;
-}
-
 function percent(value: unknown, where: string) {
   if (typeof value !== 'number' || !Number.isFinite(value)) throw new Broken(`${where} is not a number`);
   return Math.min(100, Math.max(0, value));
-}
-
-function unique(values: string[], what: string) {
-  const twice = values.find((v, i) => values.indexOf(v) !== i);
-  if (twice !== undefined) throw new Broken(`two screens have the ${what} "${twice}"`);
-}
-
-function read<T>(text: string, file: string, parse: (top: Fields) => T): { value: T } | { problem: string } {
-  try {
-    return { value: parse(fields(JSON.parse(text), 'the file')) };
-  } catch (e) {
-    if (e instanceof Broken) return { problem: `${file}: ${e.message}` };
-    if (e instanceof SyntaxError) return { problem: `${file} is not valid JSON` };
-    throw e;
-  }
-}
-
-function screenId(value: unknown, where: string) {
-  const id = words(value, where);
-  if (!ID.test(id)) throw new Broken(`${where} "${id}" is not kebab-case`);
-  return id;
 }
 
 // Unsure answers, such as "small or layout", count as the larger change, so a screen never skips its design by accident.
@@ -171,15 +123,14 @@ function change(value: unknown, where: string): ScreenChange {
   return /\bnew\b/.test(said) ? 'new' : 'layout';
 }
 
-function screen(value: unknown, i: number): DesignScreen {
-  const at = `screens[${i}]`;
+export function readScreen(value: unknown, at: string): DesignScreen {
   const s = fields(value, at);
   const name = words(s.name, `${at}.name`);
   // A spec lists screens by name, with commas between them.
   if (/[,\r\n]/.test(name)) throw new Broken(`${at}.name has a comma or a line break`);
   const ref = s.reference === undefined || s.reference === null ? null : fields(s.reference, `${at}.reference`);
   return {
-    id: screenId(s.id, `${at}.id`),
+    id: kebab(s.id, `${at}.id`),
     name,
     app: oneOf(s.app, ['desktop', 'phone'], `${at}.app`),
     change: change(s.change, `${at}.change`),
@@ -194,14 +145,14 @@ function screen(value: unknown, i: number): DesignScreen {
 export function parseScreens(text: string): { list: ScreenList } | { problem: string } {
   const got = read(text, SCREENS_FILE, (top): ScreenList => {
     const title = words(top.title, 'title');
-    const screens = items(top.screens, 'screens').map(screen);
+    const screens = items(top.screens, 'screens').map((s, i) => readScreen(s, `screens[${i}]`));
     unique(
       screens.map((s) => s.id),
-      'id',
+      'screens have the id',
     );
     unique(
       screens.map((s) => s.name.toLowerCase()),
-      'name',
+      'screens have the name',
     );
     return { title, screens };
   });
@@ -239,7 +190,7 @@ function compared(value: unknown, i: number): ComparedScreen {
   );
   const said = typeof s.problem === 'string' ? s.problem.trim() : '';
   const problem = said || (pictures.length ? '' : 'No picture was taken, and no reason was given');
-  return { id: screenId(s.id, `${at}.id`), pictures, differences, ...(problem && { problem }) };
+  return { id: kebab(s.id, `${at}.id`), pictures, differences, ...(problem && { problem }) };
 }
 
 export function parseCompare(text: string): { comparison: Comparison } | { problem: string } {
@@ -247,7 +198,7 @@ export function parseCompare(text: string): { comparison: Comparison } | { probl
     const screens = items(top.screens, 'screens').map(compared);
     unique(
       screens.map((s) => s.id),
-      'id',
+      'screens have the id',
     );
     return { screens };
   });
@@ -267,14 +218,14 @@ export const LIST_THEN =
 export const relistBrief = (problem: string) =>
   `The list of screens cannot be used: ${problem}. ${LIST_SCREENS} Write only this file now and stop: no spec, no design and no code.`;
 
-const APP_VIEW: Record<DesignApp, string> = {
+export const APP_VIEW: Record<DesignApp, string> = {
   desktop: 'the desktop app, 1280px wide',
   phone: 'the phone app, 390px wide',
 };
 
 const stateRule = DESIGN_STATES.map((s) => `html[data-state="${s}"]`).join(', ');
 
-const DRAW_RULES = [
+export const DRAW_RULES = [
   "Before you draw, read the project's design rules, its own tokens and its shared parts, and use their colours, type, spacing and components. Do not invent a part the project already has.",
   'Fill it with real looking content of the kind the screen will hold: no placeholder text, no "Lorem ipsum", no "Item 1".',
   'Give the screen one main button; every other action is quieter.',
@@ -283,8 +234,8 @@ const DRAW_RULES = [
   'If a state cannot occur, leave it out and name it in <meta name="design-without" content="loading">, with commas between several.',
   'Say in one sentence what this version shows or what changed since the last one in <meta name="design-summary" content="...">.',
   'The file is self-contained and under 1 MB: inline CSS, no scripts, nothing loaded from outside (images as inline SVG or data URIs).',
-  'Change no code and write no spec.',
 ];
+const NO_CODE = 'Change no code and write no spec.';
 const KEEP_VERSIONS = 'Never edit or delete an earlier version.';
 
 // from: the version it goes on from, none for a first one.
@@ -314,7 +265,7 @@ function drawingLine(slug: string, { screen: s, version, from }: Drawing) {
   return `${about({ screen: s, version }, slug)} What changes: ${s.why.replace(/[.\s]+$/, '')}.${before}${reference}`;
 }
 
-const noteLine = (n: DesignNote, i: number) =>
+export const noteLine = (n: DesignNote, i: number) =>
   `${i + 1}. In the ${n.state} state, at ${Math.round(n.x)}% from the left and ${Math.round(n.y)}% from the top${n.under ? `, on ${JSON.stringify(n.under)}` : ''}: ${n.text}`;
 
 // The second round of a build that waits for nobody.
@@ -348,7 +299,7 @@ export function drawBrief(o: {
     '',
     ...(ask ? [...ask, ''] : []),
     'Rules for every design:',
-    ...[...DRAW_RULES, ...(changes.length ? [] : [KEEP_VERSIONS])].map((r) => `- ${r}`),
+    ...[...DRAW_RULES, NO_CODE, ...(changes.length ? [] : [KEEP_VERSIONS])].map((r) => `- ${r}`),
     '',
     `Reply with one or two sentences on what ${one ? 'it shows' : 'they show'}, then stop: I look at the design before the spec is written.`,
     '',
@@ -416,7 +367,7 @@ export function compareBrief(slug: string, screens: CompareScreen[]) {
 export const recompareBrief = (slug: string, problem: string) =>
   `The comparison cannot be used: ${problem}. Finish it as asked above: take the pictures that are missing, then write ${comparePath(slug)} as ${COMPARE_FORMAT}, with an entry for every screen, also for one without pictures. Change no code.`;
 
-const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
+export const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 // A built screen that goes back, as a task for the spec with its lines under it. markdown: the spec, where the round
 // makes the task's text its own, because a run knows a task by its text.

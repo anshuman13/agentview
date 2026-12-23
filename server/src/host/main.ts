@@ -129,6 +129,9 @@ async function handle(req: HostRequest): Promise<unknown> {
       return get(req.id).build.flow(runningAgents(get(req.id)));
     case 'design':
       return get(req.id).build.designActs.act(req.act);
+    case 'plan':
+      await get(req.id).plans.act(req.slug, req.act);
+      return null;
     case 'crons':
       return chatCrons(
         [...live.values()].map(({ chat }) => chat),

@@ -19,6 +19,7 @@ import { WRITING_RULES } from '../tools/status.js';
 import { RUN_CODE_RULES } from '../tools/runCode.js';
 import type { ToolCtx } from '../tools/tool.js';
 import { ownChromeMcp, ownProfile } from '../../chrome/launch.js';
+import { loadSettings } from '../../settings.js';
 import { sandboxOf } from './unattended.js';
 import type { Unattended } from '../unattended.js';
 import { openRouterEnv, type OpenRouterSettings } from './openrouter.js';
@@ -60,6 +61,10 @@ export const repoInstructions = (cwd: string, home = os.homedir()) => {
     .join('\n\n');
 };
 
+// Builds run on the engine only from a Claude chat of yours, while its setting is on.
+const chatTools = (o: { task?: boolean; openrouter?: OpenRouterSettings | null; unattended?: Unattended }) =>
+  toolsFor(Boolean(o.task), !o.task && !o.openrouter && !o.unattended && loadSettings().buildEngine);
+
 function agentviewServer(o: {
   cwd: string;
   chat: () => string | null;
@@ -72,7 +77,7 @@ function agentviewServer(o: {
   return createSdkMcpServer({
     name: 'agentview',
     alwaysLoad: true,
-    tools: toolsFor(Boolean(o.task))
+    tools: chatTools(o)
       .filter((t) => !o.lean || t.name === 'set_status' || TASK_TOOLS.includes(t))
       .map((t) =>
         tool(t.name, t.description, t.schema, async (args) => ({
@@ -162,7 +167,7 @@ function agentFullOptions(o: Parameters<typeof agentOptions>[0]): Options {
     includePartialMessages: true,
     includeHookEvents: true,
     enableFileCheckpointing: true,
-    allowedTools: toolsFor(Boolean(o.task))
+    allowedTools: chatTools(o)
       .filter((t) => !ASK_TOOLS.includes(t.name))
       .map((t) => `mcp__agentview__${t.name}`),
     disallowedTools: [

@@ -159,6 +159,8 @@ export interface AgentHost {
   startBuild?: (cwd: string, line: string, from?: string | null) => Promise<string>;
   // Approves the waiting specs and resumes the paused builds the session from started; returns what the tool says.
   approveBuild?: (from: string, chat?: string) => Promise<string>;
+  // Writes the plan of a build and returns what the tool says. Throws why a plan is refused.
+  readonly plans?: { write(input: Record<string, unknown>): string };
   phoneAlarm(a: { time: string; day?: string; label?: string }): Promise<string>;
   setSession(patch: Partial<SessionInfo>): void;
   noteFile(rel: string, source: 'tool' | 'watcher'): void;

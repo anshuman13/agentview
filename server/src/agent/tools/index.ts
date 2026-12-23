@@ -6,6 +6,7 @@ import { FINANCE_RULES, financeTool } from './finance.js';
 import { findingsTool } from './findings.js';
 import { OPEN_FILE_RULES, openFileTool } from './openFile.js';
 import { PHONE_ALARM_RULES, phoneAlarmTool } from './phoneAlarm.js';
+import { planTool } from './plan.js';
 import { runCodeTool } from './runCode.js';
 import { REPLY_RULES, STATUS_RULES, WRITING_RULES, statusTool } from './status.js';
 import { TASK_TOOLS } from './task.js';
@@ -33,8 +34,12 @@ export const TOOLS: Tool[] = [
   phoneAlarmTool,
 ];
 
-// Only the session of a build's task can end that task.
-export const toolsFor = (task: boolean) => (task ? [...TOOLS, ...TASK_TOOLS] : TOOLS);
+// Only the session of a build's task can end that task. plans: a chat that can have a build on the engine.
+export const toolsFor = (task: boolean, plans = false) => [
+  ...TOOLS,
+  ...(task ? TASK_TOOLS : []),
+  ...(plans ? [planTool] : []),
+];
 
 // Tools that go through the chat's permission mode like Bash, since they run code.
 export const ASK_TOOLS = ['run_code'];

@@ -108,6 +108,22 @@ when it is a PNG, JPEG or WebP inside the project; no other is shown.
 picture, and `POST /api/build/design?chat=` takes one `DesignAct`: `path`, `show`, `notes` (kept unsent), `send`, `approve`, `accept` or `back`. `design.at` on the run
 changes when there is something new to read. `approve_build` approves the newest version of every screen, takes the picked path of the card, or accepts every built screen in Compare.
 
+### Plan of a build on the engine
+
+Off unless `buildEngine` is true ([architecture.md](../architecture.md)), and then only in a Claude chat of yours. The chat's agent draws the new and changed screens as in the
+design step and calls `write_plan` (`agent/tools/plan.ts`) with the plan: the story in 2 to 5 steps, 2 to 6 parts with their screens, tasks and proof, the choices with the pick
+and why, what stays as it is, the check command and the details for the agents. One small task is a plan of one part. A later call sends only the parts and choices that change.
+
+- `shared/build/plan/plan.ts` reads the plan. `spec.ts` makes the spec from it and reads it back with the parsers of a spec. A plan that fails either is refused with the place that is
+  wrong, and no file changes (`session/build/plan/writePlan.ts`).
+- The server keeps `plan.json` beside `state.json` in `.mekk/designs/<slug>/`. The versions, notes and files are those of the design step.
+- Another option you pick goes to the chat as a message. Build all waits until the plan has it, and `write_plan` refuses the plan while a drawing that shows the choice is unchanged.
+- Build all approves the plan, the drawings, the spec and the check command by one hash. A new `write_plan`, an edit of the spec or a drawing by itself, or a change you ask for ends the
+  approval. `takeApproved` hands an approved plan to its build once; after that it no longer changes. Nothing calls it yet.
+
+`GET /api/build/plan?chat=&slug=` gives a `BuildPlan`, the newest of the chat without `slug`. `GET /api/build/plan/file?chat=&slug=&name=` gives one drawing or picture. `POST /api/build/plan?chat=&slug=`
+takes one `PlanAct`: `choose`, `change`, `notes` or `approve` with the `rev` on show. `plan.at` on the session changes when there is something new to read.
+
 ### Compare
 
 A build with a design ends with a turn of its own after the final check and its tasks (phase `compare`, `session/build/design/compare.ts`): a fresh context takes a picture of each
