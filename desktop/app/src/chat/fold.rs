@@ -36,7 +36,7 @@ const DENIED: [&str; 6] = [
     "The user sent a new message instead",
 ];
 
-fn denied(text: &str) -> bool {
+pub fn denied(text: &str) -> bool {
     let text = text.trim();
     DENIED.iter().any(|d| text.starts_with(d))
         || text
@@ -178,7 +178,7 @@ fn is_card(row: &Row, events: &[ChatEvent]) -> bool {
             | ChatEvent::Review { .. }
             | ChatEvent::System { error: true, .. }
             | ChatEvent::Result { .. }
-    ) || row.kind == Kind::File
+    ) || matches!(row.kind, Kind::File | Kind::Plan)
 }
 
 fn fold_turn(
@@ -399,6 +399,36 @@ mod tests {
                 .collect();
             assert_eq!(words(&steps), c.text, "{}", c.name);
         }
+    }
+
+    #[test]
+    fn a_plan_keeps_its_line_in_the_newest_and_in_an_older_turn() {
+        let plan = |id: &str| json!({ "kind": "tool_use", "id": id, "name": "ExitPlanMode", "input": { "plan": "# A" }, "at": 6500 });
+        let mut list = turn();
+        list.insert(5, serde_json::from_value(plan("p1")).unwrap());
+        assert_eq!(
+            keys(&closed(&list, false)),
+            ["u1", "a1", "work:u1", "a2", "p1", "work:t2", "a3"]
+        );
+        let next = json!({ "kind": "user", "id": "u2", "text": "next", "at": 300_000 });
+        assert_eq!(
+            keys(&closed(&with(list, next), false)),
+            ["u1", "p1", "work:u1", "a3", "u2"]
+        );
+    }
+
+    #[test]
+    fn plan_step_cases() {
+        for c in fixture("plan-step").as_array().unwrap() {
+            let s = |k: &str| c[k].as_str();
+            let result = s("result").map(|text| (c["isError"] == true, text));
+            let got = super::super::rows::plan_step(s("plan").unwrap(), result);
+            let want = (s("verb").unwrap(), s("object").unwrap(), s("note"));
+            assert_eq!((got.verb, got.object.as_str(), got.note), want, "{}", c["name"]);
+        }
+        let text = "The user declined this and wrote: Use pnpm";
+        let refused = super::super::rows::plan_step("A", Some((true, text)));
+        assert_eq!(refused.reason, Some("Use pnpm"));
     }
 
     fn turn() -> Vec<ChatEvent> {

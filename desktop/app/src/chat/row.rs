@@ -4,7 +4,7 @@ use gpui_kit::component::text::TextViewState;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::rows::{Kind, Row, said, step_label};
+use super::rows::{Kind, Row, plan_step, said, step_label};
 use super::{Transcript, head, note, review, timeline};
 use crate::protocol::{ChatEvent, ClientMessage};
 use crate::shell::frames;
@@ -13,7 +13,7 @@ use crate::theme::{Theme, tokens};
 pub struct RowView {
     list: WeakEntity<Transcript>,
     key: String,
-    // A reply's text, parsed off the foreground thread as it grows. The row draws again when that is done.
+    // A reply's or a plan's text, parsed off the foreground thread as it grows. The row draws again when that is done.
     text: Option<Entity<TextViewState>>,
     // The text is longer than the list last measured.
     grew: bool,
@@ -27,6 +27,10 @@ impl RowView {
         let text = match event {
             ChatEvent::Assistant { text, .. } if row.fold.is_none() => {
                 Some(cx.new(|cx| TextViewState::markdown(&said(text), cx)))
+            }
+            ChatEvent::ToolUse { input, .. } if row.kind == Kind::Plan => {
+                let plan = input.get("plan").and_then(|p| p.as_str()).unwrap_or_default();
+                Some(cx.new(|cx| TextViewState::markdown(plan, cx)))
             }
             _ => None,
         };
@@ -113,6 +117,15 @@ impl Render for RowView {
                 let line = input.get("line").and_then(|l| l.as_u64()).map(|l| l as usize);
                 let cwd = session.cwd.as_deref().unwrap_or_default();
                 timeline::file(&t.store, &row.key, path, line, cwd, &c)
+            }
+            ChatEvent::ToolUse { input, .. } if row.kind == Kind::Plan => {
+                let plan = input.get("plan").and_then(|p| p.as_str()).unwrap_or_default();
+                let answer = result.and_then(|r| match r {
+                    ChatEvent::ToolResult { is_error, text, .. } => Some((*is_error, text.as_str())),
+                    _ => None,
+                });
+                let text = self.text.as_ref().filter(|_| open);
+                timeline::plan(&this, &row.key, &plan_step(plan, answer), text, &c)
             }
             ChatEvent::ToolUse {
                 name, summary, input, ..

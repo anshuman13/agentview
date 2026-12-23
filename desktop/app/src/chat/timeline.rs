@@ -9,7 +9,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use regex::Regex;
 
-use super::fold::{Fold, duration};
+use super::fold::{Fold, denied, duration};
+use super::rows::{PlanStep, reason};
 use super::{Row, Transcript};
 use crate::protocol::{ChatEvent, Sending};
 use crate::shell::RunInTerminal;
@@ -106,24 +107,31 @@ pub fn step(
         Some(ChatEvent::ToolResult { is_error, text, .. }) => (*is_error, Some(text.as_str())),
         _ => (false, None),
     };
+    let refused = error && detail.is_some_and(denied);
+    let error = error && !refused;
     let dot = if error {
         c.err
+    } else if refused {
+        c.fg_muted
     } else if result.is_none() {
         c.agent
     } else {
         c.ok
     };
-    let end = if error {
-        let first = detail
-            .and_then(|t| t.trim().lines().next())
-            .unwrap_or_default()
-            .to_owned();
+    let end = if error || refused {
+        let text = detail.unwrap_or_default().trim();
+        let first = |t: &str| t.lines().next().unwrap_or_default().to_owned();
+        let first = match reason(text) {
+            Some(why) => format!("Denied: {}", first(why)),
+            None if text.starts_with("User denied this action") => "Denied".into(),
+            None => first(text),
+        };
         div()
             .flex_none()
             .max_w(relative(0.5))
             .truncate()
             .text_size(tokens::TEXT_SMALL)
-            .text_color(c.err)
+            .text_color(if refused { c.fg_muted } else { c.err })
             .child(first)
     } else {
         div()
@@ -221,6 +229,63 @@ pub fn fold(this: &Entity<Transcript>, key: &str, fold: &Fold, doing: Option<Str
                     .child(div().flex_1().min_w_0().child(title.clone()))
             }))
         })
+        .into_any_element()
+}
+
+// A proposed plan: its title and what you said to it; open (`text`), the plan under it.
+pub fn plan(
+    this: &Entity<Transcript>,
+    key: &str,
+    step: &PlanStep,
+    text: Option<&Entity<TextViewState>>,
+    c: &Colors,
+) -> AnyElement {
+    let said = step.note.map(|note| match step.reason {
+        Some(why) => format!("· {note}: {}", why.replace('\n', " ")),
+        None => format!("· {note}"),
+    });
+    let (entity, id) = (this.clone(), key.to_owned());
+    let line = div()
+        .id(ElementId::Name(format!("plan-{key}").into()))
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_4)
+        .min_h(LINE_H)
+        .cursor_pointer()
+        .text_color(c.fg_muted)
+        .hover(|d| d.text_color(c.fg_strong))
+        .child(div().flex_none().child(step.verb))
+        .child(
+            div()
+                .min_w_0()
+                .truncate()
+                .text_color(c.fg_strong)
+                .child(step.object.clone()),
+        )
+        .children(said.map(|s| div().flex_none().max_w(relative(0.5)).truncate().child(s)))
+        .child(icon(
+            if text.is_some() {
+                "chevron-down"
+            } else {
+                "chevron-right"
+            },
+            px(14.),
+            c.fg_muted,
+        ))
+        .on_click(move |_, _, cx| entity.update(cx, |t, cx| t.toggle(&id, cx)));
+    let why = step.reason.filter(|_| text.is_some());
+    div()
+        .child(line)
+        .children(why.map(|why| div().pb(tokens::SPACE_8).text_color(c.fg).child(why.to_owned())))
+        .children(text.map(|text| {
+            div()
+                .mb(tokens::SPACE_8)
+                .px(tokens::SPACE_12)
+                .rounded(tokens::R_CARD)
+                .border_1()
+                .border_color(c.border_card)
+                .child(note(text, c))
+        }))
         .into_any_element()
 }
 

@@ -63,6 +63,9 @@ Redacted blocks arrive empty and Codex chats send none.
   Enter alone never allows. ⌘Y, ⇧⌘Y and ⌘D answer the first one from anywhere on the chat's page. A key that allows does
   nothing in the first 0.4 s of a card, so one that is held does not allow the next request too. Deny and Keep planning
   open a field for the reason; Enter in it or a second click sends the answer, with or without one
+- A step you denied is muted and says "Denied" with your reason; it does not count as failed (`DENIED` in `fold.rs`)
+- **Plan in the chat**: "Proposed plan" with its title, then "Approved", or "Not approved" and your reason. The line stays
+  outside the folds, also in an older turn, and a click shows the plan as text (`plan_step` in `rows.rs`, `plan-step.json`)
 - **Question card**: a new one takes the keyboard focus on its first choice, unless you are typing. The arrows move, 1 to 9
   choose and Enter answers; a choice's tooltip has its description and number. Each question also takes a typed answer,
   with Send at its right. Several questions, or one with several picks, go out together with Send or Enter once all are

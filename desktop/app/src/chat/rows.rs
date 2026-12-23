@@ -20,8 +20,11 @@ pub enum Kind {
     Reply,
     // A file the chat opened, which stays as a card to open it again.
     File,
+    // A proposed plan, which stays as a line to open it again.
+    Plan,
 }
 
+pub const PLAN_TOOL: &str = "ExitPlanMode";
 pub const OPEN_TOOL: &str = "mcp__agentview__open_file";
 
 // One transcript row: the event it shows, the tool result joined to a tool call, and a version that changes when
@@ -115,6 +118,8 @@ pub fn rows(events: &[ChatEvent], live: bool, open: &HashSet<String>) -> Vec<Row
                     result,
                     if name == OPEN_TOOL && !error {
                         Kind::File
+                    } else if name == PLAN_TOOL {
+                        Kind::Plan
                     } else {
                         Kind::Step
                     },
@@ -236,6 +241,46 @@ pub fn step_label(name: &str, input: &serde_json::Value, summary: &str, cwd: &st
         _ => summary.to_owned(),
     };
     (name.to_owned(), object)
+}
+
+// What you wrote when you denied a step.
+pub fn reason(text: &str) -> Option<&str> {
+    let said = text.trim().strip_prefix("The user declined this and wrote:")?.trim();
+    (!said.is_empty()).then_some(said)
+}
+
+// The line of a proposed plan, in the phone's words (`planStep`).
+#[derive(Debug)]
+pub struct PlanStep<'a> {
+    pub verb: &'static str,
+    pub object: String,
+    // Once it is answered.
+    pub note: Option<&'static str>,
+    pub reason: Option<&'a str>,
+}
+
+// `result` says whether it was refused, and with what text.
+pub fn plan_step<'a>(plan: &str, result: Option<(bool, &'a str)>) -> PlanStep<'a> {
+    let title = plan
+        .lines()
+        .map(|l| {
+            l.trim_start()
+                .trim_start_matches('#')
+                .replace("**", "")
+                .trim()
+                .to_owned()
+        })
+        .find(|l| !l.is_empty());
+    let (verb, object) = match title {
+        Some(title) => ("Proposed plan", format!("\u{201c}{title}\u{201d}")),
+        None => ("Proposed", "a plan".into()),
+    };
+    PlanStep {
+        verb,
+        object,
+        note: result.map(|(refused, _)| if refused { "Not approved" } else { "Approved" }),
+        reason: result.filter(|r| r.0).and_then(|r| reason(r.1)),
+    }
 }
 
 // "1 line", "12 lines" for a tool result's text; empty when it has none.
