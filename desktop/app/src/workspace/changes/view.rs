@@ -8,8 +8,8 @@ use gpui_kit::component::{Disableable, Icon, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::rules::{self, Next, SUBJECT_MAX};
-use super::{CONTEXT, Changes, NextChange, OpenDiff, PreviousChange, ShowHistory, StepDiff};
+use super::rules::{self, Next, SUBJECT_MAX, Stopped};
+use super::{AskRun, CONTEXT, Changes, NextChange, OpenDiff, PreviousChange, ShowHistory, StepDiff};
 use crate::net::GitFile;
 use crate::sidebar::parts;
 use crate::theme::dialog::Dialog;
@@ -53,6 +53,7 @@ impl Changes {
     fn title_row(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
         let me = cx.entity().downgrade();
         let idle = self.busy.is_none();
+        let halted = self.stopped.is_some();
         let amend = self.amend;
         let has_head = self.status.as_ref().is_some_and(|s| !s.branch.is_empty());
         parts::title("Source control", c)
@@ -79,8 +80,8 @@ impl Changes {
                             .item(item("View History", |_, cx| cx.emit(ShowHistory)))
                             .separator()
                             .item(item("Fetch", Changes::fetch_remote))
-                            .item(item("Pull", Changes::pull))
-                            .item(item("Push", Changes::push))
+                            .item(item("Pull", Changes::pull).disabled(!idle || halted))
+                            .item(item("Push", Changes::push).disabled(!idle || halted))
                             .separator()
                             .item(
                                 item("Amend Last Commit", |ch, cx| {
@@ -88,7 +89,7 @@ impl Changes {
                                     cx.notify();
                                 })
                                 .checked(amend)
-                                .disabled(!idle || !has_head),
+                                .disabled(!idle || !has_head || halted),
                             )
                     }),
             )
@@ -97,7 +98,12 @@ impl Changes {
     fn sync_bar(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
         let status = self.status.as_ref();
         let branch = status.map_or(String::new(), |s| s.branch.clone());
-        let (unpushed, behind) = (self.unpushed(), status.map_or(0, |s| s.behind));
+        // A stopped merge is ended first.
+        let (unpushed, behind) = if self.stopped.is_some() {
+            (0, 0)
+        } else {
+            (self.unpushed(), status.map_or(0, |s| s.behind))
+        };
         let idle = self.busy.is_none();
         type Run = fn(&mut Changes, &mut Context<Changes>);
         let sync = |route: &'static str, count: i64, run: Run, cx: &mut Context<Self>| {
@@ -285,6 +291,60 @@ impl Changes {
             .child(button)
     }
 
+    // What git stopped in and how many files are left, with the way back, and the button that goes on once none is.
+    fn stopped_box(&self, s: Stopped, c: &Colors, cx: &mut Context<Self>) -> Div {
+        let left = self.conflicts().count();
+        let idle = self.busy.is_none();
+        let finish = |d: Div| {
+            d.child(
+                div()
+                    .id("scm-finish")
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .h(px(28.))
+                    .gap(tokens::SPACE_4)
+                    .rounded(tokens::R_CONTROL)
+                    .bg(if idle { c.primary } else { c.list_selected })
+                    .text_color(if idle { c.on_primary } else { c.fg_muted })
+                    .child(icon("check", if idle { c.on_primary } else { c.fg_muted }))
+                    .child(s.finish)
+                    .tip(format!("{} (⌘Enter)", s.finish))
+                    .when(idle, |d| {
+                        d.cursor_pointer()
+                            .hover(|d| d.opacity(0.9))
+                            .on_click(cx.listener(|ch, _, _, cx| ch.end("continue", cx)))
+                    }),
+            )
+        };
+        div()
+            .flex()
+            .flex_none()
+            .flex_col()
+            .gap(tokens::SPACE_6)
+            .px(tokens::SPACE_12)
+            .pt(tokens::SPACE_4)
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(tokens::SPACE_8)
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .text_color(c.fg)
+                            .child(rules::stopped_text(s, left)),
+                    )
+                    .child(
+                        kit::button("scm-abort", "Abort", c)
+                            .tip(format!("{} (A)", s.abort))
+                            .on_click(cx.listener(|ch, _, _, cx| ch.ask_abort(cx))),
+                    ),
+            )
+            .when(left == 0, finish)
+    }
+
     // How the last commit, push or pull went, or what runs now, with the step that comes after it.
     fn note(&self, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
         let doing = self.busy.and_then(|what| rules::doing(what, self.publishes));
@@ -342,16 +402,11 @@ impl Changes {
 
     fn question(&self, cx: &mut Context<Self>) -> Option<Dialog> {
         let ask = self.ask.as_ref()?;
-        let discards = matches!(ask.run, super::AskRun::Discard(_));
-        let text = if discards {
-            "This cannot be undone."
-        } else {
-            "Nothing is staged yet, so every change goes into the commit."
-        };
+        let discards = matches!(ask.run, AskRun::Discard(_) | AskRun::Take(..) | AskRun::Abort);
         let dialog = kit::dialog(
             "scm-ask",
             ask.title.clone(),
-            text,
+            ask.text,
             ask.action,
             cx.listener(|ch, _, _, cx| ch.confirm(cx)),
             cx.listener(|ch, _, _, cx| {
@@ -406,14 +461,16 @@ impl Changes {
             )
         } else {
             let discard_all = all.clone();
-            acts.child(
-                act("scm-discard-all", "discard", idle, c)
-                    .tip("Discard All Changes")
-                    .on_click(cx.listener(move |ch, _, _, cx| {
-                        cx.stop_propagation();
-                        ch.ask_discard(discard_all.clone(), cx)
-                    })),
-            )
+            acts.when(files.iter().any(|f| !f.conflict), |d| {
+                d.child(
+                    act("scm-discard-all", "discard", idle, c)
+                        .tip("Discard All Changes")
+                        .on_click(cx.listener(move |ch, _, _, cx| {
+                            cx.stop_propagation();
+                            ch.ask_discard(discard_all.clone(), cx)
+                        })),
+                )
+            })
             .child(
                 act("scm-stage-all", "add", idle, c)
                     .tip("Stage All Changes")
@@ -492,6 +549,8 @@ impl Changes {
         let mark = if keys { c.list_focus_selected } else { c.list_selected };
         let path = f.path.clone();
         let deleted = letter == "D";
+        let torn = f.conflict;
+        let sides = torn && self.halted().is_some_and(|s| s.sides);
         let hover_acts = {
             let (open, flip, gone) = (path.clone(), path.clone(), path.clone());
             // Over the end of the folder, which has the room until the pointer comes.
@@ -518,7 +577,7 @@ impl Changes {
                             })),
                     )
                 })
-                .when(!staged, |d| {
+                .when(!staged && !torn, |d| {
                     d.child(
                         act((key, n * 3 + 1), "discard", idle, c)
                             .tip("Discard Changes (Delete)")
@@ -607,11 +666,14 @@ impl Changes {
             .tip(format!("{} • {}", f.path, rules::status_name(&letter)))
             .on_click(cx.listener(move |ch, _, _, cx| {
                 ch.selected = Some((staged, path.clone()));
+                cx.notify();
+                if torn {
+                    return ch.open_torn(path.clone(), cx);
+                }
                 cx.emit(OpenDiff {
                     path: path.clone(),
                     stay: false,
                 });
-                cx.notify();
             }))
             .context_menu(move |m, _, _| {
                 let item = |label: &'static str, run: fn(&mut Changes, bool, String, &mut Context<Changes>)| {
@@ -627,10 +689,27 @@ impl Changes {
                         ch.selected = Some((staged, p.clone()));
                         cx.emit(OpenDiff { path: p, stay: false })
                     }))
-                    .item(item("Open File", |_, _, p, cx| {
+                    .item(item("Open File", |ch, _, p, cx| {
+                        if ch.is_torn(&p) {
+                            return ch.open_torn(p, cx);
+                        }
                         cx.emit(OpenFile { path: p, line: None })
                     }))
                     .separator();
+                let side = |label: &'static str, key: &'static str, side: &'static str| {
+                    let (me, p) = (me.clone(), menu_path.clone());
+                    kit::menu_item(label, key, false)
+                        .disabled(!idle)
+                        .on_click(move |_, _, cx| {
+                            let _ = me.update(cx, |ch, cx| ch.take(p.clone(), side, false, cx));
+                        })
+                };
+                let m = if sides {
+                    m.item(side("Keep mine", "M", "ours"))
+                        .item(side("Take theirs", "T", "theirs"))
+                } else {
+                    m
+                };
                 let m = if staged {
                     m.item(item("Unstage Changes", |ch, _, p, cx| ch.stage(vec![p], false, cx)))
                 } else {
@@ -639,7 +718,7 @@ impl Changes {
                 let m = m.item(item("Copy Relative Path", |_, _, p, cx| {
                     cx.write_to_clipboard(ClipboardItem::new_string(p))
                 }));
-                if staged {
+                if staged || torn {
                     return m;
                 }
                 m.separator()
@@ -680,7 +759,8 @@ impl Render for Changes {
         let staged = self.section(true, keys, &c, cx);
         let changes = self.section(false, keys, &c, cx);
         // Nothing to commit has no commit box, unless a message was typed or the last commit is amended.
-        let commits = self.amend || !self.text(cx).trim().is_empty() || self.has_changes();
+        let halted = self.halted();
+        let commits = halted.is_none() && (self.amend || !self.text(cx).trim().is_empty() || self.has_changes());
         let empty = self.status.as_ref().is_some_and(|s| s.files.is_empty());
         div()
             .key_context(CONTEXT)
@@ -697,6 +777,10 @@ impl Render for Changes {
             .on_action(cx.listener(|ch, _: &super::CommitAndPush, _, cx| ch.commit_then(Some(false), cx)))
             .on_action(cx.listener(Self::push_branch))
             .on_action(cx.listener(|ch, _: &super::PullBranch, _, cx| ch.pull(cx)))
+            .on_action(cx.listener(|ch, _: &super::KeepMine, _, cx| ch.take_picked("ours", cx)))
+            .on_action(cx.listener(|ch, _: &super::TakeTheirs, _, cx| ch.take_picked("theirs", cx)))
+            .on_action(cx.listener(|ch, _: &super::AbortStopped, _, cx| ch.ask_abort(cx)))
+            .on_action(cx.listener(|ch, _: &super::FinishStopped, _, cx| ch.end("continue", cx)))
             .on_action(cx.listener(|ch, _: &Escape, window, cx| ch.focus.focus(window, cx)))
             .on_action(cx.listener(|_, _: &NextChange, _, cx| cx.emit(StepDiff(true))))
             .on_action(cx.listener(|_, _: &PreviousChange, _, cx| cx.emit(StepDiff(false))))
@@ -711,6 +795,7 @@ impl Render for Changes {
                 kit::failed(e, Some(retry), &c).flex_none().m(tokens::SPACE_8)
             }))
             .children(commits.then(|| self.commit_box(&c, cx)))
+            .children(halted.map(|s| self.stopped_box(s, &c, cx)))
             .children(self.question(cx))
             .child(
                 div()

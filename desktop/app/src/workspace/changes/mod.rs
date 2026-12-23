@@ -4,6 +4,8 @@
 // With the keys on the list ↑ and ↓ move over the files, Enter shows the diff, F7 steps through it, Space stages
 // and c goes to the message, where Escape returns to the list. ← folds the list the row is in and → opens it again. g has
 // the message written, Delete discards the file after a question, p pushes and u pulls.
+// While git has stopped on conflicts a line with Abort (a) stands over the files in place of the commit box, and a file in
+// conflict opens at its first marker. In a merge m keeps my side of it and t takes theirs. With none left ⌘Enter finishes.
 pub mod history;
 mod lanes;
 mod rules;
@@ -17,7 +19,7 @@ use super::editor::{NextChange, PreviousChange};
 use super::files::{OpenFile, fetch};
 use crate::hub::reveal::Reveal;
 use crate::net::{Api, GitFile, GitStatus, NetResult};
-use rules::{Done, Refusal};
+use rules::{Done, Refusal, Stopped};
 
 actions!(
     source_control,
@@ -33,7 +35,11 @@ actions!(
         GenerateMessage,
         CommitAndPush,
         PushBranch,
-        PullBranch
+        PullBranch,
+        KeepMine,
+        TakeTheirs,
+        AbortStopped,
+        FinishStopped
     ]
 );
 
@@ -54,6 +60,10 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("g", GenerateMessage, Some(LIST_ONLY)),
         KeyBinding::new("p", PushBranch, Some(LIST_ONLY)),
         KeyBinding::new("u", PullBranch, Some(LIST_ONLY)),
+        KeyBinding::new("m", KeepMine, Some(LIST_ONLY)),
+        KeyBinding::new("t", TakeTheirs, Some(LIST_ONLY)),
+        KeyBinding::new("a", AbortStopped, Some(LIST_ONLY)),
+        KeyBinding::new("cmd-enter", FinishStopped, Some(LIST_ONLY)),
         KeyBinding::new("delete", DiscardFile, Some(LIST_ONLY)),
         KeyBinding::new("backspace", DiscardFile, Some(LIST_ONLY)),
         // Also from the message.
@@ -78,11 +88,17 @@ pub struct ShowHistory;
 enum AskRun {
     Discard(Vec<String>),
     StageAllAndCommit,
+    // Takes one side of the file, over what was edited by hand.
+    Take(String, &'static str),
+    // Stages files with a conflict still in their text.
+    StageMarked(Vec<String>),
+    Abort,
 }
 
 #[derive(Clone)]
 struct Ask {
     title: String,
+    text: &'static str,
     action: &'static str,
     run: AskRun,
 }
@@ -110,6 +126,12 @@ pub struct Changes {
     done: Option<Done>,
     // Why the status could not be read, until it can be.
     unread: Option<String>,
+    // The merge, rebase, cherry-pick or revert git has stopped in.
+    stopped: Option<Stopped>,
+    // Git has just stopped, so the next status puts the keys on the first file in conflict.
+    just_stopped: bool,
+    // What the next write asks when it is refused for the user's sake.
+    or_ask: Option<Ask>,
     // The running write: stage, commit, fetch, pull, push...
     busy: Option<&'static str>,
     amend: bool,
@@ -164,6 +186,9 @@ impl Changes {
             error_scroll: ScrollHandle::new(),
             done: None,
             unread: None,
+            stopped: None,
+            just_stopped: false,
+            or_ask: None,
             busy: None,
             amend: false,
             open: [true; 2],
@@ -188,6 +213,8 @@ impl Changes {
         self.error = None;
         self.done = None;
         self.unread = None;
+        self.stopped = None;
+        self.just_stopped = false;
         self.ask = None;
         self.refresh(cx);
     }
@@ -205,6 +232,7 @@ impl Changes {
                     Ok(s) => {
                         c.status = Some(s);
                         c.unread = None;
+                        c.follow_conflicts();
                     }
                     Err(e) => c.unread = Some(e.to_string()),
                 }
@@ -221,6 +249,7 @@ impl Changes {
                     c.unsent = if c.has_remote { g.local.len() as i64 } else { 0 };
                     c.upstream = g.upstream;
                     c.last_fetch = g.last_fetch;
+                    c.stopped = g.operation.as_deref().and_then(rules::stopped);
                     cx.notify();
                 }
             },
@@ -236,6 +265,7 @@ impl Changes {
         work: impl FnOnce(&Api, &str) -> NetResult<Option<(&'static str, String)>> + Send + 'static,
         cx: &mut Context<Self>,
     ) {
+        let or_ask = self.or_ask.take();
         if self.busy.is_some() || self.chat.is_empty() {
             return;
         }
@@ -257,11 +287,25 @@ impl Changes {
                             c.committed = true;
                             c.amend = false;
                         }
+                        if what == "continue" || what == "abort" {
+                            c.stopped = None;
+                        }
+                        c.just_stopped = after.as_ref().is_some_and(|(_, e)| rules::hit_conflicts(e));
                         after.map(|(step, e)| rules::unsent(step, &e))
+                    }
+                    Err(e) if or_ask.is_some() && rules::needs_yes(&e) => {
+                        c.ask = or_ask;
+                        None
+                    }
+                    Err(e) if rules::hit_conflicts(&e) => {
+                        c.just_stopped = true;
+                        c.busy = None;
+                        cx.emit(Wrote);
+                        return c.refresh(cx);
                     }
                     Err(e) => Some(rules::refused(what, &e)),
                 };
-                c.done = done.filter(|_| error.is_none());
+                c.done = done.filter(|_| error.is_none() && c.ask.is_none());
                 c.refuse(error);
                 cx.emit(Wrote);
                 c.refresh(cx);
@@ -296,8 +340,137 @@ impl Changes {
         );
     }
 
+    // Staging a file in conflict tells git it is solved, so one with a marker left is asked about.
     fn stage(&mut self, paths: Vec<String>, on: bool, cx: &mut Context<Self>) {
-        self.post(if on { "stage" } else { "unstage" }, paths, cx);
+        let torn: Vec<String> = self.conflicts().filter(|p| paths.contains(p)).cloned().collect();
+        if !on || torn.is_empty() {
+            return self.post(if on { "stage" } else { "unstage" }, paths, cx);
+        }
+        self.or_ask = Some(Ask {
+            title: match torn.as_slice() {
+                [one] => format!("Stage {one} with a conflict in it?"),
+                _ => "Stage files with a conflict in them?".to_owned(),
+            },
+            text: "The lines git put in, such as <<<<<<<, are still there.",
+            action: "Stage Anyway",
+            run: AskRun::StageMarked(paths.clone()),
+        });
+        self.write(
+            "stage",
+            None,
+            move |api, chat| {
+                // One that is gone from disk has no marker.
+                let marked = |p: &String| api.read_file(chat, p).is_ok_and(|f| rules::has_marker(&f.content));
+                if torn.iter().any(marked) {
+                    return Err(rules::MARKED.into());
+                }
+                api.stage(chat, &paths, true).map(|()| None)
+            },
+            cx,
+        );
+    }
+
+    fn conflicts(&self) -> impl Iterator<Item = &String> {
+        self.status
+            .iter()
+            .flat_map(|s| &s.files)
+            .filter(|f| f.conflict)
+            .map(|f| &f.path)
+    }
+
+    fn is_torn(&self, path: &str) -> bool {
+        self.conflicts().any(|p| p == path)
+    }
+
+    // What git stopped in, once the files that belong to it are read.
+    fn halted(&self) -> Option<Stopped> {
+        self.stopped.filter(|_| !self.just_stopped)
+    }
+
+    // Puts the keys on a file in conflict when git has just stopped, or when the row they were on is solved.
+    fn follow_conflicts(&mut self) {
+        let stops = std::mem::take(&mut self.just_stopped);
+        if stops {
+            self.open[1] = true;
+        }
+        if stops || (self.stopped.is_some() && self.selected.is_some() && self.picked().is_none()) {
+            let next = self.conflicts().next().map(|p| (false, p.clone()));
+            self.selected = next.or_else(|| self.rows().into_iter().next());
+            self.reveal.ask();
+        }
+    }
+
+    // Opens the file where its first conflict is, to be edited.
+    fn open_torn(&mut self, path: String, cx: &mut Context<Self>) {
+        let (api, chat, p) = (self.api.clone(), self.chat.clone(), path.clone());
+        fetch(
+            cx,
+            move || api.read_file(&chat, &p).ok(),
+            move |_, file, cx| {
+                let line = file.and_then(|f| rules::first_marker(&f.content));
+                cx.emit(OpenFile { path, line });
+            },
+        );
+    }
+
+    // Takes one side of a file in a stopped merge. The server refuses it over edits made by hand until `force`.
+    fn take(&mut self, path: String, side: &'static str, force: bool, cx: &mut Context<Self>) {
+        if !self.halted().is_some_and(|s| s.sides) || !self.is_torn(&path) {
+            return;
+        }
+        let (word, action) = if side == "ours" {
+            ("Keep my", "Keep mine")
+        } else {
+            ("Take their", "Take theirs")
+        };
+        self.or_ask = (!force).then(|| Ask {
+            title: format!("{word} side of {path}?"),
+            text: "You have edited this file since the merge stopped. Those edits are lost.",
+            action,
+            run: AskRun::Take(path.clone(), side),
+        });
+        self.write(
+            "resolve",
+            None,
+            move |api, chat| api.resolve_file(chat, &path, side, force).map(|()| None),
+            cx,
+        );
+    }
+
+    fn take_picked(&mut self, side: &'static str, cx: &mut Context<Self>) {
+        if let Some((false, path)) = self.picked() {
+            self.take(path, side, false, cx);
+        }
+    }
+
+    fn ask_abort(&mut self, cx: &mut Context<Self>) {
+        let Some(s) = self.halted().filter(|_| self.busy.is_none()) else {
+            return;
+        };
+        self.ask = Some(Ask {
+            title: format!("Abort the {}?", s.name.to_lowercase()),
+            text: "The files go back to how they were before it. What you did to solve the conflicts is lost.",
+            action: s.abort,
+            run: AskRun::Abort,
+        });
+        cx.notify();
+    }
+
+    // Ends the stopped operation: `abort` takes it back, `continue` goes on with it once no conflict is left.
+    fn end(&mut self, how: &'static str, cx: &mut Context<Self>) {
+        let Some(s) = self.halted() else { return };
+        let goes_on = how == "continue";
+        if goes_on && self.conflicts().next().is_some() {
+            return;
+        }
+        let done = if goes_on { Done::Continued } else { Done::Aborted };
+        let route = format!("{}-{how}", s.op);
+        self.write(
+            how,
+            Some(done(s.name)),
+            move |api, chat| api.git_post(chat, &route, json!({})).map(|()| None),
+            cx,
+        );
     }
 
     // The commits Push would send.
@@ -310,6 +483,9 @@ impl Changes {
     }
 
     fn pull(&mut self, cx: &mut Context<Self>) {
+        if self.stopped.is_some() {
+            return;
+        }
         let route = rules::pull_route(self.unpushed());
         self.write(
             "pull",
@@ -330,7 +506,7 @@ impl Changes {
 
     // By key only when there is something to send, as the button shows.
     fn push_branch(&mut self, _: &PushBranch, _: &mut Window, cx: &mut Context<Self>) {
-        if self.unpushed() > 0 {
+        if self.unpushed() > 0 && self.stopped.is_none() {
             self.push(cx);
         }
     }
@@ -348,7 +524,8 @@ impl Changes {
         let files: Vec<GitFile> = self
             .files(false)
             .into_iter()
-            .filter(|f| paths.contains(&f.path))
+            // Git discards nothing in a file with a conflict.
+            .filter(|f| paths.contains(&f.path) && !f.conflict)
             .cloned()
             .collect();
         if files.is_empty() {
@@ -357,8 +534,9 @@ impl Changes {
         let (title, action) = rules::discard_ask(&files);
         self.ask = Some(Ask {
             title,
+            text: "This cannot be undone.",
             action,
-            run: AskRun::Discard(paths),
+            run: AskRun::Discard(files.into_iter().map(|f| f.path).collect()),
         });
         cx.notify();
     }
@@ -368,11 +546,14 @@ impl Changes {
         match ask.run {
             AskRun::Discard(paths) => self.post("discard", paths, cx),
             AskRun::StageAllAndCommit => self.commit_now(true, cx),
+            AskRun::Take(path, side) => self.take(path, side, true, cx),
+            AskRun::StageMarked(paths) => self.post("stage", paths, cx),
+            AskRun::Abort => self.end("abort", cx),
         }
     }
 
     fn generate(&mut self, cx: &mut Context<Self>) {
-        if self.busy.is_some() || self.chat.is_empty() || !self.has_changes() {
+        if self.busy.is_some() || self.chat.is_empty() || !self.has_changes() || self.stopped.is_some() {
             return;
         }
         let (api, chat, amend) = (self.api.clone(), self.chat.clone(), self.amend);
@@ -409,7 +590,7 @@ impl Changes {
 
     fn commit_then(&mut self, publish: Option<bool>, cx: &mut Context<Self>) {
         self.publish = publish;
-        if self.text(cx).trim().is_empty() || self.busy.is_some() {
+        if self.text(cx).trim().is_empty() || self.busy.is_some() || self.stopped.is_some() {
             return;
         }
         let unstaged = self.files(false).len();
@@ -424,6 +605,7 @@ impl Changes {
                 "Stage all {unstaged} {} and commit?",
                 if unstaged == 1 { "change" } else { "changes" }
             ),
+            text: "Nothing is staged yet, so every change goes into the commit.",
             action: "Stage All & Commit",
             run: AskRun::StageAllAndCommit,
         });
@@ -522,6 +704,7 @@ impl Changes {
     fn show_diff(&mut self, _: &ShowDiff, _: &mut Window, cx: &mut Context<Self>) {
         match self.picked() {
             Some((staged, path)) if path.is_empty() => self.fold(staged, true, cx),
+            Some((_, path)) if self.is_torn(&path) => self.open_torn(path, cx),
             Some((_, path)) => cx.emit(OpenDiff { path, stay: true }),
             None => {}
         }
@@ -532,6 +715,10 @@ impl Changes {
         let Some((staged, path)) = self.picked().filter(|r| self.busy.is_none() && !r.1.is_empty()) else {
             return;
         };
+        // The keys stay on it while a question may come.
+        if self.is_torn(&path) {
+            return self.stage(vec![path], true, cx);
+        }
         let list = self.files(staged);
         let at = list.iter().position(|f| f.path == path).unwrap_or(0);
         let next = list.get(at + 1).or_else(|| list.get(at.checked_sub(1)?));
@@ -574,6 +761,7 @@ impl Changes {
             "done": self.done.map(|d| rules::done_text(d, self.unpushed()).0),
             "busy": self.busy,
             "amend": self.amend,
+            "stopped": self.halted().map(|s| rules::stopped_text(s, self.conflicts().count())),
             "ask": self.ask.as_ref().map(|a| &a.title),
             "unpushed": self.unpushed(),
             "lastFetch": self.last_fetch,

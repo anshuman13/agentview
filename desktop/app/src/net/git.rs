@@ -92,6 +92,9 @@ pub struct GraphPage {
     // The current branch's commits that no remote branch has.
     #[serde(default)]
     pub local: Vec<String>,
+    // A merge, rebase, cherry-pick or revert that stopped halfway, under git's name for it.
+    #[serde(default)]
+    pub operation: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -172,6 +175,15 @@ impl Api {
 
     pub fn stage(&self, chat: &str, paths: &[String], on: bool) -> NetResult<()> {
         self.git_post(chat, if on { "stage" } else { "unstage" }, json!({ "paths": paths }))
+    }
+
+    // Takes one side of a file in conflict, `ours` or `theirs`, and stages it.
+    pub fn resolve_file(&self, chat: &str, path: &str, side: &str, force: bool) -> NetResult<()> {
+        self.git_post(
+            chat,
+            "resolve-file",
+            json!({ "path": path, "side": side, "force": force }),
+        )
     }
 
     pub fn commit(&self, chat: &str, message: &str, amend: bool) -> NetResult<()> {

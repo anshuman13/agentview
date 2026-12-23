@@ -93,6 +93,72 @@ pub fn crowded_folder(files: &[&GitFile]) -> Option<String> {
     (count * 2 > untracked.len()).then(|| folder.to_owned())
 }
 
+// What the page offers while git has stopped halfway through an operation.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Stopped {
+    // Git's name, which its routes start with.
+    pub op: &'static str,
+    pub name: &'static str,
+    // Only in a merge is "ours" the user's own side: the others replay commits onto another one, so they swap the two.
+    pub sides: bool,
+    pub finish: &'static str,
+    pub abort: &'static str,
+}
+
+pub fn stopped(op: &str) -> Option<Stopped> {
+    let (op, name, finish, abort) = match op {
+        "merge" => ("merge", "Merge", "Finish Merge", "Abort Merge"),
+        "rebase" => ("rebase", "Rebase", "Continue Rebase", "Abort Rebase"),
+        "cherry-pick" => (
+            "cherry-pick",
+            "Cherry-pick",
+            "Continue Cherry-pick",
+            "Abort Cherry-pick",
+        ),
+        "revert" => ("revert", "Revert", "Continue Revert", "Abort Revert"),
+        _ => return None,
+    };
+    Some(Stopped {
+        op,
+        name,
+        sides: op == "merge",
+        finish,
+        abort,
+    })
+}
+
+pub fn stopped_text(s: Stopped, left: usize) -> String {
+    match left {
+        0 => format!("{} stopped, all solved", s.name),
+        1 => format!("{} stopped, 1 file left", s.name),
+        n => format!("{} stopped, {n} files left", s.name),
+    }
+}
+
+// The 1-based line of the first conflict in a file.
+pub fn first_marker(text: &str) -> Option<usize> {
+    text.lines().position(|l| l.starts_with("<<<<<<< ")).map(|i| i + 1)
+}
+
+// Either end of a conflict is still there, also when the other one was edited.
+pub fn has_marker(text: &str) -> bool {
+    text.lines()
+        .any(|l| l.starts_with("<<<<<<< ") || l.starts_with(">>>>>>> "))
+}
+
+// Why staging a file asks first: it still has a conflict in its text.
+pub const MARKED: &str = "conflict markers left";
+
+// The write would lose edits made by hand, or stage a conflict as it is: it goes through once the user says yes.
+pub fn needs_yes(e: &str) -> bool {
+    e == MARKED || e.contains("has edits beyond the conflict markers")
+}
+
+// The write itself went as far as it could, and the line over the files says what is left.
+pub fn hit_conflicts(e: &str) -> bool {
+    e.contains("stopped on conflicts") || e.contains("Resolve the conflicts and stage the files")
+}
+
 // The step a note offers.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Next {
@@ -119,16 +185,15 @@ pub fn refused(what: &str, e: &str) -> Refusal {
         return note("Not pushed. Others pushed to this branch first.", Some(Next::Pull));
     }
     if what == "pull" && e.contains("stopped on conflicts") {
-        return note(
-            "Pull stopped on conflicts. Edit the files marked !, stage them and commit.",
-            None,
-        );
+        return note("Pull stopped on conflicts.", None);
     }
     let line = match what {
         "commit" => "Not committed".to_owned(),
         "push" => "Not pushed".to_owned(),
         "pull" => "Not pulled".to_owned(),
         "message" => "No message written".to_owned(),
+        "continue" => "Not finished".to_owned(),
+        "abort" => "Not aborted".to_owned(),
         _ => {
             let (first, rest) = what.split_at(1);
             format!("{}{rest} failed", first.to_uppercase())
@@ -163,6 +228,9 @@ pub enum Done {
     Pulled,
     // With how many commits there were to send.
     Pushed(i64),
+    // With the operation's name.
+    Continued(&'static str),
+    Aborted(&'static str),
 }
 
 // What the line says, and whether Push is the step after it.
@@ -173,6 +241,9 @@ pub fn done_text(done: Done, unpushed: i64) -> (String, bool) {
         Done::CommittedAndPushed => ("Committed and pushed".into(), false),
         Done::Pulled if unpushed > 0 => ("Pulled, your commits are not pushed".into(), true),
         Done::Pulled => ("Pulled".into(), false),
+        Done::Continued("Merge") if unpushed > 0 => ("Merged, not pushed".into(), true),
+        Done::Continued(name) => (format!("{name} continued"), false),
+        Done::Aborted(name) => (format!("{name} aborted"), false),
         Done::Pushed(0) => ("Pushed".into(), false),
         Done::Pushed(n) => (format!("Pushed {}", commits(n)), false),
     }
@@ -185,6 +256,8 @@ pub fn doing(what: &str, publishes: bool) -> Option<&'static str> {
         "commit" => Some("Committing"),
         "push" => Some("Pushing"),
         "pull" => Some("Pulling"),
+        "continue" => Some("Continuing"),
+        "abort" => Some("Aborting"),
         _ => None,
     }
 }
@@ -324,6 +397,27 @@ mod tests {
         assert_eq!(hook.line, "Not committed");
         assert_eq!(hook.raw.as_deref(), Some("FAIL a.test.ts\n1 test failed"));
         assert_eq!(refused("stage", "No paths given").line, "Stage failed: No paths given");
+    }
+
+    #[test]
+    fn only_a_merge_offers_the_two_sides() {
+        let offers = |op: &str| stopped(op).map(|s| (s.sides, s.finish, s.abort));
+        assert_eq!(offers("merge"), Some((true, "Finish Merge", "Abort Merge")));
+        assert_eq!(offers("rebase"), Some((false, "Continue Rebase", "Abort Rebase")));
+        assert_eq!(
+            offers("cherry-pick"),
+            Some((false, "Continue Cherry-pick", "Abort Cherry-pick"))
+        );
+        assert_eq!(offers("revert"), Some((false, "Continue Revert", "Abort Revert")));
+        assert_eq!(offers("bisect"), None);
+    }
+
+    #[test]
+    fn a_conflict_opens_at_its_first_marker() {
+        assert_eq!(first_marker("a\nb\n<<<<<<< HEAD\nc\n=======\nd\n>>>>>>> x\n"), Some(3));
+        assert_eq!(first_marker("a\n=======\n"), None);
+        assert!(has_marker("// both<<<<<<< HEAD\nc\n=======\nd\n>>>>>>> x\n"));
+        assert!(!has_marker("Title\n=======\n"));
     }
 
     #[test]

@@ -33,7 +33,13 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
 - **Sync**: Pull shows when the branch is behind. Push shows when there are commits to send, also on a branch that was never
   pushed, where it makes the branch on `origin`; Fetch and Amend Last Commit are in the ··· menu. Pull only moves the branch forward
   while all your commits are pushed. With commits of your own it merges (`pull-merge`), and so does Commit & Sync. Push never
-  forces. When a merge stops on conflicts, edit the files marked `!`, stage them and commit
+  forces
+- **Stopped on conflicts**: while git has stopped in a merge, rebase, cherry-pick or revert, also one started in a terminal,
+  a line over the files says so with the number of files left and Abort, which asks first. It takes the place of the commit
+  box, and Pull and Push wait. A file in conflict (`!`) opens in the editor at its first marker. In a merge its menu has
+  Keep mine and Take theirs; a file you edited by hand is asked about first. The other operations swap the two sides, so
+  they do not offer them. Staging a file tells git it is solved, and asks when a marker is still in it. With none left, Finish
+  Merge, or Continue with the operation's name, goes on
 - **How it went** stands under the files until the next write: "Committed, not pushed" with Push beside it, "Pushed 2 commits",
   or what was refused. A refused commit keeps its message. A push refused because others pushed first has Pull & Merge beside it;
   the text of a hook opens at its end, where the reason is
@@ -42,8 +48,8 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
   base, and one side can be the working tree. Diffs show inline or split. A graph, comparison or file
   that did not load has a line with Retry, and the rows from before stay
 
-Branches, tags, remotes, stashes, worktrees, cherry-pick, revert, rebase, reset, undo commit, force push and taking one side
-of a conflict are in no client. The phone can check out and merge a pull request. Use git in the terminal for the rest.
+Branches, tags, remotes, stashes, worktrees, reset, undo commit, force push and starting a cherry-pick, revert or rebase are in
+no client. The phone can check out and merge a pull request. Use git in the terminal for the rest.
 
 ### Routes
 
@@ -54,6 +60,8 @@ it". The routes clients use:
 - `status`, `stage`, `unstage`, `stage-hunk` and `unstage-hunk` (one change block, given as the index text), `discard`,
   `ignore`, `commit` (`amend: true` is refused for a merge commit and for one any remote branch contains),
   `commit-message`, `fetch`, `pull`, `pull-merge` and `push`
+- `resolve-file` (`path`, `side` `ours` or `theirs`; `force` over a file with edits beyond the conflict markers), and
+  `<operation>-continue` and `<operation>-abort` for a stopped `merge`, `rebase`, `cherry-pick` or `revert`
 - `graph?skip=&limit=&scope=`: commits over all refs in date order with parents, refs and stashes, the current branch with its
   ahead and behind counts, `lastFetch`, and `operation` while git has stopped on conflicts
 - `compare?a=&b=&mode=2|3`: files, patch and commits between two refs; `b=WORKTREE` is the files on disk
@@ -62,8 +70,8 @@ it". The routes clients use:
 - `branch?base=`, `branches` and `show?hash=` for the phone's "Committed since"
 
 The server still has routes for the actions above that no client offers, such as `refs`, `search`, `stats`, `details`, `blob`,
-`patch`, `checkout`, `rebase`, `rewrite` and the stash and worktree writes. Their rules are in `actions.ts`, `rewrite.ts`,
-`stash.ts` and `conflicts.ts` with tests.
+`patch`, `checkout`, `rebase`, `rewrite` and the stash and worktree writes. Their rules are in `actions.ts`, `rewrite.ts`
+and `stash.ts` with tests.
 
 Every Source Control write goes through `guardedGit` in `history/guard.ts`: a git command matching a `Bash(git ...)` deny
 pattern in the repo's `.claude/settings.json` or `.claude/settings.local.json`, or the user's `.claude/settings.json` (`*` and
