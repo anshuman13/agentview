@@ -3,7 +3,7 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::{OpenFile, best_matches, fetch};
+use super::{Match, OpenFile, best_matches, fetch};
 use crate::net::Api;
 use crate::shell::over_h;
 use crate::theme::{Theme, kit, tokens};
@@ -13,7 +13,16 @@ const SHOWN: usize = 50;
 pub struct Switcher {
     api: Api,
     pub open: bool,
+    // The chat whose files these are; they stay on screen while they are read again.
+    chat: String,
     files: Vec<String>,
+    loading: bool,
+    // Why the last read did not work.
+    failed: Option<String>,
+    // Bumped per read, so that a late answer to an older one is dropped.
+    run: u64,
+    // The best matches of what is typed, found once per letter.
+    rows: Vec<(String, Match)>,
     pub picked: usize,
     input: Entity<InputState>,
     scroll: ScrollHandle,
@@ -28,18 +37,24 @@ impl Switcher {
     pub fn new(api: Api, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let input = cx.new(|cx| InputState::new(window, cx).placeholder("Go to file"));
         let sub = cx.subscribe(&input, |s, _, ev: &InputEvent, cx| match ev {
+            InputEvent::PressEnter { .. } if s.rows.is_empty() && s.failed.is_some() => s.load(cx),
             InputEvent::PressEnter { .. } => s.choose(s.picked, cx),
             InputEvent::Change => {
                 s.picked = 0;
                 s.scroll.scroll_to_item(0);
-                cx.notify();
+                s.rank(cx);
             }
             _ => {}
         });
         Self {
             api,
             open: false,
+            chat: String::new(),
             files: vec![],
+            loading: false,
+            failed: None,
+            run: 0,
+            rows: vec![],
             picked: 0,
             input,
             scroll: ScrollHandle::new(),
@@ -57,15 +72,42 @@ impl Switcher {
             i.set_value("", window, cx);
             i.focus(window, cx);
         });
-        let (api, chat) = (self.api.clone(), chat.to_owned());
+        if self.chat != chat {
+            self.chat = chat.to_owned();
+            self.files.clear();
+        }
+        self.load(cx);
+    }
+
+    fn load(&mut self, cx: &mut Context<Self>) {
+        self.loading = true;
+        self.failed = None;
+        self.run += 1;
+        let (api, chat, run) = (self.api.clone(), self.chat.clone(), self.run);
         fetch(
             cx,
             move || api.files(&chat),
-            |s, r, cx| {
-                s.files = r.unwrap_or_default();
-                cx.notify();
+            move |s, r, cx| {
+                if s.run != run {
+                    return;
+                }
+                s.loading = false;
+                match r {
+                    Ok(files) => s.files = files,
+                    Err(e) => s.failed = Some(e.to_string()),
+                }
+                s.rank(cx);
             },
         );
+        self.rank(cx);
+    }
+
+    fn rank(&mut self, cx: &mut Context<Self>) {
+        let q = self.input.read(cx).value();
+        self.rows = best_matches(&self.files, &q, SHOWN)
+            .into_iter()
+            .map(|(p, m)| (p.to_owned(), m))
+            .collect();
         cx.notify();
     }
 
@@ -79,16 +121,12 @@ impl Switcher {
         cx.notify();
     }
 
-    pub fn shown(&self, cx: &App) -> Vec<String> {
-        let q = self.input.read(cx).value();
-        best_matches(&self.files, &q, SHOWN)
-            .into_iter()
-            .map(|(p, _)| p.to_owned())
-            .collect()
+    pub fn shown(&self) -> Vec<&str> {
+        self.rows.iter().map(|(p, _)| p.as_str()).collect()
     }
 
     fn choose(&mut self, i: usize, cx: &mut Context<Self>) {
-        if let Some(path) = self.shown(cx).into_iter().nth(i) {
+        if let Some((path, _)) = self.rows.get(i).cloned() {
             self.open = false;
             cx.emit(OpenFile { path, line: None });
             cx.notify();
@@ -96,7 +134,7 @@ impl Switcher {
     }
 
     fn key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        let n = self.shown(cx).len();
+        let n = self.rows.len();
         match ev.keystroke.key.as_str() {
             "up" => self.picked = self.picked.saturating_sub(1),
             "down" => self.picked = (self.picked + 1).min(n.saturating_sub(1)),
@@ -112,10 +150,9 @@ impl Switcher {
 impl Render for Switcher {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
-        let q = self.input.read(cx).value();
-        let shown = best_matches(&self.files, &q, SHOWN);
-        let rows: Vec<_> = shown
-            .into_iter()
+        let rows: Vec<_> = self
+            .rows
+            .iter()
             .enumerate()
             .map(|(i, (path, m))| {
                 let base = path.rfind('/').map_or(0, |b| b + 1);
@@ -150,10 +187,18 @@ impl Render for Switcher {
                     .on_click(cx.listener(move |s, _, _, cx| s.choose(i, cx)))
             })
             .collect();
-        let none = (rows.is_empty() && !self.files.is_empty()).then(|| {
-            kit::meta("No files match", c.fg_muted)
-                .px(tokens::SPACE_8)
-                .py(tokens::SPACE_4)
+        let waits = self.loading && self.files.is_empty();
+        let none = (rows.is_empty() && !waits && self.failed.is_none()).then(|| {
+            let text = if self.files.is_empty() {
+                "No files in this folder"
+            } else {
+                "No files match"
+            };
+            kit::meta(text, c.fg_muted).px(tokens::SPACE_8).py(tokens::SPACE_4)
+        });
+        let failed = self.failed.clone().map(|e| {
+            let retry = kit::button("switcher-retry", "Retry", &c).on_click(cx.listener(|s, _, _, cx| s.load(cx)));
+            kit::failed(format!("Could not list the files: {e}"), Some(retry), &c).flex_none()
         });
         div()
             .w(px(560.))
@@ -170,6 +215,8 @@ impl Render for Switcher {
             .on_mouse_down_out(cx.listener(|s, _, window, cx| s.hide(window, cx)))
             .capture_key_down(cx.listener(|s, ev, window, cx| s.key(ev, window, cx)))
             .child(Input::new(&self.input))
+            .children(failed)
+            .children(waits.then(|| kit::loading("switcher-loading", 4)))
             .child(
                 div()
                     .id("switcher-rows")

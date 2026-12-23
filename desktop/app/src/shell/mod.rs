@@ -1140,7 +1140,7 @@ impl Shell {
             "pages": std::iter::once("chat").chain(PAGES.iter().map(|p| p.0.name())).collect::<Vec<_>>(),
             "editor": ws.editor.read(cx).bridge_state(cx),
             "explorerRows": ws.explorer.read(cx).rows.iter().map(|r| &r.path).collect::<Vec<_>>(),
-            "switcher": switcher.open.then(|| switcher.shown(cx)),
+            "switcher": switcher.open.then(|| switcher.shown()),
             "searchHits": ws.search.read(cx).hits.len(),
             "changes": ws.changes.read(cx).bridge_state(),
             "history": ws.show_history.then(|| ws.history.read(cx).bridge_state()),

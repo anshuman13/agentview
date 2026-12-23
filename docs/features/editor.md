@@ -9,6 +9,8 @@ A file opens from the Explorer, the ⌘P switcher or a ⇧⌘F search result, at
 
 - Tabs sit in one or two groups. ⌘\ splits, both groups edit one buffer, and ⌘W closes. Closing a file with unsaved text
   asks Save, Don't Save or Cancel. A new tab scrolls into view
+- ⌘P says when the files are still loading, and why they could not be listed, with Retry; Enter tries again too. The list
+  from before stays while it is read again
 - A single click in the Explorer opens a preview tab, and a double click keeps it. A preview click leaves the keys in
   the Explorer, so F2 and Delete act on the row
 - The chat's agent opens a file with its `open_file` tool: it shows here at its line, or on the Sketches page for a sketch,
