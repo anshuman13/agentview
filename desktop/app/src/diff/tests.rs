@@ -3,7 +3,7 @@ use serde_json::Value;
 
 use super::rules::{
     Cell, DiffKind, Line, Mark, StatTone, acting_rows, diff_kinds, file_diff, folded, inline_changed, inline_rows,
-    is_unified_diff, revert_block, split_changed, split_diff, split_rows, stat_change,
+    is_unified_diff, patch_rows, revert_block, split_changed, split_diff, split_rows, stat_change,
 };
 
 fn fixture<T: for<'de> Deserialize<'de>>(name: &str) -> T {
@@ -210,4 +210,24 @@ fn unchanged_lines_fold_away_from_the_changes() {
     );
     let same = inline_rows("a\nb", "a\nb");
     assert_eq!(folded(&same, inline_changed, |_| false), [Line::Row(0), Line::Row(1)]);
+}
+
+#[test]
+fn a_patch_keeps_the_numbers_of_its_lines() {
+    let patch = "@@ -3,2 +3,2 @@ fn a() {\n same\n-old\n+new\n@@ -40 +40,2 @@\n--- a comment\n+x\n+\n\\ No newline at end of file\n";
+    let rows: Vec<_> = patch_rows(patch)
+        .into_iter()
+        .map(|r| r.map(|r| (r.mark, r.old, r.new, r.text)))
+        .collect();
+    let row = |mark, old, new, text: &str| Some((mark, old, new, text.to_owned()));
+    let expected = vec![
+        row(Mark::Same, Some(3), Some(3), "same"),
+        row(Mark::Del, Some(4), None, "old"),
+        row(Mark::Add, None, Some(4), "new"),
+        None,
+        row(Mark::Del, Some(40), None, "-- a comment"),
+        row(Mark::Add, None, Some(40), "x"),
+        row(Mark::Add, None, Some(41), ""),
+    ];
+    assert_eq!(rows, expected);
 }

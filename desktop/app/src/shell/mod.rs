@@ -49,7 +49,7 @@ use crate::net::in_flight;
 use crate::ops::OpenChat;
 use crate::ops::deploy::Deploy;
 use crate::ops::mcp::{self, McpPage};
-use crate::ops::pulls::{self, Pulls};
+use crate::ops::pulls::{self, Pulls, StartChat};
 use crate::ops::usage_page::UsagePage;
 use crate::palette::{self, Closed, Palette, Run};
 use crate::settings::Settings;
@@ -485,6 +485,16 @@ impl Shell {
             }),
             cx.subscribe(&pulls, |s, _, open: &OpenChat, cx| {
                 s.sidebar.update(cx, |b, cx| b.open_chat(&open.0, cx));
+            }),
+            cx.subscribe_in(&pulls, window, |s, _, start: &StartChat, window, cx| {
+                // It took a while, and the window shows something else by now.
+                if s.page != Page::GitHub {
+                    return;
+                }
+                s.sidebar.update(cx, |b, cx| b.new_in(&start.cwd, cx));
+                let composer = s.transcript.read(cx).composer.clone();
+                composer.update(cx, |c, cx| c.start_with(start.text.clone(), cx));
+                s.focus_composer(&FocusComposer, window, cx);
             }),
             cx.subscribe_in(&hub_search, window, |s, _, open: &search::Open, window, cx| {
                 s.open_hit(open, window, cx);
@@ -1047,8 +1057,7 @@ impl Shell {
             Page::Finance => &self.finance.read(cx).focus,
             Page::Travel => &self.travel.read(cx).focus,
             Page::Deploy => &self.deploy.read(cx).focus,
-            Page::GitHub if self.sidebar.read(cx).lists_page() => &self.pulls.read(cx).focus,
-            Page::GitHub => &self.pulls.read(cx).page_focus,
+            Page::GitHub => return Some(self.pulls.read(cx).takes_keys(self.sidebar.read(cx).lists_page())),
             Page::Mcp => &self.mcp.read(cx).focus,
             Page::Usage => &self.usage.read(cx).focus,
             Page::Settings => &self.settings.read(cx).focus,

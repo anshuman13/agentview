@@ -92,6 +92,8 @@ pub struct Composer {
     waits: usize,
     // An open question is answered in the build's list, not above the box.
     aside: bool,
+    // The text for a new chat that is on its way, and the chat it was asked from.
+    coming: Option<(String, String)>,
     // The transcript is scrolled up, so Jump to latest shows.
     up: bool,
     voice: Option<Voice>,
@@ -164,6 +166,7 @@ impl Composer {
             hint: String::new(),
             waits: 0,
             aside: false,
+            coming: None,
             up: false,
             voice: None,
             note: None,
@@ -178,6 +181,10 @@ impl Composer {
         let store = self.store.read(cx);
         let (chat, key) = (store.chat_id().to_owned(), store.draft_key().to_owned());
         if key == self.key {
+            // The new chat did not start.
+            if store.chats.settled {
+                self.coming = None;
+            }
             return;
         }
         // The last key's change event may still be on its way.
@@ -203,6 +210,14 @@ impl Composer {
             let (text, caret) = (self.text(cx), self.caret(cx));
             self.suggest.placed(&text, caret);
         }
+        if let Some((_, text)) = self.coming.take().filter(|(from, _)| *from != self.chat) {
+            self.take_back(&text, window, cx);
+        }
+    }
+
+    // Puts the text in the box of the chat that was just asked for, once it is here.
+    pub fn start_with(&mut self, text: String, cx: &App) {
+        self.coming = Some((self.store.read(cx).chat_id().to_owned(), text));
     }
 
     // Replaces the text, with the caret at its end.

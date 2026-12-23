@@ -146,6 +146,8 @@ pub struct PullRequest {
 pub struct PrCheck {
     pub name: String,
     pub state: CheckState,
+    #[serde(default)]
+    pub url: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -181,6 +183,15 @@ pub struct PullDetail {
     pub files: Vec<PrFile>,
     #[serde(default)]
     pub commits: Vec<PrCommit>,
+    #[serde(default)]
+    pub diff: String,
+}
+
+// The folder and prompt of a chat that fixes one failed check.
+#[derive(Debug, Clone, Deserialize)]
+pub struct PullFix {
+    pub cwd: String,
+    pub text: String,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

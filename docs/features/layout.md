@@ -225,7 +225,13 @@ left out when there are none (the phone lists all open there). A row shows check
 chat that made the PR. The page beside the list shows the chosen one: its
 description, checks (failed first), reviews, files and commits, seven of each until Show all, and Open on GitHub. A `gh`
 setup error shows its fix there. Approve, request changes, comment, merge, check out and the review findings' Fix and
-Dismiss are on the phone only.
+Dismiss are on the phone only. Desktop: `desktop/app/src/ops/pulls.rs` (the list) and `pull_page.rs`.
+
+- A failed check has Fix in a chat: the server reads the check's log, and a new chat opens in the branch's checkout, or in
+  the repository without one, with the prompt in the box, not sent. Going to another pull request or page before it is
+  ready cancels it
+- A review opens in place with its whole text, and a file with its diff, the first 200 lines. A check and a commit open in
+  the browser, and so does a file without lines to show, such as a picture
 
 **MCP servers** lists the servers in two groups: Needs attention (a sign-in or a failure) and Working, seven until Show all.
 Servers that are turned off stand behind one line under them. The search and the filter for Show (all, connected, not

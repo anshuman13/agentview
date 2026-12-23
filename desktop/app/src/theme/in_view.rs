@@ -87,8 +87,22 @@ pub fn card_rows(
     c: &Colors,
     draw: impl Fn(usize, &mut Window, &mut App) -> AnyElement + 'static,
 ) -> RowsInView {
-    let line = c.border;
-    rows_in_view(n, row_h + px(1.), move |i, window, cx| {
+    card_part(0..n, n, row_h, inset, first, c, draw)
+}
+
+// The rows `part` of the `n` in a card that has something between them, such as the text of an open one.
+pub fn card_part(
+    part: Range<usize>,
+    n: usize,
+    row_h: Pixels,
+    inset: Pixels,
+    first: bool,
+    c: &Colors,
+    draw: impl Fn(usize, &mut Window, &mut App) -> AnyElement + 'static,
+) -> RowsInView {
+    let (line, from) = (c.border, part.start);
+    rows_in_view(part.len(), row_h + px(1.), move |i, window, cx| {
+        let i = from + i;
         let mut row = draw(i, window, cx);
         kit::round_row(&mut row, first && i == 0, i + 1 == n);
         div()

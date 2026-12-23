@@ -294,6 +294,45 @@ pub fn inline_rows(original: &str, content: &str) -> Vec<InlineRow> {
         .collect()
 }
 
+// The first line of each side in a hunk's head, `@@ -12,4 +14,6 @@`.
+fn hunk_start(head: &str) -> Option<(usize, usize)> {
+    let (old, new) = head.strip_prefix("@@ -")?.split_once(" +")?;
+    let first = |s: &str| s.split([',', ' ']).next()?.parse().ok().map(|n: usize| n.max(1));
+    Some((first(old)?, first(new)?))
+}
+
+// One file's patch from its first `@@` on, as `split_diff` cuts it, with each line's own number. None stands between two
+// hunks, for the lines the patch leaves out.
+pub fn patch_rows(patch: &str) -> Vec<Option<InlineRow>> {
+    let (mut old, mut new) = (1, 1);
+    let mut out = Vec::new();
+    for l in patch.lines() {
+        if let Some(start) = hunk_start(l) {
+            (old, new) = start;
+            if !out.is_empty() {
+                out.push(None);
+            }
+            continue;
+        }
+        let mark = match l.as_bytes().first() {
+            Some(b'+') => Mark::Add,
+            Some(b'-') => Mark::Del,
+            // "\\ No newline at end of file"
+            Some(b'\\') => continue,
+            _ => Mark::Same,
+        };
+        out.push(Some(InlineRow {
+            mark,
+            old: (mark != Mark::Add).then_some(old),
+            new: (mark != Mark::Del).then_some(new),
+            text: l.get(1..).unwrap_or_default().to_owned(),
+        }));
+        old += usize::from(mark != Mark::Add);
+        new += usize::from(mark != Mark::Del);
+    }
+    out
+}
+
 // One side of a split row: 1-based line, text, and whether it changed.
 pub type Cell = Option<(usize, String, bool)>;
 

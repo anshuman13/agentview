@@ -37,6 +37,17 @@ struct Rows {
 
 impl Global for Rows {}
 
+impl Rows {
+    fn handle(&self, id: ElementId, cx: &App) -> FocusHandle {
+        let mut handles = self.handles.borrow_mut();
+        if handles.len() > MAX_KEPT {
+            handles.clear();
+        }
+        let new = || cx.focus_handle().tab_index(ORDER).tab_stop(true);
+        handles.entry(id).or_insert_with(new).clone()
+    }
+}
+
 pub fn init(cx: &mut App) {
     cx.set_global(Rows::default());
     cx.bind_keys([
@@ -51,7 +62,15 @@ fn is_row(handle: &FocusHandle) -> bool {
     handle.tab_index == ORDER && handle.tab_stop
 }
 
-fn step(down: bool, context: &'static str, scroll: Option<&ScrollHandle>, window: &mut Window, cx: &mut App) {
+// `within` keeps to the rows inside it, on a page with another list beside it.
+fn step(
+    down: bool,
+    context: &'static str,
+    scroll: Option<&ScrollHandle>,
+    within: Option<&FocusHandle>,
+    window: &mut Window,
+    cx: &mut App,
+) {
     let from = window.focused(cx);
     let on_row = from.as_ref().is_some_and(is_row);
     // Up in the search field or on the page itself leads nowhere.
@@ -65,7 +84,8 @@ fn step(down: bool, context: &'static str, scroll: Option<&ScrollHandle>, window
             window.focus_prev(cx);
         }
         let now = window.focused(cx);
-        if now.as_ref().is_some_and(is_row) {
+        let inside = |row: &FocusHandle| within.is_none_or(|w| w.contains(row, window));
+        if now.as_ref().is_some_and(|row| is_row(row) && inside(row)) {
             if let Some(rows) = cx.try_global::<Rows>() {
                 rows.due.set(true);
                 rows.scroll.replace(scroll.cloned());
@@ -86,13 +106,28 @@ fn step(down: bool, context: &'static str, scroll: Option<&ScrollHandle>, window
 // The page's root: its key context and the arrows. `scroll` is what its rows scroll in; without one they are in a
 // `hub/long.rs` list.
 pub fn over<E: InteractiveElement>(page: E, context: &'static str, scroll: Option<&ScrollHandle>) -> E {
+    arrows(page, context, scroll, None)
+}
+
+// `over` for one of two lists that show together: the arrows stay in this one, which has the focus `own`.
+pub fn over_own<E: InteractiveElement>(page: E, context: &'static str, scroll: &ScrollHandle, own: &FocusHandle) -> E {
+    arrows(page.track_focus(own), context, Some(scroll), Some(own))
+}
+
+fn arrows<E: InteractiveElement>(
+    page: E,
+    context: &'static str,
+    scroll: Option<&ScrollHandle>,
+    within: Option<&FocusHandle>,
+) -> E {
     let mut keys = KeyContext::default();
     keys.add(context);
     keys.add(CONTEXT);
     let (next, prev) = (scroll.cloned(), scroll.cloned());
+    let (own, same) = (within.cloned(), within.cloned());
     page.key_context(keys)
-        .on_action(move |_: &NextRow, window, cx| step(true, context, next.as_ref(), window, cx))
-        .on_action(move |_: &PrevRow, window, cx| step(false, context, prev.as_ref(), window, cx))
+        .on_action(move |_: &NextRow, window, cx| step(true, context, next.as_ref(), own.as_ref(), window, cx))
+        .on_action(move |_: &PrevRow, window, cx| step(false, context, prev.as_ref(), same.as_ref(), window, cx))
 }
 
 // An item opens from a page: Back goes to the row it was opened from, also one that was clicked.
@@ -113,6 +148,15 @@ pub fn again(context: &'static str, window: &mut Window, cx: &mut App) {
     if let Some(row) = row {
         row.focus(window, cx);
     }
+}
+
+// Gives the keys to a row that shows from the next frame on, such as the first one behind Show all.
+pub fn go(id: impl Into<ElementId>, scroll: &ScrollHandle, window: &mut Window, cx: &mut App) {
+    let Some(rows) = cx.try_global::<Rows>() else { return };
+    let row = rows.handle(id.into(), cx);
+    rows.due.set(true);
+    rows.scroll.replace(Some(scroll.clone()));
+    row.focus(window, cx);
 }
 
 // Puts the focus in a page's search field, when the page shows it.
@@ -171,14 +215,7 @@ pub fn stop(mut row: Stateful<Div>, c: &Colors, cx: &App) -> Stateful<Div> {
     let Some(rows) = cx.try_global::<Rows>() else {
         return row;
     };
-    let focus = {
-        let mut handles = rows.handles.borrow_mut();
-        if handles.len() > MAX_KEPT {
-            handles.clear();
-        }
-        let new = || cx.focus_handle().tab_index(ORDER).tab_stop(true);
-        handles.entry(id).or_insert_with(new).clone()
-    };
+    let focus = rows.handle(id, cx);
     let bg = c.list_focus_selected;
     let here = focus.clone();
     row.track_focus(&focus)

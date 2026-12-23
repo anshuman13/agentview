@@ -52,6 +52,15 @@ pub fn check_word(state: CheckState) -> &'static str {
     }
 }
 
+// A check's own page, which any service can name: only a web address is opened.
+pub fn web_url(url: &str, or: String) -> String {
+    if url.starts_with("https://") || url.starts_with("http://") {
+        url.to_owned()
+    } else {
+        or
+    }
+}
+
 // The checks that failed first, then those that run; each kind keeps its order.
 pub fn checks_first(checks: &[PrCheck]) -> Vec<PrCheck> {
     let mut out = checks.to_vec();

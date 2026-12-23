@@ -6,7 +6,9 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
 use super::Api;
-use crate::ops::data::{ConnectorGroup, DeployJob, DeployStatus, McpRow, PullDetail, PullRequest, UsageReport};
+use crate::ops::data::{
+    ConnectorGroup, DeployJob, DeployStatus, McpRow, PrCheck, PullDetail, PullFix, PullRequest, UsageReport,
+};
 
 const WAIT: Duration = Duration::from_secs(30);
 // A probe starts every configured server and gh can be slow; both stay under two minutes.
@@ -86,6 +88,13 @@ impl Api {
     pub fn gh_pr(&self, chat: &str, number: u64) -> Result<PullDetail, String> {
         let path = format!("/api/gh/pr/{number}");
         parse(self.json_call("GET", &path, &[("chat", chat)], &Value::Null, SLOW)?)
+    }
+
+    // POST /api/gh/pr/:n/fix reads the check's failed log, which can take a while.
+    pub fn gh_fix(&self, chat: &str, number: u64, check: &PrCheck) -> Result<PullFix, String> {
+        let path = format!("/api/gh/pr/{number}/fix");
+        let body = json!({ "name": check.name, "url": check.url });
+        parse(self.json_call("POST", &path, &[("chat", chat)], &body, SLOW)?)
     }
 
     // GET /api/deploy/status: the app's environments, or `{error}` (no deploy app, no access).

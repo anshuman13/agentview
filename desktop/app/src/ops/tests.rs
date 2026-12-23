@@ -166,6 +166,7 @@ fn failed_checks_come_first() {
     let check = |(name, state): (&str, CheckState)| PrCheck {
         name: name.into(),
         state,
+        url: String::new(),
     };
     let checks = [
         ("lint", CheckState::Success),
@@ -239,4 +240,14 @@ fn other_open_leaves_out_what_stands_above_it() {
     prs.push(pr(3, false, false));
     let all = [&above[..], &[("Other open", vec![3])]].concat();
     assert_eq!(shown(&prs), all);
+}
+
+// The address of a check comes from whoever reported it.
+#[test]
+fn a_check_opens_only_a_web_address() {
+    let page = "https://github.com/o/r/pull/6/checks";
+    let open = |url| github::web_url(url, page.into());
+    assert_eq!(open("https://ci.example.com/1"), "https://ci.example.com/1");
+    assert_eq!(open("file:///etc/hosts"), page);
+    assert_eq!(open(""), page);
 }

@@ -14,7 +14,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::rules::{
-    Cell, InlineRow, Line, Mark, acting_rows, folded, inline_changed, inline_rows, split_changed, split_rows,
+    Cell, InlineRow, Line, Mark, acting_rows, folded, inline_changed, inline_rows, patch_rows, split_changed,
+    split_rows,
 };
 use crate::settings::prefs::{Prefs, code_size};
 use crate::theme::{Colors, Theme, icons, tokens};
@@ -53,6 +54,23 @@ impl Code {
             .chain(text.match_indices('\n').map(|(i, _)| i + 1))
             .collect();
         Self { parsed, starts }
+    }
+
+    // Some lines of a file, each with its 1-based number.
+    fn of_lines<'a>(lines: impl Iterator<Item = (usize, &'a str)>, grammar: &str) -> Self {
+        let (mut text, mut starts) = (String::new(), Vec::new());
+        for (n, line) in lines {
+            if starts.len() < n {
+                starts.resize(n, 0);
+            }
+            starts[n - 1] = text.len();
+            text.push_str(line);
+            text.push('\n');
+        }
+        Self {
+            starts,
+            ..Self::new(&text, grammar)
+        }
     }
 
     // The colours of the 1-based line `n`, by place in `text`, which is that line.
@@ -370,6 +388,47 @@ impl Snippet {
         div().w_full().children(lines.iter().map(|l| match l {
             Line::Row(i) => inline_row(&self.rows[*i], false, &ink),
             Line::Fold(hidden) => row(&c).pl(px(16.)).text_color(c.fg_muted).child(unchanged(hidden)),
+        }))
+    }
+}
+
+// One file of a pull request: the lines of its patch, wrapped and with their numbers.
+pub struct Patch {
+    rows: Vec<Option<InlineRow>>,
+    old: Rc<Code>,
+    new: Rc<Code>,
+}
+
+impl Patch {
+    pub fn new(patch: &str, grammar: &str) -> Self {
+        let rows = patch_rows(patch);
+        let side = |of: fn(&InlineRow) -> Option<usize>| {
+            let lines = rows.iter().flatten().filter_map(|r| Some((of(r)?, r.text.as_str())));
+            Rc::new(Code::of_lines(lines, grammar))
+        };
+        let (old, new) = (side(|r| r.old), side(|r| r.new));
+        Self { rows, old, new }
+    }
+
+    // How many lines come after the first `most`.
+    pub fn past(&self, most: usize) -> usize {
+        self.rows.len().saturating_sub(most)
+    }
+
+    // The first `most` lines.
+    pub fn draw(&self, most: usize, cx: &App) -> Div {
+        let c = Theme::of(cx).c;
+        let ink = Ink {
+            c,
+            theme: gpui_kit::component::Theme::global(cx).highlight_theme.clone(),
+            old: self.old.clone(),
+            new: self.new.clone(),
+            wrap: true,
+        };
+        let gap = || div().my(tokens::SPACE_4).h(px(1.)).w_full().bg(c.border);
+        div().w_full().children(self.rows.iter().take(most).map(|r| match r {
+            Some(r) => inline_row(r, true, &ink),
+            None => gap(),
         }))
     }
 }

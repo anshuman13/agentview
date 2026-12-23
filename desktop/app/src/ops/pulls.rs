@@ -1,15 +1,17 @@
 // The Pull requests page: `Nav` lists the open chat's repository's open ones in the sidebar, in groups (waiting for my
-// review, mine, the others). The page beside it shows the chosen one's description, checks, reviews, files and
-// commits.
+// review, mine, the others). The page beside it shows the chosen one (`pull_page.rs`).
+use std::collections::HashMap;
+use std::rc::Rc;
+
 use crate::theme::kit::Tip as _;
-use gpui_kit::component::text::TextView;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::{Value, json};
 
-use super::data::{CheckState, PullDetail, PullRequest};
+use super::data::{CheckState, PullRequest};
 use super::github::{self, groups};
-use super::{CARD_ROW_H, OpenChat, card_row, chat_id, mono, short, tag};
+use super::pull_page::{self, Loaded, Opened, RowAt};
+use super::{OpenChat, chat_id, mono};
 use crate::hub::now_ms;
 use crate::hub::time::parse;
 use crate::net::Api;
@@ -17,7 +19,7 @@ use crate::protocol::LiveChat;
 use crate::shell::history::{PageScroll, Spot};
 use crate::sidebar::parts;
 use crate::store::{Changed, Store};
-use crate::theme::in_view::{card_rows, rows_in_view};
+use crate::theme::in_view::rows_in_view;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
 use crate::workspace::editor::gutter::age;
@@ -28,31 +30,49 @@ const CONTEXT: &str = "Pulls";
 const PR_ROW_H: Pixels = px(48.);
 
 pub fn init(cx: &mut App) {
-    cx.bind_keys([KeyBinding::new("escape", Back, Some(CONTEXT))]);
+    cx.bind_keys([
+        KeyBinding::new("escape", Back, Some(CONTEXT)),
+        // The side bar's own Enter opens a chat; here it opens the row.
+        KeyBinding::new("enter", NoAction {}, Some(CONTEXT)),
+        KeyBinding::new("escape", Back, Some(pull_page::CONTEXT)),
+    ]);
+    pull_page::init(cx);
 }
 
 pub struct Pulls {
-    api: Api,
+    pub(super) api: Api,
     store: Entity<Store>,
-    // The list takes the keys; the page does while the sidebar is closed.
+    // The list takes the keys; the page does once a pull request is chosen, and while the sidebar is closed.
     pub focus: FocusHandle,
     pub page_focus: FocusHandle,
     scroll: ScrollHandle,
-    page_scroll: PageScroll,
+    pub(super) page_scroll: PageScroll,
     // The chat whose folder the list was read in.
-    chat: String,
+    pub(super) chat: String,
     pub prs: Vec<PullRequest>,
     pub error: Option<String>,
     pub loading: bool,
     pub open: Option<u64>,
-    detail: Option<(u64, Result<PullDetail, String>)>,
+    pub(super) detail: Option<(u64, Result<Rc<Loaded>, String>)>,
     folded: Vec<&'static str>,
-    // The parts of the open pull request that show all their rows.
-    unfolded: Vec<&'static str>,
+    // The parts of the open pull request that show all their rows, and the rows whose text shows.
+    pub(super) unfolded: Vec<&'static str>,
+    pub(super) opened: HashMap<RowAt, Opened>,
+    // The check a chat is asked for, and why the last one did not start.
+    pub(super) fixing: Option<(usize, Task<()>)>,
+    pub(super) fix_failed: Option<String>,
     _sub: Subscription,
 }
 
 impl EventEmitter<OpenChat> for Pulls {}
+
+// A new chat in a folder with this text in its box, not sent.
+pub struct StartChat {
+    pub cwd: String,
+    pub text: String,
+}
+
+impl EventEmitter<StartChat> for Pulls {}
 
 fn chat_pr(c: &LiveChat) -> (Option<u64>, Option<String>) {
     (
@@ -84,6 +104,9 @@ impl Pulls {
             detail: None,
             folded: vec![],
             unfolded: vec![],
+            opened: HashMap::new(),
+            fixing: None,
+            fix_failed: None,
             _sub: sub,
         }
     }
@@ -95,8 +118,7 @@ impl Pulls {
             self.chat = chat.clone();
             self.prs.clear();
             self.error = None;
-            self.open = None;
-            self.detail = None;
+            self.show(None);
         } else if self.loading {
             return;
         }
@@ -112,6 +134,9 @@ impl Pulls {
                 p.loading = false;
                 match got {
                     Ok(prs) => {
+                        if p.open.is_some_and(|n| prs.iter().all(|p| p.number != n)) {
+                            p.show(None);
+                        }
                         p.prs = prs;
                         p.error = None;
                     }
@@ -123,17 +148,42 @@ impl Pulls {
         .detach();
     }
 
-    fn open_pr(&mut self, number: u64, cx: &mut Context<Self>) {
-        self.open = Some(number);
+    // Another pull request, or none: what belonged to the last one goes, also a chat that is asked for.
+    fn show(&mut self, number: Option<u64>) {
+        self.open = number;
         self.detail = None;
         self.unfolded.clear();
+        self.opened.clear();
+        self.fixing = None;
+        self.fix_failed = None;
+    }
+
+    // What has the keys, with the list in the sidebar or without.
+    pub fn takes_keys(&self, listed: bool) -> FocusHandle {
+        if listed && self.open.is_none() {
+            self.focus.clone()
+        } else {
+            self.page_focus.clone()
+        }
+    }
+
+    fn choose(&mut self, number: u64, window: &mut Window, cx: &mut Context<Self>) {
+        keys::leave(CONTEXT, window, cx);
+        self.open_pr(number, cx);
+        self.page_focus.focus(window, cx);
+    }
+
+    pub(super) fn open_pr(&mut self, number: u64, cx: &mut Context<Self>) {
+        self.show(Some(number));
         cx.notify();
         let (api, chat) = (self.api.clone(), self.chat.clone());
         cx.spawn(async move |this, cx| {
-            let got = cx.background_spawn(async move { api.gh_pr(&chat, number) }).await;
+            let got = cx
+                .background_spawn(async move { api.gh_pr(&chat, number).map(Loaded::new) })
+                .await;
             let _ = this.update(cx, |p, cx| {
                 if p.open == Some(number) {
-                    p.detail = Some((number, got));
+                    p.detail = Some((number, got.map(Rc::new)));
                     cx.notify();
                 }
             });
@@ -141,8 +191,11 @@ impl Pulls {
         .detach();
     }
 
-    fn back(&mut self, _: &Back, _: &mut Window, cx: &mut Context<Self>) {
-        self.open = None;
+    // To the list, on the row it was left at.
+    pub(super) fn back(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
+        self.show(None);
+        self.focus.focus(window, cx);
+        keys::again(CONTEXT, window, cx);
         cx.notify();
     }
 
@@ -154,21 +207,24 @@ impl Pulls {
         }
     }
 
-    // Shows that again; false when it is no longer in the list.
-    pub fn go_to(&mut self, spot: &Spot, _: &mut Window, cx: &mut Context<Self>) -> bool {
+    // Shows that again; false when it is no longer in the list. A list on its way, as after a switch to another chat of the
+    // repository, says so when it is here.
+    pub fn go_to(&mut self, spot: &Spot, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let Some(name) = spot.parts().first().map(|n| (*n).to_owned()) else {
-            self.open = None;
+            self.show(None);
             cx.notify();
             return true;
         };
-        let Some(pr) = self.prs.iter().find(|p| p.number.to_string() == name) else {
+        let Ok(number) = name.parse::<u64>() else { return false };
+        let coming = self.prs.is_empty() && self.loading;
+        if !coming && self.prs.iter().all(|p| p.number != number) {
             return false;
-        };
-        let number = pr.number;
+        }
         if self.open != Some(number) {
             self.open_pr(number, cx);
         }
         self.page_scroll.put(&name, spot.top);
+        self.page_focus.focus(window, cx);
         cx.notify();
         true
     }
@@ -177,6 +233,8 @@ impl Pulls {
         json!({
             "prs": self.prs.iter().map(|p| p.number).collect::<Vec<_>>(),
             "open": self.open,
+            "openRows": self.opened.keys().map(|(part, i)| format!("{part} {i}")).collect::<Vec<_>>(),
+            "fixing": self.fixing.is_some(),
             "loading": self.loading,
             "error": self.error,
         })
@@ -251,7 +309,7 @@ impl Pulls {
                         .child(meta),
                 ),
             )
-            .on_click(cx.listener(move |p, _, _, cx| p.open_pr(n, cx)))
+            .on_click(cx.listener(move |p, _, window, cx| p.choose(n, window, cx)))
     }
 
     fn list_el(&self, cx: &mut Context<Self>) -> Div {
@@ -324,8 +382,7 @@ impl Pulls {
             .tip("Refresh")
             .on_click(cx.listener(|p, _, _, cx| p.load(true, cx)));
         let head = parts::title("Pull requests", &c).child(div().flex_1()).child(refresh);
-        keys::over(div().id("pulls-list"), CONTEXT, Some(&self.scroll))
-            .track_focus(&self.focus)
+        keys::over_own(div().id("pulls-list"), CONTEXT, &self.scroll, &self.focus)
             .on_action(cx.listener(Self::back))
             .flex()
             .flex_col()
@@ -342,93 +399,6 @@ impl Pulls {
                     .pb(tokens::SPACE_16)
                     .child(self.list_el(cx)),
             )
-    }
-
-    // A part of the open pull request: a card of `n` rows of the height `h`, folded when there are many.
-    fn part(
-        &self,
-        title: &'static str,
-        n: usize,
-        h: Pixels,
-        cx: &mut Context<Self>,
-        draw: impl Fn(usize, &Colors) -> Stateful<Div> + 'static,
-    ) -> Option<Div> {
-        let c = Theme::of(cx).c;
-        let all = self.unfolded.contains(&title);
-        let shown = if all { n } else { n.min(kit::FOLD) };
-        let more = (shown < n).then(|| {
-            let more = kit::show_all(SharedString::from(format!("gh-all-{title}")), n, &c)
-                .pl(kit::ROW_PAD)
-                .on_click(cx.listener(move |p, _, _, cx| {
-                    p.unfolded.push(title);
-                    cx.notify();
-                }));
-            div().border_t_1().border_color(c.border).child(more)
-        });
-        let rows = card_rows(shown, h, kit::ROW_PAD, true, &c, move |i, _, _| {
-            draw(i, &c).into_any_element()
-        });
-        (n > 0).then(|| kit::group(kit::section(title, &c), kit::card(&c).child(rows).children(more)))
-    }
-
-    fn detail_el(&self, pr: &PullRequest, cx: &mut Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
-        let n = pr.number;
-        let d = match &self.detail {
-            Some((at, Ok(d))) if *at == n => d,
-            Some((at, Err(e))) if *at == n => {
-                let retry =
-                    kit::button("gh-pr-retry", "Retry", &c).on_click(cx.listener(move |p, _, _, cx| p.open_pr(n, cx)));
-                return kit::body().child(kit::failed(
-                    format!("Could not load pull request {n}: {e}"),
-                    Some(retry),
-                    &c,
-                ));
-            }
-            _ => return kit::body().child(kit::loading("gh-pr-loading", 4)),
-        };
-        let about = if d.body.trim().is_empty() {
-            div().text_color(c.fg_muted).child("No description")
-        } else {
-            let id = ElementId::Name(format!("gh-body-{n}").into());
-            div()
-                .text_color(c.fg)
-                .child(TextView::markdown(id, d.body.clone()).selectable(true))
-        };
-        let (checks, reviews) = (github::checks_first(&d.checks), d.reviews.clone());
-        let (files, commits) = (d.files.clone(), d.commits.clone());
-        kit::body()
-            .child(about)
-            .children(self.part("Checks", checks.len(), kit::ROW_MIN, cx, move |i, c| {
-                let k = &checks[i];
-                let color = match k.state {
-                    CheckState::Failure => c.err,
-                    CheckState::Pending => c.warn,
-                    _ => c.fg_muted,
-                };
-                let state = tag(github::check_word(k.state), color);
-                let id = SharedString::from(format!("gh-check-{i}"));
-                card_row(id, k.name.clone(), String::new(), vec![state], c)
-            }))
-            .children(self.part("Reviews", reviews.len(), CARD_ROW_H, cx, move |i, c| {
-                let r = &reviews[i];
-                let text = github::review_chip(&r.state).map_or(r.state.clone(), |s| s.0.to_string());
-                let first = r.body.lines().next().unwrap_or("").to_string();
-                let id = SharedString::from(format!("gh-review-{i}"));
-                card_row(id, r.author.clone(), first, vec![tag(text, c.fg_muted)], c)
-            }))
-            .children(self.part("Files", files.len(), kit::ROW_MIN, cx, move |i, c| {
-                let f = &files[i];
-                let id = SharedString::from(format!("gh-file-{i}"));
-                let size = tag(format!("+{} −{}", f.additions, f.deletions), c.fg_muted);
-                card_row(id, f.path.clone(), String::new(), vec![size], c)
-            }))
-            .children(self.part("Commits", commits.len(), CARD_ROW_H, cx, move |i, c| {
-                let m = &commits[i];
-                let id = SharedString::from(format!("gh-commit-{i}"));
-                let title = m.message.lines().next().unwrap_or("").to_string();
-                card_row(id, title, short(&m.oid).to_string(), vec![], c)
-            }))
     }
 
     // The page while no pull request is chosen: what to do first, when the list cannot be read.
@@ -451,34 +421,17 @@ impl Pulls {
 
 impl Render for Pulls {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let c = Theme::of(cx).c;
         let pr = self.open.and_then(|n| self.prs.iter().find(|p| p.number == n)).cloned();
-        let name = pr.as_ref().map(|p| p.number.to_string()).unwrap_or_default();
-        let scroll = self.page_scroll.show(&name, self.detail.is_some());
-        let page = match &pr {
-            Some(p) => {
-                let url = p.url.clone();
-                let sub = [
-                    format!("#{}", p.number),
-                    p.author.clone(),
-                    p.branch.clone(),
-                    format!("+{} −{}", p.additions, p.deletions),
-                    github::check_text(p.checks).to_string(),
-                ];
-                let head = kit::title_bar(p.title.clone(), Some(sub.join(" · ")), &c)
-                    .child(kit::button("gh-open", "Open on GitHub", &c).on_click(move |_, _, cx| cx.open_url(&url)));
-                let body = kit::page("pull-scroll", self.detail_el(p, cx)).track_scroll(scroll);
-                kit::held(head, body)
-            }
-            None => div().size_full().child(self.none_el(cx)),
-        };
-        div()
-            .id("pull-page")
-            .key_context(CONTEXT)
-            .track_focus(&self.page_focus)
-            .on_action(cx.listener(Self::back))
-            .size_full()
-            .child(page)
+        match &pr {
+            Some(p) => self.page_el(p, cx),
+            None => div()
+                .id("pull-page")
+                .key_context(CONTEXT)
+                .track_focus(&self.page_focus)
+                .on_action(cx.listener(Self::back))
+                .size_full()
+                .child(self.none_el(cx)),
+        }
     }
 }
 

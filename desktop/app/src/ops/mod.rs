@@ -5,6 +5,7 @@ pub mod deploy;
 pub mod github;
 pub mod mcp;
 pub mod mcp_rules;
+mod pull_page;
 pub mod pulls;
 #[cfg(test)]
 mod tests;
