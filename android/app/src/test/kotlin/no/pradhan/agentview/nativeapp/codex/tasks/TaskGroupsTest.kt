@@ -8,6 +8,7 @@ import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.item
+import no.pradhan.agentview.nativeapp.codex.overview.peopleNeeds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -54,6 +55,14 @@ class TaskGroupsTest {
         assertEquals(listOf("tomorrow", "put-off", "far"), groups[TaskGroup.Upcoming])
         assertEquals(setOf("undated", "channel", "home"), groups[TaskGroup.NoDate]?.toSet())
         assertEquals(listOf("theirs"), groups[TaskGroup.Waiting])
+    }
+
+    @Test fun goThroughOpensEveryRowFromPeople() {
+        val later = item("found-later", "suggested", extra = arrayOf("snoozed_until" to NOW + DAY_MS))
+        val asked = item("asked-later", "suggested", extra = ask + ("snoozed_until" to NOW + DAY_MS))
+        val all = rows + later + asked
+        val opened = peopleNeeds(all, null, NOW).map { it.key.substringAfterLast(':') }
+        assertEquals(ids(items = all)[TaskGroup.People], opened)
     }
 
     @Test fun doneDeletedAndCalendarRowsAreInNoGroup() {

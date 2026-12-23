@@ -62,6 +62,9 @@ import no.pradhan.agentview.nativeapp.ui.select
 // The Codex route of Go through; any page opens it with nav.push(GO_THROUGH), and back returns to that page.
 const val GO_THROUGH = "go"
 
+// The same for the group From people on Tasks: every row it counts.
+const val GO_PEOPLE = "go:people"
+
 // The pages, one for each thing that needed you when it opened and one after the last. What was done stays on its page
 // while the next slides in, and for a swipe back.
 private class Steps(val keys: List<String>, val pager: PagerState, private val scope: CoroutineScope) {
@@ -124,7 +127,8 @@ private fun FullScreen(hub: Hub) {
 }
 
 // What needs you, one at a time in Home's order. An action slides the next one in and can be undone, which slides back;
-// a swipe goes on without deciding. With only it goes through that list instead, such as the memories to approve.
+// a swipe goes on without deciding. With only it goes through that list instead, such as what people asked for or
+// the memories to approve.
 @Composable
 fun GoThroughPage(
     hub: Hub,

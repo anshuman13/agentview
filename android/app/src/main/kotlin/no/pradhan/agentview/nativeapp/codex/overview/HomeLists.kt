@@ -5,8 +5,10 @@ import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.dayEnd
 import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.codex.replyDrafts
+import no.pradhan.agentview.nativeapp.codex.tasks.TaskGroup
 import no.pradhan.agentview.nativeapp.codex.tasks.byDue
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
+import no.pradhan.agentview.nativeapp.codex.tasks.taskGroups
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.sessions.ChatState
 import no.pradhan.agentview.nativeapp.sessions.needsState
@@ -77,6 +79,10 @@ fun homeNeeds(chats: List<LiveChat>, items: List<Row>, profile: String?, now: Lo
         compareBy<Need.Home> { rank(it) }.thenByDescending { it.at }.thenBy { it.key }
     )
 }
+
+// What the group From people on Tasks holds, in its order, also what was put off before it was confirmed.
+fun peopleNeeds(items: List<Row>, profile: String?, now: Long): List<Need.Home> =
+    taskGroups(items, profile, now)[TaskGroup.People].orEmpty().map(::needOf)
 
 // A meeting or a task of today; at is null when it has no clock time.
 data class DayRow(val row: Row, val at: Long?)

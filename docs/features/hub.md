@@ -92,7 +92,8 @@ its newer value for a field that was not typed in, and shows the line under a fi
   order as it was when it opened. An ask has its message, the drafted reply with Edit and Send, or Write a reply (in the
   app for Slack, in the thread for mail), and Done, Later and Not mine; a chat has its own answers and Open chat; a task to
   confirm Add and Not mine. After an action the next slides in, and Undo slides back. A swipe goes on without deciding.
-  Only a tap on Send posts a reply; text typed and not sent is kept as the draft. The Memory page opens it with only the
+  Only a tap on Send posts a reply; text typed and not sent is kept as the draft. From Tasks it goes through
+  every row of From people, also one that was put off before it was confirmed. The Memory page opens it with only the
   memories that wait for approval; Home does not count those
 
 ### Ask bar

@@ -64,12 +64,15 @@ import no.pradhan.agentview.nativeapp.codex.meetings.MEETING_SEARCH
 import no.pradhan.agentview.nativeapp.codex.meetings.meetings
 import no.pradhan.agentview.nativeapp.codex.meetings.newNotes
 import no.pradhan.agentview.nativeapp.codex.overview.AskBar
+import no.pradhan.agentview.nativeapp.codex.overview.GO_PEOPLE
 import no.pradhan.agentview.nativeapp.codex.overview.GO_THROUGH
 import no.pradhan.agentview.nativeapp.codex.overview.GoThroughPage
 import no.pradhan.agentview.nativeapp.codex.overview.HomeLinks
+import no.pradhan.agentview.nativeapp.codex.overview.Need
 import no.pradhan.agentview.nativeapp.codex.overview.OverviewPage
 import no.pradhan.agentview.nativeapp.codex.overview.StatusSheet
 import no.pradhan.agentview.nativeapp.codex.overview.homeTitle
+import no.pradhan.agentview.nativeapp.codex.overview.peopleNeeds
 import no.pradhan.agentview.nativeapp.codex.sheets.AddSheet
 import no.pradhan.agentview.nativeapp.codex.sheets.EditorSheet
 import no.pradhan.agentview.nativeapp.codex.tasks.TaskLinks
@@ -310,8 +313,17 @@ fun CodexScreen(hub: Hub) {
 // Go through and the pages that have a name of their own.
 private val OWN_HEADER = listOf("meeting:", "series:", "person:", "wiki:")
 
+private fun goesThrough(route: String?) = route == GO_THROUGH || route == GO_PEOPLE
+
+// Null for what Home counts as needing you.
+@Composable
+private fun onlyOf(route: String?, st: CodexState, profile: String?, now: Long): List<Need>? =
+    remember(route, st.items, profile, now / MINUTE_MS) {
+        if (route == GO_PEOPLE) peopleNeeds(st.items, profile, now) else null
+    }
+
 private fun ownHeader(route: String?, st: CodexState) =
-    route == GO_THROUGH || (st.loaded && route != null && OWN_HEADER.any { route.startsWith(it) })
+    goesThrough(route) || (st.loaded && route != null && OWN_HEADER.any { route.startsWith(it) })
 
 private fun searchOf(nav: CodexNav): (() -> Unit)? = when {
     nav.route != null -> null
@@ -480,7 +492,10 @@ private fun CodexBody(
             SearchLinks(nav::openRow, meeting, nav::push),
             hub.meetings::searchTranscripts
         )
-        extra == GO_THROUGH -> GoThroughPage(hub, st, profile, now, ops.replies, nav::openRow, nav::pop)
+        goesThrough(extra) -> {
+            val only = onlyOf(extra, st, profile, now)
+            GoThroughPage(hub, st, profile, now, ops.replies, nav::openRow, nav::pop, only = only)
+        }
         extra != null -> pages.SaveableStateProvider(
             extra
         ) {
@@ -521,7 +536,7 @@ private fun CodexBody(
                 words.query = it
                 words.scope = "all"
                 nav.push("search")
-            }, focus = tasksAt, focused = { tasksAt = null }, goThrough = { nav.push(GO_THROUGH) })
+            }, focus = tasksAt, focused = { tasksAt = null }, goThrough = { nav.push(GO_PEOPLE) })
         )
         else -> BoardScreen(hub, st, nav, profile, now)
     }
