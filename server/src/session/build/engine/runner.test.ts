@@ -188,6 +188,45 @@ test('a question waits, and its answer goes to the same agent', async () => {
   expect(runner.state.tasks[0].owed).toEqual([]);
 });
 
+// Task 1 gets a message in its turn, and the turn ends before its agent reads it.
+async function missed() {
+  vi.useFakeTimers({ now: Date.now() });
+  let agent: Agent | undefined;
+  script.push(
+    (a) => {
+      agent = a;
+      a.works();
+    },
+    () => undefined,
+  );
+  start(['One']);
+  await waitFor(() => expect(runner.state.tasks[0].tries[0]?.session).toBe('s1'), { timeout: 8000 });
+  runner.send({ kind: 'message', task: 1, text: 'Use blue' });
+  await waitFor(() => expect(prompts).toHaveLength(2));
+  const event = [...open][0].state.events.find((e) => e.kind === 'user' && e.queued);
+  agent?.unread.add(event?.id ?? '');
+  agent?.ends();
+  return { agent: agent as Agent, id: event?.id ?? '' };
+}
+
+test('a message the agent had not read when its turn ended gets a turn of its own', async () => {
+  const { agent, id } = await missed();
+  expect(runner.state.tasks[0]).toMatchObject({ nudged: false, owed: [{ text: 'Use blue' }] });
+  agent.unread.delete(id);
+  agent.host.turnStarted();
+  await agent.doTask();
+  await status('done');
+  expect(prompts).toHaveLength(2);
+});
+
+test('a message no turn starts for goes to the agent again', async () => {
+  await missed();
+  await pass(9 * 60_000);
+  await status('done');
+  expect(prompts.map((p) => p.session)).toEqual(['s1', 's1', 's1']);
+  expect(prompts[2].text).toContain('Use blue');
+});
+
 test('a usage limit ends the agent and resumes it after the reset', async () => {
   vi.useFakeTimers({ now: Date.now() });
   const reset = Date.now() + 5 * 60_000;

@@ -167,7 +167,7 @@ export class TaskAgent {
         return;
       }
       if (failed) return this.end(passing ?? failed, Boolean(passing));
-      this.taken();
+      this.taken(this.unread());
       this.turnOver();
     },
     exited: () => {
@@ -204,20 +204,28 @@ export class TaskAgent {
     this.o.report({ kind: 'limit', until: reset });
   }
 
+  // What missed the turn's last step. Claude starts a turn for it by itself.
+  private unread() {
+    return [...this.given].filter((id) => this.s?.driver.read?.(id) === false);
+  }
+
   // The agent did something after it was given these prompts, so it has them.
-  private taken() {
+  private taken(except: string[] = []) {
     for (const id of this.given) {
+      if (except.includes(id)) continue;
       for (const say of this.says.get(id) ?? []) this.o.report({ kind: 'said', ...this.who, id: say });
       this.says.delete(id);
+      this.given.delete(id);
     }
-    this.given.clear();
   }
 
   private busy() {
     const { s } = this;
     if (!s) return false;
     const helpers = s.state.events.some((e) => e.kind === 'agent' && e.status === 'running');
-    return helpers || Boolean(s.driver.runningTasks?.().length) || s.queuedMessages.length > 0;
+    // With an unread message it waits for that turn. When none comes it is stopped as silent, and the message goes again.
+    const messages = s.queuedMessages.length + this.unread().length;
+    return helpers || Boolean(s.driver.runningTasks?.().length) || messages > 0;
   }
 
   private turnOver() {

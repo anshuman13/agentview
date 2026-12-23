@@ -6,6 +6,9 @@ import type { AgentDriver, AgentHost, TaskLink } from '../../../agent/types.js';
 
 // A task's agent in the tests: it does what the test tells it, in a real folder.
 export class Agent {
+  // Messages it was handed and has not read, by their id, as Claude reports them.
+  unread = new Set<string>();
+
   constructor(
     readonly host: AgentHost,
     readonly session: string,
@@ -77,6 +80,7 @@ export function fakeDriver(agent: Agent, given: (a: Agent, text: string) => () =
     accounts: () => [],
     limitHit: () => null,
     start: () => undefined,
+    read: (id: string) => !agent.unread.has(id),
     send(text: string) {
       const act = given(agent, text);
       setImmediate(() => {
