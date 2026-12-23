@@ -15,7 +15,7 @@ The keys of the desktop app. The phone app has no shortcuts. Each page binds its
 | ⌘P | Go to File |
 | ⇧⌘F | Find in files; ↓ goes to the results, Enter opens one, Escape goes back to the field |
 | ⇧⌘E | The Explorer |
-| ⌘J | Toggle the terminal |
+| ⌘J | Open the terminal, or close it and go back to where you typed before |
 | ⌘, | Settings |
 | ⌘Q | Quit; what was typed in a field is saved first |
 | ⇧⌘Space | Raise the window with the composer focused; works from any app |
@@ -71,10 +71,13 @@ An opened chat takes the keys: type to answer. An open question takes them first
 
 ## Terminal
 
-⌘T opens another terminal, ⌘W closes the shown one, ⇧⌘[ and ⇧⌘] go round the tabs, and Enter closes an ended one.
+All other keys go to the shell.
 
 | Key | Action |
 | --- | --- |
+| ⌘T / ⌘W | Open another terminal, close the shown one |
+| ⇧⌘[ / ⇧⌘] | The previous or next tab |
+| Enter | Close a tab whose session has ended |
 | ⌘K | Clear |
 | ⌘C / ⌘V | Copy the selection, paste |
 | ⇧PageUp / ⇧PageDown | Scroll |

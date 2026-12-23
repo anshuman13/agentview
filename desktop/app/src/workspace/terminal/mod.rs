@@ -16,6 +16,19 @@ use pane::{Ask, TermPane};
 
 pub const PANEL_H: Pixels = px(280.);
 
+// The panel closed, so the keys it had go back.
+pub struct Folded;
+
+impl EventEmitter<Folded> for Terminal {}
+
+// What Retry does again.
+#[derive(Clone)]
+enum Tried {
+    Open,
+    New,
+    Close(String),
+}
+
 struct Tab {
     pane: Entity<TermPane>,
     _asks: Subscription,
@@ -29,13 +42,15 @@ pub struct Terminal {
     pub open: bool,
     // The chat has a terminal, shown here or not, so the folded panel keeps its bar.
     exists: bool,
-    error: Option<String>,
-    // The terminal that could not be opened was an extra one, so Retry asks for it again.
-    adding: bool,
+    error: Option<(Tried, String)>,
     // The shown pane takes the keys once it is drawn: a pane that is not in the window yet cannot hold them.
     grab: bool,
     // Holds the shown pane, so its focus says whether the terminal has the keys.
     pub body: FocusHandle,
+    // What had the keys before the panel took them.
+    pub back: Option<FocusHandle>,
+    // The panel closed and the shell has not given the keys back yet.
+    pub folded: bool,
     _load: Option<Task<()>>,
 }
 
@@ -49,9 +64,10 @@ impl Terminal {
             open: false,
             exists: false,
             error: None,
-            adding: false,
             grab: false,
             body: cx.focus_handle(),
+            back: None,
+            folded: false,
             _load: None,
         }
     }
@@ -63,7 +79,6 @@ impl Terminal {
         self.active.clear();
         self.exists = false;
         self.error = None;
-        self.adding = false;
         self.grab = false;
         if self.open {
             self.load(false, None, cx);
@@ -91,26 +106,45 @@ impl Terminal {
         }));
     }
 
-    pub fn toggle(&mut self, cx: &mut Context<Self>) {
-        self.open = !self.open;
+    pub fn toggle(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.open {
-            if self.tabs.is_empty() {
-                self.load(true, None, cx);
-            }
-            self.grab = true;
+            return self.fold(cx);
+        }
+        self.open = true;
+        if self.tabs.is_empty() {
+            self.load(true, None, cx);
+        }
+        self.take_keys(window, cx);
+    }
+
+    fn fold(&mut self, cx: &mut Context<Self>) {
+        self.grab = false;
+        if std::mem::replace(&mut self.open, false) {
+            self.folded = true;
+            cx.emit(Folded);
         }
         cx.notify();
     }
 
+    // The panel has the keys from the start, so what is typed before a pane is there does not land in a file.
+    pub fn take_keys(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.body.contains_focused(window, cx) {
+            self.back = window.focused(cx);
+            self.body.focus(window, cx);
+        }
+        self.folded = false;
+        self.grab = true;
+        cx.notify();
+    }
+
     // Opens the panel and types `cmd` and Enter into the shown terminal.
-    pub fn run(&mut self, cmd: &str, cx: &mut Context<Self>) {
+    pub fn run(&mut self, cmd: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.open = true;
         let line = format!("{cmd}\r");
         if !self.type_line(&line, cx) {
             self.load(true, Some(line), cx);
         }
-        self.grab = true;
-        cx.notify();
+        self.take_keys(window, cx);
     }
 
     fn pane(&self, cx: &App) -> Option<Entity<TermPane>> {
@@ -134,7 +168,7 @@ impl Terminal {
     // into the shown terminal once it is there.
     fn load(&mut self, start: bool, then: Option<String>, cx: &mut Context<Self>) {
         if self.chat.is_empty() {
-            self.error = Some("Open a chat to start a terminal".into());
+            self.error = Some((Tried::Open, "Open a chat to start a terminal".into()));
             return;
         }
         let (api, chat) = (self.api.clone(), self.chat.clone());
@@ -150,13 +184,13 @@ impl Terminal {
             let _ = t.update(cx, |t, cx| {
                 match list {
                     Ok(list) => {
-                        t.error = None;
+                        t.error.take_if(|(tried, _)| matches!(tried, Tried::Open));
                         t.sync(list, cx);
                         if let Some(line) = then {
                             t.type_line(&line, cx);
                         }
                     }
-                    Err(e) => t.error = Some(format!("Could not open the terminal: {e}")),
+                    Err(e) => t.error = Some((Tried::Open, format!("Could not open the terminal: {e}"))),
                 }
                 cx.notify();
             });
@@ -183,8 +217,7 @@ impl Terminal {
         }
         self.exists = !self.tabs.is_empty();
         if self.tabs.is_empty() {
-            self.open = false;
-            self.grab = false;
+            self.fold(cx);
         }
     }
 
@@ -216,6 +249,7 @@ impl Terminal {
     }
 
     fn add(&mut self, cx: &mut Context<Self>) {
+        self.error = None;
         let (api, chat) = (self.api.clone(), self.chat.clone());
         let created = cx.background_spawn(async move { api.create_term(&chat) });
         cx.spawn(async move |t, cx| {
@@ -223,18 +257,13 @@ impl Terminal {
             let _ = t.update(cx, |t, cx| {
                 match info {
                     Ok(info) => {
-                        t.error = None;
-                        t.adding = false;
                         t.exists = true;
                         let id = info.id.clone();
                         let tab = t.tab(info, cx);
                         t.tabs.push(tab);
                         t.show(id, cx);
                     }
-                    Err(e) => {
-                        t.adding = true;
-                        t.error = Some(format!("Could not open the terminal: {e}"));
-                    }
+                    Err(e) => t.error = Some((Tried::New, format!("Could not open the terminal: {e}"))),
                 }
                 cx.notify();
             });
@@ -243,11 +272,14 @@ impl Terminal {
     }
 
     fn retry(&mut self, cx: &mut Context<Self>) {
-        if self.adding {
-            return self.add(cx);
+        match self.error.as_ref().map(|(tried, _)| tried.clone()) {
+            Some(Tried::New) => self.add(cx),
+            Some(Tried::Close(id)) => self.close(&id, cx),
+            _ => {
+                self.load(true, None, cx);
+                self.grab = true;
+            }
         }
-        self.load(true, None, cx);
-        self.grab = true;
     }
 
     // Closes the shown terminal; the panel closes with the last one, and at once when there is none.
@@ -257,20 +289,39 @@ impl Terminal {
                 let id = p.read(cx).info.id.clone();
                 self.close(&id, cx);
             }
-            None => self.toggle(cx),
+            None => self.fold(cx),
         }
     }
 
     fn close(&mut self, id: &str, cx: &mut Context<Self>) {
+        self.error = None;
+        let ids: Vec<String> = self.tabs.iter().map(|t| t.pane.read(cx).info.id.clone()).collect();
+        if self.active == id {
+            self.active = rules::beside(&ids, id).unwrap_or_default().to_owned();
+        }
         // Before the server ends it, so that it does not stay as an ended one.
         self.tabs.retain(|t| t.pane.read(cx).info.id != id);
+        if self.tabs.is_empty() {
+            self.exists = false;
+            self.fold(cx);
+        } else {
+            self.grab = true;
+        }
         cx.notify();
         let (api, chat, id) = (self.api.clone(), self.chat.clone(), id.to_owned());
-        let closed = cx.background_spawn(async move { api.close_term(&chat, &id) });
+        let closed = cx.background_spawn({
+            let id = id.clone();
+            async move { api.close_term(&chat, &id).map_err(|e| e.to_string()) }
+        });
         cx.spawn(async move |t, cx| {
-            let _ = closed.await;
+            let closed = closed.await;
             let _ = t.update(cx, |t, cx| {
-                t.grab = true;
+                if let Err(e) = closed {
+                    // It still runs, so its tab comes back with the reason above it.
+                    t.error = Some((Tried::Close(id.clone()), format!("Could not close the terminal: {e}")));
+                    t.active = id;
+                    t.open = true;
+                }
                 t.load(false, None, cx);
             });
         })
@@ -285,7 +336,7 @@ impl Terminal {
             "active": self.active,
             "size": pane.as_ref().map(|p| p.read(cx).size()),
             "screen": pane.map(|p| p.read(cx).screen(cx)),
-            "error": self.error,
+            "error": self.error.as_ref().map(|(_, e)| e),
         })
     }
 }
@@ -342,7 +393,7 @@ impl Render for Terminal {
             .border_t_1()
             .border_color(c.border)
             .text_size(tokens::TEXT_SMALL)
-            .on_click(cx.listener(|t, _, _, cx| t.toggle(cx)))
+            .on_click(cx.listener(|t, _, window, cx| t.toggle(window, cx)))
             .map(|d| {
                 if !self.open {
                     return d.child(div().text_color(c.fg_muted).child("Terminal"));
@@ -366,7 +417,7 @@ impl Render for Terminal {
                             })),
                     )
             });
-        let failed = self.error.clone().filter(|_| self.open).map(|e| {
+        let failed = self.error.clone().filter(|_| self.open).map(|(_, e)| {
             let retry = (!self.chat.is_empty())
                 .then(|| kit::button("term-retry", "Retry", &c).on_click(cx.listener(|t, _, _, cx| t.retry(cx))));
             kit::failed(e, retry, &c).flex_none().m(tokens::SPACE_8)

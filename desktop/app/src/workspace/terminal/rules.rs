@@ -96,6 +96,13 @@ fn ctrl_byte(key: &str) -> Option<u8> {
     }
 }
 
+// The tab to show once `closed` is gone: the one to its right, or to its left when it was the last.
+pub fn beside<'a>(ids: &'a [String], closed: &str) -> Option<&'a str> {
+    let at = ids.iter().position(|id| id == closed)?;
+    let left = at.checked_sub(1).and_then(|i| ids.get(i));
+    ids.get(at + 1).or(left).map(String::as_str)
+}
+
 // Pasted text: newlines become carriage returns, and bracketed when the program asked for it.
 pub fn paste_bytes(text: &str, bracketed: bool) -> String {
     let text = text.replace("\r\n", "\r").replace('\n', "\r");
@@ -119,7 +126,7 @@ pub fn indexed_rgb(i: u8) -> u32 {
 
 #[cfg(test)]
 mod tests {
-    use super::{Mods, indexed_rgb, key_bytes, paste_bytes, runs_in_terminal, shell_command};
+    use super::{Mods, beside, indexed_rgb, key_bytes, paste_bytes, runs_in_terminal, shell_command};
 
     #[derive(serde::Deserialize)]
     struct Case {
@@ -166,6 +173,15 @@ mod tests {
         assert_eq!(key_bytes("a", Some("A"), none, false).as_deref(), Some("A"));
         assert_eq!(key_bytes("e", Some("é"), alt, false).as_deref(), Some("é"));
         assert_eq!(key_bytes("shift", None, none, false), None);
+    }
+
+    #[test]
+    fn closing_a_tab_shows_its_neighbour() {
+        let ids = ["1", "2", "3"].map(str::to_owned);
+        assert_eq!(beside(&ids, "1"), Some("2"));
+        assert_eq!(beside(&ids, "2"), Some("3"));
+        assert_eq!(beside(&ids, "3"), Some("2"));
+        assert_eq!(beside(&ids[..1], "1"), None);
     }
 
     #[test]

@@ -39,7 +39,7 @@ pub struct Workspace {
     pub show_history: bool,
     // No file is open and the terminal is folded.
     empty: bool,
-    focus: FocusHandle,
+    pub focus: FocusHandle,
     // Chat events seen, and the read of git status and open files that a burst of edits waits for.
     events: usize,
     status_soon: Option<Task<()>>,
@@ -167,6 +167,15 @@ impl Workspace {
     // Nothing to show beside the chat, so the chat takes the room.
     pub fn is_bare(&self) -> bool {
         self.empty && !self.show_history
+    }
+
+    // Gives the open file the keys; false when none shows.
+    pub fn focus_file(&mut self, cx: &mut Context<Self>) -> bool {
+        let shows = !self.show_history && self.editor.read(cx).shown().is_some();
+        if shows {
+            self.editor.update(cx, |e, cx| e.focus_shown(cx));
+        }
+        shows
     }
 
     fn see_empty(&mut self, cx: &mut Context<Self>) {

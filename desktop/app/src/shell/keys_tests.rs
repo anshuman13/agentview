@@ -146,6 +146,23 @@ fn an_opened_chat_takes_what_is_typed(cx: &mut TestAppContext) {
     assert_eq!(state(&shell, cx)["composer"], "Hello");
 }
 
+// Closing the terminal left the keys nowhere.
+#[gpui_kit::test]
+fn closing_the_terminal_gives_the_keys_back(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| cx.bind_keys(bindings()));
+    for (from, text) in [(Page::Home, "One"), (Page::Chat, "OneTwo")] {
+        go(&shell, from, cx);
+        cx.simulate_keystrokes("cmd-j");
+        cx.run_until_parked();
+        cx.simulate_input("ls");
+        cx.simulate_keystrokes("cmd-j");
+        cx.run_until_parked();
+        cx.simulate_input(text.trim_start_matches("One").get(..3).unwrap_or("One"));
+        assert_eq!(state(&shell, cx)["composer"], text);
+    }
+}
+
 #[test]
 fn the_terminal_keeps_its_clear_key() {
     let bindings = bindings();

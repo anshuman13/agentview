@@ -61,6 +61,7 @@ use crate::theme::{Colors, Theme, keys, kit, tokens};
 use crate::travel::{self, Travel};
 use crate::workspace::editor::Placed;
 use crate::workspace::files::Moved;
+use crate::workspace::terminal::Folded;
 use crate::workspace::{Opened, Pane, Workspace};
 use bridge::{Click, Label, Request, Route, Swipe, WindowTo};
 use frame::Rect;
@@ -361,9 +362,9 @@ impl Shell {
         let palette = cx.new(|cx| Palette::new(&dir, window, cx));
         let focus = sidebar.read(cx).focus.clone();
         focus.focus(window, cx);
-        let (editor, explorer) = {
+        let (editor, explorer, terminal) = {
             let w = workspace.read(cx);
-            (w.editor.clone(), w.explorer.clone())
+            (w.editor.clone(), w.explorer.clone(), w.terminal.clone())
         };
         let frames = Frames::default();
         cx.set_global(frames.clone());
@@ -401,6 +402,9 @@ impl Shell {
             cx.subscribe(&explorer, |s, _, ev: &Moved, cx| {
                 let chat = s.workspace.read(cx).chat();
                 s.trail.moved(chat, &ev.from, ev.to.as_deref());
+            }),
+            cx.subscribe_in(&terminal, window, |s, _, _: &Folded, window, cx| {
+                s.leave_terminal(false, window, cx);
             }),
             cx.subscribe(&workspace, |s, _, _: &Opened, cx| {
                 if !matches!(s.page, Page::Files | Page::Search | Page::Changes) {
@@ -502,6 +506,9 @@ impl Shell {
             }),
             // Keys and menu actions follow the focus: with it on nothing no shortcut reaches the shell.
             cx.on_focus_lost(window, |s, window, cx| {
+                if s.leave_terminal(true, window, cx) {
+                    return;
+                }
                 // A row that opened its item is gone: the page itself hears the arrows and Escape then.
                 let to = s.page_focus(cx).filter(|f| f.is_rendered(window));
                 let to = to.unwrap_or_else(|| s.focus.clone());
@@ -1086,16 +1093,46 @@ impl Shell {
         let shown = self.show_workspace(cx);
         let terminal = self.workspace.read(cx).terminal.clone();
         terminal.update(cx, |t, cx| {
-            if !(shown && t.open) {
-                t.toggle(cx);
+            if shown && t.open {
+                t.take_keys(window, cx);
+            } else {
+                t.toggle(window, cx);
             }
         });
     }
 
-    fn run_in_terminal(&mut self, a: &RunInTerminal, _: &mut Window, cx: &mut Context<Self>) {
+    fn run_in_terminal(&mut self, a: &RunInTerminal, window: &mut Window, cx: &mut Context<Self>) {
         self.show_workspace(cx);
         let terminal = self.workspace.read(cx).terminal.clone();
-        terminal.update(cx, |t, cx| t.run(&a.cmd, cx));
+        terminal.update(cx, |t, cx| t.run(&a.cmd, window, cx));
+    }
+
+    // The keys the terminal had go back to where they were, or else to the open file or the chat box. The frame without
+    // the panel may come before the panel says that it closed, so a lost focus asks too. True when the keys moved.
+    fn leave_terminal(&mut self, lost: bool, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let (terminal, page) = {
+            let w = self.workspace.read(cx);
+            (w.terminal.clone(), w.focus.clone())
+        };
+        if !terminal.update(cx, |t, _| std::mem::take(&mut t.folded)) {
+            return false;
+        }
+        let (back, body) = terminal.update(cx, |t, _| (t.back.take(), t.body.clone()));
+        // A click on the panel's bar leaves them with the page around it, which has no use for them.
+        let idle = |f: &FocusHandle| *f == page || *f == self.focus;
+        let held = |f: FocusHandle| idle(&f) || body.contains(&f, window);
+        let free = lost || window.focused(cx).is_none_or(held);
+        if !free || !self.page.is_workspace() {
+            return false;
+        }
+        // The chat list gave its place to the files when the panel opened from the chat page.
+        let list = self.sidebar.read(cx).focus.clone();
+        if let Some(back) = back.filter(|f| !idle(f) && *f != list && f.is_rendered(window)) {
+            back.focus(window, cx);
+        } else if !self.workspace.update(cx, |w, cx| w.focus_file(cx)) {
+            self.type_in_chat(window, cx);
+        }
+        true
     }
 
     fn find_in_files(&mut self, _: &FindInFiles, window: &mut Window, cx: &mut Context<Self>) {
