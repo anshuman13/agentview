@@ -408,6 +408,43 @@ describe('jobAllows', () => {
   });
 });
 
+describe('messages', () => {
+  test('no job sends Gmail, whatever tools it names', () => {
+    const named = [
+      'mcp__claude_ai_Gmail__reply',
+      'mcp__claude_ai_Gmail__send_message',
+      'mcp__claude_ai_Gmail__send_draft',
+      'mcp__gmail__gmail_forward',
+    ];
+    for (const tools of [named.join(' '), 'mcp__claude_ai_Gmail__* mcp__gmail__*', 'mcp__*'])
+      for (const t of named) expect(jobAllows(tools).allows(t)).toBe(false);
+    expect(jobAllows('mcp__claude_ai_Gmail__*').allows('mcp__claude_ai_Gmail__create_draft')).toBe(true);
+  });
+  test('a message to people needs its tool named in full', () => {
+    const send = 'mcp__claude_ai_Slack__slack_send_message';
+    const all = jobAllows('mcp__claude_ai_Slack__* mcp__linear__*');
+    expect([send, 'mcp__linear__create_comment'].some(all.allows)).toBe(false);
+    expect(all.allows('mcp__linear__create_issue')).toBe(true);
+    expect(jobAllows(send).allows(send)).toBe(true);
+  });
+  test('a job with the browser cannot open Gmail in it', async () => {
+    const db = openDb(':memory:');
+    const job = { id: 'j', profile: 'work', name: 'Mail', prompt: 'Look', tools: 'browser' };
+    const asked: string[] = [];
+    const query = async function* (
+      _a: string,
+      _p: string,
+      o: { canUseTool: (n: string, i: unknown) => Promise<{ behavior: string }> },
+    ) {
+      for (const url of ['https://mail.google.com/mail/u/0/?view=cm', 'https://example.com'])
+        asked.push((await o.canUseTool('mcp__browser__browser_navigate', { url })).behavior);
+      yield { type: 'result', subtype: 'success', result: 'done', total_cost_usd: 0 };
+    };
+    await runJob(db, job as never, async () => true, query as never);
+    expect(asked).toEqual(['deny', 'allow']);
+  });
+});
+
 describe('canRead', () => {
   test('allows read tools, also when named after their server', () => {
     for (const t of [

@@ -39,7 +39,8 @@ type Job = {
   provider: string | null;
 };
 
-// The tools a job may use beyond reading: "browser" for AgentView's own Chrome, or MCP tool names, where a trailing * matches a prefix.
+// The tools a job may use beyond reading: "browser" for AgentView's own Chrome, or MCP tool names, where a trailing * matches a prefix,
+// except for tools that write to people.
 export function jobAllows(tools: string | null) {
   const names = (tools ?? '').split(/[\s,]+/).filter(Boolean);
   const browser = names.includes('browser');
@@ -47,8 +48,9 @@ export function jobAllows(tools: string | null) {
     browser,
     names,
     allows: (tool: string) =>
-      (browser && tool.startsWith('mcp__browser__')) ||
-      names.some((n) => (n.endsWith('*') ? tool.startsWith(n.slice(0, -1)) : tool === n)),
+      !sendsMail(tool) &&
+      ((browser && tool.startsWith('mcp__browser__')) ||
+        names.some((n) => tool === n || (n.endsWith('*') && !writesToPeople(tool) && tool.startsWith(n.slice(0, -1))))),
   };
 }
 
@@ -62,6 +64,23 @@ export function canRead(name: string) {
   const action = m[2].toLowerCase().startsWith(`${server}_`) ? m[2].slice(server.length + 1) : m[2];
   return READ.test(action);
 }
+
+// Mail goes out only when I tap Send, whatever tools a job names: of Gmail it may read, and keep drafts and labels.
+function sendsMail(name: string) {
+  const action = /^mcp__.*gmail.*?__(.+)$/i.exec(name)?.[1].replace(/^gmail_/i, '');
+  return (
+    !!action &&
+    !canRead(name) &&
+    !/^((create|update|delete)_(draft|label)|(un)?label_(thread|message))s?$/i.test(action)
+  );
+}
+
+// A message to people needs its tool named in full; a * does not cover it.
+const writesToPeople = (name: string) =>
+  !canRead(name) && /send|post|repl(y|ies)|forward|message|comment/i.test(name.replace(/^mcp__.+?__/, ''));
+
+const opensGmail = (name: string, input: unknown) =>
+  name.startsWith('mcp__browser__') && /mail\.google\.com|gmail\.com/i.test(JSON.stringify(input));
 
 export async function runJob(db: Database, job: Job, notify = pushNtfy, query = ask) {
   const account = jobAccount(job);
@@ -137,6 +156,7 @@ export async function runJob(db: Database, job: Job, notify = pushNtfy, query = 
   const prompt = [
     job.prompt ?? '',
     '',
+    'Never send mail, also not in the browser: I send it myself. Send any other message to someone only when the instructions above say so outright; otherwise write a draft in your result.',
     allow.names.length
       ? `This runs on a schedule with no one watching. Only read, except with the tools this job allows: ${allow.names.join(', ')}.`
       : 'This runs on a schedule with no one watching. Only read: do not send, post, create or change anything outside Mordin.',
@@ -172,7 +192,7 @@ export async function runJob(db: Database, job: Job, notify = pushNtfy, query = 
         'mcp__codex__get_disk_usage',
       ],
       canUseTool: async (name, input) =>
-        canRead(name) || allow.allows(name)
+        (canRead(name) || allow.allows(name)) && !opensGmail(name, input)
           ? { behavior: 'allow', updatedInput: input }
           : { behavior: 'deny', message: 'This job can only read and use the tools it allows.' },
     },

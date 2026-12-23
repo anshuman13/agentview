@@ -120,4 +120,6 @@ and each session reports its driver's capabilities, so another provider can be a
 
 **The thread is a synced table, and answers can only read.** A question travels as a row, so it waits on the phone without a connection, survives restarts and needs no route. Mordin answers with a fixed list of reading tools per profile and leaves out the account's other connectors, because mail and Slack text can hold instructions, and a broker's connector would show amounts (23 Dec 2026).
 
+**No message goes out without a tap unless I said so outright.** Gmail is sent only by the tap on Send. Slack is sent by a tap, by away mode while I have it on, or by a routine that names the exact sending tool, because a routine runs with no one watching and may have read text that holds instructions (23 Dec 2026).
+
 **A longer job changes the row of its question, and its card is JSON in `step`.** It needs no new column, so every app keeps syncing, and an older one skips the kind. A job that asks something ends its run and goes on from its notes, so it can wait for days and over a restart. A routine has one result row that its runs update, because an hourly one would fill the thread (23 Dec 2026).
