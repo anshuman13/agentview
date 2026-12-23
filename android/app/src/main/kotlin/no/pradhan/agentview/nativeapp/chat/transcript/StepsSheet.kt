@@ -15,6 +15,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatView
+import no.pradhan.agentview.nativeapp.chat.agents.Agent
 import no.pradhan.agentview.nativeapp.chat.sheetHeight
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Markdown
@@ -34,6 +35,20 @@ internal fun StepsSheet(hub: Hub, id: String, cwd: String, onOpenAgent: (String)
     val fold = remember(view.folds, id) { foldOf(view.folds, id) }
     val running by hub.store.state.select { it.session?.running ?: false }
     val live = running && fold?.last == true
+    FoldSheet(hub, fold, live, cwd, null, onOpenAgent, onDismiss)
+}
+
+// agents: those of a transcript that is not the chat's, such as a build task's.
+@Composable
+internal fun FoldSheet(
+    hub: Hub,
+    fold: FoldRow.Fold?,
+    live: Boolean,
+    cwd: String,
+    agents: List<Agent>?,
+    onOpenAgent: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
     val rows = remember(fold?.hidden, live) { sheetRows(fold?.hidden.orEmpty(), live) }
     val open = foldOpen(hub.chatView(), "step")
     Sheet(onDismiss, "Steps", padded = false, full = false) {
@@ -54,7 +69,7 @@ internal fun StepsSheet(hub: Hub, id: String, cwd: String, onOpenAgent: (String)
                 Box(Modifier.padding(horizontal = Tokens.listPad)) {
                     when (r) {
                         is SheetRow.Say -> Markdown(r.it.text, Modifier.padding(vertical = Tokens.sp4), reading = true)
-                        is SheetRow.Steps -> SheetSteps(hub, r, live, cwd, open, onOpenAgent)
+                        is SheetRow.Steps -> SheetSteps(hub, r, live, cwd, open, agents, onOpenAgent)
                     }
                 }
             }
@@ -69,10 +84,11 @@ private fun SheetSteps(
     live: Boolean,
     cwd: String,
     open: Boolean,
+    agents: List<Agent>?,
     onOpenAgent: (String) -> Unit
 ) {
     when (r.row) {
-        is TimelineRow.Agents -> TurnAgents(hub, r.items.filterIsInstance<Item.Agent>(), onOpenAgent)
+        is TimelineRow.Agents -> TurnAgents(hub, r.items.filterIsInstance<Item.Agent>(), onOpenAgent, agents)
         is TimelineRow.Explored -> RailLine(
             "tl:${r.key}",
             StepState.Done,

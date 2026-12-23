@@ -192,10 +192,17 @@ fun agentFacts(a: Agent, now: Long) = AgentFacts(
 )
 
 @Composable
-internal fun TurnAgents(hub: Hub, items: List<Item.Agent>, onOpenAgent: (String) -> Unit) {
+internal fun TurnAgents(
+    hub: Hub,
+    items: List<Item.Agent>,
+    onOpenAgent: (String) -> Unit,
+    agents: List<Agent>? = null
+) {
     val view by hub.transcript.view.collectAsStateWithLifecycle()
     val liveList by hub.store.state.select { st -> st.live.firstOrNull { it.id == st.shownId }?.agentList.orEmpty() }
-    val known = remember(view.agents, liveList) { withLiveAgents(view.agents, liveList).associateBy { it.id } }
+    val known = remember(agents, view.agents, liveList) {
+        (agents ?: withLiveAgents(view.agents, liveList)).associateBy { it.id }
+    }
     val now by rememberNow(items.any { it.running })
     var all by rememberSaveable(items.firstOrNull()?.id) { mutableStateOf(false) }
     val rows = items.mapNotNull { known[it.id] }
