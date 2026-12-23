@@ -21,7 +21,6 @@ pub enum TodayEntry {
     Fold { keys: Vec<String> },
     Brief,
     More { count: usize },
-    Undated { count: usize },
 }
 
 pub const TODAY_SHOWN: usize = 7;
@@ -85,10 +84,6 @@ pub fn today_rows(
         out.push(TodayEntry::More {
             count: total - TODAY_SHOWN,
         });
-    }
-    let undated = tasks.iter().filter(|t| open(t) && t.at.is_none()).count();
-    if undated > 0 {
-        out.push(TodayEntry::Undated { count: undated });
     }
     out
 }

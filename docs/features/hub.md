@@ -54,7 +54,7 @@ its newer value for a field that was not typed in, and shows the line under a fi
 - **Next** (desktop): the meeting that runs or starts within 10 minutes, else the next one today, with its people and
   Join, and the next task that has a time. Neither is in Today as well
 - **Today** has the overdue tasks, then the rest of today's meetings and the timed tasks in time order, then the date-only
-  tasks due today. Undated tasks are one last row "N without a date" that opens Tasks. Three or more overdue tasks fold
+  tasks due today. Undated tasks show only in Tasks. Three or more overdue tasks fold
   into "N overdue", which opens Tasks. Seven rows show, then "N more in Tasks"
   (`shared/fixtures/today-rows.json`)
 - On the desktop the left column of Today has the time, or the check of a task without one. A task due at 00:00 has only

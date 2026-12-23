@@ -1,7 +1,7 @@
 {
   "cases": [
     {
-      "name": "undated tasks are left out and counted last",
+      "name": "undated tasks are left out",
       "now": "2026-12-03T08:30:00",
       "pick": {
         "meeting": "m1",
@@ -51,10 +51,6 @@
         {
           "kind": "meeting",
           "key": "m2"
-        },
-        {
-          "kind": "undated",
-          "count": 2
         }
       ]
     },
@@ -150,7 +146,7 @@
       ]
     },
     {
-      "name": "eight dated rows give seven and 1 more in Tasks, undated after it",
+      "name": "eight dated rows give seven and 1 more in Tasks, undated left out",
       "now": "2026-12-03T08:00:00",
       "pick": {
         "meeting": null,
@@ -238,10 +234,6 @@
         },
         {
           "kind": "more",
-          "count": 1
-        },
-        {
-          "kind": "undated",
           "count": 1
         }
       ]

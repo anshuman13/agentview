@@ -426,7 +426,7 @@ impl Home {
                     .child(kit::lines(task_title(r), risk, &c))
                     .children(late.map(|s| kit::end(s, c.err)))
             }
-            TodayEntry::More { .. } | TodayEntry::Undated { .. } => return None,
+            TodayEntry::More { .. } => return None,
         };
         Some(el.into_any_element())
     }
@@ -443,23 +443,16 @@ impl Home {
             .enumerate()
             .filter_map(|(i, e)| Self::entry(i, e, t, now, cx))
             .collect();
-        let counts: Vec<AnyElement> = t
-            .entries
-            .iter()
-            .filter_map(|e| match e {
-                TodayEntry::More { count } => Some(format!("{count} more in Tasks")),
-                TodayEntry::Undated { count } => Some(format!("{count} without a date")),
-                _ => None,
-            })
-            .enumerate()
-            .map(|(i, s)| {
-                kit::stop(kit::more_link(("count", i), s, &c), &c, cx)
-                    .on_click(cx.listener(|h, _, _, cx| h.go(Page::Tasks, cx)))
-                    .into_any_element()
-            })
-            .collect();
+        let more = t.entries.iter().find_map(|e| match e {
+            TodayEntry::More { count } => Some(
+                div().flex().child(
+                    kit::stop(kit::more_link("more", format!("{count} more in Tasks"), &c), &c, cx)
+                        .on_click(cx.listener(|h, _, _, cx| h.go(Page::Tasks, cx))),
+                ),
+            ),
+            _ => None,
+        });
         let list = (!rows.is_empty()).then(|| kit::list(rows, TODAY_INSET, &c));
-        let counts = (!counts.is_empty()).then(|| div().flex().gap(tokens::SPACE_8).children(counts));
         Some(
             div()
                 .flex()
@@ -467,7 +460,7 @@ impl Home {
                 .gap(tokens::SPACE_8)
                 .child(kit::section("Today", &c))
                 .children(list)
-                .children(counts),
+                .children(more),
         )
     }
 
