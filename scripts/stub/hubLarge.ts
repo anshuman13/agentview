@@ -208,7 +208,7 @@ const largeMemory = (i: number) =>
     `lm-${i}`,
     2 + ((i * 5) % 140),
     fill(MEMORIES, i),
-    i % 15 === 4 ? { state: 'retired' } : i % 30 === 7 ? { state: 'proposed', added_by: 'claude:chat-1' } : {},
+    i % 15 === 4 ? { state: 'retired' } : i % 10 === 7 ? { state: 'proposed', added_by: 'claude:chat-1' } : {},
     { profile: i % 4 === 3 ? 'personal' : 'work' },
   );
 

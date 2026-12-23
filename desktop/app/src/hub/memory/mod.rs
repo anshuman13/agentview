@@ -1,6 +1,7 @@
 // The Memory page: what every chat is told and the folders with rule or memory files, with a list of its own in the
 // side column (`nav.rs`). Overview has what waits for an answer and one search over everything, Work and Personal have
-// their memories, and a folder opens in `folder.rs`. The last edit can be undone.
+// their memories, and a folder opens in `folder.rs`. ↑ and ↓ go through the rows, A and R decide on the
+// proposal in focus. The last edit can be undone.
 mod folder;
 pub mod groups;
 pub mod marks;
@@ -22,21 +23,29 @@ use super::rows::key;
 use super::undo::Change;
 use super::wiki::desk::{Desk, Word};
 use super::wiki::never_store::never_store;
-use super::wiki::rules::{memory_claim, restated_claim};
+use super::wiki::rules::{memory_claim, next_claim, restated_claim, step_claim};
 use super::{Hub, now_ms};
 use crate::held::Field;
 use crate::shell::history::{Spot, Top};
-use crate::theme::{keys, kit};
+use crate::theme::kit;
 use folder::{Done, FolderPage};
 use groups::{Folder, Groups, memory_groups};
 pub use nav::Nav;
 
-actions!(memory, [Back]);
+actions!(memory, [Back, NextRow, PrevRow, OpenRow, Approve, Reject]);
 
 const CONTEXT: &str = "Memory";
+const ROWS_ONLY: &str = "Memory && !Input";
 
 pub fn init(cx: &mut App) {
-    cx.bind_keys([KeyBinding::new("escape", Back, Some(CONTEXT))]);
+    cx.bind_keys([
+        KeyBinding::new("escape", Back, Some(CONTEXT)),
+        KeyBinding::new("down", NextRow, Some(CONTEXT)),
+        KeyBinding::new("up", PrevRow, Some(CONTEXT)),
+        KeyBinding::new("enter", OpenRow, Some(ROWS_ONLY)),
+        KeyBinding::new("a", Approve, Some(ROWS_ONLY)),
+        KeyBinding::new("r", Reject, Some(ROWS_ONLY)),
+    ]);
     folder::init(cx);
 }
 
@@ -71,14 +80,16 @@ pub struct Memory {
     draft: Field<TextareaState>,
     drafting: bool,
     desk: Desk,
-    // The memory a search or a link led to, by row key.
+    // The row the keys act on, by its key; a search or a link sets it too.
     cursor: Option<String>,
+    // The proposal decided on last by the cursor, which Undo goes back to.
+    decided: Option<String>,
     // A profile shows what was retired in place of what chats are told.
     retired: bool,
     place: Place,
     list: LongList,
-    // Where Overview was scrolled to and its search, when something opened from it.
-    left: (Top, String),
+    // Where Overview was scrolled to, its search and its cursor, when something opened from it.
+    left: (Top, String, Option<String>),
     groups: Memo<Shown, Groups>,
     // Everything, for the counts in the side list.
     all: Memo<Shown, Groups>,
@@ -136,6 +147,7 @@ impl Memory {
             drafting: false,
             desk,
             cursor: None,
+            decided: None,
             retired: false,
             place: Place::Overview,
             list: LongList::default(),
@@ -210,16 +222,15 @@ impl Memory {
     // Back on Overview as it was left.
     fn overview(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.go(Place::Overview, window, cx);
-        let (top, query) = self.left.clone();
+        let (top, query, cursor) = self.left.clone();
         self.search.update(cx, |i, cx| i.set_value(query, window, cx));
+        self.cursor = cursor;
         self.list.put(top);
-        keys::again(CONTEXT, window, cx);
     }
 
     pub fn go(&mut self, to: Place, window: &mut Window, cx: &mut Context<Self>) {
         if self.place == Place::Overview && to != Place::Overview {
-            self.left = (self.list.at(), self.query(cx));
-            keys::leave(CONTEXT, window, cx);
+            self.left = (self.list.at(), self.query(cx), self.cursor.clone());
         }
         self.stash(cx);
         self.desk.close();
@@ -288,7 +299,72 @@ impl Memory {
     // Does something to a memory and shows what the note says of it.
     fn act(&mut self, cx: &mut Context<Self>, f: impl FnOnce(&mut Desk, &mut App)) {
         f(&mut self.desk, cx);
+        self.decided = None;
         cx.notify();
+    }
+
+    // Approves or rejects a proposal. The cursor goes on from it to the next one left.
+    fn decide(&mut self, f: &Row, approve: bool, cx: &mut Context<Self>) {
+        let k = key(f);
+        let order: Vec<String> = self.shown(cx).waiting.iter().map(key).collect();
+        self.act(cx, |d, cx| {
+            let one = std::slice::from_ref(f);
+            if approve {
+                d.approve(one, cx);
+            } else {
+                d.reject(one, None, cx);
+            }
+        });
+        if self.cursor.as_ref() == Some(&k) {
+            self.cursor = next_claim(&order, &k, std::slice::from_ref(&k));
+            self.decided = Some(k);
+            self.list.ask();
+        }
+    }
+
+    fn decide_key(&mut self, approve: bool, cx: &mut Context<Self>) {
+        let shown = self.shown(cx);
+        let at = self.cursor.as_ref().filter(|k| self.desk.editing.as_ref() != Some(*k));
+        // A profile does not show what waits.
+        let at = at.filter(|_| self.profile().is_none());
+        match at.and_then(|k| shown.waiting.iter().find(|f| key(f) == *k)) {
+            Some(f) => self.decide(f, approve, cx),
+            None => cx.propagate(),
+        }
+    }
+
+    // From the search field ↓ leads to the first row. The other fields keep their arrows.
+    fn step(&mut self, down: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let edit = self.desk.edit.input.focus_handle(cx);
+        if edit.is_focused(window) || self.draft.input.focus_handle(cx).is_focused(window) {
+            return cx.propagate();
+        }
+        let searching = self.search.focus_handle(cx).is_focused(window);
+        let from = self.cursor.as_deref().filter(|_| !searching);
+        let Some(to) = step_claim(&self.order(cx), from, down) else {
+            return cx.propagate();
+        };
+        self.cursor = Some(to);
+        self.list.ask();
+        self.focus.focus(window, cx);
+        cx.notify();
+    }
+
+    fn open_key(&mut self, _: &OpenRow, window: &mut Window, cx: &mut Context<Self>) {
+        let at = self.cursor.as_ref().filter(|k| self.order(cx).contains(k));
+        match at.and_then(|k| view::place_of(k)) {
+            Some(to) => self.go(to, window, cx),
+            None => cx.propagate(),
+        }
+    }
+
+    fn close_note(&mut self, undo: bool, cx: &mut Context<Self>) {
+        let back = self.decided.take().filter(|_| undo);
+        self.act(cx, |d, cx| d.close_note(undo, cx));
+        if back.is_some() {
+            self.cursor = back;
+            self.list.ask();
+        }
     }
 
     // What the shown Undo does, for ⌘Z; an open folder has its own.
@@ -296,7 +372,7 @@ impl Memory {
         if self.folder.read(cx).is_open() {
             self.folder.update(cx, |f, cx| f.undo(cx));
         } else if self.desk.note.can_undo() {
-            self.act(cx, |d, cx| d.close_note(true, cx));
+            self.close_note(true, cx);
         }
     }
 
@@ -426,9 +502,7 @@ impl Memory {
             _ => return false,
         };
         if to == Place::Overview {
-            if self.place == to {
-                keys::again(CONTEXT, window, cx);
-            } else {
+            if self.place != to {
                 self.overview(window, cx);
             }
         } else if self.place != to {
@@ -484,8 +558,15 @@ impl Render for Memory {
         if self.folder.read(cx).is_open() {
             return div().size_full().child(self.folder.clone()).into_any_element();
         }
-        keys::over(div().id("memory"), CONTEXT, None)
+        div()
+            .id("memory")
+            .key_context(CONTEXT)
             .track_focus(&self.focus)
+            .on_action(cx.listener(|m, _: &NextRow, window, cx| m.step(true, window, cx)))
+            .on_action(cx.listener(|m, _: &PrevRow, window, cx| m.step(false, window, cx)))
+            .on_action(cx.listener(|m, _: &Approve, _, cx| m.decide_key(true, cx)))
+            .on_action(cx.listener(|m, _: &Reject, _, cx| m.decide_key(false, cx)))
+            .on_action(cx.listener(Self::open_key))
             .on_action(cx.listener(Self::back_key))
             .on_action(cx.listener(|m, _: &gpui_kit::component::input::Escape, window, cx| m.escape(window, cx)))
             .relative()

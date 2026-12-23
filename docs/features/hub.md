@@ -411,8 +411,10 @@ What every new chat is told, and the rules and memory files of each folder. The 
 - **Work chats and Personal chats** list their memories, pinned first, then newest (`memory-groups.json`), or the retired
   ones. The title and search stay while the list scrolls
 - **A row** says where the memory came from, when, and its chat as a link. A suggestion has Approve and Reject, a memory
-  saved from your words has Undo for 14 days, an old one Retire and Confirm. A click shows Edit, Pin, Retire and Open chat.
+  saved from your words has Undo for 14 days, an old one Retire and Confirm. Edit, Pin and Retire show on hover.
   All have Undo. What replaces a pinned memory is pinned too
+- **By keyboard** ↑ and ↓ go through all rows, also those out of view. On a suggestion A approves and R rejects, the next
+  one follows, and ⌘Z goes back to it
 - **Add memory** saves a memory at once in the profile shown, in place of one it restates
 - **A folder** opens with its rules, the global instructions and its memory files, with the marks Conflicts, In wiki
   and Stale (`memory-marks.json`). The folder's own rule file has Edit, a memory file Edit and Forget, both with Undo.

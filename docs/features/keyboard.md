@@ -74,6 +74,7 @@ An opened chat takes the keys: type to answer. An open question takes them first
 | ↑ / ↓, Enter | A Library page | Move over its claims, edit one or approve a proposal |
 | ↑ / ↓, Enter | Library's Review | Move over the claims, open the claim's page |
 | a / r / s | Library's Review | Approve, reject or skip, and go on to the next |
+| a / r | Memory, on a suggestion | Approve or reject it and go on to the next; ⌘Z goes back to it |
 | Space | Tasks | Open the task |
 | x | Tasks | Select |
 | d | Tasks | Done, or back to open |

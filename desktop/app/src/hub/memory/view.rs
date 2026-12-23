@@ -8,7 +8,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, num, text};
 
-use super::groups::{Folder, file_hit, name_of};
+use super::groups::{Folder, Groups, file_hit, name_of};
 use super::rules::{can_undo, chat_title, is_said, reach_line};
 use super::{Memory, OpenSession, Place};
 use crate::hub::long::{card_row, in_column};
@@ -45,6 +45,23 @@ enum Item {
     Claim(Group, usize),
     Folder(usize),
     Folders,
+}
+
+const REACHED: [&str; 2] = ["work", "personal"];
+
+fn reach_key(profile: &str) -> String {
+    format!("reach:{profile}")
+}
+
+fn folder_key(path: &str) -> String {
+    format!("folder:{path}")
+}
+
+// What the row with this key opens; a memory opens nothing.
+pub fn place_of(k: &str) -> Option<Place> {
+    let reached = REACHED.into_iter().find(|p| reach_key(p) == k);
+    let folder = || k.strip_prefix("folder:").map(|path| Place::Folder(path.to_string()));
+    reached.map(Place::Profile).or_else(folder)
 }
 
 // "Rules and 6 memory files" of a folder.
@@ -147,15 +164,20 @@ impl Memory {
         let row = |p: &'static str| {
             let (icon, title) = chats_of(p);
             let line = reach_line(self.facts(cx), &[p]).unwrap_or_else(|| "Nothing remembered yet".into());
-            kit::stop(kit::row(SharedString::from(format!("memory-reach-{p}")), &c), &c, cx)
+            let k = reach_key(p);
+            kit::row(SharedString::from(format!("memory-reach-{p}")), &c)
+                .when(self.cursor.as_ref() == Some(&k), |d| d.bg(c.list_focus_selected))
                 .py(tokens::SPACE_12)
                 .child(kit::icon(icon, px(16.), c.fg_muted))
                 .child(kit::lines(title, Some(line), &c))
                 .child(kit::icon("chevron-right", px(14.), c.fg_muted))
-                .on_click(cx.listener(move |m, _, window, cx| m.go(Place::Profile(p), window, cx)))
+                .on_click(cx.listener(move |m, _, window, cx| {
+                    m.cursor = Some(k.clone());
+                    m.go(Place::Profile(p), window, cx);
+                }))
                 .into_any_element()
         };
-        kit::list(vec![row("work"), row("personal")], kit::LEAD_INSET, &c)
+        kit::list(REACHED.map(row).into(), kit::LEAD_INSET, &c)
     }
 
     fn empty_el(&self, query: &str, c: &Colors, cx: &App) -> Div {
@@ -276,11 +298,11 @@ impl Memory {
             Group::Waiting => vec![
                 btn("reject", "Reject").on_click(cx.listener(move |m, _, _, cx| {
                     cx.stop_propagation();
-                    m.act(cx, |d, cx| d.reject(std::slice::from_ref(&a), None, cx));
+                    m.decide(&a, false, cx);
                 })),
                 btn("approve", "Approve").on_click(cx.listener(move |m, _, _, cx| {
                     cx.stop_propagation();
-                    m.act(cx, |d, cx| d.approve(std::slice::from_ref(&b), cx));
+                    m.decide(&b, true, cx);
                 })),
             ],
             Group::Stale => vec![
@@ -360,6 +382,7 @@ impl Memory {
         let k = key(f);
         let editing = self.desk.editing.as_deref() == Some(k.as_str());
         let on = self.cursor.as_deref() == Some(k.as_str()) && !editing;
+        let at = k.clone();
         let settle = cx.listener(|m, mine, window, cx| m.act(cx, |d, cx| d.settle(*mine, window, cx)));
         let old = replaced_claim(f, self.facts(cx)).filter(|_| state(f) == Some("proposed"));
         let old: Vec<&Row> = old.into_iter().collect();
@@ -382,8 +405,12 @@ impl Memory {
                     .gap(tokens::SPACE_12)
                     .px(INSET)
                     .py(px(10.))
-                    .when(on, |d| d.bg(c.list_selected))
+                    .when(on, |d| d.bg(c.list_focus_selected))
                     .hover(|d| d.bg(c.card_hover))
+                    .on_click(cx.listener(move |m, _, _, cx| {
+                        m.cursor = Some(at.clone());
+                        cx.notify();
+                    }))
                     .child(
                         div()
                             .flex()
@@ -427,16 +454,17 @@ impl Memory {
         if !hits.is_empty() {
             meta = hits.join(", ");
         }
-        kit::stop(
-            kit::row(SharedString::from(format!("memory-folder-{path}")), &c),
-            &c,
-            cx,
-        )
-        .child(kit::icon("folder", px(15.), c.fg_muted))
-        .child(kit::lines(name_of(&path).to_string(), Some(meta), &c))
-        .child(kit::meta(path.clone(), c.fg_muted))
-        .child(kit::icon("chevron-right", px(14.), c.fg_muted))
-        .on_click(cx.listener(move |m, _, window, cx| m.go(Place::Folder(path.clone()), window, cx)))
+        let k = folder_key(&path);
+        kit::row(SharedString::from(format!("memory-folder-{path}")), &c)
+            .when(self.cursor.as_ref() == Some(&k), |d| d.bg(c.list_focus_selected))
+            .child(kit::icon("folder", px(15.), c.fg_muted))
+            .child(kit::lines(name_of(&path).to_string(), Some(meta), &c))
+            .child(kit::meta(path.clone(), c.fg_muted))
+            .child(kit::icon("chevron-right", px(14.), c.fg_muted))
+            .on_click(cx.listener(move |m, _, window, cx| {
+                m.cursor = Some(k.clone());
+                m.go(Place::Folder(path.clone()), window, cx);
+            }))
     }
 
     // Projects while there are none to show: still loading, or why they did not load.
@@ -449,20 +477,16 @@ impl Memory {
         kit::failed(why, Some(retry), &c)
     }
 
-    pub fn list_el(&self, cx: &mut Context<Self>) -> AnyElement {
+    // The page's rows from the top, each with its key.
+    fn items(&self, g: &Groups, cx: &App) -> Vec<(Item, String)> {
         let q = self.query(cx);
-        let g = self.shown(cx);
-        let field = |k: &String| {
-            let open = self.desk.editing.as_ref() == Some(k);
-            open.then(|| self.desk.edit.input.focus_handle(cx))
-        };
-        let mut items: Vec<(Item, String, Option<FocusHandle>)> = vec![];
+        let mut items: Vec<(Item, String)> = vec![];
         let (over, none) = (
             self.profile().is_none(),
             g.waiting.is_empty() && g.yours.is_empty() && g.stale.is_empty(),
         );
         if self.drafting {
-            items.push((Item::Draft, "draft".into(), Some(self.draft.input.focus_handle(cx))));
+            items.push((Item::Draft, "draft".into()));
         }
         let empty = match (over, q.is_empty()) {
             (true, true) => g.waiting.is_empty() && g.stale.is_empty(),
@@ -471,18 +495,15 @@ impl Memory {
             (false, _) => none,
         };
         if empty && !self.drafting {
-            items.push((Item::Empty, "empty".into(), None));
+            items.push((Item::Empty, "empty".into()));
         }
         let mut add = |group: Group, title: &'static str, rows: &[Row]| {
             if rows.is_empty() {
                 return;
             }
-            items.push((Item::Section(title), title.into(), None));
-            for (i, f) in rows.iter().enumerate() {
-                let k = key(f);
-                let focus = field(&k);
-                items.push((Item::Claim(group, i), k, focus));
-            }
+            items.push((Item::Section(title), title.into()));
+            let rows = rows.iter().enumerate();
+            items.extend(rows.map(|(i, f)| (Item::Claim(group, i), key(f))));
         };
         // A profile says how many of its memories wait on Overview, in the side list.
         if over {
@@ -500,23 +521,53 @@ impl Memory {
         }
         // After what waits for an answer.
         if over && q.is_empty() && !self.hub.read(cx).unread() {
-            items.push((Item::Section(REACH), "reach-label".into(), None));
-            items.push((Item::Reach, "reach".into(), None));
+            items.push((Item::Section(REACH), "reach-label".into()));
+            items.push((Item::Reach, "reach".into()));
         }
         let folders = &self.folders;
         if over && !q.is_empty() && !g.projects.is_empty() {
-            items.push((Item::Section("Projects"), "Projects".into(), None));
+            items.push((Item::Section("Projects"), "Projects".into()));
             let rows = g.projects.iter().enumerate();
-            items.extend(rows.map(|(i, f)| (Item::Folder(i), format!("folder:{}", f.path), None)));
+            items.extend(rows.map(|(i, f)| (Item::Folder(i), folder_key(&f.path))));
         }
         if over && (folders.error.is_some() || !folders.loaded) {
-            items.push((Item::Folders, "folders".into(), None));
+            items.push((Item::Folders, "folders".into()));
         }
-        let cursor = self
-            .cursor
-            .as_ref()
-            .and_then(|k| items.iter().position(|(_, i, _)| i == k));
-        let (items, rows): (Vec<Item>, Vec<_>) = items.into_iter().map(|(i, k, f)| (i, (k, f))).unzip();
+        items
+    }
+
+    // The keys of the rows ↑ and ↓ go through, from the top.
+    pub fn order(&self, cx: &App) -> Vec<String> {
+        let items = self.items(&self.shown(cx), cx).into_iter();
+        items
+            .flat_map(|(item, k)| match item {
+                Item::Claim(..) | Item::Folder(_) => vec![k],
+                Item::Reach => REACHED.map(reach_key).into(),
+                _ => Vec::new(),
+            })
+            .collect()
+    }
+
+    pub fn list_el(&self, cx: &mut Context<Self>) -> AnyElement {
+        let q = self.query(cx);
+        let g = self.shown(cx);
+        let items = self.items(&g, cx);
+        let cursor = self.cursor.as_ref().and_then(|at| {
+            // Both of its rows are one item of the list.
+            let reach = REACHED.iter().any(|p| reach_key(p) == *at);
+            let at = if reach { "reach" } else { at.as_str() };
+            items.iter().position(|(_, k)| k == at)
+        });
+        let field = |item: Item, k: &String| match item {
+            Item::Draft => Some(self.draft.input.focus_handle(cx)),
+            Item::Claim(..) if self.desk.editing.as_ref() == Some(k) => Some(self.desk.edit.input.focus_handle(cx)),
+            _ => None,
+        };
+        let rows = items.into_iter().map(|(i, k)| {
+            let focus = field(i, &k);
+            (i, (k, focus))
+        });
+        let (items, rows): (Vec<Item>, Vec<_>) = rows.unzip();
         self.list.set(rows, cursor);
         let row = move |m: &mut Self, i: usize, _: &mut Window, cx: &mut Context<Self>| {
             let c = Theme::of(cx).c;
@@ -554,7 +605,7 @@ impl Memory {
     // What the last action did, with its Undo.
     pub fn note_el(&self, cx: &mut Context<Self>) -> Option<Div> {
         let c = Theme::of(cx).c;
-        let close = cx.listener(|m, undo: &bool, _, cx| m.act(cx, |d, cx| d.close_note(*undo, cx)));
+        let close = cx.listener(|m, undo: &bool, _, cx| m.close_note(*undo, cx));
         self.desk.note.el("memory-note", close, &c)
     }
 }

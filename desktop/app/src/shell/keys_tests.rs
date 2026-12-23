@@ -8,7 +8,8 @@ use super::open_file_tests::{go, state, window};
 use super::{OpenPalette, Shell, bindings};
 use crate::hub::home::{OpenMeeting, OpenTask, Ticked};
 use crate::hub::rows::key;
-use crate::hub::{meetings, tasks};
+use crate::hub::undo::{Change, obj};
+use crate::hub::{meetings, memory, tasks};
 use crate::sidebar::Page;
 
 fn page(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
@@ -335,4 +336,53 @@ fn cmd_z_takes_back_the_last_action_but_not_from_a_field(cx: &mut TestAppContext
     cx.simulate_keystrokes("cmd-z");
     cx.run_until_parked();
     assert_eq!(status(&tea, &shell, cx), "open");
+}
+
+#[gpui_kit::test]
+fn the_keys_go_through_the_proposals_in_memory(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| {
+        cx.bind_keys(bindings());
+        memory::init(cx);
+    });
+    // More than the window shows, newest first.
+    let proposal = |i: i64| {
+        let row = json!({
+            "id": format!("p{i:02}"), "profile": "work", "text": format!("Fact {i}"), "at": 1000 - i,
+            "state": "proposed", "sources": "[]",
+        });
+        Change::added("facts", obj(row), json!({}))
+    };
+    let all: Vec<Change> = (1..=30).map(proposal).collect();
+    let hub = shell.read_with(cx, |s, _| s.hub.clone());
+    hub.update(cx, |h, cx| h.apply(&all, cx));
+    go(&shell, Page::Memory, cx);
+    cx.simulate_resize(size(px(1200.), px(700.)));
+    cx.run_until_parked();
+    let press = |keys: &str, cx: &mut VisualTestContext| {
+        cx.simulate_keystrokes(keys);
+        cx.run_until_parked();
+        let waiting = hub.read_with(cx, |h, _| {
+            let rows = h.rows("facts").iter();
+            rows.filter(|r| text(r, "state") == "proposed").count()
+        });
+        (state(&shell, cx)["memory"]["cursor"].clone(), waiting)
+    };
+    assert_eq!(press("a", cx), (Value::Null, 30));
+    assert_eq!(press("down", cx), (json!("work:p01"), 30));
+    assert_eq!(press("up", cx), (json!("work:p01"), 30));
+    for _ in 0..29 {
+        press("down", cx);
+    }
+    assert_eq!(press("up", cx), (json!("work:p29"), 30));
+    assert_eq!(press("a", cx), (json!("work:p30"), 29));
+    // After the last one comes the first.
+    assert_eq!(press("r", cx), (json!("work:p01"), 28));
+    assert_eq!(press("cmd-z", cx), (json!("work:p30"), 29));
+    // In the search field the letters are typed.
+    let search = shell.read_with(cx, |s, cx| s.memory.read(cx).search.clone());
+    cx.update(|window, cx| search.update(cx, |i, cx| i.focus(window, cx)));
+    cx.run_until_parked();
+    assert_eq!(press("a", cx).1, 29);
+    assert_eq!(press("r", cx).1, 29);
 }
