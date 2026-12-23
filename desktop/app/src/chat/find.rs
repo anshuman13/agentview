@@ -50,7 +50,7 @@ pub fn find_label(at: Option<usize>, count: usize, earlier: u64) -> String {
         (None, 1) => "1 match".to_owned(),
         (None, n) => format!("{n} matches"),
     };
-    format!("{found}{}", if earlier > 0 { " · loaded only" } else { "" })
+    format!("{found}{}", if earlier > 0 { " so far" } else { "" })
 }
 
 pub struct Find {
@@ -58,9 +58,13 @@ pub struct Find {
     hits: Vec<String>,
     // The hit stepped to, which its row outlines.
     pub hit: Option<String>,
-    // Load earlier was clicked: a hit in the page goes on screen.
-    seeking: bool,
+    // Older pages load until one has a hit before the oldest one there was.
+    seeking: Option<Seeking>,
     _sub: Subscription,
+}
+
+struct Seeking {
+    before: Option<String>,
 }
 
 impl Find {
@@ -83,6 +87,7 @@ impl Transcript {
                 let sub = cx.subscribe(&input, |t, _, e: &InputEvent, cx| {
                     if matches!(e, InputEvent::Change) {
                         t.search(cx);
+                        t.stop_seeking(cx);
                         let first = t.find.as_ref().and_then(|f| f.hits.first().cloned());
                         t.show_hit(first, cx);
                     }
@@ -91,7 +96,7 @@ impl Transcript {
                     input: input.clone(),
                     hits: Vec::new(),
                     hit: None,
-                    seeking: false,
+                    seeking: None,
                     _sub: sub,
                 });
                 input
@@ -124,19 +129,51 @@ impl Transcript {
             return;
         }
         self.search(cx);
-        let paging = self.store.read(cx).paging;
-        let Some(find) = &mut self.find else { return };
-        if find.seeking && !paging {
-            find.seeking = false;
-            // The page's last hit is the nearest to what was loaded before.
-            let nearest = find.hits.last().cloned();
-            self.show_hit(nearest, cx);
+        let store = self.store.read(cx);
+        let (paging, more) = (store.paging, store.chats.earlier > 0 && store.unpaged().is_none());
+        let Some(find) = &self.find else { return };
+        let Some(seeking) = find.seeking.as_ref().filter(|_| !paging) else {
+            return;
+        };
+        // The nearest to what was loaded before.
+        let known = seeking
+            .before
+            .as_ref()
+            .and_then(|b| find.hits.iter().position(|h| h == b));
+        let older = known.unwrap_or(find.hits.len()).checked_sub(1);
+        match older.map(|at| find.hits[at].clone()) {
+            Some(hit) => {
+                self.stop_seeking(cx);
+                self.show_hit(Some(hit), cx);
+            }
+            None if more => self.load_older(cx),
+            None => self.stop_seeking(cx),
         }
+    }
+
+    fn stop_seeking(&mut self, cx: &mut Context<Self>) {
+        if self.find.as_mut().is_some_and(|f| f.seeking.take().is_some()) {
+            // It says again whether the list is at its end.
+            self.scroller.update(cx, |_, cx| cx.notify());
+        }
+    }
+
+    fn load_older(&self, cx: &mut Context<Self>) {
+        self.store.update(cx, |s, cx| {
+            // At its end the list would drop the pages again.
+            s.chats.at_latest = false;
+            s.load_earlier(cx);
+        });
     }
 
     fn step_find(&mut self, on: bool, cx: &mut Context<Self>) {
         let Some(find) = &self.find else { return };
         let n = find.hits.len();
+        // Past the oldest hit, or without one, the search goes on in the messages not loaded yet.
+        let ends = n == 0 || (!on && find.at() == Some(0));
+        if ends && searches(&find.input.read(cx).value()) && self.store.read(cx).chats.earlier > 0 {
+            return self.find_earlier(cx);
+        }
         if n == 0 {
             return;
         }
@@ -175,9 +212,12 @@ impl Transcript {
     }
 
     fn find_earlier(&mut self, cx: &mut Context<Self>) {
-        if let Some(find) = &mut self.find {
-            find.seeking = true;
-            self.store.update(cx, |s, cx| s.load_earlier(cx));
+        if let Some(find) = self.find.as_mut().filter(|f| f.seeking.is_none()) {
+            find.seeking = Some(Seeking {
+                before: find.hits.first().cloned(),
+            });
+            self.load_older(cx);
+            cx.notify();
         }
     }
 
@@ -196,7 +236,9 @@ impl Transcript {
         let earlier = store.chats.earlier;
         let none = find.hits.is_empty();
         let searched = searches(&find.input.read(cx).value());
+        let seeking = find.seeking.is_some();
         let label = searched.then(|| match store.unpaged() {
+            _ if seeking => ("Searching older messages…".to_owned(), c.fg_muted),
             Some(_) if none => ("Older messages not loaded".to_owned(), c.err),
             _ => (find_label(find.at(), find.hits.len(), earlier), c.fg_muted),
         });
@@ -206,14 +248,14 @@ impl Transcript {
                 .tip(tip)
                 .on_click(cx.listener(move |t, _, _, cx| t.step_find(on, cx))),
         };
-        let paging = store.paging;
-        let steps = if searched && none && earlier > 0 {
-            let label = if paging { "Loading…" } else { "Load earlier" };
-            let load = kit::button("find-earlier", label, c);
-            vec![match paging {
-                true => load.opacity(0.5),
-                false => load.on_click(cx.listener(|t, _, _, cx| t.find_earlier(cx))),
-            }]
+        let steps = if searched && none && seeking {
+            Vec::new()
+        } else if searched && none && earlier > 0 {
+            vec![
+                kit::button("find-earlier", "Search older", c)
+                    .tip("Search older messages (Enter)")
+                    .on_click(cx.listener(|t, _, _, cx| t.find_earlier(cx))),
+            ]
         } else {
             vec![
                 arrow("find-previous", "arrow-up", "Previous match", false),
@@ -280,7 +322,7 @@ mod tests {
     #[test]
     fn the_label_counts_what_is_loaded() {
         assert_eq!(find_label(Some(1), 3, 0), "2 of 3");
-        assert_eq!(find_label(None, 0, 40), "No matches · loaded only");
+        assert_eq!(find_label(None, 0, 40), "No matches so far");
         assert_eq!(find_label(None, 2, 0), "2 matches");
     }
 }
