@@ -86,12 +86,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
-import kotlin.math.roundToInt
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.ui.colors.AvColors
+import kotlin.math.roundToInt
 
 // Bottom sheet (web Sheet): a card that rises over a scrim, with a drag handle and a title row. With `onBack`, a back
 // arrow leads the title row and system Back calls it instead of closing the sheet.
@@ -207,8 +207,8 @@ private fun SheetBody(
     }
 }
 
-// A full-height form: Close on the left of the title, and one button fixed at the bottom, above the keyboard. The button
-// is filled once the form is ready.
+// A full-height form: Close on the left of the title, and one button fixed at the bottom, above the keyboard. The
+// button is filled once the form is ready.
 @Composable
 fun FormSheet(
     title: String,
@@ -217,9 +217,10 @@ fun FormSheet(
     changed: Boolean,
     onAction: () -> Unit,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) = HeldSheet(changed, onDismiss, { WindowInsets.safeDrawing }) { close ->
-    Column(Modifier.fillMaxHeight()) {
+    Column(modifier.fillMaxHeight()) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = Tokens.rowOne).padding(horizontal = Tokens.sp2),
             verticalAlignment = Alignment.CenterVertically,
@@ -242,11 +243,16 @@ fun FormSheet(
 
 // A box to write in, as high as what it holds, right above the keyboard.
 @Composable
-fun WriteSheet(changed: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = HeldSheet(
+fun WriteSheet(
+    changed: Boolean,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) = HeldSheet(
     changed,
     onDismiss,
     { WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom) }
-) { Column(Modifier.padding(top = Tokens.sp6, bottom = Tokens.sp4), content = content) }
+) { Column(modifier.padding(top = Tokens.sp6, bottom = Tokens.sp4), content = content) }
 
 // Close, Back and the scrim ask before they drop what changed; it does not drag, so a scroll cannot close it.
 @OptIn(ExperimentalMaterial3Api::class)

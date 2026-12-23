@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,6 +20,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -139,13 +141,7 @@ private fun Projects(rows: SessionRows, shown: Shown, onUsage: () -> Unit) {
         for (p in shown.projects) {
             if (isOpen(p)) {
                 item(key = "p-${p.key}") { Heading(rows, p) { folds = folds + (p.key to false) } }
-                val n = if (p.key in full) p.rows.size else minOf(p.first, p.rows.size)
-                for (e in p.rows.take(n)) {
-                    item(key = e.key) { AskRow(rows, e, p.key, first) }
-                    items(e.builds, key = { it.key }) { AskRow(rows, it, p.key, first, Modifier.padding(start = UNDER)) }
-                }
-                val rest = p.rows.size - n
-                if (rest > 0) item(key = "more-${p.key}") { MoreRow("Show $rest more", { full = full + p.key }) }
+                chats(rows, p, first, whole = p.key in full) { full = full + p.key }
             } else {
                 item(key = "p-${p.key}") { FoldedRow(p.name, foldedNote(p), { folds = folds + (p.key to true) }) }
             }
@@ -153,22 +149,31 @@ private fun Projects(rows: SessionRows, shown: Shown, onUsage: () -> Unit) {
     }
 }
 
+// The chats of an open project, each with its builds under it.
+private fun LazyListScope.chats(
+    rows: SessionRows,
+    p: ProjectGroup,
+    first: String?,
+    whole: Boolean,
+    onMore: () -> Unit
+) {
+    val n = if (whole) p.rows.size else minOf(p.first, p.rows.size)
+    for (e in p.rows.take(n)) {
+        item(key = e.key) { AskRow(rows, e, p.key, first) }
+        items(e.builds, key = { it.key }) { AskRow(rows, it, p.key, first, Modifier.padding(start = UNDER)) }
+    }
+    val rest = p.rows.size - n
+    if (rest > 0) item(key = "more-${p.key}") { MoreRow("Show $rest more", onMore) }
+}
+
 // How many chats need you, work and are ready, and the fullest limit when it is near. A tap opens Usage.
 @Composable
 private fun Counts(groups: SessionGroups, near: String?, onUsage: () -> Unit) {
     val parts = countsLine(groups)
     if (parts.isEmpty() && near == null) return
-    val needs = av.needsYou
-    val text = buildAnnotatedString {
-        parts.forEachIndexed { i, (state, words) ->
-            if (i > 0) append(" · ")
-            if (state == ChatState.Needs) withStyle(SpanStyle(color = needs)) { append(words) } else append(words)
-        }
-        if (near != null) append(if (parts.isEmpty()) near else " · $near")
-    }
     val tap = if (near == null) Modifier else Modifier.clickable(onClickLabel = "Usage", onClick = onUsage)
     Text(
-        text,
+        countsText(parts, near, av.needsYou),
         Modifier.fillMaxWidth().then(tap).padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
         style = Type.meta,
         color = av.fgMuted,
@@ -177,12 +182,21 @@ private fun Counts(groups: SessionGroups, near: String?, onUsage: () -> Unit) {
     )
 }
 
+private fun countsText(parts: List<Pair<ChatState, String>>, near: String?, needs: Color) = buildAnnotatedString {
+    parts.forEachIndexed { i, (state, words) ->
+        if (i > 0) append(" · ")
+        if (state == ChatState.Needs) withStyle(SpanStyle(color = needs)) { append(words) } else append(words)
+    }
+    if (near != null) append(if (parts.isEmpty()) near else " · $near")
+}
+
 @Composable
 private fun Heading(rows: SessionRows, p: ProjectGroup, onFold: () -> Unit) {
     val hub = rows.hub
     val add = { rows.dialogs.shown = SessionDialog.New(p.key) }
     val read = p.ready.filter { it.state == ChatState.Done }.mapNotNull { it.sessionId }
-    val hold = if (read.isEmpty()) emptyList() else listOf(RowSwipe("Mark all read", "check-all") { hub.markRead(read) })
+    val mark = RowSwipe("Mark all read", "check-all") { hub.markRead(read) }
+    val hold = if (read.isEmpty()) emptyList() else listOf(mark)
     FoldHeading(p.name, onFold, "New chat in ${p.name}", add.takeIf { !hub.readOnly }, hold = hold)
 }
 

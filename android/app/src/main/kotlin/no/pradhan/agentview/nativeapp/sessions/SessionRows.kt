@@ -80,7 +80,7 @@ class SessionRows(
 
     @Composable
     fun Row(e: SessionEntry, modifier: Modifier = Modifier, line: CharSequence = rowLine(e)) =
-        ChatRow(e, modifier, line)
+        ChatRow(e, line, modifier)
 
     // Under the heading of its project: a second line only while it works, waits or is of another repo.
     @Composable
@@ -88,11 +88,11 @@ class SessionRows(
         val place = e.place.takeIf { e.project != project }
         val said = if (e.state == ChatState.Done) "" else said(e, whole = place == null)
         val line = if (said.isEmpty() && e.builds.isNotEmpty()) plural(e.builds.size, "build") else said
-        ChatRow(e, modifier, joined(line, place))
+        ChatRow(e, joined(line, place), modifier)
     }
 
     @Composable
-    private fun ChatRow(e: SessionEntry, modifier: Modifier, line: CharSequence) {
+    private fun ChatRow(e: SessionEntry, line: CharSequence, modifier: Modifier = Modifier) {
         val at = e.at.takeIf { e.state != ChatState.Running && it > 0 }
         ItemRow(
             e.chat.title.ifBlank { UNTITLED },

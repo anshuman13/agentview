@@ -56,7 +56,8 @@ private const val LINE_CHARS = 32
 
 // The first line of the text, cut so that the project after it still shows, also with large text; whole at scale 0.
 fun shortLine(text: String, scale: Float = 1f): String =
-    text.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().trim().let { if (scale == 0f) it else it.cutAt((LINE_CHARS / scale).toInt()) }
+    text.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().trim()
+        .let { if (scale == 0f) it else it.cutAt((LINE_CHARS / scale).toInt()) }
 
 private fun String.cutAt(max: Int): String {
     if (length <= max) return this

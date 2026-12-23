@@ -71,6 +71,7 @@ fun NewChatSheet(
     repoKey: String?,
     repos: List<RepoChoice>,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
     initial: String? = null,
     text: ((String?) -> String)? = null
 ) {
@@ -100,7 +101,7 @@ fun NewChatSheet(
     val (voice, listen) = rememberVoice(Unit, { spoken, final ->
         dictation.apply(latest, latest.length, spoken, final)?.let { typed = it.first }
     }, { hub.notify(it) })
-    WriteSheet(typed != null && words.isNotBlank(), onDismiss) {
+    WriteSheet(typed != null && words.isNotBlank(), onDismiss, modifier) {
         Words(words) {
             dictation.typed(it, it.length)
             typed = it
