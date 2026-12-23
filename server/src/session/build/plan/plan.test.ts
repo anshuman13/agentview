@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -7,7 +7,6 @@ import type { BuildPlan, PlanAct } from '../../../../../shared/protocol.js';
 import { callTool, toolsFor } from '../../../agent/tools/index.js';
 import type { RouteDeps } from '../../../http/routeTypes.js';
 import { createRoutes } from '../../../http/routes.js';
-import { SETTINGS_FILE } from '../../../settings.js';
 import type { AgentSession } from '../../session.js';
 import { PlanActs, takeApproved } from './planActs.js';
 
@@ -17,7 +16,6 @@ let cwd = '';
 let running = false;
 let sent: string[] = [];
 let plans: PlanActs;
-let settings = '';
 
 const at = (rel: string) => path.join(cwd, rel);
 const read = (rel: string) => readFileSync(at(rel), 'utf8');
@@ -34,10 +32,6 @@ const session = (id: string) =>
     queueNext: async (text: string) => void sent.push(text),
   } as unknown as AgentSession);
 
-beforeAll(() => {
-  settings = readFileSync(SETTINGS_FILE, 'utf8');
-});
-afterAll(() => writeFileSync(SETTINGS_FILE, settings));
 beforeEach(() => {
   cwd = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'plan-')));
   running = false;
@@ -253,14 +247,6 @@ it('hands an approved plan to its build once, and then keeps it as it is', async
   expect(await view()).toMatchObject({ started: true, approved: true });
 });
 
-it('is off when the setting is', async () => {
+it('is a tool of chats that build on the engine only', () => {
   expect(toolsFor(false).map((t) => t.name)).not.toContain('write_plan');
-  await written();
-  writeFileSync(SETTINGS_FILE, JSON.stringify({ ...JSON.parse(settings), buildEngine: false }));
-  try {
-    await expect(write(refunds())).rejects.toThrow('cannot write plans');
-    expect(await approve()).toBe('The build engine is off');
-  } finally {
-    writeFileSync(SETTINGS_FILE, settings);
-  }
 });

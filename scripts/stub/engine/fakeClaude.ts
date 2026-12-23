@@ -19,8 +19,6 @@ export type Told = { at: number; pid: number; session: string; cwd: string; text
 // The tasks that still work when the server ends. The last one asks its question before that.
 export const AT_ONCE = [1, 2, 3];
 export const ASKS = 3;
-// The task of the old build that works when the server ends.
-export const OLD_CUT = 2;
 export const DIFFERENCE = 'The button is wider than drawn';
 export const CHECK = 'test -n "$(ls src)" && ! grep -r BROKEN src';
 
@@ -74,12 +72,10 @@ class FakeClaude extends ScriptedClaude {
   }
 
   protected override async answer(text: string) {
-    if (text === '/clear') return '';
     this.told(text);
     const first = this.first ?? text;
     this.keep('user', { role: 'user', content: text });
     try {
-      if (first.startsWith('Build run')) return await this.oldBuild(first);
       const names = await this.tools();
       if (names.includes('task_done')) return await this.task(text, first);
       if (names.includes('review_done')) return await this.review();
@@ -224,23 +220,6 @@ class FakeClaude extends ScriptedClaude {
     }));
     await this.use('recap_done', { parts, left: [], unchecked: ['A real card'] }, 'Recorded');
     return 'Told.';
-  }
-
-  // A build of the old loop: one chat that is cleared for each task and ticks the spec itself.
-  private async oldBuild(brief: string) {
-    const [, n, tasks] = /^Build run, task (\d+) of .*? Read (\S+)\.tasks\/\d+\.md/s.exec(brief) ?? [];
-    if (!n) return 'Built.\nROUND: done Built the old parts';
-    const file = `part-${n}.txt`;
-    if (Number(n) === OLD_CUT && !existsSync(path.join(this.cwd, file))) {
-      this.write(file, 'half a line');
-      return this.works();
-    }
-    const spec = path.resolve(this.cwd, `${tasks}.md`);
-    if (!readFileSync(spec, 'utf8').includes(`- [ ] Old part ${n}`)) return 'ROUND: nothing It is done already';
-    this.write(file, `Old part ${n}\n`);
-    const hash = this.commit(file, `Add old part ${n}`);
-    writeFileSync(spec, readFileSync(spec, 'utf8').replace(`- [ ] Old part ${n}`, `- [x] Old part ${n}`));
-    return `Built.\nTask ${n}: ${hash}\nROUND: done Built old part ${n}`;
   }
 }
 

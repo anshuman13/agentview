@@ -70,6 +70,12 @@ function buildCommand(chat: AgentSession, text: string, id: string | undefined) 
     notSent(chat, typedBuild(chat, text, build, id ?? randomUUID()), id);
     return true;
   }
+  // Any other Claude chat only has a build of its own when that one is from before the engine.
+  if (build && chat.driver.provider === 'claude' && !chat.runs.buildFor(chat.id)) {
+    chat.pushEvent({ id: id ?? randomUUID(), kind: 'user', text, at: Date.now() });
+    chat.system('Builds are unavailable in this chat', true);
+    return true;
+  }
   if (build && build !== 'usage' && buildApart(chat, text, build, id ?? randomUUID())) return true;
   if (build) chat.build.start(text, build, id);
   return Boolean(build);

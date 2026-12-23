@@ -80,9 +80,6 @@ let settings = '';
 let chat: AgentSession;
 const pushed = vi.spyOn(ntfy, 'pushNtfy').mockResolvedValue(undefined as never);
 
-const engine = (on?: boolean) =>
-  writeFileSync(SETTINGS_FILE, JSON.stringify({ ...JSON.parse(settings), roots: [root], buildEngine: on }));
-
 beforeAll(() => {
   settings = readFileSync(SETTINGS_FILE, 'utf8');
 });
@@ -92,7 +89,7 @@ afterAll(() => {
 });
 beforeEach(async () => {
   root = realpathSync(mkdtempSync(path.join(tmpdir(), 'builds-')));
-  engine();
+  writeFileSync(SETTINGS_FILE, JSON.stringify({ ...JSON.parse(settings), roots: [root] }));
   repo = path.join(root, 'shop');
   mkdirSync(path.join(repo, '.mekk/specs'), { recursive: true });
   writeFileSync(path.join(repo, '.gitignore'), '.mekk\n');
@@ -562,8 +559,7 @@ test('a Codex chat starts the old loop in a chat of its own, as before', async (
   send.mockRestore();
 });
 
-test('a build that was open before the engine was on ends on the old loop, over a restart', async () => {
-  engine(false);
+test('a build of the old loop that is still open ends on it, over a restart', async () => {
   spec(['One', 'Two', 'Three'], SPEC, 'Final check: skip');
   const builds = allBuilds().length;
   let cut = false;
@@ -582,14 +578,12 @@ test('a build that was open before the engine was on ends on the old loop, over 
     else if (text.startsWith('The agent host restarted')) back.promise.then(() => does(a, 2));
     else a.ends();
   };
-  say(`/build ${SPEC}`);
+  chat.build.start(`/build ${SPEC}`, { auto: false, until: null, spec: SPEC, request: '' });
   await until(() => expect(cut).toBe(true));
-  const run = () =>
-    runs.list().find((r) => r.kind === 'build' && !r.engine && r.spec === SPEC && r.cwd?.startsWith(`${root}/.`));
+  const run = () => runs.list().find((r) => r.kind === 'build' && !r.engine && r.spec === SPEC && r.cwd === repo);
   const { id, cwd = '', chatId = '' } = run() ?? {};
   const sessionId = get(chatId).state.session.sessionId ?? '';
 
-  engine();
   // The host ends as a killed process does, so no chat is closed.
   live.clear();
   mkdirSync(path.dirname(RESTORE), { recursive: true });

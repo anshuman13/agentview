@@ -3,7 +3,6 @@ import { rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import * as registry from '../agent/registry.js';
 import { Runs } from '../session/build/runs.js';
-import { loadSettings, saveSettings } from '../settings.js';
 
 const mocks = { runs: new Runs() };
 const realRegistry = { ...registry };
@@ -234,13 +233,12 @@ describe('a worktree per chat', () => {
   });
 
   it('starts a build of the old loop in its own worktree, also when it is typed in a chat', async () => {
-    await saveSettings({ ...loadSettings(), buildEngine: false });
     const { repo } = make();
-    const id = await newInFolder({ op: 'new', cwd: repo, from: '', text: '/build Add a till page' });
+    const id = await newInFolder({ op: 'new', cwd: repo, from: '', provider: 'codex', text: '/build Add a till page' });
     expect(chatOf(id).cwd).toContain('/.tries/repo-add-a-till-page');
     expect(mocks.runs.buildFor(id)?.cwd).toBe(chatOf(id).cwd);
 
-    const chat = await createChat(repo, undefined, 'Talk');
+    const chat = await createChat(repo, undefined, 'Talk', false, 'codex');
     const before = new Set(live.keys());
     command(chat, { type: 'prompt', text: '/build Print labels' });
     await until(() => live.size > before.size && chat.state.events.some((e) => e.kind === 'system'));
@@ -248,8 +246,16 @@ describe('a worktree per chat', () => {
     expect(copy.cwd).toContain('/.tries/repo-print-labels');
     expect(mocks.runs.buildFor(chat.id)).toBeUndefined();
     expect(mocks.runs.buildFor(copy.id)).toBeDefined();
-    await saveSettings({ ...loadSettings(), buildEngine: true });
   });
+});
+
+it('starts no build of the old loop for Claude, from an unattended chat or the start_build tool', async () => {
+  const chat = await createChat(PROJECT, undefined, '', false, 'claude', true);
+  chat.setSession({ sessionId: 'claude-parent' });
+  command(chat, { type: 'prompt', text: '/build Add a till page' });
+  expect(chat.state.events.at(-1)).toMatchObject({ text: 'Builds are unavailable in this chat' });
+  await expect(buildChat(PROJECT, '/build Add a till page', 'claude-parent')).rejects.toThrow('write_plan');
+  expect(mocks.runs.buildFor(chat.id)).toBeUndefined();
 });
 
 describe('reviewJob', () => {

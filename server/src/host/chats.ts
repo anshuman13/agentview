@@ -286,12 +286,13 @@ export async function newInFolder(req: NewRequest) {
   return starting;
 }
 
+// A new chat on Claude plans its builds and runs them on the engine.
+const onClaude = (choice?: Provider) => (choice ?? loadSettings().defaultProvider) === 'claude';
+
 async function startIn(req: NewRequest) {
   const from = live.get(req.from)?.chat;
   const build = req.text && !req.fork && !req.upTo ? parseBuild(req.text) : null;
-  const claude = (req.provider ?? loadSettings().defaultProvider) === 'claude';
-  if (req.text && build && build !== 'usage' && !(claude && loadSettings().buildEngine))
-    return startBuildIn(req, req.text, build);
+  if (req.text && build && build !== 'usage' && !onClaude(req.provider)) return startBuildIn(req, req.text, build);
   const chat = req.upTo && from ? await forkFrom(from, req.upTo) : await newChat(req.cwd, from, req.fork, req.provider);
   if (chat.state.session.runtime === 'openrouter-native' && req.model !== undefined) await chat.setModel(req.model);
   else applyInitialModel(chat, req.model);
@@ -444,6 +445,7 @@ export async function buildChat(cwd: string, line: string, from?: string | null)
   if (!args || args === 'usage') throw new Error('Give a request or a spec');
   // The build runs on the calling chat's provider, account and effort.
   const caller = from ? bySession(from) : undefined;
+  if (onClaude(caller?.driver.provider)) throw new Error('a Claude chat plans its build with write_plan');
   const tree = await ownTree(cwd, args.spec ? path.basename(args.spec, '.md') : args.request);
   const chat = await newChat(
     tree?.cwd ?? cwd,

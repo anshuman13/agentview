@@ -3,7 +3,6 @@ import type { Fields } from '../../../../../shared/build/fields.js';
 import { buildOrder, planScreens } from '../../../../../shared/build/plan/plan.js';
 import { planSpecPath } from '../../../../../shared/build/plan/spec.js';
 import type { PlanAct } from '../../../../../shared/protocol.js';
-import { loadSettings } from '../../../settings.js';
 import { promptOnDisk } from '../../../workspace/mekk.js';
 import { readState, writeState } from '../design/designFiles.js';
 import type { AgentSession } from '../../session.js';
@@ -27,7 +26,6 @@ export class PlanActs {
   }
 
   async write(input: Fields) {
-    if (!loadSettings().buildEngine) throw new Error('This chat cannot write plans');
     const { saved, reply } = writePlan({ cwd: this.s.cwd, chat: this.chat, input, how: this.next });
     this.next = undefined;
     this.show(saved);
@@ -57,7 +55,6 @@ export class PlanActs {
   }
 
   async act(slug: string, act: PlanAct) {
-    if (!loadSettings().buildEngine) throw new Error('The build engine is off');
     if (this.s.state.session.readOnly) throw new Error('This chat is read-only');
     const saved = this.find(slug);
     if (act.op === 'choose') return this.choose(saved, act);

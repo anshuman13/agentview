@@ -17,7 +17,6 @@ export const SETTINGS_FILE = process.env.AGENTVIEW_SETTINGS ?? path.join(os.home
 // defaultProvider: what a new chat runs on when the client does not pick one. featureUse: whether this Mac counts which features are used. hiddenFeatures: the ids the user hid from the app.
 // phoneAddress: the phone's address on the private network, for installing new phone builds over adb; empty turns that off.
 // hubBackup: whether this Mac keeps the daily backup of the hub.
-// buildEngine: whether new Claude builds run on the engine, one agent session per task, in place of the loop in one chat.
 // macLabel: the name this Mac shows in place of its hostname; empty uses the hostname.
 export type UnattendedLimits = { allowWrite: string[]; allowedDomains: string[] };
 
@@ -37,7 +36,6 @@ export type Settings = {
   macLabel: string;
   phoneAddress: string;
   hubBackup: boolean;
-  buildEngine: boolean;
   ask: Partial<AskSettings>;
 };
 
@@ -63,7 +61,6 @@ export const EMPTY_SETTINGS: Settings = {
   macLabel: '',
   phoneAddress: '',
   hubBackup: false,
-  buildEngine: true,
   ask: {},
 };
 
@@ -147,10 +144,7 @@ export async function saveSettings(s: Settings) {
       throw new Error(`${SETTINGS_FILE} does not parse; fix or remove it before saving settings`);
     }
   }
-  // Left out while it is the default, so a saved file does not hold back a later default.
-  const { buildEngine, ...rest } = s;
-  const engine = buildEngine === EMPTY_SETTINGS.buildEngine ? {} : { buildEngine };
-  await writeJson(SETTINGS_FILE, { ...rest, ...engine }, { pretty: true });
+  await writeJson(SETTINGS_FILE, s, { pretty: true });
 }
 
 export const ownerName = () => loadSettings().owner || 'the owner';

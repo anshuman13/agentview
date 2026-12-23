@@ -23,7 +23,6 @@ import { readState } from '../session/build/design/designFiles.js';
 import type { EngineScreen } from '../session/build/engine/types.js';
 import { headOf } from '../session/build/commits.js';
 import { AgentSession } from '../session/session.js';
-import { loadSettings } from '../settings.js';
 import { latestSample, samplesSince } from '../usage/store.js';
 import { applyInitialModel } from './initialModel.js';
 import { runs } from './listing.js';
@@ -205,7 +204,6 @@ function screensOf(home: string, design: string | undefined, list: ReturnType<ty
 
 // helpers: how many tasks run at once.
 export async function startEngineBuild(o: NewEngineBuild, { chatId, check, until, auto }: StartOptions) {
-  if (!loadSettings().buildEngine) throw new Error('The build engine is off');
   const text = await readFile(specFile(o), 'utf8');
   const list = taskList(text);
   const open = list.filter((t) => t.open);
@@ -250,14 +248,8 @@ export async function startEngineBuild(o: NewEngineBuild, { chatId, check, until
 const settled = (b: EngineBuild) =>
   isOver(b) && !Object.keys(b.trees ?? {}).length && (!b.merged || Boolean(b.merged.passed));
 
-// Nothing goes on while the engine is off, and the lists say so.
-function showOff() {
-  for (const b of allBuilds()) if (!isOver(b)) showBuild({ ...b, build: { ...b.build, status: 'paused' } });
-}
-
 // After a start of the host: each open build goes on from its saved state.
 export function resumeEngineBuilds() {
-  if (!loadSettings().buildEngine) return showOff();
   for (const b of allBuilds()) {
     if (!isOver(b) || runs.get(b.id)) showBuild(b);
     if (b.build.status !== 'waiting' && !settled(b) && !runners.has(b.id)) runnerOf(b.id)?.send({ kind: 'restart' });

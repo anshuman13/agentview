@@ -1,7 +1,7 @@
 // A whole build on the engine with a scripted Claude (engine/fakeClaude.ts), on a real server in a temp home with a temp
 // repo: the plan, another choice, Build all, three tasks at once, a question, a new server in the middle, a screen that
-// goes back and the result. A build of the old loop is open when the setting changes. Prints which agent got which brief,
-// and fails when a task got none or more than one, or when the build did not follow the rules.
+// goes back and the result. Prints which agent got which brief, and fails when a task got none or more than one, or when
+// the build did not follow the rules.
 //   bun scripts/stub/engineRun.ts
 import {
   closeSync,
@@ -18,17 +18,15 @@ import os from 'node:os';
 import path from 'node:path';
 import type { BuildAct, BuildPlan, BuildView, ChatRun, LiveChat, PlanAct } from '../../shared/protocol';
 import { git } from './claude';
-import { ASKS, AT_ONCE, DIFFERENCE, LOG, OLD_CUT, RUN_HOME, type Told } from './engine/fakeClaude';
+import { ASKS, AT_ONCE, DIFFERENCE, LOG, RUN_HOME, type Told } from './engine/fakeClaude';
 
 const ROOT = path.resolve(import.meta.dir, '../..');
 const LIMIT_MS = 110_000;
 const WAIT_MS = 30_000;
-const OLD_SPEC = '.mekk/specs/old.md';
 
 const home = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'mekk-run-')));
 const state = path.join(home, '.mekk');
 const shop = path.join(home, 'workspace/shop');
-const other = path.join(home, 'workspace/other');
 const probe = Bun.serve({ port: 0, fetch: () => new Response() });
 const port = Number(probe.port);
 await probe.stop(true);
@@ -115,12 +113,6 @@ async function hello() {
   }
 }
 
-const settings = (more: object) =>
-  writeFileSync(
-    path.join(state, 'settings.json'),
-    JSON.stringify({ roots: ['~/workspace'], ask: { port: 0 }, ...more }),
-  );
-
 async function start() {
   const log = openSync(path.join(state, 'logs/server.log'), 'a');
   server = Bun.spawn([process.execPath, path.join(ROOT, 'server/src/index.ts'), shop], {
@@ -165,7 +157,7 @@ const told = () =>
     .map((l) => JSON.parse(l) as Told);
 const briefOf = (t: Told) => Number(/^Task (\d+) of \d+ of a build\./.exec(t.text)?.[1] ?? 0);
 
-async function chatIn(cwd: string, text: string, first = text) {
+async function chatIn(cwd: string, text: string, first: string) {
   await api('/api/cmd', { type: 'new_session', cwd, text, id: crypto.randomUUID() });
   return until(`the session of the chat in ${path.basename(cwd)}`, async () => {
     const mine = (await hello()).chats.filter((c) => c.cwd === cwd && c.sessionId);
@@ -174,30 +166,6 @@ async function chatIn(cwd: string, text: string, first = text) {
 }
 const chatOf = async (session: string) =>
   (await until('the chat', async () => (await hello()).chats.find((c) => c.sessionId === session))).id;
-
-async function openOldBuild() {
-  const tasks = [1, 2, 3].map((n) => `- [ ] Old part ${n}\n  Files: \`part-${n}.txt\`\n`).join('');
-  writeFileSync(path.join(other, OLD_SPEC), `# Old\nGoal: three files.\nFinal check: skip\n\n## Tasks\n${tasks}`);
-  const session = await chatIn(other, 'Hello');
-  await api(`/api/cmd?chat=${await chatOf(session)}`, { type: 'prompt', text: `/build ${OLD_SPEC}`, id: 'old' });
-  await until(`task ${OLD_CUT} of the old build`, () =>
-    told().some((t) => t.text.startsWith(`Build run, task ${OLD_CUT}`)),
-  );
-  return until('its run', async () => (await hello()).runs.find((r) => r.kind === 'build' && r.state === 'running'));
-}
-
-async function oldBuildEnds({ id }: ChatRun) {
-  const run = () => hello().then(({ runs }) => runs.find((r) => r.id === id));
-  const end = await until('the old build to end', async () => {
-    const now = await run();
-    return now?.state === 'done' && now;
-  });
-  say('\nThe build that was open');
-  check(end.progress === '3 of 3' && !end.engine, `went on with the old loop: ${end.progress}, ${end.why}`);
-  const engines = path.join(state, 'builds');
-  check(!existsSync(engines) || !new Bun.Glob('*.json').scanSync(engines).next().value, 'has no build on the engine');
-  check(!told().some((t) => t.text.startsWith('Task ')), 'got no brief of the engine');
-}
 
 async function planned(session: string) {
   const plan = async () => {
@@ -323,17 +291,9 @@ async function run() {
   const login = JSON.stringify({ oauthAccount: {}, hasCompletedOnboarding: true });
   for (const file of ['.claude.json', '.claude/.claude.json']) writeFileSync(path.join(home, file), login);
   repo(shop);
-  repo(other);
 
-  settings({ buildEngine: false });
-  let pids = await start();
-  const old = await openOldBuild();
-  say(`Task ${OLD_CUT} of a build on the old loop runs`);
-  await stop(pids);
-
-  settings({});
-  pids = await start();
-  await oldBuildEnds(old);
+  writeFileSync(path.join(state, 'settings.json'), JSON.stringify({ roots: ['~/workspace'], ask: { port: 0 } }));
+  const pids = await start();
   const session = await chatIn(
     shop,
     '/build helpers 3 Refunds',

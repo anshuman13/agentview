@@ -16,7 +16,6 @@ import { strategyOf } from '../agent/registry.js';
 import { rootOf } from '../agent/subChats.js';
 import type { ChatBuilds } from '../agent/types.js';
 import { linkBuild } from '../board/link.js';
-import { loadSettings } from '../settings.js';
 import { pageBefore } from '../session/eventLog.js';
 import { specFile } from '../session/build/engine/brief.js';
 import { everyTask } from '../session/build/engine/draft.js';
@@ -33,13 +32,9 @@ import { runningAgents } from './restore/restore.js';
 
 // The builds of a chat on the engine: started, steered and read here, for the apps and for the chat's own agent.
 
-// Only a Claude chat of yours has them, while the setting is on. One with a build in the chat itself finishes that first.
+// Only a Claude chat of yours has them. One with a build in the chat itself finishes that first.
 export const onEngine = (chat: AgentSession) =>
-  loadSettings().buildEngine &&
-  chat.driver.provider === 'claude' &&
-  !chat.driver.unattended &&
-  !chat.task &&
-  !runs.buildFor(chat.id);
+  chat.driver.provider === 'claude' && !chat.driver.unattended && !chat.task && !runs.buildFor(chat.id);
 
 type Start = { until?: number; auto?: boolean; helpers?: number };
 type What = Start & { spec: string; title?: string; plan?: string; parts?: EngineBuild['parts']; check?: string };
@@ -187,7 +182,6 @@ export async function transcript(
 }
 
 export async function act(chat: AgentSession, id: string | undefined, a: BuildAct) {
-  if (!loadSettings().buildEngine) throw new Error('The build engine is off');
   const { b } = await pick(chat, id);
   if (!b) throw new Error('This chat has no build');
   showBuild(b, { chatId: chat.id, sessionId: b.chat });

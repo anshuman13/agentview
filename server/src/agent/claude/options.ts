@@ -20,7 +20,6 @@ import { RUN_CODE_RULES } from '../tools/runCode.js';
 import type { ToolCtx } from '../tools/tool.js';
 import type { TaskLink } from '../types.js';
 import { ownChromeMcp, ownProfile } from '../../chrome/launch.js';
-import { loadSettings } from '../../settings.js';
 import { sandboxOf } from './unattended.js';
 import type { Unattended } from '../unattended.js';
 import { openRouterEnv, type OpenRouterSettings } from './openrouter.js';
@@ -62,9 +61,9 @@ export const repoInstructions = (cwd: string, home = os.homedir()) => {
     .join('\n\n');
 };
 
-// Builds run on the engine only from a Claude chat of yours, while its setting is on.
+// Builds run on the engine only from a Claude chat of yours.
 type ChatKind = { task?: TaskLink['kind']; openrouter?: OpenRouterSettings | null; unattended?: Unattended };
-const plans = (o: ChatKind) => !o.task && !o.openrouter && !o.unattended && loadSettings().buildEngine;
+const plans = (o: ChatKind) => !o.task && !o.openrouter && !o.unattended;
 const chatTools = (o: ChatKind) => toolsFor(o.task ?? false, plans(o));
 
 function agentviewServer(o: {
