@@ -217,3 +217,26 @@ fn mcp_rows_say_what_is_wrong_and_what_helps() {
     assert_eq!(mcp::group_of(&local, &json!({"db": "personal"})), "personal");
     assert_eq!(mcp::group_of(&web, &Value::Null), "work");
 }
+
+#[test]
+fn other_open_leaves_out_what_stands_above_it() {
+    let pr = |number: u64, mine: bool, asked: bool| -> PullRequest {
+        serde_json::from_value(json!({
+            "number": number, "title": "", "author": "", "branch": "", "draft": false, "review": "", "checks": "none",
+            "updatedAt": "", "url": "", "mine": mine, "reviewRequested": asked,
+        }))
+        .unwrap()
+    };
+    let shown = |prs: &[PullRequest]| -> Vec<(&str, Vec<u64>)> {
+        let groups = github::groups(prs).into_iter();
+        groups
+            .map(|(title, _, list)| (title, list.iter().map(|p| p.number).collect()))
+            .collect()
+    };
+    let mut prs = vec![pr(1, true, false), pr(2, false, true)];
+    let above = [("Waiting for my review", vec![2]), ("My pull requests", vec![1])];
+    assert_eq!(shown(&prs), above);
+    prs.push(pr(3, false, false));
+    let all = [&above[..], &[("Other open", vec![3])]].concat();
+    assert_eq!(shown(&prs), all);
+}

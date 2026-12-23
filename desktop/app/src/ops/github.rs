@@ -86,8 +86,10 @@ pub fn pr_chat<'a, C>(
     live.iter().find(|c| of(c) == (Some(pr.number), Some(repo.clone())))
 }
 
-pub fn groups(prs: &[PullRequest]) -> [(&'static str, &'static str, Vec<&PullRequest>); 3] {
-    [
+// The groups of the list: the title, what stands there without any, and its pull requests. The last one has those that are
+// in neither group above it, and is left out when there are none.
+pub fn groups(prs: &[PullRequest]) -> Vec<(&'static str, &'static str, Vec<&PullRequest>)> {
+    let mut out = vec![
         (
             "Waiting for my review",
             "No pull requests waiting for you",
@@ -98,6 +100,10 @@ pub fn groups(prs: &[PullRequest]) -> [(&'static str, &'static str, Vec<&PullReq
             "No pull requests of yours",
             prs.iter().filter(|p| p.mine).collect(),
         ),
-        ("All open", "No open pull requests", prs.iter().collect()),
-    ]
+    ];
+    let other: Vec<&PullRequest> = prs.iter().filter(|p| !p.review_requested && !p.mine).collect();
+    if !other.is_empty() {
+        out.push(("Other open", "", other));
+    }
+    out
 }

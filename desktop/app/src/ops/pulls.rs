@@ -1,5 +1,6 @@
-// The Pull requests page: `Nav` lists the open chat's repository's open ones in the sidebar, in three groups (waiting for
-// my review, mine, all), and the page beside it shows the chosen one's description, checks, reviews, files and commits.
+// The Pull requests page: `Nav` lists the open chat's repository's open ones in the sidebar, in groups (waiting for my
+// review, mine, the others). The page beside it shows the chosen one's description, checks, reviews, files and
+// commits.
 use crate::theme::kit::Tip as _;
 use gpui_kit::component::text::TextView;
 use gpui_kit::prelude::*;

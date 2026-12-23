@@ -220,8 +220,9 @@ button, and it asks once, with a warning for production. The row's menu has Depl
 a deploy runs the row shows its step and how long it has taken, read every 10 s, and the log of one started here stands
 below, polled every 3 s. An app switch shows when the repo has several. Desktop: `desktop/app/src/ops/deploy.rs`.
 
-**Pull requests** lists the open ones in the sidebar in three groups: waiting for my review, mine and all open. A row shows
-checks and review state, and a button for the chat that made the PR. The page beside the list shows the chosen one: its
+**Pull requests** lists the open ones in the sidebar: waiting for my review, mine, and Other open with those in neither,
+left out when there are none (the phone lists all open there). A row shows checks and review state, and a button for the
+chat that made the PR. The page beside the list shows the chosen one: its
 description, checks (failed first), reviews, files and commits, seven of each until Show all, and Open on GitHub. A `gh`
 setup error shows its fix there. Approve, request changes, comment, merge, check out and the review findings' Fix and
 Dismiss are on the phone only.
