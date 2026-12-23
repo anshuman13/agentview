@@ -62,3 +62,42 @@ pub fn asked(tool: &str, input: &Value) -> String {
 pub fn sends_on_click(questions: &[PendingQuestion]) -> bool {
     matches!(questions, [q] if !q.multi_select)
 }
+
+// The header, the line of the running turn and a little of the chat stay over a plan's card.
+const OVER: f32 = 144.;
+// The chat box with nothing typed and the status bar, under the card.
+const UNDER: f32 = 150.;
+const LEAST: f32 = 48.;
+
+// The most of a plan its card can show, in a window of height `window`: `top` and `height` are the card's, `shown` is what
+// it shows of the plan now. The card stands on the box, so it grows upwards. When the box or a line grew and the card is too
+// high up, it gets smaller again.
+pub fn plan_room(window: f32, top: f32, height: f32, shown: f32) -> f32 {
+    let most = window - OVER - UNDER - (height - shown);
+    (shown + top - OVER).min(most).max(LEAST)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_plan_fills_the_window_and_leaves_the_box_in_view() {
+        // A plan of `long` in a chat with `over` above the card, `under` below it and 109 of card around it.
+        let settled = |window: f32, long: f32, over: f32, under: f32| {
+            let mut most = 240.;
+            for _ in 0..60 {
+                let shown = f32::min(long, most);
+                let height = shown + 109.;
+                let top = f32::max(over, window - under - height);
+                most = plan_room(window, top, height, shown);
+            }
+            most
+        };
+        assert_eq!(settled(900., 1200., 104., 155.), 492.);
+        assert_eq!(settled(500., 1200., 104., 155.), 92.);
+        // Ten lines are typed in the box.
+        assert_eq!(settled(900., 1200., 104., 335.), 312.);
+        assert!(settled(900., 60., 104., 155.) >= 60.);
+    }
+}

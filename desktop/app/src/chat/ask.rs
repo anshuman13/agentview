@@ -6,7 +6,8 @@ use gpui_kit::component::{ElementExt, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::pending::{Picks, answers, asked, pick, sends_on_click};
+use super::build::PANEL_W;
+use super::pending::{Picks, answers, asked, pick, plan_room, sends_on_click};
 use super::timeline;
 use crate::protocol::{ClientMessage, PendingOption, PendingQuestion, PendingRequest};
 use crate::store::Store;
@@ -16,6 +17,8 @@ use crate::theme::{Colors, Theme, tokens};
 const LINE_H: Pixels = px(18.);
 // What shows of a command before Show all: 8 lines.
 const SHORT: Pixels = px(144.);
+// The most of a plan where its card has no room of its own: in a row of the running line or in the build's list.
+const PLAN_H: Pixels = px(240.);
 
 pub struct AskCard {
     store: Entity<Store>,
@@ -36,6 +39,9 @@ pub struct AskCard {
     // The command has more than 8 lines, and Show all was clicked.
     long: bool,
     whole: bool,
+    // The plan's scroll place, and the most of it that shows.
+    scroll: ScrollHandle,
+    room: Pixels,
     // An answer is on its way, and why the last one did not arrive.
     sent: bool,
     failed: Option<String>,
@@ -89,6 +95,8 @@ impl AskCard {
             denying: false,
             long: false,
             whole: false,
+            scroll: ScrollHandle::new(),
+            room: PLAN_H,
             sent: false,
             failed: None,
             _subs: subs,
@@ -228,10 +236,35 @@ impl AskCard {
         cx.notify();
     }
 
+    // The plan takes the height the window has left, which is known once the card has its place over the box.
+    fn fit(&mut self, card: Bounds<Pixels>, window: &Window, cx: &mut Context<Self>) {
+        let alone = self.store.read(cx).chat_id() == self.chat && card.size.width > px(PANEL_W);
+        let room = if alone {
+            let shown = self.scroll.bounds().size.height;
+            let window = window.viewport_size().height;
+            px(plan_room(
+                window.into(),
+                card.top().into(),
+                card.size.height.into(),
+                shown.into(),
+            ))
+        } else {
+            PLAN_H
+        };
+        if (room - self.room).abs() >= px(1.) {
+            self.room = room;
+            cx.notify();
+        }
+    }
+
+    fn is_plan(&self) -> bool {
+        matches!(&self.request, PendingRequest::Permission { tool_name, .. } if tool_name == "ExitPlanMode")
+    }
+
     // What it asks to do: a plan scrolls, anything else shows 8 lines until Show all.
     fn asked(&self, id: &str, text: String, plan: bool, window: &Window, c: &Colors, cx: &mut Context<Self>) -> Div {
         let most = match (plan, self.whole) {
-            (true, _) => px(240.),
+            (true, _) => self.room,
             (false, true) => window.viewport_size().height * 0.4,
             (false, false) => SHORT,
         };
@@ -262,7 +295,7 @@ impl AskCard {
             .id(ElementId::Name(format!("asked-{id}").into()))
             .max_h(most)
             .map(|d| match plan || self.whole {
-                true => d.overflow_y_scroll(),
+                true => d.overflow_y_scroll().track_scroll(&self.scroll),
                 false => d.overflow_hidden(),
             })
             .child(text);
@@ -472,6 +505,14 @@ impl Render for AskCard {
             .text_size(tokens::TEXT_BODY)
             .children(body)
             .children(self.failed.clone().map(|e| super::note(e, c.err)))
+            .when(self.is_plan(), |d| {
+                let this = cx.entity().downgrade();
+                d.relative().on_prepaint(move |b, window, cx| {
+                    window.defer(cx, move |window, cx| {
+                        let _ = this.update(cx, |a, cx| a.fit(b, window, cx));
+                    });
+                })
+            })
     }
 }
 
