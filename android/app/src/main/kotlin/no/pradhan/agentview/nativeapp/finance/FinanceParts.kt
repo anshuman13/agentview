@@ -42,12 +42,21 @@ internal val DIGITS = TextStyle(fontFeatureSettings = "tnum")
 // An amount in NOK. Every amount on Finance is in NOK unless it names another currency.
 internal fun kroner(n: Double): String = NumberFormat.getIntegerInstance(NB).format(Math.round(n))
 
+// The same amount with its currency.
+internal fun nokText(n: Double): String = "${kroner(n)} NOK"
+
 // A change always carries its sign, because colour alone does not say which way it went.
 internal fun signedKroner(n: Double): String {
     val whole = Math.round(n).toDouble()
     val sign = if (whole > 0) "+" else if (whole < 0) "-" else ""
     return sign + kroner(abs(whole))
 }
+
+// The colour of a gain or loss; none, or zero, is plain text.
+@Composable
+internal fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg
+    n > 0 -> av.gain
+    else -> av.loss }
 
 // "2 Dec", with the year when it is not this one.
 internal fun dayText(day: String, today: String): String = runCatching {

@@ -41,11 +41,6 @@ private fun whenText(
 ).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.ENGLISH))
 
 @Composable
-private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg
-    n > 0 -> av.gain
-    else -> av.loss }
-
-@Composable
 fun VixTerm(market: MarketData) {
     val term = vixTerm(market.gauges, market.closes)
     Column {

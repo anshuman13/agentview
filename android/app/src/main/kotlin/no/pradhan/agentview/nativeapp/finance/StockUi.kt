@@ -77,7 +77,6 @@ private fun num(n: Double): String = NumberFormat.getNumberInstance(NB).apply {
 private fun sign(n: Double) = "${if (n > 0) "+" else ""}${num(n)}"
 private fun pct(n: Double?) = if (n == null) "-" else "${sign(n)}%"
 private fun plainPct(n: Double?) = if (n == null) "-" else "${num(n)}%"
-private fun nok(n: Double) = "${NumberFormat.getIntegerInstance(NB).format(Math.round(n))} NOK"
 private fun qty(n: Double) = NumberFormat.getNumberInstance(NB).apply { maximumFractionDigits = QTY_DECIMALS }.format(n)
 private val LONG_DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
 private fun longDay(day: String) = runCatching { LocalDate.parse(day).format(LONG_DAY) }.getOrDefault(day)
@@ -94,11 +93,6 @@ private fun time(
 ) = Instant.ofEpochMilli(
     t
 ).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.ENGLISH))
-
-@Composable
-private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg
-    n > 0 -> av.gain
-    else -> av.loss }
 
 @Composable
 fun StockScreen(
@@ -330,11 +324,11 @@ private fun KeyBlock(k: KeyNumbers, currency: String) {
                 ),
                 k.position?.let { p ->
                     val gain = p.gainNok?.let { g ->
-                        "${if (g > 0) "+" else ""}${nok(g)}${p.gainPct?.let { " (${pct(it)})" } ?: ""}"
+                        "${if (g > 0) "+" else ""}${nokText(g)}${p.gainPct?.let { " (${pct(it)})" } ?: ""}"
                     }
                     KeyValueItem(
                         "My position",
-                        listOfNotNull(p.valueNok?.let(::nok), "${qty(p.quantity)} shares", gain).joinToString(", ")
+                        listOfNotNull(p.valueNok?.let(::nokText), "${qty(p.quantity)} shares", gain).joinToString(", ")
                     )
                 },
             )

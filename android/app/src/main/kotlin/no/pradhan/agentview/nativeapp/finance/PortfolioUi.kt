@@ -48,8 +48,7 @@ private const val REBASE_START = 100
 // The Portfolio tab, and the allocation and returns of its Holdings page.
 private val NB = Locale.forLanguageTag("nb-NO")
 private val tnum = TextStyle(fontFeatureSettings = "tnum")
-private fun nok(n: Double) = "${NumberFormat.getIntegerInstance(NB).format(Math.round(n))} NOK"
-private fun signedNok(n: Double) = "${if (n > 0) "+" else ""}${nok(n)}"
+private fun signedNok(n: Double) = "${if (n > 0) "+" else ""}${nokText(n)}"
 private fun one(n: Double): String = NumberFormat.getNumberInstance(NB).apply { maximumFractionDigits = 1 }.format(n)
 private val SOURCE_LABEL = mapOf(
     "twr" to "Time-weighted return, deposits excluded",
@@ -57,11 +56,6 @@ private val SOURCE_LABEL = mapOf(
 )
 
 fun localDay(now: Long): String = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate().toString()
-
-@Composable
-private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg
-    n > 0 -> av.gain
-    else -> av.loss }
 
 // What the Portfolio tab and its pages read. While mine is false no amount is shown.
 internal class PortfolioView(
@@ -110,7 +104,7 @@ private fun ValueOverTime(data: FinanceData, today: String) {
         Column(Modifier.padding(horizontal = Tokens.listPad)) {
             LineChart(
                 listOf(ChartSeries("value", color = chartColor(0), points = line)),
-                ::nok,
+                ::nokText,
                 "Total value in NOK, $range"
             )
         }
@@ -212,14 +206,14 @@ fun Allocation(data: FinanceData, market: MarketData?, modifier: Modifier = Modi
     val first = splits.firstOrNull() ?: return
     val pad = Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4)
     Column(modifier.fillMaxWidth()) {
-        ShareBar(first.label, first.rows, ::nok, pad, min = 1)
+        ShareBar(first.label, first.rows, ::nokText, pad, min = 1)
         splits.drop(1).forEach { sp ->
             SettingsRow(
                 sp.label,
                 hint = "${sp.rows.size} ${sp.noun}",
                 onClick = { open = sp.label.takeIf { it != open } }
             )
-            if (open == sp.label) ShareBar(sp.label, sp.rows, ::nok, pad, min = 1)
+            if (open == sp.label) ShareBar(sp.label, sp.rows, ::nokText, pad, min = 1)
         }
     }
 }
@@ -271,13 +265,13 @@ fun Returns(hub: Hub, data: FinanceData, now: Long, modifier: Modifier = Modifie
                     tone = statTone(unrealised)
                 )
             }
-            StatTile("Tax estimate", nok(tax.taxNok), note = tax.note.ifEmpty { null })
+            StatTile("Tax estimate", nokText(tax.taxNok), note = tax.note.ifEmpty { null })
         }
         SectionHeader("Gain per holding")
         Column(Modifier.padding(horizontal = Tokens.listPad)) {
             BarChart(
                 gains.map { BarRow(it.symbol.ifEmpty { it.name }, it.symbol.ifEmpty { it.name }, it.gainNok) },
-                ::nok,
+                ::nokText,
                 "Gain per holding in NOK"
             )
         }

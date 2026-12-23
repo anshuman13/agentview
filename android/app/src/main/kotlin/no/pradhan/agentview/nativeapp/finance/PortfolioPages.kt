@@ -58,7 +58,6 @@ private const val TXN_PAGE = 100
 // The pages under Portfolio: accounts, holdings with their returns, transactions, and dividends and fees.
 private val NB = Locale.forLanguageTag("nb-NO")
 private val tnum = TextStyle(fontFeatureSettings = "tnum")
-private fun nok(n: Double) = "${NumberFormat.getIntegerInstance(NB).format(Math.round(n))} NOK"
 private fun pct(share: Double) = "${Math.round(share * HUNDRED)}%"
 private fun qty(n: Double) = NumberFormat.getNumberInstance(NB).apply { maximumFractionDigits = QTY_DECIMALS }.format(n)
 private fun money(n: Double, currency: String) = "${NumberFormat.getNumberInstance(
@@ -79,11 +78,6 @@ private fun errorTime(t: Long) = Instant.ofEpochMilli(
     t
 ).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.ENGLISH))
 private val SORT_LABEL = mapOf("value" to "Value", "gain" to "Gain", "weight" to "Weight")
-
-@Composable
-private fun signedColor(n: Double?) = when { n == null || n == 0.0 -> av.fg
-    n > 0 -> av.gain
-    else -> av.loss }
 
 @Composable
 internal fun PortfolioList(
@@ -124,7 +118,7 @@ internal fun PortfolioList(
 private fun LazyListScope.accounts(data: FinanceData, mine: Boolean, now: Long) {
     val shares = summary(data).byAccount.associateBy { it.key }
     lazyGroup(data.accounts, { "account:${it.id}" }) { a ->
-        val value = if (mine) shares[a.id]?.let { nok(it.valueNok) } ?: "No holdings" else null
+        val value = if (mine) shares[a.id]?.let { nokText(it.valueNok) } ?: "No holdings" else null
         AccountRow(a, value, now)
     }
 }
@@ -180,7 +174,7 @@ private fun LazyListScope.holdings(
             fitState = true,
             menu = factsMenu(
                 "${qty(r.quantity)} held",
-                r.costNok?.let { "cost ${nok(it)}" },
+                r.costNok?.let { "cost ${nokText(it)}" },
                 r.weight?.let { "weight ${pct(it)}" }
             ),
             state = { HoldingValue(r, sort == "weight") },
@@ -193,16 +187,16 @@ private fun LazyListScope.holdings(
 private fun HoldingValue(r: HoldingRow, byWeight: Boolean) {
     Column(horizontalAlignment = Alignment.End) {
         Text(
-            if (r.valueNok == null) money(r.valueLocal, r.currency) else nok(r.valueNok),
+            if (r.valueNok == null) money(r.valueLocal, r.currency) else nokText(r.valueNok),
             style = Type.subheadline.merge(tnum),
             color = av.fg
         )
         val pctText = r.gainPct?.let { " ${plus(it)}${Math.round(it)}%" } ?: ""
-        val gain = r.gainNok?.let { g -> plus(g) + nok(g) + pctText }
+        val gain = r.gainNok?.let { g -> plus(g) + nokText(g) + pctText }
         Text(
             (if (byWeight) r.weight?.let { pct(it) } else gain) ?: "-",
             style = Type.caption.merge(tnum),
-            color = if (byWeight) av.fgMuted else signedColor(r.gainNok)
+            color = if (byWeight) av.fgMuted else tone(r.gainNok)
         )
     }
 }
@@ -252,7 +246,7 @@ private fun LazyListScope.transactions(
                 Column(horizontalAlignment = Alignment.End) {
                     Text(money(t.amount, t.currency), style = Type.subheadline.merge(tnum), color = av.fg)
                     t.amountNok?.takeIf { t.currency != "NOK" }?.let {
-                        Text(nok(it), style = Type.caption.merge(tnum), color = signedColor(it))
+                        Text(nokText(it), style = Type.caption.merge(tnum), color = tone(it))
                     }
                 }
             },
@@ -352,10 +346,10 @@ private fun LazyListScope.dividendsFees(data: FinanceData) {
     lazyGroup(df.years, { "year:${it.year}" }) { y ->
         ListRow(
             y.year,
-            "Tax ${nok(y.taxNok)} · Fees ${nok(y.feesNok)}",
+            "Tax ${nokText(y.taxNok)} · Fees ${nokText(y.feesNok)}",
             fitState = true,
-            menu = factsMenu("Interest ${nok(y.interestNok)}"),
-            state = { Text(nok(y.dividendsNok), style = Type.subheadline.merge(tnum), color = av.fg) }
+            menu = factsMenu("Interest ${nokText(y.interestNok)}"),
+            state = { Text(nokText(y.dividendsNok), style = Type.subheadline.merge(tnum), color = av.fg) }
         )
     }
     if (df.byInstrument.isEmpty()) return
@@ -366,7 +360,7 @@ private fun LazyListScope.dividendsFees(data: FinanceData) {
             "${d.count} ${if (d.count == 1) "payment" else "payments"} · last ${d.lastDate}",
             fitState = true,
             menu = factsMenu(d.symbol.takeIf { d.name.isNotEmpty() }),
-            state = { Text(nok(d.dividendsNok), style = Type.subheadline.merge(tnum), color = av.fg) }
+            state = { Text(nokText(d.dividendsNok), style = Type.subheadline.merge(tnum), color = av.fg) }
         )
     }
 }

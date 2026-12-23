@@ -96,11 +96,6 @@ data class InstrumentPage(
 fun parseInstrument(body: String): InstrumentPage = protocolJson.decodeFromString(InstrumentPage.serializer(), body)
 
 @Composable
-private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg
-    n > 0 -> av.gain
-    else -> av.loss }
-
-@Composable
 fun DetailScreen(
     hub: Hub,
     symbol: String,
