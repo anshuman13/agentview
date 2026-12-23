@@ -3,7 +3,8 @@
 //   AGENTVIEW_BRIDGE_PORT=<bridge> bun scripts/desktop-energy.ts <dir> <server> [state]...
 // States: idle, hidden, minimised, inactive (both with three chats running), running, streaming, and `as-is`, which
 // samples the app as it stands (a terminal opened by hand). A row says when macOS did not draw the window.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
+import { copyPid, cpuSeconds } from './desktopCopy';
 
 const [dir = '', server = '', ...asked] = process.argv.slice(2);
 const port = Number(process.env.AGENTVIEW_BRIDGE_PORT);
@@ -30,7 +31,7 @@ if (
   );
   process.exit(2);
 }
-const pid = readFileSync(`${dir}/pids`, 'utf8').trim().split('\n').at(-1) ?? '';
+const pid = copyPid(dir);
 
 const post = async (url: string, body = '') => {
   const res = await fetch(url, {
@@ -45,13 +46,6 @@ const post = async (url: string, body = '') => {
 const bridge = (route: string, body = '') => post(`http://127.0.0.1:${port}/${route}`, body);
 type Win = { active: boolean; visible: boolean };
 const win = async () => (JSON.parse(await bridge('state')) as { window: Win }).window;
-
-// CPU seconds used so far, from ps's [[dd-]hh:]mm:ss.cc: top's own percent has one decimal.
-const cpu = () => {
-  const time = Bun.spawnSync(['ps', '-o', 'time=', '-p', pid]).stdout.toString().trim();
-  if (!time) throw new Error(`no process ${pid}`);
-  return time.split(/[-:]/).reduce((sum, part) => sum * 60 + Number(part), 0);
-};
 
 // The second sample of top covers the time between the two: power and idle wakeups.
 async function top() {
@@ -71,9 +65,9 @@ for (const name of names) {
   await Bun.sleep(10_000);
   const before = await win();
   await bridge('frames');
-  const [t0, c0] = [performance.now(), cpu()];
+  const [t0, c0] = [performance.now(), cpuSeconds(pid)];
   const [first, second] = await top();
-  const pct = ((cpu() - c0) / (performance.now() - t0)) * 100_000;
+  const pct = ((cpuSeconds(pid) - c0) / (performance.now() - t0)) * 100_000;
   const f = JSON.parse(await bridge('frames')) as {
     frames: number;
     seconds: number;

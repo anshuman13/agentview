@@ -3,7 +3,9 @@
 // after, and a locked screen is reported, since macOS draws no windows then. The window is raised for each page only when
 // nobody has used the Mac for a minute.
 //   AGENTVIEW_BRIDGE_PORT=<bridge> bun scripts/desktop-idle.ts <dir> home tasks usage
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
+import { call as callBridge } from './desktopBridge';
+import { copyPid, cpuSeconds } from './desktopCopy';
 
 const [dir = '', ...pages] = process.argv.slice(2);
 const port = Number(process.env.AGENTVIEW_BRIDGE_PORT);
@@ -11,26 +13,10 @@ if (!existsSync(`${dir}/pids`) || !pages.length || !port || port === 7778) {
   console.error('usage: AGENTVIEW_BRIDGE_PORT=<test copy, not 7778> desktop-idle.ts <dir> <page>...');
   process.exit(2);
 }
-const pid = readFileSync(`${dir}/pids`, 'utf8').trim().split('\n').at(-1) ?? '';
+const pid = copyPid(dir);
 
-const call = async (route: string, body = '') => {
-  const res = await fetch(`http://127.0.0.1:${port}/${route}`, {
-    method: 'POST',
-    body,
-    signal: AbortSignal.timeout(30_000),
-  });
-  const text = await res.text();
-  if (!res.ok) throw new Error(`${route}: ${text}`);
-  return text;
-};
+const call = (route: string, body = '') => callBridge(port, route, body);
 const state = async () => JSON.parse(await call('state')) as { page: string; window: { active: boolean } };
-
-// CPU seconds used so far, from ps's [[dd-]hh:]mm:ss.cc.
-const cpu = () => {
-  const time = Bun.spawnSync(['ps', '-o', 'time=', '-p', pid]).stdout.toString().trim();
-  if (!time) throw new Error(`no process ${pid}`);
-  return time.split(/[-:]/).reduce((sum, part) => sum * 60 + Number(part), 0);
-};
 
 const locked = () =>
   /"CGSSessionScreenIsLocked"\s*=\s*Yes/.test(
@@ -67,10 +53,10 @@ for (const page of pages) {
     continue;
   }
   await call('frames');
-  const [t0, c0] = [performance.now(), cpu()];
+  const [t0, c0] = [performance.now(), cpuSeconds(pid)];
   await Bun.sleep(30_000);
   const { frames } = JSON.parse(await call('frames')) as { frames: number };
-  const pct = ((cpu() - c0) / (performance.now() - t0)) * 100_000;
+  const pct = ((cpuSeconds(pid) - c0) / (performance.now() - t0)) * 100_000;
   const active = before.window.active && (await state()).window.active;
   const shown = locked() ? 'not drawn, screen locked' : frames;
   console.log(`| ${page} | ${shown} | ${pct.toFixed(2)} | ${active ? 'yes' : 'no'} |`);

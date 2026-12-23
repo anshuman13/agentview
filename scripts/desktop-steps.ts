@@ -8,7 +8,9 @@
 // The long chat needs `--stub=URL --large`; its last column is the CPU per piece of text that streams in, 20 a second, with its frame.
 //   AGENTVIEW_BRIDGE_PORT=<bridge> bun scripts/desktop-steps.ts <dir> [--hub=URL] [--stub=URL] [--times=5] tasks tasks+week wiki+review
 import { dlopen, FFIType, ptr } from 'bun:ffi';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
+import { call as callBridge } from './desktopBridge';
+import { copyPid } from './desktopCopy';
 
 const [dir = '', ...rest] = process.argv.slice(2);
 const hub = rest.find((v) => v.startsWith('--hub='))?.slice(6);
@@ -22,18 +24,9 @@ if (!existsSync(`${dir}/pids`) || !views.length || !port || !(times > 0) || port
   );
   process.exit(2);
 }
-const pid = readFileSync(`${dir}/pids`, 'utf8').trim().split('\n').at(-1) ?? '';
+const pid = copyPid(dir);
 
-const call = async (route: string, body = '') => {
-  const res = await fetch(`http://127.0.0.1:${port}/${route}`, {
-    method: 'POST',
-    body,
-    signal: AbortSignal.timeout(30_000),
-  });
-  const text = await res.text();
-  if (!res.ok) throw new Error(`${route}: ${text}`);
-  return text;
-};
+const call = (route: string, body = '') => callBridge(port, route, body);
 // `ps` counts in steps of 10 ms, so this asks the kernel, which counts in ticks of the Mac's clock.
 const lib = dlopen('libSystem.B.dylib', {
   proc_pid_rusage: { args: [FFIType.i32, FFIType.i32, FFIType.ptr], returns: FFIType.i32 },

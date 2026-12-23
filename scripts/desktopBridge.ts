@@ -1,4 +1,4 @@
-// What scripts/desktop.ts and scripts/shots.ts share: the bridge's words and one call to it.
+// What the scripts that talk to the desktop app share: the bridge's words and one call to it.
 
 // Splits a step as a shell would: spaces part words, quotes keep them together.
 export function words(text: string): string[] {
