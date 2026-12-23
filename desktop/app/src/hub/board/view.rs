@@ -497,25 +497,39 @@ impl Board {
                             .on_click(cx.listener(|b, _, window, cx| b.close_sheet(window, cx))),
                     ),
             )
+            // In a low window the card scrolls, and Drop and Delete stay in reach.
             .child(
                 div()
-                    .text_size(tokens::TEXT_HEADLINE)
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(Input::new(&self.title.input).appearance(false)),
+                    .id("sheet-body")
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .restrict_scroll_to_axis()
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(tokens::SPACE_16)
+                            .child(
+                                div()
+                                    .text_size(tokens::TEXT_HEADLINE)
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .child(Input::new(&self.title.input).appearance(false)),
+                            )
+                            .children(title_line)
+                            .child(kit::group(
+                                kit::section("Column", &c),
+                                div().flex().flex_wrap().gap(tokens::SPACE_6).children(moves),
+                            ))
+                            .child(kit::group(
+                                kit::section("Priority", &c),
+                                div().flex().child(kit::segmented(prio, &c)),
+                            ))
+                            .when(!fact_rows.is_empty(), |d| {
+                                d.child(kit::list(fact_rows, tokens::SPACE_12, &c).bg(c.surf_bg))
+                            }),
+                    ),
             )
-            .children(title_line)
-            .child(kit::group(
-                kit::section("Column", &c),
-                div().flex().flex_wrap().gap(tokens::SPACE_6).children(moves),
-            ))
-            .child(kit::group(
-                kit::section("Priority", &c),
-                div().flex().child(kit::segmented(prio, &c)),
-            ))
-            .when(!fact_rows.is_empty(), |d| {
-                d.child(kit::list(fact_rows, tokens::SPACE_12, &c).bg(c.surf_bg))
-            })
-            .child(div().flex_1())
             .child(
                 div()
                     .flex()
