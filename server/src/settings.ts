@@ -147,7 +147,10 @@ export async function saveSettings(s: Settings) {
       throw new Error(`${SETTINGS_FILE} does not parse; fix or remove it before saving settings`);
     }
   }
-  await writeJson(SETTINGS_FILE, s, { pretty: true });
+  // Left out while it is the default, so a saved file does not hold back a later default.
+  const { buildEngine, ...rest } = s;
+  const engine = buildEngine === EMPTY_SETTINGS.buildEngine ? {} : { buildEngine };
+  await writeJson(SETTINGS_FILE, { ...rest, ...engine }, { pretty: true });
 }
 
 export const ownerName = () => loadSettings().owner || 'the owner';

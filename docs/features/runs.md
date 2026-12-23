@@ -128,7 +128,7 @@ takes one `PlanAct`: `choose`, `change`, `notes` or `approve` with the `rev` on 
 ### Build on the engine
 
 A Claude chat runs its builds beside itself: no child row, no `/clear`, and no turn of the chat's agent. Codex, OpenRouter and unattended chats keep the build loop
-described above, and so does a chat until a build that runs in it has ended, also over a restart. `buildEngine: false` turns the engine off.
+described above, and so does a chat until a build that runs in it has ended, also over a restart. `buildEngine: false` turns the engine off. Settings are saved without the line while it is the default.
 
 - `/build <request>` asks the chat for a plan, and Build all starts it. With `auto` the plan is approved as it is written and starts at once. `until` and `helpers` are kept with the plan.
 - `/build <spec>` typed by you starts that spec and approves its check command. When the agent starts a spec with `start_build`, or the command changes later, the build asks before it runs one.
