@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex
 
 import kotlinx.serialization.Serializable
+import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.net.Writes
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import java.time.Instant
@@ -35,6 +36,15 @@ fun addCheck(text: String, label: String): String {
     if (last < 0) return "$text${if (text.isNotEmpty() && !text.endsWith("\n")) "\n" else ""}- [ ] $line"
     lines.add(last + 1, "- [ ] $line")
     return lines.joinToString("\n")
+}
+
+// Where a reply without a draft is written: the hub posts to a Slack thread, a mail is answered in its own app.
+enum class ReplyPlace { Here, Thread, None }
+
+fun replyPlace(r: Row) = when {
+    safeHref(r.sourceUrl) == null -> ReplyPlace.None
+    r.source == "slack" && (r.status == "open" || r.status == "suggested") -> ReplyPlace.Here
+    else -> ReplyPlace.Thread
 }
 
 @Serializable class SentReply(val status: String = "", val url: String? = null)

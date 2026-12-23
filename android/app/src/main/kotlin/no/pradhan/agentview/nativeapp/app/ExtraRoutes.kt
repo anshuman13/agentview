@@ -1,37 +1,46 @@
 package no.pradhan.agentview.nativeapp.app
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
 import no.pradhan.agentview.nativeapp.app.hub.review
 import no.pradhan.agentview.nativeapp.codex.CodexOps
 import no.pradhan.agentview.nativeapp.codex.CodexState
-import no.pradhan.agentview.nativeapp.codex.PERSONAL
+import no.pradhan.agentview.nativeapp.codex.PageAsk
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
-import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.jobName
 import no.pradhan.agentview.nativeapp.codex.jobs.JobPageView
 import no.pradhan.agentview.nativeapp.codex.jobs.RoutineNav
 import no.pradhan.agentview.nativeapp.codex.jobs.RoutinesPage
+import no.pradhan.agentview.nativeapp.codex.meetings.GoneMeeting
+import no.pradhan.agentview.nativeapp.codex.meetings.MEETING_SEARCH
+import no.pradhan.agentview.nativeapp.codex.meetings.MeetingCtx
+import no.pradhan.agentview.nativeapp.codex.meetings.MeetingMoves
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingPage
+import no.pradhan.agentview.nativeapp.codex.meetings.MeetingRoutes
+import no.pradhan.agentview.nativeapp.codex.meetings.MeetingSearchPage
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingsListPage
+import no.pradhan.agentview.nativeapp.codex.meetings.PersonDoes
 import no.pradhan.agentview.nativeapp.codex.meetings.PersonPage
 import no.pradhan.agentview.nativeapp.codex.meetings.SeriesPage
-import no.pradhan.agentview.nativeapp.codex.meetings.newNotes
 import no.pradhan.agentview.nativeapp.codex.overview.saidOf
 import no.pradhan.agentview.nativeapp.codex.overview.saidRoute
+import no.pradhan.agentview.nativeapp.codex.wiki.LibraryNav
+import no.pradhan.agentview.nativeapp.codex.wiki.LibrarySheets
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewListPage
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewNav
 import no.pradhan.agentview.nativeapp.codex.wiki.WikiIndexPage
 import no.pradhan.agentview.nativeapp.codex.wiki.WikiPageView
 import no.pradhan.agentview.nativeapp.codex.wiki.proposalProfile
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.PageHeader
 
 // The pages the Codex tab shows beyond Overview, Tasks and Board: Meetings, Wiki and Jobs with the pages under them.
 // Meetings, Wiki and Jobs are tab roots, passed as the page value. A pushed route is "meeting:<key>" (ending in #notes
@@ -48,9 +57,8 @@ private fun keyOf(route: String) = route.substringAfter(':')
 
 fun routeTitle(route: String, st: CodexState): String = when {
     route == "meetings" -> "Meetings"
+    route == MEETING_SEARCH -> "Search"
     route.startsWith("meeting:") -> "Meeting"
-    route.startsWith("person:") -> "Person"
-    route.startsWith("series:") -> "Series"
     route == "review" -> "Review"
     route == "wiki" || route.startsWith("wiki:") -> "Library"
     route == "jobs" -> "Routines"
@@ -72,6 +80,13 @@ fun claimRoute(f: Row): String = (
     }?.let { "wiki:${f.profile}:$it" } ?: MEMORY_ROUTE
     ) + "#${f.id}"
 
+private fun meetingRoutes(push: (String) -> Unit) = MeetingRoutes(
+    { push("meeting:${it.key}") },
+    { push("meeting:${it.key}#notes") },
+    { m, words -> push(saidRoute(m.key, words)) },
+    { push("person:$it") }
+)
+
 @Composable
 fun ExtraContent(
     route: String,
@@ -91,6 +106,7 @@ fun ExtraContent(
     val wikiRoute = route.substringBefore('#')
     val anchor = route.substringAfter('#', "").ifEmpty { null }
     val openMeeting = { m: Row -> push("meeting:${m.key}") }
+    val to = MeetingMoves(pop, openMeeting, { push("person:$it") }, { push("series:$it") }, onTask)
     val scope = rememberCoroutineScope()
     val openChat: (String) -> Unit = { id ->
         scope.launch {
@@ -98,35 +114,28 @@ fun ExtraContent(
         }
     }
     when {
-        route == "meetings" -> MeetingsListPage(hub, st, profile, now, chips, onChip, {
-            push("meeting:${it.key}#notes")
-        }, openMeeting, { m, q -> push(saidRoute(m.key, q)) })
+        route == "meetings" -> MeetingsListPage(hub, st, profile, now, meetingRoutes(push))
+        route == MEETING_SEARCH ->
+            MeetingSearchPage(hub, st, profile, now, chips, onChip, meetingRoutes(push))
         route.startsWith("meeting:") -> {
             val m = st.meetings.firstOrNull { it.key == keyOf(wikiRoute) && !it.deleted }
             if (m == null) {
-                EmptyState("This meeting is gone", icon = "calendar", small = false, action = {
-                    Button("Back", pop, size = ButtonSize.Sm)
-                })
+                GoneMeeting(pop)
             } else {
+                val toNotes = {
+                    pop()
+                    push(wikiRoute)
+                }
                 MeetingPage(
-                    hub, st, m, now, actions, ops, openMeeting, {
-                        push("person:$it")
-                    }, { push("series:$it") }, onTask,
-                    if (anchor == "notes") {
-                        (
-                            {
-                                pop()
-                                push(wikiRoute)
-                            }
-                            )
-                    } else {
-                        null
-                    },
+                    MeetingCtx(hub, st, m, now, actions, ops, to),
+                    toNotes.takeIf { anchor == "notes" },
                     saidOf(route)
                 )
             }
         }
-        route.startsWith("series:") -> SeriesPage(hub, st, key, now, actions, openMeeting)
+        route.startsWith("series:") -> SeriesPage(hub, st, key, now, to) { m ->
+            MeetingCtx(hub, st, m, now, actions, ops, to)
+        }
         route == "review" -> ReviewListPage(
             st,
             profile,
@@ -136,23 +145,22 @@ fun ExtraContent(
             hub.readOnly,
             ReviewNav(pop, { f -> push(claimRoute(f)) }, openChat)
         )
-        route.startsWith(
-            "person:"
-        ) -> PersonPage(hub, st, key, now, actions, ops, openMeeting, { f -> push(claimRoute(f)) }, onTask) {
-            push("meeting:${it.key}#notes")
-        }
-        route == "wiki" -> WikiIndexPage(
-            st, profile, now, actions, hub.readOnly, {
-                push("wiki:${it.key}")
-            }, { f -> push(claimRoute(f)) }, { push("review") },
-            if (hub.readOnly) null else ({ text -> hub.askCodex(text, proposalProfile(null, profile)) })
+        route.startsWith("person:") -> PersonPage(
+            hub,
+            st,
+            key,
+            now,
+            PersonDoes(actions, ops, { push(claimRoute(it)) }) { push("meeting:${it.key}#notes") },
+            to
         )
+        route == "wiki" -> LibraryPage(hub, st, profile, now, actions, push)
         route.startsWith("wiki:") -> {
             val p = st.pages.firstOrNull { it.key == keyOf(wikiRoute) && !it.deleted }
             if (p == null) {
-                EmptyState("This page is gone", icon = "book", small = false, action = {
-                    Button("Back", pop, size = ButtonSize.Sm)
-                })
+                Column {
+                    PageHeader("Library", pop)
+                    EmptyState("This page is gone", small = false)
+                }
             } else {
                 WikiPageView(
                     st, p, profile, now, actions, ops.review, { push("review") }, pop, openChat, anchor,
@@ -183,9 +191,7 @@ fun ExtraContent(
         else -> {
             val j = st.jobs.firstOrNull { it.key == key && !it.deleted }
             if (j == null) {
-                EmptyState("This routine is gone", icon = "history", small = false, action = {
-                    Button("Back", pop, size = ButtonSize.Sm)
-                })
+                EmptyState("This routine is gone", small = false)
             } else {
                 JobPageView(hub, st, j, now, actions, onTask)
             }
@@ -194,18 +200,43 @@ fun ExtraContent(
 }
 
 @Composable
-fun ExtraMenu(
-    route: String,
+private fun LibraryPage(
     hub: Hub,
+    st: CodexState,
     profile: String?,
     now: Long,
-    push: (String) -> Unit,
-    close: () -> Unit
+    actions: TaskActions,
+    push: (String) -> Unit
 ) {
-    if (route != "meetings") return
-    MenuItem("Take notes", "edit", {
+    val asked by hub.shell.pageAsk.collectAsStateWithLifecycle()
+    WikiIndexPage(
+        st,
+        profile,
+        now,
+        actions,
+        hub.readOnly,
+        LibraryNav(
+            { push("wiki:${it.key}") },
+            { push(claimRoute(it)) },
+            { push("review") },
+            if (hub.readOnly) null else ({ text -> hub.askCodex(text, proposalProfile(null, profile)) })
+        ),
+        LibrarySheets(asked) { hub.shell.pageAsk.value = it }
+    )
+}
+
+@Composable
+fun LibraryMenu(hub: Hub, push: (String) -> Unit, close: () -> Unit) {
+    val ask = { sheet: PageAsk ->
+        {
+            close()
+            hub.shell.pageAsk.value = sheet
+        }
+    }
+    MenuItem("Notes", "note", ask(PageAsk.Notes))
+    if (!hub.readOnly) MenuItem("Ask", "sparkle", ask(PageAsk.AskLibrary))
+    MenuItem("Review claims", "checklist", {
         close()
-        val row = newNotes(if (profile == PERSONAL) PERSONAL else WORK, now)
-        if (hub.codex.add(row)) push("meeting:${row.key}")
+        push("review")
     })
 }

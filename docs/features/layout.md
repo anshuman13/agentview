@@ -79,15 +79,19 @@ On the way back to Home, the meetings list and Search hub, the row you opened is
 
 ## Phone
 
-- **Tabs**: Codex, Chat, Sessions and More, which opens the More sheet. The Chat tab counts the requests that wait in the
-  chat on screen, and Sessions the other chats that are Done or need you (`appCounts` in `CountsLogic.kt`,
-  `shared/fixtures/counts.json`)
-- **More sheet**: Settings, Usage, Finance and MCP servers, then Files, Terminal, Source control and Pull requests, then
-  Travel, Sketches and Deploy under Other. A link that opens a page closes the sheet
-- **Bottom bar**: the tab bar is a floating pill with a filled pill on the selected tab. Empty and without the
-  keyboard the composer is one row: +, the text and the mic, with Stop while running. While you type the text has the full
-  width and grows to 6 lines, with +, the mic and Send (or Stop) under it; without the keyboard a draft shows 2 lines.
-  While you compose the tab bar slides away until the field is left empty; a draft keeps it hidden (`BottomBarLogic.kt`)
+- **Tabs**: Codex, Sessions and More, which opens the More sheet. Sessions counts the chats that are Done or need you,
+  without the one on screen (`appCounts` in `CountsLogic.kt`, `shared/fixtures/counts.json`). A chat has no tab: it opens
+  over the page it came from, and it and the pages over it have no tab bar (`barShown` in `BottomBarLogic.kt`)
+- **Back from a chat** (`ChatBack.kt`) goes to where it was opened from: Sessions, Home, Go through, another page, or the
+  chat before it when that opened it (the running line, a build's card, a new chat). From a notification, a widget or a
+  shortcut, and when the app starts again on a chat, it goes to Sessions. The swipe on the title and the line on top of a
+  build or side chat add no way back. A half-typed message stays
+- **More sheet**: Finance, Travel, Memory and Usage, then Files, Terminal, Source control and Pull requests. Show more adds
+  Sketches, MCP servers and Deploy, and Settings is the icon in the sheet's title (`app/Tabs.kt`). A link that opens a
+  page closes the sheet
+- **Bottom bar**: the tab bar is flat with a hairline above it, and the selected tab has the text's own colour. A chat has
+  the composer there. Empty and without the keyboard the composer is one row: +, the text and the mic, with Stop while running. While you type the text has the full
+  width and grows to 6 lines, with +, the mic and Send (or Stop) under it; without the keyboard a draft shows 2 lines
 - **The + menu** (`AddMenu.kt`) opens over the box and leaves the keyboard open: Camera, Photos, Files, Talk, Ask on the
   side, Connectors and Permission with its current value, which is picked in the menu. Connectors lists the chat's MCP
   servers with a switch that turns one off for this chat, and Manage opens the MCP page
@@ -95,12 +99,13 @@ On the way back to Home, the meetings list and Search hub, the row you opened is
   words appear in the text while you speak, and it listens through pauses until Stop or Send, a minute without a word or
   10 minutes. Cancel takes out only what was dictated, not what you typed meanwhile. Talk in the + menu is the same
   without Stop: Send ends it and marks the prompt as spoken
-- **Chat settings**, from the ring in the header or the chat's menu: Context, permission mode, model, effort, account,
-  output style, transcript view and Add folder. Add folder (Claude chats) lets Claude use a second folder, kept per
+- **Chat settings**, from the chat's menu or the ring in the header: the name (a tap renames), Context with its ring, the
+  plan's usage when it runs high, permission mode, model, effort, account, output style, transcript view, Add folder, the
+  Running sheet ("Agents · 3" or "Run"), Tools and Close chat, which stops the agent and keeps the chat in Sessions. Add folder (Claude chats) lets Claude use a second folder, kept per
   session in
   `~/.agentview/added-dirs.json`; each shows as a chip above the field with a close mark
-- **Page header**: Deploy, MCP Servers, Settings, Files, Source Control and Pull Requests have one header row: Back, the
-  title, a muted subtitle and at most one trailing control. Back, also the system back, returns to the tab open before
+- **Page header**: every page has one header row: Back, the title and at most two icons. A line under
+  the title shows only where a date matters, as on a trip or a pull request. Back, also the system back, returns to the tab open before
 - **Pull to refresh** syncs Home, Tasks, Meetings, the Library and Routines
 - **Scroll restore**: Back from a task or meeting returns the list to its place, per list and profile filter
 - **Row swipes**: a swipe acts when released at least 80 dp from where it started; a task's left swipe past 55% of the
@@ -131,7 +136,7 @@ The rules both clients or the server apply:
   and whether it failed. Your first message in a chat makes its entry; a chat with no entry, such as a scheduled job
   you never opened, is never unseen. The server works out `unseen` for open and saved chats and sends a `seen` message
   to every client when a mark changes (`server/src/host/seen.ts`). An open chat's own fields win over the saved ones.
-  A chat is seen when its transcript is on screen. The phone reports the chat on its Chat tab while the app is in front,
+  A chat is seen when its transcript is on screen. The phone reports the chat it shows while the app is in front,
   when it comes on screen and when a turn ends there (`app/hub/HubSeen.kt`). The desktop app reports it in the front
   window: when the chat opens, when you come back to it with a mark on it, and when a turn ends while you watch
   (`desktop/app/src/store/seen.rs`). Marking the chat on screen as unread lasts until you leave it and come back, or click it
@@ -163,21 +168,29 @@ The rules both clients or the server apply:
 
 On the phone:
 
-- The Sessions tab starts with a search field and the chips All, Needs you, Running and Done, which scroll away with the
-  list. A chip's number is the rows it opens (`ListLogic.kt`); Needs you also counts failed chats and builds that
-  stopped for you. Work or Personal is picked in the header's menu and shows after the title
-- Below them is a Resume row (the chat touched last), left out when that chat is already the first row, then every
-  project with chats as a group, the most recently active first. A group with no open chat and none in the last 2 days
-  starts folded; an open one shows its 5 newest chats (8 when it is the only project), then Show all N, which opens the project's page with the same
-  chips. Account usage ends the list
-- A row is the state icon, the title and its age, with a meta line under it. A chat's builds fold behind a twistie, and
-  each build row shows "3 of 18" while it runs. The row shows the most urgent state of the chat and those builds, so a
-  finished build you have not opened marks it Done
-- The row menu (long press) has Resume for a stalled chat, Retry for a failed one, Answer for one that needs you, Pin,
-  Mark as unread, Mute, Rename, Close chat and Archive. A row swipes right to pin and left
-  to archive, which asks first. A running or waiting chat only swipes right, and nothing swipes in read-only mode
-- The Bin under the projects shows "<repo> · 6d left" per chat, with Restore, Delete for good and Empty bin. While
-  the search has text, a last row "Show N in the bin" lists the binned matches (`shared/fixtures/bin-search.json`)
+- **Sessions** has the chats of every project in one list (`sessionGroups` in `ListLogic.kt`), and a chat is in exactly one
+  group: the ones that need you, Working, Ready for you (failed ones first, then finished ones you have not opened) and
+  Earlier. A build has a row of its own only while it has a state. Working and Ready for you show 3 rows, and Earlier what
+  fills the screen, then "Show all N". In Earlier pinned chats are first, then the newest
+- The chat that waits longest is a card with what it asks. A plain permission has Deny and Allow there, with the whole
+  command, the file and size of an edit, or every field of another tool (`rowAsk` in `RowAsk.kt`). A question, a plan, a
+  permission that asks twice and one too long for the card open the chat instead, and read-only mode has no buttons. A
+  tap answers only the request the card shows: if the chat no longer waits for it, nothing is sent and "Already answered"
+  shows. The buttons take no taps for the first half second
+- A row is its ring, its title, one muted line that ends with the project, and its age. The line says what the chat asks,
+  how far it is, its last words, "Failed", or for a quiet one at most one of No activity for 10 min, Folder missing, Paused,
+  the time of its next round, Pinned and Muted
+- A long press opens the row's menu: Answer for one that asks (in a sheet), Retry for a failed one, Resume for a stalled one,
+  Builds, Pin, Rename, Mark as unread, Mute, New chat in the project, Close chat and Archive. Six show at most and the rest
+  is behind More. A row swipes right to pin and
+  left to archive, which asks first. A running or waiting chat only swipes right, and nothing swipes in read-only mode.
+  A long press on Ready for you has Mark all read
+- From 80% of a usage limit one muted line on top names the fullest one and opens Usage (`nearLimit` in `UsageLogic.kt`)
+- **Search** (the icon in the header) finds chats and messages, in one project when you pick it; a project without words
+  lists all its chats. The Bin is at its end behind "Show N in the bin" (`shared/fixtures/bin-search.json`), with
+  "<repo> · 6d left" per chat. A tap restores one after a question, and a long press has Restore and Delete for good.
+  Empty bin is the last row
+- **+** opens the [New chat](chats.md#new-chat-fork-and-rewind) form, which also has Ask by voice
 - An open chat that failed ends with "<Provider> stopped: <the error's first line>" and Retry; a stalled one has Resume above
   the composer, which stops the hung turn and sends "continue" once
 
@@ -198,8 +211,8 @@ only".
 ## Specs
 
 - **Spec tasks**: a Markdown file under `.agentview/specs/`, `.claude/specs/` or `.kiro/specs/` with `- [ ]` or `- [x]`
-  lines gets a Tasks header with "N of M done" in the desktop editor and the phone's file view. Start sends that task to
-  the chat with the rule to mark it in progress and tick it when done, queued while the agent runs. The parser is
+  lines gets a Tasks header with "N of M done" in the desktop editor and the phone's file view. The phone lists the open
+  tasks, and a tap on one shows it whole with Start. Start sends that task to the chat with the rule to mark it in progress and tick it when done, queued while the agent runs. The parser is
   `shared/build/specTasks.ts` with `shared/fixtures/spec-tasks.json`, mirrored in `workspace/FilesLogic.kt` and
   `workspace/editor/spec.rs`
 - **A spec from a request**: `/build <request>` writes one first and waits for Build all ([Runs](runs.md))
@@ -218,10 +231,11 @@ only raises the window.
 when and by whom, and "4 commits behind" when HEAD has more, which opens the list of them. Only such a row has a Deploy
 button, and it asks once, with a warning for production. The row's menu has Deploy a branch or commit and Roll back. While
 a deploy runs the row shows its step and how long it has taken, read every 10 s, and the log of one started here stands
-below, polled every 3 s. An app switch shows when the repo has several. Desktop: `desktop/app/src/ops/deploy.rs`.
+below, polled every 3 s. An app switch shows when the repo has several. On the phone a tap on an
+environment opens a sheet with these actions and the link to its commit, and the log is behind Show the log. Desktop:
+`desktop/app/src/ops/deploy.rs`.
 
-**Pull requests** lists the open ones in the sidebar: waiting for my review, mine, and Other open with those in neither (the
-phone lists all open there). A group with none is left out. A row shows checks and review state, and a button for the
+**Pull requests** lists the open ones in the sidebar: waiting for my review, mine, and Other open with those in neither. A group with none is left out. A row shows checks and review state, and a button for the
 chat that made the PR. The page beside the list opens on the first one waiting for my review, else my first with a failed
 check, else my first, else the first; the keys stay in the list, and what you choose stays when you come back. It shows its
 description, checks (failed first), reviews, files and commits, seven of each until Show all, and Open on GitHub. A `gh`
@@ -235,29 +249,49 @@ comment, merge, check out and the review findings' Fix and Dismiss are on the ph
 - A review opens in place with its whole text, and a file with its diff, the first 200 lines. A check and a commit open in
   the browser, and so does a file without lines to show, such as a picture
 
+On the phone a pull request is in one group only, and a row says the one state that matters most (`prState` in
+`PullsLogic.kt`). At the bottom of its page are Comment, and Approve or, on my own, Merge; a comment that is written goes with
+the approval. Failed checks are first, and a long press or a swipe right on one asks the agent to fix it. Its menu has the
+agent's review, Fix in chat, Check out, Open on GitHub and, on another's, Merge.
+
 **MCP servers** lists the servers in two groups: Needs attention (a sign-in or a failure) and Working, seven until Show all.
 Servers that are turned off stand behind one line under them. The search and the filter for Show (all, connected, not
 connected, hidden) and Source show all they find (`shared/fixtures/mcp-groups.json`). The phone has one list by name, with
-the servers that need a login or failed first.
+the servers that need a login or failed first under Needs you. The rest of its page's actions, adding a server and checking
+them all, are in its menu.
 
 - A row on the desktop has the name without the `claude.ai ` prefix and, under it, where the server comes from or why it does
   not work. One that needs attention has the button that helps: Sign in, Retry, or Details. "OAuth via Claude" is a server
-  Claude signs in to itself. On the phone a row has the service's icon, which the server fetches from the service's own
-  site and caches in `~/.agentview/mcp-icons` (`server/src/integrations/mcpIcons.ts`)
+  Claude signs in to itself. No row shows an icon
 - A server's page has its facts and tools, and the actions that fit its state: Sign in, Retry (Reconnect on the phone),
   Enable or Disable for this chat, Hide or Show, and Move to Work or Personal. A claude.ai connector is managed on
   claude.ai, which opens in the browser
-- Add gives the text to add a server: the desktop app copies it, the phone puts the set-up prompt in a chat. The phone
-  can also add a claude.ai connector and shows each tool's inputs in a sheet
+- Add gives the text to add a server: the desktop app copies it, the phone puts the set-up prompt in a chat. On the phone
+  a server's facts and its error text are behind Show details. It can also add a claude.ai connector and shows each tool's inputs in a sheet
 - No client can run a tool from a form
 
 ## Source Control on the phone
 
-Each file row has a menu (Attach as context, Open file, stage, unstage, discard, copy path) and a Mark as viewed circle.
-Viewed rows are kept per folder by path and blob, so a later edit clears the mark (`GitLogic.kt`, `shared/fixtures/viewed.json`). "Committed since <base>" (or "Not pushed" on the default branch) lists
-what the branch committed (`/api/git/branch`), per commit when there are several, against a base you pick. A review pager
-swipes through the changed files with Keep and Revert, where Revert restores the whole file. A line under Commit says when it
-also takes files staged outside the chat's folder. The desktop page is in [workspace.md](workspace.md).
+One line says the folder, the branch and how far it is ahead or behind. Under it are the message with Commit, then Staged,
+Changes, "Committed since <base>" and the review findings. A group shows three files and "Show N more", or eight when it is
+the only one.
+
+- **A file** shows its folder and the lines it gained and lost; a file with staged and unstaged changes shows the same total
+  in both groups. A swipe right stages or unstages it and a swipe left marks it as viewed. A long press has both, Attach as
+  context, the copy items and Discard changes, which asks first. Viewed files are kept per folder by path and blob, so a
+  later edit clears the mark (`GitLogic.kt`, `shared/fixtures/viewed.json`)
+- **The page's menu** has Stage all, Write the message, Review the changes, Refresh, Unstage all and Discard all, which asks
+  first
+- **The diff** opens with a tap and swipes between the changed files, with Keep and Discard below. Discard asks first and puts
+  the whole file back to the last commit. A long press on a line opens a comment for the composer, and Revert there puts back
+  only that change, after it asks
+- **Committed since** ("Not pushed" on the default branch) lists what the branch committed (`/api/git/branch`), per commit
+  when there are several. A tap on a commit shows only its files. Its menu picks the base, opens all files, and shows
+  uncommitted changes or hides whitespace changes
+
+A line under Commit says when it also takes files staged outside the chat's folder (`also-commits.json`).
+
+The desktop page is in [workspace.md](workspace.md).
 
 ## Settings
 
@@ -267,25 +301,25 @@ provider), Macs (pick the server Mac; the window changes over to it in place), T
 Saved in `gpui-settings.json` in the app data folder. The list of groups stays at the left, and in a narrow window it is a
 menu beside the search. The search (⌘F) finds a setting by its name or its group's, Enter opens the first one's group.
 
-**Phone**: a list of groups, each with its own page, and the Mac address ([macs.md](../macs.md#macs)).
+**Phone** (`app/SettingsUi.kt`): one page where every row shows its value, in four groups. A row with a few choices opens
+them in a menu in place.
 
-- Appearance has the colour mode as three previews (System, Light, Dark), the transcript's Text size (Small, Medium,
-  Large, on top of Android's font size), the Transcript view (Normal, Thinking, Verbose) of chats without their own,
-  Transcript width, which only changes tablets and landscape, Wrap long lines in code (code blocks, tool input, diffs
-  and opened files) and the Code font size
-- Models has the Claude accounts of the connected Mac with their sign-in ([models.md](models.md#personal-and-work-claude-accounts)),
-  the OpenRouter settings and the provider for new chats
-- Notifications has a switch per kind and quiet hours ([workspace.md](workspace.md)), and opens Android's page for sounds
-- Privacy has Feature analytics (off by default; turning it off asks first and deletes the counts). Counts are per
-  feature per day, kept on the Mac for 90 days and never sent anywhere
-- About has the installed version. Feature use, under it, lists used and never used features for 7 or 30 days and hides or shows each. A hidden page
-  leaves the More sheet. Older counts from the removed web app show as "web"
+- **Agents**: Accounts with how many are signed in, New chats use, and OpenRouter, On or Off
+  ([models.md](models.md#personal-and-work-claude-accounts))
+- **This phone**: Theme, Text and code, Notifications ([workspace.md](workspace.md)) and Quiet hours. Text and code has the
+  transcript's Text size (on top of Android's font size), the Transcript view of chats without their own, Code size and Wrap
+  long lines. Transcript width is there only on a screen wide enough for two panes
+- **Connection**: the Mac in use ([macs.md](../macs.md#macs))
+- **About**: the version, and Count which features I use (off by default; turning it off asks first and deletes the counts).
+  Counts are per feature per day, kept on the Mac for 90 days and never sent anywhere. Feature use, under it once something is
+  counted or hidden, lists used and never used features for 7 or 30 days and hides or shows each. A hidden page leaves the
+  More sheet. Older counts from the removed web app show as "web"
 
 ## Copy a file path
 
 Copy path, Copy relative path (left out for a path outside the chat's folder) and Copy name follow
 `shared/fixtures/copy-path.json`. The desktop app has Copy Path and Copy Relative Path in the row menus of the Explorer
-and Source Control. On the phone a long press on a Files row or a file card opens them, and the Sketches menu lists them.
+and Source Control. On the phone a long press on a Files row or a file card opens them, and an open sketch's menu lists them.
 
 Search in files uses `GET /api/search?q=` from 2 characters (`server/src/workspace/search.ts`): `git grep`, tracked and
 untracked files without ignored ones, a plain folder search outside a repo, first 200 hits. The desktop Search page is in

@@ -119,7 +119,7 @@ class MainActivity : ComponentActivity() {
             "origin"
         )?.takeIf { it.isNotBlank() && it.trim().trimEnd('/') != hub.origin.value }?.let(hub::saveOrigin)
         sharedFrom(intent)?.let { hub.shared.value = it }
-        parseDeepLink(intent.dataString)?.let { hub.link.value = it }
+        parseDeepLink(intent.dataString)?.let { hub.link.value = it.copy(outside = true) }
         intent.getStringExtra(
             "fixture"
         )?.let {

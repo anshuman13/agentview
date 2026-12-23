@@ -40,9 +40,9 @@ import no.pradhan.agentview.nativeapp.net.DesignScreen
 import no.pradhan.agentview.nativeapp.net.acceptAct
 import no.pradhan.agentview.nativeapp.net.backAct
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.EmptyState
+import no.pradhan.agentview.nativeapp.ui.FailedState
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.Sheet
@@ -176,9 +176,7 @@ private fun Picture(
         when {
             picture != null -> PinnedPicture(picture, label, pins)
             load.error.isEmpty() -> Box(Modifier.fillMaxWidth().aspectRatio(shape)) { Loading("Loading the picture") }
-            else -> EmptyState("Picture not loaded: ${load.error}", action = {
-                Button("Retry", reload, size = ButtonSize.Sm)
-            })
+            else -> FailedState("Could not load the picture", reload, details = load.error, small = true)
         }
     }
 }

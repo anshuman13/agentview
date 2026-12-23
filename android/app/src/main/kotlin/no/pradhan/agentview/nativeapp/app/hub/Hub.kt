@@ -53,7 +53,6 @@ import no.pradhan.agentview.nativeapp.chat.transcript.ChatPlaces
 import no.pradhan.agentview.nativeapp.chat.transcript.TranscriptFeed
 import no.pradhan.agentview.nativeapp.codex.CodexStore
 import no.pradhan.agentview.nativeapp.codex.Unsaved
-import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.meetings.parseResolved
 import no.pradhan.agentview.nativeapp.codex.setup.SetupApi
 import no.pradhan.agentview.nativeapp.codex.setup.SetupState
@@ -84,7 +83,6 @@ import no.pradhan.agentview.nativeapp.net.viewCmd
 import no.pradhan.agentview.nativeapp.sessions.Workspace
 import no.pradhan.agentview.nativeapp.sessions.rowId
 import no.pradhan.agentview.nativeapp.sessions.rowsById
-import no.pradhan.agentview.nativeapp.sessions.state
 import no.pradhan.agentview.nativeapp.sessions.unlistedBuild
 import no.pradhan.agentview.nativeapp.ui.SNACK_MS
 import no.pradhan.agentview.nativeapp.ui.TextSize
@@ -133,7 +131,6 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val portfolio = no.pradhan.agentview.nativeapp.finance.PortfolioPref(PrefsKeyValue(prefs))
     val companiesView = no.pradhan.agentview.nativeapp.finance.CompaniesPref(PrefsKeyValue(prefs))
     val priceScale = no.pradhan.agentview.nativeapp.finance.ScalePref(PrefsKeyValue(prefs))
-    val markets = no.pradhan.agentview.nativeapp.finance.MarketsPref(PrefsKeyValue(prefs))
 
     private val titles = ChatTitles(PrefsKeyValue(prefs))
 
@@ -207,7 +204,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     // The path of a sketch a chat opens; the Sketches page takes it.
     val sketchPath = MutableStateFlow<String?>(null)
 
-    // finance?symbol= and finance?view=watchlist: the Finance page opens that stock page or the watchlist screen.
+    // finance?symbol= and finance?view=markets: the Finance page opens that stock page or that tab.
     val financeLink = MutableStateFlow<DeepLink?>(null)
 
     // An MCP server or tool picked on the MCP page; the next composer shown adds it as a use chip.
@@ -405,8 +402,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
                         it.session?.mcp.orEmpty()
                     )
                 }.distinctUntilChanged()
-                combine(chats, mcpGroups) { (live, shownId, mcp), groups ->
-                    appCounts(live.map(::countChat), shownId, 0, mcp, groups)
+                combine(chats, mcpGroups, shell.chatShows) { (live, shownId, mcp), groups, shows ->
+                    appCounts(live.map(::countChat), if (shows) shownId else "", 0, mcp, groups)
                 }.collect { counts.value = it }
             }
             combine(
@@ -589,8 +586,6 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         saved[CHAT_KEY] = s.shownId
         return s.shownId
     }
-
-    val chatSegment = MutableStateFlow(prefs.getString("chatSegment", null) ?: WORK)
 
     internal var asking = false
 

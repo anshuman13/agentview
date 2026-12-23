@@ -64,7 +64,7 @@ and findings the reply marks "Finding (serious): ..." become at most 3 new tasks
 command runs once more, without a review or new tasks. Then a build with a design has [Compare](#compare). The recap always has the parts Done, Skipped, Not answered, Check, Open findings, Uncommitted files
 and Time, filled in by the server (`recapText`) and copied by the agent, which adds what was built and what is left to you. Its first line,
 "15 of 17 done, 2 skipped, checks passed", is why the run ended and so the push. A check or recap turn that fails on a lost connection goes again like a task.
- Build all on a spec's Tasks header, Start as Build on the New chat sheet and the
+ Build all on a spec's Tasks header, Start as Build on the New chat form and the
 MCP tool `start_build` (any chat; it opens a new chat in the project, linked under the calling chat) start one. `start_build` with a
 spec answers "Build not started" and opens no chat when the weekly usage of the build chat's account is at the cap.
 Each task brief gives the 5-hour usage, its reset and the points per minute per agent (`burnRate` over the last 15
@@ -152,9 +152,10 @@ the build runs, or built and waiting for its test). A task has its number in the
 Next is grouped by lane and Done has the newest first; both are folded unless nothing stands above them, and tasks set aside are
 between them with the reason. A tap on a finished task shows its result and commits, on a helper's task its agent page, on the main agent's its messages.
 A paused build says why on top, or when it goes on by itself, with Resume, "Resume now" or "Try now".
-"Helpers: N" at the end sends `/build helpers N` a second after your last tap; the New chat sheet's Build has the same row. A build typed
-in the chat itself shows what it does now in the header, "Task n of N · <task> · until HH:MM", with Tasks and Spec; while it waits to try
-again the line says "Retrying at 02:14, connection failed", and at the end it says "Final check and review".
+"Helpers: N" at the end sends `/build helpers N` a second after your last tap; the New chat form's Build has the same row. A build typed
+in the chat itself shows what it does now in the running line above the box, "Build: task 3 of 9"; while it waits to try again
+the line says "Build: retrying at 02:14, connection failed", and at the end "Build: final check and review". A tap opens the
+Running sheet with Tasks and Spec.
 
 The desktop app has the "Started from" line and its back arrow, but no build card: open the build chat from the sidebar
 and answer there. A build chat has a line above its box, "Build 22 of 35 · Running · <tasks>" or "Build 26 of 35 · Blocked · Task 27: <why>" (whole in a tooltip), with Show and, when the
@@ -171,7 +172,7 @@ The MCP tool `approve_build` works from the calling chat on either client: every
 started resumes, or only the one its `chat` names. Agents call it when you say a waiting build looks good.
 
 On the phone a chat's run heads its Running sheet (`RunActions` and `RunRows` in `RunsUi.kt`): Stop on every run,
-and Pause or Resume on a build. Under the state line come the Now row (the latest status or round, whichever is newer, with the steps left) and the
+and Pause on a build that works; a paused one has its button under the state line. Under the state line come the Now row (the latest status or round, whichever is newer, with the steps left) and the
 run's what text with the total cost. The chat header reads "Running · 2 agents" while agents run with no turn, as the
 desktop's status bar does.
 

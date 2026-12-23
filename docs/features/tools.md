@@ -3,7 +3,7 @@
 ## Travel
 
 Travel is a page for trips, work or leisure. It opens on the current trip, else the next one, and Back shows the list:
-current first, then upcoming, then undated, with past trips folded under Archived. AgentView keeps them on the server Mac
+current first, then upcoming, then undated, with past trips folded under Archived ("Show N past trips" on the phone). AgentView keeps them on the server Mac
 in `~/.agentview/travel` (`travel.json` and `files/`); a deleted trip's or receipt's files go to `trash/` for 7 days.
 
 - **A trip** has its itinerary, one group per day with the next timed item marked, a Checklist, Receipts and Notes. A tick
@@ -27,7 +27,9 @@ yet", and notes changed elsewhere are not written over ([the rule](hub.md#codex)
 Both clients have New trip, Edit, Delete (asks first), Home address and Copy summary. The desktop page
 (`desktop/app/src/travel/`) shows receipts but cannot open, add or edit them, and has no plan item editing or CSV export.
 The phone adds receipts with Take photo (Google's document scanner, else the camera), Choose photo or Add file, scaled to
-2048px, edits them and plan items in sheets, and exports the receipts as CSV.
+2048px, edits them and plan items in sheets, and exports the receipts as CSV. A trip's + adds a plan item or a receipt, and
+its menu has Ask the agent, Edit, Home address, Copy summary, the export and Delete. The forms pick days, times and the kind
+of an item from a row. Deleting an item or a receipt asks first.
 
 Routes are `/api/travel*` (`server/src/http/travelRoutes.ts`); the shared cases are in `shared/fixtures/travel.json`.
 
@@ -35,7 +37,8 @@ Routes are `/api/travel*` (`server/src/http/travelRoutes.ts`); the shared cases 
 
 Finance shows the world's markets and the Interactive Brokers portfolio in NOK. AgentView only reads: nothing on the page
 or in the `finance` tool places, drafts or changes an order. The tabs on the desktop are Overview, Portfolio, Watchlist and Markets, and the last one used
-opens again. Escape and the arrow at the top of a page behind a tab return to the place the tab was at.
+opens again. Escape and the arrow at the top of a page behind a tab return to the place the tab was at. On the phone the tabs are Overview,
+Portfolio and Markets.
 
 **The eye** (Hide amounts, Show amounts) hides every personal number on that device: hidden, the page leaves out totals, holdings, transactions,
 positions and your trade marks, and Ask the agent sends a markets prompt without them. Overview, each page behind it, and
@@ -152,6 +155,17 @@ Watchlist for the quotes, Markets for a region. "IB is not connected. Prices fro
 data, the tooltip says why, and Sync now tries again. Overview's line opens that page, and Accounts says it once above the
 accounts with what helps; an account that failed for another reason says that on its own row.
 
+**On the phone** Finance opens on Overview: the net worth, how far it moved since the first stored day, its line, and the
+four parts (Home, Cash, Investments, Pension) as one bar with a row each, then what is Left over this month. The line ends
+in today's number, and with no earlier day there is no change and no line yet. A part's row opens its page, Investments
+opens Portfolio, and Left over opens the budget, with Pay under it. A failed IB sync is a red line on Investments, with the
+day its number is from. Hidden, Overview and Portfolio keep their shape with dots for the numbers and one Show button; Hide
+amounts is in the More menu, and with amounts hidden the phone does not ask for `/api/finance/personal`. Markets has the
+first five rows of the watchlist, the first index of each region and three macro numbers, each with the rest one tap away,
+then Biggest companies, Movers and US sectors as pages. The Watchlist page sorts, adds and removes. A link with
+`view=watchlist` opens Markets, and `view=personal` opens Overview.
+
+
 ### Syncs
 
 - **Accounts**: once a day (the first 5-minute tick after 07:00, at most once per 10 minutes, also on Sync now) the mini
@@ -185,7 +199,7 @@ self-contained HTML mockup in `.agentview/sketches/<name>.html`: inline CSS, no 
 `html[data-theme]`, working at 390px and 1280px.
 
 The Sketches page lists the `.html` files directly in that folder of the open chat, newest first, with a search, Rename and
-Delete, which asks first. The desktop groups them by Today, This week and Earlier. An opened sketch has Desktop or Phone
+Delete, which asks first (on the phone with a long press, beside Download). The desktop groups them by Today, This week and Earlier. An opened sketch has Desktop or Phone
 width and Light or Dark. It runs without scripts or access to the app: each client adds a policy that blocks every load but inline styles and data images
 (`shared/fixtures/sketch-doc.json`; names and search in `sketch-rename.json` and `sketch-filter.json`). A file that is gone
 or over 1 MB is not shown and the page says so (`sketch-problem.json`).
@@ -194,7 +208,7 @@ or over 1 MB is not shown and the page says so (`sketch-problem.json`).
   palette shows. A sketch the chat opens with the `open_file` tool shows here
 - **Phone**: a WebView with JavaScript, network and file access off. A chat shows a card for a sketch it wrote or opened; a
   tap on it, or on a sketch's path in a reply, opens the preview, and Back returns to the same place in the chat. The menu
-  has the copy items and Download
+  has Desktop width, light or dark, and the copy items
 
 The routes are `GET /api/sketches`, `POST /api/sketches/rename?name=&to=` and `DELETE /api/sketches?name=`
 (`server/src/workspace/files.ts`); they act only on regular files, never symlinks or folders.

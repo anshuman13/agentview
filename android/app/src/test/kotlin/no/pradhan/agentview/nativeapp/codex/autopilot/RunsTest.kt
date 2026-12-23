@@ -37,16 +37,18 @@ class RunsTest {
 
     @Test fun theBuildLineSaysWhenItTriesAgainAndWhenItChecks() {
         val build = run("b", kind = "build").copy(progress = "3 of 7", task = "Add the footer")
-        assertEquals("Task 4 of 7 \u00b7 Add the footer", buildHead(build))
+        assertEquals("Build: task 4 of 7", buildStep(build))
         val retry = "Retrying at 02:14, connection failed"
         val waits = build.copy(state = "paused", why = retry)
-        assertEquals(retry, buildHead(waits))
+        assertEquals("Build: retrying at 02:14, connection failed", buildStep(waits))
         assertEquals("Paused \u00b7 $retry", runLine(waits))
-        assertEquals("Task 4 of 7 \u00b7 Add the footer", buildHead(waits.copy(why = "Paused by you")))
-        assertEquals("Final check and review", buildHead(build.copy(phase = "check", progress = "7 of 7")))
+        assertEquals("Build: paused", buildStep(waits.copy(why = "Paused by you")))
+        assertEquals("Build: approve the spec", buildStep(waits.copy(why = BUILD_APPROVE)))
+        assertEquals("Build: final check and review", buildStep(build.copy(phase = "check", progress = "7 of 7")))
         val design = build.copy(phase = "design", design = RunDesign("work", "design"))
-        assertEquals("Drawing the design", buildHead(design))
-        assertEquals("Look at the design", buildHead(design.copy(state = "paused", why = "Look at the design")))
+        assertEquals("Build: drawing the design", buildStep(design))
+        val look = design.copy(state = "paused", why = LOOK_AT_DESIGN)
+        assertEquals("Build: look at the design", buildStep(look))
         assertTrue(hasDesign(design))
         assertFalse(hasDesign(design.copy(design = RunDesign("work", "picture"), phase = "task")))
     }

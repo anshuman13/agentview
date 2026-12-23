@@ -1,24 +1,31 @@
 package no.pradhan.agentview.nativeapp.codex.jobs
 
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
+import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.MoreRow
+import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.Toggle
+import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
 
 private const val SLACK_TITLE = "Reply for me in Slack"
@@ -32,25 +39,35 @@ private fun rememberSlackReplies(hub: Hub): SlackReplies {
     return slack
 }
 
-// The switch shows only with the hub's own value, so it never starts from a guess.
+// Its switch is in the sheet, and shows only with the hub's own value, so it never starts from a guess. A tap tries
+// again after a failed load.
 @Composable
 internal fun SlackRow(hub: Hub, items: List<Row>, now: Long, onTask: (Row) -> Unit) {
     val slack = rememberSlackReplies(hub)
     var open by rememberSaveable { mutableStateOf(false) }
     val s = slack.state
-    Group {
+    val scope = rememberCoroutineScope()
+    val menu: (@Composable ColumnScope.(() -> Unit) -> Unit)? = s?.let { { close -> SlackMenu(slack, it, close) } }
+    val tap: () -> Unit = {
         if (s == null) {
-            ListRow(SLACK_TITLE, slack.error ?: "Loading…")
+            scope.launch { slack.load() }
         } else {
-            ListRow(
-                SLACK_TITLE,
-                slackLine(s, now),
-                onClick = { open = true },
-                toggle = Toggle(s.config.enabled, !slack.saving, slack::setEnabled)
-            )
+            open = true
         }
     }
+    val wait = if (slack.error != null) "Could not load, tap to try again" else "Loading…"
+    val line = s?.let { slackLine(it, now) } ?: wait
+    ItemRow(SLACK_TITLE, tap, RowLead.None, line = line, menu = menu)
     if (open && s != null) SlackSheet(slack, s, items, now, onTask) { open = false }
+}
+
+@Composable
+private fun SlackMenu(slack: SlackReplies, s: SlackState, close: () -> Unit) {
+    val on = s.config.enabled
+    MenuItem(if (on) "Turn off" else "Turn on", if (on) "circle-slash" else "play", {
+        close()
+        slack.setEnabled(!on)
+    }, enabled = !slack.saving)
 }
 
 @Composable
@@ -66,6 +83,12 @@ private fun SlackSheet(
     val auto = remember { s.config.autoSend }
     Sheet(onDismiss, SLACK_TITLE, padded = false) {
         Group {
+            ListRow(
+                "Check Slack",
+                slackLine(s, now),
+                toggle = Toggle(s.config.enabled, !slack.saving, slack::setEnabled)
+            )
+            Hairline()
             ListRow("Covers", slackCovers(s))
             if (auto) {
                 Hairline()
@@ -96,7 +119,9 @@ private fun LastAsks(asks: List<SlackAsk>, items: List<Row>, now: Long, onTask: 
             AskRow(r, items, now, onTask)
         }
     }
-    if (!all && asks.size > ASKS_SHOWN) ShowAll(asks.size, { all = true })
+    if (!all && asks.size > ASKS_SHOWN) {
+        MoreRow("Show ${asks.size - ASKS_SHOWN} more", { all = true }, start = Tokens.listPad)
+    }
 }
 
 // A tap opens the ask's task, or its Slack message once the task is gone.

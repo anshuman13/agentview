@@ -2,137 +2,38 @@ package no.pradhan.agentview.nativeapp.codex.wiki
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
-import no.pradhan.agentview.nativeapp.codex.bolded
 import no.pradhan.agentview.nativeapp.codex.pageTitle
-import no.pradhan.agentview.nativeapp.codex.parseQuery
-import no.pradhan.agentview.nativeapp.codex.tasks.firstLine
-import no.pradhan.agentview.nativeapp.ui.Badge
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.LocalRowEnd
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MenuSeparator
+import no.pradhan.agentview.nativeapp.ui.ItemRow
+import no.pradhan.agentview.nativeapp.ui.MenuEntries
+import no.pradhan.agentview.nativeapp.ui.MenuEntry
 import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.RowLead
+import no.pradhan.agentview.nativeapp.ui.RowSwipe
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.SerifTitle
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.lazyGroup
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
-import androidx.compose.foundation.layout.Row as LayoutRow
+import no.pradhan.agentview.nativeapp.ui.stateLine
 
 private const val SUMMARY_LINES = 3
 
-internal const val CLAIMS_SHOWN = 50
-
-internal fun LazyListScope.wikiSearchSection(
-    query: String,
-    hits: WikiHits,
-    titles: Map<String, String>,
-    claimsShown: Int,
-    onMoreClaims: () -> Unit,
-    noteHits: List<Row>,
-    archived: List<Row>,
-    now: Long,
-    actions: TaskActions,
-    readOnly: Boolean,
-    onOpen: (Row) -> Unit,
-    onClaim: (Row) -> Unit,
-    onNote: (Row) -> Unit,
-    onAsk: (() -> Unit)?
-) {
-    val plain = parseQuery(query).words.joinToString(" ")
-    if (hits.pages.isEmpty() && hits.claims.isEmpty() && archived.isEmpty()) {
-        item {
-            EmptyState(
-                "Nothing in the wiki matches “$query”",
-                onAsk?.let { "Ask sends it to a new chat with every claim" },
-                icon = "search",
-                action = onAsk?.let { ask -> { Button("Ask the wiki", ask, size = ButtonSize.Sm) } }
-            )
-        }
-    }
-    if (hits.pages.isNotEmpty()) {
-        item { SectionHeader("Pages", hits.pages.size.toString()) }
-        item {
-            Group {
-                hits.pages.forEachIndexed { i, p ->
-                    if (i > 0) Hairline()
-                    ListRow(
-                        bolded(pageTitle(p), plain),
-                        wikiCardSummary(p, query).let { c ->
-                            c.text?.let {
-                                if (c.marked) bolded(it, plain) else it
-                            }
-                        },
-                        onClick = { onOpen(p) }
-                    )
-                }
-            }
-        }
-    }
-    if (hits.claims.isNotEmpty()) {
-        item { SectionHeader("Claims", hits.claims.size.toString()) }
-        item {
-            Group {
-                hits.claims.take(claimsShown).forEachIndexed { i, f ->
-                    if (i > 0) Hairline()
-                    ListRow(
-                        bolded(f.str("text") ?: "", plain),
-                        f.str("page_id")?.let { titles[it] } ?: "Memory",
-                        onClick = { onClaim(f) }
-                    )
-                }
-            }
-        }
-        val left = hits.claims.size - claimsShown
-        if (left > 0) {
-            item {
-                Button(
-                    "Show more ($left)",
-                    onMoreClaims,
-                    Modifier.padding(start = Tokens.listPad),
-                    variant = ButtonVariant.Plain,
-                    size = ButtonSize.Sm
-                )
-            }
-        }
-    }
-    if (noteHits.isNotEmpty()) {
-        item { SectionHeader("Notes", noteHits.size.toString()) }
-        lazyGroup(noteHits, key = { "note:${it.key}" }) { NoteRow(it, now, actions, readOnly, onNote) }
-    }
-    if (archived.isNotEmpty()) {
-        item { SectionHeader("Archived", archived.size.toString()) }
-        lazyGroup(archived, key = { "archived:${it.key}" }) { ArchivedRow(it, now, actions, readOnly) }
-    }
-}
-
-// Claims untouched for 90 days, each with Confirm and Retire.
+// Claims untouched for 90 days: a swipe right confirms one, left retires it.
 internal fun LazyListScope.staleClaims(
     stale: List<Row>,
     titles: Map<String, String>,
@@ -140,24 +41,22 @@ internal fun LazyListScope.staleClaims(
     actions: TaskActions,
     readOnly: Boolean,
     onClaim: (Row) -> Unit
-) = lazyGroup(stale, key = { "stale:${it.key}" }) { f ->
-    ListRow(
-        f.str("text") ?: "",
-        staleMeta(f, if (f.str("page_id").isNullOrEmpty()) "Memory" else titles[f.str("page_id")], now),
-        onClick = { onClaim(f) },
-        trailing = if (readOnly) {
+) = items(stale, key = { "stale:${it.key}" }) { f ->
+    val confirm = RowSwipe("Confirm", "check") { actions.confirmClaim(f) }.takeUnless { readOnly }
+    val retire = RowSwipe("Retire", "archive") { actions.retireClaim(f) }.takeUnless { readOnly }
+    ItemRow(
+        f.str("text").orEmpty(),
+        { onClaim(f) },
+        RowLead.None,
+        line = staleMeta(f, if (f.str("page_id").isNullOrEmpty()) "Memory" else titles[f.str("page_id")], now),
+        start = confirm,
+        end = retire,
+        menu = if (confirm == null || retire == null) {
             null
         } else {
-            { Button("Confirm", { actions.confirmClaim(f) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) }
-        },
-        menu = if (readOnly) {
-            null
-        } else {
-            { dismiss ->
-                MenuItem("Retire", "archive", {
-                    dismiss()
-                    actions.retireClaim(f)
-                }, danger = true)
+            { close ->
+                val keep = MenuEntry(confirm.label, confirm.icon, run = confirm.run)
+                MenuEntries(listOf(keep, MenuEntry(retire.label, retire.icon, danger = true, run = retire.run)), close)
             }
         }
     )
@@ -169,12 +68,9 @@ internal fun LazyListScope.changedClaims(
     titles: Map<String, String>,
     now: Long,
     onClaim: (Row) -> Unit
-) = lazyGroup(changed, key = { "changed:${it.fact.key}" }) { r ->
-    ListRow(
-        r.fact.str("text") ?: "",
-        driftMeta(r, titles[r.fact.str("page_id")], now),
-        onClick = { onClaim(r.fact) }
-    )
+) = items(changed, key = { "changed:${it.fact.key}" }) { r ->
+    val line = driftMeta(r, titles[r.fact.str("page_id")], now)
+    ItemRow(r.fact.str("text").orEmpty(), { onClaim(r.fact) }, RowLead.None, line = line)
 }
 
 // The newest current claims with their page, source or contester and age.
@@ -185,170 +81,57 @@ internal fun LazyListScope.recentClaims(
     onClaim: (Row) -> Unit
 ) {
     val titles = pages.associate { it.key to pageTitle(it) }
-    lazyGroup(recent, key = { "recent:${it.fact.key}" }) { e ->
-        ListRow(
-            e.fact.str("text") ?: "",
-            feedMeta(e, titles, now),
-            onClick = { onClaim(e.fact) },
-            state = if (e.kind == FeedKind.Contested) ({ Badge("Contested", BadgeTone.Waiting) }) else null
+    items(recent, key = { "recent:${it.fact.key}" }) { e ->
+        val meta = feedMeta(e, titles, now)
+        val contested = e.kind == FeedKind.Contested
+        ItemRow(
+            e.fact.str("text").orEmpty(),
+            { onClaim(e.fact) },
+            RowLead.None,
+            line = if (contested) stateLine("Contested", av.needsYou, meta) else meta
         )
     }
 }
 
-internal fun LazyListScope.pageSections(
-    overview: Row?,
-    sections: List<WikiSection>,
-    facts: List<Row>,
-    readOnly: Boolean,
-    actions: TaskActions,
-    onOpen: (Row) -> Unit,
-    onCreate: () -> Unit
-) {
-    overview?.let { o ->
-        item {
-            Group(Modifier.padding(top = Tokens.sp4)) {
-                ListRow(pageTitle(o), o.str("summary")?.let { firstLine(it) }, onClick = { onOpen(o) })
-            }
-        }
-    }
-    if (sections.isEmpty() && overview == null) {
-        item {
-            EmptyState(
-                "No pages yet",
-                icon = "book",
-                action = if (readOnly) {
-                    null
-                } else {
-                    (
-                        {
-                            Button("New page", onCreate, variant = ButtonVariant.Tinted)
-                        }
-                        )
-                }
-            )
-        }
-    }
-    sections.forEach { s ->
-        item { SectionHeader(s.name, s.pages.size.toString()) }
-        item {
-            Group {
-                s.pages.forEachIndexed { i, p ->
-                    if (i > 0) Hairline()
-                    ListRow(
-                        pageTitle(p),
-                        leading = { PageIcon(p) },
-                        onClick = { onOpen(p) },
-                        state = if (pageNeedsReview(p, facts)) ({ Badge("Needs review", BadgeTone.Waiting) }) else null,
-                        menu = { dismiss ->
-                            MenuItem("Open", "file", {
-                                dismiss()
-                                onOpen(p)
-                            })
-                            MenuSeparator()
-                            MenuItem("Archive", "archive", {
-                                dismiss()
-                                actions.change(p, mapOf("state" to "retired"), "Archived ${pageTitle(p)}")
-                            }, danger = true)
-                        }
-                    )
-                }
-            }
-        }
-    }
-}
+// What a page's More menu does.
+internal class PageActs(val ask: (() -> Unit)?, val rename: () -> Unit, val review: () -> Unit, val archive: () -> Unit)
 
 @Composable
-private fun PageMenu(
-    page: Row,
-    groups: List<ClaimGroup>,
-    pending: Boolean,
-    actions: TaskActions,
-    onAsk: (() -> Unit)?,
-    onRename: () -> Unit,
-    onReview: () -> Unit,
-    onBack: () -> Unit
-) {
+internal fun PageMenu(page: Row, groups: List<ClaimGroup>, pending: Boolean, act: PageActs) {
     val copyText = rememberCopyText()
-    MoreButton { dismiss ->
-        val pick = { act: () -> Unit ->
-            {
-                dismiss()
-                act()
-            }
-        }
-        if (onAsk != null) MenuItem("Ask", "sparkle", pick(onAsk))
-        MenuItem("Rename", "edit", pick(onRename))
-        if (pending) MenuItem("Review", "checklist", pick(onReview))
-        if (hasLiveClaims(groups)) {
-            MenuItem(
-                "Copy as Markdown",
-                "copy",
-                pick {
-                    copyText(wikiMarkdown(page.title, groups), "Page")
-                }
-            )
-        }
-        MenuSeparator()
-        MenuItem(
-            "Archive",
-            "archive",
-            pick {
-                actions.change(page, mapOf("state" to "retired"), "Archived ${pageTitle(page)}")
-                onBack()
-            },
-            danger = true
+    MoreButton { close ->
+        val entries = listOfNotNull(
+            act.ask?.let { MenuEntry("Ask", "sparkle", run = it) },
+            MenuEntry("Rename", "edit", run = act.rename),
+            MenuEntry("Review", "checklist", run = act.review).takeIf { pending },
+            MenuEntry("Copy as Markdown", "copy") { copyText(wikiMarkdown(page.title, groups), "Page") }
+                .takeIf { hasLiveClaims(groups) },
+            MenuEntry("Archive", "archive", danger = true, run = act.archive)
         )
+        MenuEntries(entries, close)
     }
 }
 
+// What is under the page's name: its state, its summary, and the way to add to it.
 @Composable
-internal fun WikiPageHead(
-    page: Row,
-    groups: List<ClaimGroup>,
-    stat: PageStats?,
-    now: Long,
-    readOnly: Boolean,
-    profile: String?,
-    actions: TaskActions,
-    proposed: List<Row>,
-    decided: String?,
-    onAsk: (() -> Unit)?,
-    onRename: () -> Unit,
-    onReview: () -> Unit,
-    onBack: () -> Unit,
-    onRejectAll: () -> Unit,
-    onApproveAll: () -> Unit
-) {
+internal fun WikiPageHead(page: Row, stat: PageStats?, now: Long, propose: (@Composable () -> Unit)?) {
     var summaryOpen by rememberSaveable(page.key) { mutableStateOf(false) }
     Column(
-        Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, top = Tokens.sp8, bottom = Tokens.sp8),
+        Modifier.padding(horizontal = Tokens.listPad).padding(bottom = Tokens.sp4),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        LayoutRow(verticalAlignment = Alignment.CenterVertically) {
-            Text(pageTitle(page), Modifier.weight(1f), style = SerifTitle)
-            // The claim cards below sit inside the page margin, so the More glyph takes a card row's end inset
-            // to line up with the rows' More buttons.
-            Box(Modifier.padding(end = Tokens.listPad)) {
-                CompositionLocalProvider(LocalRowEnd provides true) {
-                    PageMenu(page, groups, proposed.isNotEmpty(), actions, onAsk, onRename, onReview, onBack)
-                }
-            }
-        }
         Text(pageMeta(stat, page, now), style = Type.subheadline, color = av.fgMuted)
         page.str("summary")?.takeIf { it.isNotEmpty() }?.let {
             Text(
                 it,
-                Modifier.heightIn(min = Tokens.touchSm).clickable {
-                    summaryOpen = !summaryOpen
-                },
+                Modifier.heightIn(min = Tokens.touchSm).clickable { summaryOpen = !summaryOpen },
                 style = Type.body,
                 color = av.fg,
                 maxLines = if (summaryOpen) Int.MAX_VALUE else SUMMARY_LINES,
                 overflow = TextOverflow.Ellipsis
             )
         }
-        if (!readOnly) ProposeClaim(page, profile, actions)
-        PendingBanner(page, proposed, decided, readOnly, onRejectAll, onApproveAll)
+        propose?.invoke()
     }
 }
 
@@ -362,7 +145,7 @@ internal fun LazyListScope.olderSection(
     if (older.isEmpty()) return
     item {
         Column {
-            SectionHeader(olderHeading(toConfirm), older.size.toString(), open = open, onToggle = onToggle)
+            SectionHeader(olderHeading(toConfirm), open = open, onToggle = onToggle)
             if (open) {
                 Text(
                     "Retired or over 90 days old. The agent does not use these.",
@@ -373,5 +156,5 @@ internal fun LazyListScope.olderSection(
             }
         }
     }
-    if (open) lazyGroup(older, key = { "old:${it.key}" }) { row(it) }
+    if (open) items(older, key = { "old:${it.key}" }) { row(it) }
 }

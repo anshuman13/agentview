@@ -46,7 +46,13 @@ fun alsoCommits(staged: List<String>, stopped: Boolean): String? = when {
 
 fun parseGitOperation(body: String) = protocolJson.decodeFromString(GitOperation.serializer(), body).operation
 
-fun letterOf(f: GitFile) = if (f.status == "?") "U" else f.status
+// What happened to a file, unless it only changed.
+fun stateWord(f: GitFile) = when (f.status) {
+    "?", "A" -> "New"
+    "D" -> "Deleted"
+    "R" -> "Renamed"
+    else -> null
+}
 
 fun pathsBody(files: List<GitFile>) = buildJsonObject {
     put("paths", JsonArray(files.map { JsonPrimitive(it.path) }))
@@ -162,8 +168,6 @@ fun fileDiffLines(original: String, content: String): List<DiffLine> =
         fileDiff(original, content)
     }
 
-fun diffCounts(lines: List<DiffLine>) = lines.count { it.mark == '+' } to lines.count { it.mark == '-' }
-
 fun blockOf(lines: List<DiffLine>, line: DiffLine): Int {
     var block = -1
     var inBlock = false
@@ -198,7 +202,7 @@ fun revertBlock(lines: List<DiffLine>, k: Int): String {
     return out.joinToString("\n")
 }
 
-fun revertTitle(path: String) = "Revert ${path.substringAfterLast('/')}?"
+fun revertTitle(path: String) = "Discard the changes in ${path.substringAfterLast('/')}?"
 const val REVERT_DETAIL = "The file goes back to its last commit, or is deleted when it is new. This cannot be undone."
 
 fun commentPrompt(path: String, row: DiffRow, comment: String): String {

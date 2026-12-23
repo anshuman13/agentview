@@ -4,73 +4,52 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.ui.DiffLine
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.FailedState
+import no.pradhan.agentview.nativeapp.ui.ItemRow
+import no.pradhan.agentview.nativeapp.ui.Loaded
+import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.Mono
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.SlotText
+import no.pradhan.agentview.nativeapp.ui.MoreRow
+import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.codeWrap
-import no.pradhan.agentview.nativeapp.ui.groupSlice
 import no.pradhan.agentview.nativeapp.ui.select
-
-@Composable
-fun pageFolder(hub: Hub): String = pageRepo(hub).ifEmpty { "Last viewed chat" }
 
 @Composable
 fun pageRepo(hub: Hub): String {
     val cwd by hub.store.state.select { st -> shownCwd(st) }
     return cwd?.substringAfterLast('/').orEmpty()
-}
-
-@Composable
-fun WorkspaceHeader(
-    hub: Hub,
-    title: String,
-    onBack: (() -> Unit)?,
-    sub: String? = null,
-    actions: @Composable RowScope.() -> Unit = {
-    }
-) {
-    val folder = pageFolder(hub)
-    PageHeader(title, onBack, subtitle = {
-        SlotText(sub ?: folder)
-    }, actions = actions)
 }
 
 @Composable
@@ -91,44 +70,27 @@ fun Hint(text: String, color: Color = av.fgMuted) {
 @Composable
 fun ErrorHint(text: String) { if (text.isNotEmpty()) Hint(text, av.err) }
 
+// A page's request: still loading, what failed with one way on, or a line over data that is there from an earlier load.
+@Composable
+fun LoadState(what: String, load: Loaded<*>, onRetry: () -> Unit) = when {
+    load.data == null && load.error.isEmpty() -> Loading("Loading $what…")
+    load.data == null -> FailedState("Could not load $what", onRetry, details = load.error)
+    load.error.isNotEmpty() -> MoreRow("Not updated, try again", onRetry, start = Tokens.listPad)
+    else -> Unit
+}
+
 @Composable
 fun openLink(): (String) -> Unit {
     val uri = LocalUriHandler.current
     return { url -> runCatching { uri.openUri(url) } }
 }
 
+// The lines a file gained and lost, as the short text at the end of its row.
 @Composable
-fun Counts(add: Int, del: Int) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
-        Text("+$add", style = Type.footnote, color = av.diffAdd)
-        Text("-$del", style = Type.footnote, color = av.diffDel)
-    }
-}
-
-@Composable
-fun FileTag(name: String, dir: Boolean = false) {
-    val c = av
-    val color = when (if (dir) FileHue.Folder else fileHue(name)) {
-        FileHue.Blue -> c.hueBlue
-        FileHue.Yellow -> c.hueAmber
-        FileHue.Purple -> c.hueViolet
-        FileHue.Orange -> c.hueOrange
-        FileHue.Green -> c.hueGreen
-        FileHue.Red -> c.hueRed
-        FileHue.Pink -> c.hueMagenta
-        FileHue.Cyan -> c.hueTeal
-        FileHue.Gray -> c.hueBrown
-        FileHue.Folder -> c.hueAmber
-    }
-    Box(Modifier.width(Tokens.leadWidth * 2), contentAlignment = Alignment.CenterStart) {
-        Text(
-            fileTag(name),
-            style = Mono.copy(fontSize = Tokens.fsCaption),
-            color = color,
-            maxLines = 1,
-            softWrap = false
-        )
-    }
+fun lineCounts(add: Int, del: Int): AnnotatedString = buildAnnotatedString {
+    if (add > 0) withStyle(SpanStyle(color = av.diffAdd)) { append("+$add") }
+    if (add > 0 && del > 0) append(" ")
+    if (del > 0) withStyle(SpanStyle(color = av.diffDel)) { append("-$del") }
 }
 
 @Composable
@@ -170,6 +132,7 @@ fun CodeLine(
     wrap: Boolean,
     scroll: ScrollState,
     gutter: Dp = Tokens.sp24,
+    longLabel: String? = null,
     onLongClick: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null
 ) {
@@ -182,9 +145,9 @@ fun CodeLine(
         Modifier.fillMaxWidth().background(bg).then(
             if (onLongClick != null) {
                 Modifier.combinedClickable(
-                    onClick = onClick ?: {
-                    },
-                    onLongClick = onLongClick
+                    onLongClickLabel = longLabel,
+                    onLongClick = onLongClick,
+                    onClick = onClick ?: {}
                 )
             } else {
                 Modifier
@@ -222,7 +185,8 @@ fun DiffCodeLine(
             }
         )
     }
-    CodeLine(number ?: if (l.mark == '@') "" else l.mark.toString(), text, l.mark, wrap, scroll, gutter, onLongClick)
+    val shown = number ?: if (l.mark == '@') "" else l.mark.toString()
+    CodeLine(shown, text, l.mark, wrap, scroll, gutter, "Comment", onLongClick)
 }
 
 private const val PATCH_LINES = 400
@@ -230,10 +194,9 @@ private const val PATCH_LINES = 400
 @Composable
 fun DiffFiles(files: List<PrFile>, diff: String, openFile: String?, onOpenFile: (String?) -> Unit) {
     val diffs = rememberDiffs(diff)
-    files.forEachIndexed { i, f ->
-        if (i > 0) Hairline(lead = true)
+    files.forEach { f ->
         val shown = openFile == f.path
-        DiffFileRow(f, shown, onOpenFile)
+        DiffFileRow(f) { onOpenFile(if (shown) null else f.path) }
         if (shown) diffs?.let { PatchView(it[f.path] ?: "No diff", f.path) }
     }
 }
@@ -245,22 +208,15 @@ fun rememberDiffs(diff: String?): Map<String, String>? =
         value = diff?.let { withContext(Dispatchers.Default) { splitDiff(it) } }
     }.value
 
+// A changed file: its name, its folder and its lines at the right. A tap shows or hides its diff under it.
 @Composable
-private fun DiffFileRow(f: PrFile, shown: Boolean, onOpenFile: (String?) -> Unit) {
-    val name = f.path.substringAfterLast('/')
-    ListRow(
-        name,
-        parentOf(f.path).ifEmpty {
-            null
-        },
-        selected = shown,
-        leading = {
-            FileTag(name)
-        },
-        trailing = { Counts(f.additions, f.deletions) },
-        onClick = { onOpenFile(if (shown) null else f.path) }
-    )
-}
+fun DiffFileRow(f: PrFile, onClick: () -> Unit) = ItemRow(
+    f.path.substringAfterLast('/'),
+    onClick,
+    RowLead.None,
+    line = parentOf(f.path),
+    time = lineCounts(f.additions, f.deletions)
+)
 
 // The rows of a lazy DiffFiles: each file, with the open file's patch lines under it.
 sealed interface PatchRow {
@@ -279,7 +235,7 @@ fun patchRows(files: List<PrFile>, diffs: Map<String, String>?, openFile: String
     }
 }
 
-// DiffFiles as lazy items of one card, so a long patch composes only the lines on screen.
+// DiffFiles as lazy items, so a long patch composes only the lines on screen.
 fun LazyListScope.lazyDiffFiles(
     rows: List<PatchRow>,
     openFile: String?,
@@ -287,17 +243,11 @@ fun LazyListScope.lazyDiffFiles(
     onOpenFile: (String?) -> Unit
 ) {
     val lang = langOf(openFile.orEmpty())
-    itemsIndexed(rows, contentType = { _, r -> r::class.simpleName }) { i, r ->
-        Column(Modifier.groupSlice(i == 0, i == rows.lastIndex)) {
-            when (r) {
-                is PatchRow.File -> {
-                    if (i > 0) Hairline(lead = true)
-                    DiffFileRow(r.file, r.file.path == openFile, onOpenFile)
-                }
-                is PatchRow.Line -> DiffCodeLine(r.line, lang, wrap = codeWrap, scroll = scroll)
-                is PatchRow.More -> Hint("${r.n} more lines")
-            }
-            if (r !is PatchRow.File && rows.getOrNull(i + 1) is PatchRow.File) Spacer(Modifier.height(Tokens.sp4))
+    items(rows, contentType = { it::class.simpleName }) { r ->
+        when (r) {
+            is PatchRow.File -> DiffFileRow(r.file) { onOpenFile(r.file.path.takeIf { it != openFile }) }
+            is PatchRow.Line -> DiffCodeLine(r.line, lang, wrap = codeWrap, scroll = scroll)
+            is PatchRow.More -> Hint("${r.n} more lines")
         }
     }
 }

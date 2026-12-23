@@ -4,10 +4,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -30,6 +28,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.buildJsonObject
@@ -38,21 +37,27 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Chip
+import no.pradhan.agentview.nativeapp.ui.ChoiceRow
+import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.DateDialog
-import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.FactRow
+import no.pradhan.agentview.nativeapp.ui.FormSheet
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
+import no.pradhan.agentview.nativeapp.ui.TimeDialog
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import java.time.LocalDate
+import java.time.LocalTime
+import java.util.Locale
 
-private const val TIME_CHARS = 5
 private const val FULL_PX = 1600
 private const val CURRENCY_CHARS = 3
 private const val CURRENCY_W_STEPS = 22
+private const val MORNING = 9
+private const val NOT_SET = "Not set"
 
 internal fun idJson(id: String) = buildJsonObject { put("id", id) }.toString()
 
@@ -71,399 +76,333 @@ internal fun tripJson(t: Trip, notes: String? = null, plan: List<PlanItem>? = nu
     plan?.let { put("plan", protocolJson.encodeToJsonElement(ListSerializer(PlanItem.serializer()), it)) }
 }.toString()
 
+// The text fields of a form, at the page's edge like its rows.
 @Composable
-private fun DateRow(label: String, value: String, onPick: (String) -> Unit) {
+private fun Fields(content: @Composable ColumnScope.() -> Unit) = Column(
+    Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+    verticalArrangement = Arrangement.spacedBy(Tokens.sp6),
+    content = content
+)
+
+// A day of a form, which a tap picks. One that must be there has no Clear.
+@Composable
+private fun DayRow(label: String, value: String, optional: Boolean = true, onPick: (String) -> Unit) {
     var picking by remember { mutableStateOf(false) }
-    ListRow(label, if (value.isEmpty()) "Pick a date" else dayLabel(value, ""), onClick = { picking = true })
+    val pick = { day: String ->
+        if (day.isNotEmpty() || optional) onPick(day)
+        picking = false
+    }
+    FactRow(label, if (value.isEmpty()) NOT_SET else dayLabel(value, ""), leads = true, onClick = { picking = true })
     if (picking) {
+        val clear = optional && value.isNotEmpty()
         DateDialog(
             runCatching { LocalDate.parse(value) }.getOrDefault(LocalDate.now()),
             "OK",
-            "Clear",
-            onConfirm = { d ->
-                onPick(d?.toString() ?: "")
-                picking = false
-            },
-            onDismissButton = {
-                onPick("")
-                picking = false
-            },
+            if (clear) "Clear" else "Cancel",
+            onConfirm = { d -> pick(d?.toString().orEmpty()) },
+            onDismissButton = { pick(if (clear) "" else value) },
             onDismiss = { picking = false },
         )
     }
 }
 
+// A time of a form, or none. The picker starts at the time from while there is no value.
 @Composable
-fun TripSheet(hub: Hub, trip: Trip?, onDismiss: () -> Unit, onSaved: (String) -> Unit) {
-    var name by remember { mutableStateOf(trip?.name ?: "") }
-    var from by remember { mutableStateOf(trip?.from ?: "") }
-    var to by remember { mutableStateOf(trip?.to ?: "") }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-    val save = {
+private fun TimeRow(label: String, value: String, from: String = "", onPick: (String) -> Unit) {
+    var picking by remember { mutableStateOf(false) }
+    FactRow(label, value.ifEmpty { NOT_SET }, leads = true, onClick = { picking = true })
+    if (picking) {
+        val at = listOf(value, from).firstNotNullOfOrNull { runCatching { LocalTime.parse(it) }.getOrNull() }
+            ?: LocalTime.of(MORNING, 0)
+        TimeDialog(label, at.hour, at.minute, "OK", if (value.isEmpty()) "Cancel" else "Clear", { h, m ->
+            onPick(String.format(Locale.ROOT, "%02d:%02d", h, m))
+            picking = false
+        }, {
+            if (value.isNotEmpty()) onPick("")
+            picking = false
+        }, { picking = false })
+    }
+}
+
+// One of a few words: a row with the picked one, which opens the list.
+@Composable
+private fun PickRow(label: String, value: String, choices: List<String>, onPick: (String) -> Unit) {
+    var picking by remember { mutableStateOf(false) }
+    FactRow(label, capital(value), leads = true, onClick = { picking = true })
+    if (picking) {
+        Sheet({ picking = false }, label, padded = false, full = false) {
+            choices.forEach { c ->
+                ChoiceRow(capital(c), checked = c == value, onClick = {
+                    onPick(c)
+                    picking = false
+                })
+            }
+        }
+    }
+}
+
+private fun capital(s: String) = s.replaceFirstChar { it.uppercase() }
+
+// What a form's save or delete is doing: whether it runs, and what failed.
+private class Saving(private val hub: Hub, private val scope: CoroutineScope) {
+    var busy by mutableStateOf(false)
+        private set
+    var error by mutableStateOf<String?>(null)
+        private set
+
+    fun run(failure: String, done: () -> Unit, block: suspend Hub.() -> Unit) {
         busy = true
         error = null
         scope.launch {
-            var id = ""
-            val ok = hub.travelWrite(onError = { error = it }) {
-                val edited = (trip ?: Trip("", "")).copy(name = name.trim(), from = from, to = to.ifEmpty { from })
-                id = travel.saveTrip(edited).id
-            }
+            val ok = hub.travelWrite(failure, { error = it }, block)
             busy = false
-            if (ok) onSaved(id)
+            if (ok) done()
         }
     }
+}
+
+@Composable
+private fun rememberSaving(hub: Hub): Saving {
+    val scope = rememberCoroutineScope()
+    return remember { Saving(hub, scope) }
+}
+
+@Composable
+fun TripSheet(hub: Hub, trip: Trip?, onDismiss: () -> Unit, onSaved: (String) -> Unit) {
+    val from = remember { trip ?: Trip("", "") }
+    var form by remember { mutableStateOf(from) }
+    val saving = rememberSaving(hub)
+    val save = {
+        var id = ""
+        saving.run("Could not save the trip", { onSaved(id) }) {
+            id = travel.saveTrip(form.copy(name = form.name.trim(), to = form.to.ifEmpty { form.from })).id
+        }
+    }
+    val title = if (trip == null) "New trip" else "Edit trip"
+    FormSheet(title, "Save", !saving.busy && form.name.isNotBlank(), form != from, save, onDismiss) {
+        Fields {
+            TextField(
+                form.name,
+                { form = form.copy(name = it) },
+                Modifier.focusRequester(rememberFirstFocus(trip == null)),
+                label = "Name",
+                placeholder = "Stockholm offsite",
+                singleLine = true
+            )
+        }
+        DayRow("From", form.from) { form = form.copy(from = it, to = maxOf(form.to, it)) }
+        DayRow("To", form.to) { form = form.copy(to = it) }
+        SheetError(saving.error)
+    }
+}
+
+// The focus of a form's first field, taken when the form opens for something new.
+@Composable
+private fun rememberFirstFocus(take: Boolean): FocusRequester {
     val focus = remember { FocusRequester() }
-    if (trip == null) LaunchedEffect(Unit) { focus.requestFocus() }
-    Sheet(onDismiss, if (trip == null) "New trip" else "Edit trip", full = false, motion = true) {
-        TextField(
-            name,
-            {
-                name = it
-            },
-            Modifier.fillMaxWidth().focusRequester(
-                focus
-            ),
-            placeholder = "Trip, such as Stockholm offsite",
-            singleLine = true
-        )
-        DateRow("From", from) {
-            from = it
-            if (to.isEmpty() || to < it) to = it
-        }
-        DateRow("To", to) { to = it }
-        SheetError(error)
-        Button(
-            "Save",
-            {
-                save()
-            },
-            Modifier.fillMaxWidth().padding(
-                top = Tokens.sp4
-            ),
-            variant = ButtonVariant.Filled,
-            enabled = !busy && name.isNotBlank(),
-            fill = true
-        )
-    }
+    if (take) LaunchedEffect(Unit) { focus.requestFocus() }
+    return focus
 }
 
 @Composable
 fun HomeSheet(hub: Hub, home: String, onDismiss: () -> Unit, onSaved: () -> Unit) {
     var value by remember { mutableStateOf(home) }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
+    val saving = rememberSaving(hub)
     val save = {
-        busy = true
-        error = null
-        scope.launch {
-            val ok = hub.travelWrite(onError = {
-                error = it
-            }) { travel.setHome(value) }
-            busy = false
-            if (ok) {
-                hub.notify("Home address saved")
-                onSaved()
-                onDismiss()
-            }
-        }
+        saving.run("Could not save the home address", {
+            hub.notify("Home address saved")
+            onSaved()
+            onDismiss()
+        }) { travel.setHome(value) }
     }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    Sheet(onDismiss, "Home address", full = false, motion = true) {
-        TextField(value, {
-            value = it
-        }, Modifier.fillMaxWidth().focusRequester(focus), placeholder = "Street, city", singleLine = true)
-        SheetError(error)
-        Button(
-            "Save",
-            {
-                save()
-            },
-            Modifier.fillMaxWidth().padding(
-                top = Tokens.sp4
-            ),
-            variant = ButtonVariant.Filled,
-            enabled = !busy,
-            fill = true
-        )
+    FormSheet("Home address", "Save", !saving.busy, value != home, save, onDismiss) {
+        Fields {
+            TextField(
+                value,
+                { value = it },
+                Modifier.focusRequester(rememberFirstFocus(true)),
+                label = "Address",
+                placeholder = "Street, city",
+                singleLine = true
+            )
+        }
+        SheetError(saving.error)
     }
 }
 
 // Adds or edits one plan item, or deletes it; an item save sends the whole plan.
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlanItemSheet(hub: Hub, trip: Trip, item: PlanItem?, today: String, onDismiss: () -> Unit, onSaved: () -> Unit) {
-    var kind by remember { mutableStateOf(item?.kind ?: "event") }
-    var title by remember { mutableStateOf(item?.title ?: "") }
-    var day by remember {
-        mutableStateOf(item?.day ?: if (tripState(trip, today) == "now") today else trip.from.ifEmpty { today })
-    }
-    var start by remember { mutableStateOf(item?.start ?: "") }
-    var end by remember { mutableStateOf(item?.end ?: "") }
-    var place by remember { mutableStateOf(item?.place ?: "") }
-    var ref by remember { mutableStateOf(item?.ref ?: "") }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-    val write = { plan: List<PlanItem>, done: () -> Unit ->
-        busy = true
-        error = null
-        scope.launch {
-            val ok = hub.travelWrite("Could not save the item. Your text is still here.", {
-                error = it
-            }) { travel.saveTrip(trip, plan = plan) }
-            busy = false
-            if (ok) {
-                done()
-                onSaved()
-                onDismiss()
-            }
-        }
-        Unit
+    val from = remember { item ?: newItem(trip, today) }
+    var form by remember { mutableStateOf(from) }
+    val saving = rememberSaving(hub)
+    val write = { plan: List<PlanItem>, failure: String, done: () -> Unit ->
+        saving.run(failure, {
+            done()
+            onSaved()
+            onDismiss()
+        }) { travel.saveTrip(trip, plan = plan) }
     }
     val save = {
-        val next =
-            PlanItem(
-                item?.id ?: "",
-                day,
-                clockTime(start),
-                clockTime(end),
-                kind,
-                title.trim(),
-                place.trim(),
-                ref.trim()
-            )
-        write(if (item == null) trip.plan + next else trip.plan.map { if (it.id == item.id) next else it }) {}
+        val next = form.copy(title = form.title.trim(), place = form.place.trim(), ref = form.ref.trim())
+        val plan = if (item == null) trip.plan + next else trip.plan.map { if (it.id == item.id) next else it }
+        write(plan, "Could not save the item. Your text is still here.") {}
     }
-    val focus = remember { FocusRequester() }
-    if (item == null) LaunchedEffect(Unit) { focus.requestFocus() }
-    Sheet(onDismiss, if (item == null) "Add item" else "Edit item", motion = true) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Tokens.sp2),
-            verticalArrangement = Arrangement.spacedBy(Tokens.sp2)
-        ) {
-            PLAN_KINDS.forEach { k -> Chip(k.replaceFirstChar { it.uppercase() }, { kind = k }, on = kind == k) }
-        }
-        TextField(title, {
-            title = it
-        }, Modifier.fillMaxWidth().focusRequester(focus), placeholder = "Title, such as OSL to ARN", singleLine = true)
-        DateRow("Day", day) { day = it }
-        Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                TextField(
-                    start,
-                    {
-                        start = it.take(TIME_CHARS)
-                    },
-                    Modifier.weight(
-                        1f
-                    ),
-                    placeholder = "Start HH:MM",
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number
-                    )
-                )
-                TextField(
-                    end,
-                    {
-                        end = it.take(TIME_CHARS)
-                    },
-                    Modifier.weight(
-                        1f
-                    ),
-                    placeholder = "End HH:MM",
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number
-                    )
-                )
+    val ready = !saving.busy && form.title.isNotBlank() && form.day.isNotEmpty()
+    FormSheet(if (item == null) "Add item" else "Edit item", "Save", ready, form != from, save, onDismiss) {
+        PlanFields(form, item == null) { form = it }
+        SheetError(saving.error)
+        if (item != null) {
+            DeleteButton("Delete ${item.title}?", "It leaves the plan. This cannot be undone.", !saving.busy) {
+                write(trip.plan.filter { it.id != item.id }, "Could not delete the item") { hub.notify("Item deleted") }
             }
-            TextField(place, { place = it }, Modifier.fillMaxWidth(), placeholder = "Place", singleLine = true)
-            TextField(
-                ref,
-                { ref = it },
-                Modifier.fillMaxWidth(),
-                placeholder = "Booking or flight number",
-                singleLine = true
-            )
         }
-        SheetError(error)
-        Row(
-            Modifier.fillMaxWidth().padding(top = Tokens.sp4),
-            horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-        ) {
-            if (item != null) {
-                Button("Delete", {
-                    write(
-                        trip.plan.filter {
-                            it.id != item.id
-                        }
-                    ) {
-                        hub.notify("Item deleted")
-                    }
-                }, Modifier.weight(1f), variant = ButtonVariant.Danger, icon = "trash", enabled = !busy, fill = true)
-            }
-            Button(
-                "Save",
-                {
-                    save()
-                },
-                Modifier.weight(
-                    1f
-                ),
-                variant = ButtonVariant.Filled,
-                enabled = !busy && title.isNotBlank() && day.isNotEmpty(),
-                fill = true
-            )
-        }
-        Spacer(Modifier.padding(bottom = Tokens.sp8))
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+private fun newItem(trip: Trip, today: String) = PlanItem(
+    day = if (tripState(trip, today) == "now") today else trip.from.ifEmpty { today },
+    kind = "event",
+    title = ""
+)
+
+@Composable
+private fun PlanFields(form: PlanItem, new: Boolean, onChange: (PlanItem) -> Unit) {
+    Fields {
+        TextField(
+            form.title,
+            { onChange(form.copy(title = it)) },
+            Modifier.focusRequester(rememberFirstFocus(new)),
+            label = "Title",
+            placeholder = "OSL to ARN",
+            singleLine = true
+        )
+    }
+    PickRow("Kind", form.kind, PLAN_KINDS) { onChange(form.copy(kind = it)) }
+    DayRow("Day", form.day, optional = false) { onChange(form.copy(day = it)) }
+    TimeRow("Start", form.start) { onChange(form.copy(start = it)) }
+    TimeRow("End", form.end, from = form.start) { onChange(form.copy(end = it)) }
+    Fields {
+        TextField(form.place, { onChange(form.copy(place = it)) }, label = "Place", singleLine = true)
+        TextField(
+            form.ref,
+            { onChange(form.copy(ref = it)) },
+            label = "Booking or flight number",
+            singleLine = true
+        )
+    }
+}
+
+// The last thing of a form: deletes what it shows, after it has asked.
+@Composable
+private fun DeleteButton(question: String, detail: String, enabled: Boolean, onDelete: () -> Unit) {
+    var asking by remember { mutableStateOf(false) }
+    Button(
+        "Delete",
+        { asking = true },
+        Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp8),
+        variant = ButtonVariant.Danger,
+        enabled = enabled
+    )
+    if (asking) ConfirmDialog(question, detail, "Delete", onDelete, onDismiss = { asking = false })
+}
+
 @Composable
 fun ReceiptSheet(hub: Hub, r: Receipt, onOpen: () -> Unit, onDismiss: () -> Unit, onSaved: () -> Unit) {
-    var merchant by remember(r.id, r.read) { mutableStateOf(r.merchant) }
-    var amount by remember(r.id, r.read) { mutableStateOf(r.amount?.let(::formatAmount) ?: "") }
-    var currency by remember(r.id, r.read) { mutableStateOf(r.currency) }
-    var date by remember(r.id, r.read) { mutableStateOf(r.date) }
-    var category by remember(r.id, r.read) { mutableStateOf(r.category) }
-    var note by remember(r.id, r.read) { mutableStateOf(r.note) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
+    var form by remember(r.id, r.read) { mutableStateOf(r) }
+    val read = r.amount?.let(::formatAmount).orEmpty()
+    var amount by remember(r.id, r.read) { mutableStateOf(read) }
+    val saving = rememberSaving(hub)
+    val done = {
+        onSaved()
+        onDismiss()
+    }
     val save = {
-        scope.launch {
-            val body = buildJsonObject {
-                put("id", r.id)
-                put("merchant", merchant)
-                put("amount", amount)
-                put("currency", currency)
-                put("date", date)
-                put("category", category)
-                put("note", note)
-            }.toString()
-            error = null
-            if (hub.travelWrite(onError = {
-                    error = it
-                }) { travel.updateReceipt(body) }
-            ) {
-                onSaved()
-                onDismiss()
-            }
-        }
+        val body = receiptJson(form, amount)
+        saving.run("Could not save the receipt", done) { travel.updateReceipt(body) }
     }
-    val remove = {
-        scope.launch {
-            error = null
-            if (hub.travelWrite(onError = {
-                    error = it
-                }) {
-                    travel.deleteReceipt(r.id)
-                }
-            ) {
+    val title = if (r.read == "pending") "Reading this receipt…" else r.merchant.ifEmpty { r.name }
+    FormSheet(title, "Save", !saving.busy, form != r || amount != read, save, onDismiss) {
+        ReceiptFile(hub, r, onOpen)
+        Fields {
+            TextField(form.merchant, { form = form.copy(merchant = it) }, label = "Merchant", singleLine = true)
+            AmountFields(form, amount, { amount = it }) { form = form.copy(currency = it) }
+        }
+        DayRow("Date", form.date) { form = form.copy(date = it) }
+        PickRow("Category", form.category, CATEGORIES) { form = form.copy(category = it) }
+        Fields {
+            TextField(form.note, {
+                form = form.copy(note = it)
+            }, label = "Note", placeholder = "Dinner with the Bergen team")
+        }
+        SheetError(saving.error)
+        DeleteButton("Delete this receipt?", "Its file is deleted too. This cannot be undone.", !saving.busy) {
+            saving.run("Could not delete the receipt", {
                 hub.notify("Receipt deleted")
-                onSaved()
-                onDismiss()
-            }
+                done()
+            }) { travel.deleteReceipt(r.id) }
         }
-    }
-    Sheet(
-        onDismiss,
-        if (r.read == "pending") {
-            "Reading this receipt…"
-        } else {
-            r.merchant.ifEmpty {
-                r.name
-            }
-        },
-        motion = true
-    ) {
-        if (isImage(r)) {
-            val img by produceState<ImageBitmap?>(null, r.id) { value = receiptImage(hub, r.id, FULL_PX) }
-            img?.let {
-                Image(
-                    it,
-                    r.name,
-                    Modifier.fillMaxWidth().heightIn(max = Tokens.fieldW).clickable(onClick = onOpen),
-                    contentScale = ContentScale.Fit
-                )
-            }
-        } else {
-            Button(
-                "Open ${r.name}",
-                onOpen,
-                Modifier.fillMaxWidth(),
-                icon = if (r.mime == "application/pdf") "file-pdf" else "file",
-                fill = true
-            )
-        }
-        Column(Modifier.padding(top = Tokens.sp4), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-            TextField(merchant, { merchant = it }, Modifier.fillMaxWidth(), placeholder = "Merchant", singleLine = true)
-            Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                TextField(
-                    amount,
-                    {
-                        amount = it
-                    },
-                    Modifier.weight(
-                        1f
-                    ),
-                    placeholder = "Amount",
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal
-                    )
-                )
-                TextField(currency, {
-                    currency = it.uppercase().take(CURRENCY_CHARS)
-                }, Modifier.width(Tokens.sp2 * CURRENCY_W_STEPS), placeholder = "NOK", singleLine = true)
-            }
-        }
-        DateRow("Date", date) { date = it }
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Tokens.sp2),
-            verticalArrangement = Arrangement.spacedBy(Tokens.sp2)
-        ) {
-            CATEGORIES.forEach { c -> Chip(c, { category = c }, on = category == c) }
-        }
-        TextField(
-            note,
-            { note = it },
-            Modifier.fillMaxWidth(),
-            placeholder = "Note, such as dinner with the Bergen team"
-        )
-        SheetError(error)
-        Row(
-            Modifier.fillMaxWidth().padding(top = Tokens.sp4),
-            horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-        ) {
-            Button(
-                "Delete",
-                { remove() },
-                Modifier.weight(1f),
-                variant = ButtonVariant.Danger,
-                icon = "trash",
-                fill = true
-            )
-            Button("Save", { save() }, Modifier.weight(1f), variant = ButtonVariant.Filled, fill = true)
-        }
-        Spacer(Modifier.padding(bottom = Tokens.sp8))
     }
 }
 
-// A failed save also shows in the sheet, since the app's snack sits behind the sheet's window.
+private fun receiptJson(r: Receipt, amount: String) = buildJsonObject {
+    put("id", r.id)
+    put("merchant", r.merchant)
+    put("amount", amount)
+    put("currency", r.currency)
+    put("date", r.date)
+    put("category", r.category)
+    put("note", r.note)
+}.toString()
+
+// The photo of a receipt, or a button that opens its file.
+@Composable
+private fun ReceiptFile(hub: Hub, r: Receipt, onOpen: () -> Unit) {
+    if (!isImage(r)) {
+        Button("Open the file", onOpen, Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4))
+        return
+    }
+    val img by produceState<ImageBitmap?>(null, r.id) { value = receiptImage(hub, r.id, FULL_PX) }
+    img?.let {
+        Image(
+            it,
+            r.name,
+            Modifier.fillMaxWidth().heightIn(max = Tokens.fieldW).clickable(onClick = onOpen),
+            contentScale = ContentScale.Fit
+        )
+    }
+}
+
+@Composable
+private fun AmountFields(r: Receipt, amount: String, onAmount: (String) -> Unit, onCurrency: (String) -> Unit) = Row(
+    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+) {
+    TextField(
+        amount,
+        onAmount,
+        Modifier.weight(1f),
+        label = "Amount",
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+    )
+    TextField(
+        r.currency,
+        { onCurrency(it.uppercase().take(CURRENCY_CHARS)) },
+        Modifier.width(Tokens.sp2 * CURRENCY_W_STEPS),
+        label = "Currency",
+        placeholder = "NOK",
+        singleLine = true
+    )
+}
+
+// A failed save also shows in the form, since the app's snack sits behind the form's window.
 @Composable
 private fun SheetError(text: String?) {
     if (text != null) {
         Text(
             text,
-            Modifier.fillMaxWidth().semantics {
-                liveRegion = LiveRegionMode.Polite
-            },
+            Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }
+                .padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
             style = Type.subheadline,
             color = av.err
         )

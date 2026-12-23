@@ -19,7 +19,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import no.pradhan.agentview.nativeapp.app.ChatWay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.chat.work.openOver
 import no.pradhan.agentview.nativeapp.sessions.NeedsRow
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import kotlin.math.abs
@@ -35,7 +37,7 @@ internal fun rememberChatStep(hub: Hub, shown: String, rows: List<NeedsRow>): (B
         val step = stepChat(trail, chat, list.map { it.id }, open, next)
         step?.at?.let {
             trail = step
-            hub.open(it)
+            hub.openOver(it, ChatWay.Step)
         }
         step != null
     }

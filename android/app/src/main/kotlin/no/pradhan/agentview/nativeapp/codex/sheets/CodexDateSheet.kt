@@ -116,7 +116,7 @@ fun DateSheet(
         onDone(DuePick(composeDue(d, t, now), repeat))
         onDismiss()
     }
-    Sheet(onDismiss, "Date", action = { IconBtn("check", "Done", { done(day, time) }, tint = av.accentText) }) {
+    Sheet(onDismiss, "Date", action = { IconBtn("check", "Done", { done(day, time) }, tint = av.fg) }) {
         Column(Modifier.padding(vertical = Tokens.sp4), verticalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
             Row(Modifier.fillMaxWidth()) {
                 (
@@ -180,7 +180,7 @@ fun DateSheet(
                                         ).clip(
                                             CircleShape
                                         ).background(
-                                            if (on) av.accent else androidx.compose.ui.graphics.Color.Transparent
+                                            if (on) av.primary else androidx.compose.ui.graphics.Color.Transparent
                                         ).clickable {
                                             day = d
                                         }.semantics {
@@ -191,9 +191,8 @@ fun DateSheet(
                                     ) {
                                         Text(
                                             "${d.dayOfMonth}",
-                                            style = Type.body,
+                                            style = if (d == today) Type.headline else Type.body,
                                             color = when { on -> av.onPrimary
-                                                d == today -> av.accentText
                                                 d < today -> av.fgFaint
                                                 else -> av.fg }
                                         )

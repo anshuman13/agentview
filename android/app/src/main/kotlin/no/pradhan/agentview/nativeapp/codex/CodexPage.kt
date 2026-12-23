@@ -21,4 +21,7 @@ sealed class CodexPage(val key: String) {
     }
 }
 
+// What the header's buttons ask of the page under them, which shows it and then clears it.
+enum class PageAsk { NewRoutine, NewPage, ProposeClaim, Notes, AskLibrary }
+
 val CodexPageSaver = Saver<CodexPage, String>({ it.key }, CodexPage::of)

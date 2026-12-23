@@ -60,5 +60,5 @@ internal fun LearnedLines(hub: Hub, learned: List<Learned>) {
 }
 
 @Composable
-private fun LineButton(text: String, variant: ButtonVariant = ButtonVariant.Gray, onClick: () -> Unit) =
+private fun LineButton(text: String, variant: ButtonVariant = ButtonVariant.Outlined, onClick: () -> Unit) =
     Button(text, onClick, variant = variant, size = ButtonSize.Sm)

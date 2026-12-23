@@ -14,7 +14,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.firstLine
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.LiveAgent
 import no.pradhan.agentview.nativeapp.net.TurnMeter
-import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.plural
 
 // The sub-agents of a chat, newest first in the list.
@@ -214,11 +213,4 @@ fun agentRowMeta(a: Agent): String = listOf(
 fun agentBadge(agents: List<Agent>): Pair<Int, Boolean> {
     val running = agents.count { it.status == "running" }
     return if (running > 0) running to true else agents.size to false
-}
-
-fun agentDot(status: String) = when (status) {
-    "running" -> DotState.Running
-    "done" -> DotState.Ok
-    "failed" -> DotState.Bad
-    else -> DotState.Faint
 }

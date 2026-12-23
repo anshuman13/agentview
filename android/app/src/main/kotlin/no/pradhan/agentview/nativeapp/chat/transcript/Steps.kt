@@ -643,12 +643,6 @@ fun openAtNew(items: List<Item>, newId: String?): String? {
     return if (at >= 0 && items.drop(at).any { it is Item.Assistant && !it.streaming }) newId else null
 }
 
-private fun lastReplyEvent(events: List<ChatEvent>) = events.lastOrNull {
-    it.kind == "assistant" && it.parent == null && it.text.isNotBlank()
-}
-
-fun lastReplyAt(events: List<ChatEvent>): Long? = lastReplyEvent(events)?.at?.takeIf { it > 0 }
-
 private val EXPLORE = setOf("Read", "Grep", "Glob", "LS")
 
 fun exploreRunsOf(rows: List<Pair<String?, Boolean>>, min: Int = 3): List<IntRange> {

@@ -137,7 +137,7 @@ private fun TurnList(rows: List<OutlineRow>, query: String, working: String?, on
 @Composable
 private fun TurnRow(r: OutlineRow, working: String?, onClick: () -> Unit) {
     val color = when {
-        r.asked -> av.accent
+        r.asked -> av.needsYou
         working != null -> av.agent
         else -> av.metaFg
     }

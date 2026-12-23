@@ -183,14 +183,12 @@ fun meetingAskText(question: String, m: Row, actions: List<Row>): String {
     ).joinToString("\n")
 }
 
-// Prep on the Up next meeting.
-fun prepText(
-    m: Row
-) = "Prepare me for \"${meetingTitle(
-    m
-)}\" at ${clock(
-    m.startsAt!!
-)}: who is in it, related Slack threads, Linear issues and docs, and what is still open from the last time we met."
+// The first message of the chat Prepare starts on the next meeting.
+fun prepText(m: Row, now: Long): String {
+    val at = whenText(m.startsAt ?: now, now, withTime = true, clockOnly = true)
+    return "Prepare me for \"${meetingTitle(m)}\" ($at): who is in it, related Slack threads, Linear issues " +
+        "and docs, and what is still open from the last time we met."
+}
 
 // The first message of a chat started from a task.
 fun taskChatPrompt(

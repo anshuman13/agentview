@@ -25,7 +25,7 @@ private fun row(table: String, id: String, vararg f: Pair<String, Any>) = Row(
 )
 
 private fun job(id: String, schedule: String, enabled: Int, vararg f: Pair<String, Any>) =
-    row("jobs", id, "name" to id, "schedule" to schedule, "enabled" to enabled, *f)
+    row("jobs", id, "name" to id, "schedule" to schedule, "enabled" to enabled, "prompt" to "Look", *f)
 
 private fun run(job: String, started: Long, status: String = "ok") =
     row("runs", "run-$job", "job_id" to job, "started_at" to started, "status" to status)
@@ -63,10 +63,44 @@ class RoutinesLogicTest {
             )
         )
         assertEquals(
-            listOf("again", "ahead", "ahead off", "asked now", "digest", "new", "weekly"),
+            listOf("again", "ahead", "asked now", "digest"),
             g.routines.map { it.id }
         )
-        assertEquals(listOf("asked", "quiet", "old"), g.finished.map { it.id })
+        assertEquals(listOf("ahead off", "new", "weekly", "asked", "quiet", "old"), g.folded.map { it.id })
+    }
+
+    @Test fun failedRoutinesComeFirst() {
+        fun failed(job: String, at: Long) =
+            row("runs", "f-$job", "job_id" to job, "started_at" to at, "finished_at" to at, "status" to "error")
+        val g = groups(
+            listOf(
+                job("a", "daily 08:00", 1),
+                job("b", "daily 08:00", 1),
+                job("c", "once 2026-12-22 08:00", 0),
+                job("off", "daily 08:00", 0),
+                job("old", "once 2026-12-20 08:00", 0)
+            ),
+            listOf(run("a", at(22, 8)), failed("b", at(20, 8)), failed("c", at(22, 8)), failed("off", at(22, 8))) +
+                failed("old", at(20, 8))
+        )
+        assertEquals(listOf("b", "c", "a"), g.routines.map { it.id })
+        assertEquals(listOf("off", "old"), g.folded.map { it.id })
+    }
+
+    @Test fun aRowSaysWhyItFailedAndWhenItRuns() {
+        fun line(j: Row, vararg runs: Row) = routineLine(j, runs.toList(), emptyList(), NOW)
+        val next = "next_run_at" to at(23, 8)
+        val error = row("runs", "r", "job_id" to "a", "status" to "error", "output" to "Could not start\nmore")
+        val daily = job("a", "daily 08:00", 1, next)
+        assertEquals(RoutineLine(JobState.Failed, "Could not start"), line(daily, error))
+        assertEquals(RoutineLine(null, "Every day 08:00"), line(daily))
+        val blank = job("a", "daily 08:00", 1, next, "prompt" to "")
+        assertEquals(RoutineLine(null, "Every day 08:00 · No prompt, does not run"), line(blank))
+        // The next run shows only when the words do not say it.
+        val odd = job("a", "0 8 1 1,7 *", 1, next)
+        assertEquals(RoutineLine(null, "Custom schedule · Next tomorrow 08:00"), line(odd))
+        assertEquals(RoutineLine(JobState.Off, "Every day 08:00"), line(job("a", "daily 08:00", 0)))
+        assertEquals(RoutineLine(JobState.Queued, "Starts soon"), line(job("a", "", 1, "next_run_at" to NOW)))
     }
 
     @Test fun timersOfOpenChatsComeByTheirNextRun() {

@@ -14,6 +14,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 // Checked against the images in src/test/screenshots; AGENTS.md, Checks, says how to record them again.
+// Markdown is laid out off the main thread, so a loaded machine may take a while.
+private const val TEXT_WAIT_MS = 10_000L
+
 @OptIn(ExperimentalRoborazziApi::class, ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -39,6 +42,7 @@ class ChatScreenshotTest {
         fx.show(finishedTurn())
         start()
         rule.waitUntilAtLeastOneExists(hasText("Edited 1 file", substring = true))
+        rule.waitUntilAtLeastOneExists(hasText("The tests pass."), TEXT_WAIT_MS)
         snap("reply")
     }
 }

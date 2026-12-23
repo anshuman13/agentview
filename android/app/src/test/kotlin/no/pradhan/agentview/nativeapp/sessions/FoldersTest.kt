@@ -7,7 +7,6 @@ import no.pradhan.agentview.nativeapp.net.ServerMessage
 import no.pradhan.agentview.nativeapp.net.Worktree
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
 import org.junit.Test
 
 class FoldersTest {
@@ -31,13 +30,12 @@ class FoldersTest {
             lastActive = active,
             sessionId = sid
         )
-    private fun saved(id: String, cwd: String, at: Long = 1, title: String = id, first: String? = null) = SavedSession(
+    private fun saved(id: String, cwd: String, at: Long = 1, title: String = id) = SavedSession(
         id,
         title,
         cwd,
         null,
-        at,
-        first
+        at
     )
 
     @Test
@@ -49,72 +47,11 @@ class FoldersTest {
     }
 
     @Test
-    fun groupsLiveAndSavedByRepoWithNeedsFirst() {
-        val ws = Workspace(
-            repos,
-            trees,
-            listOf(saved("s1", "/w/agentview", 50), saved("s2", "/w/shop", 10), saved("l1", "/w/agentview", 5))
-        )
-        val groups = groupByRepo(
-            listOf(live("l1", "/w/agentview/server", active = 100), live("l2", "/wt/shop-x", pending = 1, active = 20)),
-            ws
-        )
-        assertEquals(listOf("shop", "agentview"), groups.map { it.name })
-        assertEquals(listOf("l1"), groups[1].open.map { it.id })
-        assertEquals(listOf("s1"), groups[1].recent.map { it.sessionId })
-        assertEquals(1, groups[0].waiting)
-    }
-
-    @Test
-    fun searchMatchesTitleRepoAndSavedFirstPrompt() {
-        val ws = Workspace(
-            repos,
-            trees,
-            listOf(saved("s1", "/w/agentview", title = "Fix", first = "migrate the database"))
-        )
-        val l = listOf(live("l1", "/w/shop", title = "Checkout flow", sid = null))
-        assertEquals(listOf("shop"), groupByRepo(l, ws, "checkout").map { it.name })
-        assertEquals(listOf("agentview"), groupByRepo(l, ws, "database migrate").map { it.name })
-        assertEquals(listOf("agentview"), groupByRepo(l, ws, "agentview").map { it.name })
-        assertEquals(emptyList<String>(), groupByRepo(l, ws, "nothing here").map { it.name })
-        assertEquals(listOf("agentview", "shop"), groupByRepo(emptyList(), Workspace(repos)).map { it.name }.sorted())
-    }
-
-    @Test
-    fun chatStatesComeFromTheOpenChatElseItsRow() {
-        assertEquals(ChatState.Needs, chatState(live("a", "/", pending = 1), null))
-        assertEquals(ChatState.Failed, chatState(LiveChat("a", failed = true), null))
-        assertEquals(ChatState.Running, chatState(live("a", "/", running = true), null))
-        assertNull(chatState(LiveChat("a", running = true, stalled = true), null))
-        val unseen = saved("s", "/", at = 10).copy(unseen = true)
-        assertEquals(ChatState.Done, chatState(null, unseen))
-        assertNull(chatState(LiveChat("a", sessionId = "s"), unseen))
-        assertNull(chatState(null, saved("s", "/", at = 10)))
-    }
-
-    @Test
-    fun heldOrderKeepsRowsInPlaceAndShowsNewChatsFirst() {
-        val ws = Workspace(repos, trees)
-        val held = holdOrder(
-            groupByRepo(
-                listOf(
-                    live("a", "/w/shop", active = 2, running = true),
-                    live("b", "/w/shop", active = 1, running = true)
-                ),
-                ws
-            )
-        )
-        val l = listOf(
-            live("a", "/w/shop", active = 3, running = true),
-            live("b", "/w/shop", active = 9, running = true),
-            live("n", "/w/shop", active = 0)
-        )
-        val groups = groupByRepo(l, ws, held = held)
-        assertEquals(listOf("n", "a", "b"), groups.first { it.name == "shop" }.open.map { it.id })
-        assertEquals(
-            listOf("n", "a", "b"),
-            groupItems(groups.first { it.name == "shop" }, emptySet(), emptyMap(), held).map { it.key }
-        )
+    fun projectsAreTheWaitingOnesThenTheNewest() {
+        val ws = Workspace(repos + Repo("empty", "/w/empty"), trees, listOf(saved("s1", "/w/agentview", 50)))
+        val waits = live("l2", "/wt/shop-x", pending = 1, active = 20)
+        assertEquals(listOf("shop", "agentview", "empty"), groupByRepo(listOf(waits), ws).map { it.name })
+        assertEquals(listOf("agentview", "shop", "empty"), groupByRepo(emptyList(), ws).map { it.name })
     }
 
     @Test
@@ -130,32 +67,15 @@ class FoldersTest {
         assertEquals("1 task", ws.saved[0].subs)
         assertEquals(30L, ws.saved[0].lastModified)
         val open = live("c", "/w/agentview", sid = "k2", active = 40, pending = 1)
-        val groups = groupByRepo(listOf(open), ws)
-        assertEquals(listOf("c"), groups[0].open.map { it.id })
-        assertEquals(
-            listOf("c"),
-            groupByRepo(listOf(live("old", "/w/agentview", sid = "k1", active = 50), open), ws)[0].open.map { it.id }
-        )
-        assertEquals(emptyList<String>(), groups[0].recent.map { it.sessionId })
         assertEquals(listOf("k1"), rowPins(ws))
-        assertEquals("c", pinnedRows(listOf(open), ws, "").single().live?.id)
+        val row = sessionGroups(listOf(live("old", "/w/agentview", sid = "k1", active = 50), open), ws).all.single()
+        assertEquals("c" to "k1", row.chat.id to row.sessionId)
+        assertEquals(true, row.pinned)
         assertEquals(setOf("k1", "k2"), mutedIds(setOf("k1"), ws.saved))
         val marked = ws.saved.withMark(ServerMessage.Seen("k1", unseen = true, failed = false))
-        assertEquals(ChatState.Done, chatState(null, marked[0]))
+        assertEquals(ChatState.Done, everyChat(emptyList(), marked).single().needsState())
         // The open chat on the sub-chat stands for the row.
         assertEquals(listOf("c"), everyChat(listOf(open), marked).map { it.id })
-        assertEquals(listOf("k1"), finishedIn(everyChat(emptyList(), marked), ws) { it == "/w/agentview" })
-    }
-
-    @Test
-    fun extendHoldsNewGroupsAndRowsOnceAndKeepsTheInstanceWhenNothingIsNew() {
-        val ws = Workspace(repos, trees)
-        val held = holdOrder(groupByRepo(listOf(live("a", "/w/shop", active = 2, running = true)), ws))
-        val l = listOf(live("a", "/w/shop", active = 2, running = true), live("n", "/w/shop", active = 0))
-        val added = held.extend(groupByRepo(l, ws))
-        assertEquals(listOf("n", "a"), added.rows)
-        assertEquals(listOf("n", "a"), added.recent)
-        assertSame(added, added.extend(groupByRepo(l, ws)))
     }
 
     @Test
@@ -172,34 +92,19 @@ class FoldersTest {
             rows.map { listOf(it.sessionId, it.subs, it.members, it.buildMembers) }
         )
         val ws = Workspace(repos, trees, rows)
-        val g = groupByRepo(listOf(live("b1", "/w/shop", pending = 1)), ws).first { it.name == "shop" }
-        assertEquals(emptyList<String>(), g.open.map { it.id })
-        assertEquals(listOf("p"), g.recent.map { it.sessionId })
-        assertEquals(1, g.waiting)
-        val both = groupByRepo(
-            listOf(live("p", "/w/shop"), live("b1", "/w/shop", running = true)),
-            ws
-        ).first { it.name == "shop" }
-        assertEquals(listOf("p"), both.open.map { it.id })
-        val p = rows[0]
-        assertEquals(ChatState.Needs, buildsState(listOf(live("b1", "/w/shop", pending = 1)), p.buildMembers))
-        assertEquals(ChatState.Running, buildsState(listOf(live("b", "/w/shop", running = true)), p.buildMembers))
-        assertNull(buildsState(listOf(live("x", "/w/shop", pending = 1)), p.buildMembers))
+        val g = sessionGroups(listOf(live("b1", "/w/shop", pending = 1)), ws)
+        assertEquals(listOf("b1"), g.needs.map { it.chat.id })
+        assertEquals(listOf("p"), g.earlier.map { it.chat.id })
         assertEquals(false, unlistedBuild(listOf(live("b1", "/w/shop").copy(spawnedBy = "p")), rows))
         assertEquals(true, unlistedBuild(listOf(live("new", "/w/shop").copy(spawnedBy = "p")), rows))
         assertEquals(false, unlistedBuild(listOf(live("new", "/w/shop")), rows))
         val fresh = live("new", "/w/shop", running = true).copy(sessionId = null, spawnedBy = "p")
         assertEquals("p", buildOfLive(rows)(fresh))
         assertEquals("p", buildOfLive(rows)(fresh.copy(spawnedBy = "b1")))
-        assertEquals(ChatState.Running, buildsState(listOf(fresh), p.buildMembers, p.ownIds()))
-        assertNull(buildsState(listOf(fresh.copy(spawnedBy = "x")), p.buildMembers, p.ownIds()))
-        assertEquals(ChatState.Needs, chatState(null, p, ChatState.Needs))
-        assertEquals(ChatState.Running, chatState(live("p", "/w/shop"), p, ChatState.Running))
-        // The build has a mark of its own, which its row and the row of the chat that started it show.
+        // The build has a mark of its own.
         val marked = rows.withMark(ServerMessage.Seen("b", unseen = true, failed = false))
         val every = everyChat(emptyList(), marked)
         assertEquals(listOf("b" to 30L), every.map { it.id to it.lastActive })
-        assertEquals(ChatState.Done, buildsState(every, p.buildMembers, p.ownIds()))
         assertEquals(emptyList<LiveChat>(), everyChat(listOf(live("b1", "/w/shop")), marked).filter { it.unseen })
     }
 
@@ -214,8 +119,7 @@ class FoldersTest {
         val ws = Workspace(repos, trees, rows)
         for (sid in listOf(null, "b2")) {
             val c = live("b2", "/w/shop", running = true).copy(sessionId = sid, firstSession = "b")
-            assertEquals(emptyList<String>(), groupByRepo(listOf(c), ws).first { it.name == "shop" }.open.map { it.id })
-            assertEquals(ChatState.Running, buildsState(listOf(c), rows[0].buildMembers))
+            assertEquals(true, sessionGroups(listOf(c), ws).working.single().build)
         }
     }
 

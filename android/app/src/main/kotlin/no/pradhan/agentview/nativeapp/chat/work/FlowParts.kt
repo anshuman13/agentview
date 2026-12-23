@@ -37,7 +37,7 @@ internal fun TaskMark(t: FlowTask) = Box(
 ) {
     val dot = Modifier.size(Tokens.dot).clip(CircleShape)
     when {
-        t.needs -> AvIcon("question", null, Tokens.stateIcon, tint = av.accent)
+        t.needs -> AvIcon("question", null, Tokens.stateIcon, tint = av.needsYou)
         t.merged -> AvIcon("check", null, Tokens.stateIcon, tint = av.ok)
         t.state == "working" -> Box(dot.background(av.agent))
         t.state == "built" -> Box(dot.dashedBorder(Tokens.hairline, av.fgMuted, Tokens.dot))

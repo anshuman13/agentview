@@ -164,7 +164,7 @@ enum class RowState(val label: String) {
     Done("Done"),
 }
 
-// One glyph per state in a 12dp box, as on web: an arc in the agent colour while working, an amber question mark when
+// One glyph per state in a 12dp box, as on web: an arc in the agent colour while working, a yellow question mark when
 // it needs a yes, a green dot for done and unread, a red dot for failed; idle (null) keeps the box empty.
 @Composable
 fun StateIcon(state: RowState?, modifier: Modifier = Modifier) {
@@ -172,7 +172,7 @@ fun StateIcon(state: RowState?, modifier: Modifier = Modifier) {
     Box(modifier.then(named).size(Tokens.stateIcon), contentAlignment = Alignment.Center) {
         when (state) {
             RowState.Running -> WorkArc()
-            RowState.Needs -> AvIcon("question", null, Tokens.stateIcon, tint = av.accent)
+            RowState.Needs -> AvIcon("question", null, Tokens.stateIcon, tint = av.needsYou)
             RowState.Done, RowState.Failed -> Box(
                 Modifier.size(Tokens.dot).clip(CircleShape).background(if (state == RowState.Done) av.ok else av.err)
             )

@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -37,33 +39,39 @@ import no.pradhan.agentview.nativeapp.app.hub.readDir
 import no.pradhan.agentview.nativeapp.app.hub.readFile
 import no.pradhan.agentview.nativeapp.app.hub.searchFiles
 import no.pradhan.agentview.nativeapp.app.hub.track
+import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatImage
 import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Badge
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
+import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.DiffLine
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
+import no.pradhan.agentview.nativeapp.ui.FailedState
+import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.IconBtn
+import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.Loaded
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.MoreRow
+import no.pradhan.agentview.nativeapp.ui.PageHeader
+import no.pradhan.agentview.nativeapp.ui.RingState
+import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.SearchField
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.codeWrap
-import no.pradhan.agentview.nativeapp.ui.lazyGroup
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
+import no.pradhan.agentview.nativeapp.ui.shownRows
 import kotlin.coroutines.cancellation.CancellationException
 
 private const val SEARCH_DEBOUNCE_MS = 250L
@@ -85,7 +93,7 @@ fun FilesScreen(hub: Hub, onBack: () -> Unit) {
     val (rows, missing) = treeRows(dirs, expanded.toSet(), showHidden)
     val loading = remember(chat) { mutableStateMapOf<String, Boolean>() }
     var refresh by remember { mutableStateOf(0) }
-    var copying by remember(chat) { mutableStateOf<String?>(null) }
+    var again by remember { mutableStateOf(0) }
     val cwd by hub.store.state.select { st -> shownCwd(st).orEmpty() }
 
     suspend fun fetch(paths: List<String>) = coroutineScope {
@@ -106,11 +114,12 @@ fun FilesScreen(hub: Hub, onBack: () -> Unit) {
         }
     }
     LaunchedEffect(missing.joinToString("\n"), chat) { fetch(missing) }
-    LaunchedEffect(refresh) { if (refresh > 0) fetch(dirs.keys.toList()) }
+    LaunchedEffect(refresh) { if (refresh > 0) fetch(dirs.keys.ifEmpty { setOf("") }.toList()) }
 
     val q = fileQuery(query)
-    LaunchedEffect(q, chat) {
+    LaunchedEffect(q, chat, again) {
         if (q == null) return@LaunchedEffect
+        found = null
         delay(SEARCH_DEBOUNCE_MS)
         val r = runCatching { hub.searchFiles(q) }
         if (r.exceptionOrNull() !is CancellationException) found = q to r
@@ -125,87 +134,44 @@ fun FilesScreen(hub: Hub, onBack: () -> Unit) {
         return
     }
     Column(Modifier.fillMaxSize()) {
-        WorkspaceHeader(hub, "Files", onBack) {
+        PageHeader("Files", onBack) {
             MoreButton { close ->
-                MenuItem(
-                    if (showHidden) "Hide ignored files" else "Show ignored files",
-                    if (showHidden) "eye" else "eye-closed",
-                    {
-                        close()
-                        showHidden = !showHidden
-                    }
-                )
-                MenuItem("Refresh Explorer", "refresh", {
+                MenuItem(if (showHidden) "Hide ignored files" else "Show ignored files", "eye", {
                     close()
-                    refresh++
+                    showHidden = !showHidden
                 })
-                MenuItem("Collapse Folders", "collapse-all", {
+                MenuItem("Collapse folders", "collapse-all", {
                     close()
                     expanded = emptyList()
+                })
+                MenuItem("Refresh", "refresh", {
+                    close()
+                    refresh++
                 })
             }
         }
         PageBody {
             LazyColumn(Modifier.fillMaxSize()) {
-                item { SearchField(query, { query = it }, "Search in files", Modifier.padding(top = Tokens.sp4)) }
+                item { SearchField(query, { query = it }, searchHint(cwd), Modifier.padding(top = Tokens.sp4)) }
                 if (q != null) {
-                    val f = found?.takeIf { it.first == q }?.second
-                    val hits = f?.getOrNull()
-                    when {
-                        f == null -> item { Hint("Searching…") }
-                        hits == null -> item { ErrorHint(f.exceptionOrNull()?.message ?: "Search failed") }
-                        hits.hits.isEmpty() -> item { Hint("No results") }
+                    foundRows(found?.takeIf { it.first == q }?.second, { again++ }) { h ->
+                        openLine = h.line
+                        open = h.path
                     }
-                    lazyGroup(hits?.hits.orEmpty(), key = { hitPlace(it) }) { h ->
-                        ListRow(
-                            h.text,
-                            meta = hitPlace(h),
-                            oneLine = true,
-                            leading = { AvIcon("file", null, Tokens.iconMd, tint = av.fgMuted) },
-                            onClick = {
-                                openLine = h.line
-                                open = h.path
+                } else {
+                    if (dirs[""] == null) {
+                        item { LoadState("the files", Loaded<Unit>(error = error), { refresh++ }) }
+                    } else if (rows.isEmpty()) {
+                        item { EmptyState("No files", small = false) }
+                    }
+                    items(rows, key = { it.path }) { r ->
+                        TreeLine(r, r.path in expanded, cwd) {
+                            when {
+                                !r.dir -> open = r.path
+                                r.path in expanded -> expanded -= r.path
+                                else -> expanded += r.path
                             }
-                        )
-                    }
-                    if (hits?.more == true) item { Hint("First 200 results") }
-                    item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
-                    return@LazyColumn
-                }
-                if (error.isNotEmpty()) {
-                    item { ErrorHint(error) }
-                } else if (dirs[""] == null) {
-                    item { Hint("Loading…") }
-                } else if (rows.isEmpty()) item { EmptyState("No files", icon = "files", small = false) }
-                item { Spacer(Modifier.padding(top = Tokens.sp4)) }
-                lazyGroup(rows, key = { it.path }) { r ->
-                    val isOpen = r.dir && r.path in expanded
-                    Box {
-                        ListRow(
-                            r.name,
-                            modifier = Modifier.padding(start = Tokens.sp6 * minOf(r.depth, MAX_INDENT_DEPTH)),
-                            muted = r.hidden,
-                            leading = {
-                                AvIcon(
-                                    if (!r.dir) "file" else if (isOpen) "folder-opened" else "folder",
-                                    null,
-                                    Tokens.iconMd,
-                                    tint = av.fgMuted
-                                )
-                            },
-                            onClick = {
-                                if (r.dir) {
-                                    expanded = if (isOpen) expanded - r.path else expanded + r.path
-                                } else {
-                                    open = r.path
-                                }
-                            },
-                            onLongClick = { copying = r.path },
-                        )
-                        Menu(
-                            copying == r.path,
-                            { copying = null }
-                        ) { CopyPathItems(r.path, cwd) { copying = null } }
+                        }
                     }
                 }
                 item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
@@ -214,9 +180,51 @@ fun FilesScreen(hub: Hub, onBack: () -> Unit) {
     }
 }
 
+private fun searchHint(cwd: String) =
+    cwd.substringAfterLast('/').let { if (it.isEmpty()) "Search in files" else "Search in $it" }
+
+private fun LazyListScope.foundRows(found: Result<FileHits>?, onRetry: () -> Unit, onOpen: (SearchHit) -> Unit) {
+    val hits = found?.getOrNull()
+    when {
+        found == null -> item { Hint("Searching…") }
+        hits == null -> item {
+            FailedState("Could not search the files", onRetry, details = found.exceptionOrNull()?.message)
+        }
+        hits.hits.isEmpty() -> item { Hint("No results") }
+        else -> items(hits.hits, key = { hitPlace(it) }) { h ->
+            ItemRow(h.text.trim(), { onOpen(h) }, RowLead.None, line = hitPlace(h))
+        }
+    }
+    if (hits?.more == true) item { Hint("First 200 results") }
+}
+
+// A file or folder of the tree. A long press copies its path or name.
+@Composable
+private fun TreeLine(r: TreeRow, open: Boolean, cwd: String, onClick: () -> Unit) {
+    var copying by remember { mutableStateOf(false) }
+    Box {
+        ListRow(
+            r.name,
+            modifier = Modifier.padding(start = Tokens.sp6 * minOf(r.depth, MAX_INDENT_DEPTH)),
+            muted = r.hidden,
+            leading = {
+                AvIcon(
+                    if (!r.dir) "file" else if (open) "folder-opened" else "folder",
+                    null,
+                    Tokens.iconMd,
+                    tint = av.fgMuted
+                )
+            },
+            onClick = onClick,
+            onLongClick = { copying = true },
+        )
+        Menu(copying, { copying = false }) { CopyPathItems(r.path, cwd) { copying = false } }
+    }
+}
+
 // The Copy path, Copy relative path and Copy name items of a menu.
 @Composable
-fun CopyPathItems(path: String, cwd: String, close: () -> Unit) {
+fun CopyPathItems(path: String, cwd: String, name: Boolean = true, close: () -> Unit) {
     val copyText = rememberCopyText()
     val copies = pathCopies(path, cwd)
     fun copy(text: String, what: String) {
@@ -225,7 +233,7 @@ fun CopyPathItems(path: String, cwd: String, close: () -> Unit) {
     }
     MenuItem("Copy path", "copy", { copy(copies.absolute, "Path") })
     copies.relative?.let { MenuItem("Copy relative path", "copy", { copy(it, "Relative path") }) }
-    MenuItem("Copy name", "copy", { copy(copies.name, "Name") })
+    if (name) MenuItem("Copy name", "copy", { copy(copies.name, "Name") })
 }
 
 @Composable
@@ -252,7 +260,7 @@ fun FileScreen(
     val docEdit = remember(path) { DocEditState() }
 
     Column(Modifier.fillMaxSize()) {
-        WorkspaceHeader(hub, path.substringAfterLast('/'), onBack, sub = parentOf(path).ifEmpty { pageFolder(hub) }) {
+        PageHeader(path.substringAfterLast('/'), onBack) {
             MoreButton { close ->
                 if (isDoc) {
                     MenuItem(
@@ -297,11 +305,10 @@ fun FileScreen(
         }
         Box(Modifier.fillMaxSize()) {
             when {
-                file == null && load.error.isNotEmpty() -> ErrorHint(load.error)
-                file == null -> Hint("Loading…")
-                file.error != null -> EmptyState(fileError(file.error))
+                file == null -> LoadState("the file", load, reload)
+                file.error != null -> FailedState(fileError(file.error), reload, details = file.error)
                 file.image -> Column(Modifier.padding(Tokens.sp8)) { ChatImage(hub, chat, path) }
-                file.binary -> EmptyState("Binary file")
+                file.binary -> EmptyState("Binary file", small = false)
                 showDoc -> {
                     val tasks = remember(
                         path,
@@ -336,59 +343,46 @@ fun FileScreen(
     }
 }
 
+// The open tasks of a spec's list: a tap shows one whole, to start it. Its done ones are in the document below.
 @Composable
 private fun SpecTasks(hub: Hub, path: String, tasks: List<SpecTask>) {
-    SectionHeader(
-        "Tasks",
-        specProgress(tasks),
-        action = if (tasks.any { !it.done }) {
-            (
-                {
-                    Button(
-                        "Build all",
-                        {
-                            hub.track("action:buildAll")
-                            hub.askChat("/build $path")
-                        },
-                        variant = ButtonVariant.Plain,
-                        size = ButtonSize.Sm,
-                        enabled = !hub.readOnly
-                    )
-                }
-                )
-        } else {
-            null
+    var all by rememberSaveable(path) { mutableStateOf(false) }
+    var shown by remember(path) { mutableStateOf<SpecTask?>(null) }
+    val left = tasks.filter { !it.done }
+    val few = shownRows(left.size, all)
+    GroupHeading("Tasks · ${specProgress(tasks)}")
+    left.take(few).forEach { t ->
+        ItemRow(t.text, { shown = t }, RowLead.Ring(if (t.doing) RingState.Working else RingState.Task))
+    }
+    if (few < left.size) MoreRow("Show ${left.size - few} more", { all = true })
+    if (left.isNotEmpty() && !hub.readOnly) {
+        Button("Build all", {
+            hub.track("action:buildAll")
+            hub.askChat("/build $path")
+        }, Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4))
+    }
+    shown?.let { t ->
+        val start = {
+            hub.track("action:startTask")
+            hub.askChat(startTaskPrompt(t, path))
         }
-    )
-    Group {
-        tasks.forEachIndexed { i, t ->
-            if (i > 0) Hairline()
-            ListRow(
-                t.text,
-                strike = t.done,
-                muted = t.done,
-                trailing = if (t.done) {
-                    null
-                } else if (t.doing) {
-                    { Badge("In progress", BadgeTone.Running) }
-                } else {
-                    {
-                        Button(
-                            "Start",
-                            {
-                                hub.track("action:startTask")
-                                hub.askChat(startTaskPrompt(t, path))
-                            },
-                            variant = ButtonVariant.Plain,
-                            size = ButtonSize.Sm,
-                            enabled = !hub.readOnly
-                        )
-                    }
-                }
-            )
-        }
+        TaskSheet(t, { shown = null }, start.takeIf { !t.doing && !hub.readOnly })
     }
 }
+
+@Composable
+private fun TaskSheet(t: SpecTask, onDismiss: () -> Unit, onStart: (() -> Unit)?) =
+    Sheet(onDismiss, if (t.doing) "Task in progress" else "Task", padded = false, full = false) {
+        Text(t.text, Modifier.padding(horizontal = Tokens.listPad), style = Type.body, color = av.fg)
+        if (onStart != null) {
+            ButtonRow(Modifier.padding(top = Tokens.sp8)) {
+                Button("Start", {
+                    onDismiss()
+                    onStart()
+                }, Modifier.weight(1f), variant = ButtonVariant.Filled, fill = true)
+            }
+        }
+    }
 
 private const val HIGHLIGHT_LIMIT = 400_000
 private const val FLASH_MS = 1600L
@@ -481,7 +475,7 @@ fun CodeView(
 fun DiffLinesView(lines: List<DiffLine>, lang: Lang, wrap: Boolean) {
     val scroll = rememberScrollState()
     if (lines.isEmpty()) {
-        EmptyState("No changes")
+        EmptyState("No changes", small = false)
         return
     }
     LazyColumn(Modifier.fillMaxSize().padding(vertical = Tokens.sp4)) {
@@ -498,7 +492,7 @@ fun NumberedDiffView(rows: List<DiffRow>, lang: Lang, wrap: Boolean, onComment: 
     val scroll = rememberScrollState()
     val haptic = LocalHapticFeedback.current
     if (rows.isEmpty()) {
-        EmptyState("No changes")
+        EmptyState("No changes", small = false)
         return
     }
     val digits = (rows.maxOfOrNull { it.no } ?: 0).toString().length

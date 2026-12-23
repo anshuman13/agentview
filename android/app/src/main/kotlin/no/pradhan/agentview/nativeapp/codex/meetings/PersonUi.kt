@@ -1,21 +1,23 @@
 package no.pradhan.agentview.nativeapp.codex.meetings
 
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.resolveQuestion
@@ -23,7 +25,6 @@ import no.pradhan.agentview.nativeapp.codex.CodexOps
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.PinList
-import no.pradhan.agentview.nativeapp.codex.QuestionList
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.TaskRowView
@@ -32,266 +33,173 @@ import no.pradhan.agentview.nativeapp.codex.firstName
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.pinsOf
 import no.pradhan.agentview.nativeapp.codex.shownTitle
+import no.pradhan.agentview.nativeapp.codex.tasks.taskRing
 import no.pradhan.agentview.nativeapp.net.Pending
-import no.pradhan.agentview.nativeapp.ui.Badge
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
+import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.SerifTitle
-import no.pradhan.agentview.nativeapp.ui.ShowAll
-import no.pradhan.agentview.nativeapp.ui.Text
+import no.pradhan.agentview.nativeapp.ui.PageHeader
+import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.agoShort
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.plural
+import no.pradhan.agentview.nativeapp.ui.doneSwipe
+import no.pradhan.agentview.nativeapp.ui.itemGroup
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
-import androidx.compose.foundation.layout.Row as LRow
 
-private const val ROWS_SHOWN = 5
+// What the page of a person knows, from the meetings, tasks, messages and claims with their name.
+private class Person(st: CodexState, val name: String, now: Long, resolved: List<String>) {
+    val meetings = meetingsWith(st.meetings, name)
+    val shown = nameOf(st.meetings, name)
+    val email = personEmail(name, meetings)
+    val inbox = personInbox(name, st.items, st.chats, unanswered(st.briefs))
+    val waiting = (inbox.asks + inbox.promises).distinctBy { it.key }
+    val tasks = personTasks(st.items, name)
+    val commitments = commitmentsOf(st.meetings, name)
+    val claims = claimsMentioning(st.facts, name)
+    val pins = pinsOf(st.items, meetings)
+    val questions = visibleQuestions(openQuestions(meetings, now), resolved)
+    val pages = st.pages.associate { it.id to it.title }
 
+    val markdown get() = personMarkdown(name, commitments, questions, tasks, pins, meetings, claims)
+}
+
+// The groups of the page that show all their rows.
+private class PersonFolds(private val keys: List<String>, val open: (String) -> Unit) {
+    fun has(key: String) = key in keys
+}
+
+// Everything with one person: what they wait for, what you wait for, and the meetings.
 @Composable
-fun PersonPage(
-    hub: Hub,
-    st: CodexState,
-    name: String,
-    now: Long,
-    actions: TaskActions,
-    ops: CodexOps,
-    onMeeting: (Row) -> Unit,
-    onClaim: (Row) -> Unit,
-    onTask: (Row) -> Unit,
-    onNotes: (Row) -> Unit
-) {
-    val mine = remember(st.meetings, name) { meetingsWith(st.meetings, name) }
-    val inbox =
-        remember(st.items, st.chats, st.briefs, name) { personInbox(name, st.items, st.chats, unanswered(st.briefs)) }
-    val waiting = remember(inbox) { (inbox.asks + inbox.promises).distinctBy { it.key } }
-    val shown = remember(st.meetings, name) { nameOf(st.meetings, name) }
-    val email = remember(mine, name) { personEmail(name, mine) }
-    val commitments = remember(st.meetings, name) { commitmentsOf(st.meetings, name) }
-    val claims = remember(st.facts, name) { claimsMentioning(st.facts, name) }
-    val tasks = remember(st.items, name) { personTasks(st.items, name) }
-    val titles = remember(st.pages) { st.pages.associate { it.id to it.title } }
-    var all by rememberSaveable(name) { mutableStateOf(false) }
-    var allTasks by rememberSaveable(name, "tasks") { mutableStateOf(false) }
-    var allWaiting by rememberSaveable(name, "waiting") { mutableStateOf(false) }
-    var allMail by rememberSaveable(name, "mail") { mutableStateOf(false) }
-    var allCommitments by rememberSaveable(name, "commitments") { mutableStateOf(false) }
-    var allClaims by rememberSaveable(name, "claims") { mutableStateOf(false) }
-    val pins = remember(st.items, mine) { pinsOf(st.items, mine) }
+internal fun PersonPage(hub: Hub, st: CodexState, name: String, now: Long, does: PersonDoes, to: MeetingMoves) {
     val resolved by hub.resolvedQuestions.collectAsStateWithLifecycle()
-    val questions = remember(mine, resolved, now / MINUTE_MS) {
-        visibleQuestions(openQuestions(mine, now), resolved)
-    }
-    LazyColumn(Modifier.fillMaxWidth()) {
-        item {
-            PersonHead(shown, email, mine.size) {
-                personMarkdown(name, commitments, questions, tasks, pins, mine, claims)
+    val p = remember(st, name, resolved, now / MINUTE_MS) { Person(st, name, now, resolved) }
+    var opened by rememberSaveable(name) { mutableStateOf(emptyList<String>()) }
+    val folds = PersonFolds(opened) { opened += it }
+    val copyText = rememberCopyText()
+    Column(Modifier.fillMaxSize()) {
+        PageHeader(p.shown, to.back) {
+            IconBtn("copy", "Copy as Markdown", { copyText(p.markdown, firstName(p.shown)) })
+        }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = Tokens.sp16)) {
+            p.email?.let { item(key = "email") { HeadLine(it) } }
+            group("Waits for you", p.waiting, { it.key }, folds) { AskRow(it, now, hub.readOnly, does, to) }
+            p.inbox.dm?.let { dm -> item(key = "dm") { DmRow(dm, now) } }
+            group("Unanswered mail", p.inbox.mail, { it.url.orEmpty() + it.sentAt }, folds) { MailRow(it, now) }
+            group("Open tasks", p.tasks, { it.key }, folds) { r ->
+                TaskRowView(r, now, does.actions) { to.task(r) }
+            }
+            group("Promised", p.commitments, { "${it.meeting.key}:${it.what}" }, folds) { c ->
+                ItemRow(c.what, { to.meeting(c.meeting) }, RowLead.Blank, line = meetingTitle(c.meeting))
+            }
+            group("Open questions", p.questions, ::questionKey, folds) { q ->
+                QuestionRow(q, now, to.meeting) { hub.resolveQuestion(it, st.meetings, now) }
+            }
+            if (p.pins.isNotEmpty()) {
+                item(key = "pinned") { GroupHeading("Pinned") }
+                item(key = "pins") {
+                    PinList(p.pins, does.ops) { r ->
+                        p.meetings.firstOrNull { it.profile == r.profile && it.id == r.meetingId }?.let(to.meeting)
+                    }
+                }
+            }
+            group("Meetings", p.meetings, { it.key }, folds, TimeText) { m ->
+                MeetingRow(m, m.startsAt?.let { dayWord(m, now) }, does.notes) { to.meeting(m) }
+            }
+            group("Library", p.claims, { it.key }, folds) { f ->
+                ItemRow(f.str("text").orEmpty(), { does.claim(f) }, RowLead.Blank, line = p.pages[f.str("page_id")])
             }
         }
-        inbox.dm?.let { dm -> dmSection(dm, now) }
-        foldedSection("Waiting on you", waiting, allWaiting, {
-            allWaiting = true
-        }) { r -> WaitingAsk(r, now, hub.readOnly, actions, onTask) }
-        foldedSection("Unanswered mail", inbox.mail, allMail, { allMail = true }) { w -> MailRow(w, now) }
-        foldedSection(
-            "Open tasks",
-            tasks,
-            allTasks,
-            { allTasks = true }
-        ) { r -> TaskRowView(r, now, actions) { onTask(r) } }
-        foldedSection("Commitments", commitments, allCommitments, {
-            allCommitments = true
-        }) { c -> ListRow(c.what, meetingTitle(c.meeting), onClick = { onMeeting(c.meeting) }) }
-        if (questions.isNotEmpty()) {
-            item { SectionHeader("Open questions", questions.size.toString()) }
-            item { QuestionList(questions, now, onMeeting) { hub.resolveQuestion(it, st.meetings, now) } }
-        }
-        if (pins.isNotEmpty()) {
-            item { SectionHeader("Pinned", pins.size.toString()) }
-            item {
-                PinList(
-                    pins,
-                    ops
-                ) { r -> mine.firstOrNull { it.profile == r.profile && it.id == r.meetingId }?.let(onMeeting) }
-            }
-        }
-        item { SectionHeader("Meetings", mine.size.toString()) }
-        if (mine.isEmpty()) {
-            item { EmptyState("No meetings", icon = "calendar") }
-        } else {
-            foldedRows(mine, all, {
-                all = true
-            }) { m -> MeetingListRow(m, now, onNotes = onNotes) { onMeeting(m) } }
-        }
-        foldedSection("In the wiki", claims, allClaims, {
-            allClaims = true
-        }) { f -> ListRow(f.str("text") ?: "", f.str("page_id")?.let { titles[it] }, onClick = { onClaim(f) }) }
-        item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
     }
 }
 
+// What a row of the page does beyond opening a meeting or a task.
+internal class PersonDoes(
+    val actions: TaskActions,
+    val ops: CodexOps,
+    val claim: (Row) -> Unit,
+    val notes: (Row) -> Unit
+)
+
+private fun <T> LazyListScope.group(
+    title: String,
+    rows: List<T>,
+    key: (T) -> String,
+    folds: PersonFolds,
+    start: Dp = Tokens.ringText,
+    row: @Composable (T) -> Unit
+) = itemGroup(title, rows, { "$title:${key(it)}" }, folds.has(title), { folds.open(title) }, start = start, row = row)
+
 @Composable
-private fun PersonHead(shown: String, email: String?, meetings: Int, markdown: () -> String) {
-    val copyText = rememberCopyText()
-    LRow(
-        Modifier.padding(start = Tokens.sp8, end = Tokens.sp4, top = Tokens.sp4),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(shown, Modifier.weight(1f), style = SerifTitle)
-        IconBtn("copy", "Copy as Markdown", {
-            copyText(markdown(), firstName(shown))
-        })
-    }
-    Text(
-        listOfNotNull(email, plural(meetings, "meeting")).joinToString(" · "),
-        Modifier.padding(horizontal = Tokens.sp8, vertical = Tokens.sp2),
-        style = Type.subheadline,
-        color = av.fgMuted
+private fun DmRow(dm: Row, now: Long) {
+    val uri = LocalUriHandler.current
+    val href = safeHref(dm.str("url"))
+    ItemRow(
+        dm.str("summary").orEmpty().substringBefore('\n').ifEmpty { "Slack DM" },
+        { if (href != null) uri.openUri(href) },
+        RowLead.Blank,
+        line = "Slack DM",
+        time = dm.long("last_at")?.let { agoShort(it, now) }
     )
 }
 
-private fun LazyListScope.dmSection(dm: Row, now: Long) {
-    item { SectionHeader("Slack DM") }
-    item {
-        val uri = LocalUriHandler.current
-        val href = safeHref(dm.str("url"))
-        Group {
-            ListRow(
-                (dm.str("summary") ?: "").substringBefore('\n').ifEmpty {
-                    "Slack DM"
-                },
-                dm.long("last_at")?.let { agoShort(it, now, " ago") },
-                onClick = href?.let { h -> { uri.openUri(h) } }
-            )
-        }
-    }
-}
-
+// What the person asked you for. The ring and a swipe right are Done; a long press opens where it was asked.
 @Composable
-private fun WaitingAsk(r: Row, now: Long, readOnly: Boolean, actions: TaskActions, onTask: (Row) -> Unit) {
+private fun AskRow(r: Row, now: Long, readOnly: Boolean, does: PersonDoes, to: MeetingMoves) {
     val uri = LocalUriHandler.current
     val source = if (r.source == "gmail") "Gmail" else "Slack"
     val href = safeHref(r.sourceUrl)
-    ListRow(
+    val done = doneSwipe { does.actions.done(r) }.takeUnless { readOnly }
+    ItemRow(
         shownTitle(r),
-        "$source · ${agoShort(r.updatedAt, now, " ago")}",
-        state = if (r.status == "suggested") ({ Badge("To review", BadgeTone.Waiting) }) else null,
-        trailing = if (readOnly) {
+        { to.task(r) },
+        RowLead.Ring(taskRing(r)),
+        line = source,
+        time = agoShort(r.updatedAt, now),
+        onRing = done?.run,
+        start = done,
+        menu = if (href == null) {
             null
         } else {
-            (
-                {
-                    Button("Done", { actions.done(r) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-                }
-                )
-        },
-        menu = { dismiss ->
-            MenuItem("Open", "arrow-right", {
-                dismiss()
-                onTask(r)
-            })
-            if (href != null) {
-                MenuItem("Open in $source", "link", {
-                    dismiss()
+            { close ->
+                MenuItem("Open in $source", "link-external", {
+                    close()
                     uri.openUri(href)
                 })
             }
-        },
-        clamp = ROW_TITLE_LINES,
-        onClick = { onTask(r) },
+        }
     )
 }
 
 @Composable
 private fun MailRow(w: Unanswered, now: Long) {
     val uri = LocalUriHandler.current
-    ListRow(
+    val href = safeHref(w.url)
+    ItemRow(
         w.subject,
-        "sent ${agoShort(w.sentAt, now, " ago")}",
-        onClick = safeHref(w.url)?.let { h ->
-            {
-                uri.openUri(h)
-            }
-        }
+        { if (href != null) uri.openUri(href) },
+        RowLead.Blank,
+        time = agoShort(w.sentAt, now)
     )
 }
 
-private fun <T> LazyListScope.foldedSection(
-    title: String,
-    rows: List<T>,
-    all: Boolean,
-    onAll: () -> Unit,
-    row: @Composable (T) -> Unit
+// The earlier meetings of a series: what came up again, what was decided and what is still open.
+internal fun LazyListScope.seriesRows(
+    prior: List<Row>,
+    repeats: Repeats?,
+    decisions: List<Pair<Row, String>>,
+    undone: List<Pair<Row, Row>>,
+    onMeeting: (Row) -> Unit
 ) {
-    if (rows.isEmpty()) return
-    item { SectionHeader(title, rows.size.toString()) }
-    foldedRows(rows, all, onAll, row)
-}
-
-private fun <T> LazyListScope.foldedRows(
-    rows: List<T>,
-    all: Boolean,
-    onAll: () -> Unit,
-    row: @Composable (T) -> Unit
-) = item {
-    Group {
-        (if (all) rows else rows.take(ROWS_SHOWN)).forEachIndexed { i, r ->
-            if (i > 0) Hairline()
-            row(r)
-        }
-    }
-    if (!all && rows.size > ROWS_SHOWN) ShowAll(rows.size, onAll)
-}
-
-internal fun LazyListScope.seriesRows(prior: List<Row>, repeats: Repeats?, decisions: List<Pair<Row, String>>, undone: List<Pair<Row, Row>>, onMeeting: (Row) -> Unit) {
     val last = prior[0]
     val date = { x: Row -> dayLabel(x.startsAt!!) }
-    val again = repeats?.let { r ->
-        r.decisions.map {
-            it to "Decided again, also on ${date(last)}"
-        } + r.questions.map { it to "Asked again, also on ${date(last)}" }
-    } ?: emptyList()
-    item { SectionHeader("Series", again.size.takeIf { it > 0 }?.toString()) }
-    item { Pending("${prior.size} earlier, last on ${date(last)}") }
-    if (again.isNotEmpty()) {
-        item {
-            Group {
-                again.forEachIndexed { i, (t, meta) ->
-                    if (i > 0) Hairline()
-                    ListRow(t, meta, onClick = { onMeeting(last) })
-                }
-            }
-        }
-    }
-    if (decisions.isNotEmpty()) {
-        item {
-            Group(Modifier.padding(top = Tokens.sp4)) {
-                decisions.forEachIndexed { i, (x, t) ->
-                    if (i > 0) Hairline()
-                    ListRow(t, "Decided ${date(x)}", onClick = { onMeeting(x) })
-                }
-            }
-        }
-    }
-    if (undone.isNotEmpty()) {
-        item {
-            Group(Modifier.padding(top = Tokens.sp4)) {
-                undone.forEachIndexed { i, (x, r) ->
-                    if (i > 0) Hairline()
-                    ListRow(shownTitle(r), "Still open from ${date(x)}", onClick = { onMeeting(x) })
-                }
-            }
-        }
+    val again = repeats?.decisions.orEmpty().map { it to "Decided again, also on ${date(last)}" } +
+        repeats?.questions.orEmpty().map { it to "Asked again, also on ${date(last)}" }
+    val rows = again.map { (t, line) -> Triple(t, line, last) } +
+        decisions.map { (x, t) -> Triple(t, "Decided ${date(x)}", x) } +
+        undone.map { (x, r) -> Triple(shownTitle(r), "Still open from ${date(x)}", x) }
+    item(key = "series-last") { Pending("${prior.size} earlier, last on ${date(last)}") }
+    itemsIndexed(rows, key = { i, _ -> "series-row-$i" }) { _, (title, line, meeting) ->
+        ItemRow(title, { onMeeting(meeting) }, RowLead.Blank, line = line)
     }
 }

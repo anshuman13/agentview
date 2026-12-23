@@ -216,7 +216,7 @@ internal fun JobMenu(
     hub: Hub,
     actions: TaskActions,
     j: Row,
-    canRun: Boolean,
+    canRun: Boolean?,
     close: () -> Unit,
     onEdit: (() -> Unit)? = null
 ) {
@@ -227,10 +227,13 @@ internal fun JobMenu(
             onEdit()
         })
     }
-    MenuItem("Run now", "play", {
-        close()
-        runJobNow(hub, actions, j)
-    }, enabled = canRun && !hub.readOnly)
+    // Null where the page has its own Run now.
+    if (canRun != null) {
+        MenuItem("Run now", "play", {
+            close()
+            runJobNow(hub, actions, j)
+        }, enabled = canRun && !hub.readOnly)
+    }
     MenuItem(if (on) "Disable" else "Enable", if (on) "circle-slash" else "play", {
         close()
         toggleJob(hub, j, !on)

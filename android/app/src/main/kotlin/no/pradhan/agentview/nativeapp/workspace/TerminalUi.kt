@@ -47,6 +47,7 @@ import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Mono
+import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -75,7 +76,7 @@ fun TerminalScreen(hub: Hub, onBack: () -> Unit) {
     val id = tabs.firstOrNull { it.id == active }?.id ?: tabs.lastOrNull()?.id
 
     Column(Modifier.fillMaxSize()) {
-        WorkspaceHeader(hub, "Terminal", onBack) { IconBtn("refresh", "Refresh", reload) }
+        PageHeader("Terminal", onBack) { IconBtn("refresh", "Refresh", reload) }
         if (tabs.size > 1) {
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(
@@ -87,12 +88,10 @@ fun TerminalScreen(hub: Hub, onBack: () -> Unit) {
             }
         }
         when {
-            load.data == null && load.error.isNotEmpty() -> ErrorHint(load.error)
-            load.data == null -> Hint("Loading…")
+            load.data == null -> LoadState("the terminals", load, reload)
             id == null -> EmptyState(
                 "No terminal open",
                 "A terminal runs a shell in the chat's folder",
-                icon = "terminal",
                 small = false,
                 action = if (hub.readOnly) {
                     null

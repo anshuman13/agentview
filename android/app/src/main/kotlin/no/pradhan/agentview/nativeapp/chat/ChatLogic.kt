@@ -2,13 +2,9 @@ package no.pradhan.agentview.nativeapp.chat
 
 import no.pradhan.agentview.nativeapp.chat.transcript.firstLine
 import no.pradhan.agentview.nativeapp.codex.autopilot.nextRoundText
-import no.pradhan.agentview.nativeapp.codex.clock
-import no.pradhan.agentview.nativeapp.codex.dayLabel
-import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.SessionInfo
-import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.plural
 
 // The chat header line (web runLogic headerState), checked by shared/fixtures/chat-state.json.
@@ -42,12 +38,6 @@ fun workedMinutes(ms: Long): String {
     }
 }
 
-fun replyTime(at: Long, now: Long): String = when {
-    now - at < HOUR_MS -> agoShort(at, now)
-    dayStart(at) == dayStart(now) -> clock(at)
-    else -> "${dayLabel(at)} ${clock(at)}"
-}
-
 // What a screen reader hears when a turn ends (web composerLogic turnEnd), checked by shared/fixtures/turn-end.json.
 fun turnEnd(events: List<ChatEvent>, label: String): String {
     for (e in events.asReversed()) {
@@ -73,6 +63,5 @@ fun failedLine(events: List<ChatEvent>, label: String): String? {
 
 fun runningText(live: LiveChat) = live.status.takeIf { it != "Idle" }.orEmpty().ifBlank { "Working" }
 
-private const val HOUR_MS = 3_600_000
 private const val MINUTE_MS = 60_000L
 private const val MINUTES_PER_HOUR = 60

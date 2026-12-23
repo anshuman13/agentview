@@ -11,10 +11,12 @@ class RunNoticeTest {
     private val chat = LiveChat("c", cwd = "/w/shop/")
     private fun ChatRun.done(why: String = "all tasks done") = copy(state = "done", why = why)
 
-    @Test fun eachRunGoesToItsOwnChannel() {
-        assertEquals("builds", runNotice(build, build.done(), chat, false)?.kind?.channel)
-        val job = build.copy(kind = "job")
-        assertEquals("routines", runNotice(job, job.done(), chat, false)?.kind?.channel)
+    @Test fun buildsAndRoutinesFollowTheKindsOfChats() {
+        for (run in listOf(build, build.copy(kind = "job"))) {
+            assertEquals(NoticeKind.Finished, runNotice(run, run.done(), chat, false)?.kind)
+            val stopped = run.copy(state = "paused", why = "blocked", needsYou = true)
+            assertEquals(NoticeKind.Approval, runNotice(run, stopped, chat, false)?.kind)
+        }
     }
 
     @Test fun saysHowItEnded() {

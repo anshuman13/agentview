@@ -126,7 +126,6 @@ private fun NotesToSend(at: ScreenVersion, book: NoteBook) {
     Button(
         "${plural(book.notes.size, "note")} to send",
         { listing = true },
-        variant = ButtonVariant.Plain,
         size = ButtonSize.Sm
     )
     if (listing) {

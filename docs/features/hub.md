@@ -7,14 +7,14 @@ exist on both sides are checked by one `shared/fixtures/*.json` list. Rows belon
 ## Codex
 
 On the desktop the pages are rows of the Codex view in the sidebar (`desktop/app/src/hub/`), with the Ask bar under each
-page. On the phone a Lists button opens a drawer with Home, Tasks, Meetings, Library, Routines and, under Other, Board;
-each header's More menu has Show (All, Work, Personal).
+page. On the phone a Lists button opens a drawer with Home, Tasks, Meetings, Library, Routines and, under Other, Board
+and Status. Show (All, Work, Personal) is behind the Search page's filter icon and in Status under Settings,
+and holds for every page.
 
-The phone's Home has a status line with up to three facts: new tasks, chats running, then the sync error, the paused
-reason or "Synced 18:50" (`codex/overview/StatusFact.kt`). A tap opens the Status sheet: Activity, Routines and Settings
-with Sync now and each scan, where the failed scans come first and a calendar has Reconnect. On Home a failing scan is a
-Setup row. While the hub cannot be reached a banner says how old the data is. While a scan is held by an account's usage
-limit, a line names it and the time the limit ends. On the desktop a line above each hub page and Memory says "Could
+The phone's Status sheet (`codex/overview/StatusSheet.kt`) opens from the drawer and from Home's last line. It starts
+with the Setup rows, then has Activity, Routines and Settings with Sync now, a paused scan's reason and each scan, where
+the failed scans come first and a calendar has Reconnect. While the hub cannot be reached a banner says how old the data
+is. While a scan is held by an account's usage limit, a line names it and the time the limit ends. On the desktop a line above each hub page and Memory says "Could
 not sync, your changes stay on this Mac", with Retry, until a sync succeeds; edits are kept and sent then. With nothing
 synced before, it says "Could not load the tasks" (or the page's own rows) and the page leaves its empty text out.
 
@@ -67,31 +67,43 @@ its newer value for a field that was not typed in, and shows the line under a fi
 - **Titles**: a task shows its title, else the first non-blank line of its text (120 characters), else "Untitled"
   (`shared/fixtures/shown-title.json`)
 - **Setup** (`desktop/app/src/hub/setup/`, on the phone `codex/setup/`): what AgentView still needs, on Home in Needs you,
-  on the phone under the chats that need you: each row of `GET /api/setup` that is not ok, as one sentence with one button. With nothing to do it does not show. It is read when Home
+  on the phone in the Status sheet: each row of `GET /api/setup` that is not ok, as one sentence with one button. With nothing to do it does not show. It is read when Home
   opens and when the window becomes the active one, at most once a minute, and again after Try again,
   Check again or a sign-in. Reconnect opens the connectors on claude.ai, a terminal action runs in the chat's terminal,
   Show address opens Settings > Macs, and Show accounts, on the row for two Claude accounts with the same login, opens
   Settings > Models. On the phone Reconnect opens claude.ai on the Mac and a terminal action copies its
   command
-- **Sign in** for Claude shows Open page and Copy link, with which browser to open it in: the browser approves the account
+- **Sign in** on the desktop: Claude shows Open page and Copy link, with which browser to open it in: the browser approves the account
   it is already signed in to, so nothing opens on its own. The page then shows a code to paste in the row. For Codex its
-  page opens at once and asks for the code the row shows, and the row asks the server if it went through when the window or the phone app becomes active again,
+  page opens at once and asks for the code the row shows, and the row asks the server if it went through when the window becomes active again,
   or on Check. Cancel ends it, a failure says why with Try again; one the server no longer knows says "This sign-in is
   over". Settings > Models has the same sign-in for each Claude account
-  ([models.md](models.md#personal-and-work-claude-accounts)) and, on the desktop, for Codex
+  ([models.md](models.md#personal-and-work-claude-accounts)) and for Codex
+- **Sign in** on the phone (`codex/setup/SignInPage.kt`) is a page with one step at a time, from Settings > Accounts or a setup
+  row. The sign-in page opens in the browser at once, and Copy link is for another browser or a private window. For Claude,
+  Paste code takes the code from the clipboard and sends it; a link or a sentence is not sent. For ChatGPT the page shows the
+  code to type and asks the server when the app comes back. The code is in no saved state, log or error
 - **Desktop**: a task row opens the task on Tasks, a meeting row the meeting, and the circle marks a task done. It has no
   row menus or Undo
-- **Phone**: the inbox (`codex/overview/InboxLogic.kt`), in this order. A section without rows does not show, and with
-  nothing at all Home shows one line
-  - **Needs you**: up to 3 chats and builds, open or closed, that need you, failed or finished since you looked, in the
-    order of [What needs you](layout.md#chat-lists), with what each asks or last said, or Failed. A tap opens the chat,
-    "N more in Sessions" the list. Running chats are only counted in the status line
-  - **Setup**: the rows above
-  - **Asks from people**: the 5 newest open Slack and mail asks without a date, those of one person together, then "N
-    more in Tasks". The circle or a swipe right is Done, a swipe left Not mine. Reply opens the task when it has a draft
-    to send in Slack, else the thread. A snoozed ask moves to its day
-  - **Today**: the same list as above. Rows swipe and have the Tasks menu
-  - **No date**: the 5 newest other tasks without a date, in place of the "N without a date" row, then "N more in Tasks"
+- **Phone**: what needs you, then the day (`codex/overview/HomeLists.kt`). The title is the date. A part without rows
+  does not show, and with nothing at all Home shows one line
+  - **The meeting** that is on or starts within 30 minutes is a card with Join
+  - **Needs you**: chats that wait for an answer, open Slack and mail asks without a date, and tasks to confirm, in that
+    order with the asks that have a drafted reply first, and the newest first in each. Three rows show, then "Go through
+    all N". Failed and finished chats are only in Sessions. The circle or a swipe right is Done, a swipe left Later; on a
+    task to confirm the swipes are Add and Not mine. A long press has the rest
+  - **Today**: an unread morning brief, then meetings that are not over and tasks by time, then what has no clock time,
+    then tasks whose time has passed. Three rows show. The last line, "2 more today, 4 from earlier days", opens Tasks
+  - A task or ask with an `assignee` is not on Home; Tasks has it under Waiting on others
+  - **A fault** is one muted last line, "Work calendar is not syncing", that opens Status. A part that was never set up
+    is only in Status
+- **Go through** (phone, `codex/overview/GoThrough.kt`) shows what needs you one at a time over the whole screen, in Home's
+  order as it was when it opened. An ask has its message, the drafted reply with Edit and Send, or Write a reply (in the
+  app for Slack, in the thread for mail), and Done, Later and Not mine; a chat has its own answers and Open chat; a task to
+  confirm Add and Not mine. After an action the next slides in, and Undo slides back. A swipe goes on without deciding.
+  Only a tap on Send posts a reply; text typed and not sent is kept as the draft. From Tasks it goes through
+  every row of From people, also one that was put off before it was confirmed. The Memory page opens it with only the
+  memories that wait for approval; Home does not count those
 
 ### Ask bar
 
@@ -106,7 +118,7 @@ next or Wrap up my day.
 On the desktop a question that does not reach the server goes back in the bar with one line saying why, and the page
 stays; the chat opens once the server has it.
 
-On the phone the bar is under Home (`codex/overview/AskBar.kt`) and grows to 4 lines. A task is read as Add task reads
+On the phone the bar is under Home and Tasks (`codex/overview/AskBar.kt`) and grows to 4 lines. A task is read as Add task reads
 it: "call the bank tomorrow 10" is due tomorrow at 10:00, shown beside the chips while you type, and the message after it
 has Undo. A photo or a canned question from / is always for Claude unless you tap the chip. Messages show above the bar
 and above a chat's composer, also with the keyboard open. On the desktop a new task is undated.
@@ -116,13 +128,11 @@ word (`Voice.kt`).
 
 ### Tasks
 
-What both clients show:
+What the clients show:
 
-- The groups Overdue (Move all to today), Today, To review, Later, No date and a folded Done with Clear
-  (`shared/fixtures/task-days.json`). The days between are This week on the desktop and one group per day on the phone.
-  The phone has one group per thread source, with 3 rows, then "N more"; channels come first by name, then Direct
-  messages, then Mail (`task-groups.json`). The desktop puts those asks first in No date
-- A row's meta is the time, then at most one of Repeats, the checklist count or priority (desktop), or where the task came from:
+- On the desktop, the groups Overdue (Move all to today), Today, To review, This week, Later, No date and a folded Done with Clear
+  (`shared/fixtures/task-days.json`). Asks from a thread come first in No date (`task-groups.json`)
+- On the desktop, a row's meta is the time, then at most one of Repeats, the checklist count or priority, or where the task came from:
   the meeting's title or "Slack · <person>" (`task-origin.json`). A task the hub's done check closed reads "Closed by
   Codex · <reason>" with its evidence, and one it could not prove reads "Maybe done"
 - "- [ ]" lines in the notes are the checklist (`task-checklist.json`)
@@ -172,19 +182,33 @@ It has no reminders, priority or tag fields, estimate suggestions, time log, foc
 
 **Phone**:
 
-- The + opens a quick-add sheet with title, description, date and profile; it stays open for the next task. It reads
-  "friday 10", "next tue 3pm", "in 3 days 3pm", "end of week" and repeats (`parse-when.json`)
-- A row swipes right for Done and left to snooze, far left to delete. The row menu has Open, Move to today, Snooze,
-  Tomorrow, Move to the other profile and Delete, and a long press starts selection
-- The task sheet opens with what you act on: title and notes (8 lines until tapped), the checklist, the draft reply, the
-  due date (`date-sheet.json`) and the buttons. Under them are Snooze, Repeat with Skip to the next time, Add subtask, the
-  links in the notes with their page titles (`/api/link-title`), and Related last (`taskParts` in `CodexLogic.kt`)
-- Priority, tags, reminders, estimates and time spent are not shown. They still sync, and an edit leaves them as they are
-- Its buttons are Done, or Mine and Not mine on a task to review, the source, Open meeting and Ask the agent. The More menu
-  has Start a chat, which opens a coding chat with the task as its first message (`task-chat-prompt.json`), Tidy (the
-  hub's parse cleans the title and notes and reads a due time), Copy draft, Move, Not mine on an ask, and Delete
-- "Is this yours?" rows have Mine and Not mine
+- The groups From earlier days, Today, From people, Coming up, No date and Waiting on others, without counts
+  (`TaskGroups.kt`). Every open task is in one of them. From earlier days and From people show 2 rows, the rest 3, then
+  "Show N more". What was done today is one muted line at the end, which opens with Clear done
+- From people holds the asks you have not answered and every task that is not confirmed yet. A task with an `assignee` is
+  under Waiting on others, and an ask put off to a later day is under Coming up
+- A row is the ring, the title without its estimate, one muted line and at most one time. Late is counted in days, "6
+  days late"; a time that passed today is not late. "Move all to today" is on a long press of the From earlier days
+  heading and at the end of the opened group, and Confirm all and Dismiss all are on a long press of From people
+- A row swipes right for Done and left for the next morning. A long press has Mine and Not mine where they apply, Move to
+  today, Snooze, Select, Move to the other profile and Delete. Putting off a task confirms it
+- The box at the bottom adds a task (Ask bar). The quick-add sheet, with title, description, date and profile, opens from
+  the app's shortcut. Both read "friday 10", "next tue 3pm", "in 3 days 3pm", "end of week" and repeats
+  (`parse-when.json`)
+- A task's page (`TaskPage.kt`) is the title with its ring, the note as formatted text, the steps to tick, and a draft
+  reply for a task from a person. Then one row for each of When, Repeat, Estimate and From that has a value
+  (`taskFacts`); When always shows. At the bottom are Later, Ask agent and Done
+- A tap on the title or the note edits it in place, and "+ Note" and "+ Step" show only then. The estimate ("~30m") is
+  not in the field and the repeat rule is not in the note, and an edit keeps both. A text that another device changed
+  meanwhile asks which one to keep
+- When and Later open the same choices (`whenChoices`): the free gaps between today's meetings, In 1 hour, In 3 hours,
+  Tonight until 19:00, Tomorrow unless a work task would skip the weekend, Next week, Pick a date (`date-sheet.json`),
+  and No date when one is set
+- The More menu has six entries at most and the rest behind More: what is not set (Repeat, Estimate), Skip to the next time of a repeating task, Tidy (the hub's parse
+  cleans the title and note and reads a due time), Mine and Not mine, Start a chat, which opens a coding chat with the
+  task as its first message (`task-chat-prompt.json`), Related, Copy draft, Move and Delete
 - Picking a new due time for a repeating task moves its rule with it (`cadence.json`)
+- Priority, tags, reminders and time spent are not shown. They still sync, and an edit leaves them as they are
 
 Rules the hub and server keep:
 
@@ -199,9 +223,10 @@ Rules the hub and server keep:
   (`shared/fixtures/chat-session-of.json`)
 - Goal rows and the tasks' `goal` links stay in the database but show nowhere
 
-**Approvals** on the phone: every yes or no is an `ApprovalCard` with the exact text that goes out, its To line, Not now
-and one button named for the act. An open Slack ask with a draft shows "Reply in Slack" or up to 3 Suggestions
-(`suggestions.json`); Send posts the text as shown. A meeting action to review is the same card.
+**Approvals** on the phone: a drafted reply shows the exact text that goes out with Edit and one button that sends it, the
+same in Go through and on the task's page (`codex/DraftedReply.kt`). A Slack ask can have up to 3 suggestions
+(`suggestions.json`); Send posts the text as shown. A task or a meeting action to confirm is a row with the ring in the
+colour of what needs you: a tap on the ring or a swipe right adds it, a swipe left is Not mine.
 
 ### Slack summary
 
@@ -224,16 +249,17 @@ Tasks' search and the Search page use one task search, run on `shared/fixtures/t
   (`meeting-search.json`, `wiki-job-search.json`)
 - Filters in the query narrow task hits: `is:open`, `is:done`, `is:note`, `is:review`, `is:unassigned`, `due:today`,
   `due:overdue`, `due:week`, `#tag` and `@person`. An unknown value stays a plain word. Filter chips add and remove them;
-  one `is:` and one `due:` can be on together
+  one `is:` and one `due:` can be on together. The phone's Search page has them behind the filter icon beside the field,
+  under Show; one that is on leads the row of scope chips, and a tap on it there takes it off
 - Open and suggested tasks come first, then unassigned, notes and done. In each group rows with every word in the title
   come first. Meetings rank by title, then today's, upcoming and past. Library and routine hits rank by title, then newest
 - Matched words are bold; a snippet shows only when the title has none of them (`search-marks.json`, `snippet.json`)
 - On the desktop a meeting found by a decision or a person shows that decision or the names as its snippet
-- Scope chips All, Tasks, Meetings, Decisions (desktop), Transcripts, Library and Routines show their counts. All shows 5 per group with Show
-  all; a scope shows 50 at a time. A scope without hits falls back to All
+- Scope chips All, Tasks, Meetings, Decisions (desktop), Transcripts, Library and Routines show their counts on the desktop.
+  All shows 5 per group with Show all (Show N more on the phone); a scope shows 50 at a time. A scope without hits falls back to All
 - Transcript hits come from the hub, which keeps each transcript's text
-- A blank field shows the 5 last searches with Clear (`search-recent.json`), on the phone also Recently opened, kept per
-  device. The desktop keeps them in `gpui-search.json`, which Search and Tasks share
+- A blank field shows the 5 last searches with Clear (`search-recent.json`), kept per device, on the phone also Recently opened
+  behind one line. The desktop keeps them in `gpui-search.json`, which Search and Tasks share
 
 On the desktop the field has the focus. ↑ and ↓ mark a hit without leaving it, and Enter opens the marked hit, or the first
 one. / or Escape goes back to the field. The filter chips are in a menu beside the field, on the Tasks tab and while one is
@@ -248,8 +274,8 @@ Meetings tab, not on All.
 ### Related while writing
 
 On the phone, typing in a task or in a meeting's notes shows up to 3 wiki claims, past meetings and Slack tasks of the
-same profile that share at least two key words with the line. A task sheet also shows up to 5 past meetings and Slack
-tasks related to its title and people (`shared/fixtures/related-to-task.json`).
+same profile that share at least two key words with the line. Related in a task's More menu has up to 5 past meetings
+and Slack tasks related to its title and people (`shared/fixtures/related-to-task.json`).
 
 ### Meetings
 
@@ -324,16 +350,32 @@ It has no Unassigned and Not mine lists, and a person's page has no pinned texts
 
 **Phone**, in addition:
 
-- A meeting's page opens with what fits its time (`meetings/MeetingPart.kt`). Before and during it: Join, Prep and My
-  notes. After it: the summary, then the actions. A section without content does not show; after a meeting Write notes in
-  the header's menu opens the notes
+- The list (`meetings/MeetingList.kt`) starts with a card: the meeting that is on or comes next, one line on who waits for
+  what, Prepare (a chat that gets you ready) and Join. An all-day event and a focus block are never the card. Then come the
+  meetings of the next 7 days by day with the time at the left, 7 rows until Show more, and the three newest that are over
+  until Show all. At the end is one muted line each for the open questions and the people you wait for; a row there swipes
+  right for Resolve or Copy nudge
+- A long press on a meeting has Notes and Open calendar. The magnifier opens the meetings' search, which has the chips,
+  and the header's + takes notes for a meeting without a time
+- A meeting's page has its name as the title and opens with what fits its time (`meetings/MeetingPart.kt`). Before and
+  during it: Join, what others wait for from you, what you wait for (`meetings/MeetingWaits.kt`), then your notes. After it:
+  the summary, your actions and the decisions. A section without content does not show; after a meeting Write notes in the
+  More menu opens the notes. The headings to start from show while you are in the empty notes field
+- The page asks if you are on the room's microphone only from an hour before the start until the end, and only when the
+  meeting or an earlier one of its series was recorded in a room. After it the question is in the More menu
 - An event without other people or a call link opens a short Event page
-- An action swipes right for Done and left to Not mine. Its menu has Assign, Snooze, Edit, New Linear issue (opens Linear's
-  form in the browser), Copy as message and Delete with Undo
-- More on a meeting has Add an action, Context (earlier meetings, attendees), Unassigned, Others took, Not mine,
-  the Transcript and Ask about this meeting (`meeting-ask-text.json`). Ask the agent and Copy as Markdown are in the header
-- The person page starts with their Slack DM summary, Waiting on you, Unanswered mail and open tasks, and has the claims
-  that name them
+- An open action swipes right for Done and left for Later, one to confirm right for Add and left for Not mine; a long press
+  on the heading confirms or dismisses all of them. A long press on an action has Not mine, Assign, Snooze, Copy as message, New
+  Linear issue (opens Linear's form in the browser) and Delete with Undo; a tap opens its task
+- Show more on a meeting has what was decided and asked before it with related claims, the pinned texts, the links, Add an
+  action, Series and people, Unassigned, Others took, Not mine, the Transcript and Ask about this meeting
+  (`meeting-ask-text.json`). The More menu has Ask the agent, Open calendar, the copies (agenda, follow-up, Markdown), Pin
+  from the summary, Summary format, reading the transcript again and Delete notes
+- The series page (`meetings/SeriesUi.kt`) has the series' name in the header with Open calendar, then Open next, what is
+  still open from all of it with the same rings and swipes, the meetings that were held and the notes template
+- The person page (`meetings/PersonUi.kt`) has their name in the header with Copy as Markdown. It starts with what waits
+  for you, where the ring and a swipe right are Done, their Slack DM, unanswered mail and open tasks, and has the claims
+  that name them. Groups show three rows, then Show N more
 - It has no log of all decisions, series value or points to raise. A meeting's own decisions are on its page
 
 ### Board
@@ -358,9 +400,11 @@ card and Enter opens the sheet: title, column, priority, repo, spec, tokens, lin
 It has no drag, card menus, tags, linked chat list, and no way to set limits or card fields.
 
 **Phone** (`codex/board/`): Display has the same choices plus the card fields and column toggles. Columns snap one at a
-time. A long press picks a card up to drag it, and the card menu has Open, Move to, Priority and Delete. The sheet
-has every field, the specs of the repo (`GET /api/board/specs`), the pull request and the linked chats. Read-only mode has
-only Open.
+time. The columns without a card are named in one line on top. A long press picks a card up to drag it to a column or to
+one of those names, and a tap opens its sheet, which moves it, sets its priority and deletes it. A long press on a
+column's name has Set limit and Hide column; the name shows its count once it is at its limit, and tokens once some were
+spent. The sheet has every field, the specs of the repo (`GET /api/board/specs`), the pull request and the linked chats. Read-only mode only
+opens cards.
 
 ### Library
 
@@ -373,6 +417,12 @@ People, Practices or Pages; claims without a page are Memory, which has its own 
   edited last, left out when there are no more than 5), then the sections, 7 pages each until Show all. A row shows the
   page's newest claim, after the day in Recently changed, and Needs review at its end in every list. A search lists claims first, with the words marked and the page's name below, 7 until Show all,
   then pages; a click on a claim opens its page at that claim
+- **Index on the phone** (`codex/wiki/WikiIndex.kt`): a search, one row "3 claims to review" while any wait, then the pages
+  by section, five each and then "Show N more". A page says Needs review in its muted line and has Archive on a long press.
+  New page and Propose claim are in the header's +, Notes, Ask and Review claims in the More menu
+- **A page on the phone** (`codex/wiki/WikiUi.kt`) has its name in the header. A tap on a claim shows all of it and its
+  dates. A proposed claim swipes right for Approve and left for Reject, an old one for Confirm and Retire, and a long
+  press has Edit, Cite, its chat, its other sources, and the tasks and meetings that name it. Review has the same swipes
 - **Claims to look at**: claims and memories untouched for 90 days (Stale, `stale-claims.json`), claims a later decision may have changed (Maybe changed,
   `drift-claims.json`) and the newest current claims. The desktop index has them as a folded Needs a look, 3 each until
   Show all; it also has Archived with Restore. On the phone Review has a chip for each, with Confirm and Retire
@@ -428,20 +478,24 @@ The page is `desktop/app/src/hub/memory/`. The line a chat shows about what it l
 
 More > Memory (`codex/memory/`). A `wiki:memory` link and a search hit on a memory open it, at that memory.
 
-- **Groups**, hidden when empty: Needs your OK, You (pinned first, then newest), Still true? (over 90 days old), Projects
-  and a folded Retired (`memoryGroups`). One search covers the claims and the files; the menu picks work or personal
-- **Line at the top**: how many memories reach new chats, up to 6000 characters (`preferences-left.json`)
-- **Row**: the text, when, and the chat it came from as a link. Approve, Edit, Reject, Pin, Retire, Confirm and Restore each
-  have Undo. Undo on a rule saved from a chat rejects it with the reason "Undone", so it is not learned again
+- **To approve**: one row, "2 memories to approve", opens them in [Go through](#home) with Approve and Reject, and Edit in
+  the header. A memory says there what it would replace, and "From Fix the login bug" opens that chat
+- **Groups**, hidden when empty (`memoryGroups`): Remembered (pinned first, then newest, seven and then "Show N more"),
+  Still true? (over 90 days old; a swipe right is Confirm, left Retire), Projects and a folded Retired (a swipe right is
+  Restore). One search covers the claims and the files, and the header's + is Remember
+- **Row**: the text and one muted line: pinned or contested, when, and where it came from. A tap opens the memory's own
+  page with its whole text, the chat as a link and whether new chats get it (up to 6000 characters do,
+  `preferences-left.json`). The page and a long press have Copy, Edit, Pin, Resolve, Retire and Open chat, each change with
+  Undo. Undo on a rule saved from a chat rejects it with the reason "Undone", so it is not learned again
 - **Projects**: the folders with rule or memory files. A folder opens its files, with Edit, Forget and Add a rule
-- **Offline**: claims show and change from the phone's copy; files say "Needs the Mac"
+- **Offline**: claims show and change from the phone's copy; the files need the Mac
 
 ### Routines
 
-A routine is a prompt the hub runs on a schedule. Its row shows the schedule in words and the next run. One without
-a prompt never runs: its row and page say "No prompt, does not run" in place of the next run, and it is never queued
-(`job-no-prompt.json`). On the phone a routine has at most one badge: Running, Queued, Failed or Off. A job held by its
-account's usage limit says until when (`job-held.json`). Run now runs it once within a minute, also when it is off.
+A routine is a prompt the hub runs on a schedule. Its row shows the schedule in words and the next run (the phone's row is
+below). One without a prompt never runs: its row and page say "No prompt, does not run" in place of the next run, and it is
+never queued (`job-no-prompt.json`). A job held by its account's usage limit says until when (`job-held.json`). Run now runs
+it once within a minute, also when it is off.
 
 A job's page has the name, When (`job-schedule.json`), the prompt, Only push when it found something, and its runs newest
 first with their output. The hub stores each run's cost. A job with a repo opens an unattended chat in a new worktree
@@ -460,12 +514,17 @@ instead, sandboxed to it, and nothing is pushed until you approve it ([autopilot
   routine asks for the name, then Enter goes to the prompt; keys in [keyboard.md](keyboard.md#pages). It is saved with its
   first change (`is_change`), and one that is left before that is not kept
 - **Phone**: everything that runs by itself is on this page (`codex/jobs/RoutinesUi.kt`, groups and order in
-  `RoutinesLogic.kt`): the routines, then Watching with "Reply for me in Slack" ([autopilot.md](../autopilot.md#modes)), In
-  chats with the timers and repeating checks agents set in open chats, by their next run (`GET /api/crons`, read when the
-  page opens and when a chat starts or ends a turn; a tap opens the chat), and Finished, folded, with the one-off routines
-  that will not run again and Delete on each. In chats and Finished are left out when empty. An empty
-  list offers four presets. New routine, a preset, and the settings rows and instructions on a routine's page open one
-  form (`codex/jobs/RoutineFormUi.kt`): Name, Instructions, Account (Auto runs on the profile's account), Allowed tools
-  (`toggle-connector.json`), Repeats, Day, Time and the push switch. Nothing is saved before its button, and only what
+  `RoutinesLogic.kt`). First the routines, the failed ones on top with the first line of why, seven and then "Show N
+  more". Then Watching with "Reply for me in Slack" ([autopilot.md](../autopilot.md#modes)), and In chats with the timers
+  and repeating checks agents set in open chats, by their next run (`GET /api/crons`, read when the page opens and when a
+  chat starts or ends a turn; a tap opens the chat). Last, "Show N off or finished" with the routines that are off and the
+  one-off ones that will not run again; one that failed stays on top for a day
+- **A phone row** says when in words, also for a cron line: "Weekdays 07:30", "Every half hour, 08 to 17"
+  (`ScheduleWords.kt`). A line that has no short words says Custom schedule, with the next run. A long press has Run now, Disable
+  and Delete
+- **The phone's form**: the header's +, one of the four presets of an empty list, and the settings rows and instructions
+  on a routine's page open it (`codex/jobs/RoutineFormUi.kt`): Instructions, Name (a new routine takes it from the first
+  sentence until you change it), Repeats, Day, Time, the push switch, Account (Auto runs on the profile's account) and
+  Allowed tools (`toggle-connector.json`). Nothing is saved before its button, and only what
   changed is (`job-edit.json`). A one-off or cron schedule shows as Custom and stays unless Repeats is changed. Repo and
   provider keep pickers of their own on the page. A run has Copy output, Search and Ask the agent (`run-ask.json`)

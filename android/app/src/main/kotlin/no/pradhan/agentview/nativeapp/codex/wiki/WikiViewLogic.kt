@@ -10,13 +10,6 @@ private const val DAYS_PER_MONTH = 30
 
 // What the wiki index and page views show, kept out of the Composables so it can be tested.
 
-fun pageGlyph(
-    section: String?
-) = when (section) { "Company" -> "organization"
-    "Directory" -> "person"
-    "Domain" -> "symbol-namespace"
-    else -> "file" }
-
 // A stale claim's line: its page, its age in months and how many days chats used it.
 fun staleMeta(f: Row, page: String?, now: Long): String {
     val months = ((now - (f.long("at") ?: 0L)) / (DAYS_PER_MONTH * DAY_MS)).toInt()

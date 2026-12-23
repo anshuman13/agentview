@@ -116,7 +116,7 @@ private fun BlockEditor(raw: String, onCancel: () -> Unit, onSave: (String, (Boo
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(Tokens.sp4, androidx.compose.ui.Alignment.End)
         ) {
-            Button("Cancel", onCancel, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+            Button("Cancel", onCancel, size = ButtonSize.Sm)
             Button(
                 if (saving) "Saving…" else "Save",
                 {

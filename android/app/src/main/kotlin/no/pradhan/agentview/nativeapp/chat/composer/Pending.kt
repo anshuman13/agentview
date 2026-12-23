@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.app.hub.Hub
@@ -55,6 +56,7 @@ import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -116,7 +118,7 @@ internal fun Primary(text: String, onClick: () -> Unit) {
 
 @Composable
 private fun Secondary(text: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Button(text, onClick, variant = ButtonVariant.Gray, size = ButtonSize.Lg, enabled = enabled, fill = true)
+    Button(text, onClick, size = ButtonSize.Lg, enabled = enabled, fill = true)
 }
 
 @Composable
@@ -178,7 +180,7 @@ private fun PlanAsk(p: Pending.Permission, mode: String, hub: Hub, provider: Str
                                 it,
                                 Modifier.padding(start = Tokens.sp4, top = Tokens.sp2),
                                 style = Type.subheadline,
-                                color = av.accent
+                                color = av.fgMuted
                             )
                         }
                     }
@@ -287,9 +289,7 @@ private fun KeyValue(k: String, v: String) {
             maxLines = if (long && !open) LONG_VALUE_LINES else Int.MAX_VALUE
         )
         if (long) {
-            Button(if (open) "Show less" else "Show more", {
-                open = !open
-            }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+            MoreRow(if (open) "Show less" else "Show more", { open = !open }, start = 0.dp, wide = false)
         }
     }
 }
@@ -398,9 +398,9 @@ private fun OptionRow(
                 ).size(
                     Tokens.iconSm
                 ).border(
-                    BorderStroke(Tokens.hairline, if (on) av.accent else av.fgMuted),
+                    BorderStroke(Tokens.hairline, if (on) av.fg else av.fgMuted),
                     CircleShape
-                ).padding(Tokens.gapXs).background(if (on) av.accent else Color.Transparent, CircleShape)
+                ).padding(Tokens.gapXs).background(if (on) av.fg else Color.Transparent, CircleShape)
             )
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.gapXs)) {

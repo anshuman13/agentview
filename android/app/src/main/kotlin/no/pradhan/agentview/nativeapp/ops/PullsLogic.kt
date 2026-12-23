@@ -61,11 +61,26 @@ fun parsePullDetail(body: String): PullRequestDetail = protocolJson.decodeFromSt
 
 data class PrGroup(val title: String, val prs: List<PullRequest>)
 
-fun prGroups(prs: List<PullRequest>) = listOf(
-    PrGroup("Waiting for my review", prs.filter { it.reviewRequested }),
-    PrGroup("My pull requests", prs.filter { it.mine }),
-    PrGroup("All open", prs),
-)
+// Each pull request is in one group only.
+fun prGroups(prs: List<PullRequest>): List<PrGroup> {
+    val (asked, rest) = prs.partition { it.reviewRequested }
+    val (mine, others) = rest.partition { it.mine }
+    return listOf(
+        PrGroup("Waiting for my review", asked),
+        PrGroup("My pull requests", mine),
+        PrGroup("Other open", others),
+    )
+}
+
+// The one state a pull request's row names: what stops it first, then how far it is.
+fun prState(pr: PullRequest): Pair<String, Status>? = when {
+    pr.checks == "failure" -> "Checks failed" to Status.Err
+    pr.review == "CHANGES_REQUESTED" -> reviewLabel(pr.review)
+    pr.draft -> "Draft" to Status.Neutral
+    pr.checks == "pending" -> "Checks running" to Status.Run
+    pr.review == "APPROVED" -> reviewLabel(pr.review)
+    else -> null
+}
 
 // The label and tone of a review state; unknown states show nothing.
 fun reviewLabel(state: String): Pair<String, Status>? = when (state) {

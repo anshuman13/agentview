@@ -75,6 +75,10 @@ private val MODEL_LABEL =
 private fun round4(n: Double) = Math.round(n * ROUND4_SCALE) / ROUND4_SCALE_D
 private fun num(n: Double) = if (n == Math.floor(n) && !n.isInfinite()) n.toLong().toString() else n.toString()
 
+// What the extra usage row says while it is not turned on; the phone leaves that row out.
+internal const val OFF = "off"
+private const val EXTRA = "Extra usage"
+
 data class LimitRow(val label: String, val pct: Int, val text: String)
 data class DayBar(val day: String, val label: String, val total: Long, val parts: List<Double>)
 data class UsagePeaks(val fiveHour: List<ChartPoint>, val week: List<ChartPoint>)
@@ -96,16 +100,6 @@ private fun timeLeft(resetsAt: Long?, now: Long): String {
 fun resetText(resetsAt: Long?, now: Long): String =
     timeLeft(resetsAt, now).let { if (it.isEmpty()) it else "resets in $it" }
 
-fun stripText(latest: UsageLatest?, now: Long): String {
-    val w = listOfNotNull(latest?.fiveHour, latest?.week).maxByOrNull { it.pct } ?: return ""
-    return listOf("${Math.round(w.pct)}%", timeLeft(w.resetsAt, now)).filter { it.isNotEmpty() }.joinToString(" ")
-}
-
-fun limitFacts(latest: UsageLatest?, now: Long): List<String> =
-    limitRows(latest, now).map { r ->
-        listOf("${r.label} ${r.pct}%", r.text).filter { it.isNotEmpty() }.joinToString(" · ")
-    }
-
 private fun windowRow(label: String, pct: Double, resetsAt: Long?, now: Long) = LimitRow(
     label,
     Math.round(pct).toInt(),
@@ -120,7 +114,7 @@ fun limitRows(latest: UsageLatest?, now: Long): List<LimitRow> {
     for (m in latest.models) rows += windowRow(MODEL_LABEL[m.name] ?: m.name, m.pct, m.resetsAt, now)
     latest.extra?.let { x ->
         val text = if (!x.enabled) {
-            "off"
+            OFF
         } else if (x.used != null && x.limit != null) {
             "${num(x.used)} of ${num(x.limit)}" + (
                 x.currency?.takeIf {
@@ -130,9 +124,19 @@ fun limitRows(latest: UsageLatest?, now: Long): List<LimitRow> {
         } else {
             ""
         }
-        rows += LimitRow("Extra usage", Math.round(x.pct ?: 0.0).toInt(), text)
+        rows += LimitRow(EXTRA, Math.round(x.pct ?: 0.0).toInt(), text)
     }
     return rows
+}
+
+private const val NEAR_PCT = 80
+
+// The fullest limit from 80% on, as one line: "Claude Work: weekly limit 84% used".
+fun nearLimit(accounts: List<UsageAccount>, now: Long): String? = accounts.flatMap { a ->
+    limitRows(a.latest, now).filter { it.pct >= NEAR_PCT && it.text != OFF }.map { a.name to it }
+}.maxByOrNull { it.second.pct }?.let { (name, r) ->
+    val limit = if (r.label == EXTRA) "extra usage" else "${r.label.replaceFirstChar(Char::lowercase)} limit"
+    "$name: $limit ${r.pct}% used"
 }
 
 // The 7-day line: each local day's highest 5-hour and weekly percent, oldest first; samples without the window are

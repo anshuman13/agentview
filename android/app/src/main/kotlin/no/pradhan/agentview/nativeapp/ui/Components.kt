@@ -22,17 +22,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -51,6 +50,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.LastBaseline
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -66,12 +70,14 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import no.pradhan.agentview.nativeapp.ui.colors.AvColors
+import kotlin.math.roundToInt
 
 private const val CODE_FONT_MIN = 11
 private const val CODE_FONT_MAX = 16
 private const val CODE_FONT_DEFAULT = 13
 private const val OPEN_ROTATION = 90f
 private const val TITLE_LINES = 2
+private const val PAGE_THIRD = 3
 
 // The shared components, one per web primitive. Screens build only from
 // these and the tokens.
@@ -88,56 +94,83 @@ val Mono: TextStyle get() = TextStyle(
     lineHeight = (codeFontSize + 7).sp
 )
 
+// Centres the text's first line in a band of this height; more lines go below it.
+private fun Modifier.firstLineIn(band: Dp) = layout { measurable, constraints ->
+    val text = measurable.measure(constraints)
+    val line = text.height - (text[LastBaseline] - text[FirstBaseline])
+    val top = ((band.roundToPx() - line) / 2f).roundToInt().coerceAtLeast(0)
+    layout(text.width, text.height + top) { text.place(0, top) }
+}
+
+@Composable
+private fun TitleLines(
+    title: String,
+    trailing: String?,
+    subtitle: (@Composable () -> Unit)?,
+    first: Dp,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+            OneLine(
+                title,
+                Modifier.weight(1f, fill = false).firstLineIn(first),
+                style = Type.title,
+                lines = TITLE_LINES
+            )
+            if (trailing != null) {
+                Text(trailing, Modifier.firstLineIn(first), style = Type.subheadline, color = av.fgMuted)
+            }
+        }
+        if (subtitle != null) {
+            CompositionLocalProvider(LocalContentColor provides av.fgMuted) {
+                ProvideTextStyle(Type.subheadline, subtitle)
+            }
+        }
+    }
+}
+
+// The buttons and the title's first line share a centre, so a title of two lines grows downwards and starts where every
+// other title does.
 @Composable
 fun PageHeader(
     title: String,
     onBack: (() -> Unit)? = null,
     subtitle: (@Composable () -> Unit)? = null,
-    serif: Boolean = false,
     onMenu: (() -> Unit)? = null,
     trailing: String? = null,
-    icon: String? = null,
     actions: @Composable RowScope.() -> Unit = {
     }
 ) {
+    val line = with(LocalDensity.current) { Type.title.lineHeight.toDp() }
+    val first = maxOf(Tokens.tabbarH - Tokens.sp2 * 2, line)
+    val lead = onBack != null || onMenu != null
     Row(
-        Modifier.fillMaxWidth().heightIn(
-            min = Tokens.tabbarH
-        ).padding(start = if (onBack == null && onMenu == null) Tokens.listPad else Tokens.sp2, end = Tokens.sp2),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp2),
+        Modifier.fillMaxWidth().padding(
+            start = if (lead) Tokens.sp2 else Tokens.listPad,
+            top = Tokens.sp2,
+            end = Tokens.sp2,
+            bottom = Tokens.sp2
+        )
     ) {
-        if (onBack != null) {
-            IconBtn("arrow-left", "Back", onBack)
-        } else if (onMenu != null) IconBtn("menu", "Lists", onMenu)
-        if (icon != null) {
-            Box(
-                Modifier.size(32.dp).clip(RoundedCornerShape(Tokens.radius)).background(av.sunken),
-                contentAlignment = Alignment.Center
-            ) {
-                AvIcon(icon, null, Tokens.iconLg, tint = av.fgMuted)
-            }
+        Row(Modifier.height(first), verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) {
+                IconBtn("arrow-left", "Back", onBack)
+            } else if (onMenu != null) IconBtn("menu", "Lists", onMenu)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-            ) {
-                OneLine(
-                    title,
-                    Modifier.weight(1f, fill = false),
-                    style = if (serif) SerifTitle else Type.title,
-                    lines = TITLE_LINES
-                )
-                if (trailing != null) Text(trailing, style = Type.subheadline, color = av.fgMuted)
-            }
-            if (subtitle != null) {
-                CompositionLocalProvider(LocalContentColor provides av.fgMuted) {
-                    ProvideTextStyle(Type.subheadline, subtitle)
-                }
-            }
-        }
-        actions()
+        TitleLines(
+            title,
+            trailing,
+            subtitle,
+            first,
+            Modifier.weight(1f).padding(start = if (lead) Tokens.sp2 else 0.dp, end = Tokens.sp2)
+        )
+        Row(
+            Modifier.height(first),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Tokens.sp2),
+            content = actions
+        )
     }
 }
 
@@ -161,7 +194,6 @@ fun SectionHeader(
     open: Boolean? = null,
     onToggle: (() -> Unit)? = null,
     color: Color = av.fgMuted,
-    serif: Boolean = false,
     caps: Boolean = false,
     icon: String? = null,
     action: (@Composable RowScope.() -> Unit)? = null
@@ -186,8 +218,8 @@ fun SectionHeader(
             HeaderLead(if (onToggle != null) open == true else null, icon, color)
             Text(
                 if (caps) label.uppercase() else label,
-                style = if (serif) SerifHeading else if (caps) Type.label else Type.callout,
-                color = if (serif || icon != null) av.fg else color,
+                style = if (caps) Type.label else Type.callout,
+                color = if (icon != null) av.fg else color,
                 modifier = Modifier.weight(1f, fill = false)
             )
             if (count != null) Badge(count, BadgeTone.Quiet)
@@ -251,8 +283,8 @@ fun <T> LazyListScope.lazyGroup(rows: List<T>, key: (T) -> Any, lead: Boolean = 
 }
 
 @Composable
-fun ShowAll(n: Int, onClick: () -> Unit, modifier: Modifier = Modifier.padding(start = Tokens.listPad - Tokens.sp6)) =
-    Button("Show all $n", onClick, modifier, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+fun ShowAll(n: Int, onClick: () -> Unit, modifier: Modifier = Modifier, start: Dp = Tokens.listPad) =
+    MoreRow("Show all $n", onClick, modifier, start)
 
 @Composable
 fun Hairline(lead: Boolean = false) = HorizontalDivider(
@@ -268,7 +300,7 @@ fun ChoiceRow(title: CharSequence, meta: CharSequence? = null, checked: Boolean,
         meta,
         onClick = onClick,
         trailing = if (checked) {
-            { AvIcon("check", "Selected", Tokens.icon, tint = av.accentText) }
+            { AvIcon("check", "Selected", Tokens.icon, tint = av.fg) }
         } else {
             null
         }
@@ -439,10 +471,7 @@ fun ListRow(
                     toggle.onChange.takeIf { onClick != null },
                     Modifier.semantics { if (onClick != null) contentDescription = title.toString() },
                     enabled = toggle.enabled,
-                    colors = SwitchDefaults.colors(
-                        disabledCheckedTrackColor = av.accent.copy(alpha = 0.38f),
-                        disabledCheckedThumbColor = av.onPrimary
-                    )
+                    colors = switchColors()
                 )
             }
         }
@@ -556,15 +585,17 @@ fun EmptyState(
     small: Boolean = true,
     action: (@Composable () -> Unit)? = null
 ) {
-    // A page-level empty state fills the height it is given (none inside a scrolling list) and sits in its middle.
+    // A page-level empty state fills the height it is given, or takes its own inside a scrolling list.
     Column(
         if (small) {
             Modifier.fillMaxWidth().padding(horizontal = Tokens.sp8, vertical = Tokens.sp12)
         } else {
-            Modifier.fillMaxSize().padding(horizontal = Tokens.sp8).padding(top = Tokens.sp24 * 2, bottom = Tokens.sp24)
+            // The header is above it, so its line starts a third down the window on every page.
+            val third = LocalConfiguration.current.screenHeightDp.dp / PAGE_THIRD - Tokens.tabbarH
+            Modifier.fillMaxSize().padding(horizontal = Tokens.listPad).padding(top = third, bottom = Tokens.sp12)
         },
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Tokens.sp2, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(Tokens.sp2),
     ) {
         if (icon != null) {
             AvIcon(
@@ -596,6 +627,31 @@ fun EmptyState(
             action()
         }
     }
+}
+
+// Something failed: what, in plain words, and one way on. The raw error only shows behind "Show details".
+@Composable
+fun FailedState(
+    what: String,
+    onAction: () -> Unit,
+    modifier: Modifier = Modifier,
+    details: String? = null,
+    small: Boolean = false,
+    action: String = "Try again"
+) = Box(modifier) {
+    EmptyState(what, small = small, action = {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Button(action, onAction)
+            if (!details.isNullOrBlank()) Details(details)
+        }
+    })
+}
+
+@Composable
+private fun Details(text: String) {
+    var open by remember(text) { mutableStateOf(false) }
+    MoreRow(if (open) "Hide details" else "Show details", { open = !open }, start = 0.dp, wide = false)
+    if (open) SelectionContainer { Text(text, style = Type.meta, color = av.fgMuted) }
 }
 
 // Panel (web Panel): grey list card with a hairline ring.

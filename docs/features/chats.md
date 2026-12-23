@@ -105,8 +105,8 @@ Redacted blocks arrive empty and Codex chats send none.
     takes a note, which a screen without differences needs. A missing picture says why, a screen nobody designed says "Not
     designed", and a small change shows the screen from before the build. An answer to send back can be changed until the build goes on
 - **Design of a build on the phone** (`chat/design/`, rules shared with the desktop in `design-step.json`): a full page over the
-  chat, opened by Show design where the build waits for it (chat, Tasks, Running, build card), Design in the chat's menu or on the
-  line above a build's chat, the build's notification, and Start design beside Build all under the spec. Back returns to the chat.
+  chat, opened by Show design where the build waits for it (chat, Tasks, Running, build card), Design in the
+  Running sheet, the build's notification, and Start design beside Build all under the spec. Back returns to the chat.
   It has the three paths, or a tab per screen, the versions, a menu for the state, the design, Approve and the box
   - A tap pins a numbered note, written in a sheet; a tap on a pin edits it, and "2 notes to send" lists them all, also those
     of another state. A drag scrolls and a pinch zooms
@@ -163,12 +163,12 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 
 ## Phone transcript
 
-- The header is one line: Chats, the title over "folder · Working 3m", a ring with the context used (amber from 80%, a tap
-  opens Chat settings, which has Context) and the menu, which starts with New chat and has the chat that started this one, its pull request and
-  its agents when there are any. At most one more row sits under it: offline, or the build's task line
-- Inside a turn whose prompt starts above the screen, the prompt takes the place of the folder and state line, and a tap
+- The header is one line: Back, the title over "Working · project" and the menu: New chat, Find in chat, Review changes when there are some, the
+  pull request when there is one, Chat settings and Archive. A ring with the context used is there only from 80%, and a tap on
+  it opens Chat settings. At most one more row sits under it: offline. Archive and Close chat go Back from the chat
+- Inside a turn whose prompt starts above the screen, the prompt takes the place of the state and project line, and a tap
   goes to the start of the turn. While you scroll down or the keyboard is open the header is one low line with that
-  prompt, or the title when there is none, and the tab bar and the Running line hide. Scrolling up or reaching the end
+  prompt, or the title when there is none, and the Running line hides. Scrolling up or reaching the end
   brings them back
 - An older turn shows its prompt, one line for its work and its final reply. The last turn keeps the agent's text between its
   runs of steps, in order (`foldTurns` in `WorkFold.kt`, `shared/fixtures/work-fold.json`)
@@ -185,7 +185,8 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   the first 3, "+N more agents" and a combined line (`shared/fixtures/agent-rows.json`). Progress summaries are on for
   Claude chats only and cost a small cached fork of the agent every 30 s
 - **Running line**: one line above the composer. The left part counts what runs in this chat ("2 agents, 1 build, 3
-  commands", or "To do 2 of 5" when only the agent's list is open), with "needs you" when a build or side chat waits. The
+  commands", or "To do 2 of 5" when only the agent's list is open). A build says its task, "Build: task 3 of 9", its step or what it
+  waits for: always in its own chat (`buildStep` in `RunsLogic.kt`), and in the chat that started it while nothing else runs. It ends with "needs you" when a build or side chat waits. The
   right part says how many other chats need you, else how many run, by the counts Sessions uses, and opens the Chats
   sheet. A build or side chat of this chat counts on the left only. The line is away when nothing runs, and while you scroll down
   or type it shows only when something needs you
@@ -197,20 +198,21 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   stays in the chat and says "Already read". A message written offline waits here too, until the phone can send it
 - **Running sheet**: a tap on the left part lists what needs you, then Agents (latest step, time, Stop), Builds, Side
   chats (from `/subtask`, while they are open; one with a new answer still counts on the line), Commands (time, last output line, Stop; a tap shows the command and its
-  last 40 output lines) and To do. A chat on a run has the run's state on top, and agents that have ended are folded at
+  last 40 output lines) and To do. A chat on a run has the run's state on top, with Build all, Resume or
+  Show design when its build is paused, and its build's Tasks, Spec and Design. Agents that have ended are folded at
   the end. One function, `runningWork` in `RunningLogic.kt`, makes the counts and the groups for both; the command rows
   are in `BackgroundShellsLogic.kt` (`shared/fixtures/shell-rows.json`)
-- **Work over its chat**: an agent, build or side chat opens with a line on top, the parent's title and "2 of 3". A tap or
-  Back returns to where the parent was being read (`ChatPlace.kt`), the arrows go to the previous and next one of the
+- **Work over its chat**: an agent, build or side chat opens with a line on top, the parent's title and "2 of 3". A tap
+  returns to where the parent was being read (`ChatPlace.kt`), and Back goes to where this chat was opened from. The arrows go to the previous and next one of the
   same kind (`chat/work/`, `Families`). A finished agent shows its report first, a running one its newest steps
 - A build opens on its **tasks** in lanes ([runs.md](runs.md)): who works on what and on which step, and in an opened lane
-  each finished task's result and commit and the main agent's newest steps. Messages shows its transcript, and Tasks in the menu goes back. A round records the task it
+  each finished task's result and commit and the main agent's newest steps. Messages shows its transcript, and Tasks in the Running sheet goes back. A round records the task it
   worked on, so results stay right when tasks are done out of order
 - **Spec page**: Open spec shows a build's spec with Build all or Resume at the foot. A tap on a paragraph adds a comment,
   and Send comments sends them all to the build's chat as one message. Back asks before it drops comments
 - **Ask on the side**, on a reply's menu and in the + menu, sends a question to a copy of the chat (`/subtask`) and leaves
   the draft alone. In the side chat, Use in main chat puts its reply in the main composer
-- **Chats sheet**: the other open chats, also under Other chats in the chat's menu: needs you (the longest wait first),
+- **Chats sheet**: the other open chats, from the right part of the running line: needs you (the longest wait first),
   failed and finished since you looked, then running, with progress ("7 of 18 done") and what each does now. The first
   chat that asks something shows its permission, plan or question to answer there, and the next one takes its place
   after the answer. Answer on another row shows that one instead, a tap on a row opens the chat, and New chat is at the
@@ -265,8 +267,9 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 
 On the phone, unless a line says otherwise. All of it needs a provider that supports it.
 
-- **New chat sheet**: Start as Auto, Plan first or Build, then Provider, Repo and Model, and up to 3 closed chats of the
-  repo to continue (`NewChatLogic.kt`, `shared/fixtures/start-texts.json`, `checked-model.json`, `recent-in-repo.json`).
+- **New chat form**: the box comes first with the keyboard open, then one row each for Project, Start as (Auto, Plan first
+  or Build), Provider and Model. While the box is empty it also has Ask by voice and up to 3 closed chats of the project
+  to continue (`NewChatLogic.kt`, `shared/fixtures/start-texts.json`, `checked-model.json`, `recent-in-repo.json`).
   The desktop app starts a chat in a folder with the default provider and model
 - **Fork from here** (Claude chats) opens an exact copy of the conversation up to that reply, titled "<title> (fork)";
   the parent is left as it is
@@ -310,12 +313,12 @@ rule file, the global instructions and the memory files, from `/api/memory` (`co
 ## Review findings
 
 `/code-review <number>` reports findings for a pull request, and `/code-review` for the working tree. On the phone they
-show in the pull request's page or at the bottom of Source control, most severe first: a row opens the file on that
-line, Fix sends the finding to the chat, Fix all sends them all, Dismiss hides it for good (kept per repo in
-`~/.agentview/findings.json`). `/spec-review` reports under the target `spec:<slug>`. A repeat review replaces the list
+show in the pull request's page or at the bottom of Source control, most severe first. A tap opens the whole
+finding with Open file and Fix, which sends it to the chat. A swipe right is Fix, a swipe left is Dismiss, which hides it for
+good (kept per repo in `~/.agentview/findings.json`), a long press has both, and Fix all sends them all. `/spec-review` reports under the target `spec:<slug>`. A repeat review replaces the list
 and keeps dismissed findings hidden. The desktop app does not list findings.
 
-A pull request Claude opened with `gh pr create` stays linked to its chat. The row matches by PR number and `repoKey`, so
+A pull request Claude opened with `gh pr create` stays linked to its chat. On the desktop the row matches by PR number and `repoKey`, so
 two repos with the same PR number never open each other's chat.
 
 ## Context
@@ -348,7 +351,7 @@ commit (`GET /api/chat/subchats`); a tap opens one read-only, paged from `GET /a
 
 ## Agents
 
-The phone's Running sheet, also opened by Agents in the chat's menu, lists the running subagents with their latest step
+The phone's Running sheet, also opened by Agents in Chat settings, lists the running subagents with their latest step
 and time, and the ended ones with status, time and tokens. A tap opens the report, prompt and steps, and Back returns to
 the list. Ended agents of a Workflow call are listed under the workflow's name. A running
 agent's time counts from its Agent call, or from the server's live agent list when that call is not loaded.

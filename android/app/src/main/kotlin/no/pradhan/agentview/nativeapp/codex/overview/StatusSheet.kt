@@ -1,10 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex.overview
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,7 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,10 +19,10 @@ import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.WORK
-import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.jobName
 import no.pradhan.agentview.nativeapp.codex.profileLabel
+import no.pradhan.agentview.nativeapp.codex.setup.SetupList
 import no.pradhan.agentview.nativeapp.codex.syncLine
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -38,16 +33,10 @@ import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.select
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-
-const val TASKS_SEEN = "codex:tasks:seen"
 
 // Open tasks the hub added from a thread, newest first (web StatusLine added).
 private fun added(items: List<Row>) =
@@ -55,53 +44,11 @@ private fun added(items: List<Row>) =
         it.statusTime
     }
 
-// First on Home: new tasks since Tasks was last opened, running chats and the sync fact. New tasks opens Tasks, the
-// rest the Status sheet. A failing scan is a setup row.
-@Composable
-fun StatusLine(
-    hub: Hub,
-    st: CodexState,
-    now: Long,
-    onTasks: () -> Unit,
-    push: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val running by hub.store.state.select { s -> s.live.count { it.running } }
-    var open by rememberSaveable { mutableStateOf(false) }
-    val since = hub.prefs.getLong(TASKS_SEEN, 0L)
-    val facts = lineFacts(st, added(st.items).count { it.statusTime > since }, running, now)
-    Row(modifier.fillMaxWidth().padding(horizontal = Tokens.listPad)) {
-        facts.forEachIndexed { i, f ->
-            Text(
-                (if (i > 0) " · " else "") + f.text,
-                Modifier.clickable { if (f.kind == "tasks") onTasks() else open = true }
-                    .padding(vertical = Tokens.sp4),
-                style = Type.footnote,
-                color = av.fgMuted
-            )
-        }
-    }
-    if (open) {
-        StatusSheet(hub, st, now, { open = false }) {
-            open = false
-            push(it)
-        }
-    }
-}
-
-private fun lineFacts(st: CodexState, newTasks: Int, running: Int, now: Long) = statusFacts(
-    newTasks,
-    running,
-    if (st.lastSync > 0) clock(st.lastSync) else "",
-    pausedText(st.paused, now),
-    if (st.reconnecting) "" else st.error.orEmpty()
-)
-
 private val TABS = listOf("Activity", "Routines", "Settings")
 
-// The Status sheet (web StatusSheet): Activity, Routines and Settings tabs.
+// The Status sheet (web StatusSheet): what is broken with its fix, then the Activity, Routines and Settings tabs.
 @Composable
-private fun StatusSheet(
+internal fun StatusSheet(
     hub: Hub,
     st: CodexState,
     now: Long,
@@ -110,6 +57,7 @@ private fun StatusSheet(
 ) {
     var tab by rememberSaveable { mutableStateOf(TABS[0]) }
     Sheet(onDismiss, "Status", padded = false) {
+        SetupList(hub, onDismiss)
         ChipRow { TABS.forEach { t -> Chip(t, { tab = t }, on = t == tab) } }
         when (tab) {
             "Activity" -> Activity(st)
@@ -180,6 +128,7 @@ private fun StatusSettings(hub: Hub, st: CodexState, now: Long) {
         ListRow(syncLine(st, now), trailing = {
             Button("Sync now", { scope.launch { hub.codex.sync() } }, size = ButtonSize.Sm)
         })
+        pausedText(st.paused, now).takeIf { it.isNotEmpty() }?.let { ListRow(it) }
         val calendars = failedCalendars(st.scans)
         shownScans(st.scans).forEach { h ->
             val (text, bad) = scanText(h, now)

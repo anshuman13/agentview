@@ -100,16 +100,14 @@ internal fun AddCardSheet(add: (Column, String) -> Unit, onDismiss: () -> Unit) 
     Sheet(onDismiss, "New card", padded = false, action = {
         Button("Add", done, variant = ButtonVariant.Filled, size = ButtonSize.Sm, enabled = title.isNotBlank())
     }) {
-        Group {
-            TextField(
-                title,
-                { title = it },
-                Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
-                placeholder = "Title",
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            )
-        }
+        TextField(
+            title,
+            { title = it },
+            Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+            placeholder = "Title",
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        )
         Choices("Column", Column.entries.filter { it != Column.Dropped }, col, { it.label }) { col = it }
     }
 }
@@ -177,9 +175,10 @@ private fun DraftField(
 
 @Composable
 private fun TokensUsed(info: CardInfo) {
-    SectionHeader("Tokens used", count = formatTokens(info.used))
+    SectionHeader("Tokens used")
     Group {
         listOf(
+            "Total" to info.used,
             "Input" to info.input,
             "Output" to info.output,
             "Cache write" to info.cacheWrite,
@@ -191,38 +190,43 @@ private fun TokensUsed(info: CardInfo) {
     }
 }
 
+// A card with all its fields. onDelete is null when nothing may change.
 @Composable
 internal fun CardSheet(
     card: Row,
     info: CardInfo?,
-    readOnly: Boolean,
+    onDelete: (() -> Unit)?,
     save: (Map<String, Any?>, Column?) -> Unit,
     onDismiss: () -> Unit
 ) {
     val d = remember(card.key) { CardDraft(card) }
-    val on = !readOnly
+    val on = onDelete != null
     val done = {
         save(d.patch(card), d.col.takeIf { it != card.column })
         onDismiss()
     }
-    val action: (@Composable () -> Unit)? = if (readOnly) {
+    val action: (@Composable () -> Unit)? = if (!on) {
         null
     } else {
         { Button("Save", done, variant = ButtonVariant.Filled, size = ButtonSize.Sm, enabled = d.ok) }
     }
     Sheet(onDismiss, "Card", padded = false, action = action) {
-        Group {
-            DraftField("Title", d.title, { d.title = it }, on)
-            DraftField("Notes", d.text, { d.text = it }, on)
-            DraftField("Repo", d.repo, { d.repo = it }, on, "Folder path")
-            DraftField("Tags", d.tags, { d.tags = it }, on)
-            val bad = "Write a number such as 400k or 2M".takeIf { d.parsed is Parsed.Invalid }
-            DraftField("Estimate", d.est, { d.est = it }, on, "400k or 2M", bad)
-            val missing = "Spec not found".takeIf { card.spec != null && info?.missing == true }
-            DraftField("Spec", d.spec, { d.spec = it }, on, ".agentview/specs/name.md", missing)
-        }
+        DraftField("Title", d.title, { d.title = it }, on)
+        DraftField("Notes", d.text, { d.text = it }, on)
+        DraftField("Repo", d.repo, { d.repo = it }, on, "Folder path")
+        DraftField("Tags", d.tags, { d.tags = it }, on)
+        val bad = "Write a number such as 400k or 2M".takeIf { d.parsed is Parsed.Invalid }
+        DraftField("Estimate", d.est, { d.est = it }, on, "400k or 2M", bad)
+        val missing = "Spec not found".takeIf { card.spec != null && info?.missing == true }
+        DraftField("Spec", d.spec, { d.spec = it }, on, ".agentview/specs/name.md", missing)
         Choices("Column", Column.entries, d.col, { it.label }) { if (on) d.col = it }
         Choices("Priority", PRIORITY.indices.toList(), d.priority, { PRIORITY[it] }) { if (on) d.priority = it }
         if (info != null && info.used > 0) TokensUsed(info)
+        if (onDelete != null) {
+            Button("Delete card", {
+                onDismiss()
+                onDelete()
+            }, Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp8), variant = ButtonVariant.Danger)
+        }
     }
 }

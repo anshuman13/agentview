@@ -206,7 +206,8 @@ private fun SheetBody(
 }
 
 // A full-height form: Close on the left of the title, and one button fixed at the bottom, above the keyboard. Close,
-// Back and the scrim ask before they drop a changed form; it does not drag, so a scroll cannot close it.
+// Back and the scrim ask before they drop a changed form; it does not drag, so a scroll cannot close it. The button is
+// filled once the form is ready.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FormSheet(
@@ -258,8 +259,7 @@ fun FormSheet(
                     action,
                     onAction,
                     Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
-                    variant = ButtonVariant.Filled,
-                    size = ButtonSize.Lg,
+                    variant = if (ready) ButtonVariant.Filled else ButtonVariant.Outlined,
                     enabled = ready,
                     fill = true
                 )
@@ -271,6 +271,50 @@ fun FormSheet(
             asking = false
         }
     }
+}
+
+// A page of one item over the list it came from, as high as the window. PageFrame is what it holds.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PageSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = ModalBottomSheet(
+    onDismissRequest = onDismiss,
+    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    containerColor = av.containerLow,
+    contentColor = av.fg,
+    scrimColor = av.scrim,
+    shape = RoundedCornerShape(topStart = Tokens.radiusSheet, topEnd = Tokens.radiusSheet),
+    tonalElevation = 0.dp,
+    dragHandle = null,
+    contentWindowInsets = { WindowInsets.safeDrawing },
+) {
+    val sheet = this
+    DisableSelection { sheet.content() }
+}
+
+// An item's page: Close and the More menu over content that scrolls, and the buttons fixed at the bottom. The page has
+// no title of its own, because the item's title is its heading.
+@Composable
+fun PageFrame(
+    onClose: () -> Unit,
+    menu: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
+    buttons: @Composable RowScope.() -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) = Column(modifier.fillMaxHeight()) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Tokens.rowOne).padding(horizontal = Tokens.sp2),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        IconBtn("close", "Close", onClose, tint = av.fg)
+        MoreButton(content = menu)
+    }
+    Column(
+        Modifier.weight(1f).nestedScroll(remember { DragOnlyToSheet() }).verticalScroll(rememberScrollState())
+            .padding(bottom = Tokens.sp8),
+        content = content
+    )
+    ButtonRow(Modifier.padding(vertical = Tokens.sp6), buttons)
 }
 
 // For a sheet that hosts its own scrolling list (a file): drags and flings inside never move the sheet; the handle and
@@ -341,6 +385,40 @@ fun MenuItem(
     )
 }
 
+// One entry of a menu that is made as a list. stays keeps the menu open, for an entry that shows others in its place.
+class MenuEntry(
+    val text: String,
+    val icon: String,
+    val danger: Boolean = false,
+    val enabled: Boolean = true,
+    val value: String = "",
+    val stays: Boolean = false,
+    val run: () -> Unit
+)
+
+private const val MENU_MAX = 6
+
+// The entries of a menu, the most used first. At most six show: what is over that is behind More, and what deletes is
+// last after a line.
+@Composable
+fun ColumnScope.MenuEntries(entries: List<MenuEntry>, dismiss: () -> Unit) {
+    var more by remember { mutableStateOf(false) }
+    val (danger, plain) = entries.partition { it.danger }
+    val room = MENU_MAX - danger.size
+    val first = if (plain.size > room) plain.take(room - 1) else plain
+    if (more) return plain.drop(first.size).forEach { Entry(it, dismiss) }
+    first.forEach { Entry(it, dismiss) }
+    if (first.size < plain.size) MenuItem("More", "ellipsis", { more = true })
+    if (danger.isNotEmpty() && plain.isNotEmpty()) MenuSeparator()
+    danger.forEach { Entry(it, dismiss) }
+}
+
+@Composable
+private fun Entry(e: MenuEntry, dismiss: () -> Unit) = MenuItem(e.text, e.icon, {
+    if (!e.stays) dismiss()
+    e.run()
+}, danger = e.danger, enabled = e.enabled, value = e.value)
+
 @Composable
 private fun MenuItemText(text: String, icon: String, value: String) {
     Row(
@@ -376,11 +454,12 @@ fun MoreButton(
     expanded: MutableState<Boolean> = remember {
         mutableStateOf(false)
     },
+    icon: String = "kebab-vertical",
     content: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit
 ) {
     var open by expanded
     Box(rowEndShift()) {
-        CompositionLocalProvider(LocalRowEnd provides false) { IconBtn("kebab-vertical", label, { open = true }) }
+        CompositionLocalProvider(LocalRowEnd provides false) { IconBtn(icon, label, { open = true }) }
         Box(
             Modifier.matchParentSize().padding(end = Tokens.sp4)
         ) { Menu(open, { open = false }) { content { open = false } } }
@@ -538,7 +617,7 @@ fun ConfirmDialog(
         onDismiss,
         detail = detail,
         actions = {
-            Button("Cancel", onDismiss, variant = ButtonVariant.Plain)
+            Button("Cancel", onDismiss)
             Button(action, {
                 onConfirm()
                 onDismiss()
@@ -616,6 +695,6 @@ fun TextDialog(
                 }, variant = ButtonVariant.Filled)
             }
         },
-        dismissButton = { DisableSelection { Button("Cancel", onDismiss, variant = ButtonVariant.Plain) } },
+        dismissButton = { DisableSelection { Button("Cancel", onDismiss) } },
     )
 }

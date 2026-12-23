@@ -203,7 +203,7 @@ fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () 
             error?.let { Text(it, style = Type.footnote, color = av.loss) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4, Alignment.End)) {
                 if (remove != null) Button("Remove", { post(remove) }, variant = ButtonVariant.Danger, enabled = !busy)
-                Button("Cancel", onClose, variant = ButtonVariant.Plain)
+                Button("Cancel", onClose)
                 Button(if (busy) "Saving…" else "Save", save, variant = ButtonVariant.Filled, enabled = !busy)
             }
         }

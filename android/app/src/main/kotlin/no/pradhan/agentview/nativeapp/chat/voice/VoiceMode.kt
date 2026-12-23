@@ -40,7 +40,6 @@ import no.pradhan.agentview.nativeapp.app.hub.codexProfile
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Panel
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -269,7 +268,7 @@ fun VoicePanel(
                     if (s.phase == VoicePhase.Listening) "mic-filled" else "sparkle",
                     null,
                     Tokens.iconMd,
-                    tint = av.accentText
+                    tint = av.fg
                 )
             }
             Text(
@@ -299,8 +298,7 @@ fun VoicePanel(
             if (s.phase == VoicePhase.Paused) Button("Resume", onResume, icon = "play")
             Button(
                 if (s.phase == VoicePhase.Done || s.phase == VoicePhase.Failed) "Close" else "Cancel",
-                onCancel,
-                variant = ButtonVariant.Tinted
+                onCancel
             )
         }
     }

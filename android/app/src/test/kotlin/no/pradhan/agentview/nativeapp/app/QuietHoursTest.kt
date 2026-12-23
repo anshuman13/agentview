@@ -6,7 +6,7 @@ import org.junit.Test
 
 class QuietHoursTest {
     private val night = quietWindow("22:00-07:00")
-    private fun of(k: NoticeKind, needsYou: Boolean = false) = Notice(k, "c", "t", "b", needsYou = needsYou)
+    private fun of(k: NoticeKind, run: Boolean = false) = Notice(k, "c", "t", "b", run = run)
     private fun at(h: Int, m: Int) = h * 60 + m
 
     @Test fun finishedIsSilentInsideTheWindow() {
@@ -23,7 +23,7 @@ class QuietHoursTest {
     }
 
     @Test fun aBuildIsSilentWhenItEndsButNotWhenItNeedsYou() {
-        assertTrue(silentNotice(of(NoticeKind.Builds), at(23, 30), night))
-        assertFalse(silentNotice(of(NoticeKind.Builds, needsYou = true), at(23, 30), night))
+        assertTrue(silentNotice(of(NoticeKind.Finished, run = true), at(23, 30), night))
+        assertFalse(silentNotice(of(NoticeKind.Approval, run = true), at(23, 30), night))
     }
 }

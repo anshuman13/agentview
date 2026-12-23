@@ -35,7 +35,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.ExtraContent
-import no.pradhan.agentview.nativeapp.app.ExtraMenu
+import no.pradhan.agentview.nativeapp.app.LibraryMenu
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
 import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
@@ -60,13 +60,25 @@ import no.pradhan.agentview.nativeapp.codex.board.BoardData
 import no.pradhan.agentview.nativeapp.codex.board.BoardPage
 import no.pradhan.agentview.nativeapp.codex.board.boardCards
 import no.pradhan.agentview.nativeapp.codex.board.rememberCardInfo
+import no.pradhan.agentview.nativeapp.codex.meetings.MEETING_SEARCH
 import no.pradhan.agentview.nativeapp.codex.meetings.meetings
+import no.pradhan.agentview.nativeapp.codex.meetings.newNotes
 import no.pradhan.agentview.nativeapp.codex.overview.AskBar
+import no.pradhan.agentview.nativeapp.codex.overview.GO_PEOPLE
+import no.pradhan.agentview.nativeapp.codex.overview.GO_THROUGH
+import no.pradhan.agentview.nativeapp.codex.overview.GoThroughPage
 import no.pradhan.agentview.nativeapp.codex.overview.HomeLinks
+import no.pradhan.agentview.nativeapp.codex.overview.Need
 import no.pradhan.agentview.nativeapp.codex.overview.OverviewPage
-import no.pradhan.agentview.nativeapp.codex.overview.TASKS_SEEN
+import no.pradhan.agentview.nativeapp.codex.overview.StatusSheet
+import no.pradhan.agentview.nativeapp.codex.overview.homeTitle
+import no.pradhan.agentview.nativeapp.codex.overview.peopleNeeds
 import no.pradhan.agentview.nativeapp.codex.sheets.AddSheet
 import no.pradhan.agentview.nativeapp.codex.sheets.EditorSheet
+import no.pradhan.agentview.nativeapp.codex.tasks.TaskLinks
+import no.pradhan.agentview.nativeapp.codex.tasks.TaskPicks
+import no.pradhan.agentview.nativeapp.codex.tasks.TaskSearch
+import no.pradhan.agentview.nativeapp.codex.tasks.TasksPage
 import no.pradhan.agentview.nativeapp.codex.tasks.meetingTitles
 import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
@@ -75,7 +87,6 @@ import no.pradhan.agentview.nativeapp.sessions.newChatChoices
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.Fab
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
@@ -100,17 +111,6 @@ import no.pradhan.agentview.nativeapp.ui.select
 
 private const val SYNC_EVERY_MS = 30_000L
 
-private fun greeting(now: Long) = when (
-    hourOf(
-        now
-    )
-) { in 0..4 -> "Good night"
-    in 5..11 -> "Good morning"
-    in 12..16 -> "Good afternoon"
-    else -> "Good evening" }
-
-private fun fabShown(page: CodexPage) = page == Tasks
-
 private class CodexNav(private val pageS: MutableState<CodexPage>, private val routeS: MutableState<String>, private val editS: MutableState<String?>, private val addingS: MutableState<Boolean>, private val chipS: MutableState<String>, private val searchingS: MutableState<Boolean>, private val queryS: MutableState<String>, private val pickS: MutableState<Set<String>?>) {
     var onMemory: (String) -> Unit = {}
 
@@ -129,6 +129,9 @@ private class CodexNav(private val pageS: MutableState<CodexPage>, private val r
     val extra get() = route ?: (page as? Extra)?.root
     val sub get() = route != null
     val chips get() = chipS.value.split(',').filter { it.isNotEmpty() }.toSet()
+
+    // The box is under Home and under Tasks, not while you search or pick there.
+    val askShown get() = route == null && (page == Overview || (page == Tasks && !searching && picked == null))
 
     fun push(r: String) {
         if (isMemoryRoute(r)) onMemory(r) else routeText = pushRoute(routeText, r)
@@ -264,17 +267,26 @@ fun CodexScreen(hub: Hub) {
 
     val titles = remember(st.meetings) { meetingTitles(st.meetings) }
     CompositionLocalProvider(LocalMeetingTitles provides titles) {
-        SideDrawer(drawerState, { ListsDrawer(nav.page, go) }, Modifier.clipToBounds()) {
+        val status = {
+            hub.shell.status.value = true
+            scope.launch { drawerState.close() }
+            Unit
+        }
+        SideDrawer(drawerState, { ListsDrawer(nav.page, go, status) }, Modifier.clipToBounds()) {
             Box(Modifier.fillMaxSize().background(av.bg)) {
                 Column(Modifier.align(Alignment.TopCenter).widthIn(max = Tokens.pageMax).fillMaxSize()) {
-                    CodexHeader(hub, st, nav, profile, filterKey, now) { scope.launch { drawerState.openWithMotion() } }
+                    if (!ownHeader(nav.route, st)) {
+                        CodexHeader(hub, st, nav, profile, filterKey, now) {
+                            scope.launch { drawerState.openWithMotion() }
+                        }
+                    }
                     if (st.reconnecting) {
                         Group { ListRow("Reconnecting to the hub…", syncedAt(st.lastSync, now), muted = true) }
                     } else {
-                        st.error?.let { error ->
+                        if (st.error != null) {
                             Group {
                                 ListRow(
-                                    error,
+                                    "Not synced with the hub",
                                     syncedAt(st.lastSync, now),
                                     trailing = { Button("Retry", { refresh() }, size = ButtonSize.Sm) }
                                 )
@@ -286,21 +298,39 @@ fun CodexScreen(hub: Hub) {
                         { refresh() },
                         Modifier.weight(1f)
                     ) { CodexBody(hub, st, nav, profile, now, actions, ops) }
-                    if (nav.page == Overview && nav.route == null && st.loaded) AskBar(hub, st, profile, now)
-                }
-                if (nav.route == null && nav.picked == null && fabShown(nav.page)) {
-                    Fab(
-                        "add",
-                        "Add task",
-                        { nav.adding = true },
-                        Modifier.align(Alignment.BottomEnd).padding(end = Tokens.sp8, bottom = Tokens.sp8),
-                    )
+                    if (st.loaded && nav.askShown) {
+                        val hint = if (nav.page == Tasks) "Add a task" else "Add a task or ask"
+                        AskBar(hub, st, profile, now, placeholder = hint)
+                    }
                 }
                 SnackHost(snack, Modifier.align(Alignment.BottomCenter), hub.shell.snackFloor)
             }
         }
         CodexSheetsHost(hub, st, nav, profile, now, actions, ops, editing, snack)
     }
+}
+
+// Go through and the pages that have a name of their own.
+private val OWN_HEADER = listOf("meeting:", "series:", "person:", "wiki:")
+
+private fun goesThrough(route: String?) = route == GO_THROUGH || route == GO_PEOPLE
+
+// Null for what Home counts as needing you.
+@Composable
+private fun onlyOf(route: String?, st: CodexState, profile: String?, now: Long): List<Need>? =
+    remember(route, st.items, profile, now / MINUTE_MS) {
+        if (route == GO_PEOPLE) peopleNeeds(st.items, profile, now) else null
+    }
+
+private fun ownHeader(route: String?, st: CodexState) =
+    goesThrough(route) || (st.loaded && route != null && OWN_HEADER.any { route.startsWith(it) })
+
+private fun searchOf(nav: CodexNav): (() -> Unit)? = when {
+    nav.route != null -> null
+    nav.page == Tasks -> { { nav.searching = true } }
+    nav.page == Overview -> { { nav.go(Search) } }
+    nav.page == Extra("meetings") -> { { nav.push(MEETING_SEARCH) } }
+    else -> null
 }
 
 @Composable
@@ -318,58 +348,57 @@ private fun CodexHeader(
     CodexTopBar(
         title = when {
             extra != null -> routeTitle(extra, st)
-            page == Overview -> greeting(now)
+            page == Overview -> homeTitle(now)
             else -> DRAWER_ROWS.firstOrNull { it.first == page }?.second.orEmpty()
         },
         back = if (nav.sub) nav::back else null,
         onMenu = if (nav.sub) null else onMenu,
         profileLabel = filterKey.takeIf { it != "all" && !nav.sub }?.let { profileLabel(it) },
-        onSearch = when {
-            nav.route == null && page == Tasks -> { { nav.searching = true } }
-            nav.route == null && page == Overview -> { { nav.go(Search) } }
-            else -> null
-        },
+        onSearch = searchOf(nav),
         onDisplay = if (nav.route == null && page == Board) { { nav.boardDisplay = true } } else null,
-        menu = withShow(hub, filterKey, nav.route == null && !nav.sub && page != Search && !nav.searching) {
-            pageMenu(hub, nav, profile, now)
-        },
+        menu = pageMenu(hub, nav),
         area = page.key.takeIf { nav.route == null },
+        add = pageAdd(hub, nav, profile, now),
     )
 }
 
-private fun withShow(
-    hub: Hub,
-    filterKey: String,
-    root: Boolean,
-    own: () -> (@Composable (() -> Unit) -> Unit)?
-): (@Composable (() -> Unit) -> Unit)? {
-    val items = own()
-    if (!root) return items
-    return { close ->
-        items?.invoke(close)
-        ShowItem(hub, filterKey, close)
-    }
-}
-
-// The menu item that steps the work or personal filter.
-@Composable
-internal fun ShowItem(hub: Hub, filterKey: String, close: () -> Unit) {
-    val next = SHOW_FILTERS[(SHOW_FILTERS.indexOf(filterKey) + 1) % SHOW_FILTERS.size]
-    MenuItem("Show: ${if (filterKey == "all") "All" else profileLabel(filterKey)}", "filter", {
-        close()
-        hub.setCodexFilter(next)
-    })
-}
-
-private val SHOW_FILTERS = listOf("all", WORK, PERSONAL)
-
-private fun pageMenu(hub: Hub, nav: CodexNav, profile: String?, now: Long): (@Composable (() -> Unit) -> Unit)? {
-    val page = nav.page
-    return if (nav.route == null && page is Extra && page.root == "meetings") {
-        { close -> ExtraMenu(page.key, hub, profile, now, nav::push, close) }
+private fun pageMenu(hub: Hub, nav: CodexNav): (@Composable (() -> Unit) -> Unit)? =
+    if (nav.route == null && nav.page == Extra("wiki")) {
+        { close -> LibraryMenu(hub, nav::push, close) }
     } else {
         null
     }
+
+// Starts a meeting without a time to write in; null when it could not be saved.
+private fun takeNotes(hub: Hub, profile: String?, now: Long): String? {
+    val row = newNotes(if (profile == PERSONAL) PERSONAL else WORK, now)
+    return row.key.takeIf { hub.codex.add(row) }
+}
+
+// The header's + on the pages that have something to add.
+private fun pageAdd(hub: Hub, nav: CodexNav, profile: String?, now: Long): (@Composable () -> Unit)? {
+    val ask = { what: PageAsk -> hub.shell.pageAsk.value = what }
+    return when {
+        hub.readOnly || nav.route != null -> null
+        nav.page == Extra("jobs") -> { { IconBtn("add", "New routine", { ask(PageAsk.NewRoutine) }) } }
+        nav.page == Extra("wiki") -> { { LibraryAdd(ask) } }
+        nav.page == Extra("meetings") -> {
+            { IconBtn("add", "Take notes", { takeNotes(hub, profile, now)?.let { nav.push("meeting:$it") } }) }
+        }
+        else -> null
+    }
+}
+
+@Composable
+private fun LibraryAdd(onAsk: (PageAsk) -> Unit) = MoreButton("Add", icon = "add") { close ->
+    MenuItem("New page", "book", {
+        close()
+        onAsk(PageAsk.NewPage)
+    })
+    MenuItem("Propose claim", "checklist", {
+        close()
+        onAsk(PageAsk.ProposeClaim)
+    })
 }
 
 private val DRAWER_ROWS = listOf(
@@ -383,7 +412,7 @@ private val DRAWER_ROWS = listOf(
 )
 
 @Composable
-private fun ListsDrawer(page: CodexPage, go: (CodexPage) -> Unit) {
+private fun ListsDrawer(page: CodexPage, go: (CodexPage) -> Unit, onStatus: () -> Unit) {
     Column(
         Modifier.fillMaxSize().padding(vertical = Tokens.sp8),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp2)
@@ -407,19 +436,23 @@ private fun ListsDrawer(page: CodexPage, go: (CodexPage) -> Unit) {
                     )
                 )
             }
-            ListRow(
-                if (page == id) AnnotatedString(label, SpanStyle(fontWeight = FontWeight.Medium)) else label,
-                leading = { AvIcon(icon) },
-                // The icon box is as wide as the glyph, so icon, title and Other all start 24dp in.
-                leadMin = Tokens.icon,
-                selected = page == id,
-                compact = true,
-                modifier = Modifier.padding(horizontal = Tokens.sp4).clip(RoundedCornerShape(Tokens.radius)),
-                onClick = { go(id) },
-            )
+            DrawerRow(label, icon, page == id) { go(id) }
         }
+        DrawerRow("Status", "pulse", false, onStatus)
     }
 }
+
+@Composable
+private fun DrawerRow(label: String, icon: String, on: Boolean, onClick: () -> Unit) = ListRow(
+    if (on) AnnotatedString(label, SpanStyle(fontWeight = FontWeight.Medium)) else label,
+    leading = { AvIcon(icon) },
+    // The icon box is as wide as the glyph, so icon, title and Other all start 24dp in.
+    leadMin = Tokens.icon,
+    selected = on,
+    compact = true,
+    modifier = Modifier.padding(horizontal = Tokens.sp4).clip(RoundedCornerShape(Tokens.radius)),
+    onClick = onClick
+)
 
 @Composable
 private fun CodexBody(
@@ -434,8 +467,7 @@ private fun CodexBody(
     val page = nav.page
     val extra = nav.extra
     val meeting = { r: Row -> nav.push("meeting:${r.key}") }
-    var searchQuery by rememberSaveable { mutableStateOf("") }
-    var searchScope by rememberSaveable { mutableStateOf("all") }
+    val words = SearchWords(rememberSaveable { mutableStateOf("") }, rememberSaveable { mutableStateOf("all") })
     var searchRecent by remember { mutableStateOf(hub.searchRecent()) }
     val setRecent = { r: SearchRecent ->
         searchRecent = r
@@ -450,18 +482,20 @@ private fun CodexBody(
         kept.remove(it)
     }
     extra?.let { kept += it }
-    // Opening Tasks marks the thread tasks seen, so the status line stops counting them as new.
-    LaunchedEffect(page) {
-        if (page == Tasks) hub.prefs.edit().putLong(TASKS_SEEN, System.currentTimeMillis()).apply()
-    }
     when {
         !st.loaded -> Loading("Loading Codex…")
-        extra == "search" -> SearchPage(st, profile, searchQuery, {
-            searchQuery = it
-            if (it.isBlank()) searchScope = "all"
-        }, searchScope, {
-            searchScope = it
-        }, nav::openRow, meeting, nav::push, hub.meetings::searchTranscripts, searchRecent, setRecent)
+        extra == "search" || (extra == null && page == Search) -> SearchPage(
+            st,
+            SearchShow(profile ?: "all", hub::setCodexFilter),
+            words,
+            SearchMemory(searchRecent, setRecent),
+            SearchLinks(nav::openRow, meeting, nav::push),
+            hub.meetings::searchTranscripts
+        )
+        goesThrough(extra) -> {
+            val only = onlyOf(extra, st, profile, now)
+            GoThroughPage(hub, st, profile, now, ops.replies, nav::openRow, nav::pop, only = only)
+        }
         extra != null -> pages.SaveableStateProvider(
             extra
         ) {
@@ -489,25 +523,21 @@ private fun CodexBody(
             HomeLinks(nav::openRow, meeting, {
                 tasksAt = it
                 nav.page = Tasks
-            }, nav::push)
+            }, { nav.push(GO_THROUGH) }, { hub.shell.status.value = true })
         )
-        page == Tasks -> TasksPage(st, profile, now, actions, nav.searching, nav.query, searchRecent, setRecent, {
-            nav.query = it
-        }, nav::openRow, nav.picked, { nav.picked = it }, meeting, tasksAt, { tasksAt = null }, {
-            setRecent(
-                foundTask(searchRecent, nav.query, it.key)
-            )
-        }) {
-            searchQuery = it
-            searchScope = "all"
-            nav.push("search")
-        }
-        page == Search -> SearchPage(st, profile, searchQuery, {
-            searchQuery = it
-            if (it.isBlank()) searchScope = "all"
-        }, searchScope, {
-            searchScope = it
-        }, nav::openRow, meeting, nav::push, hub.meetings::searchTranscripts, searchRecent, setRecent)
+        page == Tasks -> TasksPage(
+            st,
+            profile,
+            now,
+            actions,
+            TaskSearch(nav.searching, nav.query, { nav.query = it }, searchRecent, setRecent),
+            TaskPicks(nav.picked) { nav.picked = it },
+            TaskLinks(nav::openRow, {
+                words.query = it
+                words.scope = "all"
+                nav.push("search")
+            }, focus = tasksAt, focused = { tasksAt = null }, goThrough = { nav.push(GO_PEOPLE) })
+        )
         else -> BoardScreen(hub, st, nav, profile, now)
     }
 }
@@ -539,18 +569,16 @@ private fun CodexSheetsHost(
     var chatText by remember { mutableStateOf<((String?) -> String)?>(null) }
     val askAbout: (Row) -> Unit = { r -> hub.askCodex(askIn(st, "Help me with this item.", r.profile, r), r.profile) }
     editing?.let { row ->
-        val from = st.meetings.firstOrNull { it.profile == row.profile && it.id == row.meetingId }
+        val from = taskMeeting(row, st.meetings)
         EditorSheet(hub, row, st.items, st.meetings, now, actions, ops.replies, from, {
             nav.push(
                 "meeting:${it.key}"
             )
         }, askAbout, { chatText = it }, { id ->
             scope.launch {
-                if (hub.openSaved(
-                        id
-                    )
-                ) {
+                if (hub.openSaved(id)) {
                     nav.editKey = null
+                    hub.link.value = DeepLink(view = "agents")
                 }
             }
         }) { nav.editKey = null }
@@ -562,6 +590,13 @@ private fun CodexSheetsHost(
         LaunchedEffect(Unit) { hub.refreshWorkspace() }
         val (here, choices) = newChatChoices(groupByRepo(live, ws), ws, sessionCwd)
         NewChatSheet(hub, null, choices, onDismiss = { chatText = null }, initial = here, text = text)
+    }
+    val status by hub.shell.status.collectAsStateWithLifecycle()
+    if (status) {
+        StatusSheet(hub, st, now, { hub.shell.status.value = false }) {
+            hub.shell.status.value = false
+            nav.push(it)
+        }
     }
     if (nav.adding) {
         AddSheet(hub, profile, now, {
@@ -581,18 +616,18 @@ private fun CodexTopBar(
     onSearch: (() -> Unit)?,
     onDisplay: (() -> Unit)?,
     menu: (@Composable (() -> Unit) -> Unit)?,
-    area: String? = null
+    area: String? = null,
+    add: (@Composable () -> Unit)? = null
 ) {
-    val icon = area?.let { a -> DRAWER_ROWS.firstOrNull { it.first.key == a }?.third }
     PageHeader(
         title,
         back,
         onMenu = onMenu,
-        trailing = profileLabel,
-        icon = icon
+        trailing = profileLabel
     ) {
         if (onSearch != null) IconBtn("search", if (area == Tasks.key) "Search tasks" else "Search", onSearch)
         if (onDisplay != null) IconBtn("settings", "Display", onDisplay)
+        add?.invoke()
         if (menu != null) MoreButton { close -> menu(close) }
     }
 }

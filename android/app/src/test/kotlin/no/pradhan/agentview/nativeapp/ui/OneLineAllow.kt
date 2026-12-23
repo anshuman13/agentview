@@ -12,11 +12,16 @@ private const val BUTTON = "button: fixed short labels"
 private const val FIELD = "input field: the editable text scrolls inside the field"
 private const val CLAMP = "ListRow clamp: a tap on the row shows the whole title (wiki claims, tasks, chats, meetings)"
 
+private const val ITEM = "ItemRow: a tap opens the item, whose page shows it all"
+
 internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
     "ui/Components.kt: maxLines = if (open) Int.MAX_VALUE else lines," to ONE_LINE,
     "ui/Components.kt: overflow = TextOverflow.Ellipsis," to ONE_LINE,
     "ui/Components.kt: maxLines = clamp," to CLAMP,
     "ui/Components.kt: overflow = TextOverflow.Ellipsis," to CLAMP,
+    "ui/Rows.kt: Text(title, style = Type.body, color = av.fg, maxLines = lines, overflow = TextOverflow.Ellipsis)" to ITEM,
+    "ui/Rows.kt: maxLines = 1," to ITEM,
+    "ui/Rows.kt: overflow = TextOverflow.Ellipsis" to ITEM,
     "ui/Layout.kt: overflow: TextOverflow = TextOverflow.Clip," to "default only: Text wraps unless a caller passes maxLines",
     "chat/composer/Composer.kt: maxLines = 1," to "inline completion in the input: accepting it puts the full text in the field",
     "chat/composer/Composer.kt: overflow = TextOverflow.Ellipsis" to "inline completion in the input: accepting it puts the full text in the field",
@@ -26,12 +31,11 @@ internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
     "chat/design/DesignFoot.kt: maxLines = BOX_LINES" to FIELD,
     "chat/transcript/UserRow.kt: maxLines = if (open) Int.MAX_VALUE else FOLD_LINES," to "Show more under the text expands it in place",
     "chat/transcript/UserRow.kt: overflow = TextOverflow.Ellipsis," to "Show more under the text expands it in place",
-    "codex/sheets/CodexSheets.kt: maxLines = if (typing) Int.MAX_VALUE else TEXT_LINES" to "a tap on the notes shows all of them",
     "codex/wiki/WikiReview.kt: maxLines = if (full) Int.MAX_VALUE else 2," to "a tap on the claim shows all of it",
     "codex/wiki/WikiReview.kt: overflow = TextOverflow.Ellipsis" to "a tap on the claim shows all of it",
     "codex/wiki/WikiSections.kt: maxLines = if (summaryOpen) Int.MAX_VALUE else SUMMARY_LINES," to "a tap on the summary shows all of it",
     "codex/wiki/WikiSections.kt: overflow = TextOverflow.Ellipsis" to "a tap on the summary shows all of it",
-    "ops/PullsUi.kt: TextField(text, onText, Modifier.weight(1f), placeholder = \"Leave a comment\", maxLines = 4)" to FIELD,
+    "ops/PullsUi.kt: maxLines = 8" to FIELD,
     "ui/Badges.kt: maxLines = 1," to BADGE,
     "ui/Badges.kt: maxLines = 1" to BADGE,
     "ui/Buttons.kt: Text(text, style = style, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)" to BUTTON,
@@ -41,7 +45,7 @@ internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
     "ui/Charts.kt: maxLines = 1" to HEAT,
     "ui/Charts.kt: maxLines = 1" to "legend tick: a fixed label such as -2%, never longer",
     "ui/Components.kt: fun RowLabel(text: String, color: Color = av.fgMuted) = Text(text, style = Type.label, color = color, maxLines = 1)" to "status word: fixed short words at a row end, such as Done or Failed",
-    "ui/Data.kt: M3Text(t.label, style = Type.subheadline, color = if (on) c.fg else c.fgMuted, maxLines = 1)" to "tab: fixed short segment labels",
+    "ui/Data.kt: M3Text(t.label, style = style, color = if (on) c.fg else c.fgMuted, maxLines = 1)" to "tab: fixed short segment labels",
     "ui/Data.kt: maxLines = 1" to "timeline time: a fixed HH:MM stamp",
     "ui/Fields.kt: singleLine = singleLine, minLines = minLines, maxLines = maxLines," to FIELD,
     "ui/Fields.kt: maxLines = if (singleLine) 1 else Int.MAX_VALUE," to FIELD,
@@ -53,6 +57,5 @@ internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
     "ui/Layout.kt: text, modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap," to "parameter: Text wraps unless a caller passes maxLines, and each caller is listed here",
     "workspace/ChangesUi.kt: maxLines = 6" to FIELD,
     "workspace/ChangesUi.kt: TextField(text, { text = it }, placeholder = \"Comment\", minLines = 2, maxLines = 6)" to FIELD,
-    "workspace/PagesUi.kt: maxLines = 1," to "badge: a file type tag of a few letters",
     "workspace/PagesUi.kt: maxLines = 1" to "line number: digits only, the gutter grows to fit",
 )

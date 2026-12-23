@@ -5,10 +5,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BottomBarLogicTest {
-    private fun after(vararg events: BarEvent) = barHidden(events.fold(BarState(), ::barState))
-
-    @Test fun backWithTheKeyboardUpShowsTheBarOnlyWithAnEmptyDraft() {
-        assertFalse(after(BarEvent.Focus, BarEvent.KeyboardUp, BarEvent.KeyboardDown))
-        assertTrue(after(BarEvent.Focus, BarEvent.KeyboardUp, BarEvent.TextFilled, BarEvent.KeyboardDown))
+    @Test fun thePagesHaveTheBar() {
+        for (route in listOf(null, Tab.Codex.route, Tab.Sessions.route, "more/settings")) {
+            assertTrue("$route", barShown(route, hidden = false))
+        }
     }
+
+    @Test fun aChatAndThePagesOverItHaveNoBar() {
+        for (route in listOf(CHAT_ROUTE, "agent/{id}", "$SPEC_ROUTE?path={path}", "$DESIGN_ROUTE?chat={chat}")) {
+            assertFalse(route, barShown(route, hidden = false))
+        }
+    }
+
+    @Test fun aFullPageHidesTheBarOfItsTab() = assertFalse(barShown(Tab.Codex.route, hidden = true))
 }

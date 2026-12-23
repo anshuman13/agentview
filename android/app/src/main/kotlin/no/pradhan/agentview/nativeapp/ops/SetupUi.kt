@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.pageRepo
@@ -18,7 +17,6 @@ fun SetupButton(hub: Hub, kind: String, repo: String = pageRepo(hub), mcpCommand
         "Set up with ${providerLabel(provider)}",
         { hub.askChat(setupPrompt(kind, repo, mcpCommand)) },
         variant = ButtonVariant.Filled,
-        size = ButtonSize.Sm,
         enabled = !hub.readOnly
     )
 }

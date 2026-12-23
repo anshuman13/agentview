@@ -1,453 +1,133 @@
 package no.pradhan.agentview.nativeapp.finance
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.BarChart
-import no.pradhan.agentview.nativeapp.ui.BarRow
-import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.ChipRow
-import no.pradhan.agentview.nativeapp.ui.HeatLegend
-import no.pradhan.agentview.nativeapp.ui.HeatTile
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.Sparkline
-import no.pradhan.agentview.nativeapp.ui.Text
+import no.pradhan.agentview.nativeapp.ui.FactRow
+import no.pradhan.agentview.nativeapp.ui.GROUP_ROWS
+import no.pradhan.agentview.nativeapp.ui.GroupHeading
+import no.pradhan.agentview.nativeapp.ui.Loaded
+import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Treemap
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.lazyGroup
-import no.pradhan.agentview.nativeapp.workspace.ErrorHint
+import no.pradhan.agentview.nativeapp.ui.itemGroup
 import java.text.NumberFormat
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private const val SMALL_PRICE = 10
 private const val SMALL_PRICE_DECIMALS = 4
-private const val MACRO_COLS = 2
-private const val PRICE_W_STEPS = 19
-private const val MOVERS_SHOWN = 5
-private const val TRILLION = 1e12
-private const val BILLION = 1e9
+private const val WATCH_ROWS = 5
+private const val INDEXES = "Indexes"
+private const val MACRO = "Macro"
 
-// Markets view: the macro grid, Indexes for the picked region with last, day, YTD and a
-// 3-month sparkline, then biggest companies, movers and US sectors folded closed by default.
+// The Markets tab: the first rows of your watchlist, the first index of each region, three macro numbers, and a row
+// for each list of stocks. The pages behind them are in WatchlistUi.kt and MarketPages.kt.
 private val NB = Locale.forLanguageTag("nb-NO")
-private val tnum = TextStyle(fontFeatureSettings = "tnum")
-private fun fmt(
-    n: Double,
-    d: Int
-) = NumberFormat.getNumberInstance(NB).apply {
+private fun fixed(n: Double, d: Int) = NumberFormat.getNumberInstance(NB).apply {
     minimumFractionDigits = d
     maximumFractionDigits = d
 }.format(n)
-private fun num(n: Double) = fmt(n, if (Math.abs(n) < SMALL_PRICE) SMALL_PRICE_DECIMALS else 2)
-private fun pctText(n: Double?) = if (n == null) "-" else "${if (n > 0) "+" else ""}${fmt(n, 2)}%"
-private fun lastText(r: WorldRow) = r.last?.let { if (r.kind == "rate") "${fmt(it, 2)}%" else num(it) } ?: "-"
-private fun tags(
-    r: WorldRow
-) = listOfNotNull(r.via, r.label, r.day?.takeIf { r.stale }?.let { "quote from $it" }).joinToString(" · ")
+internal fun priceNumber(n: Double): String = fixed(n, if (Math.abs(n) < SMALL_PRICE) SMALL_PRICE_DECIMALS else 2)
+internal fun percent(n: Double?): String = if (n == null) "-" else "${if (n > 0) "+" else ""}${fixed(n, 2)}%"
+internal fun lastPrice(r: WorldRow): String =
+    r.last?.let { if (r.kind == "rate") "${fixed(it, 2)}%" else priceNumber(it) } ?: "-"
 internal fun marketsTime(
     t: Long
 ) = Instant.ofEpochMilli(
     t
 ).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.ENGLISH))
-private fun shown(r: WorldRow) = r.status == "ok" && r.last != null
-private val PRICE_W = Tokens.sp2 * PRICE_W_STEPS
 
-@Composable
-private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg
-    n > 0 -> av.gain
-    else -> av.loss }
-
-// The page's callbacks: open an instrument, the Heatmap / Table choice, the region, a fold, and a short notice for
-// what web shows in a tooltip (macro tags, no-data reasons).
-class MarketsActs(
-    val open: (String) -> Unit,
-    val companies: (String) -> Unit,
-    val region: (String) -> Unit,
-    val toggle: (String) -> Unit,
-    val hint: (String) -> Unit,
+// What a tap on the markets does. onHint shows a short notice, such as why a number is missing.
+internal class MarketActs(
+    val onOpen: (String) -> Unit,
+    val onPage: (FinancePage) -> Unit,
+    val onHint: (String) -> Unit,
+    val onRetry: () -> Unit
 )
 
-private class Fold(val count: Int, val open: Boolean, val onToggle: () -> Unit)
-
-fun LazyListScope.markets(
-    world: WorldView?,
-    error: String,
-    companiesView: String,
-    look: MarketsLook,
-    act: MarketsActs,
-    watchlist: List<WorldRow>,
-) {
-    item(
-        key = "world-error"
-    ) { ErrorHint(error.takeIf { it.isNotEmpty() }?.let { "Could not load markets: $it" } ?: "") }
-    if (world == null) {
-        if (error.isEmpty()) item(key = "world-loading") { Loading("Loading markets…") }
-        return
-    }
-    val at = marketsAsOf(world)
-    fun fold(id: String, count: Int) = Fold(count, id in look.open) { act.toggle(id) }
-    item(key = "macro") { MacroGrid(world.macro, at, act) }
-    indexes(world.regions, look.region, at, act)
-    if (world.companies.rows.isNotEmpty()) {
-        companies(world.companies, companiesView, at, fold("companies", world.companies.rows.size), act)
-    }
-    moversSection(world, watchlist, at, act) { fold("movers", it) }
-    if (world.sectors.rows.isNotEmpty()) {
-        val f = fold("sectors", world.sectors.rows.size)
-        item(key = "sectors") { Sectors(world, at, f, act.open) }
-    }
-}
-
-private fun LazyListScope.moversSection(
-    world: WorldView,
-    watchlist: List<WorldRow>,
-    at: Long?,
-    act: MarketsActs,
-    fold: (Int) -> Fold,
-) {
-    val m = movers(world, MOVERS_SHOWN, watchlist)
-    val f = fold(m.gainers.size + m.losers.size)
-    item(key = "movers-h") { Head("Movers", world.companies, at, f) }
-    if (!f.open) return
-    listOf("gainers" to ("Top gainers" to m.gainers), "losers" to ("Top losers" to m.losers)).forEach { (id, p) ->
-        val (label, rows) = p
-        item(key = "movers-$id") {
-            Column {
-                Text(
-                    label,
-                    style = Type.label,
-                    color = av.fgMuted,
-                    modifier = Modifier.padding(
-                        start = Tokens.listPad,
-                        end = Tokens.listPad,
-                        top = Tokens.sp4,
-                        bottom = Tokens.sp2
-                    )
+@Composable
+internal fun MarketsTab(world: Loaded<WorldView>, market: Loaded<MarketData>, acts: MarketActs) {
+    var opened by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    LazyColumn(Modifier.fillMaxSize()) {
+        if (world.data == null && market.data == null) {
+            val error = if (world.busy || market.busy) "" else world.error.ifEmpty { market.error }
+            item(key = "wait") { Waiting("the markets", error, acts.onRetry) }
+            return@LazyColumn
+        }
+        market.data?.let { watchGroup(it, acts) }
+        world.data?.let { w ->
+            indexGroup(w.regions, INDEXES in opened, { opened = opened + INDEXES }, acts)
+            macroGroup(w.macro.rows, MACRO in opened, { opened = opened + MACRO }, acts)
+            stockPages(w, acts)
+        }
+        val troubles = marketTroubles(world, market)
+        if (troubles.isNotEmpty()) {
+            item(key = "troubles") {
+                MoreRow(
+                    "Some prices are not updated",
+                    { acts.onHint(troubles.joinToString("\n")) },
+                    start = Tokens.listPad
                 )
-                if (rows.isEmpty()) {
-                    Text(
-                        "None",
-                        style = Type.caption,
-                        color = av.fgMuted,
-                        modifier = Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2)
-                    )
-                }
-            }
-        }
-        lazyGroup(rows, { "mover:$id:${it.key}" }) { r -> MoverRow(r, act.open) }
-    }
-}
-
-@Composable
-private fun MoverRow(r: WorldRow, onOpen: (String) -> Unit) = ListRow(
-    r.symbol,
-    r.name,
-    fitState = true,
-    state = {
-        Column(Modifier.widthIn(min = PRICE_W), horizontalAlignment = Alignment.End) {
-            Text("${lastText(r)} ${r.currency}", style = Type.subheadline.merge(tnum), color = av.fg)
-            Text(pctText(r.changes.day), style = Type.caption.merge(tnum), color = tone(r.changes.day))
-        }
-    },
-    onClick = { onOpen(r.key) },
-)
-
-private val SECTOR_RANGES = listOf("day" to "Day", "m1" to "1M", "ytd" to "YTD")
-
-@Composable
-private fun Sectors(world: WorldView, at: Long?, fold: Fold, onOpen: (String) -> Unit) {
-    Column {
-        Head("US sectors", world.sectors, at, fold)
-        if (fold.open) SectorChanges(world, onOpen)
-    }
-}
-
-@Composable
-private fun SectorChanges(world: WorldView, onOpen: (String) -> Unit) {
-    var range by rememberSaveable { mutableStateOf("day") }
-    val rows = sectorRows(world, range)
-    Column {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
-            horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-        ) {
-            SECTOR_RANGES.forEach { (v, label) -> Chip(label, { range = v }, on = range == v) }
-        }
-        Box(Modifier.padding(horizontal = Tokens.listPad)) {
-            BarChart(
-                rows.mapNotNull { r -> r.value?.let { BarRow(r.key, r.name, it) } },
-                format = { pctText(it).removePrefix("+") },
-                label = "US sectors, change in percent",
-                onSelect = onOpen,
-            )
-        }
-    }
-}
-
-private fun capText(n: Double?) = when {
-    n == null -> "-"
-    n >= TRILLION ->
-        "$" + NumberFormat.getNumberInstance(NB).apply { maximumFractionDigits = 2 }.format(n / TRILLION) + "T"
-    else -> "$" + NumberFormat.getNumberInstance(NB).format(Math.round(n / BILLION)) + "B"
-}
-private fun shortDate(
-    day: String?
-) = day?.let {
-    runCatching {
-        LocalDate.parse(it).format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH))
-    }.getOrDefault(it)
-} ?: "-"
-private fun heatTile(r: WorldRow) = HeatTile(
-    r.key,
-    r.cap ?: 0.0,
-    r.symbol,
-    pctText(r.changes.day),
-    heatStep(r.changes.day),
-    "${r.name}: ${r.last?.let { "${num(it)} ${r.currency}" } ?: "-"}, ${pctText(r.changes.day)}",
-)
-
-private fun LazyListScope.companies(s: WorldSection, view: String, at: Long?, fold: Fold, act: MarketsActs) {
-    val rows = s.rows.sortedByDescending { it.cap ?: -1.0 }
-    val onOpen = act.open
-    item(key = "companies-h") {
-        Column {
-            Head("Biggest companies", s, at, fold)
-            if (!fold.open) return@Column
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-            ) {
-                listOf(
-                    "heatmap" to "Heatmap",
-                    "table" to "Table"
-                ).forEach { (v, label) -> Chip(label, { act.companies(v) }, on = view == v) }
             }
         }
     }
-    if (!fold.open) return
-    if (view == "table") {
-        lazyGroup(rows.filter(::shown), { "company:${it.key}" }) { r -> CompanyRow(r, onOpen) }
-        item(key = "companies-nodata") { NoDataLine(rows.filterNot(::shown), act.hint) }
-    } else {
-        item(key = "companies-heat") { CompaniesHeat(s, rows, onOpen) }
-    }
 }
 
-@Composable
-private fun CompaniesHeat(s: WorldSection, rows: List<WorldRow>, onOpen: (String) -> Unit) {
-    val sized = rows.filter { it.status == "ok" && it.cap != null }
-    val notSized = rows.size - sized.size
-    Column(
-        Modifier.fillMaxWidth().padding(
-            start = Tokens.listPad,
-            end = Tokens.listPad,
-            top = Tokens.sp2,
-            bottom = Tokens.sp8
-        ),
-        verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
-    ) {
-        HeatLegend()
-        if (sized.isNotEmpty()) {
-            Treemap(sized.map(::heatTile), "Biggest companies by market cap, coloured by day change", onOpen)
-        } else {
-            Text("No market caps yet", style = Type.caption, color = av.fgMuted)
-        }
-        val note = if (notSized > 0) " · $notSized not sized" else ""
-        Text(
-            "Size: shares outstanding as of ${shortDate(s.sharesAsOf)}$note",
-            style = Type.caption,
-            color = av.fgMuted
-        )
+private fun LazyListScope.watchGroup(market: MarketData, acts: MarketActs) {
+    val rows = watchRows(market, WATCH_SORTS[0])
+    item(key = "watch") { GroupHeading("Watchlist") }
+    items(rows.take(WATCH_ROWS), key = { "watch:${it.symbol}" }) { r ->
+        PriceRow(r.name.ifEmpty { r.symbol }, watchLine(r), r.dayPct) { acts.onOpen(r.symbol) }
     }
+    val more = when {
+        rows.isEmpty() -> "Add a symbol"
+        rows.size > WATCH_ROWS -> "Show all ${rows.size}"
+        else -> "Edit watchlist"
+    }
+    item(key = "watch-more") { MoreRow(more, { acts.onPage(FinancePage.Watchlist) }, start = Tokens.listPad) }
 }
 
-@Composable
-private fun CompanyRow(r: WorldRow, onOpen: (String) -> Unit) {
-    val meta = buildAnnotatedString {
-        capText(r.cap).takeIf { it.isNotEmpty() }?.let { append("$it · ") }
-        append("YTD ")
-        pushStyle(SpanStyle(color = tone(r.changes.ytd), fontFeatureSettings = "tnum"))
-        append(pctText(r.changes.ytd))
-        pop()
-    }
-    ListRow(
-        r.name,
-        meta,
-        fitState = true,
-        menu = factsMenu(r.country, tags(r)),
-        state = {
-            Column(Modifier.widthIn(min = PRICE_W), horizontalAlignment = Alignment.End) {
-                Text("${lastText(r)} ${r.currency}", style = Type.subheadline.merge(tnum), color = av.fg)
-                Text(pctText(r.changes.day), style = Type.caption.merge(tnum), color = tone(r.changes.day))
-            }
-        },
-        onClick = { onOpen(r.key) },
-    )
-}
+private fun LazyListScope.indexGroup(
+    regions: List<WorldSection>,
+    open: Boolean,
+    onMore: () -> Unit,
+    acts: MarketActs
+) = itemGroup(
+    INDEXES,
+    indexRows(regions),
+    { "index:${it.key}" },
+    open,
+    onMore,
+    limit = maxOf(GROUP_ROWS, regions.count { r -> r.rows.any(::hasPrice) }),
+    start = Tokens.listPad
+) { r -> PriceRow(r.name, indexLine(r), r.changes.day.takeIf { hasPrice(r) }) { acts.onOpen(r.key) } }
 
-@Composable
-private fun Head(label: String, s: WorldSection, at: Long?, fold: Fold? = null) {
-    // at is the page header's "as of"; a section names its own time only when it is more than an hour from it.
-    val t = s.asOf
-    val meta = when {
-        t == null -> "not synced yet"
-        ownAsOf(at, t) -> "as of ${marketsTime(t)}"
-        else -> null
-    }
-    SectionHeader(
-        label,
-        count = fold?.count?.toString(),
-        open = fold?.open,
-        onToggle = fold?.onToggle,
-        action = meta?.let { m -> { Text(m, style = Type.caption, color = av.fgMuted) } },
-    )
-    s.error?.let { e ->
-        val hint = syncErrorHint(e)
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
-            horizontalArrangement = Arrangement.spacedBy(Tokens.sp2),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            AvIcon("error", null, Tokens.iconSm, tint = av.err)
-            Text(
-                "Last sync failed: $e${if (hint.isNotEmpty()) ". $hint" else ""}",
-                style = Type.caption,
-                color = av.err
-            )
-        }
-    }
-}
+private fun indexLine(r: WorldRow): String =
+    if (hasPrice(r)) listOf(lastPrice(r), priceTags(r)).filter { it.isNotEmpty() }.joinToString(" · ") else noPrice(r)
 
-@Composable
-private fun NoDataLine(rows: List<WorldRow>, hint: (String) -> Unit) {
-    if (rows.isEmpty()) return
-    val why = rows.joinToString("\n") { "${it.name}: ${noDataText(it.status, it.reason)}" }
-    Text(
-        "No data: ${rows.joinToString(", ") { it.name }}",
-        style = Type.caption,
-        color = av.fgMuted,
-        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Show why") { hint(why) }
-            .padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
-    )
-}
+private fun LazyListScope.macroGroup(rows: List<WorldRow>, open: Boolean, onMore: () -> Unit, acts: MarketActs) =
+    itemGroup(
+        MACRO,
+        pricedFirst(rows),
+        { "macro:${it.key}" },
+        open,
+        onMore,
+        start = Tokens.listPad
+    ) { r -> FactRow(r.name, if (hasPrice(r)) lastPrice(r) else "No data", onClick = { acts.onOpen(r.key) }) }
 
-@Composable
-private fun MacroGrid(s: WorldSection, at: Long?, act: MarketsActs) {
-    Column(Modifier.padding(bottom = Tokens.sp8)) {
-        Head("Macro", s, at)
-        s.rows.filter(::shown).chunked(MACRO_COLS).forEach { pair ->
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = Tokens.sp4),
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
-            ) {
-                pair.forEach { MacroCell(it, act, Modifier.weight(1f)) }
-                repeat(MACRO_COLS - pair.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-        NoDataLine(s.rows.filterNot(::shown), act.hint)
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun MacroCell(r: WorldRow, act: MarketsActs, modifier: Modifier = Modifier) {
-    val tip = listOfNotNull(tags(r).ifEmpty { null }, r.dayAbs?.let { "Day ${if (it > 0) "+" else ""}${num(it)}" })
-        .joinToString(" · ")
-    Row(
-        modifier.heightIn(min = Tokens.touchMd).combinedClickable(
-            onClick = { act.open(r.key) },
-            onLongClick = tip.takeIf { it.isNotEmpty() }?.let { { act.hint("${r.name}: $it") } },
-        ).padding(horizontal = Tokens.sp4),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
-    ) {
-        Text(
-            r.name,
-            style = Type.caption,
-            color = av.fgMuted,
-            modifier = Modifier.weight(1f)
-        )
-        Column(horizontalAlignment = Alignment.End) {
-            Text(lastText(r), style = Type.subheadline.merge(tnum), color = av.fg)
-            Text(pctText(r.changes.day), style = Type.caption.merge(tnum), color = tone(r.changes.day))
-        }
-    }
-}
-
-private fun LazyListScope.indexes(regions: List<WorldSection>, pick: String?, at: Long?, act: MarketsActs) {
-    val shownRegions = regions.filter { it.rows.isNotEmpty() }
-    val region = shownRegions.find { it.name == pick } ?: shownRegions.firstOrNull() ?: return
-    item(key = "indexes-h") {
-        Column {
-            Head("Indexes", region, at)
-            ChipRow {
-                shownRegions.forEach { r ->
-                    val name = r.name ?: ""
-                    Chip(name, { act.region(name) }, on = r === region)
-                }
-            }
-        }
-    }
-    lazyGroup(region.rows.filter(::shown), { "index:${it.key}" }) { r -> IndexRow(r, act.open) }
-    item(key = "indexes-nodata") { NoDataLine(region.rows.filterNot(::shown), act.hint) }
-}
-
-@Composable
-private fun IndexRow(r: WorldRow, onOpen: (String) -> Unit) {
-    val c = r.changes
-    val meta = buildAnnotatedString {
-        append("YTD\u00A0")
-        pushStyle(SpanStyle(color = tone(c.ytd), fontFeatureSettings = "tnum"))
-        append(pctText(c.ytd))
-        pop()
-    }
-    ListRow(
-        r.name,
-        meta,
-        fitState = true,
-        state = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Sparkline(r.spark.closes, r.spark.up, Modifier.semantics { contentDescription = "${r.name}, 3 months" })
-                Column(Modifier.widthIn(min = PRICE_W), horizontalAlignment = Alignment.End) {
-                    Text(lastText(r), style = Type.subheadline.merge(tnum), color = av.fg)
-                    Text(pctText(c.day), style = Type.caption.merge(tnum), color = tone(c.day))
-                }
-            }
-        },
-        onClick = { onOpen(r.key) },
-    )
+private fun LazyListScope.stockPages(world: WorldView, acts: MarketActs) {
+    val pages = listOf(FinancePage.Companies, FinancePage.Movers, FinancePage.Sectors)
+        .filter { world.section(it).rows.isNotEmpty() }
+    if (pages.isEmpty()) return
+    item(key = "stocks") { GroupHeading("Stocks") }
+    items(pages, key = { it.name }) { p -> FactRow(p.title, "", leads = true, onClick = { acts.onPage(p) }) }
 }

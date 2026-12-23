@@ -92,11 +92,6 @@ fun Hub.saveOrigin(value: String) {
     checkUpdate(force = true)
 }
 
-fun Hub.setChatSegment(value: String) {
-    chatSegment.value = value
-    prefs.edit().putString("chatSegment", value).apply()
-}
-
 fun Hub.setCodexFilter(value: String) {
     codexFilter.value = value
     prefs.edit().putString("codexFilter", value).apply()
