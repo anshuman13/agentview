@@ -80,17 +80,20 @@ On the way back to Home, the meetings list and Search Mordin, the row you opened
 ## Phone
 
 - **Tabs**: Mordin, Tasks and Meetings share one pill, and Sessions has its own beside it, with a yellow dot while a chat
-  needs you (`waiting` in `CountsLogic.kt`). More, also on its own, opens the More sheet. From 600dp a rail has the same
-  ones. Library, Routines and Board open over the tab you are on; Back, or a tap on that tab, returns to its own page.
-  Links to a Mordin page and Add task open in the Mordin tab. A chat has no tab: it opens
-  over the page it came from, and it and the pages over it have no tab bar (`barShown` in `BottomBarLogic.kt`)
+  needs you (`waiting` in `CountsLogic.kt`). From 600dp a rail has the same ones. A tap on the shown tab returns to its
+  own page. Links to a Mordin page and Add task open in the Mordin tab. A chat has no tab: it opens over the
+  page it came from, and it and the pages over it have no tab bar (`barShown` in `BottomBarLogic.kt`)
 - **Back from a chat** (`ChatBack.kt`) goes to where it was opened from: Sessions, Home, Go through, another page, or the
   chat before it when that opened it (the running line, a build's card, a new chat). From a notification, a widget or a
   shortcut, and when the app starts again on a chat, it goes to Sessions. The swipe on the title and the line on top of a
   build or side chat add no way back. A half-typed message stays
-- **More sheet**: Finance, Travel, Memory and Usage, then Files, Terminal, Source control and Pull requests. Show more adds
-  Sketches, MCP servers and Deploy, and Settings is the icon in the sheet's title (`app/Tabs.kt`). A link that opens a
-  page closes the sheet
+- **Menu** (`app/menu/`): the button at the top left opens it over the whole app. It has Library, Routines, Board and Memory,
+  Finance and Travel under Personal, and Tools, Usage and Settings under Mac. Library, Routines and Board have the button
+  too. Back closes the menu first, and Back from a page opened from it returns to the page under it. A link that opens a
+  page closes the menu. While a server restart waits, the button has a dot and Settings says "Server restart waiting"
+- **Tools**, from the menu: Files, Terminal, Source control and Pull requests under Project, Sketches, MCP servers and
+  Deploy under Agents, and [Status](hub.md#mordin) under Mordin. A line under a row shows only where something is up, such
+  as "3 changed files" or a calendar that does not sync. Back from a tool returns to Tools. Without the Mac only Status opens
 - **Bottom bar**: the selected tab has a filled pill and the text's own colour. A chat has
   the composer there. Empty and without the keyboard the composer is one row: +, the text and the mic, with Stop while running. While you type the text has the full
   width and grows to 6 lines, with +, the mic and Send (or Stop) under it; without the keyboard a draft shows 2 lines
@@ -319,7 +322,7 @@ them in a menu in place.
 - **About**: the version, and Count which features I use (off by default; turning it off asks first and deletes the counts).
   Counts are per feature per day, kept on the Mac for 90 days and never sent anywhere. Feature use, under it once something is
   counted or hidden, lists used and never used features for 7 or 30 days and hides or shows each. A hidden page leaves the
-  More sheet. Older counts from the removed web app show as "web"
+  menu and Tools. Older counts from the removed web app show as "web"
 
 ## Copy a file path
 

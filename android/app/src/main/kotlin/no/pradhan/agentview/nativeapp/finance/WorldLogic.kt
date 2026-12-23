@@ -289,10 +289,6 @@ fun sectorRows(view: WorldView, range: String): List<SectorBar> = view.sectors.r
     )
 }.sortedWith(compareBy<SectorBar> { it.value == null }.thenByDescending { it.value ?: 0.0 })
 
-// The per-device portfolio switch, the same as web's portfolioShown: only "shown" shows it.
-const val PORTFOLIO_PREF = "av.finance.portfolio"
-fun portfolioShown(pref: String?): Boolean = pref == "shown"
-
 // The Markets Ask Claude prompt, the same text as web's marketsAsk.
 fun marketsAsk(view: WorldView?): String {
     val lines = MARKETS_ASK.toMutableList()

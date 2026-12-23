@@ -16,7 +16,7 @@ A spinning icon with no word beside it
 ```
 
 ## Phone
-- Sheets, the Lists drawer, page slides and the sketch zoom use the motion tokens in `Tokens.kt` (`durHover`,
+- Sheets, the menu, page slides and the sketch zoom use the motion tokens in `Tokens.kt` (`durHover`,
   `durDialog`, `motionDuration`, `motionEaseIn`, `motionEaseOut`) through `ui/SheetMotion.kt`.
 - Streamed text fades in as it arrives: only the text added since the last draw, never text already shown
   (`ui/StreamFade.kt`).

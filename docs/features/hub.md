@@ -7,11 +7,11 @@ exist on both sides are checked by one `shared/fixtures/*.json` list. Rows belon
 ## Mordin
 
 On the desktop the pages are rows of the Mordin view in the sidebar (`desktop/app/src/hub/`), with the Ask bar under each
-page. On the phone a Lists button opens a drawer with Home, Tasks, Meetings, Library, Routines and, under Other, Board
-and Status. Show (All, Work, Personal) is behind the Search page's filter icon and in Status under Settings,
+page. On the phone Library, Routines and Board open from the [menu](layout.md#phone). Show (All, Work, Personal) is behind the Search page's filter icon and in Status under Settings,
 and holds for every page.
 
-The phone's Status sheet (`codex/overview/StatusSheet.kt`) opens from the drawer and from Home's last line. It starts
+The phone's Status sheet (`codex/overview/StatusSheet.kt`) opens from Tools and from Home's last line, over the page it was
+opened on, and Back from a routine opened there returns to that page. It starts
 with the Setup rows, then has Activity, Routines and Settings with Sync now, a paused scan's reason and each scan, where
 the failed scans come first and a calendar has Reconnect. While Mordin cannot be reached a banner says how old the data
 is. While a scan is held by an account's usage limit, a line names it and the time the limit ends. On the desktop a line above each Mordin page and Memory says "Could

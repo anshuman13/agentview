@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -42,6 +43,8 @@ private const val SYNC_POLL_MS = 2500L
 // (MarketsUi.kt) as three tabs, and over them the pages of FinancePage and the page of one stock or instrument.
 @Composable
 fun FinanceScreen(hub: Hub, onBack: () -> Unit, now: Long = System.currentTimeMillis()) {
+    // On leaving the page, and when the app goes to the background.
+    LifecycleStartEffect(hub) { onStopOrDispose { hub.portfolio.set(false) } }
     CompositionLocalProvider(LocalFlatGroups provides true) { FinancePages(hub, now, onBack) }
 }
 

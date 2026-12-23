@@ -130,6 +130,18 @@ private fun TitleLines(
     }
 }
 
+// What waits behind the menu, shown as a dot on every page's menu button; null when nothing does.
+val LocalMenuDot = staticCompositionLocalOf<String?> { null }
+
+@Composable
+private fun MenuBtn(onClick: () -> Unit) = Box {
+    val dot = LocalMenuDot.current
+    IconBtn("menu", "Menu", onClick)
+    if (dot != null) {
+        StatusDot(DotState.Warn, Modifier.align(Alignment.TopEnd).padding(top = Tokens.sp4, end = Tokens.sp4), dot)
+    }
+}
+
 // The buttons and the title's first line share a centre, so a title of two lines grows downwards and starts where every
 // other title does.
 @Composable
@@ -156,7 +168,9 @@ fun PageHeader(
         Row(Modifier.height(first), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) {
                 IconBtn("arrow-left", "Back", onBack)
-            } else if (onMenu != null) IconBtn("menu", "Lists", onMenu)
+            } else if (onMenu != null) {
+                MenuBtn(onMenu)
+            }
         }
         TitleLines(
             title,

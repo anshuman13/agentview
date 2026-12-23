@@ -210,7 +210,7 @@ fun SideDrawer(
                 keep {
                     ModalDrawerSheet(
                         Modifier.widthIn(max = Tokens.sidebarW),
-                        drawerContainerColor = av.bg,
+                        drawerContainerColor = av.containerLow,
                         content = sheet
                     )
                 }

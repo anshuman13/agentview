@@ -7,7 +7,6 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.doubleOrNull
@@ -82,14 +81,6 @@ class WorldLogicTest {
                 c["height"]!!.jsonPrimitive.double
             )
         assertEquals(name(c), dec(ListSerializer(Rect.serializer()), c["expected"]), got)
-    }
-
-    @Test fun portfolioShownMatchesTheSharedCases() = cases("portfolioShown").forEach { c ->
-        assertEquals(
-            name(c),
-            c["expected"]!!.jsonPrimitive.boolean,
-            portfolioShown(c["pref"]!!.jsonPrimitive.contentOrNull)
-        )
     }
 
     @Test fun marketsAskMatchesTheSharedCases() = cases("marketsAsk").forEach { c ->

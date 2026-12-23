@@ -38,7 +38,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +67,16 @@ import no.pradhan.agentview.nativeapp.app.hub.newChat
 import no.pradhan.agentview.nativeapp.app.hub.notify
 import no.pradhan.agentview.nativeapp.app.hub.startUpdate
 import no.pradhan.agentview.nativeapp.app.hub.track
+import no.pradhan.agentview.nativeapp.app.menu.AppMenu
+import no.pradhan.agentview.nativeapp.app.menu.LIST_PAGES
+import no.pradhan.agentview.nativeapp.app.menu.MORE_ROUTES
+import no.pradhan.agentview.nativeapp.app.menu.RESTART_WAITS
+import no.pradhan.agentview.nativeapp.app.menu.STATUS
+import no.pradhan.agentview.nativeapp.app.menu.TOOLS_ROUTE
+import no.pradhan.agentview.nativeapp.app.menu.ToolsScreen
+import no.pradhan.agentview.nativeapp.app.menu.featureOf
+import no.pradhan.agentview.nativeapp.app.menu.isListRoute
+import no.pradhan.agentview.nativeapp.app.menu.listRoute
 import no.pradhan.agentview.nativeapp.app.update.UpdateBanner
 import no.pradhan.agentview.nativeapp.chat.ChatScreen
 import no.pradhan.agentview.nativeapp.chat.design.DesignPage
@@ -77,6 +86,8 @@ import no.pradhan.agentview.nativeapp.chat.work.SpecPage
 import no.pradhan.agentview.nativeapp.codex.CODEX_TABS
 import no.pradhan.agentview.nativeapp.codex.CodexScreen
 import no.pradhan.agentview.nativeapp.codex.memory.MemoryScreen
+import no.pradhan.agentview.nativeapp.codex.overview.StatusHost
+import no.pradhan.agentview.nativeapp.codex.rootOf
 import no.pradhan.agentview.nativeapp.finance.FinanceScreen
 import no.pradhan.agentview.nativeapp.net.OFFLINE_DELAY_MS
 import no.pradhan.agentview.nativeapp.net.OfflineEvent
@@ -96,17 +107,12 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ContentColor
 import no.pradhan.agentview.nativeapp.ui.DotState
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.LocalCodeColors
+import no.pradhan.agentview.nativeapp.ui.LocalMenuDot
 import no.pradhan.agentview.nativeapp.ui.LocalNotice
-import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.NavRail
 import no.pradhan.agentview.nativeapp.ui.RailItem
 import no.pradhan.agentview.nativeapp.ui.SNACK_MS
-import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.StatusDot
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.ToastResult
@@ -162,7 +168,8 @@ private fun DestLabel(d: Dest) = Text(
     color = Color.Unspecified
 )
 
-private fun isMore(route: String?) = route != null && (route.startsWith("more/") || route == ORIGIN_ROUTE)
+private fun isMore(route: String?) =
+    route != null && (route.startsWith("more/") || isListRoute(route) || route == ORIGIN_ROUTE)
 
 private fun NavHostController.popAgents() {
     while (isAgent(currentDestination?.route)) if (!popBackStack()) break
@@ -172,6 +179,16 @@ private fun NavHostController.popAgents() {
 private fun NavHostController.openMore(route: String, keepAgents: Boolean = false) {
     if (!keepAgents) popAgents()
     navigate(route) { launchSingleTop = true }
+}
+
+// A row of the menu or of Tools. A page that is already under this one is shown again, not opened twice.
+private fun NavHostController.openPage(hub: Hub, route: String) {
+    hub.track(featureOf(route))
+    if (route == STATUS) {
+        hub.shell.status.value = true
+        return
+    }
+    if (!popBackStack(route, inclusive = false)) openMore(route)
 }
 
 private fun isOverTab(route: String?) = route == CHAT_ROUTE || isAgent(route) || isMore(route)
@@ -296,32 +313,19 @@ private fun rememberOfflineBanner(connected: Boolean): OfflineState {
 private fun rememberDests(
     hub: Hub,
     nav: NavHostController,
-    route: String?,
-    more: Boolean,
-    onMore: (Boolean) -> Unit
+    route: String?
 ): List<Dest> {
     val counts by hub.counts.collectAsStateWithLifecycle()
-    val restart by hub.restart.collectAsStateWithLifecycle()
     // The rail of a wide window stays beside a chat, which belongs to Sessions.
     val inChat = route == CHAT_ROUTE || isAgent(route)
     return Tab.entries.map { t ->
         val waits = (DotState.Needs to "Needs you").takeIf { t == Tab.Sessions && counts.waiting > 0 }
-        val selected = (route == t.route || (t == Tab.Sessions && inChat)) && !more
+        val selected = route == t.route || (t == Tab.Sessions && inChat)
         Dest(t.label, icon(t), selected, waits, alone = Tokens.barAlone.takeIf { t == Tab.Sessions }) {
-            onMore(false)
             if (route == t.route) hub.shell.tabTop.value = t
             hub.track("tab:${t.name.lowercase()}")
             nav.goTab(t.route)
         }
-    } + Dest(
-        "More",
-        "ellipsis",
-        more || isMore(route),
-        restart?.let { DotState.Warn to "Server restart waiting" },
-        alone = Tokens.tabbarH
-    ) {
-        if (!more) hub.track("sheet:more")
-        onMore(true)
     }
 }
 
@@ -382,7 +386,7 @@ private fun AppNavHost(hub: Hub, nav: NavHostController, twoPane: Boolean, modif
     }
     NavHost(nav, startDestination = Tab.Codex.route, modifier = modifier) {
         CODEX_TABS.forEach { t ->
-            composable(t.route) { CodexScreen(hub, t) { nav.goTab(it.route) } }
+            composable(t.route) { CodexScreen(hub, rootOf(t), onTab = { nav.goTab(it.route) }) }
         }
         composable(CHAT_ROUTE) {
             if (twoPane) {
@@ -393,9 +397,7 @@ private fun AppNavHost(hub: Hub, nav: NavHostController, twoPane: Boolean, modif
                 ChatScreen(hub, openAgent, back)
             }
         }
-        composable(
-            Tab.Sessions.route
-        ) {
+        composable(Tab.Sessions.route) {
             if (twoPane) {
                 TwoPane(hub, openAgent) { nav.openMore("more/usage") }
             } else {
@@ -428,13 +430,21 @@ private fun AppNavHost(hub: Hub, nav: NavHostController, twoPane: Boolean, modif
             "$DESIGN_ROUTE?chat={chat}",
             arguments = listOf(navArgument("chat") { type = NavType.StringType })
         ) { e -> DesignPage(hub, e.arguments?.getString("chat").orEmpty(), onBack = { nav.popBackStack() }) }
-        MORE_PAGES.forEach { m ->
-            composable("more/${m.route}") {
+        LIST_PAGES.forEach { (route, page) ->
+            composable("$route?open={open}", arguments = listOf(navArgument("open") { defaultValue = "" })) { e ->
+                CodexScreen(hub, page, e.arguments?.getString("open").orEmpty(), onLeave = { nav.popBackStack() })
+            }
+        }
+        composable(TOOLS_ROUTE) {
+            ReadingWidth("tools") { ToolsScreen(hub, onBack = { nav.popBackStack() }, go = { nav.openPage(hub, it) }) }
+        }
+        (MORE_ROUTES - TOOLS_ROUTE).map { it.substringAfter('/') }.forEach { page ->
+            composable("more/$page") {
                 ReadingWidth(
-                    m.route
+                    page
                 ) {
                     MorePage(
-                        m,
+                        page,
                         hub,
                         onBack = { nav.popBackStack() },
                         onOrigin = { nav.navigate(ORIGIN_ROUTE) { launchSingleTop = true } }
@@ -457,44 +467,15 @@ private fun ReadingWidth(route: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun MoreSheet(deploy: Boolean, hidden: List<String>, onDismiss: () -> Unit, go: (MoreItem) -> Unit) {
-    var all by rememberSaveable { mutableStateOf(false) }
-    val other = shownMore(MORE_OTHER, deploy, hidden)
-    val settings = @Composable { IconBtn(MORE_SETTINGS.icon, MORE_SETTINGS.label, { go(MORE_SETTINGS) }) }
-    Sheet(onDismiss = onDismiss, title = "More", padded = false, action = settings) {
-        MoreGroup(shownMore(MORE_MAIN, deploy, hidden), go)
-        MoreGroup(shownMore(MORE_TOOLS, deploy, hidden) + if (all) other else emptyList(), go)
-        if (!all && other.isNotEmpty()) MoreRow("Show more", { all = true }, start = Tokens.listPad)
-    }
-}
-
-@Composable
-private fun MoreGroup(items: List<MoreItem>, go: (MoreItem) -> Unit) {
-    if (items.isEmpty()) return
-    Group {
-        items.forEachIndexed { i, m ->
-            if (i > 0) Hairline(lead = true)
-            ListRow(
-                m.label,
-                leading = { AvIcon(m.icon, null, Tokens.iconMd, tint = av.fgMuted) },
-                onClick = { go(m) }
-            )
-        }
-    }
-}
-
-@Composable
 fun App(hub: Hub) {
     val nav = rememberNavController()
     val snack = remember { ToastState() }
     val notify = remember(hub) { { text: String -> hub.notify(text) } }
     val connected by hub.connected.collectAsStateWithLifecycle()
     val shared by hub.shared.collectAsStateWithLifecycle()
-    var more by rememberSaveable { mutableStateOf(false) }
     AppEffects(hub, nav, snack)
-    // A link opens its page under the sheet, so the sheet goes.
-    LaunchedEffect(Unit) { hub.link.filterNotNull().collect { more = false } }
-    val banner = rememberOfflineBanner(connected)
+    val offline = rememberOfflineBanner(connected) == OfflineState.Shown
+    LaunchedEffect(offline) { hub.shell.offline.value = offline }
     val route = nav.currentBackStackEntryAsState().value?.destination?.route
     val width = LocalConfiguration.current.screenWidthDp
     val rail = width >= RAIL_MIN_DP
@@ -502,55 +483,49 @@ fun App(hub: Hub) {
     val navHidden by hub.shell.navHidden.collectAsStateWithLifecycle()
     val shownId by hub.store.state.select { it.shownId }
     LaunchedEffect(route, shownId) { hub.shell.reading.value = false }
-    val dests = rememberDests(hub, nav, route, more) { more = it }
+    val dests = rememberDests(hub, nav, route)
+    val restart by hub.restart.collectAsStateWithLifecycle()
 
-    Box(Modifier.fillMaxSize()) {
-        AppScaffold(
-            snack,
-            hub.shell.snackFloor,
-            bottomBar = {
-                if (!rail) {
-                    AnimatedVisibility(
-                        visible = barShown(route, navHidden),
-                        enter = slideInVertically(tween(Tokens.dur * 2)) { it } +
-                            expandVertically(tween(Tokens.dur * 2)),
-                        exit = slideOutVertically(tween(Tokens.dur * 2)) { it } +
-                            shrinkVertically(tween(Tokens.dur * 2)),
-                    ) { TabBar(dests) }
-                }
-            },
-        ) { pad ->
-            Row(
-                Modifier.fillMaxSize().padding(
-                    pad
-                ).consumeWindowInsets(pad).imePadding().windowInsetsPadding(WindowInsets.navigationBars)
-            ) {
-                if (rail) SideRail(dests)
-                Column(Modifier.weight(1f).fillMaxHeight()) {
-                    if (banner == OfflineState.Shown) OfflineBanner(onRetry = hub::retry)
-                    if (connected) ShellUpdateBanner(hub)
-                    CompositionLocalProvider(
-                        LocalNotice provides notify,
-                        LocalCodeColors provides { t, l -> codeColors(t, l) }
-                    ) { AppNavHost(hub, nav, isExpanded(width), Modifier.weight(1f)) }
+    AppMenu(hub, { nav.openPage(hub, it) }) {
+        Box(Modifier.fillMaxSize()) {
+            AppScaffold(
+                snack,
+                hub.shell.snackFloor,
+                bottomBar = {
+                    if (!rail) {
+                        AnimatedVisibility(
+                            visible = barShown(route, navHidden),
+                            enter = slideInVertically(tween(Tokens.dur * 2)) { it } +
+                                expandVertically(tween(Tokens.dur * 2)),
+                            exit = slideOutVertically(tween(Tokens.dur * 2)) { it } +
+                                shrinkVertically(tween(Tokens.dur * 2)),
+                        ) { TabBar(dests) }
+                    }
+                },
+            ) { pad ->
+                Row(
+                    Modifier.fillMaxSize().padding(
+                        pad
+                    ).consumeWindowInsets(pad).imePadding().windowInsetsPadding(WindowInsets.navigationBars)
+                ) {
+                    if (rail) SideRail(dests)
+                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                        if (offline && route != TOOLS_ROUTE) OfflineBanner(onRetry = hub::retry)
+                        if (connected) ShellUpdateBanner(hub)
+                        CompositionLocalProvider(
+                            LocalNotice provides notify,
+                            LocalMenuDot provides RESTART_WAITS.takeIf { restart != null },
+                            LocalCodeColors provides { t, l -> codeColors(t, l) }
+                        ) { AppNavHost(hub, nav, isExpanded(width), Modifier.weight(1f)) }
+                    }
                 }
             }
+            VoiceHost(hub)
         }
-        VoiceHost(hub)
     }
 
     shared?.let { ShareSheet(hub, it) }
-    if (more) {
-        MoreSheet(
-            hub.deploy.collectAsStateWithLifecycle().value,
-            hub.hiddenFeatures.collectAsStateWithLifecycle().value,
-            { more = false }
-        ) { m ->
-            more = false
-            hub.track(featureOf(m.route))
-            nav.openMore("more/${m.route}")
-        }
-    }
+    StatusHost(hub) { nav.openMore("${listRoute("jobs")}?open=${Uri.encode(it)}") }
 }
 
 @Composable
@@ -581,7 +556,12 @@ private fun ShellUpdateBanner(hub: Hub) {
 }
 
 @Composable
-private fun MorePage(m: MoreItem, hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) = when (m.route) {
+private fun MorePage(
+    page: String,
+    hub: Hub,
+    onBack: () -> Unit,
+    onOrigin: () -> Unit
+) = when (page) {
     "files" -> FilesScreen(hub, onBack)
     "changes" -> ChangesScreen(hub, onBack)
     "github" -> PullsScreen(hub, onBack)

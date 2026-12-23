@@ -46,9 +46,23 @@ private fun added(items: List<Row>) =
 
 private val TABS = listOf("Activity", "Routines", "Settings")
 
+// The Status sheet over the page it was opened on. onRoute opens a routine.
+@Composable
+fun StatusHost(hub: Hub, onRoute: (String) -> Unit) {
+    val on by hub.shell.status.collectAsStateWithLifecycle()
+    if (!on) return
+    val st by hub.codex.state.collectAsStateWithLifecycle()
+    val now = remember(st) { System.currentTimeMillis() }
+    val close = { hub.shell.status.value = false }
+    StatusSheet(hub, st, now, close) {
+        close()
+        onRoute(it)
+    }
+}
+
 // The Status sheet (web StatusSheet): what is broken with its fix, then the Activity, Routines and Settings tabs.
 @Composable
-internal fun StatusSheet(
+private fun StatusSheet(
     hub: Hub,
     st: CodexState,
     now: Long,

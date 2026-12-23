@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -57,6 +58,9 @@ import androidx.compose.ui.unit.dp
 import no.pradhan.agentview.nativeapp.R
 
 private const val DISABLED_ALPHA = 0.38f
+
+// A ListRow that cannot be used now; leave its onClick out.
+fun Modifier.disabledRow() = alpha(DISABLED_ALPHA).semantics { disabled() }
 private const val OUTLINE_ALPHA = 0.2f
 
 // Line icons are drawn on a 20 unit grid with their ink inside 2.75 to 17.25. Drawing the middle 18 units across the

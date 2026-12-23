@@ -57,7 +57,7 @@ val FEATURES: List<Feature> =
             false
         }, "overview" to "Home", "tasks" to "Tasks", "meetings" to "Meetings", "jobs" to "Routines", "wiki" to "Library") +
         PALETTE +
-        make("sheet", { false }, "more" to "More") +
+        make("sheet", { false }, "menu" to "Menu") +
         make("more", {
             true
         }, "files" to "Files", "terminal" to "Terminal", "changes" to "Source Control", "github" to "Pull Requests") +

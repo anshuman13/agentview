@@ -42,7 +42,8 @@ Portfolio and Markets.
 
 **The eye** (Hide amounts, Show amounts) hides every personal number on that device: hidden, the page leaves out totals, holdings, transactions,
 positions and your trade marks, and Ask the agent sends a markets prompt without them. Overview, each page behind it, and
-Portfolio are then one row with Show. Market data is never hidden. A new device starts hidden. The `finance` agent tool is not affected.
+Portfolio are then one row with Show. Market data is never hidden. A new device starts hidden. On the phone amounts are hidden each time Finance
+opens, and showing them lasts until you leave Finance or the app goes to the background. The `finance` agent tool is not affected.
 
 **Markets** starts on the desktop with a line per region (US, Europe, Nordics, Asia, Other): its best and worst index today
 (one index alone stands under Worst today when it fell, else under Best today).
