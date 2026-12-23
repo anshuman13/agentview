@@ -455,4 +455,12 @@ describe('a built screen', () => {
       expect(waiting(p)).toEqual([]);
     });
   });
+
+  it('shows a task that a stop cut off as not done, and nothing as running', () => {
+    const p = new End([['a.ts']]);
+    p.send({ kind: 'stop' });
+    const about = { home: '/', spec: 'a.md', id: 'b', title: 'B', startedAt: 0, bases: {} };
+    const v = viewOf({ ...about, build: p.b } as unknown as EngineBuild, [], {});
+    expect([v.tasks[0].state, v.running]).toEqual(['waiting', []]);
+  });
 });

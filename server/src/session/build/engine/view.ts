@@ -33,7 +33,8 @@ const specOf = (b: EngineBuild) =>
 export const isOver = (b: EngineBuild) => b.build.status === 'done' || b.build.status === 'stopped';
 const doneOf = (b: EngineBuild) => b.build.tasks.filter((t) => t.step === 'done').length;
 const tally = (b: EngineBuild) => `${doneOf(b)} of ${b.build.tasks.length}`;
-const runs = (b: EngineBuild) => b.build.tasks.filter((t) => t.step === 'build' || t.step === 'ready');
+const runs = (b: EngineBuild) =>
+  isOver(b) ? [] : b.build.tasks.filter((t) => t.step === 'build' || t.step === 'ready');
 // Without approval a blocked task waits for nobody, but the check command always does.
 const stepNow = (b: EngineBuild) => b.build.steps?.find((t) => t.step === 'build' || t.step === 'ready');
 const waitsForYou = (b: EngineBuild) =>
@@ -102,7 +103,9 @@ export function runOf(b: EngineBuild) {
 }
 
 const taskState = (b: EngineBuild, t: EngineTask): BuildTask['state'] => {
-  if (t.step === 'open') return 'waiting';
+  // A stop leaves the step of a task it cut off as it was.
+  const cut = isOver(b) && (t.step === 'build' || t.step === 'ready');
+  if (t.step === 'open' || cut) return 'waiting';
   if (t.step === 'build') return 'building';
   if (t.step !== 'ready') return t.step;
   if (b.build.lane?.task !== t.n) return 'ready';
