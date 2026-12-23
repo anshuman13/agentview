@@ -10,7 +10,7 @@ export const BUILD_COMMAND = {
 export const BUILD_USAGE =
   'Usage: /build [auto] [until HH:MM] [helpers N] <request or .agentview/specs/<slug>.md>. Without auto it waits for Build all after the spec and for you when a task is blocked; with until it finds more work for the goal until that time. /build until HH:MM alone moves the stop time of a running build, and /build helpers N alone sets how many helper agents its next tasks may use (0 to 5, 1 unless you set it).';
 
-export const BUILD_CAP_PCT = 100;
+export const BUILD_CAP_PCT = 95;
 // Helpers are picked so the 5-hour pct projects to this at the reset: about 95%, less a margin for swings in the rate.
 export const HELPER_TARGET_PCT = 90;
 // Points per minute one agent is assumed to burn before there are samples to measure it.

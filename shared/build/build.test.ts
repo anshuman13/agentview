@@ -85,7 +85,7 @@ describe('nextStep', () => {
     expect(nextStep({ ...base, until: 500 })).toEqual({ kind: 'recap', why: expect.stringContaining('reached') });
     expect(nextStep({ ...base, open: 0 })).toEqual({ kind: 'recap', why: 'all tasks done' });
   });
-  it('recaps at the weekly cap', () => expect(nextStep({ ...base, weekPct: 100 }).kind).toBe('recap'));
+  it('recaps at the weekly cap', () => expect(nextStep({ ...base, weekPct: 95 }).kind).toBe('recap'));
 });
 
 describe('burnRate', () => {
@@ -157,7 +157,7 @@ describe('helperCount', () => {
   });
 
   it('starts none at the weekly cap or without a reset time', () => {
-    expect(helperCount({ pct: 10, mins: 60, perAgent: 0.1, weekPct: 100 })).toBe(0);
+    expect(helperCount({ pct: 10, mins: 60, perAgent: 0.1, weekPct: 95 })).toBe(0);
     expect(helperCount({ pct: 10, mins: null, perAgent: 0.1, weekPct: 20 })).toBe(0);
   });
 
@@ -180,7 +180,7 @@ describe('buildHelpers', () => {
   it('uses your number over the projection, but none near the limits', () => {
     expect(buildHelpers({ ...usage, pct: 65, perAgent: 2, helpers: 3 }, now)).toBe(3);
     expect(buildHelpers({ ...usage, pct: 90, helpers: 3 }, now)).toBe(0);
-    expect(buildHelpers({ ...usage, weekPct: 100, helpers: 3 }, now)).toBe(0);
+    expect(buildHelpers({ ...usage, weekPct: 95, helpers: 3 }, now)).toBe(0);
   });
 });
 
