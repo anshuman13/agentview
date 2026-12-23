@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import { policyFor, readOnlyCommand, unwrapShell } from './approvals.js';
+import { readFileSync } from 'node:fs';
+import { askFor, policyFor, readOnlyCommand, unwrapShell } from './approvals.js';
+import type { FileUpdateChange } from './protocol.js';
 
 describe('policyFor', () => {
   it('asks for edits and untrusted commands by default, never asks in Auto, and only reads in Plan', () => {
@@ -79,4 +81,17 @@ describe('readOnlyCommand', () => {
     ])
       expect(readOnlyCommand(c)).toBe(false);
   });
+});
+
+type FilesCase = { name: string; changes?: FileUpdateChange[]; tool: string; input: Record<string, unknown> };
+
+describe('a request to change files', () => {
+  const cases: FilesCase[] = JSON.parse(
+    readFileSync(new URL('../../../../shared/fixtures/edit-files.json', import.meta.url), 'utf8'),
+  );
+  for (const c of cases.filter((x) => x.changes))
+    it(c.name, () => {
+      const ask = askFor('item/fileChange/requestApproval', { itemId: 'i' }, new Map([['i', c.changes ?? []]]));
+      expect({ tool: ask.tool, input: ask.input }).toEqual({ tool: c.tool, input: c.input });
+    });
 });

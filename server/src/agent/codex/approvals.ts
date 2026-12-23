@@ -137,6 +137,19 @@ export function readOnlyCommand(command: string) {
   return steps.every((s) => s.length > 0 && readOnlyStep(s));
 }
 
+// One file of a request, for `shared/fixtures/edit-files.json`: `kind` when it is new or deleted, `move_path` when it moves.
+function fileEdit(c: FileUpdateChange) {
+  const { before, after } = changeText(c);
+  const { kind } = c;
+  return {
+    file_path: c.path,
+    old_string: before,
+    new_string: after,
+    ...(kind.type !== 'update' && { kind: kind.type }),
+    ...(kind.type === 'update' && kind.move_path && { move_path: kind.move_path }),
+  };
+}
+
 export function askFor(
   method: ApprovalMethod,
   params: CommandParams & FileParams,
@@ -150,12 +163,9 @@ export function askFor(
       detail,
     };
   const changes = files.get(params.itemId) ?? [];
-  const edits = changes.map((c) => {
-    const { before, after } = changeText(c);
-    return { old_string: before, new_string: after };
-  });
-  const input =
-    changes.length > 1 ? { file_path: changes[0].path, edits } : { file_path: changes[0]?.path ?? '', ...edits[0] };
+  const edits = changes.map(fileEdit);
+  // The first path stands on top too, for an app that does not read the one of each edit.
+  const input = changes.length > 1 ? { file_path: changes[0].path, edits } : (edits[0] ?? { file_path: '' });
   return {
     tool: changes.length > 1 ? 'MultiEdit' : 'Edit',
     input,

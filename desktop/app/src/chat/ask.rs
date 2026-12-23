@@ -8,9 +8,10 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{ElementExt, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use serde_json::json;
 
 use super::build::PANEL_W;
-use super::pending::{Picks, answers, asked, change, pick, plan_room, sends_on_click};
+use super::pending::{Picks, answers, asked, changes, pick, plan_room, sends_on_click};
 use super::rows::step_label;
 use super::{Transcript, timeline};
 use crate::diff::{SNIPPET_H, Snippet};
@@ -54,9 +55,9 @@ pub struct AskCard {
     // The keys of the card, and of each question's choices.
     keys: FocusHandle,
     choices: Vec<Vec<FocusHandle>>,
-    // What a permission asks to do: its text, or for an edit or a new file the path and the lines.
+    // What a permission asks to do: its text, or for an edit or a new file the path and the lines of each file.
     text: String,
-    lines: Option<(String, Snippet)>,
+    files: Vec<(String, Snippet)>,
     // The keys of that.
     reader: FocusHandle,
     // The first choice, or what it asks to do, was not offered the keys yet.
@@ -120,28 +121,35 @@ impl AskCard {
                 .collect(),
             PendingRequest::Permission { .. } => Vec::new(),
         };
-        let (text, lines) = match &request {
+        let (text, files) = match &request {
             PendingRequest::Permission { tool_name, input, .. } => {
                 let cwd = store.read(cx).chats.session.cwd.clone().unwrap_or_default();
-                let lines = change(tool_name, input).map(|w| {
-                    let mut path = step_label(tool_name, input, "", &cwd).1;
+                let rel = |path: &str| step_label("Edit", &json!({ "file_path": path }), "", &cwd).1;
+                let files = changes(tool_name, input).into_iter().map(|w| {
+                    let mut path = rel(w.path);
+                    match w.mark {
+                        "" => {}
+                        "Moved to" => path.push_str(&format!(" · Moved to {}", rel(w.to))),
+                        mark => path.push_str(&format!(" · {mark}")),
+                    }
                     if w.all {
                         path.push_str(" · every match");
                     }
                     let lang = grammar(code_lang(w.path));
                     (path, Snippet::new(w.old.unwrap_or(w.new), w.new, lang))
                 });
-                (asked(tool_name, input), lines)
+                let files: Vec<_> = files.collect();
+                (asked(tool_name, input), files)
             }
             PendingRequest::Question { .. } => Default::default(),
         };
-        let long = lines.as_ref().is_some_and(|(_, s)| s.long());
+        let long = files.iter().any(|(_, s)| s.long());
         Self {
             store,
             chat,
             request,
             text,
-            lines,
+            files,
             picks: Picks::new(),
             fields,
             keys: cx.focus_handle(),
@@ -419,25 +427,61 @@ impl AskCard {
         matches!(&self.request, PendingRequest::Permission { tool_name, .. } if tool_name == "ExitPlanMode")
     }
 
-    // What it asks to do: a plan scrolls, anything else shows 8 lines until Show all.
+    // A plan, several files and a text that shows in full take the height that is left and scroll.
+    fn scrolls(&self) -> bool {
+        self.is_plan() || self.files.len() > 1 || self.whole
+    }
+
+    // Each file under its path. The first 8 lines of each until Show all, and how many more there are.
+    fn files(&self, c: &Colors, cx: &App) -> Div {
+        let mut above = "";
+        div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_12)
+            .children(self.files.iter().map(|(path, lines)| {
+                // Edits of one file stand under its path together.
+                let head = (path != std::mem::replace(&mut above, path)).then(|| path_line(path, c));
+                let past = Some(lines.past()).filter(|n| *n > 0 && !self.whole);
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(tokens::SPACE_4)
+                    .children(head)
+                    .child(lines.draw(self.whole, cx))
+                    .children(past.map(|n| {
+                        let more = if n == 1 {
+                            "1 more line".into()
+                        } else {
+                            format!("{n} more lines")
+                        };
+                        super::note(more, c.fg_muted)
+                    }))
+            }))
+    }
+
+    // What it asks to do: a plan and several files scroll, anything else shows 8 lines until Show all.
     fn asked(&self, id: &str, plan: bool, c: &Colors, cx: &mut Context<Self>) -> Div {
-        let short = if self.lines.is_some() { SNIPPET_H } else { SHORT };
-        let most = if plan || self.whole { self.room } else { short };
+        let several = self.files.len() > 1;
+        let short = if self.files.is_empty() { SHORT } else { SNIPPET_H };
+        let scrolls = self.scrolls();
+        let most = if scrolls { self.room } else { short };
         let text = if plan {
             timeline::markdown(&format!("plan-{id}"), &self.text).into_any_element()
         } else {
             let this = cx.entity().downgrade();
-            let cut = self.lines.as_ref().is_some_and(|(_, s)| s.long());
-            let text = match &self.lines {
-                Some((_, lines)) => lines.draw(self.whole, cx),
-                None => div()
+            let cut = self.files.iter().any(|(_, s)| s.long());
+            let text = match &self.files[..] {
+                [(_, lines)] => lines.draw(self.whole, cx),
+                [_, ..] => self.files(c, cx),
+                [] => div()
                     .font_family(tokens::FONT_CODE)
                     .text_size(tokens::TEXT_SMALL)
                     .line_height(LINE_H)
                     .child(self.text.clone()),
             };
             text.on_prepaint(move |b, window, cx| {
-                let long = cut || b.size.height > short + px(1.);
+                let long = cut || (!several && b.size.height > short + px(1.));
                 let Some(card) = this.upgrade() else { return };
                 if card.read(cx).long != long {
                     window.defer(cx, move |_, cx| {
@@ -453,7 +497,7 @@ impl AskCard {
         let clip = div()
             .id(ElementId::Name(format!("asked-{id}").into()))
             .max_h(most)
-            .map(|d| match plan || self.whole {
+            .map(|d| match scrolls {
                 true => d.overflow_y_scroll().track_scroll(&self.scroll),
                 false => d.overflow_hidden(),
             })
@@ -489,14 +533,10 @@ impl AskCard {
             .track_focus(&self.reader)
             .focus(|d| d.border_color(c.focus))
             .child(clip);
-        let path = self.lines.as_ref().map(|(path, _)| {
-            div()
-                .w_full()
-                .font_family(tokens::FONT_CODE)
-                .text_size(tokens::TEXT_SMALL)
-                .text_color(c.fg_muted)
-                .child(path.clone())
-        });
+        let path = match &self.files[..] {
+            [(path, _)] => Some(path_line(path, c)),
+            _ => None,
+        };
         div()
             .flex()
             .flex_col()
@@ -670,6 +710,15 @@ fn head(text: String, c: &Colors) -> Div {
         .child(text)
 }
 
+fn path_line(path: &str, c: &Colors) -> Div {
+    div()
+        .w_full()
+        .font_family(tokens::FONT_CODE)
+        .text_size(tokens::TEXT_SMALL)
+        .text_color(c.fg_muted)
+        .child(path.to_owned())
+}
+
 fn field(input: &Entity<InputState>) -> Div {
     // `Input` has an `h` of its own, for fields of several lines.
     let input = Styled::h(Input::new(input).small(), tokens::H_CONTROL);
@@ -701,7 +750,7 @@ impl Render for AskCard {
             .text_size(tokens::TEXT_BODY)
             .children(body)
             .children(self.failed.clone().map(|e| super::note(e, c.err)))
-            .when(self.is_plan() || self.whole, |d| {
+            .when(self.scrolls(), |d| {
                 let this = cx.entity().downgrade();
                 d.relative().on_prepaint(move |b, window, cx| {
                     window.defer(cx, move |window, cx| {

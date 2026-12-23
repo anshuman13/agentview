@@ -58,26 +58,56 @@ pub fn asked(tool: &str, input: &Value) -> String {
     rows.collect::<Vec<_>>().join("\n")
 }
 
-// What an edit or a new file would write.
+// What an edit or a new file would write in one file.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Change<'a> {
     pub path: &'a str,
-    // The text it replaces, and whether everywhere in the file; a new file has none.
+    // What happens to the file itself, "New", "Deleted" or "Moved to" with the place, else empty.
+    pub mark: &'static str,
+    pub to: &'a str,
+    // The text it replaces, and whether everywhere in the file; Write has none.
     pub old: Option<&'a str>,
     pub all: bool,
     pub new: &'a str,
 }
 
-pub fn change<'a>(tool: &str, input: &'a Value) -> Option<Change<'a>> {
-    let text = |k: &str| input.get(k).and_then(Value::as_str);
-    let path = text("file_path").filter(|p| !p.is_empty())?;
-    let (old, new) = match tool {
-        "Edit" => (Some(text("old_string")?), text("new_string")?),
-        "Write" => (None, text("content")?),
-        _ => return None,
+// The changes a request asks for, one per edit; empty when it is not an edit, or one of them cannot be read. An edit without
+// a path, as an older server sends, is of the request's (`shared/fixtures/edit-files.json`, phone `editFiles`).
+pub fn changes<'a>(tool: &str, input: &'a Value) -> Vec<Change<'a>> {
+    let first = input.get("file_path").and_then(Value::as_str).unwrap_or_default();
+    let one = |edit: &'a Value| {
+        let text = |k: &str| edit.get(k).and_then(Value::as_str);
+        let path = text("file_path").unwrap_or(first);
+        let (old, new) = match tool {
+            "Write" => (None, text("content")?),
+            _ => (Some(text("old_string")?), text("new_string")?),
+        };
+        let to = text("move_path").unwrap_or_default();
+        let mark = match text("kind") {
+            Some("add") => "New",
+            Some("delete") => "Deleted",
+            _ if !to.is_empty() => "Moved to",
+            _ => "",
+        };
+        let all = edit.get("replace_all").and_then(Value::as_bool) == Some(true);
+        (!path.is_empty()).then_some(Change {
+            path,
+            mark,
+            to,
+            old,
+            all,
+            new,
+        })
     };
-    let all = input.get("replace_all").and_then(Value::as_bool) == Some(true);
-    Some(Change { path, old, all, new })
+    let read = match tool {
+        "Edit" | "Write" => one(input).map(|c| vec![c]),
+        "MultiEdit" => input
+            .get("edits")
+            .and_then(Value::as_array)
+            .and_then(|edits| edits.iter().map(one).collect()),
+        _ => None,
+    };
+    read.unwrap_or_default()
 }
 
 // A single question with a single answer goes out on its first click.
@@ -102,6 +132,19 @@ pub fn plan_room(window: f32, top: f32, height: f32, shown: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_file_of_an_edit_has_its_path() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/edit-files.json");
+        let cases: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for c in &cases {
+            let got: Vec<Value> = changes(c["tool"].as_str().unwrap(), &c["input"])
+                .iter()
+                .map(|f| serde_json::json!({ "path": f.path, "mark": f.mark, "to": f.to, "old": f.old, "new": f.new }))
+                .collect();
+            assert_eq!(Value::from(got), c["files"], "{}", c["name"]);
+        }
+    }
 
     #[test]
     fn a_plan_fills_the_window_and_leaves_the_box_in_view() {

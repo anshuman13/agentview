@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.height
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.net.Ask
@@ -142,6 +143,26 @@ class ChatStatesScreenshotTest {
         rule.onNodeWithText("Deny").performClick()
         sends("""{"type":"permission","id":"p","allow":false,"note":"Move it to the bin instead"}""")
     }
+
+    @Test fun aRequestNamesEveryFile() {
+        val edits = JsonArray(
+            listOf(
+                fileEdit("src/login.ts", "export const ttl = 0;", "export const ttl = 86_400;"),
+                fileEdit("src/config.ts", "", "export const HOUR = 3_600;", "add"),
+                fileEdit("src/legacy/cookies.ts", "export const cookie = 'session';", "", "delete")
+            )
+        )
+        val input = JsonObject(mapOf("file_path" to JsonPrimitive("src/login.ts"), "edits" to edits))
+        val ask = Pending.Permission("p", "MultiEdit", "Edit 3 files", "", input, true, false)
+        fx.show(waiting(), works.copy(pending = 1), pending = listOf(ask))
+        start("Deleted")
+        snap("request_files")
+    }
+
+    private fun fileEdit(path: String, old: String, new: String, kind: String? = null) = JsonObject(
+        listOfNotNull("file_path" to path, "old_string" to old, "new_string" to new, kind?.let { "kind" to it })
+            .associate { (k, v) -> k to JsonPrimitive(v) }
+    )
 
     @Test fun aPlanGoesBackWithTheTypedReason() {
         val input = JsonObject(mapOf("plan" to JsonPrimitive("Add a footer.")))

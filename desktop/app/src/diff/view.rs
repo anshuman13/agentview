@@ -371,6 +371,16 @@ impl Snippet {
         lines.len() > SNIPPET || lines.iter().any(|l| matches!(l, Line::Fold(_)))
     }
 
+    // How many lines come after the first ones.
+    pub fn past(&self) -> usize {
+        let lines = folded(&self.rows, inline_changed, |_| false);
+        let after = lines.iter().skip(SNIPPET).map(|l| match l {
+            Line::Row(_) => 1,
+            Line::Fold(hidden) => hidden.len(),
+        });
+        after.sum()
+    }
+
     // Unless `whole`, the first lines with the unchanged ones away from a change folded.
     pub fn draw(&self, whole: bool, cx: &App) -> Div {
         let c = Theme::of(cx).c;

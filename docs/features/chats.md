@@ -56,7 +56,9 @@ Redacted blocks arrive empty and Codex chats send none.
 - **Header**: the title on one line, in full in its tooltip, and for a chat started from another one a back arrow with
   "Started from <title>"
 - **Permission card** (`ask.rs`): the command, an edit's path with its removed and added lines, a new file's path and text
-  (`change` in `pending.rs`, `Snippet` in `diff/`), or each input of any other tool, up to 8 lines and then Show all. A plan,
+  (`changes` in `pending.rs`, `Snippet` in `diff/`), or each input of any other tool, up to 8 lines and then Show all. A
+  request for several files, as Codex makes, shows each under its own path in one text that scrolls. A path says "New",
+  "Deleted" or "Moved to ..." where that holds, on the phone too (`edit-files.json`). A plan,
   or a text that shows in full, takes the height the window has left and scrolls; the buttons and the box stay in view
   (`plan_room` in `pending.rs`). The buttons are Allow, Always allow and Deny, or Approve and Keep planning for a plan
 - A new permission takes the keys, unless you are typing: they scroll it, a typed letter opens the field for the reason, and

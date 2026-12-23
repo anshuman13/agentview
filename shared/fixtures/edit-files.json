@@ -1,0 +1,208 @@
+[
+  {
+    "name": "every file has its path, and a new and a deleted one say so",
+    "changes": [
+      {
+        "path": "/repo/src/login.ts",
+        "kind": {
+          "type": "update",
+          "move_path": null
+        },
+        "diff": "@@ -1,2 +1,2 @@\n import a\n-const ttl = 0;\n+const ttl = 1;"
+      },
+      {
+        "path": "/repo/src/session.ts",
+        "kind": {
+          "type": "add"
+        },
+        "diff": "export const day = 1;"
+      },
+      {
+        "path": "/repo/src/old.ts",
+        "kind": {
+          "type": "delete"
+        },
+        "diff": "export const gone = 1;"
+      }
+    ],
+    "tool": "MultiEdit",
+    "input": {
+      "file_path": "/repo/src/login.ts",
+      "edits": [
+        {
+          "file_path": "/repo/src/login.ts",
+          "old_string": "const ttl = 0;",
+          "new_string": "const ttl = 1;"
+        },
+        {
+          "file_path": "/repo/src/session.ts",
+          "old_string": "",
+          "new_string": "export const day = 1;",
+          "kind": "add"
+        },
+        {
+          "file_path": "/repo/src/old.ts",
+          "old_string": "export const gone = 1;",
+          "new_string": "",
+          "kind": "delete"
+        }
+      ]
+    },
+    "files": [
+      {
+        "path": "/repo/src/login.ts",
+        "mark": "",
+        "to": "",
+        "old": "const ttl = 0;",
+        "new": "const ttl = 1;"
+      },
+      {
+        "path": "/repo/src/session.ts",
+        "mark": "New",
+        "to": "",
+        "old": "",
+        "new": "export const day = 1;"
+      },
+      {
+        "path": "/repo/src/old.ts",
+        "mark": "Deleted",
+        "to": "",
+        "old": "export const gone = 1;",
+        "new": ""
+      }
+    ]
+  },
+  {
+    "name": "a file that moves names both places, also without a changed line",
+    "changes": [
+      {
+        "path": "/repo/src/old.ts",
+        "kind": {
+          "type": "update",
+          "move_path": "/repo/src/session.ts"
+        },
+        "diff": ""
+      },
+      {
+        "path": "/repo/src/login.ts",
+        "kind": {
+          "type": "delete"
+        },
+        "diff": ""
+      }
+    ],
+    "tool": "MultiEdit",
+    "input": {
+      "file_path": "/repo/src/old.ts",
+      "edits": [
+        {
+          "file_path": "/repo/src/old.ts",
+          "old_string": "",
+          "new_string": "",
+          "move_path": "/repo/src/session.ts"
+        },
+        {
+          "file_path": "/repo/src/login.ts",
+          "old_string": "",
+          "new_string": "",
+          "kind": "delete"
+        }
+      ]
+    },
+    "files": [
+      {
+        "path": "/repo/src/old.ts",
+        "mark": "Moved to",
+        "to": "/repo/src/session.ts",
+        "old": "",
+        "new": ""
+      },
+      {
+        "path": "/repo/src/login.ts",
+        "mark": "Deleted",
+        "to": "",
+        "old": "",
+        "new": ""
+      }
+    ]
+  },
+  {
+    "name": "one file alone says it too",
+    "changes": [
+      {
+        "path": "/repo/src/old.ts",
+        "kind": {
+          "type": "delete"
+        },
+        "diff": "export const gone = 1;"
+      }
+    ],
+    "tool": "Edit",
+    "input": {
+      "file_path": "/repo/src/old.ts",
+      "old_string": "export const gone = 1;",
+      "new_string": "",
+      "kind": "delete"
+    },
+    "files": [
+      {
+        "path": "/repo/src/old.ts",
+        "mark": "Deleted",
+        "to": "",
+        "old": "export const gone = 1;",
+        "new": ""
+      }
+    ]
+  },
+  {
+    "name": "edits without a path, as from an older server, are of the one path there is",
+    "tool": "MultiEdit",
+    "input": {
+      "file_path": "/repo/src/login.ts",
+      "edits": [
+        {
+          "old_string": "a",
+          "new_string": "b"
+        },
+        {
+          "old_string": "c",
+          "new_string": ""
+        }
+      ]
+    },
+    "files": [
+      {
+        "path": "/repo/src/login.ts",
+        "mark": "",
+        "to": "",
+        "old": "a",
+        "new": "b"
+      },
+      {
+        "path": "/repo/src/login.ts",
+        "mark": "",
+        "to": "",
+        "old": "c",
+        "new": ""
+      }
+    ]
+  },
+  {
+    "name": "an edit without a kind has no mark",
+    "tool": "Edit",
+    "input": {
+      "file_path": "/repo/src/login.ts",
+      "old_string": "a",
+      "new_string": "b"
+    },
+    "files": [
+      {
+        "path": "/repo/src/login.ts",
+        "mark": "",
+        "to": "",
+        "old": "a",
+        "new": "b"
+      }
+    ]
+  }
+]

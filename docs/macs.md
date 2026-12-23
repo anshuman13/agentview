@@ -234,7 +234,8 @@ writes too (`scripts/stub/finance.ts`), and `POST /stub/finance` with `empty` le
 with two holdings, no trades and no sync that worked since yesterday 22:41; the page has to be opened again to show it. A search there for `slow` takes 8 seconds. Deploy shows production up to date, staging 4 commits
 behind and test being deployed. ⌘N (`keys cmd+n`) opens an empty new chat.
 A prompt in the stub is answered (`scripts/stub/prompt.ts`): in Plan mode with a plan, and in Default mode the agent asks before each of
-`command`, `edit` (60 lines with `long`) and `new file` that the prompt names, until Always allow.
+`command`, `edit` (60 lines with `long`) and `new file` that the prompt names, until Always allow. For `three files` it asks
+once to edit one, make one and delete one, with 60 lines in the first for `long`.
 `POST /stub/chat` with `waiting` makes the second chat ask a question until it is answered, and a saved chat opens with the first
 chat's messages.
 Pull requests in the stub (`scripts/stub/pulls.ts`) are #6 with a failed check and a long review, #8 that passes and #9 without checks.

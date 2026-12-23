@@ -1,7 +1,8 @@
 // A chat of the stub that answers a prompt as the server does (session/prompts.ts, messageQueue.ts, turn.ts): a few steps,
 // a streamed reply, then done. A message sent meanwhile waits for the next step. In Plan mode it looks around and asks with a
 // plan first, of three lines when the prompt has the word `short`; Keep planning brings a changed one. In Default mode it asks
-// before each of `command`, `edit` (of 60 lines with `long`) and `new file` that the prompt names, until Always allow.
+// before each of `command`, `edit` (of 60 lines with `long`) and `new file` that the prompt names, until Always allow. For
+// `three files` it asks once to edit one, make one and delete one, as Codex does; with `long` that edit has the 60 lines.
 import type {
   ChatEvent,
   ClientMessage,
@@ -74,8 +75,34 @@ test('a session lasts one day', () => {
   },
   output: 'The file has been created.',
 };
+// The input is what the server makes of Codex's changes (server/src/agent/codex/approvals.ts, askFor).
+const threeFiles = (edit: Ask): Ask => ({
+  tool: 'MultiEdit',
+  title: 'Edit 3 files',
+  input: {
+    file_path: edit.input.file_path,
+    edits: [
+      edit.input,
+      {
+        file_path: '/repo/src/config.ts',
+        old_string: '',
+        new_string: '// How long a session lasts, in seconds.\nexport const ttl = 86_400;\nexport const HOUR = 3_600;',
+        kind: 'add',
+      },
+      {
+        file_path: '/repo/src/legacy/cookies.ts',
+        old_string:
+          "import { sign } from '../sign';\n\nexport function cookie(id: string) {\n  return 'session=' + sign(id);\n}",
+        new_string: '',
+        kind: 'delete',
+      },
+    ],
+  },
+  output: 'The files have been updated.',
+});
 function asksOf(text: string): Ask[] {
   const has = (word: RegExp) => word.test(text);
+  if (has(/\bthree files\b/i)) return [threeFiles(has(/\blong\b/i) ? LONG_EDIT : EDIT)];
   return [
     ...(has(/\bcommand\b/i) ? [COMMAND] : []),
     ...(has(/\bedit\b/i) ? [has(/\blong\b/i) ? LONG_EDIT : EDIT] : []),

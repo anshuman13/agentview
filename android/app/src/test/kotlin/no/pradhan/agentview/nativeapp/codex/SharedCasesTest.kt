@@ -39,10 +39,12 @@ import no.pradhan.agentview.nativeapp.chat.build.buildRows
 import no.pradhan.agentview.nativeapp.chat.can
 import no.pradhan.agentview.nativeapp.chat.checkedModel
 import no.pradhan.agentview.nativeapp.chat.composer.ChecklistItem
+import no.pradhan.agentview.nativeapp.chat.composer.FileEdit
 import no.pradhan.agentview.nativeapp.chat.composer.Part
 import no.pradhan.agentview.nativeapp.chat.composer.blockedRule
 import no.pradhan.agentview.nativeapp.chat.composer.buildHistory
 import no.pradhan.agentview.nativeapp.chat.composer.canSwitchToAuto
+import no.pradhan.agentview.nativeapp.chat.composer.editFiles
 import no.pradhan.agentview.nativeapp.chat.composer.ghostFor
 import no.pradhan.agentview.nativeapp.chat.composer.joinMarks
 import no.pradhan.agentview.nativeapp.chat.composer.latestChecklist
@@ -334,6 +336,15 @@ class SharedCasesTest {
                 it.getValue("add").jsonPrimitive.long.toInt() to it.getValue("del").jsonPrimitive.long.toInt()
             }
             assertEquals(c.str("name"), expected, editCount(c.str("tool"), c.getValue("input").jsonObject))
+        }
+    }
+
+    @Test fun editFileCases() {
+        for (c in cases("edit-files")) {
+            val expected = c.getValue("files").jsonArray.map { it.jsonObject }.map {
+                FileEdit(it.str("path"), it.str("mark"), it.str("to"), it.str("old"), it.str("new"))
+            }
+            assertEquals(c.str("name"), expected, editFiles(c.str("tool"), c.getValue("input").jsonObject))
         }
     }
 

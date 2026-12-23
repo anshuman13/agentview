@@ -32,13 +32,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.allowBlocked
 import no.pradhan.agentview.nativeapp.app.hub.answer
 import no.pradhan.agentview.nativeapp.app.hub.permission
 import no.pradhan.agentview.nativeapp.app.hub.setMode
-import no.pradhan.agentview.nativeapp.chat.transcript.editPairs
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.codex.meetings.Pending
 import no.pradhan.agentview.nativeapp.codex.meetings.Question
@@ -247,11 +247,7 @@ private fun PermissionBody(p: Pending.Permission) {
             if (d.isNotEmpty() && d != p.title) Desc(d)
             CodeBlock(input.s("command"), "bash", Modifier.heightIn(max = Tokens.scrollMid), runnable = false)
         }
-        "Edit", "Write", "MultiEdit" -> {
-            val edits = editPairs(p.toolName, input).orEmpty()
-            Text(input.s("file_path"), style = Mono, color = av.fg)
-            edits.forEach { (a, b) -> DiffView(lineDiff(a, b), langOf(input.s("file_path"))) }
-        }
+        "Edit", "Write", "MultiEdit" -> EditBody(p.toolName, input)
         "WebFetch" -> {
             Text(input.s("url"), style = Mono, color = av.fg)
             input.s("prompt").takeIf { it.isNotEmpty() }?.let { Desc(it) }
@@ -263,6 +259,18 @@ private fun PermissionBody(p: Pending.Permission) {
                 .filter { it.second.isNotEmpty() }
             Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) { rows.forEach { (k, v) -> KeyValue(k, v) } }
         }
+    }
+}
+
+@Composable
+private fun EditBody(tool: String, input: JsonObject) {
+    val files = editFiles(tool, input)
+    if (files.isEmpty()) Text(input.s("file_path"), style = Mono, color = av.fg)
+    files.forEachIndexed { i, f ->
+        // Edits of one file stand under its path together.
+        if (f.title != files.getOrNull(i - 1)?.title) Text(f.title, style = Mono, color = av.fg)
+        val lines = lineDiff(f.old, f.new)
+        if (lines.isNotEmpty()) DiffView(lines, langOf(f.path))
     }
 }
 
