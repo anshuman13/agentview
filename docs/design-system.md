@@ -452,7 +452,7 @@ never import material3.
   fixed at the bottom. The item's own title is the heading
 - `Dialog`, `ConfirmDialog`, `TextDialog`: a dialog, Cancel and one verb, and one focused field with a save verb
 - `DateDialog`, `TimeDialog`: a day picker and a 24-hour time picker on `raised`
-- `Toast`, `SnackHost`, `ToastCard`: the message with Undo, its host, and its card alone for screenshots.
+- `Toast`, `SnackHost`, `ToastCard`: the message with Undo, its host, and its card.
   `aboveSnacks` marks an input box; with its `SnackFloor` the host shows a message above that box, also over the keyboard
 
 **Status**

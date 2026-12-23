@@ -3,11 +3,10 @@ package no.pradhan.agentview.nativeapp.finance
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import java.time.Instant
 
-// Invented money and prices for Finance's pictures, as the server's routes answer.
+// Invented money and prices for the Finance tests, as the server's routes answer.
 internal object FinanceFixture {
     val now = Instant.parse("2026-12-22T12:00:00Z").toEpochMilli()
     private val synced = Instant.parse("2026-12-22T07:05:00Z").toEpochMilli()
-    private val old = Instant.parse("2026-12-18T07:05:00Z").toEpochMilli()
 
     private fun snapshot(day: Int, total: Double) =
         NetWorthSnapshot("2026-12-%02d".format(day), 446_000.0, 272_000.0, 1_390_000.0, 372_000.0, total)
@@ -33,10 +32,9 @@ internal object FinanceFixture {
         snapshots = history
     )
 
-    private fun account(id: String, updatedAt: Long, error: SyncError? = null) =
-        Account(id, "Shares", "NOK", updatedAt, "ib", error)
+    private val account = Account("U0000001", "Shares", "NOK", synced, "ib")
 
-    private fun portfolio(account: Account) = FinanceData(
+    private val portfolio = FinanceData(
         listOf(account),
         listOf(
             Holding(account.id, "ACME", "Acme Robotics", "NOK", 100.0, 200_000.0, 272_000.0, 272_000.0, "2026-12-22")
@@ -94,20 +92,11 @@ internal object FinanceFixture {
         sectors = region("Sectors", row("XLK", "Technology", 290.1, 0.8, "stock"))
     )
 
-    private fun personal(data: PersonalData) =
-        protocolJson.encodeToString(PersonalPage.serializer(), PersonalPage(data, 272_000.0))
-
-    private fun finance(account: Account) =
-        protocolJson.encodeToString(FinanceData.serializer(), portfolio(account))
-
     val answers = mapOf(
-        "/api/finance" to finance(account("U0000001", synced)),
-        "/api/finance/personal" to personal(money),
+        "/api/finance" to protocolJson.encodeToString(FinanceData.serializer(), portfolio),
+        "/api/finance/personal" to
+            protocolJson.encodeToString(PersonalPage.serializer(), PersonalPage(money, 272_000.0)),
         "/api/finance/market" to protocolJson.encodeToString(MarketData.serializer(), market),
         "/api/finance/world" to protocolJson.encodeToString(WorldView.serializer(), world)
     )
-    val firstDay = answers + ("/api/finance/personal" to personal(money.copy(snapshots = history.takeLast(1))))
-    val failedSync = answers + (
-        "/api/finance" to finance(account("U0000001", old, SyncError("The connector did not answer", synced)))
-        )
 }

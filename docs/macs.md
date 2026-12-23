@@ -71,10 +71,6 @@ and the outbox is sent on every connect.
   in seconds; `build.sh <serial>` also installs it and compiles it with speed-profile. It holds
   `~/.android-keys/build.lock` while it runs, a lock Novel Reader's build shares, so two phone builds on one Mac queue
   instead of running at once.
-- The unit tests compare the chat screen, a build's design, the session rows, Codex Home, Go through, the Board page and Settings with its pages with the PNGs in `android/app/src/test/screenshots`. After a deliberate UI
-  change, re-record with `cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
-  ./gradlew recordRoborazziDebug -Proborazzi.test.verify=false --tests '*ChatScreenshotTest'` (or another `'*ScreenshotTest'`), look at the images and
-  commit them.
 - Phone installs are done from Labrat. A release build signs with `~/.android-keys/agentview.keystore` (store and key
   password `android`, alias `androiddebugkey`; override the path with `-PagentviewKeystore=<path>`). On Labrat it is a
   copy of the Mac mini's debug key (SHA-256 starting `C4:42:91:67`), folder mode 700 and file mode 600. Android refuses
@@ -204,8 +200,7 @@ It starts a hidden test copy on the stub, settles before each picture, writes `s
 their paths and stops the copy: 2 s for a screen, 11 s for every page in both themes. Look at the sheet once per change
 and open a single picture only for a detail. `--before` takes a commit, built once and kept in
 `~/Library/Caches/agentview-shots`, or a binary; it has to know these words, so 22 Dec 2026 or later. `--large` fills the
-hub and tool pages. On the phone, pictures come only from Roborazzi (above); the emulator is for gestures, the keyboard and system
-dialogs.
+hub and tool pages. Phone pictures come from the emulator (Android checks, above).
 
 An app started with `AGENTVIEW_BRIDGE_PORT` never touches your clipboard, browser, Finder or file panels: a layer under
 gpui (`desktop/app/src/shell/system.rs`) keeps the clipboard in memory, records every opened link and answers the file

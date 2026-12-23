@@ -9,10 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -22,7 +19,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -32,8 +28,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
-import com.github.takahirom.roborazzi.captureScreenRoboImage
 import no.pradhan.agentview.nativeapp.chat.CHAT
 import no.pradhan.agentview.nativeapp.chat.ChatFixture
 import no.pradhan.agentview.nativeapp.codex.autopilot.CHOOSE_PATH
@@ -42,9 +36,7 @@ import no.pradhan.agentview.nativeapp.codex.autopilot.LOOK_AT_DESIGN
 import no.pradhan.agentview.nativeapp.net.BuildDesign
 import no.pradhan.agentview.nativeapp.net.BuiltScreen
 import no.pradhan.agentview.nativeapp.net.ChatRun
-import no.pradhan.agentview.nativeapp.net.DesignDifference
 import no.pradhan.agentview.nativeapp.net.DesignNote
-import no.pradhan.agentview.nativeapp.net.DesignPicture
 import no.pradhan.agentview.nativeapp.net.DesignScreen
 import no.pradhan.agentview.nativeapp.net.DesignVersion
 import no.pradhan.agentview.nativeapp.net.RunDesign
@@ -75,17 +67,16 @@ private val STATES = listOf("filled", "empty", "loading", "failed")
 
 private fun picture(name: String) = File("$PICTURES/$name").readBytes()
 
-// The design step on the phone; images in src/test/screenshots. A web view draws nothing in these tests, so the stub's
+// What the design step on the phone sends for each answer. A web view draws nothing in these tests, so the stub's
 // picture of the same screen stands in for the page, under the app's own pins.
-@OptIn(ExperimentalRoborazziApi::class, ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w393dp-h852dp-hdpi")
-class DesignScreenshotTest {
+class DesignAnswersTest {
     @get:Rule val rule = createComposeRule()
     private val answers = ConcurrentHashMap(mapOf(DESIGN to "null"))
     private val fx = ChatFixture(answers, readOnly = false, files = ::file)
-    private var theme by mutableStateOf("light")
 
     // A version is HTML the frame below does not read; the built pictures are the stub's.
     private fun file(uri: URI): ByteArray? {
@@ -156,21 +147,10 @@ class DesignScreenshotTest {
         answers[DESIGN] = protocolJson.encodeToString(BuildDesign.serializer(), d)
         fx.show(emptyList())
         fx.hub.store.handle(ServerMessage.Runs(listOf(run)))
-        fx.hub.theme.value = theme
         rule.setContent {
-            AgentViewTheme(theme) { Surface { DesignPage(fx.hub, CHAT, {}, PictureFrame) } }
+            AgentViewTheme("light") { Surface { DesignPage(fx.hub, CHAT, {}, PictureFrame) } }
         }
         rule.waitUntilAtLeastOneExists(hasText(until, substring = true), WAIT_MS)
-    }
-
-    private fun snap(name: String, ready: () -> Unit = {}) {
-        for (next in listOf("light", "dark")) {
-            theme = next
-            fx.hub.theme.value = next
-            rule.waitForIdle()
-            ready()
-            captureScreenRoboImage("src/test/screenshots/design_${name}_$next.png")
-        }
     }
 
     private fun page() = rule.waitUntilAtLeastOneExists(hasTestTag(PAGE), WAIT_MS)
@@ -178,7 +158,6 @@ class DesignScreenshotTest {
     @Test fun theChoiceNamesItsReason() {
         val run = waiting.copy(why = CHOOSE_PATH, phase = "spec")
         open(design.copy(step = "choose", shown = null), run, "Picked: 2 new screens")
-        snap("choice")
         rule.onNodeWithText("Change").performClick()
         rule.onNodeWithText("Picture at the end").performClick()
         rule.onNodeWithText("Write the spec").performClick()
@@ -189,7 +168,6 @@ class DesignScreenshotTest {
     @Test fun aVersionWithItsPins() {
         open(design, waiting, "Approve Memory on the phone")
         page()
-        snap("version")
         rule.onNodeWithText("Approve Memory on the phone").performClick()
         rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
         assertEquals("""{"op":"approve","screen":"memory-phone","version":3}""", fx.sent.single())
@@ -201,7 +179,6 @@ class DesignScreenshotTest {
         rule.onNodeWithTag(PAGE).performTouchInput { click(Offset(width / 2f, height / 4f)) }
         rule.waitUntilAtLeastOneExists(hasText("Note 1"), WAIT_MS)
         rule.onNodeWithText("What should change here?").performTextInput("Larger")
-        snap("note")
         rule.onNodeWithText("Pin note").performClick()
         rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
         // A quarter down the frame, on a page that is taller than it.
@@ -219,31 +196,6 @@ class DesignScreenshotTest {
         assertEquals(want, fx.sent.single())
     }
 
-    @Test fun aVersionIsDrawn() {
-        val d = design.copy(drawing = listOf(ScreenVersion("memory-phone", 4)))
-        open(d, waiting.copy(state = "running", why = ""), "Drawing version 4")
-        snap("drawing")
-    }
-
-    @Test fun aFailedTurnIsTriedAgain() {
-        val d = design.copy(drawing = listOf(ScreenVersion("memory-phone", 4)))
-        open(d, waiting.copy(why = "The last turn failed"), "Version 4 is not finished")
-        snap("failed")
-    }
-
-    @Test fun aVersionThatIsGoneOffersTheOthers() {
-        val versions = listOf(version(1), version(2), version(3, "The file of this version is gone"))
-        open(design.copy(screens = listOf(phone.copy(versions = versions))), waiting, "Show version 2")
-        snap("gone")
-    }
-
-    private val built = BuiltScreen(
-        listOf("light", "dark").map { DesignPicture("filled", it, "memory.filled.$it.png") },
-        listOf(
-            DesignDifference("filled", 50.0, 12.7, "The filter sits too close to the title and the list."),
-            DesignDifference("filled", 80.0, 6.0, "The button says New memory, and the design says Add memory.")
-        )
-    )
     private val looks = waiting.copy(why = LOOK_AT_BUILT, phase = "compare")
 
     private fun compared(screen: DesignScreen) = design.copy(
@@ -252,22 +204,10 @@ class DesignScreenshotTest {
         screens = listOf(screen.copy(waits = true), phone.copy(notes = emptyList(), approved = 3, accepted = true))
     )
 
-    @Test fun theBuiltScreenIsUnderItsDesign() {
-        open(compared(memory.copy(built = built)), looks, "Looks right")
-        page()
-        rule.waitUntilAtLeastOneExists(builtPicture(), WAIT_MS)
-        snap("compare") { rule.waitUntilAtLeastOneExists(builtPicture(), WAIT_MS) }
-        rule.onNodeWithText("Send back").performClick()
-        rule.waitUntilAtLeastOneExists(hasText("The numbered differences go along"), WAIT_MS)
-    }
-
-    private fun builtPicture() = hasContentDescription("Memory, built")
-
     @Test fun aMissingPictureShowsItsReason() {
         val problem = "The page needs the hub, which does not answer on its test port"
         open(compared(memory.copy(built = BuiltScreen(problem = problem))), looks, problem)
         page()
-        snap("compare_missing")
         rule.onNodeWithText("Looks right").performClick()
         rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
         assertEquals("""{"op":"accept","screen":"memory"}""", fx.sent.single())

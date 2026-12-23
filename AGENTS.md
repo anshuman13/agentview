@@ -32,8 +32,7 @@ model. Read the doc for the area before searching the code (Docs, at the end).
   `docs/macs.md`), not in Chrome.
 - Desktop pictures come only from `bun scripts/shots.ts <screen>... [--steps "..."] [--before <commit>]`: one contact sheet
   in light and dark within seconds. Look at it once per change; no own scripts, sleeps or guessed click points.
-- Phone pictures come only from Roborazzi (`docs/macs.md`, Android checks). The emulator is for gestures, the keyboard and
-  system dialogs.
+- Phone pictures come from the emulator (`docs/macs.md`, Android checks). No test compares pictures.
 - A check never writes to the live server or hub and never leaves a chat on it: use unit tests, the stub (`scripts/stub/`) or the
   emulator's readonly mode.
 

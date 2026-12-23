@@ -1,19 +1,6 @@
 package no.pradhan.agentview.nativeapp.chat
 
 import android.app.Application
-import androidx.compose.foundation.IndicationNodeFactory
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.interaction.InteractionSource
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LocalRippleConfiguration
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.node.DelegatableNode
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -32,7 +19,6 @@ import no.pradhan.agentview.nativeapp.net.QueueHeld
 import no.pradhan.agentview.nativeapp.net.ServerMessage
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.TurnTokens
-import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
 import org.robolectric.RuntimeEnvironment
 import java.net.InetSocketAddress
 import java.net.URI
@@ -118,27 +104,6 @@ class ChatFixture(
         server.stop(0)
         AppState.readOnly = false
     }
-}
-
-class ChatHost(private val hub: Hub, private val onBack: (() -> Unit)? = null) {
-    var theme by mutableStateOf("light")
-
-    // Without ripples: one still fading when the image is taken differs from run to run.
-    @OptIn(ExperimentalMaterial3Api::class)
-    @Composable
-    fun Content() = AgentViewTheme(theme) {
-        CompositionLocalProvider(LocalIndication provides NoRipple, LocalRippleConfiguration provides null) {
-            Surface {
-                ChatScreen(hub, {}, onBack)
-            }
-        }
-    }
-}
-
-private object NoRipple : IndicationNodeFactory {
-    override fun create(interactionSource: InteractionSource): DelegatableNode = object : Modifier.Node() {}
-    override fun equals(other: Any?) = other === this
-    override fun hashCode() = 0
 }
 
 // Events at fixed offsets from now, so day dividers and reply times read the same on every run.
