@@ -4,10 +4,11 @@ import type { AgentSession } from '../session/session.js';
 import { busy, busyWhy } from './restore/restore.js';
 import { codeHash } from './hash.js';
 import { lastActive } from './summary.js';
-import { closeChat } from './chats.js';
+import { closeChat, tidyTrees } from './chats.js';
 import { runs, summaryOf } from './listing.js';
 import { saveAndExit } from './restore/persist.js';
 import { notice, post } from '../integrations/notify.js';
+import { log } from '../log.js';
 import { apis, broadcast, hub, live, viewers } from './state.js';
 import type { RestartWait } from '../../../shared/protocol.js';
 
@@ -35,7 +36,10 @@ export const busyList = (): RestartWait[] =>
     return why ? [{ id: chat.id, title: summaryOf(chat).title, why }] : [];
   });
 
+const TIDY_MS = 10 * 60_000;
+
 export function sweepIdle() {
+  setInterval(() => void tidyTrees().catch((err) => log('worktree', 'tidy failed', err)), TIDY_MS);
   let orphaned = 0;
   setInterval(() => {
     for (const { chat } of live.values()) if (idle(chat) && Date.now() - lastActive(chat) > IDLE_MS) closeChat(chat);

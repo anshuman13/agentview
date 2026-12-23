@@ -2,7 +2,7 @@ import type { ClientMessage } from '../../../shared/protocol.js';
 import { errText } from '../../../shared/util.js';
 import type { AgentSession } from '../session/session.js';
 import { parseBuild, parsePause } from '../../../shared/build/build.js';
-import { subtask } from './chats.js';
+import { buildApart, subtask } from './chats.js';
 import { parseSubtask } from '../session/commands.js';
 import { randomUUID } from 'node:crypto';
 
@@ -37,6 +37,7 @@ function ownCommand(chat: AgentSession, text: string, id: string | undefined, vo
   }
   if (/^approve\b/i.test(text.trim()) && chat.build.designActs.typedApproval(text, id)) return true;
   const build = parseBuild(text);
+  if (build && build !== 'usage' && buildApart(chat, text, build, id ?? randomUUID())) return true;
   if (build) chat.build.start(text, build, id);
   return Boolean(build);
 }

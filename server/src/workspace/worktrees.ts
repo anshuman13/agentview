@@ -12,9 +12,10 @@ import { cached } from '../cached.js';
 
 const paseoMissing = (err: unknown) =>
   (err as { code?: string }).code === 'ENOENT' ||
-  /Executable not found|paseo is not installed/.test((err as Error)?.message ?? '');
+  /Executable not found|paseo is not (installed|running)|DAEMON_NOT_RUNNING/.test((err as Error)?.message ?? '');
 const notInstalled = (err: unknown): never => {
-  throw paseoMissing(err) ? new Error('paseo is not installed') : err;
+  if (!paseoMissing(err)) throw err;
+  throw new Error(`paseo is not ${/not running|NOT_RUNNING/i.test(String(err)) ? 'running' : 'installed'}`);
 };
 const paseo = (args: string[], timeout: number) => run('paseo', args, { timeout });
 const git = async (cwd: string, ...args: string[]) => (await gitIn(cwd, args)).trim();
@@ -272,6 +273,56 @@ async function isMerged(cwd: string, branch: string) {
     .every((l) => ours.has(l));
 }
 
+// Removes a chat's worktree and branch once everything in it is on the default branch, or its pull request has merged.
+// git itself refuses one with uncommitted files, and an unmerged one stays. True when it is gone.
+export async function removeMergedTree(repo: string, dir: string) {
+  if ((await safeGit(dir, ['status', '--porcelain'])).trim()) return false;
+  const branch = (await safeGit(dir, ['rev-parse', '--abbrev-ref', 'HEAD'])).trim();
+  if (branch === 'HEAD' || !((await onDefault(dir)) || (await mergedPr(dir)))) return false;
+  await removeTree(repo, dir);
+  await safeGit(repo, ['branch', '-D', branch]).catch(() => {
+    /* Paseo may have removed the branch */
+  });
+  return true;
+}
+
+const removeTree = async (repo: string, dir: string) => {
+  const id = (await paseoSpaces()).find((w) => w.cwd === dir)?.id;
+  if (id) await paseo(['workspace', 'archive', id], 60_000);
+  else await safeGit(repo, ['worktree', 'remove', dir]);
+};
+
+// Removes the worktree of a chat the user deleted. Uncommitted files are committed to its branch first, and a branch that
+// is not merged stays: its name comes back.
+export async function removeDeletedTree(repo: string, dir: string, fallback: string) {
+  if (await removeMergedTree(repo, dir)) return undefined;
+  let branch = (await safeGit(dir, ['rev-parse', '--abbrev-ref', 'HEAD'])).trim();
+  if (branch === 'HEAD') {
+    branch = fallback;
+    await safeGit(dir, ['switch', '-q', '-c', branch]);
+  }
+  if ((await safeGit(dir, ['status', '--porcelain'])).trim()) {
+    await safeGit(dir, ['add', '-A']);
+    await safeGit(dir, ['-c', 'commit.gpgSign=false', 'commit', '-q', '-m', 'Keep uncommitted work of a deleted chat']);
+  }
+  await removeTree(repo, dir);
+  return branch;
+}
+
+// Whether HEAD is on the default branch, as the remote or this Mac has it.
+export async function onDefault(dir: string) {
+  const base = await defaultBase(dir, undefined, 'main');
+  for (const ref of new Set([base, `refs/heads/${base.replace(/^origin\//, '')}`]))
+    if (
+      await safeGit(dir, ['merge-base', '--is-ancestor', 'HEAD', ref]).then(
+        () => true,
+        () => false,
+      )
+    )
+      return true;
+  return false;
+}
+
 // Removes a helper's worktree and branch once its commits are on the checkout. git refuses one with uncommitted or untracked files.
 export async function removeMergedHelper(cwd: string, w: { path: string; branch: string }) {
   if (!w.path.includes(`${path.sep}.claude${path.sep}worktrees${path.sep}`) || !existsSync(w.path)) return false;
@@ -291,13 +342,13 @@ async function paseoProjects() {
 }
 
 async function worktreeBase(repo: string) {
-  if (!(await paseoProjects()).some((p) => p.path === repo)) throw new Error('This repo is not a Paseo project');
   return (await defaultBase(repo)).replace(/^origin\//, '');
 }
 
-export async function createWorktree(repo: string, branch: string) {
+export async function createWorktree(repo: string, branch: string, from?: string) {
   if (branch.startsWith('-') || !/^[\w./-]+$/.test(branch)) throw new Error('Invalid branch name');
-  const base = await worktreeBase(repo);
+  if (!(await paseoProjects()).some((p) => p.path === repo)) throw new Error('This repo is not a Paseo project');
+  const base = from ?? (await worktreeBase(repo));
   await git(repo, 'check-ref-format', '--branch', branch).catch(() => {
     throw new Error(`Invalid branch name: ${branch}`);
   });

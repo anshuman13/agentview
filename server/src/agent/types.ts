@@ -1,5 +1,6 @@
 import type { McpServerDef } from '../integrations/mcpClient.js';
 import type { UnattendedLimits } from '../settings.js';
+import type { ChatTree } from '../workspace/chatTree.js';
 import type { TurnTokens } from '../../../shared/usage/prices.js';
 import type { RawUsage, UsageKey } from '../usage/store.js';
 import type {
@@ -92,6 +93,8 @@ export interface AgentDriver {
   // Folders the agent may use besides the chat folder; only drivers with the addDir capability have them.
   readonly dirs?: string[];
   setDirs?(dirs: string[]): void;
+  // The chat's worktree was made while the agent runs.
+  treeMade?(): void;
   // On for a chat with an open build run: fewer tools and settings, so each task starts with a small context.
   setLean?(on: boolean): void;
   // Why a build cannot start on this chat, checked before its first step.
@@ -147,6 +150,8 @@ export interface AgentHost {
   setSession(patch: Partial<SessionInfo>): void;
   noteFile(rel: string, source: 'tool' | 'watcher'): void;
   captureEdit(file: string): void;
+  // The chat's own git worktree; none for a chat that works in its folder.
+  tree?: ChatTree | null;
   canUseTool(toolName: string, input: Record<string, unknown>, opts: AskOptions): Promise<PermissionDecision>;
   ask(toolName: string, input: Record<string, unknown>, opts: AskOptions): Promise<PermissionDecision>;
   // `byTask`: a background task that ended started it, not a message.

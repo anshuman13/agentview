@@ -24,6 +24,8 @@ const shell = z.strictObject({
 const commit = z.strictObject({ message: z.string().regex(/^\w[\w ,.:()'-]{0,49}$/) });
 const status = z.strictObject(statusTool.schema).omit({ agent: true });
 const mcpName = 'mcp__workspace__read';
+const WRITES = new Set(['Edit', 'Commit']);
+const SPEC_EDIT = /"file_path"\s*:\s*"\.(?:mekk|agentview)\//;
 const failed = (text: string) => ({ text, isError: true });
 const success = (text: string) => ({ text, isError: false });
 
@@ -34,7 +36,19 @@ function toolPath(name: string, input: Record<string, string>) {
 }
 export function routerTools(host: AgentHost, deadline = 60000): RouterTools {
   const cwd = host.cwd;
-  const run = workspace(cwd);
+  let at = '';
+  let runAt: ReturnType<typeof workspace> | undefined;
+  const folder = () => host.tree?.folder ?? cwd;
+  // The chat's worktree once it has one; specs stay in the main checkout.
+  const run: ReturnType<typeof workspace> = (op, path, ...rest) => {
+    const shared = host.tree && /^\.(?:mekk|agentview)\//.test(path) && host.tree.linked.length;
+    if (shared && host.tree) return workspace(host.tree.repo)(op, path, ...rest);
+    if (!runAt || at !== folder()) {
+      at = folder();
+      runAt = workspace(at);
+    }
+    return runAt(op, path, ...rest);
+  };
   async function configured(signal: AbortSignal) {
     try {
       const config = JSON.parse(await run('read', '.mcp.json', signal));
@@ -110,7 +124,7 @@ export function routerTools(host: AgentHost, deadline = 60000): RouterTools {
       return success(
         await run('edit', path, signal, { stamp, old_string: input.old_string, new_string: input.new_string }),
       );
-    if (name === 'Commit') return success(await gitCommit(cwd, input.message, signal));
+    if (name === 'Commit') return success(await gitCommit(folder(), input.message, signal));
     if (name === 'Bash') return success(await run(path ? 'lines' : 'pwd', path, signal));
     return mcpRead(id, input, signal);
   }
@@ -136,6 +150,8 @@ export function routerTools(host: AgentHost, deadline = 60000): RouterTools {
       } else if (definitions.delete(mcpName)) schemas.pop();
     },
     async run(call, parent) {
+      // Before the deadline starts, since a big repo's worktree can take longer.
+      if (WRITES.has(call.function.name) && !SPEC_EDIT.test(call.function.arguments)) await host.tree?.ensure();
       const signal = AbortSignal.any([parent, AbortSignal.timeout(deadline)]);
       try {
         signal.throwIfAborted();

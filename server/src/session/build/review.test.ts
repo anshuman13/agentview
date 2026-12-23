@@ -34,6 +34,7 @@ describe('Review undo of a created file', () => {
     const said: string[] = [];
     const s = {
       cwd,
+      codeDir: cwd,
       state: { session: { review: true } },
       pushEvent: (e: ReviewEvent) => events.push(e),
       eventById: (id: string) => events.find((e) => e.id === id),
@@ -61,6 +62,7 @@ describe('Review of a large change', () => {
     const events: ReviewEvent[] = [];
     const s = {
       cwd,
+      codeDir: cwd,
       state: { session: { review: true } },
       pushEvent: (e: ReviewEvent) => events.push(e),
     } as unknown as AgentSession;

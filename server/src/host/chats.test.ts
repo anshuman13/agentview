@@ -62,6 +62,7 @@ const { CodexDriver } = await import('../agent/codex/driver.js');
 const { markLimited } = await import('../agent/claude/accounts.js');
 const { jobRepo } = await import('../workspace/testRepo.js');
 const { buildChat, chatTool, createChat, jobChat, newInFolder, reviewJob, subtask } = await import('./chats.js');
+const { command } = await import('./commands.js');
 await import('../session/session.js');
 const { PROJECT, live } = await import('./state.js');
 
@@ -197,6 +198,54 @@ describe('buildChat', () => {
     );
     expect(live.size).toBe(before);
     saveSample('codex', {}, Date.now() + 1);
+  });
+});
+
+describe('a worktree per chat', () => {
+  const make = () => {
+    const fx = jobRepo();
+    process.env.AGENTVIEW_ROOTS = fx.root;
+    return fx;
+  };
+  afterAll(() => {
+    delete process.env.AGENTVIEW_ROOTS;
+  });
+  const until = async (ok: () => boolean) => {
+    for (let i = 0; i < 400 && !ok(); i++) await new Promise((r) => setTimeout(r, 10));
+    expect(ok()).toBe(true);
+  };
+
+  it('is for new chats in a git project, not for one from before, a job or a chat in a worktree', async () => {
+    const { repo, dir } = make();
+    const chat = await createChat(repo, undefined, 'Fix the till');
+    expect(chat.tree?.repo).toBe(repo);
+    expect(chat.tree?.dir).toBeUndefined();
+    expect((await createChat(repo, 'from-before')).tree).toBeNull();
+    expect((await createChat(repo, undefined, '', false, undefined, true)).tree).toBeNull();
+    expect((await createChat(dir)).tree).toBeNull();
+    // Its worktree is where its files are, also after a restart.
+    chat.setSession({ sessionId: 'tree-1' });
+    const made = must((await chat.tree?.ensure()) ?? undefined);
+    expect(chat.codeDir).toBe(made);
+    await new Promise((r) => setTimeout(r, 50));
+    expect((await createChat(repo, 'tree-1')).codeDir).toBe(made);
+    await until(() => chat.state.session.tree?.branch.startsWith('chat/fix-the-till') ?? false);
+  });
+
+  it('starts a build in its own worktree, also when it is typed in a chat', async () => {
+    const { repo } = make();
+    const id = await newInFolder({ op: 'new', cwd: repo, from: '', text: '/build Add a till page' });
+    expect(chatOf(id).cwd).toContain('/.tries/repo-add-a-till-page');
+    expect(mocks.runs.buildFor(id)?.cwd).toBe(chatOf(id).cwd);
+
+    const chat = await createChat(repo, undefined, 'Talk');
+    const before = new Set(live.keys());
+    command(chat, { type: 'prompt', text: '/build Print labels' });
+    await until(() => live.size > before.size && chat.state.events.some((e) => e.kind === 'system'));
+    const copy = chatOf(must([...live.keys()].find((k) => !before.has(k))));
+    expect(copy.cwd).toContain('/.tries/repo-print-labels');
+    expect(mocks.runs.buildFor(chat.id)).toBeUndefined();
+    expect(mocks.runs.buildFor(copy.id)).toBeDefined();
   });
 });
 

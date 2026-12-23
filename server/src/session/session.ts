@@ -40,6 +40,7 @@ import { Turn } from './turn.js';
 import { UsageLimit } from './usageLimit.js';
 import { Wakeups } from './wakeups.js';
 import { codeDirAfterEdit } from '../workspace/codeDir.js';
+import { linkedTree, treeInfo, type ChatTree } from '../workspace/chatTree.js';
 
 export const READ_ONLY = "This chat's folder no longer exists, so it is read-only.";
 // The tools whose call carries a review's findings.
@@ -64,6 +65,7 @@ export class AgentSession implements AgentHost {
   created = Date.now();
   state: ServerState;
   failed = false;
+  tree: ChatTree | null = null;
   // The host replaces this with the one it saves; a chat without a host keeps its runs in memory.
   runs = new Runs();
   // The host sets the provider registry's lookups, which a session must not import.
@@ -256,8 +258,14 @@ export class AgentSession implements AgentHost {
     };
     if ('sessionId' in patch || 'account' in patch || 'provider' in patch) this.setResumeCommand();
     if (patch.sessionId) this.runs.bind(this.id, patch.sessionId);
-    if (wasRunning && patch.running === false) this.driver.settled();
+    if (wasRunning && patch.running === false) this.settled();
+    if (patch.sessionId) this.tree?.save();
     this.sendSession(patch);
+  }
+
+  private settled() {
+    this.driver.settled();
+    void this.readTree();
   }
 
   private sendSession(patch: Partial<SessionInfo>) {
@@ -274,13 +282,29 @@ export class AgentSession implements AgentHost {
     });
   }
 
+  // The chat's worktree was made or removed: the code pane, the file routes and the agent follow.
+  treeChanged() {
+    const { tree } = this;
+    if (!tree) return;
+    if (!tree.own) this.setSession({ workDir: tree.folder ?? null });
+    if (tree.dir) this.driver.treeMade?.();
+    void this.readTree();
+  }
+
+  async readTree() {
+    const linked = this.tree?.dir ?? this.state.session.workDir;
+    const tree = await treeInfo(this.codeDir, !linked && !(await linkedTree(this.cwd)));
+    if (!this.closed && JSON.stringify(tree) !== JSON.stringify(this.state.session.tree ?? null))
+      this.setSession({ tree });
+  }
+
   get codeDir() {
     return this.state.session.workDir ?? this.cwd;
   }
 
   noteFile(fromCwd: string, source: 'tool' | 'watcher') {
     const abs = path.resolve(this.cwd, fromCwd);
-    if (source === 'tool') {
+    if (source === 'tool' && !this.tree?.dir) {
       const now = this.state.session.workDir ?? undefined;
       const workDir = codeDirAfterEdit(abs, this.cwd, now);
       if (workDir !== now) this.setSession({ workDir: workDir ?? null });

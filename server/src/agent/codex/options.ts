@@ -12,8 +12,8 @@ export const agentviewServer = (chatId: string) => ({
   env: { AGENTVIEW_CHAT: chatId, AGENTVIEW_HOST_SOCK: SOCK },
 });
 
-export const threadParams = (chatId: string, cwd: string) => ({
-  developerInstructions: [TOOL_INSTRUCTIONS, preferencesText(cwd)].filter(Boolean).join(' '),
+export const threadParams = (chatId: string, cwd: string, rules?: string) => ({
+  developerInstructions: [TOOL_INSTRUCTIONS, preferencesText(cwd), rules].filter(Boolean).join(' '),
   config: {
     project_doc_fallback_filenames: ['CLAUDE.md'],
     'tools.update_plan': { enabled: true },

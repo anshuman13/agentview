@@ -5,12 +5,23 @@ import { OutputBuffer } from './outputBuffer.js';
 
 const MAX = 200_000;
 const TERM_GONE = 4404;
-type Term = { id: string; chat: string; name: string; proc: Bun.Subprocess; out: OutputBuffer; socks: Set<Peer> };
+type Term = {
+  id: string;
+  chat: string;
+  cwd: string;
+  name: string;
+  proc: Bun.Subprocess;
+  out: OutputBuffer;
+  socks: Set<Peer>;
+};
 const terms = new Map<string, Term>();
 let seq = 0;
 
-export const listTerminals = (chat: string) =>
-  [...terms.values()].filter((t) => t.chat === chat).map(({ id, name }) => ({ id, name }));
+// `dir` is where the chat works now: a terminal opened before it got its worktree says which folder it is in.
+export const listTerminals = (chat: string, dir?: string) =>
+  [...terms.values()]
+    .filter((t) => t.chat === chat)
+    .map(({ id, name, cwd }) => ({ id, name: dir && cwd !== dir ? `${name} · ${path.basename(cwd)}` : name }));
 
 export function createTerminal(chat: string, cwd: string) {
   // biome-ignore lint/style/noProcessEnv: the user's login shell for the terminal
@@ -38,7 +49,7 @@ export function createTerminal(chat: string, cwd: string) {
       },
     },
   });
-  const t: Term = { id, chat, name: label(n), proc, out, socks };
+  const t: Term = { id, chat, cwd, name: label(n), proc, out, socks };
   void t.proc.exited.then(() => {
     t.out.dispose();
     terms.delete(t.id);

@@ -25,6 +25,8 @@ import { openRouterEnv, type OpenRouterSettings } from './openrouter.js';
 export const STATUS_REMINDER =
   'You have not called mcp__agentview__set_status for a while, so the user sees no progress. Call it now with what you are doing, what is done and the next steps.';
 
+const TREE_S = 330;
+
 const CHROME =
   "For anything in a web browser, use the Claude in Chrome tools. They drive the user's own Chrome, where the user is logged in to work sites, and the user watches that tab in Mekk.";
 
@@ -98,6 +100,8 @@ export function agentOptions(o: {
   beforeEdit: HookCallback;
   beforeStatus: HookCallback;
   beforeBash: HookCallback;
+  beforeSearch: HookCallback;
+  treeRules?: string;
   onSubagentStart: HookCallback;
   beforeTool: HookCallback;
   afterTool: HookCallback;
@@ -120,7 +124,7 @@ export function agentOptions(o: {
     systemPrompt: {
       type: 'preset',
       preset: 'claude_code',
-      append: [LEAN_STATUS, WRITING_RULES, repoInstructions(o.cwd)].join('\n\n'),
+      append: [LEAN_STATUS, WRITING_RULES, ...(o.treeRules ? [o.treeRules] : []), repoInstructions(o.cwd)].join('\n\n'),
     },
     settingSources: [],
     allowedTools: ['mcp__agentview__set_status'],
@@ -144,6 +148,7 @@ function agentFullOptions(o: Parameters<typeof agentOptions>[0]): Options {
       append: [
         TOOL_INSTRUCTIONS,
         ...(o.preferences ? [o.preferences] : []),
+        ...(o.treeRules ? [o.treeRules] : []),
         ...(o.unattended ? [] : [RUN_CODE_RULES, CHROME, ...(ownProfile() ? [OWN_CHROME] : [])]),
       ].join(' '),
     },
@@ -185,9 +190,11 @@ function agentFullOptions(o: Parameters<typeof agentOptions>[0]): Options {
     hooks: {
       PreToolUse: [
         { matcher: 'Agent|Task', hooks: [o.beforeAgent] },
-        { matcher: EDIT_TOOLS.join('|'), hooks: [o.beforeEdit] },
+        { matcher: EDIT_TOOLS.join('|'), hooks: [o.beforeEdit], timeout: TREE_S },
         { matcher: 'mcp__agentview__set_status', hooks: [o.beforeStatus] },
-        { matcher: 'Bash', hooks: [o.beforeBash] },
+        // Making a worktree in a big repo can take minutes.
+        { matcher: 'Bash', hooks: [o.beforeBash], timeout: TREE_S },
+        { matcher: 'Grep|Glob', hooks: [o.beforeSearch] },
         ...(o.unattended
           ? [{ matcher: 'WebFetch|ListMcpResourcesTool|ReadMcpResourceTool|mcp__.*', hooks: [o.beforeTool] }]
           : []),

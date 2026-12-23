@@ -283,15 +283,17 @@ export class ClaudeDriver implements AgentDriver {
     const unattended = this.unattended ? claudeRules(this.cwd, unattendedLimits(loadSettings().unattended)) : undefined;
     const options = agentOptions({
       cwd: this.cwd,
-      dirs: this.dirs,
+      dirs: this.workDirs,
+      treeRules: this.host.tree?.rules(),
       resume: this.resume,
       host: this.host,
       chat: () => this.state.session.sessionId,
       canUseTool: (toolName, input, opts) => this.host.canUseTool(toolName, input, opts) as Promise<PermissionResult>,
       beforeAgent: (input, _id, { signal }) => this.toolHooks.beforeAgent(input, signal),
-      beforeEdit: async (input) => this.toolHooks.beforeEdit(input, unattended),
+      beforeEdit: (input) => this.toolHooks.beforeEdit(input, unattended),
       beforeStatus: async (input) => this.toolHooks.beforeStatus(input),
-      beforeBash: async (input) => this.toolHooks.beforeBash(input),
+      beforeBash: (input) => this.toolHooks.beforeBash(input),
+      beforeSearch: async (input) => this.toolHooks.beforeSearch(input),
       onSubagentStart: async (input) => this.toolHooks.onSubagentStart(input),
       beforeTool: async (input) => (unattended ? this.toolHooks.beforeTool(input, unattended) : {}),
       afterTool: async (input) => this.toolHooks.afterTool(input),
@@ -398,6 +400,18 @@ export class ClaudeDriver implements AgentDriver {
     this.host.restarted('Claude restarted to change its folders');
   }
 
+  private get workDirs() {
+    const dir = this.host.tree?.dir;
+    return dir ? [...this.dirs, dir] : this.dirs;
+  }
+
+  // The chat's worktree was just made, so the running CLI may write there without asking.
+  treeMade() {
+    void this.q
+      ?.applyFlagSettings({ permissions: { allow: this.allowed, additionalDirectories: this.workDirs } })
+      .catch(keepCurrent);
+  }
+
   async setOutputStyle(style: string) {
     this.start();
     await this.q?.applyFlagSettings({ outputStyle: style });
@@ -418,7 +432,7 @@ export class ClaudeDriver implements AgentDriver {
     this.start();
     if (known) return false;
     this.allowed = [...this.allowed, rule];
-    await this.q?.applyFlagSettings({ permissions: { allow: this.allowed } });
+    await this.q?.applyFlagSettings({ permissions: { allow: this.allowed, additionalDirectories: this.workDirs } });
     return true;
   }
 

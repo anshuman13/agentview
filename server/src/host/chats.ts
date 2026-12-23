@@ -10,11 +10,21 @@ import { groupOf, latestOf, linkSubChat, rootOf } from '../agent/subChats.js';
 import { linkSide, linkSpawned, spawnedOf } from '../agent/spawned.js';
 import { linkBuild } from '../board/link.js';
 import { UNATTENDED_INSTRUCTION } from '../session/prompts.js';
-import { hasWork } from '../workspace/git.js';
+import { hasWork, safeGit } from '../workspace/git.js';
 import { runWorktree } from '../workspace/review.js';
 import { removeRunWorktree } from '../workspace/worktrees.js';
+import {
+  ChatTree,
+  ownTree,
+  reviveTree,
+  savedTree,
+  saveTree,
+  type SavedTree,
+  sweepTrees,
+  treeRepo,
+} from '../workspace/chatTree.js';
 import { errText } from '../../../shared/util.js';
-import { BUILD_CAP_PCT, parseBuild } from '../../../shared/build/build.js';
+import { BUILD_CAP_PCT, parseBuild, type BuildArgs } from '../../../shared/build/build.js';
 import { latestSample } from '../usage/store.js';
 import { log } from '../log.js';
 import { loadSettings } from '../settings.js';
@@ -79,6 +89,45 @@ function listedChanged(chat: AgentSession) {
   return true;
 }
 
+// A new chat in a git project gets a worktree of its own; a chat from before that has nothing saved and stays where it is.
+async function giveTree(chat: AgentSession, resume: string | undefined, fork: boolean, given?: SavedTree) {
+  const saved = given ?? (fork ? undefined : savedTree(resume));
+  const repo = saved || (resume && !fork) || chat.driver.unattended ? null : await treeRepo(chat.cwd);
+  const from = saved ?? (repo ? { repo } : null);
+  if (from)
+    chat.tree = new ChatTree(from, chat.cwd, {
+      title: () => chat.title || summaryOf(chat).title,
+      sessionId: () => chat.state.session.sessionId,
+      changed: () => {
+        chat.treeChanged();
+        watchTree(chat);
+      },
+      failed: (text) => chat.system(text, true),
+    });
+  if (chat.tree?.folder && !chat.tree.own) chat.state.session.workDir = chat.tree.folder;
+}
+
+// The files of the chat's worktree are watched in place of the shared folder's.
+function watchTree(chat: AgentSession) {
+  const open = live.get(chat.id);
+  if (!open) return;
+  open.watcher.close();
+  const dir = chat.codeDir;
+  open.watcher = watchFiles(dir, (rel) => chat.noteFile(path.join(dir, rel), 'watcher'));
+}
+
+// Removes the worktrees whose work is merged, once their chat has been quiet for a while.
+const QUIET_MS = 30 * 60_000;
+export async function tidyTrees(now = Date.now()) {
+  const open = [...live.values()].map((l) => l.chat).filter((c) => c.tree?.dir);
+  const quiet = (c: AgentSession) =>
+    !c.tree?.own && !c.state.session.running && !c.state.pending.length && now - lastActive(c) > QUIET_MS;
+  for (const chat of open.filter(quiet))
+    await chat.tree?.tidy().catch((err) => log('worktree', `could not tidy the worktree of ${chat.id}`, err));
+  const used = open.map((c) => c.tree?.dir);
+  await sweepTrees((dir) => used.includes(dir));
+}
+
 const unattendedSession = (sessionId?: string) => Boolean(runs.jobOfSession(sessionId));
 
 export async function createChat(
@@ -90,6 +139,7 @@ export async function createChat(
   unattended = unattendedSession(resume),
   account?: Account,
   inherited?: AgentRuntime,
+  tree?: SavedTree,
 ) {
   // The account a chat starts on depends on the limit marks, so a wrong one is cleared first.
   const route = resolveRoute(resume, choice ?? (resume ? undefined : loadSettings().defaultProvider), inherited);
@@ -99,6 +149,7 @@ export async function createChat(
   const chat = new AgentSession(cwd, p.driver(cwd, resume, fork, unattended, account), resume ?? null);
   chat.state.session.runtime = route.runtime;
   const gone = !(await isDir(cwd));
+  if (!gone) await giveTree(chat, resume, fork, tree);
   if (gone) chat.state.session.readOnly = true;
   chat.runs = runs;
   chat.transcriptPath = transcriptPath;
@@ -126,8 +177,12 @@ export async function createChat(
   await chat.loadHistory();
   chat.onMessage((m) => onChatMessage(chat, m));
   if (!resume || fork) chat.start();
-  const watcher = gone ? { close: () => undefined } : watchFiles(cwd, (rel) => chat.noteFile(rel, 'watcher'));
+  const watched = chat.codeDir;
+  const watcher = gone
+    ? { close: () => undefined }
+    : watchFiles(watched, (rel) => chat.noteFile(path.join(watched, rel), 'watcher'));
   live.set(chat.id, { chat, watcher });
+  if (!gone) void chat.readTree();
   broadcastLive();
   return chat;
 }
@@ -171,7 +226,10 @@ async function resumeSaved(sessionId: string) {
   const info = await savedChat(sessionId);
   if (!info) throw new Error('Session not found');
   if (!info.cwd) throw new Error('This session has no folder recorded, so it cannot be resumed');
-  const dir = path.resolve(info.cwd);
+  const tree = savedTree(sessionId);
+  if (tree) await reviveTree(tree).catch((err) => log('worktree', 'could not put back a worktree', err));
+  // A forked transcript still names the folder it was copied from.
+  const dir = path.resolve((tree?.own && tree.dir) || info.cwd);
   // A chat whose folder is gone opens read-only, so its transcript stays readable.
   if ((await isDir(dir)) && dir !== PROJECT && !allowedFolder(dir))
     throw new Error(`Not a workspace folder: ${info.cwd}`);
@@ -191,11 +249,12 @@ export async function newChat(
   choice?: Provider,
   account?: Account,
   inherited?: AgentRuntime,
+  tree?: SavedTree,
 ) {
   const dir = path.resolve(cwd);
   if (dir !== from?.cwd && dir !== PROJECT && !allowedFolder(dir)) throw new Error(`Not a workspace folder: ${dir}`);
   if (!(await isDir(dir))) throw new Error(`Folder no longer exists: ${dir}`);
-  if (!fork) return createChat(dir, undefined, '', false, choice, undefined, account, inherited);
+  if (!fork) return createChat(dir, undefined, '', false, choice, undefined, account, inherited, tree);
   // A side chat starts untitled, so its first question names it.
   const chat = await createChat(dir, fork, '', true, choice);
   chat.titleFrom = chat.state.events.length;
@@ -218,11 +277,63 @@ export async function newInFolder(req: NewRequest) {
 
 async function startIn(req: NewRequest) {
   const from = live.get(req.from)?.chat;
+  const build = req.text && !req.fork && !req.upTo ? parseBuild(req.text) : null;
+  if (req.text && build && build !== 'usage') return startBuildIn(req, req.text, build);
   const chat = req.upTo && from ? await forkFrom(from, req.upTo) : await newChat(req.cwd, from, req.fork, req.provider);
   if (chat.state.session.runtime === 'openrouter-native' && req.model !== undefined) await chat.setModel(req.model);
   else applyInitialModel(chat, req.model);
   if (req.text) chat.prompt(req.text, req.id).catch((err) => chat.system(`Not sent: ${errText(err)}`, true));
   return chat.id;
+}
+
+// A build edits from its first task and its helpers branch from its folder, so it runs in a worktree from the start.
+async function startBuildIn(req: NewRequest, text: string, args: BuildArgs) {
+  const tree = await ownTree(req.cwd, args.spec ? path.basename(args.spec, '.md') : args.request);
+  const from = live.get(req.from)?.chat;
+  const chat = await newChat(tree?.cwd ?? req.cwd, from, undefined, req.provider, undefined, undefined, tree?.saved);
+  if (chat.state.session.runtime === 'openrouter-native' && req.model !== undefined) await chat.setModel(req.model);
+  else applyInitialModel(chat, req.model);
+  chat.build.start(text, args, req.id);
+  return chat.id;
+}
+
+// /build typed in a chat that works in the shared folder's worktree scheme: the build goes on in a copy of the chat that
+// runs in a worktree of its own. False when this chat runs the build itself.
+export function buildApart(chat: AgentSession, text: string, args: BuildArgs, id: string) {
+  if (!chat.tree || chat.tree.own || runs.buildFor(chat.id)) return false;
+  chat.pushEvent({ id, kind: 'user', text, at: Date.now() });
+  startApart(chat, text, args).then(
+    (copy) =>
+      chat.system('Started the build in a new chat', false, undefined, copy.state.session.sessionId ?? undefined),
+    (err) => chat.system(`Build not started: ${errText(err)}`, true),
+  );
+  return true;
+}
+
+async function startApart(chat: AgentSession, text: string, args: BuildArgs) {
+  const name = args.spec ? path.basename(args.spec, '.md') : firstSentence(args.request, 70);
+  const made = await ownTree(chat.cwd, name);
+  if (!made) throw new Error('this folder has no git project');
+  const parent = chat.state.session.sessionId;
+  const talked = chat.state.events.some((e) => e.kind === 'result');
+  const { provider: choice, account } = chat.driver;
+  const { runtime, model, effort } = chat.state.session;
+  let copy: AgentSession;
+  if (talked && parent && chat.driver.capabilities.forkAt && runtime !== 'openrouter-native') {
+    const sessionId = await chat.forkAt(null, name);
+    rememberProvider(sessionId, choice, runtime);
+    await saveTree(sessionId, made.saved);
+    copy = await createChat(made.cwd, sessionId, name, false, choice, undefined, account, undefined, made.saved);
+  } else copy = await createChat(made.cwd, undefined, '', false, choice, undefined, account, runtime, made.saved);
+  if (model) await copy.setModel(model);
+  if (effort) void copy.setEffort(effort);
+  if (parent) {
+    if (!copy.state.session.sessionId) pendingSpawns.set(copy.id, parent);
+    else void linkSpawned(copy.state.session.sessionId, parent);
+    copy.spawnedBy = parent;
+  }
+  copy.build.start(text, args);
+  return copy;
 }
 
 export async function forkFrom(
@@ -232,6 +343,12 @@ export async function forkFrom(
 ) {
   const sessionId = await from.forkAt(replyId, title || undefined);
   rememberProvider(sessionId, from.driver.provider, from.state.session.runtime);
+  // A fork starts from what its parent has committed, in a worktree of its own.
+  const parentDir = from.tree?.own ? undefined : from.tree?.dir;
+  const branch = parentDir && (await safeGit(parentDir, ['rev-parse', 'HEAD'])).trim();
+  const repo = await treeRepo(from.cwd);
+  const tree = repo ? { repo, ...(branch && { from: branch, old: [parentDir] }) } : undefined;
+  if (tree) await saveTree(sessionId, tree);
   const chat = await createChat(from.cwd, sessionId, title, false, from.driver.provider);
   chat.system(`Forked from ${from.title || 'this chat'}`, false, undefined, from.state.session.sessionId ?? undefined);
   return chat;
@@ -300,6 +417,12 @@ export async function prompt(
 // Build chat id -> session id of the chat that started it, until the build chat's first session id is known.
 export const pendingSpawns = new Map<string, string>();
 
+// A build that cannot start leaves no chat and no worktree.
+function dropBuild(chat: AgentSession) {
+  closeChat(chat);
+  void chat.tree?.tidy().catch((err) => log('worktree', 'could not remove an unused worktree', err));
+}
+
 // The start_build tool: a new chat in the project runs the build, so the calling chat keeps its context.
 // from is the calling chat's session id.
 export async function buildChat(cwd: string, line: string, from?: string | null) {
@@ -307,13 +430,15 @@ export async function buildChat(cwd: string, line: string, from?: string | null)
   if (!args || args === 'usage') throw new Error('Give a request or a spec');
   // The build runs on the calling chat's provider, account and effort.
   const caller = from ? bySession(from) : undefined;
+  const tree = await ownTree(cwd, args.spec ? path.basename(args.spec, '.md') : args.request);
   const chat = await newChat(
-    cwd,
+    tree?.cwd ?? cwd,
     undefined,
     undefined,
     caller?.driver.provider,
     caller?.driver.account,
     caller?.state.session.runtime,
+    tree?.saved,
   );
   if (caller?.state.session.effort) void chat.setEffort(caller.state.session.effort);
   const blocked =
@@ -321,7 +446,7 @@ export async function buildChat(cwd: string, line: string, from?: string | null)
       ? await chat.driver.buildBlocked?.()
       : 'builds are unavailable in this chat';
   if (blocked) {
-    closeChat(chat);
+    dropBuild(chat);
     throw new Error(blocked);
   }
   // A spec build over the weekly cap would end before its first task, so it is not started.
@@ -329,7 +454,7 @@ export async function buildChat(cwd: string, line: string, from?: string | null)
     ? latestSample(chat.driver.provider === 'claude' ? chat.driver.account : chat.driver.provider)?.week?.pct
     : undefined;
   if (week != null && week >= BUILD_CAP_PCT) {
-    closeChat(chat);
+    dropBuild(chat);
     throw new Error(`weekly usage is ${week}%, and builds stop at ${BUILD_CAP_PCT}%`);
   }
   if (from) {

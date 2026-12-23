@@ -44,6 +44,8 @@ import { codexContextUsage, postCompact, rolloutParts } from './context.js';
 import { threadEvents } from './transcripts.js';
 import { planUsage } from './usage.js';
 
+// The modes in which a turn can only read.
+const READ_MODES = new Set(['readOnly', 'plan', 'dontAsk']);
 const USAGE_EVERY = 10 * 60_000;
 // The rate limits are the Codex account's, so the chats share one read a minute.
 const USAGE_TTL = 60_000;
@@ -109,6 +111,7 @@ export class CodexDriver implements AgentDriver {
   // Bumped by Stop, so a prompt still waiting for the process is dropped.
   private stops = 0;
   private git: string[] | null = null;
+  private gitOf = '';
   dirs: string[];
   private steered = new Set<string>();
   private checkpoints = new Checkpoints();
@@ -207,7 +210,7 @@ export class CodexDriver implements AgentDriver {
   }
 
   private threadStart() {
-    const params = threadParams(this.host.state.session.id, this.host.cwd);
+    const params = threadParams(this.host.state.session.id, this.host.cwd, this.host.tree?.rules());
     const job = this.sandbox();
     if (job)
       return {
@@ -223,14 +226,29 @@ export class CodexDriver implements AgentDriver {
   // A sandbox policy on a turn replaces the thread's permission profile, so an unattended turn sends only its approval policy.
   private turnPolicy() {
     if (this.unattended) return { approvalPolicy: 'never' as const };
-    const { approvalPolicy, sandboxPolicy } = policyFor(this.mode, [...this.gitDirs(), ...this.dirs]);
+    const { approvalPolicy, sandboxPolicy } = policyFor(this.mode, [
+      ...this.gitDirs(),
+      ...this.dirs,
+      ...(this.host.tree?.dir ? this.host.tree.linked : []),
+    ]);
     return { approvalPolicy, sandboxPolicy };
   }
 
+  // Codex runs commands in its own sandbox and does not say beforehand what they write, so a chat that may write gets its
+  // worktree before the turn. The sandbox then keeps the shared checkout read-only.
+  private async folder() {
+    const { tree, cwd } = this.host;
+    if (!tree || tree.own) return cwd;
+    if (!READ_MODES.has(this.mode)) await tree.ensure();
+    return tree.folder ?? cwd;
+  }
+
   private gitDirs() {
-    if (this.git) return this.git;
+    const cwd = this.host.tree?.folder ?? this.host.cwd;
+    if (this.git && this.gitOf === cwd) return this.git;
+    this.gitOf = cwd;
     const r = Bun.spawnSync(['git', 'rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir'], {
-      cwd: this.host.cwd,
+      cwd,
       stderr: 'ignore',
     });
     this.git = r.success ? [...new Set(r.stdout.toString().split('\n').filter(Boolean))] : [];
@@ -288,7 +306,7 @@ export class CodexDriver implements AgentDriver {
       this.turnId = params.turn.id;
     else if (method === 'turn/completed' && params.turn?.id === this.turnId) this.turnId = null;
     else if (method === 'item/started' && params.item?.type === 'fileChange')
-      this.checkpoints.keep(this.host.cwd, params.item.changes);
+      this.checkpoints.keep(this.host.tree?.folder ?? this.host.cwd, params.item.changes);
     else if (method === 'account/rateLimits/updated')
       return this.host.setSession({ usage: planUsage(params.rateLimits) });
     try {
@@ -416,8 +434,10 @@ export class CodexDriver implements AgentDriver {
         return void (id && this.host.taken(id));
       }
       if (id) this.checkpoints.begin(id);
+      const cwd = await this.folder();
       const { turn } = await rpc.request<{ turn: { id: string } }>('turn/start', {
         threadId: this.threadId,
+        cwd,
         input,
         ...this.turnPolicy(),
         ...this.modelParams(),

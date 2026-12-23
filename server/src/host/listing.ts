@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { ChatRun, LiveChat } from '../../../shared/protocol.js';
 import type { AgentSession } from '../session/session.js';
 import { Runs, STOPPED_BY_YOU } from '../session/build/runs.js';
+import { errText } from '../../../shared/util.js';
 import { desktopActive } from '../presence.js';
 import {
   BUILD_STALL_MS,
@@ -18,6 +19,12 @@ import { unseenChat } from './seen.js';
 import { openTool, summary } from './summary.js';
 import { broadcast, hub, live, viewers } from './state.js';
 
+// A build commits without pushing. Its branch goes to the project once all of it is done.
+const LAND =
+  "The build is done. Rebase its branch onto the default branch, run the project's checks, and push the way the project's rules say: a pull request where it uses them, else to the default branch. If those rules or I said to ask before pushing, ask first.";
+const land = (chat: AgentSession) =>
+  void chat.prompt(LAND).catch((err) => chat.system(`Not sent: ${errText(err)}`, true));
+
 export const runs = new Runs(
   path.join(os.homedir(), '.mekk', 'runs.json'),
   () => {
@@ -26,6 +33,7 @@ export const runs = new Runs(
   },
   (run, failed) => {
     const chat = live.get(run.chatId)?.chat;
+    if (chat?.tree?.own && run.kind === 'build' && !failed && run.why === 'done') setTimeout(() => land(chat), 0);
     if (run.why === STOPPED_BY_YOU || (chat && viewers(chat))) return;
     notifyRunEnded(run, chat ? path.basename(chat.cwd) : '', !desktopActive(hub.desktopAt), failed);
   },

@@ -94,15 +94,15 @@ export class Review {
   constructor(private s: AgentSession) {}
 
   private rel(file: string) {
-    const abs = path.resolve(this.s.cwd, file);
-    return inside(abs, path.resolve(this.s.cwd)) ? path.relative(this.s.cwd, abs) : null;
+    const abs = path.resolve(this.s.codeDir, file);
+    return inside(abs, path.resolve(this.s.codeDir)) ? path.relative(this.s.codeDir, abs) : null;
   }
 
   // Called before an edit tool runs, so the first call for a file reads its text from before the turn.
   capture(file: string) {
     const rel = this.rel(file);
     if (!this.s.state.session.review || !rel || this.before.has(rel)) return;
-    this.before.set(rel, readText(path.resolve(this.s.cwd, rel)));
+    this.before.set(rel, readText(path.resolve(this.s.codeDir, rel)));
   }
 
   finish() {
@@ -112,7 +112,7 @@ export class Review {
     const files: ReviewFile[] = [];
     const texts = new Map<string, string>();
     for (const [rel, b] of before) {
-      const change = changeOf(rel, b, readText(path.resolve(this.s.cwd, rel)));
+      const change = changeOf(rel, b, readText(path.resolve(this.s.codeDir, rel)));
       if (!change) continue;
       files.push(change.file);
       if (change.text !== undefined) texts.set(rel, change.text);
@@ -149,7 +149,7 @@ export class Review {
   private async undo(f: ReviewFile, k: number, text?: string) {
     if (f.binary) return false;
     if (text === undefined) return this.refuse(NO_TEXT);
-    const abs = safeResolve(this.s.cwd, f.path);
+    const abs = safeResolve(this.s.codeDir, f.path);
     const now = await readFile(abs, 'utf8').catch(() => null);
     if (f.created) {
       if (now !== text) return this.refuse(STALE);
@@ -158,7 +158,7 @@ export class Review {
     }
     const back = now === null ? null : undoHunk(text, now, f.hunks, k);
     if (back === null) return this.refuse(STALE);
-    await writeFileText(this.s.cwd, f.path, back);
+    await writeFileText(this.s.codeDir, f.path, back);
     return true;
   }
 

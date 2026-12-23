@@ -7,6 +7,7 @@ import { denyTool, editDenied, toolDenied } from '../unattended.js';
 import type { Unattended } from '../../unattended.js';
 import { bigBroRequest, bigBroVerdict } from './approval.js';
 import { BIG_BRO } from '../../../../../shared/protocol.js';
+import { treeBash, treeEdit, treeSearch } from './treeHooks.js';
 import { longSleep, SLEEP_REFUSAL } from '../sleepGuard.js';
 
 const STATUS_EVERY = 8;
@@ -58,8 +59,10 @@ export class ToolHooks {
     return { hookSpecificOutput: { hookEventName: 'SubagentStart', additionalContext: SUBAGENT_STEPS } };
   }
 
-  beforeEdit(input: HookInput, unattended?: Unattended): HookJSONOutput {
+  async beforeEdit(input: HookInput, unattended?: Unattended): Promise<HookJSONOutput> {
     if (input.hook_event_name !== 'PreToolUse') return {};
+    const elsewhere = await treeEdit(input, this.host.tree);
+    if (elsewhere) return elsewhere;
     const file = editedPath(input.tool_input);
     const denied = file && unattended && editDenied(file, unattended);
     if (denied) return denyTool(denied);
@@ -67,13 +70,18 @@ export class ToolHooks {
     return {};
   }
 
-  beforeBash(input: HookInput): HookJSONOutput {
+  beforeSearch(input: HookInput): HookJSONOutput {
+    return treeSearch(input, this.host.tree);
+  }
+
+  async beforeBash(input: HookInput): Promise<HookJSONOutput> {
     if (input.hook_event_name !== 'PreToolUse') return {};
     const { command, run_in_background } = (input.tool_input ?? {}) as {
       command?: string;
       run_in_background?: boolean;
     };
-    return longSleep(command ?? '', run_in_background) ? denyTool(SLEEP_REFUSAL) : {};
+    if (longSleep(command ?? '', run_in_background)) return denyTool(SLEEP_REFUSAL);
+    return (await treeBash(input, this.host.tree)) ?? {};
   }
 
   beforeTool(input: HookInput, unattended: Unattended): HookJSONOutput {

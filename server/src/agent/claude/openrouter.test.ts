@@ -26,6 +26,7 @@ const build = (openrouter: OpenRouterSettings | null) =>
     beforeEdit: vi.fn() as unknown as HookCallback,
     beforeStatus: vi.fn() as unknown as HookCallback,
     beforeBash: vi.fn() as unknown as HookCallback,
+    beforeSearch: vi.fn() as unknown as HookCallback,
     onSubagentStart: vi.fn() as unknown as HookCallback,
     beforeTool: vi.fn() as unknown as HookCallback,
     afterTool: vi.fn() as unknown as HookCallback,

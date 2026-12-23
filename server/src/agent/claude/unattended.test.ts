@@ -63,7 +63,7 @@ describe('unattended hooks', () => {
     (o as { hookSpecificOutput?: { permissionDecision?: string; permissionDecisionReason?: string } })
       .hookSpecificOutput;
 
-  it('denies an edit outside the worktree or under its .git, and passes one inside', () => {
+  it('denies an edit outside the worktree or under its .git, and passes one inside', async () => {
     const msg = 'This unattended run may only edit files in its worktree';
     for (const file of [
       path.join(outside, 'a.ts'),
@@ -73,16 +73,16 @@ describe('unattended hooks', () => {
       path.join(worktree, 'link/a.ts'),
       path.join(worktree, '../../../../../../../../../x'),
     ]) {
-      expect(verdict(hooks.beforeEdit(pre('Edit', { file_path: file }), rules))).toMatchObject({
+      expect(verdict(await hooks.beforeEdit(pre('Edit', { file_path: file }), rules))).toMatchObject({
         permissionDecision: 'deny',
         permissionDecisionReason: msg,
       });
     }
-    expect(hooks.beforeEdit(pre('Write', { file_path: path.join(worktree, 'src/new.ts') }), rules)).toEqual({});
-    expect(hooks.beforeEdit(pre('NotebookEdit', { notebook_path: path.join(os.tmpdir(), 'n.ipynb') }), rules)).toEqual(
-      {},
-    );
-    expect(hooks.beforeEdit(pre('Edit', { file_path: '/etc/hosts' }))).toEqual({});
+    expect(await hooks.beforeEdit(pre('Write', { file_path: path.join(worktree, 'src/new.ts') }), rules)).toEqual({});
+    expect(
+      await hooks.beforeEdit(pre('NotebookEdit', { notebook_path: path.join(os.tmpdir(), 'n.ipynb') }), rules),
+    ).toEqual({});
+    expect(await hooks.beforeEdit(pre('Edit', { file_path: '/etc/hosts' }))).toEqual({});
   });
 
   it('passes WebFetch to a listed domain only, and only the agentview connector tools', () => {

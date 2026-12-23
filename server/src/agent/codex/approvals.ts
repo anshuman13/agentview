@@ -60,7 +60,7 @@ export function unwrapShell(command: string) {
 }
 
 // Splits a command into words and `|`, `&&` or `||` separators; null when it uses anything else the shell would interpret.
-function shellWords(s: string): (string | { pipe: true })[] | null {
+export function shellWords(s: string): (string | { pipe: true })[] | null {
   const out: (string | { pipe: true })[] = [];
   let word: string | null = null;
   for (let i = 0; i < s.length; i++) {
@@ -95,7 +95,7 @@ function shellWords(s: string): (string | { pipe: true })[] | null {
 
 const GIT_READ = new Set(['status', 'diff', 'log', 'show']);
 
-function readOnlyStep([cmd, ...args]: string[]) {
+export function readOnlyStep([cmd, ...args]: string[]) {
   switch (cmd) {
     case 'ls':
     case 'cat':

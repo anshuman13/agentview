@@ -51,6 +51,7 @@ import {
   removeRunWorktree,
   removeWorktree,
 } from '../workspace/worktrees.js';
+import { deleteTrees } from '../workspace/chatTree.js';
 import { branchSlug, makeWorktree } from '../workspace/makeWorktree.js';
 import { savePaste } from './body.js';
 import { failed } from '../../../shared/node/json.js';
@@ -84,6 +85,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         for (const w of await helperWorktrees(id)) await removeHelperWorktree(w);
         results.push(await removeChat(id, url.searchParams.has('purge')));
       }
+      void deleteTrees(ids).catch((err) => log('worktree', 'could not remove the worktree of a deleted chat', err));
       return results[0];
     }),
     'POST /api/sessions/rename': entry(
@@ -321,7 +323,7 @@ export function workspaceRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
   // Jobs whose worktree is being made, so a second start in that time is refused.
   const starting = new Set<string>();
   const liveCwds = () => [
-    ...[...d.chats().values()].map((c) => c.cwd),
+    ...[...d.chats().values()].flatMap((c) => (c.workDir ? [c.cwd, c.workDir] : [c.cwd])),
     ...d.runs().flatMap((r) => (r.kind === 'job' && r.state !== 'done' && r.worktree ? [r.worktree] : [])),
   ];
 

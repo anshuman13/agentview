@@ -166,7 +166,7 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
   return {
     'POST /api/terms': entry(({ chat }) => createTerminal(chat.id, codeDir(chat))),
     'DELETE /api/terms': entry(({ url }) => closeTerminal(url.searchParams.get('id') ?? '')),
-    'ANY /api/terms': entry(({ chat }) => listTerminals(chat.id)),
+    'ANY /api/terms': entry(({ chat }) => listTerminals(chat.id, codeDir(chat))),
     'POST /api/sketches/rename': entry(({ url, chat }) =>
       renameSketch(chat.cwd, url.searchParams.get('name') ?? '', url.searchParams.get('to') ?? ''),
     ),

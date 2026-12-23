@@ -62,6 +62,26 @@ describe('deliver', () => {
   });
 });
 
+describe('a chat with a worktree', () => {
+  it('starts a turn that may write in the worktree, and makes none for a turn that only reads', async () => {
+    const { d, calls } = setup(false, () => Promise.resolve());
+    d.turnId = null;
+    const tree = {
+      dir: undefined,
+      folder: undefined as string | undefined,
+      linked: ['/r/.mekk'],
+      ensure: async () => '',
+    };
+    tree.ensure = async () => (tree.folder = '/private/tmp');
+    d.host.tree = tree;
+    d.host.state.session.permissionMode = 'readOnly';
+    await d.deliver('what is this', false);
+    d.host.state.session.permissionMode = 'auto';
+    await d.deliver('change it', false);
+    expect(calls.map((c) => c.params.cwd)).toEqual(['/tmp', '/private/tmp']);
+  });
+});
+
 describe('a refusal with a note', () => {
   it('declines, then steers the running turn with the note', async () => {
     const { d, calls } = setup(true, () => Promise.resolve({}));

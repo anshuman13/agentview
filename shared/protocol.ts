@@ -204,6 +204,9 @@ export type ProviderOption = { id: Provider; label: string; modelSet: string; en
 export type UsageWindow = { pct: number; resetsAt: number | null };
 export type PlanUsage = { fiveHour: UsageWindow | null; week: UsageWindow | null };
 
+// Where a chat's edits go: its own worktree's branch, or the shared folder's. dirty and ahead are left out when 0.
+export type ChatTreeInfo = { branch: string; shared?: true; dirty?: number; ahead?: number };
+
 export type AgentRuntime = 'claude-sdk' | 'codex-app-server' | 'openrouter-native';
 
 export type SessionInfo = {
@@ -215,6 +218,8 @@ export type SessionInfo = {
   cwd: string;
   // The worktree the agent last edited in when it is not the chat's folder; the code pane shows it. null once it is back.
   workDir?: string | null;
+  // Not set outside git.
+  tree?: ChatTreeInfo | null;
   running: boolean;
   permissionMode: string | null;
   // Changed files are reviewed after each turn.
