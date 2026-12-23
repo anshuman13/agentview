@@ -8,14 +8,14 @@ mod session;
 
 pub use build::{
     BuildAct, BuildAnswer, BuildDecision, BuildFinding, BuildNeeds, BuildPart, BuildPlan, BuildResult, BuildScreen,
-    BuildState, BuildStep, BuildSummary, BuildTask, BuildTranscript, BuildTry, BuildView, CheckAsk, PlanAct, PlanChoice,
-    PlanPart, PlanScreen, PlanStep, PlanTask, RealScreen, ResultCheck, ResultLeft, ResultPart, ScreenBack,
+    BuildState, BuildStep, BuildSummary, BuildTask, BuildTranscript, BuildTry, BuildView, CheckAsk, PlanAct,
+    PlanChoice, PlanPart, PlanScreen, PlanStep, PlanTask, RealScreen, ResultCheck, ResultLeft, ResultPart, ScreenBack,
     ScreenCompared, ScreenDrawing, TaskState,
 };
 pub use client::ClientMessage;
 pub use design::{
-    BeforePicture, BuildDesign, BuiltPicture, DesignAct, DesignDifference, DesignNote, DesignScreen, DesignStage, DesignVersion,
-    RunDesign, ScreenVersion, VersionNotes,
+    BeforePicture, BuildDesign, BuiltPicture, DesignAct, DesignDifference, DesignNote, DesignScreen, DesignStage,
+    DesignVersion, RunDesign, ScreenVersion, VersionNotes,
 };
 pub use events::{AgentEvent, ChatEvent, ReviewFile, ReviewHunk, Sending};
 pub use flow::{BuildFlow, BuildRun, FlowLane, FlowState, FlowStep, FlowTask, SpawnedBuild, TaskCommit};
