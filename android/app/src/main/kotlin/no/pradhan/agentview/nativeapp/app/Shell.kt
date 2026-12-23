@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -143,7 +144,7 @@ internal class Dest(
 private fun DestIcon(d: Dest) = BadgedIcon(
     badge = {
         if (d.badge > 0) Badge("${d.badge}", BadgeTone.Waiting)
-        if (d.restarting) StatusDot(DotState.Warn, desc = "Server restart waiting")
+        if (d.restarting) StatusDot(DotState.Warn, Modifier.offset(y = -Tokens.sp4), "Server restart waiting")
     }
 ) { AvIcon(d.icon, null, Tokens.iconLg) }
 

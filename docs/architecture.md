@@ -34,7 +34,7 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
   until it ends. While a restart is pending, builds hold their next task (`Runs.holdSteps`) and the new host starts it.
 - `POST /api/restart` returns `{ restarting, waitingOn: [{ id, title, why }] }`; `GET` returns the same while a
   restart is pending and `DELETE` cancels it. The host rebroadcasts `waitingOn` in the `restarting` message when the
-  list changes. The phone shows an amber dot on its More tab while a restart is pending. The desktop app shows
+  list changes. The phone shows a dot on its More tab while a restart is pending. The desktop app shows
   nothing.
 - The wait ends at 30 minutes (`?timeout=<minutes>`, 1-120). At the deadline the restart is cancelled, not forced:
   clients get a notice and a push "Restart cancelled: <chat> still busy after 30 min. Force it with ?force".
