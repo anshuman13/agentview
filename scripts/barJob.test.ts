@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from 'bun:test';
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -24,8 +24,41 @@ const state = (loaded: string, wanted: string) => {
   return run.stdout.toString().trim();
 };
 
-test('a job loaded from a moved or other clone is stale', () => {
-  expect(
-    state('/old/dist/AgentView.app/Contents/MacOS/AgentView', '/new/dist/AgentView.app/Contents/MacOS/AgentView'),
-  ).toBe('stale');
+test('a job loaded from a moved or other clone, or under the old bundle name, is stale', () => {
+  expect(state('/old/dist/Mekk.app/Contents/MacOS/AgentView', '/new/dist/Mekk.app/Contents/MacOS/AgentView')).toBe(
+    'stale',
+  );
+  expect(state('/x/dist/AgentView.app/Contents/MacOS/AgentView', '/x/dist/Mekk.app/Contents/MacOS/AgentView')).toBe(
+    'stale',
+  );
+});
+
+test('loading the job waits for the old copy to stop, then deletes the old bundle', () => {
+  const bin = mkdtempSync(join(dir, 'load-'));
+  const old = join(bin, 'AgentView.app');
+  mkdirSync(old);
+  // launchd still lists the job once after bootout, and refuses the first bootstrap.
+  writeFileSync(
+    join(bin, 'launchctl'),
+    `#!/bin/sh
+echo "$@" >> "${bin}/calls"
+n=$(grep -c "^$1" "${bin}/calls")
+case $1 in print) [ $n = 1 ] ;; bootstrap) [ $n = 2 ] ;; esac
+`,
+  );
+  chmodSync(join(bin, 'launchctl'), 0o755);
+  writeFileSync(join(bin, 'sleep'), '#!/bin/sh\n');
+  chmodSync(join(bin, 'sleep'), 0o755);
+  const run = Bun.spawnSync(['sh', '-c', `. "${script}"; bar_job_load gui/501/job /x/job.plist "$1"`, 'sh', old], {
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+  });
+  expect(run.exitCode).toBe(0);
+  expect(readFileSync(join(bin, 'calls'), 'utf8').trim().split('\n')).toEqual([
+    'bootout gui/501/job',
+    'print gui/501/job',
+    'print gui/501/job',
+    'bootstrap gui/501 /x/job.plist',
+    'bootstrap gui/501 /x/job.plist',
+  ]);
+  expect(existsSync(old)).toBe(false);
 });

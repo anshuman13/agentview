@@ -572,7 +572,7 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         headers: {
           'content-type': 'application/vnd.android.package-archive',
           'content-length': String(file.size),
-          'content-disposition': 'attachment; filename="AgentView.apk"',
+          'content-disposition': 'attachment; filename="Mekk.apk"',
         },
       });
     }),

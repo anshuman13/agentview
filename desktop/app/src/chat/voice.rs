@@ -86,7 +86,7 @@ pub fn allowed(granted: bool, pane: &str) -> Result<(), String> {
     if granted {
         Ok(())
     } else {
-        Err(format!("Allow AgentView in System Settings > {pane}"))
+        Err(format!("Allow Mekk in System Settings > {pane}"))
     }
 }
 

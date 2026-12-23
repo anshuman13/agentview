@@ -428,7 +428,7 @@ fn voice_says_where_to_allow_what_macos_refused() {
     assert_eq!(allowed(true, "Microphone"), Ok(()));
     assert_eq!(
         allowed(false, "Microphone").unwrap_err(),
-        "Allow AgentView in System Settings > Microphone"
+        "Allow Mekk in System Settings > Microphone"
     );
 }
 

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { RunCommand } from './buildJob.js';
-import { appStale, appUpdater, hubNeedsRestart, needsRestart, pullMain } from './selfUpdate.js';
+import { appStale, appUpdater, hubNeedsRestart, needsRestart, pullMain, renameOrigin } from './selfUpdate.js';
 
 const git =
   (answers: Record<string, string>, calls: string[] = []): RunCommand =>
@@ -20,6 +20,48 @@ describe('pullMain', () => {
     const calls: string[] = [];
     expect(await pullMain(git({ 'rev-parse --abbrev-ref': 'main\n', 'rev-list --count': '0\n' }, calls))).toEqual([]);
     expect(calls).not.toContain('merge --ff-only');
+  });
+});
+
+describe('renameOrigin', () => {
+  const renamed = async (origin: string, answers = true) => {
+    let url = origin;
+    const asked: string[] = [];
+    await renameOrigin(async (cmd) => {
+      if (cmd[1] === 'config') return `${url}\n`;
+      if (cmd[1] === 'ls-remote') {
+        asked.push(cmd[3]);
+        if (!answers) throw new Error('Repository not found');
+      }
+      if (cmd[1] === 'remote') url = cmd[4];
+      return '';
+    });
+    return { url, asked };
+  };
+
+  it('changes only the repo name, for ssh, a host alias and https', async () => {
+    for (const [from, to] of [
+      ['git@github.com:me/agentview.git', 'git@github.com:me/mekk.git'],
+      ['git@github-personal:me/agentview.git', 'git@github-personal:me/mekk.git'],
+      ['ssh://git@github.com/me/agentview', 'ssh://git@github.com/me/mekk'],
+      ['https://github.com/me/agentview', 'https://github.com/me/mekk'],
+      ['https://github.com/agentview/agentview.git', 'https://github.com/agentview/mekk.git'],
+    ])
+      expect(await renamed(from)).toEqual({ url: to, asked: [to] });
+  });
+
+  it('leaves any other remote alone', async () => {
+    for (const url of [
+      'git@github.com:me/mekk.git',
+      'https://github.com/me/my-agentview.git',
+      'git@agentview:me/x.git',
+    ])
+      expect(await renamed(url)).toEqual({ url, asked: [] });
+  });
+
+  it('keeps the old address when the new one does not answer', async () => {
+    const url = 'git@github.com:me/agentview.git';
+    expect(await renamed(url, false)).toEqual({ url, asked: ['git@github.com:me/mekk.git'] });
   });
 });
 
@@ -52,10 +94,10 @@ describe('appStale', () => {
 });
 
 describe('appUpdater', () => {
-  const setup = (diff: string) => {
+  const setup = (diff: string, installed = 'Mekk.app') => {
     const dir = mkdtempSync(path.join(tmpdir(), 'app-update-'));
-    const app = path.join(dir, 'AgentView.app');
-    mkdirSync(app);
+    const app = path.join(dir, 'Mekk.app');
+    mkdirSync(path.join(dir, installed));
     const notes: string[] = [];
     const spawns: { cmd: string[]; jobs?: string }[] = [];
     let finish: (code: number) => void = () => undefined;
@@ -93,6 +135,12 @@ describe('appUpdater', () => {
     await appUpdater(later).notifyReady();
     expect(t.notes).toHaveLength(2);
     expect(t.spawns).toEqual([]);
+  });
+
+  it('finds the installed app under its new or its old name', async () => {
+    for (const name of ['Mekk.app', 'AgentView.app'])
+      expect(await appUpdater(setup('desktop/a.rs\n', name).deps).state()).toBe('ready');
+    expect(await appUpdater(setup('desktop/a.rs\n', 'Other.app').deps).state()).toBe('none');
   });
 
   it('stops a build that hangs and says so', async () => {

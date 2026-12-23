@@ -3,7 +3,7 @@ import IOKit.pwr_mgt
 import ServiceManagement
 import UserNotifications
 
-// The bundle sits at <repo>/dist/bar.noindex/AgentView.app.
+// The bundle sits at <repo>/dist/bar.noindex/Mekk.app.
 let repo = Bundle.main.bundleURL.resolvingSymlinksInPath()
   .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().path
 let logs = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".agentview/logs")
@@ -105,7 +105,7 @@ func output(_ tool: String, _ args: [String]) -> String {
   return String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
 }
 
-// Stops earlier AgentView processes on our ports, and nothing else.
+// Stops earlier Mekk processes on our ports, and nothing else.
 // The server runs as `bun src/index.ts`, so its working directory names the repo, not its command.
 func freePorts(_ ports: [Int]) {
   for port in ports {
@@ -150,7 +150,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
       buffer = Data(buffer[(i + 1)...])
       guard let m = (try? JSONSerialization.jsonObject(with: line)) as? [String: String] else { continue }
       let content = UNMutableNotificationContent()
-      content.title = m["title"] ?? "AgentView"
+      content.title = m["title"] ?? "Mekk"
       content.subtitle = m["subtitle"] ?? ""
       content.body = m["body"] ?? ""
       content.sound = UNNotificationSound(named: UNNotificationSoundName("Glass"))
@@ -169,16 +169,16 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
   }
 }
 
-// Opens AgentView where the user works: the desktop app, raised, with the chat link when there is one.
+// Opens Mekk where the user works: the desktop app, raised, with the chat link when there is one.
 func openAgentView(_ url: URL) {
   let ws = NSWorkspace.shared
   switch openPlan(url, desktopApp: ws.urlForApplication(withBundleIdentifier: "no.pradhan.agentview")) {
-  case .notInstalled: showOpenProblem("The AgentView desktop app is not installed", "Run desktop/install.sh in the AgentView folder.")
+  case .notInstalled: showOpenProblem("The Mekk desktop app is not installed", "Run desktop/install.sh in the agentview folder.")
   case .app(let app, let chat):
     let config = NSWorkspace.OpenConfiguration()
     config.activates = true
     let done: (NSRunningApplication?, Error?) -> Void = { _, error in
-      if let error { DispatchQueue.main.async { showOpenProblem("AgentView did not open", error.localizedDescription) } }
+      if let error { DispatchQueue.main.async { showOpenProblem("Mekk did not open", error.localizedDescription) } }
     }
     if let chat { ws.open([chat], withApplicationAt: app, configuration: config, completionHandler: done) } else { ws.openApplication(at: app, configuration: config, completionHandler: done) }
   }
@@ -200,7 +200,7 @@ final class Bar: NSObject, NSApplicationDelegate {
   let notifier = Notifier()
 
   func applicationDidFinishLaunching(_ n: Notification) {
-    // launchd starts AgentView at login and after a crash; a second copy leaves.
+    // launchd starts Mekk at login and after a crash; a second copy leaves.
     if NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "").contains(where: { $0.processIdentifier != getpid() && !$0.isTerminated }) { exit(0) }
     if SMAppService.mainApp.status == .enabled { try? SMAppService.mainApp.unregister() }
     try? FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
@@ -208,7 +208,7 @@ final class Bar: NSObject, NSApplicationDelegate {
     notifier.onClick = { [weak self] in self?.openApp() }
     notifier.start()
     let menu = NSMenu()
-    menu.addItem(withTitle: "Open AgentView", action: #selector(openApp), keyEquivalent: "o").target = self
+    menu.addItem(withTitle: "Open Mekk", action: #selector(openApp), keyEquivalent: "o").target = self
     menu.addItem(withTitle: "Restart server", action: #selector(restartServer), keyEquivalent: "r").target = self
     menu.addItem(withTitle: "Open Chrome remote debugging", action: #selector(openChrome), keyEquivalent: "").target = self
     menu.addItem(withTitle: "Show logs", action: #selector(showLogs), keyEquivalent: "").target = self
@@ -216,7 +216,7 @@ final class Bar: NSObject, NSApplicationDelegate {
     awakeItem.target = self
     menu.addItem(awakeItem)
     menu.addItem(.separator())
-    menu.addItem(withTitle: "Quit AgentView", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    menu.addItem(withTitle: "Quit Mekk", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     item.menu = menu
     setAwake(true)
     freePorts([7777])
@@ -263,14 +263,14 @@ final class Bar: NSObject, NSApplicationDelegate {
 
   func setAwake(_ on: Bool) {
     if on {
-      IOPMAssertionCreateWithName(kIOPMAssertPreventUserIdleSystemSleep as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn), "AgentView" as CFString, &assertion)
+      IOPMAssertionCreateWithName(kIOPMAssertPreventUserIdleSystemSleep as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn), "Mekk" as CFString, &assertion)
     } else if assertion != 0 {
       IOPMAssertionRelease(assertion)
       assertion = 0
     }
     awakeItem.state = on ? .on : .off
     item.button?.image = promptIcon(filled: on)
-    item.button?.toolTip = on ? "AgentView: keeping Mac awake" : "AgentView"
+    item.button?.toolTip = on ? "Mekk: keeping Mac awake" : "Mekk"
   }
 
   // The app icon's >_ as a template image; filled while keeping the Mac awake.
@@ -294,7 +294,7 @@ final class Bar: NSObject, NSApplicationDelegate {
       return true
     }
     img.isTemplate = true
-    img.accessibilityDescription = "AgentView"
+    img.accessibilityDescription = "Mekk"
     return img
   }
 

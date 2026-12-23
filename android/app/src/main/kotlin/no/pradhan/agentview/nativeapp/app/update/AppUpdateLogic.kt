@@ -58,7 +58,7 @@ fun bannerText(state: UpdateState): String? = when (state) {
     is UpdateState.Ready -> readyText(state.versionName)
     is UpdateState.Confirm -> readyText(state.versionName)
     is UpdateState.Downloading -> "Downloading update ${state.pct}%"
-    UpdateState.NeedsPermission -> "Allow installs from AgentView, then tap again"
+    UpdateState.NeedsPermission -> "Allow installs from Mekk, then tap again"
     UpdateState.WrongKey -> "Update is signed with another key"
     is UpdateState.Failed -> "Update failed: ${state.reason}"
 }

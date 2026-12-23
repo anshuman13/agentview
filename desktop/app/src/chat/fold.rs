@@ -516,7 +516,7 @@ mod tests {
 
     #[test]
     fn a_denied_step_is_not_a_failed_one() {
-        assert!(denied("User denied this action in the AgentView UI."));
+        assert!(denied("User denied this action in the Mekk UI."));
         assert!(denied("The user declined this and wrote: Use pnpm"));
         assert!(denied("Claude exited before this was answered"));
         assert!(!denied("make: *** [all] Error 2"));

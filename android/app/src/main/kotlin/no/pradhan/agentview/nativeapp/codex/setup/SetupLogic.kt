@@ -7,7 +7,7 @@ import no.pradhan.agentview.nativeapp.ops.UsageAccount
 import no.pradhan.agentview.nativeapp.ui.loadErrorText
 import kotlin.math.roundToInt
 
-// What AgentView still needs (shared/workspace/setup.ts) and the steps of a sign-in, the same as the desktop's
+// What Mekk still needs (shared/workspace/setup.ts) and the steps of a sign-in, the same as the desktop's
 // (desktop/app/src/hub/setup/rules.rs).
 
 @Serializable

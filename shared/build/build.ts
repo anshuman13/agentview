@@ -290,7 +290,7 @@ export type RetryWhy = 'failed' | 'limit' | 'restart' | 'stall' | 'exit' | 'unfi
 const RETRY_NOTE: Record<RetryWhy, string> = {
   failed: 'The last try at this task ended in an error.',
   limit: 'The last try at this task stopped at the usage limit.',
-  restart: 'AgentView restarted before this task was done.',
+  restart: 'Mekk restarted before this task was done.',
   stall:
     'The last try at this task showed no activity for 8 minutes and was stopped. Put a time limit of 2 minutes or less on anything that can hang.',
   exit: 'The agent process ended during the last try at this task.',

@@ -27,7 +27,7 @@ const stub = (replies: Record<string, unknown>) => {
 };
 
 describe('codex transcripts', () => {
-  it('lists threads from thread/list and keeps AgentView titles and unlisted chats', async () => {
+  it('lists threads from thread/list and keeps Mekk titles and unlisted chats', async () => {
     const { rpc, sent } = stub({ 'thread/list': list });
     const threads = await listThreads(rpc);
     expect(sent[0]).toEqual(['thread/list', { limit: 200, sortKey: 'updated_at' }]);

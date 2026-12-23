@@ -1,7 +1,7 @@
 # Chats
 
-Codex threads stay in Codex's own store and OpenRouter chats in AgentView's journal ([models.md](models.md)). Claude
-chats are kept until the user deletes them: every SDK query AgentView starts passes `cleanupPeriodDays: 36500`
+Codex threads stay in Codex's own store and OpenRouter chats in Mekk's journal ([models.md](models.md)). Claude
+chats are kept until the user deletes them: every SDK query Mekk starts passes `cleanupPeriodDays: 36500`
 (`shared/node/transcripts.ts`) as flag settings, so Claude Code's own 30-day cleanup does not delete old, pinned or
 binned transcripts. The frozen summaries query (`server/src/agent/claude/sessions/summaries.ts`) does not pass it yet.
 
@@ -326,7 +326,7 @@ two repos with the same PR number never open each other's chat.
 ## Context
 
 The meter shows the share of the context in use. Past 200k tokens, or past 80% of the model's window when the agent
-reports one, AgentView compacts the conversation when the turn ends. A failed compact is retried once the context has
+reports one, Mekk compacts the conversation when the turn ends. A failed compact is retried once the context has
 grown by another 20k tokens. On the phone the Context row in Chat settings opens a panel with the CLI's rows (messages,
 tools, skills, memory files, free space), read through `context_usage`; Codex shows the total only.
 

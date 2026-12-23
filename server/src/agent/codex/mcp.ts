@@ -52,7 +52,7 @@ type Edit = { keyPath: string; value: unknown; mergeStrategy: 'upsert' };
 
 const OWN = 'agentview';
 const refuseOwn = (name: string) => {
-  if (name === OWN) throw new Error('AgentView adds its own server to every chat');
+  if (name === OWN) throw new Error('Mekk adds its own server to every chat');
 };
 
 export function serverEdits(name: string, def: McpServerDef): Edit[] {

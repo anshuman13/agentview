@@ -82,9 +82,9 @@ tasks.matching { it.name == "preReleaseBuild" }.configureEach {
     val count = commitCount
     doFirst {
         check(key.isFile) {
-            "AgentView signing: no key at $key. Copy the AgentView keystore there (see docs/macs.md, Phone app updates)."
+            "Mekk signing: no key at $key. Copy the Mekk keystore there (see docs/macs.md, Phone app updates)."
         }
-        checkNotNull(count) { "AgentView version: git rev-list --count HEAD failed" }
+        checkNotNull(count) { "Mekk version: git rev-list --count HEAD failed" }
     }
 }
 

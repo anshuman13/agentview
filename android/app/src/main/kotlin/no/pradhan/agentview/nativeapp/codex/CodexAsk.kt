@@ -204,7 +204,7 @@ fun taskChatPrompt(
         text,
         sourceUrl,
         if (!id.isNullOrEmpty() && status != "note" && sameProfile) {
-            "AgentView task [$id]. When the work is done, set its status to done with mcp__agentview__data_write."
+            "Mekk task [$id]. When the work is done, set its status to done with mcp__agentview__data_write."
         } else {
             null
         }

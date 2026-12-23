@@ -101,7 +101,7 @@ since and names the others. Undo stays until the next replace, another chat or a
 `POST /api/format {path, text}` answers `{text}` or `{error}` (`server/src/workspace/language/format.ts`). `formatterFor`
 walks from the file's folder up to the project root and takes the nearest Biome or Prettier config whose binary is in a
 `node_modules/.bin` on the way up. Without one it picks by language: `gofmt` for Go, `rustfmt` for Rust, `ruff format`
-for Python (the nearest venv's, else the one on PATH), and AgentView's own Biome for JS, TS, JSON and CSS. A run over 10
+for Python (the nearest venv's, else the one on PATH), and Mekk's own Biome for JS, TS, JSON and CSS. A run over 10
 seconds is stopped, and a file no formatter fits answers `{error: 'none', none: true}`.
 
 ## TypeScript and Python
@@ -117,7 +117,7 @@ to definition with ⌘-click or F12, all through `POST /api/ts {path, text, op, 
   outside the call or with Escape
 
 **tsserver** (`server/src/workspace/language/tsserver.ts`): one per project folder, the folder's own TypeScript or else
-AgentView's, with `--max-old-space-size=3072` under the `node` on PATH, else under Bun, which ignores the flag. It starts
+Mekk's, with `--max-old-space-size=3072` under the `node` on PATH, else under Bun, which ignores the flag. It starts
 on first use and stops after 10 idle minutes; at most 3 run at once, and a fourth stops the least recently used
 (`ServerPool`, also used for pyright). Each request first sends the editor's text and the unsaved text in `others`, so
 answers match unsaved edits. Requests run one at a time per server.

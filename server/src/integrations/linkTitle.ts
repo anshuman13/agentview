@@ -60,7 +60,7 @@ const defaults: Deps = {
         url,
         {
           signal,
-          headers: { 'user-agent': 'Mozilla/5.0 (compatible; AgentView)', accept: 'text/html' },
+          headers: { 'user-agent': 'Mozilla/5.0 (compatible; Mekk)', accept: 'text/html' },
           lookup: ((_host: string, opts: { all?: boolean }, cb: (...a: unknown[]) => void) =>
             opts.all ? cb(null, [{ address: ip, family }]) : cb(null, ip, family)) as never,
         },

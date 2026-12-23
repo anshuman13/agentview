@@ -3,7 +3,7 @@ import type { SavedSession } from '../../../../shared/protocol.js';
 import { jsonFile, readJsonSync } from '../../../../shared/node/json.js';
 import { STATE_DIR } from '../../config.js';
 
-// Codex keeps its threads in its own store; this is the list AgentView shows for them, with the folder each one ran in.
+// Codex keeps its threads in its own store; this is the list Mekk shows for them, with the folder each one ran in.
 export type SavedThread = { cwd: string; summary: string; lastModified: number; path?: string };
 
 const FILE = path.join(STATE_DIR, 'codex-chats.json');

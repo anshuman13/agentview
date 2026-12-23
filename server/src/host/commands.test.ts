@@ -37,7 +37,7 @@ it('hands the agent a note with a refusal and a typed answer, and takes a refusa
   };
   const deny = { type: 'permission', allow: false };
   expect(await reply('Bash', {}, { ...deny, note: 'Use pnpm' })).toMatchObject({ behavior: 'deny', note: 'Use pnpm' });
-  const plain = { behavior: 'deny', message: 'User denied this action in the AgentView UI.' };
+  const plain = { behavior: 'deny', message: 'User denied this action in the Mekk UI.' };
   expect(await reply('Bash', {}, deny)).toEqual(plain as never);
   expect(await reply('Bash', {}, { ...deny, note: 7 })).toEqual(plain as never);
   const answers = { 'Which colour?': 'Teal, like the logo' };

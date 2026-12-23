@@ -114,7 +114,7 @@ internal fun JobToolsSheet(
         }
         if (probe.failed) Footnote("Could not load the MCP servers")
         Footnote(
-            "Connectors it may use beyond reading, with no one watching. Chrome is AgentView's own browser; " +
+            "Connectors it may use beyond reading, with no one watching. Chrome is Mekk's own browser; " +
                 "a server lets it use every tool that server has."
         )
     }

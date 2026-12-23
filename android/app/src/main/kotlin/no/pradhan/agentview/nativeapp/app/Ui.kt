@@ -33,7 +33,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 
-// Settings, Mac: the Macs that run AgentView, and an address typed by hand behind "Other address".
+// Settings, Mac: the Macs that run Mekk, and an address typed by hand behind "Other address".
 @Composable
 fun OriginScreen(hub: Hub, onDone: () -> Unit) {
     val origin by hub.origin.collectAsStateWithLifecycle()

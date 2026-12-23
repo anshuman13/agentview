@@ -261,7 +261,7 @@ impl Design {
             .gap(tokens::SPACE_12)
             .child(kit::title_bar(
                 "Design system",
-                Some("Guidelines, tokens and components of AgentView".into()),
+                Some("Guidelines, tokens and components of Mekk".into()),
                 &c,
             ))
             .when(self.narrow(), |d| d.child(self.search_el(window, cx)));

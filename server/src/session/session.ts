@@ -224,7 +224,7 @@ export class AgentSession implements AgentHost {
     this.pushEvent({ id: randomUUID(), kind: 'status', text, at, ...(done && { done }), ...(next && { next }) });
   }
 
-  phoneAlarm: AgentHost['phoneAlarm'] = async () => 'No phone connected: tell the user to open AgentView on the phone';
+  phoneAlarm: AgentHost['phoneAlarm'] = async () => 'No phone connected: tell the user to open Mekk on the phone';
 
   openFile(file: string, line?: number) {
     this.emit({ type: 'open_file', path: file, ...(line && { line }) });

@@ -190,7 +190,7 @@ fn bindings() -> Vec<KeyBinding> {
 
 fn menus() -> [Menu; 2] {
     [
-        Menu::new("AgentView").items([MenuItem::action("Quit AgentView", Quit)]),
+        Menu::new("Mekk").items([MenuItem::action("Quit Mekk", Quit)]),
         Menu::new("Go").items([MenuItem::action("Back", Back), MenuItem::action("Forward", Forward)]),
     ]
 }
@@ -243,7 +243,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
         window_bounds: frame::place(saved, &displays).map(|f| WindowBounds::Windowed(bounds(f))),
         window_min_size: Some(size(px(frame::MIN_W as f32), px(frame::MIN_H as f32))),
         titlebar: Some(TitlebarOptions {
-            title: Some("AgentView".into()),
+            title: Some("Mekk".into()),
             appears_transparent: true,
             traffic_light_position: Some(titlebar::LIGHTS),
         }),

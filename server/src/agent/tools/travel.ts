@@ -90,7 +90,7 @@ function change(
 export const travelTool = defineTool({
   name: 'travel',
   description:
-    "Read or change the user's trips in AgentView. get without trip lists the trips and the home address; get with trip returns its itinerary, checklist, receipts and notes with item ids. notes appends text as a new line, or replaces the notes with replace. plan_add, plan_edit and plan_remove change the itinerary (plan_add needs day and title); check_add, check_set (with done) and check_remove change the checklist, which the trip page shows. home saves the user's start address in text, empty to clear it.",
+    "Read or change the user's trips in Mekk. get without trip lists the trips and the home address; get with trip returns its itinerary, checklist, receipts and notes with item ids. notes appends text as a new line, or replaces the notes with replace. plan_add, plan_edit and plan_remove change the itinerary (plan_add needs day and title); check_add, check_set (with done) and check_remove change the checklist, which the trip page shows. home saves the user's start address in text, empty to clear it.",
   schema: {
     action: z.enum(ACTIONS),
     trip: z.string().optional().describe('Trip id'),

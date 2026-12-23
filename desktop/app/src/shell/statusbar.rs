@@ -282,7 +282,7 @@ impl Render for StatusBar {
                     .tip("Build and install it")
                     .on_click(move |_, _, cx| entity.update(cx, |u, cx| u.build(cx)))
             } else {
-                d.tip("The new version starts when you open AgentView again")
+                d.tip("The new version starts when you open Mekk again")
             }
         });
         let needs = (waiting > 0).then(|| {

@@ -6,7 +6,7 @@ Three processes run on each Mac, and Mordin runs on the Mac mini:
 
 | Process | Where | Role |
 | --- | --- | --- |
-| Menu bar app (`dist/bar.noindex/AgentView.app`, from `app/menubar/`) | menu bar | Starts the API server, restarts it when it exits or fails its health probe |
+| Menu bar app (`dist/bar.noindex/Mekk.app`, from `app/menubar/`) | menu bar | Starts the API server, restarts it when it exits or fails its health probe |
 | API server (`server/src/index.ts`) | :7777, ask on :7791 | The apps' API: event stream, files, git, terminals, GitHub, Deploy |
 | Agent host (`server/src/host/main.ts`) | `~/.agentview/host-<port>.sock` | Every chat and its agent process (Claude SDK, Codex app-server or native OpenRouter turns) |
 | Mordin (`assistant/src/server.ts`) | :7790, Mac mini | Tasks, meetings, wiki, jobs (see Mordin) |
@@ -14,7 +14,7 @@ Three processes run on each Mac, and Mordin runs on the Mac mini:
 The menu bar app is built from `app/menubar/AgentViewBar.swift` by `scripts/start.sh`. Its watchdog probes `GET /api/health` every 30 seconds and restarts the API server after four failed probes in a row;
 a probe passes only on a 2xx answer (`app/menubar/Health.swift`), so a server stuck answering 500 or 503 is restarted
 too. No failure counts while a desktop app build holds a live pid in `~/.agentview/app-build.pid`, since the build is
-what slows the server. "Open AgentView" and notification clicks open the installed desktop app with the chat link, or say that it is not installed
+what slows the server. "Open Mekk" and notification clicks open the installed desktop app with the chat link, or say that it is not installed
 (`openPlan` in `app/menubar/Open.swift`). `app/menubar/check.sh` tests both with a small `swiftc` main and checks that the bar app still builds; run
 it when `app/menubar` changes.
 
@@ -64,7 +64,7 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
 | `http/` | Access control, request bodies, SSE ring buffer, the phone's diagram page (`diagram/`), Mac discovery |
 | `workspace/` | Files, git, worktrees, terminals; `language/` the editor's language features (tsserver, pyright, format) |
 | `integrations/` | GitHub, attention inbox, notifications, Deploy, MCP client, the Mordin proxy (`/api/assistant/*`) |
-| `chrome/` | AgentView's own Chrome profile, and opening links in Chrome |
+| `chrome/` | Mekk's own Chrome profile, and opening links in Chrome |
 | `usage/` | Claude usage store (`~/.agentview/usage.db`, SQLite): the 5-minute limit sampler, per-call token recording from the Claude driver, the one-time transcript backfill and the `GET /api/usage` report |
 | `board/` | The planning board's server side: `POST /api/board` sums each card's tokens from `usage.db` calls over its linked chats, their later sessions and the build chats they started, and counts its spec's task boxes; `GET /api/board/specs` lists a repo's specs |
 
@@ -92,7 +92,7 @@ The `init` for a client opening a chat is a tail: the host `state` op takes a `l
 last `limit` events (150, `ROW_WINDOW`) plus `earlier`, the count left out. Older events come from
 `GET /api/chat/events?chat=&before=<event id>&limit=` (host op `events_before`, `Session.before`), at most 500 per page.
 `GET /api/crons` (host op `crons`, `shared/chat/crons.ts`) lists the timers and repeating checks the open chats have set, with the next run.
-`GET /api/setup` (`server/src/http/setup.ts`, rows in `shared/workspace/setup.ts`) lists what AgentView needs, each with a state
+`GET /api/setup` (`server/src/http/setup.ts`, rows in `shared/workspace/setup.ts`) lists what Mekk needs, each with a state
 (ok, missing, expired, failing), one sentence and, when it is not ok, one action: the Claude accounts, Codex, a project folder, Mordin, the
 phone and each failing Mordin scan. Two Claude accounts that hold the same login have a row too. A Claude account is expired from a turn its sign-in refused until the next good turn
 (`~/.agentview/claude-signin.json`), or when `claude auth status` says its login is gone and chats have used it. The main account is read and signed
@@ -150,8 +150,8 @@ The colours of both apps come from `shared/design/colours.json`, from which `scr
 
 `desktop/` is a Cargo workspace for the native desktop app. The
 crate `desktop/app` (binary `agentview`) runs on crates.io `gpui` through `gpui-kit`, with `gpui-webview` for web views
-(see `docs/decisions.md`). `desktop/install.sh` builds it into an `AgentView.app` bundle (`desktop/Info.plist`, bundle
-id `no.pradhan.agentview`) and installs it at `/Applications/AgentView.app`; `bun run --cwd desktop
+(see `docs/decisions.md`). `desktop/install.sh` builds it into a `Mekk.app` bundle (`desktop/Info.plist`, bundle
+id `no.pradhan.agentview`) and installs it at `/Applications/Mekk.app`; `bun run --cwd desktop
 dev` runs it unbundled. It talks to the same server as Android; the server needs no change, since the GPUI app sends no Origin header (as on
 Android).
 
@@ -359,7 +359,7 @@ anything else.
 6. The session owns what is provider neutral (`session/`): `@chat` expansion, PR and findings pick-up, limits arrive as
    `host.limit`, every driver calls `host.compacted`, and the command router owns `/build`, `/subtask`,
    `/compact` and `/code-review`. Drivers only report raw facts.
-7. AgentView tools live once in `agent/tools/`. Claude and legacy OpenRouter get them through the in-process adapter, Codex
+7. Mekk tools live once in `agent/tools/`. Claude and legacy OpenRouter get them through the in-process adapter, Codex
    through a stdio MCP server (`agent/tools/stdio.ts`) the host starts, named `agentview` so steps render the same.
 8. Words: text tied to one chat uses `providerLabel`; text that is not says "the agent". Mordin's Ask chat and other Mordin
    background work stay on Claude.

@@ -11,7 +11,7 @@ the "Task 7: <commits>" lines, and shows the words after `ROUND: done` when the 
 counts as progress. A run that ends pushes "Build ended in <repo>" or "Job ended in <repo>" with its reason, unless you
 stopped it or the chat is open. A pending approval marks the run paused until the answer.
 
-While a chat has an open build run, its Claude CLI runs lean (`lean` in `agent/claude/options.ts`, switched in `session.enqueue`): only Bash, Read, Edit, Write, Glob, Grep and Agent, no user or project settings, the repo's AGENTS.md (or CLAUDE.md) appended to the prompt and only `set_status` from AgentView's tools, so each task starts at about 12k tokens instead of 53k.
+While a chat has an open build run, its Claude CLI runs lean (`lean` in `agent/claude/options.ts`, switched in `session.enqueue`): only Bash, Read, Edit, Write, Glob, Grep and Agent, no user or project settings, the repo's AGENTS.md (or CLAUDE.md) appended to the prompt and only `set_status` from Mekk's tools, so each task starts at about 12k tokens instead of 53k.
 
 `/build [auto] [until HH:MM] [helpers N] <request or spec path>` is a build run in its own chat (`shared/build/build.ts`, `session/build/build.ts`):
 a request first gets a spec with a Goal line, and before it a design when a page or a layout changes ([Design step](#design-step)), then each unchecked task runs in a fresh context (`/clear`, then a brief;

@@ -1,4 +1,4 @@
-// Stands in for the AgentView server and the hub: the desktop test copy
+// Stands in for the Mekk server and the hub: the desktop test copy
 // (scripts/desktop-test.sh --stub) talks to it. STUB_IDLE=1 leaves no chat and no build running, STUB_LARGE=1 gives the
 // tool pages (large.ts), the hub pages (hubLarge.ts) and Sessions long lists.
 // The hub pages have the rows of hub.ts. POST /stub/hub with `empty` as the body clears them and `filled` brings them back.

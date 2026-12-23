@@ -54,7 +54,7 @@ export async function restoreChats() {
         ((r.kind === 'job' || r.kind === 'build') && sessions.has(r.sessionId)),
     )
     .map((r) => r.id);
-  runs.endExcept(jobs, 'AgentView restarted');
+  runs.endExcept(jobs, 'Mekk restarted');
   // A build run between two steps sends its next one.
   for (const { chat } of live.values()) chat.build?.kick();
   saveSoon();

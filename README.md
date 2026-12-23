@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="docs/assets/readme-icon.png" alt="AgentView icon" width="76">
+  <img src="docs/assets/readme-icon.png" alt="Mekk icon" width="76">
 
-  <h1>AgentView</h1>
+  <h1>Mekk</h1>
 
   <p>One workspace for AI coding agents, on the Mac and the phone.</p>
 
@@ -16,7 +16,7 @@
 
 ## What is it?
 
-AgentView runs coding agents on your own Mac, behind one interface. The desktop app and the phone app show the same chats, so
+Mekk runs coding agents on your own Mac, behind one interface. The desktop app and the phone app show the same chats, so
 you can start work at your desk and answer the agent from anywhere. Mordin, the assistant beside it, keeps your tasks, meetings and notes.
 
 ## Features
@@ -65,8 +65,8 @@ You need a Mac with [Bun](https://bun.sh), and Claude Code or Codex installed. T
 
 ## Good to know
 
-- **Your own logins.** AgentView uses the Claude Code and Codex CLIs you have installed, with their accounts and limits.
-- **It keeps the Mac awake** while the menu bar app runs. Quitting that app stops AgentView.
+- **Your own logins.** Mekk uses the Claude Code and Codex CLIs you have installed, with their accounts and limits.
+- **It keeps the Mac awake** while the menu bar app runs. Quitting that app stops Mekk.
 - **Away from home** the phone reaches the Mac over [NetBird](https://netbird.io). There is no hosted version.
 - **Restarts are safe.** Running chats go on when the server restarts.
 - **Files.** Settings and logs are in `~/.agentview`. `PROJECT_DIR=/path` sets the folder of the very first chat.

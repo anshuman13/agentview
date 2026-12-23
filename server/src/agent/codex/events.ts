@@ -11,7 +11,7 @@ import type {
   TurnPlanUpdatedNotification,
 } from './protocol.js';
 
-const DENIED = 'User denied this action in the AgentView UI.';
+const DENIED = 'User denied this action in the Mekk UI.';
 
 // A unified diff as the text it removes and the text it adds, so a file change reads like an Edit. A diff without hunks is the whole file.
 function splitDiff(diff: string): { before: string; after: string } {

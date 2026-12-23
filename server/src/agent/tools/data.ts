@@ -19,7 +19,7 @@ const WRITABLE: Record<string, string[]> = Object.fromEntries(
 const TABLE_NAMES = Object.keys(WRITABLE) as [string, ...string[]];
 
 export const DATA_RULES =
-  "To read or change the user's tasks, notes, meetings (including the My notes field), meeting actions or scheduled jobs in AgentView, use mcp__agentview__data_find and mcp__agentview__data_write.";
+  "To read or change the user's tasks, notes, meetings (including the My notes field), meeting actions or scheduled jobs in Mekk, use mcp__agentview__data_find and mcp__agentview__data_write.";
 
 const TIMES = ['at', 'starts_at', 'ends_at', 'next_run_at'];
 
@@ -68,11 +68,11 @@ export function trackedAs(rows: Record<string, any>[], fields: Record<string, un
 
 export const dataFindTool = defineTool({
   name: 'data_find',
-  description: `Find rows in AgentView's data. Tables: ${Object.entries(WRITABLE)
+  description: `Find rows in Mekk's data. Tables: ${Object.entries(WRITABLE)
     .map(([t, cs]) => `${t} (${cs.join(', ')})`)
     .join(
       '; ',
-    )}. items are tasks and notes: status open, suggested, note or done; at is a due time. Status goal rows are weekly goals (at is their Monday), not tasks; a task links to one by goal. A job runs its prompt on schedule, which is ${SCHEDULE_HELP}; it only reads, adds tasks to Mordin, can push a notification and turn itself off with stop_job, plus the tools it lists in tools (MCP tool names, * matching a prefix). A job works through MCP connectors: put "browser" (AgentView's own Chrome) in tools only when the user said outright that this job may use the browser, and otherwise tell them which connector is missing. Every query word must match. Pass id for one full row.`,
+    )}. items are tasks and notes: status open, suggested, note or done; at is a due time. Status goal rows are weekly goals (at is their Monday), not tasks; a task links to one by goal. A job runs its prompt on schedule, which is ${SCHEDULE_HELP}; it only reads, adds tasks to Mordin, can push a notification and turn itself off with stop_job, plus the tools it lists in tools (MCP tool names, * matching a prefix). A job works through MCP connectors: put "browser" (Mekk's own Chrome) in tools only when the user said outright that this job may use the browser, and otherwise tell them which connector is missing. Every query word must match. Pass id for one full row.`,
   schema: { table: z.enum(TABLE_NAMES), query: z.string().optional(), id: z.string().optional() },
   async handler({ table, query, id }, { cwd }) {
     const rows = await own(cwd, table);
@@ -108,7 +108,7 @@ export const dataFindTool = defineTool({
 export const dataWriteTool = defineTool({
   name: 'data_write',
   description:
-    'Create a row in AgentView, or change fields of an existing one by id. Only the fields you pass change; a field you pass replaces its old value, so read it first to append.',
+    'Create a row in Mekk, or change fields of an existing one by id. Only the fields you pass change; a field you pass replaces its old value, so read it first to append.',
   schema: {
     table: z.enum(TABLE_NAMES),
     id: z.string().optional().describe('Existing row id; omit to create a row'),

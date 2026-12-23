@@ -885,7 +885,7 @@ export const MARKETS_ASK = [
   'Do not place, draft or change any order, alert or watchlist.',
 ];
 
-// The Ask Claude prompt: research on the holdings, with the data appended. AgentView never trades, so the prompt leaves every order to the user.
+// The Ask Claude prompt: research on the holdings, with the data appended. Mekk never trades, so the prompt leaves every order to the user.
 // Hidden, it is the markets prompt with nothing personal.
 export const financeAsk = (data: FinanceData, now: number, hidden = false): string =>
   hidden

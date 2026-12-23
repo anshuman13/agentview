@@ -52,7 +52,7 @@ describe('Approvals', () => {
       message: 'The user declined this and wrote: Use pnpm',
       note: 'Use pnpm',
     });
-    const plain = { behavior: 'deny' as const, message: 'User denied this action in the AgentView UI.' };
+    const plain = { behavior: 'deny' as const, message: 'User denied this action in the Mekk UI.' };
     expect(await answer()).toEqual(plain);
     expect(await answer('  ')).toEqual(plain);
   });

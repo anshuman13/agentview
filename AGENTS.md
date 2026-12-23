@@ -1,6 +1,6 @@
-# AgentView
+# Mekk
 
-AgentView runs coding agents (Claude Code, Codex, models through OpenRouter) and a personal assistant hub, with a
+Mekk runs coding agents (Claude Code, Codex, models through OpenRouter) and a personal assistant hub, with a
 desktop app and an Android app. This file is the rule set for every agent working in this repo, whatever the
 model. Read the doc for the area before searching the code (Docs, at the end).
 

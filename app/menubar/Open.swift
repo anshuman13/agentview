@@ -1,6 +1,6 @@
 import Foundation
 
-// Where "Open AgentView", the status item reopen and a notification click send the user: the installed desktop app,
+// Where "Open Mekk", the status item reopen and a notification click send the user: the installed desktop app,
 // raised, or a line saying it is not installed. A link carrying a `chat` target is handed to the desktop app, which
 // opens that chat (`desktop/app/src/shell/link.rs`).
 enum OpenPlan: Equatable {

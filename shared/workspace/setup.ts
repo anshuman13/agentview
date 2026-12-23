@@ -1,4 +1,4 @@
-// What GET /api/setup returns: the parts AgentView needs, with their state. Clients show only the rows that are not ok.
+// What GET /api/setup returns: the parts Mekk needs, with their state. Clients show only the rows that are not ok.
 
 export type SetupState = 'ok' | 'missing' | 'expired' | 'failing';
 
@@ -19,7 +19,7 @@ export type SetupAction = {
 export type SetupRow = { id: string; state: SetupState; text: string; action?: SetupAction };
 
 // GET /api/setup/accounts: the Claude accounts of the server's Mac, each with the login id for POST /api/signin and who it
-// is signed in as. slot is the account's name in AgentView, such as Work. same says which other slots hold this account.
+// is signed in as. slot is the account's name in Mekk, such as Work. same says which other slots hold this account.
 // The emails are shown in the apps and never logged.
 export type ClaudeAccount = {
   id: string;

@@ -17,7 +17,7 @@ export const sh: RunCommand = async (cmd) => {
 };
 
 export const notifyMac = (text: string) =>
-  sh(['osascript', '-e', `display notification "${text}" with title "AgentView"`]).then(
+  sh(['osascript', '-e', `display notification "${text}" with title "Mekk"`]).then(
     () => undefined,
     () => {
       // The notification only echoes what the log says; a Mac with osascript blocked still updates.

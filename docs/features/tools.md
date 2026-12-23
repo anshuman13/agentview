@@ -3,7 +3,7 @@
 ## Travel
 
 Travel is a page for trips, work or leisure. It opens on the current trip, else the next one, and Back shows the list:
-current first, then upcoming, then undated, with past trips folded under Archived ("Show N past trips" on the phone). AgentView keeps them on the server Mac
+current first, then upcoming, then undated, with past trips folded under Archived ("Show N past trips" on the phone). Mekk keeps them on the server Mac
 in `~/.agentview/travel` (`travel.json` and `files/`); a deleted trip's or receipt's files go to `trash/` for 7 days.
 
 - **A trip** has its itinerary, one group per day with the next timed item marked, a Checklist, Receipts and Notes. A tick
@@ -35,7 +35,7 @@ Routes are `/api/travel*` (`server/src/http/travelRoutes.ts`); the shared cases 
 
 ## Finance
 
-Finance shows the world's markets and the Interactive Brokers portfolio in NOK. AgentView only reads: nothing on the page
+Finance shows the world's markets and the Interactive Brokers portfolio in NOK. Mekk only reads: nothing on the page
 or in the `finance` tool places, drafts or changes an order. The tabs on the desktop are Overview, Portfolio, Watchlist and Markets, and the last one used
 opens again. Escape and the arrow at the top of a page behind a tab return to the place the tab was at. On the phone the tabs are Overview,
 Portfolio and Markets.
@@ -102,7 +102,7 @@ of the latest transaction. Without a buy or sell the page says since which day n
 Dividends and fees has a bar per year for the last six, with the year's dividends over it and "-" where none are known; point at a
 year for its tax, fees and interest. The daily sync has no dividends: without a statement the page says so and lists the fees. Under it is what every holding paid in all years.
 
-**Watchlist** lives only in AgentView. It holds every current holding, which cannot be removed, plus symbols you add. On the
+**Watchlist** lives only in Mekk. It holds every current holding, which cannot be removed, plus symbols you add. On the
 desktop its headings sort like those of the holdings, From high being the distance from the 52-week high; a narrow window
 leaves that and the 3-month line out. While the amounts show, a held row says "Held" and All or Held beside the field narrows the
 list to those. Two listings of one company stay two rows, each with its exchange. The cross on hover, or a right click, removes a symbol. The field above the list (⌘F) narrows it
@@ -244,7 +244,7 @@ The body is `{ "prompt": string (1 to 200,000 chars), "webSearch": boolean, "sch
 1 to 300 (default 120) }`; unknown fields are ignored and a bad field, a body that is not JSON or a schema zod cannot
 read is 400 naming the field. An optional `X-Ask-Caller` header (`[a-z0-9-]{1,40}`, else `unknown`) names the caller.
 The query runs on the account a new personal chat would use, with `ask.model` (default `haiku`), no chat, no session
-files, no MCP servers and no AgentView tools; its only tools are WebSearch and WebFetch when `webSearch` is true. With
+files, no MCP servers and no Mekk tools; its only tools are WebSearch and WebFetch when `webSearch` is true. With
 a `schema` the SDK returns structured output, which is checked against the schema again.
 
 Replies: 200 `{ "text", "json" }` (`json` is the checked structured output, else null), or `{ "error" }` with 400,

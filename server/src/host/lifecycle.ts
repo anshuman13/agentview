@@ -39,7 +39,7 @@ export function sweepIdle() {
   let orphaned = 0;
   setInterval(() => {
     for (const { chat } of live.values()) if (idle(chat) && Date.now() - lastActive(chat) > IDLE_MS) closeChat(chat);
-    // With no API server for a while (AgentView quit) and nothing running, save the chats and leave.
+    // With no API server for a while (Mekk quit) and nothing running, save the chats and leave.
     orphaned = apis.size ? 0 : orphaned || Date.now();
     if (orphaned && Date.now() - orphaned > ORPHAN_MS && !anyBusy()) saveAndExit();
   }, 60_000);

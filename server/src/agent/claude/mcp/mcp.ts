@@ -238,7 +238,7 @@ export async function mcpProbe(cwd: string, refresh = false): Promise<McpServer[
         return {
           ...rowOf(name, scope, def),
           status: 'disabled',
-          error: 'Not approved in Claude Code, so AgentView does not start it',
+          error: 'Not approved in Claude Code, so Mekk does not start it',
         };
       return probeCached(cwd, name, scope, def, refresh);
     }),

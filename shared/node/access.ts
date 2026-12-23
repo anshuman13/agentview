@@ -167,7 +167,7 @@ export const appOrigin = (h: RequestHeaders, addr?: string) =>
 type RequestHeaders = { host?: string; origin?: string; 'sec-fetch-site'?: string; 'sec-fetch-mode'?: string };
 
 // The page must be served by this server (Host allowed, Origin equal to it). Browsers send no Origin on plain GETs, so
-// Sec-Fetch-Site catches cross-site image and script loads; cross-site navigations into AgentView stay allowed.
+// Sec-Fetch-Site catches cross-site image and script loads; cross-site navigations into Mekk stay allowed.
 // The bundled app's origin is accepted when addr, the requester's address, is this Mac or a NetBird peer.
 export const allowedRequest = (h: RequestHeaders, addr?: string) => {
   const host = h.host ?? '';

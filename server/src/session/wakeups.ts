@@ -42,7 +42,7 @@ export class Wakeups {
   }
 
   // Scheduled jobs live in the CLI process, so a new process has to create them again. The loop does not take this prompt as a task.
-  restore(crons: Cron[], why = 'AgentView restarted') {
+  restore(crons: Cron[], why = 'Mekk restarted') {
     this.s.crons = crons;
     this.s.system(
       `${why}, so ${providerLabel(this.s.driver.provider)} is recreating ${crons.length} scheduled ${crons.length === 1 ? 'job' : 'jobs'}`,
@@ -72,7 +72,7 @@ export class Wakeups {
       return;
     // Each compaction arms its own check; the first to send counts as the wakeup for the rest.
     this.wokeAt = Date.now();
-    this.s.system('Compacting dropped the scheduled wakeup, so AgentView sent it');
+    this.s.system('Compacting dropped the scheduled wakeup, so Mekk sent it');
     this.s.prompts.orQueue(c.prompt);
   }
 }

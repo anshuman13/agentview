@@ -123,7 +123,7 @@ On the way back to Home, the meetings list and Search Mordin, the row you opened
   in its place, with Try again. A page that cannot load, and a
   write that fails, say "Can't reach the Mac" or "The Mac took too long to answer", with Retry where the page has it
   (`ui/Format.kt`). The interval sync runs only while the app is visible
-- **Share to the app**: text or a link shared into AgentView asks "Add as task" (with a time read from the text), "Send
+- **Share to the app**: text or a link shared into Mekk asks "Add as task" (with a time read from the text), "Send
   to chat", or, when a meeting runs or starts within 15 minutes, "Add to meeting notes"
 - **Phone alarm**: `mcp__agentview__phone_alarm` (time HH:MM, optional day within the next 7 days and label; no
   approval) sets an alarm in the phone's clock app. The server sends it to the native app stream (`client=phone`, not

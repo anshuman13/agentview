@@ -67,7 +67,7 @@ its newer value for a field that was not typed in, and shows the line under a fi
 - **Plan your day** (desktop) proposes slots for today's estimated tasks in the free work gaps, with Accept and Accept all
 - **Titles**: a task shows its title, else the first non-blank line of its text (120 characters), else "Untitled"
   (`shared/fixtures/shown-title.json`)
-- **Setup** (`desktop/app/src/hub/setup/`, on the phone `codex/setup/`): what AgentView still needs, on Home in Needs you,
+- **Setup** (`desktop/app/src/hub/setup/`, on the phone `codex/setup/`): what Mekk still needs, on Home in Needs you,
   on the phone in the Status sheet: each row of `GET /api/setup` that is not ok, as one sentence with one button. With nothing to do it does not show. It is read when Home
   opens and when the window becomes the active one, at most once a minute, and again after Try again,
   Check again or a sign-in. Reconnect opens the connectors on claude.ai, a terminal action runs in the chat's terminal,

@@ -357,7 +357,7 @@ export class CodexDriver implements AgentDriver {
 
   private async elicit(params: ElicitationParams) {
     if (hasFields(params)) {
-      this.host.system(`${params.serverName} asked for form input, which AgentView does not show yet`);
+      this.host.system(`${params.serverName} asked for form input, which Mekk does not show yet`);
       return elicitationFor(null, false);
     }
     const { d, cancelled } = await this.prompt(elicitationAsk(params));

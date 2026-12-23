@@ -7,7 +7,21 @@ import { type apkBuilder, phoneApp } from './apkBuild.js';
 import { hubRunsHere } from './assistant.js';
 import { notifyMac, pidGuard, REPO, type RunCommand, runJob, type Spawn, sh, spawnLogged } from './buildJob.js';
 
-const APP = '/Applications/AgentView.app';
+const APP = '/Applications/Mekk.app';
+const OLD_NAME = 'AgentView.app';
+
+// The repo is renamed from agentview to mekk. origin follows once the new address answers, and keeps its host part,
+// which can be an ssh alias.
+export async function renameOrigin(run: RunCommand = sh) {
+  const url = (await run(['git', 'config', '--get', 'remote.origin.url'])).trim();
+  const next = url.replace(/([/:])agentview(\.git)?$/, '$1mekk$2');
+  if (next === url) return;
+  const answers = await run(['git', 'ls-remote', '--exit-code', next, 'refs/heads/main']).then(
+    () => true,
+    () => false,
+  );
+  if (answers) await run(['git', 'remote', 'set-url', 'origin', next]);
+}
 
 // Fast-forwards a clean main to origin/main and returns the changed files; [] when there is nothing to take.
 // Local commits or edits are left alone: the merge would not be a fast-forward, or the tree is dirty.
@@ -81,7 +95,8 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
   const job = pidGuard(path.join(path.dirname(d.stamp), 'app-build.pid'), d.limit, d.now);
 
   async function state(): Promise<AppState> {
-    if (d.off() || !existsSync(d.app)) return 'none';
+    const installed = [d.app, path.join(path.dirname(d.app), OLD_NAME)].some((app) => existsSync(app));
+    if (d.off() || !installed) return 'none';
     if (building || job.running()) return 'building';
     if (!cached || d.now() - cached.at > 60_000) cached = { at: d.now(), stale: await appStale(d.run, d.stamp) };
     return cached.stale ? 'ready' : 'current';
@@ -113,7 +128,7 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
       if (ok) writeFileSync(d.stamp, head);
       await d.notify(
         ok
-          ? 'New desktop app installed: reopen AgentView.'
+          ? 'New desktop app installed: reopen Mekk.'
           : end === 'stopped'
             ? 'Desktop app build took too long and was stopped, see ~/.agentview/app-update.log.'
             : 'Desktop app build failed, see ~/.agentview/app-update.log.',
@@ -158,6 +173,7 @@ export function selfUpdate(
 ) {
   if (off()) return Promise.resolve();
   updating ??= (async () => {
+    await renameOrigin().catch((err) => log('update', 'origin rename failed', err));
     const files = await pullMain();
     await app.notifyReady();
     // The phone build is detached, so the restart below does not stop it.

@@ -4,10 +4,10 @@
 
 Chats use Claude in Chrome, so Claude browses with your logins. Playwright is off.
 
-On a Mac that only runs agents, AgentView can use its own Chrome instead: `mkdir ~/.agentview/chrome`. AgentView then
+On a Mac that only runs agents, Mekk can use its own Chrome instead: `mkdir ~/.agentview/chrome`. Mekk then
 starts Chrome with that profile and remote debugging on port 9333, so there is no Allow dialog and no Full Disk Access.
 Claude in Chrome is not needed there: chats on that Mac can drive the laptop's Chrome, and they also get a
-`browser` MCP server (Playwright attached to port 9333) that drives AgentView's own Chrome with its own logins. Chats and terminals get
+`browser` MCP server (Playwright attached to port 9333) that drives Mekk's own Chrome with its own logins. Chats and terminals get
 `BROWSER` set, so logins such as `gcloud auth login` open in that Chrome.
 
 ## MCP servers

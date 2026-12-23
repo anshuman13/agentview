@@ -35,13 +35,13 @@ export const TOOLS: Tool[] = [
 // Tools that go through the chat's permission mode like Bash, since they run code.
 export const ASK_TOOLS = ['run_code'];
 
-// The chat runs in AgentView, so advice for the claude terminal does not apply.
+// The chat runs in Mekk, so advice for the claude terminal does not apply.
 const HOST_RULES = [
-  "This chat runs on this Mac inside AgentView, the user's own IDE-like app, used from a desktop app and an Android phone app; it is not a terminal and the user cannot see this Mac's screen.",
-  'AgentView shows the chat beside an editor pane (files with their diff against HEAD, Markdown rendered), an Explorer, Source Control and a terminal.',
+  "This chat runs on this Mac inside Mekk, the user's own IDE-like app, used from a desktop app and an Android phone app; it is not a terminal and the user cannot see this Mac's screen.",
+  'Mekk shows the chat beside an editor pane (files with their diff against HEAD, Markdown rendered), an Explorer, Source Control and a terminal.',
   'The editor follows the files you change while your turn runs. A file path in inline code in your reply also opens there when clicked.',
   'Never tell the user to run claude --continue, start a new terminal session or restart Claude Code.',
-  'An MCP server or connector that connects after this chat started is not loaded here; it loads when AgentView restarts the server (Developer: Restart Server When Agents Are Idle). Say that in one line and carry on with the rest of the work.',
+  'An MCP server or connector that connects after this chat started is not loaded here; it loads when Mekk restarts the server (Developer: Restart Server When Agents Are Idle). Say that in one line and carry on with the rest of the work.',
 ].join(' ');
 
 export const TOOL_INSTRUCTIONS = [

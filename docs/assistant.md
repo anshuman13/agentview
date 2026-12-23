@@ -65,7 +65,7 @@ usage the same way chats do (see [features/models.md](features/models.md#persona
 | slack_decisions | Decisions the Slack scan saw in watched channels, with channel, permalink and time; Mordin only, kept 14 days, read by the wiki update pass |
 | transcripts | The Gemini transcript text of each summarized meeting, kept by Mordin only (not synced; the apps search it and read it through Mordin) |
 | actions | Proposed Slack messages and Linear issues from a meeting; synced but unused, since meeting actions are items with `meeting_id` |
-| jobs, runs | Scheduled jobs (one with a `repo` starts a worktree chat on the AgentView server instead of running here, see autopilot.md) and their run history; a job with Only push when it found something on sends no push for a reply starting with `NOTHING NEW`; a day after a job is deleted its runs are deleted too |
+| jobs, runs | Scheduled jobs (one with a `repo` starts a worktree chat on the Mekk server instead of running here, see autopilot.md) and their run history; a job with Only push when it found something on sends no push for a reply starting with `NOTHING NEW`; a day after a job is deleted its runs are deleted too |
 | chats | Slack channels and DMs the scan read, each with a running summary |
 | briefs | Morning briefs (kind `morning`, title line in `text` whose "N need you" counts what waits on my reply: open or suggested Slack and Gmail asks, not You said rows, rolled fewer than 3 times, one JSON `rows` entry per line: `section, title, meta, item, meeting`), Slack summaries (`slack`) and the unanswered sent mail list (`waiting`). A profile's morning brief goes out weekdays from 08:00, but before 09:00 it waits until that day's done check has finished or failed (its `donecheck:<profile>:<ymd>` key is set and `scan:donecheck:<profile>` has an `ok` or `failed` time from today, or meta `paused:donecheck:<account>` has an `until` later than now), so what the check closes or calls Maybe done is in the same morning's brief |
 | thread | The thread with Mordin: one row per question, task card, longer job, proposed routine or routine result, see Thread |
@@ -245,7 +245,7 @@ There are no keys to copy. NetBird is the identity: each device has its own Wire
 device cannot send traffic as another one's address. Mordin answers only NetBird peers, names each request by its
 peer (`phone`, `laptop`, `desktop`) and records which device changed an item. Removing a device in the NetBird
 dashboard cuts it off, and `~/.agentview/peers.json` (a list of NetBird names, see [macs.md](macs.md)) narrows
-access to the named devices. AgentView and Mordin share this check (`shared/node/access.ts`). Mordin also refuses
+access to the named devices. Mekk and Mordin share this check (`shared/node/access.ts`). Mordin also refuses
 requests from web pages other than the phone app (an Origin or cross-site Sec-Fetch-Site header), so a page open in a
 browser on a peer cannot write to it. A Host header that names neither this Mac nor a NetBird peer is refused too.
 
@@ -255,5 +255,5 @@ resets the copy and downloads it again from Mordin.
 ## Clients
 
 Mordin's pages are part of the desktop app and the phone app, next to chats. Each client reads its own local copy, so the
-pages open offline, and syncs through the AgentView server of the Mac it uses, which passes `/api/assistant/*` on to 
+pages open offline, and syncs through the Mekk server of the Mac it uses, which passes `/api/assistant/*` on to 
 Mordin. What the pages show is in [features/hub.md](features/hub.md).

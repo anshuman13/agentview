@@ -15,7 +15,7 @@ the call is refused with a hint to poll the real condition or use `run_in_backgr
 **Effort** in the same menu sets how hard the model thinks, from low to max, per chat. New chats start at medium. The composer
 shows the current level next to the model.
 
-**OpenRouter** runs new interactive chats in AgentView once you save a key and default under Settings > Models.
+**OpenRouter** runs new interactive chats in Mekk once you save a key and default under Settings > Models.
 On the desktop: search by ID, refresh the catalog, enter a manual ID or save favorites.
 On the phone, Settings > OpenRouter asks for the key and nothing else until one is saved. Then it lists models by name with
 their maker and "paid" or "free": the one new chats use, the starred ones and the first model in OpenRouter's list of each of
@@ -51,7 +51,7 @@ repo's git folder, so commits work. Approval cards work as for Claude (Always al
 show as thinking rows. /clear starts a new Codex thread and links the old one as a sub-chat, so /build runs task by task.
 A message sent while a turn runs joins that turn (`turn/steer`) instead of stopping it, and pasted images go to Codex as
 images. Fork from a reply and /subtask copy the thread (`thread/fork`, through the reply's turn). Add folder gives each later turn the folders as extra writable roots, saved per thread. The usage bar shows the plan's 5-hour and weekly windows; there is no cost. Rewind files puts back the files Codex changed with file edits (kept per prompt before each edit, in memory while the server runs); edits made by shell commands are not tracked, and the confirm says so. No stop task. Codex chats are listed with the sessions (marked Codex), reopen with their
-transcript, and are kept in `~/.agentview/codex-chats.json`. Codex chats get the same AgentView tools as Claude ones
+transcript, and are kept in `~/.agentview/codex-chats.json`. Codex chats get the same Mekk tools as Claude ones
 (status, wiki, data, chat search, report findings, run code, which asks before each run) from a stdio MCP server the host starts for the chat, and the same
 instructions; the review buttons send a prompt that ends in report findings, and a plan change reaches the agent
 mid-turn. Continue in terminal copies `codex resume <id>` (an OpenRouter chat has no such row). The MCP page of a Codex

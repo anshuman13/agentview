@@ -1,4 +1,4 @@
-// What AgentView still needs, as rows with one button: GET /api/setup without the rows that are ok. Home and an empty
+// What Mekk still needs, as rows with one button: GET /api/setup without the rows that are ok. Home and an empty
 // chat draw this one view, and Settings its sign-in. It is read when one of them opens and when the window becomes the
 // active one, at most once a minute, and after an action.
 pub mod rules;

@@ -23,7 +23,7 @@ type ApkDeps = {
   limit: number;
 };
 
-// The phone app on a Mac that can sign it (the AgentView keystore and the Android SDK are here, so Labrat today):
+// The phone app on a Mac that can sign it (the Mekk keystore and the Android SDK are here, so Labrat today):
 // android/build.sh runs in the background when android/ changed since the last build, so /api/app.apk serves the
 // current app. The build runs the unit tests first, so a red test leaves the old APK served.
 export function apkBuilder(over: Partial<ApkDeps> = {}) {

@@ -74,7 +74,7 @@ async function fetchIcon(domain: string): Promise<{ type: string; data: Uint8Arr
     fetch(u, {
       signal: AbortSignal.timeout(6000),
       redirect: 'follow',
-      headers: { 'user-agent': 'Mozilla/5.0 AgentView' },
+      headers: { 'user-agent': 'Mozilla/5.0 Mekk' },
     });
   let html: string | null = null;
   let pageUrl = `https://${domain}/`;

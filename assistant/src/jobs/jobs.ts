@@ -40,7 +40,7 @@ type Job = {
 };
 
 // The tools a job may use beyond reading: MCP tool names, where a trailing * matches a prefix, except for tools that
-// write to people. "browser" adds AgentView's own Chrome, only for a job I said may use it.
+// write to people. "browser" adds Mekk's own Chrome, only for a job I said may use it.
 export function jobAllows(tools: string | null) {
   const names = (tools ?? '').split(/[\s,]+/).filter(Boolean);
   const browser = names.includes('browser');
@@ -162,7 +162,7 @@ export async function runJob(db: Database, job: Job, notify = pushNtfy, query = 
       : 'This runs on a schedule with no one watching. Only read: do not send, post, create or change anything outside Mordin.',
     ...(browser
       ? [
-          "The mcp__browser tools drive AgentView's own Chrome, which holds its own logins. Wait for a page to finish loading before you read it.",
+          "The mcp__browser tools drive Mekk's own Chrome, which holds its own logins. Wait for a page to finish loading before you read it.",
         ]
       : [
           'You have no browser. Get what you need through the connectors (MCP tools); when one is missing, name it in your result.',
@@ -407,7 +407,7 @@ async function execute(db: Database, job: Job, run: typeof runJob, notify: typeo
       out.skipped = started == null;
       out.output = started ?? 'Skipped: the last run is still open';
     } else {
-      // Two jobs on AgentView's one Chrome would fight over its tabs, so browser jobs take turns.
+      // Two jobs on Mekk's one Chrome would fight over its tabs, so browser jobs take turns.
       const go = () => run(db, job, notify);
       const { result, added, ...r } = await (jobAllows(job.tools).browser ? serial('job-browser', go) : go());
       out.notified = r.notified;

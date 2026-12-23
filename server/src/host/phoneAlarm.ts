@@ -8,7 +8,7 @@ type Result = Extract<HostRequest, { op: 'alarm_result' }>;
 
 const pending = new Map<string, (r: Result) => void>();
 
-const NO_PHONE = 'No phone connected: tell the user to open AgentView on the phone';
+const NO_PHONE = 'No phone connected: tell the user to open Mekk on the phone';
 
 const text = (r: Result) => {
   if (r.ok && r.notified) return 'Sent to the phone as a notification: the user taps it to set the alarm';

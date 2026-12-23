@@ -46,7 +46,7 @@ export const statusTool = defineTool({
         'The task you just finished, as one plain sentence saying what changed, such as "Merged Plan first and Spec flow into one Build row". Omit when nothing new is done.',
       ),
     next: z.array(z.string().max(120)).max(12).optional().describe('Remaining tasks, in order. Empty when done.'),
-    agent: z.string().optional().describe('Set by AgentView for calls from a subagent. Never pass it yourself.'),
+    agent: z.string().optional().describe('Set by Mekk for calls from a subagent. Never pass it yourself.'),
   },
   async handler({ text, done, next, agent }, { host }) {
     // A subagent's steps show in its own transcript; the chat's status line stays the main agent's.

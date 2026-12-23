@@ -74,13 +74,15 @@ print(failed == 0 ? "stopGroup: 4 cases pass" : "stopGroup: failures above")
 // openPlan: the desktop app when installed (with the chat link when there is one), else nothing to open.
 let home = URL(string: "http://localhost:7777")!
 let chatLink = URL(string: "http://localhost:7777/?chat=abc")!
-let installed = URL(fileURLWithPath: "/Applications/AgentView.app")
-let trashed = URL(fileURLWithPath: "/Users/me/.Trash/AgentView.app")
+let installed = URL(fileURLWithPath: "/Applications/Mekk.app")
+let oldName = URL(fileURLWithPath: "/Applications/AgentView.app")
+let trashed = URL(fileURLWithPath: "/Users/me/.Trash/Mekk.app")
 let plans: [(String, URL, URL?, OpenPlan)] = [
   ("no app", home, nil, .notInstalled),
   ("no app, chat", chatLink, nil, .notInstalled),
   ("app", home, installed, .app(installed, chat: nil)),
   ("app, chat", chatLink, installed, .app(installed, chat: chatLink)),
+  ("app under its old name, chat", chatLink, oldName, .app(oldName, chat: chatLink)),
   ("app, empty chat", URL(string: "http://localhost:7777/?chat=")!, installed, .app(installed, chat: nil)),
   ("app in Trash", chatLink, trashed, .notInstalled),
 ]

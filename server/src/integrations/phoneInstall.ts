@@ -66,7 +66,7 @@ async function update(run: Adb, serial: string, apk: string, code: number): Prom
   const before = await installed(run, serial);
   if (before === null) return { end: 'retry' };
   // A phone without the app is the wrong phone, or its owner removed it.
-  if (!before) return failed('AgentView is not installed on the phone at the configured address.');
+  if (!before) return failed('Mekk is not installed on the phone at the configured address.');
   if (before >= code) return { end: 'installed' };
   const { ok, out } = await run(['-s', serial, 'install', '-r', apk], INSTALL);
   const why = /INSTALL_[A-Z_]+/.exec(out)?.[0];

@@ -1,6 +1,6 @@
 # Design language
 
-AgentView has two clients with one voice and two looks. The desktop app is modelled on VS Code's workbench, with calmer
+Mekk has two clients with one voice and two looks. The desktop app is modelled on VS Code's workbench, with calmer
 cards on Mordin's pages. The phone app keeps its own Material look. They share the guidelines in `docs/design/`, the colour
 meanings, the chart rules and the wording.
 

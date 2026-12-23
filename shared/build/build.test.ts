@@ -271,7 +271,7 @@ describe('retry brief', () => {
   const said: Record<RetryWhy, string> = {
     failed: 'ended in an error',
     limit: 'stopped at the usage limit',
-    restart: 'AgentView restarted',
+    restart: 'Mekk restarted',
     stall: 'no activity for 8 minutes',
     exit: 'The agent process ended',
     unfinished: 'without its box ticked',

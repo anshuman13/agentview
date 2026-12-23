@@ -61,7 +61,7 @@ export class CodexRpc {
 
   async initialize() {
     await this.request('initialize', {
-      clientInfo: { name: 'agentview', title: 'AgentView', version: '1' },
+      clientInfo: { name: 'agentview', title: 'Mekk', version: '1' },
       capabilities: null,
     });
     this.send({ method: 'initialized' });

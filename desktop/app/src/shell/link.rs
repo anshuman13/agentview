@@ -1,5 +1,5 @@
-// The chat a link names: a notification click or "Open AgentView" in the menu bar app opens the app with an
-// AgentView URL, and a plain `?chat=<id>` from a trusted host opens that chat.
+// The chat a link names: a notification click or "Open Mekk" in the menu bar app opens the app with a
+// Mekk URL, and a plain `?chat=<id>` from a trusted host opens that chat.
 use std::net::Ipv4Addr;
 
 use url::Url;

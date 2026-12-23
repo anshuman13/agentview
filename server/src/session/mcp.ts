@@ -6,7 +6,7 @@ export class Mcp {
 
   async refresh() {
     const list = await this.s.driver.mcpStatus();
-    // AgentView's own server is not one the user manages.
+    // Mekk's own server is not one the user manages.
     if (list) this.s.setSession({ mcp: list.filter((m) => m.name !== 'agentview') });
   }
 

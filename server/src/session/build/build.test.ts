@@ -190,7 +190,7 @@ describe('a task that failed for a passing reason', () => {
   test('a restart in the middle of a task says so in the next brief', async () => {
     const { loop, cleared } = await failing();
     loop.kick();
-    expect(await cleared()).toContain('AgentView restarted before this task was done.');
+    expect(await cleared()).toContain('Mekk restarted before this task was done.');
   });
 
   test('a first try is not called a retry', async () => {

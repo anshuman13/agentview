@@ -12,7 +12,7 @@ const agentsMd = '# AGENTS.md instructions for /tmp/proj\n\nRun tests before com
 describe('rolloutParts', () => {
   it('sizes the system prompt, tools and AGENTS.md of a normal rollout', () => {
     const parts = rolloutParts(rollout('normal'));
-    const dev = ['Sandbox: workspace write.', 'This chat runs inside AgentView.', 'Use short replies.'].join('').length;
+    const dev = ['Sandbox: workspace write.', 'This chat runs inside Mekk.', 'Use short replies.'].join('').length;
     expect(parts.system).toBe(base + dev);
     expect(parts.tools).toBeGreaterThan(100);
     expect(parts.memory).toBe(agentsMd);
@@ -21,7 +21,7 @@ describe('rolloutParts', () => {
 
   it('takes the newest compaction and resets the parts to its history', () => {
     const parts = rolloutParts(rollout('compacted'));
-    expect(parts.system).toBe(base + 'This chat runs inside AgentView.'.length);
+    expect(parts.system).toBe(base + 'This chat runs inside Mekk.'.length);
     expect(parts.memory).toBe(0);
     expect(parts.compacted).toBeGreaterThan('Now explain the test setup.'.length);
     expect(postCompact(parts)).toBe(Math.round((parts.system + parts.tools + parts.memory + parts.compacted!) / 4));

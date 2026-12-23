@@ -23,7 +23,7 @@ function invalidAlarm(time: string, day?: string) {
 export const phoneAlarmTool = defineTool({
   name: 'phone_alarm',
   description:
-    "Set an alarm in the clock app on the user's phone, through the AgentView app. Without day it rings the next time the time comes round; with day (within the next 7 days) it repeats weekly on that weekday until the user deletes it. The phone may only show a notification the user taps.",
+    "Set an alarm in the clock app on the user's phone, through the Mekk app. Without day it rings the next time the time comes round; with day (within the next 7 days) it repeats weekly on that weekday until the user deletes it. The phone may only show a notification the user taps.",
   schema: {
     time: z.string().describe("HH:MM, 24 h, the phone's local time"),
     day: z.string().optional().describe('YYYY-MM-DD'),

@@ -92,7 +92,7 @@ export function createRoutes(d: RouteDeps) {
       const free = find(open, openPrefixes, method, url.pathname);
       if (free) return await run(free, ctx);
       if (!url.pathname.startsWith('/api/'))
-        return new Response('AgentView server: open the desktop or phone app.\n', { status: 404 });
+        return new Response('Mekk server: open the desktop or phone app.\n', { status: 404 });
       if (goneChat(d, url, method)) return await json({ error: 'That chat is gone, reopen it' }, 404);
       const chat = currentChat(d, url);
       if (!chat) return await json({ error: 'The agent host is starting' }, 503);

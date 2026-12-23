@@ -128,9 +128,9 @@ the desktop's Run button on shell code blocks (`shared/fixtures/run-in-terminal.
 
 ## Notifications
 
-When a chat asks a question, needs a permission or finishes a turn, AgentView notifies you. On the Mac the server
+When a chat asks a question, needs a permission or finishes a turn, Mekk notifies you. On the Mac the server
 shows a system notification with a sound if no window is viewing that chat, at most one per chat every 30 seconds;
-clicking it opens that chat in the desktop app when `AgentView.app` is installed (the window is raised and the chat
+clicking it opens that chat in the desktop app when `Mekk.app` is installed (the window is raised and the chat
 shown, `app/menubar/Open.swift` and `desktop/app/src/shell/link.rs`), else a line says the app is not
 installed.
 The desktop app has no switch for this; macOS settings turn the notifications off.
@@ -155,7 +155,7 @@ Any other approval shows what is asked, with the chat's title as the sub text: "
 
 Allow shows only when the notification holds the whole request. An edit with more changed lines than fit has no Allow either, nor does text with hidden characters: tap to open the request in the app. Deny stays. The quiet "Running chats" notification has Stop while the chat runs, and says "Needs you" without buttons while it waits.
 
-In the background the phone app gets these notifications only over its open event stream. When that stream has been down for 2 minutes with notifications on, it posts one quiet "Notifications paused: not connected to AgentView" notice, cancelled on the next connect or when the app opens (`app/hub/PausedNotice.kt`). An inexact alarm that may fire in Doze (`app/hub/PausedAlarm.kt`) stays armed while the app watches in the background: every 15 minutes while the stream is up, so a frozen app wakes to notice a dead socket, and 2 minutes after a drop, since a plain delay waits while the app is frozen. When Android has stopped the app, the alarm starts it again and posts the notice itself. A reboot clears the alarm and an update stops the app, so after either one, with notifications on and allowed, the app arms the 2 minute step again.
+In the background the phone app gets these notifications only over its open event stream. When that stream has been down for 2 minutes with notifications on, it posts one quiet "Notifications paused: not connected to Mekk" notice, cancelled on the next connect or when the app opens (`app/hub/PausedNotice.kt`). An inexact alarm that may fire in Doze (`app/hub/PausedAlarm.kt`) stays armed while the app watches in the background: every 15 minutes while the stream is up, so a frozen app wakes to notice a dead socket, and 2 minutes after a drop, since a plain delay waits while the app is frozen. When Android has stopped the app, the alarm starts it again and posts the notice itself. A reboot clears the alarm and an update stops the app, so after either one, with notifications on and allowed, the app arms the 2 minute step again.
 
 For a phone in the background, the same notifications can go to an [ntfy](https://ntfy.sh) topic. Push is off
 until you set `AGENTVIEW_NTFY`, or `ntfy` in `~/.agentview/observe.json`, to a topic name or a full URL on your own

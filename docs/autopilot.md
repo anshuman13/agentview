@@ -142,7 +142,7 @@ Rules: a check only reads; the sheet update is the one write and goes to a new t
 claims with the date and the source link, replacing last week's claim, so a question in `ai-help` is
 answered with "as of 3 Nov" and a link. A check that fails twice in a row pushes its error once, the same way the
 scans do. A routine uses the browser only when I said so for it, so the two checks on
-admin pages wait for that or for a connector. They need the pages logged in once in AgentView's Chrome on the mini; a job that lands on
+admin pages wait for that or for a connector. They need the pages logged in once in Mekk's Chrome on the mini; a job that lands on
 a login page stops and pushes "log in again" instead of guessing.
 
 On vacation the same checks run and the away digest adds one line per check with its latest numbers, so the week's

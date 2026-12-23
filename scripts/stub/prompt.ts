@@ -442,7 +442,7 @@ export class Talk {
     if (allow && always) this.always.add(request.toolName);
     this.settle();
     this.openStep = null;
-    const refused = note ? `The user declined this and wrote: ${note}` : 'User denied this action in the AgentView UI.';
+    const refused = note ? `The user declined this and wrote: ${note}` : 'User denied this action in the Mekk UI.';
     const done = then(allow, note);
     const text = allow ? done : refused;
     this.event({ id: `${step}r`, kind: 'tool_result', toolUseId: step, text, isError: !allow, at: Date.now() });

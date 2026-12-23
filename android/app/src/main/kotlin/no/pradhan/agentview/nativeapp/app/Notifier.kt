@@ -309,7 +309,7 @@ class Notifier(private val app: Application) {
         if (!show || !granted()) return manager.cancel(PAUSED_ID)
         val builder = NotificationCompat.Builder(app, RUNNING_CHANNEL)
             .setSmallIcon(R.drawable.ic_notify)
-            .setContentTitle("Notifications paused: not connected to AgentView")
+            .setContentTitle("Notifications paused: not connected to Mekk")
             .setSilent(true)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS)

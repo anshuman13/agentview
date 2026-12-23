@@ -27,7 +27,7 @@ from the Mac and resumes it from the last event it saw after a drop.
 Files and text shared to the phone app open a Share sheet: images and PDFs can go to Travel as receipts (Add as receipt, filed under the trip of their date, no chat needed), text can become a Mordin task, and both can go to an open chat, where they are attached in the composer, once; reopening the app from recents does
 not attach them again.
 
-AgentView only accepts connections from this Mac and the peers `netbird status` lists, and refuses requests and
+Mekk only accepts connections from this Mac and the peers `netbird status` lists, and refuses requests and
 websockets from other websites, including other servers on localhost. On a shared NetBird network, list the devices
 that may connect by NetBird name in `~/.agentview/peers.json`, such as `["laptop", "phone"]`; the server and Mordin
 read it on every request, so an edit applies at once. Without the file every listed peer may connect; a file that is
@@ -35,7 +35,7 @@ not a list of names lets in only this Mac.
 
 ## Native Android app
 
-`android/` holds the phone app, a native Kotlin and Jetpack Compose client, "AgentView" (package
+`android/` holds the phone app, a native Kotlin and Jetpack Compose client, "Mekk" (package
 `no.pradhan.agentview.native`). The earlier WebView phone app was removed on 9 Nov 2026. It talks to the same
 server as the desktop app: the `/api/events` stream, `POST /api/cmd` and the `/api/assistant/*` Mordin proxy.
 
@@ -48,7 +48,7 @@ Each running chat has an ongoing, silent notification on the channel "Running ch
 or Allow and Deny while it waits on a permission request (one for several files shows "Needs you" and opens the
 chat, as any other request does). It has no actions in read-only mode and goes when the turn ends or notifications are off.
 
-`bun run native` runs the unit tests and builds a minified release APK signed with the AgentView key (below);
+`bun run native` runs the unit tests and builds a minified release APK signed with the Mekk key (below);
 `bun run native -- <adb serial>` also installs it. It needs JDK 17 and the Android SDK
 (`/opt/homebrew/share/android-commandlinetools`). On the emulator, `adb reverse tcp:7777 tcp:7777` lets the app reach
 the server at `http://localhost:7777`, and the launch extra `--ez readonly true` blocks every write for checks
@@ -75,12 +75,12 @@ and the outbox is sent on every connect.
   password `android`, alias `androiddebugkey`; override the path with `-PagentviewKeystore=<path>`). On Labrat it is a
   copy of the Mac mini's debug key (SHA-256 starting `C4:42:91:67`), folder mode 700 and file mode 600. Android refuses
   an update signed with any other key, so to build on another Mac copy that file to the same path. Without it a release
-  build stops with "AgentView signing: no key at <path>"; debug builds and `android/check.sh` do not need it. A debug build (`build.sh --fast`) also signs with it when it is there, so it installs over a release build, and falls back to the default debug key when it is not. No
+  build stops with "Mekk signing: no key at <path>"; debug builds and `android/check.sh` do not need it. A debug build (`build.sh --fast`) also signs with it when it is there, so it installs over a release build, and falls back to the default debug key when it is not. No
   keystore is committed (`.gitignore` lists `*.keystore` and `*.jks`). `versionCode` is `git rev-list --count HEAD`, so
   each commit's build is newer than the last; a debug build gets the same count, and only outside git does a release build fail and a debug build use 1. The first install that
   sets up in-app updates goes over adb once (`android/build.sh <serial>`, or a browser download of `/api/app.apk`);
   every later one is in-app or installed by the Mac that built it (both below).
-- A Mac with the AgentView keystore and the Android SDK (`/opt/homebrew/share/android-commandlinetools`), and without
+- A Mac with the Mekk keystore and the Android SDK (`/opt/homebrew/share/android-commandlinetools`), and without
   `AGENTVIEW_NO_SELF_UPDATE`, rebuilds the phone app itself (Labrat today; `server/src/integrations/apkBuild.ts`). When
   `android/` changed since the commit in `~/.agentview/apk-built.sha` (or that file is missing), the server runs
   `nice -n 15 android/build.sh` in the background once at start and after a self-update pull that touches `android/`,
@@ -99,8 +99,8 @@ and the outbox is sent on every connect.
   the installed build, and commits a `PackageInstaller` session that needs no tap (`UPDATE_PACKAGES_WITHOUT_USER_ACTION`,
   Android 12+). The first self-update after an adb install still asks once, since the app is not yet the installer of
   record: the banner reads "Update ready" with Install, and Android's confirm screen opens when the app is in front
-  (Android 14+ blocks it from the background). Once, Android also asks to allow installs from AgentView: the banner
-  reads "Allow installs from AgentView, then tap again" and its tap opens the "Install unknown apps" setting. A failed
+  (Android 14+ blocks it from the background). Once, Android also asks to allow installs from Mekk: the banner
+  reads "Allow installs from Mekk, then tap again" and its tap opens the "Install unknown apps" setting. A failed
   download or install shows the reason with Retry; the banner says "Building update" while the Mac builds, and is
   hidden in readonly mode.
 - Any Mac offers the update (`server/src/integrations/apkShare.ts`). `GET /api/apk/version` answers with the newest build
@@ -131,7 +131,7 @@ and the outbox is sent on every connect.
 
 ## Macs
 
-The desktop app lists the other Macs on NetBird that run AgentView in Settings > Macs, the phone under Settings > Mac.
+The desktop app lists the other Macs on NetBird that run Mekk in Settings > Macs, the phone under Settings > Mac.
 The Mac the client talks to is marked "In use", and the phone shows how many chats work on each. Pick one to switch to it:
 both change over in place, without a restart. The list comes from the Mac in use; on the desktop a This computer row
 stays when that Mac stops answering. The phone keeps the Macs it has seen: one that does not answer stays in the list as
@@ -299,30 +299,30 @@ within their 5 s probe cache.
 
 Every Mac follows `origin/main`. The Mac that runs Mordin checks it every 5 minutes, takes the update, sends
 `POST /api/update` to every other Mac on NetBird, and restarts Mordin when `assistant/`, `shared/` or the dependencies
-changed. Each Mac also checks once, 2 minutes after its server starts. The update fast-forwards a clean `main`. When `/Applications/AgentView.app` exists and is older than its code (desktop or shared
+changed. Each Mac also checks once, 2 minutes after its server starts. The update fast-forwards a clean `main`. When `/Applications/Mekk.app` (or `AgentView.app`, its name before the rename) exists and is older than its code (desktop or shared
 changed since the commit in `~/.agentview/app-built.sha`, or no build yet), it shows one macOS notification "Desktop app
 update ready" per installed app build, not per commit (kept in `~/.agentview/app-notified.sha`), then restarts the server when
-`server/`, `shared/` or the dependencies changed. Local commits or edits stop the update. `AGENTVIEW_NO_SELF_UPDATE=1` turns it off.
+`server/`, `shared/` or the dependencies changed. Local commits or edits stop the update. Before it fetches, an `origin` that ends in `agentview` moves to `mekk` once that address answers. `AGENTVIEW_NO_SELF_UPDATE=1` turns it off.
 
 The desktop app is rebuilt only when you ask. `GET /api/update` answers `{ app: 'ready' | 'building' | 'current' | 'none', built }`
-(`built` is the commit in `app-built.sha`; 'none' without `/Applications/AgentView.app` or with self-update off). The
+(`built` is the commit in `app-built.sha`; 'none' without the app or with self-update off). The
 GPUI app asks localhost when its window comes into view, every 5 minutes and every 30 s during a build, and shows "Desktop update ready" at the foot of its sidebar; clicking it sends `POST /api/update?app=1`, which starts one build
 (`nice -n 15`, `CARGO_BUILD_JOBS=2`, log in `~/.agentview/app-update.log`), and the item reads "Building desktop app"
 until it finishes, or for at most 30 minutes, after which the build is stopped. Its pid is kept in
 `~/.agentview/app-build.pid`, so a server restarted mid build still reads "building" and starts no second one. The build (`desktop/install.sh`, which stamps the binary with its commit) puts the new bundle
-beside the installed one as `AgentView.app.new`, then swaps it in, writes `app-built.sha` and notifies you to reopen
-AgentView. Until you do, the sidebar of the running window reads "Reopen to finish the update", since its own commit
+beside the installed one as `Mekk.app.new`, then swaps it in, deletes an `AgentView.app` beside it, writes `app-built.sha` and notifies you to reopen
+Mekk. Until you do, the sidebar of the running window reads "Reopen to finish the update", since its own commit
 differs from `built`.
 
-`scripts/start.sh` replaces an older (web view) build in `/Applications/AgentView.app` with the GPUI app once: it runs
+`scripts/start.sh` replaces an older (web view) build in `/Applications` with the GPUI app once: it runs
 `desktop/install.sh`, writes `app-built.sha`, quits the old app and opens the new one. The GPUI bundle carries
-`AgentViewUI = gpui` in its Info.plist, which is how the script tells them apart. The menu bar's Open AgentView and
+`AgentViewUI = gpui` in its Info.plist, which is how the script tells them apart. The menu bar's Open Mekk and
 notification clicks open the app by bundle id with their link; a link with `?chat=<id>` from localhost or a NetBird
 host opens that chat in the window (`desktop/app/src/shell/link.rs`), any other link only raises it.
 
 ## Another Mac
 
-To run AgentView on a second Mac, such as an always-on Mac mini, first do the parts that need you at the keyboard:
+To run Mekk on a second Mac, such as an always-on Mac mini, first do the parts that need you at the keyboard:
 
 1. Install Homebrew (brew.sh) and Google Chrome, sign in to your Chrome profile and add Claude in Chrome
 2. `brew install netbirdio/tap/netbird`, `sudo netbird service install && sudo netbird service start`, `netbird up`,
@@ -345,8 +345,8 @@ Steps for Claude:
 4. Check that `curl -s http://localhost:7777/api/connect` lists a NetBird address
 5. Skip this step on a Mac that is only used remotely: it needs just the server. Otherwise
    `brew install rustup && rustup default stable`, then `sh desktop/install.sh`, which builds the desktop app
-   and installs it at `/Applications/AgentView.app`
-6. Tell me to turn on Open at login in the AgentView menu bar menu,
+   and installs it at `/Applications/Mekk.app`
+6. Tell me to turn on Open at login in the Mekk menu bar menu,
    click Allow in Chrome's remote debugging prompt, and add the MCP servers (`claude mcp add`, then `/mcp` to sign in)
 
 The mini does not run local databases, so leave out the `*_local` MCP servers.
@@ -354,7 +354,7 @@ The mini does not run local databases, so leave out the `*_local` MCP servers.
 The start scripts used to sit at the repo root. A Mac set up before they moved to `scripts/` keeps starting: its
 `dist/AgentView.app` runs `./serve.sh`, and the root `serve.sh` execs `scripts/serve.sh`. To move it to the new path,
 run `scripts/start.sh`, which rebuilds the app. When the launchd
-job still runs a binary from another folder (the repo moved, or a second clone ran `scripts/start.sh`), the script boots
+job still runs a binary from another folder (the repo moved, a second clone ran `scripts/start.sh`, or the bundle still had its old name `AgentView.app`), the script boots
 it out and writes the plist again for the current folder (`scripts/barJob.sh` makes that call).
 
 The launchd job (`no.pradhan.agentview.bar`) has `KeepAlive` true: launchd starts the menu bar app again within 30

@@ -67,7 +67,7 @@ impl Api {
         self.json_call("POST", "/api/mcp/groups", &[("chat", chat)], &body, WAIT)
     }
 
-    // POST /api/mcp/login: whether there is an OAuth page. AgentView's server opens it itself, in Chrome on its own Mac,
+    // POST /api/mcp/login: whether there is an OAuth page. Mekk's server opens it itself, in Chrome on its own Mac,
     // where the login's callback listens.
     pub fn mcp_login(&self, chat: &str, name: &str) -> Result<bool, String> {
         let v = self.json_call(

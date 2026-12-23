@@ -61,7 +61,7 @@ describe('restoreChats', () => {
     });
     await restoreChats();
     expect(mocks.runs.get(a)).toMatchObject({ state: 'running', chatId: 'new' });
-    expect(mocks.runs.get(b)).toMatchObject({ state: 'done', why: 'AgentView restarted' });
+    expect(mocks.runs.get(b)).toMatchObject({ state: 'done', why: 'Mekk restarted' });
   });
 
   it('keeps a job run waiting for review although its chat did not come back', async () => {
