@@ -25,7 +25,6 @@ import no.pradhan.agentview.nativeapp.codex.meetings.MeetingMoves
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingPage
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingRoutes
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingSearchPage
-import no.pradhan.agentview.nativeapp.codex.meetings.MeetingsListPage
 import no.pradhan.agentview.nativeapp.codex.meetings.PersonDoes
 import no.pradhan.agentview.nativeapp.codex.meetings.PersonPage
 import no.pradhan.agentview.nativeapp.codex.meetings.SeriesPage
@@ -80,7 +79,7 @@ fun claimRoute(f: Row): String = (
     }?.let { "wiki:${f.profile}:$it" } ?: MEMORY_ROUTE
     ) + "#${f.id}"
 
-private fun meetingRoutes(push: (String) -> Unit) = MeetingRoutes(
+internal fun meetingRoutes(push: (String) -> Unit) = MeetingRoutes(
     { push("meeting:${it.key}") },
     { push("meeting:${it.key}#notes") },
     { m, words -> push(saidRoute(m.key, words)) },
@@ -114,7 +113,6 @@ fun ExtraContent(
         }
     }
     when {
-        route == "meetings" -> MeetingsListPage(hub, st, profile, now, meetingRoutes(push))
         route == MEETING_SEARCH ->
             MeetingSearchPage(hub, st, profile, now, chips, onChip, meetingRoutes(push))
         route.startsWith("meeting:") -> {

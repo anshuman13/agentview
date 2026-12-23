@@ -37,6 +37,7 @@ import no.pradhan.agentview.nativeapp.app.hub.setCodexFilter
 import no.pradhan.agentview.nativeapp.app.hub.setSearchRecent
 import no.pradhan.agentview.nativeapp.app.hub.track
 import no.pradhan.agentview.nativeapp.app.isMemoryRoute
+import no.pradhan.agentview.nativeapp.app.meetingRoutes
 import no.pradhan.agentview.nativeapp.app.menu.openMenu
 import no.pradhan.agentview.nativeapp.app.popRoute
 import no.pradhan.agentview.nativeapp.app.pushRoute
@@ -55,6 +56,9 @@ import no.pradhan.agentview.nativeapp.codex.board.BoardPage
 import no.pradhan.agentview.nativeapp.codex.board.boardCards
 import no.pradhan.agentview.nativeapp.codex.board.rememberCardInfo
 import no.pradhan.agentview.nativeapp.codex.meetings.MEETING_SEARCH
+import no.pradhan.agentview.nativeapp.codex.meetings.MeetingFilter
+import no.pradhan.agentview.nativeapp.codex.meetings.MeetingStart
+import no.pradhan.agentview.nativeapp.codex.meetings.MeetingsListPage
 import no.pradhan.agentview.nativeapp.codex.meetings.meetings
 import no.pradhan.agentview.nativeapp.codex.meetings.newNotes
 import no.pradhan.agentview.nativeapp.codex.overview.AskBar
@@ -292,7 +296,7 @@ fun CodexScreen(
                 if (!ownHeader(nav.route, st)) {
                     CodexHeader(hub, st, nav, profile, filterKey, now)
                 }
-                if (onTasks(nav) && (!st.loaded || neverSynced(st))) {
+                if (saysItself(nav, st)) {
                     // The page says so itself.
                 } else if (st.reconnecting) {
                     Group { ListRow("Reconnecting to Mordin…", syncedAt(st.lastSync, now), muted = true) }
@@ -325,7 +329,22 @@ fun CodexScreen(
 
 private fun onTasks(nav: CodexNav) = nav.route == null && nav.page == Tasks
 
-private fun loadingText(nav: CodexNav) = if (onTasks(nav)) "Loading tasks…" else "Loading Mordin…"
+private val MEETINGS = Extra("meetings")
+
+private fun onMeetings(nav: CodexNav) = nav.route == null && nav.page == MEETINGS
+
+// Tasks and Meetings say on the page that they load or could not.
+private fun saysItself(nav: CodexNav, st: CodexState) = when {
+    onTasks(nav) -> !st.loaded || neverSynced(st)
+    onMeetings(nav) -> !st.loaded || (neverSynced(st) && liveRows(st.meetings).isEmpty())
+    else -> false
+}
+
+private fun loadingText(nav: CodexNav) = when {
+    onTasks(nav) -> "Loading tasks…"
+    onMeetings(nav) -> "Loading meetings…"
+    else -> "Loading Mordin…"
+}
 
 // Go through and the pages that have a name of their own.
 private val OWN_HEADER = listOf("meeting:", "series:", "person:", "wiki:")
@@ -346,7 +365,7 @@ private fun searchOf(nav: CodexNav): (() -> Unit)? = when {
     nav.route != null -> null
     nav.page == Tasks -> { { nav.searching = true } }
     nav.page == Overview -> { { nav.go(Search) } }
-    nav.page == Extra("meetings") -> { { nav.push(MEETING_SEARCH) } }
+    nav.page == MEETINGS -> { { nav.push(MEETING_SEARCH) } }
     else -> null
 }
 
@@ -374,6 +393,7 @@ private fun CodexHeader(
         onDisplay = if (nav.route == null && page == Board) { { nav.boardDisplay = true } } else null,
         menu = pageMenu(hub, nav),
         area = page.key.takeIf { nav.route == null },
+        filter = if (onMeetings(nav)) { { MeetingFilter(hub) } } else null,
         add = pageAdd(hub, nav, profile, now),
     )
 }
@@ -385,10 +405,10 @@ private fun pageMenu(hub: Hub, nav: CodexNav): (@Composable (() -> Unit) -> Unit
         null
     }
 
-// Starts a meeting without a time to write in; null when it could not be saved.
-private fun takeNotes(hub: Hub, profile: String?, now: Long): String? {
+// Opens a new meeting without a time to write in, unless it could not be saved.
+private fun takeNotes(hub: Hub, nav: CodexNav, profile: String?, now: Long) {
     val row = newNotes(if (profile == PERSONAL) PERSONAL else WORK, now)
-    return row.key.takeIf { hub.codex.add(row) }
+    if (hub.codex.add(row)) nav.push("meeting:${row.key}")
 }
 
 // The header's + on the pages that have something to add.
@@ -398,9 +418,7 @@ private fun pageAdd(hub: Hub, nav: CodexNav, profile: String?, now: Long): (@Com
         hub.readOnly || nav.route != null -> null
         nav.page == Extra("jobs") -> { { IconBtn("add", "New routine", { ask(PageAsk.NewRoutine) }) } }
         nav.page == Extra("wiki") -> { { LibraryAdd(ask) } }
-        nav.page == Extra("meetings") -> {
-            { IconBtn("add", "Take notes", { takeNotes(hub, profile, now)?.let { nav.push("meeting:$it") } }) }
-        }
+        nav.page == MEETINGS -> { { IconBtn("add", "Take notes", { takeNotes(hub, nav, profile, now) }) } }
         else -> null
     }
 }
@@ -459,24 +477,7 @@ private fun CodexBody(
             val only = onlyOf(extra, st, profile, now)
             GoThroughPage(hub, st, profile, now, ops.replies, nav::openRow, nav::pop, only = only)
         }
-        extra != null -> pages.SaveableStateProvider(
-            extra
-        ) {
-            ExtraContent(
-                extra,
-                hub,
-                st,
-                profile,
-                now,
-                actions,
-                ops,
-                nav.chips,
-                nav::toggleChip,
-                nav::push,
-                nav::pop,
-                nav::openRow
-            )
-        }
+        extra != null -> pages.SaveableStateProvider(extra) { ExtraPage(hub, st, nav, profile, now, actions, ops) }
         page == Overview -> OverviewPage(
             hub,
             st,
@@ -503,6 +504,38 @@ private fun CodexBody(
         )
         else -> BoardScreen(hub, st, nav, profile, now)
     }
+}
+
+// The Meetings list, or a page of ExtraRoutes.kt.
+@Composable
+private fun ExtraPage(
+    hub: Hub,
+    st: CodexState,
+    nav: CodexNav,
+    profile: String?,
+    now: Long,
+    actions: TaskActions,
+    ops: CodexOps
+) {
+    val extra = nav.extra ?: return
+    if (extra == MEETINGS.root) {
+        val start = MeetingStart({ takeNotes(hub, nav, profile, now) }, nav.onRefresh)
+        return MeetingsListPage(hub, st, profile, now, meetingRoutes(nav::push), start)
+    }
+    ExtraContent(
+        extra,
+        hub,
+        st,
+        profile,
+        now,
+        actions,
+        ops,
+        nav.chips,
+        nav::toggleChip,
+        nav::push,
+        nav::pop,
+        nav::openRow
+    )
 }
 
 private fun taskLinks(hub: Hub, nav: CodexNav, focus: String?, searchAll: (String) -> Unit) = TaskLinks(
@@ -582,6 +615,7 @@ private fun CodexTopBar(
     onDisplay: (() -> Unit)?,
     menu: (@Composable (() -> Unit) -> Unit)?,
     area: String? = null,
+    filter: (@Composable () -> Unit)? = null,
     add: (@Composable () -> Unit)? = null
 ) {
     PageHeader(
@@ -592,6 +626,7 @@ private fun CodexTopBar(
     ) {
         if (onSearch != null) IconBtn("search", if (area == Tasks.key) "Search tasks" else "Search", onSearch)
         if (onDisplay != null) IconBtn("settings", "Display", onDisplay)
+        filter?.invoke()
         add?.invoke()
         if (menu != null) MoreButton { close -> menu(close) }
     }

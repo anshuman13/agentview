@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.app
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import no.pradhan.agentview.nativeapp.codex.PageAsk
+import no.pradhan.agentview.nativeapp.codex.meetings.MeetingShow
 import no.pradhan.agentview.nativeapp.ui.SnackFloor
 
 // A build's spec and the build's chat.
@@ -27,6 +28,9 @@ class ShellState {
 
     // The key of the group the Tasks tab scrolls to, taken by the page.
     val tasksAt = MutableStateFlow<String?>(null)
+
+    // What the Meetings filter shows; the app starts on Coming up.
+    val meetingView = MutableStateFlow(MeetingShow.Coming)
 
     // Opens the menu, taken by it (app/menu).
     val menu = MutableStateFlow(false)

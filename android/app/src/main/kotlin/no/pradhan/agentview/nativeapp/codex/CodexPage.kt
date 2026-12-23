@@ -11,7 +11,7 @@ sealed class CodexPage(val key: String) {
     data object Board : CodexPage("board")
     data object Search : CodexPage("search")
 
-    // Meetings, Jobs or Wiki, drawn by ExtraContent.
+    // Meetings, Jobs or Wiki.
     data class Extra(val root: String) : CodexPage(root)
 
     companion object {

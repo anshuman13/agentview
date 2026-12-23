@@ -19,20 +19,28 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 // What the phone's Meetings page shows and in what order: the meeting that is on or comes next, the others of this week
-// by day, then the ones that are over with the newest first.
+// by day. The filter shows the ones that are over, by day with the newest first, or what is open from all of them.
 
 const val COMING_ROWS = 7
-const val EARLIER_ROWS = 3
+const val EARLIER_ROWS = 6
+
+enum class MeetingShow(val label: String) {
+    Coming("Coming up"),
+    Earlier("Earlier"),
+    Questions("Open questions"),
+    People("People you wait for")
+}
 
 class MeetingDay(val label: String, val rows: List<FoldEntry<Row>>)
 
 class MeetingList(
     val card: Row?,
     val days: List<MeetingDay>,
-    val earlier: List<FoldEntry<Row>>,
+    val earlier: List<MeetingDay>,
     private val says: MeetingSays
 ) {
-    val empty get() = card == null && days.isEmpty() && earlier.isEmpty()
+    val coming get() = card != null || days.isNotEmpty()
+    val empty get() = !coming && earlier.isEmpty()
 
     fun comingLine(m: Row) = says.coming(m)
 
@@ -48,10 +56,11 @@ fun meetingList(meetings: List<Row>, items: List<Row>, now: Long): MeetingList {
     val says = MeetingSays(meetings, items, now)
     val today = dayStart(now)
     val end = dayPlus(today, DAYS_PER_WEEK.toLong() + 1)
+    fun byDay(rows: List<Row>, dayOf: (Row) -> Long) = rows.groupBy(dayOf)
+        .map { (day, of) -> MeetingDay(dayTitle(day, of, now), foldMeetings(of, says::facts)) }
     // What began on an earlier day and still runs is a row of today.
-    val days = ahead.filter { it !== card && startOf(it) < end }.groupBy { maxOf(dayStart(startOf(it)), today) }
-        .map { (day, rows) -> MeetingDay(dayTitle(day, rows, now), foldMeetings(rows, says::facts)) }
-    return MeetingList(card, days, foldByDay(over.reversed(), says::facts), says)
+    val days = byDay(ahead.filter { it !== card && startOf(it) < end }) { maxOf(dayStart(startOf(it)), today) }
+    return MeetingList(card, days, byDay(over.reversed()) { dayStart(startOf(it)) }, says)
 }
 
 private fun startOf(m: Row) = m.startsAt ?: 0L
@@ -59,10 +68,11 @@ private fun startOf(m: Row) = m.startsAt ?: 0L
 private fun dayTitle(day: Long, rows: List<Row>, now: Long) = when (daysFrom(day, now)) {
     0L -> if (rows.any { startOf(it) <= now }) "Today" else "Later today"
     1L -> "Tomorrow"
+    -1L -> "Yesterday"
     else -> longDay(day)
 }
 
-// The first rows of the coming days; a day without a row left has no heading.
+// The first rows of these days; a day without a row left has no heading.
 fun firstDays(days: List<MeetingDay>, limit: Int): List<MeetingDay> {
     var left = limit
     return days.mapNotNull { d ->
@@ -88,36 +98,39 @@ class MeetingSays(meetings: List<Row>, items: List<Row>, private val now: Long) 
         allDay(m) -> "All day"
         isLive(m, now) -> soonLine(m, now)
         hasNotes(m) -> HAS_NOTES
-        m.key in series && cadences[seriesKeyOf(m)] != null -> cadences[seriesKeyOf(m)]
-        else -> peopleCount(m)
+        else -> usual(m)
     }
 
     fun earlier(m: Row): String? {
         val count = actionCount(actionsOf(m), m)
         val open = count.total - count.done + count.review
-        val fact = when {
+        return when {
             open > 0 -> "${plural(open, "action")} for you"
             !m.str("summary").isNullOrBlank() -> "Has a summary"
             hasNotes(m) -> HAS_NOTES
-            else -> null
+            else -> usual(m)
         }
-        return listOfNotNull(pastDay(m, now), fact).joinToString(" · ").ifEmpty { null }
     }
+
+    private fun usual(m: Row) = cadences[seriesKeyOf(m)]?.takeIf { m.key in series } ?: peopleCount(m)
 }
 
 private const val HAS_NOTES = "You have notes"
 
 private fun peopleCount(m: Row) = peopleOf(m).size.takeIf { it > 0 }?.let { plural(it, "person", "people") }
 
-fun dayWord(m: Row, now: Long): String = when (daysFrom(startOf(m), now)) {
+fun dayWord(m: Row, now: Long): String = dayWord(startOf(m), now)
+
+fun dayWord(at: Long, now: Long): String = when (daysFrom(at, now)) {
     0L -> "Today"
     1L -> "Tomorrow"
     -1L -> "Yesterday"
-    else -> weekdayDate(startOf(m))
+    else -> weekdayDate(at)
 }
 
-// The day of a meeting that is over; one of today only has its time.
-fun pastDay(m: Row, now: Long): String? = if (daysFrom(startOf(m), now) == 0L) null else dayWord(m, now)
+// The same after another word: "Weekly sync · yesterday".
+fun dayInLine(at: Long, now: Long): String =
+    dayWord(at, now).let { if (daysFrom(at, now) in -1L..1L) it.lowercase() else it }
 
 private val LONG_DAY = DateTimeFormatter.ofPattern("EEE d MMMM", Locale.ENGLISH)
 

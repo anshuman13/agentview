@@ -1,7 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex.meetings
 
 import no.pradhan.agentview.nativeapp.codex.Row
-import no.pradhan.agentview.nativeapp.codex.dayStart
 
 // Checked by shared/fixtures/meeting-fold.json.
 class FoldFacts(val series: Boolean, val notes: Boolean, val recorded: Boolean, val actions: Boolean, val live: Boolean)
@@ -36,17 +35,4 @@ fun foldFactsOf(m: Row, items: List<Row>, series: Set<String>, now: Long): FoldF
     val c = actionCount(items, m)
     val actions = c.total + c.review + c.unassigned > 0
     return FoldFacts(m.key in series, hasNotes(m), hasRecording(m), actions, isLive(m, now))
-}
-
-fun foldByDay(rows: List<Row>, facts: (Row) -> FoldFacts): List<FoldEntry<Row>> {
-    val days = ArrayList<MutableList<Row>>()
-    for (m in rows) {
-        val last = days.lastOrNull()
-        if (last != null && dayStart(last[0].startsAt!!) == dayStart(m.startsAt!!)) {
-            last.add(m)
-        } else {
-            days.add(mutableListOf(m))
-        }
-    }
-    return days.flatMap { foldMeetings(it, facts) }
 }

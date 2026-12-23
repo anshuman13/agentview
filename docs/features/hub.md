@@ -352,9 +352,10 @@ It has no Unassigned and Not mine lists, and a person's page has no pinned texts
 
 - The list (`meetings/MeetingList.kt`) starts with a card: the meeting that is on or comes next, one line on who waits for
   what, Prepare (a chat that gets you ready) and Join. An all-day event and a focus block are never the card. Then come the
-  meetings of the next 7 days by day with the time at the left, 7 rows until Show more, and the three newest that are over
-  until Show all. At the end is one muted line each for the open questions and the people you wait for; a row there swipes
-  right for Resolve or Copy nudge
+  meetings of the next 7 days by day with the time at the left, 7 rows until Show more
+- The header's filter icon opens Show: Coming up, Earlier, Open questions and People you wait for. A chip names the picked
+  one, and a tap on it goes back to Coming up, where the app also starts. Earlier has the meetings that are over by day,
+  the newest first, 6 rows until Show more. A question swipes right for Resolve and a person for Copy nudge
 - A long press on a meeting has Notes and Open calendar. The magnifier opens the meetings' search, which has the chips,
   and the header's + takes notes for a meeting without a time
 - A meeting's page has its name as the title and opens with what fits its time (`meetings/MeetingPart.kt`). Before and

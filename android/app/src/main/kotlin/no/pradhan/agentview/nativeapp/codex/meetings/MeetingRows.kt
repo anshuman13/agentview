@@ -19,7 +19,6 @@ import no.pradhan.agentview.nativeapp.codex.bolded
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.overview.allDay
-import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
@@ -90,7 +89,7 @@ internal fun MeetingRow(m: Row, line: String?, onNotes: (Row) -> Unit, marks: St
 
 // The routine meetings of one day as one row that opens in place.
 @Composable
-internal fun RoutineRow(rows: List<Row>, day: String?, row: @Composable (Row) -> Unit) {
+internal fun RoutineRow(rows: List<Row>, row: @Composable (Row) -> Unit) {
     var open by rememberSaveable(rows[0].key) { mutableStateOf(false) }
     val titles = rows.map(::meetingTitle).distinct().joinToString(", ")
     Column {
@@ -98,7 +97,7 @@ internal fun RoutineRow(rows: List<Row>, day: String?, row: @Composable (Row) ->
             foldLabel(rows.size),
             { open = !open },
             RowLead.Time(rows[0].startsAt?.let(::clock).orEmpty()),
-            line = listOfNotNull(day, titles).joinToString(" · ")
+            line = titles
         )
         if (open) rows.forEach { row(it) }
     }
@@ -106,13 +105,19 @@ internal fun RoutineRow(rows: List<Row>, day: String?, row: @Composable (Row) ->
 
 // A question a meeting left open. A tap opens the meeting, a swipe right resolves it.
 @Composable
-internal fun QuestionRow(q: Question, now: Long, onOpen: (Row) -> Unit, onResolve: (Question) -> Unit) {
+internal fun QuestionRow(
+    q: Question,
+    now: Long,
+    onOpen: (Row) -> Unit,
+    lead: RowLead = RowLead.Blank,
+    onResolve: (Question) -> Unit
+) {
     val resolve = RowSwipe("Resolve", "check") { onResolve(q) }
     ItemRow(
         q.text,
         { onOpen(q.meeting) },
-        RowLead.Blank,
-        line = "${meetingTitle(q.meeting)} · ${whenText(q.at, now)}",
+        lead,
+        line = "${meetingTitle(q.meeting)} · ${dayInLine(q.at, now)}",
         start = resolve,
         menu = { close ->
             MenuItem(resolve.label, resolve.icon, {
@@ -129,11 +134,11 @@ internal fun NudgeRow(g: Waiting, onPerson: (String) -> Unit) {
     val copyText = rememberCopyText()
     val uri = LocalUriHandler.current
     val nudge = RowSwipe("Copy nudge", "copy") { copyText(nudgeText(g), "Nudge") }
-    val what = g.rows.joinToString(", ") { "${it.title} (${it.days}d)" }
+    val what = g.rows.joinToString(", ") { it.title }
     ItemRow(
         g.name,
         { onPerson(g.name) },
-        RowLead.Blank,
+        RowLead.None,
         line = if (g.rows.any { it.late }) stateLine("Late", av.err, what) else what,
         start = nudge,
         menu = { close ->
