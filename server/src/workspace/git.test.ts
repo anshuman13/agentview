@@ -46,6 +46,7 @@ describe('parseStatus', () => {
         { path: 'both.ts', status: 'M', staged: false, conflict: true },
       ],
       hashes: { 's:x y.ts': 'b' },
+      outside: { staged: ['../new.ts'], conflicts: [] },
     });
   });
 });
@@ -172,6 +173,50 @@ describe('a chat in a subfolder', () => {
     write('sub/:b.ts', 'mine\n');
     await ask(sub, 'revert', '', { paths: [':b.ts'] });
     expect(run('status', '--porcelain')).toBe('');
+  });
+});
+
+describe('what is staged or in conflict outside the folder', () => {
+  const top = mkdtempSync(path.join(os.tmpdir(), 'agentview-git-outside-'));
+  const sub = path.join(top, 'sub');
+  const run = (...args: string[]) => execFileSync('git', args, { cwd: top, env: gitEnv(), stdio: 'pipe' }).toString();
+  const write = (name: string, text: string) => writeFileSync(path.join(top, name), text);
+  afterAll(() => rmSync(top, { recursive: true, force: true }));
+  run('init', '-q', '-b', 'main');
+  run('config', 'user.email', 't@t');
+  run('config', 'user.name', 't');
+  mkdirSync(sub);
+  for (const f of ['a.ts', 'b.ts', 'sub/a.ts']) write(f, 'old\n');
+  run('add', '.');
+  run('commit', '-q', '-m', 'init');
+
+  it('is named from the folder, and left out when there is none', async () => {
+    write('b.ts', 'loose\n');
+    write('sub/a.ts', 'mine\n');
+    run('add', 'sub/a.ts');
+    expect(await gitStatus(sub)).not.toHaveProperty('outside');
+    run('add', 'b.ts');
+    const status = await gitStatus(sub);
+    expect(status.outside).toEqual({ staged: ['../b.ts'], conflicts: [] });
+    expect(status.files).toEqual([{ path: 'a.ts', status: 'M', staged: true }]);
+    expect(await gitStatus(top)).not.toHaveProperty('outside');
+    run('reset', '-q', '--hard');
+  });
+
+  it('names the conflicts of a stopped merge', async () => {
+    run('checkout', '-q', '-b', 'theirs');
+    write('a.ts', 'theirs\n');
+    run('commit', '-q', '-am', 'theirs');
+    run('checkout', '-q', 'main');
+    write('a.ts', 'mine\n');
+    run('commit', '-q', '-am', 'mine');
+    expect(() => run('merge', 'theirs')).toThrow();
+    const status = await gitStatus(sub);
+    expect(status.outside).toEqual({ staged: [], conflicts: ['../a.ts'] });
+    expect(status.files).toEqual([]);
+    const root = await gitStatus(top);
+    expect(root).not.toHaveProperty('outside');
+    expect(root.files).toEqual([{ path: 'a.ts', status: 'M', staged: false, conflict: true }]);
   });
 });
 

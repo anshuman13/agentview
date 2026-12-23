@@ -46,8 +46,13 @@ function readHeader(f: string[], status: Pick<GitStatus, 'head' | 'branch' | 'ah
 export function parseStatus(out: string, prefix = ''): GitStatus & { hashes: Record<string, string> } {
   const hashes: Record<string, string> = {};
   const status = { branch: '', head: '', ahead: 0, behind: 0, files: [] as GitFile[], hashes };
-  const add: AddFile = (p, s, staged) =>
-    p.startsWith(prefix) && status.files.push(fileOf(p.slice(prefix.length), s, staged));
+  const outside = { staged: [] as string[], conflicts: [] as string[] };
+  const add: AddFile = (p, s, staged) => {
+    if (p.startsWith(prefix)) return status.files.push(fileOf(p.slice(prefix.length), s, staged));
+    if (s === 'u') outside.conflicts.push(path.posix.relative(prefix, p));
+    else if (staged) outside.staged.push(path.posix.relative(prefix, p));
+    return false;
+  };
   const parts = out.split('\0');
   for (let i = 0; i < parts.length; i++) {
     const line = parts[i];
@@ -60,7 +65,7 @@ export function parseStatus(out: string, prefix = ''): GitStatus & { hashes: Rec
     } else if (f[0] === 'u') add(f.slice(10).join(' '), 'u', false);
     else if (f[0] === '?') add(line.slice(2), '?', false);
   }
-  return status;
+  return outside.staged.length || outside.conflicts.length ? { ...status, outside } : status;
 }
 
 // Staged rows carry their index blob from git status; worktree rows get the blob of the file on disk, so Mark as viewed clears after an edit.

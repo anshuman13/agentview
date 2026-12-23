@@ -76,7 +76,8 @@ no client. The phone can check out and merge a pull request. Use git in the term
 `chat=` falls back to the last viewed chat; a write whose `chat=` names a closed chat answers 404 "That chat is gone, reopen
 it". The routes clients use:
 
-- `status`, `stage`, `unstage`, `stage-hunk` and `unstage-hunk` (one change block, given as the index text), `discard`,
+- `status` (`outside` has the files outside the chat's folder that are `staged` or in `conflicts`, named as `../a.ts`),
+  `stage`, `unstage`, `stage-hunk` and `unstage-hunk` (one change block, given as the index text), `discard`,
   `ignore`, `commit` (`amend: true` is refused for a merge commit and for one any remote branch contains),
   `commit-message`, `fetch`, `pull`, `pull-merge` and `push`. The two pulls answer with the number of
   commits that came in, without the merge itself, in `pulled`, and take `autostash: true`; they, `merge-continue` and

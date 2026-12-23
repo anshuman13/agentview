@@ -747,6 +747,8 @@ export type GitStatus = {
   hashes?: Record<string, string>;
   // git's prepared message after a squash merge, for the commit box.
   prepared?: string;
+  // Files outside the chat's folder that a commit takes or a merge waits for, named from the folder (`../a.ts`).
+  outside?: { staged: string[]; conflicts: string[] };
 };
 
 export type GitCommit = { hash: string; subject: string; at: number };
