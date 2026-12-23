@@ -26,6 +26,8 @@ export function serial<T>(key: string, fn: () => Promise<T>): Promise<T> {
   return job;
 }
 
+export const logError = (name: string, err: unknown) => console.error(`${name}:`, errText(err));
+
 export function loop(name: string, ms: number, fn: () => unknown, now = false) {
   let busy = false;
   const tick = async () => {
@@ -34,7 +36,7 @@ export function loop(name: string, ms: number, fn: () => unknown, now = false) {
     try {
       await fn();
     } catch (err) {
-      console.error(`${name}:`, errText(err));
+      logError(name, err);
     } finally {
       busy = false;
     }

@@ -53,7 +53,7 @@ fn tables_fixture_gives_the_synced_tables_only() {
     for t in TABLES {
         assert_eq!(json!(fields(t)), all[t], "{t}");
     }
-    for t in ["people", "links", "embeddings"] {
+    for t in ["people", "links", "embeddings", "thread"] {
         assert!(all.get(t).is_some() && table_fields(t).is_none(), "{t}");
     }
 }

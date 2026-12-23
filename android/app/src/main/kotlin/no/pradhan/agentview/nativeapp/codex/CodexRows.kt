@@ -58,6 +58,9 @@ val SYNCED_FIELDS = mapOf(
     "jobs" to listOf("name", "schedule", "prompt", "enabled", "next_run_at", "tools", "repo", "quiet", "account", "provider"),
     "runs" to listOf("job_id", "started_at", "finished_at", "status", "output", "cost"),
     "briefs" to listOf("kind", "text", "rows", "from_at", "to_at"),
+    "thread" to listOf(
+        "kind", "text", "at", "state", "step", "answer", "sources", "error", "until", "tries", "item_id"
+    ),
 )
 
 // A synced row of the hub: the values by column and the time each column was last written.

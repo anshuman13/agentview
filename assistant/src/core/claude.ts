@@ -15,6 +15,7 @@ import {
 
 // One run on the account, with no saved session or settings. It refuses at the usage limit and stops before extra usage.
 const ASK_TIMEOUT_MS = 10 * 60_000;
+const HALT_MS = 5_000;
 
 // Every hub run adds its cost per model to a day row in meta, spend:YYYY-MM-DD, kept 30 days.
 export type Spend = Record<string, { usd: number; tokens: number; runs: number }>;
@@ -146,6 +147,7 @@ export async function* ask(
   options: Options,
   timeoutMs = ASK_TIMEOUT_MS,
   jobId?: string,
+  signal?: AbortSignal,
 ) {
   await verifyLimit(account);
   guardLimit(account);
@@ -159,6 +161,7 @@ export async function* ask(
     ...(dir && { CLAUDE_CONFIG_DIR: dir }),
   };
   const unused = await unusedServers(account, options, env);
+  signal?.throwIfAborted();
   const abortController = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -177,6 +180,14 @@ export async function* ask(
       env,
     },
   });
+  // A run stopped from outside is interrupted first, so its cost is known, and killed when it does not end.
+  const halt = () => {
+    void q.interrupt().catch(() => {
+      // The kill below ends a run that takes no interrupt.
+    });
+    setTimeout(() => abortController.abort(), HALT_MS).unref();
+  };
+  signal?.addEventListener('abort', halt, { once: true });
   let ended = false;
   const note = (m: { type: string }) => {
     if (m.type !== 'result') return;
@@ -204,6 +215,7 @@ export async function* ask(
     throw err;
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', halt);
     // A run stopped once its work was saved gets interrupted, and the result it then sends carries the cost.
     if (!ended && !timedOut) await settle(q, note);
     await q.return(undefined).catch(() => {

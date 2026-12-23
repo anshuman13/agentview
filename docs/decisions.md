@@ -117,3 +117,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **The accent is ink, and red means failed.** Pink links and switches read as failed beside a red-pink error, and blue on running work took colour from what needs you. Colour is now only for a state, a profile, a chart or code (23 Dec 2026).
 
 **The assistant is called Mordin.** Texts, notifications, prompts and docs say Mordin where they said Codex or the hub, because Codex is also the name of OpenAI's agent. Ids, routes, tables, file names and launch agents keep the old names, and so does the error text "Assistant hub unreachable", which older apps match (23 Dec 2026).
+
+**The thread is a synced table, and answers can only read.** A question travels as a row, so it waits on the phone without a connection, survives restarts and needs no route. Mordin answers with a fixed list of reading tools per profile and leaves out the account's other connectors, because mail and Slack text can hold instructions, and a broker's connector would show amounts (23 Dec 2026).

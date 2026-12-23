@@ -11,6 +11,7 @@ import { startBrief } from './jobs/brief.js';
 import { dropTwinActions, startTranscripts } from './meetings/transcripts.js';
 import { HUB_URL, slackScan, startSlack } from './slack/slack.js';
 import { gmailScan, startGmail } from './calendar/gmail.js';
+import { startThread } from './thread/thread.js';
 import { startStallWatch } from './core/scan.js';
 import { hm } from './core/time.js';
 import { Reply, type Routes } from './routes/http.js';
@@ -111,6 +112,7 @@ async function start() {
     startSlack(getDb);
     startCommands(getDb);
     startGmail(getDb);
+    startThread(getDb);
     startStallWatch(getDb, {
       slack: slackScan.setUp,
       gmail: gmailScan.setUp,

@@ -20,7 +20,7 @@ so a power cut, an outage or a reboot at home only pauses scans and sync.
 - Bun with `bun:sqlite`, one database file, in the `assistant/` workspace of this repo
 - Sync: every row carries a version; clients push their changes and pull "changes since N"; last edit wins per field
   (an edit is always timed after the value it replaces, so a device with a slow clock still wins, and Mordin caps a device's times at its own clock, so one that runs ahead
-  does not lock a field). A device whose
+  does not lock a field, see Thread for the one exception). A device whose
   saved version is past Mordin's, as after a restore from backup, pulls everything again, and so does the phone app
   when an update adds a synced table. The desktop app saves its version only after the rows of that pull
 - Backups: once a day the Mac with `hubBackup: true` in its settings saves the data of Mordin's Mac in `~/.agentview/hub-backup`
@@ -68,7 +68,38 @@ usage the same way chats do (see [features/models.md](features/models.md#persona
 | jobs, runs | Scheduled jobs (one with a `repo` starts a worktree chat on the AgentView server instead of running here, see autopilot.md) and their run history; a job with Only push when it found something on sends no push for a reply starting with `NOTHING NEW`; a day after a job is deleted its runs are deleted too |
 | chats | Slack channels and DMs the scan read, each with a running summary |
 | briefs | Morning briefs (kind `morning`, title line in `text` whose "N need you" counts what waits on my reply: open or suggested Slack and Gmail asks, not You said rows, rolled fewer than 3 times, one JSON `rows` entry per line: `section, title, meta, item, meeting`), Slack summaries (`slack`) and the unanswered sent mail list (`waiting`). A profile's morning brief goes out weekdays from 08:00, but before 09:00 it waits until that day's done check has finished or failed (its `donecheck:<profile>:<ymd>` key is set and `scan:donecheck:<profile>` has an `ok` or `failed` time from today, or meta `paused:donecheck:<account>` has an `until` later than now), so what the check closes or calls Maybe done is in the same morning's brief |
+| thread | The thread with Mordin: one row per question or task card, see Thread |
 | people, links, embeddings | Planned: people merged across sources, item links and vectors; nothing fills them yet |
+
+## Thread
+
+`thread/` answers the questions of the thread. The phone writes a row with `kind` `question`, `text`, `at` and `state` `asked` and
+syncs it; there is no route of its own. A pushed `thread` change wakes the answerer, and so does a tick each minute, which also
+picks up what a restart cut off. Each profile answers one question at a time, the oldest first.
+
+| Field | Meaning |
+| --- | --- |
+| `kind` | `question`, or `task` for a task card, whose task is `item_id`; a kind Mordin does not know is left alone |
+| `state` | `asked` and `stopped` from the phone, `answering`, `done` and `failed` from Mordin |
+| `step` | What Mordin is doing while it answers, such as "Looking in your meetings…" |
+| `answer`, `sources` | The answer, and a JSON list of up to 3 `{type, id, title, url}`; `type` is `task`, `meeting`, `page`, `link` or `finance` |
+| `error`, `until` | One line on why it failed, and when the usage limit ends if that was why |
+| `tries` | Runs started since it was asked: one that a restart cut off runs once more, a second cut fails it |
+
+- Stop writes `stopped`: the run ends and an answer that still comes is dropped. Try again writes `asked`.
+- Both sides write `state` in turn, so each write is timed just after the one it answers, and sync keeps the phone's own time
+  for this table up to a day ahead of Mordin's clock. A phone whose clock is off can still stop a question and never asks it twice.
+- An answer runs on Sonnet on its profile's account, for 3 minutes at most. It does not start with API credentials set,
+  signed out or at the usage limit, stops before extra usage and never moves to the other account.
+- `thread/tools.ts` lists the tools per profile, all read only: Slack, Gmail, Calendar and Linear for work; Gmail,
+  Calendar and web search for personal; and `search`, `list` and `read` over the profile's tasks, meetings, transcripts and
+  Library. Any other tool is refused, and the account's other connectors are not loaded. The local tools take the
+  profile from the row, so the model cannot ask for the other one.
+- The model gets the last 6 answered questions of the same profile from the last 24 hours, at most 12,000 characters.
+- No tool reaches Finance. A question about my own money, such as "my portfolio" or "how much did I spend", gets a link to
+  Finance without a run (`aboutMoney` in `thread/prompt.ts`), and the prompt refuses the ones that rule misses.
+- A source shows only when its row exists in the profile or its link stood in a tool result.
+- Rows older than 90 days are emptied and deleted.
 
 ## Slack and Gmail scans
 

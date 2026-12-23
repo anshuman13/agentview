@@ -135,5 +135,18 @@
     "rows",
     "from_at",
     "to_at"
+  ],
+  "thread": [
+    "kind",
+    "text",
+    "at",
+    "state",
+    "step",
+    "answer",
+    "sources",
+    "error",
+    "until",
+    "tries",
+    "item_id"
   ]
 }

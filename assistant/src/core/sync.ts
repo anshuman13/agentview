@@ -1,4 +1,5 @@
 import type { Database, SQLQueryBindings } from 'bun:sqlite';
+import { DAY } from '../../../shared/time.js';
 import { TABLES, currentVersion, isProfile, nextVersion, stmt, type Profile } from './db.js';
 
 export class SyncError extends Error {}
@@ -166,8 +167,11 @@ function updateRow(db: Database, change: Change, merge: Merge, version: number, 
 
 // A device's times come from its own clock. One that runs ahead would win every field until that time came, so no
 // device time is taken later than the hub's clock. The hub's own writes go through applyChanges with its clock.
+// A thread row is written by both sides in turn, each timed after the other, so there the phone's own time is kept: the
+// phone would hold a capped question for newer than the answer and ask it again.
 function capTimes(change: Change, now: number): Change {
-  const cap = (t: number) => Math.min(t, now);
+  const latest = change.table === 'thread' ? now + DAY : now;
+  const cap = (t: number) => Math.min(t, latest);
   const times =
     change.field_times && Object.fromEntries(Object.entries(change.field_times).map(([f, t]) => [f, cap(t)]));
   return { ...change, updated_at: cap(change.updated_at), ...(times && { field_times: times }) };

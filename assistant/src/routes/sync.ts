@@ -4,6 +4,7 @@ import { currentVersion, getMeta } from '../core/db.js';
 import { scanHealth } from '../core/scan.js';
 import { SCANNERS } from './scan.js';
 import { exchange, type Change } from '../core/sync.js';
+import { threadPushed } from '../thread/thread.js';
 import { fail, readJson, send, type HubCtx, type Routes } from './http.js';
 
 const SETUP_TTL = 60_000;
@@ -54,6 +55,7 @@ export const syncRoutes: Routes = {
         throw new BadRequest('Invalid changes field');
       }
       sendPulled(c, data.since, data.changes, data.full === true);
+      threadPushed(data.changes);
     } catch (err) {
       fail(c.res, err);
     }
