@@ -21,6 +21,7 @@ import { waitsForAnswer } from './end.js';
 import { partOfScreen, partsOf } from './parts.js';
 import { resultOf } from './result.js';
 import type { EngineBuild } from './runner.js';
+import { baseOf } from './trees.js';
 import { ASKS, type EngineScreen, type EngineTask } from './types.js';
 
 // What clients see of a build on the engine: the run record and task list today's apps read, and the build's own page.
@@ -70,6 +71,7 @@ function rounds(b: EngineBuild): Round[] {
 
 export function runOf(b: EngineBuild) {
   const { build } = b;
+  const base = baseOf(b);
   return {
     id: b.id,
     kind: 'build' as const,
@@ -80,6 +82,7 @@ export function runOf(b: EngineBuild) {
     spec: specOf(b),
     provider: b.provider,
     startedAt: b.startedAt,
+    ...(base && { base }),
     endedAt: b.endedAt ?? null,
     phase: 'task' as const,
     round: 0,
@@ -245,11 +248,13 @@ export function viewOf(b: EngineBuild, builds: EngineBuild[], requests: Record<n
   const running = runs(b).map((t) => t.n);
   const open = isOver(b) ? [] : build.tasks.filter((t) => t.step === 'open').map((t) => t.n);
   const next = open.slice(0, build.atOnce);
+  const base = baseOf(b);
   return {
     ...summaryOf(b),
     builds: builds.map(summaryOf),
     spec: specOf(b),
     ...(b.plan && { plan: b.plan }),
+    ...(base && { base }),
     now: nowLine(b, running, next),
     parts: partsOf(b).map((p) => {
       const own = build.tasks.filter((t) => p.tasks.includes(t.n));

@@ -9,6 +9,7 @@ import { factsOf, leftTasks } from './result.js';
 import { partsOf } from './parts.js';
 import type { EngineBuild } from './runner.js';
 import { shotsDir } from './screens.js';
+import { baseOf } from './trees.js';
 import type { EngineTask } from './types.js';
 
 // What the agents of the last steps are told. Each starts fresh, built nothing itself and changes nothing.
@@ -27,8 +28,7 @@ function checkText(b: EngineBuild) {
 function reviewBrief(b: EngineBuild, t: EngineTask) {
   const old = new Set(b.build.steps?.filter((s) => s.kind === 'review' && s !== t).flatMap((s) => s.seen ?? []));
   const tasks = b.build.tasks.filter((x) => t.seen?.includes(x.n) && !old.has(x.n) && x.commits.length);
-  const first = b.build.tasks.filter((x) => x.tries.length).sort((x, y) => x.tries[0].start - y.tries[0].start)[0];
-  const base = !old.size && first && b.bases[first.n];
+  const base = !old.size && baseOf(b);
   const commits = tasks.map((x) => `- Task ${x.n}, ${x.text}: ${x.commits.join(', ')}`).join('\n');
   const spec = specFile(b);
   const drawn = b.build.screens?.length ? ' A page, dialog or panel that the spec does not name is a problem too.' : '';

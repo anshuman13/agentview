@@ -50,6 +50,13 @@ export async function checkedHead(b: () => EngineBuild) {
   return merged && !merged.passed && head && (await contains(b().cwd, head, merged.after)) ? merged.before : head;
 }
 
+// The commit the build started from: what its first task was given.
+export function baseOf(b: EngineBuild) {
+  const started = b.build.tasks.filter((t) => t.tries.length);
+  const first = started.sort((x, y) => x.tries[0].start - y.tries[0].start)[0];
+  return first && b.bases[first.n];
+}
+
 // Every commit of a task so far. In the build's own folder the commits of other tasks stand between them, and in a
 // worktree those it took in from the build's branch.
 export async function commitsOf(b: EngineBuild, task: number) {

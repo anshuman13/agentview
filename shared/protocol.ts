@@ -528,6 +528,8 @@ export type BuildView = BuildSummary & {
   spec: string;
   // The slug of its plan, for GET /api/build/plan.
   plan?: string;
+  // The commit it started from, once a task has.
+  base?: string;
   // One line: what runs and what comes next.
   now: string;
   // A build from a spec without a plan has one part without a name.

@@ -302,7 +302,8 @@ describe('a built screen', () => {
 
   describe('beside others', () => {
     const waiting = (p: End) => {
-      const b = { build: p.b, home: '/', spec: 'a.md', id: 'b', title: 'B', startedAt: 0 } as unknown as EngineBuild;
+      const about = { home: '/', spec: 'a.md', id: 'b', title: 'B', startedAt: 0, bases: {} };
+      const b = { ...about, build: p.b } as unknown as EngineBuild;
       return viewOf(b, [], {}).screens.flatMap((s) => (s.waits ? [s.id] : []));
     };
     const same = (id: string) => ({ id, pictures: [picture], differences: [] });
