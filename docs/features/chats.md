@@ -44,7 +44,7 @@ Redacted blocks arrive empty and Codex chats send none.
 - An attached file in a sent message shows as its icon and name, with the whole path in its tooltip; the text that was
   sent keeps the path. A picture keeps its `[Image: path]` mark (`blocks` in `timeline.rs`)
 - **By keyboard** (`marked.rs`): ⌥↑ marks the nearest line that opens and ⌥↑ and ⌥↓ go from one to the next, Enter or Space opens
-  and closes it, and Escape or typing goes back to the box without stopping the turn. An open
+  and closes it, and Escape or typing goes back to the box without stopping the turn, also when Escape is held. An open
   request gets the keys on Escape while the box is empty. The mark stays on its line while an
   answer comes in, when older messages load, and when the steps of a turn fold into one line. The list does not follow its
   end meanwhile; it does again once you leave, unless you scrolled or opened something

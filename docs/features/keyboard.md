@@ -33,7 +33,7 @@ An opened chat takes the keys: type to answer. An open request takes them first,
 | ⌘Enter | Stop the turn and send; in an empty box the first waiting message goes now |
 | ↑ | In an empty box: take the last waiting message back to edit it, or step through the sent prompts |
 | ⇧Enter | New line |
-| Escape | Stop the turn |
+| Escape | Stop the turn; when it closes something first, holding it goes no further |
 | Page Up / Page Down | Scroll the chat by a screen |
 | End | The latest message |
 | ⌥↑ | The nearest line that opens above the end of what is shown: steps, a step's output, a plan or a file |

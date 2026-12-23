@@ -993,7 +993,17 @@ impl Render for Composer {
                     c.choose(None, window, cx);
                 }
             }))
-            .on_action(cx.listener(|c, _: &Escape, _, cx| c.stop(cx)))
+            // As a key, since the action does not say whether it is held: a repeat of the Escape that closed something, or
+            // gave the keys to the box, stops nothing.
+            .on_key_down(cx.listener(|c, e: &KeyDownEvent, window, cx| {
+                let escape = e.keystroke.key == "escape" && !e.keystroke.modifiers.modified();
+                if escape && c.input.focus_handle(cx).is_focused(window) {
+                    cx.stop_propagation();
+                    if !e.is_held {
+                        c.stop(cx);
+                    }
+                }
+            }))
             // The field passes on each Enter that adds no line; left unhandled it would type one.
             .on_action(cx.listener(|c, e: &Enter, window, cx| c.submit(e.secondary, window, cx)))
             // Tab takes a suggestion or goes on to the controls; the field would type it.

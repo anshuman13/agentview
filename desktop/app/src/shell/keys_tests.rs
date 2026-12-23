@@ -1,5 +1,5 @@
 // The keys and clicks that lead to a chat, a page or a search, in the window.
-use gpui_kit::{Entity, KeyContext, Modifiers, TestAppContext, VisualTestContext, px, size};
+use gpui_kit::{Entity, KeyContext, KeyDownEvent, Keystroke, Modifiers, TestAppContext, VisualTestContext, px, size};
 use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
@@ -11,6 +11,7 @@ use crate::hub::rows::key;
 use crate::hub::undo::Change;
 use crate::hub::wiki::rules::new_fact;
 use crate::hub::{meetings, memory, tasks};
+use crate::protocol::ClientMessage;
 use crate::sidebar::Page;
 
 fn page(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
@@ -454,4 +455,74 @@ fn the_marked_line_stays_while_the_chat_grows(cx: &mut TestAppContext) {
     assert_ne!(line("alt-up", cx), Value::Null);
     assert_eq!(line("escape", cx), Value::Null);
     assert_eq!(state(&shell, cx)["box"]["focus"], "text");
+}
+
+// How often the agent was told to stop.
+fn stops(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> usize {
+    shell.read_with(cx, |s, cx| {
+        let sent = &s.store.read(cx).sent;
+        sent.iter().filter(|m| **m == ClientMessage::Interrupt).count()
+    })
+}
+
+// Escape goes down and macOS repeats it until it is let go.
+fn hold_escape(cx: &mut VisualTestContext) {
+    cx.simulate_keystrokes("escape");
+    for _ in 0..5 {
+        cx.simulate_event(KeyDownEvent {
+            keystroke: Keystroke::parse("escape").unwrap(),
+            is_held: true,
+            prefer_character_input: false,
+        });
+    }
+}
+
+#[gpui_kit::test]
+fn a_held_escape_closes_one_thing_and_a_new_press_stops_the_agent(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| {
+        cx.bind_keys(bindings());
+        crate::chat::init(cx);
+    });
+    let events = json!([
+        { "kind": "user", "id": "u1", "text": "Go on", "at": 1 },
+        { "kind": "tool_use", "id": "t1", "name": "Bash", "input": { "command": "ls" }, "at": 2 },
+    ]);
+    let session = json!({ "id": "c1", "cwd": "/tmp/repo", "running": true });
+    let init = json!({ "type": "init", "state": { "session": session, "events": events, "earlier": 0 } });
+    tell(&shell, &init, cx);
+    go(&shell, Page::Home, cx);
+    go(&shell, Page::Chat, cx);
+    let mut stopped = 0;
+    for (opens, what) in [("alt-up", "line"), ("cmd-f", "find")] {
+        cx.simulate_keystrokes(opens);
+        assert_ne!(state(&shell, cx)[what], Value::Null, "{what}");
+        hold_escape(cx);
+        assert_eq!(state(&shell, cx)[what], Value::Null, "{what}");
+        assert_eq!(stops(&shell, cx), stopped, "held on {what}");
+        cx.simulate_keystrokes("escape");
+        stopped += 1;
+        assert_eq!(stops(&shell, cx), stopped, "pressed after {what}");
+    }
+    // Held in the box it stops once.
+    hold_escape(cx);
+    stopped += 1;
+    assert_eq!(stops(&shell, cx), stopped, "held in the box");
+
+    // From a line the keys go to the open request.
+    let asks = json!({ "id": "p1", "kind": "permission", "toolName": "Bash", "title": "Run a command",
+        "input": { "command": "bun install" }, "canAlwaysAllow": true });
+    tell(&shell, &json!({ "type": "pending", "request": asks }), cx);
+    assert_eq!(state(&shell, cx)["box"]["focus"], Value::Null);
+    cx.simulate_keystrokes("cmd-shift-space alt-up");
+    assert_ne!(state(&shell, cx)["line"], Value::Null);
+    hold_escape(cx);
+    assert_eq!(state(&shell, cx)["box"]["focus"], Value::Null);
+    assert_eq!(stops(&shell, cx), stopped, "held on a line over a request");
+    cx.simulate_keystrokes("escape");
+    stopped += 1;
+    assert_eq!(stops(&shell, cx), stopped, "pressed on a request");
+    hold_escape(cx);
+    stopped += 1;
+    assert_eq!(stops(&shell, cx), stopped, "held on a request");
 }

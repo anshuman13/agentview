@@ -54,6 +54,9 @@ pub struct Store {
     asked: bool,
     // The session last reported as seen.
     looked: Option<String>,
+    // What was sent to a chat, for the tests.
+    #[cfg(test)]
+    pub sent: Vec<ClientMessage>,
     api: Api,
     stream: EventStream,
     _pump: Task<()>,
@@ -105,6 +108,8 @@ impl Store {
                 hold: None,
                 asked: false,
                 looked: None,
+                #[cfg(test)]
+                sent: Vec::new(),
                 api,
                 stream,
                 _pump: pump,
@@ -249,6 +254,8 @@ impl Store {
     // Sends for any chat; the caller shows why it failed.
     pub fn tell_chat(&mut self, chat: String, msg: ClientMessage, cx: &App) -> Task<Result<(), String>> {
         self.asked = true;
+        #[cfg(test)]
+        self.sent.push(msg.clone());
         self.call_in(chat, msg, cx)
     }
 

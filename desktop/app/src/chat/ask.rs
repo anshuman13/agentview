@@ -218,8 +218,8 @@ impl AskCard {
     }
 
     // Page Up and Page Down scroll the text from anywhere on its card. While the text itself has the keys, so do the
-    // arrows, Space, Home and End, Escape stops the turn and a typed letter starts the reason. Enter does nothing there.
-    // On one that is cut the keys that go down show all of it first.
+    // arrows, Space, Home and End, and a typed letter starts the reason. Enter does nothing there. On one that is cut the
+    // keys that go down show all of it first.
     fn read_key(&mut self, stroke: &Keystroke, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let m = stroke.modifiers;
         if m.platform || m.control || !self.keys.contains_focused(window, cx) {
@@ -248,10 +248,6 @@ impl AskCard {
             "down" => STEP,
             "home" => -end,
             "end" => end,
-            "escape" if self.store.read(cx).chat_id() == self.chat => {
-                self.store.update(cx, |s, cx| s.send(ClientMessage::Interrupt, cx));
-                return true;
-            }
             key if key.chars().count() == 1 => {
                 let typed = stroke.key_char.clone().filter(|t| !t.chars().any(char::is_control));
                 let Some(typed) = typed else { return false };
@@ -288,9 +284,18 @@ impl AskCard {
     }
 
     // While a choice has the keys the arrows move, 1 to 9 choose in its question, and Enter sends picks that are
-    // complete. Else Enter clicks the choice.
+    // complete. Else Enter clicks the choice. Escape on what a permission asks to do stops the turn, but not while it is
+    // held: the same press may have closed something before.
     fn key(&mut self, e: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         if e.keystroke.modifiers.modified() {
+            return;
+        }
+        let reads = self.permission_asked() && self.reader.is_focused(window);
+        if e.keystroke.key == "escape" && reads && self.store.read(cx).chat_id() == self.chat {
+            cx.stop_propagation();
+            if !e.is_held {
+                self.store.update(cx, |s, cx| s.send(ClientMessage::Interrupt, cx));
+            }
             return;
         }
         let all: Vec<(usize, &FocusHandle)> = self
