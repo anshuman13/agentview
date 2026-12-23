@@ -136,6 +136,8 @@ and the outbox is sent on every connect.
   - The sandbox has no login. For chats that ask, point `ANTHROPIC_BASE_URL` and a made-up `ANTHROPIC_AUTH_TOKEN` in
     `env` of its `.claude/settings.json` at a small fake Messages API, with `permissions.ask` for the command to approve.
   - Post to `/api/cmd` with `client=phone`: any other client counts as the desktop app and holds pushes for 3 minutes.
+  - Without the battery exemption ntfy asks for, Android refuses its connection in the background and nothing arrives
+    until ntfy is opened. `dumpsys deviceidle whitelist +io.heckel.ntfy` gives it the exemption.
   - Swipe Mekk away, then repeat `am kill` until `pidof` is empty. Doze needs `dumpsys battery unplug` and the screen off.
   - Android's own tap on a collapsed stack of notifications opens the app and clears the stack. Expand it first.
 
