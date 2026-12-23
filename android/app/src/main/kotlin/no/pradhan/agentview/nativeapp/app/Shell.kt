@@ -90,6 +90,7 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ContentColor
 import no.pradhan.agentview.nativeapp.ui.Divider
+import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.IconBtn
@@ -101,6 +102,7 @@ import no.pradhan.agentview.nativeapp.ui.NavRail
 import no.pradhan.agentview.nativeapp.ui.RailItem
 import no.pradhan.agentview.nativeapp.ui.SNACK_MS
 import no.pradhan.agentview.nativeapp.ui.Sheet
+import no.pradhan.agentview.nativeapp.ui.StatusDot
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.ToastResult
 import no.pradhan.agentview.nativeapp.ui.ToastState
@@ -133,12 +135,16 @@ internal class Dest(
     val icon: String,
     val selected: Boolean,
     val badge: Int,
+    val restarting: Boolean = false,
     val onClick: () -> Unit
 )
 
 @Composable
 private fun DestIcon(d: Dest) = BadgedIcon(
-    badge = { if (d.badge > 0) Badge("${d.badge}", BadgeTone.Waiting) }
+    badge = {
+        if (d.badge > 0) Badge("${d.badge}", BadgeTone.Waiting)
+        if (d.restarting) StatusDot(DotState.Warn, desc = "Server restart waiting")
+    }
 ) { AvIcon(d.icon, null, Tokens.iconLg) }
 
 @Composable
@@ -287,6 +293,7 @@ private fun rememberDests(
     onMore: (Boolean) -> Unit
 ): List<Dest> {
     val counts by hub.counts.collectAsStateWithLifecycle()
+    val restart by hub.restart.collectAsStateWithLifecycle()
     // The rail of a wide window stays beside a chat, which belongs to Sessions.
     val inChat = route == CHAT_ROUTE || isAgent(route)
     return Tab.entries.map { t ->
@@ -297,7 +304,7 @@ private fun rememberDests(
             hub.track("tab:${t.name.lowercase()}")
             nav.goTab(t.route)
         }
-    } + Dest("More", "ellipsis", more || isMore(route), 0) {
+    } + Dest("More", "ellipsis", more || isMore(route), 0, restart != null) {
         if (!more) hub.track("sheet:more")
         onMore(true)
     }
@@ -488,10 +495,7 @@ fun App(hub: Hub) {
                 if (rail) SideRail(dests)
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     if (banner == OfflineState.Shown) OfflineBanner(onRetry = hub::retry)
-                    if (connected) {
-                        RestartBanner(hub)
-                        ShellUpdateBanner(hub)
-                    }
+                    if (connected) ShellUpdateBanner(hub)
                     CompositionLocalProvider(
                         LocalNotice provides notify,
                         LocalCodeColors provides { t, l -> codeColors(t, l) }
@@ -541,21 +545,6 @@ private fun OfflineBanner(onRetry: () -> Unit) {
 private fun ShellUpdateBanner(hub: Hub) {
     val update by hub.update.collectAsStateWithLifecycle()
     UpdateBanner(update, { hub.startUpdate() })
-}
-
-@Composable
-private fun RestartBanner(hub: Hub) {
-    val restart by hub.restart.collectAsStateWithLifecycle()
-    val busy by hub.store.state.select { busyChats(it.live) }
-    val r = restart ?: return
-    Row(
-        Modifier.fillMaxWidth().background(
-            av.warnContainer
-        ).padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(restartText(r.waitingOn, busy), color = av.onWarnContainer, style = Type.subheadline)
-    }
 }
 
 @Composable
