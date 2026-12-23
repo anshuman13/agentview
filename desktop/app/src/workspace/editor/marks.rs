@@ -74,20 +74,29 @@ impl Editor {
                     return;
                 }
                 doc.to_disk = to_disk;
-                for (view, marks) in doc.views.iter().zip(&doc.marks) {
-                    if let (Some(v), Some(m)) = (view, marks) {
-                        let decs = decorations(v.read(cx), &ranges, cx);
-                        m.set(decs, cx);
-                    }
-                }
+                let other = doc.ranges != ranges;
+                doc.ranges = ranges;
+                e.color_marks(&key, cx);
                 // The peek's change may be another one now.
-                if doc.ranges != ranges {
-                    doc.ranges = ranges;
+                if other {
                     e.close_peek(cx);
                 }
                 cx.notify();
             });
         }));
+    }
+
+    // Draws the bars of the file's changes in each view.
+    pub(super) fn color_marks(&self, path: &str, cx: &mut Context<Self>) {
+        let Some(doc) = self.docs.get(path) else {
+            return;
+        };
+        for (view, marks) in doc.views.iter().zip(&doc.marks) {
+            if let (Some(v), Some(m)) = (view, marks) {
+                let decs = decorations(v.read(cx), &doc.ranges, cx);
+                m.set(decs, cx);
+            }
+        }
     }
 
     pub(super) fn caret_moved(&mut self, path: &str, group: usize, view: &Entity<EditorState>, cx: &mut Context<Self>) {

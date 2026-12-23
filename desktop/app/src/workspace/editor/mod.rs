@@ -40,6 +40,7 @@ use super::files::{fetch, moved_path};
 use crate::diff::{DiffMode, DiffPane, block_starts, inline_changed, inline_rows, split_changed, split_rows};
 use crate::net::{Api, GitBlame, Saved, has_language};
 use crate::shell::FindInFiles;
+use crate::theme::Theme;
 use drafts::{ChatEditor, Draft, HotExit};
 
 actions!(
@@ -210,7 +211,7 @@ pub struct Editor {
     wide: [ScrollHandle; 2],
     // Word wrap as the code views have it.
     wrap: bool,
-    _sub: Subscription,
+    _subs: [Subscription; 2],
 }
 
 impl Editor {
@@ -247,7 +248,7 @@ impl Editor {
             nav: Default::default(),
             peek: None,
             assist: Default::default(),
-            _sub: sub,
+            _subs: [sub, cx.observe_global::<Theme>(Self::recolour)],
         }
     }
 
@@ -713,6 +714,14 @@ impl Editor {
         }
     }
 
+    // The brackets and change bars keep the colour they were given, so a new theme gives them its own.
+    fn recolour(&mut self, cx: &mut Context<Self>) {
+        for path in self.docs.keys().cloned().collect::<Vec<_>>() {
+            self.color_brackets(&path, cx);
+            self.color_marks(&path, cx);
+        }
+    }
+
     // Colours each bracket by its nesting depth in every view of the file.
     fn color_brackets(&mut self, path: &str, cx: &mut Context<Self>) {
         let Some(doc) = self.docs.get(path) else {
@@ -721,7 +730,7 @@ impl Editor {
         let Some(lang) = code_lang(path) else {
             return;
         };
-        let c = crate::theme::Theme::of(cx).c;
+        let c = Theme::of(cx).c;
         let colors = [c.syn_keyword, c.syn_definition, c.syn_type];
         let decorations: Vec<TextDecoration> = brackets::bracket_depths(&doc.text(cx), lang)
             .into_iter()
