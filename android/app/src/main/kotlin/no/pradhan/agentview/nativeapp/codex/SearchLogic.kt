@@ -12,7 +12,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.tagList
 import no.pradhan.agentview.nativeapp.codex.wiki.sourcesOf
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.sessions.queryWords
-import no.pradhan.agentview.nativeapp.ui.UNTITLED
 
 // Plain words, #tags, @people and the is:/due: filters; an unknown is:/due:
 // value stays a word.
@@ -96,17 +95,6 @@ fun searchMarks(row: Row, query: String, title: String = shownTitle(row)): Marks
     }
     return Marks(hits, if (text.isEmpty()) null else Snip(text, matchHits(text, plain)))
 }
-
-private const val SHOWN_TITLE_MAX = 120
-
-// The trimmed title, else the first non-blank text line cut to 120, else Untitled.
-fun shownTitle(row: Row) = row.title?.trim()?.ifEmpty { null }
-    ?: row.text?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim()?.take(SHOWN_TITLE_MAX) ?: UNTITLED
-
-fun meetingTitle(m: Row) = m.title?.trim()?.ifEmpty { null } ?: UNTITLED
-fun pageTitle(p: Row) = p.title?.trim()?.ifEmpty { null } ?: UNTITLED
-fun pinText(p: Row) = p.text?.trim()?.ifEmpty { null } ?: p.title?.trim()?.ifEmpty { null } ?: UNTITLED
-fun jobName(j: Row) = j.str("name")?.trim()?.ifEmpty { null } ?: "Untitled job"
 
 fun checkLabel(row: Row, done: Boolean, picking: Boolean, selected: Boolean): String {
     val t = shownTitle(row)

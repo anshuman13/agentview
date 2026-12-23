@@ -9,6 +9,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
+import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import java.time.Instant
 import java.util.UUID
 
@@ -187,6 +188,17 @@ fun edited(row: Row, patch: Map<String, Any?>, now: Long): Row {
     }
     return row.copy(f = f, times = times, deleted = deleted, updatedAt = maxOf(row.updatedAt, now), dirty = true)
 }
+
+private const val SHOWN_TITLE_MAX = 120
+
+// The trimmed title, else the first non-blank text line cut to 120, else Untitled.
+fun shownTitle(row: Row) = row.title?.trim()?.ifEmpty { null }
+    ?: row.text?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim()?.take(SHOWN_TITLE_MAX) ?: UNTITLED
+
+fun meetingTitle(m: Row) = m.title?.trim()?.ifEmpty { null } ?: UNTITLED
+fun pageTitle(p: Row) = p.title?.trim()?.ifEmpty { null } ?: UNTITLED
+fun pinText(p: Row) = p.text?.trim()?.ifEmpty { null } ?: p.title?.trim()?.ifEmpty { null } ?: UNTITLED
+fun jobName(j: Row) = j.str("name")?.trim()?.ifEmpty { null } ?: "Untitled job"
 
 private const val SPLIT_TITLE_MAX = 120
 
