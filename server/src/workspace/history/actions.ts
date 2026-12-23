@@ -3,7 +3,7 @@ import path from 'node:path';
 import { git } from '../git.js';
 import { execText } from '../../execText.js';
 import { safeResolve } from '../paths.js';
-import { arg, type Body, exists, isAncestor, newRefName, pushed, text } from './actionArgs.js';
+import { arg, type Body, commitHashes, exists, isAncestor, newRefName, pushed, text } from './actionArgs.js';
 import { CONFLICT_ACTIONS } from './conflicts.js';
 import { operation } from './graph.js';
 import { guardedGit, guardedRun } from './guard.js';
@@ -33,9 +33,7 @@ async function mainline(cwd: string, hash: string) {
 }
 
 async function cherryPickMany(cwd: string, hashes: unknown[]) {
-  if (hashes.length < 2 || hashes.some((h) => typeof h !== 'string' || !/^[0-9a-f]{4,40}$/.test(h)))
-    throw new Error('Pick two or more commits');
-  const rows = (await git(cwd, ['show', '-s', '--format=%ct %H %P', ...(hashes as string[])]))
+  const rows = (await git(cwd, ['show', '-s', '--format=%ct %H %P', ...commitHashes(hashes)]))
     .trim()
     .split('\n')
     .map((line) => line.split(' ').filter(Boolean));
@@ -182,10 +180,8 @@ async function amendCommit(cwd: string, body: Body) {
 }
 
 async function revertMany(cwd: string, hashes: unknown[]) {
-  if (hashes.length < 2 || hashes.some((h) => typeof h !== 'string' || !/^[0-9a-f]{4,40}$/.test(h)))
-    throw new Error('Pick two or more commits');
   const rows: [string, number][] = [];
-  for (const hash of (await git(cwd, ['rev-parse', ...(hashes as string[]).map((h) => `${h}^{commit}`)]))
+  for (const hash of (await git(cwd, ['rev-parse', ...commitHashes(hashes).map((h) => `${h}^{commit}`)]))
     .trim()
     .split('\n')) {
     if (!(await isAncestor(cwd, hash))) throw new Error(`${hash.slice(0, 7)} is not on the current branch`);

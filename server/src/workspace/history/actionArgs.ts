@@ -14,6 +14,13 @@ export function arg(body: Body, key: string, what = key) {
   return v;
 }
 
+// Two or more commit hashes from the request, short or whole.
+export function commitHashes(hashes: unknown[]) {
+  if (hashes.length < 2 || hashes.some((h) => typeof h !== 'string' || !/^[0-9a-f]{4,40}$/.test(h)))
+    throw new Error('Pick two or more commits');
+  return hashes as string[];
+}
+
 export async function newRefName(cwd: string, body: Body, kind: 'branch' | 'tag') {
   const name = arg(body, 'name', `${kind} name`);
   const args = kind === 'branch' ? ['check-ref-format', '--branch', name] : ['check-ref-format', `refs/tags/${name}`];

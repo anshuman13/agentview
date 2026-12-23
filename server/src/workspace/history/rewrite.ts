@@ -1,5 +1,5 @@
 import { git } from '../git.js';
-import { arg, type Body, isAncestor, parentsOf, pushed, text } from './actionArgs.js';
+import { arg, type Body, commitHashes, isAncestor, parentsOf, pushed, text } from './actionArgs.js';
 import { operation } from './graph.js';
 import { guardedGit } from './guard.js';
 
@@ -28,9 +28,7 @@ async function rewriteBase(cwd: string, hash: string, op: 'squash' | 'fixup' | '
 }
 
 async function squashMany(cwd: string, hashes: unknown[]) {
-  if (hashes.length < 2 || hashes.some((h) => typeof h !== 'string' || !/^[0-9a-f]{4,40}$/.test(h)))
-    throw new Error('Pick two or more commits');
-  const full = (await git(cwd, ['rev-parse', ...(hashes as string[]).map((h) => `${h}^{commit}`)])).trim().split('\n');
+  const full = (await git(cwd, ['rev-parse', ...commitHashes(hashes).map((h) => `${h}^{commit}`)])).trim().split('\n');
   const line = (await git(cwd, ['rev-list', '--first-parent', '--max-count=1000', 'HEAD'])).trim().split('\n');
   const at = [...new Set(full)].map((h) => line.indexOf(h)).sort((a, b) => a - b);
   if (at.includes(-1)) throw new Error('These commits are not on the current branch');
