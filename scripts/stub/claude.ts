@@ -43,29 +43,28 @@ export function git(cwd: string, ...args: string[]) {
   return run.stdout.toString().trim();
 }
 
-class StubClaude {
+// What every scripted Claude does: it takes the messages, runs its turns one after the other and can be stopped.
+export abstract class ScriptedClaude {
   private out: Out[] = [];
   private wake: (() => void) | null = null;
-  private closed = false;
+  protected closed = false;
   // Turns run one after the other: a helper that ends during a turn is told after it.
-  private turns = Promise.resolve();
+  protected turns = Promise.resolve();
   private speaking = false;
-  private cut = false;
-  private helpers = new Map<string, Helper>();
-  private started = new Set<number>();
-  private room = 0;
-  private changes = 0;
+  protected cut = false;
 
   constructor(
-    private script: Script,
-    private cwd: string,
-    private session: string,
-    prompt: AsyncIterable<SDKUserMessage>,
-  ) {
-    void this.read(prompt);
+    protected cwd: string,
+    protected session: string,
+    private thinkMs = THINK_MS,
+  ) {}
+
+  protected abstract answer(text: string): string | Promise<string>;
+  protected mark(_what: string, _task?: number) {
+    // Only a script that keeps marks has use for them.
   }
 
-  private async read(prompt: AsyncIterable<SDKUserMessage>) {
+  async read(prompt: AsyncIterable<SDKUserMessage>) {
     for await (const msg of prompt) {
       if (this.closed) return;
       const text = String(msg.message.content);
@@ -78,21 +77,17 @@ class StubClaude {
     }
   }
 
-  private emit(msg: Out) {
+  protected emit(msg: Out) {
     if (this.closed) return;
     this.out.push({ session_id: this.session, uuid: randomUUID(), parent_tool_use_id: null, ...msg });
     this.wake?.();
   }
 
   private think() {
-    return new Promise((r) => setTimeout(r, this.script.thinkMs ?? THINK_MS));
+    return new Promise((r) => setTimeout(r, this.thinkMs));
   }
 
-  private mark(what: string, task?: number) {
-    this.script.marks.push({ at: Date.now(), what, ...(task && { task }) });
-  }
-
-  private turn(why: string, work: () => string) {
+  protected turn(why: string, work: () => string | Promise<string>) {
     this.turns = this.turns.then(async () => {
       if (this.closed) return;
       const clear = why === '/clear';
@@ -107,7 +102,7 @@ class StubClaude {
       // Room for an interrupt between the first output and the work.
       await this.think();
       if (this.closed) return;
-      const reply = this.cut ? '' : work();
+      const reply = this.cut ? '' : await work();
       this.speaking = false;
       this.mark(this.cut ? 'turn cut' : 'turn ends');
       const end = this.cut
@@ -117,8 +112,49 @@ class StubClaude {
     });
   }
 
-  private say(block: Out) {
+  protected say(block: Out) {
     this.emit({ type: 'assistant', message: { model: 'stub', content: [block], usage: {} } });
+  }
+
+  async *messages() {
+    while (!this.closed) {
+      const msg = this.out.shift();
+      if (msg) yield msg;
+      else await new Promise<void>((r) => (this.wake = r));
+    }
+  }
+
+  async interrupt() {
+    this.mark(this.speaking ? 'interrupt' : 'interrupt, ignored: no output yet');
+    if (this.speaking) this.cut = true;
+  }
+
+  async stopTask(id: string) {
+    throw new Error(`No task ${id}`);
+  }
+
+  close() {
+    this.closed = true;
+    this.wake?.();
+  }
+}
+
+class StubClaude extends ScriptedClaude {
+  private helpers = new Map<string, Helper>();
+  private started = new Set<number>();
+  private room = 0;
+  private changes = 0;
+
+  constructor(
+    private script: Script,
+    cwd: string,
+    session: string,
+  ) {
+    super(cwd, session, script.thinkMs);
+  }
+
+  protected override mark(what: string, task?: number) {
+    this.script.marks.push({ at: Date.now(), what, ...(task && { task }) });
   }
 
   // Text the chat shows: the server takes it from the stream, not from the whole message.
@@ -208,7 +244,7 @@ class StubClaude {
     return 'Compared.\nROUND: done Compared the screens';
   }
 
-  private answer(text: string) {
+  protected override answer(text: string) {
     if (this.script.design) return this.plan(text, this.script.design);
     const first = /Start now: ((?:task \d+(?:, )?)+)\./.exec(text)?.[1];
     if (!first) return 'Nothing to do.\nROUND: nothing Nothing to do';
@@ -270,40 +306,29 @@ class StubClaude {
     return `${done}ROUND: ${this.helpers.size ? 'progress Merged a part' : 'done Merged the last part'}`;
   }
 
-  async *messages() {
-    while (!this.closed) {
-      const msg = this.out.shift();
-      if (msg) yield msg;
-      else await new Promise<void>((r) => (this.wake = r));
-    }
-  }
-
-  async interrupt() {
-    this.mark(this.speaking ? 'interrupt' : 'interrupt, ignored: no output yet');
-    if (this.speaking) this.cut = true;
-  }
-
-  async stopTask(id: string) {
+  override async stopTask(id: string) {
     const h = this.helpers.get(id);
     if (!h) throw new Error(`No task ${id}`);
     this.ended(h, 'stopped');
   }
 
-  close() {
-    this.closed = true;
+  override close() {
     for (const h of this.helpers.values()) clearTimeout(h.timer);
-    this.wake?.();
+    super.close();
   }
 }
 
 const inHours = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
 
+type Asked = { prompt: AsyncIterable<SDKUserMessage>; options: { cwd: string; resume?: string } };
+
+export function stubQuery(script: Script, { prompt, options }: Asked) {
+  return asQuery(new StubClaude(script, options.cwd, options.resume ?? randomUUID()), prompt);
+}
+
 // The parts of the SDK's Query that the server calls.
-export function stubQuery(
-  script: Script,
-  { prompt, options }: { prompt: AsyncIterable<SDKUserMessage>; options: { cwd: string; resume?: string } },
-) {
-  const claude = new StubClaude(script, options.cwd, options.resume ?? randomUUID(), prompt);
+export function asQuery(claude: ScriptedClaude, prompt: AsyncIterable<SDKUserMessage>) {
+  void claude.read(prompt);
   const nothing = async () => undefined;
   return Object.assign(claude.messages(), {
     interrupt: () => claude.interrupt(),
@@ -314,6 +339,7 @@ export function stubQuery(
     setModel: nothing,
     setPermissionMode: nothing,
     applyFlagSettings: nothing,
+    mcpServerStatus: async () => [],
     usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET: async () => ({
       rate_limits_available: true,
       rate_limits: {
