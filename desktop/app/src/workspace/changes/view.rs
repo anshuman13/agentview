@@ -79,7 +79,7 @@ impl Changes {
                             .item(item("View History", |_, cx| cx.emit(ShowHistory)))
                             .separator()
                             .item(item("Fetch", |ch, cx| ch.sync("fetch", cx)))
-                            .item(item("Pull", |ch, cx| ch.sync("pull", cx)))
+                            .item(item("Pull", Changes::pull))
                             .item(item("Push", |ch, cx| ch.sync("push", cx)))
                             .separator()
                             .item(
@@ -97,7 +97,7 @@ impl Changes {
     fn sync_bar(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
         let status = self.status.as_ref();
         let branch = status.map_or(String::new(), |s| s.branch.clone());
-        let (ahead, behind) = status.map_or((0, 0), |s| (s.ahead, s.behind));
+        let (unpushed, behind) = (self.unpushed(), status.map_or(0, |s| s.behind));
         let idle = self.busy.is_none();
         let sync = |id: &'static str, name: &'static str, route: &'static str, count: i64, cx: &mut Context<Self>| {
             let running = self.busy == Some(route);
@@ -109,7 +109,10 @@ impl Changes {
                     act(id, if running { "loading" } else { name }, idle, c)
                         .size(px(26.))
                         .when(idle, |d| {
-                            d.on_click(cx.listener(move |ch, _, _, cx| ch.sync(route, cx)))
+                            d.on_click(cx.listener(move |ch, _, _, cx| match route {
+                                "pull" => ch.pull(cx),
+                                _ => ch.sync(route, cx),
+                            }))
                         }),
                 )
                 .when(count > 0, |d| {
@@ -155,7 +158,7 @@ impl Changes {
             .child(div().flex_1())
             .children((self.busy == Some("fetch")).then(|| sync("scm-fetch", "repo-fetch", "fetch", 0, cx)))
             .children((behind > 0).then(|| sync("scm-pull", "repo-pull", "pull", behind, cx)))
-            .children((ahead > 0).then(|| sync("scm-push", "repo-push", "push", ahead, cx)))
+            .children((unpushed > 0).then(|| sync("scm-push", "repo-push", "push", unpushed, cx)))
     }
 
     fn commit_box(&self, c: &Colors, cx: &mut Context<Self>) -> Div {

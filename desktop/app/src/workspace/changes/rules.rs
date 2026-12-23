@@ -102,6 +102,11 @@ pub fn refused(what: &str, e: &str) -> String {
     format!("{}{rest} failed: {e}", first.to_uppercase())
 }
 
+// With commits of your own the branches have parted, so a pull has to merge; otherwise it only moves the branch forward.
+pub fn pull_route(unpushed: i64) -> &'static str {
+    if unpushed > 0 { "pull-merge" } else { "pull" }
+}
+
 pub fn fetched_text(last: Option<f64>, now: f64) -> String {
     let Some(at) = last else { return "Never fetched".into() };
     let m = ((now - at) / 60_000.0).floor().max(0.0) as u64;

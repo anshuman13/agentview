@@ -82,6 +82,8 @@ pub struct Changes {
     chat: String,
     pub status: Option<GitStatus>,
     upstream: Option<String>,
+    // What a branch without an upstream would push: its commits that are on no remote, once there is a remote.
+    unsent: i64,
     last_fetch: Option<f64>,
     message: Entity<TextareaState>,
     // The last git error, shown until the next write.
@@ -132,6 +134,7 @@ impl Changes {
             chat: String::new(),
             status: None,
             upstream: None,
+            unsent: 0,
             last_fetch: None,
             message,
             error: None,
@@ -153,6 +156,7 @@ impl Changes {
         self.chat = chat.to_owned();
         self.status = None;
         self.upstream = None;
+        self.unsent = 0;
         self.last_fetch = None;
         self.error = None;
         self.unread = None;
@@ -185,6 +189,7 @@ impl Changes {
             move || api.graph(&chat, 0, 1),
             |c, r, cx| {
                 if let Ok(g) = r {
+                    c.unsent = if g.origin.is_some() { g.local.len() as i64 } else { 0 };
                     c.upstream = g.upstream;
                     c.last_fetch = g.last_fetch;
                     cx.notify();
@@ -243,6 +248,24 @@ impl Changes {
 
     fn stage(&mut self, paths: Vec<String>, on: bool, cx: &mut Context<Self>) {
         self.post(if on { "stage" } else { "unstage" }, paths, cx);
+    }
+
+    // The commits Push would send.
+    fn unpushed(&self) -> i64 {
+        let Some(s) = &self.status else { return 0 };
+        if self.upstream.is_some() || s.branch == "(detached)" {
+            return s.ahead;
+        }
+        s.ahead.max(self.unsent)
+    }
+
+    fn pull(&mut self, cx: &mut Context<Self>) {
+        let route = rules::pull_route(self.unpushed());
+        self.write(
+            "pull",
+            move |api, chat| api.git_post(chat, route, json!({})).map(|()| None),
+            cx,
+        );
     }
 
     fn sync(&mut self, route: &'static str, cx: &mut Context<Self>) {
@@ -347,7 +370,8 @@ impl Changes {
                 api.commit(chat, &text, amend)?;
                 let send = || {
                     if publish == Some(true) && upstream {
-                        api.git_post(chat, "pull", json!({}))?;
+                        // The commit itself is not on the remote yet.
+                        api.git_post(chat, rules::pull_route(1), json!({}))?;
                     }
                     if publish.is_some() {
                         api.git_post(chat, "push", json!({}))?;
@@ -463,6 +487,7 @@ impl Changes {
             "busy": self.busy,
             "amend": self.amend,
             "ask": self.ask.as_ref().map(|a| &a.title),
+            "unpushed": self.unpushed(),
             "lastFetch": self.last_fetch,
         })
     }

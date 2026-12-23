@@ -86,6 +86,12 @@ pub struct GraphPage {
     pub upstream: Option<String>,
     #[serde(default, rename = "lastFetch")]
     pub last_fetch: Option<f64>,
+    // The address of the remote `origin`.
+    #[serde(default)]
+    pub origin: Option<String>,
+    // The current branch's commits that no remote branch has.
+    #[serde(default)]
+    pub local: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]

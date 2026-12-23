@@ -30,8 +30,11 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
 - **Commit box**, shown while there is something to commit: the message, Commit, Commit & Push and Commit & Sync. The sparkle button writes a message: the
   server reads the staged diff, or the unstaged one with nothing staged, and asks Haiku in one turn for a subject of at most
   50 characters in the style of the last 10 (`history/commitMessage.ts`)
-- **Sync**: Pull shows when the branch is behind and Push when it is ahead; Fetch and Amend Last Commit are in the ··· menu. Pull only fast-forwards and Push never forces. A git error shows in a banner until it is
-  solved
+- **Sync**: Pull shows when the branch is behind. Push shows when there are commits to send, also on a branch that was never
+  pushed, where it makes the branch on `origin`; Fetch and Amend Last Commit are in the ··· menu. Pull only moves the branch forward
+  while all your commits are pushed. With commits of your own it merges (`pull-merge`), and so does Commit & Sync. Push never
+  forces. When a merge stops on conflicts, edit the files marked `!`, stage them and commit. A git error shows under the files
+  until the next write
 - **History**: the History button puts the graph in the main area, 200 commits a page. A commit lists its files and compares
   with its first parent, the first commit with an empty folder; two refs compare directly (two dots) or from their merge
   base, and one side can be the working tree. Diffs show inline or split. A graph, comparison or file
@@ -48,7 +51,7 @@ it". The routes clients use:
 
 - `status`, `stage`, `unstage`, `stage-hunk` and `unstage-hunk` (one change block, given as the index text), `discard`,
   `ignore`, `commit` (`amend: true` is refused for a merge commit and for one any remote branch contains),
-  `commit-message`, `fetch`, `pull` and `push`
+  `commit-message`, `fetch`, `pull`, `pull-merge` and `push`
 - `graph?skip=&limit=&scope=`: commits over all refs in date order with parents, refs and stashes, the current branch with its
   ahead and behind counts, `lastFetch`, and `operation` while git has stopped on conflicts
 - `compare?a=&b=&mode=2|3`: files, patch and commits between two refs; `b=WORKTREE` is the files on disk
