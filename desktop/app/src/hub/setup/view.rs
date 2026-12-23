@@ -29,8 +29,19 @@ impl Setup {
             .as_ref()
             .filter(|a| a.kind == Kind::SignIn)
             .and_then(|a| self.steps(&a.value, c, cx));
+        let busy = self.busy.as_ref() == Some(&r.id);
+        let mut line = kit::still_row(name("line"));
+        // The arrows stop at it, and Enter presses its button. A click beside the button does nothing.
+        if let Some(a) = action.clone() {
+            let (id, idle) = (r.id.clone(), !busy && steps.is_none());
+            line = kit::stop(line, c, cx).on_click(cx.listener(move |s, ev, window, cx| {
+                if idle && matches!(ev, ClickEvent::Keyboard(_)) {
+                    s.act(&id, &a, window, cx);
+                }
+            }));
+        }
         let end = match action {
-            _ if self.busy.as_ref() == Some(&r.id) => Some(said("Working", c.fg_muted).into_any_element()),
+            _ if busy => Some(said("Working", c.fg_muted).into_any_element()),
             Some(a) if steps.is_none() => {
                 let id = r.id.clone();
                 Some(
@@ -54,17 +65,20 @@ impl Setup {
                 .children(why)
                 .children(steps)
         });
+        let line = line
+            .child(kit::icon(mark, px(16.), tone))
+            .child(div().flex_1().min_w_0().text_color(c.fg_strong).child(r.text.clone()))
+            .children(end);
+        // Alone it is the row itself, whose corners the list rounds.
+        let Some(under) = under else {
+            return line.into_any_element();
+        };
         div()
             .id(name("row"))
             .flex()
             .flex_col()
-            .child(
-                kit::still_row(name("line"))
-                    .child(kit::icon(mark, px(16.), tone))
-                    .child(div().flex_1().min_w_0().text_color(c.fg_strong).child(r.text.clone()))
-                    .children(end),
-            )
-            .children(under)
+            .child(line)
+            .child(under)
             .into_any_element()
     }
 

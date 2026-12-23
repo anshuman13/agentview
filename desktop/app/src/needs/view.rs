@@ -67,7 +67,8 @@ impl Needs {
 
     fn more(label: &str, list: &List, c: &Colors, cx: &mut Context<Self>) -> Option<Stateful<Div>> {
         (list.more > 0).then(|| {
-            kit::more_link(name("more", label), format!("{} more in Sessions", list.more), c)
+            let link = kit::more_link(name("more", label), format!("{} more in Sessions", list.more), c);
+            kit::stop(link, c, cx)
                 .debug_selector(|| name("more", label).to_string())
                 .on_click(cx.listener(|n, _, window, cx| n.open_sessions(window, cx)))
         })

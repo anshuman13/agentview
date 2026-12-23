@@ -78,6 +78,7 @@ An opened chat takes the keys: type to answer. An open question takes them first
 | x | Tasks | Select |
 | d | Tasks | Done, or back to open |
 | d | Home | Tick the task, with Undo |
+| Enter | Home, a row with a button | Press the button, such as Reconnect |
 | s | Tasks | Snooze |
 | Delete | Tasks | Delete |
 | d / s / Delete | Tasks, a task's sheet open | Act on the task of the sheet: `d` keeps it open and a second `d` opens the task again, the others go on to the next |

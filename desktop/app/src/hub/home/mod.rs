@@ -437,7 +437,7 @@ impl Home {
             })
             .enumerate()
             .map(|(i, s)| {
-                kit::more_link(("count", i), s, &c)
+                kit::stop(kit::more_link(("count", i), s, &c), &c, cx)
                     .on_click(cx.listener(|h, _, _, cx| h.go(Page::Tasks, cx)))
                     .into_any_element()
             })
@@ -465,7 +465,14 @@ impl Home {
             .map(|(i, (k, span))| {
                 let title = t.tasks.get(k).map(task_title).unwrap_or_default();
                 let one = vec![k.clone()];
-                kit::still_row(("slot", i))
+                let slot = one.clone();
+                kit::stop(kit::still_row(("slot", i)), &c, cx)
+                    // Enter presses Accept.
+                    .on_click(cx.listener(move |h, ev, _, cx| {
+                        if matches!(ev, ClickEvent::Keyboard(_)) {
+                            h.accept(slot.clone(), cx);
+                        }
+                    }))
                     .child(time_col(clock(span.0), &c))
                     .child(kit::lines(
                         title,
