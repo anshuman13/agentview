@@ -162,15 +162,15 @@ fun writtenNotes(notes: List<DesignNote>, at: Int?, note: DesignNote): List<Desi
 
 private fun allApproved(n: Int) = if (n == 1) "The screen is approved" else "All $n screens are approved"
 
-fun designFoot(d: BuildDesign, running: Boolean): String {
+fun designFoot(d: BuildDesign, running: Boolean, screen: DesignScreen?): String {
     val designed = d.screens.filter { it.designed }
     val n = designed.size
     val yes = designed.count { it.approved != null }
     return when (d.stage()) {
-        DesignStage.Design -> when {
-            n == 1 && yes == 0 -> "Not approved yet. The spec starts when it is."
-            else -> "$yes of $n screens approved. The spec starts when all are."
-        }
+        DesignStage.Design -> listOfNotNull(
+            if (n == 1 && yes == 0) "Not approved yet" else "$yes of $n approved",
+            screen?.let { approveLock(d, it, running) }
+        ).joinToString(". ")
         DesignStage.Spec -> allApproved(n) +
             if (running) ". The spec is being written." else ". Build all starts the build."
         else -> "${allApproved(n)}."

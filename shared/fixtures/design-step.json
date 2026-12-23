@@ -687,13 +687,13 @@
         ]
       },
       "running": false,
-      "want": "Not approved yet. The spec starts when it is."
+      "want": "Not approved yet"
     },
     {
       "name": "some approved",
       "design": {},
       "running": false,
-      "want": "1 of 2 screens approved. The spec starts when all are."
+      "want": "1 of 2 approved"
     },
     {
       "name": "the spec is written",
@@ -773,6 +773,40 @@
       },
       "running": true,
       "want": "All 2 screens are approved."
+    },
+    {
+      "name": "the screen on show is drawn",
+      "design": {
+        "drawing": [
+          {
+            "screen": "work",
+            "version": 3
+          }
+        ]
+      },
+      "running": true,
+      "pick": {
+        "screen": "work",
+        "version": 2
+      },
+      "want": "1 of 2 approved. Approve waits for version 3"
+    },
+    {
+      "name": "another screen is drawn",
+      "design": {
+        "drawing": [
+          {
+            "screen": "phone",
+            "version": 2
+          }
+        ]
+      },
+      "running": true,
+      "pick": {
+        "screen": "work",
+        "version": 2
+      },
+      "want": "1 of 2 approved"
     }
   ],
   "stuck": [

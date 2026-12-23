@@ -68,7 +68,7 @@ internal fun DesignFoot(
             )
         } else {
             Text(
-                designFoot(facts.design, facts.building),
+                designFoot(facts.design, facts.building, screen),
                 inset,
                 style = Type.footnote,
                 color = av.fgMuted

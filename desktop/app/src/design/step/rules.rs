@@ -195,7 +195,7 @@ pub fn written(notes: &[DesignNote], at: Option<usize>, note: DesignNote) -> Vec
     all
 }
 
-pub fn foot(d: &BuildDesign, running: bool) -> String {
+pub fn foot(d: &BuildDesign, running: bool, pick: &Pick) -> String {
     let designed = d.screens.iter().filter(|s| s.designed);
     let (n, yes) = designed.fold((0, 0), |(n, yes), s| (n + 1, yes + usize::from(s.approved.is_some())));
     let all = if n == 1 {
@@ -204,8 +204,19 @@ pub fn foot(d: &BuildDesign, running: bool) -> String {
         format!("All {n} screens are approved")
     };
     match d.step {
-        DesignStage::Design if n == 1 && yes == 0 => "Not approved yet. The spec starts when it is.".into(),
-        DesignStage::Design => format!("{yes} of {n} screens approved. The spec starts when all are."),
+        DesignStage::Design => {
+            let counts = if n == 1 && yes == 0 {
+                "Not approved yet".to_owned()
+            } else {
+                format!("{yes} of {n} approved")
+            };
+            let lock = screen(d, pick).and_then(|s| locked(d, s, running));
+            [Some(counts), lock]
+                .into_iter()
+                .flatten()
+                .collect::<Vec<_>>()
+                .join(". ")
+        }
         DesignStage::Spec if running => format!("{all}. The spec is being written."),
         DesignStage::Spec => format!("{all}. Build all starts the build."),
         _ => format!("{all}."),
@@ -516,7 +527,7 @@ mod tests {
             assert_eq!(counted(&screens), case["want"], "{case}");
         }
         for case in cases(&all, "foot") {
-            let got = foot(&laid(&all, case), case["running"] == true);
+            let got = foot(&laid(&all, case), case["running"] == true, &picked(case));
             assert_eq!(got, case["want"], "{}", case["name"]);
         }
         for case in cases(&all, "stuck") {

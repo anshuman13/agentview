@@ -479,7 +479,7 @@ impl DesignStep {
         let (says, tone) = match (&self.refused, stuck) {
             (Some(why), _) => (why.clone(), c.err),
             (None, Some(run)) => (run.why.clone(), c.fg),
-            (None, None) => (rules::foot(d, self.running()), c.fg_muted),
+            (None, None) => (rules::foot(d, self.running(), &self.pick), c.fg_muted),
         };
         div()
             .flex()

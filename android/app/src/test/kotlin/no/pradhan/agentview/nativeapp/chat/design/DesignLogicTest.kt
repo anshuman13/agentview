@@ -116,7 +116,8 @@ class DesignLogicTest {
     }
 
     @Test fun theFootSaysWhatComesNext() = cases("foot").forEach { c ->
-        assertEquals(c.text("name"), c.text("want"), designFoot(design(c["design"]), c.flag("running")))
+        val d = design(c["design"])
+        assertEquals(c.text("name"), c.text("want"), designFoot(d, c.flag("running"), pickedScreen(d, picked(c))))
     }
 
     @Test fun aTurnThatLeftNothingIsTriedAgain() = cases("stuck").forEach { c ->

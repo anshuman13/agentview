@@ -783,7 +783,7 @@ impl DesignStep {
             "pins": self.pins.len(),
             "compares": self.compares,
             "compare": self.compare_state(cx),
-            "foot": rules::foot(d, self.running()),
+            "foot": rules::foot(d, self.running(), &self.pick),
             "approves": self.approvable().is_some(),
             "takesBox": self.takes_box(cx),
             "shows": self.shows,
