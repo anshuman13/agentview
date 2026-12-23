@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +33,8 @@ import no.pradhan.agentview.nativeapp.app.hub.loadBin
 import no.pradhan.agentview.nativeapp.app.hub.markRead
 import no.pradhan.agentview.nativeapp.app.hub.permission
 import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
+import no.pradhan.agentview.nativeapp.app.menu.NoMac
+import no.pradhan.agentview.nativeapp.app.menu.openMenu
 import no.pradhan.agentview.nativeapp.chat.chats.rememberAskReady
 import no.pradhan.agentview.nativeapp.ops.rememberNearLimit
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -43,6 +46,7 @@ import no.pradhan.agentview.nativeapp.ui.FoldedRow
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
+import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.PullToRefresh
@@ -53,6 +57,9 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.linkColor
+import no.pradhan.agentview.nativeapp.ui.linkDown
+import no.pradhan.agentview.nativeapp.ui.linkedRow
 import no.pradhan.agentview.nativeapp.ui.noTaps
 import no.pradhan.agentview.nativeapp.ui.stateLine
 
@@ -63,6 +70,10 @@ fun SessionsScreen(hub: Hub, onOpen: () -> Unit, onUsage: () -> Unit, modifier: 
     val dialogs = remember { SessionDialogs() }
     var searching by rememberSaveable { mutableStateOf(false) }
     val rows = rememberSessionRows(hub, dialogs, onOpen)
+    val offline by hub.shell.offline.collectAsStateWithLifecycle()
+    val beside by hub.shell.chatShows.collectAsStateWithLifecycle()
+    // Beside a chat the line over the whole window says it.
+    val noMac = @Composable { if (offline && !beside) NoMac("You can read the chats saved here", hub::retry) }
     LaunchedEffect(Unit) {
         hub.refreshWorkspace()
         hub.loadBin()
@@ -70,23 +81,25 @@ fun SessionsScreen(hub: Hub, onOpen: () -> Unit, onUsage: () -> Unit, modifier: 
     Column(modifier.fillMaxSize()) {
         if (searching) {
             BackHandler { searching = false }
+            noMac()
             SessionSearch(rows) { searching = false }
         } else {
-            PageHeader("Sessions") {
+            PageHeader("Sessions", onMenu = hub::openMenu) {
                 IconBtn("search", "Search", { searching = true })
                 if (!hub.readOnly) IconBtn("mic", "Ask by voice", { hub.voiceRequest.tryEmit(Unit) })
                 IconBtn("add", "New chat", { dialogs.shown = SessionDialog.New(null) })
             }
-            SessionsBody(rows, onUsage, Modifier.weight(1f))
+            noMac()
+            SessionsBody(rows, offline, onUsage, Modifier.weight(1f))
         }
     }
     ShownDialog(rows)
 }
 
 @Composable
-private fun SessionsBody(rows: SessionRows, onUsage: () -> Unit, modifier: Modifier = Modifier) {
+private fun SessionsBody(rows: SessionRows, offline: Boolean, onUsage: () -> Unit, modifier: Modifier = Modifier) {
     val hub = rows.hub
-    val connected by hub.connected.collectAsStateWithLifecycle()
+    val read by hub.chatsRead.collectAsStateWithLifecycle()
     var refreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val refresh: () -> Unit = {
@@ -98,9 +111,13 @@ private fun SessionsBody(rows: SessionRows, onUsage: () -> Unit, modifier: Modif
         }
     }
     val shown = rememberShown(rows)
-    val waiting = !connected && shown.projects.isEmpty() && rows.ws.repos.isEmpty()
     PullToRefresh(refreshing, refresh, modifier) {
-        if (waiting) OfflineChats(rows) else Projects(rows, shown, onUsage)
+        when {
+            shown.projects.isNotEmpty() -> Projects(rows, shown, onUsage)
+            offline -> OfflineChats(rows)
+            read -> Projects(rows, shown, onUsage)
+            else -> Loading("Loading sessions…")
+        }
     }
 }
 
@@ -149,7 +166,7 @@ private fun Projects(rows: SessionRows, shown: Shown, onUsage: () -> Unit) {
     }
 }
 
-// The chats of an open project, each with its builds under it.
+// The chats of an open project, each with its builds under it, joined to it by a line.
 private fun LazyListScope.chats(
     rows: SessionRows,
     p: ProjectGroup,
@@ -159,8 +176,13 @@ private fun LazyListScope.chats(
 ) {
     val n = if (whole) p.rows.size else minOf(p.first, p.rows.size)
     for (e in p.rows.take(n)) {
-        item(key = e.key) { AskRow(rows, e, p.key, first) }
-        items(e.builds, key = { it.key }) { AskRow(rows, it, p.key, first, Modifier.padding(start = UNDER)) }
+        item(key = e.key) {
+            val link = if (e.builds.isEmpty()) Modifier else Modifier.linkDown(linkColor(), ring = e.state != null)
+            AskRow(rows, e, p.key, first, link)
+        }
+        itemsIndexed(e.builds, key = { _, b -> b.key }) { i, b ->
+            AskRow(rows, b, p.key, first, Modifier.linkedRow(linkColor(), last = i == e.builds.lastIndex))
+        }
     }
     val rest = p.rows.size - n
     if (rest > 0) item(key = "more-${p.key}") { MoreRow("Show $rest more", onMore) }
@@ -213,7 +235,12 @@ private fun foldedNote(p: ProjectGroup): CharSequence {
 }
 
 @Composable
-private fun NoChats(rows: SessionRows) = EmptyState("No chats yet", icon = "comment-discussion", small = false) {
+private fun NoChats(rows: SessionRows) = EmptyState(
+    "No chats yet",
+    "Chats with your coding agents show here, by project",
+    icon = "comment-discussion",
+    small = false
+) {
     Button("New chat", { rows.dialogs.shown = SessionDialog.New(null) }, variant = ButtonVariant.Filled)
 }
 
@@ -273,6 +300,3 @@ private fun OfflineChats(rows: SessionRows) {
 
 // How many projects are open at first when nothing works.
 private const val OPEN_PROJECTS = 2
-
-// How far a build stands in from the chat that started it.
-private val UNDER = Tokens.ringText - Tokens.listPad

@@ -38,6 +38,7 @@ fun Hub.refreshWorkspace(force: Boolean = false): Job? {
         }.onSuccess {
             if (from == origin.value) {
                 workspace.value = it.copy(saved = newMarks.values.fold(it.saved) { rows, m -> rows.withMark(m) })
+                if (connected.value) chatsRead.value = true
             }
         }.onFailure { workspaceAt = 0 }
         if (from == origin.value) viewModelScope.launch { syncResolved() }

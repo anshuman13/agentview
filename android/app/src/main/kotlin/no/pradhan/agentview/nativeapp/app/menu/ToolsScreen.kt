@@ -53,7 +53,7 @@ fun ToolsScreen(hub: Hub, onBack: () -> Unit, go: (String) -> Unit, modifier: Mo
     val status = statusLine(hub, offline)
     Column(modifier.fillMaxSize()) {
         PageHeader("Tools", onBack)
-        if (offline) NoMac(hub::retry)
+        if (offline) NoMac("These tools need it. Status still opens.", hub::retry)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             shownGroups(TOOLS, deploy, hidden).forEach { g ->
                 ToolGroup(g, lines + (STATUS to status), { it == STATUS || !offline }, go)
@@ -93,8 +93,9 @@ private fun ToolRow(p: MenuPage, line: CharSequence?, enabled: Boolean, onClick:
     onClick = onClick.takeIf { enabled }
 )
 
+// Says on the page itself that the Mac does not answer, in place of the line over every page.
 @Composable
-private fun NoMac(onRetry: () -> Unit) = Row(
+internal fun NoMac(hint: String, onRetry: () -> Unit) = Row(
     Modifier.fillMaxWidth().padding(
         start = Tokens.listPad,
         top = Tokens.sp2,
@@ -106,7 +107,7 @@ private fun NoMac(onRetry: () -> Unit) = Row(
 ) {
     Column(Modifier.weight(1f)) {
         Text("Can't reach the Mac", style = Type.body, color = av.fg)
-        Text("These tools need it. Status still opens.", style = Type.meta, color = av.fgMuted)
+        Text(hint, style = Type.meta, color = av.fgMuted)
     }
     Button("Try again", onRetry, variant = ButtonVariant.Filled)
 }

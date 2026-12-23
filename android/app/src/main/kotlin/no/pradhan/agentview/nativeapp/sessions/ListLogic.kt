@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.sessions
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Repo
 import no.pradhan.agentview.nativeapp.net.SavedSession
+import no.pradhan.agentview.nativeapp.ui.plural
 
 // Needs you, as counts.json counts it: an open question or permission, or a run that stopped for you.
 val LiveChat.waits get() = pending > 0 || run?.needsYou == true
@@ -155,6 +156,13 @@ fun foundChats(groups: SessionGroups, query: String, project: String?): List<Ses
         (project == null || e.project == project) &&
             (words.isEmpty() || chatMatches(words, e.chat.title, e.row, e.place))
     }.sortedByDescending { it.at }
+}
+
+// "2 builds": every build the chat started, also those without a state, which have no row under it.
+fun SessionEntry.buildsLine(): String? {
+    val listed = row?.buildMembers.orEmpty()
+    val n = row?.folded.orEmpty().size + builds.count { it.sessionId !in listed && it.chat.firstSession !in listed }
+    return if (n > 0) plural(n, "build") else null
 }
 
 // The builds a chat started, that its own page and its row's menu open.

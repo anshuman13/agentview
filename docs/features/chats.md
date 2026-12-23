@@ -346,6 +346,7 @@ whose root is missing or in the bin shows on its own. Opening the row resumes th
 `/api/events?session=` takes any id of the group.
 
 A build chat folds into the row of the chat that started it, one level deep, and lifts it to Needs you when it waits.
+On the phone the chat says how many builds it started (`buildsLine` in `ListLogic.kt`).
 Archive and Restore move the builds too, and archiving a build chat also archives the chat that started it. Delete build
 moves one build and its sub-chats to the bin (`DELETE /api/sessions?id=&archive&only`), refused with 409 while it runs.
 

@@ -30,7 +30,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -432,3 +439,45 @@ fun <T> LazyListScope.itemGroup(
     items(rows.take(shown), key = key) { row(it) }
     if (shown < rows.size) item(key = "more-$title") { MoreRow(more(rows.size - shown), onOpen, start = start) }
 }
+
+// The thin line that joins a row to the rows set in under it, as a chat to its builds. It is drawn over
+// the rows, whose own fill would hide it. Solid, so the pieces that meet do not get darker there.
+@Composable
+internal fun linkColor() = av.fg.copy(alpha = LINK_ALPHA).compositeOver(av.bg)
+
+// On the row above: from under its ring, or from its title when it has none, to the end of its row.
+internal fun Modifier.linkDown(color: Color, ring: Boolean) = drawWithContent {
+    drawContent()
+    val x = LINK_X.toPx()
+    val top = if (ring) ringMiddle() + (Tokens.icon / 2 + Tokens.sp2).toPx() else Tokens.sp6.toPx()
+    drawLine(color, Offset(x, top), Offset(x, size.height), Tokens.stroke.toPx())
+}
+
+// On a row under it, which it also sets in: down from the row above, round to its ring, and on to the next one.
+internal fun Modifier.linkedRow(color: Color, last: Boolean) = drawWithContent {
+    drawContent()
+    val x = LINK_X.toPx()
+    val y = ringMiddle()
+    val r = Tokens.radius.toPx()
+    val line = Path().apply {
+        moveTo(x, 0f)
+        lineTo(x, y - r)
+        arcTo(Rect(x, y - r * 2, x + r * 2, y), startAngleDegrees = 180f, sweepAngleDegrees = -90f, false)
+        lineTo((UNDER + Tokens.listPad - RING_GAP).toPx(), y)
+        if (!last) {
+            moveTo(x, y - r)
+            lineTo(x, size.height)
+        }
+    }
+    drawPath(line, color, style = Stroke(Tokens.stroke.toPx()))
+}.padding(start = UNDER)
+
+// The middle of a row's ring, which is the middle of its title's first line.
+private fun DrawScope.ringMiddle() = Tokens.sp4.toPx() + maxOf(Type.body.lineHeight.toPx(), Tokens.icon.toPx()) / 2
+
+private const val LINK_ALPHA = 0.2f
+
+// How far a linked row stands in.
+private val UNDER = Tokens.ringText - Tokens.listPad
+private val LINK_X = Tokens.listPad + Tokens.icon / 2
+private val RING_GAP = Tokens.sp2 + Tokens.gapXs

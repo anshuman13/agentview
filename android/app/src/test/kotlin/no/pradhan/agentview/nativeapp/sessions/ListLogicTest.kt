@@ -88,6 +88,21 @@ class ListLogicTest {
         assertEquals(mapOf("shop" to listOf("build")), shape(projectGroups(alone, emptyList())))
     }
 
+    @Test fun aChatSaysHowManyBuildsItStarted() {
+        fun build(id: String, by: String) = saved(id, 2).copy(spawnedBy = by)
+        val chats = listOf("none", "one", "two").map { saved(it, 1) }
+        val rows = groupChats(chats + build("a", "one") + build("b", "two") + build("c", "two"))
+        fun lines(live: List<LiveChat>) = projectGroups(sessionGroups(live, Workspace(saved = rows)), emptyList())
+            .flatMap { it.rows }.associate { it.chat.id to it.buildsLine() }
+        // One of two waits: the other has no row, and still counts.
+        val waits = open("b").copy(pending = 1, spawnedBy = "two")
+        val want = mapOf("none" to null, "one" to "1 build", "two" to "2 builds")
+        assertEquals(want, lines(listOf(waits)))
+        // Just started, so not in the saved list yet.
+        val new = open("new").copy(sessionId = null, running = true, spawnedBy = "none")
+        assertEquals(want + ("none" to "1 build"), lines(listOf(waits, new)))
+    }
+
     @Test fun aRepoNamedAfterAnotherIsInItsGroup() {
         fun chat(id: String, cwd: String, at: Long) = LiveChat(id, title = id, cwd = cwd, lastActive = at)
         val chats = listOf(

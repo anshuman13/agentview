@@ -36,7 +36,6 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.ui.stateLine
 
@@ -82,13 +81,13 @@ class SessionRows(
     fun Row(e: SessionEntry, modifier: Modifier = Modifier, line: CharSequence = rowLine(e)) =
         ChatRow(e, line, modifier)
 
-    // Under the heading of its project: a second line only while it works, waits or is of another repo.
+    // Under the heading of its project: a second line only while it works, waits, has builds or is of another repo.
     @Composable
     fun ProjectRow(e: SessionEntry, project: String, modifier: Modifier = Modifier) {
         val place = e.place.takeIf { e.project != project }
-        val said = if (e.state == ChatState.Done) "" else said(e, whole = place == null)
-        val line = if (said.isEmpty() && e.builds.isNotEmpty()) plural(e.builds.size, "build") else said
-        ChatRow(e, joined(line, place), modifier)
+        val builds = e.buildsLine()
+        val said = if (e.state == ChatState.Done) "" else said(e, whole = place == null && builds == null)
+        ChatRow(e, joined(joined(said, builds), place), modifier)
     }
 
     @Composable

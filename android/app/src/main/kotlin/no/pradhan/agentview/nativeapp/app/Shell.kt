@@ -510,7 +510,7 @@ fun App(hub: Hub) {
                 ) {
                     if (rail) SideRail(dests)
                     Column(Modifier.weight(1f).fillMaxHeight()) {
-                        if (offline && route != TOOLS_ROUTE) OfflineBanner(onRetry = hub::retry)
+                        if (offline && !saysOffline(route, isExpanded(width))) OfflineBanner(onRetry = hub::retry)
                         if (connected) ShellUpdateBanner(hub)
                         CompositionLocalProvider(
                             LocalNotice provides notify,
@@ -536,6 +536,10 @@ private fun TwoPane(hub: Hub, onOpenAgent: (String) -> Unit, onUsage: () -> Unit
         Box(Modifier.weight(CHAT_PANE_WEIGHT).fillMaxHeight()) { ChatScreen(hub, onOpenAgent) }
     }
 }
+
+// Tools and Sessions say it themselves, but not Sessions beside a chat.
+private fun saysOffline(route: String?, expanded: Boolean) =
+    route == TOOLS_ROUTE || (route == Tab.Sessions.route && !expanded)
 
 @Composable
 private fun OfflineBanner(onRetry: () -> Unit) {

@@ -88,8 +88,8 @@ On the way back to Home, the meetings list and Search Mordin, the row you opened
   shortcut, and when the app starts again on a chat, it goes to Sessions. The swipe on the title and the line on top of a
   build or side chat add no way back. A half-typed message stays
 - **Menu** (`app/menu/`): the button at the top left opens it over the whole app. It has Library, Routines, Board and Memory,
-  Finance and Travel under Personal, and Tools, Usage and Settings under Mac. Library, Routines and Board have the button
-  too. Back closes the menu first, and Back from a page opened from it returns to the page under it. A link that opens a
+  Finance and Travel under Personal, and Tools, Usage and Settings under Mac. Sessions, Library, Routines and Board have the
+  button too. Back closes the menu first, and Back from a page opened from it returns to the page under it. A link that opens a
   page closes the menu. While a server restart waits, the button has a dot and Settings says "Server restart waiting"
 - **Tools**, from the menu: Files, Terminal, Source control and Pull requests under Project, Sketches, MCP servers and
   Deploy under Agents, and [Status](hub.md#mordin) under Mordin. A line under a row shows only where something is up, such
@@ -118,7 +118,8 @@ On the way back to Home, the meetings list and Search Mordin, the row you opened
   with Undo for 5 s; a newer swipe replaces it
 - **Haptics**: a swipe action, a completed task, a long press, a pull refresh and a drop give a short tap
 - **Touch targets** are at least 48 dp high
-- **Offline**: an Offline and reconnecting badge shows after 2 s without the stream. A page that cannot load, and a
+- **Offline**: an Offline and reconnecting badge shows after 2 s without the stream. Tools and Sessions have their own line
+  in its place, with Try again. A page that cannot load, and a
   write that fails, say "Can't reach the Mac" or "The Mac took too long to answer", with Retry where the page has it
   (`ui/Format.kt`). The interval sync runs only while the app is visible
 - **Share to the app**: text or a link shared into AgentView asks "Add as task" (with a time read from the text), "Send
@@ -179,7 +180,9 @@ On the phone:
   and the rest, pinned ones first. All chats with a state show, at least 3 rows, then "Show N more"
 - A project where nothing works or waits is one line with its age and "N ready", except the first two. A tap opens it, and
   a tap on a heading folds it. **+** on a heading starts a chat there
-- A build stands under the chat that started it, set in, and only while it has a state. Without that chat it has its own row
+- A build stands under the chat that started it, set in and joined to it by a thin line (`linkDown` in `ui/Rows.kt`), and only while it
+  has a state. The chat says how many it started ("2 builds"), also those without a row. Without that chat a build has its own row
+- Without the Mac the page has the chats it had, or else those saved on this phone
 - One line on top counts what needs you, works and is ready. From 80% of a usage limit it also has the fullest one, and a
   tap opens Usage (`nearLimit` in `UsageLogic.kt`)
 - The chat that waits longest shows what it wants to run. A plain permission has Deny and Allow there, with the whole
@@ -188,7 +191,7 @@ On the phone:
   only the request the row shows: if the chat no longer waits for it, nothing is sent and "Already answered" shows. The
   buttons take no taps for the first half second
 - A row is its ring, its title and its age. It has a second line only when there is something to say: what the chat asks,
-  how far it is, "Failed", its repo when that is not the heading's, or for a quiet one at most one of No activity for
+  how far it is, "Failed", its builds, its repo when that is not the heading's, or for a quiet one at most one of No activity for
   10 min, Folder missing, Paused, the time of its next round, Pinned and Muted. In Search the line ends with the project
 - A long press opens the row's menu: Answer for one that asks (in a sheet), Retry for a failed one, Resume for a stalled one,
   Builds, Pin, Rename, Mark as unread, Mute, New chat in the project, Close chat and Archive. Six show at most and the rest
