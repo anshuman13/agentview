@@ -11,25 +11,12 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 
-import { sh } from './testRepo.js';
+import { sh, withoutPaseo } from './testRepo.js';
 
-const realExec = await import('../../../shared/node/exec.js').then((m) => ({ ...m }));
-
-// Bun keeps a module mock for every later test file, so the real module goes back after this one.
-const realModule = { ...(await import('../../../shared/node/exec.js')) };
-afterAll(() => {
-  vi.mock('../../../shared/node/exec.js', () => realModule);
-  unstubAllEnvs();
-});
-vi.mock('../../../shared/node/exec.js', () => ({
-  ...realExec,
-  exec: async (cmd: string, ...rest: Parameters<typeof realExec.exec> extends [string, ...infer R] ? R : never) => {
-    if (cmd === 'git') return realExec.exec(cmd, ...rest);
-    throw Object.assign(new Error('Executable not found in $PATH: "paseo"'), { code: 'ENOENT' });
-  },
-}));
+withoutPaseo();
+afterAll(unstubAllEnvs);
 
 const home = os.homedir();
 let mod: typeof import('./worktrees.js');

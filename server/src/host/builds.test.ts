@@ -17,10 +17,11 @@ import { Agent, fakeDriver } from '../session/build/engine/testAgent.js';
 import type { AgentSession } from '../session/session.js';
 import { SETTINGS_FILE } from '../settings.js';
 import { saveSample, type UsageKey } from '../usage/store.js';
-import { sh } from '../workspace/testRepo.js';
+import { sh, withoutPaseo } from '../workspace/testRepo.js';
 import type { HostRequest } from './protocol.js';
 
 setDefaultTimeout(30_000);
+withoutPaseo();
 
 // Bun keeps a module mock for every later test file, so the real module goes back after this one.
 const registry = { ...(await import('../agent/registry.js')) };

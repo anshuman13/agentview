@@ -60,7 +60,8 @@ vi.mock('../agent/registry.js', () => {
 const { ClaudeDriver } = await import('../agent/claude/driver.js');
 const { CodexDriver } = await import('../agent/codex/driver.js');
 const { markLimited } = await import('../agent/claude/accounts.js');
-const { jobRepo } = await import('../workspace/testRepo.js');
+const { jobRepo, withoutPaseo } = await import('../workspace/testRepo.js');
+withoutPaseo();
 const { buildChat, chatTool, createChat, jobChat, newInFolder, reviewJob, subtask } = await import('./chats.js');
 const { command } = await import('./commands.js');
 await import('../session/session.js');

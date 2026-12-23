@@ -5,7 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { treeBash, treeEdit, treeSearch } from '../agent/claude/mcp/treeHooks.js';
 import { ChatTree, deleteTrees, ownTree, reviveTree, savedTree, saveTree, treeInfo, treeRepo } from './chatTree.js';
-import { sh } from './testRepo.js';
+import { sh, withoutPaseo } from './testRepo.js';
+
+withoutPaseo();
 
 function setup() {
   const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'tree-')));

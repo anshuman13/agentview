@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, realpathSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { afterAll, vi } from 'bun:test';
+import * as execModule from '../../../shared/node/exec.js';
 import type { ChatRun } from '../../../shared/protocol.js';
 import { gitEnv } from '../../../testing.js';
 
@@ -15,6 +17,23 @@ Object.assign(process.env, {
 
 export const sh = (cwd: string, ...args: string[]) =>
   execFileSync('git', ['-C', cwd, ...args], { stdio: 'pipe', env: gitEnv() }).toString();
+
+// Runs a test file as on a Mac without Paseo or any command but git, so it never starts the real ones. Call it at the
+// top of the file.
+export function withoutPaseo() {
+  const real = { ...execModule };
+  vi.mock('../../../shared/node/exec.js', () => ({
+    ...real,
+    exec: async (...args: Parameters<typeof real.exec>) => {
+      if (args[0] === 'git') return real.exec(...args);
+      throw Object.assign(new Error(`Executable not found in $PATH: "${args[0]}"`), { code: 'ENOENT' });
+    },
+  }));
+  // Bun keeps a module mock for every later test file, so the real module goes back after this one.
+  afterAll(() => {
+    vi.mock('../../../shared/node/exec.js', () => real);
+  });
+}
 
 export function jobRepo() {
   const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'review-')));
