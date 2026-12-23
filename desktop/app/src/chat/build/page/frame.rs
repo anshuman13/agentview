@@ -160,7 +160,7 @@ impl BuildPage {
             bar.child(close).child(title)
         };
         // The body scrolls and may keep a foot, such as the field of a message, so it gets the height as it is.
-        let asks = wide.is_none().then(|| self.asks(cx)).unwrap_or_default();
+        let asks = if wide.is_none() { self.asks(cx) } else { Vec::new() };
         let panel = div()
             .flex()
             .flex_col()
