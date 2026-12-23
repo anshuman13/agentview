@@ -57,7 +57,10 @@ Redacted blocks arrive empty and Codex chats send none.
   "Started from <title>"
 - **Permission card** (`ask.rs`): the command, or each input of any other tool (`asked` in `pending.rs`), up to 8 lines and
   then Show all. The buttons are Allow, Always allow and Deny, or Approve and Keep planning for a plan. A plan takes the
-  height the window has left and scrolls; the buttons and the box stay in view (`plan_room` in `pending.rs`). Deny and Keep planning open a field for the reason; Enter in it or a second click sends the answer, with or without one
+  height the window has left and scrolls; the buttons and the box stay in view (`plan_room` in `pending.rs`). A new
+  plan takes the keys, unless you are typing: they scroll it, a typed letter opens the field for the reason, Tab goes on to
+  Approve, and Enter alone never approves. Deny and Keep planning open a field for the reason; Enter in it or a second
+  click sends the answer, with or without one
 - **Question card**: a new one takes the keyboard focus on its first choice, unless you are typing. The arrows move, 1 to 9
   choose and Enter answers; a choice's tooltip has its description and number. Each question also takes a typed answer,
   with Send at its right. Several questions, or one with several picks, go out together with Send or Enter once all are

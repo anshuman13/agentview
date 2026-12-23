@@ -24,7 +24,7 @@ One picker is open at a time: another of these keys, Escape or a click outside c
 
 ## Chat and sidebar
 
-An opened chat takes the keys: type to answer. An open question takes them first.
+An opened chat takes the keys: type to answer. An open question or plan takes them first.
 
 | Key | Action |
 | --- | --- |
@@ -35,6 +35,9 @@ An opened chat takes the keys: type to answer. An open question takes them first
 | Escape | Stop the turn |
 | Page Up / Page Down | Scroll the chat by a screen |
 | End | The latest message |
+| ↑ / ↓, Page Up / Page Down, Space, Home / End | On a plan that waits: scroll it |
+| Tab, Enter | On a plan: approve it |
+| A letter | On a plan: start what to change; Enter sends it |
 | ⌘F | Find in the chat; Enter and ⇧Enter step, also into older messages, Escape closes |
 | Tab | On to the mode, model, Attach, mic and Send; Space or Enter presses |
 | ⌘V | Attach an image from the clipboard |

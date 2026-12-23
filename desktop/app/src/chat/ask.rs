@@ -1,5 +1,6 @@
 // A question or permission request with its answer buttons. A question also takes a typed answer; Deny and Keep planning
-// open a field for the reason. The open chat shows its own requests so, and the running line a child's.
+// open a field for the reason. A plan takes the keys to be read, and what is typed on it starts the reason. The open chat
+// shows its own requests so, and the running line a child's.
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{ElementExt, Sizable};
@@ -19,6 +20,9 @@ const LINE_H: Pixels = px(18.);
 const SHORT: Pixels = px(144.);
 // The most of a plan where its card has no room of its own: in a row of the running line or in the build's list.
 const PLAN_H: Pixels = px(240.);
+// How far an arrow scrolls a plan, and what stays on screen of the page before.
+const STEP: Pixels = px(40.);
+const KEPT: Pixels = px(32.);
 
 pub struct AskCard {
     store: Entity<Store>,
@@ -32,7 +36,9 @@ pub struct AskCard {
     // The keys of the card, and of each question's choices.
     keys: FocusHandle,
     choices: Vec<Vec<FocusHandle>>,
-    // The first choice was not offered the keys yet.
+    // The keys of the plan's text.
+    reader: FocusHandle,
+    // The first choice, or the plan, was not offered the keys yet.
     fresh: bool,
     // Deny was clicked, so the field for the reason shows.
     denying: bool,
@@ -66,7 +72,7 @@ impl AskCard {
         let fields: Vec<_> = (0..count)
             .map(|_| cx.new(|cx| InputState::new(window, cx).placeholder(hint)))
             .collect();
-        let subs = fields
+        let mut subs: Vec<_> = fields
             .iter()
             .map(|f| {
                 cx.subscribe(f, |a: &mut Self, _, e: &InputEvent, cx| match e {
@@ -76,6 +82,14 @@ impl AskCard {
                 })
             })
             .collect();
+        // Before the bindings: the chat takes Page Up, Page Down and End, wherever the keys are on its page.
+        let this = cx.weak_entity();
+        subs.push(cx.intercept_keystrokes(move |e, window, cx| {
+            let read = this.update(cx, |a, cx| a.is_plan() && a.read_key(&e.keystroke, window, cx));
+            if read.unwrap_or(false) {
+                cx.stop_propagation();
+            }
+        }));
         let choices: Vec<Vec<FocusHandle>> = match &request {
             PendingRequest::Question { questions, .. } => questions
                 .iter()
@@ -91,6 +105,7 @@ impl AskCard {
             fields,
             keys: cx.focus_handle(),
             choices,
+            reader: cx.focus_handle().tab_index(0).tab_stop(true),
             fresh: true,
             denying: false,
             long: false,
@@ -126,6 +141,65 @@ impl AskCard {
             field.update(cx, |f, cx| f.focus(window, cx));
         }
         cx.notify();
+    }
+
+    // Page Up and Page Down scroll the plan from anywhere on its card. While the plan itself has the keys, so do the
+    // arrows, Space, Home and End, Escape stops the turn and a typed letter starts the reason. Enter does nothing there.
+    fn read_key(&mut self, stroke: &Keystroke, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let m = stroke.modifiers;
+        if m.platform || m.control || !self.keys.contains_focused(window, cx) {
+            return false;
+        }
+        let page = (self.scroll.bounds().size.height - KEPT).max(STEP);
+        let end = self.scroll.max_offset().y;
+        let reads = self.reader.is_focused(window);
+        let by = match stroke.key.as_str() {
+            "pageup" => -page,
+            "pagedown" => page,
+            _ if !reads => return false,
+            "space" if m.shift => -page,
+            "space" => page,
+            "up" => -STEP,
+            "down" => STEP,
+            "home" => -end,
+            "end" => end,
+            "escape" => {
+                self.store.update(cx, |s, cx| s.send(ClientMessage::Interrupt, cx));
+                return true;
+            }
+            key if key.chars().count() == 1 => {
+                let typed = stroke.key_char.clone().filter(|t| !t.chars().any(char::is_control));
+                let Some(typed) = typed else { return false };
+                return self.start_reason(typed, window, cx);
+            }
+            _ => return false,
+        };
+        let mut at = self.scroll.offset();
+        at.y = (at.y - by).max(-end).min(px(0.));
+        self.scroll.set_offset(at);
+        cx.notify();
+        true
+    }
+
+    fn start_reason(&mut self, typed: String, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let Some(field) = self.fields.first().cloned().filter(|_| !self.sent) else {
+            return false;
+        };
+        self.denying = true;
+        field.update(cx, |f, cx| {
+            f.focus(window, cx);
+            f.insert(typed, window, cx);
+        });
+        cx.notify();
+        true
+    }
+
+    // What takes the keys when the card comes up: the first choice of a question, or a plan's text.
+    fn first(&self) -> Option<FocusHandle> {
+        if self.is_plan() {
+            return Some(self.reader.clone());
+        }
+        self.choices.first()?.first().cloned()
     }
 
     // While a choice has the keys the arrows move, 1 to 9 choose in its question, and Enter sends picks that are
@@ -327,6 +401,7 @@ impl AskCard {
             .border_color(c.border_card)
             .bg(c.surf_bg)
             .text_color(c.fg)
+            .when(plan, |d| d.track_focus(&self.reader).focus(|d| d.border_color(c.focus)))
             .child(clip);
         div()
             .flex()
@@ -551,24 +626,22 @@ impl Asks {
         went
     }
 
-    // The first choice of a question that came in since the last call.
+    // What takes the keys of a question or plan that came in since the last call.
     pub fn first_choice(&self, cx: &mut App) -> Option<FocusHandle> {
         let mut found = None;
         for (card, _) in &self.0 {
             card.update(cx, |a, _| {
                 if std::mem::take(&mut a.fresh) && found.is_none() {
-                    found = a.choices.first().and_then(|o| o.first()).cloned();
+                    found = a.first();
                 }
             });
         }
         found
     }
 
-    // The first choice of the first question that has any.
+    // The same for all that are open.
     pub fn choice(&self, cx: &App) -> Option<FocusHandle> {
-        self.0
-            .iter()
-            .find_map(|(card, _)| card.read(cx).choices.first()?.first().cloned())
+        self.0.iter().find_map(|(card, _)| card.read(cx).first())
     }
 
     pub fn cards(&self) -> impl Iterator<Item = Entity<AskCard>> {
