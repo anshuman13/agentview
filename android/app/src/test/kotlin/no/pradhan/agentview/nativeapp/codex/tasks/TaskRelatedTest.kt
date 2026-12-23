@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.codex
+package no.pradhan.agentview.nativeapp.codex.tasks
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -7,7 +7,8 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
-import no.pradhan.agentview.nativeapp.codex.tasks.relatedToTask
+import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.WORK
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File

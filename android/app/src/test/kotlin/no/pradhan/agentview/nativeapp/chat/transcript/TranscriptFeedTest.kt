@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.chat
+package no.pradhan.agentview.nativeapp.chat.transcript
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -6,11 +6,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
-import no.pradhan.agentview.nativeapp.chat.transcript.Item
-import no.pradhan.agentview.nativeapp.chat.transcript.TranscriptFeed
-import no.pradhan.agentview.nativeapp.chat.transcript.buildView
-import no.pradhan.agentview.nativeapp.chat.transcript.nextView
-import no.pradhan.agentview.nativeapp.chat.transcript.turnAnswers
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.appendTo
 import org.junit.Assert.assertEquals

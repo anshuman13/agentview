@@ -1,19 +1,7 @@
-package no.pradhan.agentview.nativeapp.chat
+package no.pradhan.agentview.nativeapp.chat.transcript
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
-import no.pradhan.agentview.nativeapp.chat.transcript.Claim
-import no.pradhan.agentview.nativeapp.chat.transcript.FoldRow
-import no.pradhan.agentview.nativeapp.chat.transcript.SheetRow
-import no.pradhan.agentview.nativeapp.chat.transcript.Work
-import no.pradhan.agentview.nativeapp.chat.transcript.buildTranscript
-import no.pradhan.agentview.nativeapp.chat.transcript.buildView
-import no.pradhan.agentview.nativeapp.chat.transcript.doneWhileAway
-import no.pradhan.agentview.nativeapp.chat.transcript.foldOf
-import no.pradhan.agentview.nativeapp.chat.transcript.foldTurns
-import no.pradhan.agentview.nativeapp.chat.transcript.promptAbove
-import no.pradhan.agentview.nativeapp.chat.transcript.sheetRows
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.TurnTokens
 import no.pradhan.agentview.nativeapp.net.protocolJson

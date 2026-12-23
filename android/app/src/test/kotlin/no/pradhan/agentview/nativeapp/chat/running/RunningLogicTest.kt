@@ -1,8 +1,6 @@
-package no.pradhan.agentview.nativeapp.chat
+package no.pradhan.agentview.nativeapp.chat.running
 
 import no.pradhan.agentview.nativeapp.chat.composer.ChecklistItem
-import no.pradhan.agentview.nativeapp.chat.running.RunningFacts
-import no.pradhan.agentview.nativeapp.chat.running.runningWork
 import no.pradhan.agentview.nativeapp.chat.work.Families
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveAgent

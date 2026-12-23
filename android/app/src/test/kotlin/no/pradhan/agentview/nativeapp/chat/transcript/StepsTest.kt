@@ -1,12 +1,8 @@
-package no.pradhan.agentview.nativeapp.chat
+package no.pradhan.agentview.nativeapp.chat.transcript
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import no.pradhan.agentview.nativeapp.chat.transcript.Item
-import no.pradhan.agentview.nativeapp.chat.transcript.buildTranscript
-import no.pradhan.agentview.nativeapp.chat.transcript.chatCost
-import no.pradhan.agentview.nativeapp.chat.transcript.runningStep
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.TurnTokens
 import no.pradhan.agentview.nativeapp.ops.Agent

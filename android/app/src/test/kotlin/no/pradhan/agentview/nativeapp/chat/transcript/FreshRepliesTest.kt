@@ -1,7 +1,5 @@
-package no.pradhan.agentview.nativeapp.chat
+package no.pradhan.agentview.nativeapp.chat.transcript
 
-import no.pradhan.agentview.nativeapp.chat.transcript.FreshReplies
-import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

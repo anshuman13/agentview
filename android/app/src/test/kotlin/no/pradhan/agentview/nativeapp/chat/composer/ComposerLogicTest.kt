@@ -1,19 +1,10 @@
-package no.pradhan.agentview.nativeapp.chat
+package no.pradhan.agentview.nativeapp.chat.composer
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import no.pradhan.agentview.nativeapp.chat.composer.MAX_ROWS
-import no.pradhan.agentview.nativeapp.chat.composer.Part
-import no.pradhan.agentview.nativeapp.chat.composer.Trigger
-import no.pradhan.agentview.nativeapp.chat.composer.acceptSuggestion
-import no.pradhan.agentview.nativeapp.chat.composer.commandTrigger
-import no.pradhan.agentview.nativeapp.chat.composer.rankCommands
-import no.pradhan.agentview.nativeapp.chat.composer.rankFiles
-import no.pradhan.agentview.nativeapp.chat.composer.restoreUnsent
-import no.pradhan.agentview.nativeapp.chat.composer.shellCommand
-import no.pradhan.agentview.nativeapp.chat.composer.userParts
+import no.pradhan.agentview.nativeapp.chat.startModeFor
 import no.pradhan.agentview.nativeapp.net.CommandInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.codex
+package no.pradhan.agentview.nativeapp.codex.tasks
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -6,14 +6,14 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import no.pradhan.agentview.nativeapp.codex.tasks.taskDay
+import no.pradhan.agentview.nativeapp.codex.codexZone
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-class OverviewLogicTest {
+class TaskDayTest {
     private fun time(o: JsonObject, k: String) = o[k]?.jsonPrimitive?.contentOrNull?.let {
         LocalDateTime.parse(
             it
