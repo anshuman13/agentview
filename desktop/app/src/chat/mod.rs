@@ -520,7 +520,9 @@ impl Render for Working {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         frames::drew("working", cx);
         let session = &self.store.read(cx).chats.session;
-        let what = if session.compacting == Some(true) {
+        let what = if session.stopping == Some(true) {
+            "Stopping"
+        } else if session.compacting == Some(true) {
             "Compacting the conversation"
         } else {
             "Working"

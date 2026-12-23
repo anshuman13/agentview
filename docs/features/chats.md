@@ -36,7 +36,7 @@ Redacted blocks arrive empty and Codex chats send none.
   line is the tool's name, what it did and the number of output lines; a click opens its input and output. Find opens the
   line its match is in. A file Claude opened with `open_file` stays as a card in every turn; a click opens it. `set_status`, `ToolSearch` and `TodoWrite` calls, thinking, and subagents' own steps are left out.
   The rules are in `fold.rs` and `rows.rs`
-- A running turn shows "Working" with its time and tokens ("Working · 6s · 280 tokens"). The last reply
+- A running turn shows "Working" with its time and tokens ("Working · 6s · 280 tokens"), and "Stopping" from Stop until it has ended. The last reply
   shows Copy and its time under it; an older one shows them on hover and while Copy has the keyboard focus, with the date when it is not from today. A shell block
   has Run, which types it into the terminal, as `!command` in the composer does
 - Page Up and Page Down scroll by a screen, also while you type (`paging.rs`). Scrolled up, Jump to latest under the box or End
