@@ -199,16 +199,17 @@ fn fold_turn(
             || (last && r.kind == Kind::Reply)
             || is_card(r, events)
     };
-    // An older turn is one run, which stands before its reply.
+    // An older turn is one run, which stands before its reply and before the line that says you stopped it.
     let mut parts: Vec<Result<Row, Vec<Row>>> = Vec::new();
     let mut before = Vec::new();
     for (i, mut r) in group.into_iter().enumerate() {
         let shown = shows(i, &r);
+        let stopped = matches!(events[r.event], ChatEvent::Result { stopped: true, .. });
         if r.kind == Kind::Reply && (live || Some(i) != reply) {
             r.kind = Kind::Note;
         }
         match (shown, last) {
-            (true, false) if Some(i) == reply => {
+            (true, false) if Some(i) == reply || stopped => {
                 parts.push(Err(std::mem::take(&mut before)));
                 parts.push(Ok(r));
             }
@@ -445,6 +446,23 @@ mod tests {
         );
         let older = rows(&older, false, &open);
         assert_eq!(keys(&older), ["u1", "work:u1", "a1", "t1", "a2", "t2", "a3", "u2"]);
+    }
+
+    #[test]
+    fn a_stopped_turn_says_so_after_its_steps_also_once_it_is_older() {
+        let stopped = |more: Option<Value>| {
+            let mut list = turn();
+            // Stopped in a step, so it has no reply.
+            list.truncate(7);
+            list.push(
+                serde_json::from_value(json!({ "kind": "result", "id": "d1", "at": 9000, "stopped": true })).unwrap(),
+            );
+            list.extend(more.map(|m| serde_json::from_value::<ChatEvent>(m).unwrap()));
+            closed(&list, false)
+        };
+        assert_eq!(keys(&stopped(None)), ["u1", "a1", "work:u1", "a2", "work:t2", "d1"]);
+        let next = json!({ "kind": "user", "id": "u2", "text": "next", "at": 300_000 });
+        assert_eq!(keys(&stopped(Some(next))), ["u1", "work:u1", "d1", "u2"]);
     }
 
     #[test]

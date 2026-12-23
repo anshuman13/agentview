@@ -122,6 +122,7 @@ impl Render for RowView {
                 timeline::step(&this, row, open, label, result, input, &c)
             }
             ChatEvent::System { text, error, .. } => note(text.clone(), if *error { c.err } else { c.fg_muted }),
+            ChatEvent::Result { stopped: true, .. } => note("Stopped".into(), c.fg_muted),
             ChatEvent::Result { id, text, .. } => Transcript::failed(&this, id, text, label, &c, cx),
             ChatEvent::Blocked {
                 id, reason, allowed, ..

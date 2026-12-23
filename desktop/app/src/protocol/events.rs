@@ -76,6 +76,9 @@ pub enum ChatEvent {
         is_error: bool,
         at: i64,
         model: Option<String>,
+        // You pressed Stop.
+        #[serde(default)]
+        stopped: bool,
     },
     System {
         id: String,
