@@ -77,14 +77,14 @@ fn footnote(text: impl Into<SharedString>, c: &Colors) -> Div {
         .child(text.into())
 }
 
-fn group_look(group: &str, c: &Colors) -> (&'static str, Hsla) {
+fn group_icon(group: &str) -> &'static str {
     match group {
-        "Appearance" => ("color-mode", c.accent),
-        "Editor" => ("code", c.agent),
-        "Models" => ("sparkle", c.modified),
-        "Macs" => ("vm", c.ok),
-        "Tools" => ("plug", c.warn),
-        _ => ("info", c.fg_muted),
+        "Appearance" => "color-mode",
+        "Editor" => "code",
+        "Models" => "sparkle",
+        "Macs" => "vm",
+        "Tools" => "plug",
+        _ => "info",
     }
 }
 
@@ -407,7 +407,6 @@ impl Settings {
         let rows: Vec<_> = GROUPS
             .iter()
             .map(|&g| {
-                let (icon, tone) = group_look(g, &c);
                 let on = g == self.group;
                 let row = div()
                     .id(SharedString::from(format!("st-group-{g}")))
@@ -421,7 +420,7 @@ impl Settings {
                     .cursor_pointer()
                     .when(on, |d| d.bg(c.list_focus_selected))
                     .when(!on, |d| d.hover(|d| d.bg(c.card_hover)))
-                    .child(kit::tile(icon, tone).size(px(24.)).rounded(px(6.)))
+                    .child(kit::tile(group_icon(g), c.fg_muted).size(px(24.)).rounded(px(6.)))
                     .child(
                         div()
                             .flex_1()

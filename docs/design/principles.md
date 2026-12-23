@@ -17,10 +17,9 @@ example: loud-row
 ```
 
 ## One accent
-- Pink marks what you can act on and where you are: focus, the open tab, links, switches that are on. The one primary
-  action is filled with ink, near-black in light and white in dark. On the phone the open tab and a switch that is on
-  are in the text colour.
-- Agents are sky blue, so they never read as a control.
+- Ink, near-black in light and white in dark, marks what you can act on and where you are: the one primary action, focus,
+  the open tab, switches that are on. Links are underlined.
+- Red is only for failed, late or destructive. Agents and running work are grey.
 - Profile marks and status colours follow [Colour usage](colour-usage.md).
 
 ```do

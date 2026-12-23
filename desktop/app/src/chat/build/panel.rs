@@ -472,7 +472,7 @@ pub(super) fn mark_ask(c: &Colors) -> Div {
     div()
         .text_size(tokens::TEXT_SMALL)
         .font_weight(FontWeight::MEDIUM)
-        .text_color(c.accent)
+        .text_color(c.needs)
         .child("?")
 }
 

@@ -44,7 +44,7 @@ fn tone(letter: &str, c: &Colors) -> Hsla {
         "M" => c.modified,
         "A" | "U" => c.ok,
         "D" | "!" => c.err,
-        "R" => c.accent,
+        "R" => c.hue_teal,
         _ => c.fg,
     }
 }

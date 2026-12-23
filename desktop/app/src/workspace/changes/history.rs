@@ -817,7 +817,7 @@ fn quiet(id: &'static str, label: &'static str, c: &Colors) -> Stateful<Div> {
 }
 
 fn lanes_el(row: LaneRow, c: &Colors) -> impl IntoElement {
-    let colors = [c.accent, c.ok, c.warn, c.agent, c.err];
+    let colors = [c.hue_blue, c.ok, c.hue_amber, c.hue_violet, c.hue_teal];
     let tone = move |n: usize| colors[n % colors.len()];
     let width = row.width;
     canvas(

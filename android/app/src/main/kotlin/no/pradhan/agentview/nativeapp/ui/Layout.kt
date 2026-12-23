@@ -127,4 +127,5 @@ fun Link(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, role:
     ).clickable(onClickLabel = text, onClick = onClick).wrapContentHeight(Alignment.CenterVertically),
     style = textStyle(role),
     color = av.link,
+    textDecoration = TextDecoration.Underline,
 )

@@ -72,6 +72,7 @@ pub fn colours(c: &Colors) -> Vec<(&'static str, Hsla)> {
         on_primary,
         focus,
         agent,
+        needs,
         ok,
         warn,
         modified,

@@ -46,7 +46,7 @@ pub fn chat_state(state: Option<RowState>, c: &Colors) -> Div {
 pub fn dot(state: RowState, c: &Colors) -> Div {
     let color = match state {
         RowState::Running => c.agent,
-        RowState::Needs => c.accent,
+        RowState::Needs => c.needs,
         RowState::Failed => c.err,
         RowState::Finished => c.ok,
     };

@@ -215,7 +215,7 @@ impl Editor {
                 .rounded(tokens::R_CONTROL)
                 .hover(|d| d.bg(c.list_selected))
                 .tip(tip)
-                .child(icon(name, px(16.), if on { c.accent } else { c.fg }))
+                .child(icon(name, px(16.), if on { c.accent } else { c.fg_muted }))
         };
         let doc = is_doc(path);
         let rendered = !tabs.shows_source(path) && tabs.diff.is_none();

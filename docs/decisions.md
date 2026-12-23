@@ -113,3 +113,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **A design is one HTML file per version, without scripts.** States and themes are chosen by CSS alone, so the desktop app and the phone show the same file in the guarded preview. A version is never edited, so an approval always means the file you saw (22 Dec 2026).
 
 **Rust compiles in one place, in memory where a Mac asks for it.** Only the main checkout compiles, since each worktree would write gigabytes of its own, and total writes are what wears an SSD. The memory disk needs the file `~/.agentview/ram-target`, because it takes up to 10 GB of memory (22 Dec 2026).
+
+**The accent is ink, and red means failed.** Pink links and switches read as failed beside a red-pink error, and blue on running work took colour from what needs you. Colour is now only for a state, a profile, a chart or code (23 Dec 2026).

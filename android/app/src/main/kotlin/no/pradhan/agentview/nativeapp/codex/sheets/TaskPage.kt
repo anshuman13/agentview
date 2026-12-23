@@ -328,7 +328,8 @@ private fun ClosedFact(row: Row) {
         closed.text,
         UnderTitle.then(open ?: Modifier).padding(vertical = Tokens.sp4),
         style = Type.subheadline,
-        color = if (open == null) av.fgMuted else av.link
+        color = if (open == null) av.fgMuted else av.link,
+        textDecoration = if (open == null) null else TextDecoration.Underline
     )
 }
 

@@ -113,7 +113,7 @@ to definition with ⌘-click or F12, all through `POST /api/ts {path, text, op, 
   picked name's type and docs show beside the list, and a name from another file shows where it comes from. Taking that
   one adds its import, in the same undo step when its details were already read. The list is the app's own (`assist.rs`),
   since gpui-component's cannot load details for the picked row
-- **Signature help** opens over the caret after `(` or `,` with the current parameter in pink, follows the caret, and closes
+- **Signature help** opens over the caret after `(` or `,` with the current parameter in bold, follows the caret, and closes
   outside the call or with Escape
 
 **tsserver** (`server/src/workspace/language/tsserver.ts`): one per project folder, the folder's own TypeScript or else

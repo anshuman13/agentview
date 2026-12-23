@@ -77,7 +77,7 @@ val LocalNotice = staticCompositionLocalOf<((String) -> Unit)?> { null }
 fun inlineText(inlines: List<Inline>): AnnotatedString {
     val c = av
     val code = SpanStyle(fontFamily = MonoFont, fontSize = Tokens.fsSubheadline, background = c.hover)
-    val link = TextLinkStyles(SpanStyle(color = c.link))
+    val link = TextLinkStyles(SpanStyle(color = c.link, textDecoration = TextDecoration.Underline))
     val open = LocalOpenFile.current
     return remember(inlines, c, open) {
         fun fileLink(target: String, isLink: Boolean = false) = open?.let { o ->

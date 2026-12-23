@@ -67,7 +67,7 @@ A build keeps its designs in `.agentview/designs/<slug>/`, which git ignores: ea
   rows that run edge to edge. Only the sidebar's chat and Codex page rows, and the projects in Sessions, have an inset, rounded fill.
   Hub pages have 40px rows in one rounded card per group
 - **Few sizes.** Hierarchy comes from weight and space first
-- **One accent.** Pink is for focus, position, links and switches that are on; the one primary action is filled with ink. Everything else is grey
+- **One accent.** Ink is for focus, position, switches that are on and the one primary action; links are underlined. Everything else is grey, and colour means a state
 - **Honest hover.** Only what can be clicked has a hover fill or a pointer
 - **Keyboard.** Lists move with arrows, and Escape closes a field or sheet, then goes back
 
@@ -130,6 +130,7 @@ The values are in `shared/design/colours.json`, and the Colour page of the Desig
 | Primary fill, text on it | `primary`, `on_primary` |
 | Focus | `focus` |
 | Agents, and work that runs | `agent` |
+| Needs you | `needs` |
 | Done, waiting, failed | `ok`, `warn`, `err` |
 
 `primary` fills the main button, a done check and a meter. `accent` marks where you are or what you can act on: the open
@@ -323,7 +324,7 @@ Colours are Material 3 roles. `shared/design/colours.json` sets each value for b
 | primary | `accent`, `accentText`, `link` | links in running text, the cursor |
 | primary fill | `primary` | primary button, switches that are on, ticked checkbox, meters |
 | onPrimary | `onPrimary` | text on the fill and on `accent` |
-| primaryContainer | `primaryContainer` | the current search match |
+| primaryContainer | `primaryContainer` | the current search match, filled with ink |
 | onPrimaryContainer | `onPrimaryContainer` | FAB glyph |
 | secondaryContainer | `accentSoft` | selected chip, selected row |
 | onSecondaryContainer | `onSecondaryContainer` | content on those |
@@ -353,7 +354,7 @@ Contrast ratios (worst case is text on `sunken`; `scripts/tokens.test.ts` checks
 Rules:
 - Text is `fg` or `fgMuted`, never `fgFaint`; `UiRulesTest` fails on a `Text(` line coloured `fgFaint`.
 - A search match is `accentSoft` under the line's text colour, and the current match `primaryContainer` with `onPrimaryContainer` text. Text backgrounds are tokens, never `.copy(alpha)` (`UiRulesTest` checks it).
-- Accent is only for the primary action, links and selection, never for status.
+- Accent is only for the primary action, links and the cursor, never for status.
 - A status colour always appears with an icon or a word. There is no decorative colour.
 - Profile hues are only 8dp dots beside the profile word.
 - A switch that is on is filled with ink (`primary`), like the main button. Running is `agent`: dots, `WorkArc`, the Running badge and the timeline.
@@ -403,7 +404,7 @@ never import material3.
 
 **Rows**
 - `ItemRow`: the row of tasks, asks, chats, routines and meetings: a `RowLead` (ring, time, blank to stay in line with
-  ringed rows, or none to start at the edge), a title on one line
+  ringed rows, or none to start at the edge), a title in medium weight on one line
   (two from 1.3 text size), one muted line and one short time. A tap opens it, a tap on the ring completes it, the swipes
   (`doneSwipe`, `laterSwipe`) are also TalkBack actions, and a long press opens its menu
 - `RingTap`: a ring with its touch target, at the start of a row or of an item's page
@@ -411,9 +412,11 @@ never import material3.
 - `FactRow`: one fact of an item's page, its name and its value at the right; a tap opens its choices
 - `StateRing`: the ring at the start of a row: needs you `needsYou`, working `agent`, ready `ok`, a plain task `fgMuted`.
   `stateLine` puts the state's word in its colour on the muted line
-- `itemGroup`, `GroupHeading`, `MoreRow`: a muted heading without a count, the first three rows, then "Show N more". A
+- `itemGroup`, `GroupHeading`, `MoreRow`: a bold heading without a count, the first three rows, then "Show N more". A
   group without rows is not shown, and with `limit = 0` a closed one is only its line of more. `start` is where the text
   of "Show N more" begins. A long press on the heading offers what `hold` does to the whole group, also as TalkBack actions
+- `FoldHeading`, `FoldedRow`: the heading of a group that folds, with a + for one more, and the same group on one line with
+  a note and its age, such as the projects of Sessions
 - `ListRow`: title and meta that wrap, a leading icon and one trailing slot; with `toggle` the row is a switch, and with
   `onClick` too the row opens and only the switch at its end toggles
 - `SettingsRow`: a label, an optional hint and one trailing control, value or `Chevron`
@@ -428,7 +431,7 @@ never import material3.
 - `Button`, `IconBtn`, `MoreButton`, `Fab`: the buttons; `Fab` is the floating add button, and `MoreButton` with the add
   icon is a header's + with more than one thing to add. One `Filled` button per screen,
   the action the user most likely wants; every other is `Outlined` in the text colour, and `Danger` has a red label.
-  `Plain` is only its text, for the lesser of two buttons in a row. No button is pink
+  `Plain` is only its text, for the lesser of two buttons in a row. No button is coloured
 - `ButtonRow`: buttons side by side between the page's edges, never stacked
 - `Chip`, `ChipRow`: a filter chip, and chips that scroll sideways at the screen margin
 - `Switch`, `Checkbox`, `TextField`, `SearchField`: on/off, a tick, a field with its label and error, a search pill
@@ -444,6 +447,7 @@ never import material3.
 - `Sheet`: a bottom sheet for forms, pickers and menus over 5 items
 - `FormSheet`: a full-height form with Close, one button fixed above the keyboard that is outlined until the form is
   ready, and "Discard changes?"
+- `WriteSheet`: a box to write in right above the keyboard, as high as what it holds, with the same question
 - `PageSheet`, `PageFrame`: an item's page over its list: Close and the More menu, content that scrolls, and the buttons
   fixed at the bottom. The item's own title is the heading
 - `Dialog`, `ConfirmDialog`, `TextDialog`: a dialog, Cancel and one verb, and one focused field with a save verb

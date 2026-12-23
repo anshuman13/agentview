@@ -16,7 +16,7 @@ impl Needs {
     // What it is, over the project and what it asks or last said.
     fn call(l: &Line, c: &Colors, cx: &App) -> Stateful<Div> {
         let (icon, tone) = match l.state {
-            RowState::Needs => ("bell", c.accent),
+            RowState::Needs => ("bell", c.needs),
             RowState::Failed => ("error", c.err),
             _ => ("check", c.ok),
         };
