@@ -9,7 +9,7 @@
 // With STUB_LARGE=1 the chat c5 has 2000 messages (longChat.ts) and `three` on /stub/chat leaves three chats an hour ago:
 // c8 finished, c2 asks and c1 still runs. `streaming` writes in the chat the window shows, and goes on there while it shows another.
 // POST /stub/chat with `waiting` makes the second chat, c2, ask a question; the answer to it ends the wait. A saved chat opens
-// with the messages of the first chat. With STUB_LARGE=1 ten files are changed, and staging moves them between the lists.
+// with the messages of the first chat.
 // A prompt gets some steps and a streamed reply (prompt.ts), and what is sent meanwhile waits. POST /stub/pace with a number of
 // milliseconds sets how long a step takes: 600000 keeps the chat at work. A routine that is due starts after one step and
 // ends after two more (routines.ts).
@@ -19,9 +19,12 @@
 // POST /stub/get?path=/api/... answers that path with the body, as JSON, from then on.
 // The code folder is project.ts: saves, new files, renames and deletes stay until the stub stops. POST /stub/file with
 // `changed` adds a line to the file last read or saved, or to ?path, as another program would, so the next save gets 409.
+// Source control is git.ts, without real git: a stage, a commit, a pull and a push change what it shows. POST /stub/git with
+// `new` (a branch that was never pushed), `behind`, `unfetched` or `first` starts it again. With STUB_LARGE=1 ten files are changed.
 // Terminals are term.ts, with a made-up shell: type `help` in one. POST /stub/term with `gone` ends the newest session, or ?id.
 // POST /stub/fail?path=/api/...&status=500 refuses that path with the body as the error text, for every method or only
-// for &method=POST; a path ending in * refuses all that start so. DELETE /stub/fail clears them all, or one with ?path.
+// for &method=POST; a path ending in * refuses all that start so, and the body
+// `hook` stands for 30 lines of a failing git hook. DELETE /stub/fail clears them all, or one with ?path.
 // POST /api/signin gives a sign-in that waits: Codex shows a code to type, any other login takes a pasted one. The code
 // "wrong" fails and any other signs in: a Claude slot then holds sam@<slot>.example, or Personal's account after the code
 // "same". Codex is done once POST /stub/signin says so.
@@ -46,11 +49,12 @@ import { pageBefore } from '../../server/src/session/eventLog';
 import { BUILD_STATES, QUESTION, buildAfter, buildState } from './build';
 import { deployJob, deployStatus, STAGING, waitingCommits } from './deploy';
 import { financeGet, financeWrite, refreshed, setFinance } from './finance';
+import { DROPPED, full, gitGet, gitWrite, HOOK, setGit } from './git';
 import { hubSync, searchTranscripts, setHub, transcript } from './hub';
 import { boardInfo } from './hubRows';
 import { largeGet } from './large';
 import { LARGE_CHATS } from './longChat';
-import { changeOnDisk, fillProject, projectChanges, projectGet, projectWrite } from './project';
+import { changeOnDisk, fillProject, projectGet, projectWrite } from './project';
 import { setPace, Talk } from './prompt';
 import { scriptTerm, termSocket, termsReply, type TermSocket } from './term';
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
@@ -599,147 +603,6 @@ const travel = (): TravelData => ({
   ],
 });
 
-// The commit graph: fix-login (2 ahead of its upstream) with a merged feature branch and a tag, then a long straight
-// history to 1000 commits, paged like the server.
-const GRAPH_TOTAL = 1000;
-const people = [
-  ['Ada Lovelace', 'ada@example.com'],
-  ['Grace Hopper', 'grace@example.com'],
-  ['Linus', 'linus@example.com'],
-];
-function graphCommits() {
-  const now = Date.now();
-  const c = (hash: string, parents: string[], who: number, hoursAgo: number, subject: string, refs: object[] = []) => ({
-    hash: hash.padEnd(40, '0'),
-    parents: parents.map((p) => p.padEnd(40, '0')),
-    author: people[who][0],
-    email: people[who][1],
-    at: now - hoursAgo * 3_600_000,
-    subject,
-    refs,
-  });
-  const top = [
-    c('abc1234', ['def5678'], 0, 1, 'Keep the user signed in for an hour after login', [
-      { name: 'fix-login', kind: 'head' },
-    ]),
-    c('def5678', ['e1e1e1e'], 1, 2, 'Add a test'),
-    c('e1e1e1e', ['f0f0f0f', 'b2b2b2b'], 2, 30, 'Merge branch feature/search into main', [
-      { name: 'main', kind: 'branch' },
-      { name: 'origin/main', kind: 'remote' },
-      { name: 'origin/fix-login', kind: 'remote' },
-    ]),
-    c('b2b2b2b', ['b1b1b1b'], 1, 50, 'Search by author (#12)'),
-    c('f0f0f0f', ['a0a0a0a'], 0, 80, 'Show the branch in the header', [
-      { name: 'v1.2.0', kind: 'tag', message: 'Release 1.2' },
-    ]),
-    c('b1b1b1b', ['a0a0a0a'], 1, 120, 'Start the search box', [{ name: 'feature/search', kind: 'branch' }]),
-  ];
-  const rest = Array.from({ length: GRAPH_TOTAL - top.length }, (_, i) => {
-    const hash = `a${String(i).padStart(6, '0')}`;
-    const parent = i + 1 < GRAPH_TOTAL - top.length ? [`a${String(i + 1).padStart(6, '0')}`] : [];
-    return c(
-      i === 0 ? 'a0a0a0a' : hash,
-      parent,
-      i % 3,
-      200 + i * 24,
-      `Change number ${GRAPH_TOTAL - top.length - i}`,
-      i === 700 ? [{ name: 'v0.1.0', kind: 'tag' }] : [],
-    );
-  });
-  return [...top, ...rest];
-}
-const graphPage = (u: URL) => {
-  const skip = Number(u.searchParams.get('skip') ?? 0);
-  const limit = Number(u.searchParams.get('limit') ?? 200);
-  const all = graphCommits();
-  const commits = all.slice(skip, skip + limit);
-  const base = commits.findIndex((c) => c.hash.startsWith('e1e1e1e'));
-  if (base >= 0)
-    commits.splice(base, 0, {
-      ...commits[base],
-      hash: '5a5a5a5'.padEnd(40, '0'),
-      parents: [commits[base].hash],
-      subject: 'WIP on main: half-done search',
-      refs: [{ name: 'stash@{0}', kind: 'stash' }],
-    });
-  return {
-    commits,
-    head: 'fix-login',
-    upstream: 'origin/fix-login',
-    ahead: 2,
-    behind: 0,
-    lastFetch: Date.now() - 300_000,
-    origin: 'git@github.com:o/r.git',
-    local: ['abc1234', 'def5678'].map((h) => h.padEnd(40, '0')),
-    more: skip + limit < all.length,
-  };
-};
-const commitDetails = (u: URL) => {
-  const hash = u.searchParams.get('hash') ?? '';
-  if (hash.startsWith('5a5a5a5'))
-    return {
-      hash,
-      parents: [full('e1e1e1e'), full('1d1d1d1'), full('3e3e3e3')],
-      author: people[0][0],
-      email: people[0][1],
-      coAuthors: [],
-      at: Date.now() - 3_600_000,
-      message: 'WIP on main: half-done search',
-      files: [
-        { path: 'src/search.ts', status: 'M', add: 4, del: 1 },
-        { path: 'src/search.test.ts', status: '?', add: 0, del: 0 },
-      ],
-    };
-  if (hash === DROPPED)
-    return {
-      hash,
-      parents: [full('def5678')],
-      author: people[0][0],
-      email: people[0][1],
-      coAuthors: [],
-      at: Date.now() - 7_200_000,
-      message: 'Cache the session token',
-      files: [
-        { path: 'src/session.ts', status: 'M', add: 3, del: 0 },
-        { path: 'docs/logo.png', status: 'M', add: 0, del: 0 },
-      ],
-    };
-  const c = graphCommits().find((x) => x.hash === hash);
-  if (!c) return json({ error: 'unknown commit' }, 404);
-  return {
-    hash: c.hash,
-    parents: c.parents,
-    author: c.author,
-    email: c.email,
-    coAuthors: c.hash.startsWith('abc1234') ? [{ name: people[1][0], email: people[1][1] }] : [],
-    at: c.at,
-    message: `${c.subject}\n\nThe session now lasts an hour; the test covers the expiry.`,
-    files: [
-      { path: 'src/login.ts', status: 'M', add: 12, del: 3 },
-      { path: 'src/login.test.ts', status: 'A', add: 40, del: 0 },
-      { path: 'src/auth/session.ts', from: 'src/session.ts', status: 'R', add: 2, del: 2 },
-    ],
-  };
-};
-// The changed files of the working tree, ten in a large stub. Staging moves them between the two lists.
-const TEN =
-  'src/routes.ts src/session.ts src/mail/reset.ts src/login.test.ts src/pages/SignIn.tsx docs/login.md package.json bun.lock';
-let changedFiles = [
-  { path: 'src/login.ts', status: 'M', staged: false },
-  { path: 'src/session/a-rather-long-folder-name/store.ts', status: 'A', staged: true },
-  ...(process.env.STUB_LARGE === '1' ? TEN.split(' ') : []).map((path) => ({ path, status: 'M', staged: false })),
-];
-// The list above, and what was saved or made since.
-const allChanged = () => [
-  ...changedFiles,
-  ...projectChanges().filter((c) => !changedFiles.some((f) => f.path === c.path)),
-];
-function stageFiles(path: string, body: string) {
-  const { paths = [] } = JSON.parse(body || '{}') as { paths?: string[] };
-  const staged = path === '/api/git/stage';
-  changedFiles = allChanged().map((f) => (paths.includes(f.path) ? { ...f, staged } : f));
-  return json({ ok: true });
-}
 // A file at a revision: the parent side (a `^` rev or a parent hash) has the old timeout.
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
@@ -753,83 +616,6 @@ const revFile = (u: URL) => {
   lines[10] = `export const SESSION_MINUTES = ${old ? 15 : 60};`;
   return { exists: true, binary: false, content: `${lines.join('\n')}\n` };
 };
-const graphSearch = (u: URL) => {
-  const q = (u.searchParams.get('q') ?? '').trim().toLowerCase();
-  const skip = Number(u.searchParams.get('skip') ?? 0);
-  const limit = Number(u.searchParams.get('limit') ?? 200);
-  const [, kind, text] = /^(?:(author|sha):\s*)?(.*)$/.exec(q) ?? [];
-  const hits = graphCommits().filter((c) =>
-    kind === 'sha'
-      ? c.hash.startsWith(text)
-      : (kind === 'author' ? `${c.author} <${c.email}>` : c.subject).toLowerCase().includes(text),
-  );
-  return { commits: hits.slice(skip, skip + limit), more: skip + limit < hits.length };
-};
-const fileLog = (u: URL) => {
-  const all = graphCommits();
-  const commits = u.searchParams.get('lines') ? [all[0]] : [all[0], all[3], all[5]];
-  return { commits: commits.map((c) => ({ ...c, refs: [] })), more: false };
-};
-// Refs with full hashes, so a ref row finds its commit in the stub graph.
-const full = (h: string) => h.padEnd(40, '0');
-// A commit only the reflog still knows, as after Drop Commit.
-const DROPPED = full('d0d0d0d');
-const gitRefs = () => ({
-  branches: [
-    { name: 'fix-login', hash: full('abc1234'), current: true, upstream: 'origin/fix-login', ahead: 2, behind: 0 },
-    { name: 'main', hash: full('e1e1e1e'), current: false, upstream: 'origin/main', ahead: 0, behind: 0 },
-    {
-      name: 'feature/search',
-      hash: full('b1b1b1b'),
-      current: false,
-      upstream: 'origin/feature/search',
-      ahead: 0,
-      behind: 0,
-      gone: true,
-    },
-  ],
-  remotes: [
-    {
-      name: 'origin',
-      url: 'git@github.com:o/r.git',
-      head: 'main',
-      branches: [
-        { name: 'main', hash: full('e1e1e1e') },
-        { name: 'fix-login', hash: full('e1e1e1e') },
-        { name: 'release', hash: full('f0f0f0f') },
-      ],
-    },
-  ],
-  tags: [
-    { name: 'v1.2.0', hash: full('f0f0f0f'), message: 'Release 1.2', tagger: 'Ada', at: Date.now() - 86_400_000 },
-    { name: 'v0.1.0', hash: full('a000700'), unpushed: true },
-  ],
-  stashes: [
-    {
-      ref: 'stash@{0}',
-      hash: full('c0c0c0c'),
-      at: Date.now() - 7_200_000,
-      subject: 'WIP on fix-login: abc1234 Keep the user signed in',
-      files: [
-        { path: 'src/login.ts', status: 'M', staged: false },
-        { path: 'src/session.ts', status: '?', staged: false },
-      ],
-    },
-  ],
-  worktrees: [
-    { path: '/work/app', branch: 'fix-login', hash: full('abc1234'), current: true },
-    { path: '/work/app-search', branch: 'feature/search', hash: full('b1b1b1b'), current: false },
-  ],
-  contributors: people.map(([name, email], i) => ({ name, email, commits: 340 - i * 7 })),
-});
-const graphStats = (u: URL) =>
-  Object.fromEntries(
-    (u.searchParams.get('hashes') ?? '')
-      .split(',')
-      .filter(Boolean)
-      .map((h, i) => [h, { add: 3 + ((i * 7) % 40), del: (i * 3) % 12, files: 1 + (i % 4) }]),
-  );
-
 const branchDiff = {
   files: [{ path: 'src/login.ts', additions: 3, deletions: 1 }],
   diff: 'diff --git a/src/login.ts b/src/login.ts\n--- a/src/login.ts\n+++ b/src/login.ts\n@@ -1,3 +1,5 @@\n-const ttl = 60;\n+const ttl = 3600;\n+const user = find(id);\n+return user;\n',
@@ -1424,13 +1210,7 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/paste': (u) => ({ path: `/tmp/pastes/${(u.searchParams.get('name') ?? 'file').replace(/[^\w.-]+/g, '-')}` }),
   '/api/repos': () => sessions.repos,
   ...projectGet(() => ({ content: loginText(true), original: loginText(false), mtime: 1 })),
-  '/api/git/status': () => ({
-    branch: 'fix-login',
-    ahead: 2,
-    behind: 0,
-    hashes: { 'w:src/login.ts': 'a1', 's:src/session/a-rather-long-folder-name/store.ts': 'b2' },
-    files: allChanged(),
-  }),
+  ...gitGet,
   '/api/git/branches': () => ({ branches: ['main', 'fix-login'], base: 'main' }),
   '/api/git/branch': () => ({
     ...branchDiff,
@@ -1441,12 +1221,7 @@ const GET: Record<string, (u: URL) => unknown> = {
     ],
   }),
   '/api/git/show': () => branchDiff,
-  '/api/git/graph': graphPage,
-  '/api/git/stats': graphStats,
-  '/api/git/search': graphSearch,
-  '/api/git/refs': gitRefs,
   '/api/git/prs': () => [{ branch: 'fix-login', number: 7, url: 'https://github.com/o/r/pull/7', state: 'open' }],
-  '/api/git/details': commitDetails,
   '/api/git/file': revFile,
   '/api/git/blob': () => new Response(PNG, { headers: { 'content-type': 'image/png' } }),
   '/api/git/tree': () => ({ paths: ['README.md', 'src/login.ts', 'src/old-auth.ts'], truncated: false }),
@@ -1500,7 +1275,6 @@ const GET: Record<string, (u: URL) => unknown> = {
     ],
     more: false,
   }),
-  '/api/git/log': fileLog,
   '/api/ts': () => ({ error: 'No tsserver in the stub' }),
   '/api/git/compare': (u) => ({
     ...branchDiff,
@@ -1509,7 +1283,6 @@ const GET: Record<string, (u: URL) => unknown> = {
         ? waitingCommits()
         : [{ hash: 'def5678', subject: 'Add a test', at: Date.now() - 7_200_000 }],
   }),
-  '/api/git/pull': () => json({ error: 'fatal: Not possible to fast-forward, aborting.' }, 409),
   '/api/gh/prs': () => [
     {
       number: 6,
@@ -1610,10 +1383,12 @@ function setFail(req: Request, u: URL, body: string) {
   const status = Number(u.searchParams.get('status') ?? 500);
   if (!path || !(status >= 400 && status <= 599))
     return json({ error: 'needs a path and a status from 400 to 599' }, 400);
-  failing.push({ path, method: u.searchParams.get('method') ?? '', status, error: body || 'Refused by the stub' });
+  const error = body.trim() === 'hook' ? HOOK : body || 'Refused by the stub';
+  failing.push({ path, method: u.searchParams.get('method') ?? '', status, error });
   return json(failing);
 }
-const writes: { method: string; path: string; body: string; refused?: number }[] = [];
+type Write = { method: string; path: string; body: string; refused?: number };
+const writes: Write[] = [];
 // The server answers `view` with that chat's init on the window's own stream.
 function view(body: string) {
   const asked = /^\{"type":"view","id":"([\w-]+)"\}$/.exec(body)?.[1];
@@ -1703,12 +1478,14 @@ function sendAll(messages: Parameters<typeof send>[0][]) {
 const SYNC = '/api/assistant/sync';
 function record(req: Request, u: URL, body: string, refused?: number) {
   if (req.method === 'GET' || (u.pathname === SYNC && body.includes('"changes":[]'))) return;
-  writes.push({
+  const row: Write = {
     method: req.method,
     path: u.pathname + u.search,
     body: body.slice(0, 4000),
     ...(refused && { refused }),
-  });
+  };
+  writes.push(row);
+  return row;
 }
 const scriptHub = (state: string) =>
   setHub(state) ? json({ ok: true }) : json({ error: 'body: empty or filled' }, 400);
@@ -1727,6 +1504,8 @@ const SCRIPTS: Record<string, (body: string, u: URL) => Response> = {
   pace: (body) => (setPace(Number(body)) ? json({ ok: true }) : json({ error: 'body: 10 to 600000 (ms)' }, 400)),
   build: (body) => scriptBuild(body.trim()),
   file: scriptFile,
+  git: (body) =>
+    setGit(body.trim()) ? json({ ok: true }) : json({ error: 'body: first, new, behind or unfetched' }, 400),
   term: (body, u) => {
     const ended = scriptTerm(body, u);
     return ended ? json(ended) : json({ error: 'body: gone, with a terminal open' }, 400);
@@ -1737,6 +1516,11 @@ const SCRIPTS: Record<string, (body: string, u: URL) => Response> = {
 };
 const terminals = (req: Request, u: URL) =>
   u.pathname === '/api/terms' && !isLong(req) ? json(termsReply(req.method, u)) : null;
+async function repoWrite(req: Request, u: URL, body: string, row?: Write) {
+  const res = await gitWrite(req.method, u.pathname, body);
+  if (row && res && !res.ok) row.refused = res.status;
+  return res;
+}
 async function recorded(req: Request) {
   const u = new URL(req.url);
   if (u.pathname === '/stub/writes') return json(req.method === 'DELETE' ? writes.splice(0) : writes);
@@ -1745,12 +1529,13 @@ async function recorded(req: Request) {
   if (script) return script(body, u);
   if (u.pathname === '/stub/fail') return setFail(req, u, body);
   const fail = failFor(req.method, u.pathname);
-  record(req, u, body, fail?.status);
+  const row = record(req, u, body, fail?.status);
   if (fail) return json({ error: fail.error }, fail.status);
   acted(u, body);
   if (canned.has(u.pathname)) return json(canned.get(u.pathname));
   if (u.pathname === SYNC) return json(hubSync(body));
-  if (req.method === 'POST' && /^\/api\/git\/(un)?stage$/.test(u.pathname)) return stageFiles(u.pathname, body);
+  const git = await repoWrite(req, u, body, row);
+  if (git) return git;
   const wrote = projectWrite(req.method, u, body);
   if (wrote) return json(wrote.body, wrote.status);
   if (u.pathname === '/api/finance/search' && searchOf(u) === 'slow') await Bun.sleep(8000);

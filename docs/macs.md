@@ -234,7 +234,12 @@ writes too (`scripts/stub/finance.ts`), and `POST /stub/finance` with `empty` le
 with two holdings, no trades and no sync that worked since yesterday 22:41; the page has to be opened again to show it. A search there for `slow` takes 8 seconds. Deploy shows production up to date, staging 4 commits
 behind and test being deployed. ⌘N (`keys cmd+n`) opens an empty new chat.
 `POST /stub/chat` with `waiting` makes the second chat ask a question until it is answered, and a saved chat opens with the first
-chat's messages. With `--large` ten files are changed, and staging moves them between the two lists.
+chat's messages.
+Source control in the stub is a repository in memory (`scripts/stub/git.ts`), and no git runs: a stage, a commit, an amend, a discard, a
+fetch, a pull and a push change the lists, the counts and the history. `POST /stub/git` starts it again as `first` (2 commits to
+push), `new` (a branch that was never pushed), `behind` (3 commits to pull; commit first, and the push is refused) or `unfetched`
+(the same, before a fetch saw them). With `--large` ten files are changed. A written message, a fetch, a pull and a push take one
+step of `/stub/pace`. For a failing hook send `hook` to `/stub/fail?path=/api/git/commit` or `.../push`: it stands for 30 lines of text.
 `POST /stub/chat` with `idle`, `running [1-3]` or `streaming [1-3]` as the body scripts the stub's open chat and how many
 chats run; streaming sends 20 appends a second. `POST /stub/build` makes the open chat a build in one state (`scripts/stub/build.ts`): `working`,
 `permission`, `command` (a long one), `question`, `round`, `approval`, `limit`, `retry`, `blocked`, `paused`, `check` or `done`. `POST /stub/send` passes server messages (one or a list, as JSON) to the

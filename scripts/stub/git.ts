@@ -1,0 +1,496 @@
+// The stub's repository, all in memory: no git runs. It answers the status, the graph and the writes of Source control in
+// the shapes of server/src/workspace/history/. The branch, its upstream and the remote each point at a commit, so a commit,
+// a push and a pull move them and the counts follow. POST /stub/git picks the start:
+//   first      fix-login, 2 commits to push
+//   new        opening-hours, never pushed and without a commit of its own
+//   behind     fix-login, all pushed, and 3 commits of others to pull
+//   unfetched  the same, but the last fetch did not see those 3
+// Each starts with the first changed files again. A message, a fetch, a pull and a push take one step of /stub/pace.
+// On /stub/fail the body `hook` stands for 30 lines of a failing hook.
+import { commitFiles, discardFiles, projectChanges, refillProject } from './project';
+import { paceMs } from './prompt';
+
+interface Ref {
+  name: string;
+  kind: string;
+  message?: string;
+}
+interface Commit {
+  hash: string;
+  parents: string[];
+  author: string;
+  email: string;
+  at: number;
+  subject: string;
+  refs: Ref[];
+  // What a commit made here says and holds.
+  message?: string;
+  files?: { path: string; status: string; add: number; del: number }[];
+}
+interface Change {
+  path: string;
+  status: string;
+  staged: boolean;
+}
+interface Repo {
+  branch: string;
+  head: string;
+  // The remote branch as last fetched, and as it is. A branch that was never pushed has neither.
+  upstream?: string;
+  remote?: string;
+  made: Commit[];
+  changed: Change[];
+  lastFetch: number;
+}
+
+const STARTED = Date.now();
+const HOUR = 3_600_000;
+// Refs with full hashes, so a ref row finds its commit in the graph.
+export const full = (h: string) => h.padEnd(40, '0');
+// A commit only the reflog still knows, as after Drop Commit.
+export const DROPPED = full('d0d0d0d');
+const GRAPH_TOTAL = 1000;
+const people = [
+  ['Ada Lovelace', 'ada@example.com'],
+  ['Grace Hopper', 'grace@example.com'],
+  ['Linus', 'linus@example.com'],
+];
+const commit = (
+  hash: string,
+  parents: string[],
+  who: number,
+  hoursAgo: number,
+  subject: string,
+  refs: Ref[] = [],
+): Commit => ({
+  hash: full(hash),
+  parents: parents.map(full),
+  author: people[who][0],
+  email: people[who][1],
+  at: STARTED - hoursAgo * HOUR,
+  subject,
+  refs,
+});
+
+// A branch with a merged feature branch and a tag, then a long straight history to 1000 commits.
+const TOP = [
+  commit('abc1234', ['def5678'], 0, 1, 'Keep the user signed in for an hour after login'),
+  commit('def5678', ['e1e1e1e'], 1, 2, 'Add a test'),
+  commit('e1e1e1e', ['f0f0f0f', 'b2b2b2b'], 2, 30, 'Merge branch feature/search into main', [
+    { name: 'main', kind: 'branch' },
+    { name: 'origin/main', kind: 'remote' },
+  ]),
+  commit('b2b2b2b', ['b1b1b1b'], 1, 50, 'Search by author (#12)'),
+  commit('f0f0f0f', ['a0a0a0a'], 0, 80, 'Show the branch in the header', [
+    { name: 'v1.2.0', kind: 'tag', message: 'Release 1.2' },
+  ]),
+  commit('b1b1b1b', ['a0a0a0a'], 1, 120, 'Start the search box', [{ name: 'feature/search', kind: 'branch' }]),
+];
+const REST = Array.from({ length: GRAPH_TOTAL - TOP.length }, (_, i) => {
+  const parent = i + 1 < GRAPH_TOTAL - TOP.length ? [`a${String(i + 1).padStart(6, '0')}`] : [];
+  return commit(
+    i === 0 ? 'a0a0a0a' : `a${String(i).padStart(6, '0')}`,
+    parent,
+    i % 3,
+    200 + i * 24,
+    `Change number ${GRAPH_TOTAL - TOP.length - i}`,
+    i === 700 ? [{ name: 'v0.1.0', kind: 'tag' }] : [],
+  );
+});
+// What others pushed to fix-login.
+const THEIRS = [
+  commit('c3c3c3c', ['c2c2c2c'], 1, 0.2, 'Say why a session ended'),
+  commit('c2c2c2c', ['c1c1c1c'], 1, 0.4, 'Test the reset mail'),
+  commit('c1c1c1c', ['abc1234'], 2, 0.6, 'Send the reset mail in the language of the store'),
+];
+
+const TEN =
+  'src/routes.ts src/session.ts src/mail/reset.ts src/login.test.ts src/pages/SignIn.tsx docs/login.md package.json bun.lock';
+const firstChanges = (): Change[] => [
+  { path: 'src/login.ts', status: 'M', staged: false },
+  { path: 'src/session/a-rather-long-folder-name/store.ts', status: 'A', staged: true },
+  ...(process.env.STUB_LARGE === '1' ? TEN.split(' ') : []).map((path) => ({ path, status: 'M', staged: false })),
+];
+
+const [MINE, MAIN, TIP] = [full('abc1234'), full('e1e1e1e'), full('c3c3c3c')];
+const STARTS: Record<string, Pick<Repo, 'branch' | 'head' | 'upstream' | 'remote'>> = {
+  first: { branch: 'fix-login', head: MINE, upstream: MAIN, remote: MAIN },
+  new: { branch: 'opening-hours', head: MAIN },
+  behind: { branch: 'fix-login', head: MINE, upstream: TIP, remote: TIP },
+  unfetched: { branch: 'fix-login', head: MINE, upstream: MINE, remote: TIP },
+};
+const start = (state: string): Repo => ({
+  ...STARTS[state],
+  made: [],
+  changed: firstChanges(),
+  lastFetch: Date.now() - 300_000,
+});
+let repo = start('first');
+
+export function setGit(state: string): boolean {
+  if (!Object.hasOwn(STARTS, state)) return false;
+  repo = start(state);
+  refillProject();
+  return true;
+}
+
+export const HOOK = [
+  'Checks before the commit or push',
+  ...Array.from({ length: 24 }, (_, i) => `ok    src/stores/store-${1001 + i}/hours.test.ts`),
+  'FAIL  src/login.test.ts',
+  '      a session ends after an hour',
+  '      expected 3600, got 60',
+  '1 of 25 test files failed',
+  'error: the hook stopped with code 1',
+].join('\n');
+
+const byHash = () => new Map([...repo.made, ...THEIRS, ...TOP, ...REST].map((c) => [c.hash, c]));
+// The commit and all before it.
+function reach(from?: string) {
+  const all = byHash();
+  const seen = new Set<string>();
+  const next = from ? [from] : [];
+  for (let h = next.pop(); h; h = next.pop()) {
+    if (seen.has(h)) continue;
+    seen.add(h);
+    next.push(...(all.get(h)?.parents ?? []));
+  }
+  return seen;
+}
+const only = (a?: string, b?: string) => {
+  const has = reach(b);
+  return [...reach(a)].filter((h) => !has.has(h));
+};
+// Without an upstream git gives no counts.
+const counts = () =>
+  repo.upstream
+    ? { ahead: only(repo.head, repo.upstream).length, behind: only(repo.upstream, repo.head).length }
+    : { ahead: 0, behind: 0 };
+const upstreamName = () => (repo.upstream ? { upstream: `origin/${repo.branch}` } : {});
+
+// The commits a ref leads to, newest first, with the refs where they point now.
+function log(): Commit[] {
+  const { branch, head, upstream } = repo;
+  const at = (hash: string): Ref[] => [
+    ...(hash === head ? [{ name: branch, kind: 'head' }] : []),
+    ...(hash === MINE && branch !== 'fix-login' ? [{ name: 'fix-login', kind: 'branch' }] : []),
+    ...(hash === upstream ? [{ name: `origin/${branch}`, kind: 'remote' }] : []),
+  ];
+  const shown = new Set([...reach(head), ...reach(upstream), ...(branch === 'fix-login' ? [] : reach(MINE))]);
+  return [...repo.made, ...THEIRS, ...TOP, ...REST]
+    .filter((c) => shown.has(c.hash))
+    .map((c) => ({ ...c, refs: [...at(c.hash), ...c.refs] }));
+}
+
+const paging = (u: URL) => [Number(u.searchParams.get('skip') ?? 0), Number(u.searchParams.get('limit') ?? 200)];
+const graphPage = (u: URL) => {
+  const [skip, limit] = paging(u);
+  const all = log();
+  const commits = all.slice(skip, skip + limit);
+  const base = commits.findIndex((c) => c.hash === MAIN);
+  if (base >= 0)
+    commits.splice(base, 0, {
+      ...commits[base],
+      hash: full('5a5a5a5'),
+      parents: [commits[base].hash],
+      subject: 'WIP on main: half-done search',
+      refs: [{ name: 'stash@{0}', kind: 'stash' }],
+    });
+  return {
+    commits,
+    head: repo.branch,
+    ...upstreamName(),
+    ...counts(),
+    lastFetch: repo.lastFetch,
+    origin: 'git@github.com:o/r.git',
+    local: only(repo.head, repo.upstream ?? MAIN),
+    more: skip + limit < all.length,
+  };
+};
+const commitDetails = (u: URL) => {
+  const hash = u.searchParams.get('hash') ?? '';
+  const [author, email] = people[0];
+  if (hash.startsWith('5a5a5a5'))
+    return {
+      hash,
+      parents: [MAIN, full('1d1d1d1'), full('3e3e3e3')],
+      author,
+      email,
+      coAuthors: [],
+      at: STARTED - HOUR,
+      message: 'WIP on main: half-done search',
+      files: [
+        { path: 'src/search.ts', status: 'M', add: 4, del: 1 },
+        { path: 'src/search.test.ts', status: '?', add: 0, del: 0 },
+      ],
+    };
+  if (hash === DROPPED)
+    return {
+      hash,
+      parents: [full('def5678')],
+      author,
+      email,
+      coAuthors: [],
+      at: STARTED - 2 * HOUR,
+      message: 'Cache the session token',
+      files: [
+        { path: 'src/session.ts', status: 'M', add: 3, del: 0 },
+        { path: 'docs/logo.png', status: 'M', add: 0, del: 0 },
+      ],
+    };
+  const c = byHash().get(hash);
+  if (!c) return Response.json({ error: 'unknown commit' }, { status: 404 });
+  return {
+    hash: c.hash,
+    parents: c.parents,
+    author: c.author,
+    email: c.email,
+    coAuthors: c.hash === MINE ? [{ name: people[1][0], email: people[1][1] }] : [],
+    at: c.at,
+    message: c.message ?? `${c.subject}\n\nThe session now lasts an hour; the test covers the expiry.`,
+    files: c.files ?? [
+      { path: 'src/login.ts', status: 'M', add: 12, del: 3 },
+      { path: 'src/login.test.ts', status: 'A', add: 40, del: 0 },
+      { path: 'src/auth/session.ts', from: 'src/session.ts', status: 'R', add: 2, del: 2 },
+    ],
+  };
+};
+const graphSearch = (u: URL) => {
+  const q = (u.searchParams.get('q') ?? '').trim().toLowerCase();
+  const [skip, limit] = paging(u);
+  const [, kind, text = ''] = /^(?:(author|sha):\s*)?(.*)$/.exec(q) ?? [];
+  const hits = log().filter((c) =>
+    kind === 'sha'
+      ? c.hash.startsWith(text)
+      : (kind === 'author' ? `${c.author} <${c.email}>` : c.subject).toLowerCase().includes(text),
+  );
+  return { commits: hits.slice(skip, skip + limit), more: skip + limit < hits.length };
+};
+const fileLog = (u: URL) => {
+  const commits = u.searchParams.get('lines') ? [TOP[0]] : [TOP[0], TOP[3], TOP[5]];
+  return { commits: commits.map((c) => ({ ...c, refs: [] })), more: false };
+};
+const gitRefs = () => ({
+  branches: [
+    { name: repo.branch, hash: repo.head, current: true, ...upstreamName(), ...counts() },
+    { name: 'main', hash: MAIN, current: false, upstream: 'origin/main', ahead: 0, behind: 0 },
+    {
+      name: 'feature/search',
+      hash: full('b1b1b1b'),
+      current: false,
+      upstream: 'origin/feature/search',
+      ahead: 0,
+      behind: 0,
+      gone: true,
+    },
+  ],
+  remotes: [
+    {
+      name: 'origin',
+      url: 'git@github.com:o/r.git',
+      head: 'main',
+      branches: [
+        { name: 'main', hash: MAIN },
+        ...(repo.upstream ? [{ name: repo.branch, hash: repo.upstream }] : []),
+        { name: 'release', hash: full('f0f0f0f') },
+      ],
+    },
+  ],
+  tags: [
+    { name: 'v1.2.0', hash: full('f0f0f0f'), message: 'Release 1.2', tagger: 'Ada', at: STARTED - 24 * HOUR },
+    { name: 'v0.1.0', hash: full('a000700'), unpushed: true },
+  ],
+  stashes: [
+    {
+      ref: 'stash@{0}',
+      hash: full('c0c0c0c'),
+      at: STARTED - 2 * HOUR,
+      subject: 'WIP on fix-login: abc1234 Keep the user signed in',
+      files: [
+        { path: 'src/login.ts', status: 'M', staged: false },
+        { path: 'src/session.ts', status: '?', staged: false },
+      ],
+    },
+  ],
+  worktrees: [
+    { path: '/work/app', branch: repo.branch, hash: repo.head, current: true },
+    { path: '/work/app-search', branch: 'feature/search', hash: full('b1b1b1b'), current: false },
+  ],
+  contributors: people.map(([name, email], i) => ({ name, email, commits: 340 - i * 7 })),
+});
+const graphStats = (u: URL) =>
+  Object.fromEntries(
+    (u.searchParams.get('hashes') ?? '')
+      .split(',')
+      .filter(Boolean)
+      .map((h, i) => [h, { add: 3 + ((i * 7) % 40), del: (i * 3) % 12, files: 1 + (i % 4) }]),
+  );
+
+// The changed files, and what was saved or made since.
+const allChanged = () => [
+  ...repo.changed,
+  ...projectChanges().filter((c) => !repo.changed.some((f) => f.path === c.path)),
+];
+
+export const gitGet: Record<string, (u: URL) => unknown> = {
+  '/api/git/status': () => ({
+    branch: repo.branch,
+    ...counts(),
+    hashes: { 'w:src/login.ts': 'a1', 's:src/session/a-rather-long-folder-name/store.ts': 'b2' },
+    files: allChanged(),
+  }),
+  '/api/git/graph': graphPage,
+  '/api/git/stats': graphStats,
+  '/api/git/search': graphSearch,
+  '/api/git/refs': gitRefs,
+  '/api/git/details': commitDetails,
+  '/api/git/log': fileLog,
+};
+
+interface Sent {
+  paths?: string[];
+  message?: string;
+  amend?: boolean;
+}
+
+// A new file is untracked until it is staged.
+function stage(paths: string[], staged: boolean) {
+  const [from, to] = staged ? ['?', 'A'] : ['A', '?'];
+  repo.changed = allChanged().map((f) =>
+    paths.includes(f.path) ? { ...f, staged, status: f.status === from ? to : f.status } : f,
+  );
+}
+
+function discard(paths: string[]) {
+  repo.changed = allChanged().filter((f) => f.staged || !paths.includes(f.path));
+  discardFiles(paths);
+}
+
+let made = 0;
+function addCommit(c: Pick<Commit, 'parents' | 'subject' | 'message' | 'files'>) {
+  made += 1;
+  const [author, email] = people[0];
+  const hash = `${made.toString(16).padStart(3, '0')}feed`.padEnd(40, '0');
+  repo.made.unshift({ hash, author, email, at: Date.now(), refs: [], ...c });
+  repo.head = hash;
+}
+
+function makeCommit({ message = '', amend }: Sent) {
+  if (!message.trim()) throw new Error('Commit message is empty');
+  const staged = allChanged().filter((f) => f.staged);
+  const last = byHash().get(repo.head);
+  if (amend && (last?.parents.length ?? 0) > 1) throw new Error('A merge commit cannot be amended');
+  if (amend && reach(repo.upstream ?? MAIN).has(repo.head)) throw new Error('This commit is already pushed');
+  if (!amend && !staged.length) throw new Error('Command failed: git commit -q -m ...');
+  const files = staged.map((f) => ({ path: f.path, status: f.status, add: 6, del: f.status === 'A' ? 0 : 2 }));
+  repo.changed = allChanged().filter((f) => !f.staged);
+  commitFiles(staged.map((f) => f.path));
+  addCommit({
+    parents: amend ? (last?.parents ?? []) : [repo.head],
+    subject: message.trim().split('\n')[0],
+    message: message.trim(),
+    files: [...(amend ? (last?.files ?? []) : []), ...files],
+  });
+}
+
+function describe({ amend }: Sent) {
+  const all = allChanged();
+  const staged = all.filter((f) => f.staged);
+  const files = staged.length || amend ? staged : all;
+  if (!files.length && !amend) throw new Error('Nothing to describe');
+  const names = files.map((f) => f.path);
+  if (names.includes('src/login.ts')) return { message: 'Keep a session for an hour and return the user' };
+  return {
+    message: names.some((n) => n.endsWith('/store.ts')) ? 'Keep sessions in a store' : 'Tidy the sign-in pages',
+  };
+}
+
+function fetchRemote() {
+  if (repo.upstream) repo.upstream = repo.remote;
+  repo.lastFetch = Date.now();
+}
+
+const NO_FORWARD = `hint: Diverging branches can't be fast-forwarded, you need to either:
+hint:
+hint: 	git merge --no-ff
+hint:
+hint: or:
+hint:
+hint: 	git rebase
+hint:
+hint: Disable this message with "git config set advice.diverging false"
+fatal: Not possible to fast-forward, aborting.`;
+const NO_UPSTREAM = `There is no tracking information for the current branch.
+Please specify which branch you want to merge with.
+See git-pull(1) for details.
+
+    git pull <remote> <branch>`;
+
+function pull(merge: boolean) {
+  if (!repo.upstream) throw new Error(NO_UPSTREAM);
+  fetchRemote();
+  const { ahead, behind } = counts();
+  if (!behind) return;
+  if (!ahead) repo.head = repo.upstream;
+  else if (!merge) throw new Error(NO_FORWARD);
+  else
+    addCommit({
+      parents: [repo.head, repo.upstream],
+      subject: `Merge branch '${repo.branch}' of github.com:o/r into ${repo.branch}`,
+      files: [],
+    });
+}
+
+function push() {
+  if (!repo.upstream || only(repo.remote, repo.head).length === 0) {
+    repo.upstream = repo.head;
+    repo.remote = repo.head;
+    return;
+  }
+  const seen = repo.upstream === repo.remote;
+  const why = seen
+    ? [
+        'the tip of your current branch is behind',
+        'its remote counterpart. If you want to integrate the remote changes,',
+      ]
+    : [
+        'the remote contains work that you do not',
+        'have locally. This is usually caused by another repository pushing to',
+      ];
+  throw new Error(`To github.com:o/r.git
+ ! [rejected]        ${repo.branch} -> ${repo.branch} (${seen ? 'non-fast-forward' : 'fetch first'})
+error: failed to push some refs to 'github.com:o/r.git'
+hint: Updates were rejected because ${why.join('\nhint: ')}
+hint: ${seen ? "use 'git pull' before pushing again." : "the same ref. If you want to integrate the remote changes, use\nhint: 'git pull' before pushing again."}
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.`);
+}
+
+const slow = async <T>(act: () => T) => {
+  await Bun.sleep(paceMs());
+  return act();
+};
+const ACTIONS: Record<string, (sent: Sent) => unknown> = {
+  stage: ({ paths = [] }) => stage(paths, true),
+  unstage: ({ paths = [] }) => stage(paths, false),
+  discard: ({ paths = [] }) => discard(paths),
+  commit: makeCommit,
+  'commit-message': (sent) => slow(() => describe(sent)),
+  fetch: () => slow(fetchRemote),
+  pull: () => slow(() => pull(false)),
+  'pull-merge': () => slow(() => pull(true)),
+  push: () => slow(push),
+};
+
+// Answers a write of Source control; null for any other request.
+export function gitWrite(method: string, path: string, body: string): Promise<Response> | null {
+  const route = path.startsWith('/api/git/') ? path.slice('/api/git/'.length) : '';
+  if (method !== 'POST' || !Object.hasOwn(ACTIONS, route)) return null;
+  return (async () => {
+    try {
+      const said = await ACTIONS[route](JSON.parse(body || '{}') as Sent);
+      return Response.json({ ok: true, ...(said as object | undefined) });
+    } catch (e) {
+      return Response.json({ error: (e as Error).message }, { status: 500 });
+    }
+  })();
+}

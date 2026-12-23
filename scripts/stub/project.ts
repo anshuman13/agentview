@@ -248,8 +248,17 @@ const PARTS = ['hours', 'prices', 'stock', 'staff', 'index'];
 const storeText = (store: number, part: string) =>
   `// ${part} of store ${store}\nexport const store = ${store};\n\nexport function ${part}(day: string) {\n  return \`${part} of store \${store} on \${day}\`;\n}\n`;
 
+let filled: { login: { text: string; head: string }; large: boolean } | undefined;
+
+// Brings the project back as it was at the start.
+export function refillProject() {
+  files.clear();
+  if (filled) fillProject(filled.login, filled.large);
+}
+
 // login.ts has its own changed text, and store.ts is new, as the stub's git status says.
 export function fillProject(login: { text: string; head: string }, large: boolean) {
+  filled = { login, large };
   for (const [path, text] of Object.entries(TEXTS)) put(path, text, path.endsWith('/store.ts') ? undefined : text);
   put('src/login.ts', login.text, login.head);
   for (let i = 0; large && files.size < 3000; i++) {
@@ -330,6 +339,23 @@ export const projectChanges = () => {
   const changed = [...files].filter(([, f]) => f.text !== f.head);
   return changed.map(([path, f]) => ({ path, status: f.head === undefined ? '?' : 'M', staged: false }));
 };
+
+// What a commit took is the last commit's text now.
+export function commitFiles(paths: string[]) {
+  for (const p of paths) {
+    const held = files.get(p);
+    if (held) held.head = held.text;
+  }
+}
+
+// Puts the last commit's text back; a file git does not track goes.
+export function discardFiles(paths: string[]) {
+  for (const p of paths) {
+    const held = files.get(p);
+    if (held?.head === undefined) files.delete(p);
+    else files.set(p, { ...held, text: held.head, mtime: Date.now() });
+  }
+}
 
 const refused = (error: string): Reply => ({ status: 500, body: { error } });
 const under = (path: string) => paths().filter((p) => p === path || p.startsWith(`${path}/`));
