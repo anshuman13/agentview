@@ -119,3 +119,15 @@ of steps as one muted line in words: on the desktop a click opens the steps in p
 sheet, 40dp a line. The agent's text has one size and one left edge, between steps or as the reply.
 Do: one line per step, the command on open. Don't: a second line for the command,
 or a pulsing dot.
+
+## Build page
+A chat with a plan or a build on the engine shows one page from the plan to the result, with the conversation at the
+right (`chat/build/page/` on the desktop). It has no tabs: a drawing gives its place to the real screen once that works.
+- What needs you stands over the parts, which go on below it. The state in the header then reads "Needs you" in the
+  `needs` colour.
+- A task or the history opens in the place of the conversation. In a narrow window the page, a task and the conversation
+  take turns, each with a way back.
+- Each picture says what it is of: Now, After, New, Drawing, Real screen so far, Real screen or Before.
+- The header has one filled button at most, for the next step: Build all or Resume. The full spec, tasks at once, Pause
+  after this task and Stop are in the `···` menu, and Stop asks first.
+- What the server refuses shows over the foot in its own words.
