@@ -1160,23 +1160,7 @@ impl Sidebar {
             .child(
                 parts::act("projects-folder", "new-folder", &c)
                     .tip("Start a chat in a folder")
-                    .on_click(cx.listener(|_, _, _, cx| {
-                        let pick = cx.prompt_for_paths(PathPromptOptions {
-                            files: false,
-                            directories: true,
-                            multiple: false,
-                            prompt: Some("Start a chat".into()),
-                        });
-                        cx.spawn(async move |this, cx| {
-                            if let Ok(Ok(Some(paths))) = pick.await
-                                && let Some(p) = paths.first()
-                            {
-                                let cwd = p.to_string_lossy().into_owned();
-                                let _ = this.update(cx, |s, cx| s.new_in(&cwd, cx));
-                            }
-                        })
-                        .detach();
-                    })),
+                    .on_click(cx.listener(|_, _, _, cx| parts::pick_folder(cx, |s, cwd, cx| s.new_in(&cwd, cx)))),
             );
         div()
             .flex()

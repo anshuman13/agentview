@@ -220,3 +220,22 @@ pub fn nav_row(
                 .child(label.into()),
         )
 }
+
+// Asks for a folder to start a chat in, and gives its path to `start`.
+pub fn pick_folder<T: 'static>(cx: &mut Context<T>, start: impl FnOnce(&mut T, String, &mut Context<T>) + 'static) {
+    let pick = cx.prompt_for_paths(PathPromptOptions {
+        files: false,
+        directories: true,
+        multiple: false,
+        prompt: Some("Start a chat".into()),
+    });
+    cx.spawn(async move |this, cx| {
+        if let Ok(Ok(Some(paths))) = pick.await
+            && let Some(p) = paths.first()
+        {
+            let cwd = p.to_string_lossy().into_owned();
+            let _ = this.update(cx, |t, cx| start(t, cwd, cx));
+        }
+    })
+    .detach();
+}

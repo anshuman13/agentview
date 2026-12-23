@@ -144,21 +144,7 @@ impl WorkspaceView {
                 act("ws-open", "folder-opened", c)
                     .tip("Start a chat in a folder")
                     .on_click(cx.listener(|_, _, _, cx| {
-                        let pick = cx.prompt_for_paths(PathPromptOptions {
-                            files: false,
-                            directories: true,
-                            multiple: false,
-                            prompt: Some("Start a chat".into()),
-                        });
-                        cx.spawn(async move |this, cx| {
-                            if let Ok(Ok(Some(paths))) = pick.await
-                                && let Some(p) = paths.first()
-                            {
-                                let cwd = p.to_string_lossy().into_owned();
-                                let _ = this.update(cx, |_, cx| cx.emit(WorkspaceEvent::New(cwd)));
-                            }
-                        })
-                        .detach();
+                        parts::pick_folder(cx, |_, cwd, cx| cx.emit(WorkspaceEvent::New(cwd)))
                     })),
             )
             .child(
