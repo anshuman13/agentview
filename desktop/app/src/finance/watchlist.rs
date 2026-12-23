@@ -11,7 +11,7 @@ use super::find::has_words;
 use super::market::{WatchRow, market_failure, quotes_as_of, sparkline, watch_rows};
 use super::rules::older_day;
 use super::table::{self, Column, Sort, number, table};
-use super::view::{link, note, pct1, price, tone, when};
+use super::view::{link, pct1, price, tone, when};
 use crate::theme::chart::spark;
 use crate::theme::kit::Tip as _;
 use crate::theme::menu::Entry;
@@ -156,7 +156,7 @@ impl Finance {
         let newest = at.unwrap_or(now);
         let as_of = quotes
             .filter(|_| !failed)
-            .map(|q| note(format!("Quotes as of {}, {}", when(q.at), q.session), &c));
+            .map(|q| kit::note_line(format!("Quotes as of {}, {}", when(q.at), q.session), &c));
         let rows: Rc<[WatchRow]> = rows.into();
         let (n, of_menu, me) = (rows.len(), rows.clone(), cx.entity());
         let today = super::portfolio::today();

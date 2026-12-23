@@ -12,8 +12,8 @@ pub struct Component {
     pub demo: fn(&Design, &mut Context<Design>) -> AnyElement,
 }
 
-// The pieces of `theme/kit.rs`. A test fails when one of its functions is on no page here.
-pub const COMPONENTS: [Component; 17] = [
+// The pieces of `theme/kit.rs`.
+pub const COMPONENTS: [Component; 18] = [
     Component {
         slug: "page",
         name: "Page and title",
@@ -107,6 +107,13 @@ pub const COMPONENTS: [Component; 17] = [
         demo: demos::page_note,
     },
     Component {
+        slug: "note",
+        name: "Note and error",
+        summary: "A muted line under the header. An error line says what is wrong",
+        pieces: &["kit::note_line", "kit::error_line"],
+        demo: demos::note,
+    },
+    Component {
         slug: "primary",
         name: "Primary action",
         summary: "The page's one main action in the app blue, and the same while it cannot be used",
@@ -150,7 +157,7 @@ pub const COMPONENTS: [Component; 17] = [
 ];
 
 // What Finance, Deploy, MCP servers and Settings use beside the kit.
-pub const HELPERS: [Component; 10] = [
+pub const HELPERS: [Component; 9] = [
     Component {
         slug: "pane-section",
         name: "Pane section",
@@ -185,13 +192,6 @@ pub const HELPERS: [Component; 10] = [
         summary: "A period's values over real dates, and a small line for rows",
         pieces: &["theme::chart::chart", "theme::chart::head", "theme::chart::spark"],
         demo: charts::charts,
-    },
-    Component {
-        slug: "note",
-        name: "Note and error",
-        summary: "A muted line under the header. An error line says what is wrong",
-        pieces: &["finance::view::note", "finance::view::error_line"],
-        demo: demos::note,
     },
     Component {
         slug: "code",

@@ -12,7 +12,6 @@ use serde_json::{Value, json};
 use super::data::{ConnectorGroup, McpRow};
 use super::mcp_rules::{self as rules, Filter, Help, Labels, SHOWS};
 use super::{CARD_ROW_H, card_row, chat_id, session_field, tag};
-use crate::finance::view::{error_line, note};
 use crate::hub::wiki::index::small;
 use crate::net::Api;
 use crate::protocol::ClientMessage;
@@ -667,11 +666,11 @@ impl McpPage {
             .gap(px(28.))
             .child(div().flex().flex_wrap().gap(tokens::SPACE_4).children(actions))
             .when(s.show_error, |d| {
-                d.child(error_line(r.error.clone().unwrap_or_default(), &c))
+                d.child(kit::error_line(r.error.clone().unwrap_or_default(), &c))
             })
             .child(kit::list(facts, kit::ROW_PAD, &c))
             .when(tools.is_empty(), |d| {
-                d.child(note(
+                d.child(kit::note_line(
                     match s.no_tools.hint {
                         Some(h) => format!("{}. {h}", s.no_tools.title),
                         None => s.no_tools.title.to_string(),

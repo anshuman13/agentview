@@ -12,7 +12,6 @@ use gpui_kit::*;
 use super::prefs::{CODE_FONT_SIZES, Prefs, TAB_SIZES, THEMES};
 use super::rules;
 use super::{CONTEXT, GROUPS, Settings};
-use crate::finance::view::note;
 use crate::hub::home::Go;
 use crate::sidebar::Page;
 use crate::theme::menu::{self, Entry};
@@ -294,15 +293,15 @@ impl Settings {
                 .flex()
                 .flex_col()
                 .gap(tokens::SPACE_4)
-                .child(note(text, &c))
+                .child(kit::note_line(text, &c))
                 .child(div().flex().px(tokens::SPACE_8).child(set))
         });
         let stale = view
             .is_some_and(|v| v.catalog.stale)
-            .then(|| note("Catalog unavailable. Refresh before selecting a model.", &c));
+            .then(|| kit::note_line("Catalog unavailable. Refresh before selecting a model.", &c));
         let current = view
             .and_then(|v| v.selection.as_ref())
-            .map(|s| note(format!("Default · {} · {}", s.id, s.billing), &c));
+            .map(|s| kit::note_line(format!("Default · {} · {}", s.id, s.billing), &c));
         div()
             .flex()
             .flex_col()

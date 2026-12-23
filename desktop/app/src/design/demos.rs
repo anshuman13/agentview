@@ -327,8 +327,8 @@ pub fn stat(_: &Design, cx: &mut Cx) -> AnyElement {
 pub fn note(_: &Design, cx: &mut Cx) -> AnyElement {
     let c = colors(cx);
     div()
-        .child(finance::note("Saved 2 min ago", &c))
-        .child(finance::error_line("Could not reach Mordin", &c))
+        .child(kit::note_line("Saved 2 min ago", &c))
+        .child(kit::error_line("Could not reach Mordin", &c))
         .into_any_element()
 }
 

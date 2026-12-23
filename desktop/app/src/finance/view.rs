@@ -109,24 +109,6 @@ pub fn section(label: impl Into<String>, meta: Option<AnyElement>, c: &Colors) -
     kit::section(label.into(), c).children(meta.map(|m| div().font_weight(FontWeight::NORMAL).child(m)))
 }
 
-pub fn note(s: impl Into<SharedString>, c: &Colors) -> Div {
-    div()
-        .px(kit::ROW_PAD)
-        .py(tokens::SPACE_8)
-        .text_size(tokens::TEXT_SMALL)
-        .text_color(c.fg_muted)
-        .child(s.into())
-}
-
-pub fn error_line(s: impl Into<SharedString>, c: &Colors) -> Div {
-    div()
-        .px(kit::ROW_PAD)
-        .py(tokens::SPACE_8)
-        .text_size(tokens::TEXT_SMALL)
-        .text_color(c.err)
-        .child(s.into())
-}
-
 pub struct Row {
     pub label: String,
     pub meta: String,

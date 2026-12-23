@@ -8,7 +8,7 @@ use super::Finance;
 use super::data::{WorldRow, WorldSection};
 use super::rules::older_day;
 use super::table::{self, Column, Sort, number, table};
-use super::view::{link, nb, note, pct1, price, tone, when};
+use super::view::{link, nb, pct1, price, tone, when};
 use super::world::{
     best_and_worst, change_of, has_data, heat_step, markets_as_of, movers, no_data_text, own_as_of, sector_rows,
     treemap, watch_mover_rows, world_failure,
@@ -121,7 +121,7 @@ fn no_data(rows: &[&WorldRow], c: &Colors) -> Option<Div> {
                 format!("{} ({})", r.name, why.trim_end_matches('.'))
             })
             .collect();
-        note(format!("No data: {}", list.join(", ")), c)
+        kit::note_line(format!("No data: {}", list.join(", ")), c)
     })
 }
 
@@ -491,7 +491,7 @@ impl Finance {
         cx: &mut Context<Self>,
     ) -> table::Table {
         let c = Theme::of(cx).c;
-        let none = rows.is_empty().then(|| note("None", &c));
+        let none = rows.is_empty().then(|| kit::note_line("None", &c));
         let at = newest(&rows);
         table(
             id,
@@ -565,7 +565,7 @@ impl Finance {
         // The line about a failed sync has the time.
         let as_of = at
             .filter(|_| failure.is_none())
-            .map(|t| note(format!("As of {}", when(t)), &c));
+            .map(|t| kit::note_line(format!("As of {}", when(t)), &c));
         let sections = div()
             .flex()
             .flex_col()

@@ -8,7 +8,7 @@ use super::edit::empty_with;
 use super::portfolio::today;
 use super::rules::{InstrumentDividends, YearTotals, dividends_and_fees, jround};
 use super::table::{ROW_H, number};
-use super::view::{list_row, nb, nok, note, section, trail};
+use super::view::{list_row, nb, nok, section, trail};
 use crate::hub::wiki::index::plural;
 use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
@@ -95,7 +95,7 @@ impl Finance {
         let this: i32 = today().get(..4).and_then(|y| y.parse().ok()).unwrap_or_default();
         let years = last_years(&all.years, this);
         let bars = (!years.is_empty()).then(|| {
-            let missing = (!all.note.is_empty()).then(|| note(all.note.clone(), &c).p_0());
+            let missing = (!all.note.is_empty()).then(|| kit::note_line(all.note.clone(), &c).p_0());
             let body = div()
                 .flex()
                 .flex_col()

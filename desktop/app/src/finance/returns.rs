@@ -8,7 +8,7 @@ use super::market::{
 };
 use super::portfolio::{INDEXES, periods, today};
 use super::rules::{holding_rows, trade_gap};
-use super::view::{nok, note, pct1, section, signed_nok, stat, stats, tone};
+use super::view::{nok, pct1, section, signed_nok, stat, stats, tone};
 use super::{Finance, page};
 use crate::hub::wiki::index::plural;
 use crate::theme::chart::{self, Series};
@@ -133,9 +133,9 @@ impl Finance {
             .gap(tokens::SPACE_16)
             .children((!series.is_empty()).then(|| chart::chart("fn-returns", &self.chart, series, pct1).percent()))
             .child(picker)
-            .when(own, |d| d.child(note(source, &c).p_0()))
+            .when(own, |d| d.child(kit::note_line(source, &c).p_0()))
             .when(!missing.is_empty(), |d| {
-                d.child(note(format!("No history for {} yet", missing.join(" and ")), &c).p_0())
+                d.child(kit::note_line(format!("No history for {} yet", missing.join(" and ")), &c).p_0())
             })
     }
 
@@ -226,13 +226,14 @@ impl Finance {
         .flatten()
         .collect();
         if numbers.is_empty() {
-            return left_out.map(|text| kit::card(&c).child(note(text, &c)));
+            return left_out.map(|text| kit::card(&c).child(kit::note_line(text, &c)));
         }
-        Some(
-            kit::card(&c)
-                .child(stats(numbers))
-                .children(left_out.map(|text| note(text, &c).pt_0().pb(tokens::SPACE_12).px(tokens::SPACE_16))),
-        )
+        Some(kit::card(&c).child(stats(numbers)).children(left_out.map(|text| {
+            kit::note_line(text, &c)
+                .pt_0()
+                .pb(tokens::SPACE_12)
+                .px(tokens::SPACE_16)
+        })))
     }
 
     fn gain_bars_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> Option<Div> {

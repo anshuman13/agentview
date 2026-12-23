@@ -9,7 +9,7 @@ use super::holdings::whole;
 use super::overview::month_el;
 use super::personal_rules::{IncomeTotal, budget_summary, cash_summary, income_totals, last_months, net_change};
 use super::table::{self, Column, ROW_H, Sort, number, table};
-use super::view::{link, nb, nok, note, pct1, section, share, tone};
+use super::view::{link, nb, nok, pct1, section, share, tone};
 use crate::hub::wiki::index::plural;
 use crate::theme::chart;
 use crate::theme::kit::Tip as _;
@@ -235,7 +235,7 @@ impl Finance {
                 kit::group(section(label, None, &c), kit::list(rows, kit::ROW_PAD, &c))
             }))
             .children(average.then(|| {
-                note(
+                kit::note_line(
                     "Income is the average net of the last three payslips, holiday pay left out",
                     &c,
                 )

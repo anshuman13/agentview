@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use super::data::{DeployEnv, DeployJob, DeployRecord, DeployStatus};
 use super::{chat_id, mono, short};
-use crate::finance::view::{error_line, group};
+use crate::finance::view::group;
 use crate::hub::wiki::index::{plural, small};
 use crate::net::{Api, ComparedCommit, NO_ANSWER, NO_SERVER};
 use crate::shell::history::{Spot, Top};
@@ -729,7 +729,10 @@ impl Deploy {
             .h(tokens::H_HEADER)
             .child(div().flex_1().text_color(color).child(text))
             .children(meta);
-        let lost = self.lost.clone().map(|e| error_line(format!("{e}, asking again"), &c));
+        let lost = self
+            .lost
+            .clone()
+            .map(|e| kit::error_line(format!("{e}, asking again"), &c));
         group([head].into_iter().chain(lost)).child(mono(job.lines.join("\n"), &c).whitespace_normal())
     }
 }

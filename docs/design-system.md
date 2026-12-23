@@ -176,6 +176,7 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 | `loading` | nothing for 300 ms, then the page's rows as muted bars |
 | `failed` | the one line for what could not be loaded, with Retry; the server's own reason after "Could not ...:" stands behind Details, and rows already shown stay below it |
 | `note`, `noted` | what an action did ("Copied", "Not saved: ..."), with a close button; `noted` puts it on a strip at the foot of the page, so it hides no row and the rows above do not move |
+| `note_line`, `error_line` | a muted line under a header or in a card ("As of 14:02"), and the same in the error colour for what is wrong |
 | `dialog` (`theme/dialog.rs`) | asks before an act: the question, one sentence, Cancel and one filled button named for the act. Enter answers unless it `deletes()`, Escape cancels, the focus returns |
 | `menu_item` | a menu entry with its key at the right; `theme/menu.rs` draws a line before a `danger` entry, and its `more` is the … button of a page's header |
 | `primary`, `primary_off` | the page's one filled action, and the same while it cannot be used |
@@ -193,7 +194,7 @@ button with a tooltip; and `chat_row`, the inset, rounded chat row.
 ### Other pages
 
 Finance, Travel, Usage, Deploy, MCP servers and Settings start with `kit::title_bar`. Times and dates are written by `time.rs`: 24 hours, the day before the month, the year only when it is not this one. They also use `finance::view::section`, `ops::row`,
-`finance::view::{value_row, stat, stats, note, error_line}` and `Finance::seg`, and `finance::table` for a table whose headings sort. What an action did goes in `kit::note`, a failed load in
+`finance::view::{value_row, stat, stats}` and `Finance::seg`, and `finance::table` for a table whose headings sort. What an action did goes in `kit::note`, a failed load in
 `kit::failed`, and a field that also changed on another device gets `kit::changed` through `held::Field`. gpui-component gives Button, Checkbox,
 Switch, Input, menus and TextView for Markdown. `Theme::sync_components` gives them our surfaces, text, hairlines, selection and status colours, `primary` for main
 buttons and checked boxes, `accent` for links, and `surf_overlay` with `list_focus_selected` rows for menus. A Mordin page's main action is `kit::primary`.

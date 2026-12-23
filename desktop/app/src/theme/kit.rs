@@ -680,6 +680,25 @@ pub fn changed(other: &str, mine: Stateful<Div>, theirs: Stateful<Div>, c: &Colo
         .child(div().flex().flex_none().gap(tokens::SPACE_8).child(mine).child(theirs))
 }
 
+// A muted line in a card or under a header. What an action did goes in `note`.
+pub fn note_line(s: impl Into<SharedString>, c: &Colors) -> Div {
+    div()
+        .px(ROW_PAD)
+        .py(tokens::SPACE_8)
+        .text_size(tokens::TEXT_SMALL)
+        .text_color(c.fg_muted)
+        .child(s.into())
+}
+
+pub fn error_line(s: impl Into<SharedString>, c: &Colors) -> Div {
+    div()
+        .px(ROW_PAD)
+        .py(tokens::SPACE_8)
+        .text_size(tokens::TEXT_SMALL)
+        .text_color(c.err)
+        .child(s.into())
+}
+
 // What an action did ("Copied", "Not saved: ..."), over the foot of the page, so nothing under the pointer moves. The
 // last child of the page's root, outside its scroll; `end` holds Undo and the close button.
 pub fn note(text: impl Into<SharedString>, tone: Hsla, end: Vec<Stateful<Div>>, c: &Colors) -> Div {

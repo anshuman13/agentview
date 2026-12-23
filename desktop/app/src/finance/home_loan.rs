@@ -11,7 +11,7 @@ use super::edit::{Edit, amount, empty_with};
 use super::overview::{legend, split_bar};
 use super::personal_rules::{Loan, loan, loan_days, months_on, mortgage_split};
 use super::portfolio::today;
-use super::view::{nb, nok, note, section, stat, stats};
+use super::view::{nb, nok, section, stat, stats};
 use crate::hub::wiki::index::plural;
 use crate::theme::chart::{self, Series};
 use crate::theme::tokens::Colors;
@@ -196,7 +196,7 @@ impl Finance {
                     .child(self.what_if_el(m, cx))
                     .children(then.map(|then| result(&now, &then, &today, &c))),
             )
-            .child(note("Annuity loan, fixed rate, before tax relief", &c).p_0());
+            .child(kit::note_line("Annuity loan, fixed rate, before tax relief", &c).p_0());
         Some(kit::group(section("Loan", None, &c), body))
     }
 

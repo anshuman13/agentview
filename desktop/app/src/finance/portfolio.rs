@@ -12,9 +12,7 @@ use super::rules::{
     Share, SyncFailure, YearTotals, accounts_failure, dividends_and_fees, last_trade, last_txn, older_day,
     since_purchase, staleness, summary, sync_error_hint,
 };
-use super::view::{
-    Group, Row, error_line, link, list_row, nb, nok, note, pct1, period_words, signed_nok, tone, value_row, when,
-};
+use super::view::{Group, Row, link, list_row, nb, nok, pct1, period_words, signed_nok, tone, value_row, when};
 use super::{Finance, page};
 use crate::theme::chart::{self, Chart, Cursor, Series};
 use crate::theme::kit::Tip as _;
@@ -193,7 +191,7 @@ impl Finance {
             )),
             None => Some(chart::chart("fn-value", &self.chart, vec![values], |n| nb(n, 0, 2))),
         };
-        let none = (!many).then(|| note("No earlier values for this period", &c).p_0());
+        let none = (!many).then(|| kit::note_line("No earlier values for this period", &c).p_0());
         let picker = self.seg(
             "fn-range",
             &periods(),
@@ -386,12 +384,12 @@ impl Finance {
             } else {
                 format!(". {hint}")
             };
-            error_line(format!("Last tried {}: {}{hint}", when(e.at), e.message), c)
+            kit::error_line(format!("Last tried {}: {}{hint}", when(e.at), e.message), c)
         });
         div()
             .child(row)
             .when(st.stale && a.last_error.is_none(), |d| {
-                d.child(note("Not updated for over 3 days", c))
+                d.child(kit::note_line("Not updated for over 3 days", c))
             })
             .children(failed)
     }

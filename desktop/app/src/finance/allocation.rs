@@ -8,7 +8,7 @@ use super::data::FinanceData;
 use super::holdings::title;
 use super::market::sector_shares;
 use super::rules::{Share, holding_rows, summary};
-use super::view::{note, section, share};
+use super::view::{section, share};
 use crate::theme::{Theme, kit, tokens};
 
 // As many parts as there are chart colours; the rest is one more, Other.
@@ -76,7 +76,7 @@ impl Finance {
             let lines = [Some(line(&s.by_currency)), sectors.as_deref().map(line)];
             let text = lines.into_iter().flatten().collect::<Vec<_>>().join(" · ");
             // Close under the table it belongs to.
-            return Some(note(text, &c).py_0().mt(px(-16.)));
+            return Some(kit::note_line(text, &c).py_0().mt(px(-16.)));
         }
         let mut splits = vec![("holdings", "Holdings", holdings)];
         splits.extend(sectors.map(|s| ("sectors", "Sectors", s)));

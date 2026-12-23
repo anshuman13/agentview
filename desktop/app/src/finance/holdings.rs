@@ -7,7 +7,7 @@ use super::data::{FinanceData, Quote};
 use super::market::sparkline;
 use super::rules::{HoldingRow, holding_rows, jround, older_day};
 use super::table::{self, Column, Sort, number, table};
-use super::view::{link, nb, note, pct1, price, qty, share, tone};
+use super::view::{link, nb, pct1, price, qty, share, tone};
 use crate::theme::chart::spark;
 use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, kit, tokens};
@@ -49,7 +49,9 @@ impl Finance {
         if d.accounts.iter().any(|a| a.id == self.account) {
             rows.retain(|r| r.account_id == self.account);
         }
-        let none = rows.is_empty().then(|| kit::card(&c).child(note("No holdings", &c)));
+        let none = rows
+            .is_empty()
+            .then(|| kit::card(&c).child(kit::note_line("No holdings", &c)));
         rows.sort_by(|a, b| match sort.by {
             "name" => sort.words(title(a), title(b)),
             "day" => sort.numbers(self.day_pct(&a.symbol), self.day_pct(&b.symbol)),

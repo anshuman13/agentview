@@ -14,8 +14,8 @@ use super::portfolio::{PAGES, compare_chart, percent_lines, today};
 use super::rules::{VIEWS, add_days, holding_rows, trade_gap};
 use super::table::{self, Column, Sort, number, table};
 use super::view::{
-    Group, Row, card_group, chart_color, error_line, head_row, nb, nok, note, pct1, period_words, price, qty, section,
-    share, signed_nok, tone, value_row, when,
+    Group, Row, card_group, chart_color, head_row, nb, nok, pct1, period_words, price, qty, section, share, signed_nok,
+    tone, value_row, when,
 };
 use super::world::no_data_text;
 use crate::hub::wiki::AskChat;
@@ -418,7 +418,7 @@ impl Finance {
             .gap(tokens::SPACE_16)
             .child(ends().children(head).children(now))
             .children(many.then_some(plot))
-            .children((!many).then(|| note("No price history for this period", &c).p_0()))
+            .children((!many).then(|| kit::note_line("No price history for this period", &c).p_0()))
             .child(ends().items_center().child(picker).child(right))
     }
 
@@ -474,7 +474,7 @@ impl Finance {
             let at = o.map_or("No options read yet".into(), |o| format!("As of {}", when(o.at)));
             let refresh = watched.then(|| {
                 if self.reading.contains(&symbol) {
-                    return note("Reading from IB, this can take 2 minutes", &c);
+                    return kit::note_line("Reading from IB, this can take 2 minutes", &c);
                 }
                 let button = kit::action("fn-options-refresh", "Refresh options", "refresh", &c)
                     .on_click(cx.listener(move |f, _, _, cx| f.refresh_options(symbol.clone(), cx)));
@@ -484,7 +484,7 @@ impl Finance {
                 .flex()
                 .items_center()
                 .justify_between()
-                .child(note(at, &c))
+                .child(kit::note_line(at, &c))
                 .children(refresh);
             div()
                 .flex()
@@ -574,7 +574,7 @@ impl Finance {
                 .flex()
                 .items_center()
                 .gap(tokens::SPACE_12)
-                .child(note(text, &c).flex_1().min_w_0())
+                .child(kit::note_line(text, &c).flex_1().min_w_0())
                 .child(add)
         });
         let percent = |n: Option<f64>| n.map(|n| format!("{}%", nb(n, 2, 2)));
@@ -624,11 +624,11 @@ impl Finance {
         let top = self.top_el(&name, Some(sub.join(" · ")), None, cx);
         if p.status != "ok" {
             let body = if p.status == "unavailable" {
-                note(no_data_text(&p.status, p.reason.as_deref()), &c)
+                kit::note_line(no_data_text(&p.status, p.reason.as_deref()), &c)
             } else if p.loading {
                 kit::loading("fn-history-loading", 6)
             } else {
-                note("Not synced yet", &c)
+                kit::note_line("Not synced yet", &c)
             };
             return (top, body);
         }
@@ -683,7 +683,7 @@ impl Finance {
                     })
                     .collect();
                 card_group([section("VIX term structure", None, &c)])
-                    .when(t.stress, |d| d.child(error_line(STRESS_NOTE, &c)))
+                    .when(t.stress, |d| d.child(kit::error_line(STRESS_NOTE, &c)))
                     .children(rows)
             });
         let changes = facts(
