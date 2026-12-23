@@ -316,6 +316,13 @@ describe('what you do', () => {
     expect(p.b.status).toBe('done');
   });
 
+  it('a task set aside stays so when its agent still reports it done', () => {
+    const p = new Play([['a.ts'], ['b.ts']]);
+    p.send({ kind: 'set_aside', task: 1 });
+    expect(kindsOf(p.done(1))).not.toContain('merge');
+    expect([p.task(1).step, p.b.queue]).toEqual(['aside', []]);
+  });
+
   it('a message the agent had not taken in when it crashed goes along with the resume', () => {
     let b = newBuild([{ text: 'x', files: ['a.ts'] }], 1);
     const send = (e: BuildEvent) => {

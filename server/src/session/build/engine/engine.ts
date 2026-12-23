@@ -229,7 +229,7 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
 
   task_done(d, e) {
     const t = mine(d, e);
-    if (!t || t.step === 'ready' || t.step === 'done') return;
+    if (!t || ['ready', 'done', 'aside'].includes(t.step)) return;
     Object.assign(t, { step: 'ready', summary: e.summary, works: e.works, commits: e.commits });
     t.resume = t.waitUntil = t.needs = undefined;
     note(d, `Task ${t.n} reported done`, plural(e.commits.length, 'commit'), t.n);
