@@ -28,6 +28,7 @@ import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.PageHeader
+import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
@@ -37,10 +38,7 @@ import no.pradhan.agentview.nativeapp.ui.rememberLoad
 @Composable
 fun OriginScreen(hub: Hub, onDone: () -> Unit) {
     val origin by hub.origin.collectAsStateWithLifecycle()
-    val (load, reload) = rememberLoad(origin) { hub.macs(origin) }
-    var known by remember(load) { mutableStateOf(hub.knownMacs()) }
     var other by remember { mutableStateOf(false) }
-    val failed = load.error.isNotEmpty()
     val go = { url: String ->
         if (url != origin) hub.saveOrigin(url)
         onDone()
@@ -48,13 +46,7 @@ fun OriginScreen(hub: Hub, onDone: () -> Unit) {
     Column(Modifier.fillMaxSize().background(av.bg)) {
         PageHeader("Mac", onBack = onDone)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            macRows(known, load.data.takeIf { !failed }, origin, failed).forEach { m ->
-                MacRow(m, { go(m.url) }) {
-                    hub.forgetMac(m.url)
-                    known = hub.knownMacs()
-                }
-            }
-            if (failed) MoreRow("Look again", reload, start = Tokens.listPad)
+            MacList(hub, go, forgets = true)
             if (other) {
                 OtherAddress(origin, go)
             } else {
@@ -64,9 +56,40 @@ fun OriginScreen(hub: Hub, onDone: () -> Unit) {
     }
 }
 
+// Opened by a long press on the Sessions tab. A Mac picked here shows its sessions.
+@Composable
+fun MacSheet(hub: Hub, onDismiss: () -> Unit) {
+    val origin by hub.origin.collectAsStateWithLifecycle()
+    Sheet(onDismiss, "Switch Mac", padded = false) {
+        MacList(hub, { url ->
+            onDismiss()
+            if (url != origin) {
+                hub.saveOrigin(url)
+                hub.move { it.tap(Tab.Sessions) }
+            }
+        }, forgets = false)
+    }
+}
+
+@Composable
+private fun MacList(hub: Hub, onPick: (String) -> Unit, forgets: Boolean) {
+    val origin by hub.origin.collectAsStateWithLifecycle()
+    val (load, reload) = rememberLoad(origin) { hub.macs(origin) }
+    var known by remember(load) { mutableStateOf(hub.knownMacs()) }
+    val failed = load.error.isNotEmpty()
+    macRows(known, load.data.takeIf { !failed }, origin, failed).forEach { m ->
+        val forget = {
+            hub.forgetMac(m.url)
+            known = hub.knownMacs()
+        }
+        MacRow(m, { onPick(m.url) }, forget.takeIf { forgets })
+    }
+    if (failed) MoreRow("Look again", reload, start = Tokens.listPad)
+}
+
 // The Mac in use has a check. One that does not answer cannot be picked, only forgotten.
 @Composable
-private fun MacRow(mac: MacOption, onPick: () -> Unit, onForget: () -> Unit) {
+private fun MacRow(mac: MacOption, onPick: () -> Unit, onForget: (() -> Unit)?) {
     val line = when {
         mac.offline -> "Offline"
         mac.running > 0 -> "${mac.running} working"
@@ -76,7 +99,7 @@ private fun MacRow(mac: MacOption, onPick: () -> Unit, onForget: () -> Unit) {
     val menu: @Composable ColumnScope.(() -> Unit) -> Unit = { close ->
         MenuItem("Forget this Mac", "trash", {
             close()
-            onForget()
+            onForget?.invoke()
         })
     }
     ListRow(
@@ -85,7 +108,7 @@ private fun MacRow(mac: MacOption, onPick: () -> Unit, onForget: () -> Unit) {
         dense = true,
         muted = mac.offline,
         trailing = check.takeIf { mac.current && !mac.offline },
-        menu = menu.takeIf { mac.offline && !mac.current },
+        menu = menu.takeIf { onForget != null && mac.offline && !mac.current },
         onClick = if (mac.offline) null else onPick
     )
 }

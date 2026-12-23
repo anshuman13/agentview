@@ -9,7 +9,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -143,6 +143,8 @@ internal class Dest(
     val dot: Pair<DotState, String>? = null,
     // The width of a pill of its own in the bar, beside the tabs.
     val alone: Dp? = null,
+    // What a long press in the bar does, with what it says to TalkBack.
+    val hold: Pair<String, () -> Unit>? = null,
     val onClick: () -> Unit
 )
 
@@ -226,11 +228,13 @@ private fun rememberOfflineBanner(connected: Boolean): OfflineState {
 }
 
 @Composable
-private fun rememberDests(hub: Hub, shown: Tab?): List<Dest> {
+private fun rememberDests(hub: Hub, shown: Tab?, onMacs: () -> Unit): List<Dest> {
     val counts by hub.counts.collectAsStateWithLifecycle()
     return Tab.entries.map { t ->
         val waits = (DotState.Needs to "Needs you").takeIf { t == Tab.Sessions && counts.waiting > 0 }
-        Dest(t.label, icon(t), t == shown, waits, alone = Tokens.barAlone.takeIf { t == Tab.Sessions }) {
+        val sessions = t == Tab.Sessions
+        val hold = ("Switch Mac" to onMacs).takeIf { sessions }
+        Dest(t.label, icon(t), t == shown, waits, Tokens.barAlone.takeIf { sessions }, hold) {
             hub.track("tab:${t.name.lowercase()}")
             hub.move { it.tap(t) }
         }
@@ -270,7 +274,7 @@ private fun TabItem(d: Dest, modifier: Modifier) = Column(
             role = Role.Tab
             selected = d.selected
         }
-        .clickable(onClick = d.onClick),
+        .combinedClickable(onLongClickLabel = d.hold?.first, onLongClick = d.hold?.second, onClick = d.onClick),
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.Center,
 ) {
@@ -376,7 +380,8 @@ fun App(hub: Hub) {
     LaunchedEffect(route, twoPane, shownId) {
         if (twoPane && route == Tab.Sessions.route && shownId.isNotEmpty()) hub.go(hub.chatPlace(shownId))
     }
-    val dests = rememberDests(hub, history.tab)
+    var macs by remember { mutableStateOf(false) }
+    val dests = rememberDests(hub, history.tab) { macs = true }
     val restart by hub.restart.collectAsStateWithLifecycle()
 
     AppMenu(hub, hub::openPage) {
@@ -418,6 +423,7 @@ fun App(hub: Hub) {
     }
 
     shared?.let { ShareSheet(hub, it) }
+    if (macs) MacSheet(hub) { macs = false }
     StatusHost(hub) { hub.go(Place(it)) }
 }
 
