@@ -896,6 +896,7 @@ impl Render for Composer {
             .cursor_pointer()
             .hover(|d| d.bg(c.border_strong))
             .child(icon(if stops { "debug-stop" } else { "arrow-up" }, px(14.), c.fg))
+            .tip(if stops { "Stop (Escape)" } else { "Send (Enter)" })
             .on_click(move |_, window, cx| {
                 this.update(cx, |c, cx| {
                     c.focus(window, cx);
@@ -915,12 +916,15 @@ impl Render for Composer {
             .child(self.model_menu(cx))
             .when(attachments, |d| {
                 d.child(
-                    toolbar(Control::Attach, "file-add").on_click(cx.listener(|c, _, window, cx| c.attach(window, cx))),
+                    toolbar(Control::Attach, "file-add")
+                        .tip("Attach files")
+                        .on_click(cx.listener(|c, _, window, cx| c.attach(window, cx))),
                 )
             })
             .child(
                 toolbar(Control::Voice, if listening { "mic-filled" } else { "mic" })
                     .when(listening, |d| d.bg(c.border))
+                    .tip(if listening { "Stop voice input" } else { "Voice input" })
                     .on_click(cx.listener(|c, _, window, cx| c.toggle_voice(window, cx))),
             )
             .child(action);
