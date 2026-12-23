@@ -28,7 +28,7 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
   name show where their paths part, as in `…/web/…/session`. The tip has the whole path, and the row's buttons lie over
   the folder while the pointer is on it
 - **Commit box**, shown while there is something to commit: the message, Commit, Commit & Push and Commit & Sync. The sparkle button writes a message and puts the caret in it: the
-  server reads the staged diff, or the unstaged one with nothing staged, and asks Haiku in one turn for a subject of at most
+  server reads the staged diff, or with nothing staged in the chat's folder that folder's changes plus what is staged outside it, and asks Haiku in one turn for a subject of at most
   50 characters in the style of the last 10 (`history/commitMessage.ts`). ⌘Enter while files are being staged commits once
   they are, and not at all when the stage fails. Files staged outside the chat's folder go into the commit too, and a line
   under the button says so with the file's name, or with their number and the names in its tooltip. The question before

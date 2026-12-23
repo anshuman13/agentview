@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import { commitMessage } from './commitMessage.js';
@@ -66,5 +66,78 @@ describe('commitMessage', () => {
     await expect(commitMessage(r.dir, false, async () => 'x')).rejects.toThrow('Nothing to describe');
     writeFileSync(path.join(r.dir, 'a.txt'), 'two\n');
     await expect(commitMessage(r.dir, false, async () => '  \n')).rejects.toThrow('No message came back');
+  });
+});
+
+describe('commitMessage in a subfolder', () => {
+  function subRepo() {
+    const r = tempRepo();
+    const sub = path.join(r.dir, 'sub');
+    mkdirSync(sub);
+    const write = (file: string, text: string) => writeFileSync(path.join(r.dir, file), text);
+    for (const file of ['a.ts', 'c.ts', 'sub/b.ts', 'sub/d.ts']) write(file, 'one\n');
+    r.sh(['add', '.']);
+    r.sh(['commit', '-q', '-m', 'Add files']);
+    const prompt = async () => {
+      let sent = '';
+      await commitMessage(sub, false, async (p) => {
+        sent = p;
+        return 'Edit files';
+      });
+      return sent;
+    };
+    return { ...r, write, prompt };
+  }
+
+  it('leaves out unstaged and untracked files outside the folder with nothing staged', async () => {
+    const r = subRepo();
+    r.write('a.ts', 'root change\n');
+    r.write('new.ts', 'root untracked\n');
+    r.write('sub/b.ts', 'sub change\n');
+    r.write('sub/new.ts', 'sub untracked\n');
+    const sent = await r.prompt();
+    expect(sent).toContain('+sub change');
+    expect(sent).toContain('+sub untracked');
+    expect(sent).not.toContain('root change');
+    expect(sent).not.toContain('root untracked');
+  });
+
+  it("adds the folder's changes to what is staged outside it", async () => {
+    const r = subRepo();
+    r.write('a.ts', 'root staged\n');
+    r.sh(['add', 'a.ts']);
+    r.write('c.ts', 'root unstaged\n');
+    r.write('sub/b.ts', 'sub change\n');
+    r.write('sub/new.ts', 'sub untracked\n');
+    const sent = await r.prompt();
+    expect(sent).toContain('+root staged');
+    expect(sent).toContain('+sub change');
+    expect(sent).toContain('+sub untracked');
+    expect(sent).not.toContain('root unstaged');
+  });
+
+  it('sends only what is staged, also outside, with a file in the folder staged', async () => {
+    const r = subRepo();
+    r.write('a.ts', 'root staged\n');
+    r.write('sub/b.ts', 'sub staged\n');
+    r.sh(['add', '.']);
+    r.write('sub/d.ts', 'sub unstaged\n');
+    r.write('sub/new.ts', 'sub untracked\n');
+    const sent = await r.prompt();
+    expect(sent).toContain('+root staged');
+    expect(sent).toContain('+sub staged');
+    expect(sent).not.toContain('sub unstaged');
+    expect(sent).not.toContain('sub untracked');
+  });
+
+  it('counts a file moved out of the folder as staged outside', async () => {
+    const r = subRepo();
+    r.write('sub/d.ts', 'a file of its own\n');
+    r.sh(['commit', '-qam', 'Edit d.ts']);
+    r.sh(['mv', 'sub/d.ts', 'd.ts']);
+    r.write('sub/b.ts', 'sub change\n');
+    const sent = await r.prompt();
+    expect(sent).toContain('rename to d.ts');
+    expect(sent).toContain('+sub change');
   });
 });
