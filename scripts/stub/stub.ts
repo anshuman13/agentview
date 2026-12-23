@@ -1156,7 +1156,7 @@ const GET: Record<string, (u: URL) => unknown> = {
         }))
       : [],
   '/api/chat/subchats': () => [],
-  '/api/assistant/changes': () => ({ version: 1, changes: [] }),
+  '/api/assistant/changes': (u) => hubSync(JSON.stringify({ since: Number(u.searchParams.get('since')) })),
   '/api/assistant/transcripts/search': searchTranscripts,
   '/api/assistant/transcript': (u) => transcript(u) ?? json({ error: 'No transcript' }, 404),
   '/api/board': boardInfo,
@@ -1189,7 +1189,7 @@ const GET: Record<string, (u: URL) => unknown> = {
     { id: 'claude:main', state: 'ok', text: 'The Personal Claude account is signed in' },
     ...[sameAccountRow(claudeLogins())].filter((r) => r !== null),
     { id: 'folder', state: 'ok', text: 'A project folder is set up' },
-    { id: 'hub', state: 'ok', text: 'The hub answers' },
+    { id: 'hub', state: 'ok', text: 'Mordin answers' },
     { id: 'phone', state: 'ok', text: 'The phone app has connected' },
     {
       id: 'scan:calendar:work',
@@ -1298,7 +1298,11 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/finance/personal': () => personalPage(),
   '/api/feature-use': featureUse,
   '/api/build/design': () => null,
-  '/api/settings': () => ({ deploy: false, accountLabels: { main: 'Account 1', alt: 'Account 2', alt2: 'Account 3' } }),
+  '/api/settings': () => ({
+    deploy: false,
+    featureUse: true,
+    accountLabels: { main: 'Account 1', alt: 'Account 2', alt2: 'Account 3' },
+  }),
 };
 
 const LONG: Record<string, (u: URL) => unknown> = {

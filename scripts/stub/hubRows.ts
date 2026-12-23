@@ -296,7 +296,11 @@ const tasks = () => [
   ask('ask-room', 'Book a room for the design review', BARBARA, 'DM', { status: 'suggested', days: 0.3 }),
   action('ask-reports', 'Move the reports to another hour', 'platform-3', { status: 'suggested', days: 1 }),
   // Done
-  done('d-prices', 'Fix the prices of the 41 shops', Math.max(at(0) + MIN, NOW - 2 * HOUR), { priority: 3 }),
+  done('d-prices', 'Fix the prices of the 41 shops', Math.max(at(0) + MIN, NOW - 2 * HOUR), {
+    priority: 3,
+    tags: 'auto-done',
+    text: 'Closed by the done check: Grace wrote that every price is right https://slack.example.com/archives/prices',
+  }),
   done('d-invite', 'Invite Nordic Bikes to the interview', Math.max(at(0) + MIN, NOW - 4 * HOUR)),
   done('d-calls', 'Write down the two calls for help', workday(-4, '15:20'), {
     source: 'action',
