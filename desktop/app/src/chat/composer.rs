@@ -23,6 +23,7 @@ use crate::net::by_reason;
 use crate::protocol::ClientMessage;
 use crate::shell::{RunInTerminal, frames};
 use crate::store::{Changed, Drafts, Store};
+use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, tokens};
 use crate::workspace::files::fetch;
 use crate::workspace::terminal::rules::shell_command;
@@ -88,6 +89,8 @@ pub struct Composer {
     hint: String,
     // An open question is answered in the build's list, not above the box.
     aside: bool,
+    // The transcript is scrolled up, so Jump to latest shows.
+    up: bool,
     voice: Option<Voice>,
     note: Option<String>,
     suggest: Suggest,
@@ -101,6 +104,13 @@ impl Composer {
     pub fn answers_aside(&mut self, aside: bool, cx: &mut Context<Self>) {
         if self.aside != aside {
             self.aside = aside;
+            cx.notify();
+        }
+    }
+
+    pub fn scrolled(&mut self, up: bool, cx: &mut Context<Self>) {
+        if self.up != up {
+            self.up = up;
             cx.notify();
         }
     }
@@ -143,6 +153,7 @@ impl Composer {
             input,
             hint: String::new(),
             aside: false,
+            up: false,
             voice: None,
             note: None,
             suggest: Suggest::default(),
@@ -887,6 +898,26 @@ impl Render for Composer {
                     .on_click(cx.listener(|c, _, window, cx| c.toggle_voice(window, cx))),
             )
             .child(action);
+        // Under the box no text of the chat runs beneath it.
+        let latest = self.up.then(|| {
+            div()
+                .id("jump-to-latest")
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(tokens::SPACE_4)
+                .h(px(20.))
+                .my(px(-2.))
+                .px(tokens::SPACE_8)
+                .rounded(tokens::R_CONTROL)
+                .cursor_pointer()
+                .text_color(c.fg)
+                .hover(|d| d.bg(c.list_hover))
+                .child(icon("arrow-down", px(12.), c.fg))
+                .child("Jump to latest")
+                .tip("Jump to latest (End)")
+                .on_click(|_, window, cx| window.dispatch_action(Box::new(super::ToLatest), cx))
+        });
         div()
             .flex()
             .flex_col()
@@ -965,7 +996,16 @@ impl Render for Composer {
                             .text_color(note_color)
                             .children(note),
                     )
-                    .children(context.map(|p| div().flex_none().child(format!("{p}% context")))),
+                    .children(latest)
+                    .child(
+                        div()
+                            .flex()
+                            .flex_none()
+                            // As wide as the note's side, so what stands between them is in the middle.
+                            .when(self.up, |d| d.flex_1())
+                            .justify_end()
+                            .children(context.map(|p| format!("{p}% context"))),
+                    ),
             )
             .text_color(c.fg)
     }

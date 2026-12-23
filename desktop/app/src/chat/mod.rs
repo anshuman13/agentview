@@ -140,6 +140,7 @@ impl Transcript {
             cx.observe(&scroller, |t, scroller, cx| {
                 let latest = !scroller.read(cx).is_scrolled_up();
                 t.scrolled(latest);
+                t.composer.update(cx, |c, cx| c.scrolled(!latest, cx));
                 let latest = latest && t.seek.is_none();
                 t.store.update(cx, |s, _| s.chats.at_latest = latest);
                 cx.notify();
@@ -606,7 +607,8 @@ impl Render for Transcript {
                 .into_any_element()
         })
         .scrollbar(scrollbar)
-        .with_jump_button_label("Jump to latest (End)")
+        // It stands under the box.
+        .jump_button(false)
         .with_row_style(StyleRefinement::default().px_0().pb_0())
         .with_bottom_fade(c.surf_bg);
         // What is cut at the top fades out under the header. The room over the first row lies under it at the top.
