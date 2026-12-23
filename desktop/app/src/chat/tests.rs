@@ -337,6 +337,22 @@ fn attached_files_get_the_web_marks() {
 }
 
 #[test]
+fn a_sent_message_is_cut_at_its_attached_files() {
+    use super::timeline::{Piece::*, blocks};
+    assert_eq!(blocks("a\n\nb"), [vec![Text("a\n\nb")]]);
+    assert_eq!(blocks(""), [vec![Text("")]]);
+    assert_eq!(blocks("[File: /p/a b.txt] "), [vec![File("/p/a b.txt")]]);
+    assert_eq!(
+        blocks("one\ntwo\n[File: /p/a.txt] or [File: /p/b.txt]\n  three\n[Image: /p/c.png]"),
+        [
+            vec![Text("one\ntwo")],
+            vec![File("/p/a.txt"), Text("or"), File("/p/b.txt")],
+            vec![Text("  three\n[Image: /p/c.png]")],
+        ]
+    );
+}
+
+#[test]
 fn newest_models_match_the_shared_fixture() {
     use super::head::{Model, newest_models};
     #[derive(serde::Deserialize)]

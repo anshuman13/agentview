@@ -41,6 +41,8 @@ Redacted blocks arrive empty and Codex chats send none.
   has Run, which types it into the terminal, as `!command` in the composer does
 - A turn you stopped ends with "Stopped" in one muted line, not one that Send now or ⌘Enter ended. The server says it with
   `stopped` on the turn's `result` event. A chat read back from its transcript after a server restart does not have it
+- An attached file in a sent message shows as its icon and name, with the whole path in its tooltip; the text that was
+  sent keeps the path. A picture keeps its `[Image: path]` mark (`blocks` in `timeline.rs`)
 - Page Up and Page Down scroll by a screen, also while you type (`paging.rs`). Scrolled up, Jump to latest under the box or End
   returns to the end, and text that comes in meanwhile does not move what you read; older messages load at the top. When a page of
   them fails, a line over the first message says why; only its Retry asks again. Text cut at the top fades out under

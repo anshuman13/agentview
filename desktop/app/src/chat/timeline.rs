@@ -1,10 +1,13 @@
 // The transcript's rows: runs of steps folded to a line, open steps with a state dot on a rail, Claude's text at reading
 // size, user bubbles on the right and the working line under a turn.
+use std::sync::LazyLock;
+
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::text::{TextView, TextViewState, TextViewStyle};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use regex::Regex;
 
 use super::fold::{Fold, duration};
 use super::{Row, Transcript};
@@ -12,7 +15,7 @@ use crate::protocol::{ChatEvent, Sending};
 use crate::shell::RunInTerminal;
 use crate::store::{ShowFile, Store};
 use crate::theme::kit::Tip as _;
-use crate::theme::{Colors, icons, kit, tokens};
+use crate::theme::{Colors, file_icon, icons, kit, tokens};
 use crate::workspace::terminal::rules::runs_in_terminal;
 
 // A timeline line's height (--h-tree + --space-8) and the dot's size.
@@ -293,6 +296,87 @@ pub fn reply(
         .into_any_element()
 }
 
+static FILE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[File: ([^\]\n]+)\]").expect("pattern"));
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Piece<'a> {
+    Text(&'a str),
+    // The path of an attached file.
+    File(&'a str),
+}
+
+// A prompt cut at its "[File: path]" marks: each line with one is a block of pieces, the lines between stay one text.
+pub fn blocks(text: &str) -> Vec<Vec<Piece<'_>>> {
+    let plain = |t| vec![Piece::Text(t)];
+    let mut out = Vec::new();
+    // Where the lines without a mark begin that are not in a block yet, and where the next line begins.
+    let (mut from, mut next) = (0, 0);
+    for line in text.split_inclusive('\n') {
+        let start = next;
+        next += line.len();
+        if !FILE.is_match(line) {
+            continue;
+        }
+        if from < start {
+            let before = &text[from..start];
+            out.push(plain(before.strip_suffix('\n').unwrap_or(before)));
+        }
+        from = next;
+        let mut pieces = Vec::new();
+        let mut end = 0;
+        for m in FILE.captures_iter(line) {
+            let (Some(mark), Some(path)) = (m.get(0), m.get(1)) else {
+                continue;
+            };
+            pieces.push(Piece::Text(line[end..mark.start()].trim()));
+            pieces.push(Piece::File(path.as_str()));
+            end = mark.end();
+        }
+        pieces.push(Piece::Text(line[end..].trim()));
+        pieces.retain(|p| *p != Piece::Text(""));
+        out.push(pieces);
+    }
+    if from < text.len() || out.is_empty() {
+        out.push(plain(&text[from..]));
+    }
+    out
+}
+
+// An attached file in a prompt: its icon and name, the whole path in the tooltip.
+fn attached(id: String, path: &str) -> Stateful<Div> {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    div()
+        .id(ElementId::Name(id.into()))
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_4)
+        .min_w_0()
+        .max_w_full()
+        .child(file_icon::icon(name, false, false))
+        .child(div().min_w_0().truncate().child(name.to_owned()))
+        .tip(path.to_owned())
+}
+
+fn block(at: usize, pieces: &[Piece<'_>]) -> Div {
+    if let [Piece::Text(text)] = pieces {
+        return div().whitespace_normal().child((*text).to_owned());
+    }
+    let pieces = pieces.iter().enumerate().map(|(i, piece)| match piece {
+        Piece::Text(text) => div()
+            .min_w_0()
+            .whitespace_normal()
+            .child((*text).to_owned())
+            .into_any_element(),
+        Piece::File(path) => attached(format!("attached-{at}-{i}"), path).into_any_element(),
+    });
+    div()
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .gap_x(tokens::SPACE_6)
+        .children(pieces)
+}
+
 // A prompt, muted until the server has it. `already_read` says Remove came too late.
 pub fn user(text: &str, already_read: bool, sending: Sending, c: &Colors) -> AnyElement {
     let said = match sending {
@@ -310,7 +394,7 @@ pub fn user(text: &str, already_read: bool, sending: Sending, c: &Colors) -> Any
         .text_size(tokens::TEXT_READING)
         .line_height(px(22.))
         .when(sending != Sending::Taken, |d| d.text_color(c.fg_muted))
-        .child(div().whitespace_normal().child(text.to_owned()))
+        .children(blocks(text).iter().enumerate().map(|(i, b)| block(i, b)))
         .children(said.map(|s| div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(s)));
     div()
         .flex()
