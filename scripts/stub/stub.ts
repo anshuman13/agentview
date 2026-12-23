@@ -11,7 +11,8 @@
 // POST /stub/chat with `waiting` makes the second chat, c2, ask a question; the answer to it ends the wait. A saved chat opens
 // with the messages of the first chat. With STUB_LARGE=1 ten files are changed, and staging moves them between the lists.
 // A prompt gets some steps and a streamed reply (prompt.ts), and what is sent meanwhile waits. POST /stub/pace with a number of
-// milliseconds sets how long a step takes: 600000 keeps the chat at work.
+// milliseconds sets how long a step takes: 600000 keeps the chat at work. A routine that is due starts after one step and
+// ends after two more (routines.ts).
 // POST /stub/send passes server messages (one or a list, as JSON) to the windows that show the open chat.
 // POST /stub/hold keeps a JSON list of events as the open chat's: it opens with the last 150, and paging and the outline
 // read the rest.

@@ -5,6 +5,7 @@ import { type Change, applyChanges, exchange } from '../../assistant/src/core/sy
 import { TABLES } from '../../shared/tables';
 import { TRANSCRIPTS, baseRows } from './hubRows';
 import { largeRows } from './hubLarge';
+import { tickRoutines } from './routines';
 
 const db = openDb(':memory:');
 const base = baseRows();
@@ -13,7 +14,9 @@ applyChanges(db, process.env.STUB_LARGE === '1' ? [...base, ...largeRows(base)] 
 // The hub's answer to POST /api/assistant/sync.
 export function hubSync(body: string) {
   const { since = 0, changes = [] } = JSON.parse(body || '{}') as { since?: number; changes?: Change[] };
-  return exchange(db, since, changes);
+  const reply = exchange(db, since, changes);
+  tickRoutines(db);
+  return reply;
 }
 
 // Deletes every row, or brings them all back, as a change that the next sync of an open window gets.

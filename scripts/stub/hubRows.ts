@@ -619,7 +619,6 @@ const jobs = () => [
   ...job('job-import', 'Check the nightly import', {
     schedule: 'daily 06:00',
     prompt: 'Look at the log of the nightly import. Say which shops miss prices, and why.',
-    repo: '/work/stock-import',
     next_run_at: next('06:00'),
     runs: [
       ['error', 'The log could not be read: permission denied for import.log', 12, 0.01],

@@ -16,6 +16,7 @@ const STOP_MS = 300;
 
 // How long a step takes. A long one keeps the chat at work for a picture.
 let pace = 1500;
+export const paceMs = () => pace;
 export function setPace(ms: number) {
   if (!(ms >= 10 && ms <= 600_000)) return false;
   pace = ms;
