@@ -8,7 +8,7 @@ use gpui_kit::*;
 
 use super::Build;
 use super::helpers::MOST;
-use super::rules::{self, Act, DONE_SHOWN, Notice};
+use super::rules::{self, Act, DONE_SHOWN, Notice, Stand};
 use super::task::muted;
 use crate::protocol::{BuildFlow, FlowState, FlowTask};
 use crate::shell::frames;
@@ -123,8 +123,12 @@ impl Build {
             .instead
             .then(|| back("Chat").on_click(cx.listener(|b, _, _, cx| b.toggle(cx))));
         let on = self.run.as_ref().zip(self.flow.as_ref());
-        let state = on.map_or("Build", |(r, f)| rules::state(r, f, self.asking()));
-        let tally = on.map(|(_, f)| format!("· {} of {} · {}", f.merged, f.total, self.took_time()));
+        let state = on.map_or("Build", |(r, f)| rules::state(r, f, self.asking()).word());
+        // Beside Resume there is no room for the time.
+        let tally = on.map(|(r, f)| match rules::by_you(r) {
+            true if !self.instead => format!("· {} of {}", f.merged, f.total),
+            _ => format!("· {} of {} · {}", f.merged, f.total, self.took_time()),
+        });
         let spec = self.run.as_ref().filter(|r| r.spec.is_some()).map(|_| {
             Button::new("build-spec")
                 .label("Spec")
@@ -136,15 +140,33 @@ impl Build {
             .child(title(state))
             .child(muted(tally.unwrap_or_default(), c).flex_1().min_w_0().truncate())
             .children(spec)
+            .children(self.pause(cx))
             .children(self.menu(cx))
             .children(close)
     }
 
-    // Pause, and how many helpers the next tasks may use; none once the build is done.
+    // Pause while the build runs, and Resume in its place once you paused it.
+    fn pause(&self, cx: &Context<Self>) -> Option<Button> {
+        let run = self.run.as_ref()?;
+        let (label, op) = match run.state.as_str() {
+            _ if rules::by_you(run) => ("Resume", "resume"),
+            "running" => ("Pause", "pause"),
+            _ => return None,
+        };
+        let button = Button::new("build-pause")
+            .label(label)
+            .debug_selector(|| "build-pause".into())
+            .xsmall()
+            .when(op == "resume" && !run.pausing, |b| b.primary())
+            .disabled(self.acting)
+            .on_click(cx.listener(move |b, _, _, cx| b.control(op, cx)));
+        Some(button)
+    }
+
+    // How many helpers the next tasks may use; none once the build is done.
     fn menu(&self, cx: &Context<Self>) -> Option<impl IntoElement + use<>> {
         let me = cx.entity().downgrade();
-        let pause = self.run.as_ref().is_some_and(|r| r.state == "running" && !r.pausing);
-        let helpers = self.helpers(cx);
+        let helpers = self.helpers(cx)?;
         let menu = icon_button("build-more", "ellipsis", "More").dropdown_menu_with_anchor(
             Anchor::TopRight,
             move |m, _, _| {
@@ -154,31 +176,28 @@ impl Build {
                         let _ = me.update(cx, |b, cx| f(b, n, cx));
                     })
                 };
-                let m = if pause {
-                    m.item(item(
-                        "Pause after this task".into(),
-                        |b, _, cx| b.control("pause", cx),
-                        0,
-                    ))
-                    .separator()
-                } else {
-                    m
-                };
-                let Some(helpers) = helpers else { return m };
                 (0..=MOST).fold(m.label("Helpers"), |m, n| {
                     let label = if n == 0 { "None".into() } else { n.to_string().into() };
                     m.item(item(label, |b, n, cx| b.pick_helpers(n, cx), n).checked(n == helpers))
                 })
             },
         );
-        (pause || helpers.is_some()).then_some(menu)
+        Some(menu)
     }
 
     fn list(&self, flow: &BuildFlow, c: &Colors, cx: &Context<Self>) -> Stateful<Div> {
         let l = rules::lists(flow);
         let asks = self.asking();
         let run = self.run.as_ref();
-        let notice = run.and_then(|r| rules::notice(r, flow, asks));
+        // The first line has Resume for your own pause, so this only says what finishes first.
+        let yours = run.is_some_and(rules::by_you);
+        let stand = run.map(|r| rules::state(r, flow, asks));
+        let notice = run
+            .and_then(|r| rules::notice(r, flow, asks))
+            .and_then(|n| match stand {
+                Some(Stand::Pausing(1..)) => Some(Notice { act: None, ..n }),
+                _ => (!yours).then_some(n),
+            });
         let phase = run.and_then(rules::phase);
         let told = notice.as_ref().is_some_and(|n| n.needs);
         let mut out: Vec<AnyElement> = Vec::new();

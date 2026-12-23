@@ -20,7 +20,7 @@ use crate::store::{Changed, Chats, Store};
 use helpers::Ask;
 pub use line::BuildLine;
 use rules::{Act, Work};
-pub use rules::{PANEL_W, Room, fit, names_task, plain_name};
+pub use rules::{PANEL_W, Room, Stand, fit, names_task, plain_name};
 
 // What the flow is read from: it is read again when any of it changes.
 #[derive(Debug, Clone, PartialEq)]
@@ -170,6 +170,12 @@ impl Build {
 
     fn asking(&self) -> bool {
         self.key.as_ref().is_some_and(|k| k.pending > 0)
+    }
+
+    // The state of the open chat's build.
+    pub fn stand(&self) -> Option<Stand> {
+        let (run, flow) = self.run.as_ref().zip(self.flow.as_ref()).filter(|_| self.shows())?;
+        Some(rules::state(run, flow, self.asking()))
     }
 
     fn running(&self) -> bool {
@@ -400,7 +406,7 @@ impl Build {
             "open": self.is_open(),
             "instead": self.instead,
             "asks": self.asking(),
-            "state": both.map(|(r, f)| rules::state(r, f, self.asking())),
+            "state": self.stand().map(Stand::words),
             "notice": notice.map(|n| json!([n.title, n.sub])),
             "needs": rows(&lists.needs),
             "working": rules::working(&lists),

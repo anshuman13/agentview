@@ -79,12 +79,14 @@ impl<'a> Bench<'a> {
         let (root, cx) = cx.add_window_view(move |window, cx| {
             let sidebar = cx.new(|cx| Sidebar::new(s.clone(), window, cx));
             let drafts = cx.new(|_| Drafts::open(&dir));
+            let transcript = cx.new(|cx| Transcript::new(s.clone(), drafts, window, cx));
+            let build = transcript.read(cx).build();
             Root {
                 words: 0,
                 _sub: cx.subscribe(&s, |r: &mut Root, _, _: &Changed, _| r.words += 1),
                 titlebar: cx.new(|cx| TitleBar::new(&s, cx)),
-                statusbar: cx.new(|cx| StatusBar::new(s.clone(), sidebar.clone(), cx)),
-                transcript: cx.new(|cx| Transcript::new(s, drafts, window, cx)),
+                statusbar: cx.new(|cx| StatusBar::new(s.clone(), sidebar.clone(), build, cx)),
+                transcript,
                 sidebar,
                 frames: f,
             }

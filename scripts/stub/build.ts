@@ -139,6 +139,7 @@ export const BUILD_STATES: Record<string, () => State> = {
   }),
   // The helpers go on.
   paused: () => ({ run: paused('Paused by you'), helpers: [30, 33], running: false }),
+  rest: () => ({ md: spec(22, stopped), run: paused('Paused by you'), running: false }),
   check: () => ({ md: spec(35, {}), run: { phase: 'check', why: 'Final check and review' } }),
   done: () => ({
     md: spec(35, {}, { 27: 'needs a sign-in' }),
@@ -299,6 +300,8 @@ export function buildState(name: string, chats: { id: string }[], session: objec
                 agents: agents.length,
                 agentList: agents,
                 now: { text: 'Running the tests', at: Date.now() },
+                // As the server's list, which leaves out an ended run.
+                ...(run.state !== 'done' && { run }),
               }
             : c,
         ),

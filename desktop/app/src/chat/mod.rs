@@ -23,7 +23,7 @@ pub(crate) mod timeline;
 mod voice;
 mod waiting;
 
-pub use build::{names_task, plain_name};
+pub use build::{Build, Stand, names_task, plain_name};
 pub use composer::{Composer, message};
 pub use pending::{Picks, answers, asked, pick, sends_on_click};
 pub use rows::{Kind, Row, line_count, plan, rows, step_label};
@@ -36,7 +36,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use ask::{AskCard, Asks};
-use build::{Build, BuildLine, Room};
+use build::{BuildLine, Room};
 use find::Find;
 use fitted::Fitted;
 use learned::LearnedLine;
@@ -206,7 +206,6 @@ impl Transcript {
         })
     }
 
-    #[cfg(test)]
     pub fn build(&self) -> Entity<Build> {
         self.build.clone()
     }

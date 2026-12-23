@@ -9,7 +9,7 @@ use serde_json::Value;
 use super::frames;
 use super::update::AppUpdate;
 use super::wake::{self, Every, Scope, Ticking};
-use crate::chat::{head, timeline};
+use crate::chat::{Build, Stand, head, timeline};
 use crate::hub::setup::ShowSettings;
 use crate::hub::time::clock;
 use crate::ops::data::{UsageLatest, UsageReport};
@@ -32,12 +32,14 @@ pub enum Tone {
     Idle,
 }
 
-// Web's `headerState`: what the open chat is doing, in words and a tone.
-pub fn header_state(c: &LiveChat) -> (String, Tone) {
+// What the open chat is doing, in words and a tone. A chat with a build says what the build's list says, but for a turn
+// of its own while the build does not run.
+pub fn header_state(c: &LiveChat, build: Option<Stand>) -> (String, Tone) {
     let agents = c.rest.get("agentList").and_then(Value::as_array).map_or(0, Vec::len);
     let run = c.rest.get("run").filter(|r| r.is_object());
     if c.pending > 0 {
-        return ("Needs you".into(), Tone::Needs);
+        let words = build.map_or("Needs you", |_| Stand::Waiting.word());
+        return (words.into(), Tone::Needs);
     }
     if c.failed {
         return ("Failed".into(), Tone::Failed);
@@ -45,8 +47,14 @@ pub fn header_state(c: &LiveChat) -> (String, Tone) {
     if c.stalled {
         return ("No activity for 10 min".into(), Tone::Failed);
     }
-    if c.running {
-        return ("Working".into(), Tone::Running);
+    let of_build = |b: Stand, tone| (b.words(), tone);
+    match build {
+        Some(b @ Stand::Running) => return of_build(b, Tone::Running),
+        Some(b @ Stand::Pausing(_)) => return of_build(b, Tone::Warn),
+        _ if c.running => return ("Working".into(), Tone::Running),
+        Some(b @ (Stand::Waiting | Stand::Blocked)) => return of_build(b, Tone::Needs),
+        Some(b @ Stand::Done) if agents == 0 => return of_build(b, Tone::Idle),
+        _ => {}
     }
     if agents > 0 {
         let noun = if agents == 1 { "agent" } else { "agents" };
@@ -55,6 +63,8 @@ pub fn header_state(c: &LiveChat) -> (String, Tone) {
     if let Some(run) = run {
         if run["state"] == "paused" {
             return match run["why"].as_str() {
+                // The build's own word says that you did.
+                Some("Paused by you") => (Stand::Paused.word().into(), Tone::Warn),
                 Some(why) if !why.is_empty() => (format!("Paused · {why}"), Tone::Warn),
                 _ => ("Paused".into(), Tone::Warn),
             };
@@ -109,6 +119,9 @@ fn now_ms() -> i64 {
 pub struct StatusBar {
     store: Entity<Store>,
     sidebar: Entity<Sidebar>,
+    build: Entity<Build>,
+    // The build's state last drawn.
+    stand: Option<Stand>,
     pub update: Entity<AppUpdate>,
     usage: Option<UsageReport>,
     // Repaints the turn clock each second while a turn runs.
@@ -120,7 +133,7 @@ pub struct StatusBar {
 impl EventEmitter<ShowSettings> for StatusBar {}
 
 impl StatusBar {
-    pub fn new(store: Entity<Store>, sidebar: Entity<Sidebar>, cx: &mut Context<Self>) -> Self {
+    pub fn new(store: Entity<Store>, sidebar: Entity<Sidebar>, build: Entity<Build>, cx: &mut Context<Self>) -> Self {
         let update = cx.new(AppUpdate::new);
         let poll = wake::every(USAGE_EVERY, Scope::Window, cx, |s, cx| s.load_usage(cx));
         Self {
@@ -131,7 +144,15 @@ impl StatusBar {
                     }
                 }),
                 cx.observe(&update, |_, _, cx| cx.notify()),
+                cx.observe(&build, |s, build, cx| {
+                    let stand = build.read(cx).stand();
+                    if std::mem::replace(&mut s.stand, stand) != stand {
+                        cx.notify();
+                    }
+                }),
             ],
+            stand: build.read(cx).stand(),
+            build,
             store,
             sidebar,
             update,
@@ -212,7 +233,7 @@ impl Render for StatusBar {
         } else if session.compacting == Some(true) {
             ("Compacting".into(), Tone::Running)
         } else if let Some(l) = live {
-            header_state(l)
+            header_state(l, self.build.read(cx).stand())
         } else if session.running == Some(true) {
             ("Working".into(), Tone::Running)
         } else {
@@ -335,7 +356,7 @@ impl Render for StatusBar {
 
 #[cfg(test)]
 mod tests {
-    use super::{LiveChat, UsageLatest, cache_until, fuller, header_state, limits_text, run_counts};
+    use super::{LiveChat, Stand, UsageLatest, cache_until, fuller, header_state, limits_text, run_counts};
 
     fn live(json: &str) -> LiveChat {
         serde_json::from_str(json).unwrap()
@@ -344,7 +365,7 @@ mod tests {
     #[test]
     fn states_follow_web_header_order() {
         let base = r#""id":"a","cwd":"/x","title":"t","status":"","lastActive":0"#;
-        let s = |extra: &str| header_state(&live(&format!("{{{base},{extra}}}"))).0;
+        let s = |extra: &str| header_state(&live(&format!("{{{base},{extra}}}")), None).0;
         assert_eq!(s(r#""running":true,"pending":1"#), "Needs you");
         assert_eq!(s(r#""running":true,"pending":0,"failed":true"#), "Failed");
         assert_eq!(s(r#""running":true,"pending":0"#), "Working");
@@ -363,6 +384,22 @@ mod tests {
             live(&format!(r#"{{{base},"running":false,"pending":0}}"#)),
         ];
         assert_eq!(run_counts(&all), (1, 1));
+    }
+
+    #[test]
+    fn a_chat_with_a_build_says_the_builds_state() {
+        let base = r#""id":"a","cwd":"/x","title":"t","status":"","lastActive":0"#;
+        let s = |b: Stand, extra: &str| header_state(&live(&format!("{{{base},{extra}}}")), Some(b)).0;
+        let paused = r#""running":false,"run":{"state":"paused","why":"Paused by you"}"#;
+        let helped = format!(r#"{paused},"agentList":[{{}},{{}}]"#);
+        assert_eq!(s(Stand::Pausing(2), &helped), "Pausing · 2 tasks finish first");
+        assert_eq!(s(Stand::Paused, paused), "Paused");
+        assert_eq!(s(Stand::Running, r#""running":true"#), "Running");
+        assert_eq!(s(Stand::Blocked, r#""running":false"#), "Blocked");
+        assert_eq!(s(Stand::Done, r#""running":false"#), "Done");
+        // A question after the end.
+        assert_eq!(s(Stand::Done, r#""running":true"#), "Working");
+        assert_eq!(s(Stand::Running, r#""running":true,"pending":1"#), "Waiting for you");
     }
 
     #[test]

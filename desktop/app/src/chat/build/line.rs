@@ -10,6 +10,7 @@ use super::panel::{dot, mark_ask};
 use super::rules::{self, Act};
 use crate::chat::above;
 use crate::shell::frames;
+use crate::theme::kit::Tip;
 use crate::theme::{Colors, Theme, tokens};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -156,11 +157,13 @@ impl BuildLine {
             )
             .child(
                 div()
+                    .id("build-line-rest")
                     .flex_1()
                     .min_w_0()
                     .truncate()
                     .text_color(if s.failed { c.err } else { c.fg_muted })
-                    .child(s.rest),
+                    .child(s.rest.clone())
+                    .when(!s.rest.is_empty(), |d| d.tip(s.rest)),
             )
             .children(act)
             .child(

@@ -15,6 +15,7 @@ const LANE_SHOWN: usize = 2;
 pub const DONE_SHOWN: usize = 3;
 // As BLOCKED in shared/build/build.ts.
 const BLOCKED: &str = "Needs you: a task is blocked";
+const BY_YOU: &str = "Paused by you";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Room {
@@ -117,7 +118,8 @@ pub fn line(t: &FlowTask, latest: Option<&str>, running: bool) -> String {
         FlowState::Started if running => "Helper done, waiting to merge".into(),
         FlowState::Started => "Started, no agent on it now".into(),
         FlowState::Built => "Built, next to test".into(),
-        FlowState::Blocked => t.why.clone().unwrap_or_default(),
+        FlowState::Blocked if t.needs => t.why.clone().unwrap_or_default(),
+        FlowState::Blocked => t.why.as_deref().map(skipped).unwrap_or_default(),
         FlowState::Merged => match (t.commits.len(), &t.no_commit) {
             (0, Some(why)) => format!("No commit: {why}"),
             (0, None) => String::new(),
@@ -126,6 +128,11 @@ pub fn line(t: &FlowTask, latest: Option<&str>, running: bool) -> String {
         },
         FlowState::Waiting => String::new(),
     }
+}
+
+// The reason of a task set aside, which the server writes as "skipped: needs a sign-in".
+fn skipped(why: &str) -> String {
+    format!("Skipped: {}", why.strip_prefix("skipped: ").unwrap_or(why))
 }
 
 fn step(s: Option<FlowStep>) -> &'static str {
@@ -170,15 +177,61 @@ pub struct Notice {
     pub needs: bool,
 }
 
-// The build's state in one word or two, in the list's first line.
-pub fn state(run: &BuildRun, flow: &BuildFlow, asks: bool) -> &'static str {
+// The build's state, for the list, the line above the box and the status bar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stand {
+    Running,
+    Waiting,
+    // You paused it, and so many tasks finish first.
+    Pausing(usize),
+    Paused,
+    Blocked,
+    Done,
+}
+
+impl Stand {
+    // One word or two, in the list's first line.
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Running => "Running",
+            Self::Waiting => "Waiting for you",
+            Self::Pausing(_) => "Pausing",
+            Self::Paused => "Paused",
+            Self::Blocked => "Blocked",
+            Self::Done => "Done",
+        }
+    }
+
+    pub fn words(self) -> String {
+        match self {
+            Self::Pausing(1) => "Pausing · 1 task finishes first".into(),
+            Self::Pausing(n) if n > 1 => format!("Pausing · {n} tasks finish first"),
+            _ => self.word().into(),
+        }
+    }
+}
+
+pub fn state(run: &BuildRun, flow: &BuildFlow, asks: bool) -> Stand {
     match run.state.as_str() {
-        "done" => "Done",
-        _ if asks => "Waiting for you",
-        "running" => "Running",
-        _ if run.why == BLOCKED => "Blocked",
-        _ if notice(run, flow, asks).is_some_and(|n| n.needs) => "Waiting for you",
-        _ => "Paused",
+        "done" => Stand::Done,
+        _ if asks => Stand::Waiting,
+        "running" if !run.pausing => Stand::Running,
+        _ if by_you(run) => match working(&lists(flow)) {
+            0 if !run.pausing => Stand::Paused,
+            n => Stand::Pausing(n),
+        },
+        _ if run.why == BLOCKED => Stand::Blocked,
+        _ if notice(run, flow, asks).is_some_and(|n| n.needs) => Stand::Waiting,
+        _ => Stand::Paused,
+    }
+}
+
+// You paused it, or it pauses after this task: Resume stands in the list's first line.
+pub fn by_you(run: &BuildRun) -> bool {
+    match run.state.as_str() {
+        "running" => run.pausing,
+        "paused" => run.why == BY_YOU,
+        _ => false,
     }
 }
 
@@ -198,7 +251,7 @@ pub fn notice(run: &BuildRun, flow: &BuildFlow, asks: bool) -> Option<Notice> {
     if run.state == "running" {
         return run.pausing.then(|| Notice {
             primary: false,
-            ..resume("Pausing after this task".into(), String::new())
+            ..resume(state(run, flow, false).words(), String::new())
         });
     }
     if asks {
@@ -234,7 +287,7 @@ pub fn notice(run: &BuildRun, flow: &BuildFlow, asks: bool) -> Option<Notice> {
                 "Try now",
             )
         }
-        "Paused by you" => resume("Paused by you".into(), format!("{tally}.")),
+        BY_YOU => resume(state(run, flow, false).words(), String::new()),
         w => {
             let title = match blocked {
                 Some(t) if w == BLOCKED => format!("Task {} is blocked", t.n),
@@ -276,7 +329,7 @@ fn finished(run: &BuildRun, flow: &BuildFlow, tally: &str) -> Notice {
     let aside = match aside.as_slice() {
         [] => String::new(),
         [t] => match &t.why {
-            Some(why) => format!("1 task set aside: {}. ", why.trim_end_matches('.')),
+            Some(why) => format!("{}. ", skipped(why).trim_end_matches('.')),
             None => "1 task set aside. ".into(),
         },
         many => format!("{} tasks set aside. ", many.len()),
@@ -314,6 +367,10 @@ fn clock(ms: i64) -> String {
 // The line above the box while the list is closed, after "Build 22 of 35".
 pub fn strip(run: &BuildRun, flow: &BuildFlow) -> String {
     if let Some(n) = notice(run, flow, false) {
+        if run.why == BLOCKED && !n.sub.is_empty() {
+            let task = n.title.trim_end_matches(" is blocked");
+            return format!("{} · {task}: {}", Stand::Blocked.word(), n.sub);
+        }
         // The line starts with the count already.
         let tally = tally(flow);
         let mut parts: Vec<&str> = n.title.split(" · ").filter(|p| *p != tally).collect();
@@ -326,10 +383,11 @@ pub fn strip(run: &BuildRun, flow: &BuildFlow) -> String {
     let l = lists(flow);
     let on = l.active.iter().filter(|t| t.state == FlowState::Working);
     let titles: Vec<&str> = on.map(|t| t.text.as_str()).collect();
+    let word = Stand::Running.word();
     match (titles.as_slice(), phase(run)) {
-        ([], Some(phase)) => phase.into(),
-        ([], None) => String::new(),
-        (some, _) => format!("{} working · {}", some.len(), some.join(", ")),
+        ([], Some(phase)) => format!("{word} · {phase}"),
+        ([], None) => word.into(),
+        (some, _) => format!("{word} · {}", some.join(", ")),
     }
 }
 
@@ -546,7 +604,6 @@ mod tests {
                 "Connection failed. Second try of 3.".into()
             )
         );
-        assert_eq!(paused("Paused by you", json!({})).1, "2 of 7 done.");
         assert_eq!(notice(&run(json!({ "state": "running" })), &f, false), None);
         // An answer lets the build go on, so Resume would only be in its way.
         let stuck = run(json!({ "state": "paused", "why": "waiting for your approval" }));
@@ -557,20 +614,61 @@ mod tests {
     }
 
     #[test]
-    fn the_first_line_says_the_state() {
+    fn every_place_says_the_same_state() {
         let f = flow(LANES);
         let said = |at: &str, why: &str, asks: bool| state(&run(json!({ "state": at, "why": why })), &f, asks);
-        assert_eq!(said("running", "", false), "Running");
-        assert_eq!(said("running", "", true), "Waiting for you");
-        assert_eq!(said("paused", "Paused by you", false), "Paused");
-        assert_eq!(said("paused", "Waiting for the 5-hour reset at 18:01", false), "Paused");
-        assert_eq!(said("paused", "Approve the spec: Build all", false), "Waiting for you");
+        assert_eq!(said("running", "", false), Stand::Running);
+        assert_eq!(said("running", "", true), Stand::Waiting);
+        assert_eq!(
+            said("paused", "Waiting for the 5-hour reset at 18:01", false),
+            Stand::Paused
+        );
+        assert_eq!(said("paused", "Approve the spec: Build all", false), Stand::Waiting);
         assert_eq!(
             said("paused", "Needs you: the task stalled twice", false),
-            "Waiting for you"
+            Stand::Waiting
         );
-        assert_eq!(said("paused", BLOCKED, false), "Blocked");
-        assert_eq!(said("done", "you stopped it", false), "Done");
+        assert_eq!(said("paused", BLOCKED, false), Stand::Blocked);
+        assert_eq!(said("done", "you stopped it", false), Stand::Done);
+    }
+
+    #[test]
+    fn a_pause_says_what_still_runs() {
+        let both = flow(LANES);
+        let mut one = both.clone();
+        let mut none = both.clone();
+        let stop = |f: &mut BuildFlow, most: usize| {
+            let on = f.lanes.iter_mut().flat_map(|l| &mut l.tasks);
+            on.filter(|t| t.state == FlowState::Working)
+                .take(most)
+                .for_each(|t| t.state = FlowState::Started);
+        };
+        stop(&mut one, 1);
+        stop(&mut none, 2);
+        let paused = run(json!({ "state": "paused", "why": "Paused by you" }));
+        let soon = run(json!({ "state": "running", "pausing": true, "why": "Pausing after this task" }));
+        for (r, f, words) in [
+            (&paused, &both, "Pausing · 2 tasks finish first"),
+            (&paused, &one, "Pausing · 1 task finishes first"),
+            (&paused, &none, "Paused"),
+            (&soon, &both, "Pausing · 2 tasks finish first"),
+            (&soon, &none, "Pausing"),
+        ] {
+            assert_eq!(state(r, f, false).words(), words);
+            assert_eq!(strip(r, f), words);
+        }
+    }
+
+    #[test]
+    fn a_block_and_a_skipped_task_say_why() {
+        let blocked = flow("a blocked task needs you and says what was asked");
+        let stuck = run(json!({ "state": "paused", "why": BLOCKED }));
+        assert_eq!(strip(&stuck, &blocked), "Blocked · Task 2: Which colour?");
+        let f = flow("a task set aside is counted and says why");
+        let aside = lists(&f).aside;
+        assert_eq!(line(aside[0], None, false), "Skipped: sent 3 times, not done");
+        let over = json!({ "state": "done", "why": "1 of 2 done, 1 skipped" });
+        assert_eq!(told(over, &f).1, "Skipped: sent 3 times, not done.");
     }
 
     #[test]
