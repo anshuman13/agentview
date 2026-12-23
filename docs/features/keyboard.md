@@ -29,7 +29,8 @@ An opened chat takes the keys: type to answer. An open question takes them first
 | Key | Action |
 | --- | --- |
 | Enter | Send, or queue while the agent works |
-| ⌘Enter | Stop the turn and send |
+| ⌘Enter | Stop the turn and send; in an empty box the first waiting message goes now |
+| ↑ | In an empty box: take the last waiting message back to edit it, or step through the sent prompts |
 | ⇧Enter | New line |
 | Escape | Stop the turn |
 | Page Up / Page Down | Scroll the chat by a screen |

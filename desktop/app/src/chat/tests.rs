@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use super::waiting::{Held, folds, line, waiting};
+use super::waiting::{Held, acted, folds, line, waiting};
 use super::{Kind, Picks, Row, answers, line_count, pick, plan, rows, sends_on_click, step_label};
 use crate::protocol::{ChatEvent, PendingOption, PendingQuestion, Sending};
 use serde_json::json;
@@ -498,4 +498,22 @@ fn waiting_messages_read_as_the_shared_list_says() {
 
 fn rows_of(events: &[ChatEvent]) -> Vec<String> {
     rows(events, true, &HashSet::new()).into_iter().map(|r| r.key).collect()
+}
+
+#[test]
+fn a_key_takes_the_newest_waiting_message_back_and_sends_the_first() {
+    let message = |id: &str, queued: bool, removable: bool| {
+        ev(json!({ "id": id, "kind": "user", "text": id, "at": 1, "queued": queued, "removable": removable }))
+    };
+    let events = [
+        message("read", false, false),
+        message("a", true, true),
+        message("b", true, true),
+        message("handed", true, false),
+    ];
+    let key = |name, compacting| acted(&events, name, compacting);
+    assert_eq!(key("remove", false).as_deref(), Some("b"));
+    assert_eq!(key("send_now", false).as_deref(), Some("a"));
+    assert_eq!(key("send_now", true), None);
+    assert_eq!(acted(&events[..1], "remove", false), None);
 }

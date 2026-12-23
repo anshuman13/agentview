@@ -66,8 +66,9 @@ Redacted blocks arrive empty and Codex chats send none.
   A click on a command shows its output, on a build or side chat opens it. The rules are shared with the phone (`shell-rows.json`, `build-rows.json`, `build-card.json`, `agent-rows.json`)
 - **Waiting messages** (`waiting.rs`, `queue-strip.json`): under the running line, one line each with Remove and Send now (icons with a tooltip);
   more than two are a count that opens. The line says what they wait for: the agent's next step, Send now, or the time a
-  usage limit resets. Remove puts the text back in an empty box, so it is also how you edit. One the agent had read by
-  then stays in the chat and says "Already read"
+  usage limit resets. Remove puts the text back in the box, in front of anything typed, so it is also how you edit. In
+  an empty box ↑ takes the last one back and ⌘Enter sends the first one now; the box's hint says so while one waits. One
+  the agent had read by then stays in the chat and says "Already read"
 - **Review card**: Keep and Undo per hunk and file, and Keep all
 - **Composer**: Attach, the mic and the permission mode on the left; the model button on the right ("Opus 5.6 Medium"),
   whose menu lists the newest models with what each is for, then Effort, More models and, with two or more Claude accounts signed in, Account. Enter queues while the agent

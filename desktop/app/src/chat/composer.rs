@@ -19,10 +19,11 @@ use super::history::{self, Past};
 use super::suggest::{Kind, Suggest};
 use super::timeline::icon;
 use super::voice::{self, Heard, Listening, Restarts, Words};
+use super::waiting::{self, Ask};
 use crate::net::by_reason;
 use crate::protocol::ClientMessage;
 use crate::shell::{RunInTerminal, frames};
-use crate::store::{Changed, Drafts, Store};
+use crate::store::{Changed, Drafts, Store, restore_unsent};
 use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, tokens};
 use crate::workspace::files::fetch;
@@ -87,6 +88,8 @@ pub struct Composer {
     key: String,
     input: Entity<TextareaState>,
     hint: String,
+    // How many messages wait for the agent.
+    waits: usize,
     // An open question is answered in the build's list, not above the box.
     aside: bool,
     // The transcript is scrolled up, so Jump to latest shows.
@@ -99,6 +102,8 @@ pub struct Composer {
     keys: [FocusHandle; CONTROLS.len()],
     _subs: Vec<Subscription>,
 }
+
+impl EventEmitter<Ask> for Composer {}
 
 impl Composer {
     pub fn answers_aside(&mut self, aside: bool, cx: &mut Context<Self>) {
@@ -134,6 +139,11 @@ impl Composer {
                         }
                         cx.notify();
                     }
+                    let waits = waiting::waiting(&c.store.read(cx).chats.events).len();
+                    if waits != c.waits {
+                        c.waits = waits;
+                        cx.notify();
+                    }
                 }),
                 // The box is as high as its text.
                 cx.observe(&input, |c, _, cx| {
@@ -152,6 +162,7 @@ impl Composer {
             key: String::new(),
             input,
             hint: String::new(),
+            waits: 0,
             aside: false,
             up: false,
             voice: None,
@@ -298,7 +309,17 @@ impl Composer {
         self.edited(cx);
     }
 
-    // Up or Down: moves in the list, or steps through the sent prompts. Otherwise the caret moves.
+    // Asks for the newest waiting message back, or sends the first one now. False when none can.
+    fn ask(&self, name: &'static str, cx: &mut Context<Self>) -> bool {
+        let chats = &self.store.read(cx).chats;
+        let id = waiting::acted(&chats.events, name, chats.session.compacting == Some(true));
+        let Some(id) = id else { return false };
+        cx.emit(Ask { name, id });
+        true
+    }
+
+    // Up or Down: moves in the list, takes back a waiting message, or steps through the sent prompts. Otherwise the
+    // caret moves.
     fn up_down(&mut self, up: bool, window: &mut Window, cx: &mut Context<Self>) {
         if self.listed(window, cx) {
             self.suggest.turn(up);
@@ -309,6 +330,9 @@ impl Composer {
             return;
         }
         let (text, caret) = (self.text(cx), self.caret(cx));
+        if up && text.is_empty() && self.ask("remove", cx) {
+            return cx.stop_propagation();
+        }
         let list = || history::prompts(&self.store.read(cx).chats.events, self.drafts.read(cx).prompts());
         if let Some(text) = Past::step(&mut self.past, up, &text, caret, list) {
             cx.stop_propagation();
@@ -600,14 +624,11 @@ impl Composer {
         });
     }
 
-    // A waiting message was taken back, or a text to start from picked: it goes in the box, unless something was typed
-    // there since.
+    // A waiting message was taken back, or a text to start from picked: it goes in the box, in front of anything typed.
     pub fn take_back(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
-        if self.text(cx).trim().is_empty() {
-            self.put(text.to_owned(), window, cx);
-            self.keep(cx);
-            self.focus(window, cx);
-        }
+        self.put(restore_unsent(&self.text(cx), text), window, cx);
+        self.keep(cx);
+        self.focus(window, cx);
     }
 
     // `stop` is ⌘Enter.
@@ -619,6 +640,10 @@ impl Composer {
         if let Some(cmd) = shell_command(&text) {
             window.dispatch_action(Box::new(RunInTerminal { cmd: cmd.to_owned() }), cx);
             self.input.update(cx, |i, cx| i.set_value("", window, cx));
+            return;
+        }
+        if stop && text.trim().is_empty() {
+            self.ask("send_now", cx);
             return;
         }
         let chats = &self.store.read(cx).chats;
@@ -821,6 +846,7 @@ impl Render for Composer {
         let hint = placeholder(
             (!chats.pending.is_empty()).then_some(self.aside),
             session.compacting == Some(true),
+            self.waits,
             running,
         );
         let context = context_percent(session).filter(|p| *p > 0);
@@ -1037,13 +1063,17 @@ pub fn mime_for(name: &str) -> &'static str {
 }
 
 // The empty field's hint, as shared `composerPlaceholder` words it on the desktop.
-// `waiting` is whether an open question is answered in the build's list.
-pub fn placeholder(waiting: Option<bool>, compacting: bool, running: bool) -> String {
-    if let Some(aside) = waiting {
+// `asked` is whether an open question is answered in the build's list, `waits` how many messages wait.
+pub fn placeholder(asked: Option<bool>, compacting: bool, waits: usize, running: bool) -> String {
+    if let Some(aside) = asked {
         let place = if aside { "in the build list" } else { "above" };
         format!("Answer {place} · ⌘Enter stops and sends")
     } else if compacting {
         "Sends when compacting is done".into()
+    } else if waits == 1 {
+        "↑ edits the waiting message · ⌘Enter sends it now".into()
+    } else if waits > 1 {
+        "↑ edits the last waiting message · ⌘Enter sends the first one now".into()
     } else if running {
         "Read at the agent's next step · ⌘Enter stops and sends".into()
     } else {

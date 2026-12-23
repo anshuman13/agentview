@@ -73,6 +73,15 @@ pub fn waiting(events: &[ChatEvent]) -> Vec<Message> {
         .collect()
 }
 
+// The message a key acts on: Up takes back the newest that can be, ⌘Enter sends the first.
+pub fn acted(events: &[ChatEvent], name: &str, compacting: bool) -> Option<String> {
+    let mut all = waiting(events)
+        .into_iter()
+        .filter(|m| m.actions(compacting).contains(&name));
+    let found = if name == "remove" { all.next_back() } else { all.next() };
+    found.map(|m| m.id)
+}
+
 // What holds the messages back: Send now, or a usage limit until the time in words.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Held {
@@ -115,6 +124,12 @@ pub fn folds(count: usize) -> bool {
 
 // The text of a message that was taken back, for the box.
 pub struct TakenBack(pub String);
+
+// A key in the box for the message `id`: `name` as in `Message::actions`.
+pub struct Ask {
+    pub name: &'static str,
+    pub id: String,
+}
 
 pub struct Waiting {
     store: Entity<Store>,
@@ -192,6 +207,13 @@ impl Waiting {
         }
     }
 
+    pub fn act(&mut self, name: &str, id: &str, cx: &mut Context<Self>) {
+        match name {
+            "remove" => self.remove(id, cx),
+            _ => self.send_now(id, cx),
+        }
+    }
+
     fn remove(&mut self, id: &str, cx: &mut Context<Self>) {
         if let Some(ChatEvent::User { text, .. }) = self.store.read(cx).chats.get(id) {
             self.taking = Some((id.to_owned(), text.clone()));
@@ -225,10 +247,7 @@ impl Waiting {
             kit::icon_button(SharedString::from(key.clone()), icon, c)
                 .debug_selector(|| key)
                 .tip(tip)
-                .on_click(cx.listener(move |w, _, _, cx| match name {
-                    "remove" => w.remove(&id, cx),
-                    _ => w.send_now(&id, cx),
-                }))
+                .on_click(cx.listener(move |w, _, _, cx| w.act(name, &id, cx)))
         };
         let buttons: Vec<_> = m.actions(self.compacting).iter().map(button).collect();
         let said = match m.sending {

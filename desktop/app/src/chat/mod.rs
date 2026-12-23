@@ -48,7 +48,7 @@ use learned::LearnedLine;
 use place::{Place, Seek};
 use row::RowView;
 use running::Running;
-use waiting::{TakenBack, Waiting};
+use waiting::{Ask, TakenBack, Waiting};
 
 use crate::hub::Hub;
 use crate::hub::setup::Setup;
@@ -135,6 +135,9 @@ impl Transcript {
             cx.observe(&waiting, |_, _, cx| cx.notify()),
             cx.subscribe_in(&waiting, window, |t, _, back: &TakenBack, window, cx| {
                 t.composer.update(cx, |c, cx| c.take_back(&back.0, window, cx));
+            }),
+            cx.subscribe(&composer, |t, _, ask: &Ask, cx| {
+                t.waiting.view.update(cx, |w, cx| w.act(ask.name, &ask.id, cx));
             }),
             cx.subscribe(&store, |t, _, changed: &Changed, cx| t.follow(changed, cx)),
             cx.observe(&scroller, |t, scroller, cx| {
