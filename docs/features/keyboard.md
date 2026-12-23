@@ -5,6 +5,7 @@ The keys of the desktop app. The phone app has no shortcuts. Each page binds its
 
 Holding a key repeats it only where it moves (the arrows, Page Up and Page Down, Home, End, Tab, `j` and `k`, F7) or types in a field,
 the editor or the terminal. Every other key acts once until it is pressed again, so a held `d` ticks one task.
+In the chat's box ⇧Tab and Enter also act once; a held ⇧Enter goes on adding lines.
 `desktop/app/src/shell/repeat.rs` decides this for all pages, before the key bindings run.
 
 ## Everywhere

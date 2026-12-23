@@ -457,12 +457,14 @@ fn the_marked_line_stays_while_the_chat_grows(cx: &mut TestAppContext) {
     assert_eq!(state(&shell, cx)["box"]["focus"], "text");
 }
 
+// How many of the messages to the agent are `what`.
+fn told(what: fn(&ClientMessage) -> bool, shell: &Entity<Shell>, cx: &mut VisualTestContext) -> usize {
+    shell.read_with(cx, |s, cx| s.store.read(cx).sent.iter().filter(|m| what(m)).count())
+}
+
 // How often the agent was told to stop.
 fn stops(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> usize {
-    shell.read_with(cx, |s, cx| {
-        let sent = &s.store.read(cx).sent;
-        sent.iter().filter(|m| **m == ClientMessage::Interrupt).count()
-    })
+    told(|m| *m == ClientMessage::Interrupt, shell, cx)
 }
 
 // The key goes down and macOS repeats it until it is let go. As there, the event of a repeat does not say so.
@@ -587,4 +589,57 @@ fn a_held_key_approves_one_memory(cx: &mut TestAppContext) {
         hold(key, cx);
         assert_eq!(waiting(cx), left, "held {key}");
     }
+}
+
+#[gpui_kit::test]
+fn a_held_shift_tab_in_the_box_changes_the_mode_once(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| cx.bind_keys(bindings()));
+    go(&shell, Page::Home, cx);
+    go(&shell, Page::Chat, cx);
+    let modes = |cx: &mut VisualTestContext| told(|m| matches!(m, ClientMessage::SetPermissionMode { .. }), &shell, cx);
+    hold("shift-tab", cx);
+    assert_eq!(modes(cx), 1);
+    cx.simulate_keystrokes("shift-tab");
+    assert_eq!(modes(cx), 2);
+}
+
+#[gpui_kit::test]
+fn a_held_enter_takes_the_command_and_a_new_press_sends_it(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| cx.bind_keys(bindings()));
+    let commands = json!([{ "name": "review", "description": "Reads the changes" }]);
+    let session = json!({ "id": "c1", "cwd": "/tmp/repo", "commands": commands });
+    let init = json!({ "type": "init", "state": { "session": session, "events": [], "earlier": 0 } });
+    tell(&shell, &init, cx);
+    go(&shell, Page::Home, cx);
+    go(&shell, Page::Chat, cx);
+    let prompts = |cx: &mut VisualTestContext| told(|m| matches!(m, ClientMessage::Prompt { .. }), &shell, cx);
+    cx.simulate_input("/rev");
+    cx.run_until_parked();
+    assert_eq!(state(&shell, cx)["box"]["suggestions"]["rows"], json!(["/review"]));
+    hold("enter", cx);
+    assert_eq!(prompts(cx), 0);
+    assert_eq!(state(&shell, cx)["composer"], "/review ");
+    // Lines are typed.
+    hold("shift-enter", cx);
+    assert_eq!(state(&shell, cx)["composer"], "/review \n\n\n\n\n\n");
+    assert_eq!(prompts(cx), 0);
+    cx.simulate_keystrokes("enter");
+    assert_eq!(prompts(cx), 1);
+}
+
+#[gpui_kit::test]
+fn a_held_enter_adds_lines_to_the_commit_message(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| cx.bind_keys(bindings()));
+    go(&shell, Page::Changes, cx);
+    let message = shell.read_with(cx, |s, cx| s.workspace.read(cx).changes.read(cx).message_box());
+    // The box shows once it has a text.
+    cx.update(|window, cx| message.update(cx, |m, cx| m.set_value("Fix", window, cx)));
+    cx.run_until_parked();
+    cx.update(|window, cx| message.update(cx, |m, cx| m.focus(window, cx)));
+    hold("enter", cx);
+    let typed = state(&shell, cx)["changes"]["message"].clone();
+    assert_eq!(typed.as_str().unwrap().matches('\n').count(), 6, "{typed}");
 }

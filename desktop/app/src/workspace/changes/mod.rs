@@ -962,6 +962,11 @@ impl Changes {
         self.unread.as_ref().map(|e| format!("Could not read the changes: {e}"))
     }
 
+    #[cfg(test)]
+    pub fn message_box(&self) -> Entity<TextareaState> {
+        self.message.clone()
+    }
+
     pub fn bridge_state(&self, cx: &App) -> serde_json::Value {
         let paths = |staged| self.files(staged).iter().map(|f| f.path.clone()).collect::<Vec<_>>();
         serde_json::json!({

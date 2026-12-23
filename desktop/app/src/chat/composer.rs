@@ -970,6 +970,8 @@ impl Render for Composer {
                 .on_click(|_, window, cx| window.dispatch_action(Box::new(super::ToLatest), cx))
         });
         div()
+            // Its own keys while held: shell/repeat.rs.
+            .key_context("ChatBox")
             .flex()
             .flex_col()
             .flex_none()

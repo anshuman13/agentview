@@ -44,9 +44,12 @@ fn again(stroke: &Keystroke, stack: &[KeyContext], action: Option<&str>) -> Agai
     let bare = !(m.platform || m.control || m.alt);
     let terminal = on("Terminal");
     let field = terminal || on("Input");
+    // In the chat's box ⇧Tab changes the mode, and Enter sends or takes a row of the list. ⇧Enter adds a line.
+    if on("ChatBox") && field && bare && ((key == "tab" && m.shift) || (key == "enter" && !m.shift)) {
+        return Again::No;
+    }
     let moves = match key {
-        // In the chat's box ⇧Tab changes the mode.
-        "tab" => bare && !(m.shift && field && on("Chat")),
+        "tab" => bare,
         // ⌥ goes from line to line in the chat; elsewhere it moves the card or the task.
         "up" | "down" => bare || (m.alt && !m.platform && !m.control && on("Chat")),
         "left" | "right" | "pageup" | "pagedown" | "home" | "end" | "f7" => bare,
