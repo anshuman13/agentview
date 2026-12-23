@@ -38,6 +38,11 @@ actions!(sidebar, [SelectPrev, SelectNext, OpenSelected]);
 const CONTEXT: &str = "Sidebar";
 const ACTIVITY_W: Pixels = px(48.);
 
+// The list's width: at most 30% of a small window, so that the page beside it keeps the most of it.
+fn list_w(window: Pixels) -> Pixels {
+    tokens::SIDEBAR_W.min(window * 0.3)
+}
+
 // The page rows in sidebar order with their titles.
 pub const PAGES: [(Page, &str); 21] = [
     (Page::Home, "Home"),
@@ -595,8 +600,9 @@ impl Sidebar {
         }
     }
 
-    pub fn width(&self) -> Pixels {
-        ACTIVITY_W + if self.open() { tokens::SIDEBAR_W } else { px(0.) }
+    // With the activity bar, in a window of that width.
+    pub fn width(&self, window: Pixels) -> Pixels {
+        ACTIVITY_W + if self.open() { list_w(window) } else { px(0.) }
     }
 
     pub fn toggle(&mut self, cx: &mut Context<Self>) {
@@ -1200,6 +1206,7 @@ impl Render for Sidebar {
         }
         let linked = store.linked;
         let pane = self.own_pane().cloned().filter(|_| self.pane_shown());
+        let list_w = list_w(window.viewport_size().width);
         let panel = self.open().then(|| {
             let own: Option<AnyView> = match self.view {
                 View::Workspace => Some(self.workspace.clone().into()),
@@ -1209,7 +1216,7 @@ impl Render for Sidebar {
                 return div()
                     .flex()
                     .flex_col()
-                    .w(tokens::SIDEBAR_W)
+                    .w(list_w)
                     .h_full()
                     .bg(c.surf_sidebar)
                     .border_r_1()
@@ -1219,7 +1226,7 @@ impl Render for Sidebar {
             div()
                 .flex()
                 .flex_col()
-                .w(tokens::SIDEBAR_W)
+                .w(list_w)
                 .h_full()
                 .bg(c.surf_sidebar)
                 .border_r_1()

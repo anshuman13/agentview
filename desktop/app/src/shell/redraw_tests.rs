@@ -33,8 +33,9 @@ struct Root {
 
 impl Render for Root {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let side = self.sidebar.read(cx).width();
-        let room = window.viewport_size().width - side;
+        let wide = window.viewport_size().width;
+        let side = self.sidebar.read(cx).width(wide);
+        let room = wide - side;
         self.transcript.update(cx, |t, _| t.room = room);
         let fixed = || StyleRefinement::default().flex_none();
         let content = div()

@@ -175,7 +175,7 @@ fn the_state_opens_the_list_of_macs_without_a_connection(cx: &mut TestAppContext
 #[gpui_kit::test]
 fn the_side_list_closes_on_a_page_of_its_own_and_comes_back(cx: &mut TestAppContext) {
     let (shell, cx) = window(cx);
-    let width = |cx: &mut VisualTestContext| shell.read_with(cx, |s, cx| s.sidebar.read(cx).width());
+    let width = |cx: &mut VisualTestContext| shell.read_with(cx, |s, cx| s.sidebar.read(cx).width(px(1440.)));
     go(&shell, Page::Home, cx);
     let open = width(cx);
     go(&shell, Page::Finance, cx);

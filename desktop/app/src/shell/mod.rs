@@ -950,7 +950,8 @@ impl Shell {
 
     // The editor's own ⌘F comes first when it has the keys.
     fn find_in_chat(&mut self, _: &FindInChat, window: &mut Window, cx: &mut Context<Self>) {
-        let room = window.viewport_size().width - self.sidebar.read(cx).width();
+        let wide = window.viewport_size().width;
+        let room = wide - self.sidebar.read(cx).width(wide);
         let beside = self.page.is_workspace() && beside_width(f32::from(room)).is_some();
         if !self.chat_alone(cx) && !beside {
             self.close_overlay(window, cx);
@@ -1522,8 +1523,9 @@ impl Shell {
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
-        let side = self.sidebar.read(cx).width();
-        let room = window.viewport_size().width - side;
+        let wide = window.viewport_size().width;
+        let side = self.sidebar.read(cx).width(wide);
+        let room = wide - side;
         let alone = self.chat_alone(cx);
         let main = match self.page {
             _ if alone => self.transcript.clone().into_any_element(),

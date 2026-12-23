@@ -1,8 +1,8 @@
 # Layout and grid
 
 ## The window
-- The desktop window has the activity bar, the sidebar (300px, 200 to 640px), the page or editor, the chat, and a 22px
-  status bar. It is at least 800 by 500px.
+- The desktop window has the activity bar, the sidebar (300px, at most 30% of the window), the page or editor,
+  the chat, and a 22px status bar. It is at least 800 by 500px.
 - The title, activity and status bars sit on the chrome surface, the sidebar and tab strips on the sidebar surface, pages
   and the chat on the page surface, and the terminal and tool output on the panel surface.
 - In a window too narrow for the editor and the chat, the chat beside the editor is hidden.

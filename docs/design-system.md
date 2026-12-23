@@ -94,7 +94,7 @@ Space is `SPACE_2`, 4, 6, 8, 12, 16 and 24.
 | `R_CONTROL`, `R_MENU`, `R_DIALOG` | 8, 8, 12px | buttons and fields, menus, dialogs |
 | `CHAT_W` | 804px | the centred chat column: 772px of text and its padding |
 | `R_CARD`, `R_COMPOSER` | 12, 16px | hub cards, the composer |
-| `SIDEBAR_W` | 300px | the sidebar, 200 to 640px |
+| `SIDEBAR_W` | 300px | the sidebar, at most 30% of the window |
 
 ### Colour roles
 

@@ -71,8 +71,9 @@ fn extra(r: &Row) -> Option<String> {
 const SHEET_W: Pixels = px(380.);
 // Under this width the header's switch shows icons, so that the header stays on one row.
 const NARROW: Pixels = px(680.);
-// Beside an open sheet in a small window: the header keeps only icon buttons, and the strip has two lines.
-const TIGHT: Pixels = px(480.);
+// In the smallest window, or beside a sheet in a small one: the header keeps only icon buttons, and the strip has two
+// lines.
+const TIGHT: Pixels = px(545.);
 
 // One row of the page: a section or one of its tasks by position.
 #[derive(Clone, Copy, Debug)]
