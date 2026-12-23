@@ -348,6 +348,14 @@ export function commitFiles(paths: string[]) {
   }
 }
 
+export const textOf = (path: string) => files.get(path)?.text;
+
+// Writes a file as git would, or deletes it without a text.
+export function setText(path: string, text?: string) {
+  if (text === undefined) files.delete(path);
+  else files.set(path, { text, head: files.get(path)?.head, mtime: Date.now() });
+}
+
 // Puts the last commit's text back; a file git does not track goes.
 export function discardFiles(paths: string[]) {
   for (const p of paths) {

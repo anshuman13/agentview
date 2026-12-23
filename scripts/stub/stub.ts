@@ -20,7 +20,7 @@
 // The code folder is project.ts: saves, new files, renames and deletes stay until the stub stops. POST /stub/file with
 // `changed` adds a line to the file last read or saved, or to ?path, as another program would, so the next save gets 409.
 // Source control is git.ts, without real git: a stage, a commit, a pull and a push change what it shows. POST /stub/git with
-// `new` (a branch that was never pushed), `behind`, `unfetched` or `first` starts it again. With STUB_LARGE=1 ten files are changed.
+// `new` (a branch that was never pushed), `behind`, `unfetched`, `conflict` (a pull that stops) or `first` starts it again. With STUB_LARGE=1 ten files are changed.
 // Terminals are term.ts, with a made-up shell: type `help` in one. POST /stub/term with `gone` ends the newest session, or ?id.
 // POST /stub/fail?path=/api/...&status=500 refuses that path with the body as the error text, for every method or only
 // for &method=POST; a path ending in * refuses all that start so, and the body
@@ -1507,7 +1507,7 @@ const SCRIPTS: Record<string, (body: string, u: URL) => Response> = {
   build: (body) => scriptBuild(body.trim()),
   file: scriptFile,
   git: (body) =>
-    setGit(body.trim()) ? json({ ok: true }) : json({ error: 'body: first, new, behind or unfetched' }, 400),
+    setGit(body.trim()) ? json({ ok: true }) : json({ error: 'body: first, new, behind, unfetched or conflict' }, 400),
   term: (body, u) => {
     const ended = scriptTerm(body, u);
     return ended ? json(ended) : json({ error: 'body: gone, with a terminal open' }, 400);

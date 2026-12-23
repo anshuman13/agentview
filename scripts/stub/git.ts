@@ -5,9 +5,10 @@
 //   new        opening-hours, never pushed and without a commit of its own
 //   behind     fix-login, all pushed, and 3 commits of others to pull
 //   unfetched  the same, but the last fetch did not see those 3
+//   conflict   fix-login, 2 commits to push and 1 to pull that changed the same two files, so the pull stops
 // Each starts with the first changed files again. A message, a fetch, a pull and a push take one step of /stub/pace.
 // On /stub/fail the body `hook` stands for 30 lines of a failing hook.
-import { commitFiles, discardFiles, projectChanges, refillProject } from './project';
+import { commitFiles, discardFiles, projectChanges, refillProject, setText, textOf } from './project';
 import { paceMs } from './prompt';
 
 interface Ref {
@@ -31,6 +32,13 @@ interface Change {
   path: string;
   status: string;
   staged: boolean;
+  conflict?: true;
+}
+// A file both sides changed: its two texts, none where that side deleted it, and what the merge left on disk.
+interface Clash {
+  ours: string;
+  theirs?: string;
+  left: string;
 }
 interface Repo {
   branch: string;
@@ -41,6 +49,8 @@ interface Repo {
   made: Commit[];
   changed: Change[];
   lastFetch: number;
+  // A merge that stopped, with the texts from before it.
+  stopped?: { clashes: Record<string, Clash>; before: Record<string, string> };
 }
 
 const STARTED = Date.now();
@@ -104,6 +114,9 @@ const THEIRS = [
   commit('c1c1c1c', ['abc1234'], 2, 0.6, 'Send the reset mail in the language of the store'),
 ];
 
+// What others pushed after the same commit as the two on fix-login.
+const PARTED = commit('c4c4c4c', ['e1e1e1e'], 1, 0.5, 'End a session after half an hour');
+
 const TEN =
   'src/routes.ts src/session.ts src/mail/reset.ts src/login.test.ts src/pages/SignIn.tsx docs/login.md package.json bun.lock';
 const firstChanges = (): Change[] => [
@@ -118,11 +131,12 @@ const STARTS: Record<string, Pick<Repo, 'branch' | 'head' | 'upstream' | 'remote
   new: { branch: 'opening-hours', head: MAIN },
   behind: { branch: 'fix-login', head: MINE, upstream: TIP, remote: TIP },
   unfetched: { branch: 'fix-login', head: MINE, upstream: MINE, remote: TIP },
+  conflict: { branch: 'fix-login', head: MINE, upstream: PARTED.hash, remote: PARTED.hash },
 };
 const start = (state: string): Repo => ({
   ...STARTS[state],
   made: [],
-  changed: firstChanges(),
+  changed: state === 'conflict' ? [] : firstChanges(),
   lastFetch: Date.now() - 300_000,
 });
 let repo = start('first');
@@ -131,6 +145,7 @@ export function setGit(state: string): boolean {
   if (!Object.hasOwn(STARTS, state)) return false;
   repo = start(state);
   refillProject();
+  if (state === 'conflict') commitFiles(projectChanges().map((c) => c.path));
   return true;
 }
 
@@ -144,7 +159,7 @@ export const HOOK = [
   'error: the hook stopped with code 1',
 ].join('\n');
 
-const byHash = () => new Map([...repo.made, ...THEIRS, ...TOP, ...REST].map((c) => [c.hash, c]));
+const byHash = () => new Map([...repo.made, ...THEIRS, PARTED, ...TOP, ...REST].map((c) => [c.hash, c]));
 // The commit and all before it.
 function reach(from?: string) {
   const all = byHash();
@@ -177,7 +192,7 @@ function log(): Commit[] {
     ...(hash === upstream ? [{ name: `origin/${branch}`, kind: 'remote' }] : []),
   ];
   const shown = new Set([...reach(head), ...reach(upstream), ...(branch === 'fix-login' ? [] : reach(MINE))]);
-  return [...repo.made, ...THEIRS, ...TOP, ...REST]
+  return [...repo.made, ...THEIRS, PARTED, ...TOP, ...REST]
     .filter((c) => shown.has(c.hash))
     .map((c) => ({ ...c, refs: [...at(c.hash), ...c.refs] }));
 }
@@ -204,6 +219,7 @@ const graphPage = (u: URL) => {
     lastFetch: repo.lastFetch,
     origin: 'git@github.com:o/r.git',
     local: only(repo.head, repo.upstream ?? MAIN),
+    ...(repo.stopped && { operation: 'merge', branch: repo.branch }),
     more: skip + limit < all.length,
   };
 };
@@ -351,17 +367,24 @@ interface Sent {
   paths?: string[];
   message?: string;
   amend?: boolean;
+  path?: string;
+  side?: string;
+  force?: boolean;
 }
 
 // A new file is untracked until it is staged.
 function stage(paths: string[], staged: boolean) {
   const [from, to] = staged ? ['?', 'A'] : ['A', '?'];
-  repo.changed = allChanged().map((f) =>
-    paths.includes(f.path) ? { ...f, staged, status: f.status === from ? to : f.status } : f,
+  repo.changed = allChanged().map(({ conflict, ...f }) =>
+    paths.includes(f.path)
+      ? { ...f, staged, status: f.status === from ? to : f.status }
+      : { ...f, ...(conflict && { conflict }) },
   );
 }
 
 function discard(paths: string[]) {
+  const torn = repo.changed.find((f) => f.conflict && paths.includes(f.path));
+  if (torn) throw new Error(`error: path '${torn.path}' is unmerged`);
   repo.changed = allChanged().filter((f) => f.staged || !paths.includes(f.path));
   discardFiles(paths);
 }
@@ -426,6 +449,78 @@ See git-pull(1) for details.
 
     git pull <remote> <branch>`;
 
+const LOGIN = 'src/login.ts';
+const GONE = 'src/old-auth.ts';
+const GUIDE = 'docs/login.md';
+// Both sides changed LOGIN, the others deleted GONE, and only they changed GUIDE.
+function stopMerge() {
+  const [login, gone, guide] = [LOGIN, GONE, GUIDE].map((p) => textOf(p) ?? '');
+  const [mine, theirs] = ['const ttl = 3600;\nconst user = find(id);', 'const ttl = 1800;'];
+  const marked = `<<<<<<< HEAD\n${mine}\n=======\n${theirs}\n>>>>>>> ${PARTED.hash}`;
+  const left = login.replace(mine, marked);
+  repo.stopped = {
+    clashes: {
+      [LOGIN]: { ours: login, theirs: login.replace(mine, theirs), left },
+      [GONE]: { ours: gone, left: gone },
+    },
+    before: { [LOGIN]: login, [GONE]: gone, [GUIDE]: guide },
+  };
+  setText(LOGIN, left);
+  setText(GUIDE, guide.replace('one hour', 'half an hour'));
+  repo.changed = [
+    ...allChanged().filter((f) => ![LOGIN, GONE, GUIDE].includes(f.path)),
+    { path: GUIDE, status: 'M', staged: true },
+    { path: LOGIN, status: 'M', staged: false, conflict: true },
+    { path: GONE, status: 'M', staged: false, conflict: true },
+  ];
+  throw new Error('Pull stopped on conflicts');
+}
+
+const unmarked = (s: string) =>
+  s
+    .split('\n')
+    .filter((l) => !/^(<{7}|={7}|>{7})/.test(l))
+    .join('\n');
+function resolveFile({ path = '', side, force }: Sent) {
+  if (side !== 'ours' && side !== 'theirs') throw new Error('side must be ours or theirs');
+  const clash = repo.changed.some((f) => f.path === path && f.conflict) && repo.stopped?.clashes[path];
+  if (!clash) throw new Error(`${path} has no conflicts`);
+  if (!force && clash.theirs !== undefined && unmarked(textOf(path) ?? '') !== unmarked(clash.left))
+    throw new Error(`${path} has edits beyond the conflict markers`);
+  setText(path, clash[side]);
+  repo.changed = repo.changed.filter((f) => f.path !== path);
+  // My side is what the last commit has, so git lists it no more.
+  if (side === 'theirs') repo.changed.push({ path, status: clash.theirs === undefined ? 'D' : 'M', staged: true });
+}
+
+function abortMerge() {
+  if (!repo.stopped) throw new Error('fatal: There is no merge to abort (MERGE_HEAD missing).');
+  const { before } = repo.stopped;
+  for (const [path, text] of Object.entries(before)) setText(path, text);
+  commitFiles(Object.keys(before));
+  repo.changed = repo.changed.filter((f) => !Object.hasOwn(before, f.path));
+  repo.stopped = undefined;
+}
+
+function mergeCommit(files: Commit['files'] = []) {
+  addCommit({
+    parents: [repo.head, repo.upstream ?? MAIN],
+    subject: `Merge branch '${repo.branch}' of github.com:o/r into ${repo.branch}`,
+    files,
+  });
+}
+
+function finishMerge() {
+  if (!repo.stopped) throw new Error('fatal: There is no merge in progress (MERGE_HEAD missing).');
+  if (repo.changed.some((f) => f.conflict))
+    throw new Error('error: Committing is not possible because you have unmerged files.');
+  const staged = allChanged().filter((f) => f.staged);
+  repo.changed = allChanged().filter((f) => !f.staged);
+  commitFiles(staged.map((f) => f.path));
+  mergeCommit(staged.map((f) => ({ path: f.path, status: f.status, add: 1, del: 1 })));
+  repo.stopped = undefined;
+}
+
 function pull(merge: boolean) {
   if (!repo.upstream) throw new Error(NO_UPSTREAM);
   fetchRemote();
@@ -433,12 +528,8 @@ function pull(merge: boolean) {
   if (!behind) return;
   if (!ahead) repo.head = repo.upstream;
   else if (!merge) throw new Error(NO_FORWARD);
-  else
-    addCommit({
-      parents: [repo.head, repo.upstream],
-      subject: `Merge branch '${repo.branch}' of github.com:o/r into ${repo.branch}`,
-      files: [],
-    });
+  else if (repo.upstream === PARTED.hash) stopMerge();
+  else mergeCommit();
 }
 
 function push() {
@@ -479,6 +570,9 @@ const ACTIONS: Record<string, (sent: Sent) => unknown> = {
   pull: () => slow(() => pull(false)),
   'pull-merge': () => slow(() => pull(true)),
   push: () => slow(push),
+  'resolve-file': resolveFile,
+  'merge-abort': abortMerge,
+  'merge-continue': finishMerge,
 };
 
 // Answers a write of Source control; null for any other request.
