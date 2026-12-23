@@ -1,6 +1,6 @@
 import { gitEnv } from '../../../testing.js';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
@@ -56,6 +56,36 @@ describe('gitRoute', () => {
     await expect(route('revert', { paths: [] })).rejects.toThrow('No paths');
     await expect(route('stage')).rejects.toThrow('POST');
     await expect(route('commit', { message: ' ' })).rejects.toThrow('empty');
+  });
+});
+
+describe('a file whose name reads as a pattern', () => {
+  const file = (name: string) => path.join(repo, name);
+  const lines = () =>
+    sh('status', '--porcelain')
+      .toString()
+      .split('\n')
+      .filter((l) => l.includes('.ts'));
+
+  it('is staged, unstaged, reverted and discarded alone', async () => {
+    for (const f of ['[id].ts', 'i.ts']) writeFileSync(file(f), 'old\n');
+    sh('add', '.');
+    sh('commit', '-q', '-m', 'pages');
+    for (const f of ['[id].ts', 'i.ts']) writeFileSync(file(f), 'mine\n');
+    await route('stage', { paths: ['[id].ts'] });
+    expect(lines()).toEqual(['M  [id].ts', ' M i.ts']);
+    sh('add', 'i.ts');
+    await route('unstage', { paths: ['[id].ts'] });
+    expect(lines()).toEqual([' M [id].ts', 'M  i.ts']);
+    sh('reset', '-q');
+    await route('discard', { paths: ['[id].ts'] });
+    expect(lines()).toEqual([' M i.ts']);
+    writeFileSync(file('[id].ts'), 'mine\n');
+    await route('revert', { paths: ['[id].ts'] });
+    expect(readFileSync(file('i.ts'), 'utf8')).toBe('mine\n');
+    for (const f of ['[new].ts', 'n.ts']) writeFileSync(file(f), 'new\n');
+    await route('discard', { paths: ['[new].ts'] });
+    expect(lines()).toEqual([' M i.ts', '?? n.ts']);
   });
 });
 

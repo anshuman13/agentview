@@ -7,7 +7,7 @@ import { arg, type Body, exists, isAncestor, newRefName, pushed, text } from './
 import { CONFLICT_ACTIONS } from './conflicts.js';
 import { operation } from './graph.js';
 import { guardedGit, guardedRun } from './guard.js';
-import { writing } from './gitExec.js';
+import { LITERAL, writing } from './gitExec.js';
 import { applyPatch } from './patch.js';
 import { clearOriginTags } from './refs.js';
 import { REWRITE_ACTIONS } from './rewrite.js';
@@ -130,7 +130,8 @@ async function ignore(cwd: string, body: Body) {
   for (const p of paths) {
     const file = path.join(prefix, path.relative(cwd, safeResolve(cwd, p)));
     if (file === '.') throw new Error('Pick a file');
-    if ((await git(cwd, ['ls-files', '--', p])).trim()) throw new Error(`${p} is tracked; untrack it first`);
+    if ((await git(cwd, ['ls-files', '--', p], [0], LITERAL)).trim())
+      throw new Error(`${p} is tracked; untrack it first`);
     lines.push(`/${file}${p.endsWith('/') ? '/' : ''}`);
   }
   const target = path.join(top, '.gitignore');
@@ -195,13 +196,13 @@ async function restoreFile(cwd: string, body: Body) {
       ? `${hash}^`
       : '';
   if (!from) throw new Error(`${file} is not in ${hash.slice(0, 7)}`);
-  return guardedGit(cwd, ['checkout', from, '--', file]);
+  return guardedGit(cwd, ['checkout', from, '--', file], undefined, LITERAL);
 }
 
 async function writeIndex(cwd: string, body: Body, unstage: boolean) {
   const file = path.relative(cwd, safeResolve(cwd, text(body, 'path')));
   if (!file || typeof body.content !== 'string') throw new Error('Pick a file');
-  const entries = (await git(cwd, ['ls-files', '-s', '--', file])).split('\n').filter(Boolean);
+  const entries = (await git(cwd, ['ls-files', '-s', '--', file], [0], LITERAL)).split('\n').filter(Boolean);
   if (!entries.length) throw new Error(`${file} is not tracked: stage the whole file`);
   const [mode, , stage] = entries[0].split(/\s/);
   if (entries.length > 1 || stage !== '0') throw new Error(`${file} has conflicts: resolve them first`);

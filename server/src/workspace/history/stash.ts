@@ -1,6 +1,7 @@
 import { git } from '../git.js';
 import { type Body, exists, newRefName, text } from './actionArgs.js';
 import { guardedGit } from './guard.js';
+import { LITERAL } from './gitExec.js';
 
 const STASH = /^stash@\{\d+\}$/;
 
@@ -16,14 +17,14 @@ function stashPush(cwd: string, body: Body) {
   const paths = Array.isArray(body.paths)
     ? body.paths.filter((p): p is string => typeof p === 'string' && p !== '')
     : [];
-  return guardedGit(cwd, [
+  const args = [
     'stash',
     'push',
     ...(message ? ['-m', message] : []),
     ...(body.untracked ? ['-u'] : []),
     ...(body.staged ? ['--staged'] : []),
-    ...(paths.length ? ['--', ...paths] : []),
-  ]);
+  ];
+  return paths.length ? guardedGit(cwd, [...args, '--', ...paths], undefined, LITERAL) : guardedGit(cwd, args);
 }
 
 // A stash apply or pop that conflicts exits non-zero and keeps the stash; the unmerged paths say why.
@@ -53,7 +54,7 @@ async function stashFile(cwd: string, body: Body) {
   if (!file) throw new Error('Pick a file');
   const from = (await exists(cwd, `${ref}:${file}`)) ? ref : (await exists(cwd, `${ref}^3:${file}`)) ? `${ref}^3` : '';
   if (!from) throw new Error(`${file} is not in ${ref}`);
-  return guardedGit(cwd, ['checkout', from, '--', file]);
+  return guardedGit(cwd, ['checkout', from, '--', file], undefined, LITERAL);
 }
 
 export const STASH_ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {

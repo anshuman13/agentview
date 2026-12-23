@@ -8,7 +8,7 @@ import { NotFound } from '../../../shared/node/http.js';
 import { guardedGit } from './history/guard.js';
 
 export { git } from './history/gitExec.js';
-import { git } from './history/gitExec.js';
+import { git, LITERAL } from './history/gitExec.js';
 
 // For a folder an agent wrote in: no hooks and no fsmonitor command from its config.
 export const SAFE_GIT = [
@@ -115,20 +115,24 @@ function relPaths(cwd: string, paths: unknown) {
 
 const untracked = async (cwd: string, paths: string[]) =>
   new Set(
-    (await git(cwd, ['ls-files', '-z', '--others', '--exclude-standard', '--', ...paths])).split('\0').filter(Boolean),
+    (await git(cwd, ['ls-files', '-z', '--others', '--exclude-standard', '--', ...paths], [0], LITERAL))
+      .split('\0')
+      .filter(Boolean),
   );
 
 async function diff(cwd: string, file: string, staged: boolean) {
   const [p] = relPaths(cwd, [file]);
   if (!staged && (await untracked(cwd, [p])).has(p)) return git(cwd, ['diff', '--no-index', '--', '/dev/null', p], [1]);
-  return git(cwd, ['diff', ...(staged ? ['--cached'] : []), '--', p]);
+  return git(cwd, ['diff', ...(staged ? ['--cached'] : []), '--', p], [0], LITERAL);
 }
+
+const guardedFiles = (cwd: string, args: string[]) => guardedGit(cwd, args, undefined, LITERAL);
 
 async function discard(cwd: string, paths: string[]) {
   const loose = await untracked(cwd, paths);
   const tracked = paths.filter((p) => !loose.has(p));
-  if (loose.size) await guardedGit(cwd, ['clean', '-f', '-q', '--', ...loose]);
-  if (tracked.length) await guardedGit(cwd, ['checkout', '-q', '--', ...tracked]);
+  if (loose.size) await guardedFiles(cwd, ['clean', '-f', '-q', '--', ...loose]);
+  if (tracked.length) await guardedFiles(cwd, ['checkout', '-q', '--', ...tracked]);
 }
 
 async function revert(cwd: string, paths: string[]) {
@@ -140,14 +144,14 @@ async function revert(cwd: string, paths: string[]) {
   );
   const tracked = paths.filter((p) => !loose.has(p) && inHead.has(p));
   const added = paths.filter((p) => !loose.has(p) && !inHead.has(p));
-  if (loose.size) await guardedGit(cwd, ['clean', '-f', '-q', '--', ...loose]);
+  if (loose.size) await guardedFiles(cwd, ['clean', '-f', '-q', '--', ...loose]);
   // A staged rename's new path counts as added; its old path comes back with it.
   const renamed = added.length
     ? renamedFrom(await git(cwd, ['diff', '--cached', '-M', '--name-status', '-z', 'HEAD'], [0, 128]))
     : new Map<string, string>();
   const olds = added.flatMap((p) => renamed.get(p) ?? []);
-  if (added.length) await guardedGit(cwd, ['rm', '-f', '-q', '--ignore-unmatch', '--', ...added]);
-  if (tracked.length || olds.length) await guardedGit(cwd, ['checkout', '-q', 'HEAD', '--', ...tracked, ...olds]);
+  if (added.length) await guardedFiles(cwd, ['rm', '-f', '-q', '--ignore-unmatch', '--', ...added]);
+  if (tracked.length || olds.length) await guardedFiles(cwd, ['checkout', '-q', 'HEAD', '--', ...tracked, ...olds]);
 }
 
 export function renamedFrom(out: string) {
@@ -365,8 +369,8 @@ async function gitWrite(cwd: string, route: string, body: Record<string, unknown
     return { ok: true };
   }
   const paths = relPaths(cwd, body.paths);
-  if (route === 'stage') await guardedGit(cwd, ['add', '-A', '--', ...paths]);
-  else if (route === 'unstage') await guardedGit(cwd, ['reset', '-q', '--', ...paths]);
+  if (route === 'stage') await guardedFiles(cwd, ['add', '-A', '--', ...paths]);
+  else if (route === 'unstage') await guardedFiles(cwd, ['reset', '-q', '--', ...paths]);
   else if (route === 'revert') await revert(cwd, paths);
   else if (route === 'discard') await discard(cwd, paths);
   else throw new NotFound(`Unknown git action: ${route}`);

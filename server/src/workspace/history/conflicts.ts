@@ -5,6 +5,7 @@ import { execText } from '../../execText.js';
 import { safeResolve } from '../paths.js';
 import { type Body, text } from './actionArgs.js';
 import { guardedGit } from './guard.js';
+import { LITERAL } from './gitExec.js';
 
 const MARKER = /^(<{7}|={7}|>{7}|\|{7})/;
 const unmarked = (s: string) => s.split('\n').filter((l) => !MARKER.test(l));
@@ -37,16 +38,17 @@ async function resolveFile(cwd: string, body: Body) {
   if (side !== 'ours' && side !== 'theirs') throw new Error('side must be ours or theirs');
   const file = path.relative(cwd, safeResolve(cwd, text(body, 'path')));
   if (!file) throw new Error('Pick a file');
-  const stages = (await git(cwd, ['ls-files', '-u', '--', file]))
+  const stages = (await git(cwd, ['ls-files', '-u', '--', file], [0], LITERAL))
     .split('\n')
     .filter(Boolean)
     .map((l) => l.split(/\s/)[2]);
   if (!stages.length) throw new Error(`${file} has no conflicts`);
   if (!body.force && (await editedConflict(cwd, file, stages)))
     throw new Error(`${file} has edits beyond the conflict markers`);
-  if (!stages.includes(side === 'ours' ? '2' : '3')) return guardedGit(cwd, ['rm', '-q', '--', file]);
-  await guardedGit(cwd, ['checkout', `--${side}`, '--', file]);
-  return guardedGit(cwd, ['add', '--', file]);
+  const run = (args: string[]) => guardedGit(cwd, args, undefined, LITERAL);
+  if (!stages.includes(side === 'ours' ? '2' : '3')) return run(['rm', '-q', '--', file]);
+  await run(['checkout', `--${side}`, '--', file]);
+  return run(['add', '--', file]);
 }
 
 export const CONFLICT_ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {

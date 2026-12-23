@@ -49,6 +49,9 @@ function track(cwd: string, args: string[], write: boolean) {
   return { done, live, stopped: () => stopper.signal.aborted };
 }
 
+// For a command that takes file names: without it git reads `[id].ts` as a pattern that also fits `i.ts`.
+export const LITERAL = { GIT_LITERAL_PATHSPECS: '1' };
+
 export const git = async (cwd: string, args: string[], ok = [0], env?: Record<string, string>, input?: string) =>
   (await run(cwd, args, ok, env, input, false)).stdout;
 
