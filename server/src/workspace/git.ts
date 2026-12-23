@@ -138,7 +138,7 @@ async function discard(cwd: string, paths: string[]) {
 async function revert(cwd: string, paths: string[]) {
   const loose = await untracked(cwd, paths);
   const inHead = new Set(
-    (await git(cwd, ['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', ...paths], [0, 128]))
+    (await git(cwd, ['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', ...paths], [0, 128], LITERAL))
       .split('\0')
       .filter(Boolean),
   );
@@ -146,41 +146,43 @@ async function revert(cwd: string, paths: string[]) {
   const added = paths.filter((p) => !loose.has(p) && !inHead.has(p));
   if (loose.size) await guardedFiles(cwd, ['clean', '-f', '-q', '--', ...loose]);
   // A staged rename's new path counts as added; its old path comes back with it.
-  const renamed = added.length
-    ? renamedFrom(await git(cwd, ['diff', '--cached', '-M', '--name-status', '-z', 'HEAD'], [0, 128]))
-    : new Map<string, string>();
-  const olds = added.flatMap((p) => renamed.get(p) ?? []);
+  const olds = added.length ? await renamedFrom(cwd, added) : [];
   if (added.length) await guardedFiles(cwd, ['rm', '-f', '-q', '--ignore-unmatch', '--', ...added]);
   if (tracked.length || olds.length) await guardedFiles(cwd, ['checkout', '-q', 'HEAD', '--', ...tracked, ...olds]);
 }
 
-export function renamedFrom(out: string) {
+// The old paths of staged renames to `paths`, from cwd; one outside it starts with `../`.
+async function renamedFrom(cwd: string, paths: string[]) {
+  const [out, top] = await Promise.all([
+    git(cwd, ['diff', '--cached', '-M', '--name-status', '-z', '--no-relative', 'HEAD'], [0, 128]),
+    git(cwd, ['rev-parse', '--show-prefix']),
+  ]);
+  const prefix = top.replace(/\n$/, '');
   const parts = out.split('\0');
-  const map = new Map<string, string>();
-  for (let i = 0; i < parts.length; i++) {
-    if (parts[i].startsWith('R') || parts[i].startsWith('C')) {
-      if (parts[i].startsWith('R')) map.set(parts[i + 2], parts[i + 1]);
-      i += 2;
-    } else if (parts[i]) i++;
+  const olds: string[] = [];
+  for (let i = 0; i < parts.length - 1; i += 2) {
+    if (!/^[RC]/.test(parts[i])) continue;
+    const [from, to] = [parts[i + 1], parts[i + 2]];
+    if (parts[i][0] === 'R' && paths.some((p) => prefix + p === to)) olds.push(path.posix.relative(prefix, from));
+    i++;
   }
-  return map;
+  return olds;
 }
 
-export type BranchFile = { path: string; add: number; del: number };
-
-export function parseNumstat(out: string): BranchFile[] {
-  return out
-    .split('\n')
-    .filter(Boolean)
-    .map((l) => {
-      const [add, del, ...rest] = l.split('\t');
-      const p = rest
-        .join('\t')
-        .replace(/\{[^{}]* => ([^{}]*)\}/, '$1')
-        .replace(/^.* => /, '')
-        .replace(/\/\//g, '/');
-      return { path: p, add: Number(add) || 0, del: Number(del) || 0 };
-    });
+// Reads `git diff --numstat -z`: a rename has an empty path and its old and new paths as the next two fields.
+function parseNumstat(out: string) {
+  const files: { path: string; additions: number; deletions: number }[] = [];
+  const parts = out.split('\0');
+  for (let i = 0; i < parts.length - 1; i++) {
+    const [add, del, ...name] = parts[i].split('\t');
+    let file = name.join('\t');
+    if (!file) {
+      i += 2;
+      file = parts[i];
+    }
+    files.push({ path: file, additions: Number(add) || 0, deletions: Number(del) || 0 });
+  }
+  return files;
 }
 
 export const MAX_BRANCH_DIFF = 2_000_000;
@@ -208,9 +210,10 @@ export function mainCheckout(cwd: string) {
 
 const mergeBase = async (cwd: string, base: string, env?: Record<string, string>) =>
   (await safeGit(cwd, ['merge-base', base, 'HEAD'], undefined, env).catch(() => '')).trim();
-const PLAIN_DIFF = ['--no-ext-diff', '--no-textconv'];
+const PLAIN_DIFF = ['--no-ext-diff', '--no-textconv', '--relative'];
 
 // The files and patch from `since` to the working tree, or to the commits in `to`. A patch over MAX_BRANCH_DIFF is left out.
+// Names start at cwd, and files outside it are left out, as in the status.
 // With ws false, whitespace-only changes are left out (git diff -w).
 export async function diffSince(
   cwd: string,
@@ -221,11 +224,11 @@ export async function diffSince(
 ) {
   const flags = ws ? PLAIN_DIFF : [...PLAIN_DIFF, '-w'];
   const [numstat, diff] = await Promise.all([
-    safeGit(cwd, ['diff', '--numstat', ...flags, since, ...to], undefined, env),
-    safeGit(cwd, ['diff', ...flags, since, ...to], undefined, env),
+    safeGit(cwd, ['diff', '--numstat', '-z', ...flags, since, ...to], undefined, env),
+    safeGit(cwd, ['-c', 'core.quotePath=false', 'diff', ...flags, since, ...to], undefined, env),
   ]);
   return {
-    files: parseNumstat(numstat).map((f) => ({ path: f.path, additions: f.add, deletions: f.del })),
+    files: parseNumstat(numstat),
     diff: diff.length > MAX_BRANCH_DIFF ? '' : diff,
   };
 }

@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
 import { gitRoute, gitStatus, parseStatus } from './git.js';
+import { compareRefs } from './history/graph.js';
 
 const repo = mkdtempSync(path.join(os.tmpdir(), 'agentview-git-'));
 const sh = (...args: string[]) => execFileSync('git', args, { cwd: repo, env: gitEnv() });
@@ -86,6 +87,91 @@ describe('a file whose name reads as a pattern', () => {
     for (const f of ['[new].ts', 'n.ts']) writeFileSync(file(f), 'new\n');
     await route('discard', { paths: ['[new].ts'] });
     expect(lines()).toEqual([' M i.ts', '?? n.ts']);
+  });
+});
+
+describe('a chat in a subfolder', () => {
+  const top = mkdtempSync(path.join(os.tmpdir(), 'agentview-git-sub-'));
+  const sub = path.join(top, 'sub');
+  const run = (...args: string[]) => execFileSync('git', args, { cwd: top, env: gitEnv() }).toString();
+  const write = (name: string, text: string) => writeFileSync(path.join(top, name), text);
+  const lines = (word: string) => Array.from({ length: 20 }, (_, i) => `${word} ${i}\n`).join('');
+  const ask = (cwd: string, r: string, q = '', body: Record<string, unknown> | null = null) =>
+    gitRoute(cwd, r, new URLSearchParams(q), body) as Promise<{
+      files: { path: string; additions: number; deletions: number }[];
+      diff: string;
+    }>;
+  const names = (r: { files: { path: string }[] }) => r.files.map((f) => f.path).sort();
+  afterAll(() => rmSync(top, { recursive: true, force: true }));
+
+  run('init', '-q', '-b', 'main');
+  run('config', 'user.email', 't@t');
+  run('config', 'user.name', 't');
+  mkdirSync(sub);
+  write('top.ts', lines('top'));
+  write('sub/blå.ts', 'old\n');
+  write('sub/a.ts', lines('a'));
+  run('add', '.');
+  run('commit', '-q', '-m', 'init');
+  run('checkout', '-q', '-b', 'work');
+  write('top.ts', `${lines('top')}more\n`);
+  write('sub/blå.ts', 'new\n');
+  run('mv', 'sub/a.ts', 'sub/b.ts');
+  write('sub/b.ts', `${lines('a')}more\n`);
+  run('commit', '-q', '-am', 'work');
+
+  const inSub = [
+    { path: 'b.ts', additions: 1, deletions: 0 },
+    { path: 'blå.ts', additions: 1, deletions: 1 },
+  ];
+
+  it('gets the names of a branch and of two commits from its folder, as they are on disk', async () => {
+    const compare = await compareRefs(sub, new URLSearchParams('a=main&b=work'));
+    for (const r of [await ask(sub, 'branch', 'base=main'), compare]) {
+      expect(r.files).toEqual(inSub);
+      expect(r.diff).toContain('diff --git a/blå.ts b/blå.ts');
+      expect(r.diff).toContain('rename from a.ts\nrename to b.ts');
+      expect(r.diff).not.toContain('top.ts');
+    }
+  });
+
+  it('gets the names from the root in a chat there', async () => {
+    const r = await ask(top, 'branch', 'base=main');
+    expect(names(r)).toEqual(['sub/b.ts', 'sub/blå.ts', 'top.ts']);
+    expect(r.diff).toContain('diff --git a/sub/blå.ts b/sub/blå.ts');
+  });
+
+  it('gets the names of uncommitted work, and reverts by them', async () => {
+    write('top.ts', 'mine\n');
+    write('sub/blå.ts', 'mine\n');
+    write('sub/ny ø.ts', 'loose\n');
+    const r = await ask(sub, 'branch', 'scope=uncommitted');
+    expect(names(r)).toEqual(['blå.ts', 'ny ø.ts']);
+    expect(r.diff).toContain('diff --git a/blå.ts b/blå.ts');
+    await ask(sub, 'revert', '', { paths: names(r) });
+    expect(run('status', '--porcelain')).toBe(' M top.ts\n');
+    run('checkout', '-q', '.');
+  });
+
+  it('brings the old file back when a staged rename is reverted, also from outside the folder', async () => {
+    run('mv', 'sub/b.ts', 'sub/c.ts');
+    await ask(sub, 'revert', '', { paths: ['c.ts'] });
+    expect(run('status', '--porcelain')).toBe('');
+    run('mv', 'top.ts', 'sub/top.ts');
+    await ask(sub, 'revert', '', { paths: ['top.ts'] });
+    expect(run('status', '--porcelain')).toBe('');
+    run('mv', 'top.ts', 'moved.ts');
+    await ask(top, 'revert', '', { paths: ['moved.ts'] });
+    expect(run('status', '--porcelain')).toBe('');
+  });
+
+  it('reverts a file whose name starts like a pathspec rule', async () => {
+    write('sub/:b.ts', 'old\n');
+    run('--literal-pathspecs', 'add', 'sub/:b.ts');
+    run('commit', '-q', '-m', 'colon');
+    write('sub/:b.ts', 'mine\n');
+    await ask(sub, 'revert', '', { paths: [':b.ts'] });
+    expect(run('status', '--porcelain')).toBe('');
   });
 });
 
