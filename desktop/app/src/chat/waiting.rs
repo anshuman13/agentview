@@ -1,5 +1,6 @@
-// The messages the agent has not read yet, above the box: one line each, more than two as a count that opens. The phone
-// runs the same cases (`shared/fixtures/queue-strip.json`).
+// The messages the agent has not read yet, above the box: one line each, more than two as a count that opens. While they
+// wait for you, the first one shows under the count with its Send now. The phone runs the same cases
+// (`shared/fixtures/queue-strip.json`).
 use crate::theme::kit::Tip as _;
 use std::sync::LazyLock;
 
@@ -137,6 +138,8 @@ pub struct Waiting {
     messages: Vec<Message>,
     line: String,
     compacting: bool,
+    // They wait for you, not for the agent at work.
+    yours: bool,
     open: bool,
     // The message Remove was clicked on, until the server says whether the agent had read it.
     taking: Option<(String, String)>,
@@ -158,6 +161,7 @@ impl Waiting {
             messages: Vec::new(),
             line: String::new(),
             compacting: false,
+            yours: false,
             open: false,
             taking: None,
             _sub: sub,
@@ -183,13 +187,16 @@ impl Waiting {
         let session = &chats.session;
         let messages = waiting(&chats.events);
         let compacting = session.compacting == Some(true);
-        let line = line(messages.len(), &Held::of(session), compacting);
+        let held = Held::of(session);
+        let line = line(messages.len(), &held, compacting);
+        let yours = held == Held::Yes && session.running != Some(true);
         if let Some(text) = back {
             cx.emit(TakenBack(text));
         }
-        if messages != self.messages || line != self.line || compacting != self.compacting {
+        if messages != self.messages || line != self.line || (compacting, yours) != (self.compacting, self.yours) {
             self.open &= folds(messages.len());
-            (self.messages, self.line, self.compacting) = (messages, line, compacting);
+            (self.messages, self.line) = (messages, line);
+            (self.compacting, self.yours) = (compacting, yours);
             cx.notify();
         }
     }
@@ -227,10 +234,19 @@ impl Waiting {
         self.store.update(cx, |s, cx| s.send(msg, cx));
     }
 
+    // How many of the messages have their row.
+    fn shown(&self) -> usize {
+        match self.messages.len() {
+            n if self.open || !folds(n) => n,
+            _ => usize::from(self.yours),
+        }
+    }
+
     pub fn bridge_state(&self) -> Value {
         json!({
             "line": self.line,
             "open": self.open || !folds(self.messages.len()),
+            "shown": self.shown(),
             "messages": self.messages.iter().map(|m| &m.text).collect::<Vec<_>>(),
         })
     }
@@ -274,7 +290,6 @@ impl Render for Waiting {
         frames::drew("waiting", cx);
         let c = Theme::of(cx).c;
         let count = self.messages.len();
-        let open = self.open || !folds(count);
         let head = (count > 1).then(|| {
             let mark = kit::icon("history", px(14.), c.fg_muted).into_any_element();
             let head = super::above::head("waiting-head", mark).child(self.line.clone());
@@ -289,11 +304,8 @@ impl Render for Waiting {
                 head
             }
         });
-        let rows: Vec<Div> = if open {
-            self.messages.iter().map(|m| self.row(m, count == 1, &c, cx)).collect()
-        } else {
-            Vec::new()
-        };
+        let shown = self.messages.iter().take(self.shown());
+        let rows: Vec<Div> = shown.map(|m| self.row(m, count == 1, &c, cx)).collect();
         super::above::panel("waiting", window, &c).children(head).children(rows)
     }
 }

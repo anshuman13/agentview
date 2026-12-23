@@ -67,7 +67,8 @@ Redacted blocks arrive empty and Codex chats send none.
   list only ([runs.md](runs.md)). While the chat's own card shows, both lines are muted and leave out that it needs you.
   A click on a command shows its output, on a build or side chat opens it. The rules are shared with the phone (`shell-rows.json`, `build-rows.json`, `build-card.json`, `agent-rows.json`)
 - **Waiting messages** (`waiting.rs`, `queue-strip.json`): under the running line, one line each with Remove and Send now (icons with a tooltip);
-  more than two are a count that opens. The line says what they wait for: the agent's next step, Send now, or the time a
+  more than two are a count that opens. After a stop, while they wait for you, the first one shows under the count with
+  its buttons. The line says what they wait for: the agent's next step, Send now, or the time a
   usage limit resets. Remove puts the text back in the box, in front of anything typed, so it is also how you edit. In
   an empty box ↑ takes the last one back and ⌘Enter sends the first one now; the box's hint says so while one waits. One
   the agent had read by then stays in the chat and says "Already read"
