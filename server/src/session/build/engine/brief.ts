@@ -4,6 +4,7 @@ import { TESTING, notesPath } from '../../../../../shared/build/build.js';
 import { linkedParts, taskPart } from '../../../../../shared/build/taskPart.js';
 import { onDisk } from '../../../workspace/mekk.js';
 import type { EngineBuild } from './runner.js';
+import { lacksPackages, treeOf } from './trees.js';
 import type { ResumeWhy } from './types.js';
 
 const textOf = (file: string) => readFile(file, 'utf8').catch(() => '');
@@ -27,9 +28,19 @@ async function writePart(b: EngineBuild, n: number) {
   return out;
 }
 
+async function place(b: EngineBuild, n: number) {
+  const tree = treeOf(b, n);
+  if (!tree) return '';
+  const install = (await lacksPackages(tree))
+    ? ' Its packages are not installed yet: install them first, in the background and with a time limit.'
+    : '';
+  return ` You work in a git worktree of your own, ${tree.dir}, on the branch ${tree.branch}. Stay on that branch.${install} Other tasks run at the same time, and the build merges and checks your commits itself. Never write to ${b.cwd} or change its branch, and merge only a commit that the build names.`;
+}
+
 export async function taskBrief(b: EngineBuild, n: number) {
   const part = await writePart(b, n);
-  return `Task ${n} of ${b.build.tasks.length} of a build. Read ${part}, which holds what this task needs from the spec and the notes. If something is missing there, search ${b.spec} and ${notesPath(b.spec)} for it by name; do not read them whole. Do only this task: make the change, test it, and commit without pushing. ${TESTING} Give every command that can hang (network, scripts, SDK queries) a time limit of 2 minutes or less. Do not edit the spec or its notes: the build ticks the task and writes your summary there. Take as many turns as you need. When the work is committed, call task_done. If you need a decision from the user or cannot go on, call task_blocked. Only these two calls end the task, and only you make them, never a helper.`;
+  const spec = treeOf(b, n) ? specFile(b) : b.spec;
+  return `Task ${n} of ${b.build.tasks.length} of a build. Read ${part}, which holds what this task needs from the spec and the notes. If something is missing there, search ${spec} and ${notesPath(spec)} for it by name; do not read them whole.${await place(b, n)} Do only this task: make the change, test it, and commit without pushing. ${TESTING} Give every command that can hang (network, scripts, SDK queries) a time limit of 2 minutes or less. Do not edit the spec or its notes: the build ticks the task and writes your summary there. Take as many turns as you need. When the work is committed, call task_done. If you need a decision from the user or cannot go on, call task_blocked. Only these two calls end the task, and only you make them, never a helper.`;
 }
 
 const CUT: Partial<Record<ResumeWhy, string>> = {

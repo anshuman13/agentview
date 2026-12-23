@@ -133,6 +133,26 @@ describe('picking tasks', () => {
     expect(p.last('merge')?.task).toBe(1);
   });
 
+  it('starts no more tasks than the usage limits leave room for', () => {
+    let b = newBuild(
+      [
+        { text: '1', files: ['a'] },
+        { text: '2', files: ['b'] },
+        { text: '3', files: ['c'] },
+      ],
+      3,
+    );
+    const starts = (e: BuildEvent) => {
+      const out = step(b, e);
+      b = out.build;
+      return out.commands.filter((c) => c.kind === 'start').length;
+    };
+    expect(starts({ kind: 'begin', at: 1, room: 1 })).toBe(1);
+    expect(starts({ kind: 'time', at: 2, room: 2 })).toBe(1);
+    expect(starts({ kind: 'time', at: 3, room: 1 })).toBe(0);
+    expect(starts({ kind: 'time', at: 4, room: 5 })).toBe(1);
+  });
+
   it('refuses a second live agent for a task', () => {
     const p = new Play([['a.ts']]);
     const out = p.send({ kind: 'agent_started', task: 1, try: 1, session: 'other' });

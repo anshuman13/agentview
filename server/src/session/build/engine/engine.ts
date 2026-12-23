@@ -2,7 +2,7 @@ import { hhmm, RETRY_MINUTES } from '../../../../../shared/build/build.js';
 import { plural } from '../../../../../shared/util.js';
 import { agentGone, block, endTry, fresh, liveTry, note, owe, stopAgent, taskOf, type Draft } from './draft.js';
 import { schedule } from './schedule.js';
-import type { Build, BuildEvent, Command, EngineTask } from './types.js';
+import type { Build, BuildEvent, Command, EngineTask, Needs } from './types.js';
 
 // A task whose merge or check failed this many times needs you.
 const MAX_FAILS = 3;
@@ -28,9 +28,14 @@ const newTask = (n: number, text: string, files: string[]): EngineTask => ({
 });
 
 // A task keeps its place in the spec, so one that is already ticked or set aside there is passed as over.
-export const newBuild = (tasks: { text: string; files: string[]; over?: boolean }[], atOnce: number): Build => ({
+export const newBuild = (
+  tasks: { text: string; files: string[]; over?: boolean }[],
+  atOnce: number,
+  check?: string,
+): Build => ({
   status: 'running',
   atOnce,
+  check: { command: check, line: check },
   tasks: tasks.map((t, i) => ({ ...newTask(i + 1, t.text, t.files), ...(t.over && { step: 'done' as const }) })),
   queue: [],
   says: 0,
@@ -41,6 +46,7 @@ export const newBuild = (tasks: { text: string; files: string[]; over?: boolean 
 // The runner saves the state before it carries out a command.
 export function step(build: Build, event: BuildEvent): { build: Build; commands: Command[] } {
   const d: Draft = { b: structuredClone(build), at: event.at, commands: [] };
+  if (event.room !== undefined) d.b.room = event.room;
   (on[event.kind] as (d: Draft, e: BuildEvent) => void)(d, event);
   schedule(d);
   return { build: d.b, commands: d.commands };
@@ -60,13 +66,37 @@ function sendBack(d: Draft, t: EngineTask) {
   t.nudged = false;
 }
 
-function failed(d: Draft, t: EngineTask, what: string, detail: string) {
-  t.fails++;
-  const text = `${what}: ${detail}`;
+// Only the first line goes in the history; the agent also gets the output below it.
+function failed(d: Draft, t: EngineTask, what: string, e: { detail: string; yours?: boolean }) {
+  const text = `${what}: ${e.detail}`;
+  const [first] = text.split('\n');
   sendBack(d, t);
-  if (t.fails >= MAX_FAILS) return block(d, t, { text: `${text} (${t.fails} times)` });
+  if (e.yours) {
+    owe(
+      d,
+      t,
+      'engine',
+      `Not merged yet. ${text}\nThe user has answered. When nothing is left to do, call task_done again.`,
+    );
+    return block(d, t, { text: first });
+  }
+  t.fails++;
   owe(d, t, 'engine', `${text}\nFix it, commit, and call task_done again.`);
-  note(d, `Sent task ${t.n} back to its agent`, text, t.n);
+  if (t.fails >= MAX_FAILS) return block(d, t, { text: `${first} (${t.fails} times)` });
+  note(d, `Sent task ${t.n} back to its agent`, first, t.n);
+}
+
+const named = (command?: string) => (command ? `\`${command}\`` : 'no check');
+
+function changedCheck(b: Build, line?: string): Needs {
+  return {
+    text: "The build's check command has changed. Which one may it run?",
+    example: `You approved ${named(b.check.command)}, and the spec now says ${named(line)}.`,
+    answers: [
+      { text: 'The new one', result: `After each merge the build runs ${named(line)}` },
+      { text: 'The approved one', result: `After each merge the build still runs ${named(b.check.command)}` },
+    ],
+  };
 }
 
 // The result the lane waits for. Anything else is late or doubled.
@@ -189,17 +219,40 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
   merge_result(d, e) {
     const t = inLane(d, e.task, 'merge');
     if (!t) return;
-    if (!e.ok) return failed(d, t, 'The merge failed', e.detail);
+    if (!e.ok) return failed(d, t, 'The merge failed', e);
     d.b.lane = { task: t.n, step: 'check', sent: false };
   },
 
   check_result(d, e) {
     const t = inLane(d, e.task, 'check');
     if (!t) return;
-    if (!e.ok) return failed(d, t, 'The check failed', e.detail);
+    if (!e.ok) return failed(d, t, 'The check failed', e);
     note(d, `Merged task ${t.n}`, e.detail, t.n);
     if (t.owed.length) return sendBack(d, t);
     d.b.lane = { task: t.n, step: 'save', sent: false };
+  },
+
+  check_changed(d, e) {
+    const t = inLane(d, e.task, 'merge') ?? inLane(d, e.task, 'check');
+    if (!t || d.b.ask) return;
+    const needs = changedCheck(d.b, e.line);
+    d.b.ask = { task: t.n, line: e.line, needs };
+    note(d, 'The check command needs your approval', needs.example ?? '', t.n);
+    d.commands.push({ kind: 'needs_you', task: t.n, needs });
+  },
+
+  check_answer(d, e) {
+    const { ask, lane } = d.b;
+    if (!ask || !lane || ask.line !== e.line)
+      return note(d, 'Left out an answer about the check command', 'That question is no longer open');
+    d.b.check = { command: e.run ? e.line : d.b.check.command, line: e.line };
+    d.b.ask = undefined;
+    lane.sent = false;
+    note(d, `Approved ${named(d.b.check.command)}`, 'You answered it');
+  },
+
+  left_in(d, e) {
+    note(d, `Task ${e.task} is still on the build's branch, unchecked`, e.why, e.task);
   },
 
   saved(d, e) {
@@ -224,6 +277,7 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     }
     if (d.b.status === 'stopped' || d.b.status === 'done') return;
     if (d.b.lane) d.b.lane.sent = false;
+    d.b.ask = undefined;
     d.b.wake = undefined;
     note(d, 'Went on from the saved state', 'Mekk restarted');
   },
@@ -255,7 +309,7 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     if (d.b.status === 'stopped' || d.b.status === 'done') return;
     d.b.status = 'stopped';
     d.b.queue = [];
-    d.b.lane = d.b.wake = undefined;
+    d.b.lane = d.b.wake = d.b.ask = undefined;
     for (const t of d.b.tasks) {
       stopAgent(d, t);
       endTry(d, t, 'stopped');

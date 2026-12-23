@@ -4,11 +4,12 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { waitFor } from '../../../../../testing.js';
-import type { AgentDriver, AgentHost, TaskLink } from '../../../agent/types.js';
+import type { AgentHost } from '../../../agent/types.js';
 import { AgentSession } from '../../session.js';
 import { newBuild } from './engine.js';
 import { BuildRunner, type EngineBuild, type RunnerDeps } from './runner.js';
 import { SessionLost } from './taskAgent.js';
+import { Agent, fakeDriver } from './testAgent.js';
 
 const SPEC = '.mekk/specs/demo.md';
 let root: string;
@@ -26,94 +27,20 @@ const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encodi
 const file = (name: string) => readFileSync(path.join(root, name), 'utf8');
 const onDisk = () => JSON.parse(readFileSync(saved, 'utf8')) as EngineBuild;
 
-class Agent {
-  constructor(
-    private host: AgentHost,
-    readonly session: string,
-  ) {}
-
-  private get link() {
-    return this.host.task as TaskLink;
-  }
-
-  commit(name: string) {
-    writeFileSync(path.join(root, name), name);
-    git('add', name);
-    git('commit', '-q', '-m', `Add ${name}`);
-  }
-  works = () =>
-    this.host.pushEvent({
-      id: crypto.randomUUID(),
-      kind: 'assistant',
-      text: 'Working',
-      streaming: false,
-      at: Date.now(),
-    });
-  done = () => this.link.done({ summary: `Did it in ${this.session}`, works: 'You can see it' });
-  blocked = () =>
-    this.link.blocked({
-      question: 'Which colour?',
-      answers: [
-        { text: 'Red', result: 'It stands out' },
-        { text: 'Grey', result: 'It is calm' },
-      ],
-    });
-  ends = (failed?: { text: string; passing?: string }) =>
-    this.host.turnResult({
-      id: crypto.randomUUID(),
-      ok: !failed,
-      isError: Boolean(failed),
-      text: failed?.text ?? 'ok',
-      passing: failed?.passing,
-    });
-  async doTask() {
-    this.works();
-    this.commit(`${this.session}.txt`);
-    await this.done();
-    this.ends();
-  }
-}
-
-function fakeDriver(host: AgentHost, session: string) {
-  const agent = new Agent(host, session);
-  return {
-    provider: 'claude',
-    account: 'main',
-    capabilities: {},
-    instructionFiles: [],
-    unattended: false,
-    attached: true,
-    accounts: () => [],
-    limitHit: () => null,
-    start: () => undefined,
-    send(text: string) {
-      prompts.push({ session, text });
-      setImmediate(() => {
-        host.setSession({ sessionId: session });
-        void (script.shift() ?? ((a) => a.doTask()))(agent, text);
-      });
-    },
-    interrupt: async () => agent.ends(),
-    dropInput: () => 0,
-    loadHistory: async () => null,
-    settled: () => undefined,
-    watchHistory: () => undefined,
-    kill: () => undefined,
-    close: () => undefined,
-  } as unknown as AgentDriver;
-}
-
 const deps: RunnerDeps = {
   write: (b) => writeFileSync(saved, JSON.stringify(b)),
-  async open(b, _task, link, resume) {
+  async open(_b, _task, cwd, link, resume) {
     if (resume && gone.has(resume)) throw new SessionLost('Its saved session is gone');
-    const s = new AgentSession(b.cwd, (h) => fakeDriver(h, resume ?? `s${++sessions}`), resume ?? null, link);
+    const agent = (h: AgentHost) => new Agent(h, resume ?? `s${++sessions}`, cwd);
+    const s = new AgentSession(cwd, (h) => fakeDriver(agent(h), given), resume ?? null, link);
     open.add(s);
     return s;
   },
   closed: (s) => void open.delete(s),
-  merge: async () => ({ ok: true, detail: '' }),
-  check: async () => ({ ok: true, detail: '' }),
+};
+const given = (a: Agent, text: string) => {
+  prompts.push({ session: a.session, text });
+  return () => (script.shift() ?? ((x) => x.doTask()))(a, text);
 };
 
 const start = (tasks = ['One', 'Two', 'Three']) => {
@@ -265,7 +192,7 @@ test('a usage limit ends the agent and resumes it after the reset', async () => 
   vi.useFakeTimers({ now: Date.now() });
   const reset = Date.now() + 5 * 60_000;
   script.push((a) => {
-    (a as unknown as { host: AgentHost }).host.limit(reset);
+    a.host.limit(reset);
     a.ends({ text: 'limit' });
   });
   start(['One']);

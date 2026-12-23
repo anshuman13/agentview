@@ -1,14 +1,17 @@
 import type { Account, AgentRuntime, Effort, Provider } from '../../../../../shared/protocol.js';
-import { errText } from '../../../../../shared/util.js';
 import { log } from '../../../log.js';
 import type { TaskLink } from '../../../agent/types.js';
 import type { AgentSession } from '../../session.js';
 import { after } from '../../wakeups.js';
-import { headOf, since } from '../proof.js';
+import { looseIn } from '../../../workspace/worktrees.js';
+import { tidyTasks } from '../tidy.js';
 import { resumeBrief, taskBrief } from './brief.js';
 import { step } from './engine.js';
+import { LaneWork } from './lane.js';
+import type { Merged } from './merge.js';
 import { saveTask } from './record.js';
 import { TaskAgent, type Sent } from './taskAgent.js';
+import { checkedHead, commitsOf, folderOf, needsTree, newTree, setUp, treeOf, type Tree } from './trees.js';
 import type { Build, BuildEvent, Command, Say } from './types.js';
 
 export type EngineBuild = {
@@ -21,19 +24,26 @@ export type EngineBuild = {
   account?: Account;
   model?: string;
   effort?: Effort;
+  // The branch it builds on: nothing is merged while the folder is on another one. Empty without a branch.
+  branch?: string;
+  // The helpers you set for it.
+  helpers?: number;
   // The commit each task started from, so its own can be told apart. Empty where there is none.
   bases: Record<number, string>;
+  // The worktree of each task that has one. A task without one works in the build's own folder.
+  trees?: Record<number, Tree>;
+  // The last merge.
+  merged?: Merged;
   build: Build;
 };
 
-type Result = { ok: boolean; detail: string };
-
 export type RunnerDeps = {
   write(b: EngineBuild): void;
-  open(b: EngineBuild, task: number, link: TaskLink, resume?: string): Promise<AgentSession>;
+  open(b: EngineBuild, task: number, cwd: string, link: TaskLink, resume?: string): Promise<AgentSession>;
   closed(s: AgentSession): void;
-  merge(b: EngineBuild, task: number): Promise<Result>;
-  check(b: EngineBuild, task: number): Promise<Result>;
+  // How many tasks the usage limits leave room for.
+  room?(b: EngineBuild): number | undefined;
+  checkMs?: number;
 };
 
 const RETRY_MS = 10_000;
@@ -45,12 +55,17 @@ export class BuildRunner {
   private events: BuildEvent[] = [];
   private stepping = false;
   private closed = false;
+  private lane: LaneWork;
+  // Worktrees are made and removed one at a time.
+  private trees: Promise<unknown> = Promise.resolve();
   private timers: { wake?: NodeJS.Timeout; retry?: NodeJS.Timeout } = {};
 
   constructor(
     private saved: EngineBuild,
     private deps: RunnerDeps,
-  ) {}
+  ) {
+    this.lane = new LaneWork({ build: () => this.saved, save: (patch) => this.save(patch), checkMs: deps.checkMs });
+  }
 
   get state() {
     return this.saved.build;
@@ -59,7 +74,7 @@ export class BuildRunner {
   // An event a command leads to waits until the other commands of the same step have run.
   send(e: Sent) {
     if (this.closed) return;
-    this.events.push({ ...e, at: Date.now() } as BuildEvent);
+    this.events.push({ ...e, at: Date.now(), room: this.deps.room?.(this.saved) } as BuildEvent);
     this.play();
   }
 
@@ -67,6 +82,7 @@ export class BuildRunner {
     this.closed = true;
     clearTimeout(this.timers.wake);
     clearTimeout(this.timers.retry);
+    this.lane.stop();
     for (const a of this.agents.values()) a.abandon();
     this.agents.clear();
   }
@@ -91,6 +107,8 @@ export class BuildRunner {
     if (next) this.save({ build: next.build });
     this.events.shift();
     for (const c of next?.commands ?? []) this.obey(c);
+    if (e.kind === 'stop') this.lane.stop();
+    if (['stop', 'restart', 'saved', 'agent_ended'].includes(e.kind)) this.tidy();
   }
 
   // An event the engine cannot take is dropped, so it does not hold up the ones after it.
@@ -104,6 +122,7 @@ export class BuildRunner {
   }
 
   private save(patch: Partial<EngineBuild>) {
+    if (this.closed) throw new Error('The host is ending');
     const next = { ...this.saved, ...patch };
     this.deps.write(next);
     this.saved = next;
@@ -114,15 +133,14 @@ export class BuildRunner {
       case 'start':
         return this.launch(c, () => this.brief(c.task));
       case 'resume':
-        return this.launch(c, async () => resumeBrief(c.why, c.say.length > 0), c.session);
+        return this.launch(c, () => this.goOn(c), c.session);
       case 'say':
         return this.agents.get(c.task)?.tell(c.say);
       case 'stop':
         return this.stop(c);
       case 'merge':
-        return this.result('merge_result', c.task, this.deps.merge(this.saved, c.task));
       case 'check':
-        return this.result('check_result', c.task, this.deps.check(this.saved, c.task));
+        return void this.lane.run(c.kind, c.task).then((r) => r && this.send(r));
       case 'save':
         return void this.record(c);
       case 'wait':
@@ -136,10 +154,11 @@ export class BuildRunner {
       task: c.task,
       try: c.try,
       session,
-      open: (link) => this.deps.open(this.saved, c.task, link, session),
+      open: (link) => this.deps.open(this.saved, c.task, folderOf(this.saved, c.task), link, session),
       closed: (s) => this.deps.closed(s),
       report: (e) => this.report(agent, e),
-      commits: () => this.commits(c.task),
+      commits: () => commitsOf(this.saved, c.task),
+      loose: () => this.loose(c.task),
     });
     this.agents.set(c.task, agent);
     void agent.begin(text, c.say);
@@ -157,23 +176,64 @@ export class BuildRunner {
   }
 
   private async brief(task: number) {
-    // A later try keeps the first one's base: its commits are the task's too.
+    // A later try keeps the first one's base and folder: its commits are the task's too.
     if (this.saved.bases[task] === undefined) {
-      const head = await headOf(this.saved.cwd);
-      this.save({ bases: { ...this.saved.bases, [task]: head } });
+      const base = await checkedHead(() => this.saved);
+      const tree = base && needsTree(this.saved, task) ? await newTree(this.saved, task) : undefined;
+      this.save({
+        bases: { ...this.saved.bases, [task]: base },
+        ...(tree && { trees: { ...this.saved.trees, [task]: tree } }),
+      });
     }
+    await this.readyFolder(task);
     return taskBrief(this.saved, task);
   }
 
-  private async commits(task: number) {
-    const base = this.saved.bases[task];
-    return base ? (await since(this.saved.cwd, base)).map((c) => c.hash) : null;
+  private async goOn(c: Extract<Command, { kind: 'resume' }>) {
+    await this.readyFolder(c.task);
+    return resumeBrief(c.why, c.say.length > 0);
   }
 
-  private result(kind: 'merge_result' | 'check_result', task: number, work: Promise<Result>) {
-    void work
-      .catch((err): Result => ({ ok: false, detail: errText(err) }))
-      .then((r) => this.send({ kind, task, ...r }));
+  // Makes the task's worktree, or puts it back when its folder is gone.
+  private readyFolder(task: number) {
+    return this.inTrees(async () => {
+      const tree = treeOf(this.saved, task);
+      if (!tree) return;
+      await setUp(this.saved, tree, this.saved.bases[task]);
+      if (!tree.ready) this.setTree(task, { ...tree, ready: true });
+    });
+  }
+
+  private setTree(task: number, tree: Tree | undefined) {
+    const { [task]: _, ...rest } = this.saved.trees ?? {};
+    this.save({ trees: tree ? { ...rest, [task]: tree } : rest });
+  }
+
+  private inTrees(work: () => Promise<void>) {
+    const next = this.trees.then(work);
+    this.trees = next.catch(() => undefined);
+    return next;
+  }
+
+  private async loose(task: number) {
+    const tree = treeOf(this.saved, task);
+    return tree ? (await looseIn(tree.dir)).files : [];
+  }
+
+  // Removes the worktrees of tasks that are over, once their agent has gone. In a stopped build an unchecked merge goes out
+  // first: until then its commits only look merged.
+  private tidy() {
+    void this.inTrees(async () => {
+      if (this.closed) return;
+      const stopped = this.state.status === 'stopped';
+      const before = this.saved.merged?.task;
+      const why = stopped && (await this.lane.clean());
+      const task = this.saved.merged?.task ?? before;
+      if (why && task) return this.send({ kind: 'left_in', task, why });
+      const over = this.state.tasks.filter((t) => stopped || t.step === 'done');
+      const idle = over.filter((t) => t.agent === 'off' && !this.agents.has(t.n));
+      for (const n of await tidyTasks(this.saved, idle)) this.setTree(n, undefined);
+    }).catch((err) => log('build', `could not tidy build ${this.saved.id}`, err));
   }
 
   private async record(c: Extract<Command, { kind: 'save' }>) {

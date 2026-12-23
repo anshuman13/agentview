@@ -1,5 +1,5 @@
-import { existsSync } from 'node:fs';
-import { readFile, readdir, stat } from 'node:fs/promises';
+import { existsSync, realpathSync } from 'node:fs';
+import { mkdir, readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { listAll } from '../agent/allChats.js';
 import { STALE_MS, type Repo, type RepoKind, type Worktree } from '../../../shared/protocol.js';
@@ -334,6 +334,86 @@ export async function removeMergedHelper(cwd: string, w: { path: string; branch:
   } catch {
     return false;
   }
+}
+
+export type TaskTree = {
+  dir: string;
+  branch: string;
+  // The build's folder inside the worktree.
+  cwd: string;
+};
+
+// Where a build's task gets its worktree: a hidden folder beside the repo, as makeWorktree uses without Paseo.
+export async function taskTree(cwd: string, name: string): Promise<TaskTree> {
+  const repo = await mainCheckout(cwd);
+  const prefix = (await safeGit(cwd, ['rev-parse', '--show-prefix'])).replace(/\n$/, '');
+  const dir = path.join(realpathSync(path.dirname(repo)), '.tries', `${path.basename(repo)}-${name}`);
+  return { dir, branch: `mekk/${name}`, cwd: path.join(dir, prefix) };
+}
+
+const isCommit = (cwd: string, ref: string) =>
+  safeGit(cwd, ['rev-parse', '--verify', '-q', `${ref}^{commit}`]).then(
+    () => true,
+    () => false,
+  );
+
+// Adds a task's worktree at `base`, or puts back one whose folder is gone at its branch.
+export async function addTaskTree(cwd: string, tree: TaskTree, base: string) {
+  const old = await isCommit(cwd, `refs/heads/${tree.branch}`);
+  const at = old ? [tree.dir, tree.branch] : ['--no-track', '-b', tree.branch, tree.dir, base];
+  await safeGit(cwd, ['worktree', 'add', '-q', ...(old ? ['-f'] : []), ...at]);
+  await mkdir(tree.cwd, { recursive: true });
+}
+
+const sameFile = async (a: string, b: string) => {
+  const [x, y] = await Promise.all([a, b].map((f) => readFile(f).catch(() => null)));
+  return Boolean(x && y?.equals(x));
+};
+
+// What is not committed in a task's worktree. A copy of an untracked file from the checkout, which readyTree makes, is
+// left out: `copies` says whether there are any.
+export async function looseIn(dir: string) {
+  const repo = await mainCheckout(dir);
+  const parts = (await safeGit(dir, ['status', '--porcelain', '-z', '-uall'])).split('\0').filter(Boolean);
+  const files: string[] = [];
+  let copies = false;
+  for (let i = 0; i < parts.length; i++) {
+    const file = parts[i].slice(3);
+    const there = path.join(repo, file);
+    const copy =
+      parts[i].startsWith('??') &&
+      (/^\.(mekk|agentview)\//.test(file) ? existsSync(there) : await sameFile(there, path.join(dir, file)));
+    if (copy) copies = true;
+    else files.push(file);
+    // A rename's old path is the next part.
+    if (/^[RC]/.test(parts[i])) i++;
+  }
+  return { files, copies };
+}
+
+// Removes a task's worktree and branch once all of it is on the branch of the build's folder. False when something in it
+// is not, and it then stays.
+export async function removeTaskTree(cwd: string, tree: TaskTree) {
+  const merged = (ref: string) =>
+    safeGit(cwd, ['merge-base', '--is-ancestor', ref, 'HEAD']).then(
+      () => true,
+      () => false,
+    );
+  if (existsSync(tree.dir)) {
+    const tip = (await safeGit(tree.dir, ['rev-parse', 'HEAD'])).trim();
+    if (!(await merged(tip))) return false;
+    const { files, copies } = await looseIn(tree.dir);
+    if (files.length) return false;
+    await safeGit(cwd, ['worktree', 'remove', ...(copies ? ['--force'] : []), tree.dir]);
+  } else
+    await safeGit(cwd, ['worktree', 'remove', '--force', tree.dir]).catch(() => {
+      /* git may have dropped its record already */
+    });
+  const ref = `refs/heads/${tree.branch}`;
+  if (!(await isCommit(cwd, ref))) return true;
+  if (!(await merged(ref))) return false;
+  await safeGit(cwd, ['branch', '-q', '-D', tree.branch]);
+  return true;
 }
 
 async function paseoProjects() {

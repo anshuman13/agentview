@@ -137,3 +137,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **The build engine is one function without side effects.** `server/src/session/build/engine/` takes the saved state and an event and gives the new state and commands. It reads no transcript and holds no timers, so each failure is a short test and a restart goes on from the state on disk. Only its `start` command sends a task's brief. Nothing runs it yet (23 Dec 2026).
 
 **The spec of a build on the engine is made from its plan.** The agent sends one plan and the server writes the spec, so a changed part or choice cannot miss it. A spec edited by hand ends the approval, because Build all approves exactly what you saw, the check command included (23 Dec 2026).
+
+**The build engine merges tasks with merge commits.** A picked or rebased commit gets a new hash, so the notes would name commits that are not on the branch, and a merge that runs again after a restart could not tell that it is done. With a merge, git itself says what is in, and a worktree is removed only when all of it is (23 Dec 2026).

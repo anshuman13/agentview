@@ -58,6 +58,14 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
   keeps them out of the chat list. Only they have the tools `task_done` and `task_blocked` (`agent/tools/task.ts`).
 - The plan of such a build is data (`shared/build/plan/`, `session/build/plan/`): the chat's agent writes it with `write_plan`, and the server makes the spec from it
   ([features/runs.md](features/runs.md#plan-of-a-build-on-the-engine)).
+- With more than one task at once (`helpers`, fewer when the usage limits leave no room), each task works in a git worktree of its own
+  in `.tries` beside the repo, on a branch `mekk/<spec>-<build>-task-<n>` (`trees.ts`). `lane.ts` merges one task at a time into the build's
+  folder and runs the check command there, for at most 30 minutes. The merge commit is made in git's store and the checkout only moves
+  to it, so uncommitted changes stay as they are. When one is in the way, the task needs you. A failed check's merge is taken out of the branch
+  before its agent hears of it. `merged` in the build's file says what is on the branch without a passed check, so a restart or a stop goes on from there.
+- Only the check command approved at the start runs (`check` in the state). When the spec's line changes, the merge waits for a `check_answer`.
+- A single task at a time works in the build's folder itself, so its commits stay on the branch when its check fails. Another task
+  gets a worktree while that one waits for you. A worktree goes once its commits are on the branch and it has no uncommitted files (`tidy.ts`).
 - A task's session is resumed by its id, with one line on what cut it off. A session that cannot be resumed gives a new try with the brief:
   Claude ends with `startup_failure_reason: resume_target_not_found`, Codex answers `no rollout found for thread id`, and OpenRouter has no
   journal. An OpenRouter task goes on after a tool that was cut off, where a chat asks for a review first.

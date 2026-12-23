@@ -88,8 +88,9 @@ const startedAgain = (t: EngineTask) =>
 function fill(d: Draft) {
   const open = d.b.tasks.filter((t) => t.step === 'open' && t.agent !== 'stopping');
   const unstarted = d.b.status === 'pausing' ? [] : open.filter((t) => !liveTry(t));
+  const places = Math.min(d.b.atOnce, d.b.room ?? d.b.atOnce);
   for (const t of [...open.filter(liveTry), ...unstarted]) {
-    if (d.b.tasks.filter(underway).length >= d.b.atOnce) return;
+    if (d.b.tasks.filter(underway).length >= places) return;
     const why = clash(d, t);
     if (why) {
       if (why !== t.held) note(d, `Task ${t.n} waits`, why, t.n);

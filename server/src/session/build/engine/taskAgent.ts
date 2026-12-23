@@ -20,6 +20,8 @@ const NEAR_LIMIT_PCT = 95;
 
 const NOT_COMMITTED =
   'Not done yet: this task has no commit. Commit your work and call task_done again. If the task needed no commit, say why in no_commit.';
+const notCommitted = (files: string[]) =>
+  `Not done yet: your worktree has files that are not committed: ${files.slice(0, 10).join(', ')}. Commit them, or remove what does not belong to the task, and call task_done again.`;
 const RECORDED = 'Recorded. The build merges and checks it. End your turn now.';
 const ASKED = 'The user has the question. End your turn now: the answer comes as a message here.';
 
@@ -35,6 +37,8 @@ type Options = {
   report(e: Sent): void;
   // The task's commits so far; null where there is nothing to commit to.
   commits(): Promise<string[] | null>;
+  // What is not committed in the task's own worktree.
+  loose(): Promise<string[]>;
 };
 
 // The agent process of one try: turns what its session does into events for the engine, each end once.
@@ -144,6 +148,8 @@ export class TaskAgent {
 
   private readonly link: TaskLink = {
     done: async ({ summary, works, noCommit }) => {
+      const loose = await this.o.loose();
+      if (loose.length) return notCommitted(loose);
       const commits = await this.o.commits();
       if (commits && !commits.length && !noCommit) return NOT_COMMITTED;
       this.finished = true;

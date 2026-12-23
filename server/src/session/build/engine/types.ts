@@ -43,11 +43,20 @@ export type EngineTask = {
 
 export type Lane = { task: number; step: 'merge' | 'check' | 'save'; sent: boolean };
 
+// The spec's check command. command: the one you approved, the only one that runs. line: what the spec said when you did,
+// so a change to it asks again.
+export type Check = { command?: string; line?: string };
+
 export type Decision = { at: number; task?: number; did: string; why: string };
 
 export type Build = {
   status: 'running' | 'pausing' | 'paused' | 'stopped' | 'done';
   atOnce: number;
+  // How many the usage limits leave room for, at the last event.
+  room?: number;
+  check: Check;
+  // The spec names another check command than the one you approved, and the lane waits for your answer.
+  ask?: { task: number; line?: string; needs: Needs };
   tasks: EngineTask[];
   // Tasks that are ready, in the order they are merged.
   queue: number[];
@@ -65,7 +74,8 @@ export type Build = {
 
 type FromAgent = { task: number; try: number };
 
-export type BuildEvent = { at: number } & (
+// room: how many tasks the usage limits leave room for now.
+export type BuildEvent = { at: number; room?: number } & (
   | { kind: 'begin' }
   | ({ kind: 'agent_started'; session: string } & FromAgent)
   // The agent took in a message from a start, resume or say command.
@@ -82,9 +92,16 @@ export type BuildEvent = { at: number } & (
   | ({ kind: 'silence' } & FromAgent)
   // With a task, its turn was cut off there and its process is gone. Without one, the limit is close.
   | ({ kind: 'limit'; until: number } & Partial<FromAgent>)
-  | { kind: 'merge_result'; task: number; ok: boolean; detail: string }
+  // yours: only you can solve it, such as your own uncommitted changes that are in the way.
+  | { kind: 'merge_result'; task: number; ok: boolean; detail: string; yours?: boolean }
   // A failed check has been taken out of the build's branch again before this is sent.
-  | { kind: 'check_result'; task: number; ok: boolean; detail: string }
+  | { kind: 'check_result'; task: number; ok: boolean; detail: string; yours?: boolean }
+  // The spec's check command is not the approved one any more, so nothing was merged or checked.
+  | { kind: 'check_changed'; task: number; line?: string }
+  // Your answer to that. line: the command you were asked about. run: use it, or else keep the approved one.
+  | { kind: 'check_answer'; line?: string; run: boolean }
+  // A stopped build could not take an unchecked merge out of its branch.
+  | { kind: 'left_in'; task: number; why: string }
   | { kind: 'saved'; task: number }
   | { kind: 'time' }
   // The server started again, so no agent process is left.
