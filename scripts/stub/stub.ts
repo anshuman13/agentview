@@ -16,6 +16,7 @@
 // POST /stub/get?path=/api/... answers that path with the body, as JSON, from then on.
 // The code folder is project.ts: saves, new files, renames and deletes stay until the stub stops. POST /stub/file with
 // `changed` adds a line to the file last read or saved, or to ?path, as another program would, so the next save gets 409.
+// Terminals are term.ts, with a made-up shell: type `help` in one. POST /stub/term with `gone` ends the newest session, or ?id.
 // POST /stub/fail?path=/api/...&status=500 refuses that path with the body as the error text, for every method or only
 // for &method=POST; a path ending in * refuses all that start so. DELETE /stub/fail clears them all, or one with ?path.
 // POST /api/signin gives a sign-in that waits: Codex shows a code to type, any other login takes a pasted one. The code
@@ -46,6 +47,7 @@ import { boardInfo } from './hubRows';
 import { largeGet } from './large';
 import { LARGE_CHATS } from './longChat';
 import { changeOnDisk, fillProject, projectChanges, projectGet, projectWrite } from './project';
+import { scriptTerm, termSocket, termsReply, type TermSocket } from './term';
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -66,10 +68,6 @@ import {
   worldView,
   type WorldState,
 } from '../../shared/finance/world';
-
-const noop = () => {
-  // A stub: the code under test may call it, and the test has nothing to check there.
-};
 
 const PORT = Number(process.env.STUB_PORT ?? 7788);
 if (PORT === 7777 || PORT === 7790) throw new Error(`the stub must not take port ${PORT}, a live one`);
@@ -1651,10 +1649,16 @@ const SCRIPTS: Record<string, (body: string, u: URL) => Response> = {
   chat: scriptChat,
   build: (body) => scriptBuild(body.trim()),
   file: scriptFile,
+  term: (body, u) => {
+    const ended = scriptTerm(body, u);
+    return ended ? json(ended) : json({ error: 'body: gone, with a terminal open' }, 400);
+  },
   send: (body) => sendAll([JSON.parse(body)].flat()),
   hold: (body, u) => keep(u, JSON.parse(body)),
   get: (body, u) => keep(u, JSON.parse(body)),
 };
+const terminals = (req: Request, u: URL) =>
+  u.pathname === '/api/terms' && !isLong(req) ? json(termsReply(req.method, u)) : null;
 async function recorded(req: Request) {
   const u = new URL(req.url);
   if (u.pathname === '/stub/writes') return json(req.method === 'DELETE' ? writes.splice(0) : writes);
@@ -1672,22 +1676,25 @@ async function recorded(req: Request) {
   const wrote = projectWrite(req.method, u, body);
   if (wrote) return json(wrote.body, wrote.status);
   if (u.pathname === '/api/finance/search' && searchOf(u) === 'slow') await Bun.sleep(8000);
-  return signInReply(req, u, body) ?? financeWrite(req.method, u, body, financePages(u)) ?? answer(req);
+  return (
+    terminals(req, u) ?? signInReply(req, u, body) ?? financeWrite(req.method, u, body, financePages(u)) ?? answer(req)
+  );
 }
 
-Bun.serve({
+Bun.serve<TermSocket>({
   port: PORT,
   hostname: '127.0.0.1',
   idleTimeout: 0,
   fetch(req, server) {
-    if (isLong(req) && new URL(req.url).searchParams.has('term') && server.upgrade(req)) return;
+    const term = new URL(req.url).searchParams.get('term');
+    if (term !== null && server.upgrade(req, { data: { term: isLong(req) ? '' : term } })) return;
     // Read the whole body first: answering a large POST before reading it breaks the proxied connection.
     const res = isRealPy(req) ? realPy(req) : isRealTs(req) ? realTs(req) : recorded(req);
     return isSlow(req) && !req.url.includes('/api/events') ? Bun.sleep(700).then(() => res) : res;
   },
   websocket: {
-    open: (ws) => ws.send(longScrollback()),
-    message: noop,
+    ...termSocket,
+    open: (ws) => (ws.data.term ? termSocket.open(ws) : void ws.send(longScrollback())),
   },
 });
 
