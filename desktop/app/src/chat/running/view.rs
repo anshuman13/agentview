@@ -1,4 +1,3 @@
-use crate::theme::kit::Tip as _;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -64,7 +63,6 @@ impl Running {
             .iter()
             .filter_map(|a| self.button(at, item, a, c, cx))
             .collect();
-        let whole = SharedString::from(format!("{}\n{}", item.title, item.line));
         let clicks = item.kind != Kind::Agent;
         let quiet = self.quiet && !self.open;
         let needs = item.needs && !quiet;
@@ -91,7 +89,6 @@ impl Running {
         let line = above::row()
             .id(("running-row", at))
             .debug_selector(|| format!("running-row-{at}"))
-            .tip(whole.clone())
             .when(clicks, |d| {
                 d.cursor_pointer()
                     .on_click(cx.listener(move |r, _, _, cx| r.pick(at, cx)))
