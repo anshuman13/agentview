@@ -1,13 +1,20 @@
 // shared/protocol.ts in Rust: the fields the window reads, with a catch-all where a shape is wide.
+mod build;
 mod client;
 mod design;
 mod events;
 mod flow;
 mod session;
 
+pub use build::{
+    BuildAct, BuildAnswer, BuildDecision, BuildFinding, BuildNeeds, BuildPart, BuildPlan, BuildResult, BuildScreen,
+    BuildState, BuildStep, BuildSummary, BuildTask, BuildTranscript, BuildTry, BuildView, CheckAsk, PlanAct, PlanChoice,
+    PlanPart, PlanScreen, PlanStep, PlanTask, RealScreen, ResultCheck, ResultLeft, ResultPart, ScreenBack,
+    ScreenCompared, ScreenDrawing, TaskState,
+};
 pub use client::ClientMessage;
 pub use design::{
-    BuildDesign, BuiltPicture, DesignAct, DesignDifference, DesignNote, DesignScreen, DesignStage, DesignVersion,
+    BeforePicture, BuildDesign, BuiltPicture, DesignAct, DesignDifference, DesignNote, DesignScreen, DesignStage, DesignVersion,
     RunDesign, ScreenVersion, VersionNotes,
 };
 pub use events::{AgentEvent, ChatEvent, ReviewFile, ReviewHunk, Sending};

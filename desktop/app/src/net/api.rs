@@ -1,4 +1,7 @@
-use crate::protocol::{BuildDesign, BuildFlow, ClientMessage, DesignAct, Earlier, SpawnedBuild};
+use crate::protocol::{
+    BuildAct, BuildDecision, BuildDesign, BuildFlow, BuildPlan, BuildTranscript, BuildView, ClientMessage, DesignAct,
+    Earlier, PlanAct, SpawnedBuild,
+};
 use std::error::Error;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
@@ -40,6 +43,9 @@ pub const NO_ANSWER: &str = "The server did not answer in time";
 const NO_HUB: &str = "Mordin is not answering";
 // Events per page, as ROW_WINDOW in shared/protocol.ts.
 pub const ROW_WINDOW: usize = 150;
+
+// How long an answer to a design, a plan or a build may take.
+const ACT_WAIT: Duration = Duration::from_secs(30);
 
 pub type NetResult<T> = Result<T, Box<dyn Error + Send + Sync>>;
 
@@ -138,7 +144,11 @@ impl Api {
 
     // GET /api/build/design/file: a version's page or a reference's picture, by the name the design gives.
     pub fn design_file(&self, chat: &str, name: &str) -> NetResult<Vec<u8>> {
-        let url = self.url("/api/build/design/file", &[("chat", chat), ("name", name)]);
+        self.build_file("/api/build/design/file", &[("chat", chat), ("name", name)])
+    }
+
+    fn build_file(&self, path: &str, query: &[(&str, &str)]) -> NetResult<Vec<u8>> {
+        let url = self.url(path, query);
         let sent = self.agent.get(&url).config().http_status_as_error(false).build();
         let mut r = read(sent.call())?;
         if r.status().as_u16() >= 400 {
@@ -150,8 +160,81 @@ impl Api {
     // POST /api/build/design. The error is the server's line for the user.
     pub fn design_act(&self, chat: &str, act: &DesignAct) -> Result<(), String> {
         let body = serde_json::to_value(act).map_err(|e| e.to_string())?;
-        let wait = Duration::from_secs(30);
-        self.json_call("POST", "/api/build/design", &[("chat", chat)], &body, wait)
+        self.json_call("POST", "/api/build/design", &[("chat", chat)], &body, ACT_WAIT)
+            .map(drop)
+    }
+
+    // GET /api/build/plan: the chat's plan with this slug, None when it is gone.
+    pub fn build_plan(&self, chat: &str, slug: &str) -> NetResult<Option<BuildPlan>> {
+        let url = self.url("/api/build/plan", &[("chat", chat), ("slug", slug)]);
+        Ok(serde_json::from_str(&self.get_text(&url)?)?)
+    }
+
+    // GET /api/build/plan/file: a drawing of the plan, or a screen as it is today.
+    pub fn plan_file(&self, chat: &str, slug: &str, name: &str) -> NetResult<Vec<u8>> {
+        self.build_file(
+            "/api/build/plan/file",
+            &[("chat", chat), ("slug", slug), ("name", name)],
+        )
+    }
+
+    // POST /api/build/plan. The error is the server's line for the user.
+    pub fn plan_act(&self, chat: &str, slug: &str, act: &PlanAct) -> Result<(), String> {
+        let body = serde_json::to_value(act).map_err(|e| e.to_string())?;
+        let query = [("chat", chat), ("slug", slug)];
+        self.json_call("POST", "/api/build/plan", &query, &body, ACT_WAIT)
+            .map(drop)
+    }
+
+    // GET /api/build/run: a build of the chat on the engine; an empty `run` is the one that goes on now, else the
+    // newest. None without one.
+    pub fn build_view(&self, chat: &str, run: &str) -> NetResult<Option<BuildView>> {
+        let url = self.url("/api/build/run", &[("chat", chat), ("run", run)]);
+        Ok(serde_json::from_str(&self.get_text(&url)?)?)
+    }
+
+    // GET /api/build/run/history: what the engine did, oldest first.
+    pub fn build_history(&self, chat: &str, run: &str) -> NetResult<Vec<BuildDecision>> {
+        let url = self.url("/api/build/run/history", &[("chat", chat), ("run", run)]);
+        Ok(serde_json::from_str(&self.get_text(&url)?)?)
+    }
+
+    // GET /api/build/run/task: up to `limit` events of a task's agent before the event `before`, the newest when that is
+    // empty. Without `attempt` it is the last one.
+    pub fn build_transcript(
+        &self,
+        chat: &str,
+        run: &str,
+        (task, attempt): (u32, Option<u32>),
+        before: &str,
+        limit: usize,
+    ) -> NetResult<BuildTranscript> {
+        let (task, limit) = (task.to_string(), limit.to_string());
+        let attempt = attempt.map(|n| n.to_string()).unwrap_or_default();
+        let url = self.url(
+            "/api/build/run/task",
+            &[
+                ("chat", chat),
+                ("run", run),
+                ("task", &task),
+                ("try", &attempt),
+                ("before", before),
+                ("limit", &limit),
+            ],
+        );
+        Ok(serde_json::from_str(&self.get_text(&url)?)?)
+    }
+
+    // GET /api/build/run/file: a drawing or a real picture of one of its screens.
+    pub fn run_file(&self, chat: &str, run: &str, name: &str) -> NetResult<Vec<u8>> {
+        self.build_file("/api/build/run/file", &[("chat", chat), ("run", run), ("name", name)])
+    }
+
+    // POST /api/build/run. The error is the server's line for the user.
+    pub fn build_act(&self, chat: &str, run: &str, act: &BuildAct) -> Result<(), String> {
+        let body = serde_json::to_value(act).map_err(|e| e.to_string())?;
+        let query = [("chat", chat), ("run", run)];
+        self.json_call("POST", "/api/build/run", &query, &body, ACT_WAIT)
             .map(drop)
     }
 

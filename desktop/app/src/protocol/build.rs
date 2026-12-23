@@ -1,0 +1,461 @@
+// The plan of a build and a build on the engine: the `BuildPlan`, `BuildView`, `PlanAct` and `BuildAct` fields the
+// window reads and writes. A field that is missing reads as empty and an unknown word as `Unknown`, so a newer server
+// never leaves the page blank.
+use serde::{Deserialize, Serialize};
+
+use super::{BeforePicture, BuiltPicture, ChatEvent, DesignDifference, DesignNote, DesignVersion, VersionNotes};
+
+// GET /api/build/plan.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BuildPlan {
+    pub slug: String,
+    pub title: String,
+    pub goal: String,
+    pub at: f64,
+    // What Build all sends back, so it only ever approves the plan on show.
+    pub rev: String,
+    // The path of the full spec in the project.
+    pub spec: String,
+    pub story: Vec<PlanStep>,
+    pub parts: Vec<PlanPart>,
+    pub choices: Vec<PlanChoice>,
+    pub untouched: Vec<String>,
+    pub note: Option<String>,
+    // The command that checks each merge, none for a plan of one small task.
+    pub check: Option<String>,
+    // How many tasks there are.
+    pub tasks: u32,
+    // Why Build all has to wait.
+    pub waits: Option<String>,
+    pub approved: bool,
+    // Its build has started, so it no longer changes.
+    pub started: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct PlanStep {
+    pub title: String,
+    pub detail: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct PlanPart {
+    pub id: String,
+    pub name: String,
+    // One line on what you will notice.
+    pub notice: String,
+    pub screens: Vec<PlanScreen>,
+    pub tasks: Vec<PlanTask>,
+    pub proof: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct PlanTask {
+    // Its place in the spec's list, which is the order they are built in.
+    pub n: u32,
+    pub id: String,
+    pub name: String,
+    // For the agent that builds it.
+    pub what: String,
+    pub files: Vec<String>,
+    // Ids of the tasks that come before it.
+    pub after: Vec<String>,
+    // Built before the other parts, because it is the riskiest.
+    pub first: bool,
+    pub done: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct PlanScreen {
+    pub id: String,
+    pub name: String,
+    // "desktop" or "phone".
+    pub app: String,
+    // "new", "layout" or "small".
+    pub change: String,
+    pub why: String,
+    // The file of the screen as it is today, a picture or a page. A new screen has none.
+    pub now: Option<String>,
+    // The version of the plan, none for a small change without a drawing.
+    pub version: Option<u32>,
+    pub versions: Vec<DesignVersion>,
+    // Pinned and not sent yet.
+    pub notes: Vec<VersionNotes>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct PlanChoice {
+    pub id: String,
+    pub question: String,
+    pub options: Vec<String>,
+    pub pick: String,
+    pub why: String,
+    // The option you picked that the plan does not have yet.
+    pub asked: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "op", rename_all = "snake_case")]
+pub enum PlanAct {
+    Choose {
+        choice: String,
+        option: String,
+    },
+    // A change to a part or, with a screen, to its drawing. The unsent notes of that version go along.
+    Change {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        part: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        screen: Option<String>,
+        text: String,
+    },
+    // In place of the unsent notes of that version.
+    Notes {
+        screen: String,
+        version: u32,
+        notes: Vec<DesignNote>,
+    },
+    Approve {
+        rev: String,
+    },
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BuildState {
+    // Another build of the chat goes first.
+    Waiting,
+    Running,
+    // It pauses after the tasks that run.
+    Pausing,
+    Paused,
+    Stopped,
+    Done,
+    #[default]
+    #[serde(other)]
+    Unknown,
+}
+
+// A build in the switch above the parts.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BuildSummary {
+    pub id: String,
+    pub title: String,
+    pub state: BuildState,
+    pub needs_you: bool,
+    pub done: u32,
+    pub total: u32,
+    pub started_at: i64,
+    pub ended_at: Option<i64>,
+}
+
+// GET /api/build/run.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BuildView {
+    #[serde(flatten)]
+    pub sum: BuildSummary,
+    // Every build of the chat, oldest first.
+    pub builds: Vec<BuildSummary>,
+    pub spec: String,
+    // The slug of its plan.
+    pub plan: Option<String>,
+    // One line: what runs and what comes next.
+    pub now: String,
+    // A build from a spec without a plan has one part without a name.
+    pub parts: Vec<BuildPart>,
+    pub tasks: Vec<BuildTask>,
+    // The places of the tasks that run, and of those that start next.
+    pub running: Vec<u32>,
+    pub next: Vec<u32>,
+    pub screens: Vec<BuildScreen>,
+    // What comes after the last task, newest last.
+    pub steps: Vec<BuildStep>,
+    // Once the build has ended or was stopped.
+    pub result: Option<BuildResult>,
+    // The check command needs you.
+    pub ask: Option<CheckAsk>,
+    pub check: Option<String>,
+    // How many tasks run at once.
+    pub helpers: u32,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct BuildPart {
+    pub id: String,
+    pub name: String,
+    pub done: u32,
+    pub tasks: Vec<u32>,
+    // What works now, as its tasks said.
+    pub works: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TaskState {
+    Waiting,
+    Building,
+    // Its agent is done, and it waits for its merge.
+    Ready,
+    Merging,
+    Checking,
+    Blocked,
+    // You set it aside.
+    Aside,
+    Done,
+    #[default]
+    #[serde(other)]
+    Unknown,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct BuildTask {
+    // Its place in the spec's list, from 1.
+    pub n: u32,
+    pub text: String,
+    pub state: TaskState,
+    // Why it waits, such as "It comes after task 2".
+    pub why: Option<String>,
+    pub after: Vec<u32>,
+    pub files: Vec<String>,
+    // Why it is blocked.
+    pub needs: Option<BuildNeeds>,
+    // What its agent says it did, and what you can do now.
+    pub summary: Option<String>,
+    pub works: Option<String>,
+    pub commits: Vec<String>,
+    pub tries: Vec<BuildTry>,
+    // The id in the chat's `pending` of what its agent asks.
+    pub request: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct BuildNeeds {
+    pub text: String,
+    pub example: Option<String>,
+    // Without any you write one.
+    pub answers: Vec<BuildAnswer>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct BuildAnswer {
+    pub text: String,
+    pub result: String,
+}
+
+// One agent session of a task. Without `end` it is the one that works on it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct BuildTry {
+    pub n: u32,
+    pub start: i64,
+    pub end: Option<i64>,
+    // done, lost, replaced or stopped.
+    pub result: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct BuildStep {
+    // Over 1000. It opens as a task does, apart from the check, which has no agent.
+    pub n: u32,
+    // check, review, compare or recap.
+    pub kind: String,
+    // Such as "The review".
+    pub name: String,
+    // running, blocked or done.
+    pub state: String,
+    // Why it gave no result.
+    pub problem: Option<String>,
+    pub needs: Option<BuildNeeds>,
+    pub tries: Vec<BuildTry>,
+    pub request: Option<String>,
+}
+
+// A screen the build changes, from its drawing to the real one.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct BuildScreen {
+    pub id: String,
+    pub name: String,
+    pub app: String,
+    pub change: String,
+    // The id of its part.
+    pub part: Option<String>,
+    // The tasks that change it.
+    pub tasks: Vec<u32>,
+    pub drawing: Option<ScreenDrawing>,
+    // From before the build, for a change without a drawing.
+    pub before: Vec<BeforePicture>,
+    pub real: Option<RealScreen>,
+    pub compared: Option<ScreenCompared>,
+    // The build has ended and you have not answered: Good or Send back.
+    pub waits: bool,
+    pub accepted: bool,
+    pub back: Option<ScreenBack>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct ScreenDrawing {
+    pub version: u32,
+    pub file: String,
+    pub states: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct RealScreen {
+    // A new picture keeps its file name, so it is read again when this changes.
+    pub at: f64,
+    pub pictures: Vec<BuiltPicture>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct ScreenCompared {
+    pub differences: Vec<DesignDifference>,
+    // Why pictures are missing.
+    pub problem: Option<String>,
+}
+
+// It is built again with this note. task: once the build has it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct ScreenBack {
+    pub text: String,
+    pub task: Option<u32>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct BuildResult {
+    pub parts: Vec<ResultPart>,
+    pub left: Vec<ResultLeft>,
+    pub check: ResultCheck,
+    // What the review checked.
+    pub checked: Option<String>,
+    pub unchecked: Vec<String>,
+    // Problems the review found that nobody fixed.
+    pub findings: Vec<BuildFinding>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct ResultPart {
+    pub id: String,
+    pub name: String,
+    // done, partly or aside.
+    pub state: String,
+    pub now: Option<String>,
+    // How to try it.
+    #[serde(rename = "try")]
+    pub how: Option<String>,
+}
+
+// Left for you. task: one that is not done.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct ResultLeft {
+    pub title: String,
+    pub detail: Option<String>,
+    pub task: Option<u32>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct ResultCheck {
+    // passed, failed or none.
+    pub result: String,
+    pub command: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct BuildFinding {
+    pub text: String,
+    pub serious: bool,
+}
+
+// The spec names another check command than the approved one. The first answer runs it, the second keeps to `check`.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct CheckAsk {
+    pub line: Option<String>,
+    pub needs: BuildNeeds,
+}
+
+// One line of the engine's history.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct BuildDecision {
+    pub at: i64,
+    pub task: Option<u32>,
+    pub did: String,
+    pub why: String,
+}
+
+// What a task's agent did, paged as the chat's own events.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct BuildTranscript {
+    pub events: Vec<ChatEvent>,
+    pub earlier: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "op", rename_all = "snake_case")]
+pub enum BuildAct {
+    // The answer to a blocked task.
+    Answer {
+        task: u32,
+        text: String,
+    },
+    // Goes to the task's agent, in its own session.
+    Message {
+        task: u32,
+        text: String,
+    },
+    // The answer to `ask`. line: the one you were asked about.
+    Check {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        line: Option<String>,
+        run: bool,
+    },
+    Good {
+        screen: String,
+    },
+    // A screen without a difference needs a note.
+    SendBack {
+        screen: String,
+        text: String,
+    },
+    SetAside {
+        task: u32,
+    },
+    // A new agent for the task.
+    StartOver {
+        task: u32,
+    },
+    // now: stop the agents that work. Without it the build pauses after the tasks that run.
+    Pause {
+        now: bool,
+    },
+    Resume,
+    Stop,
+    // How many tasks run at once.
+    Set {
+        helpers: u32,
+    },
+}

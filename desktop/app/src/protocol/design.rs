@@ -86,7 +86,8 @@ pub struct BuiltScreen {
     pub problem: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
 pub struct BuiltPicture {
     pub state: String,
     // "light" or "dark".
@@ -94,14 +95,16 @@ pub struct BuiltPicture {
     pub file: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
 pub struct BeforePicture {
     pub theme: String,
     pub file: String,
 }
 
 // x and y are percent of the built picture.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
 pub struct DesignDifference {
     pub state: String,
     pub x: f64,
@@ -119,7 +122,8 @@ pub struct DesignReference {
     pub name: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
 pub struct DesignVersion {
     pub version: u32,
     pub at: f64,
@@ -131,14 +135,16 @@ pub struct DesignVersion {
     pub problem: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
 pub struct VersionNotes {
     pub version: u32,
     pub notes: Vec<DesignNote>,
 }
 
 // A note on a spot: x and y are percent of the page, `under` the text there.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct DesignNote {
     pub state: String,
     pub x: f64,

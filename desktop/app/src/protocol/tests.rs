@@ -209,3 +209,84 @@ fn client_messages_as_web_sends_them() {
         r#"{"type":"answer","id":"p","answers":{"Which branch?":"main"}}"#
     );
 }
+
+#[test]
+fn a_build_reads_with_fields_it_does_not_know_or_misses() {
+    let view: BuildView = serde_json::from_value(serde_json::json!({
+        "id": "b1", "title": "Refunds", "state": "running", "needsYou": true, "done": 7, "total": 12, "startedAt": 5,
+        "builds": [{ "id": "b1", "state": "resting" }], "now": "Task 8 runs", "helpers": 3, "colour": "blue",
+        "tasks": [{ "n": 8, "text": "Error messages", "state": "building", "tries": [{ "n": 1, "start": 6 }] },
+            { "n": 9, "state": "dreaming", "needs": { "text": "Which?", "answers": [{ "text": "This" }] } }],
+        "screens": [{ "id": "form", "real": { "at": 12.5, "pictures": [{ "state": "filled", "file": "form.png" }] } }],
+        "result": { "parts": [{ "id": "form", "try": "Open an order" }] },
+    }))
+    .expect("reads");
+    assert_eq!((view.sum.id.as_str(), view.sum.state), ("b1", BuildState::Running));
+    assert!(view.sum.needs_you && view.sum.ended_at.is_none());
+    assert_eq!(view.builds[0].state, BuildState::Unknown);
+    assert_eq!(view.tasks[0].state, TaskState::Building);
+    assert_eq!(view.tasks[1].state, TaskState::Unknown);
+    assert_eq!(view.tasks[1].needs.as_ref().unwrap().answers[0].text, "This");
+    assert_eq!(view.screens[0].real.as_ref().unwrap().at, 12.5);
+    assert_eq!(view.result.unwrap().parts[0].how.as_deref(), Some("Open an order"));
+}
+
+#[test]
+fn a_plan_reads_with_fields_it_does_not_know_or_misses() {
+    let plan: BuildPlan = serde_json::from_value(serde_json::json!({
+        "slug": "refunds", "title": "Refunds", "at": 1, "rev": "a1", "check": null, "tasks": 12, "mood": "good",
+        "parts": [{ "id": "list", "name": "Refund list", "screens": [{ "id": "list", "version": 2,
+            "versions": [{ "version": 2, "at": 3.5, "file": "list.v2.html" }] }],
+            "tasks": [{ "n": 1, "name": "Send the money back", "first": true }] }],
+        "choices": [{ "id": "late", "options": ["30 days", "14 days"], "pick": "30 days", "asked": "14 days" }],
+    }))
+    .expect("reads");
+    assert_eq!((plan.rev.as_str(), plan.tasks, plan.check), ("a1", 12, None));
+    assert_eq!(plan.parts[0].screens[0].versions[0].file, "list.v2.html");
+    assert!(plan.parts[0].tasks[0].first && !plan.approved);
+    assert_eq!(plan.choices[0].asked.as_deref(), Some("14 days"));
+}
+
+#[test]
+fn what_you_do_with_a_plan_or_a_build_reads_as_the_server_takes_it() {
+    let plan = [
+        PlanAct::Choose {
+            choice: "late".into(),
+            option: "14 days".into(),
+        },
+        PlanAct::Change {
+            part: Some("list".into()),
+            screen: None,
+            text: "Newest first".into(),
+        },
+        PlanAct::Approve { rev: "a1".into() },
+    ];
+    let want = serde_json::json!([
+        { "op": "choose", "choice": "late", "option": "14 days" },
+        { "op": "change", "part": "list", "text": "Newest first" },
+        { "op": "approve", "rev": "a1" },
+    ]);
+    assert_eq!(serde_json::to_value(plan).unwrap(), want);
+    let build = [
+        BuildAct::Check { line: None, run: true },
+        BuildAct::SendBack {
+            screen: "list".into(),
+            text: "Wider".into(),
+        },
+        BuildAct::SetAside { task: 4 },
+        BuildAct::StartOver { task: 4 },
+        BuildAct::Pause { now: false },
+        BuildAct::Stop,
+        BuildAct::Set { helpers: 2 },
+    ];
+    let want = serde_json::json!([
+        { "op": "check", "run": true },
+        { "op": "send_back", "screen": "list", "text": "Wider" },
+        { "op": "set_aside", "task": 4 },
+        { "op": "start_over", "task": 4 },
+        { "op": "pause", "now": false },
+        { "op": "stop" },
+        { "op": "set", "helpers": 2 },
+    ]);
+    assert_eq!(serde_json::to_value(build).unwrap(), want);
+}

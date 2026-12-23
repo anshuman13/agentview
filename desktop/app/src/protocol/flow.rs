@@ -33,6 +33,8 @@ pub struct BuildRun {
     pub check: Option<BuildCheck>,
     // Its screens are designed or were asked about, from before it has a spec.
     pub design: Option<RunDesign>,
+    // It runs on the engine, so its page is GET /api/build/run.
+    pub engine: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
