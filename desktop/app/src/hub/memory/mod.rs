@@ -25,7 +25,7 @@ use super::wiki::never_store::never_store;
 use super::wiki::rules::{memory_claim, restated_claim};
 use super::{Hub, now_ms};
 use crate::held::Field;
-use crate::shell::history::Spot;
+use crate::shell::history::{Spot, Top};
 use crate::theme::{keys, kit};
 use folder::{Done, FolderPage};
 use groups::{Folder, Groups, memory_groups};
@@ -77,6 +77,8 @@ pub struct Memory {
     retired: bool,
     place: Place,
     list: LongList,
+    // Where Overview was scrolled to and its search, when something opened from it.
+    left: (Top, String),
     groups: Memo<Shown, Groups>,
     // Everything, for the counts in the side list.
     all: Memo<Shown, Groups>,
@@ -122,7 +124,7 @@ impl Memory {
             }),
             cx.observe(&folder, |_, _, cx| cx.notify()),
             cx.subscribe_in(&folder, window, |m, _, done: &Done, window, cx| match done {
-                Done::Left => m.go(Place::Overview, window, cx),
+                Done::Left => m.overview(window, cx),
                 Done::Wrote => m.load(cx),
             }),
         ];
@@ -137,6 +139,7 @@ impl Memory {
             retired: false,
             place: Place::Overview,
             list: LongList::default(),
+            left: Default::default(),
             groups: Memo::default(),
             all: Memo::default(),
             folders: Folders::default(),
@@ -204,7 +207,20 @@ impl Memory {
         cx.notify();
     }
 
+    // Back on Overview as it was left.
+    fn overview(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.go(Place::Overview, window, cx);
+        let (top, query) = self.left.clone();
+        self.search.update(cx, |i, cx| i.set_value(query, window, cx));
+        self.list.put(top);
+        keys::again(CONTEXT, window, cx);
+    }
+
     pub fn go(&mut self, to: Place, window: &mut Window, cx: &mut Context<Self>) {
+        if self.place == Place::Overview && to != Place::Overview {
+            self.left = (self.list.at(), self.query(cx));
+            keys::leave(CONTEXT, window, cx);
+        }
         self.stash(cx);
         self.desk.close();
         self.drafting = false;
@@ -409,7 +425,13 @@ impl Memory {
             }
             _ => return false,
         };
-        if self.place != to {
+        if to == Place::Overview {
+            if self.place == to {
+                keys::again(CONTEXT, window, cx);
+            } else {
+                self.overview(window, cx);
+            }
+        } else if self.place != to {
             self.go(to, window, cx);
         }
         match &self.place {

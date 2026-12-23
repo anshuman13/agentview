@@ -27,7 +27,7 @@ use super::rows::{deleted, key};
 use super::undo::Change;
 use super::{Hub, now_ms};
 use crate::held::{Field, Unsaved};
-use crate::shell::history::Spot;
+use crate::shell::history::{Spot, Top};
 use crate::theme::{keys, kit};
 use claims::{is_old, state};
 use desk::{Desk, Word};
@@ -122,6 +122,8 @@ pub struct Wiki {
     from_review: bool,
     // The rows of the view that shows.
     list: LongList,
+    // Where the index was scrolled to when a page opened from it.
+    index_at: Top,
     library: Memo<(u64, i64), Library>,
     hits: Memo<(u64, String, bool), Hits>,
     page_data: Memo<((u64, i64), String), PageData>,
@@ -200,6 +202,7 @@ impl Wiki {
             reasons: false,
             from_review: false,
             list: LongList::default(),
+            index_at: Top::default(),
             library: Memo::default(),
             hits: Memo::default(),
             page_data: Memo::default(),
@@ -248,6 +251,7 @@ impl Wiki {
 
     pub fn go(&mut self, view: View, window: &mut Window, cx: &mut Context<Self>) {
         self.stash(cx);
+        self.leave_index(window, cx);
         self.view = view;
         if self.view == View::Index && self.sheet == Some(Sheet::Ask) {
             self.fill_ask(window, cx);
@@ -265,6 +269,13 @@ impl Wiki {
         cx.notify();
     }
 
+    fn leave_index(&mut self, window: &Window, cx: &App) {
+        if self.view == View::Index {
+            self.index_at = self.list.at();
+            keys::leave(CONTEXT, window, cx);
+        }
+    }
+
     pub fn open(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.go(View::Page(id.to_string()), window, cx);
     }
@@ -278,7 +289,10 @@ impl Wiki {
                 self.cursor = Some(key(f));
                 self.list.ask();
             }
-            None => cx.emit(OpenMemory(key(f))),
+            None => {
+                self.leave_index(window, cx);
+                cx.emit(OpenMemory(key(f)));
+            }
         }
     }
 
@@ -293,6 +307,10 @@ impl Wiki {
         } else if self.view != View::Index {
             let to = if self.from_review { View::Review } else { View::Index };
             self.go(to, window, cx);
+            if self.view == View::Index {
+                self.list.put(self.index_at);
+                keys::again(CONTEXT, window, cx);
+            }
         } else if self.sheet.is_some() || self.adding {
             self.sheet = None;
             self.adding = false;
@@ -531,6 +549,9 @@ impl Wiki {
             self.go(view, window, cx);
         }
         self.list.put(spot.top);
+        if self.view == View::Index {
+            keys::again(CONTEXT, window, cx);
+        }
         cx.notify();
         true
     }

@@ -66,7 +66,7 @@ An opened chat takes the keys: type to answer. An open question takes them first
 
 | Key | Page | Action |
 | --- | --- | --- |
-| ↑ / ↓ | Every page with rows | Move between the rows; from the search field ↓ goes to the first one |
+| ↑ / ↓ | Every page with rows | Move between the rows; from the search field ↓ goes to the first one. Back marks the row that was opened |
 | j / k | Tasks, Meetings, Search hub | The same |
 | Enter | Every page with rows, Board | Open the row or card |
 | ⌘F or / | Tasks, Meetings, Library, Memory, Search hub, Finance's Watchlist and transactions, MCP servers, Sketches, Settings, Design system | Focus the search field |

@@ -94,6 +94,16 @@ pub fn over<E: InteractiveElement>(page: E, context: &'static str, scroll: Optio
         .on_action(move |_: &PrevRow, window, cx| step(false, context, prev.as_ref(), window, cx))
 }
 
+// An item opens from a page: Back goes to the row it was opened from, also one that was clicked.
+pub fn leave(context: &'static str, window: &Window, cx: &App) {
+    let Some(rows) = cx.try_global::<Rows>() else { return };
+    let mut left = rows.left.borrow_mut();
+    match window.focused(cx).filter(is_row) {
+        Some(row) => left.insert(context, row),
+        None => left.remove(context),
+    };
+}
+
 // Back on a page: the keys go to the row they left. When that row is gone the shell gives them to the page.
 pub fn again(context: &'static str, window: &mut Window, cx: &mut App) {
     let row = cx
