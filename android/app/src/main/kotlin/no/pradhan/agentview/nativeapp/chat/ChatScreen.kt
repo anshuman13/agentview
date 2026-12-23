@@ -321,7 +321,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
         // A card and the keyboard leave no room for these rows and the box.
         if (pending.isEmpty() || !keyboardOpen()) {
             if (build != null && build.view == null && pending.isEmpty()) PausedLine(hub, build.run)
-            Running(hub, work, panels, withChats = onBack != null)
+            if (tasks == null) Running(hub, work, panels, withChats = onBack != null)
             WaitingStrip(hub, live.id, session)
         }
         if (session?.readOnly == true) {

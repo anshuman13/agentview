@@ -157,7 +157,7 @@ Tasks (`BuildTasks.kt`) starts with what needs you: a question with its answers,
 `chat/design/DesignAsk.kt`). That card has Show design, and Approve when the design has one screen with a version on show that can be approved; it does the
 same as Approve on the design's page. With several screens, a choice of path or built screens it only has Show design. What you type in the box meanwhile asks for a change.
 A build paused by you or until a set time says so there, with Resume, "Resume now" or "Try now", and an ended one shows its result with Open spec and Read the summary.
-Then comes every task being worked on: "Working · 2 of 3 helpers" when you set the number, a row with the latest step and time for the main agent and each helper,
+The Running line is not on Tasks. Then comes every task being worked on: "Working · 2 of 3 helpers" when you set the number, a row with the latest step and time for the main agent and each helper,
 the four steps when one was reported, and tasks nobody is on now ("Helper done, waiting to merge" while the build runs, or built and waiting for its test).
 When some of your helpers are free a line says so, with the reason only when the run or the spec gives it (`helpersFree` in `FlowLogic.kt`).
 Next is grouped by lane and Done has the newest first; both are folded unless nothing stands above them, and tasks set aside are
