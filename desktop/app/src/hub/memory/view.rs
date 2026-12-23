@@ -270,7 +270,7 @@ impl Memory {
             .children(contest.map(|t| div().max_w_full().truncate().text_color(c.warn).child(t)))
     }
 
-    // The one or two things a memory asks for, at the end of its row.
+    // The one or two things a memory asks for, at the end of its last line.
     fn asked_el(&self, f: &Row, group: Group, cx: &mut Context<Self>) -> Vec<Stateful<Div>> {
         let c = Theme::of(cx).c;
         let k = key(f);
@@ -392,6 +392,19 @@ impl Memory {
         }
         // Your words, for a rule that waits: they show what the learner made of them.
         let why = Some(text(f, "why")).filter(|w| group == Group::Waiting && !w.is_empty());
+        // At the end of the last line, so that the text has the row's width. They are higher than that line, and the margin
+        // keeps the row as low as without them.
+        let buttons = (!editing).then(|| {
+            div()
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(tokens::SPACE_6)
+                .my(-tokens::SPACE_4)
+                .ml_auto()
+                .children(self.more_el(f, group, cx))
+                .children(self.asked_el(f, group, cx))
+        });
         div()
             .flex()
             .flex_col()
@@ -425,17 +438,17 @@ impl Memory {
                                     .text_color(c.fg_muted)
                                     .child(format!("“{w}”"))
                             }))
-                            .child(self.meta_el(f, group, cx)),
-                    )
-                    .children((!editing).then(|| {
-                        div()
-                            .flex()
-                            .flex_none()
-                            .items_center()
-                            .gap(tokens::SPACE_6)
-                            .children(self.more_el(f, group, cx))
-                            .children(self.asked_el(f, group, cx))
-                    })),
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_wrap()
+                                    .items_end()
+                                    .gap_x(tokens::SPACE_12)
+                                    .gap_y(tokens::SPACE_8)
+                                    .child(self.meta_el(f, group, cx).flex_1().min_w(px(160.)))
+                                    .children(buttons),
+                            ),
+                    ),
             )
             .children(under)
     }
