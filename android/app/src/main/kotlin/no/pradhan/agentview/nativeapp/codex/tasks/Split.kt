@@ -9,7 +9,7 @@ import no.pradhan.agentview.nativeapp.codex.hourOf
 import no.pradhan.agentview.nativeapp.codex.isAutoDone
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
-import no.pradhan.agentview.nativeapp.codex.overdue
+import no.pradhan.agentview.nativeapp.codex.search.overdue
 import no.pradhan.agentview.nativeapp.codex.wasUnassigned
 
 // The open tasks by when they are due, and the item helpers around them.

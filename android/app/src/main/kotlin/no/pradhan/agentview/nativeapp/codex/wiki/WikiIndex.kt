@@ -19,7 +19,7 @@ import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.bolded
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.pageTitle
-import no.pradhan.agentview.nativeapp.codex.parseQuery
+import no.pradhan.agentview.nativeapp.codex.search.parseQuery
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.sessions.matchesWords

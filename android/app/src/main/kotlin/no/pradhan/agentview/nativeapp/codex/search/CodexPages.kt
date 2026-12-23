@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.codex
+package no.pradhan.agentview.nativeapp.codex.search
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -23,6 +23,9 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import kotlinx.coroutines.delay
+import no.pradhan.agentview.nativeapp.codex.CodexState
+import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.bolded
 import no.pradhan.agentview.nativeapp.codex.overview.Hit
 import no.pradhan.agentview.nativeapp.codex.overview.OVERDUE
 import no.pradhan.agentview.nativeapp.codex.overview.TranscriptHit

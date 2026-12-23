@@ -37,6 +37,10 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import no.pradhan.agentview.nativeapp.codex.meetings.taskMenu
 import no.pradhan.agentview.nativeapp.codex.overview.isAsk
+import no.pradhan.agentview.nativeapp.codex.search.checkLabel
+import no.pradhan.agentview.nativeapp.codex.search.matchHits
+import no.pradhan.agentview.nativeapp.codex.search.searchPlain
+import no.pradhan.agentview.nativeapp.codex.search.searchSnip
 import no.pradhan.agentview.nativeapp.codex.tasks.firstLine
 import no.pradhan.agentview.nativeapp.codex.tasks.isClosed
 import no.pradhan.agentview.nativeapp.codex.tasks.isLive

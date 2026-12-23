@@ -12,7 +12,6 @@ import no.pradhan.agentview.nativeapp.codex.DAY_MS
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.SYNCED_FIELDS
-import no.pradhan.agentview.nativeapp.codex.attends
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.dayStart
@@ -23,8 +22,9 @@ import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.overview.TranscriptHit
 import no.pradhan.agentview.nativeapp.codex.overview.actionsOf
-import no.pradhan.agentview.nativeapp.codex.parseQuery
 import no.pradhan.agentview.nativeapp.codex.pinText
+import no.pradhan.agentview.nativeapp.codex.search.attends
+import no.pradhan.agentview.nativeapp.codex.search.parseQuery
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.tasks.split
@@ -39,7 +39,7 @@ import no.pradhan.agentview.nativeapp.ui.plural
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import no.pradhan.agentview.nativeapp.codex.searchMeetings as rankMeetings
+import no.pradhan.agentview.nativeapp.codex.search.searchMeetings as rankMeetings
 
 private const val MINUTE_MS_D = 60_000.0
 private const val MINUTES_PER_HOUR = 60

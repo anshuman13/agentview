@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.codex
+package no.pradhan.agentview.nativeapp.codex.search
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -9,8 +9,14 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.longOrNull
+import no.pradhan.agentview.nativeapp.codex.CodexState
+import no.pradhan.agentview.nativeapp.codex.PERSONAL
+import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.WORK
+import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.overview.Hit
 import no.pradhan.agentview.nativeapp.codex.overview.snippet
+import no.pradhan.agentview.nativeapp.codex.shownTitle
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File

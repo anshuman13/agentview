@@ -36,7 +36,6 @@ import no.pradhan.agentview.nativeapp.codex.addCheck
 import no.pradhan.agentview.nativeapp.codex.canMarkNotDone
 import no.pradhan.agentview.nativeapp.codex.chatSessionOf
 import no.pradhan.agentview.nativeapp.codex.checkItems
-import no.pradhan.agentview.nativeapp.codex.checkLabel
 import no.pradhan.agentview.nativeapp.codex.closedMeta
 import no.pradhan.agentview.nativeapp.codex.dueLabel
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
@@ -46,6 +45,7 @@ import no.pradhan.agentview.nativeapp.codex.overview.askPerson
 import no.pradhan.agentview.nativeapp.codex.overview.isAsk
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.replyDrafts
+import no.pradhan.agentview.nativeapp.codex.search.checkLabel
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.channelOf
 import no.pradhan.agentview.nativeapp.codex.tasks.editedText

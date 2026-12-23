@@ -67,6 +67,12 @@ import no.pradhan.agentview.nativeapp.codex.overview.GO_THROUGH
 import no.pradhan.agentview.nativeapp.codex.overview.GoThroughPage
 import no.pradhan.agentview.nativeapp.codex.overview.Need
 import no.pradhan.agentview.nativeapp.codex.overview.peopleNeeds
+import no.pradhan.agentview.nativeapp.codex.search.SearchLinks
+import no.pradhan.agentview.nativeapp.codex.search.SearchMemory
+import no.pradhan.agentview.nativeapp.codex.search.SearchPage
+import no.pradhan.agentview.nativeapp.codex.search.SearchRecent
+import no.pradhan.agentview.nativeapp.codex.search.SearchShow
+import no.pradhan.agentview.nativeapp.codex.search.SearchWords
 import no.pradhan.agentview.nativeapp.codex.sheets.AddSheet
 import no.pradhan.agentview.nativeapp.codex.sheets.EditorSheet
 import no.pradhan.agentview.nativeapp.codex.tasks.TaskLinks

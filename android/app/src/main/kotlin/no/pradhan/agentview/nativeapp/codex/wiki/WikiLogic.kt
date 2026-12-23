@@ -13,13 +13,13 @@ import no.pradhan.agentview.nativeapp.codex.SYNCED_FIELDS
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.dayLabel
 import no.pradhan.agentview.nativeapp.codex.edited
-import no.pradhan.agentview.nativeapp.codex.hitSnippet
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.meetings.Decision
 import no.pradhan.agentview.nativeapp.codex.meetings.decisionLog
 import no.pradhan.agentview.nativeapp.codex.pageTitle
-import no.pradhan.agentview.nativeapp.codex.parseQuery
-import no.pradhan.agentview.nativeapp.codex.searchWikiJobs
+import no.pradhan.agentview.nativeapp.codex.search.hitSnippet
+import no.pradhan.agentview.nativeapp.codex.search.parseQuery
+import no.pradhan.agentview.nativeapp.codex.search.searchWikiJobs
 import no.pradhan.agentview.nativeapp.codex.tasks.byDue
 import no.pradhan.agentview.nativeapp.codex.tasks.firstLine
 import no.pradhan.agentview.nativeapp.net.protocolJson

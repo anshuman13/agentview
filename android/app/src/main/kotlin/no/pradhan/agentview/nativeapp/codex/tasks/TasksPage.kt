@@ -21,14 +21,14 @@ import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.RowPick
-import no.pradhan.agentview.nativeapp.codex.SearchRecent
 import no.pradhan.agentview.nativeapp.codex.SelectionBar
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.TaskMenu
 import no.pradhan.agentview.nativeapp.codex.chosenRows
 import no.pradhan.agentview.nativeapp.codex.isLateRow
 import no.pradhan.agentview.nativeapp.codex.neverSynced
-import no.pradhan.agentview.nativeapp.codex.taskSearchRows
+import no.pradhan.agentview.nativeapp.codex.search.SearchRecent
+import no.pradhan.agentview.nativeapp.codex.search.taskSearchRows
 import no.pradhan.agentview.nativeapp.codex.togglePick
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant

@@ -3,12 +3,12 @@ package no.pradhan.agentview.nativeapp.codex.tasks
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import no.pradhan.agentview.nativeapp.codex.Row
-import no.pradhan.agentview.nativeapp.codex.TaskChips
 import no.pradhan.agentview.nativeapp.codex.TaskRowView
-import no.pradhan.agentview.nativeapp.codex.blankQueries
-import no.pradhan.agentview.nativeapp.codex.clearQueries
-import no.pradhan.agentview.nativeapp.codex.foundTask
-import no.pradhan.agentview.nativeapp.codex.queryTitle
+import no.pradhan.agentview.nativeapp.codex.search.TaskChips
+import no.pradhan.agentview.nativeapp.codex.search.blankQueries
+import no.pradhan.agentview.nativeapp.codex.search.clearQueries
+import no.pradhan.agentview.nativeapp.codex.search.foundTask
+import no.pradhan.agentview.nativeapp.codex.search.queryTitle
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.ItemRow
