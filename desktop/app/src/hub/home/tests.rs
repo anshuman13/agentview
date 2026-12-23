@@ -70,7 +70,9 @@ fn live_morning_cases() {
             })
             .collect();
         let rows = parse_morning_rows(&c["rows"].to_string());
-        let (headline, left) = live_morning(&rows, &items, &meetings, ms(&c["now"]).unwrap());
+        let now = ms(&c["now"]).unwrap();
+        let day = ms(&c["day"]).unwrap_or(now);
+        let (headline, left) = live_morning(&rows, &items, &meetings, day, now);
         assert_eq!(json!({ "headline": headline, "rows": left }), c["out"], "{}", c["name"]);
     }
 }

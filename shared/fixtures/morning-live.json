@@ -67,6 +67,40 @@
           { "section": "plan", "title": "Free 7h30", "meta": "" }
         ]
       }
+    },
+    {
+      "name": "free hours that passed are dropped and the one that runs starts now",
+      "now": "2026-12-03T13:20:30",
+      "rows": [
+        { "section": "plan", "title": "Free 6h55", "meta": "08:00-09:00, 09:50-10:30, 10:55-12:30, 13:10-17:00" },
+        { "section": "plan", "title": "1 task at risk", "meta": "" }
+      ],
+      "items": [],
+      "meetings": [],
+      "out": {
+        "headline": "Now: all clear",
+        "rows": [
+          { "section": "plan", "title": "Free 3h40", "meta": "13:20-17:00" },
+          { "section": "plan", "title": "1 task at risk", "meta": "" }
+        ]
+      }
+    },
+    {
+      "name": "no free time is left when under 15 minutes remain",
+      "now": "2026-12-03T16:50:00",
+      "rows": [{ "section": "plan", "title": "Free 9h", "meta": "08:00-17:00" }],
+      "items": [],
+      "meetings": [],
+      "out": { "headline": "Now: all clear", "rows": [] }
+    },
+    {
+      "name": "the brief of an earlier day has no free time left",
+      "day": "2026-12-02T00:00:00",
+      "now": "2026-12-03T07:00:00",
+      "rows": [{ "section": "plan", "title": "Free 9h", "meta": "08:00-17:00" }],
+      "items": [],
+      "meetings": [],
+      "out": { "headline": "Now: all clear", "rows": [] }
     }
   ]
 }

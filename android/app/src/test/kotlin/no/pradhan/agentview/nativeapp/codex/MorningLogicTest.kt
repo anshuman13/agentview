@@ -49,7 +49,8 @@ class MorningLogicTest {
             .jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
         for (c in cases) {
             val brief = parseMorningRows(c.getValue("rows").toString()).orEmpty()
-            val got = liveMorning(brief, rows(c, "items"), rows(c, "meetings"), time(c, "now")!!)
+            val now = time(c, "now")!!
+            val got = liveMorning(brief, rows(c, "items"), rows(c, "meetings"), time(c, "day") ?: now, now)
             val want = parseMorningRows(c.getValue("out").jsonObject.getValue("rows").toString())
             assertEquals(c.getValue("name").jsonPrimitive.content, want, got)
         }

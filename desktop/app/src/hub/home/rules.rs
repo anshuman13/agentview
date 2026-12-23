@@ -2,7 +2,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::format::plural;
-use crate::time::{MORNING, hour_minute};
+use crate::hub::plan::minutes_text;
+use crate::time::{MORNING, day_start, hour_minute};
 
 pub struct PlainRow {
     pub key: String,
@@ -206,12 +207,56 @@ pub struct LiveMeeting<'a> {
     pub deleted: bool,
 }
 
-// The brief as it stands now: ended meetings and done, dismissed or deleted tasks drop out, and the headline counts
-// what is left. Closed by Mordin lists done tasks on purpose, so it stays.
+const MIN_FREE: i64 = 15;
+
+// "08:00-09:30" in minutes of the day.
+fn minutes_span(text: &str) -> Option<(i64, i64)> {
+    let at = |t: &str| {
+        let (h, m) = t.split_once(':')?;
+        Some(h.parse::<i64>().ok()? * 60 + m.parse::<i64>().ok()?)
+    };
+    let (a, b) = text.split_once('-')?;
+    Some((at(a)?, at(b)?))
+}
+
+// The free time that is left at `minute` of the brief's day, None once it is over. A row without hours stays as it is.
+fn free_left(r: &MorningRow, minute: i64) -> Option<MorningRow> {
+    let Some(spans) = r.meta.split(", ").map(minutes_span).collect::<Option<Vec<_>>>() else {
+        return Some(r.clone());
+    };
+    let left: Vec<(i64, i64)> = spans
+        .into_iter()
+        .map(|(a, b)| (a.max(minute), b))
+        .filter(|(a, b)| b - a >= MIN_FREE)
+        .collect();
+    let clock = |m: i64| format!("{:02}:{:02}", m / 60, m % 60);
+    let hours: Vec<String> = left
+        .iter()
+        .map(|(a, b)| format!("{}-{}", clock(*a), clock(*b)))
+        .collect();
+    (!left.is_empty()).then(|| MorningRow {
+        title: format!("Free {}", minutes_text(left.iter().map(|(a, b)| b - a).sum())),
+        meta: hours.join(", "),
+        ..r.clone()
+    })
+}
+
+// The minute of the brief's day it is now: all of it has passed on a later day.
+fn minute_of(day: i64, now: i64) -> i64 {
+    if day_start(now) > day_start(day) {
+        return 24 * 60;
+    }
+    let (h, m) = hour_minute(now);
+    i64::from(h) * 60 + i64::from(m)
+}
+
+// The brief of `day` as it stands now: ended meetings, free hours that passed and done, dismissed or deleted tasks drop
+// out, and the headline counts what is left. Closed by Mordin lists done tasks on purpose, so it stays.
 pub fn live_morning(
     rows: &[MorningRow],
     items: &[LiveItem],
     meetings: &[LiveMeeting],
+    day: i64,
     now: i64,
 ) -> (String, Vec<MorningRow>) {
     let gone = |r: &MorningRow| {
@@ -229,7 +274,15 @@ pub fn live_morning(
             _ => false,
         }
     };
-    let left: Vec<MorningRow> = rows.iter().filter(|r| !gone(r)).cloned().collect();
+    let minute = minute_of(day, now);
+    let left: Vec<MorningRow> = rows
+        .iter()
+        .filter(|r| !gone(r))
+        .filter_map(|r| match r.section.as_str() {
+            "plan" => free_left(r, minute),
+            _ => Some(r.clone()),
+        })
+        .collect();
     let count = |s: &str| left.iter().filter(|r| r.section == s).count();
     let parts: Vec<String> = [(count("meetings"), "meeting", "left"), (count("tasks"), "task", "open")]
         .into_iter()

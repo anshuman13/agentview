@@ -62,7 +62,7 @@ its newer value for a field that was not typed in, and shows the line under a fi
   free working hours before it are too short
 - An event on both calendars shows once, and a running meeting is marked Live
 - **Morning brief** (desktop, for the phone see [Thread](#thread)): the first row of Today while today's brief is unread, with a live headline ("Now: 2 meetings left,
-  3 tasks open"). It leaves out meetings that ended and tasks closed since; nothing is written back
+  3 tasks open"). It leaves out meetings that ended, free hours that passed and tasks closed since, and an opened one goes at midnight; nothing is written back
   (`shared/fixtures/morning-live.json`). Read briefs are kept per device
 - **Plan your day** (desktop) proposes slots for today's estimated tasks in the free work gaps, with Accept and Accept all
 - **Titles**: a task shows its title, else the first non-blank line of its text (120 characters), else "Untitled"

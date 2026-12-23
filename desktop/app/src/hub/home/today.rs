@@ -219,7 +219,8 @@ pub fn brief_now(b: &Row, items: &[Row], meetings: &[Row], now: i64) -> (String,
             deleted: deleted(m),
         })
         .collect();
-    live_morning(&parse_morning_rows(text(b, "rows")), &items, &meetings, now)
+    let day = at_time(b.get("from_at")).unwrap_or(now);
+    live_morning(&parse_morning_rows(text(b, "rows")), &items, &meetings, day, now)
 }
 
 // Plan your day: slots for today's estimated tasks, as (task key, span) by start time.

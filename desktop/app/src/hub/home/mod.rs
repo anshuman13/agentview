@@ -527,20 +527,25 @@ impl Home {
     }
 
     fn morning_card(&self, now: i64, cx: &mut Context<Self>) -> Option<Div> {
-        if self.reading.is_empty() {
+        // One left open overnight is yesterday's.
+        let today = day_start(now);
+        let reading: Vec<&Row> = self
+            .reading
+            .iter()
+            .filter(|b| at_time(b.get("from_at")).is_none_or(|t| t >= today))
+            .collect();
+        if reading.is_empty() {
             return None;
         }
         let c = Theme::of(cx).c;
         let hub = self.hub.read(cx);
-        let both = self
-            .reading
+        let both = reading
             .iter()
             .map(|b| text(b, "profile"))
             .collect::<std::collections::HashSet<_>>()
             .len()
             > 1;
-        let sections: Vec<Div> = self
-            .reading
+        let sections: Vec<Div> = reading
             .iter()
             .map(|b| {
                 let (headline, rows) = brief_now(b, hub.rows("items"), hub.rows("meetings"), now);

@@ -139,8 +139,9 @@ class BriefItems(
         fun byId(rows: List<Row>) = rows.filter { it.profile == brief.profile }.associateBy { it.id }
         val items = byId(st.items)
         val meetings = byId(st.meetings)
-        return liveMorning(rowsOf(brief), items, meetings, now).mapNotNull { r ->
-            itemOf(r, r.item?.let(items::get) ?: r.meeting?.let(meetings::get), dayEnd(brief.long("from_at") ?: now))
+        val day = brief.long("from_at") ?: now
+        return liveMorning(rowsOf(brief), items, meetings, day, now).mapNotNull { r ->
+            itemOf(r, r.item?.let(items::get) ?: r.meeting?.let(meetings::get), dayEnd(day))
         }
     }
 

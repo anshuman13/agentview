@@ -46,7 +46,7 @@ class BriefTest {
         ).mapValues { toJson(it.value) }
     )
 
-    private val free = line("plan", "Free 4h", "08:00-10:00")
+    private val free = line("plan", "Free 4h", "13:00-17:00")
     private val work = brief(
         "Morning. 2 meetings and 2 tasks today, 1 needs you",
         listOf(
@@ -142,7 +142,7 @@ class BriefTest {
                 "Company day" to "All day",
                 "Rollout review" to "2 people",
                 "Plan the talk" to "1 of 3 steps done",
-                "Free 4h" to "08:00-10:00"
+                "Free 4h" to "13:00-17:00"
             ),
             shown(BriefPart.Today)
         )
