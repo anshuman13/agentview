@@ -57,6 +57,22 @@ function readDrawings(cwd: string, plan: Plan, before: SavedDesign | null) {
   });
 }
 
+// Each new or changed drawing is gone over once more to take parts out, and the call says what went.
+function checkCut(cut: unknown, old: SavedPlan | null, drawings: Drawing[]) {
+  const said = new Set(
+    (Array.isArray(cut) ? (cut as { screen?: unknown; out?: unknown }[]) : [])
+      .filter((c) => typeof c?.out === 'string' && c.out.trim())
+      .map((c) => c.screen),
+  );
+  const missing = drawings
+    .filter((d) => old?.drawn[d.screen.id]?.hash !== hashOf(d.data) && !said.has(d.screen.id))
+    .map((d) => d.screen.id);
+  if (missing.length)
+    refuse(
+      `cut these drawings down first: ${missing.join(', ')}. Go over each part of the filled state and ask what the user does with it now. Take out what has no answer: counts, older or finished things, explanations, what another page shows. Change the file, then call write_plan again with "cut" saying per screen what you took out, or why nothing could go.`,
+    );
+}
+
 // What you picked in the app has to be in the plan, and in each drawing that shows it.
 function checkChoices(plan: Plan, old: SavedPlan | null, drawings: Drawing[]) {
   for (const [id, option] of Object.entries(old?.picked ?? {})) {
@@ -162,7 +178,7 @@ function reply(plan: Plan, old: SavedPlan | null, drawings: Drawing[]) {
 
 export function writePlan(o: { cwd: string; chat: string; input: Fields; at?: number; how?: SavedPlan['how'] }) {
   const { cwd, chat } = o;
-  const { replace_spec: replace, ...input } = o.input;
+  const { replace_spec: replace, cut, ...input } = o.input;
   const slug = typeof input.slug === 'string' ? input.slug : '';
   const old = readPlan(cwd, slug);
   const how = o.how ?? old?.how;
@@ -173,6 +189,7 @@ export function writePlan(o: { cwd: string; chat: string; input: Fields; at?: nu
   const before = readState(cwd, slug);
   const drawings = readDrawings(cwd, plan, before);
   checkChoices(plan, old, drawings);
+  checkCut(cut, old, drawings);
   const spec = planSpec(plan, Object.fromEntries(drawings.map((d) => [d.screen.id, d.version])));
   if ('problem' in spec) return refuse(`${spec.problem}.`);
 

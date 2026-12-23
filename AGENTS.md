@@ -40,6 +40,7 @@ model. Read the doc for the area before searching the code (Docs, at the end).
 - A new page, dialog or panel, or a layout with parts moved, added or removed, is shown as a design and approved before
   it is coded, in a build or not. It is done when the user has seen the built screen. When unsure, design first.
   A small change (a label, an icon, a colour, one more row) needs no design.
+- Do not fill the page. Before you show a design, take out every part the user would not miss (`docs/design/principles.md`).
 
 ## When to write a test
 A small visible fix is the change, one `verify` and one picture. Write a test only when:

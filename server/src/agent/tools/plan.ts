@@ -92,6 +92,12 @@ export const planTool = defineTool({
       .string()
       .optional()
       .describe(`The requirements and the technical design in Markdown, for the task agents. ${first}`),
+    cut: z
+      .array(z.object({ screen: z.string(), out: z.string() }))
+      .optional()
+      .describe(
+        'For each new or changed drawing: what you took out when you went over it once more to show less, or why nothing could go. Needed for each of them.',
+      ),
     remove: ids('Ids of parts and choices to take out.'),
     replace_spec: z
       .boolean()

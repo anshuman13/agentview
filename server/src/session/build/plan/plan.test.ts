@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { refunds, smallTask } from '../../../../../shared/build/plan/testPlan.js';
+import { CUT, refunds, smallTask } from '../../../../../shared/build/plan/testPlan.js';
 import type { BuildPlan, PlanAct } from '../../../../../shared/protocol.js';
 import { callTool, toolsFor } from '../../../agent/tools/index.js';
 import type { RouteDeps } from '../../../http/routeTypes.js';
@@ -40,11 +40,11 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(cwd, { recursive: true, force: true }));
 
-// As the chat's agent calls it.
+// As the chat's agent calls it, after it cut its drawings down.
 const write = (input: object) =>
   callTool(
     'write_plan',
-    input,
+    { cut: CUT, ...input },
     {
       cwd,
       chatId: 's1',
@@ -108,6 +108,17 @@ describe('writing a plan', () => {
     await expect(write(input)).rejects.toThrow('choices[0].pick "60 days" is not one of its options');
     expect(existsSync(at(SPEC))).toBe(false);
     expect(existsSync(at(`${DIR}/plan.json`))).toBe(false);
+  });
+
+  it('refuses a new or changed drawing that was not cut down', async () => {
+    for (const id of ['order', 'form', 'list']) draw(`${id}.v1`);
+    const blank = { screen: 'form', out: ' ' };
+    await expect(write({ ...refunds(), cut: [CUT[0], blank] })).rejects.toThrow('first: form, list.');
+    expect(existsSync(at(SPEC))).toBe(false);
+    await write(refunds());
+    await write({ slug: 'refunds', title: 'Refunds', cut: undefined });
+    draw('list.v1', 'changed');
+    await expect(write({ slug: 'refunds', title: 'Refunds', cut: undefined })).rejects.toThrow('first: list.');
   });
 
   it('leaves a spec, a design or a plan of someone else alone', async () => {

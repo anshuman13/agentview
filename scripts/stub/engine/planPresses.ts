@@ -13,6 +13,7 @@ import {
 import { writePlan } from '../../../server/src/session/build/plan/writePlan';
 import { noteLine, versionPath, type DesignNote } from '../../../shared/build/design';
 import { planScreens, type PlanPart } from '../../../shared/build/plan/plan';
+import { CUT } from '../../../shared/build/plan/testPlan';
 import type { PlanAct } from '../../../shared/protocol';
 import { errText } from '../../../shared/util';
 import { paceMs } from '../prompt';
@@ -133,7 +134,11 @@ export class PlanPresses {
     for (const id of shows) draw(id, drawn[id].version);
     if (screen) draw(screen, drawn[screen].version + 1, `Changed: ${text}`);
     const parts = plan.parts.map((p) => (!screen && p.id === part ? withTask(p, text) : p));
-    const { saved: next } = writePlan({ cwd: chat.cwd, chat: chat.sessionId, input: { slug, choices, parts } });
+    const { saved: next } = writePlan({
+      cwd: chat.cwd,
+      chat: chat.sessionId,
+      input: { slug, choices, parts, cut: CUT },
+    });
     this.wire.read(chat, next.at);
     const drew = screen || shows.length;
     this.wire.say(chat, 'assistant', drew ? 'I changed the plan and its drawing.' : 'I changed the plan.');

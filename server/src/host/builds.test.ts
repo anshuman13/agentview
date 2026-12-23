@@ -279,7 +279,8 @@ async function drawnPlan(check: string) {
     '<html data-state="filled"><meta name="design-without" content="empty, loading, failed"></html>',
   );
   const story = [{ title: 'You open it' }, { title: 'You see it' }];
-  await tool('write_plan', { ...input, story, check, parts: [{ ...part, screens }, later] });
+  const cut = [{ screen: 'order', out: 'The old button' }];
+  await tool('write_plan', { ...input, story, check, cut, parts: [{ ...part, screens }, later] });
   const plan = (await call<BuildPlan>('GET', `/api/build/plan?chat=${chat.id}`)).body;
   await call('POST', `/api/build/plan?chat=${chat.id}&slug=${plan.slug}`, { op: 'approve', rev: plan.rev });
 }

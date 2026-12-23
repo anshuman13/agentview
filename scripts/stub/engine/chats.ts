@@ -16,6 +16,7 @@ import { readPlan, revOf, writePlanFile } from '../../../server/src/session/buil
 import { writePlan } from '../../../server/src/session/build/plan/writePlan';
 import { Runs } from '../../../server/src/session/build/runs';
 import { versionPath } from '../../../shared/build/design';
+import { CUT } from '../../../shared/build/plan/testPlan';
 import type { BuildAct, ChatEvent, PlanAct } from '../../../shared/protocol';
 import { errText } from '../../../shared/util';
 import { act } from './acts';
@@ -256,7 +257,7 @@ export class EngineChats {
     write(cwd, NOW_FILE, page('order', 'now'));
     for (const s of ['order', 'form', 'list']) write(cwd, versionPath(SLUG, s, 1), page(s, 'drawn'));
     const events = talkEvents(id, TALKS[talk], now);
-    const { saved } = writePlan({ cwd, chat: sessionId, input: PLAN, at: events[1].at });
+    const { saved } = writePlan({ cwd, chat: sessionId, input: { ...PLAN, cut: CUT }, at: events[1].at });
     this.chats.set(id, { id, title, cwd, sessionId, events, builds: [], plan: { slug: SLUG, at: saved.at } });
   }
 

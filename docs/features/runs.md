@@ -20,6 +20,7 @@ and why, what stays as it is, the check command and the details for the agents. 
   wrong, and no file changes (`session/build/plan/writePlan.ts`).
 - The server keeps `plan.json` beside `state.json` in `.mekk/designs/<slug>/`. The drawings are `<screen>.v<N>.html` in the same folder.
 - Another option you pick goes to the chat as a message. Build all waits until the plan has it, and `write_plan` refuses the plan while a drawing that shows the choice is unchanged.
+- `write_plan` refuses a new or changed drawing until the call says in `cut` what was taken out of it to show less.
 - Build all approves the plan, the drawings, the spec and the check command by one hash. A new `write_plan`, an edit of the spec or a drawing by itself, or a change you ask for ends the
   approval. `takeApproved` hands an approved plan to its build once; after that it no longer changes. Build all then starts the build in the chat; when that
   fails the plan stays approved and says why.

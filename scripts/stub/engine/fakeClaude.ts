@@ -9,7 +9,7 @@ import type { SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { refunds } from '../../../shared/build/plan/testPlan';
+import { CUT, refunds } from '../../../shared/build/plan/testPlan';
 import { asQuery, git, ScriptedClaude } from '../claude';
 
 export const RUN_HOME = 'MEKK_ENGINE_RUN';
@@ -149,14 +149,14 @@ class FakeClaude extends ScriptedClaude {
       );
     if (text.startsWith('Plan this build')) {
       for (const id of ['order', 'form', 'list']) draw(id, id);
-      await this.use('write_plan', { ...plan, slug, choices, check: CHECK }, '12 tasks');
+      await this.use('write_plan', { ...plan, slug, choices, cut: CUT, check: CHECK }, '12 tasks');
       return 'It builds refunds.';
     }
     const [, question, pick] = /^For "(.+)" I pick "(.+)" instead/.exec(text) ?? [];
     if (!pick) return 'Fine.';
     draw('order', pick);
     const choice = choices.find((c) => c.question === question);
-    await this.use('write_plan', { slug, choices: [{ ...choice, pick }] }, 'tasks');
+    await this.use('write_plan', { slug, cut: CUT, choices: [{ ...choice, pick }] }, 'tasks');
     return 'Changed.';
   }
 

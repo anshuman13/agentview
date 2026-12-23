@@ -113,3 +113,6 @@ export const smallTask = () => ({
   check: 'skip',
   details: 'Use the quiet colour.',
 });
+
+// What the agent took out of its drawings.
+export const CUT = ['order', 'form', 'list'].map((screen) => ({ screen, out: 'The older refunds' }));
