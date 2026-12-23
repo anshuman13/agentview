@@ -81,6 +81,11 @@ export function post(
   push = true,
 ) {
   if (push) void pushNtfy(title, subtitle, body, url, '', extra);
+  banner(title, subtitle, body, url);
+}
+
+// A macOS notification from the menu bar app, so it has Mekk's icon and a click opens Mekk.
+export function banner(title: string, subtitle: string, body: string, url = `${APP}/?view=chats`) {
   if (process.platform !== 'darwin') return;
   try {
     const fd = fs.openSync(FIFO, fs.constants.O_WRONLY | fs.constants.O_NONBLOCK);
@@ -90,7 +95,7 @@ export function post(
       fs.closeSync(fd);
     }
   } catch {
-    // The notifier app may not be running or its pipe may be missing: the ntfy push above still goes out.
+    // The notifier app may not be running or its pipe may be missing: a push to the phone still goes out.
   }
 }
 

@@ -2,6 +2,7 @@ import { existsSync, openSync, readFileSync, rmSync, statSync, writeFileSync } f
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { alive } from '../../../../shared/node/pidLock.js';
+import { banner } from '../notify.js';
 
 // What the desktop app and phone app builders share: git in the repo, a detached build with its log, a pid file
 // that outlives a server restart, and a macOS notification.
@@ -17,13 +18,7 @@ export const sh: RunCommand = async (cmd) => {
   return out;
 };
 
-export const notifyMac = (text: string) =>
-  sh(['osascript', '-e', `display notification "${text}" with title "Mekk"`]).then(
-    () => undefined,
-    () => {
-      // The notification only echoes what the log says; a Mac with osascript blocked still updates.
-    },
-  );
+export const notifyMac = (text: string) => banner('Mekk', '', text);
 
 export type Spawn = (
   cmd: string[],
