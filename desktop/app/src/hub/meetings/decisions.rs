@@ -20,7 +20,6 @@ use super::text::decisions_markdown;
 use super::{Meetings, View};
 use crate::hub::long::{LongList, card_row, in_column};
 use crate::hub::memo::Memo;
-use crate::hub::menu::{self, Entry};
 use crate::hub::rows::{deleted, key, meeting_title};
 use crate::hub::tasks::actions::Deed;
 use crate::hub::tasks::search::{match_hits, parse_query};
@@ -29,6 +28,7 @@ use crate::hub::wiki::claims::{DecisionKey, decision_key, may_change, state, tit
 use crate::hub::wiki::never_store::never_store;
 use crate::hub::wiki::rules::{new_fact, new_page, next_sort, page_title, sections};
 use crate::theme::kit::Tip as _;
+use crate::theme::menu::{self, Entry};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::{day, day_start, local, now_ms, week_day};

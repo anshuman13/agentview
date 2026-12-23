@@ -26,8 +26,8 @@ use serde_json::json;
 
 use super::editor::{NextChange, PreviousChange};
 use super::files::{OpenFile, fetch};
-use crate::hub::reveal::Reveal;
 use crate::net::{Api, Clash, GitFile, GitStatus, NetResult};
+use crate::theme::reveal::Reveal;
 use amend::{Amending, LastCommit};
 use rules::{Done, Next, Refusal, Stopped};
 

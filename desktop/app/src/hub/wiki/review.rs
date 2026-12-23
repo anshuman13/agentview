@@ -13,8 +13,8 @@ use super::index::{plural, small};
 use super::rules::{self, REJECT_REASONS};
 use super::{Approve, GAP, Reject, Skip, View, Wiki};
 use crate::hub::long::{card_row, in_column};
-use crate::hub::menu;
 use crate::hub::rows::key;
+use crate::theme::menu;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 

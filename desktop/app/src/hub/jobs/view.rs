@@ -15,10 +15,10 @@ use super::rules::{
 use super::{Back, CONTEXT, EditPrompt, Jobs, New, PAGE, Part, Remove, RunNow, Switch, time_of};
 use crate::hub::long::{card_row, in_column};
 use crate::hub::meetings::list::{line, muted};
-use crate::hub::menu::{self, Entry};
 use crate::hub::rows::key;
 use crate::hub::tasks::parts::task_title;
 use crate::theme::kit::Tip as _;
+use crate::theme::menu::{self, Entry};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
 use crate::time::now_ms;

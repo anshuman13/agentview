@@ -17,11 +17,11 @@ use super::rules::{DAY, starts};
 use crate::hub::home::OpenTask;
 use crate::hub::long::{card_row, in_column};
 use crate::hub::memo::Memo;
-use crate::hub::menu;
 use crate::hub::rows::{key, live, meeting_title, status_time};
 use crate::hub::tasks::parts::task_title;
 use crate::hub::wiki::index::plural;
 use crate::theme::kit::Tip as _;
+use crate::theme::menu;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::{at_time, day_start, local, now_ms};
 

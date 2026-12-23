@@ -17,13 +17,13 @@ use serde_json::{Value, json};
 
 use super::Hub;
 use super::memo::Memo;
-use super::reveal::Reveal;
 use super::rows::deleted;
 use super::undo::{Change, Note};
 use crate::held::Field;
 use crate::shell::history::{Spot, Top};
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
+use crate::theme::reveal::Reveal;
 use crate::time::now_ms;
 use rules::{BoardView, CARD, COLUMNS, Card, Grid, VIEW_ID, column_label, drop_order, read_view, to_card, view_cards};
 

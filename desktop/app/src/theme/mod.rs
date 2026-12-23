@@ -8,6 +8,8 @@ pub mod icons;
 pub mod in_view;
 pub mod keys;
 pub mod kit;
+pub mod menu;
+pub mod reveal;
 pub mod tokens;
 
 use gpui_kit::{App, Global, Hsla, Rgba, Window, WindowAppearance, linear_color_stop, linear_gradient};

@@ -26,9 +26,9 @@ use guides::GUIDES;
 use rules::{filter, step};
 use swatches::TOKEN_GROUPS;
 
-use crate::hub::reveal::Reveal;
 use crate::shell::history::{Spot, Top};
 use crate::theme::chart;
+use crate::theme::reveal::Reveal;
 
 actions!(design, [NextPage, PrevPage, OpenPage, FocusSearch, Back]);
 

@@ -9,8 +9,8 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use super::reveal::into_view;
 use super::tokens::Colors;
-use crate::hub::reveal::into_view;
 
 actions!(rows, [NextRow, PrevRow]);
 

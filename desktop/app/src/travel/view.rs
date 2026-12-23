@@ -9,9 +9,9 @@ use super::data::{PlanItem, Receipt, Trip};
 use super::rules;
 use super::{CONTEXT, FOLD, Sheet, Travel, notes_key, today};
 use crate::held::Unsaved;
-use crate::hub::menu::{self, Entry};
 use crate::hub::wiki::index::plural;
 use crate::theme::dialog::Dialog;
+use crate::theme::menu::{self, Entry};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
 

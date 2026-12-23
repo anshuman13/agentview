@@ -12,9 +12,9 @@ use super::market::{WatchRow, market_failure, quotes_as_of, sparkline, watch_row
 use super::rules::older_day;
 use super::table::{self, Column, Sort, number, table};
 use super::view::{link, note, pct1, price, tone, when};
-use crate::hub::menu::Entry;
 use crate::theme::chart::spark;
 use crate::theme::kit::Tip as _;
+use crate::theme::menu::Entry;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::now_ms;
 

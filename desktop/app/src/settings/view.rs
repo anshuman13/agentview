@@ -14,8 +14,8 @@ use super::rules;
 use super::{CONTEXT, GROUPS, Settings};
 use crate::finance::view::note;
 use crate::hub::home::Go;
-use crate::hub::menu::{self, Entry};
 use crate::sidebar::Page;
+use crate::theme::menu::{self, Entry};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
 

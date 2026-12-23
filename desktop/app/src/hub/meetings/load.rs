@@ -14,9 +14,9 @@ use super::rules::{DAY, display_name, ends, list_of, people_of, series_title, st
 use super::{Meetings, View};
 use crate::hub::long::{card_row, in_column};
 use crate::hub::memo::Memo;
-use crate::hub::menu;
 use crate::hub::rows::{key, live, meeting_title};
 use crate::hub::wiki::index::plural;
+use crate::theme::menu;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::{at_hour, day, hour_minute, local, now_ms};

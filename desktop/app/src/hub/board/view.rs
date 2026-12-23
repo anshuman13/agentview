@@ -10,7 +10,7 @@ use super::rules::{
     BoardView, COLUMNS, Card, column_label, hidden_line, lanes, repo_name, token_chip, token_total, wip,
 };
 use super::{Board, CONTEXT};
-use crate::hub::menu::{self, Entry};
+use crate::theme::menu::{self, Entry};
 use crate::theme::{Theme, kit, tokens};
 
 // The columns share the page's width down to this, then the board scrolls.

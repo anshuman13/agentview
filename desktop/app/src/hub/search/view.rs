@@ -5,8 +5,8 @@ use gpui_kit::*;
 
 use super::rules::{SCOPES, hit_meta, names_profile};
 use super::{CONTEXT, HubSearch, Pick, ScopeGroup};
-use crate::hub::menu::{self, Entry};
 use crate::hub::tasks::search::{TASK_CHIPS, has_token, toggle_token};
+use crate::theme::menu::{self, Entry};
 use crate::theme::{Theme, kit, tokens};
 use crate::workspace::files::char_ranges;
 

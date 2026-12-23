@@ -10,8 +10,8 @@ use super::edit::empty_with;
 use super::rules::{EXCHANGE, TXN_TYPES, is_exchange, no_trades, shown_txns};
 use super::table::{ROW_H, number};
 use super::view::{nb, qty, section, signed_nok};
-use crate::hub::menu::{self, Entry};
 use crate::theme::in_view::{blocks_in_view, list_height, list_in_view};
+use crate::theme::menu::{self, Entry};
 use crate::theme::{Theme, kit, tokens};
 use crate::time::{self, now_ms};
 

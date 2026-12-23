@@ -10,9 +10,9 @@ use super::claims::{chat_of, proposal_source, state};
 use super::rules::{self, REJECT_REASONS, Source};
 use super::{View, Wiki};
 use crate::hub::memory::OpenSession;
-use crate::hub::menu::{self, Entry};
 use crate::hub::rows::key;
 use crate::theme::kit::Tip;
+use crate::theme::menu::{self, Entry};
 use crate::theme::{Theme, kit, tokens};
 
 type Run = Rc<dyn Fn(&mut Wiki, &mut Window, &mut Context<Wiki>)>;

@@ -7,8 +7,8 @@ use gpui_kit::component::ElementExt;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use crate::hub::menu::{Entry, on_right_click};
 use crate::theme::in_view::card_rows;
+use crate::theme::menu::{Entry, on_right_click};
 use crate::theme::tokens::{self, Colors};
 use crate::theme::{Theme, kit};
 

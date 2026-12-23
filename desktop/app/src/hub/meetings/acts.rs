@@ -13,10 +13,10 @@ use super::rules::{actions_of, display_name, first_name, people_of, same_name, s
 use super::text::to_markdown;
 use super::{Meetings, View};
 use crate::hub::home::OpenTask;
-use crate::hub::menu::Entry;
 use crate::hub::rows::{key, meeting_title};
 use crate::hub::tasks::actions::{self, Deed};
 use crate::hub::tasks::parts::task_title;
+use crate::theme::menu::Entry;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit};
 use crate::time::{at_time, now_ms, week_day, when};

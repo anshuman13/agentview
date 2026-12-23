@@ -1,4 +1,4 @@
-// The menu of a hub row: a button at its end that shows while the row is hovered, and the same items on a right click.
+// The menu of a row: a button at its end that shows while the row is hovered, and the same items on a right click.
 // Also the filter button beside a search field, whose items have a tick while they are on.
 use std::rc::Rc;
 

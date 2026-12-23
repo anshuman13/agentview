@@ -20,10 +20,10 @@ use super::search::{TASK_CHIPS, has_token, hit_state, match_hits, parse_query, t
 use super::when::due_when;
 use super::{Kind, RECENT, Section, TaskDrag, Tasks, pickable};
 use crate::hub::long::{card_row, in_column};
-use crate::hub::menu::{self, Entry};
 use crate::hub::rows::{deleted, key};
 use crate::hub::sheet_alone;
 use crate::theme::kit::Tip;
+use crate::theme::menu::{self, Entry};
 use crate::theme::{Theme, icons, kit, tokens};
 use crate::time::{EVENING, MORNING, at_time, clock, day_start, hour_minute, now_ms};
 use crate::workspace::files::char_ranges;
