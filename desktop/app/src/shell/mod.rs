@@ -79,6 +79,7 @@ actions!(
         FocusComposer,
         GoToFile,
         FindInFiles,
+        ShowExplorer,
         FindInChat,
         ToggleTerminal,
         OpenPalette,
@@ -155,6 +156,7 @@ fn bindings() -> Vec<KeyBinding> {
         KeyBinding::new("cmd-shift-space", FocusComposer, None),
         KeyBinding::new("cmd-p", GoToFile, None),
         KeyBinding::new("cmd-shift-f", FindInFiles, None),
+        KeyBinding::new("cmd-shift-e", ShowExplorer, None),
         KeyBinding::new("cmd-f", FindInChat, None),
         // On a page whose rows the arrows walk over; the pages with a cursor of their own bind it themselves.
         KeyBinding::new("/", FindInChat, Some("(Rows || Memory) && !Input")),
@@ -209,6 +211,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
     keys::init(cx);
     crate::workspace::editor::init(cx);
     crate::workspace::changes::init(cx);
+    crate::workspace::files::init(cx);
     home::init(cx);
     cx.bind_keys(bindings());
     cx.set_menus(menus());
@@ -490,7 +493,8 @@ impl Shell {
             // Keys and menu actions follow the focus: with it on nothing no shortcut reaches the shell.
             cx.on_focus_lost(window, |s, window, cx| {
                 // A row that opened its item is gone: the page itself hears the arrows and Escape then.
-                let to = s.page_focus(cx).unwrap_or_else(|| s.focus.clone());
+                let to = s.page_focus(cx).filter(|f| f.is_rendered(window));
+                let to = to.unwrap_or_else(|| s.focus.clone());
                 to.focus(window, cx);
             }),
             cx.observe_window_visibility(window, |_, _, window, cx| wake::window(window, cx)),
@@ -1003,7 +1007,7 @@ impl Shell {
         keys::find(&field, window, cx)
     }
 
-    // What hears the keys on a page of rows; none on the chat and in the editor.
+    // What hears the keys on a page of rows; none on the chat.
     fn page_focus(&self, cx: &App) -> Option<FocusHandle> {
         let focus = match self.page {
             Page::Home => &self.home.read(cx).focus,
@@ -1026,7 +1030,9 @@ impl Shell {
             Page::Design => &self.design.read(cx).focus,
             Page::Sketches => &self.sketches.read(cx).focus,
             Page::Changes => &self.workspace.read(cx).changes.read(cx).focus,
-            Page::Chat | Page::Files | Page::Search => return None,
+            Page::Files => &self.workspace.read(cx).explorer.read(cx).focus,
+            Page::Search => return Some(self.workspace.read(cx).search.read(cx).field(cx)),
+            Page::Chat => return None,
         };
         Some(focus.clone())
     }
@@ -1084,6 +1090,16 @@ impl Shell {
         self.sidebar.update(cx, |s, cx| s.open_page(Page::Search, cx));
         let search = self.workspace.read(cx).search.clone();
         search.update(cx, |s, cx| s.focus(window, cx));
+    }
+
+    // From the editor to the tree, where the arrows move and `n` makes a file.
+    fn show_explorer(&mut self, _: &ShowExplorer, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_overlay(window, cx);
+        self.sidebar.update(cx, |s, cx| s.open_page(Page::Files, cx));
+        // The tree has to be on the page before it can have the keys.
+        self.follow_page(window, cx);
+        let explorer = self.workspace.read(cx).explorer.clone();
+        explorer.read(cx).focus.clone().focus(window, cx);
     }
 
     // Saves the frame half a second after the last move or resize.
@@ -1634,6 +1650,7 @@ impl Render for Shell {
             .on_action(cx.listener(Self::new_sketch))
             .on_action(cx.listener(Self::go_to_file))
             .on_action(cx.listener(Self::find_in_files))
+            .on_action(cx.listener(Self::show_explorer))
             .on_action(cx.listener(Self::find_in_chat))
             .on_action(cx.listener(|s, _: &chat::PageUp, window, cx| s.in_chat(cx, |t, cx| t.page(true, window, cx))))
             .on_action(

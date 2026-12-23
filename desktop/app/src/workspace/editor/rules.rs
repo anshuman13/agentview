@@ -167,6 +167,12 @@ impl Tabs {
         !(is_doc(path) || super::csv::is_table(path)) || self.source.iter().any(|f| f == path)
     }
 
+    pub fn show_source(&mut self, path: &str) {
+        if !self.shows_source(path) {
+            self.source.push(path.to_owned());
+        }
+    }
+
     pub fn toggle_source(&mut self, path: &str) {
         match self.source.iter().position(|f| f == path) {
             Some(i) => {

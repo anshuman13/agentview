@@ -8,11 +8,12 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::{OpenFile, SearchInput, fetch, replace_lines, replaced, search_regex};
+use super::{HITS, OpenFile, SearchInput, fetch, replace_lines, replaced, search_regex};
 use crate::net::{Api, Saved, SearchHit, SearchQuery};
+use crate::shell::FindInChat;
 use crate::sidebar::parts;
 use crate::theme::kit::Tip as _;
-use crate::theme::{Theme, file_icon, icons, kit, tokens};
+use crate::theme::{Theme, file_icon, icons, keys, kit, tokens};
 
 // Files were written by a replace, so a shown file reads itself again.
 pub struct FilesChanged;
@@ -44,6 +45,7 @@ pub struct Search {
     // Bumped per search, so a slow reply to an older query is dropped.
     run: u64,
     pending: Option<Task<()>>,
+    scroll: ScrollHandle,
     _subs: Vec<Subscription>,
 }
 
@@ -89,6 +91,7 @@ impl Search {
             folded: HashSet::new(),
             run: 0,
             pending: None,
+            scroll: ScrollHandle::new(),
             _subs: subs,
         }
     }
@@ -100,7 +103,22 @@ impl Search {
     }
 
     pub fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
-        self.q.update(cx, |i, cx| i.focus(window, cx));
+        self.q.update(cx, |i, cx| {
+            i.focus(window, cx);
+            i.select_all(window, cx);
+        });
+    }
+
+    pub fn field(&self, cx: &App) -> FocusHandle {
+        self.q.focus_handle(cx)
+    }
+
+    // Escape on a result goes back to the field.
+    fn key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if ev.keystroke.key == "escape" && !self.field(cx).is_focused(window) {
+            self.q.update(cx, |i, cx| i.focus(window, cx));
+            cx.stop_propagation();
+        }
     }
 
     fn query(&self, cx: &App) -> SearchQuery {
@@ -278,56 +296,54 @@ impl Render for Search {
                 let (dir, name) = h.path.rsplit_once('/').unwrap_or(("", &h.path));
                 let count = self.hits.iter().filter(|x| x.path == h.path).count();
                 let (fold, open) = (h.path.clone(), !self.folded.contains(&h.path));
-                groups.push(
-                    div()
-                        .id(("hit-file", i))
-                        .flex()
-                        .flex_none()
-                        .items_center()
-                        .gap(tokens::SPACE_4)
-                        .h(tokens::H_TREE)
-                        .px(tokens::SPACE_12)
-                        .whitespace_nowrap()
-                        .cursor_pointer()
-                        .hover(|d| d.bg(c.list_hover))
-                        .on_click(cx.listener(move |s, _, _, cx| {
-                            if !s.folded.remove(&fold) {
-                                s.folded.insert(fold.clone());
-                            }
-                            cx.notify();
-                        }))
-                        .child(icon(if open { "chevron-down" } else { "chevron-right" }, c.fg))
-                        .child(file_icon::icon(name, false, false))
-                        .child(div().flex_none().text_color(c.fg).child(name.to_owned()))
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w_0()
-                                .overflow_hidden()
-                                .text_ellipsis()
-                                .text_size(tokens::TEXT_SMALL)
-                                .text_color(c.fg_muted)
-                                .child(dir.to_owned()),
+                let head = div()
+                    .id(("hit-file", i))
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(tokens::SPACE_4)
+                    .h(tokens::H_TREE)
+                    .px(tokens::SPACE_12)
+                    .whitespace_nowrap()
+                    .cursor_pointer()
+                    .hover(|d| d.bg(c.list_hover))
+                    .on_click(cx.listener(move |s, _, _, cx| {
+                        if !s.folded.remove(&fold) {
+                            s.folded.insert(fold.clone());
+                        }
+                        cx.notify();
+                    }))
+                    .child(icon(if open { "chevron-down" } else { "chevron-right" }, c.fg))
+                    .child(file_icon::icon(name, false, false))
+                    .child(div().flex_none().text_color(c.fg).child(name.to_owned()))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .overflow_hidden()
+                            .text_ellipsis()
+                            .text_size(tokens::TEXT_SMALL)
+                            .text_color(c.fg_muted)
+                            .child(dir.to_owned()),
+                    )
+                    .when(self.show_replace, |d| {
+                        d.child(
+                            tool("replace-file", "replace-all", false).on_click(cx.listener(move |s, _, _, cx| {
+                                cx.stop_propagation();
+                                s.replace(Some(path.clone()), cx)
+                            })),
                         )
-                        .when(self.show_replace, |d| {
-                            d.child(tool("replace-file", "replace-all", false).on_click(cx.listener(
-                                move |s, _, _, cx| {
-                                    cx.stop_propagation();
-                                    s.replace(Some(path.clone()), cx)
-                                },
-                            )))
-                        })
-                        .child(parts::count_pill(count, &c))
-                        .into_any_element(),
-                );
+                    })
+                    .child(parts::count_pill(count, &c));
+                // A folded file is a row the arrows stop at, an open one has its hits.
+                groups.push(if open { head } else { kit::stop(head, &c, cx) }.into_any_element());
             }
             if self.folded.contains(&h.path) {
                 continue;
             }
             let (path, line) = (h.path.clone(), Some(h.line));
             groups.push(
-                div()
-                    .id(("hit", i))
+                kit::stop(div().id(("hit", i)), &c, cx)
                     .flex()
                     .flex_none()
                     .gap(tokens::SPACE_8)
@@ -413,7 +429,10 @@ impl Render for Search {
                         }))
                     }),
             );
-        div()
+        keys::over(div(), HITS, Some(&self.scroll))
+            .on_key_down(cx.listener(Self::key))
+            // ⌘F and / while the keys are in this pane.
+            .on_action(cx.listener(|s, _: &FindInChat, window, cx| s.focus(window, cx)))
             .flex()
             .flex_col()
             .size_full()
@@ -479,6 +498,7 @@ impl Render for Search {
                     .min_h_0()
                     .overflow_y_scroll()
                     .restrict_scroll_to_axis()
+                    .track_scroll(&self.scroll)
                     .children(groups),
             )
     }

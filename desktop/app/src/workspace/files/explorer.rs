@@ -10,7 +10,7 @@ use gpui_kit::component::menu::{ContextMenuExt, PopupMenuItem};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::{OpenFile, PreviewFile, TreeRow, fetch, join, moved_path, outline, parent_of, tree_rows};
+use super::{OpenFile, PreviewFile, TREE, TreeRow, fetch, join, moved_path, outline, parent_of, tree_rows};
 use crate::net::{Api, GraphCommit, NO_ANSWER, NO_SERVER, NetResult, TreeEntry, has_language};
 use crate::sidebar::parts;
 use crate::theme::{Theme, file_icon, icons, kit, tokens};
@@ -44,7 +44,7 @@ pub struct Explorer {
     pub shown: Option<String>,
     root: String,
     cwd: String,
-    focus: FocusHandle,
+    pub focus: FocusHandle,
     branch: String,
     changed: HashMap<String, String>,
     // The Outline and Timeline folds.
@@ -238,13 +238,68 @@ impl Explorer {
             return;
         }
         let k = &ev.keystroke;
+        let plain = !k.modifiers.modified();
         match k.key.as_str() {
+            "up" if plain => self.step(false, cx),
+            "down" if plain => self.step(true, cx),
+            "left" if plain => self.fold(cx),
+            "right" if plain => self.unfold(cx),
+            "enter" if plain => {
+                if let Some(row) = self.selected_row().cloned() {
+                    self.click(&row, false, cx);
+                }
+            }
+            "n" if plain => self.create(false, window, cx),
             "f2" => self.rename(window, cx),
             "backspace" if k.modifiers.platform => self.delete(cx),
             "delete" => self.delete(cx),
             _ => return,
         }
         cx.stop_propagation();
+    }
+
+    fn pick(&mut self, path: String, cx: &mut Context<Self>) {
+        self.selected = Some(path);
+        self.reveal = true;
+        self.relist(cx);
+    }
+
+    fn step(&mut self, down: bool, cx: &mut Context<Self>) {
+        let at = self
+            .selected
+            .as_ref()
+            .and_then(|s| self.rows.iter().position(|r| &r.path == s));
+        let to = match at {
+            Some(i) if down => i + 1,
+            Some(i) => i.saturating_sub(1),
+            None => 0,
+        };
+        if let Some(path) = self.rows.get(to).map(|r| r.path.clone()) {
+            self.pick(path, cx);
+        }
+    }
+
+    // Folds the open folder, or goes up to the folder the row is in.
+    fn fold(&mut self, cx: &mut Context<Self>) {
+        let Some(row) = self.selected_row().cloned() else {
+            return;
+        };
+        if row.dir && self.expanded.contains(&row.path) {
+            self.click(&row, false, cx);
+        } else if row.depth > 0 {
+            self.pick(parent_of(&row.path).to_owned(), cx);
+        }
+    }
+
+    fn unfold(&mut self, cx: &mut Context<Self>) {
+        let Some(row) = self.selected_row().filter(|r| r.dir).cloned() else {
+            return;
+        };
+        if self.expanded.contains(&row.path) {
+            self.step(true, cx);
+        } else {
+            self.click(&row, false, cx);
+        }
     }
 
     fn collapse_all(&mut self, cx: &mut Context<Self>) {
@@ -808,6 +863,7 @@ impl Render for Explorer {
             )
         };
         div()
+            .key_context(TREE)
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key))
             .flex()

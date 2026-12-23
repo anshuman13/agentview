@@ -13,7 +13,8 @@ The keys of the desktop app. The phone app has no shortcuts. Each page binds its
 | ⌘N | New chat in the open chat's folder |
 | ⇧⌘N | The next chat that needs you, then failed and finished ones; after the last it starts again |
 | ⌘P | Go to File |
-| ⇧⌘F | Find in files |
+| ⇧⌘F | Find in files; ↓ goes to the results, Enter opens one, Escape goes back to the field |
+| ⇧⌘E | The Explorer |
 | ⌘J | Toggle the terminal |
 | ⌘, | Settings |
 | ⌘Q | Quit; what was typed in a field is saved first |
@@ -55,6 +56,16 @@ An opened chat takes the keys: type to answer. An open question takes them first
 | ⌃- / ⌃⇧- | Go Back, Go Forward within the files |
 | Tab / ⇧Tab | Indent, outdent |
 | ↑ / ↓, Enter or Tab, Escape | Pick, take or close a completion |
+
+## Explorer
+
+| Key | Action |
+| --- | --- |
+| ↑ / ↓ | Move over the files and folders |
+| → / ← | Unfold, fold or go to the folder above |
+| Enter | Open the file, fold or unfold the folder |
+| n | New file in the picked folder |
+| F2, ⌘⌫ | Rename or move, delete |
 
 ## Terminal
 

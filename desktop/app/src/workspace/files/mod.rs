@@ -14,6 +14,20 @@ pub use switcher::{Switcher, char_ranges};
 
 use gpui_kit::*;
 
+const TREE: &str = "Explorer";
+const HITS: &str = "FileSearch";
+
+// The two panes stand in the sidebar, whose own arrows and Enter pick a chat: here the panes hear these keys.
+pub fn init(cx: &mut App) {
+    let off = |key, context| KeyBinding::new(key, NoAction {}, Some(context));
+    cx.bind_keys([
+        off("up", TREE),
+        off("down", TREE),
+        off("enter", TREE),
+        off("enter", HITS),
+    ]);
+}
+
 // Asks to show a file, at a 1-based line when given.
 // Shows a file in the preview tab.
 pub struct PreviewFile(pub String);

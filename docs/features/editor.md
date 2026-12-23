@@ -48,7 +48,8 @@ files and for Markdown files in any work folder, never inside credential folders
   and Revert act on the block F7 last moved to, the first before that; an accent bar at its left edge marks it. Revert edits the text as one undo step
   (`editor/blocks.rs`). An image or binary file has no diff
 - **Markdown** opens rendered or as source, a **CSV** file as a table or text (`editor/csv.rs`), and a spec with its
-  Tasks header ([layout.md](layout.md#specs)). Images show as pictures
+  Tasks header ([layout.md](layout.md#specs)). A new empty file, and one opened at a line, shows as text. Images show as
+  pictures
 - **Change bars** in the gutter mark added lines green, changed ones amber and deleted ones red (`gutter.rs`). A click on
   a bar opens a peek under the change with its lines at HEAD and Stage, Unstage, Revert, previous and next; Escape or an
   edit closes it. ⌥F5 and ⇧⌥F5 go to the next and previous change from the caret, and move an open peek along (`peek.rs`)
@@ -60,6 +61,8 @@ files and for Markdown files in any work folder, never inside credential folders
 The tree has the folder's files with coloured icons and git marks, Outline and Timeline. It opens on the chat's repo; one
 with at most 8 files and folders at its top has those folders unfolded.
 
+- ⇧⌘E brings the keys to the tree: ↑ and ↓ move, → and ← unfold and fold, Enter opens the file, `n` makes one. They come
+  there too after a rename, and when the last file is closed
 - New File, New Folder, Rename (F2; editing the path moves the file) and Delete (⌘⌫, asks first). Open tabs
   follow a moved file or folder with their unsaved text, and a deleted file's tabs close unless they hold unsaved text
 - Delete moves the file to `~/.Trash`. `POST /api/fs/create`, `/api/fs/rename` and `/api/fs/delete` refuse paths outside
@@ -73,6 +76,9 @@ with at most 8 files and folders at its top has those folders unfolded.
 ⇧⌘F opens Search in the side panel, with case, whole word and regex toggles, a replace field, and files to include and exclude. Globs are comma separated:
 a bare name or pattern matches at any depth, one with a slash from the folder root, and each also matches everything
 under it (`globSpecs` in `server/src/workspace/search.ts`).
+
+↓ goes from the field to the results, Enter opens one at its line, on a folded file it unfolds it, and Escape goes back to
+the field. ⇧⌘F again selects the old words, so typing replaces them.
 
 `GET /api/search?q=&case=1&word=1&regex=1&include=&exclude=` runs `git grep` and keeps a line only when the JS RegExp from
 `shared/text/searchQuery.ts` matches it. An invalid pattern comes back as `error`; the cap is 200 hits, and `more` says it

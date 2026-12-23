@@ -268,6 +268,11 @@ impl Editor {
 
     // Shows the file in the focused group, at the 1-based line when given.
     pub fn open(&mut self, path: &str, line: Option<usize>, window: &mut Window, cx: &mut Context<Self>) {
+        // A line can only be shown in the text, not in the rendered page or the table.
+        if line.is_some() {
+            let g = self.focused;
+            self.groups[g].show_source(path);
+        }
         self.open_at(path, line.map(|l| (l, 1)), window, cx);
     }
 
@@ -344,6 +349,10 @@ impl Editor {
                     }
                     Ok(f) if f.binary => doc.binary = true,
                     Ok(f) => {
+                        // Nothing to show rendered or as a table, so a new file can be typed in at once.
+                        if f.content.is_empty() && doc.draft.is_none() {
+                            e.groups.iter_mut().for_each(|t| t.show_source(&key));
+                        }
                         doc.dirty = doc.draft.as_ref().is_some_and(|d| d.text != f.content);
                         doc.mtime = doc.draft.as_ref().map_or(f.mtime, |d| d.mtime);
                         doc.disk = f.content;
@@ -549,7 +558,12 @@ impl Editor {
             };
             if let Some((line, col)) = doc.go_to.take() {
                 let keys = std::mem::take(&mut self.take_focus);
-                let typing = window.focused(cx).filter(|_| !keys);
+                // The code view is not drawn behind a rendered page, so it would lose the keys.
+                let typing = if keys && !self.groups[g].shows_source(&path) {
+                    Some(self.focus.clone())
+                } else {
+                    window.focused(cx).filter(|_| !keys)
+                };
                 view.update(cx, |s, cx| reveal(s, line, col, 3, window, cx));
                 // Moving the caret takes the keys.
                 if let Some(typing) = typing {
