@@ -3,7 +3,15 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { RunCommand } from './buildJob.js';
-import { appStale, appUpdater, hubNeedsRestart, needsRestart, pullMain, renameOrigin } from './selfUpdate.js';
+import {
+  appStale,
+  appUpdater,
+  hubNeedsRestart,
+  needsRestart,
+  pullMain,
+  renameOrigin,
+  tellPeers,
+} from './selfUpdate.js';
 
 const git =
   (answers: Record<string, string>, calls: string[] = []): RunCommand =>
@@ -62,6 +70,22 @@ describe('renameOrigin', () => {
   it('keeps the old address when the new one does not answer', async () => {
     const url = 'git@github.com:me/agentview.git';
     expect(await renamed(url, false)).toEqual({ url, asked: ['git@github.com:me/mekk.git'] });
+  });
+});
+
+describe('tellPeers', () => {
+  it('signals every Mac without asking it to pass the signal on, and names the ones it missed', async () => {
+    const sent: string[] = [];
+    const send = (async (url: string) => {
+      sent.push(url);
+      if (url.includes('asleep')) throw new Error('timeout');
+      return new Response('{}');
+    }) as unknown as typeof fetch;
+    expect(await tellPeers(['http://mini', 'http://asleep'], send)).toEqual([
+      { url: 'http://mini', ok: true },
+      { url: 'http://asleep', ok: false },
+    ]);
+    expect(sent).toEqual(['http://mini/api/update', 'http://asleep/api/update']);
   });
 });
 

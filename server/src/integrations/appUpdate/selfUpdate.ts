@@ -162,9 +162,7 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
 
 export const desktopApp = appUpdater();
 
-const PULL_EVERY = 5 * 60_000;
 let updating: Promise<void> | null = null;
-let tellPeers: () => Promise<unknown> = () => Promise.resolve();
 
 export function selfUpdate(
   restart: () => unknown,
@@ -178,11 +176,8 @@ export function selfUpdate(
     await app.notifyReady();
     // The phone build is detached, so the restart below does not stop it.
     void phone.afterPull(files);
-    if (hubRunsHere()) {
-      // Before the restart, which would end the timer that watches for a new origin/main.
-      if (files.length) await tellPeers();
-      if (hubNeedsRestart(files)) await restartHub(files).catch((err) => log('update', 'hub restart failed', err));
-    }
+    if (hubRunsHere() && hubNeedsRestart(files))
+      await restartHub(files).catch((err) => log('update', 'hub restart failed', err));
     if (needsRestart(files)) restart();
   })()
     .catch((err) => log('update', 'self update failed', err))
@@ -190,34 +185,15 @@ export function selfUpdate(
   return updating;
 }
 
-const announce = async (peers: () => Promise<string[]>) =>
+// Passes the update signal on to the other Macs. One that is asleep or offline updates when its server next starts.
+export const tellPeers = async (peers: string[], send: typeof fetch = fetch) =>
   Promise.all(
-    (await peers()).map((url) =>
-      fetch(`${url}/api/update`, { method: 'POST', signal: AbortSignal.timeout(10_000) }).catch(() => {
-        // A Mac that is asleep or offline pulls the update itself when its own check runs.
-      }),
-    ),
+    peers.map(async (url) => {
+      const sent = send(`${url}/api/update`, { method: 'POST', signal: AbortSignal.timeout(10_000) });
+      return { url, ok: await sent.then((r) => r.ok).catch(() => false) };
+    }),
   );
 
-// A push made on the hub's Mac moves origin/main without a pull, so the ref is watched too.
-function announcePushes() {
-  const head = () =>
-    sh(['git', 'rev-parse', 'origin/main'])
-      .then((h) => h.trim())
-      .catch(() => '');
-  let last: Promise<string> = head();
-  setInterval(async () => {
-    const [was, now] = [await last, await head()];
-    last = Promise.resolve(now || was);
-    if (now && was && now !== was) await tellPeers();
-  }, 60_000);
-}
-
-export function startSelfUpdate(restart: () => unknown, peers: () => Promise<string[]>) {
-  if (off()) return;
-  setTimeout(() => selfUpdate(restart), 120_000);
-  if (!hubRunsHere()) return;
-  tellPeers = () => announce(peers);
-  announcePushes();
-  setInterval(() => selfUpdate(restart), PULL_EVERY);
+export function startSelfUpdate(restart: () => unknown) {
+  if (!off()) setTimeout(() => selfUpdate(restart), 120_000);
 }

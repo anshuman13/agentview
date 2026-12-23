@@ -180,10 +180,7 @@ phoneApp.onBuilt(() => {
   void phoneInstall.start();
 });
 void phoneApp.buildIfStale().then(phoneInstall.start);
-startSelfUpdate(
-  () => restart(false, false),
-  () => peerMacs(String(PORT)),
-);
+startSelfUpdate(() => restart(false, false));
 startFinanceSync();
 startSampler();
 const busySessions = () =>

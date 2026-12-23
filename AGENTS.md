@@ -103,6 +103,7 @@ Time matters as much as quality.
 ## Restarts
 - Server: `curl -XPOST http://127.0.0.1:7777/api/restart` as the last step; it waits until no chat is busy. Never
   pass `?force`.
+- Other Macs update only on a signal: `curl -XPOST 'http://127.0.0.1:7777/api/update?all=1'`, sent when the user asks.
 - Hub, after `assistant/` or `shared/` changes: `launchctl kickstart -k gui/$(id -u)/no.pradhan.assistant`.
 
 ## Docs

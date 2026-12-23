@@ -307,9 +307,10 @@ most 64 characters, no control characters; empty goes back to the hostname). `/a
 `hostname`, read on each request, so the other Macs' lists show it
 within their 5 s probe cache.
 
-Every Mac follows `origin/main`. The Mac that runs Mordin checks it every 5 minutes, takes the update, sends
-`POST /api/update` to every other Mac on NetBird, and restarts Mordin when `assistant/`, `shared/` or the dependencies
-changed. Each Mac also checks once, 2 minutes after its server starts. The update fast-forwards a clean `main`. When `/Applications/Mekk.app` (or `AgentView.app`, its name before the rename) exists and is older than its code (desktop or shared
+No Mac checks `origin/main` on a timer. `curl -X POST 'http://127.0.0.1:7777/api/update?all=1'` updates this Mac and
+signals every other Mac on NetBird; the answer lists which ones got it. `POST /api/update` without `all` updates one Mac. Each Mac also
+checks once, 2 minutes after its server starts. The Mac that runs Mordin restarts it when `assistant/`, `shared/` or the
+dependencies changed. The update fast-forwards a clean `main`. When `/Applications/Mekk.app` (or `AgentView.app`, its name before the rename) exists and is older than its code (desktop or shared
 changed since the commit in `~/.mekk/app-built.sha`, or no build yet), it shows one macOS notification "Desktop app
 update ready" per installed app build, not per commit (kept in `~/.mekk/app-notified.sha`), then restarts the server when
 `server/`, `shared/` or the dependencies changed. Local commits or edits stop the update. Before it fetches, an `origin` that ends in `agentview` moves to `mekk` once that address answers. `AGENTVIEW_NO_SELF_UPDATE=1` turns it off.

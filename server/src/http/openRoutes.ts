@@ -23,10 +23,10 @@ import { pageBefore } from '../session/eventLog.js';
 import { readSummaries } from '../agent/summaryStore.js';
 import { assistantRoute } from '../integrations/assistant.js';
 import { linkTitleRoute } from '../integrations/linkTitle.js';
-import { macLabel, otherMacs, peerPhone, validMacLabel } from './macs.js';
+import { macLabel, otherMacs, peerMacs, peerPhone, validMacLabel } from './macs.js';
 import { loginOf, readClaudeAccounts, readSetup } from './setup.js';
 import { phoneSeen } from '../presence.js';
-import { desktopApp, selfUpdate } from '../integrations/appUpdate/selfUpdate.js';
+import { desktopApp, selfUpdate, tellPeers } from '../integrations/appUpdate/selfUpdate.js';
 import { hideableIds } from '../../../shared/workspace/featureUse.js';
 import {
   ACCOUNT_LABEL,
@@ -556,11 +556,15 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       const now = q.has('force') || q.has('now');
       return d.restart(now, now || q.has('full'), minutes && minutes * 60_000);
     }),
-    // Sent by the Mac that runs the hub after a push; the update runs in the background. With ?app=1 the desktop window app asks for its rebuild.
+    // The update signal: this Mac updates in the background, and with ?all=1 it passes the signal to the other Macs.
+    // With ?app=1 the desktop window app asks for its rebuild.
     'POST /api/update': entry(async ({ url }) => {
       if (url.searchParams.has('app')) return { app: await desktopApp.request() };
       void selfUpdate(() => d.restart(false, false));
-      return { ok: true };
+      return {
+        ok: true,
+        ...(url.searchParams.has('all') && { peers: await tellPeers(await peerMacs(String(d.PORT))) }),
+      };
     }),
     'GET /api/update': entry(async () => ({ app: await desktopApp.state(), built: desktopApp.built() })),
     'GET /api/restart': entry(() => d.host.req({ op: 'restart_status' })),
