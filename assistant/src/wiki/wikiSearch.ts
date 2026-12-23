@@ -26,7 +26,7 @@ export function searchWiki(db: Database, query: string, profile: Profile) {
     .all(match, profile) as Record<string, unknown>[];
   const claims = db
     .prepare(
-      'SELECT f.id, f.text, f.at, f.used_at, f.state, f.superseded_by, f.contested, f.page_id, f.heading, p.title AS page_title FROM facts_fts JOIN facts f ON f.rowid = facts_fts.rowid LEFT JOIN pages p ON p.id = f.page_id WHERE facts_fts MATCH ? AND f.profile = ? AND f.deleted = 0 ORDER BY bm25(facts_fts, 2, 1), f.at DESC LIMIT 200',
+      'SELECT f.id, f.text, f.at, f.used_at, f.state, f.superseded_by, f.contested, f.page_id, f.heading, p.title AS page_title FROM facts_fts JOIN facts f ON f.rowid = facts_fts.rowid LEFT JOIN pages p ON p.profile = f.profile AND p.id = f.page_id WHERE facts_fts MATCH ? AND f.profile = ? AND f.deleted = 0 ORDER BY bm25(facts_fts, 2, 1), f.at DESC LIMIT 200',
     )
     .all(match, profile) as Record<string, unknown>[];
   return { pages, claims };
