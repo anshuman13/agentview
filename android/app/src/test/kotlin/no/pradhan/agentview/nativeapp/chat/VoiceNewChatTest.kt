@@ -92,6 +92,16 @@ class VoiceNewChatTest {
     }
 
     @Test
+    fun projectSearchPutsNamesThatStartWithTheWordFirst() {
+        val repos = listOf("shop", "old-tile", "tile", "tile-web").map { RepoChoice("/w/$it", it, "~/w") }
+        fun found(q: String) = foundRepos(repos, q).map { it.name }
+        assertEquals(listOf("tile", "tile-web", "old-tile"), found("Til"))
+        assertEquals(listOf("tile-web"), found("web tile"))
+        assertEquals(repos.map { it.name }, found(" "))
+        assertEquals(emptyList<String>(), found("nothing"))
+    }
+
+    @Test
     fun buildDraftsTheRequestAndSendsNothingWhileOtherModesSendIt() {
         val (draft, first) = startTexts(START_MODES.last(), "fix it")
         assertNull(first)

@@ -4,9 +4,10 @@ import kotlinx.serialization.builtins.ListSerializer
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.net.ModelInfo
 import no.pradhan.agentview.nativeapp.net.ProviderOption
-import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.net.providerModes
+import no.pradhan.agentview.nativeapp.sessions.matchesWords
+import no.pradhan.agentview.nativeapp.sessions.queryWords
 
 private val modelList = ListSerializer(ModelInfo.serializer())
 
@@ -38,12 +39,12 @@ fun checkedModel(shown: List<ModelInfo>, model: String?): String? =
 // The "Start as" choices of the new chat sheet: no
 // mode keeps the chat's default; the others are set once the chat opens, and Build puts /build and the request in the
 // composer.
-class StartMode(val label: String, val mode: String?, val draft: ((String) -> String)? = null)
+class StartMode(val label: String, val about: String, val mode: String?, val draft: ((String) -> String)? = null)
 
 val START_MODES = listOf(
-    StartMode("Auto", null),
-    StartMode("Plan first", "plan"),
-    StartMode("Build", null) { "/build $it" }
+    StartMode("Auto", "Starts working right away", null),
+    StartMode("Plan first", "Shows a plan before it changes anything", "plan"),
+    StartMode("Build", "Spec first, then task by task", null) { "/build $it" }
 )
 
 // helpers: how many a build may use, null for its default.
@@ -52,9 +53,14 @@ fun startTexts(m: StartMode, text: String?, helpers: Int? = null): Pair<String?,
     return draft(listOfNotNull(helpers?.let { "helpers $it" }, text.orEmpty()).joinToString(" ")) to null
 }
 
-// The saved chats of a repo that are not open, newest first, for the Continue section of the new chat sheet.
-fun recentInRepo(saved: List<SavedSession>, openIds: Collection<String?>, cwd: String?, n: Int = 3) =
-    saved.filter { it.cwd == cwd && it.sessionId !in openIds }.sortedByDescending { it.lastModified }.take(n)
+// The projects that have every word in their name or folder. The ones whose name starts with the first word come first,
+// else they keep their order.
+fun foundRepos(repos: List<RepoChoice>, query: String): List<RepoChoice> {
+    val words = queryWords(query)
+    if (words.isEmpty()) return repos
+    return repos.filter { matchesWords(words, it.name, it.detail) }
+        .sortedByDescending { it.name.lowercase().startsWith(words.first()) }
+}
 
 fun startModeFor(mode: String?, provider: String?): String? {
     val offered = providerModes(provider).map { it.value }

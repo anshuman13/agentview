@@ -55,7 +55,6 @@ import no.pradhan.agentview.nativeapp.chat.failedLine
 import no.pradhan.agentview.nativeapp.chat.findInChat
 import no.pradhan.agentview.nativeapp.chat.findStart
 import no.pradhan.agentview.nativeapp.chat.mergeTail
-import no.pradhan.agentview.nativeapp.chat.recentInRepo
 import no.pradhan.agentview.nativeapp.chat.startModeFor
 import no.pradhan.agentview.nativeapp.chat.startTexts
 import no.pradhan.agentview.nativeapp.chat.statusLine
@@ -1020,28 +1019,6 @@ class SharedCasesTest {
                 c.str("name"),
                 draft to c.nullable("first")?.jsonPrimitive?.content,
                 startTexts(m, c.nullable("text")?.jsonPrimitive?.content)
-            )
-        }
-    }
-
-    @Test fun recentInRepoCases() {
-        for (c in cases("recent-in-repo")) {
-            val saved = c.getValue(
-                "saved"
-            ).jsonArray.map {
-                it.jsonObject.let { s ->
-                    SavedSession(
-                        s.str("sessionId"),
-                        cwd = s.str("cwd"),
-                        lastModified = s.getValue("lastModified").jsonPrimitive.long
-                    )
-                }
-            }
-            val open = c.getValue("open").jsonArray.map { it.jsonPrimitive.content }
-            assertEquals(
-                c.str("name"),
-                c.getValue("expected").jsonArray.map { it.jsonPrimitive.content },
-                recentInRepo(saved, open, c.str("cwd")).map { it.sessionId }
             )
         }
     }

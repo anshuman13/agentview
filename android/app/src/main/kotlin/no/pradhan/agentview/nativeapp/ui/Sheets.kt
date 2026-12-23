@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -84,12 +86,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
+import kotlin.math.roundToInt
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.ui.colors.AvColors
-import kotlin.math.roundToInt
 
 // Bottom sheet (web Sheet): a card that rises over a scrim, with a drag handle and a title row. With `onBack`, a back
 // arrow leads the title row and system Back calls it instead of closing the sheet.
@@ -205,10 +207,8 @@ private fun SheetBody(
     }
 }
 
-// A full-height form: Close on the left of the title, and one button fixed at the bottom, above the keyboard. Close,
-// Back and the scrim ask before they drop a changed form; it does not drag, so a scroll cannot close it. The button is
-// filled once the form is ready.
-@OptIn(ExperimentalMaterial3Api::class)
+// A full-height form: Close on the left of the title, and one button fixed at the bottom, above the keyboard. The button
+// is filled once the form is ready.
 @Composable
 fun FormSheet(
     title: String,
@@ -218,6 +218,44 @@ fun FormSheet(
     onAction: () -> Unit,
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit
+) = HeldSheet(changed, onDismiss, { WindowInsets.safeDrawing }) { close ->
+    Column(Modifier.fillMaxHeight()) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = Tokens.rowOne).padding(horizontal = Tokens.sp2),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+        ) {
+            IconBtn("close", "Close", close, tint = av.fg)
+            Text(title, Modifier.weight(1f), style = Type.title, color = av.fg)
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), content = content)
+        Button(
+            action,
+            onAction,
+            Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+            variant = if (ready) ButtonVariant.Filled else ButtonVariant.Outlined,
+            enabled = ready,
+            fill = true
+        )
+    }
+}
+
+// A box to write in, as high as what it holds, right above the keyboard.
+@Composable
+fun WriteSheet(changed: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = HeldSheet(
+    changed,
+    onDismiss,
+    { WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom) }
+) { Column(Modifier.padding(top = Tokens.sp6, bottom = Tokens.sp4), content = content) }
+
+// Close, Back and the scrim ask before they drop what changed; it does not drag, so a scroll cannot close it.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HeldSheet(
+    changed: Boolean,
+    onDismiss: () -> Unit,
+    insets: @Composable () -> WindowInsets,
+    content: @Composable (close: () -> Unit) -> Unit
 ) {
     var asking by remember { mutableStateOf(false) }
     val dirty by rememberUpdatedState(changed)
@@ -241,30 +279,10 @@ fun FormSheet(
         shape = RoundedCornerShape(topStart = Tokens.radiusSheet, topEnd = Tokens.radiusSheet),
         tonalElevation = 0.dp,
         dragHandle = null,
-        contentWindowInsets = { WindowInsets.safeDrawing },
+        contentWindowInsets = insets,
     ) {
         BackHandler(onBack = close)
-        DisableSelection {
-            Column(Modifier.fillMaxHeight()) {
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = Tokens.rowOne).padding(horizontal = Tokens.sp2),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-                ) {
-                    IconBtn("close", "Close", close, tint = av.fg)
-                    Text(title, Modifier.weight(1f), style = Type.title, color = av.fg)
-                }
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), content = content)
-                Button(
-                    action,
-                    onAction,
-                    Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
-                    variant = if (ready) ButtonVariant.Filled else ButtonVariant.Outlined,
-                    enabled = ready,
-                    fill = true
-                )
-            }
-        }
+        DisableSelection { content(close) }
     }
     if (asking) {
         ConfirmDialog("Discard changes?", "What you changed here is not saved.", "Discard", onDismiss) {
