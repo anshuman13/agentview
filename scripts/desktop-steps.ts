@@ -5,12 +5,14 @@
 // not scroll. It stops with an error when a view or a search field was not reached. Steps go by the text that shows, not by
 // points. A step ends with a frame drawn by the bridge, so it works behind the lock screen too. The tool pages need the
 // stub (--stub --idle), changes, explorer and editor the sandbox, the hub pages either.
-//   AGENTVIEW_BRIDGE_PORT=<bridge> bun scripts/desktop-steps.ts <dir> [--hub=URL] [--times=5] tasks tasks+week wiki+review
+// The long chat needs `--stub=URL --large`; its last column is the CPU per piece of text that streams in, 20 a second, with its frame.
+//   AGENTVIEW_BRIDGE_PORT=<bridge> bun scripts/desktop-steps.ts <dir> [--hub=URL] [--stub=URL] [--times=5] tasks tasks+week wiki+review
 import { dlopen, FFIType, ptr } from 'bun:ffi';
 import { existsSync, readFileSync } from 'node:fs';
 
 const [dir = '', ...rest] = process.argv.slice(2);
 const hub = rest.find((v) => v.startsWith('--hub='))?.slice(6);
+const stub = rest.find((v) => v.startsWith('--stub='))?.slice(7);
 const times = Number(rest.find((v) => v.startsWith('--times='))?.slice(8) ?? 5);
 const views = rest.filter((v) => !v.startsWith('--'));
 const port = Number(process.env.AGENTVIEW_BRIDGE_PORT);
@@ -63,6 +65,8 @@ type View = {
   table?: string;
   // Opens a single time in a copy, since the page has no way back from it.
   once?: boolean;
+  // A chat by its id, opened from another chat and left where it is.
+  chat?: string;
 };
 const TASKS: View = {
   page: 'tasks',
@@ -105,9 +109,19 @@ const TRANSACTIONS: View = {
   search: 'Name or symbol',
   text: 'store logi',
 };
+const LONG_CHAT: View = {
+  page: 'chat',
+  chat: 'c5',
+  is: ['chat', 'c5'],
+  search: 'Ask anything · / commands · @ files · @chat: chats',
+  text: 'the price ',
+};
 const TRAVEL: View = { page: 'travel', reset: ['key Escape'] };
 const VIEWS: Record<string, View> = {
   home: { page: 'home', table: 'items' },
+  chat: { ...LONG_CHAT, reset: ['key End'] },
+  // 1500 of its 3000 events are loaded.
+  'chat+middle': { ...LONG_CHAT, reset: ['key cmd+f', 'text Tromso', 'key Enter', 'wait', 'key Escape'] },
   tasks: TASKS,
   'tasks+week': { ...TASKS, steps: ['"Week"'], is: ['tasks.layout', 'board'] },
   meetings: MEETINGS,
@@ -214,10 +228,11 @@ async function reached(view: string, { page, is }: View) {
 // Opens the view from another page and gives the CPU until its first frame and in the 300 ms after it.
 async function open(view: string, v: View) {
   at = v.at ?? '900 560';
-  await call('open', v.page);
+  await call('open', v.chat ?? v.page);
   await frame();
-  for (const step of [...(v.reset ?? []), `scroll ${at} -1000000`]) await act(step);
-  await call('open', 'summary');
+  if (v.chat) await Bun.sleep(300);
+  for (const step of [...(v.reset ?? []), ...(v.chat ? [] : [`scroll ${at} -1000000`])]) await act(step);
+  await call('open', v.chat ? 'c2' : 'summary');
   await frame();
   await Bun.sleep(300);
   const steps = [...(v.steps ?? [])];
@@ -231,7 +246,7 @@ async function open(view: string, v: View) {
   const from = cpu();
   if (last) await act(last);
   else {
-    await call('open', v.page);
+    await call('open', v.chat ?? v.page);
     await frame();
   }
   const drawn = cpu();
@@ -289,11 +304,23 @@ async function sync(page: string, table: string) {
 
 const mean = (all: number[]) => (all.reduce((a, b) => a + b, 0) / all.length).toFixed(1);
 
-async function scrolled() {
+// CPU per piece of text that comes in at the chat's end, with the frame that shows it.
+async function streamed() {
+  const script = (body: string) =>
+    fetch(`${stub}/stub/chat`, { method: 'POST', body, signal: AbortSignal.timeout(5000) });
+  await script('streaming 1');
+  await Bun.sleep(1000);
+  // A hidden window draws only when the bridge asks for it.
+  const ms = await steps(60, () => Promise.all([frame(), Bun.sleep(50)]));
+  await script('idle');
+  return ms.toFixed(1);
+}
+
+async function scrolled(by: number) {
   const before = await shown();
-  const ms = await steps(10, () => call('scroll', `${at} 300`));
+  const ms = await steps(10, () => call('scroll', `${at} ${by}`));
   const moved = (await shown()) !== before;
-  await steps(10, () => call('scroll', `${at} -300`));
+  await steps(10, () => call('scroll', `${at} ${-by}`));
   return moved ? ms.toFixed(1) : '-';
 }
 
@@ -315,7 +342,7 @@ async function letters(view: string, { key, search, text = '' }: View) {
 }
 
 console.log(
-  '| View | Open | 300 ms after | Scroll step | Letter | Frame | Sync |\n| --- | --- | --- | --- | --- | --- | --- |',
+  '| View | Open | 300 ms after | Scroll step | Letter | Frame | Sync | Streamed |\n| --- | --- | --- | --- | --- | --- | --- | --- |',
 );
 if (views.some((view) => view.startsWith('finance')) && !JSON.parse(await call('state')).finance.mine)
   // A new copy hides the amounts, and with them most of the page.
@@ -326,9 +353,9 @@ for (const view of views) {
   const opened = [];
   for (let i = 0; i < (v.once ? 1 : times); i++) opened.push(await open(view, v));
   const still = await steps(10, frame);
-  const scroll = await scrolled();
+  const scroll = await scrolled(v.chat ? -300 : 300);
   const letter = await letters(view, v);
   const synced = hub && v.table ? await sync(v.page, v.table) : '-';
   const cells = [view, mean(opened.map((o) => o[0])), mean(opened.map((o) => o[1])), scroll, letter];
-  console.log(`| ${[...cells, still.toFixed(1), synced].join(' | ')} |`);
+  console.log(`| ${[...cells, still.toFixed(1), synced, v.chat && stub ? await streamed() : '-'].join(' | ')} |`);
 }
