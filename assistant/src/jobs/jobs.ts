@@ -15,6 +15,7 @@ import type { Profile } from '../core/db.js';
 import { loop, serial } from '../core/once.js';
 import { seenItems } from '../core/seen.js';
 import { applyChanges, type Change } from '../core/sync.js';
+import { routineRan } from '../thread/routines.js';
 import { DAY, HOUR, MIN } from '../../../shared/time.js';
 import { nextRun } from '../../../shared/tasks/schedule.js';
 import { ownChromeMcp, ownProfile } from '../../../server/src/chrome/launch.js';
@@ -327,6 +328,7 @@ async function runOne(
   const fix = skipped ? null : fixTaskChange(db, job, status, output, done);
   if (fix) changes.push(fix);
   applyChanges(db, changes);
+  routineRan(db, job, { status, output, skipped, nothingNew }, done);
   prune(db, job, done);
   await reply(db, job.id, status === 'ok', output);
   if (status !== 'ok' || (!job.repo && !notified && !nothingNew && /\b(push|notify)\b/i.test(job.prompt ?? '')))

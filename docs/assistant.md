@@ -68,7 +68,7 @@ usage the same way chats do (see [features/models.md](features/models.md#persona
 | jobs, runs | Scheduled jobs (one with a `repo` starts a worktree chat on the AgentView server instead of running here, see autopilot.md) and their run history; a job with Only push when it found something on sends no push for a reply starting with `NOTHING NEW`; a day after a job is deleted its runs are deleted too |
 | chats | Slack channels and DMs the scan read, each with a running summary |
 | briefs | Morning briefs (kind `morning`, title line in `text` whose "N need you" counts what waits on my reply: open or suggested Slack and Gmail asks, not You said rows, rolled fewer than 3 times, one JSON `rows` entry per line: `section, title, meta, item, meeting`), Slack summaries (`slack`) and the unanswered sent mail list (`waiting`). A profile's morning brief goes out weekdays from 08:00, but before 09:00 it waits until that day's done check has finished or failed (its `donecheck:<profile>:<ymd>` key is set and `scan:donecheck:<profile>` has an `ok` or `failed` time from today, or meta `paused:donecheck:<account>` has an `until` later than now), so what the check closes or calls Maybe done is in the same morning's brief |
-| thread | The thread with Mordin: one row per question or task card, see Thread |
+| thread | The thread with Mordin: one row per question, task card, longer job, proposed routine or routine result, see Thread |
 | people, links, embeddings | Planned: people merged across sources, item links and vectors; nothing fills them yet |
 
 ## Thread
@@ -79,7 +79,7 @@ picks up what a restart cut off. Each profile answers one question at a time, th
 
 | Field | Meaning |
 | --- | --- |
-| `kind` | `question`, or `task` for a task card, whose task is `item_id`; a kind Mordin does not know is left alone |
+| `kind` | `question`, `task` for a task card, whose task is `item_id`, or `job`, `routine` and `routine_run`, see below; a kind Mordin does not know is left alone |
 | `state` | `asked` and `stopped` from the phone, `answering`, `done` and `failed` from Mordin |
 | `step` | What Mordin is doing while it answers, such as "Looking in your meetings…" |
 | `answer`, `sources` | The answer, and a JSON list of up to 3 `{type, id, title, url}`; `type` is `task`, `meeting`, `page`, `link` or `finance` |
@@ -95,11 +95,35 @@ picks up what a restart cut off. Each profile answers one question at a time, th
   Calendar and web search for personal; and `search`, `list` and `read` over the profile's tasks, meetings, transcripts and
   Library. Any other tool is refused, and the account's other connectors are not loaded. The local tools take the
   profile from the row, so the model cannot ask for the other one.
-- The model gets the last 6 answered questions of the same profile from the last 24 hours, at most 12,000 characters.
+- The model gets the last 6 answered questions, finished jobs and proposed routines of the same profile from the last 24 hours, at most 12,000 characters.
 - No tool reaches Finance. A question about my own money, such as "my portfolio" or "how much did I spend", gets a link to
   Finance without a run (`aboutMoney` in `thread/prompt.ts`), and the prompt refuses the ones that rule misses.
 - A source shows only when its row exists in the profile or its link stood in a tool result.
 - Rows older than 90 days are emptied and deleted.
+
+### Longer jobs and routines
+
+The phone always writes a `question`. The run that answers it can hand it over with a tool of `thread/handoff.ts`, and the same
+row then changes its `kind`. An app that does not know the new kind skips the row. `step` holds the card as JSON (`thread/card.ts`).
+
+| `kind` | `state` | What the row holds |
+| --- | --- | --- |
+| `job` | `asked`, `answering`, `waiting`, `done`, `failed`, `stopped` | `step` has `title`, `steps` (`{text, done}`), `now`, `ask` (`{text, choices}`), `said` (answered questions), `session` (`{title, prompt}`), `started_at` and `ended_at`. `answer` and `sources` have the result, whose first paragraph is the outcome |
+| `routine` | `proposed`, `started`, `stopped`, `failed` | `step` has `name`, `prompt`, `schedule`, `when` (the time in words, null for a cron line), `quiet` and `tells`. `item_id` is the saved routine |
+| `routine_run` | `done`, `failed`, `asked`, `answering`, `stopped` | `text` is the name of the routine, `item_id` its id, `at` the time of the run, `answer` what it found, `error` why it failed |
+
+- A job runs beside the questions, one at a time per profile, with the account, limits and reading tools of an answer. It has 20 minutes
+  of running time; waiting for you does not count. Its own tools only change its card: `show_steps`, `ask_me` and `offer_session`.
+- To ask you something a job ends its run with its notes on the card and `state` `waiting`. The phone answers by writing the choice or the
+  typed text in `answer` with `state` `asked`, and a new run goes on from the notes. A job asks at most 3 times, and not in its last 5 minutes.
+- Stop writes `stopped` and Try again writes `asked`, as for a question. A job stopped while it waited asks its question again. A job that a
+  restart cut off starts again once; a second cut fails it.
+- Work on code is not run. It gives a `job` that is `done` with a `session` to start on the Mac.
+- A `routine` is only a proposal. The phone's Start writes `started`, and Mordin then saves the routine as `thread:<row id>` and puts that in
+  `item_id`. When the routine form saved it instead, the phone writes `started` with the `item_id` of its own row, and Mordin saves nothing.
+- A scheduled routine that found something or failed has one `routine_run` row, `routine:<job id>`, which its next runs update. With Only push
+  when it found something on, a `NOTHING NEW` run makes no row and only clears a failure. A run that starts a coding session shows
+  only when it failed. Try again writes `asked`, which makes the routine due now.
 
 ## Slack and Gmail scans
 

@@ -6,6 +6,8 @@ import type { Change } from '../core/sync.js';
 import { verifyLimit } from '../../../server/src/agent/claude/accounts.js';
 import { MIN } from '../../../shared/time.js';
 import { answer, ANSWER_MS, type AnswerDeps, Failure } from './answer.js';
+import { jobRunner } from './jobs.js';
+import { routineTaps } from './routines.js';
 import { nextQuestion, pruneThread, type Question, saveRow, stateOf } from './rows.js';
 
 const PROFILES: Profile[] = ['work', 'personal'];
@@ -26,7 +28,11 @@ function failure(err: unknown) {
 }
 
 // Answers the questions of the thread, one at a time per profile.
-export function answerer(db: () => Database, deps: AnswerDeps, { limit = ANSWER_MS, grace = GRACE_MS } = {}) {
+export function answerer(
+  db: () => Database,
+  deps: AnswerDeps,
+  { limit = ANSWER_MS, grace = GRACE_MS, handed }: { limit?: number; grace?: number; handed?: () => void } = {},
+) {
   const busy = new Map<Profile, Promise<void>>();
   const running = new Map<Profile, { id: string; stop: AbortController }>();
 
@@ -63,7 +69,10 @@ export function answerer(db: () => Database, deps: AnswerDeps, { limit = ANSWER_
     };
     try {
       const out = await Promise.race([answer(db(), row, deps, stop.signal, onStep), stopped(stop.signal, grace)]);
-      save(row, { state: 'done', step: null, answer: out.answer, sources: JSON.stringify(out.sources) });
+      if ('handed' in out) {
+        save(row, out.handed);
+        handed?.();
+      } else save(row, { state: 'done', step: null, answer: out.answer, sources: JSON.stringify(out.sources) });
     } catch (err) {
       if (stop.signal.aborted) return;
       const { error, until } = failure(err);
@@ -95,7 +104,7 @@ export function answerer(db: () => Database, deps: AnswerDeps, { limit = ANSWER_
   };
 }
 
-let live: ReturnType<typeof answerer> | null = null;
+let live: { wake(): void } | null = null;
 
 export function threadPushed(changes: Change[]) {
   if (changes.some((c) => c?.table === 'thread')) live?.wake();
@@ -103,14 +112,23 @@ export function threadPushed(changes: Change[]) {
 
 // The tick picks up what a restart cut off and what a locked database held back.
 export function startThread(db: () => Database) {
-  const answers = answerer(db, { ask, servers: connectedServers, verify: verifyLimit });
-  live = answers;
+  const deps = { ask, servers: connectedServers, verify: verifyLimit };
+  const jobs = jobRunner(db, deps);
+  const answers = answerer(db, deps, { handed: jobs.wake });
+  const all = {
+    wake() {
+      answers.wake();
+      jobs.wake();
+      routineTaps(db());
+    },
+  };
+  live = all;
   loop(
     'thread',
     MIN,
     () => {
       pruneThread(db(), Date.now());
-      answers.wake();
+      all.wake();
     },
     true,
   );

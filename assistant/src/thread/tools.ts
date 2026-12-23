@@ -8,7 +8,9 @@ const LINEAR = ['get_issue', 'list_issues', 'list_comments'].flatMap((t) => [
   `mcp__claude_ai_Linear__${t}`,
   `mcp__linear__${t}`,
 ]);
-const LOCAL = ['search', 'list', 'read', 'name_sources'].map((t) => `mcp__codex__${t}`);
+const LOCAL = ['search', 'list', 'read', 'name_sources', 'start_job', 'propose_routine', 'offer_session'].map(
+  (t) => `mcp__codex__${t}`,
+);
 
 // Every tool an answer may use, all of them read only. A tool that is not named here is refused.
 export const ALLOWED: Record<Profile, string[]> = {
@@ -17,11 +19,11 @@ export const ALLOWED: Record<Profile, string[]> = {
 };
 
 export const guard =
-  (profile: Profile): CanUseTool =>
+  (profile: Profile, allowed = ALLOWED): CanUseTool =>
   async (name, input) =>
-    ALLOWED[profile].includes(name)
+    allowed[profile].includes(name)
       ? { behavior: 'allow', updatedInput: input }
-      : { behavior: 'deny', message: 'An answer can only read, with the tools it was given.' };
+      : { behavior: 'deny', message: 'You can only read, with the tools it was given.' };
 
 // The connectors of the account that no allowed tool comes from, such as the broker's, so the model never sees them.
 export function otherServers(profile: Profile, servers: string[]) {

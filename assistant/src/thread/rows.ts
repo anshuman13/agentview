@@ -32,14 +32,17 @@ export const nextQuestion = (db: Database, profile: Profile) =>
     "SELECT id, profile, text, COALESCE(at, updated_at) AS at, state, tries FROM thread WHERE profile = ? AND deleted = 0 AND kind = 'question' AND state IN ('asked', 'answering') AND TRIM(COALESCE(text, '')) != '' ORDER BY at, id LIMIT 1",
   ).get(profile) as Question | null;
 
-// Each field is timed after the value it replaces. The answering state is timed just after the question and not at the
-// hub's clock, so a Stop from a phone whose clock is behind still wins over it.
+const OPEN = ['asked', 'answering', 'waiting'];
+
+// Each field is timed after the value it replaces. A state that Stop can follow is timed just after the one before and
+// not at the hub's clock, so a Stop from a phone whose clock is behind still wins over it. Gone false brings a deleted
+// row back.
 export function saveRow(
   db: Database,
   row: { id: string; profile: Profile },
   fields: Fields,
   now: number,
-  gone = false,
+  gone?: boolean,
 ) {
   const stored = stmt(db, 'SELECT field_times FROM thread WHERE profile = ? AND id = ?').get(row.profile, row.id) as {
     field_times: string;
@@ -52,10 +55,10 @@ export function saveRow(
       id: row.id,
       profile: row.profile,
       updated_at: after('deleted', now),
-      ...(gone && { deleted: true }),
+      ...(gone !== undefined && { deleted: gone }),
       fields,
       field_times: Object.fromEntries(
-        Object.entries(fields).map(([k, v]) => [k, after(k, k === 'state' && v === 'answering' ? 0 : now)]),
+        Object.entries(fields).map(([k, v]) => [k, after(k, k === 'state' && OPEN.includes(String(v)) ? 0 : now)]),
       ),
     },
   ]);
@@ -66,7 +69,7 @@ export type Exchange = { text: string; answer: string };
 export function history(db: Database, row: Question, now: number): Exchange[] {
   const rows = stmt(
     db,
-    "SELECT text, answer FROM thread WHERE profile = ? AND id != ? AND deleted = 0 AND kind = 'question' AND state = 'done' AND text IS NOT NULL AND answer IS NOT NULL AND at > ? AND at <= ? ORDER BY at DESC LIMIT ?",
+    "SELECT text, answer FROM thread WHERE profile = ? AND id != ? AND deleted = 0 AND ((kind IN ('question', 'job') AND state = 'done') OR kind = 'routine') AND text IS NOT NULL AND answer IS NOT NULL AND at > ? AND at <= ? ORDER BY at DESC LIMIT ?",
   ).all(row.profile, row.id, now - DAY, row.at, HISTORY_ROWS) as Exchange[];
   let left = HISTORY_CHARS;
   const kept: Exchange[] = [];
