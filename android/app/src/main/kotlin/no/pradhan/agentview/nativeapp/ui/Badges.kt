@@ -1,5 +1,10 @@
 package no.pradhan.agentview.nativeapp.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,6 +25,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.preferredFrameRate
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -181,11 +187,21 @@ fun StateIcon(state: RowState?, modifier: Modifier = Modifier) {
     }
 }
 
-// Work going on, for as long as it takes: an open ring that makes a quarter turn each second.
+// Work going on, for as long as it takes: an open ring that turns. Only its layer moves, at a low frame rate where the
+// screen has one, and not at all out of sight.
 @Composable
 fun WorkArc(modifier: Modifier = Modifier, color: Color = av.agent) {
-    val beat = rememberBeat()
-    val turn = Modifier.graphicsLayer { rotationZ = beat() % ARC_STEPS * FULL_TURN / ARC_STEPS }
+    val turn = if (motionOff()) {
+        Modifier
+    } else {
+        val angle = rememberInfiniteTransition(label = "work").animateFloat(
+            0f,
+            FULL_TURN,
+            infiniteRepeatable(tween(ARC_TURN_MS, easing = LinearEasing)),
+            label = "turn"
+        )
+        Modifier.preferredFrameRate(ARC_FRAME_RATE).graphicsLayer { rotationZ = angle.value }
+    }
     Canvas(modifier.size(Tokens.arc).then(turn)) {
         val w = Tokens.stroke.toPx()
         drawArc(
@@ -203,7 +219,8 @@ fun WorkArc(modifier: Modifier = Modifier, color: Color = av.agent) {
 private const val FULL_TURN = 360f
 private const val ARC_START = 0f
 private const val ARC_SWEEP = 270f
-private const val ARC_STEPS = 4
+private const val ARC_TURN_MS = 1_200
+private const val ARC_FRAME_RATE = 30f
 
 // A small ring filled to `pct` with the number inside, for one share a header shows (the context used).
 @Composable

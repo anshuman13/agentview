@@ -20,8 +20,9 @@ A spinning icon with no word beside it
   `durDialog`, `motionDuration`, `motionEaseIn`, `motionEaseOut`) through `ui/SheetMotion.kt`.
 - Streamed text fades in as it arrives: only the text added since the last draw, never text already shown
   (`ui/StreamFade.kt`).
-- Marks of work going on (`WorkArc`, `WorkDots`, `StatusDot`) and running times change once a second, all in the same frame
-  (`rememberBeat` and `rememberNow` in `ui/Collect.kt`). Only voice and the `Spinner` of a short load draw every frame;
+- `WorkArc` turns smoothly, one turn in 1.2 seconds. Only its own layer is drawn again, at 30 frames a second where the screen can.
+- `WorkDots`, `StatusDot` and running times change once a second, all in the same frame
+  (`rememberBeat` and `rememberNow` in `ui/Collect.kt`). Besides `WorkArc` only voice and the `Spinner` of a short load draw every frame;
   `UiRulesTest` fails on any other endless animation.
 - Timers and polls use `WhileStarted`, so nothing runs while the app is out of sight.
 - Every move is instant at animator scale 0.

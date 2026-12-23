@@ -161,7 +161,7 @@ fun Progress(
     )
 }
 
-// A neutral spinner for a short load, never the accent. It draws every frame, so longer work shows WorkArc.
+// A neutral spinner for a short load, never the accent. Longer work shows WorkArc.
 @Composable
 fun Spinner(modifier: Modifier = Modifier) =
     CircularProgressIndicator(

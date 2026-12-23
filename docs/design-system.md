@@ -456,7 +456,7 @@ never import material3.
 - `StateIcon`: the state of a chat or build as one icon (an arc in the agent colour, yellow question mark, green or red dot)
 - `PercentRing`: a 32dp ring filled to a percent with the number inside, for one share in a header (the context used)
 - `StatusDot`: a dot that dims every other second while running
-- `WorkArc`: an open ring that makes a quarter turn each second, for a step or chat that works for as long as it takes
+- `WorkArc`: an open ring that turns smoothly, for a step or chat that works for as long as it takes
 - `Tag`: a static status word on its status container (pull request review state)
 - `SwipeLabel`: the colour, icon and label behind a swiped row
 - `FailedState`: what failed, one button and "Show details"

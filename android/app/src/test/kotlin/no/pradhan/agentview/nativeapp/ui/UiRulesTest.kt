@@ -42,13 +42,13 @@ class UiRulesTest {
         fails("setText outside ui/ (use rememberCopyText)", bad)
     }
 
-    // Work going on shows with WorkArc, WorkDots or StatusDot, which change once a second (rememberBeat). Only voice
-    // and the spinner of a short load draw every frame.
+    // Work going on shows with WorkArc, which turns, or with WorkDots or StatusDot, which change once a second
+    // (rememberBeat). Besides WorkArc only voice and the spinner of a short load draw every frame.
     private val everyFrame = Regex(
         """\b(?:rememberInfiniteTransition|infiniteRepeatable|InfiniteTransition|withInfiniteAnimationFrame\w*|""" +
             """CircularProgressIndicator|Spinner)\b"""
     )
-    private val mayDrawEveryFrame = setOf("Voice.kt", "Data.kt", "Components.kt", "Composer.kt")
+    private val mayDrawEveryFrame = setOf("Badges.kt", "Voice.kt", "Data.kt", "Components.kt", "Composer.kt")
 
     // A progress bar without a value moves for ever.
     private val barWithoutValue = Regex("""\bLinearProgressIndicator\((?!\s*\{)""")
