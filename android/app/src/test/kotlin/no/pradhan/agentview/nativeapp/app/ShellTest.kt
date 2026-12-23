@@ -1,6 +1,10 @@
 package no.pradhan.agentview.nativeapp.app
 
+import no.pradhan.agentview.nativeapp.codex.CODEX_TABS
+import no.pradhan.agentview.nativeapp.codex.CodexPage
 import no.pradhan.agentview.nativeapp.codex.meetings.Pending
+import no.pradhan.agentview.nativeapp.codex.rootOf
+import no.pradhan.agentview.nativeapp.codex.tabOf
 import no.pradhan.agentview.nativeapp.net.OfflineEvent
 import no.pradhan.agentview.nativeapp.net.OfflineState
 import no.pradhan.agentview.nativeapp.net.Pending
@@ -59,12 +63,37 @@ class ShellTest {
         assertNull(parseDeepLink(null))
     }
 
-    @Test fun routesDeepLinks() {
-        assertEquals("chat", routeFor(DeepLink(chat = "c")))
-        assertEquals("more/mcp", routeFor(DeepLink(page = "mcp")))
-        assertEquals("sessions", routeFor(DeepLink(view = "chats")))
-        assertEquals("more/github", routeFor(DeepLink(view = "github")))
-        assertEquals("chat", routeFor(DeepLink(view = "agents")))
-        assertNull(routeFor(DeepLink(view = "zzz")))
+    // Notifications, the waiting widget, the shortcuts (pinned ones too) and Share use these links.
+    @Test fun oldLinksOpenWhatTheyDid() {
+        val opens = mapOf(
+            "view=assistant" to "assistant",
+            "action=add-task" to "assistant",
+            "action=new-chat" to "chat",
+            "view=chats" to "sessions",
+            "view=sessions" to "sessions",
+            "view=agents" to "chat",
+            "view=explorer" to "more/files",
+            "view=changes" to "more/changes",
+            "view=github" to "more/github",
+            "chat=c" to "chat",
+            "session=s" to "chat",
+            "view=design&chat=c" to "chat",
+            "page=finance&symbol=NVDA" to "more/finance",
+            "page=sketches&slug=a.html" to "more/sketches",
+            "view=zzz" to null
+        ) + PAGE_IDS.associate { "page=$it" to "more/$it" }
+        for ((query, route) in opens) {
+            assertEquals(query, route, parseDeepLink("agentview://open?$query")?.let(::routeFor))
+        }
+        assertEquals("sessions", parseDeepLink(SESSIONS_LINK)?.let(::routeFor))
+        assertEquals("chat", parseDeepLink(chatLink("a b"))?.let(::routeFor))
+        assertEquals("chat", parseDeepLink(designLink("a b"))?.let(::routeFor))
+    }
+
+    @Test fun everyMordinTabHasItsOwnPage() {
+        assertEquals(listOf("overview", "tasks", "meetings"), CODEX_TABS.map { rootOf(it).key })
+        for (tab in CODEX_TABS) assertEquals(tab, tabOf(rootOf(tab)))
+        assertNull(tabOf(CodexPage.Board))
+        assertNull(tabOf(CodexPage.Extra("wiki")))
     }
 }

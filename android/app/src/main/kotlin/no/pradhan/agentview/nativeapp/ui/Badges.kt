@@ -119,13 +119,14 @@ fun Badge(text: String, tone: BadgeTone = BadgeTone.Default, modifier: Modifier 
     }
 }
 
-enum class DotState { Faint, Ok, Bad, Warn, Busy, Running, Unread, Idle, Agent }
+enum class DotState { Faint, Ok, Bad, Warn, Needs, Busy, Running, Unread, Idle, Agent }
 
 fun dotWord(state: DotState): String? = when (state) {
     DotState.Faint -> "Not started"
     DotState.Ok -> "Done"
     DotState.Bad -> "Failed"
     DotState.Warn -> "Needs attention"
+    DotState.Needs -> "Needs you"
     DotState.Busy -> "Pending"
     DotState.Running -> "Running"
     DotState.Unread -> "Unread"
@@ -141,6 +142,7 @@ fun StatusDot(state: DotState, modifier: Modifier = Modifier, desc: String? = do
         DotState.Ok -> c.ok
         DotState.Bad -> c.err
         DotState.Warn -> c.warn
+        DotState.Needs -> c.needsYou
         DotState.Busy, DotState.Running -> c.agent
         DotState.Unread -> c.info
         DotState.Idle -> Color.Transparent

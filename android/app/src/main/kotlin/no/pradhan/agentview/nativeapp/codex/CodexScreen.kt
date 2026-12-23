@@ -36,6 +36,7 @@ import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.ExtraContent
 import no.pradhan.agentview.nativeapp.app.LibraryMenu
+import no.pradhan.agentview.nativeapp.app.Tab
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
 import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
@@ -114,6 +115,11 @@ private const val SYNC_EVERY_MS = 30_000L
 private class CodexNav(private val pageS: MutableState<CodexPage>, private val routeS: MutableState<String>, private val editS: MutableState<String?>, private val addingS: MutableState<Boolean>, private val chipS: MutableState<String>, private val searchingS: MutableState<Boolean>, private val queryS: MutableState<String>, private val pickS: MutableState<Set<String>?>) {
     var onMemory: (String) -> Unit = {}
 
+    // The page of the tab itself, what shows another page, and what syncs.
+    var root: CodexPage = Overview
+    var onPage: (CodexPage) -> Unit = ::go
+    var onRefresh: () -> Unit = {}
+
     var page by pageS
     var routeText by routeS
     var editKey by editS
@@ -152,14 +158,20 @@ private class CodexNav(private val pageS: MutableState<CodexPage>, private val r
             searching = false
             query = ""
         } else {
-            page = Overview
+            page = root
         }
+    }
+    fun top() {
+        picked = null
+        searching = false
+        query = ""
+        go(root)
     }
 }
 
 @Composable
-private fun rememberCodexNav(onMemory: (String) -> Unit) = CodexNav(
-    rememberSaveable(stateSaver = CodexPageSaver) { mutableStateOf(Overview) },
+private fun rememberCodexNav(root: CodexPage, onMemory: (String) -> Unit) = CodexNav(
+    rememberSaveable(stateSaver = CodexPageSaver) { mutableStateOf(root) },
     rememberSaveable { mutableStateOf("") },
     rememberSaveable { mutableStateOf<String?>(null) },
     rememberSaveable { mutableStateOf(false) },
@@ -167,7 +179,10 @@ private fun rememberCodexNav(onMemory: (String) -> Unit) = CodexNav(
     rememberSaveable { mutableStateOf(false) },
     rememberSaveable { mutableStateOf("") },
     remember { mutableStateOf<Set<String>?>(null) },
-).also { it.onMemory = onMemory }
+).also {
+    it.onMemory = onMemory
+    it.root = root
+}
 
 @Composable
 private fun rememberCodexNow(hub: Hub, st: CodexState): Long {
@@ -190,17 +205,12 @@ private fun rememberCodexNow(hub: Hub, st: CodexState): Long {
     return now
 }
 
-// The Mordin tab: Overview and Tasks of the work profile, the personal profile or both, with the Board
-// and Search pages.
+// What a link, a shortcut or a tap on the shown tab asks of its screen.
 @Composable
-fun CodexScreen(hub: Hub) {
-    val st by hub.codex.state.collectAsStateWithLifecycle()
-    val filterKey by hub.codexFilter.collectAsStateWithLifecycle()
-    val profile = filterKey.takeIf { it != "all" }
-    val nav = rememberCodexNav { hub.link.value = DeepLink(codexRoute = it) }
+private fun ShellRequests(hub: Hub, nav: CodexNav, tab: Tab) {
     val addRequest by hub.shell.addTask.collectAsStateWithLifecycle()
     LaunchedEffect(addRequest) {
-        if (addRequest) {
+        if (addRequest && tab == Tab.Codex) {
             nav.adding = true
             hub.shell.addTask.value = false
         }
@@ -209,12 +219,31 @@ fun CodexScreen(hub: Hub) {
     LaunchedEffect(
         routeRequest
     ) {
-        routeRequest?.let {
+        routeRequest?.takeIf { tab == Tab.Codex }?.let {
             nav.go(Extra("wiki"))
             nav.push(it)
             hub.shell.codexRoute.value = null
         }
     }
+    val topRequest by hub.shell.tabTop.collectAsStateWithLifecycle()
+    LaunchedEffect(topRequest) {
+        if (topRequest == tab) {
+            nav.top()
+            hub.shell.tabTop.value = null
+        }
+    }
+}
+
+// One of the tabs Mordin, Tasks and Meetings, of the work profile, the personal profile or both. The other pages open
+// over the tab they were opened from. Links to a page and Add task come to the Mordin tab.
+@Composable
+fun CodexScreen(hub: Hub, tab: Tab, onTab: (Tab) -> Unit) {
+    val st by hub.codex.state.collectAsStateWithLifecycle()
+    val filterKey by hub.codexFilter.collectAsStateWithLifecycle()
+    val profile = filterKey.takeIf { it != "all" }
+    val root = rootOf(tab)
+    val nav = rememberCodexNav(root) { hub.link.value = DeepLink(codexRoute = it) }
+    ShellRequests(hub, nav, tab)
     var refreshing by remember { mutableStateOf(false) }
     val now = rememberCodexNow(hub, st)
     val snack = remember { ToastState() }
@@ -241,7 +270,7 @@ fun CodexScreen(hub: Hub) {
     ) {
         nav.picked = null
     }
-    BackHandler(enabled = nav.picked != null || nav.sub || nav.searching || nav.page != Overview) { nav.back() }
+    BackHandler(enabled = nav.picked != null || nav.sub || nav.searching || nav.page != root) { nav.back() }
     val drawerState = rememberSideDrawer()
     // Back, a row pick and the scrim tap all close through DrawerState.close(), which DrawerMotion makes the token
     // tween.
@@ -260,10 +289,19 @@ fun CodexScreen(hub: Hub) {
                 "list:${p.key}"
             )
         }
-        nav.go(p)
+        val other = tabOf(p)?.takeIf { it != tab }
+        if (other == null) {
+            nav.go(p)
+        } else {
+            hub.shell.tabTop.value = other
+            onTab(other)
+        }
         scope.launch { drawerState.close() }
         Unit
     }
+
+    nav.onPage = go
+    nav.onRefresh = refresh
 
     val titles = remember(st.meetings) { meetingTitles(st.meetings) }
     CompositionLocalProvider(LocalMeetingTitles provides titles) {
@@ -280,7 +318,9 @@ fun CodexScreen(hub: Hub) {
                             scope.launch { drawerState.openWithMotion() }
                         }
                     }
-                    if (st.reconnecting) {
+                    if (onTasks(nav) && (!st.loaded || neverSynced(st))) {
+                        // The page says so itself.
+                    } else if (st.reconnecting) {
                         Group { ListRow("Reconnecting to Mordin…", syncedAt(st.lastSync, now), muted = true) }
                     } else {
                         if (st.error != null) {
@@ -298,7 +338,7 @@ fun CodexScreen(hub: Hub) {
                         { refresh() },
                         Modifier.weight(1f)
                     ) { CodexBody(hub, st, nav, profile, now, actions, ops) }
-                    if (st.loaded && nav.askShown) {
+                    if (nav.askShown && (st.loaded || nav.page == Tasks)) {
                         val hint = if (nav.page == Tasks) "Add a task" else "Add a task or ask"
                         AskBar(hub, st, profile, now, placeholder = hint)
                     }
@@ -309,6 +349,10 @@ fun CodexScreen(hub: Hub) {
         CodexSheetsHost(hub, st, nav, profile, now, actions, ops, editing, snack)
     }
 }
+
+private fun onTasks(nav: CodexNav) = nav.route == null && nav.page == Tasks
+
+private fun loadingText(nav: CodexNav) = if (onTasks(nav)) "Loading tasks…" else "Loading Mordin…"
 
 // Go through and the pages that have a name of their own.
 private val OWN_HEADER = listOf("meeting:", "series:", "person:", "wiki:")
@@ -474,7 +518,7 @@ private fun CodexBody(
         hub.setSearchRecent(r)
     }
     val pages = rememberSaveableStateHolder()
-    var tasksAt by remember { mutableStateOf<String?>(null) }
+    val tasksAt by hub.shell.tasksAt.collectAsStateWithLifecycle()
     val kept = remember { mutableSetOf<String>() }
     val live = routesOf(nav.routeText) + page.key
     (kept - live.toSet()).forEach {
@@ -483,7 +527,7 @@ private fun CodexBody(
     }
     extra?.let { kept += it }
     when {
-        !st.loaded -> Loading("Loading Mordin…")
+        !st.loaded -> Loading(loadingText(nav))
         extra == "search" || (extra == null && page == Search) -> SearchPage(
             st,
             SearchShow(profile ?: "all", hub::setCodexFilter),
@@ -521,8 +565,8 @@ private fun CodexBody(
             now,
             actions,
             HomeLinks(nav::openRow, meeting, {
-                tasksAt = it
-                nav.page = Tasks
+                hub.shell.tasksAt.value = it
+                nav.onPage(Tasks)
             }, { nav.push(GO_THROUGH) }, { hub.shell.status.value = true })
         )
         page == Tasks -> TasksPage(
@@ -532,15 +576,24 @@ private fun CodexBody(
             actions,
             TaskSearch(nav.searching, nav.query, { nav.query = it }, searchRecent, setRecent),
             TaskPicks(nav.picked) { nav.picked = it },
-            TaskLinks(nav::openRow, {
+            taskLinks(hub, nav, tasksAt) {
                 words.query = it
                 words.scope = "all"
                 nav.push("search")
-            }, focus = tasksAt, focused = { tasksAt = null }, goThrough = { nav.push(GO_PEOPLE) })
+            }
         )
         else -> BoardScreen(hub, st, nav, profile, now)
     }
 }
+
+private fun taskLinks(hub: Hub, nav: CodexNav, focus: String?, searchAll: (String) -> Unit) = TaskLinks(
+    nav::openRow,
+    searchAll,
+    goThrough = { nav.push(GO_PEOPLE) },
+    focus = focus,
+    focused = { hub.shell.tasksAt.value = null },
+    retry = nav.onRefresh
+)
 
 @Composable
 private fun BoardScreen(hub: Hub, st: CodexState, nav: CodexNav, profile: String?, now: Long) {

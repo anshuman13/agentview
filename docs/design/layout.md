@@ -6,7 +6,7 @@
 - The title, activity and status bars sit on the chrome surface, the sidebar and tab strips on the sidebar surface, pages
   and the chat on the page surface, and the terminal and tool output on the panel surface.
 - In a window too narrow for the editor and the chat, the chat beside the editor is hidden.
-- The phone has one column with a tab bar, a rail from 600dp, and pages in a centred column of at most 760dp.
+- The phone has one column with a tab bar of pills (the tabs share one, Sessions has its own), a rail from 600dp, and pages in a centred column of at most 760dp.
 
 ## Narrow pages
 - Text wraps by default. When a row or header runs out of room its text wraps and it grows; icons, counts and buttons

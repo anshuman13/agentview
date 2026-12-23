@@ -11,7 +11,6 @@ import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.overdue
 import no.pradhan.agentview.nativeapp.codex.wasUnassigned
-import no.pradhan.agentview.nativeapp.codex.whenText
 
 // The open tasks by when they are due, and the item helpers around them.
 class Split(
@@ -35,12 +34,6 @@ fun taskOrigin(meeting: String?, source: String?, people: String?, meetingTitle:
 fun meetingTitles(meetings: List<Row>): (String) -> String? {
     val byKey = liveRows(meetings).associate { it.key to meetingTitle(it) }
     return { byKey[it] }
-}
-
-// The Tasks empty state names the first meeting that starts after now.
-fun allClearText(meetings: List<Row>, now: Long): String {
-    val next = meetings.filter { (it.startsAt ?: 0) > now }.minByOrNull { it.startsAt!! } ?: return "All clear"
-    return "All clear. Next: ${whenText(next.startsAt!!, now, clockOnly = true)} ${meetingTitle(next)}"
 }
 
 fun matchesProfile(profile: String?, r: Row) = profile == null || r.profile == profile

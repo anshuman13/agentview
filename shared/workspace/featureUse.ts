@@ -81,6 +81,8 @@ export const FEATURES: Feature[] = [
   ),
   ...make('tab', [
     ['codex', 'Mordin'],
+    ['tasks', 'Tasks'],
+    ['meetings', 'Meetings'],
     ['chat', 'Chat'],
     ['sessions', 'Sessions'],
   ]),

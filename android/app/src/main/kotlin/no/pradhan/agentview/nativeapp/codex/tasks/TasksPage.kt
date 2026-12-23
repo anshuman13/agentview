@@ -28,10 +28,11 @@ import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.TaskMenu
 import no.pradhan.agentview.nativeapp.codex.chosenRows
 import no.pradhan.agentview.nativeapp.codex.isLateRow
-import no.pradhan.agentview.nativeapp.codex.meetings.isBlock
+import no.pradhan.agentview.nativeapp.codex.neverSynced
 import no.pradhan.agentview.nativeapp.codex.taskSearchRows
 import no.pradhan.agentview.nativeapp.codex.togglePick
-import no.pradhan.agentview.nativeapp.codex.uniqueEvents
+import no.pradhan.agentview.nativeapp.ui.Button
+import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Tokens
 
@@ -54,7 +55,8 @@ internal class TaskLinks(
     val searchAll: (String) -> Unit,
     val goThrough: (() -> Unit)? = null,
     val focus: String? = null,
-    val focused: () -> Unit = {}
+    val focused: () -> Unit = {},
+    val retry: () -> Unit = {}
 )
 
 // What to do next, by when: what is late, today, what people ask, then the rest.
@@ -71,7 +73,6 @@ internal fun TasksPage(
     val groups = remember(st.items, profile, now / MINUTE_MS) { taskGroups(st.items, profile, now) }
     val done = remember(st.items, profile, now / MINUTE_MS) { split(st.items, profile, now).doneToday }
     val hits = remember(st.items, profile, search.query) { taskSearchRows(st.items, profile, search.query) }
-    val clear = remember(st.meetings, profile, now / MINUTE_MS) { allClearText(events(st, profile), now) }
     val chosen = chosenRows(groups.values.flatten().filter { it.status == "open" }, picks.keys)
     KeepPicks(chosen, picks)
     val list = rememberLazyListState()
@@ -87,17 +88,32 @@ internal fun TasksPage(
                 searchSection(search, hits, shown)
                 if (search.query.isNotBlank()) return@LazyColumn
             }
-            openTasks(groups, clear, shown)
+            openTasks(groups, neverSynced(st), shown)
             doneSection(done, shown)
         }
         if (picks.keys != null && !search.on) PickBar(chosen, picks, now, actions)
     }
 }
 
-private fun LazyListScope.openTasks(groups: Map<TaskGroup, List<Row>>, clear: String, shown: TaskList) {
+private fun LazyListScope.openTasks(groups: Map<TaskGroup, List<Row>>, failed: Boolean, shown: TaskList) {
     groups.forEach { (group, rows) -> groupSection(group, rows, shown) }
-    if (groups.isEmpty()) item(key = "clear") { EmptyState(clear, icon = "pass", small = false) }
+    if (groups.isEmpty()) item(key = "clear") { if (failed) NotLoaded(shown.links.retry) else NoTasks() }
 }
+
+@Composable
+private fun NoTasks() = EmptyState(
+    "No open tasks",
+    "Write one below, such as \"call the bank tomorrow 10\"",
+    icon = "pass",
+    small = false
+)
+
+@Composable
+private fun NotLoaded(onRetry: () -> Unit) = EmptyState(
+    "Could not load the tasks",
+    "What you add is kept on this phone",
+    small = false
+) { Button("Try again", onRetry, variant = ButtonVariant.Filled) }
 
 // The list keeps its first row in place, so the search field that joins above it would stay out of sight.
 @Composable
@@ -128,10 +144,6 @@ internal class TaskList(
         return RowPick(p.keys != null, p.keys?.contains(r.key) == true) { p.set(togglePick(p.keys, r.key)) }
     }
 }
-
-private fun events(st: CodexState, profile: String?) = uniqueEvents(
-    st.meetings.filter { !it.deleted && it.startsAt != null && matchesProfile(profile, it) && !isBlock(it) }
-)
 
 // A picked row that has left the list is not picked any more.
 @Composable

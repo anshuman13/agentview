@@ -56,6 +56,9 @@ data class CodexState(
     val lastSync: Long = 0,
 )
 
+// Nothing to show: the first sync failed, and nothing was added here since.
+fun neverSynced(st: CodexState) = st.error != null && st.lastSync == 0L && st.items.isEmpty()
+
 // When the shown data last synced: the time today, "yesterday", the weekday within a week,
 // else the date.
 fun syncedAt(last: Long, now: Long): String {

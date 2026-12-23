@@ -100,6 +100,7 @@ object Tokens {
     val rowOne = 56.dp
     val rowTwo = 72.dp
     val rowThree = 88.dp
+    val barAlone = 88.dp
     val fabClear = 88.dp
     val pageMax = 760.dp
 }

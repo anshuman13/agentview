@@ -9,25 +9,29 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
@@ -45,6 +50,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -68,6 +74,7 @@ import no.pradhan.agentview.nativeapp.chat.design.DesignPage
 import no.pradhan.agentview.nativeapp.chat.transcript.codeColors
 import no.pradhan.agentview.nativeapp.chat.voice.VoiceHost
 import no.pradhan.agentview.nativeapp.chat.work.SpecPage
+import no.pradhan.agentview.nativeapp.codex.CODEX_TABS
 import no.pradhan.agentview.nativeapp.codex.CodexScreen
 import no.pradhan.agentview.nativeapp.codex.memory.MemoryScreen
 import no.pradhan.agentview.nativeapp.finance.FinanceScreen
@@ -84,13 +91,10 @@ import no.pradhan.agentview.nativeapp.sessions.SessionsScreen
 import no.pradhan.agentview.nativeapp.travel.TravelScreen
 import no.pradhan.agentview.nativeapp.ui.AppScaffold
 import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Badge
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.BadgedIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ContentColor
-import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
@@ -121,6 +125,8 @@ private const val ORIGIN_ROUTE = "origin"
 
 internal fun icon(t: Tab): String = when (t) {
     Tab.Codex -> "sparkle"
+    Tab.Tasks -> "checklist"
+    Tab.Meetings -> "calendar"
     Tab.Sessions -> "comment-discussion"
 }
 
@@ -135,16 +141,17 @@ internal class Dest(
     val label: String,
     val icon: String,
     val selected: Boolean,
-    val badge: Int,
-    val restarting: Boolean = false,
+    // The dot on the icon, with what it says.
+    val dot: Pair<DotState, String>? = null,
+    // The width of a pill of its own in the bar, beside the tabs.
+    val alone: Dp? = null,
     val onClick: () -> Unit
 )
 
 @Composable
 private fun DestIcon(d: Dest) = BadgedIcon(
     badge = {
-        if (d.badge > 0) Badge("${d.badge}", BadgeTone.Waiting)
-        if (d.restarting) StatusDot(DotState.Warn, Modifier.offset(y = -Tokens.sp4), "Server restart waiting")
+        d.dot?.let { (state, says) -> StatusDot(state, Modifier.offset(Tokens.sp4, -Tokens.sp4), says) }
     }
 ) { AvIcon(d.icon, null, Tokens.iconLg) }
 
@@ -298,43 +305,66 @@ private fun rememberDests(
     // The rail of a wide window stays beside a chat, which belongs to Sessions.
     val inChat = route == CHAT_ROUTE || isAgent(route)
     return Tab.entries.map { t ->
-        val badge = if (t == Tab.Sessions) counts.chats else 0
+        val waits = (DotState.Needs to "Needs you").takeIf { t == Tab.Sessions && counts.waiting > 0 }
         val selected = (route == t.route || (t == Tab.Sessions && inChat)) && !more
-        Dest(t.label, icon(t), selected, badge) {
+        Dest(t.label, icon(t), selected, waits, alone = Tokens.barAlone.takeIf { t == Tab.Sessions }) {
             onMore(false)
+            if (route == t.route) hub.shell.tabTop.value = t
             hub.track("tab:${t.name.lowercase()}")
             nav.goTab(t.route)
         }
-    } + Dest("More", "ellipsis", more || isMore(route), 0, restart != null) {
+    } + Dest(
+        "More",
+        "ellipsis",
+        more || isMore(route),
+        restart?.let { DotState.Warn to "Server restart waiting" },
+        alone = Tokens.tabbarH
+    ) {
         if (!more) hub.track("sheet:more")
         onMore(true)
     }
 }
 
-// Flat on the page, with a hairline above. The selected tab has the text's own colour and a heavier label.
+// Mordin, Tasks and Meetings share one pill; what is `alone` has its own beside it.
 @Composable
-internal fun TabBar(dests: List<Dest>) = Column(
-    Modifier.fillMaxWidth().background(av.bg).windowInsetsPadding(WindowInsets.navigationBars)
-) {
-    Divider()
-    Row(Modifier.fillMaxWidth()) {
-        dests.forEach { d ->
-            Column(
-                Modifier.weight(1f).heightIn(min = Tokens.tabbarH)
-                    .semantics(mergeDescendants = true) {
-                        role = Role.Tab
-                        selected = d.selected
-                    }
-                    .clickable(onClick = d.onClick).padding(vertical = Tokens.sp4),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                ContentColor(if (d.selected) av.fg else av.fgMuted) {
-                    DestIcon(d)
-                    DestLabel(d)
-                }
-            }
+internal fun TabBar(dests: List<Dest>) {
+    val (alone, tabs) = dests.partition { it.alone != null }
+    Row(
+        Modifier.fillMaxWidth().background(av.bg)
+            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets(bottom = Tokens.sp8)))
+            .padding(start = Tokens.listPad, top = Tokens.sp2, end = Tokens.listPad),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+    ) {
+        BarPill(Modifier.weight(1f)) { tabs.forEach { TabItem(it, Modifier.weight(1f)) } }
+        alone.forEach { d -> d.alone?.let { BarPill(Modifier.width(it)) { TabItem(d, Modifier.weight(1f)) } } }
+    }
+}
+
+@Composable
+private fun BarPill(modifier: Modifier, content: @Composable RowScope.() -> Unit) {
+    val shape = RoundedCornerShape(Tokens.radiusPill)
+    Row(
+        modifier.height(Tokens.tabbarH).clip(shape).background(av.groupCard)
+            .border(Tokens.hairline, av.borderCard, shape).padding(Tokens.sp2),
+        content = content
+    )
+}
+
+@Composable
+private fun TabItem(d: Dest, modifier: Modifier) = Column(
+    modifier.fillMaxHeight().clip(RoundedCornerShape(Tokens.radiusPill))
+        .background(if (d.selected) av.selected else Color.Transparent)
+        .semantics(mergeDescendants = true) {
+            role = Role.Tab
+            selected = d.selected
         }
+        .clickable(onClick = d.onClick),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.Center,
+) {
+    ContentColor(if (d.selected) av.fg else av.fgMuted) {
+        DestIcon(d)
+        DestLabel(d)
     }
 }
 
@@ -351,7 +381,9 @@ private fun AppNavHost(hub: Hub, nav: NavHostController, twoPane: Boolean, modif
         nav.navigate(CHAT_ROUTE) { launchSingleTop = true }
     }
     NavHost(nav, startDestination = Tab.Codex.route, modifier = modifier) {
-        composable(Tab.Codex.route) { CodexScreen(hub) }
+        CODEX_TABS.forEach { t ->
+            composable(t.route) { CodexScreen(hub, t) { nav.goTab(it.route) } }
+        }
         composable(CHAT_ROUTE) {
             if (twoPane) {
                 TwoPane(hub, openAgent) { nav.openMore("more/usage") }

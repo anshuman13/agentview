@@ -79,8 +79,10 @@ On the way back to Home, the meetings list and Search Mordin, the row you opened
 
 ## Phone
 
-- **Tabs**: Mordin, Sessions and More, which opens the More sheet. Sessions counts the chats that are Done or need you,
-  without the one on screen (`appCounts` in `CountsLogic.kt`, `shared/fixtures/counts.json`). A chat has no tab: it opens
+- **Tabs**: Mordin, Tasks and Meetings share one pill, and Sessions has its own beside it, with a yellow dot while a chat
+  needs you (`waiting` in `CountsLogic.kt`). More, also on its own, opens the More sheet. From 600dp a rail has the same
+  ones. Library, Routines and Board open over the tab you are on; Back, or a tap on that tab, returns to its own page.
+  Links to a Mordin page and Add task open in the Mordin tab. A chat has no tab: it opens
   over the page it came from, and it and the pages over it have no tab bar (`barShown` in `BottomBarLogic.kt`)
 - **Back from a chat** (`ChatBack.kt`) goes to where it was opened from: Sessions, Home, Go through, another page, or the
   chat before it when that opened it (the running line, a build's card, a new chat). From a notification, a widget or a
@@ -89,7 +91,7 @@ On the way back to Home, the meetings list and Search Mordin, the row you opened
 - **More sheet**: Finance, Travel, Memory and Usage, then Files, Terminal, Source control and Pull requests. Show more adds
   Sketches, MCP servers and Deploy, and Settings is the icon in the sheet's title (`app/Tabs.kt`). A link that opens a
   page closes the sheet
-- **Bottom bar**: the tab bar is flat with a hairline above it, and the selected tab has the text's own colour. A chat has
+- **Bottom bar**: the selected tab has a filled pill and the text's own colour. A chat has
   the composer there. Empty and without the keyboard the composer is one row: +, the text and the mic, with Stop while running. While you type the text has the full
   width and grows to 6 lines, with +, the mic and Send (or Stop) under it; without the keyboard a draft shows 2 lines
 - **The + menu** (`AddMenu.kt`) opens over the box and leaves the keyboard open: Camera, Photos, Files, Talk, Ask on the

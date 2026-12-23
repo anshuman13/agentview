@@ -22,6 +22,12 @@ class ShellState {
     val chatFrom = MutableStateFlow(ChatFrom())
     val addTask = MutableStateFlow(false)
 
+    // The tab to show its own page, not what is open over it; taken by its screen.
+    val tabTop = MutableStateFlow<Tab?>(null)
+
+    // The key of the group the Tasks tab scrolls to, taken by the page.
+    val tasksAt = MutableStateFlow<String?>(null)
+
     // The Status sheet, opened from Home's fault line and the Lists drawer.
     val status = MutableStateFlow(false)
     val snackFloor = SnackFloor()

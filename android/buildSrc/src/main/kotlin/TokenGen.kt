@@ -36,6 +36,7 @@ object TokenGen {
         "rowOne" to "56",
         "rowTwo" to "72",
         "rowThree" to "88",
+        "barAlone" to "88",
         "fabClear" to "88",
         "pageMax" to "760",
     )

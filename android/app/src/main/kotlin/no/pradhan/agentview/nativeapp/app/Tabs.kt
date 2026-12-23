@@ -2,6 +2,8 @@ package no.pradhan.agentview.nativeapp.app
 
 enum class Tab(val route: String, val label: String) {
     Codex("assistant", "Mordin"),
+    Tasks("tasks", "Tasks"),
+    Meetings("meetings", "Meetings"),
     Sessions("sessions", "Sessions"),
 }
 

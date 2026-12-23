@@ -6,7 +6,7 @@ import org.junit.Test
 
 class BottomBarLogicTest {
     @Test fun thePagesHaveTheBar() {
-        for (route in listOf(null, Tab.Codex.route, Tab.Sessions.route, "more/settings")) {
+        for (route in listOf(null, "more/settings", "origin") + Tab.entries.map { it.route }) {
             assertTrue("$route", barShown(route, hidden = false))
         }
     }
@@ -17,5 +17,7 @@ class BottomBarLogicTest {
         }
     }
 
-    @Test fun aFullPageHidesTheBarOfItsTab() = assertFalse(barShown(Tab.Codex.route, hidden = true))
+    @Test fun aFullPageHidesTheBarOfItsTab() {
+        for (tab in Tab.entries) assertFalse(tab.label, barShown(tab.route, hidden = true))
+    }
 }

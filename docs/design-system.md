@@ -373,7 +373,7 @@ Rules:
 
 ### Structure
 Screen frames and gestures in `ui/Structure.kt`, so features never import material3 for them:
-- `AppScaffold(toast, bottomBar)` is the app frame with the Toast host; `NavRail(RailItem)` is the rail from 600dp; `BadgedIcon` puts a count on a nav icon.
+- `AppScaffold(toast, bottomBar)` is the app frame with the Toast host; `NavRail(RailItem)` is the rail from 600dp; `BadgedIcon` puts a dot on a nav icon.
 - `SwipeRow(onStart, onEnd, background(SwipeSide))` is the swipe action above; `DragSwipeRow(onRelease(dx), background(side, dx))` is the free drag under it, which decides on release.
 - `SideDrawer`, `rememberSideDrawer` and `openWithMotion` are the Mordin Lists drawer: a sheet at most `Tokens.sidebarW` wide, opened under `DrawerMotion`.
 - `PullToRefresh`, `Divider` (hairline `border`, only between rows of a group), `ContentColor` and `currentContentColor` complete it. Text styles go through `ui.Text` overrides and `SlotText`, never material3 `Text`.

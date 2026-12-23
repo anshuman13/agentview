@@ -44,7 +44,15 @@ val FEATURES: List<Feature> =
     make("page", {
         it != "settings"
     }, "deploy" to "Deploy", "mcp" to "MCP Servers", "memory" to "Memory", "sketches" to "Sketches", "travel" to "Travel", "finance" to "Finance", "usage" to "Usage", "settings" to "Settings") +
-        make("tab", { false }, "codex" to "Mordin", "chat" to "Chat", "sessions" to "Sessions") +
+        make(
+            "tab",
+            { false },
+            "codex" to "Mordin",
+            "tasks" to "Tasks",
+            "meetings" to "Meetings",
+            "chat" to "Chat",
+            "sessions" to "Sessions"
+        ) +
         make("list", {
             false
         }, "overview" to "Home", "tasks" to "Tasks", "meetings" to "Meetings", "jobs" to "Routines", "wiki" to "Library") +
