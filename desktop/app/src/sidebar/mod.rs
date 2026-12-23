@@ -330,6 +330,11 @@ pub struct FilesClicked;
 
 impl EventEmitter<FilesClicked> for Sidebar {}
 
+// A new chat was started, so its box takes the keys.
+pub struct Started;
+
+impl EventEmitter<Started> for Sidebar {}
+
 impl Sidebar {
     pub fn new(store: Entity<Store>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let filter = cx.new(|cx| InputState::new(window, cx).placeholder("Search chats"));
@@ -520,11 +525,12 @@ impl Sidebar {
     }
 
     // A new chat in a folder; the stream switches to it.
-    fn new_in(&mut self, cwd: &str, cx: &mut Context<Self>) {
+    pub fn new_in(&mut self, cwd: &str, cx: &mut Context<Self>) {
         self.walk.clear();
         self.page = Page::Chat;
         self.opened = None;
         self.store.update(cx, |s, cx| s.new_in(cwd, cx));
+        cx.emit(Started);
         cx.notify();
     }
 
