@@ -300,7 +300,7 @@ stub and start it again on its port. The state shows what a refusal left: the ed
 copy in each energy state and samples frames, CPU, power and idle wakeups for 60 s; `as-is` samples it as it stands. It also
 needs an unlocked screen for the frames.
 
-`bun scripts/stub/buildRun.ts` runs a test build with three tasks and two helpers in about 11 seconds, without the desktop app or an account: the
+`bun scripts/stub/buildRun.ts` runs a test build of the old loop (Codex and OpenRouter) with three tasks and two helpers in about 11 seconds, without the desktop app or an account: the
 server's real build code on a scripted Claude (`scripts/stub/claude.ts`), in a temp home and repo. It prints when each task
 ran and what Stop and a typed "pause" stopped, and fails when a free helper gets no next task or a pause leaves one running.
 A build with a design runs beside it, from the choice over a pinned note and an approval to a screen sent back from Compare.
@@ -308,7 +308,7 @@ A build with a design runs beside it, from the choice over a pinned note and an 
 `bun scripts/stub/engineRun.ts` runs a whole build on the build engine in about 10 seconds, on a server and agent host of its own with a scripted
 Claude (`scripts/stub/engine/fakeClaude.ts`), a temp home and a temp repo: a plan, another choice, Build all, three tasks at once, a question, a
 restart of both processes in the middle, a screen sent back and the result. It prints the briefs each task got and fails unless that is exactly
-one. A build that was open before the engine was on ends on the old loop first. `--keep` leaves the temp home with its logs.
+one. `--keep` leaves the temp home with its logs.
 
 A Mac cannot reach its own NetBird address, so the Mac you are on is recognised by its address and opens on
 localhost.

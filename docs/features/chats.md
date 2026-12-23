@@ -89,7 +89,7 @@ Redacted blocks arrive empty and Codex chats send none.
   question is answered in its row. The chat's own build has its line above this one, and its helpers show in the build's
   list only ([runs.md](runs.md)). While the chat's own card shows, both lines are muted and leave out that it needs you.
   A click on a command shows its output, on a build or side chat opens it. The rules are shared with the phone (`build-rows.json`, `build-card.json`, `agent-rows.json`)
-- **Design of a build** (`desktop/app/src/design/step/`, [runs.md](runs.md#design-step)): right of the chat while its build waits for a choice, a
+- **Design of a build in the old loop** (`desktop/app/src/design/step/`, [runs.md](runs.md#design-step)): right of the chat while its build waits for a choice, a
   design or the spec; Build closes it. In a narrow window it takes the chat's place, with a way back. Closed, a line above
   the box says what waits and opens it. It starts with the three paths, the picked one marked with its reason, Change, and
   Start design or Write the spec; Start design also stands beside Build all. Then the steps on top, a tab per screen
@@ -106,7 +106,7 @@ Redacted blocks arrive empty and Codex chats send none.
     state you pick, with the differences numbered on it and listed below. Looks right goes on to the next screen, and Send back
     takes a note, which a screen without differences needs. A missing picture says why, a screen nobody designed says "Not
     designed", and a small change shows the screen from before the build. An answer to send back can be changed until the build goes on
-- **Design of a build on the phone** (`chat/design/`, rules shared with the desktop in `design-step.json`): a full page over the
+- **Design of a build in the old loop, on the phone** (`chat/design/`, rules shared with the desktop in `design-step.json`): a full page over the
   chat, opened by Show design where the build waits for it (Tasks, the Running sheet of the chat that started it, build card), Design in the
   menu of the build's chat, and Start design beside Build all under the spec. Back returns to the chat.
   It has the three paths, or a tab per screen, the versions, a menu for the state, the design, Approve and the box
@@ -206,7 +206,7 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 - **Work over its chat**: an agent, build or side chat opens with a line on top, the parent's title and "2 of 3". A tap
   returns to where the parent was being read (`ChatPlace.kt`), which is a step like any other. The arrows go to the previous and next one of the
   same kind (`chat/work/`, `Families`). A finished agent shows its report first, a running one its newest steps
-- A build opens on its **tasks** ([runs.md](runs.md)): what needs you, who works on what and on which step, and each finished
+- A build of the old loop opens on its **tasks** ([runs.md](runs.md)): what needs you, who works on what and on which step, and each finished
   task's result and commit. The two icons in the header switch to the transcript and back, and Back from the transcript goes to the tasks only when you came from them. A round records the task it
   worked on, so results stay right when tasks are done out of order
 - **Build page** (`chat/buildpage/`): a chat with a plan, or with a build on the engine, opens on a page in place of its
@@ -302,8 +302,8 @@ compiles Rust. Chats from before this, folders outside git and chats started in 
   edit hook refuses a write to the shared checkout and names the worktree's path. A shell command runs in the worktree unless
   every part of it is known to only read (`agent/readsOnly.ts`), and one that names the shared checkout is refused
   (`agent/claude/mcp/treeHooks.ts`). Codex does not say beforehand what a command writes, so it gets the worktree at its first prompt in a mode
-  that can write, and its sandbox keeps the shared checkout read-only. A build has one from the start, and `/build` typed in a chat
-  goes on in a copy of that chat
+  that can write, and its sandbox keeps the shared checkout read-only. A build on the engine works in
+  the chat's worktree. One on the old loop has its own from the start, and `/build` typed in such a chat goes on in a copy of it
 - **Not caught**: a script or MCP server that writes to the shared checkout by a path of its own, and edits to other repos
 - **Where**: branch `chat/<title>-<time>` from the default branch, with commits not pushed yet when it has any. Paseo makes it for a repo
   that is one of its projects, else it is `.tries/<repo>-<title>` beside the repo. The chat may rename the branch
@@ -388,7 +388,7 @@ tools, skills, memory files, free space), read through `context_usage`; Codex sh
 
 ## Sub-chats
 
-A chat that sends `/clear` (by hand or in a build run) gets a new Claude session, a sub-chat of the chat's root. The host
+A chat that sends `/clear` (by hand or in a build of the old loop) gets a new Claude session, a sub-chat of the chat's root. The host
 records the link in `~/.mekk/subchats.json` as `{ child: { parent, via, at } }` with `via` `build` or `clear`
 (`server/src/agent/subChats.ts`); a fork, a resume or a new chat records nothing. Chats split before this existed
 are linked by a scan (`subChatScan.ts`, `linkOlder` in `shared/chat/subChats.ts`): a session whose transcript starts with
@@ -400,7 +400,7 @@ Pin, Mute, Mark as unread, Rename and Archive act on the root, and Archive and R
 whose root is missing or in the bin shows on its own. Opening the row resumes the latest sub-chat;
 `/api/events?session=` takes any id of the group.
 
-A build chat folds into the row of the chat that started it, one level deep, and lifts it to Needs you when it waits.
+A build chat of the old loop folds into the row of the chat that started it, one level deep, and lifts it to Needs you when it waits.
 On the phone the chat says how many builds it started (`buildsLine` in `ListLogic.kt`).
 Archive and Restore move the builds too, and archiving a build chat also archives the chat that started it. Delete build
 moves one build and its sub-chats to the bin (`DELETE /api/sessions?id=&archive&only`), refused with 409 while it runs.

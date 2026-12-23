@@ -53,7 +53,7 @@ page:
 
 A new page, dialog or panel, or a layout with parts moved, added or removed, is drawn and approved before it is coded.
 A small change that keeps the layout needs no design. The rule is in `AGENTS.md`, the steps of a build in
-[Design step](features/runs.md#design-step).
+[The plan](features/runs.md#the-plan).
 
 A build keeps its designs in `.mekk/designs/<slug>/`, which git ignores: each version is `<screen>.v<N>.html`, and
 `state.json` says which one is approved. The spec names the folder on its "Design:" line and the version on each

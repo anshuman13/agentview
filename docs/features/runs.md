@@ -1,122 +1,24 @@
 # Runs
 
-## Runs
-
 Every build and every coding job of Mordin ([autopilot.md](../autopilot.md)) is a run, kept in the host in
 `~/.mekk/runs.json` (active runs and the latest 100 ended ones, each with its last 50 rounds) and served at
-`GET /api/runs`. A round is the outcome of one turn, its one-line summary and its cost. A build's prompt tells the agent
-to answer first in plain sentences and finish the reply with `ROUND: <done|progress|blocked|question|nothing> <one sentence>`;
-the line is read by the server and hidden from the transcript, the chat row and push bodies. The desktop's transcript also hides
-the "Task 7: <commits>" lines, and shows the words after `ROUND: done` when the reply says nothing else (`chat/transcript/rows/markers.rs`). A round without the line
-counts as progress. A run that ends pushes "Build ended in <repo>" or "Job ended in <repo>" with its reason, unless you
+`GET /api/runs`. A run that ends pushes "Build ended in <repo>" or "Job ended in <repo>" with its reason, unless you
 stopped it or the chat is open. A pending approval marks the run paused until the answer.
 
-While a chat has an open build run, its Claude CLI runs lean (`lean` in `agent/claude/options.ts`, switched in `session.enqueue`): only Bash, Read, Edit, Write, Glob, Grep and Agent, no user or project settings, the repo's AGENTS.md (or CLAUDE.md) appended to the prompt and only `set_status` from Mekk's tools, so each task starts at about 12k tokens instead of 53k.
+A Claude chat runs its builds on the engine, from a plan to a page with the result. Codex and OpenRouter chats still use
+[the old loop](#the-old-loop), and so does a Claude build from before the engine until it has ended. Builds that ended there stay readable.
+A Claude chat that works unattended cannot start a build.
 
-`/build [auto] [until HH:MM] [helpers N] <request or spec path>` is a build run in its own chat (`shared/build/build.ts`, `session/build/build.ts`):
-a request first gets a spec with a Goal line, and before it a design when a page or a layout changes ([Design step](#design-step)), then each unchecked task runs in a fresh context (`/clear`, then a brief;
-the brief waits for the session to change, so a turn that ends before the clear ran, such as a helper reporting back, sends nothing)
-that makes the change, tests it with `bun run verify`, commits without pushing, ticks the box and adds to `<slug>.notes.md`.
-Before each task the server writes `<slug>.tasks/<N>.md` for it and the other open tasks (`shared/build/taskPart.ts`): the task, the
-goal and rules, the requirements it names in brackets, also from the spec's own part files, and the notes that name them. The agent reads that
-file in place of the whole spec and notes, and searches those only for what is missing. Without
-auto the run pauses for "Build all" after the spec and for you on a blocked task or a failed spec turn; a task sent 3 times in a row with its box still unticked pauses the run for you until Resume (`MAX_SENDS`); with auto that task becomes `[~]` ("skipped: sent 3 times, not done") and the run goes on; the count follows the task's text, so tasks set aside one after another are not counted as one; with auto a blocked task becomes `[~]`
-and the run goes on. With until it asks for 1 to 3 more tasks for the goal when the list runs out, until that time or two
-searches find nothing. It ends with a final check and a recap at the stop time or when the tasks are done, at 95% weekly usage with the recap alone; Pause
-takes effect after the current task. Stop in the chat pauses the build at once, as "Paused by you" (`BuildLoop.pause`), also while it
-writes the spec, waits for a retry or a reset, or is in the final check or recap; a spec that waits for Build all keeps waiting.
-It stays paused, also after a restart and after messages you send meanwhile, until Resume starts the open step again in a fresh context
-and tells the agent you stopped it. Queued messages wait and follow the task sent after Resume. The pause stops the helpers too, and a turn
-that a helper's end starts in the paused build is stopped at its first output (the CLI ignores an earlier interrupt).
-Stop on the run itself ends the build and stops its helpers and such a turn the same way.
-A task stays open while its helpers run (`session/build/helpers.ts`): the turn ends, the status says "Waiting for 2 helpers", and no next task,
-usage pause or "Pause after this task" takes effect until the last one has ended and the chat has had its turn for it. Claude starts a turn by itself
-when a helper ends; when none has started after 5 seconds, the server sends "Helper ended: ...". Helpers with no activity for 8 minutes are stopped,
-which wakes the chat too. A turn that failed is told at once, helpers or not.
-A typed message pauses it the same way when it starts with the request (`parsePause`): "pause" or "stop", with
-"please" or "can you" before it and "it", "this", "the build", "now", "here" or "for now" after it. "after this task" gives the
-later pause of the Pause button. The request alone is not sent to the agent. With more text after a full stop, a line break, or a
-comma ("Pause the build, what changed?") the build pauses and the agent answers; a bare "Pause, ..." and a "Stop. ..." without "the build"
-are ordinary messages, as is any other mention of a pause. A message from you in a blocked or failed build sets it Running at once. A running
-build chat with no activity for 8 minutes (`BUILD_STALL_MS`; other chats 10) is stopped and told to retry the step with a
-2-minute limit on anything that can hang, and a push says so; a second stall in a row pauses it as "Needs you: the task
-stalled twice". A task that fails because the connection, the provider's servers or its capacity failed goes again after 1, 5 and
-then 15 minutes (`RETRY_MINUTES`; `passing` on a turn's result, set by each provider); the run says "Retrying at 02:14, connection failed",
-a restart keeps the time and the count, queued messages stay behind the retry, and a message from you starts it at once. A
-fourth failure in a row, a lost sign-in or a refused request waits for you. A task that goes again after a failure, a
-usage limit, a restart, a stall, a process exit or an unticked box gets a brief that says which (`retryNote`) and asks the agent to look at uncommitted
-changes and helper worktrees first; only an unticked box counts towards the 3 sends. Task briefs ask for that time limit too.
-After each task and at the end the server removes the worktree and branch of every helper whose commits are on the checkout
-(`session/build/tidy.ts`). It keeps one with uncommitted files or an unmerged commit, and removes none while a helper runs.
-A permission or question in a build started with auto is refused after 30 minutes without an answer (`UNANSWERED_MINUTES`,
-`BuildLoop.unanswered`), never allowed: the agent is told not to do the same thing another way and to set the task aside if it needs
-the answer, the chat says what was refused, and the recap lists it (`unanswered` on the run). A build without auto keeps waiting.
-The server notes the commit a task starts from (`work` on the run). When a box is ticked, the commits made since then are saved with that
-task (`proofs`, `session/build/proof.ts`); a reply line "Task 7: <commits>" says which belong to which when several were ticked. A tick with no
-new commit gets one question: name the commit, say why none was needed, or remove the tick. Then the run goes on. The recap lists the
-commits per task and the uncommitted files, which never hold a run.
+`/build [auto] [until HH:MM] [helpers N] <request or spec path>` starts a build in either (`shared/build/build.ts`).
 
-The final check is one fresh turn (`checkBrief` in `shared/build/recap.ts`): it runs the command of the spec's line "Final check: `<command>`" and reviews
-the diff since the run's first commit (`base`), without changing code. "Final check: skip" leaves it out, for small builds; without the line there is only
-the review. The server never runs the command itself. It reads the result from the recorded call (`session/build/finalCheck.ts`), also when it ran in the
-background; only the command exactly as written counts, since a pipe hides its exit code, else the result is "not checked". A failed command
-and findings the reply marks "Finding (serious): ..." become at most 3 new tasks, once per run; past the stop time they stay findings. After those tasks the
-command runs once more, without a review or new tasks. Then a build with a design has [Compare](#compare). The recap always has the parts Done, Skipped, Not answered, Check, Open findings, Uncommitted files
-and Time, filled in by the server (`recapText`) and copied by the agent, which adds what was built and what is left to you. Its first line,
-"15 of 17 done, 2 skipped, checks passed", is why the run ended and so the push. A check or recap turn that fails on a lost connection goes again like a task.
- Build all on a spec's Tasks header, Start as Build on the New chat form and the
-MCP tool `start_build` (any chat; it opens a new chat in the project, linked under the calling chat) start one. `start_build` with a
-spec answers "Build not started" and opens no chat when the weekly usage of the build chat's account is at the cap.
-Each task brief gives the 5-hour usage, its reset and the points per minute per agent (`burnRate` over the last 15
-minutes of usage samples, split over the build chat and the helpers the last brief allowed), and allows 1 helper
-when `helperCount` keeps the projected pct at the reset near 90%. `helpers N` (0 to 5, also a field of `start_build`) sets your own number instead,
-and `/build helpers N` alone changes it for a running build; it is used until the 5-hour window is at 90%. There are no rounds: the agent keeps
-that many helpers running, one Agent subagent per task in its own worktree, cherry-picks each one's commits when it ends and starts the next task at once.
-The brief names the tasks to start with and those that share a file or folder on their "Files:" line (`taskFiles`, `openTasks`, `startNow`), which never run
-together; a task that names no files is left to the agent's judgment. With 2 or more helpers the agent only hands out, merges and checks; with 1, or when its own
-task clashes with every other, it builds its own task. While helpers run the server tells it once to start no more (`helperLimit`) at the usage limits, at the
-stop time or after "Pause after this task", and tells it a number you changed. No helpers at 95% weekly usage. A build starts no new task at 95% of the 5-hour window: it pauses and
-resumes a minute after the reset.
+## The plan
 
-### Design step
-
-The first turn of a build lists the screens the request changes in `.mekk/designs/<slug>/screens.json`, each as `new`, `layout` or `small`
-(`LIST_SCREENS` in `shared/build/design.ts`). `designPath` picks the path: with a new page or layout the turn ends and the run pauses with "Choose how to
-start: design first"; else the spec follows in the same turn and the chat says "No design step: only small changes" or "No design step: no screen changes".
-You can take another path on the card, also "Start design" while the spec waits for Build all. A missing or broken list is asked for once more, then the
-card waits with no path picked. `/build <spec>` skips this; a spec whose line `Design: .mekk/designs/<slug>` names an approved design has it on its run.
-
-The agent draws version 1 of each new or changed screen as `<screen>.v<N>.html`, and the run pauses with "Look at the design". Every message
-is then about the version on show, with the notes pinned on it. A change is made in that version's own file, and only a complete redesign gets the next number. A question,
-or "go with the spec", gets an answer and draws nothing: a screen counts as drawn from the first change to its file. A message sent while a turn runs waits for it. Approving is per screen, by button or by typing "approve <screen>", and works for an older version too. It also works while a turn or a compact runs, except on a screen
-that turn draws; after the last approval the spec starts once that turn ends; a new or changed version takes the
-approval back. When all are approved, the spec is written from those files; the server adds the "Design:" line when the agent left it out, and
-each task's own file names the version to build. When the spec changes a screen that has no approved design and is not marked "(small)", the run
-waits with the card instead of Build all, unless you chose to go on without a design. Stop pauses a drawing; Resume or a message starts it again with what it was asked.
-
-With auto nothing waits: two versions are drawn, the second after the agent's own check, and the recap has a part "Design not seen by you" with the
-screens. A turn that leaves a version out counts as one of the two, so the build goes on without a design that never comes.
-A spec that adds a screen goes back to the design once. When the list cannot be read twice, the build writes its spec and the recap says so.
-
-The host keeps what it knows in `state.json` in the design's folder (`session/build/design/design.ts`): the list as it was read, versions, approvals, shown version, unsent
-notes and the open turn, so a restart changes nothing. It copies each version to `.kept/`, which the apps are shown while a turn changes it. Only a turn that answers your message and ends well may change a version;
-one that any other turn changed or removed is put back, which the chat says.
-Files are opened by names the server knows, never through a link and up to 1 MB (`designFiles.ts`). The picture of a reference is copied into the folder
-when it is a PNG, JPEG or WebP inside the project; no other is shown.
-
-`GET /api/build/design?chat=` gives the design of the chat's newest build (`BuildDesign`), `GET /api/build/design/file?chat=&name=` one version or
-picture, and `POST /api/build/design?chat=` takes one `DesignAct`: `path`, `show`, `notes` (kept unsent), `send`, `approve`, `accept` or `back`. `design.at` on the run
-changes when there is something new to read. `approve_build` approves the newest version of every screen, takes the picked path of the card, or accepts every built screen in Compare.
-
-### Plan of a build on the engine
-
-On in every Claude chat of yours unless `buildEngine` is false ([architecture.md](../architecture.md)). The chat's agent draws the new and changed screens as in the
-design step and calls `write_plan` (`agent/tools/plan.ts`) with the plan: the story in 2 to 5 steps, 2 to 6 parts with their screens, tasks and proof, the choices with the pick
+The chat's agent lists and draws the new and changed screens and calls `write_plan` (`agent/tools/plan.ts`) with the plan: the story in 2 to 5 steps, 2 to 6 parts with their screens, tasks and proof, the choices with the pick
 and why, what stays as it is, the check command and the details for the agents. One small task is a plan of one part. A later call sends only the parts and choices that change.
 
 - `shared/build/plan/plan.ts` reads the plan. `spec.ts` makes the spec from it and reads it back with the parsers of a spec. A plan that fails either is refused with the place that is
   wrong, and no file changes (`session/build/plan/writePlan.ts`).
-- The server keeps `plan.json` beside `state.json` in `.mekk/designs/<slug>/`. The versions, notes and files are those of the design step.
+- The server keeps `plan.json` beside `state.json` in `.mekk/designs/<slug>/`. The drawings are `<screen>.v<N>.html` in the same folder.
 - Another option you pick goes to the chat as a message. Build all waits until the plan has it, and `write_plan` refuses the plan while a drawing that shows the choice is unchanged.
 - Build all approves the plan, the drawings, the spec and the check command by one hash. A new `write_plan`, an edit of the spec or a drawing by itself, or a change you ask for ends the
   approval. `takeApproved` hands an approved plan to its build once; after that it no longer changes. Build all then starts the build in the chat; when that
@@ -125,10 +27,22 @@ and why, what stays as it is, the check command and the details for the agents. 
 `GET /api/build/plan?chat=&slug=` gives a `BuildPlan`, the newest of the chat without `slug`. `GET /api/build/plan/file?chat=&slug=&name=` gives one drawing or picture. `POST /api/build/plan?chat=&slug=`
 takes one `PlanAct`: `choose`, `change`, `notes` or `approve` with the `rev` on show. `plan.at` on the session changes when there is something new to read.
 
-### Build on the engine
+## How a build runs
 
-A Claude chat runs its builds beside itself: no child row, no `/clear`, and no turn of the chat's agent. Codex, OpenRouter and unattended chats keep the build loop
-described above, and so does a chat until a build that runs in it has ended, also over a restart. `buildEngine: false` turns the engine off. Settings are saved without the line while it is the default.
+The engine (`server/src/session/build/engine/`, [architecture.md](../architecture.md)) runs a build beside its chat: no row of its own, and no turn of the chat's agent.
+Each task is a new agent session with that task's part of the spec. The agent works for as many turns as it needs, and only its calls end the work: `task_done` with a
+summary, or `task_blocked` with a question. The engine then merges the commits, runs the check command, ticks the box, writes the notes and starts the next task.
+
+| Event | What happens |
+| --- | --- |
+| The turn ends while a command or helper runs | Nothing. The task stays open. |
+| The turn ends with nothing running and no call | One line asks the same agent to finish or say what blocks it. The second time the task needs you. |
+| Lost connection, usage limit, crash or restart | The same session goes on where it was. |
+| No activity for 8 minutes | The agent is stopped and resumed once. The second time the task needs you. |
+| A merge conflict or a failed check | It goes back to the same agent. |
+| Start over | A new agent gets the task. |
+
+A blocked task stops no other task.
 
 - `/build <request>` asks the chat for a plan, and Build all starts it. With `auto` the plan is approved as it is written and starts at once. `until` and `helpers` are kept with the plan.
 - `/build <spec>` typed by you starts that spec and approves its check command. When the agent starts a spec with `start_build`, or the command changes later, the build asks before it runs one.
@@ -160,7 +74,7 @@ A task that changes a screen hands in real pictures with `screen_done` when the 
 A task that hands in none is asked for them once. The build does not wait for you to look: after the end each compared screen has Good and Send back. When the build goes on
 again, such as after a Send back, the other screens keep waiting for your answer. One that later work changes is asked again at the next end. Send back also works
 earlier, after the stop time and after the end, but not in a stopped build or at 95% weekly usage. It adds a task with your note and the differences in the screen's part, and the build
-goes on. `state.compare` in the design's `state.json` is only used by the build loop.
+goes on.
 
 The routes take `chat` and, for another build than the one that goes on, `run`. The types are in `shared/protocol.ts`.
 
@@ -173,12 +87,12 @@ The routes take `chat` and, for another build than the one that goes on, `run`. 
 
 `/api/runs`, the live list and `/api/chat/build-flow` give such a build as a normal run, so apps without its page still show it.
 
-### Build page on the desktop
+## Build page on the desktop
 
-A Claude chat with a plan or a build on the engine shows one page with the conversation at the right (`desktop/app/src/chat/build/page/`). When the chat has less than 830 px, the conversation goes under a Chat button.
+A chat with a plan or a build on the engine shows one page with the conversation at the right (`desktop/app/src/chat/build/page/`). When the chat has less than 830 px, the conversation goes under a Chat button.
 
 - The plan shows the story, the parts with their pictures, the choices, what stays as it is and the check command. Another option you pick is marked as not in the plan until the chat has written the plan again.
-- An opened part shows its pictures in each drawn state, its tasks in the order they are built, and its proof. Ask for a change sends your text to the chat, and what you typed stays when you open another part. Notes left on the drawing in the design step can be removed or sent there, but not added. During the build the part shows the real screen under its drawing, what works now and the state of each task.
+- An opened part shows its pictures in each drawn state, its tasks in the order they are built, and its proof. Ask for a change sends your text to the chat, and what you typed stays when you open another part. Notes pinned on the drawing can be removed or sent there, but not added. During the build the part shows the real screen under its drawing, what works now and the state of each task.
 - While the build runs, the top line says how many tasks are at work, or why it waits, and what comes next. A click opens the history, newest first. Each part shows its pictures (two at most, then "N more screens"), one piece per task, the tasks at work with what they do and for how long, and what works now. A drawing is dimmed until the real screen takes its place. The steps after the last task stand below the parts.
 - A task shows its goal, what is done and left (from the agent's last to-do list, else its status reports), what it does now, its summary and its commits. "Everything the agent did" unfolds the log, with a choice between agents when it had more than one. The field at the foot sends a message to the agent, or the answer when it is blocked. Start over asks first, and Set aside acts at once.
 - What needs you stands in a card over the parts, one per question: the check command first, then blocked tasks, then a blocked final check. It shows the example and what each answer leads to. A task also takes an answer of your own, and a blocked final check can be run again or skipped.
@@ -187,9 +101,130 @@ A Claude chat with a plan or a build on the engine shows one page with the conve
 - With two or more builds, or a build and a plan that has not started, a switch stands above the parts. A plan that waits for Build all shows first, unless the build needs you (`shared/fixtures/build-first.json`, shared with the phone).
 - What the build says in the conversation, such as a part that is done, is a card with its time that opens the part or the task (`lines.rs`).
 
-### Compare
+## A run in its chat
 
-A build with a design ends with a turn of its own after the final check and its tasks (phase `compare`, `session/build/design/compare.ts`): a fresh context takes a picture of each
+On the phone a coding job's run heads its chat's Running sheet with Stop, its state line and the Now row (`RunNow` in `RunsUi.kt`): the latest status
+or round, whichever is newer, with the steps left. A build has its tasks and the chat's menu instead. The chat header reads "Running · 2 agents" while agents run with no turn, as the
+desktop's status bar does.
+
+A run needs you while its last round is blocked or a question, or it is paused for your approval, a choice or a look at the design or the built screens, until a later round
+or a message from you in that chat (the server decides this, so both clients agree). There is no separate list of runs:
+a run shows in its chat, and a Mordin job's failed runs on its job page. On the phone a coding job's run that waits for review
+shows a review card above the composer: the last round, branch, size and age, the first 3 changed files with Show all, and
+Commit, push and open a PR with Approve (behind a confirm) and a menu with Revise… and Discard. The desktop's status bar
+shows how many chats run.
+
+## The old loop
+
+The code is in one folder, `server/src/session/build/loop/`, which goes once Codex and OpenRouter builds run on the engine (the note on top of `loop/build.ts`
+names what goes with it). Its views stay for ended builds: `desktop/app/src/chat/build/` without `page/`, and `chat/work/` on the phone.
+
+A round is the outcome of one turn, its one-line summary and its cost. The prompt tells the agent
+to answer first in plain sentences and finish the reply with `ROUND: <done|progress|blocked|question|nothing> <one sentence>`;
+the line is read by the server and hidden from the transcript, the chat row and push bodies. The desktop's transcript also hides
+the "Task 7: <commits>" lines, and shows the words after `ROUND: done` when the reply says nothing else (`chat/transcript/rows/markers.rs`). A round without the line
+counts as progress.
+
+A build runs in a chat of its own (`loop/build.ts`):
+a request first gets a spec with a Goal line, and before it a design when a page or a layout changes ([Design step](#design-step)), then each unchecked task runs in a fresh context (`/clear`, then a brief;
+the brief waits for the session to change, so a turn that ends before the clear ran, such as a helper reporting back, sends nothing)
+that makes the change, tests it with `bun run verify`, commits without pushing, ticks the box and adds to `<slug>.notes.md`.
+Before each task the server writes `<slug>.tasks/<N>.md` for it and the other open tasks (`shared/build/taskPart.ts`): the task, the
+goal and rules, the requirements it names in brackets, also from the spec's own part files, and the notes that name them. The agent reads that
+file in place of the whole spec and notes, and searches those only for what is missing. Without
+auto the run pauses for "Build all" after the spec and for you on a blocked task or a failed spec turn; a task sent 3 times in a row with its box still unticked pauses the run for you until Resume (`MAX_SENDS`); with auto that task becomes `[~]` ("skipped: sent 3 times, not done") and the run goes on; the count follows the task's text, so tasks set aside one after another are not counted as one; with auto a blocked task becomes `[~]`
+and the run goes on. With until it asks for 1 to 3 more tasks for the goal when the list runs out, until that time or two
+searches find nothing. It ends with a final check and a recap at the stop time or when the tasks are done, at 95% weekly usage with the recap alone; Pause
+takes effect after the current task. Stop in the chat pauses the build at once, as "Paused by you" (`BuildLoop.pause`), also while it
+writes the spec, waits for a retry or a reset, or is in the final check or recap; a spec that waits for Build all keeps waiting.
+It stays paused, also after a restart and after messages you send meanwhile, until Resume starts the open step again in a fresh context
+and tells the agent you stopped it. Queued messages wait and follow the task sent after Resume. The pause stops the helpers too, and a turn
+that a helper's end starts in the paused build is stopped at its first output (the CLI ignores an earlier interrupt).
+Stop on the run itself ends the build and stops its helpers and such a turn the same way.
+A task stays open while its helpers run (`loop/helpers.ts`): the turn ends, the status says "Waiting for 2 helpers", and no next task,
+usage pause or "Pause after this task" takes effect until the last one has ended and the chat has had its turn for it. Claude starts a turn by itself
+when a helper ends; when none has started after 5 seconds, the server sends "Helper ended: ...". Helpers with no activity for 8 minutes are stopped,
+which wakes the chat too. A turn that failed is told at once, helpers or not.
+A typed message pauses it the same way when it starts with the request (`parsePause`): "pause" or "stop", with
+"please" or "can you" before it and "it", "this", "the build", "now", "here" or "for now" after it. "after this task" gives the
+later pause of the Pause button. The request alone is not sent to the agent. With more text after a full stop, a line break, or a
+comma ("Pause the build, what changed?") the build pauses and the agent answers; a bare "Pause, ..." and a "Stop. ..." without "the build"
+are ordinary messages, as is any other mention of a pause. A message from you in a blocked or failed build sets it Running at once. A running
+build chat with no activity for 8 minutes (`BUILD_STALL_MS`; other chats 10) is stopped and told to retry the step with a
+2-minute limit on anything that can hang, and a push says so; a second stall in a row pauses it as "Needs you: the task
+stalled twice". A task that fails because the connection, the provider's servers or its capacity failed goes again after 1, 5 and
+then 15 minutes (`RETRY_MINUTES`; `passing` on a turn's result, set by each provider); the run says "Retrying at 02:14, connection failed",
+a restart keeps the time and the count, queued messages stay behind the retry, and a message from you starts it at once. A
+fourth failure in a row, a lost sign-in or a refused request waits for you. A task that goes again after a failure, a
+usage limit, a restart, a stall, a process exit or an unticked box gets a brief that says which (`retryNote`) and asks the agent to look at uncommitted
+changes and helper worktrees first; only an unticked box counts towards the 3 sends. Task briefs ask for that time limit too.
+After each task and at the end the server removes the worktree and branch of every helper whose commits are on the checkout
+(`loop/tidy.ts`). It keeps one with uncommitted files or an unmerged commit, and removes none while a helper runs.
+A permission or question in a build started with auto is refused after 30 minutes without an answer (`UNANSWERED_MINUTES`,
+`BuildLoop.unanswered`), never allowed: the agent is told not to do the same thing another way and to set the task aside if it needs
+the answer, the chat says what was refused, and the recap lists it (`unanswered` on the run). A build without auto keeps waiting.
+The server notes the commit a task starts from (`work` on the run). When a box is ticked, the commits made since then are saved with that
+task (`proofs`, `loop/proof.ts`); a reply line "Task 7: <commits>" says which belong to which when several were ticked. A tick with no
+new commit gets one question: name the commit, say why none was needed, or remove the tick. Then the run goes on. The recap lists the
+commits per task and the uncommitted files, which never hold a run.
+
+The final check is one fresh turn (`checkBrief` in `loop/recap.ts`): it runs the command of the spec's line "Final check: `<command>`" and reviews
+the diff since the run's first commit (`base`), without changing code. "Final check: skip" leaves it out, for small builds; without the line there is only
+the review. The server never runs the command itself. It reads the result from the recorded call (`loop/finalCheck.ts`), also when it ran in the
+background; only the command exactly as written counts, since a pipe hides its exit code, else the result is "not checked". A failed command
+and findings the reply marks "Finding (serious): ..." become at most 3 new tasks, once per run; past the stop time they stay findings. After those tasks the
+command runs once more, without a review or new tasks. Then a build with a design has [Compare](#compare-in-the-loop). The recap always has the parts Done, Skipped, Not answered, Check, Open findings, Uncommitted files
+and Time, filled in by the server (`recapText`) and copied by the agent, which adds what was built and what is left to you. Its first line,
+"15 of 17 done, 2 skipped, checks passed", is why the run ended and so the push. A check or recap turn that fails on a lost connection goes again like a task.
+ Build all on a spec's Tasks header, Start as Build on the New chat form and the
+MCP tool `start_build` (it opens a new chat in the project, linked under the calling chat) start one. `start_build` with a
+spec answers "Build not started" and opens no chat when the weekly usage of the build chat's account is at the cap.
+Each task brief gives the 5-hour usage, its reset and the points per minute per agent (`burnRate` over the last 15
+minutes of usage samples, split over the build chat and the helpers the last brief allowed), and allows 1 helper
+when `helperCount` keeps the projected pct at the reset near 90%. `helpers N` (0 to 5, also a field of `start_build`) sets your own number instead,
+and `/build helpers N` alone changes it for a running build; it is used until the 5-hour window is at 90%. There are no rounds: the agent keeps
+that many helpers running, one Agent subagent per task in its own worktree, cherry-picks each one's commits when it ends and starts the next task at once.
+The brief names the tasks to start with and those that share a file or folder on their "Files:" line (`taskFiles`, `openTasks`, `startNow`), which never run
+together; a task that names no files is left to the agent's judgment. With 2 or more helpers the agent only hands out, merges and checks; with 1, or when its own
+task clashes with every other, it builds its own task. While helpers run the server tells it once to start no more (`helperLimit`) at the usage limits, at the
+stop time or after "Pause after this task", and tells it a number you changed. No helpers at 95% weekly usage. A build starts no new task at 95% of the 5-hour window: it pauses and
+resumes a minute after the reset.
+
+While a Claude chat still has an open build of the loop, its CLI runs lean (`lean` in `agent/claude/options.ts`, switched in `session.enqueue`): only Bash, Read, Edit, Write, Glob, Grep and Agent, no user or project settings, the repo's AGENTS.md (or CLAUDE.md) appended to the prompt and only `set_status` from Mekk's tools, so each task starts at about 12k tokens instead of 53k.
+
+### Design step
+
+The first turn of a build in the loop lists the screens the request changes in `.mekk/designs/<slug>/screens.json`, each as `new`, `layout` or `small`
+(`LIST_SCREENS` in `loop/designBriefs.ts`). `designPath` picks the path: with a new page or layout the turn ends and the run pauses with "Choose how to
+start: design first"; else the spec follows in the same turn and the chat says "No design step: only small changes" or "No design step: no screen changes".
+You can take another path on the card, also "Start design" while the spec waits for Build all. A missing or broken list is asked for once more, then the
+card waits with no path picked. `/build <spec>` skips this; a spec whose line `Design: .mekk/designs/<slug>` names an approved design has it on its run.
+
+The agent draws version 1 of each new or changed screen as `<screen>.v<N>.html`, and the run pauses with "Look at the design". Every message
+is then about the version on show, with the notes pinned on it. A change is made in that version's own file, and only a complete redesign gets the next number. A question,
+or "go with the spec", gets an answer and draws nothing: a screen counts as drawn from the first change to its file. A message sent while a turn runs waits for it. Approving is per screen, by button or by typing "approve <screen>", and works for an older version too. It also works while a turn or a compact runs, except on a screen
+that turn draws; after the last approval the spec starts once that turn ends; a new or changed version takes the
+approval back. When all are approved, the spec is written from those files; the server adds the "Design:" line when the agent left it out, and
+each task's own file names the version to build. When the spec changes a screen that has no approved design and is not marked "(small)", the run
+waits with the card instead of Build all, unless you chose to go on without a design. Stop pauses a drawing; Resume or a message starts it again with what it was asked.
+
+With auto nothing waits: two versions are drawn, the second after the agent's own check, and the recap has a part "Design not seen by you" with the
+screens. A turn that leaves a version out counts as one of the two, so the build goes on without a design that never comes.
+A spec that adds a screen goes back to the design once. When the list cannot be read twice, the build writes its spec and the recap says so.
+
+The host keeps what it knows in `state.json` in the design's folder (`loop/design.ts`): the list as it was read, versions, approvals, shown version, unsent
+notes and the open turn, so a restart changes nothing. It copies each version to `.kept/`, which the apps are shown while a turn changes it. Only a turn that answers your message and ends well may change a version;
+one that any other turn changed or removed is put back, which the chat says.
+Files are opened by names the server knows, never through a link and up to 1 MB (`designFiles.ts`). The picture of a reference is copied into the folder
+when it is a PNG, JPEG or WebP inside the project; no other is shown.
+
+`GET /api/build/design?chat=` gives the design of the chat's newest build (`BuildDesign`), `GET /api/build/design/file?chat=&name=` one version or
+picture, and `POST /api/build/design?chat=` takes one `DesignAct`: `path`, `show`, `notes` (kept unsent), `send`, `approve`, `accept` or `back`. `design.at` on the run
+changes when there is something new to read. `approve_build` approves the newest version of every screen, takes the picked path of the card, or accepts every built screen in Compare.
+
+### Compare in the loop
+
+A build with a design in the loop ends with a turn of its own after the final check and its tasks (phase `compare`, `loop/compare.ts`): a fresh context takes a picture of each
 approved screen in each state of its version, light and dark, into `built/` of the design's folder, and writes the differences to `compare.json` (`compareBrief`).
 It changes no code. The server removes the old pictures and result first and keeps the new result in `state.json`. A missing, broken or partial result is asked for once
 more. A screen without a picture says why, and can still be accepted.
@@ -208,11 +243,13 @@ folder, taken before its change, and Compare takes the ones from after. A build 
 With auto the differences go back once, the screens are compared again, and the recap lists what is left under "Left from Compare".
 A build of a spec without a "Design:" line has no Compare.
 
+### Tasks and steps
+
 `GET /api/chat/build-flow` gives the chat's newest build as lanes (`shared/build/flow.ts`, cases in `build-flow.json`): the
 `###` headings under Tasks, with each task merged, being worked on by a live agent, started (marked in progress, but no agent is on it now), built (waits for its test), blocked or waiting. A helper
 belongs to the task its description names ("Task 9: ...").
 
-The step of a helper's task comes from what the helper and the main agent do (`server/src/session/build/taskSteps.ts`), and is saved as `steps` on the run:
+The step of a helper's task comes from what the helper and the main agent do (`loop/taskSteps.ts`), and is saved as `steps` on the run:
 
 - Build: the helper has started. A new helper on the task starts here again.
 - Test: the helper changed a file and then ran a test or check, such as `bun run verify`, `gradlew` or `cargo test`. Later edits do not move it back.
@@ -225,10 +262,12 @@ A tick makes the task merged. This step wins over the one in the spec. The task 
 without a helper shows; a step nobody wrote is left out. `specAt` on the run changes when a tool changed the spec or a step changed, so
 clients read the flow again without polling. A merged task has its `commits`, or `noCommit` with the reason; the desktop's build list and the phone's build page show them. A new helper count or stop time does not count as your answer to a blocked build.
 
+### Its chat
+
 A build started with `start_build` belongs to the chat that called it. The host keeps the calling chat's session id
 with the new build chat and, when the build chat gets its first session id, writes `{ child: { parent, kind, at } }` to
 `~/.mekk/spawned.json` (`server/src/agent/spawned.ts`); a session gets one parent at most, a build started
-from a build chat gets the parent of that build chat, and builds started any other way record nothing. `/api/sessions` returns it as `spawnedBy` on the build chat's root. 
+from a build chat gets the parent of that build chat, and builds started any other way record nothing. `/api/sessions` returns it as `spawnedBy` on the build chat's root.
 
 On the phone the tool call shows in the calling chat as a build card (`BuildCard.kt`, `shared/fixtures/build-card.json`): the
 spec name, the state (Writing spec, Waiting for approval, Running, Paused, Needs you, Done, Stopped), "Task n of N", the last
@@ -269,14 +308,3 @@ changes. A click on a task opens it in the same panel: its helper's work with St
 menu has the number of helpers (None to 5), sent as `/build helpers N` at once.
 The MCP tool `approve_build` works from the calling chat on either client: every paused build it
 started resumes, or only the one its `chat` names. Agents call it when you say a waiting build looks good.
-
-On the phone a coding job's run heads its chat's Running sheet with Stop, its state line and the Now row (`RunNow` in `RunsUi.kt`): the latest status
-or round, whichever is newer, with the steps left. A build has its tasks and the chat's menu instead. The chat header reads "Running · 2 agents" while agents run with no turn, as the
-desktop's status bar does.
-
-A run needs you while its last round is blocked or a question, or it is paused for your approval, a choice or a look at the design or the built screens, until a later round
-or a message from you in that chat (the server decides this, so both clients agree). There is no separate list of runs:
-a run shows in its chat, and a Mordin job's failed runs on its job page. On the phone a coding job's run that waits for review
-shows a review card above the composer: the last round, branch, size and age, the first 3 changed files with Show all, and
-Commit, push and open a PR with Approve (behind a confirm) and a menu with Revise… and Discard. The desktop's status bar
-shows how many chats run.

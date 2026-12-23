@@ -224,7 +224,7 @@ folds a prompt of more than 6 lines behind Show more.
   tasks, and a tap on one shows it whole with Start. Start sends that task to the chat with the rule to mark it in progress and tick it when done, queued while the agent runs. The parser is
   `shared/build/specTasks.ts` with `shared/fixtures/spec-tasks.json`, mirrored in `workspace/FilesLogic.kt` and
   `workspace/editor/spec.rs`
-- **A spec from a request**: `/build <request>` writes one first and waits for Build all ([Runs](runs.md))
+- **A spec from a request**: `/build <request>` writes a plan, from which the spec is made, and waits for Build all ([Runs](runs.md))
 - `/spec-review <path>` has the agent start two subagents that see only the spec: one lists what it had to guess, one
   checks the paths, names and commands it names against the repo
 
