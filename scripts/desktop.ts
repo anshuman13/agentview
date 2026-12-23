@@ -1,6 +1,6 @@
 // Drives the desktop app through its test bridge on 127.0.0.1:7778 (desktop/app/src/shell/bridge.rs).
 //   bun scripts/desktop.ts state | frames
-//   bun scripts/desktop.ts keys "text hello" "shift+Enter" "Backspace"
+//   bun scripts/desktop.ts keys "text hello" "shift+Enter" "Backspace" "hold Escape"
 //   bun scripts/desktop.ts click 120 340 [right] [double]   (window points: a 2x shot's pixels halved)
 //   bun scripts/desktop.ts click "Fix the login bug" [right] [double]   (text, tooltip or icon name that shows, in a test copy)
 //   bun scripts/desktop.ts click back | click forward   (the mouse's side buttons; `click Back` is the label)

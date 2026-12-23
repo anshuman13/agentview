@@ -63,7 +63,7 @@ use crate::workspace::editor::Placed;
 use crate::workspace::files::Moved;
 use crate::workspace::terminal::Folded;
 use crate::workspace::{Opened, Pane, Workspace};
-use bridge::{Click, Label, Request, Route, Swipe, WindowTo};
+use bridge::{Click, Label, Press, Request, Route, Swipe, WindowTo};
 use frame::Rect;
 use frames::{Cause, Frames};
 use history::{Place, Trail};
@@ -1410,19 +1410,37 @@ fn on_desk(f: impl FnOnce(&system::Desk)) -> (u16, String) {
     }
 }
 
+// How often a held key repeats before it is let go.
+const REPEATS: usize = 5;
+
 // Each key in an update of its own: what it changed, such as the page, is in place before the frame that gives its views
 // the focus and before the next key.
-fn press(handle: AnyWindowHandle, k: &Keystroke, cx: &mut AsyncApp) -> Result<()> {
-    let moved = handle.update(cx, |_, window, cx| {
-        let before = window.focused(cx);
-        window.dispatch_keystroke(k.clone(), cx);
-        // A focused button acts when Space or Enter is let go.
-        window.dispatch_event(PlatformInput::KeyUp(KeyUpEvent { keystroke: k.clone() }), cx);
-        window.focused(cx) != before
-    })?;
-    // What took the keys hears them once it is drawn.
-    if moved {
-        handle.update(cx, |_, window, cx| window.draw(cx).clear(cx))?;
+fn press(handle: AnyWindowHandle, key: &Press, cx: &mut AsyncApp) -> Result<()> {
+    let repeats = if key.held { REPEATS } else { 0 };
+    for n in 0..=repeats {
+        let moved = handle.update(cx, |_, window, cx| {
+            let before = window.focused(cx);
+            let keystroke = key.stroke.clone();
+            if n == 0 {
+                window.dispatch_keystroke(keystroke.clone(), cx);
+            } else {
+                let again = KeyDownEvent {
+                    keystroke: keystroke.clone(),
+                    is_held: true,
+                    prefer_character_input: false,
+                };
+                window.dispatch_event(PlatformInput::KeyDown(again), cx);
+            }
+            // A focused button acts when Space or Enter is let go.
+            if n == repeats {
+                window.dispatch_event(PlatformInput::KeyUp(KeyUpEvent { keystroke }), cx);
+            }
+            window.focused(cx) != before
+        })?;
+        // What took the keys hears them once it is drawn.
+        if moved {
+            handle.update(cx, |_, window, cx| window.draw(cx).clear(cx))?;
+        }
     }
     Ok(())
 }

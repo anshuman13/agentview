@@ -1,6 +1,7 @@
 // A local test bridge for agents on 127.0.0.1:7778 (localhost only, no token): `state` describes the window,
-// `keys` types with GPUI key events, `click`, `hover`, `scroll` and `drag` act at a point, `window` minimises, hides or
-// shows it, `shot` saves the window as a PNG, `frames` counts the draws since the last call and what asked for them.
+// `keys` types with GPUI key events and can hold a key down, `click`, `hover`, `scroll` and `drag` act at a point,
+// `window` minimises, hides or shows it, `shot` saves the window as a PNG, `frames` counts the draws since the last call
+// and what asked for them.
 // `click back` and `click forward` press the mouse's side buttons and `swipe` moves two fingers sideways on a trackpad.
 // In a test copy only, `clipboard` fills its clipboard and `pick` answers its next file panel (`shell::system`).
 // `open` goes to a page or chat, `click` and `hover` also take a label that shows (`shell::words`), `theme` sets light or
@@ -26,9 +27,16 @@ pub fn port() -> u16 {
         .unwrap_or(PORT)
 }
 
+// A key that is pressed and let go. A held one repeats in between, as macOS does.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Press {
+    pub stroke: Keystroke,
+    pub held: bool,
+}
+
 pub enum Route {
     State,
-    Keys(Vec<Keystroke>),
+    Keys(Vec<Press>),
     Open(String),
     Click(Click),
     Label(Label),
@@ -297,14 +305,19 @@ fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, 
 }
 
 // One key per line: a single character, a name (Enter, Backspace, Tab, Escape,
-// Space, Delete, Left, Right, Up, Down, PageUp, PageDown, Home, End, F1 to F12) or modifiers joined with + (shift+Enter, cmd+a). "text <s>" types s.
-pub fn keystrokes(body: &str) -> Result<Vec<Keystroke>, String> {
+// Space, Delete, Left, Right, Up, Down, PageUp, PageDown, Home, End, F1 to F12) or modifiers joined with + (shift+Enter, cmd+a). "text <s>" types s and "hold <key>" holds a key down.
+pub fn keystrokes(body: &str) -> Result<Vec<Press>, String> {
     let mut out = Vec::new();
     for line in body.lines() {
         if let Some(text) = line.strip_prefix("text ") {
-            out.extend(text.chars().map(|c| key(Modifiers::default(), c.to_string())));
+            out.extend(text.chars().map(|c| Press {
+                stroke: key(Modifiers::default(), c.to_string()),
+                held: false,
+            }));
         } else if !line.is_empty() {
-            out.push(stroke(line).ok_or_else(|| format!("unknown key {line}"))?);
+            let (name, held) = line.strip_prefix("hold ").map_or((line, false), |name| (name, true));
+            let stroke = stroke(name).ok_or_else(|| format!("unknown key {name}"))?;
+            out.push(Press { stroke, held });
         }
     }
     Ok(out)
