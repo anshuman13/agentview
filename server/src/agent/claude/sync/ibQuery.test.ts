@@ -94,7 +94,9 @@ describe('runIbQuery', () => {
 
   it('aborts when the connector never connects', async () => {
     status = 'needs-auth';
-    expect(await ibq.runIbQuery('go', tools, fast).catch((e: Error) => e.message)).toBe('IB connector not connected');
+    expect(await ibq.runIbQuery('go', tools, { ...fast, total: 10_000 }).catch((e: Error) => e.message)).toBe(
+      'IB connector not connected',
+    );
     expect(prompted).toBe(false);
   });
 
