@@ -57,6 +57,7 @@ import no.pradhan.agentview.nativeapp.app.hub.rewind
 import no.pradhan.agentview.nativeapp.chat.FindRequest
 import no.pradhan.agentview.nativeapp.chat.SeekSubChat
 import no.pradhan.agentview.nativeapp.chat.SubChatRows
+import no.pradhan.agentview.nativeapp.chat.agents.Agent
 import no.pradhan.agentview.nativeapp.chat.build.BUILD_TOOL
 import no.pradhan.agentview.nativeapp.chat.build.BuildCard
 import no.pradhan.agentview.nativeapp.chat.build.ChangeReview
@@ -67,7 +68,6 @@ import no.pradhan.agentview.nativeapp.chat.work.openSavedOver
 import no.pradhan.agentview.nativeapp.codex.memory.Learned
 import no.pradhan.agentview.nativeapp.codex.memory.LearnedLines
 import no.pradhan.agentview.nativeapp.codex.memory.rememberLearned
-import no.pradhan.agentview.nativeapp.ops.Agent
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone

@@ -18,6 +18,10 @@ import no.pradhan.agentview.nativeapp.app.hub.showDesign
 import no.pradhan.agentview.nativeapp.app.hub.stopTask
 import no.pradhan.agentview.nativeapp.chat.ChatPanels
 import no.pradhan.agentview.nativeapp.chat.ChatTone
+import no.pradhan.agentview.nativeapp.chat.agents.Agent
+import no.pradhan.agentview.nativeapp.chat.agents.AgentList
+import no.pradhan.agentview.nativeapp.chat.agents.elapsed
+import no.pradhan.agentview.nativeapp.chat.agents.withLiveAgents
 import no.pradhan.agentview.nativeapp.chat.composer.ChecklistItem
 import no.pradhan.agentview.nativeapp.chat.work.openOver
 import no.pradhan.agentview.nativeapp.chat.work.openSavedOver
@@ -31,10 +35,6 @@ import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.runCmd
-import no.pradhan.agentview.nativeapp.ops.Agent
-import no.pradhan.agentview.nativeapp.ops.AgentList
-import no.pradhan.agentview.nativeapp.ops.elapsed
-import no.pradhan.agentview.nativeapp.ops.withLiveAgents
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize

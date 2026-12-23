@@ -72,6 +72,7 @@ import no.pradhan.agentview.nativeapp.app.menu.ToolsScreen
 import no.pradhan.agentview.nativeapp.app.menu.featureOf
 import no.pradhan.agentview.nativeapp.app.update.UpdateBanner
 import no.pradhan.agentview.nativeapp.chat.ChatScreen
+import no.pradhan.agentview.nativeapp.chat.agents.AgentScreen
 import no.pradhan.agentview.nativeapp.chat.design.DesignPage
 import no.pradhan.agentview.nativeapp.chat.transcript.codeColors
 import no.pradhan.agentview.nativeapp.chat.voice.VoiceHost
@@ -85,7 +86,6 @@ import no.pradhan.agentview.nativeapp.net.OFFLINE_DELAY_MS
 import no.pradhan.agentview.nativeapp.net.OfflineEvent
 import no.pradhan.agentview.nativeapp.net.OfflineState
 import no.pradhan.agentview.nativeapp.net.offlineBanner
-import no.pradhan.agentview.nativeapp.ops.AgentScreen
 import no.pradhan.agentview.nativeapp.ops.DeployScreen
 import no.pradhan.agentview.nativeapp.ops.McpScreen
 import no.pradhan.agentview.nativeapp.ops.PullsScreen

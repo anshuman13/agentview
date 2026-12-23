@@ -1,7 +1,7 @@
 package no.pradhan.agentview.nativeapp.chat.transcript
 
-import no.pradhan.agentview.nativeapp.ops.elapsed
-import no.pradhan.agentview.nativeapp.ops.tokensText
+import no.pradhan.agentview.nativeapp.chat.agents.elapsed
+import no.pradhan.agentview.nativeapp.chat.agents.tokensText
 import no.pradhan.agentview.nativeapp.ui.plural
 
 // The chat's inline timeline: which of a turn's steps get a row, their dot, and the subagent lines.

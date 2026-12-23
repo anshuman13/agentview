@@ -45,11 +45,11 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.image
 import no.pradhan.agentview.nativeapp.app.hub.stopTask
 import no.pradhan.agentview.nativeapp.app.sketchLink
+import no.pradhan.agentview.nativeapp.chat.agents.Agent
+import no.pradhan.agentview.nativeapp.chat.agents.agentSummary
 import no.pradhan.agentview.nativeapp.chat.composer.DiffView
 import no.pradhan.agentview.nativeapp.chat.sheetHeight
 import no.pradhan.agentview.nativeapp.net.ChatEvent
-import no.pradhan.agentview.nativeapp.ops.Agent
-import no.pradhan.agentview.nativeapp.ops.agentSummary
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone

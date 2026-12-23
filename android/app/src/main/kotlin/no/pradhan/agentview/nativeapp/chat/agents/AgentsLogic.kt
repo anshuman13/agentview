@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.ops
+package no.pradhan.agentview.nativeapp.chat.agents
 
 import androidx.compose.runtime.Immutable
 import no.pradhan.agentview.nativeapp.chat.transcript.AgentNames

@@ -27,6 +27,7 @@ import no.pradhan.agentview.nativeapp.app.featureRows
 import no.pradhan.agentview.nativeapp.app.shownFeature
 import no.pradhan.agentview.nativeapp.app.splitText
 import no.pradhan.agentview.nativeapp.chat.START_MODES
+import no.pradhan.agentview.nativeapp.chat.agents.elapsed
 import no.pradhan.agentview.nativeapp.chat.build.BuildCardOpen
 import no.pradhan.agentview.nativeapp.chat.build.BuildCardResume
 import no.pradhan.agentview.nativeapp.chat.build.buildCard
@@ -433,7 +434,7 @@ class SharedCasesTest {
             assertEquals(c.str("name"), names(c.getValue("out").jsonObject), got)
         }
         for (c in f.getValue("elapsed").jsonArray.map { it.jsonObject }) {
-            assertEquals(c.str("text"), no.pradhan.agentview.nativeapp.ops.elapsed(c.getValue("ms").jsonPrimitive.long))
+            assertEquals(c.str("text"), elapsed(c.getValue("ms").jsonPrimitive.long))
         }
     }
 

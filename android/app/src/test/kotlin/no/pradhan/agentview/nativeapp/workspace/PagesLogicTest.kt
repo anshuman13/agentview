@@ -5,6 +5,12 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import no.pradhan.agentview.nativeapp.chat.agents.agentMeta
+import no.pradhan.agentview.nativeapp.chat.agents.agentRowMeta
+import no.pradhan.agentview.nativeapp.chat.agents.buildAgents
+import no.pradhan.agentview.nativeapp.chat.agents.elapsed
+import no.pradhan.agentview.nativeapp.chat.agents.reportText
+import no.pradhan.agentview.nativeapp.chat.agents.tokensText
 import no.pradhan.agentview.nativeapp.net.AgentUsage
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.McpServer
@@ -16,11 +22,7 @@ import no.pradhan.agentview.nativeapp.net.parseMessage
 import no.pradhan.agentview.nativeapp.ops.McpLogin
 import no.pradhan.agentview.nativeapp.ops.McpRow
 import no.pradhan.agentview.nativeapp.ops.PullRequest
-import no.pradhan.agentview.nativeapp.ops.agentMeta
-import no.pradhan.agentview.nativeapp.ops.agentRowMeta
-import no.pradhan.agentview.nativeapp.ops.buildAgents
 import no.pradhan.agentview.nativeapp.ops.checkDot
-import no.pradhan.agentview.nativeapp.ops.elapsed
 import no.pradhan.agentview.nativeapp.ops.ghProblem
 import no.pradhan.agentview.nativeapp.ops.mcpAuthUrl
 import no.pradhan.agentview.nativeapp.ops.mcpCalls
@@ -42,10 +44,8 @@ import no.pradhan.agentview.nativeapp.ops.openConnectorsBody
 import no.pradhan.agentview.nativeapp.ops.parseMcp
 import no.pradhan.agentview.nativeapp.ops.parsePulls
 import no.pradhan.agentview.nativeapp.ops.prGroups
-import no.pradhan.agentview.nativeapp.ops.reportText
 import no.pradhan.agentview.nativeapp.ops.reviewBody
 import no.pradhan.agentview.nativeapp.ops.reviewLabel
-import no.pradhan.agentview.nativeapp.ops.tokensText
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.DiffLine
 import no.pradhan.agentview.nativeapp.ui.DotState

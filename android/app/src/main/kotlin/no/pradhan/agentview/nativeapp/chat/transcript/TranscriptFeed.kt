@@ -9,11 +9,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
+import no.pradhan.agentview.nativeapp.chat.agents.Agent
+import no.pradhan.agentview.nativeapp.chat.agents.buildAgents
 import no.pradhan.agentview.nativeapp.chat.composer.ChecklistItem
 import no.pradhan.agentview.nativeapp.chat.composer.latestChecklist
 import no.pradhan.agentview.nativeapp.net.ChatEvent
-import no.pradhan.agentview.nativeapp.ops.Agent
-import no.pradhan.agentview.nativeapp.ops.buildAgents
 import kotlin.coroutines.CoroutineContext
 
 const val TOKEN_BATCH_MS = 32L

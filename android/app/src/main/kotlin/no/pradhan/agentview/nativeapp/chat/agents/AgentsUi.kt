@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.ops
+package no.pradhan.agentview.nativeapp.chat.agents
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
