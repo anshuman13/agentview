@@ -1,4 +1,6 @@
 // Transactions, behind Portfolio: the search with its filter button, then a card of rows for every day.
+use std::rc::Rc;
+
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -11,10 +13,12 @@ use super::view::{nb, qty, section, signed_nok};
 use crate::hub::menu::{self, Entry};
 use crate::hub::now_ms;
 use crate::hub::time;
-use crate::theme::in_view::list_in_view;
+use crate::theme::in_view::{blocks_in_view, list_height, list_in_view};
 use crate::theme::{Theme, kit, tokens};
 
 const KIND_W: Pixels = px(76.);
+// The height of a day's heading, which `kit::section` has.
+const HEAD_H: Pixels = px(24.);
 // The page is this one list, so it shows more of it than a group does.
 const FIRST: usize = 25;
 
@@ -88,13 +92,21 @@ impl Finance {
         let shown: usize = days.iter().map(Vec::len).sum();
         let more = (shown < rows.len()).then(|| self.all_row(rows.len(), cx).rounded(tokens::R_CONTROL));
         let none = (rows.is_empty() && self.txn.is_set()).then(|| kit::empty("No transactions match", &c));
-        let mut list = div().flex().flex_col().gap(tokens::SPACE_16);
-        for day in days {
-            let head = section(heading(&day[0].date), None, &c);
-            let n = day.len();
-            let draw = cx.processor(move |f: &mut Self, i: usize, _, cx| f.txn_row(&day[i], cx));
-            list = list.child(kit::group(head, list_in_view(n, ROW_H, kit::ROW_PAD, None, &c, draw)));
-        }
+        let days: Vec<Rc<Vec<Txn>>> = days.into_iter().map(Rc::new).collect();
+        let heights = days
+            .iter()
+            .map(|day| HEAD_H + tokens::SPACE_8 + list_height(day.len(), ROW_H));
+        let list = blocks_in_view(
+            heights.collect::<Vec<_>>(),
+            tokens::SPACE_16,
+            cx.processor(move |_, i: usize, _, cx| {
+                let day = days[i].clone();
+                let head = section(heading(&day[0].date), None, &c).h(HEAD_H);
+                let n = day.len();
+                let draw = cx.processor(move |f: &mut Self, i: usize, _, cx| f.txn_row(&day[i], cx));
+                kit::group(head, list_in_view(n, ROW_H, kit::ROW_PAD, None, &c, draw)).into_any_element()
+            }),
+        );
         let find = div()
             .flex()
             .items_center()
