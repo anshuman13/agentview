@@ -29,6 +29,9 @@ data class Notice(
     val detail: String = "",
     val sub: String = "",
     val options: List<String> = emptyList(),
+    // The files a permission changes, and whether the notification names them all: without that it has no Allow.
+    val files: Int = 1,
+    val allow: Boolean = true,
     // A run that stopped for you: it keeps its sound in quiet hours.
     val needsYou: Boolean = false
 )

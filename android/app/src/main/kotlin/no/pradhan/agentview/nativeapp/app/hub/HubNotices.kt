@@ -24,6 +24,7 @@ import no.pradhan.agentview.nativeapp.app.noticeAsk
 import no.pradhan.agentview.nativeapp.app.notices
 import no.pradhan.agentview.nativeapp.app.quietWindow
 import no.pradhan.agentview.nativeapp.app.runNotices
+import no.pradhan.agentview.nativeapp.app.runningAsk
 import no.pradhan.agentview.nativeapp.app.silentNotice
 import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.chat.runningText
@@ -112,7 +113,7 @@ private suspend fun Hub.postRunning(posts: RunningPosts, live: List<LiveChat>?) 
 
 private suspend fun Hub.askOf(posts: RunningPosts, n: RunningNote) = knownAsk(posts.asks, n) ?: withContext(
     Dispatchers.IO
-) { noticeAsk(api, Notice(NoticeKind.Approval, n.chatId, n.title, n.text)) }.permissionId.also {
+) { runningAsk(noticeAsk(api, Notice(NoticeKind.Approval, n.chatId, n.title, n.text))) }.also {
     posts.asks = posts.asks + (n.chatId to (n.pending to it))
 }
 

@@ -172,7 +172,9 @@ class Notifier(private val app: Application) {
         if (n.detail.isNotEmpty()) builder.setStyle(NotificationCompat.BigTextStyle().bigText(n.detail))
         val replies = n.ask == NoticeAsk.Question || n.kind == NoticeKind.Finished
         if (n.ask == NoticeAsk.Permission) {
-            builder.addAction(action(NoticeOp.ALLOW, n.chatId, id, n.kind.channel, "Allow", n.permissionId))
+            if (n.allow) {
+                builder.addAction(action(NoticeOp.ALLOW, n.chatId, id, n.kind.channel, "Allow", n.permissionId))
+            }
             builder.addAction(action(NoticeOp.DENY, n.chatId, id, n.kind.channel, "Deny", n.permissionId))
         }
         if (n.options.size == 2) {

@@ -45,8 +45,8 @@ next generate and build. Colours come from `shared/design/colours.json`: `bun sc
 The two text fonts in `res/font` are Latin subsets (Basic Latin, Latin-1 and Latin Extended-A, general punctuation, arrows): redo them with `hb-subset <font>.ttf --unicodes=... --layout-features='*'` when the UI needs a glyph outside that.
 
 Each running chat has an ongoing, silent notification on the channel "Running chats": title, status, elapsed time and Stop,
-or Allow and Deny while it waits on a permission request (any other request shows "Needs you" and opens the chat). It has
-no actions in read-only mode and goes when the turn ends or notifications are off.
+or Allow and Deny while it waits on a permission request (one for several files shows "Needs you" and opens the
+chat, as any other request does). It has no actions in read-only mode and goes when the turn ends or notifications are off.
 
 `bun run native` runs the unit tests and builds a minified release APK signed with the AgentView key (below);
 `bun run native -- <adb serial>` also installs it. It needs JDK 17 and the Android SDK
