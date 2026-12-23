@@ -3,12 +3,14 @@ package no.pradhan.agentview.nativeapp.workspace
 import android.content.SharedPreferences
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -542,7 +544,8 @@ private fun LazyListScope.committedSection(s: Committed) {
     item {
         Row(Modifier.padding(end = Tokens.sp2), verticalAlignment = Alignment.CenterVertically) {
             GroupHeading(committedLabel(s.current, b.base, b.scope), Modifier.weight(1f))
-            MoreButton { close -> CommittedMenu(s, close) }
+            // The heading has more room above its text than below; the dots move down with the text.
+            Box(Modifier.offset(y = (Tokens.sp10 - Tokens.sp2) / 2)) { MoreButton { close -> CommittedMenu(s, close) } }
         }
     }
     if (b.commits.size > 1) commitRows(s)
