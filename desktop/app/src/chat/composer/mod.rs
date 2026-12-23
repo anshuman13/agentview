@@ -103,6 +103,8 @@ pub struct Composer {
     waits: usize,
     // An open question is answered in the build's list, not above the box.
     aside: bool,
+    // It stands beside the page of a build, where the usual hint is too long.
+    paged: bool,
     // The text for a new chat that is on its way, and the chat it was asked from.
     coming: Option<(String, String)>,
     // The transcript is scrolled up, so Jump to latest shows.
@@ -116,12 +118,21 @@ pub struct Composer {
     _subs: Vec<Subscription>,
 }
 
+const USUAL: &str = "Ask anything · / commands · @ files · @chat: chats";
+
 impl EventEmitter<Ask> for Composer {}
 
 impl Composer {
     pub fn answers_aside(&mut self, aside: bool, cx: &mut Context<Self>) {
         if self.aside != aside {
             self.aside = aside;
+            cx.notify();
+        }
+    }
+
+    pub fn beside_page(&mut self, paged: bool, cx: &mut Context<Self>) {
+        if self.paged != paged {
+            self.paged = paged;
             cx.notify();
         }
     }
@@ -144,7 +155,7 @@ impl Composer {
             TextareaState::new(window, cx)
                 .submit_on_enter(true)
                 .auto_grow(1, 10)
-                .placeholder("Ask anything · / commands · @ files · @chat: chats")
+                .placeholder(USUAL)
         });
         let text = drafts.read(cx).get("").to_owned();
         input.update(cx, |i, cx| i.set_value(text, window, cx));
@@ -185,6 +196,7 @@ impl Composer {
             hint: String::new(),
             waits: 0,
             aside: false,
+            paged: false,
             coming: None,
             up: false,
             voice: None,
@@ -913,12 +925,17 @@ impl Render for Composer {
         let hint = if self.design.read(cx).takes_box(cx) {
             "Say what to change".to_owned()
         } else {
-            placeholder(
+            let hint = placeholder(
                 (!chats.pending.is_empty()).then_some(self.aside),
                 session.compacting == Some(true),
                 self.waits,
                 running,
-            )
+            );
+            if self.paged && hint == USUAL {
+                "Message this chat".to_owned()
+            } else {
+                hint
+            }
         };
         let context = context_percent(session).filter(|p| *p > 0);
         let attachments = can(session, "attachments");
@@ -1164,6 +1181,6 @@ pub fn placeholder(asked: Option<bool>, compacting: bool, waits: usize, running:
     } else if running {
         "Read at the agent's next step · ⌘Enter stops and sends".into()
     } else {
-        "Ask anything · / commands · @ files · @chat: chats".into()
+        USUAL.into()
     }
 }

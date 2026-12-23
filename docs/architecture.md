@@ -184,7 +184,7 @@ logged once and skipped), `net/` (the `/api/events` stream with `Last-Event-ID` 
 entity, with Rust ports of the append rule, `mergeTail`, held order and session order; it never notifies but emits `Changed` with the parts that changed, 100 ms apart, once a second behind another window and nothing while hidden, and each view redraws only for the parts it shows), `shell/` (single instance,
 saved frame, ⇧⌘Space, test bridge, and `wake.rs`, which owns every repeating timer: a poll runs only while its page or
 panel shows in the visible, active window, running clocks share one tick a second while the window is visible, and all
-catch up once when it shows again; a test fails on a repeating timer or animation elsewhere), `sidebar/`, `needs/` (what needs you, for Home and an empty chat), `chat/` (the open chat with its header, Find, voice and what runs or waits; `chat/transcript/` its rows, folds, change review card and place, `chat/composer/` the message box with its suggestions, sent prompts and the question and permission cards), `diff/` (Rust ports of
+catch up once when it shows again; a test fails on a repeating timer or animation elsewhere), `sidebar/`, `needs/` (what needs you, for Home and an empty chat), `chat/` (the open chat with its header, Find, voice and what runs or waits; `chat/transcript/` its rows, folds, change review card and place, `chat/composer/` the message box with its suggestions, sent prompts and the question and permission cards, `chat/build/` the list of a build on the old loop, `chat/build/page/` the page of a plan or a build on the engine, a file for each body), `diff/` (Rust ports of
 `fileDiff`, `revertBlock`, `splitDiff`, `diffKinds`, `statChange` and the stage block rules with their fixtures; the
 inline and split diff views), `workspace/files/`
 (the Files and Search pages: explorer tree with create, rename or move and delete, ⌘P switcher with fuzzy match,
@@ -210,7 +210,8 @@ and `usage.json`),
 `settings/` (Settings: Appearance, Editor, Models, Macs, Tools and About groups; `prefs.rs` keeps
 `gpui-settings.json`, and picking a Mac restarts the app on it), `design/` (the design system site: guidelines from
 `docs/design/*.md`, the token swatches in dark and light, and the shared GPUI pieces with live demos; beside it
-`preview.rs` and `pins.rs`, the guarded web view for HTML an agent drew, and `step/`, the design of a build beside its
+`preview.rs` and `pins.rs`, the guarded web view for HTML an agent drew, `camera.rs`, which takes a picture of such a page for
+the build page, and `step/`, the design of a build beside its
 chat: `mod.rs` holds what the server says and what you are doing, `rules.rs` decides what shows, and the choice, the
 area and the version cards draw in `choice.rs`, `view.rs` and `cards.rs`),
 `hub/summary/` (the Slack summary: the task report with `report.rs`, the latest Slack brief and the Slack chats read

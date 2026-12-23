@@ -29,7 +29,7 @@ use gpui_kit::component::message_scroller::{MessageScroller, MessageScrollerStat
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use build::{BuildLine, BuildPage, Layout, Room};
+use build::{BuildLine, BuildPage, Layout, Room, lines};
 use composer::ask::{AskCard, Asks};
 use find::Find;
 use fitted::Fitted;
@@ -253,6 +253,11 @@ impl Transcript {
     // The chat has a plan or a build on the engine, and shows its page.
     pub fn has_page(&self, cx: &App) -> bool {
         self.page.read(cx).shows()
+    }
+
+    // What a build says in the conversation, None for any other line.
+    fn said_by_build(&self, id: &str, text: &str, cx: &App) -> Option<lines::Said> {
+        lines::said(id, text, &self.store.read(cx).chats.builds)
     }
 
     pub fn page_state(&self, cx: &App) -> serde_json::Value {
@@ -656,6 +661,7 @@ impl Render for Transcript {
             self.page.update(cx, |p, _| p.room = room);
             self.page.read(cx).layout()
         });
+        self.composer.update(cx, |b, cx| b.beside_page(paged.is_some(), cx));
         // Drawn again only when it changes itself.
         let page = |w: DefiniteLength| {
             self.page

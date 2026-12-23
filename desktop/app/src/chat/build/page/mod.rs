@@ -1,9 +1,11 @@
 // The page of a build on the engine, from its plan to its result, with the conversation beside it. This file reads the
 // plan and the build and sends what you do. frame.rs draws the frame and its header, pictures.rs reads the pictures,
-// and each body has its own file: plan.rs, part.rs, running.rs, task.rs, history.rs, question.rs, result.rs, switch.rs.
+// lines.rs draws what a build says in the conversation, and each body has its own file: plan.rs, part.rs, running.rs,
+// task.rs, history.rs, question.rs, result.rs, switch.rs.
 // What a body keeps for itself, such as a field or a fold, is the `State` in its file.
 mod frame;
 mod history;
+pub mod lines;
 mod part;
 mod pictures;
 mod plan;

@@ -173,6 +173,20 @@ The routes take `chat` and, for another build than the one that goes on, `run`. 
 
 `/api/runs`, the live list and `/api/chat/build-flow` give such a build as a normal run, so apps without its page still show it.
 
+### Build page on the desktop
+
+A Claude chat with a plan or a build on the engine shows one page with the conversation at the right (`desktop/app/src/chat/build/page/`). When the chat has less than 830 px, the conversation goes under a Chat button.
+
+- The plan shows the story, the parts with their pictures, the choices, what stays as it is and the check command. Another option you pick is marked as not in the plan until the chat has written the plan again.
+- An opened part shows its pictures in each drawn state, its tasks in the order they are built, and its proof. Ask for a change sends your text to the chat, and what you typed stays when you open another part. Notes left on the drawing in the design step can be removed or sent there, but not added. During the build the part shows the real screen under its drawing, what works now and the state of each task.
+- While the build runs, the top line says how many tasks are at work, or why it waits, and what comes next. A click opens the history, newest first. Each part shows its pictures (two at most, then "N more screens"), one piece per task, the tasks at work with what they do and for how long, and what works now. A drawing is dimmed until the real screen takes its place. The steps after the last task stand below the parts.
+- A task shows its goal, what is done and left (from the agent's last to-do list, else its status reports), what it does now, its summary and its commits. "Everything the agent did" unfolds the log, with a choice between agents when it had more than one. The field at the foot sends a message to the agent, or the answer when it is blocked. Start over asks first, and Set aside acts at once.
+- What needs you stands in a card over the parts, one per question: the check command first, then blocked tasks, then a blocked final check. It shows the example and what each answer leads to. A task also takes an answer of your own, and a blocked final check can be run again or skipped.
+- The result lists each part with what you can do now, how to try it and its screens, each beside its drawing or the picture from before the build. Look closer, or a click on the pictures, makes them large and lets you pick the state. Below that stand what is left for you, problems nobody fixed, what was checked and what was not. Review changes shows everything since the commit before the first task.
+- Good or Send back answers one screen at a time. Send back needs a note when Compare found no differences. While the build goes on again, the other screens stand over the parts and can still be answered.
+- With two or more builds, or a build and a plan that has not started, a switch stands above the parts.
+- What the build says in the conversation, such as a part that is done, is a card with its time that opens the part or the task (`lines.rs`).
+
 ### Compare
 
 A build with a design ends with a turn of its own after the final check and its tasks (phase `compare`, `session/build/design/compare.ts`): a fresh context takes a picture of each

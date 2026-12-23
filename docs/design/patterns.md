@@ -127,7 +127,11 @@ right (`chat/build/page/` on the desktop). It has no tabs: a drawing gives its p
   `needs` colour.
 - A task or the history opens in the place of the conversation. In a narrow window the page, a task and the conversation
   take turns, each with a way back.
-- Each picture says what it is of: Now, After, New, Drawing, Real screen so far, Real screen or Before.
-- The header has one filled button at most, for the next step: Build all or Resume. The full spec, tasks at once, Pause
-  after this task and Stop are in the `···` menu, and Stop asks first.
+- Under each picture stands what it is of: Now, After, New, Drawing, Real screen so far, Real screen or Before. While the
+  build runs, a drawing is dimmed.
+- A question is a card with a `needs` border. Its answers stand side by side, or below each other in a narrow window, each
+  with what it leads to and its own button.
+- What the build says in the conversation is a small card that opens what it is about.
+- The header has the title over the state, and one filled button at most, for the next step: Build all, Resume or Review
+  changes. The full spec, tasks at once, Pause after this task and Stop are in the `···` menu, and Stop asks first.
 - What the server refuses shows over the foot in its own words.

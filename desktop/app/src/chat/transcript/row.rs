@@ -6,6 +6,7 @@ use gpui_kit::*;
 
 use super::rows::{Kind, Row, plan_step, said, step_label};
 use super::{review, timeline};
+use crate::chat::build::lines;
 use crate::chat::{Transcript, head, note};
 use crate::protocol::{ChatEvent, ClientMessage};
 use crate::shell::frames;
@@ -134,6 +135,9 @@ impl Render for RowView {
                 let label = named(name, input, summary);
                 let input = (!input.is_null()).then(|| serde_json::to_string_pretty(input).unwrap_or_default());
                 timeline::step(&this, row, open, label, result, input, mark, &c)
+            }
+            ChatEvent::System { id, text, at, .. } if let Some(said) = t.said_by_build(id, text, cx) => {
+                lines::card(said, *at, t.page.clone(), &c)
             }
             ChatEvent::System { text, error, .. } => note(text.clone(), if *error { c.err } else { c.fg_muted }),
             ChatEvent::Result { stopped: true, .. } => note("Stopped".into(), c.fg_muted),

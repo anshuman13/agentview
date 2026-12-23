@@ -9,6 +9,8 @@ pub struct BuildRun {
     pub id: String,
     pub kind: String,
     pub chat_id: String,
+    // "Build: Refunds".
+    pub title: String,
     pub state: String,
     pub why: String,
     pub phase: Option<String>,
