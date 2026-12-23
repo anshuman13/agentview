@@ -131,6 +131,8 @@ pub fn plan_stand(p: &BuildPlan) -> String {
 // The newest tool step in a task's log, "Editing form.tsx".
 pub fn last_step(events: &[ChatEvent], cwd: &str) -> Option<String> {
     events.iter().rev().find_map(|e| match e {
+        // Its report to the build shows as the task's state.
+        ChatEvent::ToolUse { name, .. } if name.starts_with("mcp__agentview__") => None,
         ChatEvent::ToolUse {
             name, input, summary, ..
         } => {
