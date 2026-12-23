@@ -22,7 +22,7 @@ import no.pradhan.agentview.nativeapp.app.hub.setDefaultProvider
 import no.pradhan.agentview.nativeapp.app.hub.setFeatureUse
 import no.pradhan.agentview.nativeapp.app.hub.setQuietHours
 import no.pradhan.agentview.nativeapp.app.hub.setTheme
-import no.pradhan.agentview.nativeapp.chat.RouterPage
+import no.pradhan.agentview.nativeapp.chat.router.RouterPage
 import no.pradhan.agentview.nativeapp.codex.setup.AccountsPage
 import no.pradhan.agentview.nativeapp.codex.setup.SignInPage
 import no.pradhan.agentview.nativeapp.codex.setup.signedInText

@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.chat
+package no.pradhan.agentview.nativeapp.chat.router
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle

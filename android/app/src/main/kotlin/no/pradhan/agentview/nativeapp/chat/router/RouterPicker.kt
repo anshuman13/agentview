@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.chat
+package no.pradhan.agentview.nativeapp.chat.router
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope

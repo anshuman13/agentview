@@ -19,7 +19,7 @@ shows the current level next to the model.
 On the desktop: search by ID, refresh the catalog, enter a manual ID or save favorites.
 On the phone, Settings > OpenRouter asks for the key and nothing else until one is saved. Then it lists models by name with
 their maker and "paid" or "free": the one new chats use, the starred ones and the first model in OpenRouter's list of each of
-five well-known makers (`chat/RouterLogic.kt`). A tap uses a model. One that is not free first shows its price for a million
+five well-known makers (`chat/router/RouterLogic.kt`). A tap uses a model. One that is not free first shows its price for a million
 tokens, or that the price is not known, and waits for Use it. A long press opens the model's sheet with its ID, context, price
 and Star. Models for delayed jobs (`:batch`) show only when the search text has "batch". Replace key and Remove key are in the
 page's menu. The New chat form and the Chat settings of an OpenRouter chat have the same lists for that chat only.

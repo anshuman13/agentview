@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.chat
+package no.pradhan.agentview.nativeapp.chat.router
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

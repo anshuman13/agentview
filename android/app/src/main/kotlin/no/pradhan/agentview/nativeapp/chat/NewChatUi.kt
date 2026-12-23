@@ -33,6 +33,8 @@ import no.pradhan.agentview.nativeapp.app.hub.lastModel
 import no.pradhan.agentview.nativeapp.app.hub.modelsOf
 import no.pradhan.agentview.nativeapp.app.hub.newChat
 import no.pradhan.agentview.nativeapp.chat.composer.SendCircle
+import no.pradhan.agentview.nativeapp.chat.router.RouterPicker
+import no.pradhan.agentview.nativeapp.chat.router.idOf
 import no.pradhan.agentview.nativeapp.chat.voice.Dictation
 import no.pradhan.agentview.nativeapp.chat.voice.rememberVoice
 import no.pradhan.agentview.nativeapp.chat.work.BUILD_HELPERS

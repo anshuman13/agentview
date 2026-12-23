@@ -22,11 +22,11 @@ import no.pradhan.agentview.nativeapp.app.hub.setEffort
 import no.pradhan.agentview.nativeapp.app.hub.setModel
 import no.pradhan.agentview.nativeapp.app.hub.setOutputStyle
 import no.pradhan.agentview.nativeapp.chat.CONTEXT_HIGH
-import no.pradhan.agentview.nativeapp.chat.RouterPicker
 import no.pradhan.agentview.nativeapp.chat.can
 import no.pradhan.agentview.nativeapp.chat.effortChoices
-import no.pradhan.agentview.nativeapp.chat.idOf
-import no.pradhan.agentview.nativeapp.chat.modelName
+import no.pradhan.agentview.nativeapp.chat.router.RouterPicker
+import no.pradhan.agentview.nativeapp.chat.router.idOf
+import no.pradhan.agentview.nativeapp.chat.router.modelName
 import no.pradhan.agentview.nativeapp.chat.transcript.TRANSCRIPT_VIEWS
 import no.pradhan.agentview.nativeapp.chat.transcript.VIEW_NOTE
 import no.pradhan.agentview.nativeapp.net.Capabilities
