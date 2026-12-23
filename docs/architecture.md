@@ -31,7 +31,8 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
 - The host hashes its own import graph at boot. On a restart request, and whenever an API server connects, it
   restarts only if that hash changed, and only once no chat is busy: no turn running, no background agent, no build
   task running and no approval waiting (`busyList()` in `host/lifecycle.ts`). The caller's own turn counts as busy
-  until it ends. While a restart is pending, builds hold their next task (`Runs.holdSteps`) and the new host starts it.
+  until it ends. While a restart is pending, builds hold their next task (`Runs.holdSteps`) and the new host starts it. When another chat
+  keeps the restart waiting for 3 minutes, builds go on until that chat is idle.
 - `POST /api/restart` returns `{ restarting, waitingOn: [{ id, title, why }] }`; `GET` returns the same while a
   restart is pending and `DELETE` cancels it. The host rebroadcasts `waitingOn` in the `restarting` message when the
   list changes. The phone shows a dot on its menu button while a restart is pending. The desktop app shows

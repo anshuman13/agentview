@@ -56,7 +56,17 @@ export function sweepIdle() {
 }
 
 const WAIT_MS = 30 * 60_000;
+const HOLD_MS = 3 * 60_000;
 let deadline = 0;
+
+function holdBuilds(on: boolean) {
+  if (runs.holdSteps === on) return;
+  runs.holdSteps = on;
+  holdEngine(on);
+  if (!on) for (const { chat } of live.values()) chat.build?.release();
+}
+
+const waitsOnOthers = () => [...live.values()].some(({ chat }) => !runs.buildFor(chat.id) && busy(chat));
 
 export type RestartStatus = { restarting: boolean; waitingOn?: RestartWait[] };
 
@@ -72,10 +82,13 @@ export function restart(now: boolean, force: boolean, timeoutMs = WAIT_MS): Rest
     let sent = busyList();
     broadcast({ type: 'restarting', waitingOn: sent });
     deadline = Date.now() + timeoutMs;
-    runs.holdSteps = true;
-    holdEngine(true);
+    holdBuilds(true);
+    let heldFrom = Date.now();
     hub.restarting = setInterval(() => {
       const waiting = busyList();
+      // Builds do not stand still for long behind a chat that stays busy; they hold again once it is idle.
+      if (!waitsOnOthers()) heldFrom = Date.now();
+      holdBuilds(Date.now() - heldFrom < HOLD_MS);
       if (!waiting.length) saveAndExit();
       else if (Date.now() >= deadline) cancelRestart(waiting, timeoutMs);
       else if (JSON.stringify(waiting) !== JSON.stringify(sent)) {
@@ -91,9 +104,7 @@ export function cancelRestart(waiting?: RestartWait[], timeoutMs = 0): RestartSt
   if (!hub.restarting) return { restarting: false };
   clearInterval(hub.restarting);
   hub.restarting = null;
-  runs.holdSteps = false;
-  holdEngine(false);
-  for (const { chat } of live.values()) chat.build?.release();
+  holdBuilds(false);
   const text = waiting
     ? `Restart cancelled: ${waiting.map((w) => w.title).join(', ')} still busy after ${Math.round(timeoutMs / 60_000)} min. Force it with ?force`
     : 'Restart cancelled';

@@ -15,7 +15,11 @@ afterAll(() => {
   post.mockRestore();
 });
 vi.mock('./restore/persist.js', () => ({ saveAndExit, remember: vi.fn() }));
-const runs = { holdSteps: false, buildFor: () => undefined, activeFor: () => undefined };
+const runs = {
+  holdSteps: false,
+  buildFor: (_id: string): object | undefined => undefined,
+  activeFor: () => undefined,
+};
 vi.mock('./listing.js', () => ({ runs, summaryOf: (chat: { title: string }) => ({ title: chat.title }) }));
 vi.mock('./chats.js', () => ({ closeChat: vi.fn() }));
 
@@ -100,6 +104,25 @@ it('cancels at the deadline instead of restarting', async () => {
   });
   expect(runs.holdSteps).toBe(false);
   expect(release).toHaveBeenCalled();
+});
+
+it('lets builds go on when another chat stays busy, and holds them again once it is idle', async () => {
+  const release = vi.fn();
+  Object.assign(liveChat('a'), { build: { release } });
+  restart(false, true);
+  await advanceTimersByTimeAsync(2 * 60_000);
+  expect(runs.holdSteps).toBe(true);
+  await advanceTimersByTimeAsync(61_000);
+  expect(runs.holdSteps).toBe(false);
+  expect(release).toHaveBeenCalledTimes(1);
+  expect(restartStatus().restarting).toBe(true);
+  live.set('b', { chat: chat('b', true), watcher });
+  runs.buildFor = (id) => (id === 'b' ? {} : undefined);
+  liveChat('a').state.session.running = false;
+  await advanceTimersByTimeAsync(5 * 60_000);
+  runs.buildFor = () => undefined;
+  expect(runs.holdSteps).toBe(true);
+  expect(saveAndExit).not.toHaveBeenCalled();
 });
 
 it('restarts at once with now and stops waiting when cancelled', async () => {
