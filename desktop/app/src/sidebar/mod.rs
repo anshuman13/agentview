@@ -325,6 +325,11 @@ struct ChatRow<'a> {
     menu: row_menu::Menu,
 }
 
+// The Explorer's icon was clicked, also when the Explorer shows already: the tree takes the keys.
+pub struct FilesClicked;
+
+impl EventEmitter<FilesClicked> for Sidebar {}
+
 impl Sidebar {
     pub fn new(store: Entity<Store>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let filter = cx.new(|cx| InputState::new(window, cx).placeholder("Search chats"));
@@ -826,7 +831,12 @@ impl Sidebar {
             self.activity(name, icon, on, &c)
                 .on_click(cx.listener(move |s, _, _, cx| match target {
                     Target::View(v) => s.show_view(v, cx),
-                    Target::Page(p) => s.open_page(p, cx),
+                    Target::Page(p) => {
+                        s.open_page(p, cx);
+                        if p == Page::Files {
+                            cx.emit(FilesClicked);
+                        }
+                    }
                 }))
         });
         let page = |&(icon, page): &(&'static str, Page)| {

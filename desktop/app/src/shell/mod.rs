@@ -54,7 +54,7 @@ use crate::ops::usage_page::UsagePage;
 use crate::palette::{self, Closed, Palette, Run};
 use crate::settings::Settings;
 use crate::settings::prefs::{self, Prefs};
-use crate::sidebar::{self, OpenSelected, PAGES, Page, RowState, Sidebar};
+use crate::sidebar::{self, FilesClicked, OpenSelected, PAGES, Page, RowState, Sidebar};
 use crate::sketches::{self, Sketches, rules::is_sketch_path};
 use crate::store::{Changed, Drafts, ShowFile, ShowRange, Store};
 use crate::theme::{Colors, Theme, keys, kit, tokens};
@@ -386,6 +386,9 @@ impl Shell {
             cx.observe_in(&sidebar, window, |s, _, window, cx| {
                 s.follow_page(window, cx);
                 s.trace(window, cx);
+            }),
+            cx.subscribe_in(&sidebar, window, |s, _, _: &FilesClicked, window, cx| {
+                s.show_explorer(&ShowExplorer, window, cx)
             }),
             cx.subscribe_in(&editor, window, |s, _, _: &Placed, window, cx| s.trace(window, cx)),
             cx.subscribe(&explorer, |s, _, ev: &Moved, cx| {

@@ -62,8 +62,8 @@ files and for Markdown files in any work folder, never inside credential folders
 The tree has the folder's files with coloured icons and git marks, Outline and Timeline. It opens on the chat's repo; one
 with at most 8 files and folders at its top has those folders unfolded.
 
-- ⇧⌘E brings the keys to the tree: ↑ and ↓ move, → and ← unfold and fold, Enter opens the file, `n` makes one. They come
-  there too after a rename, and when the last file is closed
+- ⇧⌘E or a click on the Explorer's icon brings the keys to the tree: ↑ and ↓ move, → and ← unfold and fold, Enter opens the
+  file, `n` makes one. They come there too after a rename, and when the last file is closed
 - New File, New Folder, Rename (F2; editing the path moves the file) and Delete (⌘⌫, asks first). Open tabs
   follow a moved file or folder with their unsaved text, and a deleted file's tabs close unless they hold unsaved text
 - Delete moves the file to `~/.Trash`. `POST /api/fs/create`, `/api/fs/rename` and `/api/fs/delete` refuse paths outside
