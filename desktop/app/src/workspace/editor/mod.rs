@@ -1232,6 +1232,24 @@ fn replace_text(s: &mut EditorState, text: &str, window: &mut Window, cx: &mut C
     s.set_scroll_y_f64((y - (line as f64 - from as f64) * lh).min(0.), cx);
 }
 
+// A file just opened has no rows yet, and its first frame only scrolls until the caret's row shows, at the bottom. The
+// row goes a third of the way down once it is drawn, within `frames`.
+fn place_once_drawn(row: usize, frames: usize, window: &mut Window, cx: &mut Context<EditorState>) {
+    if frames == 0 {
+        return;
+    }
+    cx.on_next_frame(window, move |s, window, cx| {
+        let Some(at) = s.row_bounds(row) else {
+            return place_once_drawn(row, frames - 1, window, cx);
+        };
+        let page = s.input_bounds();
+        let down = at.top() - (page.top() + page.size.height / 3.);
+        if down > px(0.) {
+            s.set_scroll_y_f64(s.scroll_y_f64() - f64::from(f32::from(down)), cx);
+        }
+    });
+}
+
 // Puts the caret on a line and, when that line is off screen or has fewer than `below` rows under it, scrolls it a third
 // of the way down.
 fn reveal(
@@ -1243,10 +1261,10 @@ fn reveal(
     cx: &mut Context<EditorState>,
 ) {
     s.set_cursor_position(Position::new(line as u32 - 1, col as u32 - 1), window, cx);
-    let (Some(rows), Some(lh)) = (s.visible_row_range(), s.line_height()) else {
-        return;
-    };
     let row = line - 1;
+    let (Some(rows), Some(lh)) = (s.visible_row_range(), s.line_height()) else {
+        return place_once_drawn(row, 5, window, cx);
+    };
     if row >= rows.start + 3 && row + below < rows.end {
         return;
     }
