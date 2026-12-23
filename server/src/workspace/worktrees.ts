@@ -89,7 +89,7 @@ async function scanRepos(): Promise<Repo[]> {
   );
   const repos = await Promise.all(
     dirs.flat().map(async (cwd) => {
-      const status = await git(cwd, 'status', '--porcelain', '-b').catch(() => null);
+      const status = await git(cwd, '--no-optional-locks', 'status', '--porcelain', '-b').catch(() => null);
       const base = {
         name: path.basename(cwd),
         root: path.basename(path.dirname(cwd)),
@@ -180,7 +180,7 @@ export async function listWorktrees(openCwds: string[]): Promise<Worktree[]> {
   return Promise.all(
     spaces.map(async (w) => {
       const lastCommit = Number(await git(w.cwd, 'log', '-1', '--format=%ct').catch(() => '0')) * 1000;
-      const dirty = (await git(w.cwd, 'status', '--porcelain').catch(() => ''))
+      const dirty = (await git(w.cwd, '--no-optional-locks', 'status', '--porcelain').catch(() => ''))
         .split('\n')
         .filter(Boolean)
         .map((l) => l.slice(3).split(' -> ').at(-1) ?? '');

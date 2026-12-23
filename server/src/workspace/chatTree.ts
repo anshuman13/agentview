@@ -60,7 +60,9 @@ export async function treeInfo(cwd: string, shared: boolean): Promise<ChatTreeIn
   try {
     const branch = (await safeGit(cwd, ['rev-parse', '--abbrev-ref', 'HEAD'])).trim();
     if (shared) return { branch, shared: true };
-    const dirty = (await safeGit(cwd, ['status', '--porcelain'])).split('\n').filter(Boolean).length;
+    const dirty = (await safeGit(cwd, ['--no-optional-locks', 'status', '--porcelain']))
+      .split('\n')
+      .filter(Boolean).length;
     const base = await defaultBase(cwd, undefined, 'main');
     const ahead = (await onDefault(cwd))
       ? 0
