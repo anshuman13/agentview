@@ -128,13 +128,6 @@ pub fn plan_stand(p: &BuildPlan) -> String {
     format!("· {parts}, {}", plural(p.tasks as usize, "task"))
 }
 
-// The commit the build started from: the parent of the first commit of the task that started first.
-pub fn base(view: &BuildView) -> Option<String> {
-    let built = view.tasks.iter().filter(|t| !t.commits.is_empty());
-    let first = built.min_by_key(|t| t.tries.first().map_or(i64::MAX, |x| x.start))?;
-    Some(format!("{}^", first.commits.first()?))
-}
-
 // The newest tool step in a task's log, "Editing form.tsx".
 pub fn last_step(events: &[ChatEvent], cwd: &str) -> Option<String> {
     events.iter().rev().find_map(|e| match e {
@@ -254,23 +247,6 @@ mod tests {
             let first = plan_first(pick.as_ref(), plan.as_ref(), built.as_ref());
             assert_eq!(if first { "plan" } else { "build" }, c.expected, "{}", c.name);
         }
-    }
-
-    #[test]
-    fn the_changes_of_a_build_start_before_its_first_commit() {
-        let task = |n: u32, start: i64, commits: &[&str]| BuildTask {
-            n,
-            commits: commits.iter().map(|c| (*c).to_owned()).collect(),
-            tries: vec![BuildTry {
-                start,
-                ..Default::default()
-            }],
-            ..Default::default()
-        };
-        let mut v = view(BuildState::Done);
-        assert_eq!(base(&v), None);
-        v.tasks = vec![task(1, 30, &["c"]), task(2, 10, &["a", "b"]), task(3, 5, &[])];
-        assert_eq!(base(&v).as_deref(), Some("a^"));
     }
 
     #[test]

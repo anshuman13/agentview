@@ -100,6 +100,7 @@ export class PlayedBuild {
     if (this.clock !== undefined) this.clock += (SECONDS[c.kind] ?? 0) * 1000;
     switch (c.kind) {
       case 'start':
+        this.b = { ...this.b, bases: { [c.task]: Bun.hash(this.b.id).toString(16).slice(0, 7), ...this.b.bases } };
         this.send({ kind: 'agent_started', task: c.task, try: c.try, session: `${this.b.id}-s${c.task}-${c.try}` });
         return this.hear(c);
       case 'resume':

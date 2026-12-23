@@ -167,6 +167,8 @@ pub struct BuildView {
     pub spec: String,
     // The slug of its plan.
     pub plan: Option<String>,
+    // The commit it started from, once a task has.
+    pub base: Option<String>,
     // One line: what runs and what comes next.
     pub now: String,
     // A build from a spec without a plan has one part without a name.
