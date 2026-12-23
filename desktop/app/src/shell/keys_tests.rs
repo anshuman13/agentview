@@ -8,7 +8,8 @@ use super::open_file_tests::{go, state, window};
 use super::{OpenPalette, Shell, bindings};
 use crate::hub::home::{OpenMeeting, OpenTask, Ticked};
 use crate::hub::rows::key;
-use crate::hub::undo::{Change, obj};
+use crate::hub::undo::Change;
+use crate::hub::wiki::rules::new_fact;
 use crate::hub::{meetings, memory, tasks};
 use crate::sidebar::Page;
 
@@ -347,11 +348,8 @@ fn the_keys_go_through_the_proposals_in_memory(cx: &mut TestAppContext) {
     });
     // More than the window shows, newest first.
     let proposal = |i: i64| {
-        let row = json!({
-            "id": format!("p{i:02}"), "profile": "work", "text": format!("Fact {i}"), "at": 1000 - i,
-            "state": "proposed", "sources": "[]",
-        });
-        Change::added("facts", obj(row), json!({}))
+        let row = new_fact(format!("p{i:02}"), &format!("Fact {i}"), None, "work", 1000 - i);
+        Change::added("facts", row, json!({}))
     };
     let all: Vec<Change> = (1..=30).map(proposal).collect();
     let hub = shell.read_with(cx, |s, _| s.hub.clone());
