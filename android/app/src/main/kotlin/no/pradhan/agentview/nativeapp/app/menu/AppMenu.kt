@@ -38,7 +38,7 @@ import no.pradhan.agentview.nativeapp.ui.rememberSideDrawer
 
 // What the button at the top left of a page does.
 fun Hub.openMenu() {
-    track("sheet:menu")
+    track("sheet:more")
     shell.menu.value = true
 }
 

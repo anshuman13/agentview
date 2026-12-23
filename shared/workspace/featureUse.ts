@@ -76,8 +76,9 @@ export const FEATURES: Feature[] = [
       ['finance', 'Finance'],
       ['usage', 'Usage'],
       ['settings', 'Settings'],
+      ['tools', 'Tools'],
     ],
-    (id) => id !== 'settings',
+    (id) => id !== 'settings' && id !== 'tools',
   ),
   ...make('tab', [
     ['codex', 'Mordin'],
@@ -94,7 +95,7 @@ export const FEATURES: Feature[] = [
     ['wiki', 'Library'],
   ]),
   ...PALETTE,
-  ...make('sheet', [['menu', 'Menu']]),
+  ...make('sheet', [['more', 'Menu']]),
   ...make(
     'more',
     [
