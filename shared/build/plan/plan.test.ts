@@ -120,6 +120,7 @@ describe('the spec of a plan', () => {
       open: true,
       files: ['src/show.ts'],
       after: [],
+      screens: ['Order page'],
     });
     expect(taskList(text)[11].after).toEqual([1, 11]);
     expect(buildFlow(text, { state: 'running', why: '' }, []).total).toBe(12);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { markAside } from './specTasks.js';
 import { openTasks, startNow, taskPart, taskRefs } from './taskPart.js';
 
 const spec = `# Shop
@@ -119,4 +120,13 @@ describe('tasks that share a file', () => {
     expect(pairs('Files: `a.ts`,\n    `b.ts`', 'Files: `b.ts`')).toEqual(['1-2 b.ts', '2-1 b.ts']);
     expect(list('Screens: Home', 'Files: `b.ts`').map((t) => t.named)).toEqual([false, true]);
   });
+});
+
+it('a task is set aside at its place with the reason, and taken back', () => {
+  const spec = '- [x] One\n- [ ] Two (R1) (in progress: build)\n  Files: `a.ts`\n- [ ] Three';
+  const aside = markAside(spec, 2, 'waits: which (red\nor grey)?');
+  expect(aside).toContain('- [x] One\n- [~] Two (R1) (waits: which red or grey ?)\n');
+  expect(markAside(aside, 2, 'again')).toBe(aside);
+  expect(markAside(aside, 2)).toContain('- [ ] Two (R1)\n  Files');
+  expect(markAside(spec, 1, 'no')).toBe(spec);
 });

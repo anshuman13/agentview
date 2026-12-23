@@ -132,6 +132,7 @@ export const taskList = (markdown: string) =>
     open,
     files: taskFiles(lines),
     after: taskAfter(lines),
+    screens: taskScreens(lines).map((s) => s.name),
   }));
 
 // An open task by its place, whether it names its files, and the open tasks it shares one with.
