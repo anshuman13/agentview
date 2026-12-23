@@ -165,7 +165,7 @@ export class Talk {
     this.hold(true);
     this.session({ stopping: true });
     this.later(STOP_MS, () => {
-      this.halt();
+      this.halt(true);
       this.idle();
     });
   }
@@ -220,18 +220,19 @@ export class Talk {
     };
     add(0);
   }
-  private result(text: string) {
+  private result(text: string, stopped = false) {
     if (this.reply) this.event({ ...this.reply, streaming: false });
     this.reply = null;
-    this.event({ id: this.next('r'), kind: 'result', text, costUsd: 0.02, isError: false, at: Date.now() });
+    const end = { text, costUsd: 0.02, isError: false, at: Date.now(), ...(stopped && { stopped }) };
+    this.event({ id: this.next('r'), kind: 'result', ...end });
   }
-  // The turn ended on purpose, with its step or reply cut off.
-  private halt() {
+  // The turn ended on purpose, by Stop or for a newer message, with its step or reply cut off.
+  private halt(byYou = false) {
     const id = this.openStep;
     this.openStep = null;
     const cut = { text: 'Stopped', isError: true, stopped: true, at: Date.now() };
     if (id) this.event({ id: `${id}r`, kind: 'tool_result', toolUseId: id, ...cut });
-    this.result('');
+    this.result('', byYou);
   }
   private done() {
     const more = this.handed.at(-1);

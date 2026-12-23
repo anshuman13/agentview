@@ -15,10 +15,13 @@ export class Turn {
   private interrupted = false;
   // The waiting message Send now stopped the turn for, until that turn's result arrives.
   sendingNow: string | undefined;
+  // You pressed Stop in the running turn.
+  stoppedByYou = false;
 
   constructor(private s: AgentSession) {}
 
   start() {
+    this.stoppedByYou = false;
     this.count++;
   }
 
@@ -49,6 +52,7 @@ export class Turn {
     const s = this.s;
     // Stop, a steer or Send now ended this turn on purpose: an error is the stop itself, and a message Send now cancelled is sent again.
     const sentNow = this.sendingNow;
+    const byYou = this.endedByStop(r);
     this.sendingNow = undefined;
     const stopped = (Boolean(sentNow) || Boolean(r.interrupted)) && !r.ok;
     if (stopped) r = { ...r, isError: false, ok: true, text: '', interrupted: true };
@@ -70,10 +74,17 @@ export class Turn {
       isError: r.isError,
       at: r.at ?? Date.now(),
       model: s.state.session.model,
+      ...(byYou && { stopped: true }),
     });
     s.links.record(r);
     if (cancelled) this.resend(cancelled);
     this.ended();
+  }
+
+  // Codex ends a stopped turn without an error and does not say it was interrupted.
+  private endedByStop(r: TurnResult) {
+    if (!this.stoppedByYou || !this.s.state.session.stopping || this.sendingNow || r.ok) return false;
+    return Boolean(r.interrupted) || !r.isError;
   }
 
   // The stop ended the turn with the waiting message in it unanswered, so it goes again as the next prompt, below the stopped turn.

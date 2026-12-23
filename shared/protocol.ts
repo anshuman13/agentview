@@ -107,6 +107,8 @@ export type ChatEvent =
       isError: boolean;
       at: number;
       model?: string | null;
+      // You pressed Stop. Send now and a message sent with stop end a turn without it.
+      stopped?: boolean;
     }
   | {
       id: string;

@@ -493,6 +493,7 @@ export class AgentSession implements AgentHost {
   // Your Stop: a build pauses instead of sending its task again.
   stop() {
     this.build.pause();
+    this.turn.stoppedByYou = this.state.session.running;
     return this.interrupt();
   }
 

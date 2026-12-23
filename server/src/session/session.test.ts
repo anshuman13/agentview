@@ -292,6 +292,48 @@ describe('AgentSession turns', () => {
       expect(s.state.session.running).toBe(false);
     });
 
+    it('says that you stopped it only after Stop, not after Send now, a steer, a stop of the server or a failure', async () => {
+      const last = (s: AgentSession) => s.state.events.filter((e) => e.kind === 'result').at(-1);
+      const working = () => {
+        const f = fakeSession();
+        f.s.sendPrompt('long task');
+        (f.s.driver as unknown as { input: { clear(): void } }).input.clear();
+        return f;
+      };
+      const stop = working();
+      await stop.s.stop();
+      stop.handle(ended({}));
+      expect(last(stop.s)).toMatchObject({ isError: false, stopped: true });
+
+      const now = working();
+      Object.assign(now.s.driver, { takeBack: undefined });
+      await now.s.queueNext('go now', 'q1');
+      await now.s.sendNow('q1');
+      now.handle(ended({}));
+
+      const steer = working();
+      await steer.s.steer('go now');
+      steer.handle(ended({}));
+
+      const server = working();
+      await server.s.interrupt();
+      server.handle(ended({}));
+
+      const failed = working();
+      failed.handle(ended({ errors: ['API Error: 500'] }));
+
+      for (const { s } of [now, steer, server, failed]) {
+        expect(last(s)).toBeDefined();
+        expect(last(s)).not.toHaveProperty('stopped');
+      }
+
+      // The next turn starts without it.
+      stop.s.sendPrompt('again');
+      stop.result('r2', 'error_max_turns');
+      expect(last(stop.s)).toMatchObject({ id: 'r2', isError: true });
+      expect(last(stop.s)).not.toHaveProperty('stopped');
+    });
+
     it('from terminal_reason', () => {
       for (const terminal_reason of ['aborted_tools', 'aborted_streaming']) {
         const { s, handle } = fakeSession();
