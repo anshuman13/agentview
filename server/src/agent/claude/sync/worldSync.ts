@@ -1,5 +1,5 @@
 import { runIbQuery, TIMING, type IbCall, type Timing } from './ibQuery.js';
-import { readHistory } from '../../../integrations/market.js';
+import { readHistory } from '../../../integrations/finance/market.js';
 import {
   addOpened,
   recordWorldError,
@@ -12,7 +12,7 @@ import {
   toResolve,
   worldData,
   type WorldFile,
-} from '../../../integrations/world.js';
+} from '../../../integrations/finance/world.js';
 import {
   historyPeriod,
   MARKET_TOOL_LISTS,

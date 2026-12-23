@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
-import type { Account, Holding } from '../../../shared/finance/finance.js';
-import { emptyMarket, type MarketData, type OptionSide, type WatchEntry } from '../../../shared/finance/market.js';
-import type { RegionId, RegionState } from '../../../shared/finance/world.js';
-import { setSystemTime, waitFor } from '../../../testing.js';
+import type { Account, Holding } from '../../../../shared/finance/finance.js';
+import { emptyMarket, type MarketData, type OptionSide, type WatchEntry } from '../../../../shared/finance/market.js';
+import type { RegionId, RegionState } from '../../../../shared/finance/world.js';
+import { setSystemTime, waitFor } from '../../../../testing.js';
 
 let accounts: Account[] = [];
 let holdings: Holding[] = [];
@@ -11,24 +11,24 @@ const order: string[] = [];
 let ibFails = false;
 // Bun keeps a module mock for every later test file, so the real modules go back after this one.
 const real = {
-  '../agent/claude/sync/ibSync.js': { ...(await import('../agent/claude/sync/ibSync.js')) },
-  '../agent/claude/sync/marketSync.js': { ...(await import('../agent/claude/sync/marketSync.js')) },
+  '../../agent/claude/sync/ibSync.js': { ...(await import('../../agent/claude/sync/ibSync.js')) },
+  '../../agent/claude/sync/marketSync.js': { ...(await import('../../agent/claude/sync/marketSync.js')) },
   './finance.js': { ...(await import('./finance.js')) },
   './personal.js': { ...(await import('./personal.js')) },
   './market.js': { ...(await import('./market.js')) },
   './world.js': { ...(await import('./world.js')) },
-  '../agent/claude/sync/worldSync.js': { ...(await import('../agent/claude/sync/worldSync.js')) },
+  '../../agent/claude/sync/worldSync.js': { ...(await import('../../agent/claude/sync/worldSync.js')) },
 };
 afterAll(() => {
   for (const [name, mod] of Object.entries(real)) vi.mock(name, () => mod);
 });
-vi.mock('../agent/claude/sync/ibSync.js', () => ({
+vi.mock('../../agent/claude/sync/ibSync.js', () => ({
   syncIb: async () => {
     order.push('ib');
     if (ibFails) throw new Error('down');
   },
 }));
-vi.mock('../agent/claude/sync/marketSync.js', () => ({
+vi.mock('../../agent/claude/sync/marketSync.js', () => ({
   syncMarket: async () => {
     order.push('market');
   },
@@ -62,7 +62,7 @@ vi.mock('./world.js', () => ({
   instrumentView: async () => null,
   worldPayload: async () => null,
 }));
-vi.mock('../agent/claude/sync/worldSync.js', () => ({
+vi.mock('../../agent/claude/sync/worldSync.js', () => ({
   resolveUniverse: async () => {
     world.push('resolve');
   },

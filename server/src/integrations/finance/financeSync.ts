@@ -1,8 +1,8 @@
-import { syncIb } from '../agent/claude/sync/ibSync.js';
-import { backfill, refreshOptions, searchSymbols, syncMarket, syncQuotes } from '../agent/claude/sync/marketSync.js';
-import { backfillTick, openInstrument, resolveUniverse, syncRegion } from '../agent/claude/sync/worldSync.js';
-import { errText } from '../../../shared/util.js';
-import type { Account, Holding } from '../../../shared/finance/finance.js';
+import { syncIb } from '../../agent/claude/sync/ibSync.js';
+import { backfill, refreshOptions, searchSymbols, syncMarket, syncQuotes } from '../../agent/claude/sync/marketSync.js';
+import { backfillTick, openInstrument, resolveUniverse, syncRegion } from '../../agent/claude/sync/worldSync.js';
+import { errText } from '../../../../shared/util.js';
+import type { Account, Holding } from '../../../../shared/finance/finance.js';
 import {
   eurexOpen,
   optionMarket,
@@ -12,15 +12,15 @@ import {
   type MarketData,
   type OptionMarket,
   type WatchEntry,
-} from '../../../shared/finance/market.js';
-import { instrumentKey, REGIONS, regionDue, type Region, type WorldView } from '../../../shared/finance/world.js';
+} from '../../../../shared/finance/market.js';
+import { instrumentKey, REGIONS, regionDue, type Region, type WorldView } from '../../../../shared/finance/world.js';
 import { financeData, financeRemote, postMini, readMini } from './finance.js';
-import { BadRequest } from '../../../shared/node/http.js';
+import { BadRequest } from '../../../../shared/node/http.js';
 import { addUserSymbol, marketData, readHistory } from './market.js';
 import { snapshotNetWorth } from './personal.js';
 import { addOpened, instrumentView, keyForConid, worldData, worldPayload } from './world.js';
 
-export { refreshOptions, searchSymbols } from '../agent/claude/sync/marketSync.js';
+export { refreshOptions, searchSymbols } from '../../agent/claude/sync/marketSync.js';
 
 const GAP_MS = 10 * 60_000;
 const TICK_MS = 5 * 60_000;

@@ -7,7 +7,7 @@ import type { FinanceData, TxnType } from '../../../../shared/finance/finance.js
 
 let home: string;
 let financeTool: typeof import('./finance.js').financeTool;
-let readFinance: typeof import('../../integrations/finance.js').readFinance;
+let readFinance: typeof import('../../integrations/finance/finance.js').readFinance;
 
 const run = (args: Record<string, unknown>) => financeTool.handler(args as never, {} as never);
 
@@ -78,7 +78,7 @@ beforeAll(async () => {
   fs.mkdirSync(path.join(home, '.mekk', 'finance'), { recursive: true });
   fs.writeFileSync(path.join(home, '.mekk', 'finance', 'finance.json'), JSON.stringify(data));
   ({ financeTool } = await import('./finance.js'));
-  ({ readFinance } = await import('../../integrations/finance.js'));
+  ({ readFinance } = await import('../../integrations/finance/finance.js'));
 });
 
 afterAll(() => {

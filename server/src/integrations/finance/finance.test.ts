@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
-import { stubEnv, unstubAllEnvs } from '../../../testing.js';
+import { stubEnv, unstubAllEnvs } from '../../../../testing.js';
 
-const fx = JSON.parse(fs.readFileSync(new URL('../../../shared/fixtures/finance.json', import.meta.url), 'utf8'));
+const fx = JSON.parse(fs.readFileSync(new URL('../../../../shared/fixtures/finance.json', import.meta.url), 'utf8'));
 const statement = (name: string) => {
   const c = fx.parseActivityStatement.find((x: { name: string }) => x.name === name);
   return (c.bom ? '﻿' : '') + c.lines.join(c.crlf ? '\r\n' : '\n');

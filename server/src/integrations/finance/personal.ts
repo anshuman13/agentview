@@ -1,12 +1,12 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { jsonFile } from '../../../shared/node/json.js';
-import { BadRequest } from '../../../shared/node/http.js';
+import { jsonFile } from '../../../../shared/node/json.js';
+import { BadRequest } from '../../../../shared/node/http.js';
 import { financeData, financeDir, financeRemote, postMini, readMini } from './finance.js';
 import { pdfText } from './pdfText.js';
-import { summary } from '../../../shared/finance/finance.js';
-import { ymd } from '../../../shared/util.js';
+import { summary } from '../../../../shared/finance/finance.js';
+import { ymd } from '../../../../shared/util.js';
 import {
   addSnapshot,
   applyChange,
@@ -21,7 +21,7 @@ import {
   type Payslip,
   type PersonalChange,
   type PersonalData,
-} from '../../../shared/finance/personal.js';
+} from '../../../../shared/finance/personal.js';
 
 const store = jsonFile<PersonalData>(() => path.join(financeDir(), 'personal.json'), emptyPersonal());
 

@@ -20,7 +20,7 @@ let result: { subtype: string; result?: string } = { subtype: 'success', result:
 const real = {
   '@anthropic-ai/claude-agent-sdk': { ...(await import('@anthropic-ai/claude-agent-sdk')) },
   '../accounts.js': { ...(await import('../accounts.js')) },
-  '../../../integrations/finance.js': { ...(await import('../../../integrations/finance.js')) },
+  '../../../integrations/finance/finance.js': { ...(await import('../../../integrations/finance/finance.js')) },
 };
 afterAll(() => {
   for (const [name, mod] of Object.entries(real)) vi.mock(name, () => mod);
@@ -44,7 +44,7 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
 vi.mock('../accounts.js', () => ({ stopOnOverage: () => undefined }));
 const saved: unknown[] = [];
 const errors: { id: string; message: string }[] = [];
-vi.mock('../../../integrations/finance.js', () => ({
+vi.mock('../../../integrations/finance/finance.js', () => ({
   financeData: async () => ({ accounts: [{ id: 'U1234567' }], holdings: [], txns: [], snapshots: [] }),
   saveImports: async (imps: unknown[]) => {
     saved.push(...imps);

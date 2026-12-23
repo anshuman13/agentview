@@ -1,9 +1,9 @@
 import path from 'node:path';
 import { rm } from 'node:fs/promises';
-import { jsonFile, readJson, writeJson } from '../../../shared/node/json.js';
-import { BadRequest, NotFound } from '../../../shared/node/http.js';
-import type { Holding } from '../../../shared/finance/finance.js';
-import { ymd } from '../../../shared/util.js';
+import { jsonFile, readJson, writeJson } from '../../../../shared/node/json.js';
+import { BadRequest, NotFound } from '../../../../shared/node/http.js';
+import type { Holding } from '../../../../shared/finance/finance.js';
+import { ymd } from '../../../../shared/util.js';
 import { financeDir, financeRemote, readMini } from './finance.js';
 import {
   emptyMarket,
@@ -15,7 +15,7 @@ import {
   type ParsedCalls,
   type Quote,
   type WatchEntry,
-} from '../../../shared/finance/market.js';
+} from '../../../../shared/finance/market.js';
 
 const store = jsonFile<MarketData | null>(() => path.join(financeDir(), 'market.json'), null);
 

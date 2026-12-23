@@ -5,7 +5,7 @@ import {
   forwardFinance,
   importFile,
   uploadStatement,
-} from '../integrations/finance.js';
+} from '../integrations/finance/finance.js';
 import {
   addSymbol,
   loadingHistory,
@@ -15,10 +15,10 @@ import {
   startSync,
   syncing,
   syncMarkets,
-} from '../integrations/financeSync.js';
-import { changePersonal, importPayslips, investmentsNok, personalData } from '../integrations/personal.js';
-import { marketView, removeFromWatchlist } from '../integrations/market.js';
-import { instrumentView, openedList, stockFor, worldPayload } from '../integrations/world.js';
+} from '../integrations/finance/financeSync.js';
+import { changePersonal, importPayslips, investmentsNok, personalData } from '../integrations/finance/personal.js';
+import { marketView, removeFromWatchlist } from '../integrations/finance/market.js';
+import { instrumentView, openedList, stockFor, worldPayload } from '../integrations/finance/world.js';
 import { BadRequest } from '../../../shared/node/http.js';
 import { z } from 'zod';
 import type { PersonalChange } from '../../../shared/finance/personal.js';

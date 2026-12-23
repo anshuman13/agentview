@@ -108,14 +108,14 @@ vi.mock('./ibQuery.js', () => ({
 
 let home: string;
 let sync: typeof import('./marketSync.js');
-let market: typeof import('../../../integrations/market.js');
+let market: typeof import('../../../integrations/finance/market.js');
 const NOW = new Date(2026, 10, 28, 23).getTime();
 
 beforeAll(async () => {
   home = fs.mkdtempSync(path.join(os.tmpdir(), 'market-sync-'));
   stubEnv('HOME', home);
   sync = await import('./marketSync.js');
-  market = await import('../../../integrations/market.js');
+  market = await import('../../../integrations/finance/market.js');
 });
 
 afterAll(() => {

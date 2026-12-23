@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
-import { stubEnv, unstubAllEnvs } from '../../../testing.js';
-import { NO_PRICES, WORLD_UNIVERSE, type WorldQuote } from '../../../shared/finance/world.js';
+import { stubEnv, unstubAllEnvs } from '../../../../testing.js';
+import { NO_PRICES, WORLD_UNIVERSE, type WorldQuote } from '../../../../shared/finance/world.js';
 
 let home: string;
 let world: typeof import('./world.js');

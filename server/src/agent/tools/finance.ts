@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { readFinance, writeFinance } from '../../integrations/finance.js';
-import { addPayslips, readPersonal, writePersonal } from '../../integrations/personal.js';
-import { openNow, readInstrument, readSearch, readWorld } from '../../integrations/financeSync.js';
-import { readMarket, readStock } from '../../integrations/market.js';
+import { readFinance, writeFinance } from '../../integrations/finance/finance.js';
+import { addPayslips, readPersonal, writePersonal } from '../../integrations/finance/personal.js';
+import { openNow, readInstrument, readSearch, readWorld } from '../../integrations/finance/financeSync.js';
+import { readMarket, readStock } from '../../integrations/finance/market.js';
 import {
   historyText,
   keyNumbers,

@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
-import { stubEnv, unstubAllEnvs } from '../../../testing.js';
-import type { ParsedCalls } from '../../../shared/finance/market.js';
-import type { Holding } from '../../../shared/finance/finance.js';
+import { stubEnv, unstubAllEnvs } from '../../../../testing.js';
+import type { ParsedCalls } from '../../../../shared/finance/market.js';
+import type { Holding } from '../../../../shared/finance/finance.js';
 
 let home: string;
 let market: typeof import('./market.js');

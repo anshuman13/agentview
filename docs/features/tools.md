@@ -189,7 +189,7 @@ Chats read the data with `mcp__agentview__finance` (`summary`, `holdings`, `tran
 Everything is stored on the mini in `~/.mekk/finance` and goes into its backups. On a Mac without Mordin the server
 forwards `/api/finance*` and the tool's calls to the mini (Mordin's host on :7777, or `financeUrl` in settings.json), and
 the page shows "Mini not reachable" when it cannot. Routes are in `server/src/http/financeRoutes.ts`, stores in
-`server/src/integrations/`, shared logic in `shared/finance/` with `finance.json`, `market.json`, `world.json`,
+`server/src/integrations/finance/`, shared logic in `shared/finance/` with `finance.json`, `market.json`, `world.json`,
 `money.json` and `personal.json` in `shared/fixtures`. Tests, fixtures and the stub hold made-up values only. Charts follow
 the Charts section of the [design system](../design-system.md).
 

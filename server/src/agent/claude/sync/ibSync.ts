@@ -1,5 +1,5 @@
 import { runIbQuery, TIMING, type Timing } from './ibQuery.js';
-import { financeData, recordSyncError, saveImports } from '../../../integrations/finance.js';
+import { financeData, recordSyncError, saveImports } from '../../../integrations/finance/finance.js';
 import { IB_READ_TOOLS, IB_SYNC_PROMPT, ibToolLists, parseIbSync } from '../../../../../shared/finance/finance.js';
 import { errText, ymd } from '../../../../../shared/util.js';
 

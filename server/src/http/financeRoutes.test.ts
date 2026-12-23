@@ -43,7 +43,7 @@ vi.mock('../agent/claude/sync/marketSync.js', () => ({
 let opened: () => void = () => undefined;
 const openInstrument = vi.fn(async (c: { symbol: string; exchange: string }) => {
   await new Promise<void>((r) => (opened = r));
-  const { saveBackfill } = await import('../integrations/world.js');
+  const { saveBackfill } = await import('../integrations/finance/world.js');
   await saveBackfill(`${c.symbol}.${c.exchange}`, [
     { day: '2026-11-26', close: 300 },
     { day: '2026-11-27', close: 301 },

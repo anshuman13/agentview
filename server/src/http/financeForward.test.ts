@@ -9,7 +9,7 @@ let home: string;
 let mini: ReturnType<typeof Bun.serve>;
 const seen: { method: string; path: string; type: string | null; body: string }[] = [];
 let financeRoutes: typeof import('./financeRoutes.js').financeRoutes;
-let financeRemote: typeof import('../integrations/finance.js').financeRemote;
+let financeRemote: typeof import('../integrations/finance/finance.js').financeRemote;
 
 async function call(base: string, method: string, p: string, body?: string) {
   const url = new URL(p, 'http://x');
@@ -41,7 +41,7 @@ beforeAll(async () => {
     },
   });
   ({ financeRoutes } = await import('./financeRoutes.js'));
-  ({ financeRemote } = await import('../integrations/finance.js'));
+  ({ financeRemote } = await import('../integrations/finance/finance.js'));
 });
 
 afterAll(() => {

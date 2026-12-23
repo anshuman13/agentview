@@ -17,7 +17,7 @@ import { phoneApp } from './integrations/apkBuild.js';
 import { apkShare } from './integrations/apkShare.js';
 import { phoneInstaller } from './integrations/phoneInstall.js';
 import { startSelfUpdate } from './integrations/selfUpdate.js';
-import { startFinanceSync } from './integrations/financeSync.js';
+import { startFinanceSync } from './integrations/finance/financeSync.js';
 import { startSampler } from './usage/sampler.js';
 import { peerMacs } from './http/macs.js';
 import type { AttentionItem, ClientMessage, ServerMessage } from '../../shared/protocol.js';

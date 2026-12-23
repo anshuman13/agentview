@@ -1,9 +1,9 @@
 import path from 'node:path';
-import { jsonFile } from '../../../shared/node/json.js';
-import { NotFound } from '../../../shared/node/http.js';
+import { jsonFile } from '../../../../shared/node/json.js';
+import { NotFound } from '../../../../shared/node/http.js';
 import { financeDir } from './finance.js';
 import { readHistory, saveBars, stockView } from './market.js';
-import { zoneTime, type Bar, type Quote, type WatchEntry } from '../../../shared/finance/market.js';
+import { zoneTime, type Bar, type Quote, type WatchEntry } from '../../../../shared/finance/market.js';
 import {
   NO_CONTRACT,
   NO_PRICES,
@@ -17,7 +17,7 @@ import {
   type Resolved,
   type WorldQuote,
   type WorldState,
-} from '../../../shared/finance/world.js';
+} from '../../../../shared/finance/world.js';
 
 // world.json: the shared WorldState plus the store's bookkeeping: when each key was resolved, how many syncs in a row
 // gave it no price, and the last error outside a region sync (resolve, backfill, open).

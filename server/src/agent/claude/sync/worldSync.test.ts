@@ -105,8 +105,8 @@ vi.mock('./ibQuery.js', () => ({
 
 let home: string;
 let sync: typeof import('./worldSync.js');
-let world: typeof import('../../../integrations/world.js');
-let market: typeof import('../../../integrations/market.js');
+let world: typeof import('../../../integrations/finance/world.js');
+let market: typeof import('../../../integrations/finance/market.js');
 // Monday 30 Nov 2026, 17:00 UTC: 18:00 in Frankfurt, past the Europe sync time.
 const NOW = Date.UTC(2026, 10, 30, 17);
 const EUROPE = REGIONS.find((r) => r.id === 'europe')!;
@@ -115,8 +115,8 @@ beforeAll(async () => {
   home = fs.mkdtempSync(path.join(os.tmpdir(), 'world-sync-'));
   stubEnv('HOME', home);
   sync = await import('./worldSync.js');
-  world = await import('../../../integrations/world.js');
-  market = await import('../../../integrations/market.js');
+  world = await import('../../../integrations/finance/world.js');
+  market = await import('../../../integrations/finance/market.js');
 });
 
 afterAll(() => {

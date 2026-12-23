@@ -1,11 +1,11 @@
 import os from 'node:os';
 import path from 'node:path';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
-import { jsonFile } from '../../../shared/node/json.js';
-import { BadRequest, readBytes, type Body } from '../../../shared/node/http.js';
-import { loadSettings } from '../settings.js';
-import { errText, ymd } from '../../../shared/util.js';
-import { hubBase } from './assistant.js';
+import { jsonFile } from '../../../../shared/node/json.js';
+import { BadRequest, readBytes, type Body } from '../../../../shared/node/http.js';
+import { loadSettings } from '../../settings.js';
+import { errText, ymd } from '../../../../shared/util.js';
+import { hubBase } from '../assistant.js';
 import {
   cleanRows,
   emptyFinance,
@@ -15,7 +15,7 @@ import {
   type FinanceData,
   type FinanceImport,
   type RowKind,
-} from '../../../shared/finance/finance.js';
+} from '../../../../shared/finance/finance.js';
 
 // Read per call, not at import, so a test that stubs HOME after another file loaded this one still gets its own dir.
 export const financeDir = () => path.join(os.homedir(), '.mekk', 'finance');

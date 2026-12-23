@@ -68,7 +68,7 @@
  "suspicious/noConsole server/src/host/watchFiles.ts": 1,
  "suspicious/noConsole server/src/http/openRoutes.ts": 1,
  "suspicious/noConsole server/src/index.ts": 6,
- "suspicious/noConsole server/src/integrations/financeSync.ts": 4,
+ "suspicious/noConsole server/src/integrations/finance/financeSync.ts": 4,
  "suspicious/noConsole server/src/integrations/mcpClient.ts": 1,
  "suspicious/noConsole server/src/settings.ts": 1,
  "suspicious/noConsole server/src/socket.ts": 1,
