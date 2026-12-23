@@ -5,9 +5,9 @@ import { randomUUID } from 'node:crypto';
 import { cpSync, mkdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { DesignActs } from '../../server/src/session/build/design/designActs';
-import { CompareStep } from '../../server/src/session/build/design/compare';
-import { DesignStep } from '../../server/src/session/build/design/design';
+import { DesignActs } from '../../server/src/session/build/loop/designActs';
+import { CompareStep } from '../../server/src/session/build/loop/compare';
+import { DesignStep } from '../../server/src/session/build/loop/design';
 import { STOPPED_BY_YOU, Runs } from '../../server/src/session/build/runs';
 import type { AgentSession } from '../../server/src/session/session';
 import { designRoutes } from '../../server/src/http/designRoutes';
@@ -15,7 +15,6 @@ import type { RouteDeps } from '../../server/src/http/routeTypes';
 import { APPROVE, FAILED, PAUSED_BY_YOU } from '../../shared/build/build';
 import {
   CHOOSE_PATH,
-  COMPARING,
   LOOK_AT_BUILT,
   LOOK_AT_DESIGN,
   type DesignNote,
@@ -26,6 +25,7 @@ import {
   screensPath,
   versionPath,
 } from '../../shared/build/design';
+import { COMPARING } from '../../server/src/session/build/loop/designBriefs';
 import { addTasks, specTasks } from '../../shared/build/specTasks';
 import type { ChatEvent, ChatRun, DesignAct } from '../../shared/protocol';
 import { errText } from '../../shared/util';

@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { AgentEvent, ChatEvent, ChatRun } from '../../../../shared/protocol.js';
-import { hasEnded, helperTask } from '../../../../shared/build/flow.js';
-import { boxes } from '../../../../shared/build/specTasks.js';
-import { EDIT_TOOLS } from '../../agent/steps.js';
-import type { AgentSession } from '../session.js';
+import type { AgentEvent, ChatEvent, ChatRun } from '../../../../../shared/protocol.js';
+import { hasEnded, helperTask } from '../../../../../shared/build/flow.js';
+import { boxes } from '../../../../../shared/build/specTasks.js';
+import { EDIT_TOOLS } from '../../../agent/steps.js';
+import type { AgentSession } from '../../session.js';
 
 type ToolUse = Extract<ChatEvent, { kind: 'tool_use' }>;
 

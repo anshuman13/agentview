@@ -2,7 +2,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { notesPath } from '../../../../../shared/build/build.js';
 import { APP_VIEW, DIFFERENCE_RULE, designDir, versionFile } from '../../../../../shared/build/design.js';
-import { REVIEW_RULE } from '../../../../../shared/build/recap.js';
+import { REVIEW_RULE } from '../fixes.js';
 import { onDisk } from '../../../workspace/mekk.js';
 import { specFile, TAKE_PICTURES } from './brief.js';
 import { factsOf, leftTasks } from './result.js';

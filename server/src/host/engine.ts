@@ -21,7 +21,7 @@ import { SessionLost } from '../session/build/engine/taskAgent.js';
 import { isOver } from '../session/build/engine/view.js';
 import { readState } from '../session/build/design/designFiles.js';
 import type { EngineScreen } from '../session/build/engine/types.js';
-import { headOf } from '../session/build/proof.js';
+import { headOf } from '../session/build/commits.js';
 import { AgentSession } from '../session/session.js';
 import { loadSettings } from '../settings.js';
 import { latestSample, samplesSince } from '../usage/store.js';

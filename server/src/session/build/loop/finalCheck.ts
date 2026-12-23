@@ -1,6 +1,6 @@
-import type { ChatEvent, FinalCheck } from '../../../../shared/protocol.js';
-import { readFindings, readScreens } from '../../../../shared/build/recap.js';
-import type { AgentSession } from '../session.js';
+import type { ChatEvent, FinalCheck } from '../../../../../shared/protocol.js';
+import { readFindings, readScreens } from './recap.js';
+import type { AgentSession } from '../../session.js';
 
 // Reads the final check of a build from what the chat recorded, not from what the agent says about it.
 

@@ -42,7 +42,7 @@ import { SPEC_REVIEW_COMMAND, SPEC_START, specReviewPrompt } from '../../../shar
 import { promptOnDisk } from '../workspace/mekk.js';
 import { PlanActs } from './build/plan/planActs.js';
 import { RunLinks } from './build/runLinks.js';
-import { BuildLoop } from './build/build.js';
+import { BuildLoop } from './build/loop/build.js';
 import { SESSION_COMMANDS, sessionCommands, withSessionCommands } from './commands.js';
 import { Runs } from './build/runs.js';
 import { SessionSettings } from './settings.js';

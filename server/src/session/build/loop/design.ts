@@ -1,16 +1,12 @@
+import { CHECK_YOURSELF, designPath, drawBrief, parseScreens, screensSlug } from './designBriefs.js';
 import {
-  CHECK_YOURSELF,
   designDir,
   designMeta,
-  designPath,
-  drawBrief,
-  parseScreens,
-  screensSlug,
   type DesignPath,
   type DesignScreen,
   type ScreenList,
 } from '../../../../../shared/build/design.js';
-import { buildSpecPrompt, buildStartPrompt, designedSpecPrompt } from '../../../../../shared/build/build.js';
+import { buildSpecPrompt, buildStartPrompt, designedSpecPrompt } from './briefs.js';
 import { specDesign, specScreens } from '../../../../../shared/build/specTasks.js';
 import type { ChatRun, DesignAct } from '../../../../../shared/protocol.js';
 import { plural } from '../../../../../shared/util.js';
@@ -29,7 +25,7 @@ import {
   versionFiles,
   writeState,
   type SavedDesign,
-} from './designFiles.js';
+} from '../design/designFiles.js';
 
 // The design step of a build: the list of screens, the versions of each, your notes and approvals. BuildLoop runs the
 // turns and asks here what the next one is. Files are read at once, without a wait: a message queued behind a turn

@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { ChatRun } from '../../../../../shared/protocol.js';
 import { parseBuild } from '../../../../../shared/build/build.js';
 import { stubQuery, type Script } from '../../../../../scripts/stub/claude.js';
-import { designFile, designView } from './designFiles.js';
+import { designFile, designView } from '../design/designFiles.js';
 
 // Builds on the scripted Claude: the server's real chat, driver and build loop, without the tasks.
 const scripts = new Map<string, Script>();

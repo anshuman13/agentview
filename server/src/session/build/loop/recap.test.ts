@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test';
-import { ALL_DONE } from './build';
-import { endLine, readFindings, readScreens, recapText, withFixes, type RunEnd } from './recap';
-import { addTasks, finalCheck } from './specTasks';
+import { ALL_DONE } from './briefs.js';
+import { endLine, readFindings, readScreens, recapText, type RunEnd } from './recap.js';
+import { withFixes } from '../fixes.js';
+import { addTasks, finalCheck } from '../../../../../shared/build/specTasks.js';
 
 const spec = `Goal: x
 Final check: \`bun run check\`

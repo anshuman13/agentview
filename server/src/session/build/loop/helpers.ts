@@ -1,7 +1,7 @@
-import type { AgentEvent } from '../../../../shared/protocol.js';
-import { helperEnded } from '../../../../shared/build/build.js';
-import { plural } from '../../../../shared/util.js';
-import type { AgentSession } from '../session.js';
+import type { AgentEvent } from '../../../../../shared/protocol.js';
+import { helperEnded } from './briefs.js';
+import { plural } from '../../../../../shared/util.js';
+import type { AgentSession } from '../../session.js';
 
 // Claude starts a turn by itself when a helper ends. When none has started after this long, the server sends one.
 const WAKE_MS = 5000;

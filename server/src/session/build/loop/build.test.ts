@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test, vi } from 'bun:test';
-import type { ChatRun } from '../../../../shared/protocol.js';
+import type { ChatRun } from '../../../../../shared/protocol.js';
 import { BuildLoop } from './build.js';
-import type { AgentSession } from '../session.js';
-import { claudeSession } from '../../agent/claude/testSession.js';
+import type { AgentSession } from '../../session.js';
+import { claudeSession } from '../../../agent/claude/testSession.js';
 
 const T0 = new Date('2026-11-28T02:00:00').getTime();
 const RESET = T0 + 30 * 60_000;

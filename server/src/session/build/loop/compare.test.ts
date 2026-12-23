@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { ChatRun } from '../../../../../shared/protocol.js';
 import { parseBuild } from '../../../../../shared/build/build.js';
 import { stubQuery, type Script } from '../../../../../scripts/stub/claude.js';
-import { designFile, designView } from './designFiles.js';
+import { designFile, designView } from '../design/designFiles.js';
 
 // Whole builds on the scripted Claude, from the request to the recap.
 const scripts = new Map<string, Script>();

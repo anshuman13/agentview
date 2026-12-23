@@ -1,5 +1,5 @@
 import { STEP_FROM } from '../../../../../shared/build/build.js';
-import { withFixes } from '../../../../../shared/build/recap.js';
+import { withFixes } from '../fixes.js';
 import type { ComparedScreen } from '../../../../../shared/build/design.js';
 import type { StepKind } from '../../../../../shared/protocol.js';
 import { plural } from '../../../../../shared/util.js';

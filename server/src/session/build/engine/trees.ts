@@ -6,7 +6,7 @@ import { log } from '../../../log.js';
 import { mainCheckout, safeGit } from '../../../workspace/git.js';
 import { readyTree } from '../../../workspace/readyTree.js';
 import { addTaskTree, taskTree, type TaskTree } from '../../../workspace/worktrees.js';
-import { since } from '../proof.js';
+import { since } from '../commits.js';
 import { commitOf, contains } from './merge.js';
 import type { EngineBuild } from './runner.js';
 

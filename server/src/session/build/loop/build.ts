@@ -7,49 +7,44 @@ import {
   BLOCKED,
   BUILD_CAP_PCT,
   BUILD_USAGE,
-  CHECKING,
   FAILED,
-  MAX_SENDS,
   PAUSED_BY_YOU,
   REPEATED,
   STALLED,
-  UNANSWERED,
   UNANSWERED_MINUTES,
   RETRYING,
   RETRY_MINUTES,
   WAITING_RESET,
   buildHelpers,
-  helperLimit,
   burnRate,
-  continueBrief,
   endsByItself,
   hhmm,
-  moreBrief,
-  nextStep,
   notesPath,
-  proofBrief,
-  taskBrief,
   untilAt,
   type BuildArgs,
-  type BuildStep,
   type BuildUsage,
   type PauseRequest,
   type RetryWhy,
-} from '../../../../shared/build/build.js';
+} from '../../../../../shared/build/build.js';
 import {
-  CHOOSE_PATH,
-  COMPARING,
-  LOOK_AT_BUILT,
-  LOOK_AT_DESIGN,
-  NO_DESIGN,
-  recompareBrief,
-  relistBrief,
-  type DesignPath,
-} from '../../../../shared/build/design.js';
-import { checkBrief, endLine, recapBrief, withFixes } from '../../../../shared/build/recap.js';
-import { buildFlow } from '../../../../shared/build/flow.js';
-import type { ChatRun, LiveAgent, PendingRequest, RoundOutcome } from '../../../../shared/protocol.js';
-import { limitLabel } from '../../../../shared/workspace/providers.js';
+  CHECKING,
+  MAX_SENDS,
+  UNANSWERED,
+  helperLimit,
+  continueBrief,
+  moreBrief,
+  nextStep,
+  proofBrief,
+  taskBrief,
+  type BuildStep,
+} from './briefs.js';
+import { CHOOSE_PATH, LOOK_AT_BUILT, LOOK_AT_DESIGN, type DesignPath } from '../../../../../shared/build/design.js';
+import { COMPARING, NO_DESIGN, recompareBrief, relistBrief } from './designBriefs.js';
+import { checkBrief, endLine, recapBrief } from './recap.js';
+import { withFixes } from '../fixes.js';
+import { buildFlow } from '../../../../../shared/build/flow.js';
+import type { ChatRun, LiveAgent, PendingRequest, RoundOutcome } from '../../../../../shared/protocol.js';
+import { limitLabel } from '../../../../../shared/workspace/providers.js';
 import {
   SPEC_DIRS,
   addTasks,
@@ -57,23 +52,30 @@ import {
   skipFirstTask,
   specTasks,
   withDesign,
-} from '../../../../shared/build/specTasks.js';
-import { onDisk } from '../../workspace/mekk.js';
-import { linkedParts, openTasks, taskPart } from '../../../../shared/build/taskPart.js';
-import { plural } from '../../../../shared/util.js';
-import { log } from '../../log.js';
-import { samplesSince } from '../../usage/store.js';
-import { after } from '../wakeups.js';
-import { ROUND_INSTRUCTION, STOPPED_BY_YOU, firstSentence } from './runs.js';
-import { answered, prove, startWork, uncommitted, unproven } from './proof.js';
+} from '../../../../../shared/build/specTasks.js';
+import { onDisk } from '../../../workspace/mekk.js';
+import { linkedParts, openTasks, taskPart } from '../../../../../shared/build/taskPart.js';
+import { plural } from '../../../../../shared/util.js';
+import { log } from '../../../log.js';
+import { samplesSince } from '../../../usage/store.js';
+import { after } from '../../wakeups.js';
+import { ROUND_INSTRUCTION, STOPPED_BY_YOU, firstSentence } from '../runs.js';
+import { answered, prove, startWork, unproven } from './proof.js';
+import { uncommitted } from '../commits.js';
 import { readCheck } from './finalCheck.js';
 import { tidyHelpers } from './tidy.js';
 import { BuildHelpers } from './helpers.js';
 import { TaskSteps } from './taskSteps.js';
-import { CompareStep } from './design/compare.js';
-import { DesignStep } from './design/design.js';
-import { DesignActs } from './design/designActs.js';
-import type { AgentSession } from '../session.js';
+import { CompareStep } from './compare.js';
+import { DesignStep } from './design.js';
+import { DesignActs } from './designActs.js';
+import type { AgentSession } from '../../session.js';
+
+// The old build loop, for Codex and OpenRouter chats and for Claude builds from before the engine that are still open. This
+// folder goes once those two providers run their builds on ../engine, and with it: the start_build and approve_build tools
+// (agent/tools/build.ts), startBuildIn, buildApart, buildChat and approveBuilds (host/chats.ts), the `lean` option of
+// Claude (agent/claude/options.ts), what only Compare and the design step use in ../design/designFiles.ts, and
+// scripts/stub/buildRun.ts. The ended builds and their views in both apps stay.
 
 // A spec run in one chat: each task in a fresh context (/clear, then a brief), until the list is done, the stop time, or the usage cap.
 // A build starts no new task at this much of the 5-hour window.

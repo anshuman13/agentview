@@ -3,7 +3,7 @@ import { STEP_FROM } from '../../../../../shared/build/build.js';
 import { finalCheck } from '../../../../../shared/build/specTasks.js';
 import { errText } from '../../../../../shared/util.js';
 import { log } from '../../../log.js';
-import { headOf, uncommitted } from '../proof.js';
+import { headOf, uncommitted } from '../commits.js';
 import { specFile } from './brief.js';
 import { runCheck } from './check.js';
 import { branchOf, commitOf, contains, inTheWay, makeMerge, moveTo, Rewritten, takeOut, type Merged } from './merge.js';

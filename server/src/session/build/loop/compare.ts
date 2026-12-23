@@ -3,16 +3,14 @@ import { BUILD_CAP_PCT } from '../../../../../shared/build/build.js';
 import {
   DESIGN_THEMES,
   builtFile,
-  compareBrief,
   designDir,
-  parseCompare,
   sentBackTask,
   type ComparedScreen,
-  type CompareScreen,
   type DesignScreen,
   type DesignState,
 } from '../../../../../shared/build/design.js';
-import type { FoundScreen } from '../../../../../shared/build/recap.js';
+import { compareBrief, parseCompare, type CompareScreen } from './designBriefs.js';
+import type { FoundScreen } from './recap.js';
 import { specScreens } from '../../../../../shared/build/specTasks.js';
 import { onDisk } from '../../../workspace/mekk.js';
 import type { ChatRun } from '../../../../../shared/protocol.js';
@@ -27,7 +25,7 @@ import {
   takeBuilt,
   type SavedCompare,
   type SavedDesign,
-} from './designFiles.js';
+} from '../design/designFiles.js';
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 

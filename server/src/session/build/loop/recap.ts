@@ -1,21 +1,17 @@
-import type { ChatRun, FinalCheck } from '../protocol.js';
-import { clock } from '../util.js';
-import { ALL_DONE, notesPath } from './build.js';
-import { boxes, finalCheck, setAside, specTasks } from './specTasks.js';
+import type { ChatRun, FinalCheck } from '../../../../../shared/protocol.js';
+import { REVIEW_RULE } from '../fixes.js';
+import { clock } from '../../../../../shared/util.js';
+import { ALL_DONE } from './briefs.js';
+import { notesPath } from '../../../../../shared/build/build.js';
+import { boxes, finalCheck, setAside, specTasks } from '../../../../../shared/build/specTasks.js';
 
 // The end of a build: one turn that checks and reviews, then a recap whose parts the server fills in.
 
-export const MAX_FIXES = 3;
 const MAX_TEXT = 160;
 const FINDING = /^\W*Finding \((serious|minor)\)\W*:\W*(.+)$/gim;
 // "Screen (new): Archive": a screen the diff adds or lays out anew.
 const SCREEN = /^\W*Screen \((new|layout)\)\W*:\W*(.+?)[\s.`*]*$/gim;
-const FIX = 'Fix from the final check:';
-
 const short = (text: string) => (text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT - 1).trimEnd()}…` : text);
-
-export const REVIEW_RULE =
-  'Commits that belong to other work are not yours to review. Look for bugs, security problems, missed edge cases, broken existing behaviour and requirements that are not met. Skip style and naming, check each problem against the code, and drop what you cannot confirm.';
 
 // screens: the names of the build's list, for a build that ends with Compare.
 export function checkBrief(
@@ -51,22 +47,6 @@ export const readScreens = (texts: string[]): FoundScreen[] =>
     name: name.replace(/[,`*\s]+/g, ' ').trim(),
     change: change.toLowerCase() === 'new' ? 'new' : 'layout',
   }));
-
-// The tasks a check asks for: the failed command first, then the serious findings, at most MAX_FIXES.
-export function withFixes(
-  result: FinalCheck['result'],
-  findings: FinalCheck['findings'],
-  command = '',
-): { check: FinalCheck; tasks: string[] } {
-  const tasks = result === 'failed' ? [`${FIX} \`${command}\` fails`] : [];
-  const kept = findings.map((f) => {
-    if (!f.serious || tasks.length >= MAX_FIXES) return f;
-    const task = `${FIX} ${f.text}`;
-    tasks.push(task);
-    return { ...f, task };
-  });
-  return { check: { result, findings: kept, fixes: tasks.length }, tasks };
-}
 
 export type RunEnd = Pick<ChatRun, 'proofs' | 'unanswered' | 'check' | 'startedAt'> & {
   why: string;
