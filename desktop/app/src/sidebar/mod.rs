@@ -978,9 +978,10 @@ impl Sidebar {
             return row.into_any_element();
         }
         row.on_click(cx.listener(move |s, _, window, cx| {
+            // As Enter on the row, so the chat takes the keys.
             s.focus.focus(window, cx);
             s.cursor = Some(id.clone());
-            s.open_saved(&id, cx);
+            window.dispatch_action(Box::new(OpenSelected), cx);
         }))
         .context_menu(menu.build(cx.entity()))
         .into_any_element()
