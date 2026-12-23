@@ -297,7 +297,7 @@ Colours are Material 3 roles. `shared/design/colours.json` sets each value for b
 | onSurfaceVariant | `fgMuted`, `metaFg` | secondary text |
 | outline | `fgFaint` / `borderStrong` | icons, disabled, check rings; never text |
 | outlineVariant | `border` / `borderCard` | hairlines |
-| primary | `accent`, `accentText`, `link` | links, the open tab, the picked day |
+| primary | `accent`, `accentText`, `link` | links in running text, the cursor |
 | primary fill | `primary` | primary button, switches that are on, ticked checkbox, meters |
 | onPrimary | `onPrimary` | text on the fill and on `accent` |
 | primaryContainer | `primaryContainer` | the current search match |
@@ -340,16 +340,16 @@ Rules:
 
 ### Interaction
 - Every clickable has the default Material ripple (`indication = null` only on a scrim); IconBtn's is circular.
-- A row with a More menu shows the kebab, and long press opens the same menu with a long-press haptic. Long press is never the only route.
-- Exception: a Board card's long press picks it up to drag, with the long-press haptic, instead of opening its menu. The kebab opens the menu, and Move to in it does what the drag does, so the drag is never the only route. Cards have no swipe actions, because a swipe scrolls the columns.
+- An `ItemRow` has no kebab: a long press opens its menu with a long-press haptic, and the item's own page has the same actions. A ListRow with a More menu shows the kebab, and long press opens the same menu.
+- Exception: a Board card's long press picks it up to drag, with the long-press haptic, instead of opening a menu. Its sheet picks the column, which does what the drag does, so the drag is never the only route. Cards have no swipe actions, because a swipe scrolls the columns.
 - A swipe action (`SwipeRow`: start-to-end done or pin, end-to-start snooze or archive) also sits in the menu and shows a 5 s Undo snack.
-- Menus over 5 items, forms and pickers open in `Sheet`.
+- Menus have at most six entries; forms and pickers open in `Sheet`.
 - Back is system predictive back (`enableOnBackInvokedCallback` is on). `BackHandler` is only for in-screen state; there is no in-app edge swipe and no swipe between tabs. A sideways swipe on the chat title (`titleSwipe`, 48dp) goes to the next or previous open chat; the Chats sheet and TalkBack actions do the same.
 - Hide on scroll and the FAB follow the navigation spec.
 
 ### Structure
 Screen frames and gestures in `ui/Structure.kt`, so features never import material3 for them:
-- `AppScaffold(toast, bottomBar)` is the app frame with the Toast host; `NavRail(RailItem)` is the rail from 840dp; `BadgedIcon` puts a count on a nav icon.
+- `AppScaffold(toast, bottomBar)` is the app frame with the Toast host; `NavRail(RailItem)` is the rail from 600dp; `BadgedIcon` puts a count on a nav icon.
 - `SwipeRow(onStart, onEnd, background(SwipeSide))` is the swipe action above; `DragSwipeRow(onRelease(dx), background(side, dx))` is the free drag under it, which decides on release.
 - `SideDrawer`, `rememberSideDrawer` and `openWithMotion` are the Codex Lists drawer: a sheet at most `Tokens.sidebarW` wide, opened under `DrawerMotion`.
 - `PullToRefresh`, `Divider` (hairline `border`, only between rows of a group), `ContentColor` and `currentContentColor` complete it. Text styles go through `ui.Text` overrides and `SlotText`, never material3 `Text`.
@@ -415,6 +415,8 @@ never import material3.
 
 **Overlays**
 - `Menu`, `MenuItem`, `MenuSeparator`, `MenuLabel`: a menu, its items, and a muted heading or fact line in it
+- `MenuEntries(entries, dismiss)`: a menu from a list of `MenuEntry`, the most used first. Six show at most, the rest is
+  behind More, and what deletes is last after a line
 - `Sheet`: a bottom sheet for forms, pickers and menus over 5 items
 - `FormSheet`: a full-height form with Close, one button fixed above the keyboard that is outlined until the form is
   ready, and "Discard changes?"
@@ -451,7 +453,7 @@ never import material3.
 - `Axis`, `Legend`, `ChartTooltip`, `ChartEmpty`, `ChartLoading`, `Swatch`: the parts every chart uses
 
 ### Worked example: Wiki page
-The Wiki page keeps 16dp side margins and 16dp above the title. In the hero, title, meta line and summary are 8dp apart. Claim rows clamp to 3 lines and a tap expands the row in place. The index shows one ListRow "N claims to review" with a Chevron that opens Review claims. Older becomes a collapsible SectionHeader "Not used in chats" (chevron, 48dp, no Show/Hide button and no hint sentence).
+The Wiki page has its title in the header, then its meta line and summary, 8dp apart. Claim rows clamp to 3 lines and a tap expands the row in place. The index shows one ListRow "N claims to review" with a Chevron that opens Review claims. Older becomes a collapsible SectionHeader "Not used in chats" (chevron, 48dp, no Show/Hide button and no hint sentence).
 
 ## Enforcement
 

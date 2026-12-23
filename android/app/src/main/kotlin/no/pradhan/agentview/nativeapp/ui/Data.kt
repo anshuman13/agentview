@@ -83,7 +83,7 @@ private fun OneTab(t: TabItem, on: Boolean, plain: Boolean, onClick: () -> Unit)
 @Composable
 private fun TabLine(on: Boolean) = Box(
     Modifier.fillMaxWidth().height(Tokens.strokeBold).clip(CircleShape)
-        .background(if (on) av.accent else av.bg.copy(alpha = 0f))
+        .background(if (on) av.fg else av.bg.copy(alpha = 0f))
 )
 
 enum class ColumnAlign { Start, End, Center }

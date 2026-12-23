@@ -385,6 +385,40 @@ fun MenuItem(
     )
 }
 
+// One entry of a menu that is made as a list. stays keeps the menu open, for an entry that shows others in its place.
+class MenuEntry(
+    val text: String,
+    val icon: String,
+    val danger: Boolean = false,
+    val enabled: Boolean = true,
+    val value: String = "",
+    val stays: Boolean = false,
+    val run: () -> Unit
+)
+
+private const val MENU_MAX = 6
+
+// The entries of a menu, the most used first. At most six show: what is over that is behind More, and what deletes is
+// last after a line.
+@Composable
+fun ColumnScope.MenuEntries(entries: List<MenuEntry>, dismiss: () -> Unit) {
+    var more by remember { mutableStateOf(false) }
+    val (danger, plain) = entries.partition { it.danger }
+    val room = MENU_MAX - danger.size
+    val first = if (plain.size > room) plain.take(room - 1) else plain
+    if (more) return plain.drop(first.size).forEach { Entry(it, dismiss) }
+    first.forEach { Entry(it, dismiss) }
+    if (first.size < plain.size) MenuItem("More", "ellipsis", { more = true })
+    if (danger.isNotEmpty() && plain.isNotEmpty()) MenuSeparator()
+    danger.forEach { Entry(it, dismiss) }
+}
+
+@Composable
+private fun Entry(e: MenuEntry, dismiss: () -> Unit) = MenuItem(e.text, e.icon, {
+    if (!e.stays) dismiss()
+    e.run()
+}, danger = e.danger, enabled = e.enabled, value = e.value)
+
 @Composable
 private fun MenuItemText(text: String, icon: String, value: String) {
     Row(

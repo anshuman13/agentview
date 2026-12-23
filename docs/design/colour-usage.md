@@ -6,6 +6,8 @@ Colour carries meaning, never decoration. The values are on the Colour token pag
 ## The accent
 - Pink marks what you can act on and where you are: focus, the open tab, links and switches that are on. The one primary
   action of a page is filled with ink: near-black in light, white in dark.
+- The phone uses less of it: pink is for links in running text, the cursor and selected text. A switch that is on, the
+  open tab, a chosen row, radio mark or day, and Done are in the text colour.
 - Selected rows are neutral; only the selected row of the focused list and a chip that is on are accent-tinted.
 - Never: a pink heading, a pink icon that does not act, two filled primary buttons on a screen.
 
