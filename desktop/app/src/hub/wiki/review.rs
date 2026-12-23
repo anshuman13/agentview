@@ -248,7 +248,8 @@ impl Wiki {
                     .children(replaced)
                     .children(similar),
             )
-            .child(self.acts_el(&k, &acts, menu, on, cx))
+            // The bar has Approve and Reject, so the row has only its menu.
+            .child(self.acts_el(&k, &[], menu, on, cx))
     }
 
     fn review_head(&self, n: usize, cx: &mut Context<Self>) -> Div {

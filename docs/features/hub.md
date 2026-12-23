@@ -382,8 +382,8 @@ People, Practices or Pages; claims without a page are Memory, which has its own 
   On the desktop it reads as text, each claim over its source and date; a source that all claims of a heading have stands
   once under them. The header says when the page last changed and has Propose, with Ask and Archive in its menu
 - **Claim actions**: Approve, Reject or Replace it on a proposal; else Confirm when stale, Edit, Cite, Resolve on a contested
-  claim, Retire or Restore, each with Undo. Contest is on the desktop only. There the first ones are icons that show on
-  hover and on the claim the arrow keys are at, and all are in the claim's menu (… or a right click), with Open for a
+  claim, Retire or Restore, each with Undo. Contest is on the desktop only. There the first ones are icons on a page's
+  claims, on hover and on the claim the arrow keys are at, and all are in the claim's menu (… or a right click), with Open for a
   source that has a link
 - **Memory** never expires by age: a memory over 90 days old stays in the list, with Confirm. It has Remember, which saves a live claim at once and replaces one it restates; a page has Propose, which saves
   a proposal for Review
