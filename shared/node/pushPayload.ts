@@ -1,4 +1,4 @@
-import type { PendingRequest } from '../protocol.js';
+import type { BuildNeeds, PendingRequest } from '../protocol.js';
 import { MAX_CONTENT } from './webPush.js';
 
 // What a push says besides its text, read by the phone. A view's id is its name: tasks, sessions or mordin.
@@ -11,6 +11,9 @@ export type PushExtra = {
   sessionId?: string;
   at?: number;
   request?: PendingRequest;
+  // What a build asks: POST /api/build/run answers it, with `answer` for the task. check: with `check`, where the first
+  // answer runs the command in `line`.
+  question?: BuildNeeds & { task: number; check?: true; line?: string };
 };
 
 export const view = (id: 'tasks' | 'sessions' | 'mordin') => ({ type: 'view' as const, id });
@@ -41,14 +44,14 @@ function shorten(text: string, fits: (t: string) => boolean) {
 }
 
 // The JSON the phone decrypts; cases in shared/fixtures/push-payload.json. When it is too long the request is cut to its
-// id first, then the text is shortened.
+// id first and a question to its task, then the text is shortened.
 export function pushPayload(
   push: { title: string; text: string; url: string; actions: string; extra?: PushExtra },
   origin: string,
   now: number,
 ): Buffer {
-  const { request, ...extra } = push.extra ?? {};
-  const make = (text: string, req?: { id: string }) =>
+  const { request, question, ...extra } = push.extra ?? {};
+  const make = (text: string, req?: { id: string }, asks?: { task: number }) =>
     Buffer.from(
       JSON.stringify({
         v: 1,
@@ -60,15 +63,18 @@ export function pushPayload(
         actions: parseActions(push.actions),
         ...extra,
         ...(req && { request: req }),
+        ...(asks && { question: asks }),
       }),
     );
-  const whole = make(push.text, request);
+  const whole = make(push.text, request, question);
   if (whole.length <= MAX_CONTENT) return whole;
   const id = request && { id: request.id };
-  const cut = make(push.text, id);
+  const task = question && { task: question.task, ...(question.check && { check: true }) };
+  const cut = make(push.text, id, task);
   if (cut.length <= MAX_CONTENT) return cut;
   return make(
-    shorten(push.text, (t) => make(t, id).length <= MAX_CONTENT),
+    shorten(push.text, (t) => make(t, id, task).length <= MAX_CONTENT),
     id,
+    task,
   );
 }

@@ -82,6 +82,19 @@ export function notifyRunNeeds(run: ChatRun, chat?: LiveChat) {
   });
 }
 
+// A task of a build on the engine, or its check command, waits for you. The phone shows the answers as buttons.
+export function notifyBuildNeeds(run: ChatRun, question: NonNullable<PushExtra['question']>, chat?: LiveChat) {
+  const repo = path.basename(chat?.cwd ?? run.cwd ?? '');
+  const text = question.check ? question.text : `Task ${question.task}: ${question.text}`;
+  void pushNtfy(`Build needs you${repo ? ` in ${repo}` : ''}`, run.title, text, `${APP}/?chat=${run.chatId}`, '', {
+    kind: 'needs',
+    target: { type: 'chat', id: run.chatId },
+    run: run.id,
+    ...(run.sessionId && { sessionId: run.sessionId }),
+    question,
+  });
+}
+
 export const notice = (kind: PushExtra['kind'], id: 'sessions' | 'mordin' = 'sessions'): PushExtra => ({
   kind,
   target: view(id),

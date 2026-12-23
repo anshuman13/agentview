@@ -411,7 +411,104 @@ export type ChatRun = {
   helpers?: number;
   // The number of helpers you set for the build; without it a task gets at most 1.
   setHelpers?: number;
+  // A build on the engine. Its chat is the one that started it, and GET /api/build/run has all of it.
+  engine?: true;
 };
+
+// What a task or a build asks you, with what each answer leads to. Without answers you write one.
+export type BuildNeeds = { text: string; example?: string; answers?: { text: string; result: string }[] };
+
+// One agent session of a task. Without `end` it is the one that works on it, or goes on with it later.
+export type BuildTry = {
+  n: number;
+  start: number;
+  end?: number;
+  // replaced: you pressed Start over. lost: the provider could not resume the session.
+  result?: 'done' | 'lost' | 'replaced' | 'stopped';
+};
+
+export type BuildTask = {
+  // Its place in the spec's list, from 1.
+  n: number;
+  text: string;
+  // ready: its agent is done, and it waits for its merge.
+  state: 'waiting' | 'building' | 'ready' | 'merging' | 'checking' | 'blocked' | 'done';
+  // Why it waits, such as "It comes after task 2".
+  why?: string;
+  after?: number[];
+  files: string[];
+  // Why it is blocked.
+  needs?: BuildNeeds;
+  // What its agent says it did, and what you can do now.
+  summary?: string;
+  works?: string;
+  commits: string[];
+  tries: BuildTry[];
+  // A permission request of its agent waits in the chat's `pending`, under this id. Answer it there, with a command.
+  request?: string;
+};
+
+export type BuildDecision = { at: number; task?: number; did: string; why: string };
+
+// A build in the switch above the parts.
+export type BuildSummary = {
+  id: string;
+  title: string;
+  // waiting: another build of the chat goes first. pausing: it pauses after the tasks that run.
+  state: 'waiting' | 'running' | 'pausing' | 'paused' | 'stopped' | 'done';
+  needsYou: boolean;
+  done: number;
+  total: number;
+  startedAt: number;
+  endedAt?: number;
+};
+
+// GET /api/build/run?chat=&run=: a build of the chat on the engine; without `run` the one that goes on now, else the
+// newest. null without one. Read it again when the run's `specAt` changes.
+export type BuildView = BuildSummary & {
+  // Every build of the chat, oldest first.
+  builds: BuildSummary[];
+  spec: string;
+  // The slug of its plan, for GET /api/build/plan.
+  plan?: string;
+  // One line: what runs and what comes next.
+  now: string;
+  // A build from a spec without a plan has one part without a name.
+  parts: { id: string; name: string; done: number; tasks: number[]; works: string[] }[];
+  tasks: BuildTask[];
+  // The places of the tasks that run, and of those that start next.
+  running: number[];
+  next: number[];
+  // The check command needs you: the spec names `line`, or none. The first answer runs it, the second keeps to `check`.
+  ask?: { line?: string; needs: BuildNeeds };
+  check?: string;
+  until?: number;
+  auto?: true;
+  helpers: number;
+};
+
+// GET /api/build/run/history?chat=&run= answers BuildDecision[], oldest first.
+// GET /api/build/run/task?chat=&run=&task=&try=&before=&limit=: what the task's agent did, paged as /api/chat/events.
+// Without `try` the last one.
+export type BuildTranscript = { events: ChatEvent[]; earlier: number };
+
+// POST /api/build/run?chat=&run=, answered with { ok: true }, or 409 with the reason.
+export type BuildAct =
+  // The answer to a blocked task. One that is answered already says so.
+  | { op: 'answer'; task: number; text: string }
+  // Goes to the task's agent, in its own session.
+  | { op: 'message'; task: number; text: string }
+  // The answer to `ask`. line: the one you were asked about. run: use it.
+  | { op: 'check'; line?: string; run: boolean }
+  // A new agent for the task.
+  | { op: 'start_over'; task: number }
+  | { op: 'add'; text: string; files?: string[] }
+  // now: stop the agents that work. Without it the build pauses after the tasks that run.
+  | { op: 'pause'; now?: boolean }
+  | { op: 'resume' }
+  | { op: 'stop' }
+  // until: HH:MM, or null for none.
+  | { op: 'set'; helpers?: number; until?: string | null };
 
 // GET /api/build/design: the design of a chat's newest build, null without one. Read again when the run's `design.at` changes.
 export type BuildDesign = {
@@ -695,6 +792,8 @@ export type LiveChat = {
     nextAt: number | null;
     round: number;
     needsYou: boolean;
+    // It runs on the engine, so GET /api/build/run has it.
+    engine?: true;
     // A build's tasks, "7 of 18".
     progress?: string;
     outcome?: RoundOutcome;
