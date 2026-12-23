@@ -7,10 +7,10 @@ use gpui_kit::*;
 use super::Finance;
 use super::data::{Bar, Earnings, InstrumentPage, OptionSnap, StockPage};
 use super::market::{
-    AskInput, STOCK_PERIODS, STRESS_NOTE, Trade, TradeMarker, average_cost, chart_closes, cut, distance, key_numbers,
-    period_from, quote_session, range_part, stock_ask, trade_markers, trades_on, vix_term,
+    AskInput, STOCK_PERIODS, STRESS_NOTE, Trade, TradeMarker, against, average_cost, chart_closes, cut, distance,
+    key_numbers, period_from, quote_session, range_part, stock_ask, trade_markers, trades_on, vix_term,
 };
-use super::portfolio::{PAGES, today};
+use super::portfolio::{PAGES, compare_chart, percent_lines, today};
 use super::rules::{VIEWS, add_days, holding_rows, trade_gap};
 use super::table::{self, Column, Sort, number, table};
 use super::view::{
@@ -26,6 +26,9 @@ use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
+// The funds Compare offers and the indexes they follow, which have no Compare themselves.
+const NOT_COMPARED: [&str; 4] = ["SPY", "QQQ", "SPX", "NDX"];
+
 const OPTIONS: [Column; 3] = [
     Column::first("", ""),
     Column::new("Call", "", px(96.)),
@@ -34,6 +37,8 @@ const OPTIONS: [Column; 3] = [
 
 // What the price line and the numbers above it are drawn from.
 struct Price<'a> {
+    symbol: &'a str,
+    currency: &'a str,
     bars: &'a [Bar],
     trades: &'a [TradeMarker],
     last: Option<f64>,
@@ -312,7 +317,17 @@ impl Finance {
     fn price_el(&self, p: &Price, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let today = today();
-        let points = cut(p.bars, period_from(self.stock_range, &today).as_deref());
+        let mut points = cut(p.bars, period_from(self.stock_range, &today).as_deref());
+        let compares = self.mine() && !p.rate && !NOT_COMPARED.contains(&p.symbol);
+        let index = self.stock_compare.filter(|_| compares);
+        let against = index.and_then(|i| against(&points, i, self.closes(i), &today));
+        if let Some(lines) = &against {
+            // The change above counts from the day both lines start.
+            points = cut(&points, lines[0].points.first().map(|b| b.day.as_str()));
+        }
+        let both = against
+            .as_ref()
+            .map(|lines| percent_lines(p.symbol.to_string(), lines, &c));
         let trades = trades_on(&points, p.trades);
         let many = points.len() > 1;
         let change = many.then(|| points[points.len() - 1].close - points[0].close);
@@ -340,20 +355,26 @@ impl Finance {
             None => String::new(),
         };
         let head = value.map(|v| {
-            let change = read
-                .filter(|_| many)
-                .and_then(|r| Some((p.change(r.pct, Some(r.change))?, tone(Some(r.change), &c))));
+            let change = read.filter(|_| many).and_then(|r| {
+                // As the line has it, which is rounded.
+                let drawn = both.as_ref().and_then(|b| b[0].read(pointed));
+                let pct = drawn.map_or(r.pct, |d| Some(d.value));
+                Some((p.change(pct, Some(r.change))?, tone(Some(r.change), &c)))
+            });
             chart::head(p.text(v), change, words, &c)
         });
         // Beside a day of the past it would read as that day's.
         let now = if pointed.is_none() { day_el(p, &today, &c) } else { None };
         let long = matches!(self.stock_range, "5Y" | "10Y") && !p.rate;
-        let on_log = self.fold("log");
-        let plot = chart::chart("fn-price", &self.chart, vec![line], |n| {
-            nb(n, 0, if n.abs() < 10.0 { 4 } else { 2 })
-        })
-        .marks(trades.iter().map(|t| (t.day.clone(), t.buy)))
-        .log(long && on_log);
+        let on_log = self.on_log(p.symbol);
+        let plot = match both {
+            Some(both) => compare_chart("fn-price", &self.chart, both),
+            None => chart::chart("fn-price", &self.chart, vec![line], |n| {
+                nb(n, 0, if n.abs() < 10.0 { 4 } else { 2 })
+            })
+            .log(long && on_log),
+        }
+        .marks(trades.iter().map(|t| (t.day.clone(), t.buy)));
         let periods: Vec<(&'static str, &'static str)> = STOCK_PERIODS.iter().map(|p| (*p, *p)).collect();
         let picker = self.seg(
             "fn-srange",
@@ -365,11 +386,25 @@ impl Finance {
             },
             cx,
         );
-        let log = long.then(|| {
+        let log = (long && against.is_none()).then(|| {
+            let symbol = p.symbol.to_string();
             kit::chip("fn-log", "Log", on_log, &c)
                 .tip("Equal heights are equal percentages")
-                .on_click(cx.listener(|f, _, _, cx| f.toggle("log", cx)))
+                .on_click(cx.listener(move |f, _, _, cx| f.toggle_log(&symbol, cx)))
         });
+        let compare = if many && compares {
+            let other = !matches!(p.currency, "" | "USD");
+            let other = other.then(|| format!("{} in {}", p.symbol, p.currency));
+            self.compare_el(against.as_deref(), other, cx)
+        } else {
+            None
+        };
+        let right = div()
+            .flex()
+            .items_center()
+            .gap(tokens::SPACE_8)
+            .children(log)
+            .children(compare);
         let ends = || {
             div()
                 .flex()
@@ -385,7 +420,7 @@ impl Finance {
             .child(ends().children(head).children(now))
             .children(many.then_some(plot))
             .children((!many).then(|| note("No price history for this period", &c).p_0()))
-            .child(ends().items_center().child(picker).children(log))
+            .child(ends().items_center().child(picker).child(right))
     }
 
     // Asks IB for the options of a watched stock, which can take 2 minutes; the page may be left.
@@ -492,6 +527,8 @@ impl Finance {
         };
         let at = k.at.filter(|a| *a > 0);
         let p = Price {
+            symbol,
+            currency: &s.entry.currency,
             bars: &chart_closes(&s.bars, s.quote.as_ref(), &s.entry.currency),
             trades: &trade_markers(txns, symbol, "10Y", &today),
             last: k.last,
@@ -606,6 +643,8 @@ impl Finance {
         let (low, high) = (year().reduce(f64::min), year().reduce(f64::max));
         let ch = r.map(|r| r.changes.clone()).unwrap_or_default();
         let price_of = Price {
+            symbol: r.map_or(p.key.as_str(), |r| r.symbol.as_str()),
+            currency: r.map_or("", |r| r.currency.as_str()),
             bars: &p.bars,
             trades: &[],
             last,

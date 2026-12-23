@@ -785,14 +785,17 @@ const branchDiff = {
 
 const ymd = (t: number) => new Date(t).toISOString().slice(0, 10);
 
-function closes(base: number, days: number) {
+// `growth` is a trading day's, `wave` how slowly it goes up and down.
+function closes(base: number, days: number, growth = 0.0004, wave = 9) {
   const now = Date.now();
   return Array.from({ length: days }, (_, i) => now - (days - 1 - i) * 86_400_000)
     .filter((t) => new Date(t).getUTCDay() % 6 !== 0)
     .map((t, i, all) => ({
       day: ymd(t),
       close:
-        Math.round(base * (1 + 0.08 * Math.sin((i - all.length + 1) / 9) - (all.length - 1 - i) * 0.0004) * 100) / 100,
+        Math.round(
+          base * (1 + 0.08 * Math.sin((i - all.length + 1) / wave)) * Math.exp((i - all.length + 1) * growth) * 100,
+        ) / 100,
     }));
 }
 
@@ -912,7 +915,14 @@ function marketPage() {
   };
 }
 
-// Any watchlist symbol or the searched AMD: 2 years of closes, an earnings preview and an options snapshot.
+function history(w: Watch) {
+  if (w.symbol === 'SPY') return closes(w.last, 2557);
+  if (w.symbol === 'QQQ') return closes(w.last, 3655, 0.0005);
+  return closes(w.last, 3655, w.symbol === 'NVDA' ? 0.0012 : 0.0006, 13);
+}
+
+// Any watchlist symbol or the searched AMD: 10 years of closes (S&P 500 only 7, NVDA grew twentyfold),
+// an earnings preview and an options snapshot.
 // NVO has an earnings check with no IB insights, and no dividend, volatility or options; ASML has no quote IV, so its Sunday options snapshot gives the IV; AAPL's quote is after hours.
 function stockPage(symbol: string | null) {
   const w = [...WATCH, SEARCHED].find((x) => x.symbol === symbol?.toUpperCase());
@@ -930,7 +940,7 @@ function stockPage(symbol: string | null) {
   return {
     entry: entry(w),
     quote: quoteOf(w, w.symbol === 'AAPL' ? afterClose() : at),
-    bars: closes(w.last, 730),
+    bars: history(w),
     earnings:
       w.symbol === 'NVO'
         ? { symbol: w.symbol, nextDate: null, kind: null, summary: '', at: null, checkedAt: at }

@@ -480,6 +480,22 @@ pub fn rebased(series: &[Line], range: &str, today: &str) -> Vec<Line> {
         .collect()
 }
 
+// `points` and the closes of an index from their first day on, 100 on the first day both have; none without two of each.
+pub fn against(points: &[Bar], symbol: &str, index: &[Bar], today: &str) -> Option<Vec<Line>> {
+    let from = points.first()?.day.as_str();
+    let lines = [
+        Line {
+            key: String::new(),
+            points: points.to_vec(),
+        },
+        Line {
+            key: symbol.into(),
+            points: cut(index, Some(from)),
+        },
+    ];
+    Some(rebased(&lines, "All", today)).filter(|lines| lines.iter().all(|l| l.points.len() > 1))
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PortfolioLine {
     pub source: String,

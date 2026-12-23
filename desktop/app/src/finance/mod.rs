@@ -27,7 +27,7 @@ pub(crate) mod view;
 mod watchlist;
 pub mod world;
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -106,8 +106,8 @@ struct Prefs {
     movers_open: bool,
     sectors_open: bool,
     options_open: bool,
-    // The log scale of a stock's long periods.
-    log: bool,
+    // The symbols whose long periods show on a log scale.
+    log_of: BTreeSet<String>,
 }
 
 pub struct Finance {
@@ -134,8 +134,9 @@ pub struct Finance {
     pub all_holdings: bool,
     // What Allocation is split by.
     pub split: &'static str,
-    // The index beside the portfolio's line, and whether its menu is open.
+    // The index beside the portfolio's line, the one beside a stock's, and whether the menu to choose one is open.
     pub compare: Option<&'static str>,
+    pub stock_compare: Option<&'static str>,
     pub comparing: bool,
     // Every close of the indexes, which the market data has for 3 months only.
     indexes: HashMap<&'static str, Vec<Bar>>,
@@ -219,6 +220,7 @@ impl Finance {
             all_holdings: false,
             split: "holdings",
             compare: None,
+            stock_compare: None,
             comparing: false,
             indexes: HashMap::new(),
             watch_sort: Sort::up("name"),
@@ -292,7 +294,6 @@ impl Finance {
             "movers" => self.prefs.movers_open,
             "sectors" => self.prefs.sectors_open,
             "options" => self.prefs.options_open,
-            "log" => self.prefs.log,
             _ => self.prefs.companies_table,
         }
     }
@@ -304,10 +305,21 @@ impl Finance {
             "movers" => &mut p.movers_open,
             "sectors" => &mut p.sectors_open,
             "options" => &mut p.options_open,
-            "log" => &mut p.log,
             _ => &mut p.companies_table,
         };
         *f = !*f;
+        self.save_prefs();
+        cx.notify();
+    }
+
+    pub fn on_log(&self, symbol: &str) -> bool {
+        self.prefs.log_of.contains(symbol)
+    }
+
+    pub fn toggle_log(&mut self, symbol: &str, cx: &mut Context<Self>) {
+        if !self.prefs.log_of.remove(symbol) {
+            self.prefs.log_of.insert(symbol.into());
+        }
         self.save_prefs();
         cx.notify();
     }
@@ -395,11 +407,11 @@ impl Finance {
         self.load_indexes(cx);
     }
 
-    // The closes of the indexes that show: the compared one, or both on Returns. Without an answer the 3 months stay.
+    // The closes of the indexes that show: the compared ones, or both on Returns. Without an answer the 3 months stay.
     fn load_indexes(&mut self, cx: &mut Context<Self>) {
         let returns = self.page == Some("returns");
         for symbol in market::INDEX_SYMBOLS {
-            if !returns && self.compare != Some(symbol) {
+            if !returns && ![self.compare, self.stock_compare].contains(&Some(symbol)) {
                 continue;
             }
             let api = self.api.clone();
@@ -426,8 +438,21 @@ impl Finance {
         self.indexes.get(symbol).or_else(recent).map_or(&[][..], Vec::as_slice)
     }
 
+    // The index chosen on the page that shows.
+    pub fn compared(&self) -> Option<&'static str> {
+        if self.detail.is_some() {
+            self.stock_compare
+        } else {
+            self.compare
+        }
+    }
+
     pub fn set_compare(&mut self, symbol: Option<&'static str>, cx: &mut Context<Self>) {
-        self.compare = symbol;
+        if self.detail.is_some() {
+            self.stock_compare = symbol;
+        } else {
+            self.compare = symbol;
+        }
         self.load_indexes(cx);
         cx.notify();
     }
@@ -526,6 +551,7 @@ impl Finance {
     pub fn open(&mut self, key: String, window: &mut Window, cx: &mut Context<Self>) {
         self.detail_scroll.put(&key, Top::default());
         self.detail = Some(key);
+        self.comparing = false;
         self.note = None;
         self.stock = Load::default();
         self.instrument = Load::default();
@@ -702,6 +728,7 @@ impl Finance {
         }
         if detail.is_empty() {
             self.detail = None;
+            self.comparing = false;
             spot.top.put(&self.scroll);
         } else {
             if self.detail.as_deref() != Some(*detail) {

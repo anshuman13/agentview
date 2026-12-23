@@ -56,7 +56,11 @@ shares outstanding times last times the USD rate. The headings of the companies'
 **An instrument** opens its own page with a price chart, key numbers, and for stocks and ETFs your buys and sells, earnings
 and options (the regular monthly expiry nearest 91 days out). On the desktop it starts with the price, the change since the
 last close (named by its day when the price is not from today) and the period's change. Pointing at a triangle names the
-trade, "Bought 10 at 128,40"; several buys between two closes are one, at their average price. 5Y and 10Y have a Log button.
+trade, "Bought 10 at 128,40"; several buys between two closes are one, at their average price. 5Y and 10Y have a Log button,
+remembered for each symbol. Compare, beside the periods, puts S&P 500 or Nasdaq 100 next to the stock as on Portfolio: both
+lines and the change at the top count from the first day both have ("since 23 Dec 2019" when the index starts later than the
+period), and Log is away meanwhile. The choice stays from stock to stock until the app quits. Rates, the two indexes and
+their funds have no Compare, nor has any stock while your finances are hidden.
 Below stand My position while you hold it, the key numbers with the 52-week range as a bar, earnings, and options, folded;
 open, a stock on the watchlist has Refresh options, which reads them from IB in up to 2 minutes while you do something else.
 A number that is not known is left out on the desktop, as is a change that starts before the stored history; the phone
@@ -139,8 +143,8 @@ you type another date. A refused save says why above the buttons and keeps what 
 drops it. Payslips are added on the phone or by an agent in a chat.
 
 The desktop page (`desktop/app/src/finance/`) refetches every 5 s while a sync runs, asks again for a stock without prices at
-most 6 times, and keeps the eye, tab, region, Log and folds in `gpui-finance.json`. When a reload fails, the older data stays
-under one line with the error and Retry; a first load that fails shows the same line. The phone's search can also open a hit
+most 6 times, and keeps the eye, tab, region, the symbols with Log and the folds in `gpui-finance.json`. When a reload fails,
+the older data stays under one line with the error and Retry; a first load that fails shows the same line. The phone's search can also open a hit
 that is not on the watchlist, and its page shows while its history loads.
 
 **A failed sync** is said on the desktop in one line, on the page whose numbers are old because of it: Portfolio for an account,

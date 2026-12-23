@@ -7,7 +7,7 @@ use gpui_kit::*;
 
 use super::data::{Account, Bar, FinanceData, Quote};
 use super::edit::empty_with;
-use super::market::{Line, PERIODS, Period, Today, cut, realised_in, rebased, today_change};
+use super::market::{Line, PERIODS, Period, Today, against, realised_in, today_change};
 use super::rules::{
     Share, SyncFailure, YearTotals, accounts_failure, dividends_and_fees, last_trade, last_txn, older_day,
     since_purchase, staleness, summary, sync_error_hint,
@@ -18,7 +18,7 @@ use super::view::{
 use super::{Finance, page};
 use crate::hub::now_ms;
 use crate::hub::time::{day_start, day_text};
-use crate::theme::chart::{self, Series};
+use crate::theme::chart::{self, Chart, Cursor, Series};
 use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
@@ -42,6 +42,22 @@ pub(super) fn periods() -> Vec<(&'static str, &'static str)> {
 
 fn series(name: &'static str, color: Hsla, points: &[Bar]) -> Series {
     Series::new(name, color, points.iter().map(|b| (b.day.clone(), b.close)))
+}
+
+// The two lines of `against`, in percent since the day both start.
+pub(super) fn percent_lines(name: impl Into<SharedString>, lines: &[Line], c: &Colors) -> Vec<Series> {
+    let index = |l: &Line| INDEXES.iter().find(|i| i.0 == l.key).map_or("Index", |i| i.1);
+    let names = [name.into(), lines.get(1).map_or("Index", index).into()];
+    lines
+        .iter()
+        .zip(names)
+        .zip([c.chart1, c.chart2])
+        .map(|((l, name), color)| Series::new(name, color, l.points.iter().map(|b| (b.day.clone(), b.close - 100.0))))
+        .collect()
+}
+
+pub(super) fn compare_chart(id: &'static str, cursor: &Entity<Cursor>, both: Vec<Series>) -> Chart {
+    chart::chart(id, cursor, both, pct1).percent()
 }
 
 // Said when the line ends before today and more than 1% from the total above it.
@@ -75,29 +91,15 @@ fn change_el(id: &'static str, label: String, nok: f64, pct: Option<f64>, tip: S
 }
 
 impl Finance {
-    // The portfolio and an index in percent of the first day they share, 100 there; none while the index has no closes.
-    fn against(&self, p: &Period, symbol: &'static str, today: &str) -> Option<Vec<Line>> {
-        let from = p.values.first()?.day.as_str();
-        let lines = [
-            Line {
-                key: "Portfolio".into(),
-                points: p.line.points.clone(),
-            },
-            Line {
-                key: symbol.into(),
-                points: cut(self.closes(symbol), Some(from)),
-            },
-        ];
-        Some(rebased(&lines, "All", today)).filter(|lines| lines.iter().all(|l| l.points.len() > 1))
-    }
-
     // The total and its line; None while neither a value nor a line is known.
     fn overview_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> Option<Div> {
         let c = Theme::of(cx).c;
         let today = today();
         let s = summary(d);
         let mut p = Period::new(&d.snapshots, self.range, &today);
-        let against = self.compare.and_then(|symbol| self.against(&p, symbol, &today));
+        let against = self
+            .compare
+            .and_then(|symbol| against(&p.line.points, symbol, self.closes(symbol), &today));
         if let Some(lines) = &against {
             // The numbers above count from the day both lines start.
             p = p.since(lines[0].points.first().map(|b| b.day.as_str()));
@@ -185,21 +187,11 @@ impl Finance {
             .children(bought);
         let plot = match &against {
             _ if !many => None,
-            Some(lines) => {
-                let percent = |l: &Line| -> Vec<Bar> {
-                    let bar = |b: &Bar| Bar {
-                        day: b.day.clone(),
-                        close: b.close - 100.0,
-                    };
-                    l.points.iter().map(bar).collect()
-                };
-                let name = INDEXES.iter().find(|i| i.0 == lines[1].key).map_or("Index", |i| i.1);
-                let both = vec![
-                    series("Portfolio", c.chart1, &percent(&lines[0])),
-                    series(name, c.chart2, &percent(&lines[1])),
-                ];
-                Some(chart::chart("fn-value", &self.chart, both, pct1).percent())
-            }
+            Some(lines) => Some(compare_chart(
+                "fn-value",
+                &self.chart,
+                percent_lines("Portfolio", lines, &c),
+            )),
             None => Some(chart::chart("fn-value", &self.chart, vec![values], |n| nb(n, 0, 2))),
         };
         let none = (!many).then(|| note("No earlier values for this period", &c).p_0());
@@ -224,7 +216,7 @@ impl Finance {
         // Without a stored day no period has a line.
         let under = (!d.snapshots.is_empty()).then(|| {
             let compare = if many {
-                self.compare_el(against.as_deref(), cx)
+                self.compare_el(against.as_deref(), Some("your portfolio in NOK".into()), cx)
             } else {
                 None
             };
@@ -242,9 +234,16 @@ impl Finance {
         )
     }
 
-    // The button that puts an index beside the portfolio; it carries the index's name and change once chosen.
-    fn compare_el(&self, against: Option<&[Line]>, cx: &mut Context<Self>) -> Option<Div> {
+    // The button that puts an index beside the page's line; it carries the index's name and change once chosen. `other`
+    // is what the line is in when that is not USD: "your portfolio in NOK".
+    pub(super) fn compare_el(
+        &self,
+        against: Option<&[Line]>,
+        other: Option<String>,
+        cx: &mut Context<Self>,
+    ) -> Option<Div> {
         let c = Theme::of(cx).c;
+        let chosen = self.compared();
         let known: Vec<(&'static str, &'static str)> = INDEXES
             .into_iter()
             .filter(|(symbol, _)| !self.closes(symbol).is_empty())
@@ -252,7 +251,7 @@ impl Finance {
         if known.is_empty() {
             return None;
         }
-        let name = INDEXES.iter().find(|i| Some(i.0) == self.compare).map(|i| i.1);
+        let name = INDEXES.iter().find(|i| Some(i.0) == chosen).map(|i| i.1);
         let change = against
             .and_then(|lines| lines.get(1)?.points.last())
             .map(|b| pct1(b.close - 100.0));
@@ -268,14 +267,14 @@ impl Finance {
                 f.comparing = !f.comparing;
                 cx.notify();
             }))
-            .when_some(name, |b, name| {
-                b.tip(format!("{name} is in USD, your portfolio in NOK"))
+            .when_some(name.zip(other), |b, (name, other)| {
+                b.tip(format!("{name} is in USD, {other}"))
             });
         let menu = self.comparing.then(|| {
             let choices = std::iter::once((None, "None")).chain(known.into_iter().map(|(s, name)| (Some(s), name)));
             let items: Vec<Stateful<Div>> = choices
                 .map(|(symbol, name)| {
-                    let lead = if self.compare == symbol { "check" } else { "" };
+                    let lead = if chosen == symbol { "check" } else { "" };
                     page::menu_item(SharedString::from(format!("fn-compare-{name}")), lead, name, &c).on_click(
                         cx.listener(move |f, _, _, cx| {
                             f.comparing = false;

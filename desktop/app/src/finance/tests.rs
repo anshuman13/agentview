@@ -724,3 +724,36 @@ fn my_finances() {
         assert!(partial.all(|y| y.known_net().is_none()), "{}", name(c));
     }
 }
+
+#[test]
+fn a_stock_and_an_index_count_from_the_first_day_both_have() {
+    let bar = |day: &str, close| Bar { day: day.into(), close };
+    let stock = [
+        bar("2026-12-14", 50.0),
+        bar("2026-12-16", 80.0),
+        bar("2026-12-18", 100.0),
+        bar("2026-12-21", 90.0),
+        bar("2026-12-22", 120.0),
+    ];
+    let lines = |index: &[Bar]| -> Option<Vec<Vec<(String, f64)>>> {
+        let lines = market::against(&stock, "SPY", index, "2026-12-22")?;
+        let points = |l: Line| l.points.into_iter().map(|b| (b.day, b.close)).collect();
+        Some(lines.into_iter().map(points).collect())
+    };
+    let day = |d: &str, close| (d.to_string(), close);
+    // The index starts on a day the stock has no close, and has none on the last day.
+    let got = lines(&[bar("2026-12-17", 400.0), bar("2026-12-21", 420.0)]).unwrap();
+    assert_eq!(got[0].first(), Some(&day("2026-12-17", 100.0)));
+    assert_eq!(got[1].first(), Some(&day("2026-12-17", 100.0)));
+    assert_eq!(got[0].last(), Some(&day("2026-12-22", 150.0)));
+    assert_eq!(got[1].last(), Some(&day("2026-12-21", 105.0)));
+    // The change in the head is over the same days as the line.
+    let shown = market::cut(&stock, Some("2026-12-17"));
+    assert_eq!(shown.last().unwrap().close / shown[0].close, 1.5);
+    // An index that is older than the stock counts from the stock's first day.
+    let got = lines(&[bar("2026-12-11", 200.0), bar("2026-12-22", 210.0)]).unwrap();
+    assert_eq!(got[1], [day("2026-12-14", 100.0), day("2026-12-22", 105.0)]);
+    assert_eq!(got[0].last(), Some(&day("2026-12-22", 240.0)));
+    assert!(lines(&[]).is_none());
+    assert!(lines(&[bar("2026-12-22", 210.0)]).is_none());
+}
