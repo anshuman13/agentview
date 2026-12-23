@@ -278,7 +278,7 @@ private fun HitRow(h: Hit, all: Boolean, plain: String, onOpen: () -> Unit) {
     val title = buildAnnotatedString {
         if (h.done) withStyle(SpanStyle(muted)) { append(bolded(h.title, plain)) } else append(bolded(h.title, plain))
     }
-    ItemRow(title, onOpen, RowLead.Blank, line = hitMeta(h, all, plain).takeIf { it.isNotEmpty() })
+    ItemRow(title, onOpen, RowLead.None, line = hitMeta(h, all, plain).takeIf { it.isNotEmpty() })
 }
 
 // What all of Codex shows: work, personal or both.
