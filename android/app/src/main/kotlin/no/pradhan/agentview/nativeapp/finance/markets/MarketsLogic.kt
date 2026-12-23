@@ -1,5 +1,7 @@
-package no.pradhan.agentview.nativeapp.finance
+package no.pradhan.agentview.nativeapp.finance.markets
 
+import no.pradhan.agentview.nativeapp.finance.FinancePage
+import no.pradhan.agentview.nativeapp.finance.syncErrorHint
 import no.pradhan.agentview.nativeapp.ui.Loaded
 
 // Which rows the phone's Markets tab shows first, and what it says about one without a number.

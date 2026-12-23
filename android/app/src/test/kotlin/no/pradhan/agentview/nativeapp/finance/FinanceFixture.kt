@@ -1,5 +1,12 @@
 package no.pradhan.agentview.nativeapp.finance
 
+import no.pradhan.agentview.nativeapp.finance.markets.Changes
+import no.pradhan.agentview.nativeapp.finance.markets.MarketData
+import no.pradhan.agentview.nativeapp.finance.markets.Quote
+import no.pradhan.agentview.nativeapp.finance.markets.WatchEntry
+import no.pradhan.agentview.nativeapp.finance.markets.WorldRow
+import no.pradhan.agentview.nativeapp.finance.markets.WorldSection
+import no.pradhan.agentview.nativeapp.finance.markets.WorldView
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import java.time.Instant
 

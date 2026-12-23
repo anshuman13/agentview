@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.finance
+package no.pradhan.agentview.nativeapp.finance.markets
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -15,6 +15,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.finance.FinancePage
+import no.pradhan.agentview.nativeapp.finance.NotUpdated
+import no.pradhan.agentview.nativeapp.finance.PriceRow
+import no.pradhan.agentview.nativeapp.finance.Waiting
+import no.pradhan.agentview.nativeapp.finance.finance
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.Chip

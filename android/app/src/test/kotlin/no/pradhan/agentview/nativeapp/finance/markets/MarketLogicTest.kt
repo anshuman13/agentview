@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.finance
+package no.pradhan.agentview.nativeapp.finance.markets
 
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
@@ -17,6 +17,13 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
+import no.pradhan.agentview.nativeapp.finance.FinanceData
+import no.pradhan.agentview.nativeapp.finance.Holding
+import no.pradhan.agentview.nativeapp.finance.HoldingRow
+import no.pradhan.agentview.nativeapp.finance.SeriesPoint
+import no.pradhan.agentview.nativeapp.finance.Share
+import no.pradhan.agentview.nativeapp.finance.Snapshot
+import no.pradhan.agentview.nativeapp.finance.Txn
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

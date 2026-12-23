@@ -679,7 +679,7 @@
     <ID>TooManyFunctions:Hub.kt$Hub : AndroidViewModel</ID>
     <ID>TooManyFunctions:HubCommands.kt$no.pradhan.agentview.nativeapp.app.hub.HubCommands.kt</ID>
     <ID>TooManyFunctions:JobsLogic.kt$no.pradhan.agentview.nativeapp.codex.jobs.JobsLogic.kt</ID>
-    <ID>TooManyFunctions:MarketLogic.kt$no.pradhan.agentview.nativeapp.finance.MarketLogic.kt</ID>
+    <ID>TooManyFunctions:MarketLogic.kt$no.pradhan.agentview.nativeapp.finance.markets.MarketLogic.kt</ID>
     <ID>TooManyFunctions:MeetingsLogic.kt$no.pradhan.agentview.nativeapp.codex.meetings.MeetingsLogic.kt</ID>
     <ID>TooManyFunctions:OpsLogic.kt$no.pradhan.agentview.nativeapp.ops.OpsLogic.kt</ID>
     <ID>TooManyFunctions:Protocol.kt$no.pradhan.agentview.nativeapp.net.Protocol.kt</ID>

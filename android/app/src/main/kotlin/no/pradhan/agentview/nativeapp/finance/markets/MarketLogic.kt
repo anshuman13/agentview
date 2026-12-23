@@ -1,6 +1,15 @@
-package no.pradhan.agentview.nativeapp.finance
+package no.pradhan.agentview.nativeapp.finance.markets
 
 import kotlinx.serialization.Serializable
+import no.pradhan.agentview.nativeapp.finance.FinanceData
+import no.pradhan.agentview.nativeapp.finance.HoldingRow
+import no.pradhan.agentview.nativeapp.finance.SeriesPoint
+import no.pradhan.agentview.nativeapp.finance.Share
+import no.pradhan.agentview.nativeapp.finance.Snapshot
+import no.pradhan.agentview.nativeapp.finance.SyncError
+import no.pradhan.agentview.nativeapp.finance.Txn
+import no.pradhan.agentview.nativeapp.finance.holdingRows
+import no.pradhan.agentview.nativeapp.finance.summary
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import java.math.BigDecimal
 import java.math.RoundingMode

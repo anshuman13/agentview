@@ -1,6 +1,7 @@
-package no.pradhan.agentview.nativeapp.finance
+package no.pradhan.agentview.nativeapp.finance.markets
 
 import kotlinx.serialization.Serializable
+import no.pradhan.agentview.nativeapp.finance.MARKETS_ASK
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId

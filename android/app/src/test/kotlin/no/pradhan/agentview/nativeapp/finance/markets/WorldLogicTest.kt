@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.finance
+package no.pradhan.agentview.nativeapp.finance.markets
 
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer

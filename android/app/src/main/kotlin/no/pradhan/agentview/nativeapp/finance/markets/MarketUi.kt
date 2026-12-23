@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.finance
+package no.pradhan.agentview.nativeapp.finance.markets
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
+import no.pradhan.agentview.nativeapp.finance.tone
 import no.pradhan.agentview.nativeapp.ui.CurveChart
 import no.pradhan.agentview.nativeapp.ui.CurveLine
 import no.pradhan.agentview.nativeapp.ui.CurvePoint
