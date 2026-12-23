@@ -22,7 +22,7 @@ goal and rules, the requirements it names in brackets, also from the spec's own 
 file in place of the whole spec and notes, and searches those only for what is missing. Without
 auto the run pauses for "Build all" after the spec and for you on a blocked task or a failed spec turn; a task sent 3 times in a row with its box still unticked pauses the run for you until Resume (`MAX_SENDS`); with auto that task becomes `[~]` ("skipped: sent 3 times, not done") and the run goes on; the count follows the task's text, so tasks set aside one after another are not counted as one; with auto a blocked task becomes `[~]`
 and the run goes on. With until it asks for 1 to 3 more tasks for the goal when the list runs out, until that time or two
-searches find nothing. It ends with a final check and a recap at the stop time or when the tasks are done, at 100% weekly usage with the recap alone; Pause
+searches find nothing. It ends with a final check and a recap at the stop time or when the tasks are done, at 95% weekly usage with the recap alone; Pause
 takes effect after the current task. Stop in the chat pauses the build at once, as "Paused by you" (`BuildLoop.pause`), also while it
 writes the spec, waits for a retry or a reset, or is in the final check or recap; a spec that waits for Build all keeps waiting.
 It stays paused, also after a restart and after messages you send meanwhile, until Resume starts the open step again in a fresh context
@@ -75,7 +75,7 @@ that many helpers running, one Agent subagent per task in its own worktree, cher
 The brief names the tasks to start with and those that share a file or folder on their "Files:" line (`taskFiles`, `openTasks`, `startNow`), which never run
 together; a task that names no files is left to the agent's judgment. With 2 or more helpers the agent only hands out, merges and checks; with 1, or when its own
 task clashes with every other, it builds its own task. While helpers run the server tells it once to start no more (`helperLimit`) at the usage limits, at the
-stop time or after "Pause after this task", and tells it a number you changed. No helpers at 100% weekly usage. A build starts no new task at 95% of the 5-hour window: it pauses and
+stop time or after "Pause after this task", and tells it a number you changed. No helpers at 95% weekly usage. A build starts no new task at 95% of the 5-hour window: it pauses and
 resumes a minute after the reset.
 
 ### Design step
@@ -118,7 +118,7 @@ more. A screen without a picture says why, and can still be accepted.
 The run then pauses with "Look at the built screens". Each screen waits for "Looks right" (`accept`) or "Send back" (`back`), with a note when it has no
 differences. Once every screen has an answer the build goes on: each one sent back becomes a task at the end of the spec with its differences and your note
 (`sentBackTask`), and only those screens are compared again. The build ends when all are accepted. The command of the final check runs once
-more before the recap when screens went back. Work you send back after the stop time is still built; at 100% weekly usage nothing can go back, and no pictures are taken.
+more before the recap when screens went back. Work you send back after the stop time is still built; at 95% weekly usage nothing can go back, and no pictures are taken.
 
 The final check also lists the screens the diff adds or lays out anew ("Screen (new): ..."). One without an approved design, or a new one on a "Screens:" line of the spec, gets pictures of its
 filled state, is marked `undesigned` ("Not designed") and waits like the others. Screens you chose to build without a design do not wait: with "Picture at the end"

@@ -188,12 +188,12 @@ describe('subtask', () => {
 describe('buildChat', () => {
   it('does not start a spec build over the weekly cap', async () => {
     const { saveSample } = await import('../usage/store.js');
-    saveSample('codex', { rate_limits: { seven_day: { utilization: 100, resets_at: null } } });
+    saveSample('codex', { rate_limits: { seven_day: { utilization: 96, resets_at: null } } });
     const parent = await createChat(PROJECT, undefined, '', false, 'codex');
     parent.setSession({ sessionId: 'capped-parent' });
     const before = live.size;
     await expect(buildChat(PROJECT, '/build .claude/specs/x.md', 'capped-parent')).rejects.toThrow(
-      'weekly usage is 100%, and builds stop at 100%',
+      'weekly usage is 96%, and builds stop at 95%',
     );
     expect(live.size).toBe(before);
     saveSample('codex', {}, Date.now() + 1);
