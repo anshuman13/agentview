@@ -3,6 +3,10 @@
 The keys of the desktop app. The phone app has no shortcuts. Each page binds its own keys next to its code
 (`KeyBinding::new` in `desktop/app/src`); letter keys of a list do nothing while a field has the focus.
 
+Holding a key repeats it only where it moves (the arrows, Page Up and Page Down, Home, End, Tab, `j` and `k`, F7) or types in a field,
+the editor or the terminal. Every other key acts once until it is pressed again, so a held `d` ticks one task.
+`desktop/app/src/shell/repeat.rs` decides this for all pages, before the key bindings run.
+
 ## Everywhere
 
 | Key | Action |
@@ -33,7 +37,7 @@ An opened chat takes the keys: type to answer. An open request takes them first,
 | ⌘Enter | Stop the turn and send; in an empty box the first waiting message goes now |
 | ↑ | In an empty box: take the last waiting message back to edit it, or step through the sent prompts |
 | ⇧Enter | New line |
-| Escape | Stop the turn; when it closes something first, holding it goes no further |
+| Escape | Stop the turn, or first close what is open |
 | Page Up / Page Down | Scroll the chat by a screen |
 | End | The latest message |
 | ⌥↑ | The nearest line that opens above the end of what is shown: steps, a step's output, a plan or a file |

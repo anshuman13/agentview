@@ -1,11 +1,11 @@
 // The keys and clicks that lead to a chat, a page or a search, in the window.
-use gpui_kit::{Entity, KeyContext, KeyDownEvent, Keystroke, Modifiers, TestAppContext, VisualTestContext, px, size};
+use gpui_kit::{Entity, KeyContext, Keystroke, Modifiers, TestAppContext, VisualTestContext, px, size};
 use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
 use super::needs_tests::{live, saved, tell};
 use super::open_file_tests::{go, state, window};
-use super::{OpenPalette, Shell, bindings};
+use super::{OpenPalette, Shell, bindings, repeat};
 use crate::hub::home::{OpenMeeting, OpenTask, Ticked};
 use crate::hub::rows::key;
 use crate::hub::undo::Change;
@@ -465,15 +465,17 @@ fn stops(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> usize {
     })
 }
 
-// Escape goes down and macOS repeats it until it is let go.
-fn hold_escape(cx: &mut VisualTestContext) {
-    cx.simulate_keystrokes("escape");
+// The key goes down and macOS repeats it until it is let go. As there, the event of a repeat does not say so.
+fn hold(key: &'static str, cx: &mut VisualTestContext) {
+    cx.simulate_keystrokes(key);
+    let stroke = Keystroke::parse(key).unwrap();
     for _ in 0..5 {
-        cx.simulate_event(KeyDownEvent {
-            keystroke: Keystroke::parse("escape").unwrap(),
-            is_held: true,
-            prefer_character_input: false,
+        cx.update(|window, cx| {
+            repeat::pretend(true);
+            window.dispatch_keystroke(stroke.clone(), cx);
+            repeat::pretend(false);
         });
+        cx.run_until_parked();
     }
 }
 
@@ -497,7 +499,7 @@ fn a_held_escape_closes_one_thing_and_a_new_press_stops_the_agent(cx: &mut TestA
     for (opens, what) in [("alt-up", "line"), ("cmd-f", "find")] {
         cx.simulate_keystrokes(opens);
         assert_ne!(state(&shell, cx)[what], Value::Null, "{what}");
-        hold_escape(cx);
+        hold("escape", cx);
         assert_eq!(state(&shell, cx)[what], Value::Null, "{what}");
         assert_eq!(stops(&shell, cx), stopped, "held on {what}");
         cx.simulate_keystrokes("escape");
@@ -505,7 +507,7 @@ fn a_held_escape_closes_one_thing_and_a_new_press_stops_the_agent(cx: &mut TestA
         assert_eq!(stops(&shell, cx), stopped, "pressed after {what}");
     }
     // Held in the box it stops once.
-    hold_escape(cx);
+    hold("escape", cx);
     stopped += 1;
     assert_eq!(stops(&shell, cx), stopped, "held in the box");
 
@@ -516,13 +518,73 @@ fn a_held_escape_closes_one_thing_and_a_new_press_stops_the_agent(cx: &mut TestA
     assert_eq!(state(&shell, cx)["box"]["focus"], Value::Null);
     cx.simulate_keystrokes("cmd-shift-space alt-up");
     assert_ne!(state(&shell, cx)["line"], Value::Null);
-    hold_escape(cx);
+    hold("escape", cx);
     assert_eq!(state(&shell, cx)["box"]["focus"], Value::Null);
     assert_eq!(stops(&shell, cx), stopped, "held on a line over a request");
     cx.simulate_keystrokes("escape");
     stopped += 1;
     assert_eq!(stops(&shell, cx), stopped, "pressed on a request");
-    hold_escape(cx);
+    hold("escape", cx);
     stopped += 1;
     assert_eq!(stops(&shell, cx), stopped, "held on a request");
+}
+
+#[gpui_kit::test]
+fn a_held_key_ticks_one_task_and_still_moves_and_types(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| {
+        cx.bind_keys(bindings());
+        tasks::init(cx);
+    });
+    let names = ["Buy milk", "Buy tea", "Buy rice", "Buy salt", "Buy bread", "Buy jam"];
+    let rows = add_tasks(&names, &shell, cx);
+    go(&shell, Page::Tasks, cx);
+    let done = |cx: &mut VisualTestContext| rows.iter().filter(|r| status(r, &shell, cx) == "done").count();
+    let cursor = |cx: &mut VisualTestContext| state(&shell, cx)["tasks"]["cursor"].clone();
+    cx.simulate_keystrokes("down");
+    let first = cursor(cx);
+    hold("down", cx);
+    let last = cursor(cx);
+    hold("up", cx);
+    assert_eq!(cursor(cx), first);
+    assert_ne!(last, first);
+    hold("d", cx);
+    assert_eq!(done(cx), 1);
+    cx.simulate_keystrokes("d");
+    assert_eq!(done(cx), 2);
+    // The field that `n` opens does not get its repeats.
+    hold("n", cx);
+    assert_eq!(state(&shell, cx)["tasks"]["typed"], "");
+    hold("z", cx);
+    assert_eq!(state(&shell, cx)["tasks"]["typed"], "zzzzzz");
+    hold("backspace", cx);
+    assert_eq!(state(&shell, cx)["tasks"]["typed"], "");
+}
+
+#[gpui_kit::test]
+fn a_held_key_approves_one_memory(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| {
+        cx.bind_keys(bindings());
+        memory::init(cx);
+    });
+    let proposal = |i: i64| {
+        let row = new_fact(format!("p{i}"), &format!("Fact {i}"), None, "work", 1000 - i);
+        Change::added("facts", row, json!({}))
+    };
+    let all: Vec<Change> = (1..=8).map(proposal).collect();
+    let hub = shell.read_with(cx, |s, _| s.hub.clone());
+    hub.update(cx, |h, cx| h.apply(&all, cx));
+    go(&shell, Page::Memory, cx);
+    cx.simulate_keystrokes("down");
+    let waiting = |cx: &mut VisualTestContext| {
+        hub.read_with(cx, |h, _| {
+            let rows = h.rows("facts").iter();
+            rows.filter(|r| text(r, "state") == "proposed").count()
+        })
+    };
+    for (key, left) in [("a", 7), ("r", 6)] {
+        hold(key, cx);
+        assert_eq!(waiting(cx), left, "held {key}");
+    }
 }

@@ -7,6 +7,7 @@ pub mod history;
 pub mod instance;
 pub mod link;
 mod quick;
+mod repeat;
 mod root;
 mod settle;
 mod statusbar;
@@ -384,7 +385,13 @@ impl Shell {
             }),
             cx.intercept_keystrokes({
                 let frames = frames.clone();
-                move |_, _, _| frames.input()
+                let mut down = repeat::Down::default();
+                move |e, window, cx| {
+                    frames.input();
+                    if down.stops(e, window, cx) {
+                        cx.stop_propagation();
+                    }
+                }
             }),
             cx.observe_in(&sidebar, window, |s, _, window, cx| {
                 s.follow_page(window, cx);
@@ -1419,6 +1426,7 @@ fn press(handle: AnyWindowHandle, key: &Press, cx: &mut AsyncApp) -> Result<()> 
     let repeats = if key.held { REPEATS } else { 0 };
     for n in 0..=repeats {
         let moved = handle.update(cx, |_, window, cx| {
+            repeat::pretend(n > 0);
             let before = window.focused(cx);
             let keystroke = key.stroke.clone();
             if n == 0 {
@@ -1429,8 +1437,13 @@ fn press(handle: AnyWindowHandle, key: &Press, cx: &mut AsyncApp) -> Result<()> 
                     is_held: true,
                     prefer_character_input: false,
                 };
-                window.dispatch_event(PlatformInput::KeyDown(again), cx);
+                let left = window.dispatch_event(PlatformInput::KeyDown(again), cx).propagate;
+                // As on the Mac, a letter that nothing took is typed.
+                if left && keystroke.key_char.is_some() {
+                    window.dispatch_keystroke(keystroke.clone(), cx);
+                }
             }
+            repeat::pretend(false);
             // A focused button acts when Space or Enter is let go.
             if n == repeats {
                 window.dispatch_event(PlatformInput::KeyUp(KeyUpEvent { keystroke }), cx);
