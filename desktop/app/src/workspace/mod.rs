@@ -101,9 +101,9 @@ impl Workspace {
                 w.show_history = false;
                 w.open(ev, window, cx)
             }),
-            cx.subscribe(&changes, |w, _, _: &ShowHistory, cx| {
+            cx.subscribe_in(&changes, window, |w, _, _: &ShowHistory, window, cx| {
                 w.show_history = true;
-                w.history.update(cx, |h, cx| h.reload(cx));
+                w.history.update(cx, |h, cx| h.open(window, cx));
                 cx.notify();
             }),
             cx.subscribe_in(&changes, window, |w, _, _: &Wrote, window, cx| {
@@ -127,9 +127,15 @@ impl Workspace {
                 cx.emit(Opened);
                 cx.notify();
             }),
-            cx.subscribe(&history, |w, _, _: &CloseHistory, cx| {
+            cx.subscribe_in(&history, window, |w, _, _: &CloseHistory, window, cx| {
                 w.show_history = false;
-                w.editor.update(cx, |e, cx| e.focus_shown(cx));
+                // The list beside it takes the keys, when the window has room for one.
+                let list = w.list_focus(cx);
+                if list.is_rendered(window) {
+                    list.focus(window, cx);
+                } else {
+                    w.editor.update(cx, |e, cx| e.focus_shown(cx));
+                }
                 cx.notify();
             }),
             cx.observe(&editor, |w, editor, cx| {
@@ -167,6 +173,24 @@ impl Workspace {
     // Nothing to show beside the chat, so the chat takes the room.
     pub fn is_bare(&self) -> bool {
         self.empty && !self.show_history
+    }
+
+    // What hears the keys of the list in the sidebar.
+    fn list_focus(&self, cx: &App) -> FocusHandle {
+        match self.pane {
+            Pane::Explorer => self.explorer.read(cx).focus.clone(),
+            Pane::Search => self.search.read(cx).field(cx),
+            Pane::Changes => self.changes.read(cx).focus.clone(),
+        }
+    }
+
+    // What takes the keys when Source control opens: the history while it shows, else the changed files.
+    pub fn changes_focus(&self, cx: &App) -> FocusHandle {
+        if self.show_history {
+            self.history.read(cx).focus.clone()
+        } else {
+            self.changes.read(cx).focus.clone()
+        }
     }
 
     // Gives the open file the keys; false when none shows.
@@ -273,7 +297,7 @@ impl Workspace {
             if opens {
                 h.reload(cx);
             }
-            h.show_range(range.from.clone(), range.to.clone(), None, window, cx);
+            h.show_range(&range.from, &range.to, window, cx);
         });
         cx.notify();
     }

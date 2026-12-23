@@ -267,6 +267,9 @@ struct Shown {
 
 // A diff view's scroll place, its rows and the folds you opened, kept between frames: a long file takes many
 // milliseconds to compare.
+// What stays on screen of the page before.
+const KEPT: Pixels = px(48.);
+
 pub struct DiffPane {
     shown: RefCell<Option<Shown>>,
     open: Open,
@@ -330,6 +333,15 @@ impl DiffPane {
         let top = self.list.logical_scroll_top();
         self.list.reset(count);
         self.list.scroll_to(top);
+    }
+
+    // Scrolls a page down or up; false when it already stood at that end.
+    pub fn page(&self, down: bool) -> bool {
+        let before = self.list.logical_scroll_top();
+        let page = (self.list.viewport_bounds().size.height - KEPT).max(KEPT);
+        self.list.scroll_by(if down { page } else { -page });
+        let after = self.list.logical_scroll_top();
+        (after.item_ix, after.offset_in_item) != (before.item_ix, before.offset_in_item)
     }
 
     // Scrolls to a row, with a few lines above it.

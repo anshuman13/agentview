@@ -777,6 +777,7 @@ impl Render for Changes {
             .on_action(cx.listener(|ch, _: &super::CommitAndPush, _, cx| ch.commit_then(Some(false), cx)))
             .on_action(cx.listener(Self::push_branch))
             .on_action(cx.listener(|ch, _: &super::PullBranch, _, cx| ch.pull(cx)))
+            .on_action(cx.listener(|_, _: &super::ViewHistory, _, cx| cx.emit(ShowHistory)))
             .on_action(cx.listener(|ch, _: &super::KeepMine, _, cx| ch.take_picked("ours", cx)))
             .on_action(cx.listener(|ch, _: &super::TakeTheirs, _, cx| ch.take_picked("theirs", cx)))
             .on_action(cx.listener(|ch, _: &super::AbortStopped, _, cx| ch.ask_abort(cx)))

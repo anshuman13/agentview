@@ -661,7 +661,7 @@ impl Shell {
             search.update(cx, |s, cx| s.focus(window, cx));
         }
         if page == Page::Changes {
-            self.workspace.read(cx).changes.read(cx).focus.clone().focus(window, cx);
+            self.workspace.read(cx).changes_focus(cx).focus(window, cx);
         }
         if page == Page::Tasks {
             self.tasks.read(cx).takes_keys(cx).focus(window, cx);

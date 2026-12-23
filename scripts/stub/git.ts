@@ -82,6 +82,30 @@ const commit = (
   refs,
 });
 
+// A message that is longer than the page gives it room for.
+const SEARCH_MESSAGE = `Search by author (#12)
+
+The search box took a customer's name only. Most questions start from
+the person who wrote the order, so the box now reads both: a word that
+matches an author lists that author's orders first, and the customers
+after them.
+
+What changed:
+- the index holds the author's name and mail address beside the customer
+- a name with an accent is found without it, so "Zoe" finds "Zoë"
+- two words narrow the list, in any order
+- an empty box shows the last ten orders, as before
+
+Left out on purpose:
+- orders from before 2020 have no author, and are found by customer only
+- the mail address is searched whole, so a part of it finds nothing
+
+The index is built again at the first start, which took 40 seconds for
+200 000 orders on the test server. Until it is ready the old search
+answers.
+
+Tested with the 30 names from the support list, and by hand in the shop.`;
+
 // A branch with a merged feature branch and a tag, then a long straight history to 1000 commits.
 const TOP = [
   commit('abc1234', ['def5678'], 0, 1, 'Keep the user signed in for an hour after login'),
@@ -90,7 +114,7 @@ const TOP = [
     { name: 'main', kind: 'branch' },
     { name: 'origin/main', kind: 'remote' },
   ]),
-  commit('b2b2b2b', ['b1b1b1b'], 1, 50, 'Search by author (#12)'),
+  { ...commit('b2b2b2b', ['b1b1b1b'], 1, 50, 'Search by author (#12)'), message: SEARCH_MESSAGE },
   commit('f0f0f0f', ['a0a0a0a'], 0, 80, 'Show the branch in the header', [
     { name: 'v1.2.0', kind: 'tag', message: 'Release 1.2' },
   ]),

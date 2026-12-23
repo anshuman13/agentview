@@ -43,10 +43,16 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
 - **How it went** stands under the files until the next write: "Committed, not pushed" with Push beside it, "Pushed 2 commits",
   or what was refused. A refused commit keeps its message. A push refused because others pushed first has Pull & Merge beside it;
   the text of a hook opens at its end, where the reason is
-- **History**: the History button puts the graph in the main area, 200 commits a page. A commit lists its files and compares
-  with its first parent, the first commit with an empty folder; two refs compare directly (two dots) or from their merge
-  base, and one side can be the working tree. Diffs show inline or split. A graph, comparison or file
-  that did not load has a line with Retry, and the rows from before stay
+- **History** (`history.rs`): `h`, a click on the branch or View History puts the graph in the main area, 200 commits a page,
+  each with its author and day. A page under 720 px shows two branches or tags of a commit and keeps the rest, and the hash,
+  in the row's tooltip. The search field finds words in the messages, and takes `author:`, `file:` and `sha:`
+- **A commit** (`commit.rs`) opens with its title, author, date, hash and the rest of its message, then its files and the diff
+  of the first one, against its first parent or, for the first commit, an empty folder. "← History" and Escape lead back to
+  the same row
+- **Compare**, in the history's header, opens the fields From and To: two refs compare directly (two dots) or from their
+  merge base, and one side can be the working tree. Review changes in a build opens its range the same way
+- Diffs show inline or split. A graph, search, commit or file that did not load has a line with Retry, and the rows from
+  before stay
 
 Branches, tags, remotes, stashes, worktrees, reset, undo commit, force push and starting a cherry-pick, revert or rebase are in
 no client. The phone can check out and merge a pull request. Use git in the terminal for the rest.
@@ -68,8 +74,9 @@ it". The routes clients use:
 - `file?rev=&path=` (`INDEX` for the staged text) and `log?path=`, which follows renames
 - `blame?path=&rev=`: line runs per commit, skipping the commits in `.git-blame-ignore-revs`
 - `branch?base=`, `branches` and `show?hash=` for the phone's "Committed since"
+- `details?hash=`: a commit's whole message, author, date and files; `search?q=&skip=&limit=`: the commits that match
 
-The server still has routes for the actions above that no client offers, such as `refs`, `search`, `stats`, `details`, `blob`,
+The server still has routes for the actions above that no client offers, such as `refs`, `stats`, `blob`,
 `patch`, `checkout`, `rebase`, `rewrite` and the stash and worktree writes. Their rules are in `actions.ts`, `rewrite.ts`
 and `stash.ts` with tests.
 

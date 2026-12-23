@@ -3,9 +3,10 @@
 // main area. A file opens as an inline diff against HEAD, where the editor stages, unstages or reverts one block.
 // With the keys on the list ↑ and ↓ move over the files, Enter shows the diff, F7 steps through it, Space stages
 // and c goes to the message, where Escape returns to the list. ← folds the list the row is in and → opens it again. g has
-// the message written, Delete discards the file after a question, p pushes and u pulls.
+// the message written, Delete discards the file after a question, p pushes, u pulls and h shows the history.
 // While git has stopped on conflicts a line with Abort (a) stands over the files in place of the commit box, and a file in
 // conflict opens at its first marker. In a merge m keeps my side of it and t takes theirs. With none left ⌘Enter finishes.
+mod commit;
 pub mod history;
 mod lanes;
 mod rules;
@@ -39,7 +40,8 @@ actions!(
         KeepMine,
         TakeTheirs,
         AbortStopped,
-        FinishStopped
+        FinishStopped,
+        ViewHistory
     ]
 );
 
@@ -49,6 +51,7 @@ const LIST_ONLY: &str = "SourceControl && !Input && !Question";
 const NO_QUESTION: &str = "SourceControl && !Question";
 
 pub fn init(cx: &mut App) {
+    history::init(cx);
     cx.bind_keys([
         KeyBinding::new("down", NextFile, Some(LIST_ONLY)),
         KeyBinding::new("up", PrevFile, Some(LIST_ONLY)),
@@ -60,6 +63,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("g", GenerateMessage, Some(LIST_ONLY)),
         KeyBinding::new("p", PushBranch, Some(LIST_ONLY)),
         KeyBinding::new("u", PullBranch, Some(LIST_ONLY)),
+        KeyBinding::new("h", ViewHistory, Some(LIST_ONLY)),
         KeyBinding::new("m", KeepMine, Some(LIST_ONLY)),
         KeyBinding::new("t", TakeTheirs, Some(LIST_ONLY)),
         KeyBinding::new("a", AbortStopped, Some(LIST_ONLY)),

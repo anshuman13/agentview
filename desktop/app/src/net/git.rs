@@ -80,6 +80,9 @@ pub struct GraphCommit {
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct GraphPage {
     pub commits: Vec<GraphCommit>,
+    // Older ones follow.
+    #[serde(default)]
+    pub more: bool,
     #[serde(default)]
     pub head: String,
     #[serde(default)]
@@ -95,6 +98,25 @@ pub struct GraphPage {
     // A merge, rebase, cherry-pick or revert that stopped halfway, under git's name for it.
     #[serde(default)]
     pub operation: Option<String>,
+}
+
+// A file of a commit against its first parent.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct CommitFile {
+    pub path: String,
+    // Its old name when the commit renamed it.
+    pub from: Option<String>,
+    // Git's letter, and `?` for a file a stash holds that git did not track.
+    pub status: String,
+    pub add: usize,
+    pub del: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct CommitDetails {
+    // The whole message, its title included.
+    pub message: String,
+    pub files: Vec<CommitFile>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -165,6 +187,17 @@ impl Api {
     pub fn graph(&self, chat: &str, skip: usize, limit: usize) -> NetResult<GraphPage> {
         let (skip, limit) = (skip.to_string(), limit.to_string());
         self.git_get(chat, "graph", &[("skip", &skip), ("limit", &limit)])
+    }
+
+    // The commits whose message has the words, newest first; `author:`, `file:` and `sha:` look elsewhere.
+    pub fn search_commits(&self, chat: &str, words: &str, skip: usize, limit: usize) -> NetResult<GraphPage> {
+        let (skip, limit) = (skip.to_string(), limit.to_string());
+        self.git_get(chat, "search", &[("q", words), ("skip", &skip), ("limit", &limit)])
+    }
+
+    // A commit's whole message and its files. `rev` is a hash, of four letters or more.
+    pub fn commit_details(&self, chat: &str, rev: &str) -> NetResult<CommitDetails> {
+        self.git_get(chat, "details", &[("hash", rev)])
     }
 
     // The files changed from `a` to `b`; `three` compares from their merge base.

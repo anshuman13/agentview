@@ -615,6 +615,9 @@ const revFile = (u: URL) => {
   const old = /\^1?$/.test(rev) || rev.startsWith('def5678');
   const lines = Array.from({ length: 30 }, (_, i) => `export const line${i} = ${i};`);
   lines[10] = `export const SESSION_MINUTES = ${old ? 15 : 60};`;
+  // Each commit changed each file.
+  if (/^[0-9a-f]{7,40}$/.test(rev))
+    lines[20] = `export const file = '${u.searchParams.get('path')} at ${rev.slice(0, 7)}';`;
   return { exists: true, binary: false, content: `${lines.join('\n')}\n` };
 };
 const branchDiff = {
@@ -1475,6 +1478,12 @@ async function repoWrite(req: Request, u: URL, body: string, row?: Write) {
   if (row && res && !res.ok) row.refused = res.status;
   return res;
 }
+// A search for "slow" takes long enough for a picture of it.
+function searchWait(u: URL) {
+  if (u.pathname === '/api/finance/search') return searchOf(u) === 'slow' ? 8000 : 0;
+  return u.pathname === '/api/git/search' && u.searchParams.get('q') === 'slow' ? 20_000 : 0;
+}
+
 async function recorded(req: Request) {
   const u = new URL(req.url);
   if (u.pathname === '/stub/writes') return json(req.method === 'DELETE' ? writes.splice(0) : writes);
@@ -1494,7 +1503,7 @@ async function recorded(req: Request) {
   if (wrote) return json(wrote.body, wrote.status);
   const fix = pullFix(req.method, u.pathname, body);
   if (fix) return json(fix);
-  if (u.pathname === '/api/finance/search' && searchOf(u) === 'slow') await Bun.sleep(8000);
+  await Bun.sleep(searchWait(u));
   return (
     terminals(req, u) ?? signInReply(req, u, body) ?? financeWrite(req.method, u, body, financePages(u)) ?? answer(req)
   );
