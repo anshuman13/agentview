@@ -554,9 +554,20 @@ impl Deploy {
         } else {
             kit::still_row(id)
         };
+        let lines = kit::lines(env.label.clone(), Some(deployed_text(env)), c).children(news);
+        // What waits stands under the text where it would leave that too little room.
+        let said = div()
+            .flex()
+            .flex_1()
+            .min_w_0()
+            .flex_wrap()
+            .items_center()
+            .gap_x(tokens::SPACE_12)
+            .gap_y(tokens::SPACE_2)
+            .child(lines.min_w(px(240.)))
+            .children(behind);
         let row = row
-            .child(kit::lines(env.label.clone(), Some(deployed_text(env)), c).children(news))
-            .children(behind)
+            .child(said)
             .children(deploy)
             .child(menu::button(&format!("dp-{name}"), Self::env_menu(env, cx)));
         let typing = self.typing.as_ref().is_some_and(|t| t.name == *name);
