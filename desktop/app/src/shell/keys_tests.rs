@@ -3,7 +3,7 @@ use gpui_kit::{Entity, KeyContext, Modifiers, TestAppContext, VisualTestContext,
 use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
-use super::needs_tests::{live, saved};
+use super::needs_tests::{live, saved, tell};
 use super::open_file_tests::{go, state, window};
 use super::{OpenPalette, Shell, bindings};
 use crate::hub::home::{OpenMeeting, OpenTask, Ticked};
@@ -400,4 +400,58 @@ fn the_keys_go_through_the_proposals_in_memory(cx: &mut TestAppContext) {
     assert_eq!(press("r", cx).1, 29);
     let search = shell.read_with(cx, |s, cx| s.memory.read(cx).search.clone());
     assert_eq!(search.read_with(cx, |i, _| i.value().to_string()), "ar");
+}
+
+#[gpui_kit::test]
+fn the_marked_line_stays_while_the_chat_grows(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| crate::chat::init(cx));
+    let user = |id: &str| json!({ "kind": "user", "id": id, "text": "Go on", "at": 1 });
+    let step =
+        |id: &str| json!({ "kind": "tool_use", "id": id, "name": "Bash", "input": { "command": "ls" }, "at": 2 });
+    let text = |id: &str| json!({ "kind": "assistant", "id": id, "text": "Done", "at": 3 });
+    let mut events = vec![
+        user("u1"),
+        step("t1"),
+        text("a1"),
+        user("u2"),
+        step("t2"),
+        text("a2"),
+        step("t3"),
+    ];
+    let show = |events: &[Value], running: bool, cx: &mut VisualTestContext| {
+        let session = json!({ "id": "c1", "cwd": "/tmp/repo", "running": running });
+        let init = json!({ "type": "init", "state": { "session": session, "events": events, "earlier": 0 } });
+        tell(&shell, &init, cx);
+    };
+    let line = |keys: &str, cx: &mut VisualTestContext| {
+        cx.simulate_keystrokes(keys);
+        cx.run_until_parked();
+        state(&shell, cx)["line"].clone()
+    };
+    let at = |key: &str, open: bool| json!({ "key": key, "open": open });
+    show(&events, true, cx);
+    go(&shell, Page::Home, cx);
+    go(&shell, Page::Chat, cx);
+    assert_eq!(line("alt-up", cx), at("work:t3", false));
+    assert_eq!(line("alt-up", cx), at("work:u2", false));
+    assert_eq!(line("enter", cx), at("work:u2", true));
+    assert_eq!(line("alt-down", cx), at("t2", false));
+    assert_eq!(line("space", cx), at("t2", true));
+    // A new prompt makes the runs of the turn one fold.
+    assert_eq!(line("alt-down", cx), at("work:t3", false));
+    events.extend([text("a3"), user("u3")]);
+    show(&events, true, cx);
+    assert_eq!(line("", cx)["key"], "work:u2");
+    // Older messages came in over it.
+    events.splice(0..0, [user("u0"), step("t0"), text("a0")]);
+    show(&events, true, cx);
+    assert_eq!(line("", cx)["key"], "work:u2");
+
+    cx.simulate_input("x");
+    let now = state(&shell, cx);
+    assert_eq!((&now["line"], &now["composer"]), (&Value::Null, &json!("x")));
+    assert_ne!(line("alt-up", cx), Value::Null);
+    assert_eq!(line("escape", cx), Value::Null);
+    assert_eq!(state(&shell, cx)["box"]["focus"], "text");
 }

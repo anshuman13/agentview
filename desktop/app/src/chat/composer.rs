@@ -376,6 +376,12 @@ impl Composer {
         self.input.update(cx, |i, cx| i.focus(window, cx));
     }
 
+    // Takes the keys with what was typed elsewhere.
+    pub fn type_in(&self, typed: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.focus(window, cx);
+        self.input.update(cx, |i, cx| i.insert(typed, window, cx));
+    }
+
     // Puts a command such as `/sketch` in front of the text.
     pub fn start_command(&self, command: &str, window: &mut Window, cx: &mut Context<Self>) {
         let text = self.text(cx);

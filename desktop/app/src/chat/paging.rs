@@ -11,12 +11,13 @@ actions!(transcript, [PageUp, PageDown, ToLatest]);
 // A field and a list with keys of its own come first.
 const CONTEXT: &str = "!Terminal";
 // What stays on screen of the page before, as high as the fade at the list's foot.
-const KEPT: Pixels = px(48.);
+pub(super) const KEPT: Pixels = px(48.);
 // A row that was never on screen has no height yet, so the way up over such rows takes a frame for each.
-const FRAMES: usize = 40;
+pub(super) const FRAMES: usize = 40;
 
 pub fn init(cx: &mut App) {
     super::ask::init(cx);
+    super::marked::init(cx);
     cx.bind_keys([
         KeyBinding::new("pageup", PageUp, Some(CONTEXT)),
         KeyBinding::new("pagedown", PageDown, Some(CONTEXT)),
@@ -26,7 +27,7 @@ pub fn init(cx: &mut App) {
 
 // The place `by` from `from`. The first row above without a height becomes the top one, and what comes second is how far
 // it is from that row's end.
-fn moved(
+pub(super) fn moved(
     from: ListOffset,
     by: Pixels,
     count: usize,
@@ -53,12 +54,12 @@ fn moved(
 }
 
 // How far the end of row `ix` is under the top of the screen.
-fn end_of(top: ListOffset, ix: usize, height: impl Fn(usize) -> Option<Pixels>) -> Option<Pixels> {
+pub(super) fn end_of(top: ListOffset, ix: usize, height: impl Fn(usize) -> Option<Pixels>) -> Option<Pixels> {
     (top.item_ix..=ix).try_fold(-top.offset_in_item, |sum, ix| Some(sum + height(ix)?))
 }
 
 impl Transcript {
-    fn height(&self, ix: usize) -> Option<Pixels> {
+    pub(super) fn height(&self, ix: usize) -> Option<Pixels> {
         self.views.get(&self.rows.get(ix)?.key)?.height()
     }
 
@@ -96,7 +97,7 @@ impl Transcript {
         self.move_by(if up { -page } else { page }, FRAMES, window, cx);
     }
 
-    fn move_by(&mut self, by: Pixels, frames: usize, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn move_by(&mut self, by: Pixels, frames: usize, window: &mut Window, cx: &mut Context<Self>) {
         let scroller = self.scroller.read(cx);
         let from = scroller.logical_scroll_top();
         if from.item_ix >= self.rows.len() || (by > px(0.) && !scroller.is_scrolled_up()) {

@@ -33,6 +33,7 @@ impl Transcript {
     pub(super) fn leave(&mut self, next: &str, cx: &App) {
         let top = self.top(cx).or(self.seek.take().map(|s| (s.key, s.offset)));
         let open = std::mem::take(&mut self.open);
+        self.marked.clear();
         self.places.insert(self.chat.clone(), Place { top, open });
         let place = self.places.remove(next).unwrap_or_default();
         self.open = place.open;

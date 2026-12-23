@@ -85,6 +85,7 @@ impl Render for RowView {
         let named = |name: &str, input, summary: &str| {
             step_label(name, input, summary, session.cwd.as_deref().unwrap_or_default())
         };
+        let mark = t.marked.on(&self.key, window);
         let body = match event {
             _ if let Some(fold) = &row.fold => {
                 let doing = fold.doing.and_then(|i| match events.get(i)? {
@@ -96,7 +97,7 @@ impl Render for RowView {
                     }
                     _ => None,
                 });
-                timeline::fold(&this, &row.key, fold, doing, &c)
+                timeline::fold(&this, &row.key, fold, doing, mark, &c)
             }
             ChatEvent::User {
                 text,
@@ -112,11 +113,10 @@ impl Render for RowView {
                 }
                 None => div().into_any_element(),
             },
-            ChatEvent::ToolUse { input, .. } if row.kind == Kind::File => {
-                let path = input.get("path").and_then(|p| p.as_str()).unwrap_or_default();
-                let line = input.get("line").and_then(|l| l.as_u64()).map(|l| l as usize);
+            _ if row.kind == Kind::File => {
+                let file = timeline::file_of(event).unwrap_or_default();
                 let cwd = session.cwd.as_deref().unwrap_or_default();
-                timeline::file(&t.store, &row.key, path, line, cwd, &c)
+                timeline::file(&t.store, &row.key, file, cwd, mark, &c)
             }
             ChatEvent::ToolUse { input, .. } if row.kind == Kind::Plan => {
                 let plan = input.get("plan").and_then(|p| p.as_str()).unwrap_or_default();
@@ -125,14 +125,14 @@ impl Render for RowView {
                     _ => None,
                 });
                 let text = self.text.as_ref().filter(|_| open);
-                timeline::plan(&this, &row.key, &plan_step(plan, answer), text, &c)
+                timeline::plan(&this, &row.key, &plan_step(plan, answer), text, mark, &c)
             }
             ChatEvent::ToolUse {
                 name, summary, input, ..
             } => {
                 let label = named(name, input, summary);
                 let input = (!input.is_null()).then(|| serde_json::to_string_pretty(input).unwrap_or_default());
-                timeline::step(&this, row, open, label, result, input, &c)
+                timeline::step(&this, row, open, label, result, input, mark, &c)
             }
             ChatEvent::System { text, error, .. } => note(text.clone(), if *error { c.err } else { c.fg_muted }),
             ChatEvent::Result { stopped: true, .. } => note("Stopped".into(), c.fg_muted),

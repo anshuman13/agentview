@@ -36,6 +36,10 @@ An opened chat takes the keys: type to answer. An open request takes them first,
 | Escape | Stop the turn |
 | Page Up / Page Down | Scroll the chat by a screen |
 | End | The latest message |
+| ⌥↑ | The nearest line that opens above the end of what is shown: steps, a step's output, a plan or a file |
+| ⌥↑ / ⌥↓ | On such a line: the one before or after it, also inside an open one |
+| Enter or Space | On such a line: open or close it; a file opens in the editor |
+| Escape, ⌥↓ on the last one, or a letter | On such a line: back to the box, where the letter lands |
 | ⌘Y | Allow what the agent asks, or approve its plan |
 | ⇧⌘Y | Always allow it |
 | ⌘D | Deny it, or keep planning: opens the field for the reason; Enter or ⌘D again sends it |

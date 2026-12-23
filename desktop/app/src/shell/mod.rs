@@ -1224,6 +1224,7 @@ impl Shell {
             "composer": self.transcript.read(cx).composer.read(cx).text(cx),
             "box": self.transcript.read(cx).composer.read(cx).box_state(window, cx),
             "find": self.transcript.read(cx).find_state(cx),
+            "line": self.transcript.read(cx).line_state(window),
             "failure": store.failure(),
             "voice": self.transcript.read(cx).composer.read(cx).voice_state(),
             "running": store.chats.session.running == Some(true),

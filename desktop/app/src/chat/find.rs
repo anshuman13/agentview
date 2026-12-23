@@ -165,7 +165,7 @@ impl Transcript {
         }
     }
 
-    fn load_older(&self, cx: &mut Context<Self>) {
+    pub(super) fn load_older(&self, cx: &mut Context<Self>) {
         self.store.update(cx, |s, cx| {
             // At its end the list would drop the pages again.
             s.chats.at_latest = false;

@@ -10,17 +10,18 @@ use gpui_kit::*;
 use regex::Regex;
 
 use super::fold::{Fold, denied, duration};
+use super::marked::behind;
 use super::rows::{PlanStep, reason};
 use super::{Row, Transcript};
 use crate::protocol::{ChatEvent, Sending};
 use crate::shell::RunInTerminal;
 use crate::store::{ShowFile, Store};
 use crate::theme::kit::Tip as _;
-use crate::theme::{Colors, file_icon, icons, kit, tokens};
+use crate::theme::{Colors, file_icon, icons, keys, kit, tokens};
 use crate::workspace::terminal::rules::runs_in_terminal;
 
 // A timeline line's height (--h-tree + --space-8) and the dot's size.
-const LINE_H: Pixels = px(30.);
+pub(super) const LINE_H: Pixels = px(30.);
 const DOT: f32 = 7.;
 
 pub fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
@@ -101,6 +102,7 @@ pub fn step(
     (tool, object): (String, String),
     result: Option<&ChatEvent>,
     input: Option<String>,
+    mark: Option<&FocusHandle>,
     c: &Colors,
 ) -> AnyElement {
     let (error, detail) = match result {
@@ -150,6 +152,7 @@ pub fn step(
         .rounded(tokens::R_CONTROL)
         .cursor_pointer()
         .text_color(if error { c.err } else { c.fg_strong })
+        .children(behind(mark, c))
         // One line whatever the text: the opened row has all of it.
         .child(div().flex_1().min_w_0().truncate().child({
             let muted = HighlightStyle {
@@ -188,7 +191,14 @@ pub fn step(
 }
 
 // A run of steps as one line in words; open, the tasks the turn finished show under it and then its rows.
-pub fn fold(this: &Entity<Transcript>, key: &str, fold: &Fold, doing: Option<String>, c: &Colors) -> AnyElement {
+pub fn fold(
+    this: &Entity<Transcript>,
+    key: &str,
+    fold: &Fold,
+    doing: Option<String>,
+    mark: Option<&FocusHandle>,
+    c: &Colors,
+) -> AnyElement {
     let part = |text: String, color: Hsla| div().flex_none().text_color(color).child(format!("· {text}"));
     let time = duration(fold.ms);
     let (entity, id) = (this.clone(), key.to_owned());
@@ -203,6 +213,7 @@ pub fn fold(this: &Entity<Transcript>, key: &str, fold: &Fold, doing: Option<Str
                 .cursor_pointer()
                 .text_color(c.fg_muted)
                 .hover(|d| d.text_color(c.fg_strong))
+                .children(behind(mark, c))
                 .child(div().flex_none().child(fold.words.clone()))
                 .when(fold.failed > 0, |d| {
                     d.child(part(format!("{} failed", fold.failed), c.err))
@@ -238,6 +249,7 @@ pub fn plan(
     key: &str,
     step: &PlanStep,
     text: Option<&Entity<TextViewState>>,
+    mark: Option<&FocusHandle>,
     c: &Colors,
 ) -> AnyElement {
     let said = step.note.map(|note| match step.reason {
@@ -254,6 +266,7 @@ pub fn plan(
         .cursor_pointer()
         .text_color(c.fg_muted)
         .hover(|d| d.text_color(c.fg_strong))
+        .children(behind(mark, c))
         .child(div().flex_none().child(step.verb))
         .child(
             div()
@@ -289,8 +302,24 @@ pub fn plan(
         .into_any_element()
 }
 
+// The path and line of a file the chat opened.
+pub fn file_of(event: &ChatEvent) -> Option<(&str, Option<usize>)> {
+    let ChatEvent::ToolUse { input, .. } = event else {
+        return None;
+    };
+    let line = input.get("line").and_then(|l| l.as_u64()).map(|l| l as usize);
+    Some((input.get("path")?.as_str()?, line))
+}
+
 // A file the chat opened: its name and folder, and a click opens it again.
-pub fn file(store: &Entity<Store>, key: &str, path: &str, line: Option<usize>, cwd: &str, c: &Colors) -> AnyElement {
+pub fn file(
+    store: &Entity<Store>,
+    key: &str,
+    (path, line): (&str, Option<usize>),
+    cwd: &str,
+    mark: Option<&FocusHandle>,
+    c: &Colors,
+) -> AnyElement {
     let shown = path.strip_prefix(cwd).and_then(|p| p.strip_prefix('/')).unwrap_or(path);
     let (folder, name) = shown.rsplit_once('/').unwrap_or(("", shown));
     let (store, path) = (store.clone(), path.to_owned());
@@ -302,6 +331,10 @@ pub fn file(store: &Entity<Store>, key: &str, path: &str, line: Option<usize>, c
             let path = path.clone();
             store.update(cx, |_, cx| cx.emit(ShowFile { path, line }));
         });
+    let row = match mark {
+        Some(keys) => keys::at(row, Some(keys), c),
+        None => row,
+    };
     kit::list(vec![row.into_any_element()], px(0.), c).into_any_element()
 }
 

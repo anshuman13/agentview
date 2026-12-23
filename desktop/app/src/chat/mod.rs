@@ -10,6 +10,7 @@ mod fold;
 pub(crate) mod head;
 mod history;
 mod learned;
+mod marked;
 mod paging;
 mod pending;
 mod place;
@@ -46,6 +47,7 @@ use build::{BuildLine, Room};
 use find::Find;
 use fitted::Fitted;
 use learned::LearnedLine;
+use marked::Marked;
 use place::{Place, Seek};
 use row::RowView;
 use running::Running;
@@ -107,6 +109,7 @@ pub struct Transcript {
     // The line for older events that did not load, over the first row.
     unpaged: Option<String>,
     find: Option<Find>,
+    marked: Marked,
     // Saved chats, read on each chat switch for the "Started from" line.
     saved: Vec<SavedSession>,
     _subs: Vec<Subscription>,
@@ -179,6 +182,7 @@ impl Transcript {
             asks: Asks::default(),
             unpaged: None,
             find: None,
+            marked: Marked::new(cx),
             saved: Vec::new(),
             _subs: subs,
         };
@@ -298,13 +302,14 @@ impl Transcript {
         true
     }
 
-    fn measure(&self, key: &str, cx: &mut Context<Self>) {
+    fn measure(&mut self, key: &str, cx: &mut Context<Self>) {
         if let Some(ix) = self.rows.iter().rposition(|r| r.key == key) {
             self.remeasure(ix, cx);
         }
     }
 
-    fn remeasure(&self, ix: usize, cx: &mut Context<Self>) {
+    fn remeasure(&mut self, ix: usize, cx: &mut Context<Self>) {
+        self.hold_line(cx);
         self.scroller.update(cx, |s, cx| s.remeasure_items(ix..ix + 1, cx));
     }
 
@@ -346,6 +351,7 @@ impl Transcript {
             None
         };
         let count = new.len();
+        self.hold_line(cx);
         self.scroller.update(cx, |s, cx| match ops {
             Some(ops) => {
                 for (range, n) in ops {
@@ -406,6 +412,7 @@ impl Transcript {
                 cx.notify();
             });
         }
+        self.keep_line(cx);
         self.land(cx);
         cx.notify();
     }
@@ -450,6 +457,9 @@ impl Transcript {
         let scroller = self.scroller.read(cx);
         let (top, follows) = (scroller.logical_scroll_top(), scroller.is_following_tail());
         change(self, cx);
+        if opens {
+            self.opened_line();
+        }
         self.resized = true;
         cx.notify();
         if opens && follows {
@@ -548,6 +558,7 @@ impl Render for Transcript {
                 t.scroller.update(cx, |_, cx| cx.notify());
             });
         }
+        self.check_line(window, cx);
         let c = Theme::of(cx).c;
         let chats = &self.store.read(cx).chats;
         let asked = chats
@@ -653,12 +664,14 @@ impl Render for Transcript {
             .child(self.box_.element(self.wide))
             .children(texts);
         let chat = self.paged(div().flex().flex_col().flex_1().min_w_0().h_full(), cx);
+        let chat = self.with_lines(chat, cx);
         let tall = self.tall.clone();
         let chat = if empty {
             chat.justify_center().child(foot)
         } else {
             chat.child(head::header(&self.store, &self.saved, &c, cx))
                 .children(self.find_bar(&c, cx))
+                .child(self.line_keys(cx))
                 .child(
                     div()
                         .relative()
