@@ -194,7 +194,8 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   or type it shows only when something needs you
 - **Waiting messages** (`chat/waiting/`, `shared/fixtures/queue-strip.json`): between the running line and the box, never in
   the chat: one line each, with a file mark, and what they wait for (the next step, Send now, or the time a usage limit
-  resets). More than two are a count, and while you scroll down or type two are as well, so the strip takes one row. A tap
+  resets). Send now is an icon at the end of each line, except while the chat compacts. More than two are a count, and
+  while you scroll down or type two are as well, so the strip takes one row. A tap on the rest
   lists them in full with Remove and Send now as icons. Remove puts the text back in the box, in front of
   anything typed, with an empty line between them. One the agent had read by then
   stays in the chat and says "Already read". A message written offline waits here too, until the phone can send it

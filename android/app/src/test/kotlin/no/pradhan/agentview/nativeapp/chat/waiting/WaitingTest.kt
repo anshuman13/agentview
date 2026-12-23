@@ -1,6 +1,16 @@
 package no.pradhan.agentview.nativeapp.chat.waiting
 
 import android.os.Looper
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
@@ -18,18 +28,24 @@ import no.pradhan.agentview.nativeapp.chat.transcript.nextView
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.Queued
 import no.pradhan.agentview.nativeapp.net.ServerMessage
+import no.pradhan.agentview.nativeapp.net.SessionInfo
+import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
+import java.util.concurrent.CountDownLatch
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class WaitingTest {
+    @get:Rule val rule = createComposeRule()
+
     private fun JsonObject.flag(k: String) = this[k]?.jsonPrimitive?.booleanOrNull == true
     private fun JsonObject.s(k: String) = this[k]?.jsonPrimitive?.contentOrNull
     private fun JsonObject.list(k: String) = getValue(k).jsonArray.map { it.jsonObject }
@@ -65,6 +81,32 @@ class WaitingTest {
         val shown = waitingMessages(listOf(user("a")), listOf(Queued("b", CHAT, "later", false, 0)))
         assertEquals(listOf("a", "b"), shown.map { it.id })
         assertEquals(listOf(WaitingAction.Remove), shown.last().actions)
+    }
+
+    @Test fun sendNowIsOnTheLineOfEachMessageThatCanGo() {
+        val answer = CountDownLatch(1)
+        val fx = ChatFixture(readOnly = false, files = {
+            if (it.path == "/api/cmd") answer.await()
+            null
+        })
+        try {
+            fx.show(listOf(user("a", "one")))
+            fx.hub.outbox.add(Queued("b", CHAT, "later", false, 0))
+            var session by mutableStateOf(SessionInfo(CHAT, CHAT, compacting = true))
+            rule.setContent { AgentViewTheme("light") { WaitingStrip(fx.hub, CHAT, session) } }
+            rule.onNodeWithText("one").assertExists()
+            rule.onNodeWithContentDescription("Send now").assertDoesNotExist()
+            session = session.copy(compacting = false)
+            rule.onAllNodesWithContentDescription("Send now").assertCountEquals(1).onFirst().performClick()
+            rule.waitUntil(WAIT_MS) { fx.sent.any { "\"a\"" in it } }
+            rule.onNodeWithContentDescription("Send now").assertDoesNotExist()
+            rule.onNodeWithContentDescription("Remove").assertDoesNotExist()
+            rule.onNodeWithText("one").performClick()
+            rule.onNodeWithContentDescription("Remove").assertExists()
+        } finally {
+            answer.countDown()
+            fx.close()
+        }
     }
 
     @Test fun aWaitingMessageIsInTheStripUntilTheAgentReadsIt() {
