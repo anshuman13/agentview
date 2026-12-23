@@ -10,6 +10,8 @@
 // c8 finished, c2 asks and c1 still runs. `streaming` writes in the chat the window shows, and goes on there while it shows another.
 // POST /stub/chat with `waiting` makes the second chat, c2, ask a question; the answer to it ends the wait. A saved chat opens
 // with the messages of the first chat. With STUB_LARGE=1 ten files are changed, and staging moves them between the lists.
+// A prompt gets some steps and a streamed reply (prompt.ts), and what is sent meanwhile waits. POST /stub/pace with a number of
+// milliseconds sets how long a step takes: 600000 keeps the chat at work.
 // POST /stub/send passes server messages (one or a list, as JSON) to the windows that show the open chat.
 // POST /stub/hold keeps a JSON list of events as the open chat's: it opens with the last 150, and paging and the outline
 // read the rest.
@@ -24,7 +26,8 @@
 // "same". Codex is done once POST /stub/signin says so.
 // POST /stub/build with a state of build.ts (working, permission, command, question, round, approval, limit, retry, blocked, paused,
 // check, done) as the body puts a build with a spec on the open chat. An answer or Resume there leads to working.
-// Requests that are not a GET are recorded, a sync only when it sends an edit: GET /stub/writes lists them, DELETE /stub/writes empties the list.
+// Requests that are not a GET are recorded, a sync only when it sends an edit: GET /stub/writes lists them, with the status of
+// a refused one, and DELETE /stub/writes empties the list.
 import chat from './fixtures/chat.json';
 import diagram from './fixtures/diagram.json';
 import earlier from './fixtures/earlier.json';
@@ -37,7 +40,7 @@ import personal from './fixtures/personal.json';
 import sessions from './fixtures/sessions.json';
 import spawned from './fixtures/spawned.json';
 import { outline } from '../../shared/chat/outline';
-import { ROW_WINDOW, type ChatEvent } from '../../shared/protocol';
+import { ROW_WINDOW, type ChatEvent, type ClientMessage, type ServerState } from '../../shared/protocol';
 import { pageBefore } from '../../server/src/session/eventLog';
 import { BUILD_STATES, QUESTION, buildAfter, buildState } from './build';
 import { deployJob, deployStatus, STAGING, waitingCommits } from './deploy';
@@ -47,6 +50,7 @@ import { boardInfo } from './hubRows';
 import { largeGet } from './large';
 import { LARGE_CHATS } from './longChat';
 import { changeOnDisk, fillProject, projectChanges, projectGet, projectWrite } from './project';
+import { setPace, Talk } from './prompt';
 import { scriptTerm, termSocket, termsReply, type TermSocket } from './term';
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -115,9 +119,13 @@ let three: { seen: boolean } | null = null;
 let viewed = 'c1';
 // The saved chats that were opened, as live ones.
 const openedChats = new Map<string, object>();
+// The chats that were written to.
+const talks = new Map<string, Talk>();
 const largeOf = (id: string | null) => (LARGE_ON && id ? LARGE_CHATS[id] : undefined);
 
 function runs(id: string) {
+  const talk = talks.get(id);
+  if (talk) return talk.running;
   if (script?.mode === 'streaming' && script.into === id) return true;
   if (three) return id === 'c1' || id === 'c2';
   return !IDLE && id !== 'c5';
@@ -149,9 +157,37 @@ function liveChats() {
     { ...row(asking, three ? now - 50 * 60_000 : now), ...asks },
     ...(LARGE_ON ? [added('c5', runs('c5') ? { status: 'Working', lastActive: now } : {})] : []),
     ...(three ? [added('c8', { running: false, unseen: !three.seen })] : []),
-    ...openedChats.values(),
+    ...[...openedChats].map(([id, c]) => ({ ...c, ...(talks.has(id) && talkRow(id)) })),
+    ...newChats.map(({ id, cwd }) => ({
+      id,
+      cwd,
+      sessionId: `s-${id}`,
+      provider: 'claude',
+      pending: 0,
+      ...talkRow(id),
+    })),
   ];
 }
+// The chats ⌘N made.
+const newChats: { id: string; cwd: string }[] = [];
+// Saved from the first message on.
+const newSaved = () =>
+  newChats
+    .filter(({ id }) => talks.get(id)?.title)
+    .map(({ id, cwd }) => ({
+      sessionId: `s-${id}`,
+      title: talks.get(id)?.title,
+      cwd,
+      gitBranch: 'main',
+      provider: 'claude',
+      lastModified: Date.now(),
+    }));
+const talkRow = (id: string) => ({
+  title: talks.get(id)?.title || 'New chat',
+  running: runs(id),
+  status: runs(id) ? 'Working' : 'Idle',
+  lastActive: Date.now(),
+});
 function sendLive() {
   send({ type: 'live', chats: liveChats() });
 }
@@ -178,6 +214,8 @@ function leaveThree() {
 }
 
 function stateOf(id: string | null) {
+  const talk = talks.get(id ?? 'c1');
+  if (talk) return talk.state;
   const own = largeOf(id);
   if (own && id) {
     const session = { ...chat.session, id, sessionId: own.sessionId, running: runs(id), pr: null };
@@ -198,6 +236,12 @@ function stateOf(id: string | null) {
 }
 
 function initMessages(id: string | null, long = false) {
+  const talk = talks.get(id ?? 'c1');
+  if (talk && !long)
+    return [
+      { type: 'init', state: talk.state, boot: 1 },
+      { type: 'live', chats: liveChats() },
+    ];
   // A build began before what its helpers did.
   const base = Date.now() - (build ? 125 * 60_000 : 60_000);
   const state = stateOf(id);
@@ -343,7 +387,7 @@ function events(id: string | null, long = false) {
       viewed = id ?? 'c1';
       c.enqueue(enc.encode('retry: 60000\n\n'));
       for (const m of initMessages(id, long)) c.enqueue(frame(m));
-      if (id && id !== 'c1' && !largeOf(id)) return;
+      if (id && id !== 'c1' && !largeOf(id) && !talks.has(id)) return;
       for (const m of scripted()) c.enqueue(frame(m));
       for (const m of build ? buildState(build, live, chat.session).messages : []) c.enqueue(frame(m));
       open = c;
@@ -1372,7 +1416,11 @@ const GET: Record<string, (u: URL) => unknown> = {
       path: `.agentview/sketches/${n}.html`,
       mtime: Date.now() - [0.01, 0.1, 1, 9, 12, 60][i] * DAY,
     })),
-  '/api/sessions': () => sessions.chats.map((c) => ({ ...c, lastModified: Date.now() - 3_600_000 })),
+  '/api/sessions': () => [
+    ...newSaved(),
+    ...sessions.chats.map((c) => ({ ...c, lastModified: Date.now() - 3_600_000 })),
+  ],
+  '/api/paste': (u) => ({ path: `/tmp/pastes/${(u.searchParams.get('name') ?? 'file').replace(/[^\w.-]+/g, '-')}` }),
   '/api/repos': () => sessions.repos,
   ...projectGet(() => ({ content: loginText(true), original: loginText(false), mtime: 1 })),
   '/api/git/status': () => ({
@@ -1564,7 +1612,7 @@ function setFail(req: Request, u: URL, body: string) {
   failing.push({ path, method: u.searchParams.get('method') ?? '', status, error: body || 'Refused by the stub' });
   return json(failing);
 }
-const writes: { method: string; path: string; body: string }[] = [];
+const writes: { method: string; path: string; body: string; refused?: number }[] = [];
 // The server answers `view` with that chat's init on the window's own stream.
 function view(body: string) {
   const asked = /^\{"type":"view","id":"([\w-]+)"\}$/.exec(body)?.[1];
@@ -1572,14 +1620,36 @@ function view(body: string) {
   viewed = asked;
   send(initMessages(asked)[0]);
 }
+function talkOf(id: string, state?: ServerState) {
+  const held = talks.get(id);
+  if (held) return held;
+  const [init] = initMessages(id) as unknown as [{ state: ServerState }];
+  const talk = new Talk(structuredClone(state ?? init.state), {
+    tell: (m) => viewed === id && send(m),
+    listed: sendLive,
+  });
+  talks.set(id, talk);
+  return talk;
+}
+const TALK = 'prompt queue steer send_now unqueue interrupt set_model set_effort set_permission_mode'.split(' ');
+// What the window does in the chat it shows. A scripted build answers for itself.
+function talked(body: string, chatId: string | null) {
+  const msg = JSON.parse(body || '{}') as ClientMessage;
+  if (!build && TALK.includes(msg.type)) talkOf(chatId || viewed).take(msg);
+}
 // The server answers `new_session` (⌘N) with the init of an empty chat in that folder, which the window then shows.
 function openNew(body: string) {
   const { type, cwd } = JSON.parse(body || '{}') as { type?: string; cwd?: string };
   if (type !== 'new_session') return;
-  viewed = 'c4';
+  const id = newChats.length ? `c4-${newChats.length}` : 'c4';
+  viewed = id;
   const folder = cwd || chat.session.cwd;
   const [init] = initMessages('c4') as { type: string; state: typeof chat }[];
-  send({ ...init, state: { ...init.state, session: { ...init.state.session, cwd: folder, cache: null } } });
+  const session = { ...empty.session, id, cwd: folder, cache: null };
+  newChats.push({ id, cwd: folder });
+  talkOf(id, { ...empty, events: [], session } as unknown as ServerState);
+  send({ ...init, state: { ...empty, session } });
+  sendLive();
 }
 // The server answers `open_session` with the saved chat's init and lists it among the open ones.
 type Saved = { sessionId: string; title: string; cwd: string };
@@ -1614,10 +1684,11 @@ function answered(body: string) {
   sendLive();
 }
 function acted(u: URL, body: string) {
-  if (u.pathname === '/api/cmd') command(body);
+  if (u.pathname === '/api/cmd') command(body, u.searchParams.get('chat'));
   if (u.pathname === '/api/sessions/seen') sawFinished(u);
 }
-function command(body: string) {
+function command(body: string, chatId: string | null) {
+  talked(body, chatId);
   view(body);
   openNew(body);
   openSaved(body);
@@ -1629,9 +1700,14 @@ function sendAll(messages: Parameters<typeof send>[0][]) {
   return json({ ok: true, watching: watching.size });
 }
 const SYNC = '/api/assistant/sync';
-function record(req: Request, u: URL, body: string) {
+function record(req: Request, u: URL, body: string, refused?: number) {
   if (req.method === 'GET' || (u.pathname === SYNC && body.includes('"changes":[]'))) return;
-  writes.push({ method: req.method, path: u.pathname + u.search, body: body.slice(0, 4000) });
+  writes.push({
+    method: req.method,
+    path: u.pathname + u.search,
+    body: body.slice(0, 4000),
+    ...(refused && { refused }),
+  });
 }
 const scriptHub = (state: string) =>
   setHub(state) ? json({ ok: true }) : json({ error: 'body: empty or filled' }, 400);
@@ -1647,6 +1723,7 @@ const SCRIPTS: Record<string, (body: string, u: URL) => Response> = {
   hub: (body) => scriptHub(body.trim()),
   finance: (body) => scriptFinance(body.trim()),
   chat: scriptChat,
+  pace: (body) => (setPace(Number(body)) ? json({ ok: true }) : json({ error: 'body: 10 to 600000 (ms)' }, 400)),
   build: (body) => scriptBuild(body.trim()),
   file: scriptFile,
   term: (body, u) => {
@@ -1666,8 +1743,8 @@ async function recorded(req: Request) {
   const script = u.pathname.startsWith('/stub/') && SCRIPTS[u.pathname.slice('/stub/'.length)];
   if (script) return script(body, u);
   if (u.pathname === '/stub/fail') return setFail(req, u, body);
-  record(req, u, body);
   const fail = failFor(req.method, u.pathname);
+  record(req, u, body, fail?.status);
   if (fail) return json({ error: fail.error }, fail.status);
   acted(u, body);
   if (canned.has(u.pathname)) return json(canned.get(u.pathname));
