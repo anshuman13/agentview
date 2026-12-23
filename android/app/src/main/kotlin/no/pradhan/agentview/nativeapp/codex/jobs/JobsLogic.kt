@@ -126,15 +126,20 @@ fun runsByJob(runs: List<Row>): Map<Pair<String, String?>, List<Row>> =
 
 fun Map<Pair<String, String?>, List<Row>>.of(j: Row) = this[j.profile to j.id].orEmpty()
 
+// The hub skips a routine without a prompt, so it is never queued; shared/fixtures/job-no-prompt.json holds the cases.
+const val NO_PROMPT = "No prompt, does not run"
+
+fun hasPrompt(j: Row) = !j.str("prompt").isNullOrBlank()
+
 fun isQueued(j: Row, own: List<Row>, now: Long): Boolean {
     val next = j.long("next_run_at") ?: return false
-    return next <= now && own.none { it.str("status") == "running" }
+    return hasPrompt(j) && next <= now && own.none { it.str("status") == "running" }
 }
 
 fun isEnabled(j: Row) = j.long("enabled") == 1L
 
 fun canRunNow(j: Row, own: List<Row>, now: Long) =
-    !j.str("prompt").isNullOrBlank() && own.firstOrNull()?.str("status") != "running" && !isQueued(j, own, now)
+    hasPrompt(j) && own.firstOrNull()?.str("status") != "running" && !isQueued(j, own, now)
 
 const val FAILED_JOB_MS = 24 * 3_600_000L
 
@@ -189,14 +194,16 @@ fun heldUntil(j: Row, paused: List<SyncPaused>, now: Long) = paused.firstOrNull 
     it.scan == jobScan(j) && it.until > now
 }?.until
 
-// The row's second line: the schedule, then why the job is queued or when it runs next.
+// The row's second line: the schedule, then why the job is queued, when it runs next or that it does not.
 fun jobMeta(j: Row, own: List<Row>, paused: List<SyncPaused>, now: Long): String {
     val next = j.long("next_run_at")
     val queued = isQueued(j, own, now)
     val held = if (queued) heldUntil(j, paused, now) else null
     val extra = when {
         held != null -> "Usage limit until ${clock(held)}"
-        next != null && isEnabled(j) && !queued -> "Next ${nextText(next, now)}"
+        queued || !isEnabled(j) -> null
+        !hasPrompt(j) -> NO_PROMPT.takeIf { own.firstOrNull()?.str("status") != "running" }
+        next != null -> "Next ${nextText(next, now)}"
         else -> null
     }
     return listOfNotNull(describeSchedule(j.str("schedule")), extra).joinToString(" · ")

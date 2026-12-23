@@ -438,9 +438,10 @@ More > Memory (`codex/memory/`). A `wiki:memory` link and a search hit on a memo
 
 ### Routines
 
-A routine is a prompt the hub runs on a schedule. Its row shows the schedule in words and the next run. On the phone it has
-at most one badge: Running, Queued, Failed or Off. A job held by its account's usage limit says until when (`job-held.json`). Run now
-runs it once within a minute, also when it is off.
+A routine is a prompt the hub runs on a schedule. Its row shows the schedule in words and the next run. One without
+a prompt never runs: its row and page say "No prompt, does not run" in place of the next run, and it is never queued
+(`job-no-prompt.json`). On the phone a routine has at most one badge: Running, Queued, Failed or Off. A job held by its
+account's usage limit says until when (`job-held.json`). Run now runs it once within a minute, also when it is off.
 
 A job's page has the name, When (`job-schedule.json`), the prompt, Only push when it found something, and its runs newest
 first with their output. The hub stores each run's cost. A job with a repo opens an unattended chat in a new worktree

@@ -1,0 +1,74 @@
+[
+  {
+    "name": "no prompt with a next run ahead",
+    "now": "2026-12-22T14:00:00",
+    "job": { "schedule": "daily 16:00", "prompt": "", "enabled": 1, "next": "2026-12-22T16:00:00" },
+    "run": null,
+    "state": null,
+    "desktop": "Every day 16:00 · No prompt, does not run",
+    "phone": "Every day at 16:00 · No prompt, does not run"
+  },
+  {
+    "name": "no prompt with a next run that has passed is not queued",
+    "now": "2026-12-22T14:00:00",
+    "job": { "schedule": "daily 08:00", "prompt": null, "enabled": 1, "next": "2026-12-22T08:00:00" },
+    "run": null,
+    "state": null,
+    "desktop": "Every day 08:00 · No prompt, does not run",
+    "phone": "Every day at 08:00 · No prompt, does not run"
+  },
+  {
+    "name": "a blank prompt is no prompt, also before the hub has planned a run",
+    "now": "2026-12-22T14:00:00",
+    "job": { "schedule": "weekdays 08:00", "prompt": " \n\t\u00a0", "enabled": 1, "next": null },
+    "run": null,
+    "state": null,
+    "desktop": "Weekdays 08:00 · No prompt, does not run",
+    "phone": "Weekdays at 08:00 · No prompt, does not run"
+  },
+  {
+    "name": "no prompt and switched off",
+    "now": "2026-12-22T14:00:00",
+    "job": { "schedule": "daily 16:00", "prompt": "", "enabled": 0, "next": null },
+    "run": null,
+    "state": "Off",
+    "desktop": "Every day 16:00",
+    "phone": "Every day at 16:00"
+  },
+  {
+    "name": "a run that is going on shows first",
+    "now": "2026-12-22T14:00:00",
+    "job": { "schedule": "daily 16:00", "prompt": "", "enabled": 1, "next": "2026-12-22T16:00:00" },
+    "run": { "status": "running", "output": null },
+    "state": "Running",
+    "desktop": "Every day 16:00 · running now",
+    "phone": "Every day at 16:00"
+  },
+  {
+    "name": "a failed run shows first, also when the next run has passed",
+    "now": "2026-12-22T14:00:00",
+    "job": { "schedule": "daily 08:00", "prompt": "", "enabled": 1, "next": "2026-12-22T08:00:00" },
+    "run": { "status": "error", "output": "The log could not be read" },
+    "state": "Failed",
+    "desktop": "The log could not be read",
+    "phone": "Every day at 08:00 · No prompt, does not run"
+  },
+  {
+    "name": "with a prompt the next run shows",
+    "now": "2026-12-22T14:00:00",
+    "job": { "schedule": "daily 16:00", "prompt": "Read the log", "enabled": 1, "next": "2026-12-22T16:00:00" },
+    "run": null,
+    "state": null,
+    "desktop": "Every day 16:00 · next today",
+    "phone": "Every day at 16:00 · Next today 16:00"
+  },
+  {
+    "name": "with a prompt and a next run that has passed it is queued",
+    "now": "2026-12-22T14:00:00",
+    "job": { "schedule": "daily 08:00", "prompt": "Read the log", "enabled": 1, "next": "2026-12-22T08:00:00" },
+    "run": null,
+    "state": "Queued",
+    "desktop": "Every day 08:00 · queued",
+    "phone": "Every day at 08:00"
+  }
+]

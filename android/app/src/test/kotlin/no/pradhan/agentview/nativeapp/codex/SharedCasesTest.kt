@@ -113,6 +113,8 @@ import no.pradhan.agentview.nativeapp.codex.jobs.RoutineForm
 import no.pradhan.agentview.nativeapp.codex.jobs.failedJobs
 import no.pradhan.agentview.nativeapp.codex.jobs.formEdits
 import no.pradhan.agentview.nativeapp.codex.jobs.heldUntil
+import no.pradhan.agentview.nativeapp.codex.jobs.jobMeta
+import no.pradhan.agentview.nativeapp.codex.jobs.jobState
 import no.pradhan.agentview.nativeapp.codex.jobs.money
 import no.pradhan.agentview.nativeapp.codex.jobs.newRoutineFields
 import no.pradhan.agentview.nativeapp.codex.jobs.parseSchedule
@@ -1483,6 +1485,19 @@ class SharedCasesTest {
                 c.prim("expected")?.long,
                 heldUntil(job, paused, c.getValue("now").jsonPrimitive.long)
             )
+        }
+    }
+
+    @Test fun jobNoPrompt() {
+        fun time(s: String) = java.time.LocalDateTime.parse(s).atZone(codexZone).toInstant().toEpochMilli()
+        for (c in cases("job-no-prompt")) {
+            val o = c.getValue("job").jsonObject
+            val next = o.nullable("next")?.let { toJson(time(it.jsonPrimitive.content)) } ?: JsonNull
+            val job = Row("jobs", "j", "work", f = o - "next" + ("next_run_at" to next))
+            val runs = listOfNotNull(c.nullable("run")?.let { Row("runs", "r", "work", f = it.jsonObject) })
+            val now = time(c.str("now"))
+            assertEquals(c.str("name"), c.prim("state")?.content, jobState(job, runs, now)?.label)
+            assertEquals(c.str("name"), c.str("phone"), jobMeta(job, runs, emptyList(), now))
         }
     }
 

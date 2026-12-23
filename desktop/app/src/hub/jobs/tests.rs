@@ -104,6 +104,34 @@ fn job_held() {
 }
 
 #[test]
+fn job_no_prompt() {
+    let time = |v: &Value| v.as_str().and_then(crate::hub::time::parse);
+    for c in list(&fixture("job-no-prompt")) {
+        let mut job = row(json!({ "id": "j", "profile": "work" }), &c["job"]);
+        job.insert("next_run_at".into(), json!(time(&c["job"]["next"])));
+        let runs: Vec<Row> = c["run"]
+            .is_object()
+            .then(|| {
+                row(
+                    json!({ "id": "r", "job_id": "j", "profile": "work", "started_at": 1 }),
+                    &c["run"],
+                )
+            })
+            .into_iter()
+            .collect();
+        let now = time(&c["now"]).unwrap();
+        let state = job_state(&job, &runs, now, &[]).map(|b| match b.status {
+            "running" => "Running",
+            "waiting" => "Queued",
+            "failed" => "Failed",
+            _ => "Off",
+        });
+        assert_eq!(json!(state), c["state"], "{}", c["name"]);
+        assert_eq!(json!(row_line(&job, &runs, now, &[])), c["desktop"], "{}", c["name"]);
+    }
+}
+
+#[test]
 fn failed() {
     for c in list(&fixture("failed-jobs")) {
         let jobs: Vec<Row> = list(&c["jobs"])
@@ -135,7 +163,7 @@ fn job_edit() {
 #[test]
 fn badge_order() {
     let job = row(
-        json!({ "id": "j", "profile": "work", "enabled": 1, "next_run_at": null }),
+        json!({ "id": "j", "profile": "work", "prompt": "Read the log", "enabled": 1, "next_run_at": null }),
         &json!({}),
     );
     let run = |s: &str| {
@@ -240,7 +268,7 @@ fn failed_jobs_stand_first_and_those_off_last() {
     let job = |id: &str, on: i32, next: Value| {
         row(
             json!({ "id": id, "name": id, "profile": "work", "schedule": "daily 16:00", "enabled": on,
-                "next_run_at": next }),
+                "prompt": "Read the log", "next_run_at": next }),
             &json!({}),
         )
     };

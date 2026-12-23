@@ -307,8 +307,15 @@ pub fn job_scan(j: &Row) -> String {
     }
 }
 
+fn has_prompt(j: &Row) -> bool {
+    !text(j, "prompt").trim().is_empty()
+}
+
+// The hub skips a routine without a prompt, so it is never queued.
 pub fn queued(j: &Row, runs: &[Row], now: i64) -> bool {
-    opt(j, "next_run_at").is_some_and(|n| n <= now) && !runs_of(runs, j).iter().any(|r| text(r, "status") == "running")
+    has_prompt(j)
+        && opt(j, "next_run_at").is_some_and(|n| n <= now)
+        && !runs_of(runs, j).iter().any(|r| text(r, "status") == "running")
 }
 
 pub fn failed_jobs<'a>(jobs: &'a [Row], runs: &'a [Row], now: i64) -> Vec<(&'a Row, &'a Row)> {
@@ -428,15 +435,21 @@ pub fn job_place(j: &Row, runs: &[Row], now: i64) -> (u8, i64, String) {
     (part, next, job_name(j).to_lowercase())
 }
 
-// "next tomorrow", with the clock where the schedule does not say it, or that it runs or waits now.
+// "next tomorrow", with the clock where the schedule does not say it, or that it runs or waits now, or never will.
 pub fn next_text(j: &Row, runs: &[Row], now: i64, paused: &[Value]) -> Option<String> {
     match job_state(j, runs, now, paused) {
         Some(b) if b.status == "running" => return Some("running now".into()),
         Some(b) if b.status == "waiting" => return b.reason,
         _ => {}
     }
+    if num(j, "enabled") == 0 {
+        return None;
+    }
+    if !has_prompt(j) {
+        return Some("No prompt, does not run".into());
+    }
     let schedule = describe(j.get("schedule").and_then(Value::as_str));
-    let next = opt(j, "next_run_at").filter(|n| *n != 0 && num(j, "enabled") != 0)?;
+    let next = opt(j, "next_run_at").filter(|n| *n != 0)?;
     if schedule.starts_with("Once") {
         return None;
     }
