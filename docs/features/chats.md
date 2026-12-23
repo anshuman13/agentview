@@ -92,9 +92,11 @@ Redacted blocks arrive empty and Codex chats send none.
   for that id (`newInFolder` in `server/src/host/chats.ts`). Without an id, as from the phone, each Ask starts a chat
 - **Drafts**: each chat keeps its own unsent text, also over an app restart (`store/drafts.rs`, `gpui-drafts.json` in
   the data folder, written half a second after a change). The newest 30 are kept. The Ask bar's text is one of them
-- **Find in chat** (⌘F, `find.rs`): searches the loaded prompts and replies for every word typed, outlines the hit and
-  scrolls to it. Enter and ⇧Enter or the arrows step, Escape closes. Without a hit in the messages that are
-  loaded, Enter or Search older goes on through the older ones until there is one, and so does ⇧Enter from the oldest hit. In the editor ⌘F stays the editor's own find
+- **Find in chat** (⌘F, `find.rs`): searches the loaded prompts and replies for every word typed. The first Enter goes to
+  the nearest hit at or above the last message on screen, or else to the next one below. The hit is outlined, and the
+  page scrolls only when part of it is out of view. Enter and ⇧Enter or the arrows step from there. Escape closes and
+  leaves the page at the hit. Without a hit in the messages that are loaded, Enter or Search older goes on through the
+  older ones until there is one, and so does ⇧Enter from the oldest hit. In the editor ⌘F stays the editor's own find
 - **Mic**: speech becomes text in the field with Apple's Speech framework (on the Mac itself when the language allows it)
   until the message is sent. It keeps listening through pauses and edits by hand, and new words go after the edited text.
   Clicking the mic again or opening another chat or page also turns it off. The icon is

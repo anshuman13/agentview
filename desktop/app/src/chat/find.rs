@@ -6,6 +6,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::Transcript;
+use super::place::row_of;
 use super::rows::said;
 use crate::protocol::ChatEvent;
 use crate::theme::{Colors, kit, tokens};
@@ -37,6 +38,13 @@ pub fn find_in_chat(events: &[ChatEvent], query: &str) -> Vec<String> {
             words.iter().all(|w| text.contains(w)).then(|| id.clone())
         })
         .collect()
+}
+
+// The hit the first Enter goes to: the nearest at or above the last row on screen, or else the next one below it.
+// `rows` has the row of each hit.
+pub fn nearest(rows: &[Option<usize>], last: usize) -> Option<usize> {
+    let above = rows.iter().rposition(|row| row.is_some_and(|row| row <= last));
+    above.or((!rows.is_empty()).then_some(0))
 }
 
 fn searches(query: &str) -> bool {
@@ -88,8 +96,7 @@ impl Transcript {
                     if matches!(e, InputEvent::Change) {
                         t.search(cx);
                         t.stop_seeking(cx);
-                        let first = t.find.as_ref().and_then(|f| f.hits.first().cloned());
-                        t.show_hit(first, cx);
+                        t.show_hit(None, cx);
                     }
                 });
                 self.find = Some(Find {
@@ -174,19 +181,20 @@ impl Transcript {
         if ends && searches(&find.input.read(cx).value()) && self.store.read(cx).chats.earlier > 0 {
             return self.find_earlier(cx);
         }
-        if n == 0 {
-            return;
-        }
         let to = match find.at() {
-            Some(at) if on => (at + 1) % n,
-            Some(at) => (at + n - 1) % n,
-            None => 0,
+            Some(at) if on => Some((at + 1) % n),
+            Some(at) => Some((at + n - 1) % n),
+            None => {
+                let rows: Vec<_> = find.hits.iter().map(|hit| row_of(&self.rows, hit)).collect();
+                nearest(&rows, self.last_on_screen(cx))
+            }
         };
+        let Some(to) = to else { return };
         let hit = find.hits[to].clone();
         self.show_hit(Some(hit), cx);
     }
 
-    // Outlines a hit and scrolls to it.
+    // Outlines a hit and scrolls to it, unless all of it is on screen.
     fn show_hit(&mut self, hit: Option<String>, cx: &mut Context<Self>) {
         let Some(find) = &mut self.find else { return };
         let old = std::mem::replace(&mut find.hit, hit.clone());
@@ -205,7 +213,9 @@ impl Transcript {
         if let Some(key) = folded {
             self.toggle_fold(&key, cx);
         }
-        if let Some(ix) = hit.and_then(|hit| self.rows.iter().position(|r| r.key == hit)) {
+        let row = hit.and_then(|hit| self.rows.iter().position(|r| r.key == hit));
+        if let Some(ix) = row.filter(|ix| !self.in_full(*ix, cx)) {
+            self.resized = true;
             self.scroller.update(cx, |s, cx| s.scroll_to_item(ix, cx));
         }
         cx.notify();
@@ -296,7 +306,7 @@ impl Transcript {
 
 #[cfg(test)]
 mod tests {
-    use super::{find_in_chat, find_label};
+    use super::{find_in_chat, find_label, nearest};
     use crate::protocol::ChatEvent;
 
     #[derive(serde::Deserialize)]
@@ -317,6 +327,16 @@ mod tests {
             assert_eq!(find_in_chat(&c.events, &c.query), c.expected, "{}", c.name);
         }
         assert!(find_in_chat(&cases[0].events, " d ").is_empty());
+    }
+
+    #[test]
+    fn the_first_hit_is_the_nearest_to_what_is_on_screen() {
+        // Rows up to 10 are on screen or above it.
+        let from = |rows: &[usize]| nearest(&rows.iter().copied().map(Some).collect::<Vec<_>>(), 10);
+        assert_eq!(from(&[1, 4, 20]), Some(1), "above");
+        assert_eq!(from(&[15, 20]), Some(0), "only below");
+        assert_eq!(from(&[4, 10, 11]), Some(1), "on screen");
+        assert_eq!(from(&[]), None, "none loaded");
     }
 
     #[test]

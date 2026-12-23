@@ -10,7 +10,7 @@ actions!(transcript, [PageUp, PageDown, ToLatest]);
 
 // A field and a list with keys of its own come first.
 const CONTEXT: &str = "!Terminal";
-// What stays on screen of the page before.
+// What stays on screen of the page before, as high as the fade at the list's foot.
 const KEPT: Pixels = px(48.);
 // A row that was never on screen has no height yet, so the way up over such rows takes a frame for each.
 const FRAMES: usize = 40;
@@ -51,7 +51,33 @@ fn moved(
     (at(ix, into), None)
 }
 
+// How far the end of row `ix` is under the top of the screen.
+fn end_of(top: ListOffset, ix: usize, height: impl Fn(usize) -> Option<Pixels>) -> Option<Pixels> {
+    (top.item_ix..=ix).try_fold(-top.offset_in_item, |sum, ix| Some(sum + height(ix)?))
+}
+
 impl Transcript {
+    fn height(&self, ix: usize) -> Option<Pixels> {
+        self.views.get(&self.rows.get(ix)?.key)?.height()
+    }
+
+    pub(super) fn last_on_screen(&self, cx: &App) -> usize {
+        let top = self.scroller.read(cx).logical_scroll_top();
+        let reaches = |ix: &usize| end_of(top, *ix, |ix| self.height(ix)).is_none_or(|end| end >= self.tall.get());
+        (top.item_ix..self.rows.len())
+            .find(reaches)
+            .unwrap_or(self.rows.len().saturating_sub(1))
+    }
+
+    // Nothing of the row is cut off or faded out.
+    pub(super) fn in_full(&self, ix: usize, cx: &App) -> bool {
+        let scroller = self.scroller.read(cx);
+        let top = scroller.logical_scroll_top();
+        let faded = if scroller.is_scrolled_up() { KEPT } else { px(0.) };
+        let begins = ix > top.item_ix || (ix == top.item_ix && top.offset_in_item <= px(0.));
+        begins && end_of(top, ix, |ix| self.height(ix)).is_some_and(|end| end <= self.tall.get() - faded)
+    }
+
     // The field that has the keys would take them for its caret.
     pub(super) fn paged(&self, chat: Div, cx: &mut Context<Self>) -> Div {
         chat.capture_action(cx.listener(|t, _: &MovePageUp, window, cx| {
@@ -75,10 +101,10 @@ impl Transcript {
         if from.item_ix >= self.rows.len() || (by > px(0.) && !scroller.is_scrolled_up()) {
             return;
         }
-        let height = |ix: usize| self.views.get(&self.rows[ix].key)?.height();
+        let height = |ix: usize| self.height(ix);
         let (to, left) = moved(from, by, self.rows.len(), height);
         // The list stops at its end by itself and follows it again from there.
-        let below = (to.item_ix..self.rows.len()).try_fold(-to.offset_in_item, |sum, ix| Some(sum + height(ix)?));
+        let below = end_of(to, self.rows.len() - 1, height);
         if by > px(0.) && below.is_some_and(|below| below <= self.tall.get()) {
             return self.to_latest(cx);
         }
