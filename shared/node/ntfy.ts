@@ -113,8 +113,8 @@ export async function pushNtfy(
   subtitle: string,
   body: string,
   url: string,
-  actions = '',
-  extra?: PushExtra,
+  actions: string,
+  extra: PushExtra,
 ) {
   const { server, topic, token } = await config();
   const text = [subtitle, body].filter(Boolean).join('\n');

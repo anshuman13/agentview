@@ -3,6 +3,7 @@ import type { Database } from 'bun:sqlite';
 import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { headline, pushNtfy } from '../../../shared/node/ntfy.js';
+import type { PushExtra } from '../../../shared/node/pushPayload.js';
 import { ANSWERED, CHANGED, postReply } from './post.js';
 import { deleteMeta, getMeta, setMeta } from '../core/db.js';
 import { PROFILE, webUrl } from './slackSave.js';
@@ -83,18 +84,27 @@ export async function replyToCommand(
   if (!url) return;
   deleteMeta(db, urlKey(jobId));
   const text = `${REPLY_PREFIX}${ok ? output : `I could not do this: ${output}`}`.slice(0, 3500);
+  // Both pushes below are for a reply that did not get into Slack.
+  const extra: PushExtra = { kind: 'failed', target: { type: 'routine', id: jobId, profile: PROFILE } };
   try {
     const posted = await post(url, text);
     if (posted === ANSWERED || posted === CHANGED)
-      await notify(headline(output, 'Slack command done'), 'Slack command', output.slice(0, 500), url).catch(() => {
-        // The reply is posted; a lost push needs no retry.
-      });
+      await notify(headline(output, 'Slack command done'), 'Slack command', output.slice(0, 500), url, '', extra).catch(
+        () => {
+          // The thread moved on without the reply; a lost push needs no retry.
+        },
+      );
   } catch (err) {
-    await notify(headline(output, 'Slack command done'), 'Reply not posted in Slack', output.slice(0, 500), url).catch(
-      () => {
-        // The error below is logged either way.
-      },
-    );
+    await notify(
+      headline(output, 'Slack command done'),
+      'Reply not posted in Slack',
+      output.slice(0, 500),
+      url,
+      '',
+      extra,
+    ).catch(() => {
+      // The error below is logged either way.
+    });
     console.error('command reply:', err);
   }
 }

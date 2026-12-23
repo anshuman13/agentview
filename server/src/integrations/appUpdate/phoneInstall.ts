@@ -8,7 +8,7 @@ import { log } from '../../log.js';
 import { loadSettings } from '../../settings.js';
 import { phoneApp } from './apkBuild.js';
 import { REPO } from './buildJob.js';
-import { post } from '../notify.js';
+import { notice, post } from '../notify.js';
 
 const PKG = 'no.pradhan.agentview.native';
 const PORT = 5555;
@@ -127,7 +127,7 @@ export function phoneInstaller(over: Partial<InstallDeps> = {}) {
     state: path.join(STATE_DIR, 'apk-phone.json'),
     enabled: () => phoneApp.enabled() && existsSync(adbPath),
     building: phoneApp.building,
-    notify: (title, body) => post(title, '', body),
+    notify: (title, body) => post(title, '', body, notice('failed')),
     later: (fn, ms) => setTimeout(fn, ms).unref(),
     ...over,
   };

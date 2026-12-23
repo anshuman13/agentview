@@ -5,6 +5,7 @@ import path from 'node:path';
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { headline, pushNtfy } from '../../../shared/node/ntfy.js';
+import type { PushExtra } from '../../../shared/node/pushPayload.js';
 import { errText } from '../../../shared/util.js';
 import { jobAccount, jobScan, pickedAccount } from '../../../shared/tasks/jobRuns.js';
 import { ask, scanPaused } from '../core/claude.js';
@@ -82,6 +83,11 @@ const writesToPeople = (name: string) =>
 const opensGmail = (name: string, input: unknown) =>
   name.startsWith('mcp__browser__') && /mail\.google\.com|gmail\.com/i.test(JSON.stringify(input));
 
+const jobExtra = (job: Pick<Job, 'id' | 'profile'>, ok: boolean): PushExtra => ({
+  kind: ok ? 'finished' : 'failed',
+  target: { type: 'routine', id: job.id, profile: job.profile },
+});
+
 export async function runJob(db: Database, job: Job, notify = pushNtfy, query = ask) {
   const account = jobAccount(job);
   const added: string[] = [];
@@ -124,7 +130,7 @@ export async function runJob(db: Database, job: Job, notify = pushNtfy, query = 
     { title: z.string().max(80), text: z.string().max(500) },
     async (a) => {
       notified = true;
-      const ok = await notify(a.title, '', a.text, '').catch(() => false);
+      const ok = await notify(a.title, '', a.text, '', '', jobExtra(job, true)).catch(() => false);
       return { content: [{ type: 'text', text: ok ? 'sent' : 'push is not set up, so nothing was sent' }] };
     },
   );
@@ -354,7 +360,7 @@ async function runOne(
   prune(db, job, done);
   await reply(db, job.id, status === 'ok', output);
   if (status !== 'ok' || (!job.repo && !notified && !nothingNew && /\b(push|notify)\b/i.test(job.prompt ?? '')))
-    await notify(...pushLines(job.name, status === 'ok', output), '').catch(() => {
+    await notify(...pushLines(job.name, status === 'ok', output), '', '', jobExtra(job, status === 'ok')).catch(() => {
       // A push that fails is not retried; the run's status and output are already saved.
     });
 }

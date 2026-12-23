@@ -4,6 +4,7 @@ import { PROFILE } from './slackSave.js';
 import { modeOf, type AutopilotInput } from './autopilot.js';
 import { applyChanges } from '../core/sync.js';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
+import { view } from '../../../shared/node/pushPayload.js';
 import { ymd } from '../../../shared/util.js';
 
 const DIGEST_HOUR = 17;
@@ -87,6 +88,8 @@ export async function awayDigest(db: Database, c: AutopilotInput, now = Date.now
     '',
     groups.map(([title, , list]) => `${list.length} ${title.toLowerCase()}`).join(', '),
     '',
+    '',
+    { kind: 'finished', target: view('mordin') },
   );
   return text;
 }
@@ -138,6 +141,6 @@ export async function dayDigest(db: Database, c: AutopilotInput, now = Date.now(
       fields: { kind: 'day', text, rows: digestRows(groups), from_at: from, to_at: now },
     },
   ]);
-  await push('Today', '', summary, '');
+  await push('Today', '', summary, '', '', { kind: 'finished', target: view('mordin') });
   return text;
 }

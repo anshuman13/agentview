@@ -1,6 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import { isBlock, shownTitle } from '../../../shared/util.js';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
+import { type PushExtra, view } from '../../../shared/node/pushPayload.js';
 import { deleteMeta, getMeta, pruneMeta, setMeta, textList, type Profile } from '../core/db.js';
 import { rollOver } from './rollover.js';
 import { flushHeld } from '../slack/hold.js';
@@ -36,7 +37,15 @@ type Meeting = {
   people: string | null;
   calendar_url: string | null;
 };
-type Reminder = { key: string; title: string; body: string; url: string; actions?: string; keys?: string[] };
+type Reminder = {
+  key: string;
+  title: string;
+  body: string;
+  url: string;
+  target: PushExtra['target'];
+  actions: string;
+  keys?: string[];
+};
 
 const clip = (s: string, n = 90) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
@@ -159,6 +168,7 @@ function meetingReminder(db: Database, m: Meeting, key: string, now: number): Re
     title: `${m.title ?? 'Meeting'} ${mins < 1 ? 'starts now' : `in ${mins} min`}`,
     body,
     url: url ?? '',
+    target: { type: 'meeting', id: m.id, profile: m.profile },
     actions: url ? `view, Open, ${url}` : '',
   };
 }
@@ -206,6 +216,8 @@ function actionReminders(db: Database, now: number, sent: Sent): Reminder[] {
       title: `${open.length} for you from ${m.title ?? 'a meeting'}${review ? ` · ${review} to confirm` : ''}`,
       body: open.map((a) => `- ${shownTitle(a)}${a.status === 'suggested' ? ' (yours?)' : ''}`).join('\n'),
       url: '',
+      actions: '',
+      target: { type: 'meeting', id: m.id, profile: m.profile },
     });
   }
   return out;
@@ -239,6 +251,7 @@ function taskReminders(db: Database, now: number, sent: Sent): Reminder[] {
         title: shownTitle(t),
         body: [`Due ${time}`, first && clip(first, 120)].filter(Boolean).join('\n'),
         url: '',
+        target: { type: 'task', id: t.id, profile: t.profile },
         actions: [
           !repeats(t.text) && hubAction('Done', '/task/done', t.profile, t.id),
           hubAction('Snooze 1h', '/task/snooze', t.profile, t.id),
@@ -266,6 +279,8 @@ function groupTasks(byProfile: Map<string, Reminder[]>): Reminder[] {
       title: `${group.length} ${profile} tasks due`,
       body: lines.join('\n'),
       url: '',
+      actions: '',
+      target: view('tasks'),
     });
   }
   return out;
@@ -280,7 +295,8 @@ export function startReminders(db: () => Database, every = 60_000) {
     for (const r of dueReminders(db())) {
       const keys = (r.keys ?? [r.key]).map((k) => `remind:${k}`);
       for (const key of keys) setMeta(db(), key, String(Date.now()));
-      if (!(await pushNtfy(r.title, '', r.body, r.url, r.actions).catch(() => false)))
+      const extra: PushExtra = { kind: 'needs', target: r.target };
+      if (!(await pushNtfy(r.title, '', r.body, r.url, r.actions, extra).catch(() => false)))
         for (const key of keys) deleteMeta(db(), key);
     }
   });

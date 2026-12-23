@@ -196,7 +196,7 @@ export class Turn {
         line: `${providerLabel(s.driver.provider)} exited`,
         sessionId: s.state.session.sessionId ?? undefined,
       });
-      s.runs.end(job.id, 'exited');
+      s.runs.end(job.id, 'exited', true);
     }
     // After a crash the messages wait for you; one sent while a stop was in flight starts a fresh CLI.
     s.waiting.dequeue(sendingNow);

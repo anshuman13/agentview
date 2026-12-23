@@ -7,7 +7,7 @@ import { lastActive } from './summary.js';
 import { closeChat } from './chats.js';
 import { runs, summaryOf } from './listing.js';
 import { saveAndExit } from './restore/persist.js';
-import { post } from '../integrations/notify.js';
+import { notice, post } from '../integrations/notify.js';
 import { apis, broadcast, hub, live, viewers } from './state.js';
 import type { RestartWait } from '../../../shared/protocol.js';
 
@@ -86,6 +86,6 @@ export function cancelRestart(waiting?: RestartWait[], timeoutMs = 0): RestartSt
     ? `Restart cancelled: ${waiting.map((w) => w.title).join(', ')} still busy after ${Math.round(timeoutMs / 60_000)} min. Force it with ?force`
     : 'Restart cancelled';
   broadcast({ type: 'restart_cancelled', text });
-  if (waiting) post('Restart cancelled', '', text);
+  if (waiting) post('Restart cancelled', '', text, notice('finished'));
   return { restarting: false };
 }

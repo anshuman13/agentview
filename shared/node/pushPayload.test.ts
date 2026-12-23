@@ -15,7 +15,12 @@ each('push-payload.json', cases, ({ push, payload, fillCommand }) => {
 
 it('shortens a long text between characters and keeps the title, target and actions', () => {
   const target = { type: 'chat', id: 'c1' } as const;
-  const push = { title: 'Finished', url: '', actions: 'view, Open, https://example.com', extra: { target } };
+  const push = {
+    title: 'Finished',
+    url: '',
+    actions: 'view, Open, https://example.com',
+    extra: { kind: 'finished' as const, target },
+  };
   const out = pushPayload({ ...push, text: '😀"'.repeat(3000) }, ORIGIN, 1000);
   expect(out.length).toBeLessThanOrEqual(MAX_CONTENT);
   expect(out.length).toBeGreaterThan(MAX_CONTENT - 10);

@@ -1,6 +1,8 @@
 import type { Database } from 'bun:sqlite';
 import { isBlock } from '../../../shared/util.js';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
+import { type PushExtra, view } from '../../../shared/node/pushPayload.js';
+import { PROFILE } from './slackSave.js';
 
 const KEY = 'held:pushes';
 const ALL_DAY = 20 * 3600_000;
@@ -18,6 +20,12 @@ type Held = {
 };
 // Up to this many held asks go out one by one after the meeting, each with its own actions; more fold into one push.
 const FEW = 3;
+
+// Made from the ask's id when it is sent, so an ask held by an older version has its target too.
+const askExtra = (id?: string): PushExtra => ({
+  kind: 'needs',
+  target: id ? { type: 'task', id, profile: PROFILE } : view('tasks'),
+});
 
 export function meetingAt(db: Database, now: number) {
   const rows = db
@@ -50,7 +58,7 @@ export async function pushOrHold(
   urgent = false,
 ) {
   const m = meetingAt(db, now);
-  if (!m || urgent) return pushNtfy(title, chat, body, url, actions);
+  if (!m || urgent) return pushNtfy(title, chat, body, url, actions, askExtra(id));
   const list = [...heldPushes(db), { title, chat, meeting: m.title ?? 'a meeting', id, body, url, actions }].slice(
     -MAX_HELD,
   );
@@ -75,9 +83,11 @@ export function heldDue(db: Database, now = Date.now()) {
 
 async function pushDue(due: NonNullable<ReturnType<typeof heldDue>>) {
   if (!due.count) return true;
-  if (due.count > FEW) return pushNtfy(due.title, '', due.body, '').catch(() => false);
+  if (due.count > FEW) return pushNtfy(due.title, '', due.body, '', '', askExtra()).catch(() => false);
   const sent = await Promise.all(
-    due.list.map((h) => pushNtfy(h.title, h.chat, h.body ?? '', h.url ?? '', h.actions ?? '').catch(() => false)),
+    due.list.map((h) =>
+      pushNtfy(h.title, h.chat, h.body ?? '', h.url ?? '', h.actions ?? '', askExtra(h.id)).catch(() => false),
+    ),
   );
   return sent.every(Boolean);
 }

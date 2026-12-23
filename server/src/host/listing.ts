@@ -24,10 +24,10 @@ export const runs = new Runs(
     broadcastLive();
     hub.runsChanged();
   },
-  (run) => {
+  (run, failed) => {
     const chat = live.get(run.chatId)?.chat;
     if (run.why === STOPPED_BY_YOU || (chat && viewers(chat))) return;
-    notifyRunEnded(run, chat ? path.basename(chat.cwd) : '', !desktopActive(hub.desktopAt));
+    notifyRunEnded(run, chat ? path.basename(chat.cwd) : '', !desktopActive(hub.desktopAt), failed);
   },
 );
 

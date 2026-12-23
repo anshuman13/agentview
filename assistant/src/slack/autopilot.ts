@@ -12,6 +12,7 @@ import { liveClaims } from './draft.js';
 import { applyChanges } from '../core/sync.js';
 import { autoClose, closableRow, type Closable } from '../core/autoClose.js';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
+import type { PushExtra } from '../../../shared/node/pushPayload.js';
 import { ymd } from '../../../shared/util.js';
 import { DAY, HOUR } from '../../../shared/time.js';
 import type { AutopilotAway, AutopilotConfig } from '../../../shared/hub/types.js';
@@ -377,8 +378,14 @@ export const failedReplies = (db: Database, mode: Mode) =>
     )
     .all(PROFILE, mode, MAX_TRIES) as Failed[];
 
+export const replyExtra = (kind: PushExtra['kind'], id: string): PushExtra => ({
+  kind,
+  target: { type: 'task', id, profile: PROFILE },
+});
+
 async function giveUp(db: Database, f: Failed, title: string, push: typeof pushNtfy) {
-  if (await push('Reply failed 3 times', f.chat, `${f.who}: ${title}. ${f.why ?? ''}`.trim(), f.url ?? ''))
+  const body = `${f.who}: ${title}. ${f.why ?? ''}`.trim();
+  if (await push('Reply failed 3 times', f.chat, body, f.url ?? '', '', replyExtra('failed', f.id)))
     db.prepare('UPDATE replies SET tries = ? WHERE profile = ? AND id = ?').run(MAX_TRIES + 1, PROFILE, f.id);
 }
 

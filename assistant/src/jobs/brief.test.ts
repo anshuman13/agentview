@@ -2,6 +2,7 @@ import { expect, it } from 'bun:test';
 import { openDb, setMeta } from '../core/db.js';
 import { ymd } from '../../../shared/util.js';
 import { ACCOUNT_OF } from '../calendar/calendar.js';
+import type { pushNtfy } from '../../../shared/node/ntfy.js';
 import { briefId, buildBrief, runBriefs, waitsForDoneCheck } from './brief.js';
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 10, d, h, m).getTime();
@@ -92,14 +93,17 @@ it('counts tasks this week that will not fit before they are due, leaving out bl
 it('stores and pushes once per profile and weekday morning', async () => {
   const db = seed();
   const pushed: string[] = [];
-  const push = async (title: string) => {
+  const extras: unknown[] = [];
+  const push: typeof pushNtfy = async (title, _sub, _body, _url, _actions, extra) => {
     pushed.push(title);
+    extras.push(extra);
     return true;
   };
   expect(await runBriefs(db, at(MON, 7, 59), push)).toEqual([]);
   expect(await runBriefs(db, at(MON, 8), push)).toEqual(['work']);
   expect(await runBriefs(db, at(MON, 8, 1), push)).toEqual([]);
   expect(pushed).toEqual(['Morning. 2 meetings and 2 tasks today, 1 needs you']);
+  expect(extras).toEqual([{ kind: 'finished', target: { type: 'view', id: 'mordin' } }]);
   expect(db.prepare('SELECT profile, kind FROM briefs WHERE id = ?').all(briefId(at(MON, 8)))).toEqual([
     { profile: 'work', kind: 'morning' },
   ]);

@@ -82,10 +82,14 @@ each(
   },
 );
 
+const extra = { kind: 'needs' } as const;
+
 describe('the plain topic', () => {
   it('gets the text and token on the own server', async () => {
     observe({ ntfyServer: own, ntfy: `${own}/agents`, ntfyToken: 'tk_x' });
-    expect(await pushNtfy('Needs you in café', 'Fix it', 'Allow?', 'http://x', 'view, Open, http://x')).toBe(true);
+    expect(await pushNtfy('Needs you in café', 'Fix it', 'Allow?', 'http://x', 'view, Open, http://x', extra)).toBe(
+      true,
+    );
     expect(got).toHaveLength(1);
     expect(got[0].url).toBe(`${own}/agents`);
     expect(got[0].body.toString()).toBe('Fix it\nAllow?');
@@ -113,11 +117,11 @@ describe('the plain topic', () => {
       { ntfyServer: 'https://ntfy.sh', ntfy: 'https://ntfy.sh/topic', ntfyToken: 'tk_x' },
     ]) {
       observe(cfg);
-      expect(await pushNtfy('t', 's', 'b', '')).toBe(false);
+      expect(await pushNtfy('t', 's', 'b', '', '', extra)).toBe(false);
     }
     observe({ ntfyServer: own });
     stubEnv('AGENTVIEW_NTFY', 'topic');
-    expect(await pushNtfy('t', 's', 'b', '')).toBe(false);
+    expect(await pushNtfy('t', 's', 'b', '', '', extra)).toBe(false);
     expect(fetched).toEqual([]);
   });
 

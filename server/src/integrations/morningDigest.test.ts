@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, setSystemTime, vi } from 'bun:test';
 import type { ChatRun } from '../../../shared/protocol.js';
-import { morningDigest } from './morningDigest.js';
+import { morningDigest, startMorningDigest } from './morningDigest.js';
 
 const run = (p: Partial<ChatRun>): ChatRun => ({
   id: 'r',
@@ -40,4 +40,19 @@ describe('morningDigest', () => {
     expect(d?.title).toBe('Overnight: 3 runs, 1 needs you');
     expect(d?.body).toBe('A: tests green, $1.23\nB: Goal met, $1.23\nC: blocked on key, $1.23, needs you');
   });
+});
+
+it('sends the overnight summary as Finished, opening Sessions', () => {
+  vi.useFakeTimers();
+  try {
+    setSystemTime(new Date(2026, 9, 28, 7, 59, 30));
+    const send = vi.fn(async (..._: unknown[]) => true);
+    startMorningDigest(() => [run({ rounds: [round(Date.now(), 'x')] })], send);
+    vi.advanceTimersByTime(60_000);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.lastCall?.[5]).toEqual({ kind: 'finished', target: { type: 'view', id: 'sessions' } });
+  } finally {
+    setSystemTime();
+    vi.useRealTimers();
+  }
 });

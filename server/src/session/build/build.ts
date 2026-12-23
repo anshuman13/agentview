@@ -648,7 +648,7 @@ export class BuildLoop {
     // The turn stopped after the list.
     if (run.design && !this.design.specFrom(run)) return this.askSpec(run);
     if (run.design?.path === 'design') return this.s.runs.update(run.id, { state: 'paused', why: FAILED });
-    return this.s.runs.end(run.id, 'no spec was written');
+    return this.s.runs.end(run.id, 'no spec was written', true);
   }
 
   // Adds the "Design:" line the agent left out. True when the spec changes a screen nobody designed.

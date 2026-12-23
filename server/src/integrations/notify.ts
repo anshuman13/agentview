@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
+import { type PushExtra, view } from '../../../shared/node/pushPayload.js';
 import type { ChatRun, LiveChat, ServerMessage } from '../../../shared/protocol.js';
 import { stripRound } from '../../../shared/workspace/edits.js';
 import { providerLabel } from '../../../shared/workspace/providers.js';
@@ -21,6 +22,23 @@ function detail(m: ServerMessage) {
   return null;
 }
 
+const ofChat = (chat: LiveChat) => ({
+  target: { type: 'chat' as const, id: chat.id },
+  ...(chat.sessionId && { sessionId: chat.sessionId }),
+});
+
+function awayExtra(m: ServerMessage, chat: LiveChat): PushExtra {
+  if (m.type === 'pending') return { kind: 'needs', ...ofChat(chat), request: m.request };
+  return {
+    kind: chat.failed ? 'failed' : 'finished',
+    ...ofChat(chat),
+    ...(chat.run && { inRun: true }),
+    ...(m.type === 'event' && { at: m.event.at }),
+  };
+}
+
+const VERB = { needs: 'needs you', finished: 'finished', failed: 'failed' };
+
 export function notifyAway(m: ServerMessage, away: () => LiveChat | null, desktopActive: () => boolean = () => false) {
   const body = detail(m);
   if (body === null) return;
@@ -31,17 +49,38 @@ export function notifyAway(m: ServerMessage, away: () => LiveChat | null, deskto
   const prev = last.get(`${chat.id}:${kind}`);
   if (prev && prev.key === key && Date.now() - prev.at < 30_000) return;
   last.set(`${chat.id}:${kind}`, { at: Date.now(), key });
-  const title = `${providerLabel(chat.provider)} ${m.type === 'pending' ? 'needs you' : 'finished'} in ${path.basename(chat.cwd)}`;
-  post(title, chat.title, body.split(/(?<=[.!?])\s|\n/)[0].slice(0, 200), `${APP}/?chat=${chat.id}`, !desktopActive());
+  const extra = awayExtra(m, chat);
+  const title = `${providerLabel(chat.provider)} ${VERB[extra.kind]} in ${path.basename(chat.cwd)}`;
+  const line = body.split(/(?<=[.!?])\s|\n/)[0].slice(0, 200);
+  post(title, chat.title, line, extra, `${APP}/?chat=${chat.id}`, !desktopActive());
 }
 
-export function notifyRunEnded(run: ChatRun, repo: string, push: boolean) {
+export function notifyRunEnded(run: ChatRun, repo: string, push: boolean, failed: boolean) {
   const title = `${run.kind === 'build' ? 'Build' : 'Job'} ended`;
-  post(`${title}${repo ? ` in ${repo}` : ''}`, run.title, run.why, `${APP}/?chat=${run.chatId}`, push);
+  const extra: PushExtra = {
+    kind: failed ? 'failed' : 'finished',
+    target: { type: 'chat', id: run.chatId },
+    run: run.id,
+    ...(run.sessionId && { sessionId: run.sessionId }),
+    ...(run.endedAt && { at: run.endedAt }),
+  };
+  post(`${title}${repo ? ` in ${repo}` : ''}`, run.title, run.why, extra, `${APP}/?chat=${run.chatId}`, push);
 }
 
-export function post(title: string, subtitle: string, body: string, url = `${APP}/?view=chats`, push = true) {
-  if (push) void pushNtfy(title, subtitle, body, url);
+export const notice = (kind: PushExtra['kind'], id: 'sessions' | 'mordin' = 'sessions'): PushExtra => ({
+  kind,
+  target: view(id),
+});
+
+export function post(
+  title: string,
+  subtitle: string,
+  body: string,
+  extra: PushExtra,
+  url = `${APP}/?view=chats`,
+  push = true,
+) {
+  if (push) void pushNtfy(title, subtitle, body, url, '', extra);
   if (process.platform !== 'darwin') return;
   try {
     const fd = fs.openSync(FIFO, fs.constants.O_WRONLY | fs.constants.O_NONBLOCK);
@@ -117,6 +156,7 @@ export function notifyStall(chat: LiveChat, body: string, viewers: number, deskt
     `${providerLabel(chat.provider)} is quiet in ${path.basename(chat.cwd)}`,
     chat.title,
     body,
+    { kind: 'needs', ...ofChat(chat) },
     `${APP}/?chat=${chat.id}`,
     !desktopActive,
   );

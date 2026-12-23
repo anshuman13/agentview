@@ -94,7 +94,10 @@ it('cancels at the deadline instead of restarting', async () => {
   expect(restartStatus()).toEqual({ restarting: false });
   const text = 'Restart cancelled: Chat a still busy after 1 min. Force it with ?force';
   expect(sent).toContainEqual({ type: 'restart_cancelled', text });
-  expect(post).toHaveBeenCalledWith('Restart cancelled', '', text);
+  expect(post).toHaveBeenCalledWith('Restart cancelled', '', text, {
+    kind: 'finished',
+    target: { type: 'view', id: 'sessions' },
+  });
   expect(runs.holdSteps).toBe(false);
   expect(release).toHaveBeenCalled();
 });

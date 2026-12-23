@@ -12,7 +12,7 @@ import {
 import { listIssues, listPrs, type Issue } from './github.js';
 import { gitStatus } from '../workspace/git.js';
 import { deployWatch } from './deploy.js';
-import { post } from './notify.js';
+import { notice, post } from './notify.js';
 import { readJson, writeJson } from '../../../shared/node/json.js';
 
 const FILE = path.join(os.homedir(), '.mekk/attention.json');
@@ -134,6 +134,9 @@ export function deployItems(cwd: string, d: DeployStatus, now = Date.now()): Att
     ];
   });
 }
+
+export const pushKind = (kind: AttentionKind) =>
+  kind === 'review' ? 'needs' : kind === 'ci' || kind === 'deploy' ? 'failed' : 'finished';
 
 type Saved = { seen: Record<string, number>; autofix?: string[] | false };
 
@@ -272,7 +275,12 @@ async function poll(src: Sources) {
   }
   if (seeded)
     for (const it of fresh)
-      post(`${ATTENTION_LABEL[it.kind]} in ${it.repo}`, it.number ? `#${it.number}` : it.repo, it.title);
+      post(
+        `${ATTENTION_LABEL[it.kind]} in ${it.repo}`,
+        it.number ? `#${it.number}` : it.repo,
+        it.title,
+        notice(pushKind(it.kind)),
+      );
   seeded = true;
   await save().catch(() => {
     // The state stays in memory and the next save writes it.

@@ -12,6 +12,7 @@ import {
   type AutopilotInput,
   type NewAsk,
 } from './autopilot.js';
+import type { pushNtfy } from '../../../shared/node/ntfy.js';
 import { ANSWERED } from './post.js';
 import { openDb } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
@@ -220,8 +221,9 @@ describe('afterScan', () => {
       throw new Error('Slack down');
     };
     const pushes: string[] = [];
-    const push = async (title: string) => {
+    const push: typeof pushNtfy = async (title, _sub, _body, _url, _actions, extra) => {
       pushes.push(title);
+      expect(extra).toEqual({ kind: 'failed', target: { type: 'task', id: askId(url('u1')), profile: 'work' } });
       return true;
     };
     await afterScan(db, away, ['ai-help'], asks, now, down, push);

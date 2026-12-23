@@ -392,7 +392,7 @@ export async function jobChat(job: Extract<HostRequest, { op: 'job' }>) {
   });
   chat
     .prompt(`${job.prompt}\n\n${UNATTENDED_INSTRUCTION}`)
-    .catch((err) => runs.end(runId, errText(err).split('\n')[0]));
+    .catch((err) => runs.end(runId, errText(err).split('\n')[0], true));
   return chat.id;
 }
 
@@ -402,11 +402,11 @@ export async function reviewJob(_chat: AgentSession, id: string, failed: boolean
   try {
     const { cwd, env } = await runWorktree(run);
     if (await hasWork(cwd, env)) return runs.update(id, { state: 'paused', why: READY, review: 'pending' });
-    if (failed) return runs.end(id, 'Failed');
+    if (failed) return runs.end(id, 'Failed', true);
     await dropJobRun(id, 'No changes');
   } catch (err) {
     console.error(`could not review job run ${id}: ${errText(err)}`);
-    runs.end(id, errText(err).split('\n')[0]);
+    runs.end(id, errText(err).split('\n')[0], true);
   }
 }
 
@@ -436,7 +436,7 @@ export async function reviseRun(id: string, text: string) {
   if (run?.review !== 'pending') throw new Error('The run is not waiting for review');
   const chat = await openSaved(run.sessionId);
   runs.update(id, { chatId: chat.id, state: 'running', why: '', review: undefined });
-  chat.prompt(text).catch((err) => runs.end(id, errText(err).split('\n')[0]));
+  chat.prompt(text).catch((err) => runs.end(id, errText(err).split('\n')[0], true));
 }
 
 // A call from the chat's stdio tool server runs with the chat's own context, so an unattended chat's refusals apply.

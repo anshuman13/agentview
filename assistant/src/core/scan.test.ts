@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { openDb } from './db.js';
+import type { pushNtfy } from '../../../shared/node/ntfy.js';
 import { backoff, checkStalls, runScan, scanHealth } from './scan.js';
 import { MIN } from '../../../shared/time.js';
 import { scanRoutes } from '../routes/scan.js';
@@ -82,8 +83,9 @@ test('a stalled scan pushes once until it succeeds again', async () => {
   const db = openDb(':memory:');
   const at = (h: number, m = 0) => new Date(2026, 9, 28, h, m).getTime();
   const sent: string[] = [];
-  const push = async (title: string, _: string, body: string) => {
+  const push: typeof pushNtfy = async (title, _sub, body, _url, _actions, extra) => {
     sent.push(`${title}: ${body}`);
+    expect(extra).toEqual({ kind: 'failed', target: { type: 'view', id: 'mordin' } });
     return true;
   };
   const check = (t: number) => checkStalls(db, { slack: () => true, gmail: () => false }, at(6), t, push);

@@ -10,7 +10,14 @@ import { learnCorrections } from '../slack/corrections.js';
 import { learnFromChat, type ChatEvent } from '../wiki/learn.js';
 import { learnVoice } from '../slack/voice.js';
 import { acceptAsk, skipAsk } from '../slack/slackSave.js';
-import { autopilotConfig, autopilotState, replyHistory, replyNow, saveAutopilot } from '../slack/autopilot.js';
+import {
+  autopilotConfig,
+  autopilotState,
+  replyHistory,
+  replyExtra,
+  replyNow,
+  saveAutopilot,
+} from '../slack/autopilot.js';
 import { errText } from '../../../shared/util.js';
 import { body, readJson, send, type HubCtx, type Routes } from './http.js';
 
@@ -166,9 +173,11 @@ export const taskRoutes: Routes = {
               '',
               '',
               r.url ?? '',
+              '',
+              replyExtra('failed', id),
             );
-          else if (r) void pushNtfy('Reply sent', '', '', r.url ?? '');
-          else void pushNtfy('Not sent: no draft for this ask', '', '', '');
+          else if (r) void pushNtfy('Reply sent', '', '', r.url ?? '', '', replyExtra('finished', id));
+          else void pushNtfy('Not sent: no draft for this ask', '', '', '', '', replyExtra('failed', id));
         },
         (err) => {
           console.error(`slack reply ${id} (push): ${errText(err)}`);
@@ -178,6 +187,7 @@ export const taskRoutes: Routes = {
             errText(err),
             '',
             `http, Retry, ${HUB_URL}/slack/reply?id=${encodeURIComponent(id)}, method=POST, clear=true`,
+            replyExtra('failed', id),
           );
         },
       );

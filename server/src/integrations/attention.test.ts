@@ -8,7 +8,7 @@ import type { PullRequest } from '../../../shared/protocol.js';
 const realFsModule = { ...(await import('node:fs/promises')) };
 afterAll(() => vi.mock('node:fs/promises', () => realFsModule));
 vi.mock('node:fs/promises', () => ({ ...realFs, writeFile: vi.fn(async () => undefined) }));
-const { fixCi, itemsFor, loadFixes, merge } = await import('./attention.js');
+const { fixCi, itemsFor, loadFixes, merge, pushKind } = await import('./attention.js');
 
 const pr = (n: number, p: Partial<PullRequest> = {}): PullRequest => ({
   number: n,
@@ -90,4 +90,9 @@ describe('fixCi', () => {
     expect(list[0].fixing).toBe('chat1');
     expect((await loadFixes(path.join(path.dirname(file), 'none.json'))).size).toBe(0);
   });
+});
+
+it('sends a review request as Needs you and a failed build or deploy as Failed', () => {
+  const kinds = (['review', 'ci', 'deploy', 'ready', 'commit'] as const).map(pushKind);
+  expect(kinds).toEqual(['needs', 'failed', 'failed', 'finished', 'finished']);
 });

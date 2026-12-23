@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { promises as realFs } from 'node:fs';
-import type { LiveChat, ServerMessage } from '../../../shared/protocol.js';
+import type { ChatRun, LiveChat, ServerMessage } from '../../../shared/protocol.js';
 import { advanceTimersByTimeAsync, stubGlobal, unstubAllGlobals } from '../../../testing.js';
 
 const files = { observe: '', tmp: '' };
@@ -21,7 +21,8 @@ vi.mock('node:fs/promises', () => ({
     files.observe = files.tmp;
   }),
 }));
-const { notifyAway, notifyStall, stallBody, stallWatch } = await import('./notify.js');
+const { notifyAway, notifyRunEnded, notifyStall, stallBody, stallWatch } = await import('./notify.js');
+const ntfy = await import('../../../shared/node/ntfy.js');
 
 describe('stallWatch', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -123,5 +124,59 @@ describe('notifyStall', () => {
     notifyStall(chat, 'No output for 10 minutes', 0, true);
     await new Promise((r) => setTimeout(r, 30));
     expect(sent).not.toHaveBeenCalled();
+  });
+});
+
+describe('what a chat push says', () => {
+  const chat = { id: 'c9', sessionId: 's9', provider: 'claude', cwd: '/w/repo', title: 'Fix it' } as LiveChat;
+  const target = { type: 'chat', id: 'c9' } as const;
+  const push = vi.spyOn(ntfy, 'pushNtfy');
+  beforeEach(() => push.mockImplementation(async () => true));
+  afterEach(() => push.mockReset());
+  afterAll(() => push.mockRestore());
+  const last = () => [push.mock.lastCall?.[0], push.mock.lastCall?.[5]];
+  const end = (id: string, more: Partial<LiveChat> = {}) =>
+    notifyAway({ type: 'event', event: { id, kind: 'result', text: 'Out.', isError: false, at: 7 } }, () => ({
+      ...chat,
+      id,
+      ...more,
+    }));
+
+  it('says needs you with the whole request', () => {
+    const request = {
+      id: 'p1',
+      kind: 'permission' as const,
+      toolName: 'Bash',
+      title: 'Run ls',
+      input: { command: 'ls' },
+      canAlwaysAllow: false,
+    };
+    notifyAway({ type: 'pending', request }, () => chat);
+    expect(last()).toEqual(['Claude needs you in repo', { kind: 'needs', target, sessionId: 's9', request }]);
+  });
+
+  it('tells a failed turn from a finished one, and names the turn of a run', () => {
+    end('e1');
+    expect(last()).toEqual([
+      'Claude finished in repo',
+      { kind: 'finished', target: { type: 'chat', id: 'e1' }, sessionId: 's9', at: 7 },
+    ]);
+    end('e2', { failed: true });
+    expect(last()).toMatchObject(['Claude failed in repo', { kind: 'failed', target: { type: 'chat', id: 'e2' } }]);
+    end('e3', { run: { id: 'r1' } as LiveChat['run'] });
+    expect(last()[1]).toMatchObject({ kind: 'finished', inRun: true });
+  });
+
+  it('opens the chat of a quiet chat and of an ended run', () => {
+    notifyStall(chat, 'No output for 10 minutes', 0, false);
+    expect(last()[1]).toEqual({ kind: 'needs', target, sessionId: 's9' });
+    const run = { id: 'r1', kind: 'job', chatId: 'c9', sessionId: 's9', title: 'T', why: 'Failed', endedAt: 8 };
+    for (const [failed, kind] of [
+      [true, 'failed'],
+      [false, 'finished'],
+    ] as const) {
+      notifyRunEnded(run as ChatRun, 'repo', true, failed);
+      expect(last()[1]).toEqual({ kind, target, run: 'r1', sessionId: 's9', at: 8 });
+    }
   });
 });

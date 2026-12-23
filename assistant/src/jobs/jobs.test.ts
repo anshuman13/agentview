@@ -3,6 +3,7 @@ import { markLimited } from '../../../server/src/agent/claude/accounts.js';
 import { pausedScans, type Paused } from '../core/claude.js';
 import { openDb } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
+import type { pushNtfy } from '../../../shared/node/ntfy.js';
 import { canRead, dueJobs, jobAllows, nextRun, runDue, runJob } from './jobs.js';
 import { HOUR } from '../../../shared/time.js';
 
@@ -156,8 +157,9 @@ describe('runDue', () => {
   });
   test('a quiet job whose reply starts with NOTHING NEW keeps the run but is not pushed', async () => {
     const pushes: string[] = [];
-    const push = async (t: string) => {
+    const push: typeof pushNtfy = async (t, _sub, _body, _url, _actions, extra) => {
       pushes.push(t);
+      expect(extra).toEqual({ kind: 'finished', target: { type: 'routine', id: 'a', profile: 'work' } });
       return true;
     };
     for (const [result, pushed] of [
@@ -216,8 +218,9 @@ describe('runDue', () => {
         db,
         now,
         never,
-        async (t: string) => {
+        async (t, _sub, _body, _url, _actions, extra) => {
           pushes.push(t);
+          expect(extra).toEqual({ kind: 'failed', target: { type: 'routine', id: 'a', profile: 'work' } });
           return true;
         },
         reply,

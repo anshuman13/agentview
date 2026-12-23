@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import * as ntfy from '../../../shared/node/ntfy.js';
 import { setObserveFile } from '../../../shared/node/ntfy.js';
 import { openDb } from '../core/db.js';
 import { flushHeld, heldPushes, pushOrHold, pushQueued } from './hold.js';
@@ -120,4 +121,40 @@ describe('reviewed asks', () => {
     ]);
     expect(heldPushes(db)).toEqual([]);
   });
+});
+
+test('an ask keeps its task as target after the meeting, also one held by an older version', async () => {
+  const push = spyOn(ntfy, 'pushNtfy').mockImplementation(async () => true);
+  const sent = () => push.mock.calls.splice(0).map((c) => [c[0], c[5]]);
+  const task = (id: string) => ({ kind: 'needs', target: { type: 'task', id, profile: 'work' } }) as const;
+  try {
+    const db = openDb(':memory:');
+    db.prepare(
+      "INSERT INTO meetings (id, profile, version, updated_at, title, starts_at, ends_at, people) VALUES ('m', 'work', 1, 0, 'Sync', ?, ?, '[\"a\"]')",
+    ).run(at(28, 10), at(28, 11));
+    const item = db.prepare(
+      "INSERT INTO items (id, profile, version, updated_at, title, status) VALUES (?, 'work', 1, 0, ?, 'open')",
+    );
+    for (const id of ['a', 'b', 'c', 'd']) item.run(id, id);
+    const old = [
+      { title: 'Old', chat: '#ai', meeting: 'Sync', id: 'a' },
+      { title: 'Older', chat: '#ai', meeting: 'Sync' },
+    ];
+    db.prepare("INSERT INTO meta (key, value) VALUES ('held:pushes', ?)").run(JSON.stringify(old));
+    await pushOrHold(db, 'New', '#ai', 'q', '', '', at(28, 10, 5), 'b');
+    await pushOrHold(db, 'Urgent', '#ai', 'q', '', '', at(28, 10, 5), 'c', true);
+    expect(sent()).toEqual([['Urgent', task('c')]]);
+    await flushHeld(db, at(28, 11, 1));
+    const tasks = { kind: 'needs', target: { type: 'view', id: 'tasks' } } as const;
+    expect(sent()).toEqual([
+      ['Old', task('a')],
+      ['Older', tasks],
+      ['New', task('b')],
+    ]);
+    for (const id of ['a', 'b', 'c', 'd']) await pushOrHold(db, id, '#ai', 'q', '', '', at(28, 10, 5), id);
+    await flushHeld(db, at(28, 11, 1));
+    expect(sent()).toEqual([['4 urgent while you were in Sync', tasks]]);
+  } finally {
+    push.mockRestore();
+  }
 });

@@ -1,5 +1,6 @@
 import type { Database } from 'bun:sqlite';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
+import { view } from '../../../shared/node/pushPayload.js';
 import { atRisk, minutesText, workGaps, type Span } from '../../../shared/tasks/plan.js';
 import { blockId, clock, isBlock, plural, shownTitle, ymd } from '../../../shared/util.js';
 import { isLate, waitingOn } from '../../../shared/chat/waiting.js';
@@ -367,8 +368,9 @@ export async function runBriefs(db: Database, now = Date.now(), push = pushNtfy)
         },
       ]);
     }
-    if (await push(b.title, profile === 'work' ? 'Work' : 'Personal', b.text, '').catch(() => false))
-      sent.push(profile);
+    const label = profile === 'work' ? 'Work' : 'Personal';
+    const extra = { kind: 'finished' as const, target: view('mordin') };
+    if (await push(b.title, label, b.text, '', '', extra).catch(() => false)) sent.push(profile);
     else deleteMeta(db, key);
   }
   return sent;

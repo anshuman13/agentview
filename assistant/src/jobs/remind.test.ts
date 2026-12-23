@@ -23,6 +23,10 @@ it('reminds before a meeting and about its actions once the transcript is read',
   const due = dueReminders(db, now);
   expect(due.map((r) => r.title)).toEqual(['Planning in 5 min', '2 for you from Planning · 1 to confirm']);
   expect(due[0].body).toContain('Send the notes');
+  expect(due.map((r) => r.target)).toEqual([
+    { type: 'meeting', id: 'b', profile: 'work' },
+    { type: 'meeting', id: 'a', profile: 'work' },
+  ]);
   db.prepare("INSERT INTO meta (key, value) VALUES (?, '1')").run(`remind:${due[1].key}`);
   expect(dueReminders(db, now)).toHaveLength(1);
 });
@@ -52,7 +56,9 @@ it('reminds about a task when it comes due', () => {
   db.prepare(
     "INSERT INTO items (id, profile, version, updated_at, title, status, at) VALUES ('e', 'personal', 1, 0, 'No source', 'open', ?)",
   ).run(now - 60_000);
-  expect(dueReminders(db, now).map((r) => r.title)).toEqual(['2 personal tasks due']);
+  expect(dueReminders(db, now)).toMatchObject([
+    { title: '2 personal tasks due', target: { type: 'view', id: 'tasks' } },
+  ]);
 });
 
 it('reminds early by the task remind minutes, and never at -1', () => {
@@ -75,6 +81,7 @@ it('catches up a task that came due while the hub was down, once', () => {
   ).run(now - 40 * 60_000);
   const [r] = dueReminders(db, now);
   expect(r.title).toBe('Missed');
+  expect(r.target).toEqual({ type: 'task', id: 'a', profile: 'personal' });
   db.prepare("INSERT INTO meta (key, value) VALUES (?, '1')").run(`remind:${r.key}`);
   expect(dueReminders(db, now)).toHaveLength(0);
 });

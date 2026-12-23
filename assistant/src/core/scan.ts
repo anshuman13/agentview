@@ -7,6 +7,7 @@ import { MIN } from '../../../shared/time.js';
 import type { ScanHealth } from '../../../shared/hub/types.js';
 import { pausedScans, type Paused } from './claude.js';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
+import { view } from '../../../shared/node/pushPayload.js';
 
 export type Counts = Record<string, number>;
 export type Scanner = {
@@ -138,7 +139,8 @@ export async function checkStalls(
       h,
       ok,
     );
-    if (await push(`${name} scan stalled`, '', reason, '')) setMeta(db, `stall:${name}`, String(ok));
+    if (await push(`${name} scan stalled`, '', reason, '', '', { kind: 'failed', target: view('mordin') }))
+      setMeta(db, `stall:${name}`, String(ok));
   }
 }
 

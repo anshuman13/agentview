@@ -74,7 +74,7 @@ export class Runs {
   constructor(
     private file: string | null = null,
     private onChange: () => void = () => undefined,
-    private onEnd: (run: ChatRun) => void = () => undefined,
+    private onEnd: (run: ChatRun, failed: boolean) => void = () => undefined,
   ) {
     const saved = file ? readJsonSync<unknown>(file, []) : [];
     this.runs = Array.isArray(saved)
@@ -214,12 +214,12 @@ export class Runs {
     this.touch();
   }
 
-  end(id: string | undefined, why: string) {
+  end(id: string | undefined, why: string, failed = false) {
     const run = this.get(id);
     if (!run || run.state === 'done') return;
     Object.assign(run, { state: 'done', why, endedAt: Date.now(), nextAt: null });
     this.touch();
-    this.onEnd(run);
+    this.onEnd(run, failed);
   }
 
   answer(chatId: string) {

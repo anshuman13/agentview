@@ -1,6 +1,6 @@
 import { dollars } from '../../../shared/usage/prices.js';
 import type { ChatRun } from '../../../shared/protocol.js';
-import { APP } from './notify.js';
+import { APP, notice } from './notify.js';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
 
 const HOUR = 8;
@@ -40,6 +40,6 @@ export function startMorningDigest(list: () => ChatRun[], send = pushNtfy, every
     if (sent === day || now.getTime() < start || now.getTime() >= start + WINDOW_MS) return;
     sent = day;
     const digest = morningDigest(list(), eveningBefore(now));
-    if (digest) void send(digest.title, '', digest.body, `${APP}/?view=chats`);
+    if (digest) void send(digest.title, '', digest.body, `${APP}/?view=chats`, '', notice('finished'));
   }, every).unref();
 }
