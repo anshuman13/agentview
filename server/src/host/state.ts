@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { ServerMessage } from '../../../shared/protocol.js';
 import type { AgentSession } from '../session/session.js';
-import type { PersistedChat } from './restore.js';
+import type { PersistedChat } from './restore/restore.js';
 
 export { PORT } from '../config.js';
 // biome-ignore lint/style/noProcessEnv: the host's start folder, defaulting to its cwd unlike index.ts

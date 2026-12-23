@@ -1,12 +1,12 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AgentSession } from '../session/session.js';
-import { busy, busyWhy } from './restore.js';
+import { busy, busyWhy } from './restore/restore.js';
 import { codeHash } from './hash.js';
 import { lastActive } from './summary.js';
 import { closeChat } from './chats.js';
 import { runs, summaryOf } from './listing.js';
-import { saveAndExit } from './persist.js';
+import { saveAndExit } from './restore/persist.js';
 import { post } from '../integrations/notify.js';
 import { apis, broadcast, hub, live, viewers } from './state.js';
 import type { RestartWait } from '../../../shared/protocol.js';

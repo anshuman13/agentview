@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it, vi } from 'bun:test';
-import { Runs } from '../session/build/runs.js';
+import { Runs } from '../../session/build/runs.js';
 
 const mocks = {
   runs: new Runs(),
@@ -15,9 +15,9 @@ const mocks = {
 // Bun keeps a module mock for every later test file, so the real modules go back after this one.
 const real = {
   'node:fs/promises': { ...(await import('node:fs/promises')) },
-  './listing.js': { ...(await import('./listing.js')) },
+  '../listing.js': { ...(await import('../listing.js')) },
   './persist.js': { ...(await import('./persist.js')) },
-  './chats.js': { ...(await import('./chats.js')) },
+  '../chats.js': { ...(await import('../chats.js')) },
 };
 afterAll(() => {
   for (const [name, mod] of Object.entries(real)) vi.mock(name, () => mod);
@@ -27,12 +27,12 @@ vi.mock('node:fs/promises', () => ({
   readFile: async () => JSON.stringify(mocks.saved),
   rm: async () => undefined,
 }));
-vi.mock('./listing.js', () => ({ runs: mocks.runs }));
+vi.mock('../listing.js', () => ({ runs: mocks.runs }));
 vi.mock('./persist.js', () => ({ RESTORE: '/nowhere/restore.json', saveSoon: vi.fn() }));
-vi.mock('./chats.js', () => ({ openSaved: mocks.open }));
+vi.mock('../chats.js', () => ({ openSaved: mocks.open }));
 
 const { restoreChats } = await import('./restoreChats.js');
-const { live } = await import('./state.js');
+const { live } = await import('../state.js');
 
 describe('restoreChats', () => {
   it('keeps the job run of a chat that came back, rebinds it and ends the run of one that did not', async () => {

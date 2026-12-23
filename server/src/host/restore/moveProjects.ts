@@ -1,9 +1,9 @@
-import { inside } from '../../../shared/util.js';
-import { moveProject } from '../workspace/mekk.js';
-import { listRepos } from '../workspace/worktrees.js';
-import { runs } from './listing.js';
+import { inside } from '../../../../shared/util.js';
+import { moveProject } from '../../workspace/mekk.js';
+import { listRepos } from '../../workspace/worktrees.js';
+import { runs } from '../listing.js';
 import { busy } from './restore.js';
-import { PROJECT, live } from './state.js';
+import { PROJECT, live } from '../state.js';
 
 // A chat or an open run in the project, or in a worktree inside it.
 const working = (dir: string) =>

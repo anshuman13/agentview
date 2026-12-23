@@ -6,7 +6,7 @@ import { prChecks, repoKey } from '../integrations/github.js';
 import type { OpenTool } from '../integrations/notify.js';
 import type { AgentSession } from '../session/session.js';
 import { costsOf, modelField } from './summaryCache.js';
-import { liveAgents } from './restore.js';
+import { liveAgents } from './restore/restore.js';
 import { editsOf, runField } from './liveFields.js';
 
 export const lastActive = (chat: AgentSession) => chat.state.events.at(-1)?.at ?? chat.created;

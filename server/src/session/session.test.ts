@@ -3,7 +3,7 @@ import { BLOCKED } from '../../../shared/build/build.js';
 import { READ_ONLY, type AgentSession } from './session.js';
 import { command } from '../host/commands.js';
 import { prFrom } from './build/pr.js';
-import { busy } from '../host/restore.js';
+import { busy } from '../host/restore/restore.js';
 import { fireTime } from './wakeups.js';
 import { Runs, WAITING } from './build/runs.js';
 import type { ClaudeDriver } from '../agent/claude/driver.js';

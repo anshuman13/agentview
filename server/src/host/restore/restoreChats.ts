@@ -1,12 +1,12 @@
 import { readFile, rm } from 'node:fs/promises';
-import { errText } from '../../../shared/util.js';
-import { resolveRoute } from '../agent/registry.js';
-import type { AgentSession } from '../session/session.js';
+import { errText } from '../../../../shared/util.js';
+import { resolveRoute } from '../../agent/registry.js';
+import type { AgentSession } from '../../session/session.js';
 import { parseSaved, type PersistedChat } from './restore.js';
-import { openSaved } from './chats.js';
-import { runs } from './listing.js';
+import { openSaved } from '../chats.js';
+import { runs } from '../listing.js';
 import { RESTORE, saveSoon } from './persist.js';
-import { bySession, hub, live } from './state.js';
+import { bySession, hub, live } from '../state.js';
 
 // Behind a turn that goes on, the queue goes on too; otherwise it waits, as after any other failed turn.
 function restoreQueue(chat: AgentSession, s: PersistedChat, queued: { id: string; text: string }[]) {

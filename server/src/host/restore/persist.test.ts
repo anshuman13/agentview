@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { expect, it, vi } from 'bun:test';
-import type { AgentSession } from '../session/session.js';
+import type { AgentSession } from '../../session/session.js';
 
 const { RESTORE, saveSoon } = await import('./persist.js');
-const { hub, live } = await import('./state.js');
+const { hub, live } = await import('../state.js');
 
 it('keeps writing the crash save while a restart waits', async () => {
   vi.useFakeTimers();

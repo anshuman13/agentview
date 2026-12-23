@@ -64,7 +64,7 @@
  "suspicious/noConsole server/src/host/commands.ts": 1,
  "suspicious/noConsole server/src/host/learnQueue.ts": 1,
  "suspicious/noConsole server/src/host/main.ts": 4,
- "suspicious/noConsole server/src/host/restoreChats.ts": 1,
+ "suspicious/noConsole server/src/host/restore/restoreChats.ts": 1,
  "suspicious/noConsole server/src/host/watchFiles.ts": 1,
  "suspicious/noConsole server/src/http/openRoutes.ts": 1,
  "suspicious/noConsole server/src/index.ts": 6,

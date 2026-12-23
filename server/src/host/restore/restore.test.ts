@@ -1,5 +1,5 @@
 import { expect, it } from 'bun:test';
-import type { AgentSession } from '../session/session.js';
+import type { AgentSession } from '../../session/session.js';
 import { crashSaved, parseSaved, runningAgents } from './restore.js';
 
 it('keeps a valid stopped entry and drops a malformed one', () => {

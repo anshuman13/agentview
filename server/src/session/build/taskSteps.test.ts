@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import type { ChatEvent } from '../../../../shared/protocol.js';
 import { claudeSession } from '../../agent/claude/testSession.js';
-import { liveAgents } from '../../host/restore.js';
+import { liveAgents } from '../../host/restore/restore.js';
 import { runsCheck } from './taskSteps.js';
 
 type Msg = Record<string, unknown>;

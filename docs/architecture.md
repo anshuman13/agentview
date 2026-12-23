@@ -275,7 +275,7 @@ MIT-compatible licences only, no Zed crate but `gpui*`) for `desktop/`. Run it w
   - Time: epoch milliseconds, `now` as a parameter; `MIN`, `HOUR`, `DAY`, `WEEK`, `dayStart` from `shared/time.ts`.
   - Ids: `newId`, `shortId`, `hashId` from `shared/node/ids.ts`.
   - Persistence: state files are written with `writeJson`/`writeJsonSync`/`jsonFile` (`shared/node/json.ts`, temp
-    file and rename) and read back through a parse that drops bad rows (`parseSaved` in `host/restore.ts`, `Runs`). A `jsonFile` update over a file that does not parse copies it to
+    file and rename) and read back through a parse that drops bad rows (`parseSaved` in `host/restore/restore.ts`, `Runs`). A `jsonFile` update over a file that does not parse copies it to
     `<file>.bad-<time>` first, and one over a file it cannot read throws instead of writing the default. `update` and `clear` also hold
     `<file>.lock` (`pidLock` in `shared/node/pidLock.ts`), so the API server and the host never interleave a read and
     write of one store. A lock left by a crash is taken over when its pid is dead, holds this process's pid, or is

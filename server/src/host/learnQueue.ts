@@ -3,7 +3,7 @@ import { profileOf } from '../settings.js';
 import type { AgentSession } from '../session/session.js';
 import type { ChatRun } from '../../../shared/protocol.js';
 import { errText } from '../../../shared/util.js';
-import { busy } from './restore.js';
+import { busy } from './restore/restore.js';
 
 const LEARN_WAIT_MS = 5 * 60 * 1000;
 
