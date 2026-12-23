@@ -8,7 +8,7 @@ private val STARTED = mapOf<String, Any?>("state" to "started")
 private val NO_ITEM = mapOf<String, Any?>("item_id" to null)
 
 // What the box and the thread write.
-class ThreadOps(private val store: CodexStore, private val now: () -> Long = System::currentTimeMillis) {
+class ThreadOps(internal val store: CodexStore, private val now: () -> Long = System::currentTimeMillis) {
     // False when it was not saved.
     fun ask(text: String, profile: String) = store.add(newQuestion(text, profile, now()))
 

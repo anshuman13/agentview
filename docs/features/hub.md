@@ -105,11 +105,20 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
 [assistant.md](../assistant.md#thread).
 
 - **A day with a morning brief** opens with Mordin's greeting: how many meetings and tasks the day had when the brief was
-  made, and the first meeting. The Morning brief row under it opens the sheet
+  made, and the first meeting. The Morning brief row under it opens the sheet. The tasks Mordin closed since the brief before
+  come next as one card, each with its proof and Undo. A tap opens the proof's link, or the task without one
 - **One card at a time** (`CardLogic.kt`, `CardText.kt`): after the last message Mordin says one sentence and shows one card. The
-  meeting that is on or starts within 30 minutes comes first, then what needs you. No model runs for it. Over it is the time it
+  meeting that starts within 30 minutes comes first, then a meeting whose summary is ready, then what needs you, then the
+  tasks Mordin is unsure about. No model runs for it. Over it is the time it
   first came up, kept on the phone
-  - A meeting has Join, after which the next card comes. A drafted reply has Later, Edit and Send, and a holding note Later, Send
+  - A meeting has Join, after which the next card comes. Above it are up to two lines (`MeetingCards.kt`): the first decision of
+    the last meeting in the series, and what you still owe someone who attends. The card goes when the meeting starts
+  - A meeting that is over comes back once, when its summary is ready and for a day after. Mordin says what was decided, and
+    the card lists the actions for you: Not mine and Add for one, Choose and Add both (Add all from three) for more. Actions
+    left out of a choice come as tasks to confirm. Those Mordin was sure of are tasks already; with nothing to add the button
+    is OK. Then "Added 2 tasks" with Undo keeps its place over the next card that day, until something newer is said
+  - A task Mordin found done without proof it can use asks "Is this done?" with the reason, Not done and Done
+  - A drafted reply has Later, Edit and Send, and a holding note Later, Send
     note and Edit. An ask without a draft has Write a reply, a chat Deny and Allow for a plain permission, else Open chat, and
     a task to confirm Not mine, Later and Add. A tap on the card opens what it is about
   - While a drafted reply is the card, text in the box changes it ("make it the 18th", `DraftChange.kt`): the same card shows the

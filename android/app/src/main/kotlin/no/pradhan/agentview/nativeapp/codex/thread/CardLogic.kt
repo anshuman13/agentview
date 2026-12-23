@@ -4,13 +4,16 @@ import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.ReplyPlace
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.Sending
+import no.pradhan.agentview.nativeapp.codex.canMarkNotDone
 import no.pradhan.agentview.nativeapp.codex.decides
 import no.pradhan.agentview.nativeapp.codex.meetings.joinLink
 import no.pradhan.agentview.nativeapp.codex.overview.Need
 import no.pradhan.agentview.nativeapp.codex.overview.allDay
 import no.pradhan.agentview.nativeapp.codex.overview.comingMeetings
 import no.pradhan.agentview.nativeapp.codex.overview.homeNeeds
+import no.pradhan.agentview.nativeapp.codex.overview.taskKey
 import no.pradhan.agentview.nativeapp.codex.replyPlace
+import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.sessions.rowAsk
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
@@ -27,8 +30,8 @@ private const val SOON_MS = 30 * MINUTE_MS
 sealed interface Card {
     val key: String
 
-    // The meeting that is on or about to start.
-    data class Meeting(val row: Row) : Card {
+    // The meeting that is about to start, with what matters for it.
+    data class Meeting(val row: Row, val before: List<StepLine> = emptyList()) : Card {
         override val key get() = "meeting:${row.key}"
     }
 
@@ -36,34 +39,72 @@ sealed interface Card {
     data class Waits(val need: Need.Home) : Card {
         override val key get() = need.key
     }
+
+    // A meeting whose summary is ready, with the actions for you. Those Mordin was sure of are tasks already.
+    data class After(val row: Row, val actions: List<Row>) : Card {
+        override val key get() = "after:${row.key}"
+        val toAdd get() = actions.filter { it.status == "suggested" }
+    }
+
+    // A task that may be done.
+    data class Unsure(val row: Row) : Card {
+        override val key get() = taskKey(row.key)
+    }
 }
 
 // The synced rows the cards are made from.
-class CardRows(val chats: List<LiveChat>, val items: List<Row>, val meetings: List<Row>)
+class CardRows(
+    val chats: List<LiveChat>,
+    val items: List<Row>,
+    val meetings: List<Row>,
+    val briefs: List<Row> = emptyList()
+)
 
 // card is null when nothing needs you; more is how many wait behind it, and next the meeting after now.
 class Front(val card: Card?, val more: Int, val next: Row?)
 
-private fun cardsOf(rows: CardRows, profile: String?, now: Long, soon: Row?): List<Card> =
-    listOfNotNull(soon?.let(Card::Meeting)) + homeNeeds(rows.chats, rows.items, profile, now).map(Card::Waits)
+private fun cardsOf(
+    soon: Card?,
+    after: List<Card.After>,
+    needs: List<Need.Home>,
+    unsure: List<Row>,
+    writing: String?
+): List<Card> {
+    val listed = after.flatMap(::listedIn)
+    val maybe = unsure.map(Card::Unsure).associateBy { it.key }
+    val waits = needs.map { n -> maybe[n.key].takeIf { n.key != writing } ?: Card.Waits(n) }
+    val more = maybe.values.filter { u -> needs.none { it.key == u.key } }
+    return listOfNotNull(soon) + after + (waits + more).filter { it.key !in listed }
+}
 
-// joined: the meetings whose Join was tapped, so the next card took their place. writing: the card whose reply is being
-// written, changed or sent, which stays until it went out.
+// The keys of what a card shows.
+private fun listedIn(card: Card?) =
+    if (card is Card.After) card.toAdd.map { taskKey(it.key) } else listOfNotNull(card?.key)
+
+private fun unsureOf(items: List<Row>, profile: String?, now: Long) = items.filter {
+    !it.deleted && canMarkNotDone(it) && matchesProfile(profile, it) && (it.snoozedUntil ?: 0L) <= now
+}
+
+// joined: the meetings whose Join was tapped, so the next card took their place. said: the ones that are over and that
+// you are done with. writing: the card whose reply is being written, changed or sent, which stays until it went out.
 fun frontOf(
     rows: CardRows,
     profile: String?,
     now: Long,
     joined: Set<String> = emptySet(),
-    writing: String? = null
+    writing: String? = null,
+    said: Set<String> = emptySet()
 ): Front {
     val ahead = comingMeetings(rows.meetings, profile, now).filterNot(::allDay)
+        .filter { (it.startsAt ?: 0L) > now }
     val soon = ahead.firstOrNull { (it.startsAt ?: 0L) - now <= SOON_MS && it.key !in joined }
-    val cards = cardsOf(rows, profile, now, soon)
-    return Front(
-        cards.firstOrNull { it.key == writing } ?: cards.firstOrNull(),
-        maxOf(0, cards.size - 1),
-        ahead.firstOrNull { (it.startsAt ?: 0L) > now }
-    )
+        ?.let { Card.Meeting(it, beforeLines(it, rows, now)) }
+    val needs = homeNeeds(rows.chats, rows.items, profile, now)
+    val unsure = unsureOf(rows.items, profile, now)
+    val cards = cardsOf(soon, afterCards(rows, profile, now, said), needs, unsure, writing)
+    val card = cards.firstOrNull { it.key == writing } ?: cards.firstOrNull()
+    val listed = listedIn(card)
+    return Front(card, needs.count { it.key !in listed }, ahead.firstOrNull())
 }
 
 enum class Press(val label: String) {
@@ -80,7 +121,14 @@ enum class Press(val label: String) {
     Allow("Allow"),
     OpenChat("Open chat"),
     NotMine("Not mine"),
-    Add("Add")
+    Add("Add"),
+    Choose("Choose"),
+    AddBoth("Add both"),
+    AddAll("Add all"),
+    AddNone("Add none"),
+    Ok("OK"),
+    NotDone("Not done"),
+    Done("Done")
 }
 
 // After a tap on Send there is only Undo, until the reply goes out.
@@ -89,6 +137,8 @@ fun sendingButtons(sending: Sending) = if (sending is Sending.Waits) listOf(Pres
 // From left to right; the last one is filled, so that is what you most likely want.
 fun buttonsOf(card: Card, readOnly: Boolean, editing: Boolean = false): List<Press> = when (card) {
     is Card.Meeting -> if (joinLink(card.row) != null) listOf(Press.Join) else emptyList()
+    is Card.After -> afterButtons(card.toAdd.size)
+    is Card.Unsure -> listOf(Press.NotDone, Press.Done)
     is Card.Waits -> when (val n = card.need) {
         is Need.Chat ->
             if (n.chat.rowAsk(readOnly) != null) listOf(Press.Deny, Press.Allow) else listOf(Press.OpenChat)

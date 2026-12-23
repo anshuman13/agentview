@@ -87,7 +87,7 @@ class CardTest {
         assertEquals("Rollout review starts in 12 minutes.", said(Card.Meeting(review)))
         val soon = review.copy(f = meeting("review", "Rollout review", now + 1, now + HOUR_MS).f)
         assertEquals("Rollout review starts in 1 minute.", said(Card.Meeting(soon)))
-        assertEquals("Rollout review is on now.", said(Card.Meeting(meeting("r", "Rollout review", now, now + 1))))
+        assertEquals("Rollout review starts now.", said(Card.Meeting(meeting("r", "Rollout review", now, now + 1))))
         assertEquals(listOf("Join"), labels(Card.Meeting(review)))
         assertEquals(emptyList<String>(), labels(Card.Meeting(soon)))
     }
@@ -149,11 +149,13 @@ class CardTest {
         assertNull(moreLine(front(listOf(HomeFixture.badges)).more))
     }
 
-    @Test fun aMeetingIsTheCardFromThirtyMinutesBeforeUntilItsEnd() {
+    @Test fun aMeetingIsTheCardInTheThirtyMinutesBeforeItAndNotWhileItIsOn() {
         fun card(start: Long, end: Long) = front(meetings = listOf(meeting("m", "a", start, end))).card
         assertTrue(card(now + 30 * MINUTE_MS, now + HOUR_MS) != null)
         assertNull(card(now + 31 * MINUTE_MS, now + HOUR_MS))
-        assertTrue(card(now - HOUR_MS, now + 1) != null)
+        assertTrue(card(now + 1, now + HOUR_MS) != null)
+        assertNull(card(now, now + HOUR_MS))
+        assertNull(card(now - HOUR_MS, now + 1))
         assertNull(card(now - HOUR_MS, now))
         assertNull(card(at("00:00"), at("00:00", 23)))
         assertNull(front(meetings = listOf(review), profile = PERSONAL).card)

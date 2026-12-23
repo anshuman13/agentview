@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.shownTitle
+import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
@@ -76,7 +77,10 @@ internal fun MessageView(m: Message, st: CodexState, now: Long, all: Boolean, do
 ) {
     if (m.opensDay) WhenLine(dayLine(m.at, now))
     when {
-        m.briefs.isNotEmpty() -> Greeting(m, does.onBrief)
+        m.briefs.isNotEmpty() -> {
+            Greeting(m, does.onBrief)
+            ClosedView(remember(m.briefs, st.items) { closedTasks(m.briefs, st.items) }, does)
+        }
         m.task != null -> AddedTask(m, m.task, now, does)
         m.row.str("kind") in ROW_CARDS -> {
             if (m.row.str("kind") != ROUTINE_RUN) Asked(m.row.text.orEmpty())
@@ -96,6 +100,30 @@ private fun ColumnScope.Greeting(m: Message, onBrief: (Message) -> Unit) {
     SayText(remember(m.briefs) { greeting(m.briefs) })
     val line = remember(m.briefs) { briefLine(m.briefs) }
     RowBox { ItemRow("Morning brief", { onBrief(m) }, RowLead.Icon("book"), line = line, trailing = { Leads() }) }
+}
+
+// A tap opens the proof, or the task when it has no link.
+@Composable
+private fun ClosedView(closed: List<ClosedTask>, does: ThreadDoes) {
+    if (closed.isEmpty()) return
+    SayText(closedSentence(closed.size))
+    RowBox {
+        Text(
+            BriefPart.Closed.title,
+            Modifier.padding(horizontal = Tokens.listPad).padding(top = Tokens.sp8),
+            style = Type.headline,
+            color = av.fg
+        )
+        closed.forEach { c ->
+            ItemRow(
+                taskTitle(c.row),
+                { does.open(c.url?.let(Opens::Link) ?: Opens.Task(c.row)) },
+                RowLead.Ring(RingState.Done),
+                line = c.proof,
+                trailing = { TextAction("Undo") { does.cards.reopen(c.row) } }
+            )
+        }
+    }
 }
 
 @Composable

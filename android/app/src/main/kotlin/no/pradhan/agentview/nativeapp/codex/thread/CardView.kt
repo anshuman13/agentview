@@ -67,12 +67,13 @@ internal fun MordinSays(hub: Hub, st: CodexState, profile: String?, now: Long, l
     WhileStarted(connected) { if (connected) hub.setup.look() }
     var writing by rememberSaveable { mutableStateOf<String?>(null) }
     val joined = does.log.joined
+    val said = does.log.said
     val desk = hub.replies
     val kept = writing ?: (desk.wait.held + desk.change.held).firstOrNull()?.let(::taskKey)
     // A reply that went out is done before the sync says so.
     val items = st.items.filterNot { desk.wait.of(it.key) is Sending.Sent }
-    val front = remember(live, items, st.meetings, profile, now / MINUTE_MS, joined, kept) {
-        frontOf(CardRows(live, items, st.meetings), profile, now, joined, kept)
+    val front = remember(live, items, st.meetings, st.briefs, profile, now / MINUTE_MS, joined, kept, said) {
+        frontOf(CardRows(live, items, st.meetings, st.briefs), profile, now, joined, kept, said)
     }
     val card = front.card.takeIf { last == null || isSettled(last.row) }
     if (askOf(card) == null) SideEffect { desk.change.open = null }
@@ -83,16 +84,28 @@ internal fun MordinSays(hub: Hub, st: CodexState, profile: String?, now: Long, l
         Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp6)
     ) {
-        sentShown(desk.wait.sent, last, profile)?.let { SentView(it, does.opens::open) }
+        JustDone(desk.wait.sent, last, st, profile, now, does)
         WhenLine(cardWhen(since, last?.at, now))
-        SayText(if (card == null) quietLine(front.next, now) else sentenceOf(card, now, LocalMeetingTitles.current))
+        val say = if (card == null) quietLine(front.next, now) else sentenceOf(card, now, LocalMeetingTitles.current)
+        if (say != null) SayText(say)
         if (card != null) {
-            key(card.key) { CardView(hub, card, now, does) { on -> writing = card.key.takeIf { on } } }
+            key(card.key) { WhatIsFirst(hub, card, now, does) { on -> writing = card.key.takeIf { on } } }
         }
         moreLine(front.more)?.let { GoLine(it, does.opens::goThrough) }
         faultLine(hub.setup.rows, st.scans)?.let { GoLine(it, does.opens::status) }
     }
 }
+
+// What you did last, over the next card.
+@Composable
+private fun JustDone(sent: Sending.Sent?, last: Message?, st: CodexState, profile: String?, now: Long, does: CardDoes) {
+    sentShown(sent, last, profile)?.let { SentView(it, does.opens::open) }
+    addedShown(does.log.added, last, now)?.let { AddedView(it, st, profile, does) }
+}
+
+@Composable
+private fun WhatIsFirst(hub: Hub, card: Card, now: Long, does: CardDoes, onWriting: (Boolean) -> Unit) =
+    if (card is Card.After) AfterView(card, now, hub.readOnly, does) else CardView(hub, card, now, does, onWriting)
 
 // The day or the time over what follows.
 @Composable
@@ -151,7 +164,7 @@ private fun askOf(card: Card?) = (card as? Card.Waits)?.need as? Need.Ask
 private fun askId(card: Card) = ((card as? Card.Waits)?.need as? Need.Chat)?.chat?.asked?.id
 
 @Composable
-private fun CardHead(title: String, line: String) = Column {
+internal fun CardHead(title: String, line: String) = Column {
     Text(title, style = Type.headline, color = av.fg)
     if (line.isNotEmpty()) Text(line, style = Type.meta, color = av.fgMuted)
 }
@@ -161,13 +174,14 @@ private fun CardHead(title: String, line: String) = Column {
 private fun ColumnScope.CardBody(card: Card, now: Long, readOnly: Boolean, reply: ReplyEdit?, change: String?) {
     val words = cardWords(card, now, readOnly, LocalMeetingTitles.current)
     CardHead(words.title, change ?: words.line)
+    if (card is Card.Meeting) card.before.forEach { Step(it) }
     if (words.text != null) Text(words.text, style = Type.body, color = av.fg)
     val ask = askOf(card) ?: return
     if (reply != null && (ask.drafted || reply.editing)) ReplyWords(reply, ask.row)
 }
 
 @Composable
-private fun CardButtons(buttons: List<Press>, reply: ReplyEdit?, onPress: (Press) -> Unit) =
+internal fun CardButtons(buttons: List<Press>, reply: ReplyEdit?, onPress: (Press) -> Unit) =
     CompositionLocalProvider(LocalSheetPadded provides true) {
         // The next card comes up under the finger that pressed the last one.
         ButtonRow(Modifier.noTaps(!rememberAskReady())) {

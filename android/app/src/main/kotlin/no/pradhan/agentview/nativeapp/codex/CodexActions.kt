@@ -284,7 +284,7 @@ class TaskActions(
             }
         }
     }
-    fun edit(r: Row, patch: Map<String, Any?>) { store.update(r, patch) }
+    fun edit(r: Row, patch: Map<String, Any?>) = store.update(r, patch)
 
     fun moveToToday(rows: List<Row>) {
         val t = now()

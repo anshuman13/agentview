@@ -5,6 +5,7 @@ import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.daysFrom
 import no.pradhan.agentview.nativeapp.codex.decides
+import no.pradhan.agentview.nativeapp.codex.maybeDone
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.dayInLine
 import no.pradhan.agentview.nativeapp.codex.meetings.peopleOf
@@ -15,6 +16,7 @@ import no.pradhan.agentview.nativeapp.codex.overview.needTitle
 import no.pradhan.agentview.nativeapp.codex.overview.originOf
 import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
 import no.pradhan.agentview.nativeapp.codex.tasks.channelOf
+import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.codex.weekdayDate
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.sessions.askText
@@ -30,9 +32,11 @@ private val ENDS = setOf('.', '?', '!', '…')
 
 private fun sentence(text: String) = text.trim().let { if (it.lastOrNull() in ENDS) it else "$it." }
 
-// What Mordin says before a card.
-fun sentenceOf(card: Card, now: Long, titles: (String) -> String?): String = when (card) {
+// What Mordin says before a card; null when the card says it all.
+fun sentenceOf(card: Card, now: Long, titles: (String) -> String?): String? = when (card) {
     is Card.Meeting -> meetingSentence(card.row, now)
+    is Card.After -> afterSentence(card.row)
+    is Card.Unsure -> null
     is Card.Waits -> when (val n = card.need) {
         is Need.Chat -> "${n.chat.title.ifBlank { "A chat" }} waits for you."
         is Need.Ask -> askSentence(n)
@@ -46,8 +50,14 @@ private fun foundSentence(from: String) =
 
 private fun meetingSentence(m: Row, now: Long): String {
     val left = (m.startsAt ?: now) - now
-    if (left <= 0) return "${meetingTitle(m)} is on now."
+    if (left <= 0) return "${meetingTitle(m)} starts now."
     return "${meetingTitle(m)} starts in ${plural(((left + MINUTE_MS - 1) / MINUTE_MS).toInt(), "minute")}."
+}
+
+// "Rollout review is done. You decided: Start on 18 January."
+private fun afterSentence(m: Row): String {
+    val decided = decisionsOf(m).joinToString(" ", transform = ::sentence)
+    return "${meetingTitle(m)} is done." + if (decided.isEmpty()) "" else " You decided: $decided"
 }
 
 private fun askSentence(n: Need.Ask): String {
@@ -82,6 +92,11 @@ data class CardWords(val title: String, val line: String, val text: String? = nu
 
 fun cardWords(card: Card, now: Long, readOnly: Boolean, titles: (String) -> String?): CardWords = when (card) {
     is Card.Meeting -> CardWords(meetingTitle(card.row), meetingLine(card.row))
+    is Card.After -> CardWords(afterTitle(card), "From the meeting notes")
+    is Card.Unsure -> CardWords(
+        "Is this done?",
+        joined(taskTitle(card.row), maybeDone(card.row.tags, card.row.text)?.reason)
+    )
     is Card.Waits -> {
         val n = card.need
         val ago = agoShort(n.at, now, " ago")
@@ -96,6 +111,9 @@ fun cardWords(card: Card, now: Long, readOnly: Boolean, titles: (String) -> Stri
         }
     }
 }
+
+private fun afterTitle(card: Card.After) =
+    if (card.actions.isEmpty()) meetingTitle(card.row) else "${plural(card.actions.size, "action")} for you"
 
 // "10:00 to 10:45 · Room 4 · 5 people".
 private fun meetingLine(m: Row): String {
