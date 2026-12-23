@@ -622,7 +622,7 @@ fn a_change_is_split_into_deposits_and_gain() {
             paid("U1", "2026-10-01", "buy", Some(-900.0)),
             paid("U1", "2026-11-01", "deposit", Some(7000.0)),
             paid("U1", "2026-12-10", "deposit", Some(20_000.0)),
-            paid("U1", "2026-12-11", "buy", None),
+            paid("U1", "2026-12-11", "buy", Some(-19_900.0)),
         ],
         ..Default::default()
     };
@@ -636,6 +636,7 @@ fn a_change_is_split_into_deposits_and_gain() {
 
     // Another account, whose withdrawal is larger.
     data.txns.push(paid("ASK", "2026-11-20", "buy", None));
+    data.txns.push(paid("ASK", "2026-12-14", "sell", Some(24_900.0)));
     data.txns.push(paid("ASK", "2026-12-15", "withdrawal", Some(-25_000.0)));
     assert_eq!(sum(&data), Some(-5000.0));
     assert_eq!(text(-5000.0, -4000.0), "5 000 withdrawn, 1 000 gain");
@@ -643,6 +644,7 @@ fn a_change_is_split_into_deposits_and_gain() {
 
     // As much in as out.
     data.txns.push(paid("ASK", "2026-12-16", "deposit", Some(5000.0)));
+    data.txns.push(paid("ASK", "2026-12-17", "buy", Some(-5000.0)));
     assert_eq!(sum(&data), None);
 }
 
@@ -650,8 +652,9 @@ fn a_change_is_split_into_deposits_and_gain() {
 fn a_split_that_may_be_wrong_is_left_out() {
     let good = FinanceData {
         txns: vec![
-            paid("U1", "2026-11-22", "buy", None),
+            paid("U1", "2026-11-22", "dividend", None),
             paid("U1", "2026-12-10", "deposit", Some(20_000.0)),
+            paid("U1", "2026-12-11", "buy", Some(-20_000.0)),
         ],
         ..Default::default()
     };
@@ -667,8 +670,14 @@ fn a_split_that_may_be_wrong_is_left_out() {
     assert_eq!(with(paid("U1", "2026-11-01", "deposit", None)), Some(20_000.0));
     // On the first day, whose value may have it or not.
     assert_eq!(with(paid("U1", "2026-11-22", "deposit", Some(100.0))), None);
+    assert_eq!(with(paid("U1", "2026-11-22", "buy", Some(-100.0))), None);
+    assert_eq!(with(paid("U1", "2026-12-12", "buy", None)), None);
+    // Paid in and not invested yet.
+    assert_eq!(with(paid("U1", "2026-12-12", "deposit", Some(5000.0))), None);
+    // Bought for more than was paid in.
+    assert_eq!(with(paid("U1", "2026-12-12", "buy", Some(-5000.0))), None);
     // Another account's transactions begin after the period does.
-    assert_eq!(with(paid("ASK", "2026-11-23", "buy", None)), None);
+    assert_eq!(with(paid("ASK", "2026-11-23", "dividend", None)), None);
     assert_eq!(personal_rules::paid_in(&good, "2026-11-21", "2026-12-22"), None);
     // An account that is held, without any transaction.
     let mut held = good.clone();

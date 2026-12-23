@@ -207,8 +207,9 @@ pub fn start_day<'a>(days: &'a [WorthDay], from: Option<&str>) -> Option<&'a str
 }
 
 // What was paid into the accounts after `start`, in NOK, below 0 when more was taken out. None without any, and when the
-// sum may be wrong: an amount without kroner, an account whose transactions begin later, or a payment on `start` itself,
-// which that day's value may have or not.
+// sum may be wrong: an amount without kroner, an account whose transactions begin later, a payment or trade on `start`
+// itself, which that day's value may have or not, or trades that differ from the sum by over 1%. Then the money still
+// lies at the broker, which the value leaves out, or a payment is missing here.
 pub fn paid_in(d: &FinanceData, start: &str, today: &str) -> Option<f64> {
     let held = d.holdings.iter().map(|h| &h.account_id);
     let accounts: BTreeSet<&String> = held.chain(d.txns.iter().map(|t| &t.account_id)).collect();
@@ -216,16 +217,21 @@ pub fn paid_in(d: &FinanceData, start: &str, today: &str) -> Option<f64> {
     if !accounts.into_iter().all(reaches) {
         return None;
     }
-    let mut sum = 0.0;
+    let (mut sum, mut traded) = (0.0, 0.0);
     for t in &d.txns {
         let (kind, day) = (t.kind.as_str(), t.date.as_str());
-        if !matches!(kind, "deposit" | "withdrawal") || day < start || day > today {
+        if !matches!(kind, "deposit" | "withdrawal" | "buy" | "sell") || day < start || day > today {
             continue;
         }
         let amount = t.amount_nok.filter(|_| day != start)?;
-        sum += if kind == "withdrawal" { -amount.abs() } else { amount };
+        match kind {
+            "deposit" => sum += amount,
+            "withdrawal" => sum -= amount.abs(),
+            _ => traded += amount,
+        }
     }
-    (jround(sum) != 0.0).then_some(sum)
+    let invested = (sum + traded).abs() <= sum.abs() * 0.01;
+    (jround(sum) != 0.0 && invested).then_some(sum)
 }
 
 // "20 000 deposited, 4 300 gain": the two add up to the change in the row above it.

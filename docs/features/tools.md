@@ -111,8 +111,9 @@ with 1M, 3M, 1Y and All, and one bar of Home (value minus loan), Cash, Investmen
 share and change over the period, which a small heading names, and follow the day you point at. A row opens its page. A
 part without data says "Add" and is left out of the line, which starts on the first day that has all the others. "Add" opens its page with the form. Investments opens Portfolio on Overview's period; opened by its tab, Portfolio has its own again. Income says where to
 add payslips. When money was paid in or taken out during the period, Investments says how much of its change that is, "20 000
-deposited, 4 300 gain". The line is left out when the split may be wrong: an amount has no value in NOK, or an account's
-transactions begin after the period does. The daily sync reads no deposits; they come with an activity statement.
+deposited, 4 300 gain". The line is left out when the split may be wrong: an amount has no value in NOK, an account's
+transactions begin after the period does, or the money paid in differs by over 1% from what the holdings were bought for,
+since cash at the broker does not count as Investments. The daily sync reads no deposits; they come with an activity statement.
 
 Under them come at most three facts, and nothing when there is none (`worth_a_look` in `personal_rules.rs`), in this order:
 a failed sync with how old the numbers are, a balance older than 45 days, a balance dated in the future, a holding above

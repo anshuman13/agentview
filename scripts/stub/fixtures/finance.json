@@ -308,6 +308,21 @@
    "currency": "NOK",
    "amountNok": 5000,
    "source": "IB sync"
+  },
+  {
+   "key": "T15",
+   "accountId": "ASK",
+   "date": "2026-12-17",
+   "type": "buy",
+   "symbol": "VWCE",
+   "name": "Vanguard FTSE All-World UCITS ETF",
+   "quantity": 4,
+   "price": 1250,
+   "amount": -5000,
+   "fee": 0,
+   "currency": "NOK",
+   "amountNok": -5000,
+   "source": "IB sync"
   }
  ],
  "snapshots": []
