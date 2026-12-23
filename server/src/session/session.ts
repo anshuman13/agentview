@@ -161,7 +161,10 @@ export class AgentSession implements AgentHost {
   emit(m: ServerMessage) {
     if (m.type === 'pending') this.links.waitingOnUser(true);
     else if (m.type === 'resolved' && !this.state.pending.length) this.links.waitingOnUser(false);
-    if (m.type === 'event' && m.event.kind === 'agent') this.build.helpers.noteEnd(m.event);
+    if (m.type === 'event' && m.event.kind === 'agent') {
+      this.build.steps.agent(m.event);
+      this.build.helpers.noteEnd(m.event);
+    }
     for (const l of this.listeners) l(m);
   }
 
@@ -178,6 +181,7 @@ export class AgentSession implements AgentHost {
       this.reported.add(ev.id);
       this.reportFindings(ev.input);
     }
+    if (ev.kind === 'tool_use') this.build.steps.tool(ev);
     if (ev.kind !== 'tool_result' || ev.parent) return;
     void this.build.specChanged();
     const pr = PR_URL.exec(ev.text)?.[1];

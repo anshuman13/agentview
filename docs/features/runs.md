@@ -130,10 +130,20 @@ With auto the differences go back once, the screens are compared again, and the 
 A build of a spec without a "Design:" line has no Compare.
 
 `GET /api/chat/build-flow` gives the chat's newest build as lanes (`shared/build/flow.ts`, cases in `build-flow.json`): the
-`###` headings under Tasks, with each task merged, being worked on by a live agent, started (marked in progress, but no agent is on it now), built (waits for its test), blocked or waiting. The
-task brief asks the agent to end the spec line with its step, " (in progress: build)", then test, evaluate and merge,
-" (in progress: built)", or " (in progress: build, round 2, 2 of 9 failed)"; a step nobody wrote is left out. A helper
-belongs to the task its description names ("Task 9: ..."). `specAt` on the run changes when a tool changed the spec, so
+`###` headings under Tasks, with each task merged, being worked on by a live agent, started (marked in progress, but no agent is on it now), built (waits for its test), blocked or waiting. A helper
+belongs to the task its description names ("Task 9: ...").
+
+The step of a helper's task comes from what the helper and the main agent do (`server/src/session/build/taskSteps.ts`), and is saved as `steps` on the run:
+
+- Build: the helper has started. A new helper on the task starts here again.
+- Test: the helper changed a file and then ran a test or check, such as `bun run verify`, `gradlew` or `cargo test`. Later edits do not move it back.
+- Evaluate: the helper has ended. The task counts as worked on, by the main agent. A helper that failed or was stopped leaves no step.
+- Merge: the main agent runs `git cherry-pick` or `git merge` with a commit or worktree that the helper named. A command that names no helper's work
+  counts for the only task at Evaluate.
+
+A tick makes the task merged. This step wins over the one in the spec. The task brief still asks the agent to end the spec line with its step,
+" (in progress: build)", then test, evaluate and merge, " (in progress: built)", or " (in progress: build, round 2, 2 of 9 failed)", which is what a task
+without a helper shows; a step nobody wrote is left out. `specAt` on the run changes when a tool changed the spec or a step changed, so
 clients read the flow again without polling. A merged task has its `commits`, or `noCommit` with the reason; the desktop's build list and the phone's build page show them. A new helper count or stop time does not count as your answer to a blocked build.
 
 A build started with `start_build` belongs to the chat that called it. The host keeps the calling chat's session id

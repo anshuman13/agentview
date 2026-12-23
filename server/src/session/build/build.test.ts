@@ -273,7 +273,7 @@ test('a pending restart holds the next task and the clear, and release starts th
 });
 
 test('a task ticked during a turn counts at once, and nothing counts before the tasks start', async () => {
-  const { mkdtemp, writeFile } = await import('node:fs/promises');
+  const { mkdtemp, utimes, writeFile } = await import('node:fs/promises');
   const dir = await mkdtemp('/tmp/build-count-');
   await writeFile(`${dir}/x.md`, '# X\n\n## Tasks\n- [x] 1. One\n- [ ] 2. Two\n');
   const { loop, run, s } = fake(null);
@@ -283,7 +283,8 @@ test('a task ticked during a turn counts at once, and nothing counts before the 
   await loop.specChanged();
   expect(run.specAt).toBeGreaterThan(0);
   expect(run.progress).toBeUndefined();
-  Object.assign(run, { state: 'running', phase: 'task', specAt: 1, progress: '0 of 2', task: '1. One' });
+  Object.assign(run, { state: 'running', phase: 'task', progress: '0 of 2', task: '1. One' });
+  await utimes(`${dir}/x.md`, 1, 1);
   await loop.specChanged();
   expect(run).toMatchObject({ progress: '1 of 2', task: '2. Two' });
 });

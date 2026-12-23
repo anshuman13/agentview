@@ -9,13 +9,13 @@ export type FlowTask = {
   // Its place in the spec's list, set aside tasks counted.
   n: number;
   text: string;
-  // working: a live agent is on it. started: marked in progress, nobody on it now. built: waits for its test.
+  // working: a live agent is on it, or the main agent takes in what its helper made. started: marked in progress, nobody on it now. built: waits for its test.
   state: 'merged' | 'working' | 'started' | 'built' | 'blocked' | 'waiting';
   // "Main agent" or "Helper 2", only while it works on the task.
   agent?: string;
   // The helper's subagent.
   agentId?: string;
-  // Only when the spec line names it.
+  // What its helper and the main agent do, else what the spec line names.
   step?: FlowStep;
   // "Round 2 of 3: 2 of 9 checks failed".
   loop?: string;
@@ -88,7 +88,10 @@ function readLines(markdown: string): Line[] {
   return out;
 }
 
-const helperTask = (a: LiveAgent) => Number(/^Task (\d+)\b/i.exec(a.description)?.[1] ?? 0);
+export const helperTask = (a: { description: string }) => Number(/^Task (\d+)\b/i.exec(a.description)?.[1] ?? 0);
+
+// The helper has ended and the main agent looks at its work or merges it.
+export const hasEnded = (step?: FlowStep) => step === 'evaluate' || step === 'merge';
 
 // The open task the build chat itself is on: one past its build, else one marked in progress, else the first open one.
 // While helpers work and it has no marked task it only waits for them, unless the run is stuck, which needs a place.
@@ -107,7 +110,9 @@ function idleState(l: Line) {
   return l.doing ? 'started' : 'waiting';
 }
 
-type FlowRun = Pick<ChatRun, 'state' | 'why' | 'phase' | 'proofs'> & { rounds?: { outcome: string; line: string }[] };
+type FlowRun = Pick<ChatRun, 'state' | 'why' | 'phase' | 'proofs' | 'steps'> & {
+  rounds?: { outcome: string; line: string }[];
+};
 
 // What a blocked task waits for: the question its last round asked, else why the run paused.
 function blockedWhy(run: FlowRun, asks: boolean) {
@@ -123,8 +128,12 @@ const shownProof = (p?: TaskProof) =>
 
 // A build's spec, run and live agents as lanes of tasks. `asks`: the build chat waits for an answer from you.
 export function buildFlow(markdown: string, run: FlowRun, agents: LiveAgent[], asks = false): BuildFlow {
-  const lines = readLines(markdown);
   const helpers = agents.filter((a) => helperTask(a) > 0).sort((a, b) => a.startedAt - b.startedAt);
+  const lines = readLines(markdown).map((l, i) => {
+    const step = run.steps?.[i + 1]?.step;
+    const known = step && (hasEnded(step) || helpers.some((a) => helperTask(a) === i + 1));
+    return known ? { ...l, step, doing: true, built: false } : l;
+  });
   const onTask = (run.phase ?? 'task') === 'task' && run.state !== 'done';
   const stuck = onTask && (asks || (run.state === 'paused' && ANSWERED.includes(run.why)));
   const main =
@@ -137,8 +146,9 @@ export function buildFlow(markdown: string, run: FlowRun, agents: LiveAgent[], a
     const shown = { ...base, ...(l.step && { step: l.step }), ...(l.loop && { loop: l.loop }) };
     const helper = helpers.findIndex((a) => helperTask(a) === i + 1);
     if (helper >= 0) return { ...shown, state: 'working', agent: `Helper ${helper + 1}`, agentId: helpers[helper].id };
-    if (i !== main) return { ...shown, state: idleState(l) };
-    if (stuck) return { ...shown, state: 'blocked', needs: true, why: blockedWhy(run, asks) };
+    const takenIn = onTask && run.state === 'running' && hasEnded(run.steps?.[i + 1]?.step);
+    if (i !== main && !takenIn) return { ...shown, state: idleState(l) };
+    if (stuck && i === main) return { ...shown, state: 'blocked', needs: true, why: blockedWhy(run, asks) };
     return { ...shown, state: 'working', agent: 'Main agent' };
   });
 
@@ -158,7 +168,7 @@ export function buildFlow(markdown: string, run: FlowRun, agents: LiveAgent[], a
     })),
     merged: merged(tasks),
     total: tasks.length,
-    agents: tasks.filter((t) => t.agent).length,
+    agents: new Set(tasks.flatMap((t) => t.agent ?? [])).size,
     testing: texts((t) => t.state === 'working' && (t.step === 'test' || t.step === 'evaluate')),
     next: texts((t) => t.state === 'built'),
   };

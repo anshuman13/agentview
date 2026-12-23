@@ -164,6 +164,7 @@ export class Runs {
         | 'pr'
         | 'spec'
         | 'specAt'
+        | 'steps'
         | 'phase'
         | 'design'
         | 'clearing'

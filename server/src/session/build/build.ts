@@ -68,6 +68,7 @@ import { answered, prove, startWork, uncommitted, unproven } from './proof.js';
 import { readCheck } from './finalCheck.js';
 import { tidyHelpers } from './tidy.js';
 import { BuildHelpers } from './helpers.js';
+import { TaskSteps } from './taskSteps.js';
 import { CompareStep } from './compare.js';
 import { DesignStep } from './design.js';
 import { DesignActs } from './designActs.js';
@@ -106,7 +107,10 @@ export class BuildLoop {
   private counts = 0;
   // The number of helpers the agent was last told.
   private allowed = 0;
+  // The spec's time when it was last read; a changed step moves `specAt` too.
+  private readAt: number | undefined;
   readonly helpers: BuildHelpers;
+  readonly steps: TaskSteps;
   private readonly design: DesignStep;
   private readonly compare: CompareStep;
   readonly designActs: DesignActs;
@@ -117,6 +121,7 @@ export class BuildLoop {
 
   constructor(private s: AgentSession) {
     this.helpers = new BuildHelpers(s, (text) => this.send(text));
+    this.steps = new TaskSteps(s, (run, steps) => s.runs.update(run.id, { steps, specAt: Date.now() }));
     this.design = new DesignStep(s);
     this.compare = new CompareStep(s, this.design);
     this.designActs = new DesignActs(s, this.design, this.compare, {
@@ -153,7 +158,8 @@ export class BuildLoop {
     if (run?.phase === 'design' && run.state === 'running') this.design.touched(run);
     if (!run?.spec) return;
     const at = (await stat(this.abs(run.spec)).catch(() => null))?.mtimeMs;
-    if (!at || at === run.specAt) return;
+    if (!at || at === (this.readAt ?? run.specAt)) return;
+    this.readAt = at;
     this.s.runs.update(run.id, { specAt: at });
     // The count starts with the tasks, so a spec still being written or designed shows none.
     if (run.progress) await this.open(run);

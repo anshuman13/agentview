@@ -366,7 +366,7 @@ export type ChatRun = {
   pr?: string;
   // A build run: its spec, the stop time of Keep going, auto (no approval), the step it is on, "3 of 7" tasks done and the first open task.
   spec?: string;
-  // When the spec file last changed, so clients read the build flow again.
+  // When the spec file or a task's step last changed, so clients read the build flow again.
   specAt?: number;
   until?: number | null;
   auto?: boolean;
@@ -386,6 +386,8 @@ export type ChatRun = {
   work?: { head: string; known: string[]; asked?: boolean };
   // What each ticked task has to show.
   proofs?: TaskProof[];
+  // The step of each task a helper took, by its place in the spec, and that helper's tool call.
+  steps?: Record<number, { helper: string; step: 'build' | 'test' | 'evaluate' | 'merge' }>;
   // The commit the run started from.
   base?: string;
   // Every session of the run, one per task: their helpers' worktrees go once merged.
