@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import no.pradhan.agentview.nativeapp.app.BuildQuestion
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.HOME
 import no.pradhan.agentview.nativeapp.app.NoticeAsk
@@ -36,7 +37,7 @@ class PushPayloadTest {
         PushPayload(1, 1000, "T", HUB, actions = actions.toList(), target = target)
 
     @Test fun theSharedPayloadsBecomeNotices() {
-        assertEquals(5, cases.size)
+        assertEquals(6, cases.size)
         val done = notice(shared("a finished chat"))
         val texts = done.run { listOf(title, body, sub) }
         assertEquals(listOf("Finished in repo", "All 12 tests pass.", "Fix the tests"), texts)
@@ -106,6 +107,20 @@ class PushPayloadTest {
         assertEquals(NoticeAsk.None, n.ask)
         assertTrue(n.run)
         assertNull(parseDeepLink(n.link)?.mac)
+    }
+
+    @Test fun aBuildsQuestionHasItsAnswersOnlyWhereTheyReachIt() {
+        val push = shared("a build's question with its answers")
+        val n = notice(push)
+        assertEquals("Pay back shipping when only some items are returned?", n.body)
+        assertEquals("Refunds", n.sub)
+        assertEquals(listOf("Items only, 80 kr", "With shipping, 129 kr"), n.options)
+        assertEquals("r1", n.build?.run)
+        assertTrue(pushNotice(push, PushState()).options.isEmpty())
+        assertTrue(notice(push.copy(target = PushTarget("chat", ""))).options.isEmpty())
+        val cut = notice(push.copy(question = BuildQuestion(task = 3)))
+        assertEquals("Task 3: Pay back shipping when only some items are returned?", cut.body)
+        assertNull(cut.build)
     }
 
     private val chat = PushTarget("chat", "c1")

@@ -54,15 +54,18 @@ data class Notice(
     val origin: String = "",
     // From Mordin and not about a chat, so opening the app does not clear it.
     val mordin: Boolean = false,
-    val calls: List<NoticeCall> = emptyList()
+    val calls: List<NoticeCall> = emptyList(),
+    // What a build asks; `options` are the labels of its answers.
+    val build: BuildQuestion? = null
 )
 
 // A button Mordin gave a push: `opens` shows the address, else it is called.
 data class NoticeCall(val label: String, val url: String, val opens: Boolean)
 
-// Two questions of one chat are two notifications.
+// Two questions of one chat are two notifications, also from two tasks of its build.
 fun noticeId(n: Notice): Int {
-    val about = if (n.chatId.isEmpty()) n.link + n.title else n.chatId + n.requestId
+    val asks = n.requestId + n.build?.task?.toString().orEmpty()
+    val about = if (n.chatId.isEmpty()) n.link + n.title else n.chatId + asks
     return (n.kind.channel + about).hashCode()
 }
 

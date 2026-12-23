@@ -9,7 +9,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.AppState
+import no.pradhan.agentview.nativeapp.app.BuildQuestion
 import no.pradhan.agentview.nativeapp.app.EXTRA_ANSWER
+import no.pradhan.agentview.nativeapp.app.EXTRA_BUILD
 import no.pradhan.agentview.nativeapp.app.EXTRA_CHANNEL
 import no.pradhan.agentview.nativeapp.app.EXTRA_CHAT
 import no.pradhan.agentview.nativeapp.app.EXTRA_LINK
@@ -22,16 +24,19 @@ import no.pradhan.agentview.nativeapp.app.KEY_REPLY
 import no.pradhan.agentview.nativeapp.app.NoticeKind
 import no.pradhan.agentview.nativeapp.app.NoticeOp
 import no.pradhan.agentview.nativeapp.app.Notifier
+import no.pradhan.agentview.nativeapp.app.answerBuild
 import no.pradhan.agentview.nativeapp.app.push.pushOf
 import no.pradhan.agentview.nativeapp.app.push.savedOrigin
 import no.pradhan.agentview.nativeapp.app.runCall
 import no.pradhan.agentview.nativeapp.app.runNoticeAction
 import no.pradhan.agentview.nativeapp.net.Api
+import no.pradhan.agentview.nativeapp.net.BuildApi
+import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.net.sharedHttp
 import java.util.concurrent.TimeUnit
 
-// The buttons on a notification: Allow, Deny and Reply send the same commands as the buttons in the chat, and Mordin's
-// call Mordin.
+// The buttons on a notification: Allow, Deny and Reply send the same commands as the buttons in the chat, an answer to
+// a build what its page sends, and Mordin's call Mordin.
 class NoticeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         fun extra(key: String) = intent.getStringExtra(key).orEmpty()
@@ -47,6 +52,11 @@ class NoticeReceiver : BroadcastReceiver() {
                     val hub = pushOf(app).state.value.hub
                     val result = runCall(extra(EXTRA_URL), hub, readOnly) { Api({ it }, quickHttp).post("", "") }
                     Notifier(app).settleCall(id, channel, extra(EXTRA_LINK), result)
+                } else if (op == NoticeOp.BUILD) {
+                    val question = protocolJson.decodeFromString<BuildQuestion>(extra(EXTRA_BUILD))
+                    val build = BuildApi(Api({ extra(EXTRA_ORIGIN).ifEmpty { savedOrigin(app) } }, quickHttp))
+                    val result = answerBuild(build, readOnly, extra(EXTRA_CHAT), question, extra(EXTRA_ANSWER))
+                    Notifier(app).settle(id, channel, extra(EXTRA_LINK), result)
                 } else {
                     val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(KEY_REPLY)?.toString()
                         ?: extra(EXTRA_ANSWER)

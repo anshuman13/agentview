@@ -14,6 +14,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
+import kotlinx.serialization.encodeToString
 import no.pradhan.agentview.nativeapp.MainActivity
 import no.pradhan.agentview.nativeapp.NoticeReceiver
 import no.pradhan.agentview.nativeapp.R
@@ -22,6 +23,7 @@ import no.pradhan.agentview.nativeapp.app.hub.answer
 import no.pradhan.agentview.nativeapp.app.hub.notify
 import no.pradhan.agentview.nativeapp.app.hub.permission
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
+import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.plural
 
 private const val WAITING_CHANNEL = "needs"
@@ -43,6 +45,9 @@ const val KEY_REPLY = "reply"
 const val EXTRA_ORIGIN = "origin"
 const val EXTRA_LINK = "link"
 const val EXTRA_URL = "url"
+
+// The BuildQuestion a button answers, as JSON.
+const val EXTRA_BUILD = "build"
 
 // The muted chats with the ones in their rows.
 const val MUTED_ALL_KEY = "mutedAll"
@@ -171,7 +176,8 @@ class Notifier(private val app: Application) {
         answer: String = "",
         origin: String = "",
         link: String = chatLink(chat),
-        url: String = ""
+        url: String = "",
+        build: BuildQuestion? = null
     ): NotificationCompat.Action {
         val intent = Intent(op).setClass(app, NoticeReceiver::class.java)
             .putExtra(
@@ -188,6 +194,7 @@ class Notifier(private val app: Application) {
                 channel
             ).putExtra(EXTRA_REQUEST, requestId).putExtra(EXTRA_READONLY, AppState.readOnly)
             .putExtra(EXTRA_ORIGIN, origin).putExtra(EXTRA_LINK, link).putExtra(EXTRA_URL, url)
+        if (build != null) intent.putExtra(EXTRA_BUILD, protocolJson.encodeToString(build))
         val mutability = if (reply) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or mutability
         val builder = NotificationCompat.Action.Builder(
@@ -213,14 +220,18 @@ class Notifier(private val app: Application) {
             answer = answer,
             origin = origin,
             link = tap(),
-            url = url
+            url = url,
+            build = build
         )
 
     private fun buttons(n: Notice): List<NotificationCompat.Action> = buildList {
         val permission = n.ask == NoticeAsk.Permission
         if (permission && n.allow) add(n.button(NoticeOp.ALLOW, "Allow", n.permissionId))
         if (permission) add(n.button(NoticeOp.DENY, "Deny", n.permissionId))
-        if (n.options.size == 2) {
+        val build = n.build
+        if (build != null) {
+            n.options.zip(build.answers) { label, a -> add(n.button(NoticeOp.BUILD, label, answer = a.text)) }
+        } else if (n.options.size == 2) {
             n.options.forEach { add(n.button(NoticeOp.ANSWER, it.take(ANSWER_LABEL_MAX), n.questionId, answer = it)) }
         }
         if (n.ask == NoticeAsk.Question || (n.kind == NoticeKind.Finished && !n.run)) {

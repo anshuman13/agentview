@@ -4,10 +4,12 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import no.pradhan.agentview.nativeapp.app.BuildQuestion
 import no.pradhan.agentview.nativeapp.app.Notice
 import no.pradhan.agentview.nativeapp.app.NoticeCall
 import no.pradhan.agentview.nativeapp.app.NoticeKind
 import no.pradhan.agentview.nativeapp.app.asked
+import no.pradhan.agentview.nativeapp.app.asksBuild
 import no.pradhan.agentview.nativeapp.app.pushedChatLink
 import no.pradhan.agentview.nativeapp.app.rowLink
 import no.pradhan.agentview.nativeapp.app.viewLink
@@ -39,7 +41,9 @@ data class PushPayload(
     val inRun: Boolean = false,
     val sessionId: String = "",
     // Only its id when the whole request did not fit.
-    val request: JsonObject? = null
+    val request: JsonObject? = null,
+    // What a build asks, only its task when the whole question did not fit.
+    val question: BuildQuestion? = null
 ) {
     val chat get() = target?.takeIf { it.type == "chat" }?.id
 }
@@ -83,7 +87,12 @@ fun pushNotice(p: PushPayload, state: PushState): Notice {
         origin = mac.orEmpty()
     )
     val open = request?.let(::parsePending)
-    return if (open == null || mac == null) n else asked(n.copy(body = lines[0], sub = ""), listOf(open))
+    return when {
+        // A build whose chat is closed on the Mac names no chat, so an answer would not reach it.
+        p.question != null -> asksBuild(n, p.question, answers = mac != null && chat.isNotEmpty())
+        open == null || mac == null -> n
+        else -> asked(n.copy(body = lines[0], sub = ""), listOf(open))
+    }
 }
 
 private fun mordinNotice(p: PushPayload, hub: String): Notice {

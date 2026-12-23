@@ -24,5 +24,10 @@
     "name": "a push with no kind or target, and a broken action",
     "push": { "title": "Reply sent", "text": "", "url": "", "actions": "view, Open, " },
     "payload": { "v": 1, "sent": 1000, "origin": "http://100.64.0.1:7777", "title": "Reply sent", "text": "", "url": "", "actions": [] }
+  },
+  {
+    "name": "a build's question with its answers",
+    "push": {"title": "Build needs you in shop", "text": "Refunds\nTask 3: Pay back shipping when only some items are returned?", "url": "", "actions": "", "extra": {"kind": "needs", "target": {"type": "chat", "id": "c1"}, "run": "r1", "sessionId": "s1", "question": {"task": 3, "text": "Pay back shipping when only some items are returned?", "example": "One item of 80 kr comes back, shipping was 49 kr.", "answers": [{"text": "Items only", "result": "80 kr"}, {"text": "With shipping", "result": "129 kr"}]}}},
+    "payload": {"v": 1, "sent": 1000, "origin": "http://100.64.0.1:7777", "title": "Build needs you in shop", "text": "Refunds\nTask 3: Pay back shipping when only some items are returned?", "url": "", "actions": [], "kind": "needs", "target": {"type": "chat", "id": "c1"}, "run": "r1", "sessionId": "s1", "question": {"task": 3, "text": "Pay back shipping when only some items are returned?", "example": "One item of 80 kr comes back, shipping was 49 kr.", "answers": [{"text": "Items only", "result": "80 kr"}, {"text": "With shipping", "result": "129 kr"}]}}
   }
 ]

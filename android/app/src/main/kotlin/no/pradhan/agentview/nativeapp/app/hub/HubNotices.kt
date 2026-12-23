@@ -22,6 +22,7 @@ import no.pradhan.agentview.nativeapp.app.MUTED_ALL_KEY
 import no.pradhan.agentview.nativeapp.app.Notice
 import no.pradhan.agentview.nativeapp.app.NoticeKind
 import no.pradhan.agentview.nativeapp.app.RUNNING_TIMEOUT_MS
+import no.pradhan.agentview.nativeapp.app.buildAsk
 import no.pradhan.agentview.nativeapp.app.minuteOfDay
 import no.pradhan.agentview.nativeapp.app.noticeAsk
 import no.pradhan.agentview.nativeapp.app.notices
@@ -31,6 +32,7 @@ import no.pradhan.agentview.nativeapp.app.quietWindow
 import no.pradhan.agentview.nativeapp.app.runNotices
 import no.pradhan.agentview.nativeapp.app.silentNotice
 import no.pradhan.agentview.nativeapp.chat.runningText
+import no.pradhan.agentview.nativeapp.net.BuildApi
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.ServerMessage
 import no.pradhan.agentview.nativeapp.sessions.mutedIds
@@ -100,8 +102,11 @@ private fun Hub.postRunning(posts: RunningPosts, live: List<LiveChat>?) {
 }
 
 internal fun Hub.notify(n: Notice) {
-    if (n.kind != NoticeKind.Approval || n.run) return postOnce(n)
-    viewModelScope.launch { postOnce(withContext(Dispatchers.IO) { noticeAsk(api, n) }) }
+    val engine = n.run && store.state.value.runs.any { it.id == n.runId && it.engine }
+    if (n.kind != NoticeKind.Approval || (n.run && !engine)) return postOnce(n)
+    viewModelScope.launch {
+        postOnce(withContext(Dispatchers.IO) { if (engine) buildAsk(BuildApi(api), n) else noticeAsk(api, n) })
+    }
 }
 
 private fun Hub.postOnce(n: Notice) {

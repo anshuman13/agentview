@@ -29,6 +29,7 @@ object NoticeOp {
     const val STOP = "no.pradhan.agentview.native.STOP"
     const val ANSWER = "no.pradhan.agentview.native.ANSWER"
     const val CALL = "no.pradhan.agentview.native.CALL"
+    const val BUILD = "no.pradhan.agentview.native.BUILD"
 }
 
 // The server calls a notification action makes: read a chat's open requests and send it a command.
@@ -222,7 +223,7 @@ fun asked(n: Notice, open: List<Pending>): Notice {
     }
 }
 
-private const val ANSWERED = "Already answered"
+internal const val ANSWERED = "Already answered"
 private const val OPEN_TO_ANSWER = "Open the chat to answer"
 
 // What a notification action sends, or why it cannot.
