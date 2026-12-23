@@ -56,10 +56,10 @@ use waiting::{Ask, TakenBack, Waiting};
 use crate::hub::Hub;
 use crate::hub::setup::Setup;
 use crate::net::SavedSession;
-use crate::protocol::ClientMessage;
+use crate::protocol::{ClientMessage, PendingRequest};
 use crate::shell::frames;
 use crate::shell::wake::{self, Ticking};
-use crate::store::{Changed, Drafts, Store};
+use crate::store::{Changed, Chats, Drafts, Store};
 use crate::theme::{Theme, kit, tokens};
 
 // Longest tool input or result text an open tool row shows.
@@ -550,6 +550,11 @@ impl Render for Working {
     }
 }
 
+// Whether a request can still be open: not once its chat has loaded without it.
+fn still_open(chats: &Chats, chat: &str, request: &PendingRequest) -> bool {
+    !chats.settled || chats.session.id != chat || chats.pending.contains(request)
+}
+
 impl Render for Transcript {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if std::mem::take(&mut self.resized) {
@@ -567,7 +572,7 @@ impl Render for Transcript {
             .map(|p| (chats.session.id.clone(), p.clone()))
             .collect();
         let store = self.store.clone();
-        let went = self.asks.keep(asked, &store, window, cx);
+        let went = self.asks.keep(asked, still_open, &store, window, cx);
         let choice = self.asks.first_choice(cx);
         if went || choice.is_some() {
             cx.defer_in(window, move |t, window, cx| t.hand_keys(went, choice, window, cx));
@@ -597,6 +602,9 @@ impl Render for Transcript {
             .map(|card| div().flex_none().px(tokens::SPACE_16).pb(tokens::SPACE_8).child(card));
         let asks: Vec<Div> = asks.collect();
         let running = self.running.view.read(cx).shows();
+        if !running {
+            self.running.view.update(cx, |r, cx| r.put_away(window, cx));
+        }
         let running = running.then(|| self.running.element(self.wide));
         let waiting = self.waiting.view.read(cx).shows();
         let waiting = waiting.then(|| self.waiting.element(self.wide));
@@ -687,5 +695,7 @@ impl Render for Transcript {
     }
 }
 
+#[cfg(test)]
+mod ask_tests;
 #[cfg(test)]
 mod tests;

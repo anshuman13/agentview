@@ -81,6 +81,8 @@ Redacted blocks arrive empty and Codex chats send none.
   "Choose one or more". Questions that do not fit scroll in the card, and Send stays under them. Each question also takes
   a typed answer; a single one has Send at the right of its field. Several questions, or one with several picks, go out together with Send or Enter once all are
   answered, and Space changes a pick. After the answer the box has the focus again
+- What was picked or typed on a question, permission or plan is still there after a look at another chat, until it is
+  answered or the app quits. This also holds for a child's card in the running line
 - **Running line** (`chat/running/`): above the box, what runs in this chat: agents, builds, side chats and commands. One
   thing shows its name, latest step or output line, time and Stop. Several are counted ("2 agents, 1 command") and a click
   lists them, what needs you first. A build has Build all, Resume or Pause and Open spec, and a child's permission or

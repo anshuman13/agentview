@@ -7,6 +7,7 @@ use super::rules::{self, Act, Item, Kind};
 use crate::chat::{above, timeline};
 use crate::protocol::PendingRequest;
 use crate::shell::frames;
+use crate::store::Chats;
 use crate::theme::{Colors, Theme, kit, tokens};
 
 fn dot(color: Hsla) -> Div {
@@ -24,7 +25,19 @@ fn mark(i: &Item, needs: bool, c: &Colors) -> AnyElement {
     }
 }
 
+// Whether a child's request can still be open, as the live list says.
+fn still_open(chats: &Chats, chat: &str, request: &PendingRequest) -> bool {
+    let child = chats.live.iter().find(|c| c.id == chat);
+    child.is_none_or(|c| c.request.as_ref() == Some(request))
+}
+
 impl Running {
+    // The line does not show, so no card of it may take keys.
+    pub fn put_away(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let store = self.store.clone();
+        self.asks.keep(Vec::new(), still_open, &store, window, cx);
+    }
+
     fn button(&self, at: usize, item: &Item, act: &Act, c: &Colors, cx: &mut Context<Self>) -> Option<Stateful<Div>> {
         if !matches!(act, Act::OpenSpec(_)) && self.used.contains(&item.state()) {
             return None;
@@ -125,7 +138,7 @@ impl Render for Running {
             .filter_map(|i| Some((i.chat.clone()?, i.ask.clone()?)))
             .collect();
         let store = self.store.clone();
-        self.asks.keep(asked, &store, window, cx);
+        self.asks.keep(asked, still_open, &store, window, cx);
         let head = (self.work.len() > 1).then(|| {
             let needs = !self.quiet && self.work.iter().any(|i| i.needs);
             above::head("running-head", dot(c.agent).into_any_element())

@@ -217,6 +217,11 @@ impl Running {
         });
     }
 
+    #[cfg(test)]
+    pub fn cards(&self) -> Vec<gpui_kit::Entity<super::ask::AskCard>> {
+        self.asks.cards().collect()
+    }
+
     pub fn bridge_state(&self) -> Value {
         let rows = self.work.iter().map(|i| {
             json!({

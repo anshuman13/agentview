@@ -19,7 +19,7 @@ use super::rows::step_label;
 use super::{Transcript, timeline};
 use crate::diff::{SNIPPET_H, Snippet};
 use crate::protocol::{ClientMessage, PendingOption, PendingQuestion, PendingRequest};
-use crate::store::Store;
+use crate::store::{Chats, Store};
 use crate::theme::kit::Tip as _;
 use crate::theme::{Colors, Theme, tokens};
 use crate::workspace::editor::{code_lang, grammar};
@@ -191,6 +191,35 @@ impl AskCard {
     fn typed(&self, cx: &App) -> Vec<String> {
         let text = |f: &Entity<InputState>| f.read(cx).value().trim().to_owned();
         self.fields.iter().map(text).collect()
+    }
+
+    // What to keep when the card goes. None when nothing was filled in or the answer is sent.
+    fn half(&self, cx: &App) -> Option<Half> {
+        let half = Half {
+            picks: self.picks.clone(),
+            typed: self.fields.iter().map(|f| f.read(cx).value().to_string()).collect(),
+            denying: self.denying,
+        };
+        let empty = !half.denying && half.typed.iter().all(String::is_empty) && half.picks.values().all(Vec::is_empty);
+        (!self.sent && !empty).then_some(half)
+    }
+
+    #[cfg(test)]
+    pub fn filled(&self, cx: &App) -> (Picks, Vec<String>, bool) {
+        (self.picks.clone(), self.typed(cx), self.denying)
+    }
+
+    #[cfg(test)]
+    pub fn write(&mut self, q: usize, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.fields[q].update(cx, |f, cx| f.set_value(text.to_owned(), window, cx));
+    }
+
+    fn fill(&mut self, half: Half, window: &mut Window, cx: &mut Context<Self>) {
+        self.picks = half.picks;
+        self.denying = half.denying;
+        for (field, text) in self.fields.iter().zip(half.typed) {
+            field.update(cx, |f, cx| f.set_value(text, window, cx));
+        }
     }
 
     // Enter in a field sends the answer, or the denial with its reason.
@@ -373,7 +402,7 @@ impl AskCard {
         );
     }
 
-    fn choose(&mut self, q: usize, option: usize, cx: &mut Context<Self>) {
+    pub(super) fn choose(&mut self, q: usize, option: usize, cx: &mut Context<Self>) {
         let PendingRequest::Question { id, questions } = &self.request else {
             return;
         };
@@ -969,37 +998,66 @@ impl Render for AskCard {
     }
 }
 
-// The cards of the requests that are open, each kept with what was typed in it until its request is answered.
+// What was picked and typed on a card, and that Deny was clicked.
+struct Half {
+    picks: Picks,
+    typed: Vec<String>,
+    denying: bool,
+}
+
+// The cards of the requests that are open. When another chat shows, a card goes and only what was filled in stays, by
+// chat and request: a hidden card would still take keys.
 #[derive(Default)]
-pub struct Asks(Vec<(Entity<AskCard>, Subscription)>);
+pub struct Asks {
+    cards: Vec<(Entity<AskCard>, Subscription)>,
+    away: Vec<(String, PendingRequest, Half)>,
+}
 
 impl Asks {
     // Follows the requests, each with the chat that asks. A card that changes draws `cx`'s view again. True when a card
-    // that had the keys went.
+    // that had the keys went. `open` is false for a request that is known to be answered.
     pub fn keep<T: 'static>(
         &mut self,
         wanted: Vec<(String, PendingRequest)>,
+        open: fn(&Chats, &str, &PendingRequest) -> bool,
         store: &Entity<Store>,
         window: &mut Window,
         cx: &mut Context<T>,
     ) -> bool {
-        let went = self.0.iter().any(|(card, _)| {
+        let went = self.cards.iter().any(|(card, _)| {
             let card = card.read(cx);
             wanted.iter().all(|w| w.1 != card.request) && card.keys.contains_focused(window, cx)
         });
-        self.0
-            .retain(|(card, _)| wanted.iter().any(|w| w.1 == card.read(cx).request));
+        let away = &mut self.away;
+        self.cards.retain(|(card, _)| {
+            let card = card.read(cx);
+            let stays = wanted.iter().any(|w| w.1 == card.request);
+            if !stays && let Some(half) = card.half(cx) {
+                away.push((card.chat.clone(), card.request.clone(), half));
+            }
+            stays
+        });
+        let chats = &store.read(cx).chats;
+        away.retain(|(chat, request, _)| open(chats, chat, request));
         for (at, (chat, request)) in wanted.into_iter().enumerate() {
-            if self.0.get(at).is_some_and(|c| c.0.read(cx).request == request) {
+            if self.cards.get(at).is_some_and(|c| c.0.read(cx).request == request) {
                 continue;
             }
-            let held = self.0.iter().position(|c| c.0.read(cx).request == request);
-            let card = held.map(|i| self.0.remove(i)).unwrap_or_else(|| {
-                let card = cx.new(|cx| AskCard::new(store.clone(), chat, request, window, cx));
+            let held = self.cards.iter().position(|c| c.0.read(cx).request == request);
+            let card = held.map(|i| self.cards.remove(i)).unwrap_or_else(|| {
+                let half = self.away.iter().position(|a| a.0 == chat && a.1 == request);
+                let half = half.map(|i| self.away.remove(i).2);
+                let card = cx.new(|cx| {
+                    let mut card = AskCard::new(store.clone(), chat, request, window, cx);
+                    if let Some(half) = half {
+                        card.fill(half, window, cx);
+                    }
+                    card
+                });
                 let sub = cx.observe(&card, |_, _, cx| cx.notify());
                 (card, sub)
             });
-            self.0.insert(at, card);
+            self.cards.insert(at, card);
         }
         went
     }
@@ -1007,7 +1065,7 @@ impl Asks {
     // What takes the keys of a request that came in since the last call.
     pub fn first_choice(&self, cx: &mut App) -> Option<FocusHandle> {
         let mut found = None;
-        for (card, _) in &self.0 {
+        for (card, _) in &self.cards {
             card.update(cx, |a, _| {
                 if std::mem::take(&mut a.fresh) && found.is_none() {
                     found = a.first();
@@ -1017,13 +1075,18 @@ impl Asks {
         found
     }
 
+    #[cfg(test)]
+    pub fn away(&self) -> usize {
+        self.away.len()
+    }
+
     // The same for all that are open.
     pub fn choice(&self, cx: &App) -> Option<FocusHandle> {
-        self.0.iter().find_map(|(card, _)| card.read(cx).first())
+        self.cards.iter().find_map(|(card, _)| card.read(cx).first())
     }
 
     pub fn cards(&self) -> impl Iterator<Item = Entity<AskCard>> {
-        self.0.iter().map(|c| c.0.clone())
+        self.cards.iter().map(|c| c.0.clone())
     }
 
     pub fn of(&self, request: &PendingRequest, cx: &App) -> Option<Entity<AskCard>> {
