@@ -26,9 +26,11 @@ pub struct Fold {
 // Tools whose steps have a card on the phone: one after the reply does not make it a note.
 const CARD_TOOLS: [&str; 3] = ["mcp__agentview__phone_alarm", "mcp__agentview__start_build", OPEN_TOOL];
 
-const DENIED: [&str; 5] = [
+const DENIED: [&str; 6] = [
     "The user doesn't want to proceed",
     "User denied this action",
+    // With the reason after it.
+    "The user declined",
     "aborted",
     "Session closed",
     "The user sent a new message instead",
@@ -485,6 +487,7 @@ mod tests {
     #[test]
     fn a_denied_step_is_not_a_failed_one() {
         assert!(denied("User denied this action in the AgentView UI."));
+        assert!(denied("The user declined this and wrote: Use pnpm"));
         assert!(denied("Claude exited before this was answered"));
         assert!(!denied("make: *** [all] Error 2"));
     }

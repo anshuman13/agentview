@@ -546,5 +546,24 @@
         "text": "Ran 1 command"
       }
     ]
+  },
+  {
+    "name": "a step denied with a reason is not a failed one",
+    "events": [
+      { "id": "u1", "kind": "user", "text": "go", "at": 1000 },
+      { "id": "t1", "kind": "tool_use", "name": "Bash", "input": { "command": "npm i" }, "summary": "npm i", "at": 2000 },
+      {
+        "id": "r1",
+        "kind": "tool_result",
+        "toolUseId": "t1",
+        "text": "The user declined this and wrote: Use pnpm",
+        "isError": true,
+        "at": 3000
+      },
+      { "id": "a1", "kind": "assistant", "text": "done", "streaming": false, "at": 4000 }
+    ],
+    "rows": ["u1", "work:u1", "a1"],
+    "billing": "usd",
+    "lines": [{ "text": "Ran 1 command" }]
   }
 ]

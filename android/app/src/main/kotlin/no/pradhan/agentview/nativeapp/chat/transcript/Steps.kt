@@ -106,7 +106,7 @@ enum class Tone { Read, Edit, Run, Web, Mcp, Agent, Other }
 
 private val AGENT_TOOLS = setOf("Agent", "Task")
 private val DENIED = Regex(
-    "^(The user doesn't want to proceed|User denied this action|aborted\\b|Session closed|" +
+    "^(The user doesn't want to proceed|User denied this action|The user declined|aborted\\b|Session closed|" +
         "The user sent a new message instead|\\w+ exited before this was answered)"
 )
 
