@@ -16,6 +16,7 @@ import type { RouteDeps } from '../http/routeTypes.js';
 import { Agent, fakeDriver } from '../session/build/engine/testAgent.js';
 import type { AgentSession } from '../session/session.js';
 import { SETTINGS_FILE } from '../settings.js';
+import { saveSample, type UsageKey } from '../usage/store.js';
 import { sh } from '../workspace/testRepo.js';
 import type { HostRequest } from './protocol.js';
 
@@ -462,6 +463,33 @@ test('a chat runs its builds one at a time, and shows them all', async () => {
   await state('done', other);
   expect((await view(v.id)).state).toBe('stopped');
   expect(await act({ op: 'add', text: 'More' }, 'nope')).toBe('409 This chat has no such build');
+});
+
+test('a running build stops at 95% weekly usage, and takes work again after the reset', async () => {
+  const week = (utilization: number, resets_at: string | null = null) =>
+    saveSample(chat.driver.account as UsageKey, { rate_limits: { seven_day: { utilization, resets_at } } }, ++sampled);
+  let sampled = Date.now();
+  spec(['One', 'Two']);
+  acts[1] = [
+    async (a) => {
+      week(96);
+      await a.doTask('1.txt');
+    },
+  ];
+  try {
+    say(`/build ${SPEC}`);
+    await state('done');
+    expect((await view()).tasks.map((t) => t.state)).toEqual(['done', 'waiting']);
+    expect(lines().at(-1)).toContain('Weekly usage reached 96%');
+    expect(await act({ op: 'add', text: 'Three' })).toBe('409 Weekly usage is 96%, so nothing more is built');
+    // The last sample is from before the reset.
+    week(96, new Date(Date.now() - 1000).toISOString());
+    expect(await act({ op: 'start_over', task: 2 })).toBe('ok');
+    await until(async () => expect((await view()).tasks[1].state).toBe('done'));
+    await state('done');
+  } finally {
+    saveSample(chat.driver.account as UsageKey, {}, ++sampled);
+  }
 });
 
 test('a check command nobody approved runs only after your answer', async () => {

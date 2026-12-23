@@ -1,3 +1,4 @@
+import { BUILD_CAP_PCT } from '../../../../../shared/build/build.js';
 import type { Build, Command, EngineTask, NewTask, Say, Try } from './types.js';
 
 // The copy of the state one event works on, with the commands it leads to.
@@ -16,6 +17,13 @@ export const titleOf = (t: Pick<EngineTask, 'n' | 'kind'>) => {
 
 // The stop time is reached.
 export const late = ({ b, at }: Draft) => b.until !== undefined && b.until <= at;
+
+// The weekly usage is at the cap. What runs goes on, and the build ends after it.
+export const weekFull = (b: Build) => (b.week ?? 0) >= BUILD_CAP_PCT;
+export const cappedAt = (pct: number) => `Weekly usage reached ${pct}%`;
+
+// No task is started or added any more.
+export const closing = (d: Draft) => late(d) || weekFull(d.b);
 
 // A task keeps its place and its files until it is merged.
 export const underway = (t: EngineTask) => t.step === 'build' || t.step === 'ready';

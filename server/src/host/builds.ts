@@ -23,9 +23,8 @@ import type { BuildRunner, EngineBuild } from '../session/build/engine/runner.js
 import { flowOf, isOver, linesOf, viewOf } from '../session/build/engine/view.js';
 import { takeApproved } from '../session/build/plan/planActs.js';
 import type { AgentSession } from '../session/session.js';
-import { latestSample } from '../usage/store.js';
 import { shareRequests, showBuild } from './buildChats.js';
-import { allBuilds, anotherRuns, buildOf, runnerOf, sessionsOf, startEngineBuild, taskOf } from './engine.js';
+import { allBuilds, anotherRuns, buildOf, runnerOf, sessionsOf, startEngineBuild, taskOf, weekUsed } from './engine.js';
 import { runs } from './listing.js';
 import type { BuildAsk } from './protocol.js';
 import { runningAgents } from './restore/restore.js';
@@ -48,9 +47,8 @@ async function folderOf(chat: AgentSession) {
 async function start(chat: AgentSession, { spec, title = specSlug(spec), until, ...o }: What) {
   if (!onEngine(chat)) throw new Error('This chat cannot run a build on the engine');
   if (chat.state.session.readOnly) throw new Error('This chat is read-only');
-  const week = latestSample(chat.driver.account)?.week?.pct;
-  if (week != null && week >= BUILD_CAP_PCT)
-    throw new Error(`weekly usage is ${week}%, and builds stop at ${BUILD_CAP_PCT}%`);
+  const week = weekUsed(chat.driver.account);
+  if (week >= BUILD_CAP_PCT) throw new Error(`weekly usage is ${week}%, and builds stop at ${BUILD_CAP_PCT}%`);
   const file = specFile({ cwd: chat.cwd, spec });
   if (!existsSync(file)) throw new Error(`No spec at ${spec}`);
   const cwd = await folderOf(chat);
@@ -188,12 +186,11 @@ export async function act(chat: AgentSession, id: string | undefined, a: BuildAc
   const runner = runnerOf(b.id) as BuildRunner;
   if (a.op !== 'good' && b.build.status === 'done' && anotherRuns(b.id))
     throw new Error('Another build of this chat runs now');
-  if (a.op === 'send_back' && weekFull(chat))
-    throw new Error(`Weekly usage is over ${BUILD_CAP_PCT}%, so nothing more is built`);
+  const week = weekUsed(b.account ?? chat.driver.account);
+  const asksWork = a.op === 'send_back' || (a.op !== 'good' && b.build.status === 'done');
+  if (asksWork && week >= BUILD_CAP_PCT) throw new Error(`Weekly usage is ${week}%, so nothing more is built`);
   return apply(runner, a);
 }
-
-const weekFull = (chat: AgentSession) => (latestSample(chat.driver.account)?.week?.pct ?? 0) >= BUILD_CAP_PCT;
 
 // A screen you can look at and that is not being built again already.
 function builtScreen(runner: BuildRunner, id: string) {

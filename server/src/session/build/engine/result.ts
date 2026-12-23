@@ -1,5 +1,5 @@
 import type { BuildResult } from '../../../../../shared/protocol.js';
-import { stuck } from './draft.js';
+import { cappedAt, stuck } from './draft.js';
 import { partsOf } from './parts.js';
 import type { EngineBuild } from './runner.js';
 import type { EngineTask } from './types.js';
@@ -14,7 +14,7 @@ function whyLeft(b: EngineBuild, t: EngineTask) {
   if (t.needs) return `It needs your answer: ${t.needs.text}`;
   if (t.step === 'aside') return 'You set it aside';
   if (t.held && stuck(b.build, t)) return t.held;
-  return 'The build ended before it';
+  return b.build.capped ? cappedAt(b.build.capped) : 'The build ended before it';
 }
 
 export const leftTasks = (b: EngineBuild) =>
@@ -34,12 +34,16 @@ function notChecked(b: EngineBuild, check: BuildResult['check']) {
   const why = lastOf(b, 'check')?.out?.problem;
   const none = check.command ? `The check command did not run${why ? `: ${why}` : ''}` : 'There is no check command';
   const half = screens.filter((s) => s.version && s.shot && s.compared?.problem);
+  const skipped = b.build.capped
+    ? screens.filter((s) => s.version && s.shot && !s.compared && !s.accepted && !s.back)
+    : [];
   const unseen = screens.filter((s) => s.tasks.some((n) => b.build.tasks[n - 1]?.step === 'done') && !s.shot);
   return [
     ...(final && check.result === 'none' ? [none] : []),
     ...(final && !review ? ['The whole change was not reviewed'] : []),
     ...(review?.problem ? [`The whole change was not reviewed: ${review.problem}`] : []),
     ...half.map((s) => `Not all of ${s.name} was compared with its drawing: ${s.compared?.problem}`),
+    ...skipped.map((s) => `${s.name} was not compared with its drawing`),
     ...unseen.map((s) => `${s.name} has no picture${s.compared?.problem ? `: ${s.compared.problem}` : ''}`),
   ];
 }

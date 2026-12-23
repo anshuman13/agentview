@@ -3,7 +3,7 @@ import { withFixes } from '../fixes.js';
 import type { ComparedScreen } from '../../../../../shared/build/design.js';
 import type { StepKind } from '../../../../../shared/protocol.js';
 import { plural } from '../../../../../shared/util.js';
-import { endTry, late, newTask, note, stopAgent, titleOf, type Draft } from './draft.js';
+import { closing, endTry, newTask, note, stopAgent, titleOf, type Draft } from './draft.js';
 import type { Adding, Build, EngineScreen, EngineTask, Needs, NewTask, StepOut } from './types.js';
 
 // The end of a build, once its tasks are over: the check command, a review of the whole change, Compare for the built
@@ -26,19 +26,22 @@ const dueScreens = (b: Build) =>
       made(b).some((t) => s.tasks.includes(t.n)),
   );
 
-export function nextStep(b: Build): Next | null {
+// full: the weekly usage is at the cap, which leaves only the recap.
+export function nextStep(b: Build, full = false): Next | null {
   const done = made(b);
   if (!done.length) return null;
   const seen = done.map((t) => t.n);
   const old = (kind: StepKind, t: EngineTask) => b.steps?.some((s) => s.kind === kind && s.seen?.includes(t.n));
   const last = (kind: StepKind) => b.steps?.filter((s) => s.kind === kind).at(-1)?.seen;
   const stale = (kind: StepKind) => seen.some((n) => !last(kind)?.includes(n));
+  const recap = b.final && stale('recap') ? { kind: 'recap' as const, seen } : null;
+  if (full) return recap;
   if (b.final && b.check.command && stale('check')) return { kind: 'check', seen };
   // What the review itself asked for, and a screen that went back, has been looked at already.
   if (b.final && done.some((t) => t.commits.length && !t.fix && !old('review', t))) return { kind: 'review', seen };
   const due = dueScreens(b).map((s) => s.id);
   if (due.length) return { kind: 'compare', seen, due };
-  return b.final && stale('recap') ? { kind: 'recap', seen } : null;
+  return recap;
 }
 
 export function openStep(d: Draft, { kind, seen, due }: Next) {
@@ -61,7 +64,7 @@ function add(
   d.b.adding.push({ ...item, id: ++d.b.says });
 }
 
-// Takes in what a step gave, and asks for the tasks that follow from it. Past the stop time there are none.
+// Takes in what a step gave, and asks for the tasks that follow from it. Past the stop time or the weekly cap there are none.
 export function endStep(d: Draft, t: EngineTask, out: StepOut, screens: ComparedScreen[] = []) {
   Object.assign(t, { step: 'done', out });
   t.needs = t.resume = t.waitUntil = undefined;
@@ -83,7 +86,7 @@ function gave({ kind, out }: EngineTask, screens: ComparedScreen[]) {
 function fixes(d: Draft, t: EngineTask, out: StepOut) {
   // A check that fails again after its task is for you to look at.
   const again = d.b.steps?.some((s) => s !== t && s.kind === t.kind && s.out?.result === 'failed');
-  if (late(d) || again) return;
+  if (closing(d) || again) return;
   const { check, tasks } = withFixes(out.result ?? 'none', out.findings ?? [], d.b.check.command);
   if (out.findings) out.findings = check.findings;
   for (const text of tasks) add(d, { text, files: [] });
@@ -100,7 +103,7 @@ function compared(d: Draft, t: EngineTask, { problem }: StepOut, found: Compared
     if (!t.due?.includes(s.id) || s.back) continue;
     lookedAt(d, t, s, found.find((f) => f.id === s.id) ?? { id: s.id, pictures: [], differences: [], problem });
   }
-  if (!d.b.auto || d.b.selfBack || late(d)) return;
+  if (!d.b.auto || d.b.selfBack || closing(d)) return;
   d.b.selfBack = true;
   for (const s of d.b.screens ?? []) if (s.compared?.differences.length && !s.accepted) goBack(d, s, '');
 }

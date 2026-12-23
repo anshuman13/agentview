@@ -16,7 +16,7 @@ import type {
 import { inside } from '../../../../../shared/util.js';
 import { firstSentence, STOPPED_BY_YOU } from '../runs.js';
 import { beforePictures } from '../design/designFiles.js';
-import { everyTask, nameOf, titleOf } from './draft.js';
+import { cappedAt, everyTask, nameOf, titleOf } from './draft.js';
 import { waitsForAnswer } from './end.js';
 import { partOfScreen, partsOf } from './parts.js';
 import { resultOf } from './result.js';
@@ -42,9 +42,10 @@ const waitsForYou = (b: EngineBuild) =>
 export const WAITS = 'Waits for the build before it';
 
 function stateOf(b: EngineBuild): Pick<ChatRun, 'state' | 'why' | 'nextAt'> {
-  const { status, hold } = b.build;
+  const { status, hold, capped } = b.build;
   if (status === 'stopped') return { state: 'done', why: STOPPED_BY_YOU, nextAt: null };
-  if (status === 'done') return { state: 'done', why: `${tally(b)} done`, nextAt: null };
+  if (status === 'done')
+    return { state: 'done', why: `${capped ? `${cappedAt(capped)}: ` : ''}${tally(b)} done`, nextAt: null };
   if (status === 'waiting') return { state: 'paused', why: WAITS, nextAt: null };
   if (status === 'paused') return { state: 'paused', why: PAUSED_BY_YOU, nextAt: null };
   if (waitsForYou(b) && ((!runs(b).length && !stepNow(b)) || b.build.ask))
@@ -165,7 +166,8 @@ function ending(b: EngineBuild) {
   if (b.build.status !== 'done') return '';
   const { check, left } = resultOf(b);
   const titles = left.map((l) => l.title);
-  return `${check.result === 'failed' ? '. The final check failed' : ''}${titles.length ? `. Left for you: ${titles.join('; ')}` : ''}`;
+  const { capped } = b.build;
+  return `${capped ? `. ${cappedAt(capped)}` : ''}${check.result === 'failed' ? '. The final check failed' : ''}${titles.length ? `. Left for you: ${titles.join('; ')}` : ''}`;
 }
 
 // The lines a build leaves in its chat, made from its state so they are there again when the chat is loaded: each part that
@@ -207,6 +209,7 @@ const names = (ns: number[]) => `${ns.length === 1 ? 'Task' : 'Tasks'} ${ns.join
 
 function nowLine(b: EngineBuild, running: number[], next: number[]) {
   const { state, why } = stateOf(b);
+  if (state === 'done' && b.build.capped) return why;
   if (state === 'done') return why === STOPPED_BY_YOU ? `Stopped, ${tally(b)} done` : `Finished, ${tally(b)} done`;
   const step = stepNow(b);
   const tasks = running.length ? `${names(running)} ${running.length === 1 ? 'runs' : 'run'}` : '';

@@ -54,6 +54,7 @@ export const newBuild = (tasks: (NewTask & { over?: boolean })[], atOnce: number
 export function step(build: Build, event: BuildEvent): { build: Build; commands: Command[] } {
   const d: Draft = { b: structuredClone(build), at: event.at, commands: [] };
   if (event.room !== undefined) d.b.room = event.room;
+  if (event.week !== undefined) d.b.week = event.week;
   (on[event.kind] as (d: Draft, e: BuildEvent) => void)(d, event);
   schedule(d);
   return { build: d.b, commands: d.commands };
@@ -135,6 +136,7 @@ function reopen(d: Draft) {
   if (d.b.status === 'done') {
     for (const s of d.b.screens ?? []) if (waitsForAnswer(d.b, s)) s.asks = true;
     d.b.status = 'running';
+    d.b.capped = undefined;
   } else if (!d.b.steps?.some((t) => t.step !== 'done')) return;
   if (late(d)) d.b.until = undefined;
 }

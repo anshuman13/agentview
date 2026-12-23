@@ -121,6 +121,10 @@ export type Build = {
   atOnce: number;
   // How many the usage limits leave room for, at the last event.
   room?: number;
+  // The weekly usage in percent, at the last event.
+  week?: number;
+  // It ends, or has ended, at this weekly usage with work left.
+  capped?: number;
   check: Check;
   // It waits for nobody: a blocked task is left, and the build ends when nothing else can go on.
   auto?: true;
@@ -159,8 +163,8 @@ export type NewTask = Pick<EngineTask, 'text' | 'files' | 'after' | 'more' | 'sc
 
 type FromAgent = { task: number; try: number };
 
-// room: how many tasks the usage limits leave room for now.
-export type BuildEvent = { at: number; room?: number } & (
+// room: how many tasks the usage limits leave room for now. week: the weekly usage in percent.
+export type BuildEvent = { at: number; room?: number; week?: number } & (
   | { kind: 'begin' }
   | ({ kind: 'agent_started'; session: string } & FromAgent)
   // The agent took in a message from a start, resume or say command.

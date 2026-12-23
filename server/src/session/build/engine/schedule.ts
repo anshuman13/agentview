@@ -2,9 +2,10 @@ import { hhmm } from '../../../../../shared/build/build.js';
 import { sharedFile } from '../../../../../shared/build/specTasks.js';
 import { plural } from '../../../../../shared/util.js';
 import {
+  cappedAt,
+  closing,
   endTry,
   everyTask,
-  late,
   liveTry,
   nameOf,
   note,
@@ -12,6 +13,7 @@ import {
   taskOf,
   titleOf,
   underway,
+  weekFull,
   type Draft,
 } from './draft.js';
 import { nextStep, openStep } from './end.js';
@@ -115,7 +117,7 @@ const startedAgain = (t: EngineTask) =>
 // Fills the free places. A task that already has a session goes before a new one, and still goes on before a pause.
 function fill(d: Draft) {
   const open = d.b.tasks.filter((t) => t.step === 'open' && t.agent !== 'stopping');
-  const unstarted = d.b.status === 'pausing' || late(d) ? [] : open.filter((t) => !liveTry(t));
+  const unstarted = d.b.status === 'pausing' || closing(d) ? [] : open.filter((t) => !liveTry(t));
   const places = Math.min(d.b.atOnce, d.b.room ?? d.b.atOnce);
   for (const t of [...open.filter(liveTry), ...unstarted]) {
     if (d.b.tasks.filter(underway).length >= places) return;
@@ -157,8 +159,25 @@ function over(d: Draft) {
       ? `Every other task is done, and you set ${plural(aside.length, 'task')} aside`
       : 'Every task is done';
   if (held(b) || b.status !== 'running' || b.tasks.some((t) => t.agent !== 'off' && t.step === 'open')) return null;
-  if (late(d) && !b.tasks.some((t) => t.step === 'open' && liveTry(t))) return `It is ${hhmm(b.until as number)}`;
+  if (closing(d) && !b.tasks.some((t) => t.step === 'open' && liveTry(t)))
+    return weekFull(b) ? cappedAt(b.week as number) : `It is ${hhmm(b.until as number)}`;
   return b.auto ? 'Nothing else can go on without you' : null;
+}
+
+const looksForMore = (d: Draft) =>
+  d.b.status === 'running' && Boolean(d.b.until) && !closing(d) && (d.b.dry ?? 0) < MAX_DRY;
+
+// The weekly usage, when it leaves a task undone or a step of the end other than the recap.
+function cutAt(b: Build) {
+  if (!weekFull(b)) return undefined;
+  const task = b.tasks.some((t) => t.step !== 'done' && !stuck(b, t));
+  return task || !['recap', undefined].includes(nextStep(b)?.kind) ? b.week : undefined;
+}
+
+function begin(d: Draft, next: NonNullable<ReturnType<typeof nextStep>>) {
+  const t = openStep(d, next);
+  if (t.kind === 'check') runLane(d);
+  else launch(d, t);
 }
 
 function settle(d: Draft) {
@@ -167,22 +186,20 @@ function settle(d: Draft) {
   // The final check waits for you.
   if (b.steps?.some((t) => t.step === 'blocked')) return;
   const why = over(d);
-  const next = why ? nextStep(b) : null;
-  if (why && b.status === 'running' && b.until && !late(d) && (b.dry ?? 0) < MAX_DRY) {
+  const next = why ? nextStep(b, weekFull(b)) : null;
+  // Set before the recap starts, whose agent is told why too.
+  b.capped = why ? cutAt(b) : undefined;
+  if (why && looksForMore(d)) {
     b.looking = true;
     d.commands.push({ kind: 'look' });
   } else if (why && !next) {
     b.status = 'done';
-    note(d, 'Finished', why);
+    note(d, 'Finished', b.capped ? cappedAt(b.capped) : why);
     d.commands.push({ kind: 'finish' });
   } else if (b.status === 'pausing') {
     b.status = 'paused';
     note(d, 'Paused', 'The tasks that ran are done');
-  } else if (next && !held(b)) {
-    const t = openStep(d, next);
-    if (t.kind === 'check') runLane(d);
-    else launch(d, t);
-  }
+  } else if (next && !held(b)) begin(d, next);
 }
 
 function askToWake(d: Draft) {

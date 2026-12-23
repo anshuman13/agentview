@@ -65,6 +65,8 @@ export type RunnerDeps = {
   closed(s: AgentSession): void;
   // How many tasks the usage limits leave room for.
   room?(b: EngineBuild): number | undefined;
+  // The weekly usage in percent.
+  week?(b: EngineBuild): number | undefined;
   checkMs?: number;
 };
 
@@ -124,7 +126,8 @@ export class BuildRunner {
   // An event a command leads to waits until the other commands of the same step have run.
   send(e: Sent) {
     if (this.closed) return;
-    this.events.push({ ...e, at: Date.now(), room: this.deps.room?.(this.saved) } as BuildEvent);
+    const limits = { room: this.deps.room?.(this.saved), week: this.deps.week?.(this.saved) };
+    this.events.push({ ...e, at: Date.now(), ...limits } as BuildEvent);
     this.play();
   }
 

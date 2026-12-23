@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 import type { ComparedScreen } from '../../../../../shared/build/design.js';
+import { newBuild, step } from './engine.js';
 import { resultOf } from './result.js';
 import type { EngineBuild } from './runner.js';
 import { kindsOf, MIN, Play, type Sent } from './testPlay.js';
-import type { Command, EngineScreen, StepOut } from './types.js';
-import { viewOf } from './view.js';
+import type { Build, Command, EngineScreen, StepOut } from './types.js';
+import { linesOf, viewOf } from './view.js';
 
 const picture = { state: 'filled', theme: 'light', file: 'list.filled.light.png' } as const;
 const wide = { state: 'filled', x: 1, y: 2, text: 'It is wider' } as const;
@@ -39,7 +40,10 @@ class End extends Play {
     const n = this.step?.n ?? 0;
     return this.send({ kind: 'step_done', task: n, try: this.step?.tries.length ?? 0, out, screens });
   }
-  result = () => resultOf({ build: this.b, home: '/' } as EngineBuild);
+  build = () =>
+    ({ id: 'b', title: 'Demo', spec: 's.md', build: this.b, bases: {}, home: '/' }) as unknown as EngineBuild;
+  result = () => resultOf(this.build());
+  view = () => viewOf(this.build(), [], {});
   // The runner put these in the spec.
   added(items = this.last('add')?.items ?? []) {
     const texts = items.map((a) => ({ id: a.id, text: 'text' in a ? a.text : `Change ${a.screen}` }));
@@ -178,6 +182,59 @@ describe('the end of a build', () => {
     p.handIn();
     expect([p.b.status, p.b.tasks.length, p.kinds().includes('add')]).toEqual(['done', 2, false]);
     expect(p.result()).toMatchObject({ left: [{ task: 2 }], findings: [{ text: 'x' }] });
+  });
+
+  describe('at 95% weekly usage', () => {
+    it('lets what runs finish, starts nothing more and ends with the recap alone', () => {
+      const p = new End([['a.ts'], ['b.ts']], [list()], { until: 60 * MIN });
+      p.done(1);
+      p.merged(1);
+      expect(p.b.status).toBe('running');
+      p.send({ kind: 'check_result', task: 1, ok: true, detail: '', week: 96 });
+      p.send({ kind: 'saved', task: 1, week: 96 });
+      expect([p.ran(), p.kinds(2), p.kinds().includes('look')]).toEqual([['recap'], [], false]);
+      // The recap is told why.
+      expect(p.result().left).toMatchObject([{ task: 2, detail: 'Weekly usage reached 96%' }]);
+      p.handIn({ parts: [] });
+      expect(p.whys()).toContain('Finished: Weekly usage reached 96%');
+      expect(p.view()).toMatchObject({ state: 'done', now: 'Weekly usage reached 96%: 1 of 2 done' });
+      expect(p.result().left).toMatchObject([{ task: 2, detail: 'Weekly usage reached 96%' }]);
+      expect(p.result().unchecked).toContain('The whole change was not reviewed');
+      expect(linesOf(p.build()).at(-1)?.text).toContain('the build ended, 1 of 2 tasks done. Weekly usage reached 96%');
+    });
+
+    it('goes on with every open task and the steps it left out when you give it work after the reset', () => {
+      const p = new End([['a.ts'], ['b.ts']]);
+      p.send({ kind: 'time', week: 95 });
+      p.finish(1);
+      p.handIn();
+      expect(p.b.status).toBe('done');
+      p.send({ kind: 'add_task', text: 'More', files: ['c.ts'], week: 1 });
+      expect([p.b.status, p.task(2).step, p.view().now]).toEqual(['running', 'build', 'Task 2 runs. Next: task 3']);
+      p.finish(2);
+      p.finish(3);
+      expect(p.step?.kind).toBe('check');
+    });
+
+    it('lets a task that has begun go on after a failed check, and adds no tasks for what a step found', () => {
+      const p = new End([['a.ts'], ['b.ts']]);
+      p.send({ kind: 'time', week: 95 });
+      p.done(1);
+      p.merged(1);
+      p.checked(1, false);
+      expect([p.task(1).step, p.b.status]).toEqual(['build', 'running']);
+
+      const late = new End([['a.ts']]);
+      late.finish(1);
+      late.send({ kind: 'check_result', task: 1001, ok: false, detail: 'x', week: 95 });
+      expect([late.ran(), late.kinds().includes('add')]).toEqual([['check', 'recap'], false]);
+    });
+
+    it('ends a build that has not begun a task, without a recap', () => {
+      const b: Build = { ...newBuild([{ text: 'One', files: [] }], 1), status: 'waiting', final: true };
+      const out = step(b, { kind: 'begin', at: 1, week: 95 });
+      expect([out.build.status, kindsOf(out.commands)]).toEqual(['done', ['finish']]);
+    });
   });
 
   it('keeps a pause between two steps', () => {

@@ -50,6 +50,8 @@ A blocked task stops no other task.
 - A chat can have several builds. One goes on at a time, and the next begins when it has ended or was stopped.
 - A task waits for those on its "After: task N" line (`schedule.ts`). They have to stand above it in the spec.
 - With `until` no task starts after that time. When every task is done earlier, a task looks for more work and adds it to the spec; after two in a row that find none the build ends.
+- At 95% weekly usage (`BUILD_CAP_PCT`) no task starts, and what runs is finished and merged. The build then ends with the recap alone and says "Weekly usage reached 95%" in the chat, the
+  history and the result. It does not go on by itself: after the reset, `/build <spec>` starts the open tasks, and so does an answer, a message, a new task, Start over or Send back in the ended build. Before the reset those are refused.
 - With `auto` a blocked task waits for nobody: the build ends when nothing else can go on, and an answer opens it again. The check command always waits for you.
 - Each finished part, each question and the end leave one line in the chat. They are made from the build's state, so they are there again after a restart. A question also marks the
   run as "needs you" and goes to the phone with its answers (`question` in `PushExtra`).

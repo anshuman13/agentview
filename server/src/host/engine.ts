@@ -23,7 +23,7 @@ import { readState } from '../session/build/design/designFiles.js';
 import type { EngineScreen } from '../session/build/engine/types.js';
 import { headOf } from '../session/build/commits.js';
 import { AgentSession } from '../session/session.js';
-import { latestSample, samplesSince } from '../usage/store.js';
+import { latestSample, samplesSince, type UsageKey } from '../usage/store.js';
 import { applyInitialModel } from './initialModel.js';
 import { runs } from './listing.js';
 import { askYou, chatNow, shareRequest, showBuild, tellChat } from './buildChats.js';
@@ -120,6 +120,21 @@ function room(b: EngineBuild) {
   }
 }
 
+// The weekly usage in percent, 0 when it is not known. A sample from before the reset says nothing about this week.
+export function weekUsed(key?: UsageKey) {
+  const week = key && latestSample(key)?.week;
+  return !week || (week.resetsAt && week.resetsAt <= Date.now()) ? 0 : week.pct;
+}
+
+function week(b: EngineBuild) {
+  try {
+    return weekUsed(b.account ?? provider(b.provider, b.runtime).usage.chatKey());
+  } catch (err) {
+    log('build', 'weekly usage', err);
+    return undefined;
+  }
+}
+
 function write(b: EngineBuild) {
   writeJsonSync(fileOf(b.id), b);
   builds().set(b.id, b);
@@ -134,6 +149,7 @@ const deps: RunnerDeps = {
     working.delete(s.id);
   },
   room,
+  week,
   changed(b, before) {
     tellChat(b, before);
     if (isOver(b)) beginNext(b.id);
