@@ -1168,6 +1168,14 @@ impl Shell {
     }
 }
 
+// Where the command menu and Go to file start.
+const OVER_TOP: Pixels = px(64.);
+
+// Their height: `most`, or what a low window has above the status bar.
+pub fn over_h(most: Pixels, window: &Window) -> Pixels {
+    most.min(window.viewport_size().height - OVER_TOP - statusbar::H - tokens::SPACE_8)
+}
+
 // The chat's width beside the editor in `room`: 574 with at least 320 left for the editor, none when both do not fit.
 fn beside_width(room: f32) -> Option<f32> {
     (room >= 640.).then(|| (room - 320.).min(574.))
@@ -1594,7 +1602,7 @@ impl Render for Shell {
         let overlay = shown.map(|over| {
             div()
                 .absolute()
-                .top(px(64.))
+                .top(OVER_TOP)
                 .left_0()
                 .right_0()
                 .flex()

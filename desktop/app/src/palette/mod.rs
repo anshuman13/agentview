@@ -22,6 +22,7 @@ use crate::hub::search::rules::{Kind as Hit, is_task};
 use crate::hub::tasks::capture::parse_capture;
 use crate::hub::time::local;
 use crate::hub::wiki::rules::page_title;
+use crate::shell::over_h;
 use crate::sidebar::{ChatName, PAGES};
 use crate::theme::{Theme, kit, tokens};
 use crate::workspace::files::char_ranges;
@@ -255,7 +256,7 @@ impl Palette {
 }
 
 impl Render for Palette {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let rows: Vec<_> = self
             .shown
@@ -287,7 +288,7 @@ impl Render for Palette {
             .collect();
         div()
             .w(px(560.))
-            .max_h(px(460.))
+            .max_h(over_h(px(460.), window))
             .flex()
             .flex_col()
             .gap(tokens::SPACE_4)

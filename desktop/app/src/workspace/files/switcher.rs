@@ -5,6 +5,7 @@ use gpui_kit::*;
 
 use super::{OpenFile, best_matches, fetch};
 use crate::net::Api;
+use crate::shell::over_h;
 use crate::theme::{Theme, kit, tokens};
 
 const SHOWN: usize = 50;
@@ -109,7 +110,7 @@ impl Switcher {
 }
 
 impl Render for Switcher {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let q = self.input.read(cx).value();
         let shown = best_matches(&self.files, &q, SHOWN);
@@ -156,7 +157,7 @@ impl Render for Switcher {
         });
         div()
             .w(px(560.))
-            .max_h(px(420.))
+            .max_h(over_h(px(420.), window))
             .flex()
             .flex_col()
             .gap(tokens::SPACE_4)
