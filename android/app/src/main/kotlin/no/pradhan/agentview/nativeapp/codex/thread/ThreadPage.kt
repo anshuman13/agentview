@@ -84,8 +84,8 @@ private fun ShowNewest(list: LazyListState, newest: Message?) {
         val at = newest?.at ?: return@LaunchedEffect
         if (at <= seen) return@LaunchedEffect
         seen = at
-        // The foot is the first item from the bottom.
-        list.animateScrollToItem(1)
+        // The foot is the first item from the bottom. A request holds until the new rows are laid out.
+        list.requestScrollToItem(0)
     }
 }
 
