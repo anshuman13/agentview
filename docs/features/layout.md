@@ -42,7 +42,7 @@ bottom, and the terminal opens over it.
   is the fuller of the 5 hour and week limits; its tip has both, when they reset and when the prompt cache runs out
 - **Command palette** (⌘K, ⇧⌘P or F1), the one search. Before you type it lists the 5 rows used last and then the pages. A
   text finds pages first, then actions, open and saved chats, open tasks, meetings, Library pages and routines by title, at
-  most 4 of a kind and 12 rows. What a row is and its key stand muted at the right. Under them "Search everything for
+  most 4 of a kind and 12 rows. "New chat in <name>" starts a chat in another project. What a row is and its key stand muted at the right. Under them "Search everything for
   ..." takes the text to the [Search page](hub.md#search), the only one that asks the hub for transcripts. The last row,
   "Add task: ...", adds the text as a task and stays on the page, which says "Added" with Undo. The date, repeat, tags and
   estimate it read stand at its right. The action "Add task" opens Tasks with its field focused.

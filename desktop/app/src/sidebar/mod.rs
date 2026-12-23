@@ -555,6 +555,16 @@ impl Sidebar {
         self.walk = walk;
     }
 
+    // The name and folder of each project with chats, without the open chat's.
+    pub fn other_projects(&self, cx: &App) -> Vec<(String, String)> {
+        let here = self.store.read(cx).chats.session.cwd.as_deref();
+        let groups = projects::groups(&self.saved, |_| false).into_iter();
+        groups
+            .filter(|g| Some(g.cwd) != here)
+            .map(|g| (g.name.to_owned(), g.cwd.to_owned()))
+            .collect()
+    }
+
     // Every open chat, then the saved ones that are closed.
     pub fn chat_names(&self, cx: &App) -> Vec<ChatName> {
         let name = |id: &str, title: &str, cwd: &str, open| ChatName {

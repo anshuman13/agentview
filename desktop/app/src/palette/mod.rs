@@ -33,6 +33,7 @@ const FILE: &str = "gpui-palette.json";
 // The ids of the last two rows, before the text to search for or to add.
 pub const EVERYTHING: &str = "everything:";
 pub const ADD: &str = "add:";
+pub const NEW_IN: &str = "newIn:";
 
 // A picked command's id for the shell to run: `page:<name>`, `chat:<id>` of an open chat, `saved:<session>`,
 // `hit:<kind>:<profile>:<id>` of a hub row, `everything:<text>`, `add:<text>` or a
@@ -76,8 +77,8 @@ fn found(kind: Kind, id: String, label: String, more: String) -> Command {
     }
 }
 
-// Every page, the workbench actions, then the chats.
-pub fn commands(chats: Vec<ChatName>) -> Vec<Command> {
+// Every page, the workbench actions, a new chat in each of the other `projects` (name and folder), then the chats.
+pub fn commands(projects: Vec<(String, String)>, chats: Vec<ChatName>) -> Vec<Command> {
     // The chat with the keys in the message box.
     let mut out = vec![cmd(Kind::Page, "composer", "Chat", Some("⇧⌘Space"))];
     out.extend(PAGES.iter().map(|(page, title)| {
@@ -95,6 +96,14 @@ pub fn commands(chats: Vec<ChatName>) -> Vec<Command> {
         act("back", "Back", "⌘["),
         act("forward", "Forward", "⌘]"),
     ]);
+    out.extend(projects.into_iter().map(|(name, cwd)| {
+        cmd(
+            Kind::Action,
+            format!("{NEW_IN}{cwd}"),
+            format!("New chat in {name}"),
+            None,
+        )
+    }));
     out.extend(chats.into_iter().map(|c| {
         let id = if c.open { "chat" } else { "saved" };
         found(Kind::Chat, format!("{id}:{}", c.id), c.title, c.project)

@@ -817,7 +817,8 @@ impl Shell {
     fn open_palette(&mut self, _: &OpenPalette, window: &mut Window, cx: &mut Context<Self>) {
         self.close_overlay(window, cx);
         self.sketches.update(cx, |k, cx| k.set_shown(false, window, cx));
-        let mut commands = palette::commands(self.sidebar.read(cx).chat_names(cx));
+        let sidebar = self.sidebar.read(cx);
+        let mut commands = palette::commands(sidebar.other_projects(cx), sidebar.chat_names(cx));
         commands.extend(palette::hub_commands(self.hub.read(cx)));
         self.palette.update(cx, |p, cx| p.show(commands, window, cx));
     }
@@ -853,6 +854,8 @@ impl Shell {
         } else if let Some(session) = id.strip_prefix("saved:") {
             self.sidebar.update(cx, |s, cx| s.open_saved(session, cx));
             self.type_in_chat(window, cx);
+        } else if let Some(cwd) = id.strip_prefix(palette::NEW_IN) {
+            self.sidebar.update(cx, |s, cx| s.new_in(cwd, cx));
         } else if let Some(text) = id.strip_prefix(palette::EVERYTHING) {
             self.sidebar.update(cx, |s, cx| s.open_page(Page::HubSearch, cx));
             self.hub_search
