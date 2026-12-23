@@ -1,4 +1,4 @@
-// The series page (cadence, people, what is open across it, its occurrences) and the person page (commitments, open
+// The series page (when it is next, what is open across it, what it decided, its meetings) and the person page (commitments, open
 // questions, decisions with them, their meetings, and what is between us: Slack, mail, tasks and Library claims).
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -8,6 +8,7 @@ use gpui_kit::*;
 use hubstore::sync::{Row, num, text};
 
 use super::Meetings;
+use super::decisions::{decided_in, said_key};
 use super::deeds::points_of;
 use super::inbox::{claims_mentioning, person_inbox};
 use super::list::{Part, Place, back_bar, group, header, titled};
@@ -20,20 +21,26 @@ use super::text::decisions_markdown;
 use crate::hub::long::in_column;
 use crate::hub::rows::{key, meeting_title};
 use crate::hub::tasks::parts::task_title;
-use crate::hub::time::{clock, week_day};
+use crate::hub::time::{clock, day_end, day_start, week_day};
 use crate::hub::wiki::index::{ago, plural};
 use crate::hub::wiki::rules::{page_of, page_title};
 use crate::hub::{Hub, now_ms};
 use crate::theme::{Theme, kit, tokens};
 
-// The groups of a person that show all their rows, by their name in `opened`.
+// The groups of a page that show all their rows, by their name in `opened`.
 const DECISIONS: &str = "Decisions";
 const MEETINGS: &str = "Meetings";
 
 #[derive(Clone, Copy)]
 enum SeriesItem {
     Open,
-    Label,
+    Label(&'static str),
+    // The day of a meeting over its decisions.
+    Day(usize),
+    // A decision of a group, and whether it is the first and the last row of its card.
+    Decision(usize, usize, bool, bool),
+    // Under the last decision that shows, with how many there are.
+    All(usize),
     Meeting(usize),
     Empty,
 }
@@ -56,6 +63,8 @@ pub struct Series {
     left: Vec<usize>,
     // The open actions with their meeting, oldest meeting first.
     open: Vec<(Row, Row)>,
+    // Its decisions by their place in the log.
+    decided: Vec<(usize, usize)>,
     next: Option<Row>,
     people: usize,
 }
@@ -135,23 +144,45 @@ impl Meetings {
                     .collect(),
                 next: next_in_series(meetings, profile, series, now),
                 people: series_people(&members).len(),
+                decided: decided_in(&self.log(cx).groups, &members),
                 open,
                 members,
             }
         })
     }
 
-    // The series as a list: what is open across it, then its meetings.
+    // The series as a list: what is open across it, its decisions by meeting, then its meetings.
     pub fn series_list(&self, profile: String, series: String, cx: &mut Context<Self>) -> Div {
-        let s = self.series_of(&profile, &series, cx);
+        let (s, log) = (self.series_of(&profile, &series, cx), self.log(cx));
         let mut rows = Vec::new();
         if !s.open.is_empty() {
             rows.push((SeriesItem::Open, "open".to_string()));
         }
+        let n = s.decided.len();
+        let shown = self.shown_in(DECISIONS, n);
+        if n > 0 {
+            rows.push((SeriesItem::Label(DECISIONS), "decisions".into()));
+        }
+        for (at, &(g, j)) in s.decided[..shown].iter().enumerate() {
+            let first = at == 0 || s.decided[at - 1].0 != g;
+            if first {
+                rows.push((SeriesItem::Day(g), format!("day:{}", log.groups[g].key)));
+            }
+            let last = if at + 1 == shown {
+                shown == n
+            } else {
+                s.decided[at + 1].0 != g
+            };
+            let k = said_key(&log.groups[g], j);
+            rows.push((SeriesItem::Decision(g, j, first, last), k));
+        }
+        if shown < n {
+            rows.push((SeriesItem::All(n), "all".into()));
+        }
         if s.members.is_empty() {
             rows.push((SeriesItem::Empty, "empty".into()));
         } else {
-            rows.push((SeriesItem::Label, "meetings".into()));
+            rows.push((SeriesItem::Label(MEETINGS), "meetings".into()));
         }
         let members = s.members.iter().enumerate();
         rows.extend(members.map(|(i, m)| (SeriesItem::Meeting(i), key(m))));
@@ -163,7 +194,19 @@ impl Meetings {
             let gap = if i == 0 { tokens::SPACE_4 } else { px(28.) };
             let el = match items[i] {
                 SeriesItem::Open => in_column(p.series_open(&s, cx), gap),
-                SeriesItem::Label => in_column(header(MEETINGS, &c), gap),
+                SeriesItem::Label(name) => in_column(header(name, &c), gap),
+                SeriesItem::Day(g) => {
+                    let under_label = matches!(items[i - 1], SeriesItem::Label(_));
+                    let above = if under_label { tokens::SPACE_4 } else { tokens::SPACE_16 };
+                    let day = week_day(log.groups[g].at, now_ms());
+                    let day = div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(day);
+                    in_column(day, above)
+                }
+                SeriesItem::Decision(g, j, first, last) => {
+                    let above = if first { tokens::SPACE_8 } else { px(0.) };
+                    in_column(p.log_row(&log.groups[g], j, (first, last), "", cx), above)
+                }
+                SeriesItem::All(n) => in_column(Part::plain(p.all_row(DECISIONS, n, cx)).draw(1, 2, &c), px(0.)),
                 SeriesItem::Empty => in_column(kit::empty("No meetings", &c), gap),
                 SeriesItem::Meeting(i) => {
                     let above = if i == 0 { tokens::SPACE_8 } else { px(0.) };
@@ -205,10 +248,20 @@ impl Meetings {
             return back;
         };
         let people = (s.people > 0).then(|| people_count(s.people));
+        let next = s.next.as_ref().and_then(starts).map(|at| {
+            let now = now_ms();
+            let day = match day_start(at) {
+                d if d == day_start(now) => "today".to_string(),
+                d if d == day_end(now) => "tomorrow".to_string(),
+                _ => week_day(at, now),
+            };
+            format!("Next {day} {}", clock(at))
+        });
         let sub: Vec<String> = cadence_of(&s.members)
             .map(str::to_string)
             .into_iter()
             .chain(people)
+            .chain(next)
             .collect();
         let next = s.next.clone().map(|n| {
             kit::primary("open-next", "Open next", "arrow-right", &c)
@@ -262,8 +315,8 @@ impl Meetings {
         who.mine.first().map_or("work", |m| text(m, "profile")).to_string()
     }
 
-    // How many of the `n` rows of a person's group show.
-    fn person_shown(&self, group: &str, n: usize) -> usize {
+    // How many of the `n` rows of a group show.
+    fn shown_in(&self, group: &str, n: usize) -> usize {
         if self.opened.contains(group) {
             n
         } else {
@@ -279,7 +332,7 @@ impl Meetings {
             if n == 0 {
                 return;
             }
-            let shown = self.person_shown(name, n);
+            let shown = self.shown_in(name, n);
             rows.push((PersonItem::Label(name), format!("label:{name}")));
             rows.extend((0..shown).map(|i| (item(i), format!("{name}:{i}"))));
             if shown < n {
@@ -298,7 +351,7 @@ impl Meetings {
             let c = Theme::of(cx).c;
             // The rows of a group's card, with its Show all.
             let card = |row: Part, i: usize, name: &str, n: usize| {
-                let shown = p.person_shown(name, n);
+                let shown = p.shown_in(name, n);
                 let above = if i == 0 { tokens::SPACE_8 } else { px(0.) };
                 in_column(row.draw(i, shown + usize::from(shown < n), &c), above)
             };

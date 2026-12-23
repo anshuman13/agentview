@@ -1,6 +1,6 @@
 // The Decisions mode of the Meetings page: what the meetings decided, one group per meeting under time headings, with a
 // search, a person and a series. An older decision says which later one of its series may have changed it.
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -211,6 +211,13 @@ pub fn with_words(groups: &[Group], words: &[String], people: &[String]) -> Vec<
         out.extend((0..g.said.len()).filter(hit).map(|j| (i, j)));
     }
     out
+}
+
+// The decisions of these meetings: the group and the decision by index, newest meeting first.
+pub fn decided_in(groups: &[Group], meetings: &[Row]) -> Vec<(usize, usize)> {
+    let keys: HashSet<String> = meetings.iter().map(key).collect();
+    let own = groups.iter().enumerate().filter(|(_, g)| keys.contains(&g.key));
+    own.flat_map(|(i, g)| (0..g.said.len()).map(move |j| (i, j))).collect()
 }
 
 // "Ada, Grace +1".
@@ -675,8 +682,10 @@ impl Meetings {
         let entries = self.log_menu(g, &s.text, cx);
         let newer = s.newer.as_ref().map(|n| self.newer_el(&id, n, &c, cx));
         let at = id.clone();
-        let row = kit::row(SharedString::from(id.clone()), &c)
-            .when(self.cursor.as_ref() == Some(&id), |d| d.bg(c.list_focus_selected))
+        let chosen = self.view == View::List && self.cursor.as_ref() == Some(&id);
+        let row = self
+            .stop(kit::row(SharedString::from(id.clone()), &c), cx)
+            .when(chosen, |d| d.bg(c.list_focus_selected))
             .child(
                 div()
                     .flex()
@@ -823,7 +832,8 @@ mod tests {
     use hubstore::sync::{Row, text};
     use serde_json::json;
 
-    use super::{Group, Narrow, groups, narrow, to_library, who};
+    use super::{Group, Narrow, decided_in, groups, narrow, to_library, who};
+    use crate::hub::meetings::rules::series_meetings;
     use crate::hub::time::parse;
     use crate::hub::wiki::rules::new_page;
 
@@ -942,6 +952,42 @@ mod tests {
         assert_eq!(newer("Import review", 21, &TEAM), None);
         assert_eq!(newer("Platform sync 2", 14, &TEAM), None);
         assert_eq!(newer("Platform sync 2", 21, &["Mary Shaw"]), None);
+    }
+
+    #[test]
+    fn a_series_page_has_only_its_own_decisions() {
+        let (sync, at) = ("Platform sync", |day: u8| format!("2026-12-{day:02}T10:00:00"));
+        let mut home = [
+            meeting("home-1", sync, &at(14), &TEAM, &["Paint the shed"]),
+            meeting("home-2", sync, &at(21), &TEAM, &["Buy paint"]),
+        ];
+        for m in &mut home {
+            m.insert("profile".into(), json!("home"));
+        }
+        let mut ms = vec![
+            meeting("old", sync, &at(14), &TEAM, &["Freeze deploys"]),
+            meeting(
+                "new",
+                "Platform sync 2",
+                &at(21),
+                &TEAM,
+                &["Buy a database", "Drop the printers"],
+            ),
+            meeting("other", "Store rollout", &at(18), &TEAM, &["Call every shop"]),
+            meeting("other-2", "Store rollout", &at(11), &TEAM, &["Start small"]),
+        ];
+        ms.extend(home);
+        let log = groups(&ms, now());
+        let said = |profile: &str, title: &str| -> Vec<&str> {
+            let members = series_meetings(&ms, profile, title, now());
+            let own = decided_in(&log, &members);
+            own.iter().map(|&(i, j)| log[i].said[j].text.as_str()).collect()
+        };
+        assert_eq!(
+            said("work", "platform sync"),
+            ["Buy a database", "Drop the printers", "Freeze deploys"]
+        );
+        assert_eq!(said("home", "platform sync"), ["Buy paint", "Paint the shed"]);
     }
 
     #[test]

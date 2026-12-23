@@ -40,7 +40,7 @@ use super::tasks::search::parse_query;
 use super::undo::Note;
 use super::{Hub, now_ms};
 use crate::held::Field;
-use crate::shell::history::Spot;
+use crate::shell::history::{Spot, Top};
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
 use decisions::Decisions;
@@ -86,7 +86,7 @@ pub fn init(cx: &mut App) {
     cx.bind_keys(bindings());
 }
 
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub enum View {
     List,
     // A meeting by its row key.
@@ -106,6 +106,8 @@ pub struct Meetings {
     pub focus: FocusHandle,
     pub view: View,
     back: Vec<View>,
+    // The groups that showed all their rows and the scroll place of the pages left, for the way back.
+    left: HashMap<View, (HashSet<String>, Top)>,
     // Another page opened what shows: Escape then steps back as ⌘[ does, until the list shows.
     pub visiting: bool,
     search: Entity<InputState>,
@@ -267,6 +269,7 @@ impl Meetings {
             focus: cx.focus_handle(),
             view: View::List,
             back: Vec::new(),
+            left: HashMap::new(),
             visiting: false,
             search,
             chips: Vec::new(),
@@ -463,9 +466,26 @@ impl Meetings {
             self.cursor = Some(k.clone());
         }
         if self.view != view {
+            self.leave();
+            self.left.remove(&view);
             self.back.push(std::mem::replace(&mut self.view, view));
         }
         self.enter(window, cx);
+    }
+
+    fn leave(&mut self) {
+        if self.view != View::List {
+            let left = (self.opened.clone(), self.page.at());
+            self.left.insert(self.view.clone(), left);
+        }
+    }
+
+    // Shows the page as it was left.
+    fn restore(&mut self) {
+        if let Some((opened, top)) = self.left.get(&self.view) {
+            self.opened.extend(opened.iter().cloned());
+            self.page.put(*top);
+        }
     }
 
     fn enter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -547,9 +567,11 @@ impl Meetings {
                 self.search.update(cx, |i, cx| i.set_value("", window, cx));
             }
         } else {
+            self.leave();
             self.view = self.back.pop().unwrap_or(View::List);
         }
         self.enter(window, cx);
+        self.restore();
     }
 
     // Where back leads: the list by name, any other view as plain Back.
@@ -835,9 +857,11 @@ impl Meetings {
         }
         if self.view != view {
             self.save_typed(cx);
+            self.leave();
             self.view = view;
             self.back.clear();
             self.enter(window, cx);
+            self.restore();
         }
         let list = if self.view == View::List {
             self.open_list()

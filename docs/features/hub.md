@@ -289,7 +289,10 @@ and on the person's page, and count as raised once that meeting ends.
 - Add an action, at the end of the page, opens a field that reads a due time from the text; Write notes is there when the
   notes do not show. Unticked `- [ ]` lines in saved notes get an Add actions button
 - A meeting opened at a decision or a transcript line scrolls to it and marks it for 2 seconds
-- On a person's and a series' page each group shows 7 rows until Show all; a series lists all its meetings
+- A series' page says when the next meeting is, then has Still open, its decisions under the day of each meeting, and all
+  its meetings. A decision looks and opens as in Decisions, with "Maybe changed" on an older one
+- On a person's and a series' page each group shows 7 rows until Show all. Back from a meeting opened there returns to the
+  same scroll place with the same groups open
 - A click on an action opens it on Tasks
 - An action's row menu has Edit (opens it on Tasks), Snooze, Not mine, Assign, New Linear issue, Copy as message and Delete
 - On a meeting's page the row menu of a decision, an open question, or what someone took on has Make task and Raise with a
