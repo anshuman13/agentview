@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,26 +67,37 @@ internal fun TalkBar(
     trailing()
 }
 
+// What is typed in a box.
+@Stable
+internal class Typed(text: String = "") {
+    var text by mutableStateOf(text)
+
+    companion object {
+        val saver = Saver<Typed, String>({ it.text }, { Typed(it) })
+    }
+}
+
 // A box to write in. What you typed stays under `key` until onSend says it was taken. alone: it may be sent empty,
-// such as when notes go along.
+// such as when notes go along. typed: what the box holds, for a body that needs it
+// too.
 @Composable
 internal fun WriteBar(
     page: BuildPage,
     key: String,
     hint: String,
     alone: Boolean = false,
+    typed: Typed = rememberSaveable(key, saver = Typed.saver) { Typed() },
     onSend: (text: String, done: (Boolean) -> Unit) -> Unit
 ) {
-    var text by rememberSaveable(key) { mutableStateOf("") }
     var sending by remember(key) { mutableStateOf(false) }
-    val canSend = !page.hub.readOnly && !sending && (alone || text.isNotBlank())
+    val canSend = !page.hub.readOnly && !sending && (alone || typed.text.isNotBlank())
     PageBar(page, align = Alignment.Bottom) {
-        TextField(text, { text = it }, Modifier.weight(1f), placeholder = hint, maxLines = BOX_LINES)
+        TextField(typed.text, { typed.text = it }, Modifier.weight(1f), placeholder = hint, maxLines = BOX_LINES)
         SendCircle("Send", canSend, {
             sending = true
-            onSend(text.trim()) { sent ->
+            onSend(typed.text.trim()) { sent ->
                 sending = false
-                if (sent) text = ""
+                if (sent) typed.text = ""
             }
         }) { AvIcon("arrow-up", null, Tokens.iconLg, tint = if (canSend) av.bg else av.fgMuted) }
     }

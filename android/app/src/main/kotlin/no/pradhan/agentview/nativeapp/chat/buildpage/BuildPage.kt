@@ -51,6 +51,9 @@ internal class BuildPage(val hub: Hub, val chat: String, saved: PagePlace) {
     var build by mutableStateOf<EngineBuild?>(null)
         private set
 
+    // What you point at on the drawings of the plan.
+    val notes = PlanNotes({ plan }, ::tellPlan)
+
     // Both were asked for once, so what is missing is not there or did not load.
     var ready by mutableStateOf(false)
         private set

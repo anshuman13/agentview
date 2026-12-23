@@ -11,7 +11,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,13 +75,15 @@ private suspend fun Hub.loadShot(shot: Shot): ShotData {
 }
 
 // A drawing or a real picture of a screen, as wide as it may be. pins stand on it, and onSpot gets a tapped spot of a
-// drawing. small: a thumbnail, which says nothing while it loads or when it fails.
+// drawing. small: a thumbnail, which says nothing while it loads or when it fails. whole: a drawing that is
+// taller than a screen shows all of it.
 @Composable
 internal fun PageShot(
     page: BuildPage,
     shot: Shot,
     modifier: Modifier = Modifier,
     small: Boolean = false,
+    whole: Boolean = false,
     pins: List<Pin> = emptyList(),
     onSpot: ((Spot) -> Unit)? = null
 ) {
@@ -91,7 +97,7 @@ internal fun PageShot(
         val picture = data?.picture
         when {
             picture != null -> Picture(picture, shot.label, pins)
-            data?.html != null -> Drawing(shot, data.html, isDarkApp(page.hub), pins, onSpot)
+            data?.html != null -> Drawing(shot, data.html, isDarkApp(page.hub), whole, pins, onSpot)
             else -> Box(Modifier.fillMaxWidth().aspectRatio(shapeOf(shot)), contentAlignment = Alignment.Center) {
                 when {
                     small -> Unit
@@ -106,9 +112,18 @@ internal fun PageShot(
 private fun shapeOf(shot: Shot) =
     if (shot.phone) PHONE_WIDE / PHONE_TALL else SKETCH_WIDE / DESKTOP_TALL
 
+// How many frames tall a whole drawing may be, and how much taller than its frame it is before that counts.
+private const val MOST_FRAMES = 4f
+private const val TALLER = 1.02f
+
 @Composable
-private fun Drawing(shot: Shot, html: String, dark: Boolean, pins: List<Pin>, onSpot: ((Spot) -> Unit)?) = Box(
-    Modifier.fillMaxWidth().aspectRatio(shapeOf(shot))
+private fun Drawing(
+    shot: Shot,
+    html: String,
+    dark: Boolean,
+    whole: Boolean,
+    pins: List<Pin>,
+    onSpot: ((Spot) -> Unit)?
 ) {
     val doc = remember(shot, html, dark) {
         val width = if (shot.phone) PHONE_WIDE else SKETCH_WIDE
@@ -116,8 +131,18 @@ private fun Drawing(shot: Shot, html: String, dark: Boolean, pins: List<Pin>, on
         DesignDoc(shot.key, page, shot.state, dark, width)
     }
     val look = remember(shot.key) { FrameLook() }
-    WebFrame.Show(doc, look, onSpot, Modifier.fillMaxSize())
-    PinsOver(pins, look)
+    val frame = shapeOf(shot)
+    var shape by remember(shot.key) { mutableFloatStateOf(frame) }
+    // Grows once: a page as tall as its frame would grow with it for ever.
+    LaunchedEffect(look.box, whole) {
+        val box = look.box
+        val tall = if (box.width > 0f) box.height * frame / box.width else 0f
+        if (whole && shape == frame && tall > TALLER) shape = frame / tall.coerceAtMost(MOST_FRAMES)
+    }
+    Box(Modifier.fillMaxWidth().aspectRatio(shape)) {
+        WebFrame.Show(doc, look, onSpot, Modifier.fillMaxSize())
+        PinsOver(pins, look)
+    }
 }
 
 @Composable
