@@ -1,5 +1,5 @@
-// The groups of the Meetings list: what runs now with what is next, today, the coming days and the days behind. The day
-// is in a group's label, so a row shows only its time.
+// The groups of the Meetings list: what runs now with what is next, today and the coming days, and for a search or a
+// filter the days behind. The day is in a group's label, so a row shows only its time.
 use std::collections::HashSet;
 
 use hubstore::sync::{Row, text};
@@ -48,7 +48,8 @@ fn dated(meetings: &[Row]) -> Vec<Row> {
     out
 }
 
-// `narrowed` are the meetings a search or a filter found: those have no Now and next, and all coming days.
+// `narrowed` are the meetings a search or a filter found: those have no Now and next, but all
+// coming days and the days behind.
 pub fn groups(meetings: &[Row], narrowed: bool, now: i64) -> Vec<Group> {
     let (today, tomorrow) = (day_start(now), day_end(now));
     let limit = if narrowed {
@@ -90,11 +91,13 @@ pub fn groups(meetings: &[Row], narrowed: bool, now: i64) -> Vec<Group> {
             }),
         }
     }
-    out.extend(group_meetings(&earlier, now).into_iter().map(|(label, rows)| Group {
-        label,
-        when: When::Earlier,
-        rows,
-    }));
+    if narrowed {
+        out.extend(group_meetings(&earlier, now).into_iter().map(|(label, rows)| Group {
+            label,
+            when: When::Earlier,
+            rows,
+        }));
+    }
     out
 }
 
@@ -148,7 +151,7 @@ mod tests {
     }
 
     #[test]
-    fn a_meeting_stands_once_under_now_its_day_or_earlier() {
+    fn a_meeting_stands_once_and_the_days_behind_only_when_searched() {
         let all = [
             meeting("two-days-ago", "2026-12-20T10:00:00", "2026-12-20T11:00:00"),
             meeting("yesterday-late", "2026-12-21T15:00:00", "2026-12-21T16:00:00"),
@@ -175,13 +178,12 @@ mod tests {
             is("Mon 21 Dec", &["yesterday", "yesterday-late"]),
             is("Sun 20 Dec", &["two-days-ago"]),
         ];
-        let mut noon = vec![
+        let noon = vec![
             is("Now and next", &["live", "next"]),
             is("Today", &["holiday", "morning", "later"]),
             is("Tomorrow", &["tomorrow"]),
             is("Thu 24 Dec", &["thursday"]),
         ];
-        noon.extend(behind.clone());
         assert_eq!(got(false, "2026-12-22T12:00:00"), noon);
         // Nothing is next once the day has no more meetings.
         assert_eq!(got(false, "2026-12-22T17:00:00")[0].0, "Today");
@@ -194,9 +196,9 @@ mod tests {
     #[test]
     fn a_meeting_that_began_yesterday_and_still_runs_is_now() {
         let night = [meeting("night", "2026-12-21T23:00:00", "2026-12-22T01:00:00")];
-        let label = |now: &str| groups(&night, false, at(now))[0].label.clone();
-        assert_eq!(label("2026-12-22T00:30:00"), "Now and next");
-        assert_eq!(label("2026-12-22T01:00:00"), "Mon 21 Dec");
+        let label = |now: &str| groups(&night, false, at(now)).first().map(|g| g.label.clone());
+        assert_eq!(label("2026-12-22T00:30:00").as_deref(), Some("Now and next"));
+        assert_eq!(label("2026-12-22T01:00:00"), None);
     }
 
     #[test]

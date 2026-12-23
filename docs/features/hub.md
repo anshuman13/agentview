@@ -361,9 +361,9 @@ and on the person's page, and count as raised once that meeting ends.
 **Desktop** (`desktop/app/src/hub/meetings/`):
 
 - The list starts with Now and next (`groups.rs`): what runs and the next one today, with the people and Join from 10
-  minutes before the start until the end. Then come Today, Tomorrow and each day of the next week, and under Earlier
-  every day behind, newest first. A past row says what came out of it: "2 decisions · 1 action for you"
-- What a search or a filter finds stands in the same day groups, without Now and next and with all coming days. A meeting
+  minutes before the start until the end. Then come Today, Tomorrow and each day of the next week. The days behind
+  show only for a search or a filter, newest first. A past row says what came out of it: "2 decisions · 1 action for you"
+- What a search or a filter finds stands in the same day groups, without Now and next, with all coming days and the days behind. A meeting
   whose transcript has the words shows the line and opens at it
 - A meeting's title, time, Join, Copy and Calendar stay in view while the page scrolls. "3 people" has the names in its
   tooltip, and a click lists them to open a person's page

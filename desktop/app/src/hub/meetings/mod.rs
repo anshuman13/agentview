@@ -1,7 +1,7 @@
-// The Meetings page over the hub copy: the list (Now and next, Today, the coming days, then Earlier by day, or what a
-// search and the filters find) and its other modes (Decisions, Load, Week), a meeting, a series and a person. What a page
-// changes is said in a note with an Undo. Keys on the list: j/k or Up/Down, Enter opens, / searches; on the other pages
-// the arrows move between the rows that open something. Escape goes back.
+// The Meetings page over the hub copy: the list (Now and next, Today, the coming days, or what a search and the filters
+// find, also in the days behind) and its other modes (Decisions, Load, Week), a meeting, a series and a person. What a
+// page changes is said in a note with an Undo. Keys on the list: j/k or Up/Down, Enter opens, / searches; on the other
+// pages the arrows move between the rows that open something. Escape goes back.
 mod acts;
 pub mod decisions;
 mod deeds;
