@@ -110,7 +110,9 @@ Claude prompts.
 with 1M, 3M, 1Y and All, and one bar of Home (value minus loan), Cash, Investments and Pension. Their rows give the amount,
 share and change over the period, which a small heading names, and follow the day you point at. A row opens its page, Investments the Portfolio tab. A
 part without data says "Add" and is left out of the line, which starts on the first day that has all the others. "Add" opens its page with the form. Investments leads to the Portfolio tab, and Income says where to
-add payslips.
+add payslips. When money was paid in or taken out during the period, Investments says how much of its change that is, "20 000
+deposited, 4 300 gain". The line is left out when the split may be wrong: an amount has no value in NOK, or an account's
+transactions begin after the period does. The daily sync reads no deposits; they come with an activity statement.
 
 Under them come at most three facts, and nothing when there is none (`worth_a_look` in `personal_rules.rs`), in this order:
 a failed sync with how old the numbers are, a balance older than 45 days, a balance dated in the future, a holding above

@@ -9,8 +9,8 @@ use super::edit::{Edit, Form};
 use super::holdings::{signed, whole};
 use super::market::{cut, period_from};
 use super::personal_rules::{
-    BudgetSummary, Known, Look, To, Worth, budget_summary, income_totals, month_parts, net_change, worth_a_look,
-    worth_days,
+    BudgetSummary, Known, Look, To, Worth, budget_summary, income_totals, month_parts, net_change, paid_in, paid_text,
+    start_day, worth_a_look, worth_days,
 };
 use super::portfolio::today;
 use super::rules::jround;
@@ -326,6 +326,10 @@ impl Finance {
             })
             .collect();
         let sum: f64 = read.iter().flatten().map(|(n, _)| n.max(0.0)).sum();
+        // A portfolio that did not load again may miss a deposit its value has.
+        let portfolio = self.data.data.as_ref().filter(|_| self.data.error.is_none());
+        let start = start_day(&days, from.as_deref());
+        let paid = portfolio.zip(start).and_then(|(d, start)| paid_in(d, start, &today));
         let colors = [c.chart1, c.chart2, c.chart3, c.chart4];
         let pieces = read.iter().zip(colors).filter_map(|(r, color)| Some(((*r)?.0, color)));
         let bar = split_bar(pieces);
@@ -334,15 +338,33 @@ impl Finance {
             .zip(read)
             .zip(colors)
             .map(|((part, read), color)| {
+                let invested = read.filter(|_| part.name == "Investments");
+                let paid_line = invested.and_then(|(_, change)| Some(paid_text(paid?, change)));
+                let two = paid_line.is_some();
+                // Pointed at, the line keeps its room, so nothing moves.
+                let paid_line = paid_line.map(|text| {
+                    kit::cut(text)
+                        .text_size(tokens::TEXT_SMALL)
+                        .text_color(c.fg_muted)
+                        .when(day.is_some(), |d| d.invisible())
+                });
+                let name = div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_w_0()
+                    .child(div().text_color(c.fg_strong).child(part.name))
+                    .children(paid_line);
                 let row = div()
                     .id(SharedString::from(format!("fn-part-{}", part.name)))
                     .flex()
                     .items_center()
                     .gap(tokens::SPACE_12)
-                    .h(tokens::ROW_H)
+                    .min_h(tokens::ROW_H)
                     .px(kit::ROW_PAD)
+                    .when(two, |d| d.py(tokens::SPACE_6))
                     .child(mark(color))
-                    .child(div().flex_1().min_w_0().text_color(c.fg_strong).child(part.name));
+                    .child(name);
                 let row = match read {
                     Some((value, change)) => {
                         let part = (value > 0.0).then(|| share(Some(value / sum)));

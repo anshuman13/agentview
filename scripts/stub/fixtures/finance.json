@@ -293,6 +293,21 @@
    "currency": "NOK",
    "amountNok": 2.01,
    "source": "IB sync"
+  },
+  {
+   "key": "T14",
+   "accountId": "ASK",
+   "date": "2026-12-16",
+   "type": "deposit",
+   "symbol": "",
+   "name": "Cash transfer",
+   "quantity": 0,
+   "price": 0,
+   "amount": 5000,
+   "fee": 0,
+   "currency": "NOK",
+   "amountNok": 5000,
+   "source": "IB sync"
   }
  ],
  "snapshots": []

@@ -200,6 +200,47 @@ pub fn worth_days(stored: &[WorthDay], now: Worth, today: &str) -> Vec<WorthDay>
     days.split_off(start)
 }
 
+// The stored day a period's change counts from: the last one up to `from`, as `cut` takes it, else the first.
+pub fn start_day<'a>(days: &'a [WorthDay], from: Option<&str>) -> Option<&'a str> {
+    let at = from.map_or(0, |from| days.partition_point(|d| d.day.as_str() <= from));
+    days.get(at.saturating_sub(1)).map(|d| d.day.as_str())
+}
+
+// What was paid into the accounts after `start`, in NOK, below 0 when more was taken out. None without any, and when the
+// sum may be wrong: an amount without kroner, an account whose transactions begin later, or a payment on `start` itself,
+// which that day's value may have or not.
+pub fn paid_in(d: &FinanceData, start: &str, today: &str) -> Option<f64> {
+    let held = d.holdings.iter().map(|h| &h.account_id);
+    let accounts: BTreeSet<&String> = held.chain(d.txns.iter().map(|t| &t.account_id)).collect();
+    let reaches = |id: &String| d.txns.iter().any(|t| t.account_id == *id && t.date.as_str() <= start);
+    if !accounts.into_iter().all(reaches) {
+        return None;
+    }
+    let mut sum = 0.0;
+    for t in &d.txns {
+        let (kind, day) = (t.kind.as_str(), t.date.as_str());
+        if !matches!(kind, "deposit" | "withdrawal") || day < start || day > today {
+            continue;
+        }
+        let amount = t.amount_nok.filter(|_| day != start)?;
+        sum += if kind == "withdrawal" { -amount.abs() } else { amount };
+    }
+    (jround(sum) != 0.0).then_some(sum)
+}
+
+// "20 000 deposited, 4 300 gain": the two add up to the change in the row above it.
+pub fn paid_text(paid: f64, change: f64) -> String {
+    let paid = jround(paid);
+    let gain = jround(change) - paid;
+    format!(
+        "{} {}, {} {}",
+        nb(paid.abs(), 0, 0),
+        if paid < 0.0 { "withdrawn" } else { "deposited" },
+        nb(gain.abs(), 0, 0),
+        if gain < 0.0 { "loss" } else { "gain" }
+    )
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IncomeTotal {

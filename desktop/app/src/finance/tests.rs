@@ -4,7 +4,9 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use super::data::{Bar, FinanceData, Gauge, Holding, MarketData, OptionSide, OptionSnap, Quote, Snapshot, Txn};
+use super::data::{
+    Bar, FinanceData, Gauge, Holding, MarketData, OptionSide, OptionSnap, Quote, Snapshot, Txn, WorthDay,
+};
 use super::market::{self, AskInput, KeyNumbers, Line};
 use super::personal_rules;
 use super::rules::{self, HoldingRow, SeriesPoint, TxnFilter};
@@ -601,6 +603,95 @@ fn realised_this_year_uses_the_cost_of_earlier_buys() {
     assert_eq!(market::realised_in(&txns, "2024"), None);
     // A sell whose buy is not there has no known gain.
     assert_eq!(market::realised_in(&txns[2..], "2026"), None);
+}
+
+fn paid(account: &str, date: &str, kind: &str, amount_nok: Option<f64>) -> Txn {
+    Txn {
+        account_id: account.into(),
+        date: date.into(),
+        kind: kind.into(),
+        amount_nok,
+        ..Default::default()
+    }
+}
+
+#[test]
+fn a_change_is_split_into_deposits_and_gain() {
+    let mut data = FinanceData {
+        txns: vec![
+            paid("U1", "2026-10-01", "buy", Some(-900.0)),
+            paid("U1", "2026-11-01", "deposit", Some(7000.0)),
+            paid("U1", "2026-12-10", "deposit", Some(20_000.0)),
+            paid("U1", "2026-12-11", "buy", None),
+        ],
+        ..Default::default()
+    };
+    let sum = |d: &FinanceData| personal_rules::paid_in(d, "2026-11-22", "2026-12-22");
+    let text = |paid, change| personal_rules::paid_text(paid, change).replace('\u{a0}', " ");
+    assert_eq!(sum(&data), Some(20_000.0));
+    assert_eq!(text(20_000.0, 24_300.0), "20 000 deposited, 4 300 gain");
+    assert_eq!(text(20_000.0, 15_000.0), "20 000 deposited, 5 000 loss");
+    // Rounded, the two still add up to the 24 301 of the row.
+    assert_eq!(text(20_000.4, 24_300.5), "20 000 deposited, 4 301 gain");
+
+    // Another account, whose withdrawal is larger.
+    data.txns.push(paid("ASK", "2026-11-20", "buy", None));
+    data.txns.push(paid("ASK", "2026-12-15", "withdrawal", Some(-25_000.0)));
+    assert_eq!(sum(&data), Some(-5000.0));
+    assert_eq!(text(-5000.0, -4000.0), "5 000 withdrawn, 1 000 gain");
+    assert_eq!(text(-5000.0, -6000.0), "5 000 withdrawn, 1 000 loss");
+
+    // As much in as out.
+    data.txns.push(paid("ASK", "2026-12-16", "deposit", Some(5000.0)));
+    assert_eq!(sum(&data), None);
+}
+
+#[test]
+fn a_split_that_may_be_wrong_is_left_out() {
+    let good = FinanceData {
+        txns: vec![
+            paid("U1", "2026-11-22", "buy", None),
+            paid("U1", "2026-12-10", "deposit", Some(20_000.0)),
+        ],
+        ..Default::default()
+    };
+    let sum = |d: &FinanceData| personal_rules::paid_in(d, "2026-11-22", "2026-12-22");
+    let with = |t: Txn| {
+        let mut d = good.clone();
+        d.txns.push(t);
+        sum(&d)
+    };
+    assert_eq!(sum(&good), Some(20_000.0));
+    assert_eq!(with(paid("U1", "2026-12-12", "deposit", None)), None);
+    // Before the period it does not count.
+    assert_eq!(with(paid("U1", "2026-11-01", "deposit", None)), Some(20_000.0));
+    // On the first day, whose value may have it or not.
+    assert_eq!(with(paid("U1", "2026-11-22", "deposit", Some(100.0))), None);
+    // Another account's transactions begin after the period does.
+    assert_eq!(with(paid("ASK", "2026-11-23", "buy", None)), None);
+    assert_eq!(personal_rules::paid_in(&good, "2026-11-21", "2026-12-22"), None);
+    // An account that is held, without any transaction.
+    let mut held = good.clone();
+    held.holdings.push(Holding {
+        account_id: "ASK".into(),
+        ..Default::default()
+    });
+    assert_eq!(sum(&held), None);
+}
+
+#[test]
+fn a_change_counts_from_the_day_its_first_value_is_from() {
+    let day = |day: &str| WorthDay {
+        day: day.into(),
+        ..Default::default()
+    };
+    let days = [day("2026-12-10"), day("2026-12-18"), day("2026-12-22")];
+    let start = |from| personal_rules::start_day(&days, from);
+    assert_eq!(start(Some("2026-12-15")), Some("2026-12-10"));
+    assert_eq!(start(Some("2026-12-18")), Some("2026-12-18"));
+    assert_eq!(start(Some("2026-12-01")), Some("2026-12-10"));
+    assert_eq!(start(None), Some("2026-12-10"));
+    assert_eq!(personal_rules::start_day(&[], None), None);
 }
 
 #[test]
