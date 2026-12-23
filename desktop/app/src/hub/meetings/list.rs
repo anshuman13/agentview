@@ -211,10 +211,14 @@ impl Meetings {
             marked(meeting_title(m)).into()
         };
         let made = outcome(m, self.counts(cx).get(&k).copied().unwrap_or_default());
+        let live = is_live_now(m, now);
+        let soon = matches!(place, Place::Now { .. });
         let under = match place {
+            // Join and the time take the right, so Live stands with the names.
             Place::Now { .. } => {
                 let names: Vec<String> = people_of(m).iter().map(|p| display_name(p)).collect();
-                vec![who(&names), text(m, "room").to_string()]
+                let live = if live { "Live" } else { "" };
+                vec![live.to_string(), who(&names), text(m, "room").to_string()]
             }
             Place::Day => vec![made],
             Place::Other => vec![starts(m).map(|s| week_day(s, now)).unwrap_or_default(), made],
@@ -254,7 +258,7 @@ impl Meetings {
             .stop(kit::row(SharedString::from(format!("meeting-{k}")), &c), cx)
             .when(chosen, |d| d.bg(c.list_focus_selected))
             .child(lines)
-            .when(is_live_now(m, now), |d| d.child(kit::pill("Live", c.ok)))
+            .when(live && !soon, |d| d.child(kit::pill("Live", c.ok)))
             .children(join)
             .child(kit::end(time_span(m), c.fg_muted))
             .on_click(cx.listener(move |p, _, window, cx| p.open_found(&open, window, cx)));
