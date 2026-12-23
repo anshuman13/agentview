@@ -50,7 +50,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.LastBaseline
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -66,6 +70,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import no.pradhan.agentview.nativeapp.ui.colors.AvColors
+import kotlin.math.roundToInt
 
 private const val CODE_FONT_MIN = 11
 private const val CODE_FONT_MAX = 16
@@ -89,6 +94,44 @@ val Mono: TextStyle get() = TextStyle(
     lineHeight = (codeFontSize + 7).sp
 )
 
+// Centres the text's first line in a band of this height; more lines go below it.
+private fun Modifier.firstLineIn(band: Dp) = layout { measurable, constraints ->
+    val text = measurable.measure(constraints)
+    val line = text.height - (text[LastBaseline] - text[FirstBaseline])
+    val top = ((band.roundToPx() - line) / 2f).roundToInt().coerceAtLeast(0)
+    layout(text.width, text.height + top) { text.place(0, top) }
+}
+
+@Composable
+private fun TitleLines(
+    title: String,
+    trailing: String?,
+    subtitle: (@Composable () -> Unit)?,
+    first: Dp,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+            OneLine(
+                title,
+                Modifier.weight(1f, fill = false).firstLineIn(first),
+                style = Type.title,
+                lines = TITLE_LINES
+            )
+            if (trailing != null) {
+                Text(trailing, Modifier.firstLineIn(first), style = Type.subheadline, color = av.fgMuted)
+            }
+        }
+        if (subtitle != null) {
+            CompositionLocalProvider(LocalContentColor provides av.fgMuted) {
+                ProvideTextStyle(Type.subheadline, subtitle)
+            }
+        }
+    }
+}
+
+// The buttons and the title's first line share a centre, so a title of two lines grows downwards and starts where every
+// other title does.
 @Composable
 fun PageHeader(
     title: String,
@@ -99,41 +142,35 @@ fun PageHeader(
     actions: @Composable RowScope.() -> Unit = {
     }
 ) {
+    val line = with(LocalDensity.current) { Type.title.lineHeight.toDp() }
+    val first = maxOf(Tokens.tabbarH - Tokens.sp2 * 2, line)
+    val lead = onBack != null || onMenu != null
     Row(
-        Modifier.fillMaxWidth().heightIn(
-            min = Tokens.tabbarH
-        ).padding(
-            start = if (onBack == null && onMenu == null) Tokens.listPad else Tokens.sp2,
+        Modifier.fillMaxWidth().padding(
+            start = if (lead) Tokens.sp2 else Tokens.listPad,
             top = Tokens.sp2,
             end = Tokens.sp2,
             bottom = Tokens.sp2
-        ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp2),
+        )
     ) {
-        if (onBack != null) {
-            IconBtn("arrow-left", "Back", onBack)
-        } else if (onMenu != null) IconBtn("menu", "Lists", onMenu)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-            ) {
-                OneLine(
-                    title,
-                    Modifier.weight(1f, fill = false),
-                    style = Type.title,
-                    lines = TITLE_LINES
-                )
-                if (trailing != null) Text(trailing, style = Type.subheadline, color = av.fgMuted)
-            }
-            if (subtitle != null) {
-                CompositionLocalProvider(LocalContentColor provides av.fgMuted) {
-                    ProvideTextStyle(Type.subheadline, subtitle)
-                }
-            }
+        Row(Modifier.height(first), verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) {
+                IconBtn("arrow-left", "Back", onBack)
+            } else if (onMenu != null) IconBtn("menu", "Lists", onMenu)
         }
-        actions()
+        TitleLines(
+            title,
+            trailing,
+            subtitle,
+            first,
+            Modifier.weight(1f).padding(start = if (lead) Tokens.sp2 else 0.dp, end = Tokens.sp2)
+        )
+        Row(
+            Modifier.height(first),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Tokens.sp2),
+            content = actions
+        )
     }
 }
 
