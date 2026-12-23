@@ -1,9 +1,12 @@
 // The task editor sheet beside the list: the check and the title, Accept and Dismiss for a review task, the note, Due,
 // Estimate and Repeat, which open their choices on a click, and the steps. Repeat is in the menu until it is set, with
-// Delete. Title and note save when a field loses focus, when the sheet closes and when the app quits; the row's own title
+// Delete. It opens with no field focused: d, s and Delete act on the task, Enter goes to the title, Tab to the next field
+// and Escape out of one, then out of the sheet. Title and note save when a field loses focus, when the sheet closes and when the app quits; the row's own title
 // and text also hold the estimate, the repeat rule and the steps (`parts.rs`).
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
+use gpui_kit::component::input::{
+    Escape, IndentInline, Input, InputEvent, InputState, OutdentInline, Textarea, TextareaState,
+};
 use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
 use gpui_kit::component::{Icon, Sizable};
 use gpui_kit::prelude::*;
@@ -13,10 +16,10 @@ use serde_json::{Map, Value, json};
 
 use super::actions::{self, Deed, due_patch, due_today};
 use super::parts::{Sent, has_parts, join_note, join_title, note_of, plain_title, with_minutes};
-use super::pickable;
 use super::repeat::{Cadence, REPEATS, cadence_line, cadence_of, move_rule, skip_target, with_rule};
 use super::rules::{add_check, check_items, late_days, next_nine, toggle_check};
 use super::when::due_when;
+use super::{EditTitle, NextField, PrevField, SHEET, pickable};
 use crate::held::Field;
 use crate::hub::plan::{estimate_min, minutes_text};
 use crate::hub::rows::key;
@@ -42,6 +45,8 @@ const ESTIMATES: [i64; 6] = [15, 30, 60, 120, 240, 480];
 
 pub struct Sheet {
     hub: Entity<Hub>,
+    // Has the keys while no field does.
+    pub focus: FocusHandle,
     pub key: String,
     title: Field<TextareaState>,
     notes: Field<TextareaState>,
@@ -167,13 +172,15 @@ impl Sheet {
                 cx.notify();
             }),
         ];
-        title.update(cx, |i, cx| i.focus(window, cx));
+        let focus = cx.focus_handle();
+        focus.focus(window, cx);
         let (mut title, mut notes, mut check) = (Field::new(title), Field::new(notes), Field::new(check));
         title.fill(format!("task:{k}:title"), &plain_title(text(row, "title")), window, cx);
         notes.fill(format!("task:{k}:note"), &note_of(text(row, "text")), window, cx);
         check.fill(format!("task:{k}:check"), "", window, cx);
         Self {
             hub,
+            focus,
             key: k,
             title,
             notes,
@@ -207,6 +214,45 @@ impl Sheet {
     pub fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.check.escape(window, cx);
         self.save(cx);
+    }
+
+    // Out of a field, and the keys act on the task again.
+    fn leave_field(&mut self, _: &Escape, window: &mut Window, cx: &mut Context<Self>) {
+        self.escape(window, cx);
+        self.focus.focus(window, cx);
+        cx.notify();
+    }
+
+    // Enter puts the caret at the end of the title; on a button it presses that.
+    fn edit_title(&mut self, _: &EditTitle, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.focus.is_focused(window) {
+            return cx.propagate();
+        }
+        self.title.input.update(cx, |i, cx| {
+            let end = i.value().len();
+            i.set_selected_range(end..end, cx);
+            i.focus(window, cx);
+        });
+    }
+
+    // Tab goes round the title, the description and a new step, also those that show as a button until then.
+    fn next_field(&mut self, forward: bool, window: &mut Window, cx: &mut Context<Self>) {
+        cx.stop_propagation();
+        let fields = [
+            self.title.input.focus_handle(cx),
+            self.notes.input.focus_handle(cx),
+            self.check.input.focus_handle(cx),
+        ];
+        let to = match fields.iter().position(|f| f.is_focused(window)) {
+            Some(i) if forward => (i + 1) % 3,
+            Some(i) => (i + 2) % 3,
+            None if forward => 0,
+            None => 2,
+        };
+        self.notes_open = to == 1;
+        self.check_open = to == 2;
+        fields[to].focus(window, cx);
+        cx.notify();
     }
 
     // Writes the title and notes that were typed in here, and keeps a step that was not added yet.
@@ -712,6 +758,15 @@ impl Render for Sheet {
 
         div()
             .id("task-sheet")
+            .key_context(SHEET)
+            .track_focus(&self.focus)
+            .on_action(cx.listener(Self::leave_field))
+            .on_action(cx.listener(Self::edit_title))
+            // A text field would type the Tab.
+            .capture_action(cx.listener(|s, _: &IndentInline, window, cx| s.next_field(true, window, cx)))
+            .capture_action(cx.listener(|s, _: &OutdentInline, window, cx| s.next_field(false, window, cx)))
+            .on_action(cx.listener(|s, _: &NextField, window, cx| s.next_field(true, window, cx)))
+            .on_action(cx.listener(|s, _: &PrevField, window, cx| s.next_field(false, window, cx)))
             .flex()
             .flex_col()
             .gap(tokens::SPACE_8)

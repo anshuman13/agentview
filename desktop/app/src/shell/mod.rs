@@ -629,7 +629,7 @@ impl Shell {
             self.workspace.read(cx).changes.read(cx).focus.clone().focus(window, cx);
         }
         if page == Page::Tasks {
-            self.tasks.read(cx).focus.clone().focus(window, cx);
+            self.tasks.read(cx).takes_keys(cx).focus(window, cx);
         }
         if page == Page::Meetings {
             self.meetings.read(cx).focus.clone().focus(window, cx);
@@ -995,7 +995,7 @@ impl Shell {
     fn page_focus(&self, cx: &App) -> Option<FocusHandle> {
         let focus = match self.page {
             Page::Home => &self.home.read(cx).focus,
-            Page::Tasks => &self.tasks.read(cx).focus,
+            Page::Tasks => return Some(self.tasks.read(cx).takes_keys(cx)),
             Page::Meetings => &self.meetings.read(cx).focus,
             Page::Wiki => &self.wiki.read(cx).focus,
             Page::Memory => return Some(self.memory.read(cx).takes_keys(cx)),

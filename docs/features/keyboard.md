@@ -80,7 +80,10 @@ An opened chat takes the keys: type to answer. An open question takes them first
 | d | Home | Tick the task, with Undo |
 | s | Tasks | Snooze |
 | Delete | Tasks | Delete |
-| d / s / Delete | Tasks, a task's sheet open and the keys on the list | Act on the task of the sheet: `d` keeps it open and a second `d` opens the task again, the others go on to the next |
+| d / s / Delete | Tasks, a task's sheet open | Act on the task of the sheet: `d` keeps it open and a second `d` opens the task again, the others go on to the next |
+| Enter | A task's sheet | Edit the title, with the caret at its end; the sheet opens with no field focused |
+| Tab / ⇧Tab | A task's sheet | Next or previous field: title, description, new step |
+| Escape | A task's sheet | Leave the field and save, then close the sheet |
 | n | Tasks | Add a task |
 | w | Tasks | Week view |
 | ↑ / ↓, ← / → | Tasks, the week | Move within a day, go to the next day with tasks |

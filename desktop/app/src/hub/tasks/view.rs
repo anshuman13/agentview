@@ -754,15 +754,13 @@ impl Render for Tasks {
             .on_action(cx.listener(Self::move_before))
             .on_action(cx.listener(Self::move_after))
             .on_action(cx.listener(Self::open_row))
-            .on_action(cx.listener(Self::done_key))
             .on_action(cx.listener(Self::pick_key))
-            .on_action(cx.listener(Self::snooze_key))
-            .on_action(cx.listener(Self::remove_key))
             .on_action(cx.listener(Self::add_key))
             .on_action(cx.listener(Self::search_key))
             .on_action(cx.listener(Self::week_key))
-            .on_action(cx.listener(Self::cancel_key))
             .child(kit::held(self.head_el(open, cx), rows));
+        let alone = self.sheet_alone();
+        let (over, beside) = if alone { (note, None) } else { (None, note) };
         let main = div()
             .flex()
             .flex_col()
@@ -778,22 +776,28 @@ impl Render for Tasks {
                     .flex_1()
                     .min_h_0()
                     .child(list)
-                    .children(note),
+                    .children(beside),
             )
             .children(picked_n.map(|n| self.bulk_el(n, cx)));
-        let alone = self.sheet_alone();
         div()
             .id("tasks")
             .flex()
             .size_full()
             .on_action(cx.listener(|t, _: &Escape, window, cx| t.cancel(window, cx)))
+            .on_action(cx.listener(Self::cancel_key))
+            // From the list or the sheet.
+            .on_action(cx.listener(Self::done_key))
+            .on_action(cx.listener(Self::snooze_key))
+            .on_action(cx.listener(Self::remove_key))
             .when(!alone, |d| d.child(main))
             .children(self.sheet.clone().map(|s| {
                 div()
+                    .relative()
                     .flex_none()
                     .h_full()
                     .w(if alone { self.room } else { SHEET_W })
                     .child(s)
+                    .children(over)
             }))
     }
 }

@@ -142,7 +142,8 @@ task of the open sheet, else only on a listed task.
   5 rows and the other groups 7, then "Show all N"; Today always shows all
 - ⌘-click, `x` or Select in the row menu starts a selection. `d`, `s` and Delete then act on all picked rows, and taking out
   the last one ends it
-- A row opens the sheet on the right. The check in front of the title is Done, or Reopen on a done task; a task to review
+- A row opens the sheet on the right with no field focused, so a letter never lands in the title: `d`, `s` and Delete act
+  on its task and Enter edits the title. The check in front of the title is Done, or Reopen on a done task; a task to review
   has Accept and Dismiss. Due (Today, Tomorrow, Next week, No date), Estimate and Repeat are one line each and show their
   choices on a click. Estimate shows only when the title has one, and Repeat is in the "…" menu, with Delete, until it is
   set. The note has a frame only while it is typed in. "+ Step" adds a step, and an empty note is "+ Description" at the

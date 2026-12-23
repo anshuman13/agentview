@@ -1,5 +1,5 @@
 // The keys and clicks that lead to a chat, a page or a search, in the window.
-use gpui_kit::{Entity, KeyContext, Modifiers, TestAppContext, VisualTestContext};
+use gpui_kit::{Entity, KeyContext, Modifiers, TestAppContext, VisualTestContext, px, size};
 use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
@@ -249,6 +249,50 @@ fn a_second_d_opens_the_task_of_the_sheet_again(cx: &mut TestAppContext) {
         }
         go(&shell, Page::Home, cx);
     }
+}
+
+// Enter put the caret in the title, so a `d` meant as Done was typed there and saved.
+#[gpui_kit::test]
+fn a_key_on_an_opened_sheet_never_lands_in_the_title(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| {
+        cx.bind_keys(bindings());
+        tasks::init(cx);
+    });
+    let task = add_tasks(&["Buy milk"], &shell, cx).remove(0);
+    go(&shell, Page::Tasks, cx);
+    let title = |cx: &mut VisualTestContext| state(&shell, cx)["tasks"]["sheet"]["title"].clone();
+    // Beside the list, and in a window where the sheet covers it.
+    for width in [1440., 900.] {
+        cx.simulate_resize(size(px(width), px(700.)));
+        cx.run_until_parked();
+        cx.simulate_keystrokes("down enter d");
+        cx.run_until_parked();
+        assert_eq!(title(cx), "Buy milk", "{width}");
+        assert_eq!(status(&task, &shell, cx), "done", "{width}");
+        cx.simulate_keystrokes("cmd-z");
+        cx.run_until_parked();
+        assert_eq!(status(&task, &shell, cx), "open", "{width}");
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        assert_eq!(title(cx), Value::Null, "{width}");
+    }
+    cx.simulate_keystrokes("enter enter");
+    cx.simulate_input(" and tea");
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    assert_eq!(title(cx), "Buy milk and tea");
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    assert_eq!(title(cx), Value::Null);
+    let hub = shell.read_with(cx, |s, _| s.hub.clone());
+    let now = hub.read_with(cx, |h, _| {
+        h.rows("items").iter().find(|r| key(r) == key(&task)).cloned()
+    });
+    assert_eq!(
+        now.map(|r| text(&r, "title").to_string()).as_deref(),
+        Some("Buy milk and tea")
+    );
 }
 
 #[gpui_kit::test]

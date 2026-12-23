@@ -2,7 +2,7 @@
 // one day of them, or the week board; search, a filter menu, a selection with the bulk bar, the editor sheet, a row
 // menu, drag to another place or day, Undo in the note, and keys
 // (j/k or Up/Down, Enter opens, d done, x selects, s snooze, Delete, n add, / search, w week, Escape; in the week also
-// Left/Right, with alt to move the task). While the sheet is open d, s and Delete act on its task.
+// Left/Right, with alt to move the task). An opened sheet takes the keys: d, s and Delete act on its task.
 pub(crate) mod actions;
 pub(crate) mod capture;
 mod groups;
@@ -64,6 +64,9 @@ actions!(
         AddTask,
         SearchTasks,
         ToggleWeek,
+        EditTitle,
+        NextField,
+        PrevField,
         Cancel
     ]
 );
@@ -71,6 +74,8 @@ actions!(
 const CONTEXT: &str = "TaskList";
 // The add and search fields are inside the list, so keys that type or delete text are left to them.
 const LIST_ONLY: &str = "TaskList && !Input";
+const SHEET: &str = "TaskSheet";
+const SHEET_ONLY: &str = "TaskSheet && !Input";
 
 pub(super) fn bindings() -> Vec<KeyBinding> {
     vec![
@@ -94,6 +99,14 @@ pub(super) fn bindings() -> Vec<KeyBinding> {
         KeyBinding::new("cmd-f", SearchTasks, Some(LIST_ONLY)),
         KeyBinding::new("w", ToggleWeek, Some(LIST_ONLY)),
         KeyBinding::new("escape", Cancel, Some(CONTEXT)),
+        KeyBinding::new("d", ToggleDone, Some(SHEET_ONLY)),
+        KeyBinding::new("s", Snooze, Some(SHEET_ONLY)),
+        KeyBinding::new("backspace", Remove, Some(SHEET_ONLY)),
+        KeyBinding::new("delete", Remove, Some(SHEET_ONLY)),
+        KeyBinding::new("enter", EditTitle, Some(SHEET_ONLY)),
+        KeyBinding::new("tab", NextField, Some(SHEET_ONLY)),
+        KeyBinding::new("shift-tab", PrevField, Some(SHEET_ONLY)),
+        KeyBinding::new("escape", Cancel, Some(SHEET_ONLY)),
     ]
 }
 
@@ -459,7 +472,7 @@ impl Tasks {
 
     // What the shown Undo does, for ⌘Z.
     pub fn undo_last(&mut self, cx: &mut Context<Self>) {
-        if self.note.can_undo() && !self.sheet_alone() {
+        if self.note.can_undo() {
             self.close_note(true, cx);
         }
     }
@@ -498,6 +511,17 @@ impl Tasks {
             self.run(deed, cx);
         }
         cx.notify();
+    }
+
+    // What hears the keys: the open sheet, else the list.
+    pub fn takes_keys(&self, cx: &App) -> FocusHandle {
+        self.sheet.as_ref().map_or(&self.focus, |s| &s.read(cx).focus).clone()
+    }
+
+    fn in_sheet(&self, window: &Window, cx: &App) -> bool {
+        self.sheet
+            .as_ref()
+            .is_some_and(|s| s.read(cx).focus.contains_focused(window, cx))
     }
 
     pub fn open(&mut self, row: &Row, window: &mut Window, cx: &mut Context<Self>) {
@@ -662,8 +686,8 @@ impl Tasks {
         }
     }
 
-    fn done_key(&mut self, _: &ToggleDone, _: &mut Window, cx: &mut Context<Self>) {
-        if self.picked.is_some() {
+    fn done_key(&mut self, _: &ToggleDone, window: &mut Window, cx: &mut Context<Self>) {
+        if self.picked.is_some() && !self.in_sheet(window, cx) {
             self.bulk(Bulk::Done, cx);
             return;
         }
@@ -685,8 +709,8 @@ impl Tasks {
         }
     }
 
-    fn snooze_key(&mut self, _: &Snooze, _: &mut Window, cx: &mut Context<Self>) {
-        if self.picked.is_some() {
+    fn snooze_key(&mut self, _: &Snooze, window: &mut Window, cx: &mut Context<Self>) {
+        if self.picked.is_some() && !self.in_sheet(window, cx) {
             self.bulk(Bulk::Snooze, cx);
             return;
         }
@@ -703,8 +727,8 @@ impl Tasks {
         self.run(actions::snooze(&r, now_ms()), cx);
     }
 
-    fn remove_key(&mut self, _: &Remove, _: &mut Window, cx: &mut Context<Self>) {
-        if self.picked.is_some() {
+    fn remove_key(&mut self, _: &Remove, window: &mut Window, cx: &mut Context<Self>) {
+        if self.picked.is_some() && !self.in_sheet(window, cx) {
             self.bulk(Bulk::Delete, cx);
             return;
         }
@@ -811,9 +835,9 @@ impl Tasks {
         self.show_week(self.searching || !self.board, window, cx);
     }
 
-    // Escape steps back: the add field, the sheet, the selection, the search, then the picked day.
+    // Escape steps back: the sheet that has the keys, the add field, the sheet, the selection, the search, then the picked day.
     pub fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.adding {
+        if self.adding && !self.in_sheet(window, cx) {
             self.add.escape(window, cx);
             self.adding = false;
         } else if let Some(s) = self.sheet.take() {
