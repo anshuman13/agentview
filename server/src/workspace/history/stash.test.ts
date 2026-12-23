@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import type { GitRefs } from '../../../../shared/protocol.js';
@@ -82,6 +82,58 @@ describe('stashes and the deny guard', () => {
     expect(status()).toBe('M b.txt');
     expect(r.sh(['stash', 'show', '--name-only', 'stash@{0}'])).toBe('a.txt');
     expect(r.sh(['stash', 'list']).split('\n')).toHaveLength(3);
+  });
+
+  // Three entries, `ours` in the middle, as when an agent in a worktree stashes after a pull.
+  function kept() {
+    const r = stashed();
+    const [ours, oldest] = r.sh(['stash', 'list', '--format=%H']).split('\n');
+    write(r.dir, 'a.txt', 'third\n');
+    r.sh(['stash', 'push', '-q', '-m', 'third']);
+    const newest = r.sh(['rev-parse', 'stash@{0}']);
+    return { ...r, ours, oldest, newest, list: () => r.sh(['stash', 'list', '--format=%H']).split('\n') };
+  }
+
+  it('drops the entry with a hash while a newer one lies on top', async () => {
+    const r = kept();
+    await post(r.dir, 'stash-drop', { hash: r.ours });
+    expect(r.list()).toEqual([r.newest, r.oldest]);
+    // git reads the list as its own.
+    expect(r.sh(['stash', 'list', '--format=%gs'])).toBe('On main: third\nOn main: first');
+    expect(r.sh(['reflog', 'show', '--format=%H', 'refs/stash']).split('\n')).toEqual([r.newest, r.oldest]);
+    r.sh(['stash', 'pop', '-q']);
+    expect(readFileSync(path.join(r.dir, 'a.txt'), 'utf8')).toBe('third\n');
+    await post(r.dir, 'stash-drop', { hash: r.oldest });
+    expect(r.sh(['stash', 'list'])).toBe('');
+  });
+
+  it('drops the top entry by its hash, and the next one takes its place', async () => {
+    const r = kept();
+    r.sh(['pack-refs', '--all']);
+    await post(r.dir, 'stash-drop', { hash: r.newest });
+    expect(r.list()).toEqual([r.ours, r.oldest]);
+    expect(r.sh(['rev-parse', 'refs/stash'])).toBe(r.ours);
+  });
+
+  it('refuses a hash that is gone, and drops nothing', async () => {
+    const r = kept();
+    r.sh(['stash', 'drop', '-q', 'stash@{1}']);
+    await expect(post(r.dir, 'stash-drop', { hash: r.ours })).rejects.toThrow('no longer in the stash');
+    expect(r.list()).toEqual([r.newest, r.oldest]);
+    r.sh(['stash', 'clear']);
+    await expect(post(r.dir, 'stash-drop', { hash: r.ours })).rejects.toThrow('no longer in the stash');
+  });
+
+  it('drops nothing by hash while another git holds the stash, or against a deny rule', async () => {
+    const r = kept();
+    write(r.dir, '.git/refs/stash.lock', '');
+    await expect(post(r.dir, 'stash-drop', { hash: r.ours })).rejects.toThrow('Another git command');
+    expect(existsSync(path.join(r.dir, '.git/refs/stash.lock'))).toBe(true);
+    rmSync(path.join(r.dir, '.git/refs/stash.lock'));
+    mkdirSync(path.join(r.dir, '.claude'));
+    write(r.dir, '.claude/settings.json', JSON.stringify({ permissions: { deny: ['Bash(git stash drop*)'] } }));
+    await expect(post(r.dir, 'stash-drop', { hash: r.ours })).rejects.toThrow('Blocked by the deny rules');
+    expect(r.list()).toEqual([r.newest, r.ours, r.oldest]);
   });
 
   it('refuses a denied command and leaves the repo unchanged', async () => {

@@ -144,6 +144,16 @@ pub struct Compared {
     pub from: Option<String>,
 }
 
+// The user's own changes that git set aside for a pull and could not put back without conflicts.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Clash {
+    // What git said.
+    #[serde(rename = "clash")]
+    pub said: String,
+    // The hash of the stash entry that still has them, when the files have them too.
+    pub kept: Option<String>,
+}
+
 impl Api {
     fn git_get<T: for<'de> Deserialize<'de>>(&self, chat: &str, route: &str, query: &[(&str, &str)]) -> NetResult<T> {
         let mut q = vec![("chat", chat)];
@@ -157,11 +167,9 @@ impl Api {
         self.git_post_value(chat, route, body).map(|_| ())
     }
 
-    // A pull, or the end of a merge. What git said when it could not put the user's own changes back and kept them in the
-    // stash.
-    pub fn git_post_back(&self, chat: &str, route: &str, body: Value) -> NetResult<Option<String>> {
-        let v = self.git_post_value(chat, route, body)?;
-        Ok(v["clash"].as_str().map(str::to_owned))
+    // A pull, or the end of a merge.
+    pub fn git_post_back(&self, chat: &str, route: &str, body: Value) -> NetResult<Option<Clash>> {
+        Ok(serde_json::from_value(self.git_post_value(chat, route, body)?).ok())
     }
 
     fn git_post_value(&self, chat: &str, route: &str, body: Value) -> NetResult<Value> {
@@ -180,6 +188,11 @@ impl Api {
 
     pub fn git_status(&self, chat: &str) -> NetResult<GitStatus> {
         self.git_get(chat, "status", &[])
+    }
+
+    // Drops the stash entry with this hash, and never another one.
+    pub fn drop_stash(&self, chat: &str, hash: &str) -> NetResult<()> {
+        self.git_post(chat, "stash-drop", json!({ "hash": hash }))
     }
 
     // The file at a commit, or at `INDEX` for its staged text.

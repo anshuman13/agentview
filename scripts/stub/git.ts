@@ -7,7 +7,7 @@
 //   unfetched  the same, but the last fetch did not see those 3
 //   conflict   fix-login, 2 commits to push and 1 to pull that changed the same two files, so the pull stops
 //   blocked    3 commits to pull, and the change in src/login.ts is in the way until the pull sets it aside
-//   blocked-clash     the same, but the change does not fit the new text and stays in the stash
+//   blocked-clash     the same, but the change does not fit the new text and stays in the stash until it is removed
 //   blocked-new       the same, but the file in the way is not in git
 //   blocked-conflict  a change to package.json is in the way, and the pull then stops as in `conflict`
 // Each starts with the first changed files again. `slow-stage` lets the next stage take one step of /stub/pace, and
@@ -57,6 +57,8 @@ interface Repo {
   made: Commit[];
   changed: Change[];
   lastFetch: number;
+  // The stash entry a clash left.
+  kept?: string;
   // A merge that stopped, with the texts from before it.
   stopped?: { clashes: Record<string, Clash>; before: Record<string, string> };
 }
@@ -419,6 +421,7 @@ interface Sent {
   side?: string;
   force?: boolean;
   autostash?: boolean;
+  hash?: string;
 }
 
 // A new file is untracked until it is staged.
@@ -576,8 +579,7 @@ function finishMerge() {
   endMerge();
 }
 
-const CLASHED = `Created autostash: 15b8061
-Applying autostash resulted in conflicts.
+const CLASHED = `Applying autostash resulted in conflicts.
 Your changes are safe in the stash.
 You can run "git stash pop" or "git stash drop" at any time.`;
 // The pull is refused, or sets the change that is in the way aside. True when that change does not fit afterwards.
@@ -602,7 +604,13 @@ function clashLogin() {
   const marked = `<<<<<<< Updated upstream\nconst ttl = 1800;\n=======\n${mine}\n>>>>>>> Stashed changes`;
   setText(LOGIN, (textOf(LOGIN) ?? '').replace(mine, marked));
   repo.changed = allChanged().map((f) => (f.path === LOGIN ? { ...f, staged: false, conflict: true } : f));
-  return { clash: CLASHED };
+  repo.kept = full('15b8061');
+  return { clash: CLASHED, kept: repo.kept };
+}
+
+function dropStash({ hash }: Sent) {
+  if (!hash || hash !== repo.kept) throw new Error('That copy is no longer in the stash');
+  repo.kept = undefined;
 }
 
 function pull(merge: boolean, autostash?: boolean) {
@@ -665,6 +673,7 @@ const ACTIONS: Record<string, (sent: Sent) => unknown> = {
   'pull-merge': ({ autostash }) => slow(() => pull(true, autostash)),
   push: () => slow(push),
   'resolve-file': resolveFile,
+  'stash-drop': dropStash,
   'merge-abort': abortMerge,
   'merge-continue': finishMerge,
 };

@@ -94,7 +94,7 @@ describe('pull with uncommitted changes in the way', () => {
     return { ...me, read, theirs: head(other.sh) };
   }
   const KEEP = { autostash: true };
-  type Answer = { ok: true; clash?: string };
+  type Answer = { ok: true; clash?: string; kept?: string };
 
   it('puts them back, and a changed file that was staged is no longer staged', async () => {
     const { dir, sh, read, theirs } = behind();
@@ -118,8 +118,9 @@ describe('pull with uncommitted changes in the way', () => {
   it('says when they clash and are still in the stash', async () => {
     const { dir, sh, theirs } = behind();
     write(dir, 'a.txt', lines(0, 'mine'));
-    const { clash } = await post<Answer>(dir, 'pull', KEEP);
+    const { clash, kept } = await post<Answer>(dir, 'pull', KEEP);
     expect(clash).toContain('safe in the stash');
+    expect(kept).toBe(sh(['rev-parse', 'stash@{0}']));
     expect(head(sh)).toBe(theirs);
     expect(sh(['diff', '--name-only', '--diff-filter=U'])).toBe('a.txt');
     expect(sh(['show', 'stash@{0}:a.txt'])).toBe(lines(0, 'mine').trim());
@@ -155,7 +156,9 @@ describe('pull with uncommitted changes in the way', () => {
     await expect(post(dir, 'pull-merge', KEEP)).rejects.toThrow('stopped on conflicts');
     write(dir, 'a.txt', lines(0, 'both'));
     sh(['add', 'a.txt']);
-    expect((await post<Answer>(dir, 'merge-continue', {})).clash).toContain('safe in the stash');
+    const { clash, kept } = await post<Answer>(dir, 'merge-continue', {});
+    expect(clash).toContain('safe in the stash');
+    expect(kept).toBe(sh(['rev-parse', 'stash@{0}']));
     expect(sh(['show', 'stash@{0}:b.txt'])).toBe('mine');
   });
 

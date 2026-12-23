@@ -1,5 +1,5 @@
 // Source Control's text rules.
-use crate::net::{GitFile, GraphPage};
+use crate::net::{Clash, GitFile, GraphPage};
 
 // The untracked count past which a crowded folder is offered for .gitignore.
 pub const CROWD_MIN: usize = 500;
@@ -200,6 +200,7 @@ pub fn refused(what: &str, e: &str) -> Refusal {
         "amend" => "Not amended".to_owned(),
         "continue" => "Not finished".to_owned(),
         "abort" => "Not aborted".to_owned(),
+        "remove" => "Not removed".to_owned(),
         _ => {
             let (first, rest) = what.split_at(1);
             format!("{}{rest} failed", first.to_uppercase())
@@ -245,8 +246,14 @@ fn in_the_way(e: &str) -> Option<Refusal> {
     })
 }
 
-// The write went through, but git could not put the user's own changes back.
-pub fn clashed(what: &str, e: &str) -> Refusal {
+// The stash entry the user wants removed was dropped by someone else.
+pub fn is_gone(e: &str) -> bool {
+    e.contains("no longer in the stash")
+}
+
+// The write went through, but git could not put the user's own changes back. Where they are in the stash only, git's text
+// says how to get them out.
+pub fn clashed(what: &str, clash: &Clash) -> Refusal {
     let did = match what {
         "continue" => "Merged",
         "abort" => "Merge aborted",
@@ -254,7 +261,7 @@ pub fn clashed(what: &str, e: &str) -> Refusal {
     };
     Refusal {
         line: format!("{did}, but your changes clash with it. They are safe in the stash."),
-        raw: Some(e.trim().to_owned()).filter(|e| !e.is_empty()),
+        raw: Some(clash.said.trim().to_owned()).filter(|e| clash.kept.is_none() && !e.is_empty()),
         next: None,
     }
 }
@@ -314,6 +321,8 @@ pub enum Done {
     // With the operation's name.
     Continued(&'static str),
     Aborted(&'static str),
+    // The copy a clash had left in the stash.
+    Removed,
 }
 
 // What the line says, and whether Push is the step after it.
@@ -329,6 +338,7 @@ pub fn done_text(done: Done, unpushed: i64) -> (String, bool) {
         Done::Continued("Merge") if unpushed > 0 => ("Merged, not pushed".into(), true),
         Done::Continued(name) => (format!("{name} continued"), false),
         Done::Aborted(name) => (format!("{name} aborted"), false),
+        Done::Removed => ("The kept copy is removed.".into(), unpushed > 0),
         Done::Pushed(0) => ("Pushed".into(), false),
         Done::Pushed(n) => (format!("Pushed {}", commits(n)), false),
     }
@@ -504,6 +514,16 @@ mod tests {
         );
         assert_eq!(r.line, "Not pulled. Your changes and new files are in the way.");
         assert_eq!(r.next, Some(Next::PullKeeping));
+    }
+
+    #[test]
+    fn a_clash_shows_gits_way_out_only_without_the_pages_own() {
+        let clash = |kept: Option<&str>| Clash {
+            said: "You can run \"git stash pop\" at any time.\n".into(),
+            kept: kept.map(str::to_owned),
+        };
+        assert_eq!(clashed("pull", &clash(Some("a1"))).raw, None);
+        assert!(clashed("pull", &clash(None)).raw.is_some());
     }
 
     #[test]

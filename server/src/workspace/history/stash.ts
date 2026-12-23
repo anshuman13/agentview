@@ -1,6 +1,8 @@
+import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { git } from '../git.js';
 import { type Body, exists, newRefName, text } from './actionArgs.js';
-import { guardedGit } from './guard.js';
+import { guardedGit, refuseDenied } from './guard.js';
 import { LITERAL } from './gitExec.js';
 
 const STASH = /^stash@\{\d+\}$/;
@@ -57,11 +59,57 @@ async function stashFile(cwd: string, body: Body) {
   return guardedGit(cwd, ['checkout', from, '--', file], undefined, LITERAL);
 }
 
+const GONE = 'That copy is no longer in the stash';
+const BUSY = 'Another git command is using the stash. Try again';
+
+// Drops the entry with this hash, wherever it stands by now. `git stash drop` only takes a number, and worktrees share the
+// stash, so another git could move the entries between reading the number and dropping it. This holds git's own lock on
+// the stash from the check until the entry is out: every push and drop needs that lock.
+async function dropHash(cwd: string, hash: string) {
+  if (!/^[0-9a-f]{40,64}$/.test(hash)) throw new Error('hash must be a full commit hash');
+  await refuseDenied(cwd, ['stash', 'drop', hash]);
+  const list = (await git(cwd, ['stash', 'list', '--format=%H'])).split('\n').filter(Boolean);
+  if (!list.includes(hash)) throw new Error(GONE);
+  // The last one takes the ref with it, which git only does while the ref still has this hash.
+  if (list.length === 1) return guardedGit(cwd, ['update-ref', '-d', 'refs/stash', hash]);
+  const paths = await git(cwd, ['rev-parse', '--git-path', 'refs/stash', '--git-path', 'logs/refs/stash']);
+  const [ref, log] = paths.split('\n').map((p) => path.resolve(cwd, p));
+  const lock = `${ref}.lock`;
+  try {
+    writeFileSync(lock, '', { flag: 'wx' });
+  } catch {
+    throw new Error(BUSY);
+  }
+  try {
+    takeOut(hash, log, lock);
+    renameSync(lock, ref);
+  } catch (err) {
+    rmSync(lock, { force: true });
+    throw err;
+  }
+}
+
+// Writes the stash's log without the entry, as `git reflog delete --rewrite` does, and the new top entry into `lock`. A
+// line is `<hash before> <hash> <who and when>\t<message>`, oldest first. latin1 keeps every byte as it is.
+function takeOut(hash: string, log: string, lock: string) {
+  const lines = readFileSync(log, 'latin1').split('\n').filter(Boolean);
+  const at = lines.map((l) => l.split(' ')[1]).lastIndexOf(hash);
+  if (at < 0) throw new Error(GONE);
+  if (lines.length === 1) throw new Error(BUSY);
+  const [before] = lines[at].split(' ');
+  if (at + 1 < lines.length) lines[at + 1] = before + lines[at + 1].slice(before.length);
+  lines.splice(at, 1);
+  writeFileSync(lock, `${lines[lines.length - 1].split(' ')[1]}\n`);
+  writeFileSync(`${log}.lock`, `${lines.join('\n')}\n`, { encoding: 'latin1', flag: 'wx' });
+  renameSync(`${log}.lock`, log);
+}
+
 export const STASH_ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   'stash-push': stashPush,
   'stash-apply': (cwd, body) => stashRestore(cwd, body, 'apply'),
   'stash-pop': (cwd, body) => stashRestore(cwd, body, 'pop'),
-  'stash-drop': (cwd, body) => guardedGit(cwd, ['stash', 'drop', stashRef(body)]),
+  'stash-drop': (cwd, body) =>
+    body.hash ? dropHash(cwd, text(body, 'hash')) : guardedGit(cwd, ['stash', 'drop', stashRef(body)]),
   'stash-file': stashFile,
   'stash-rename': stashRename,
   'stash-branch': async (cwd, body) => {

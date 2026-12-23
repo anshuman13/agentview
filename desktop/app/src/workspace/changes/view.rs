@@ -462,9 +462,33 @@ impl Changes {
         )
     }
 
+    // The copy of the user's changes that a clash left in the stash, once the files are solved.
+    fn kept_line(&self, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
+        self.left_over()?;
+        let remove = kit::button("scm-remove-kept", "Remove the kept copy", c)
+            .tip("Remove the copy of your changes from the stash (X)")
+            .on_click(cx.listener(|ch, _, _, cx| ch.ask_remove_kept(cx)));
+        Some(
+            div()
+                .flex()
+                .flex_none()
+                .flex_col()
+                .gap(tokens::SPACE_4)
+                .px(tokens::SPACE_12)
+                .py(tokens::SPACE_6)
+                .text_size(tokens::TEXT_SMALL)
+                .text_color(c.fg)
+                .child("The stash still has a copy of your changes from before the pull.")
+                .child(div().flex().child(remove)),
+        )
+    }
+
     fn question(&self, cx: &mut Context<Self>) -> Option<Dialog> {
         let ask = self.ask.as_ref()?;
-        let discards = matches!(ask.run, AskRun::Discard(_) | AskRun::Take(..) | AskRun::Abort);
+        let discards = matches!(
+            ask.run,
+            AskRun::Discard(_) | AskRun::Take(..) | AskRun::Abort | AskRun::RemoveKept(_)
+        );
         let dialog = kit::dialog(
             "scm-ask",
             ask.title.clone(),
@@ -848,6 +872,7 @@ impl Render for Changes {
             .on_action(cx.listener(|ch, _: &super::TakeTheirs, _, cx| ch.take_picked("theirs", cx)))
             .on_action(cx.listener(Self::abort_or_amend))
             .on_action(cx.listener(Self::escape))
+            .on_action(cx.listener(|ch, _: &super::RemoveKept, _, cx| ch.ask_remove_kept(cx)))
             .on_action(cx.listener(|ch, _: &super::FinishStopped, _, cx| ch.end("continue", cx)))
             .on_action(cx.listener(|ch, _: &Escape, window, cx| ch.cancel_amend(window, cx)))
             .on_action(cx.listener(|_, _: &NextChange, _, cx| cx.emit(StepDiff(true))))
@@ -892,6 +917,7 @@ impl Render for Changes {
                     }),
             )
             // Under the files, so a note does not move the buttons the pointer is on.
+            .children(self.kept_line(&c, cx))
             .children(self.note(&c, cx))
     }
 }

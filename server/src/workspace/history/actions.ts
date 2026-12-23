@@ -108,13 +108,19 @@ async function merging(cwd: string, run: Promise<unknown>, what: string) {
 }
 
 // Runs a command that puts the changes set aside by an autostash back at its end. When they clash git still succeeds and
-// keeps them in the stash, so `clash` then holds what it said.
+// keeps them in the stash, so `clash` then holds what it said. `kept` is that entry's hash once the changes are in the
+// files too, both texts in each, so that the entry can go when they are solved.
 async function puttingBack(cwd: string, args: string[], env?: Record<string, string>) {
-  const newest = async () => (await git(cwd, ['stash', 'list', '-1', '--format=%H %gs'])).trim();
-  const before = await newest();
+  const list = async () => (await git(cwd, ['stash', 'list', '--format=%H %P %gs'])).trim().split('\n');
+  const [before, head] = [await list(), (await git(cwd, ['rev-parse', 'HEAD'], [0, 128])).trim()];
   const { stderr } = await guardedRun(cwd, args, undefined, env);
-  const after = await newest();
-  return after !== before && after.endsWith(' autostash') ? { clash: stderr.trim() } : {};
+  // Worktrees share the stash, so another entry may have come meanwhile. Ours was made on the commit from before.
+  const made = (await list()).filter(
+    (l) => !before.includes(l) && l.split(' ')[1] === head && l.endsWith(' autostash'),
+  );
+  if (!made.length) return {};
+  const torn = (await git(cwd, ['ls-files', '-u'])).trim();
+  return { clash: stderr.trim(), ...(torn && made.length === 1 && { kept: made[0].split(' ')[0] }) };
 }
 
 // `autostash` sets uncommitted changes aside for the pull, in one command.

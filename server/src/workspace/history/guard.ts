@@ -43,6 +43,12 @@ export function denied(repo: string, args: string[], home?: string) {
   return denyPatterns(repo, home).find((p) => matches(p, command));
 }
 
+export async function refuseDenied(cwd: string, args: string[], home?: string) {
+  const root = (await git(cwd, ['rev-parse', '--show-toplevel'])).trim();
+  const hit = denied(root, args, home);
+  if (hit) throw new Error(`Blocked by the deny rules: ${hit}`);
+}
+
 export async function guardedRun(
   cwd: string,
   args: string[],
@@ -50,9 +56,7 @@ export async function guardedRun(
   env?: Record<string, string>,
   input?: string,
 ) {
-  const root = (await git(cwd, ['rev-parse', '--show-toplevel'])).trim();
-  const hit = denied(root, args, home);
-  if (hit) throw new Error(`Blocked by the deny rules: ${hit}`);
+  await refuseDenied(cwd, args, home);
   return writeGit(cwd, args, env, input);
 }
 

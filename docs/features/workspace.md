@@ -51,7 +51,9 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
 - **A pull your own changes block** says so with the files' names and has Pull & keep my changes beside it, and `u` again does
   the same: git sets the changes aside, pulls and puts them back in one command. A changed file that was staged is then no
   longer staged; a new one still is. When the changes clash with the pull the line says that they are safe in the stash, and
-  the file has both texts. When the merge stops on conflicts they come back once it is finished or aborted. A file in the way
+  the file has both texts. Once no file is in conflict, Remove the kept copy (`x`) stands under the files and asks first. It
+  drops the entry this pull made, found by its hash, and says so when that is gone. The app forgets which entry it was when it
+  quits; then it is dropped in a terminal. When the merge stops on conflicts they come back once it is finished or aborted. A file in the way
   that is not in git has to be moved or deleted
 - **History** (`history.rs`): `h`, a click on the branch or View History puts the graph in the main area, 200 commits a page,
   each with its author and day. A page under 720 px shows two branches or tags of a commit and keeps the rest, and the hash,

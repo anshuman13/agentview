@@ -20,8 +20,8 @@ pub use api::{
 };
 pub use files::{FileText, Saved, SearchHit, SearchQuery, SearchReply, SketchFile, TreeEntry};
 pub use git::{
-    BlameCommit, BlameHunk, Compared, ComparedCommit, DiffFile, GitBlame, GitFile, GitRevFile, GitStatus, GraphCommit,
-    GraphPage,
+    BlameCommit, BlameHunk, Clash, Compared, ComparedCommit, DiffFile, GitBlame, GitFile, GitRevFile, GitStatus,
+    GraphCommit, GraphPage,
 };
 pub use language::{
     TsCompletion, TsDetails, TsDiagnostic, TsEdit, TsInfo, TsReply, TsSignature, TsSpan, TsSymbol, has_language,

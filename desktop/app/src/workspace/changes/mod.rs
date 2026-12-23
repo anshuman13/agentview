@@ -6,7 +6,7 @@
 // the message written, Delete discards the file after a question, p pushes, u pulls and h shows the history.
 // While git has stopped on conflicts a line with Abort (a) stands over the files in place of the commit box, and a file in
 // conflict opens at its first marker. In a merge m keeps my side of it and t takes theirs. With none left ⌘Enter finishes.
-// Otherwise a amends the last commit, and Escape gives that up.
+// Otherwise a amends the last commit, and Escape gives that up. x removes the copy a pull left in the stash.
 mod amend;
 mod commit;
 pub mod history;
@@ -23,7 +23,7 @@ use serde_json::json;
 use super::editor::{NextChange, PreviousChange};
 use super::files::{OpenFile, fetch};
 use crate::hub::reveal::Reveal;
-use crate::net::{Api, GitFile, GitStatus, NetResult};
+use crate::net::{Api, Clash, GitFile, GitStatus, NetResult};
 use amend::{Amending, LastCommit};
 use rules::{Done, Next, Refusal, Stopped};
 
@@ -47,6 +47,7 @@ actions!(
         AbortOrAmend,
         CancelAmend,
         FinishStopped,
+        RemoveKept,
         ViewHistory
     ]
 );
@@ -73,6 +74,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("m", KeepMine, Some(LIST_ONLY)),
         KeyBinding::new("t", TakeTheirs, Some(LIST_ONLY)),
         KeyBinding::new("a", AbortOrAmend, Some(LIST_ONLY)),
+        KeyBinding::new("x", RemoveKept, Some(LIST_ONLY)),
         KeyBinding::new("escape", CancelAmend, Some(LIST_ONLY)),
         KeyBinding::new("cmd-enter", FinishStopped, Some(LIST_ONLY)),
         KeyBinding::new("delete", DiscardFile, Some(LIST_ONLY)),
@@ -84,7 +86,12 @@ pub fn init(cx: &mut App) {
     ]);
 }
 
-const CLASH: &str = "clash";
+// What a write that went through left for the user.
+enum After {
+    // A step after it was refused, with the server's text.
+    Refused(&'static str, String),
+    Clash(Clash),
+}
 
 // Asks to show a changed file as a diff. With `stay` the list keeps the keys.
 pub struct OpenDiff {
@@ -106,6 +113,8 @@ enum AskRun {
     // Stages files with a conflict still in their text.
     StageMarked(Vec<String>),
     Abort,
+    // Drops the stash entry with this hash.
+    RemoveKept(String),
 }
 
 #[derive(Clone)]
@@ -161,6 +170,8 @@ pub struct Changes {
     just_stopped: bool,
     // What the next write asks when it is refused for the user's sake.
     or_ask: Option<Ask>,
+    // By chat, the stash entries that its pulls left after a clash, the newest last.
+    kept: HashMap<String, Vec<String>>,
     // The running write: stage, commit, fetch, pull, push...
     busy: Option<&'static str>,
     // The commit whose message is in the box to be changed.
@@ -225,6 +236,7 @@ impl Changes {
             stopped: None,
             just_stopped: false,
             or_ask: None,
+            kept: HashMap::new(),
             busy: None,
             amend: None,
             last: LastCommit::default(),
@@ -316,13 +328,12 @@ impl Changes {
     }
 
     // Runs a git write, then reads the status again. `done` is what the page says once it went through. A refusal shows its
-    // text, and so does a step after the write itself that was refused (`Ok(Some((step, text)))`). As the
-    // step CLASH the text is git's, about changes it kept in the stash.
+    // text, and so does what is left after a write that went through.
     fn write(
         &mut self,
         what: &'static str,
         done: Option<Done>,
-        work: impl FnOnce(&Api, &str) -> NetResult<Option<(&'static str, String)>> + Send + 'static,
+        work: impl FnOnce(&Api, &str) -> NetResult<Option<After>> + Send + 'static,
         cx: &mut Context<Self>,
     ) {
         let or_ask = self.or_ask.take();
@@ -330,6 +341,7 @@ impl Changes {
             return;
         }
         let (api, chat) = (self.api.clone(), self.chat.clone());
+        let asked = chat.clone();
         self.busy = Some(what);
         self.error = None;
         self.done = None;
@@ -340,6 +352,11 @@ impl Changes {
             move || work(&api, &chat).map_err(|e| e.to_string()),
             move |c, r, cx| {
                 c.busy = None;
+                // The one asked about is the last, as no other write ran meanwhile.
+                let gone = r.as_ref().map_or_else(|e| rules::is_gone(e), |_| true);
+                if what == "remove" && gone {
+                    c.kept.entry(asked.clone()).or_default().pop();
+                }
                 let error = match r {
                     Ok(after) => {
                         if what == "commit" {
@@ -351,13 +368,22 @@ impl Changes {
                         if what == "continue" || what == "abort" {
                             c.stopped = None;
                         }
-                        c.just_stopped = after
-                            .as_ref()
-                            .is_some_and(|(step, e)| *step == CLASH || rules::hit_conflicts(e));
-                        after.map(|(step, e)| match step {
-                            CLASH => rules::clashed(what, &e),
-                            _ => rules::unsent(step, &e),
-                        })
+                        c.just_stopped = match &after {
+                            Some(After::Clash(_)) => true,
+                            Some(After::Refused(_, e)) => rules::hit_conflicts(e),
+                            None => false,
+                        };
+                        match after {
+                            Some(After::Clash(clash)) => {
+                                let note = rules::clashed(what, &clash);
+                                if let Some(hash) = clash.kept {
+                                    c.kept.entry(asked).or_default().push(hash);
+                                }
+                                Some(note)
+                            }
+                            Some(After::Refused(step, e)) => Some(rules::unsent(step, &e)),
+                            None => None,
+                        }
                     }
                     Err(e) if or_ask.is_some() && rules::needs_yes(&e) => {
                         c.ask = or_ask;
@@ -543,9 +569,30 @@ impl Changes {
         self.write(
             how,
             Some(done(s.name)),
-            move |api, chat| Ok(api.git_post_back(chat, &route, json!({}))?.map(|e| (CLASH, e))),
+            move |api, chat| Ok(api.git_post_back(chat, &route, json!({}))?.map(After::Clash)),
             cx,
         );
+    }
+
+    // The stash entry that a clash left, once no file is in conflict any more.
+    fn left_over(&self) -> Option<&String> {
+        // Before the status is read, no conflict is known.
+        let read = self.status.is_some() && !self.just_stopped;
+        let solved = read && self.stopped.is_none() && self.conflicts().next().is_none();
+        self.kept.get(&self.chat)?.last().filter(|_| solved)
+    }
+
+    fn ask_remove_kept(&mut self, cx: &mut Context<Self>) {
+        let Some(hash) = self.left_over().filter(|_| self.busy.is_none()).cloned() else {
+            return;
+        };
+        self.ask = Some(Ask {
+            title: "Remove the kept copy?".to_owned(),
+            text: "It has your changes as they were before the pull. This cannot be undone.",
+            action: "Remove Copy",
+            run: AskRun::RemoveKept(hash),
+        });
+        cx.notify();
     }
 
     // The commits Push would send.
@@ -572,7 +619,7 @@ impl Changes {
         self.write(
             "pull",
             Some(done),
-            move |api, chat| Ok(api.git_post_back(chat, route, body)?.map(|e| (CLASH, e))),
+            move |api, chat| Ok(api.git_post_back(chat, route, body)?.map(After::Clash)),
             cx,
         );
     }
@@ -631,6 +678,12 @@ impl Changes {
             AskRun::Take(path, side) => self.take(path, side, true, cx),
             AskRun::StageMarked(paths) => self.post("stage", paths, cx),
             AskRun::Abort => self.end("abort", cx),
+            AskRun::RemoveKept(hash) => self.write(
+                "remove",
+                Some(Done::Removed),
+                move |api, chat| api.drop_stash(chat, &hash).map(|()| None),
+                cx,
+            ),
         }
     }
 
@@ -767,7 +820,7 @@ impl Changes {
                 api.commit(chat, &text, amend.is_some())?;
                 let step = |name: &'static str, route: &str| {
                     let sent = api.git_post(chat, route, json!({}));
-                    sent.err().map(|e| (name, e.to_string()))
+                    sent.err().map(|e| After::Refused(name, e.to_string()))
                 };
                 // The commit itself is not on the remote yet.
                 let pulls = publish == Some(true) && upstream;
@@ -920,6 +973,7 @@ impl Changes {
             "message": self.text(cx),
             "queued": self.queued.is_some(),
             "stopped": self.halted().map(|s| rules::stopped_text(s, self.conflicts().count())),
+            "kept": self.left_over(),
             "ask": self.ask.as_ref().map(|a| &a.title),
             "unpushed": self.unpushed(),
             "lastFetch": self.last_fetch,
