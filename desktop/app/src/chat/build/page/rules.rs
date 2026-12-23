@@ -52,14 +52,14 @@ pub fn runs(state: BuildState) -> bool {
     matches!(state, BuildState::Running | BuildState::Pausing)
 }
 
-// Whether the plan is on show: the one you chose, else one that waits for Build all while no build goes on.
+// Whether the plan is on show: the one you chose, else one that waits for Build all, unless the build needs you.
 pub fn plan_first(pick: Option<&Pick>, plan: Option<&BuildPlan>, view: Option<&BuildView>) -> bool {
     let Some(plan) = plan else { return false };
     let Some(view) = view else { return true };
     match pick {
         Some(Pick::Plan) => true,
         Some(Pick::Build(_)) => false,
-        None => !plan.started && over(view.sum.state) && !view.sum.needs_you,
+        None => !plan.started && !view.sum.needs_you,
     }
 }
 
@@ -199,11 +199,11 @@ mod tests {
     }
 
     #[test]
-    fn a_new_plan_shows_once_no_build_goes_on() {
+    fn a_plan_that_waits_shows_before_a_build() {
         let plan = BuildPlan::default();
         let first = |pick: Option<&Pick>, state| plan_first(pick, Some(&plan), Some(&view(state)));
         assert!(plan_first(None, Some(&plan), None));
-        assert!(!first(None, BuildState::Running));
+        assert!(first(None, BuildState::Running));
         assert!(first(None, BuildState::Done));
         assert!(first(Some(&Pick::Plan), BuildState::Running));
         assert!(!first(Some(&Pick::Build("r1".into())), BuildState::Done));
@@ -213,6 +213,47 @@ mod tests {
             ..plan.clone()
         };
         assert!(!plan_first(None, Some(&started), Some(&view(BuildState::Done))));
+    }
+
+    // The phone reads the same list.
+    #[test]
+    fn the_plan_or_the_build_is_first_as_on_the_phone() {
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Built {
+            state: BuildState,
+            needs_you: bool,
+        }
+        #[derive(serde::Deserialize)]
+        struct Case {
+            name: String,
+            plan: Option<String>,
+            build: Option<Built>,
+            pick: Option<String>,
+            expected: String,
+        }
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/build-first.json");
+        let cases: Vec<Case> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for c in cases {
+            let plan = c.plan.map(|p| BuildPlan {
+                started: p == "started",
+                ..Default::default()
+            });
+            let built = c.build.map(|b| {
+                let mut v = view(b.state);
+                v.sum.needs_you = b.needs_you;
+                v
+            });
+            let pick = c.pick.map(|p| {
+                if p == "plan" {
+                    Pick::Plan
+                } else {
+                    Pick::Build("r1".into())
+                }
+            });
+            let first = plan_first(pick.as_ref(), plan.as_ref(), built.as_ref());
+            assert_eq!(if first { "plan" } else { "build" }, c.expected, "{}", c.name);
+        }
     }
 
     #[test]

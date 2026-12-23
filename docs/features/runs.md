@@ -184,7 +184,7 @@ A Claude chat with a plan or a build on the engine shows one page with the conve
 - What needs you stands in a card over the parts, one per question: the check command first, then blocked tasks, then a blocked final check. It shows the example and what each answer leads to. A task also takes an answer of your own, and a blocked final check can be run again or skipped.
 - The result lists each part with what you can do now, how to try it and its screens, each beside its drawing or the picture from before the build. Look closer, or a click on the pictures, makes them large and lets you pick the state. Below that stand what is left for you, problems nobody fixed, what was checked and what was not. Review changes shows everything since the commit before the first task.
 - Good or Send back answers one screen at a time. Send back needs a note when Compare found no differences. While the build goes on again, the other screens stand over the parts and can still be answered.
-- With two or more builds, or a build and a plan that has not started, a switch stands above the parts.
+- With two or more builds, or a build and a plan that has not started, a switch stands above the parts. A plan that waits for Build all shows first, unless the build needs you (`shared/fixtures/build-first.json`, shared with the phone).
 - What the build says in the conversation, such as a part that is done, is a card with its time that opens the part or the task (`lines.rs`).
 
 ### Compare
