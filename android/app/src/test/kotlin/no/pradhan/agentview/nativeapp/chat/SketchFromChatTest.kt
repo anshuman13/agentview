@@ -26,8 +26,8 @@ import org.robolectric.annotation.GraphicsMode
 
 private const val SKETCH = ".agentview/sketches/login.html"
 
-// The Phone and Desktop chips of an opened sketch: the plain file view has none.
-private const val PREVIEW = "Desktop"
+// The title of an opened sketch: the plain file view shows the file name.
+private const val PREVIEW = "login"
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -66,10 +66,9 @@ class SketchFromChatTest {
     private fun opensAndComesBack(tap: () -> Unit) {
         val before = top()
         tap()
+        rule.waitUntilDoesNotExist(hasText("Draw the login page"), WAIT_MS)
         rule.waitUntilAtLeastOneExists(hasText(PREVIEW), WAIT_MS)
-        rule.onNodeWithText("login").assertExists()
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
-        rule.waitUntilDoesNotExist(hasText(PREVIEW), WAIT_MS)
         rule.waitUntilAtLeastOneExists(hasText("Draw the login page"), WAIT_MS)
         rule.waitForIdle()
         assertEquals(before, top())

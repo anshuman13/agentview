@@ -26,7 +26,13 @@ data class GitStatus(
 
 fun parseGitStatus(body: String): GitStatus = protocolJson.decodeFromString(GitStatus.serializer(), body)
 
-fun letterOf(f: GitFile) = if (f.status == "?") "U" else f.status
+// What happened to a file, unless it only changed.
+fun stateWord(f: GitFile) = when (f.status) {
+    "?", "A" -> "New"
+    "D" -> "Deleted"
+    "R" -> "Renamed"
+    else -> null
+}
 
 fun pathsBody(files: List<GitFile>) = buildJsonObject {
     put("paths", JsonArray(files.map { JsonPrimitive(it.path) }))
@@ -141,8 +147,6 @@ fun fileDiffLines(original: String, content: String): List<DiffLine> =
     } else {
         fileDiff(original, content)
     }
-
-fun diffCounts(lines: List<DiffLine>) = lines.count { it.mark == '+' } to lines.count { it.mark == '-' }
 
 fun blockOf(lines: List<DiffLine>, line: DiffLine): Int {
     var block = -1

@@ -19,22 +19,19 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.stopTask
-import no.pradhan.agentview.nativeapp.chat.transcript.ItemRow
 import no.pradhan.agentview.nativeapp.chat.work.ANOTHER_CHAT
 import no.pradhan.agentview.nativeapp.chat.work.Over
 import no.pradhan.agentview.nativeapp.chat.work.OverLine
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.GroupHeading
+import no.pradhan.agentview.nativeapp.ui.IconBtn
+import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.Markdown
+import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.RowLabel
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.SlotText
-import no.pradhan.agentview.nativeapp.ui.StatusDot
+import no.pradhan.agentview.nativeapp.ui.RingState
+import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -42,6 +39,9 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
+import no.pradhan.agentview.nativeapp.ui.stateLine
+import no.pradhan.agentview.nativeapp.workspace.Hint
+import no.pradhan.agentview.nativeapp.chat.transcript.ItemRow as StepRow
 
 // One agent's report, prompt and steps, and the list of the chat's sub-agents shown
 // in the Chat sheet. Not a tab.
@@ -73,23 +73,32 @@ fun AgentScreen(
     }
     Column(Modifier.fillMaxSize()) {
         PageHeader("Agent", onBack)
-        EmptyState("Agent not found", "It is not in the chat on screen", icon = "hubot", small = false)
+        EmptyState("Agent not found", "It is not in the chat on screen", small = false)
     }
 }
 
 @Composable
 fun AgentList(agents: List<Agent>, now: () -> Long, onOpen: (String) -> Unit) {
     for ((name, rows) in agentGroups(agents)) {
-        if (name != null) SectionHeader(name, rows.size.toString())
-        Group {
-            rows.forEachIndexed { i, a ->
-                if (i > 0) Hairline(lead = true)
-                ListRow(a.description, agentRowMeta(a), leading = {
-                    StatusDot(agentDot(a.status))
-                }, trailing = { RowLabel(agentTrailing(a, now())) }, onClick = { onOpen(a.id) })
-            }
+        if (name != null) GroupHeading(name)
+        rows.forEach { a ->
+            ItemRow(a.description, { onOpen(a.id) }, agentLead(a), line = agentLine(a), time = agentTrailing(a, now()))
         }
     }
+}
+
+private fun agentLead(a: Agent) = RowLead.Ring(
+    when (a.status) {
+        "running" -> RingState.Working
+        "done" -> RingState.Done
+        else -> RingState.Task
+    }
+)
+
+@Composable
+private fun agentLine(a: Agent): CharSequence {
+    val words = agentRowMeta(a)
+    return if (a.status == "failed") stateLine("Failed", av.err, words.substringAfter(" · ", "")) else words
 }
 
 @Composable
@@ -105,14 +114,11 @@ private fun AgentPage(
     BackHandler(onBack = onBack)
     val running = a.status == "running"
     val canStop by hub.store.state.select { it.session?.capabilities?.stopTask ?: true }
-    val now by rememberNow(running)
     Column(Modifier.fillMaxSize()) {
         OverLine(over, "agent", onBack, onOpen = onStep)
-        PageHeader(a.description, subtitle = { SlotText(agentMeta(a, now)) }) {
+        PageHeader(a.description) {
             if (running && canStop && a.group == null) {
-                Button("Stop", {
-                    hub.stopTask(a.id)
-                }, Modifier.padding(end = Tokens.sp6), size = ButtonSize.Sm, icon = "debug-stop")
+                IconBtn("debug-stop", "Stop", { hub.stopTask(a.id) })
             }
         }
         AgentBody(hub, a, cwd, over.parent, onOpenAgent)
@@ -148,31 +154,26 @@ fun AgentBody(hub: Hub, a: Agent, cwd: String, chat: String, onOpenAgent: (Strin
             }
         } else {
             item { Markdown(reportText(a), pad) }
-            item {
-                Box(pad) {
-                    Button("Copy report", {
-                        copyText(reportText(a), "Report")
-                    }, size = ButtonSize.Sm, icon = "copy")
-                }
-            }
+            item { Box(pad) { Button("Copy report", { copyText(reportText(a), "Report") }) } }
         }
         if (!running) promptItems(a.prompt, prompt, pad) { prompt = !prompt }
-        item { SectionHeader("Steps", a.item.steps.size.toString()) }
-        if (a.item.steps.isEmpty()) item { Box(pad) { EmptyState("No steps yet") } }
+        item { GroupHeading("Steps") }
+        if (a.item.steps.isEmpty()) item { Hint("No steps yet") }
         items(if (running) a.item.steps.asReversed() else a.item.steps, key = {
             it.id
         }) { s ->
             Box(
                 Modifier.padding(horizontal = Tokens.listPad)
-            ) { ItemRow(hub, s, chat, cwd, !running, onOpenAgent) }
+            ) { StepRow(hub, s, chat, cwd, !running, onOpenAgent) }
         }
         if (running) promptItems(a.prompt, prompt, pad) { prompt = !prompt }
+        item { Hint(agentMeta(a, now)) }
         item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
     }
 }
 
 private fun LazyListScope.promptItems(text: String, open: Boolean, pad: Modifier, onToggle: () -> Unit) {
     if (text.isEmpty()) return
-    item { SectionHeader("Prompt", open = open, onToggle = onToggle) }
+    item { MoreRow(if (open) "Hide the prompt" else "Show the prompt", onToggle, start = Tokens.listPad) }
     if (open) item { Markdown(text, pad) }
 }

@@ -64,12 +64,12 @@ private const val ICON_VIEW = 18f
 private const val ICON_INSET = 1f
 private const val DASH_STROKES = 3
 
-enum class ButtonVariant { Filled, Outlined, Danger }
+enum class ButtonVariant { Filled, Outlined, Danger, Plain }
 
 enum class ButtonSize { Sm, Md, Lg }
 
 // Button: a pill, filled with ink for the one action the user most likely wants and outlined in the text colour for
-// every other. Danger is outlined with its label in red.
+// every other. Danger is outlined with its label in red, and Plain is only its text, beside an outlined one.
 @Composable
 fun Button(
     text: String,
@@ -84,7 +84,7 @@ fun Button(
     val c = av
     val (bg, fg) = when (variant) {
         ButtonVariant.Filled -> c.primary to c.onPrimary
-        ButtonVariant.Outlined -> Color.Transparent to c.fg
+        ButtonVariant.Outlined, ButtonVariant.Plain -> Color.Transparent to c.fg
         ButtonVariant.Danger -> Color.Transparent to c.err
     }
     val (h, pad, style) = when (size) {
@@ -113,7 +113,7 @@ fun Button(
 
 @Composable
 private fun outline(variant: ButtonVariant, shape: Shape): Modifier = when (variant) {
-    ButtonVariant.Filled -> Modifier
+    ButtonVariant.Filled, ButtonVariant.Plain -> Modifier
     else -> Modifier.border(Tokens.hairline, av.fg.copy(alpha = OUTLINE_ALPHA), shape)
 }
 

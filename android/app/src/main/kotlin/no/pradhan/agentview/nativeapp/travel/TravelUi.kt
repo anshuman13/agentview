@@ -36,8 +36,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -50,35 +48,40 @@ import no.pradhan.agentview.nativeapp.chat.composer.rememberAttach
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.protocolJson
+import no.pradhan.agentview.nativeapp.sessions.metaLine
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.EmptyState
+import no.pradhan.agentview.nativeapp.ui.FactRow
+import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.IconBtn
+import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.SettingsRow
-import no.pradhan.agentview.nativeapp.ui.ShowAll
-import no.pradhan.agentview.nativeapp.ui.SlotText
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
+import no.pradhan.agentview.nativeapp.ui.TickRow
 import no.pradhan.agentview.nativeapp.ui.TimelineRow
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.loadErrorText
 import no.pradhan.agentview.nativeapp.ui.motionOff
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.pushTransition
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
+import no.pradhan.agentview.nativeapp.ui.shownRows
+import no.pradhan.agentview.nativeapp.workspace.Hint
+import no.pradhan.agentview.nativeapp.workspace.LoadState
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -89,10 +92,10 @@ private const val THUMB_PX = 160
 private const val FOLD = 5
 private const val POLL_MS = 2500L
 
+// Runs a write; a failure is said as failure, both in a notice and to onError.
 internal suspend fun Hub.travelWrite(
-    failure: String? = null,
+    failure: String,
     onError: (String) -> Unit = {},
-    lead: String? = null,
     block: suspend Hub.() -> Unit
 ): Boolean =
     if (readOnly) {
@@ -100,9 +103,8 @@ internal suspend fun Hub.travelWrite(
         false
     } else {
         attempt { block() }.onFailure {
-            val text = failure ?: (lead?.let { l -> "$l: " } ?: "") + loadErrorText(it.message ?: "Request failed")
-            notify(text)
-            onError(text)
+            notify(failure)
+            onError(failure)
         }.isSuccess
     }
 
@@ -146,7 +148,7 @@ fun TravelScreen(hub: Hub, onBack: () -> Unit) {
         finding = true
         scope.launch {
             var found: ScanResult? = null
-            if (hub.travelWrite {
+            if (hub.travelWrite("Could not read the calendar") {
                     found = travel.scan()
                 }
             ) {
@@ -165,7 +167,7 @@ fun TravelScreen(hub: Hub, onBack: () -> Unit) {
     var held by remember { mutableStateOf(emptyList<Triple<String, String, ByteArray>>()) }
     val post: suspend (String, String, String, ByteArray) -> String? = { tripId, name, mime, bytes ->
         hub.travel.addReceipt(tripId, name, mime, bytes, slow = true)
-            .onFailure { hub.notify("Receipt not added: ${it.message}") }.getOrNull()
+            .onFailure { hub.notify("Could not add the receipt") }.getOrNull()
     }
     val added = { body: String ->
         val r = protocolJson.decodeFromString(Receipt.serializer(), body)
@@ -227,15 +229,10 @@ fun TravelScreen(hub: Hub, onBack: () -> Unit) {
                 }
                 Box(Modifier.fillMaxSize().background(av.bg)) {
                     when {
-                        data == null && load.error.isNotEmpty() -> EmptyState(
-                            "Could not load trips",
-                            load.error,
-                            action = { Button("Retry", reload, size = ButtonSize.Sm) }
-                        )
-                        data == null -> Loading("Loading trips…")
-                        data.trips.isEmpty() -> EmptyState(
-                            "No trips yet. Add one, find one in your calendar, or add a receipt."
-                        )
+                        data == null -> LoadState("the trips", load, reload)
+                        data.trips.isEmpty() -> EmptyState("No trips yet", small = false, action = {
+                            Button("New trip", { adding = true }, variant = ButtonVariant.Filled)
+                        })
                         else -> TripList(data, filing) { open = it }
                     }
                 }
@@ -250,49 +247,40 @@ fun TravelScreen(hub: Hub, onBack: () -> Unit) {
     }
 }
 
-// Trips as plain rows (web TripList): active first, past trips folded under Archived.
+// The current and coming trips, then the past ones behind a line.
 @Composable
 private fun TripList(data: TravelData, filing: Int, onOpen: (String) -> Unit) {
     var all by rememberSaveable { mutableStateOf(false) }
-    var archivedOpen by rememberSaveable { mutableStateOf(false) }
+    var past by rememberSaveable { mutableStateOf(false) }
     val day = today()
     val (active, archived) = splitTrips(data.trips, day)
-    val row = @Composable { t: Trip ->
-        TripRow(t, tripFacts(t, data.receipts.filter { it.tripId == t.id }, day)) { onOpen(t.id) }
-    }
+    val few = shownRows(active.size, all, FOLD)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        if (filing > 0) ListRow("Adding ${plural(filing, "receipt")}…", leading = { AvIcon("loading") })
-        SectionHeader("Trips", active.size.takeIf { it > 0 }?.toString())
-        if (active.isEmpty()) EmptyState("No upcoming trips")
-        val shown = if (all) active else active.take(FOLD)
-        shown.forEach { row(it) }
-        if (shown.size < active.size) {
-            ShowAll(active.size, { all = true })
+        if (filing > 0) Hint("Adding ${plural(filing, "receipt")}…")
+        if (active.isEmpty()) Hint("No upcoming trips")
+        active.take(few).forEach { t ->
+            val state = tripStateText(t, day).ifEmpty { null }
+            ItemRow(t.name, { onOpen(t.id) }, RowLead.None, line = tripDates(t), time = state)
         }
-        if (archived.isNotEmpty()) {
-            SectionHeader("Archived", archived.size.toString(), archivedOpen, { archivedOpen = !archivedOpen })
-            if (archivedOpen) archived.forEach { row(it) }
+        if (few < active.size) MoreRow("Show ${active.size - few} more", { all = true }, start = Tokens.listPad)
+        if (archived.isNotEmpty() && !past) {
+            MoreRow("Show ${plural(archived.size, "past trip")}", { past = true }, start = Tokens.listPad)
+        }
+        if (past) {
+            GroupHeading("Past trips")
+            archived.forEach { t ->
+                val facts = tripFacts(t, data.receipts.filter { it.tripId == t.id }, day)
+                ItemRow(t.name, { onOpen(t.id) }, RowLead.None, line = tripMeta(t, facts))
+            }
         }
         Spacer(Modifier.padding(bottom = Tokens.sp16))
     }
 }
 
-@Composable
-private fun TripRow(t: Trip, c: TripFacts, onClick: () -> Unit) {
-    ListRow(
-        t.name,
-        tripMeta(t, c),
-        leading = { AvIcon("briefcase") },
-        trailing = if (c.stateText.isEmpty()) {
-            null
-        } else {
-            { Text(c.stateText, style = Type.meta, color = if (c.state == "now") av.accentText else av.fgMuted) }
-        },
-        onClick = onClick
-    )
-}
-
 private enum class TripPage(val title: String) { Checklist("Checklist"), Receipts("Receipts"), Notes("Notes") }
+
+// What stands over a trip's page.
+private enum class TripOver { Edit, Home, Delete, NewItem }
 
 @Composable
 private fun TripView(
@@ -306,15 +294,10 @@ private fun TripView(
     var page by rememberSaveable(trip.id) { mutableStateOf<TripPage?>(null) }
     BackHandler { if (page != null) page = null else onBack() }
     val ctx = LocalContext.current
-    val copyText = rememberCopyText()
-    val scope = rememberCoroutineScope()
     var uploading by remember { mutableIntStateOf(0) }
-    var editing by remember { mutableStateOf(false) }
-    var homing by remember { mutableStateOf(false) }
-    var deleting by remember { mutableStateOf(false) }
+    var over by remember { mutableStateOf<TripOver?>(null) }
     var openId by remember { mutableStateOf<String?>(null) }
     var itemSheet by remember { mutableStateOf<PlanItem?>(null) }
-    var addingItem by remember { mutableStateOf(false) }
     val sorted = receipts.sortedByDescending { it.addedAt }
     val attach = rememberAttach(hub, { uploading += it }, send = { name, mime, bytes ->
         if (hub.readOnly) {
@@ -322,71 +305,41 @@ private fun TripView(
             null
         } else {
             hub.travel.addReceipt(trip.id, name, mime, bytes)
-                .onFailure { hub.notify("Could not add $name: ${it.message}") }.getOrNull()
+                .onFailure { hub.notify("Could not add $name") }.getOrNull()
         }
     }, scan = true) { reload() }
     val view = { url: String ->
-        runCatching {
-            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        }.onFailure { hub.notify("No app to open it") }
-    }
-    val summary = {
-        (
-            listOf("${trip.name} (${tripDates(trip)})") + sorted.map {
-                val facts = listOf(receiptMeta(it), receiptAmount(it)).filter { m -> m.isNotEmpty() }
-                "- ${facts.joinToString(" · ")} ${it.merchant}".trim()
-            } + "Total: ${totalsText(receipts).ifEmpty { "none" }}"
-            ).joinToString("\n")
+        if (runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.isFailure) {
+            hub.notify("No app to open it")
+        }
     }
     Column(Modifier.fillMaxSize()) {
         PageHeader(
             page?.title ?: trip.name,
             if (page != null) { { page = null } } else onBack,
-            subtitle = tripDates(trip).takeIf {
-                page == null && it.isNotEmpty()
-            }?.let { dates -> { TripSubtitle(trip, dates) } }
+            subtitle = if (page == null) tripSubtitle(trip) else null
         ) {
-            MoreButton { close ->
-                CaptureItems(attach, close)
-                if (!hub.readOnly) {
-                    MenuItem("Ask the agent", "sparkle", {
-                        close()
-                        hub.askCodex(
-                            tripAsk(trip, receipts, home),
-                            if (tripKind(trip) == "work") "work" else "personal"
-                        )
-                    })
-                    MenuItem("Home address", "home", {
-                        close()
-                        homing = true
-                    })
+            if (page == null || page == TripPage.Receipts) {
+                MoreButton("Add", icon = "add") { close ->
+                    if (page == null) {
+                        MenuItem("Plan item", "calendar", {
+                            close()
+                            over = TripOver.NewItem
+                        })
+                    }
+                    CaptureItems(attach, close)
                 }
-                MenuItem("Edit trip", "edit", {
-                    close()
-                    editing = true
-                })
-                MenuItem("Export receipts (CSV)", "cloud-download", {
-                    close()
-                    view(hub.travel.exportLink(trip.id))
-                })
-                MenuItem("Copy summary", "copy", {
-                    close()
-                    copyText(summary(), "Summary")
-                })
-                MenuItem("Delete trip", "trash", {
-                    close()
-                    deleting = true
-                }, danger = true)
             }
+            if (page == null) MoreButton { close -> TripMenu(hub, trip, sorted, home, view, close) { over = it } }
         }
         Column(Modifier.fillMaxSize().background(av.bg).verticalScroll(rememberScrollState())) {
             when (page) {
                 null -> {
-                    Itinerary(trip, onAdd = { addingItem = true }, onOpen = { itemSheet = it })
+                    Itinerary(trip, onAdd = { over = TripOver.NewItem }, onOpen = { itemSheet = it })
                     TripPages(trip, receipts, uploading) { page = it }
                 }
                 TripPage.Checklist -> Checklist(hub, trip)
-                TripPage.Receipts -> ReceiptList(hub, sorted, uploading) { openId = it }
+                TripPage.Receipts -> ReceiptList(hub, sorted, uploading, attach.takePhoto) { openId = it }
                 TripPage.Notes -> Notes(hub, trip, reload)
             }
             Spacer(Modifier.padding(bottom = Tokens.sp16))
@@ -397,26 +350,76 @@ private fun TripView(
             view(hub.travel.fileLink(r.id))
         }, onDismiss = { openId = null }, onSaved = reload)
     }
-    if (addingItem) PlanItemSheet(hub, trip, null, today(), onDismiss = { addingItem = false }, onSaved = reload)
     itemSheet?.let { i -> PlanItemSheet(hub, trip, i, today(), onDismiss = { itemSheet = null }, onSaved = reload) }
-    if (homing) HomeSheet(hub, home, onDismiss = { homing = false }, onSaved = reload)
-    if (editing) {
-        TripSheet(hub, trip, onDismiss = { editing = false }) {
-            editing = false
-            reload()
-        }
+    over?.let { TripOverlay(hub, trip, home, it, reload, onDelete = onBack) { over = null } }
+}
+
+@Composable
+private fun TripOverlay(
+    hub: Hub,
+    trip: Trip,
+    home: String,
+    over: TripOver,
+    reload: () -> Unit,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit
+) = when (over) {
+    TripOver.NewItem -> PlanItemSheet(hub, trip, null, today(), onDismiss, reload)
+    TripOver.Home -> HomeSheet(hub, home, onDismiss, reload)
+    TripOver.Edit -> TripSheet(hub, trip, onDismiss) {
+        onDismiss()
+        reload()
     }
-    if (deleting) {
+    TripOver.Delete ->
         ConfirmDialog("Delete ${trip.name}?", "Its receipts and their files are deleted too.", "Delete", {
-            deleting = false
-            scope.launch {
-                if (hub.travelWrite { travel.deleteTrip(trip.id) }) {
-                    onBack()
+            hub.viewModelScope.launch {
+                if (hub.travelWrite("Could not delete the trip") { travel.deleteTrip(trip.id) }) {
+                    onDelete()
                     reload()
                 }
             }
-        }, onDismiss = { deleting = false })
+        }, onDismiss = onDismiss)
+}
+
+@Composable
+private fun TripMenu(
+    hub: Hub,
+    trip: Trip,
+    receipts: List<Receipt>,
+    home: String,
+    view: (String) -> Unit,
+    close: () -> Unit,
+    onOver: (TripOver) -> Unit
+) {
+    val copyText = rememberCopyText()
+    val item = @Composable { text: String, icon: String, danger: Boolean, run: () -> Unit ->
+        MenuItem(text, icon, {
+            close()
+            run()
+        }, danger = danger)
     }
+    if (!hub.readOnly) {
+        item("Ask the agent", "sparkle", false) {
+            hub.askCodex(tripAsk(trip, receipts, home), if (tripKind(trip) == "work") "work" else "personal")
+        }
+    }
+    item("Edit trip", "edit", false) { onOver(TripOver.Edit) }
+    if (!hub.readOnly) item("Home address", "home", false) { onOver(TripOver.Home) }
+    item("Copy summary", "copy", false) { copyText(tripSummary(trip, receipts), "Summary") }
+    if (receipts.isNotEmpty()) {
+        item("Export receipts (CSV)", "cloud-download", false) { view(hub.travel.exportLink(trip.id)) }
+    }
+    MenuSeparator()
+    item("Delete trip", "trash", true) { onOver(TripOver.Delete) }
+}
+
+private fun tripSummary(trip: Trip, receipts: List<Receipt>): String {
+    val lines = receipts.map {
+        val facts = listOf(receiptMeta(it), receiptAmount(it)).filter { m -> m.isNotEmpty() }
+        "- ${facts.joinToString(" · ")} ${it.merchant}".trim()
+    }
+    val total = "Total: ${totalsText(receipts).ifEmpty { "none" }}"
+    return (listOf("${trip.name} (${tripDates(trip)})") + lines + total).joinToString("\n")
 }
 
 // The rows under the itinerary, each opening its own page (web TripOverview).
@@ -439,37 +442,25 @@ private fun TripPages(trip: Trip, receipts: List<Receipt>, uploading: Int, onPag
     }
 }
 
-@Composable
-private fun TripSubtitle(trip: Trip, dates: String) {
-    val day = today()
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        SlotText("$dates · ")
-        SlotText(tripStateText(trip, day), color = if (tripState(trip, day) == "now") av.accentText else av.fgMuted)
-    }
+private fun tripSubtitle(trip: Trip): (@Composable () -> Unit)? {
+    val dates = tripDates(trip).ifEmpty { return null }
+    return { Text(metaLine(dates, tripStateText(trip, today())), style = Type.subheadline, color = av.fgMuted) }
 }
 
 @Composable
 private fun Itinerary(trip: Trip, onAdd: () -> Unit, onOpen: (PlanItem) -> Unit) {
     val day = today()
     val next = if (tripState(trip, day) == "now") nextItem(trip.plan, LocalDateTime.now().format(NOW)) else null
-    SectionHeader(
-        "Itinerary",
-        trip.plan.size.takeIf {
-            it > 0
-        }?.toString(),
-        action = { Button("Add item", onAdd, size = ButtonSize.Sm, icon = "add") }
-    )
-    if (trip.plan.isEmpty()) EmptyState("No plan yet", "Find in calendar fills it in, or add an item")
+    if (trip.plan.isEmpty()) EmptyState("No plan yet", action = { Button("Add item", onAdd) })
     groupPlan(trip.plan).forEach { g ->
-        SectionHeader(dayLabel(g.day, day))
+        GroupHeading(dayLabel(g.day, day))
         g.items.forEachIndexed { i, item ->
             TimelineRow(
                 item.start.ifEmpty { "All day" },
                 item.title,
-                meta = itemMeta(item).ifEmpty { null },
+                meta = metaLine(if (item === next) "Next" else null, itemMeta(item)).ifEmpty { null },
                 icon = KIND_ICONS[item.kind],
                 last = i == g.items.lastIndex,
-                selected = item === next,
                 onClick = { onOpen(item) }
             )
         }
@@ -479,70 +470,51 @@ private fun Itinerary(trip: Trip, onAdd: () -> Unit, onOpen: (PlanItem) -> Unit)
 @Composable
 private fun Checklist(hub: Hub, trip: Trip) {
     var flipped by remember(trip.checklist) { mutableStateOf(emptyMap<String, Boolean>()) }
-    val items = trip.checklist.map { it.copy(done = flipped[it.id] ?: it.done) }
     val scope = rememberCoroutineScope()
-    if (items.isEmpty()) {
-        EmptyState("No checklist for this trip")
-        return
-    }
-    items.forEach { c ->
-        ListRow(
-            c.text,
-            leading = {
-                AvIcon(if (c.done) "check" else "circle-outline")
-            },
-            strike = c.done,
-            modifier = Modifier.semantics { stateDescription = if (c.done) "Done" else "Not done" },
-            onClick = if (hub.readOnly) {
-                null
-            } else {
-                (
-                    {
-                        flipped = flipped + (c.id to !c.done)
-                        scope.launch {
-                            if (!hub.travelWrite("Could not save the checklist") {
-                                    travel.check(trip.id, c.id, !c.done)
-                                }
-                            ) {
-                                flipped = flipped + (c.id to c.done)
-                            }
-                        }
-                    }
-                    )
+    if (trip.checklist.isEmpty()) EmptyState("No checklist for this trip", small = false)
+    trip.checklist.forEach { c ->
+        val done = flipped[c.id] ?: c.done
+        TickRow(c.text, done, {
+            flipped = flipped + (c.id to !done)
+            scope.launch {
+                val ok = hub.travelWrite("Could not save the checklist") { travel.check(trip.id, c.id, !done) }
+                if (!ok) flipped = flipped + (c.id to done)
             }
-        )
+        })
     }
 }
 
 @Composable
-private fun ReceiptList(hub: Hub, sorted: List<Receipt>, uploading: Int, onOpen: (String) -> Unit) {
+private fun ReceiptList(
+    hub: Hub,
+    sorted: List<Receipt>,
+    uploading: Int,
+    onPhoto: () -> Unit,
+    onOpen: (String) -> Unit
+) {
     var all by rememberSaveable { mutableStateOf(false) }
-    if (sorted.isEmpty() && uploading == 0) {
-        EmptyState("No receipts yet", "Take a photo or add a PDF; the amount is filled in for you")
+    if (uploading > 0) Hint("Adding ${plural(uploading, "receipt")}…")
+    if (sorted.isEmpty()) {
+        if (uploading == 0) {
+            EmptyState("No receipts yet", small = false, action = {
+                Button("Take photo", onPhoto, variant = ButtonVariant.Filled)
+            })
+        }
         return
     }
     Column {
-        if (uploading > 0) ListRow("Uploading $uploading…", leading = { AvIcon("loading") })
-        sorted.take(if (all) sorted.size else FOLD).forEach { r ->
+        val few = shownRows(sorted.size, all, FOLD)
+        sorted.take(few).forEach { r ->
             ListRow(
                 r.merchant.ifEmpty { r.name },
                 receiptMeta(r).ifEmpty { null },
                 leading = { Thumb(hub, r) },
-                state = { Text(receiptAmount(r), style = Type.subheadline, color = av.fg) },
+                state = { Text(receiptAmount(r), style = Type.subheadline, color = av.fgMuted) },
                 onClick = { onOpen(r.id) }
             )
         }
-        if (!all && sorted.size > FOLD) {
-            ShowAll(sorted.size, { all = true })
-        }
-        if (sorted.isNotEmpty()) {
-            Text(
-                "Total ${totalsText(sorted).ifEmpty { "none yet" }}",
-                Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
-                style = Type.headline,
-                color = av.fg
-            )
-        }
+        if (few < sorted.size) MoreRow("Show ${sorted.size - few} more", { all = true }, start = Tokens.listPad)
+        FactRow("Total", totalsText(sorted).ifEmpty { "None yet" })
     }
 }
 
@@ -554,7 +526,7 @@ private fun Notes(hub: Hub, trip: Trip, reload: () -> Unit) {
     val scope = rememberCoroutineScope()
     val write =
         suspend {
-            if (hub.travelWrite(lead = "Notes not saved") {
+            if (hub.travelWrite("Could not save the notes") {
                     travel.saveTrip(trip, notes = text)
                 }
             ) {
@@ -577,14 +549,13 @@ private fun Notes(hub: Hub, trip: Trip, reload: () -> Unit) {
         )
         if (text != trip.notes) {
             Row(Modifier.padding(horizontal = Tokens.listPad)) {
-                Button("Save", { scope.launch { write() } }, size = ButtonSize.Sm, variant = ButtonVariant.Filled)
+                Button("Save", { scope.launch { write() } }, variant = ButtonVariant.Filled)
             }
         }
     }
 }
 
 // A small picture of a photo receipt, or a file icon for a PDF.
-
 @Composable
 private fun Thumb(hub: Hub, r: Receipt) {
     val mod = Modifier.size(Tokens.sp20).clip(RoundedCornerShape(Tokens.sp2)).background(av.sunken)

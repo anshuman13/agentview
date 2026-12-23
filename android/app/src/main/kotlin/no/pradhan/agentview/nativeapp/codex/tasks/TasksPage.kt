@@ -76,6 +76,7 @@ internal fun TasksPage(
     KeepPicks(chosen, picks)
     val list = rememberLazyListState()
     FocusGroup(links, list)
+    ShowSearch(search.on, list)
     var opened by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val shown = TaskList(now, actions, links, picks.takeUnless { search.on }, profile == null, opened) { opened += it }
     Box(Modifier.fillMaxSize()) {
@@ -97,6 +98,10 @@ private fun LazyListScope.openTasks(groups: Map<TaskGroup, List<Row>>, clear: St
     groups.forEach { (group, rows) -> groupSection(group, rows, shown) }
     if (groups.isEmpty()) item(key = "clear") { EmptyState(clear, icon = "pass", small = false) }
 }
+
+// The list keeps its first row in place, so the search field that joins above it would stay out of sight.
+@Composable
+private fun ShowSearch(on: Boolean, list: LazyListState) = LaunchedEffect(on) { if (on) list.scrollToItem(0) }
 
 @Composable
 private fun FocusGroup(links: TaskLinks, list: LazyListState) = LaunchedEffect(links.focus) {

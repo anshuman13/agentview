@@ -1,149 +1,119 @@
 package no.pradhan.agentview.nativeapp.ops
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.actOnPull
 import no.pradhan.agentview.nativeapp.app.hub.fixPull
 import no.pradhan.agentview.nativeapp.app.hub.newChat
 import no.pradhan.agentview.nativeapp.app.hub.pullDetail
 import no.pradhan.agentview.nativeapp.app.hub.pulls
-import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.chat.transcript.firstLine
-import no.pradhan.agentview.nativeapp.codex.tasks.firstLine
+import no.pradhan.agentview.nativeapp.sessions.metaLine
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
+import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
-import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
+import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.IconBtn
+import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Loaded
 import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.StatusDot
-import no.pradhan.agentview.nativeapp.ui.Tag
+import no.pradhan.agentview.nativeapp.ui.MoreRow
+import no.pradhan.agentview.nativeapp.ui.PageHeader
+import no.pradhan.agentview.nativeapp.ui.RowLead
+import no.pradhan.agentview.nativeapp.ui.RowSwipe
+import no.pradhan.agentview.nativeapp.ui.Sheet
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.color
 import no.pradhan.agentview.nativeapp.ui.isoMillis
+import no.pradhan.agentview.nativeapp.ui.itemGroup
+import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
-import no.pradhan.agentview.nativeapp.workspace.ErrorHint
+import no.pradhan.agentview.nativeapp.ui.shownRows
+import no.pradhan.agentview.nativeapp.ui.stateLine
 import no.pradhan.agentview.nativeapp.workspace.Findings
 import no.pradhan.agentview.nativeapp.workspace.Hint
+import no.pradhan.agentview.nativeapp.workspace.LoadState
 import no.pradhan.agentview.nativeapp.workspace.PageBody
-import no.pradhan.agentview.nativeapp.workspace.PatchRow
-import no.pradhan.agentview.nativeapp.workspace.WorkspaceHeader
 import no.pradhan.agentview.nativeapp.workspace.lazyDiffFiles
 import no.pradhan.agentview.nativeapp.workspace.openLink
 import no.pradhan.agentview.nativeapp.workspace.patchRows
 import no.pradhan.agentview.nativeapp.workspace.rememberDiffs
 import no.pradhan.agentview.nativeapp.workspace.reviewPrPrompt
 
-// Pull Requests: the repo's open PRs in three groups, and a PR page with review actions.
+// Pull requests: the repo's open ones, each in one group, and the page of one with its review or merge.
 @Composable
 fun PullsScreen(hub: Hub, onBack: () -> Unit, initial: Int? = null) {
-    val shownId by hub.store.state.select { it.shownId }
-    val chat = shownId
+    val chat by hub.store.state.select { it.shownId }
     var fresh by remember { mutableStateOf(false) }
     val (load, reload) = rememberLoad(chat) {
         val was = fresh
         fresh = false
         hub.pulls(was)
     }
+    val refresh = {
+        fresh = true
+        reload()
+    }
     var open by rememberSaveable(chat) { mutableStateOf(initial) }
     val pr = load.data?.firstOrNull { it.number == open }
     if (pr != null) {
-        PullScreen(hub, pr, onBack = {
-            if (initial != null) onBack() else open = null
-        }, onChanged = {
-            fresh = true
-            reload()
-        })
+        PullScreen(hub, pr, onBack = { if (initial != null) onBack() else open = null }, onChanged = refresh)
         return
     }
+    var all by rememberSaveable(chat) { mutableStateOf(listOf<String>()) }
     val now = System.currentTimeMillis()
 
     Column(Modifier.fillMaxSize()) {
-        WorkspaceHeader(hub, "Pull requests", onBack) {
-            IconBtn("refresh", "Refresh", {
-                fresh = true
-                reload()
-            }, enabled = !load.busy)
+        PageHeader("Pull requests", onBack) {
+            IconBtn("refresh", "Refresh", refresh, enabled = !load.busy)
         }
         PageBody {
             LazyColumn(Modifier.fillMaxSize()) {
                 val problem = ghProblem(load.error)
+                val prs = load.data
                 when {
-                    // A page-level empty state takes the list's height, so it sits in the middle of the page.
-                    problem != null -> item {
-                        Box(Modifier.fillParentMaxSize()) {
-                            EmptyState(
-                                problem.title,
-                                problem.text + (problem.cmd?.let { "\n$it" } ?: ""),
-                                icon = "git-pull-request",
-                                small = false
-                            )
-                        }
-                    }
-                    load.error.isNotEmpty() -> item { ErrorHint(load.error) }
-                    load.data == null -> item { Hint("Loading…") }
-                    load.data.isEmpty() -> item {
-                        Box(Modifier.fillParentMaxSize()) {
-                            EmptyState("No open pull requests", icon = "git-pull-request", small = false)
-                        }
-                    }
-                    else -> prGroups(load.data).filter { it.prs.isNotEmpty() }.forEach { g ->
-                        item(key = g.title) {
-                            var shown by rememberSaveable(g.title) { mutableStateOf(true) }
-                            Column {
-                                SectionHeader(
-                                    g.title,
-                                    g.prs.size.toString(),
-                                    open = shown,
-                                    onToggle = { shown = !shown }
-                                )
-                                if (shown) {
-                                    Group {
-                                        g.prs.forEachIndexed { i, p ->
-                                            if (i > 0) Hairline(lead = true)
-                                            PrRow(p, now) { open = p.number }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                    problem != null -> item { GhProblemState(problem, refresh) }
+                    prs == null || load.error.isNotEmpty() -> item { LoadState("the pull requests", load, refresh) }
+                    prs.isEmpty() -> item { EmptyState("No open pull requests", small = false) }
+                }
+                if (problem == null) {
+                    prGroups(prs.orEmpty()).forEach { g ->
+                        itemGroup(
+                            g.title,
+                            g.prs,
+                            key = { it.number },
+                            open = g.title in all,
+                            onOpen = { all += g.title },
+                            start = Tokens.listPad
+                        ) { p -> PrRow(p, now) { open = p.number } }
                     }
                 }
                 item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
@@ -153,25 +123,30 @@ fun PullsScreen(hub: Hub, onBack: () -> Unit, initial: Int? = null) {
 }
 
 @Composable
-private fun PrState(pr: PullRequest) {
-    if (pr.draft) Tag("Draft") else reviewLabel(pr.review)?.let { (label, tone) -> Tag(label, tone) }
-}
+private fun GhProblemState(problem: GhProblem, onRetry: () -> Unit) = EmptyState(
+    problem.title,
+    problem.text + problem.cmd?.let { "\n$it" }.orEmpty(),
+    small = false,
+    action = { Button("Try again", onRetry) }
+)
 
 @Composable
 private fun PrRow(pr: PullRequest, now: Long, onClick: () -> Unit) {
-    ListRow(
+    val whose = if (pr.mine) "#${pr.number}" else pr.author
+    ItemRow(
         pr.title,
-        "#${pr.number} · ${pr.author} · ${pr.branch} · ${agoShort(isoMillis(pr.updatedAt), now)}",
-        leading = { StatusDot(checkDot(pr.checks)) },
-        trailing = { PrState(pr) },
-        clamp = ROW_TITLE_LINES,
-        onClick = onClick,
+        onClick,
+        RowLead.None,
+        line = prState(pr)?.let { (state, tone) -> stateLine(state, tone.color(), whose) } ?: whose,
+        time = agoShort(isoMillis(pr.updatedAt), now)
     )
 }
 
 private class PullUi {
     var busy by mutableStateOf("")
     var confirm by mutableStateOf<Pair<String, () -> Unit>?>(null)
+    var merging by mutableStateOf(false)
+    var commenting by mutableStateOf(false)
     val idle get() = busy.isEmpty()
 }
 
@@ -211,210 +186,243 @@ private fun PullScreen(hub: Hub, pr: PullRequest, onBack: () -> Unit, onChanged:
     val c = PullCtx(hub, pr, ui, reload, onChanged)
     var text by rememberSaveable(pr.number) { mutableStateOf("") }
     Column(Modifier.fillMaxSize()) {
-        WorkspaceHeader(hub, "#${pr.number}", onBack, sub = pr.branch) { PullMenu(c, load.data, onBack) }
-        PageBody { PullBody(c, load) }
-        Divider()
-        PullReviewBar(c, text, { text = it })
+        PageHeader(pr.title, onBack, subtitle = {
+            Text(
+                metaLine("#${pr.number}", pr.author, if (pr.draft) "Draft" else null, updated(pr)),
+                style = Type.subheadline,
+                color = av.fgMuted
+            )
+        }) { PullMenu(c, load.data, onBack) }
+        Box(Modifier.weight(1f)) { PageBody { PullBody(c, load, reload) } }
+        if (!hub.readOnly) PullButtons(c, text) { text = "" }
     }
+    if (ui.commenting) CommentForm(c, text, { text = it }) { ui.commenting = false }
+    if (ui.merging) MergeSheet(c) { ui.merging = false }
     ui.confirm?.let { (title, run) ->
         ConfirmDialog(
             title,
             pr.title,
-            title.substringBefore(
-                ' '
-            ),
+            title.substringBefore(' '),
             run,
             danger = false,
-            onDismiss = {
-                ui.confirm = null
-            }
+            onDismiss = { ui.confirm = null }
         )
     }
 }
+
+private fun updated(pr: PullRequest) = agoShort(isoMillis(pr.updatedAt), System.currentTimeMillis(), " ago")
 
 @Composable
 private fun PullMenu(c: PullCtx, d: PullRequestDetail?, onBack: () -> Unit) {
     val pr = c.pr
     val hub = c.hub
     val link = openLink()
+    val fix = d?.let { fixPrPrompt(pr.number, it) }
     MoreButton { close ->
         MenuItem("Ask the agent to review", "sparkle", {
             close()
             hub.askChat(reviewPrPrompt(pr.number))
         })
-        val fix = d?.let { fixPrPrompt(pr.number, it) }
-        MenuItem("Fix in chat", "wrench", {
-            close()
-            fix?.let(hub::draftPrompt)
-            onBack()
-        }, enabled = fix != null)
-        MenuItem("Open on GitHub", "link-external", {
-            close()
-            link(pr.url)
-        })
-        MenuSeparator()
-        MERGE_METHODS.forEach { (m, label) ->
-            MenuItem(if (m == "merge") "Merge with a merge commit" else "Merge: $label", "git-merge", {
+        if (fix != null) {
+            MenuItem("Fix in chat", "wrench", {
                 close()
-                c.ui.confirm = "Merge #${pr.number} (${label.lowercase()})?" to {
-                    c.act("merge", "merge", mergeBody(m))
-                }
-            }, enabled = c.ui.idle)
+                hub.draftPrompt(fix)
+                onBack()
+            })
         }
         MenuItem("Check out ${pr.branch}", "git-branch", {
             close()
             c.act("checkout", "checkout", "{}")
         }, enabled = c.ui.idle)
+        MenuItem("Open on GitHub", "link-external", {
+            close()
+            link(pr.url)
+        })
+        if (!pr.mine) {
+            MenuItem("Merge", "git-merge", {
+                close()
+                c.ui.merging = true
+            }, enabled = c.ui.idle)
+        }
     }
 }
 
+// What I do with a pull request: merge my own, approve another's. A comment that is written goes with the approval.
 @Composable
-private fun PullReviewBar(c: PullCtx, text: String, onText: (String) -> Unit) {
-    val idle = c.ui.idle
-    val clear = { onText("") }
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        TextField(text, onText, Modifier.weight(1f), placeholder = "Leave a comment", maxLines = 4)
+private fun PullButtons(c: PullCtx, text: String, clear: () -> Unit) = ButtonRow(
+    Modifier.padding(vertical = Tokens.sp4)
+) {
+    val each = Modifier.weight(1f)
+    Button("Comment", { c.ui.commenting = true }, each, enabled = c.ui.idle, fill = true)
+    if (c.pr.mine) {
+        Button(
+            "Merge",
+            { c.ui.merging = true },
+            each,
+            variant = ButtonVariant.Filled,
+            enabled = c.ui.idle,
+            fill = true
+        )
+    } else {
         Button("Approve", {
             c.ui.confirm = "Approve #${c.pr.number}?" to {
                 c.act("approve", "review", reviewBody("approve", text), clear)
             }
-        }, variant = ButtonVariant.Filled, size = ButtonSize.Sm, enabled = idle)
-        MoreButton { close ->
-            MenuItem("Comment", "comment", {
-                close()
-                c.act("comment", "review", reviewBody("comment", text), clear)
-            }, enabled = idle && text.isNotBlank())
-            MenuItem("Request changes", "request-changes", {
-                close()
-                c.act("request_changes", "review", reviewBody("request_changes", text), clear)
-            }, enabled = idle && text.isNotBlank())
+        }, each, variant = ButtonVariant.Filled, enabled = c.ui.idle, fill = true)
+    }
+}
+
+@Composable
+private fun CommentForm(c: PullCtx, text: String, onText: (String) -> Unit, onDismiss: () -> Unit) {
+    val send = { event: String ->
+        onDismiss()
+        c.act(event, "review", reviewBody(event, text)) { onText("") }
+    }
+    val ready = c.ui.idle && text.isNotBlank()
+    Sheet(onDismiss, "Comment on #${c.pr.number}", padded = false) {
+        TextField(
+            text,
+            onText,
+            Modifier.padding(horizontal = Tokens.listPad),
+            placeholder = "Comment",
+            minLines = 3,
+            maxLines = 8
+        )
+        ButtonRow(Modifier.padding(top = Tokens.sp8)) {
+            val each = Modifier.weight(1f)
+            if (!c.pr.mine) {
+                Button("Request changes", { send("request_changes") }, each, enabled = ready, fill = true)
+            }
+            Button("Comment", { send("comment") }, each, ButtonVariant.Filled, enabled = ready, fill = true)
         }
     }
 }
 
 @Composable
-private fun PullBody(c: PullCtx, load: Loaded<PullRequestDetail>) {
-    val pr = c.pr
+private fun MergeSheet(c: PullCtx, onDismiss: () -> Unit) =
+    Sheet(onDismiss, "Merge #${c.pr.number}", padded = false, full = false) {
+        MERGE_METHODS.forEach { (method, label) ->
+            ListRow(label, onClick = {
+                onDismiss()
+                c.ui.confirm = "Merge #${c.pr.number} (${label.lowercase()})?" to {
+                    c.act("merge", "merge", mergeBody(method))
+                }
+            })
+        }
+    }
+
+@Composable
+private fun PullBody(c: PullCtx, load: Loaded<PullRequestDetail>, reload: () -> Unit) {
+    val number = c.pr.number
     val d = load.data
-    val now = System.currentTimeMillis()
-    var openFile by rememberSaveable(pr.number) { mutableStateOf<String?>(null) }
+    var openFile by rememberSaveable(number) { mutableStateOf<String?>(null) }
+    val all = rememberSaveable(number) { mutableStateOf(listOf<String>()) }
     val diffs = rememberDiffs(d?.diff)
-    val patch = remember(d?.files, diffs, openFile) { patchRows(d?.files.orEmpty(), diffs, openFile) }
+    val files = d?.files.orEmpty()
+    val few = shownRows(files.size, FILES in all.value)
+    val patch = remember(files, few, diffs, openFile) { patchRows(files.take(few), diffs, openFile) }
     val patchScroll = rememberScrollState()
     LazyColumn(Modifier.fillMaxSize()) {
-        item { PullSummary(pr, now) }
-        if (c.ui.busy.isNotEmpty()) item { Hint("Running ${c.ui.busy.replace('_', ' ')}...") }
-        item { ErrorHint(load.error) }
-        if (d == null) { if (load.error.isEmpty()) item { Hint("Loading…") } } else {
-            item { Column { Findings(c.hub, pr.number.toString()) { openFile = it.file } } }
-            item { SectionHeader("Description") }
+        if (c.ui.busy.isNotEmpty()) item { Hint("Running ${c.ui.busy.replace('_', ' ')}…") }
+        if (d == null || load.error.isNotEmpty()) item { LoadState("the pull request", load, reload) }
+        if (d == null) return@LazyColumn
+        if (d.body.isNotBlank()) {
             item {
-                Group {
-                    if (d.body.isBlank()) {
-                        EmptyState("No description")
-                    } else {
-                        Column(Modifier.padding(Tokens.listPad)) {
-                            Markdown(d.body)
-                        }
-                    }
+                Column(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp8)) { Markdown(d.body) }
+            }
+        }
+        item {
+            Column {
+                Findings(c.hub, number.toString()) {
+                    all.value += FILES
+                    openFile = it.file
                 }
             }
-            pullChecks(c, d)
-            pullReviews(d, now)
-            pullCommits(d)
-            pullFiles(d, patch, openFile, patchScroll) { openFile = it }
+        }
+        pullChecks(c, d, all)
+        pullReviews(d, all)
+        itemGroup(
+            "Commits",
+            d.commits,
+            key = { it.oid },
+            open = COMMITS in all.value,
+            onOpen = { all.value += COMMITS },
+            limit = 0,
+            more = { "Show ${plural(it, "commit")}" },
+            start = Tokens.listPad
+        ) { ListRow(firstLine(it.message)) }
+        if (files.isNotEmpty()) item { GroupHeading("Files changed") }
+        lazyDiffFiles(patch, openFile, patchScroll) { openFile = it }
+        if (few < files.size) {
+            item { MoreRow("Show ${files.size - few} more", { all.value += FILES }, start = Tokens.listPad) }
         }
         item { Spacer(Modifier.padding(bottom = Tokens.sp8)) }
     }
 }
 
+private const val FILES = "files"
+private const val COMMITS = "commits"
+private const val CHECKS = "checks"
+private const val REVIEWS = "reviews"
+private val CHECK_ORDER = listOf("failure", "pending")
+
+// The checks that failed first, then the ones that run. A name can come twice, so a row's key is its place.
+private fun LazyListScope.pullChecks(pc: PullCtx, d: PullRequestDetail, all: MutableState<List<String>>) = itemGroup(
+    "Checks",
+    d.checks.sortedBy { c -> CHECK_ORDER.indexOf(c.state).let { if (it < 0) CHECK_ORDER.size else it } }
+        .withIndex().toList(),
+    key = { "check-${it.index}" },
+    open = CHECKS in all.value,
+    onOpen = { all.value += CHECKS },
+    start = Tokens.listPad
+) { (_, c) -> CheckRow(pc, c) }
+
 @Composable
-private fun PullSummary(pr: PullRequest, now: Long) {
-    Group(Modifier.padding(top = Tokens.sp4)) {
-        val meta = buildAnnotatedString {
-            append("${pr.author} · ${pr.branch} · ${agoShort(isoMillis(pr.updatedAt), now)} · ")
-            withStyle(SpanStyle(color = av.diffAdd)) { append("+${pr.additions}") }
-            append(" ")
-            withStyle(SpanStyle(color = av.diffDel)) { append("-${pr.deletions}") }
-        }
-        ListRow(pr.title, meta, leading = { StatusDot(checkDot(pr.checks)) }, trailing = { PrState(pr) })
+private fun CheckRow(pc: PullCtx, c: PrCheck) {
+    val link = openLink()
+    val line = when (c.state) {
+        "success" -> "Passed"
+        "failure" -> stateLine("Failed", av.err)
+        "pending" -> stateLine("Running", av.agent)
+        else -> null
     }
+    val fix = RowSwipe("Fix with the agent", "wrench") { pc.fix(c) }
+        .takeIf { c.state == "failure" && pc.ui.idle && !pc.hub.readOnly }
+    if (c.url.isEmpty() && fix == null) {
+        ListRow(c.name, line)
+        return
+    }
+    val menu: @Composable ColumnScope.(() -> Unit) -> Unit = { close ->
+        MenuItem("Fix with the agent", "wrench", {
+            close()
+            fix?.run?.invoke()
+        })
+    }
+    ItemRow(
+        c.name,
+        { if (c.url.isEmpty()) fix?.run?.invoke() else link(c.url) },
+        RowLead.None,
+        line = line,
+        start = fix,
+        menu = menu.takeIf { fix != null }
+    )
 }
 
-private fun LazyListScope.pullChecks(pc: PullCtx, d: PullRequestDetail) {
-    if (d.checks.isEmpty()) return
-    item { SectionHeader("Checks", d.checks.size.toString()) }
-    item {
-        val link = openLink()
-        Group {
-            d.checks.forEachIndexed { i, c ->
-                if (i > 0) Hairline(lead = true)
-                ListRow(c.name, leading = {
-                    StatusDot(checkDot(c.state))
-                }, onClick = if (c.url.isNotEmpty()) ({ link(c.url) }) else null, trailing = {
-                    if (c.state == "failure") {
-                        Button(
-                            "Fix with the agent",
-                            { pc.fix(c) },
-                            size = ButtonSize.Sm,
-                            enabled = pc.ui.idle && !pc.hub.readOnly
-                        )
-                    }
-                })
+private fun LazyListScope.pullReviews(d: PullRequestDetail, all: MutableState<List<String>>) = itemGroup(
+    "Reviews",
+    d.reviews.withIndex().toList(),
+    key = { "review-${it.index}" },
+    open = REVIEWS in all.value,
+    onOpen = { all.value += REVIEWS },
+    start = Tokens.listPad
+) { (_, r) ->
+    val ago = agoShort(isoMillis(r.at), System.currentTimeMillis(), " ago")
+    Column {
+        ListRow(r.author, reviewLabel(r.state)?.let { (l, t) -> stateLine(l, t.color(), ago) } ?: ago)
+        if (r.body.isNotBlank()) {
+            Column(Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp6)) {
+                Markdown(r.body)
             }
         }
     }
-}
-
-private fun LazyListScope.pullReviews(d: PullRequestDetail, now: Long) {
-    if (d.reviews.isEmpty()) return
-    item { SectionHeader("Reviews", d.reviews.size.toString()) }
-    item {
-        Group {
-            d.reviews.forEachIndexed { i, r ->
-                if (i > 0) Hairline()
-                ListRow(
-                    r.author,
-                    agoShort(isoMillis(r.at), now),
-                    trailing = { reviewLabel(r.state)?.let { (l, t) -> Tag(l, t) } }
-                )
-                if (r.body.isNotBlank()) {
-                    Column(
-                        Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp6)
-                    ) {
-                        Markdown(r.body)
-                    }
-                }
-            }
-        }
-    }
-}
-
-private fun LazyListScope.pullCommits(d: PullRequestDetail) {
-    if (d.commits.isEmpty()) return
-    item { SectionHeader("Commits", d.commits.size.toString()) }
-    item {
-        Group {
-            d.commits.forEachIndexed { i, c ->
-                if (i > 0) Hairline()
-                ListRow(firstLine(c.message), shortSha(c.oid))
-            }
-        }
-    }
-}
-
-private fun LazyListScope.pullFiles(
-    d: PullRequestDetail,
-    rows: List<PatchRow>,
-    openFile: String?,
-    scroll: ScrollState,
-    onOpenFile: (String?) -> Unit
-) {
-    if (d.files.isEmpty()) return
-    item { SectionHeader("Files changed", d.files.size.toString()) }
-    lazyDiffFiles(rows, openFile, scroll, onOpenFile)
 }

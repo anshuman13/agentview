@@ -2,7 +2,6 @@ package no.pradhan.agentview.nativeapp.ops
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -294,7 +293,7 @@ fun mcpValidFilter(f: McpFilter, menu: McpMenu) = McpFilter(
     if (menu.where.any { it.first == f.where }) f.where else "all",
 )
 
-// The page subtitle counts every row that is not hidden (web statusCounts).
+// The counts of every row that is not hidden (web statusCounts).
 data class McpCounts(val connected: Int, val total: Int, val needsYou: Int)
 
 fun mcpStatusCounts(rows: List<McpRow>) = McpCounts(
@@ -354,14 +353,6 @@ fun mcpMatches(r: McpRow, query: String): Boolean {
 }
 
 fun mcpToolCount(r: McpRow): String? = r.server.tools?.let { if (it.isEmpty()) "No tools" else plural(it.size, "tool") }
-
-// The line under a row's name: the table's Type and Source cells, as "Web · Repo · Work".
-fun mcpMeta(r: McpRow, personal: Boolean = false): String = listOfNotNull(
-    mcpType(r),
-    mcpTag(r),
-    mcpSource(r),
-    "Personal".takeIf { personal && r.account == null },
-).joinToString(" · ")
 
 fun mcpUsage(r: McpRow, calls: Pair<Int, Int>?): String? = listOfNotNull(
     r.server.ms?.let { "$it ms" },
@@ -469,18 +460,3 @@ fun mcpToolGroups(tools: List<McpTool>): List<Pair<String, List<McpTool>>> =
 fun mcpNoMatchText(
     query: String
 ) = if (query.isNotBlank()) "No results match \u201c${query.trim()}\u201d" else "No servers match these filters"
-
-private const val MCP_INPUTS_SHOWN = 3
-
-fun mcpToolInputs(schema: JsonObject?): String? {
-    val names = (schema?.get("properties") as? JsonObject)?.keys?.toList().orEmpty()
-    if (names.isEmpty()) return null
-    val shown = names.take(MCP_INPUTS_SHOWN)
-    val list = when {
-        names.size > MCP_INPUTS_SHOWN -> "${shown.joinToString(", ")}, and ${names.size - MCP_INPUTS_SHOWN} more"
-        shown.size > 1 ->
-            shown.dropLast(1).joinToString(", ") + (if (shown.size > 2) "," else "") + " and ${shown.last()}"
-        else -> shown[0]
-    }
-    return "Takes ${names.size} input${if (names.size > 1) "s" else ""}: $list"
-}

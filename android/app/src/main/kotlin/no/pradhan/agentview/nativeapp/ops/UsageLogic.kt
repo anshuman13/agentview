@@ -75,7 +75,8 @@ private val MODEL_LABEL =
 private fun round4(n: Double) = Math.round(n * ROUND4_SCALE) / ROUND4_SCALE_D
 private fun num(n: Double) = if (n == Math.floor(n) && !n.isInfinite()) n.toLong().toString() else n.toString()
 
-private const val OFF = "off"
+// What the extra usage row says while it is not turned on; the phone leaves that row out.
+internal const val OFF = "off"
 private const val EXTRA = "Extra usage"
 
 data class LimitRow(val label: String, val pct: Int, val text: String)

@@ -271,12 +271,12 @@ rule file, the global instructions and the memory files, from `/api/memory` (`co
 ## Review findings
 
 `/code-review <number>` reports findings for a pull request, and `/code-review` for the working tree. On the phone they
-show in the pull request's page or at the bottom of Source control, most severe first: a row opens the file on that
-line, Fix sends the finding to the chat, Fix all sends them all, Dismiss hides it for good (kept per repo in
-`~/.agentview/findings.json`). `/spec-review` reports under the target `spec:<slug>`. A repeat review replaces the list
+show in the pull request's page or at the bottom of Source control, most severe first. A tap opens the whole
+finding with Open file and Fix, which sends it to the chat. A swipe right is Fix, a swipe left is Dismiss, which hides it for
+good (kept per repo in `~/.agentview/findings.json`), a long press has both, and Fix all sends them all. `/spec-review` reports under the target `spec:<slug>`. A repeat review replaces the list
 and keeps dismissed findings hidden. The desktop app does not list findings.
 
-A pull request Claude opened with `gh pr create` stays linked to its chat. The row matches by PR number and `repoKey`, so
+A pull request Claude opened with `gh pr create` stays linked to its chat. On the desktop the row matches by PR number and `repoKey`, so
 two repos with the same PR number never open each other's chat.
 
 ## Context

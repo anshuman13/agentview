@@ -114,8 +114,9 @@ fun stateLine(state: String, color: Color, rest: String? = null): AnnotatedStrin
 }
 
 // The row of tasks, asks, chats, routines and meetings: its lead, a title on one line, one muted line and at most one
-// short time. A tap opens it, a tap on the ring runs onRing (named by ringLabel), a swipe right is start and left is
-// end, and a long press opens the menu. The title takes two lines at large text sizes.
+// short time, or the lines a file gained and lost. A tap opens it, a tap on the ring runs onRing (named by ringLabel),
+// a swipe right is start and left is end, and a long press opens the menu. The title takes two lines at large text
+// sizes.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ItemRow(
@@ -124,7 +125,7 @@ fun ItemRow(
     lead: RowLead,
     modifier: Modifier = Modifier,
     line: CharSequence? = null,
-    time: String? = null,
+    time: CharSequence? = null,
     onRing: (() -> Unit)? = null,
     ringLabel: String = COMPLETE,
     selected: Boolean = false,
@@ -213,8 +214,8 @@ private fun RowText(words: CharSequence, line: CharSequence?, modifier: Modifier
 
 // A time on the title's baseline, with digits of one width.
 @Composable
-private fun SideTime(text: String, modifier: Modifier = Modifier) = Text(
-    text,
+private fun SideTime(text: CharSequence, modifier: Modifier = Modifier) = Text(
+    text as? AnnotatedString ?: AnnotatedString(text.toString()),
     modifier,
     style = Type.meta.copy(fontFeatureSettings = "tnum"),
     color = av.fgMuted,

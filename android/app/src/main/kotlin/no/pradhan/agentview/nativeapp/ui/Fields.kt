@@ -297,7 +297,7 @@ enum class ChoiceSize(val scale: Float) { Sm(CHOICE_SM_SCALE), Md(1f) }
 
 fun fieldBorder(focused: Boolean, invalid: Boolean, c: AvColors): Color = when {
     invalid -> c.err
-    focused -> c.focus
+    focused -> c.fg
     else -> Color.Transparent
 }
 

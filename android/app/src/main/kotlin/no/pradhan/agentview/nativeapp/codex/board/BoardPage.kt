@@ -154,7 +154,7 @@ private fun Modifier.dropArea(key: String, drag: BoardDrag) =
 
 // The line where a dragged card would land, as thick as the web one.
 @Composable
-private fun DropLine() = Box(Modifier.fillMaxWidth().height(Tokens.sp2).background(av.focus))
+private fun DropLine() = Box(Modifier.fillMaxWidth().height(Tokens.sp2).background(av.fg))
 
 // What the page's parts share: the view, the card info, the drag and the actions.
 class BoardScope(

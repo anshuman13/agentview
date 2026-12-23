@@ -102,7 +102,12 @@ fun PageHeader(
     Row(
         Modifier.fillMaxWidth().heightIn(
             min = Tokens.tabbarH
-        ).padding(start = if (onBack == null && onMenu == null) Tokens.listPad else Tokens.sp2, end = Tokens.sp2),
+        ).padding(
+            start = if (onBack == null && onMenu == null) Tokens.listPad else Tokens.sp2,
+            top = Tokens.sp2,
+            end = Tokens.sp2,
+            bottom = Tokens.sp2
+        ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp2),
     ) {

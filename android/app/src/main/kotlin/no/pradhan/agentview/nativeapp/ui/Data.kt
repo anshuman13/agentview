@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -356,7 +357,7 @@ fun TimelineRow(
     ) {
         Text(
             time,
-            Modifier.width(Tokens.sp24).padding(top = Tokens.sp6),
+            Modifier.width(Tokens.sp24 * LocalDensity.current.fontScale.coerceAtLeast(1f)).padding(top = Tokens.sp6),
             style = Type.subheadline,
             color = c.fgMuted,
             maxLines = 1

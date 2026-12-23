@@ -14,9 +14,6 @@ import java.util.Locale
 private const val HUNDRED = 100
 private const val HUNDRED_D = 100.0
 private const val RANK_UNDATED = 3
-private const val MAX_DIGITS_TIME = 4
-private const val MAX_HOUR = 23
-private const val MAX_MINUTE = 59
 private const val CHECK_TEXT_MAX = 200
 private const val MAX_CHECK_ITEMS = 100
 
@@ -188,22 +185,6 @@ private fun short(d: String) = runCatching { LocalDate.parse(d).format(SHORT) }.
 fun dayLabel(day: String, today: String) = runCatching {
     LocalDate.parse(day).format(SHORT_DAY)
 }.getOrDefault(day) + if (day == today) " · Today" else ""
-
-// A typed item time as HH:MM: the number keyboard has no colon, so "930" and "0930" mean 09:30 and "9" means 09:00.
-fun clockTime(s: String): String {
-    val t = s.trim()
-    val d = t.filter { it.isDigit() }
-    val (h, m) = when {
-        t.contains(':') -> t.substringBefore(':') to t.substringAfter(':')
-        d.length <= 2 -> d to "00"
-        d.length <= MAX_DIGITS_TIME -> d.dropLast(2) to d.takeLast(2)
-        else -> return t
-    }
-    val hh = h.toIntOrNull() ?: return t
-    val mm = m.toIntOrNull() ?: return t
-    val valid = hh in 0..MAX_HOUR && mm in 0..MAX_MINUTE && m.length == 2
-    return if (valid) String.format(Locale.ROOT, "%02d:%02d", hh, mm) else t
-}
 
 fun itemMeta(i: PlanItem) = listOf(i.ref, i.place).filter { it.isNotEmpty() }.joinToString(" · ")
 

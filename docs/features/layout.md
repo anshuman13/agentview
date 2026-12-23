@@ -66,8 +66,8 @@ Hub pages carry the Ask bar under them ([Codex](hub.md)).
   Running sheet ("Agents · 3" or "Run"), Tools and Close chat, which stops the agent and keeps the chat in Sessions. Add folder (Claude chats) lets Claude use a second folder, kept per
   session in
   `~/.agentview/added-dirs.json`; each shows as a chip above the field with a close mark
-- **Page header**: Deploy, MCP Servers, Settings, Files, Source Control and Pull Requests have one header row: Back, the
-  title, a muted subtitle and at most one trailing control. Back, also the system back, returns to the tab open before
+- **Page header**: every page has one header row: Back, the title and at most two icons. A line under
+  the title shows only where a date matters, as on a trip or a pull request. Back, also the system back, returns to the tab open before
 - **Pull to refresh** syncs Home, Tasks, Meetings, the Library and Routines
 - **Scroll restore**: Back from a task or meeting returns the list to its place, per list and profile filter
 - **Row swipes**: a swipe acts when released at least 80 dp from where it started; a task's left swipe past 55% of the
@@ -173,8 +173,8 @@ only".
 ## Specs
 
 - **Spec tasks**: a Markdown file under `.agentview/specs/`, `.claude/specs/` or `.kiro/specs/` with `- [ ]` or `- [x]`
-  lines gets a Tasks header with "N of M done" in the desktop editor and the phone's file view. Start sends that task to
-  the chat with the rule to mark it in progress and tick it when done, queued while the agent runs. The parser is
+  lines gets a Tasks header with "N of M done" in the desktop editor and the phone's file view. The phone lists the open
+  tasks, and a tap on one shows it whole with Start. Start sends that task to the chat with the rule to mark it in progress and tick it when done, queued while the agent runs. The parser is
   `shared/build/specTasks.ts` with `shared/fixtures/spec-tasks.json`, mirrored in `workspace/FilesLogic.kt` and
   `workspace/editor/spec.rs`
 - **A spec from a request**: `/build <request>` writes one first and waits for Build all ([Runs](runs.md))
@@ -191,34 +191,54 @@ only raises the window.
 
 **Deploy** (only with `deployUrl` set in `~/.agentview/settings.json`) lists the app's environments: what is deployed, by
 whom, and HEAD. Deploy, Branch and Roll back each ask first, with a warning for production; Escape closes the question. An app switch shows when the
-repo has several, and the log is polled every 3 s. Desktop: `desktop/app/src/ops/deploy.rs`.
+repo has several, and the log is polled every 3 s. On the phone a tap on an environment opens a sheet with these actions and
+the link to its commit, and the log is behind Show the log. Desktop: `desktop/app/src/ops/deploy.rs`.
 
-**Pull requests** has three groups: waiting for my review, mine and all open. A row shows checks and review state, and a
-button for the chat that made the PR. Its page has the description, checks, reviews, files and commits, and Open on
-GitHub. A `gh` setup error shows its fix. Approve, request changes, comment, merge, check out and the
+**Pull requests** has three groups: waiting for my review, mine and all open. A row shows checks and review state, on the
+desktop with a button for the chat that made the PR. Its page has the description, checks, reviews, files and commits, and
+Open on GitHub. A `gh` setup error shows its fix. Approve, request changes, comment, merge, check out and the
 review findings' Fix and Dismiss are on the phone only.
+
+On the phone a pull request is in one group only, and a row says the one state that matters most (`prState` in
+`PullsLogic.kt`). At the bottom of its page are Comment, and Approve or, on my own, Merge; a comment that is written goes with
+the approval. Failed checks are first, and a long press or a swipe right on one asks the agent to fix it. Its menu has the
+agent's review, Fix in chat, Check out, Open on GitHub and, on another's, Merge.
 
 **MCP servers** lists the servers in Needs attention (a login or a failure), Active and Off, with search and a filter for
 Show (all, connected, not connected, hidden) and Source (`shared/fixtures/mcp-groups.json`). The phone has one list by
-name, with the servers that need a login or failed first.
+name, with the servers that need a login or failed first under Needs you. The rest of the page's actions, adding a server
+and checking them all, are in its menu.
 
-- A row has the service's icon, its name without the `claude.ai ` prefix, its state and where it comes from. The server
-  fetches the icon from the service's own site and caches it in `~/.agentview/mcp-icons`
+- A row has the service's icon, its name without the `claude.ai ` prefix, its state and where it comes from. The phone
+  shows no icon. The server fetches it from the service's own site and caches it in `~/.agentview/mcp-icons`
   (`server/src/integrations/mcpIcons.ts`)
 - A server's page has its facts and tools, and the actions that fit its state: Log in, Reconnect, Enable or Disable for
   this chat, Hide or Show, and Move to Work or Personal. A claude.ai connector is managed on claude.ai, which opens in
   the browser
-- Add gives the text to add a server: the desktop app copies it, the phone puts the set-up prompt in a chat. The phone
-  can also add a claude.ai connector and shows each tool's inputs in a sheet
+- Add gives the text to add a server: the desktop app copies it, the phone puts the set-up prompt in a chat. On the phone
+  a server's facts and its error text are behind Show details. It can also add a claude.ai connector and shows each tool's inputs in a sheet
 - No client can run a tool from a form
 
 ## Source Control on the phone
 
-Each file row has a menu (Attach as context, Open file, stage, unstage, discard, copy path) and a Mark as viewed circle.
-Viewed rows are kept per folder by path and blob, so a later edit clears the mark (`GitLogic.kt`, `shared/fixtures/viewed.json`). "Committed since <base>" (or "Not pushed" on the default branch) lists
-what the branch committed (`/api/git/branch`), per commit when there are several, against a base you pick. A review pager
-swipes through the changed files with Keep and Revert, where Revert restores the whole file. The desktop page is in
-[workspace.md](workspace.md).
+One line says the folder, the branch and how far it is ahead or behind. Under it are the message with Commit, then Staged,
+Changes, "Committed since <base>" and the review findings. A group shows three files and "Show N more", or eight when it is
+the only one.
+
+- **A file** shows its folder and the lines it gained and lost; a file with staged and unstaged changes shows the same total
+  in both groups. A swipe right stages or unstages it and a swipe left marks it as viewed. A long press has both, Attach as
+  context, the copy items and Discard changes, which asks first. Viewed files are kept per folder by path and blob, so a
+  later edit clears the mark (`GitLogic.kt`, `shared/fixtures/viewed.json`)
+- **The page's menu** has Stage all, Write the message, Review the changes, Refresh, Unstage all and Discard all, which asks
+  first
+- **The diff** opens with a tap and swipes between the changed files, with Keep and Discard below. Discard asks first and puts
+  the whole file back to the last commit. A long press on a line opens a comment for the composer, and Revert there puts back
+  only that change, after it asks
+- **Committed since** ("Not pushed" on the default branch) lists what the branch committed (`/api/git/branch`), per commit
+  when there are several. A tap on a commit shows only its files. Its menu picks the base, opens all files, and shows
+  uncommitted changes or hides whitespace changes
+
+The desktop page is in [workspace.md](workspace.md).
 
 ## Settings
 
@@ -245,7 +265,7 @@ them in a menu in place.
 
 Copy path, Copy relative path (left out for a path outside the chat's folder) and Copy name follow
 `shared/fixtures/copy-path.json`. The desktop app has Copy Path and Copy Relative Path in the row menus of the Explorer
-and Source Control. On the phone a long press on a Files row or a file card opens them, and the Sketches menu lists them.
+and Source Control. On the phone a long press on a Files row or a file card opens them, and an open sketch's menu lists them.
 
 Search in files uses `GET /api/search?q=` from 2 characters (`server/src/workspace/search.ts`): `git grep`, tracked and
 untracked files without ignored ones, a plain folder search outside a repo, first 200 hits. The desktop Search page is in

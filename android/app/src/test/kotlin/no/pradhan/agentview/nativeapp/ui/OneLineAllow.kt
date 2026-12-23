@@ -35,7 +35,7 @@ internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
     "codex/wiki/WikiReview.kt: overflow = TextOverflow.Ellipsis" to "a tap on the claim shows all of it",
     "codex/wiki/WikiSections.kt: maxLines = if (summaryOpen) Int.MAX_VALUE else SUMMARY_LINES," to "a tap on the summary shows all of it",
     "codex/wiki/WikiSections.kt: overflow = TextOverflow.Ellipsis" to "a tap on the summary shows all of it",
-    "ops/PullsUi.kt: TextField(text, onText, Modifier.weight(1f), placeholder = \"Leave a comment\", maxLines = 4)" to FIELD,
+    "ops/PullsUi.kt: maxLines = 8" to FIELD,
     "ui/Badges.kt: maxLines = 1," to BADGE,
     "ui/Badges.kt: maxLines = 1" to BADGE,
     "ui/Buttons.kt: Text(text, style = style, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)" to BUTTON,
@@ -57,6 +57,5 @@ internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
     "ui/Layout.kt: text, modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap," to "parameter: Text wraps unless a caller passes maxLines, and each caller is listed here",
     "workspace/ChangesUi.kt: maxLines = 6" to FIELD,
     "workspace/ChangesUi.kt: TextField(text, { text = it }, placeholder = \"Comment\", minLines = 2, maxLines = 6)" to FIELD,
-    "workspace/PagesUi.kt: maxLines = 1," to "badge: a file type tag of a few letters",
     "workspace/PagesUi.kt: maxLines = 1" to "line number: digits only, the gutter grows to fit",
 )
