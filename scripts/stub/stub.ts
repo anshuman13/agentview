@@ -31,6 +31,7 @@
 // "same". Codex is done once POST /stub/signin says so.
 // POST /stub/build with a state of build.ts (working, permission, command, question, round, approval, limit, retry, blocked, paused,
 // check, done) as the body puts a build with a spec on the open chat. An answer or Resume there leads to working.
+// The states of design.ts (design-choose to design-done) put a build with a design there.
 // Requests that are not a GET are recorded, a sync only when it sends an edit: GET /stub/writes lists them, with the status of
 // a refused one, and DELETE /stub/writes empties the list.
 import chat from './fixtures/chat.json';
@@ -49,6 +50,7 @@ import { ROW_WINDOW, type ChatEvent, type ClientMessage, type ServerState } from
 import { pageBefore } from '../../server/src/session/eventLog';
 import { BUILD_STATES, QUESTION, QUESTIONS, buildAfter, buildState } from './build';
 import { deployJob, deployStatus, STAGING, waitingCommits } from './deploy';
+import { DESIGN_STATES, DesignBuild } from './design';
 import { financeGet, financeWrite, refreshed, setFinance } from './finance';
 import { DROPPED, full, gitGet, gitWrite, HOOK, setGit } from './git';
 import { hubSync, searchTranscripts, setHub, transcript } from './hub';
@@ -334,10 +336,19 @@ function scripted() {
 }
 
 let build = '';
+let design: DesignBuild | null = null;
+const buildNow = () => buildState(design?.state() ?? BUILD_STATES[build](), live, chat.session);
 function scriptBuild(name: string) {
-  if (!BUILD_STATES[name]) return json({ error: `body: ${Object.keys(BUILD_STATES).join(', ')}` }, 400);
+  const designs = DESIGN_STATES.includes(name);
+  if (!designs && !BUILD_STATES[name])
+    return json({ error: `body: ${[...Object.keys(BUILD_STATES), ...DESIGN_STATES].join(', ')}` }, 400);
   build = name;
-  const { flow, messages } = buildState(name, live, chat.session);
+  design?.close();
+  design = designs ? new DesignBuild(name, showBuild) : null;
+  return showBuild();
+}
+function showBuild() {
+  const { flow, messages } = buildNow();
   canned.set('/api/chat/build-flow', flow);
   // The builds the chat started itself.
   canned.set('/api/chat/spawned', []);
@@ -345,7 +356,9 @@ function scriptBuild(name: string) {
   return json({ ok: true, watching: watching.size });
 }
 function buildCommand(body: string) {
-  const next = build && buildAfter(JSON.parse(body || '{}'));
+  const cmd = JSON.parse(body || '{}');
+  if (design) return design.command(cmd);
+  const next = build && buildAfter(cmd);
   if (next) setTimeout(() => scriptBuild(next), 50);
 }
 
@@ -396,7 +409,7 @@ function events(id: string | null, long = false) {
       for (const m of initMessages(id, long)) c.enqueue(frame(m));
       if (id && id !== 'c1' && !largeOf(id) && !talks.has(id)) return;
       for (const m of scripted()) c.enqueue(frame(m));
-      for (const m of build ? buildState(build, live, chat.session).messages : []) c.enqueue(frame(m));
+      for (const m of build ? buildNow().messages : []) c.enqueue(frame(m));
       open = c;
       watching.add(c);
     },
@@ -1284,6 +1297,7 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/finance/opened': opened,
   '/api/finance/personal': () => personalPage(),
   '/api/feature-use': featureUse,
+  '/api/build/design': () => null,
   '/api/settings': () => ({ deploy: false, accountLabels: { main: 'Account 1', alt: 'Account 2', alt2: 'Account 3' } }),
 };
 
@@ -1505,6 +1519,8 @@ async function recorded(req: Request) {
   if (fail) return json({ error: fail.error }, fail.status);
   acted(u, body);
   if (canned.has(u.pathname)) return json(canned.get(u.pathname));
+  const designed = await design?.reply(req.method, u, body);
+  if (designed) return designed;
   if (u.pathname === SYNC) return json(hubSync(body));
   const git = await repoWrite(req, u, body, row);
   if (git) return git;

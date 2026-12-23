@@ -93,6 +93,7 @@ tasks.matching { it.name == "preReleaseBuild" }.configureEach {
 tasks.withType<Test>().configureEach {
     inputs.files(
         fileTree("../../shared/fixtures"),
+        fileTree("../../scripts/stub/fixtures/design"),
         fileTree("src/main/kotlin"),
         "../../docs/design-system.md",
         "../tokens.css",

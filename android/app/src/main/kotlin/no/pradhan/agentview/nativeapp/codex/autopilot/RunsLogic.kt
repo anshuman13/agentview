@@ -40,6 +40,8 @@ fun buildLine(run: ChatRun): String {
         "spec" -> "writing the spec"
         "recap" -> "writing the recap"
         "more" -> "finding more work"
+        "design" -> "drawing the design"
+        "compare" -> "comparing the built screens"
         else -> "${run.progress ?: "0 of 0"} done"
     }
     return "Build · $step" + (run.until?.let { " · until ${clock(it)}" } ?: "")
@@ -49,29 +51,31 @@ fun buildLine(run: ChatRun): String {
 // While it waits to try again only "Retrying at 02:14, connection failed". Null for other runs.
 fun buildHead(run: ChatRun): String? = when {
     run.kind != "build" -> null
-    run.state == "paused" && endsByItself(run.why) -> run.why
+    run.state == "paused" && (endsByItself(run.why) || asksDesign(run)) -> run.why
     else -> stepHead(run)
 }
 
-private fun stepHead(run: ChatRun): String {
+private val PHASE_HEAD = mapOf(
+    "design" to "Drawing the design",
+    "spec" to "Writing the spec",
+    "recap" to "Writing the recap",
+    "more" to "Finding more work",
+    "check" to "Final check and review",
+    "compare" to "Comparing the built screens"
+)
+
+private fun stepHead(run: ChatRun): String =
+    (PHASE_HEAD[run.phase.orEmpty()] ?: taskHead(run)) + (run.until?.let { " · until ${clock(it)}" } ?: "")
+
+private fun taskHead(run: ChatRun): String {
     val parts = run.progress.orEmpty().split(" of ").map { it.toIntOrNull() ?: 0 }
     val done = parts[0]
     val total = parts.getOrElse(1) { 0 }
-    val step = when (run.phase) {
-        "spec" -> "Writing the spec"
-        "recap" -> "Writing the recap"
-        "more" -> "Finding more work"
-        "check" -> "Final check and review"
-        else -> when {
-            total == 0 -> "Starting"
-            done >= total -> "All $total tasks done"
-            else -> listOfNotNull(
-                "Task ${done + 1} of $total",
-                run.task?.ifEmpty { null }
-            ).joinToString(" · ")
-        }
+    return when {
+        total == 0 -> "Starting"
+        done >= total -> "All $total tasks done"
+        else -> listOfNotNull("Task ${done + 1} of $total", run.task?.ifEmpty { null }).joinToString(" · ")
     }
-    return step + (run.until?.let { " · until ${clock(it)}" } ?: "")
 }
 
 // shared/build/build.ts endsByItself: a wait for a retry or for the usage limit, with its time in words.
@@ -79,6 +83,21 @@ private fun endsByItself(why: String) = why.startsWith("Retrying") || why.starts
 
 // shared/build/build.ts APPROVE: a build run waiting for Build all.
 const val BUILD_APPROVE = "Approve the spec: Build all"
+
+// shared/build/design.ts: what a build with a design waits for. Only the design's page can answer these; Resume cannot.
+const val CHOOSE_PATH = "Choose how to start: design first"
+const val LOOK_AT_DESIGN = "Look at the design"
+const val LOOK_AT_BUILT = "Look at the built screens"
+const val SHOW_DESIGN = "Show design"
+private val DESIGN_ASKS = setOf(CHOOSE_PATH, LOOK_AT_DESIGN, LOOK_AT_BUILT)
+
+fun asksDesign(run: ChatRun) = run.state == "paused" && run.why in DESIGN_ASKS
+
+// The design's page has something to show: a choice, versions or the built screens.
+fun hasDesign(run: ChatRun): Boolean {
+    val design = run.design ?: return false
+    return design.path == "design" || run.phase == "compare" || asksDesign(run)
+}
 
 fun firstRoundText(at: Long?) = "First round" + (at?.let { " ${clock(it)}" } ?: "")
 

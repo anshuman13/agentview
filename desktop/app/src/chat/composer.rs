@@ -20,6 +20,7 @@ use super::suggest::{Kind, Suggest};
 use super::timeline::icon;
 use super::voice::{self, Heard, Listening, Restarts, Words};
 use super::waiting::{self, Ask};
+use crate::design::step::{DesignStep, rules::asks_for_version};
 use crate::net::by_reason;
 use crate::protocol::ClientMessage;
 use crate::shell::{RunInTerminal, frames};
@@ -83,6 +84,8 @@ struct Voice {
 pub struct Composer {
     store: Entity<Store>,
     drafts: Entity<Drafts>,
+    // While a screen is being designed the box asks for its next version.
+    design: Entity<DesignStep>,
     // The chat whose text the box holds, and what its draft is kept under.
     chat: String,
     key: String,
@@ -122,7 +125,13 @@ impl Composer {
         }
     }
 
-    pub fn new(store: Entity<Store>, drafts: Entity<Drafts>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(
+        store: Entity<Store>,
+        drafts: Entity<Drafts>,
+        design: Entity<DesignStep>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let input = cx.new(|cx| {
             TextareaState::new(window, cx)
                 .submit_on_enter(true)
@@ -147,6 +156,7 @@ impl Composer {
                         cx.notify();
                     }
                 }),
+                cx.observe(&design, |_, _, cx| cx.notify()),
                 // The box is as high as its text.
                 cx.observe(&input, |c, _, cx| {
                     c.look(cx);
@@ -160,6 +170,7 @@ impl Composer {
             ],
             store,
             drafts,
+            design,
             chat: String::new(),
             key: String::new(),
             input,
@@ -667,6 +678,9 @@ impl Composer {
             self.ask("send_now", cx);
             return;
         }
+        if self.design.read(cx).takes_box(cx) && asks_for_version(&text) {
+            return self.ask_version(text.trim(), window, cx);
+        }
         let chats = &self.store.read(cx).chats;
         let stop = stop && can(&chats.session, "steering");
         let text = text.trim();
@@ -684,6 +698,30 @@ impl Composer {
         cx.spawn_in(window, async move |this, cx| {
             let ok = sent.await;
             let _ = this.update_in(cx, |c, window, cx| c.sent(&id, ok, window, cx));
+        })
+        .detach();
+    }
+
+    // Sends the text to the version on show, with the notes pinned there. Without any the box has nothing to say.
+    fn ask_version(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        if text.is_empty() && !self.design.read(cx).has_notes(cx) {
+            return;
+        }
+        let id = self.drafts.read(cx).id_for(&self.key, text);
+        self.drafts.update(cx, |d, cx| {
+            d.send(&self.key, &id, text);
+            d.remember(text);
+            d.save_soon(cx);
+        });
+        self.input.update(cx, |i, cx| i.set_value("", window, cx));
+        let sent = self.design.update(cx, |d, cx| d.say(text, cx));
+        cx.spawn_in(window, async move |this, cx| {
+            let got = sent.await;
+            let _ = this.update_in(cx, |c, window, cx| {
+                c.sent(&id, got.is_ok(), window, cx);
+                c.note = got.err();
+                cx.notify();
+            });
         })
         .detach();
     }
@@ -864,12 +902,16 @@ impl Render for Composer {
         let running = self.running(cx);
         let chats = &self.store.read(cx).chats;
         let session = &chats.session;
-        let hint = placeholder(
-            (!chats.pending.is_empty()).then_some(self.aside),
-            session.compacting == Some(true),
-            self.waits,
-            running,
-        );
+        let hint = if self.design.read(cx).takes_box(cx) {
+            "Say what to change".to_owned()
+        } else {
+            placeholder(
+                (!chats.pending.is_empty()).then_some(self.aside),
+                session.compacting == Some(true),
+                self.waits,
+                running,
+            )
+        };
         let context = context_percent(session).filter(|p| *p > 0);
         let attachments = can(session, "attachments");
         let stops = stops(running, &self.text(cx));

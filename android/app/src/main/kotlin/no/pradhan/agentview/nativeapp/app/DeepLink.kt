@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.app
 import no.pradhan.agentview.nativeapp.finance.FINANCE_VIEWS
 import java.net.URI
 import java.net.URLDecoder
+import java.net.URLEncoder
 
 data class DeepLink(
     val view: String? = null,
@@ -20,6 +21,11 @@ data class DeepLink(
 )
 
 fun sketchLink(path: String) = DeepLink(page = "sketches", sketch = path)
+
+// The view of a link that opens the design of the chat's build.
+const val DESIGN_VIEW = "design"
+
+fun designLink(chat: String) = "agentview://open?view=$DESIGN_VIEW&chat=${URLEncoder.encode(chat, "UTF-8")}"
 
 val PAGE_IDS = listOf("sketches", "travel", "finance", "usage", "deploy", "mcp", "settings", "memory")
 

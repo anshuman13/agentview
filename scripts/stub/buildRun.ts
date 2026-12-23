@@ -1,11 +1,13 @@
-// A test build with three tasks and two helpers: the server's real chat, driver and build loop on a scripted Claude
-// (claude.ts), in a temp home and a temp repo. Prints when each task ran and what a pause stopped, and fails when the
-// build did not follow the rules for helpers.
+// Test builds on a scripted Claude (claude.ts), with the server's real chat, driver and build loop, in a temp home and a
+// temp repo: one with three tasks and two helpers, two that are paused, and one with a design from its first version to
+// Compare. Prints when each task ran and what a pause stopped, and fails when a build did not follow the rules.
 //   bun scripts/stub/buildRun.ts
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { parseBuild } from '../../shared/build/build';
+import { APPROVE, parseBuild } from '../../shared/build/build';
+import { CHOOSE_PATH, LOOK_AT_BUILT, LOOK_AT_DESIGN } from '../../shared/build/design';
+import { designView } from '../../server/src/session/build/designFiles';
 import type { AgentSession } from '../../server/src/session/session';
 import { git, stubQuery, type Script } from './claude';
 
@@ -73,12 +75,17 @@ const clock = (at: number) => `${new Date(at).toTimeString().slice(0, 8)}.${Stri
 const scripts = new Map<string, Script>();
 type Open = (cwd: string) => AgentSession;
 
-function build(open: Open, home: string, name: string) {
+function build(
+  open: Open,
+  home: string,
+  name: string,
+  line = `/build auto helpers 2 ${SPEC}`,
+  more: Partial<Script> = {},
+) {
   const marks: Script['marks'] = [];
   const cwd = repo(home, name);
-  scripts.set(cwd, { spec: SPEC, seconds: SECONDS, marks });
+  scripts.set(cwd, { spec: SPEC, seconds: SECONDS, marks, ...more });
   const chat = open(cwd);
-  const line = `/build auto helpers 2 ${SPEC}`;
   const args = parseBuild(line);
   if (!args || args === 'usage') throw new Error(`Not a build: ${line}`);
   chat.build.start(line, args);
@@ -140,6 +147,58 @@ async function pausedBuild(open: Open, home: string, name: string, pause: (chat:
   chat.close();
 }
 
+const MEMORY = { id: 'memory', name: 'Memory', app: 'desktop', change: 'new', why: 'a page for what agents remember' };
+const CLOSE = { state: 'filled', x: 50, y: 12, text: 'The filter sits too close to the title' };
+
+// You choose the design, pin a note, approve version 2, send the built screen back once and accept it.
+async function designedBuild(open: Open, home: string) {
+  const briefs: string[] = [];
+  const design = {
+    slug: 'memory',
+    lists: [JSON.stringify({ title: 'Memory page', screens: [MEMORY] })],
+    screens: 'Memory (design v2)',
+    briefs,
+    compares: [{ memory: { differences: [CLOSE] } }, {}],
+  };
+  const name = 'Build with a design';
+  const b = build(open, home, name, '/build Add a memory page', { spec: '.agentview/specs/memory.md', design });
+  const { chat, run } = b;
+  const acts = chat.build.designActs;
+  const waits = (why: string) => until(`"${why}"`, () => run()?.why === why && !chat.state.session.running);
+  // Printed under the turns, once the build has ended.
+  const seen: [boolean, string][] = [];
+  const see = (ok: boolean, what: string) => seen.push([ok, what]);
+  const memory = () => {
+    const now = run();
+    return now && designView(chat.cwd, now)?.screens[0];
+  };
+  await waits(CHOOSE_PATH);
+  see(!memory()?.versions.length, 'nothing is drawn before you choose');
+  acts.act({ op: 'path', path: 'design' });
+  await waits(LOOK_AT_DESIGN);
+  see(memory()?.versions.length === 1, 'the design step draws version 1 and waits');
+  const note = { state: 'empty' as const, x: 40, y: 60, under: 'Add memory', text: 'One button is enough' };
+  acts.act({ op: 'send', screen: 'memory', version: 1, text: 'Iterate', notes: [note] });
+  await waits(LOOK_AT_DESIGN);
+  see(briefs.at(-1)?.includes('on "Add memory": One button is enough') ?? false, 'the agent gets the pinned note');
+  see(memory()?.versions.length === 2, 'your message adds version 2 and version 1 stays');
+  acts.act({ op: 'approve', screen: 'memory', version: 2 });
+  await waits(APPROVE);
+  see(briefs.at(-1)?.includes('memory.v2.html') ?? false, 'the spec is written from version 2');
+  chat.build.control('resume');
+  await waits(LOOK_AT_BUILT);
+  see(memory()?.built?.differences.length === 1, 'Compare shows the difference and waits');
+  acts.act({ op: 'back', screen: 'memory', text: '' });
+  await until('the second Compare', () => run()?.why === LOOK_AT_BUILT && memory()?.built?.differences.length === 0);
+  see(run()?.progress === '2 of 2', 'the screen that went back became a task and is compared again');
+  await waits(LOOK_AT_BUILT);
+  acts.act({ op: 'accept', screen: 'memory' });
+  await wait(b, 'the build to end', () => run()?.state === 'done');
+  see(memory()?.accepted === true, 'the build ends once you accept it');
+  for (const [ok, what] of seen) check(ok, what);
+  chat.close();
+}
+
 async function main(home: string) {
   const sdk = '@anthropic-ai/claude-agent-sdk';
   const real = await import(Bun.resolveSync(sdk, path.join(import.meta.dir, '../../server/src')));
@@ -166,6 +225,7 @@ async function main(home: string) {
     wholeBuild(open, home),
     pausedBuild(open, home, 'Stop button', (chat) => chat.stop()),
     pausedBuild(open, home, 'Typed pause', (chat) => chat.build.askedToPause('pause', typed)),
+    designedBuild(open, home),
   ]);
   console.log(failed ? `\n${failed} failed` : '\nAll as it should be');
   return failed ? 1 : 0;

@@ -136,7 +136,7 @@ private fun FullHeader(
     val ws by hub.workspace.collectAsStateWithLifecycle()
     var newChat by remember { mutableStateOf(false) }
     val over = facts.over
-    if (over != null) OverLine(over, facts.what, facts.onParent) { facts.onSibling(it) }
+    if (over != null) OverLine(over, facts.what, facts.onParent, facts.onDesign) { facts.onSibling(it) }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Tokens.sp2, vertical = Tokens.gapXs),
         verticalAlignment = Alignment.CenterVertically
@@ -161,6 +161,12 @@ private fun FullHeader(
                 MenuItem("Tasks", "checklist", {
                     close()
                     tasks()
+                })
+            }
+            facts.onDesign?.takeIf { facts.over == null }?.let { design ->
+                MenuItem("Design", "paintcan", {
+                    close()
+                    design()
                 })
             }
             facts.pr?.let { pr ->
@@ -241,12 +247,13 @@ internal fun NewChatFromHeader(hub: Hub, cwd: String, onDismiss: () -> Unit) {
 }
 
 // The build chat's task line under the status, one line (two beside Build all or Resume) until a tap opens it, with
-// Tasks for the checklist, Spec to read it and Build all or Resume while the run is paused.
+// Tasks for the checklist, Spec to read it, Design while that is worked on, and what goes on while the run is paused.
 @Composable
 internal fun BuildHead(
     text: String,
     onTasks: (() -> Unit)?,
     onSpec: (() -> Unit)?,
+    onDesign: (() -> Unit)?,
     resume: Pair<String, () -> Unit>?
 ) {
     Row(
@@ -258,6 +265,7 @@ internal fun BuildHead(
         OneLine(text, Modifier.weight(1f), style = Type.footnote, color = av.fgMuted, lines = lines)
         if (onTasks != null) Button("Tasks", onTasks, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
         if (onSpec != null) Button("Spec", onSpec, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+        if (onDesign != null) Button("Design", onDesign, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
         resume?.let { (label, go) -> Button(label, go, size = ButtonSize.Sm) }
     }
 }

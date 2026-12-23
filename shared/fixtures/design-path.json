@@ -1,0 +1,8 @@
+[
+  {"name": "a new page", "screens": [{"id": "memory", "name": "Memory", "app": "desktop", "change": "new", "why": "a page for what agents remember"}], "path": "design"},
+  {"name": "a moved layout", "screens": [{"id": "sidebar", "name": "Sidebar", "app": "desktop", "change": "layout", "why": "the list moves to the left"}], "path": "design"},
+  {"name": "only small changes", "screens": [{"id": "usage", "name": "Usage", "app": "phone", "change": "small", "why": "one more row"}, {"id": "hub", "name": "Hub", "app": "desktop", "change": "small", "why": "another icon"}], "path": "picture"},
+  {"name": "no screens", "screens": [], "path": "none"},
+  {"name": "one new page among small changes", "screens": [{"id": "usage", "name": "Usage", "app": "phone", "change": "small", "why": "one more row"}, {"id": "memory", "name": "Memory", "app": "desktop", "change": "new", "why": "a page for what agents remember"}, {"id": "hub", "name": "Hub", "app": "desktop", "change": "small", "why": "another icon"}], "path": "design"},
+  {"name": "a layout change after a small one", "screens": [{"id": "usage", "name": "Usage", "app": "phone", "change": "small", "why": "one more row"}, {"id": "sidebar", "name": "Sidebar", "app": "desktop", "change": "layout", "why": "the list moves to the left"}], "path": "design"}
+]

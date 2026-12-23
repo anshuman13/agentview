@@ -17,9 +17,16 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 
-// The line on top of an agent, build or side chat: back to its chat, and the previous and next one of the same kind.
+// The line on top of an agent, build or side chat: back to its chat, a build's design, and the previous and next one of
+// the same kind.
 @Composable
-internal fun OverLine(over: Over, what: String, onBack: () -> Unit, onOpen: (String) -> Unit) = Row(
+internal fun OverLine(
+    over: Over,
+    what: String,
+    onBack: () -> Unit,
+    onDesign: (() -> Unit)? = null,
+    onOpen: (String) -> Unit
+) = Row(
     Modifier.fillMaxWidth(),
     verticalAlignment = Alignment.CenterVertically
 ) {
@@ -40,6 +47,7 @@ internal fun OverLine(over: Over, what: String, onBack: () -> Unit, onOpen: (Str
         )
         if (over.of > 1) Text("\u00b7 ${over.at} of ${over.of}", style = Type.footnote, color = av.fgMuted)
     }
+    if (onDesign != null) IconBtn("paintcan", "Design", onDesign)
     if (over.of > 1) {
         IconBtn("chevron-left", "Previous $what", { over.prev?.let(onOpen) }, enabled = over.prev != null)
         IconBtn("chevron-right", "Next $what", { over.next?.let(onOpen) }, enabled = over.next != null)

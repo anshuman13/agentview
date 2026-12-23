@@ -197,7 +197,7 @@ describe('the final check', () => {
     b.tick('Fix from the final check: `');
     b.tick('Fix from the final check: a');
     const again = await b.turn();
-    expect(again).toContain('the tasks from the final check are done');
+    expect(again).toContain('the tasks since the final check are done');
     expect(again).not.toContain('Review the whole');
     b.ran(COMMAND, true);
     b.says('Finding (serious): c.ts:3 is new');

@@ -356,8 +356,12 @@ export async function approveBuilds(from: string, chat?: string) {
   });
   if (paused.length === 0)
     return builds.length ? 'No build is waiting: they are running or done.' : 'This chat has no open build to approve.';
-  for (const { c, run } of paused) c.runControl(run.id, 'resume');
-  return `Approved: ${paused.map(({ run }) => run.title).join('; ')}`;
+  const left = paused.flatMap(({ c, run }) => {
+    const open = c.build.designActs.approve();
+    return open ? [`${run.title}: ${open}`] : [];
+  });
+  const text = `Approved: ${paused.map(({ run }) => run.title).join('; ')}`;
+  return left.length ? `${text}. Still waiting, ${left.join('; ')}` : text;
 }
 
 export async function jobChat(job: Extract<HostRequest, { op: 'job' }>) {

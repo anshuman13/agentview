@@ -1,4 +1,5 @@
-import { DOING, sharedFile, taskFiles, taskLines } from './specTasks.js';
+import { type DesignScreen, beforePictures, taskDesigns } from './design.js';
+import { DOING, sharedFile, specDesign, taskFiles, taskLines, taskScreens } from './specTasks.js';
 
 // A task's own part of a spec: what belongs to every task, the requirements it names and the notes that concern it.
 type Doc = { path: string; text: string };
@@ -153,7 +154,22 @@ export function startNow(open: OpenTask[], running: number[], room: number) {
   return start;
 }
 
-export function taskPart(spec: Doc, notes: Doc, parts: Doc[], n: number) {
+// The screens without a design that this task is the first to change, so what they look like before can be kept.
+function firstOn(tasks: Task[], n: number, screens: DesignScreen[]) {
+  const names = (t: Task) => taskScreens(t.lines).map((s) => s.name.toLowerCase());
+  return screens.filter((s) => tasks.find((t) => names(t).includes(s.name.toLowerCase()))?.n === n);
+}
+
+// screens: the build's list of screens, so a task that changes one gets the path of its approved design.
+// before: those that need a picture from before the build, and the full path of the design's folder it goes in.
+export function taskPart(
+  spec: Doc,
+  notes: Doc,
+  parts: Doc[],
+  n: number,
+  screens: DesignScreen[] = [],
+  before?: { dir: string; screens: DesignScreen[] },
+) {
   const { tasks, rest } = splitTasks(spec.text);
   const task = tasks.find((t) => t.n === n);
   if (!task) return '';
@@ -184,6 +200,9 @@ export function taskPart(spec: Doc, notes: Doc, parts: Doc[], n: number) {
     return lines.length ? ['', `## From ${p.path}`, ...lines] : [];
   });
   const missing = [...refs].filter((id) => !found.has(id));
+  const slug = specDesign(spec.text);
+  const designs = slug ? taskDesigns(slug, screens, taskScreens(task.lines)) : [];
+  const first = before ? firstOn(tasks, n, before.screens) : [];
   const others = tasks.filter((t) => t.open && t.n !== n).map((t) => `- Task ${t.n}: ${clip(t.text)}`);
   return `${[
     `# Task ${n} of ${tasks.length}`,
@@ -197,6 +216,15 @@ export function taskPart(spec: Doc, notes: Doc, parts: Doc[], n: number) {
           `Not found by name: ${missing.join(', ')}. Search for them in ${[spec, ...parts].map((p) => p.path).join(', ')}.`,
         ]
       : []),
+    ...(designs.length
+      ? [
+          '',
+          '## Approved design',
+          'Read it before you build the screen, and match it in every state and both themes.',
+          ...designs,
+        ]
+      : []),
+    ...(before && first.length ? ['', '## Before picture', ...beforePictures(before.dir, first)] : []),
     ...(others.length ? ['', '## Other open tasks', ...others] : []),
     '',
     '## From the spec',

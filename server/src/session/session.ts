@@ -411,7 +411,8 @@ export class AgentSession implements AgentHost {
     this.enqueue(text, id);
   }
 
-  enqueue(text: string, id?: string) {
+  // own: a brief of the build itself, not a message of yours.
+  enqueue(text: string, id?: string, own = false) {
     const [, name, args = ''] = /^\/([\w-]+)(?:\s+(.*))?$/s.exec(text.trim()) ?? [];
     if (name === 'compact') return this.compact(args);
     if (name === 'clear' && this.clearByDriver()) return;
@@ -423,14 +424,15 @@ export class AgentSession implements AgentHost {
     if (!name) this.driver.setLean?.(Boolean(this.runs.buildFor(this.id)));
     this.begin();
     if (name === 'code-review' && /^\d*$/.test(args)) this.driver.review(args ? Number(args) : 'local', id);
-    else this.driver.send(this.promptFor(text, name, args, specReview), id);
+    else this.driver.send(this.promptFor(text, name, args, specReview, own), id);
   }
 
-  private promptFor(text: string, name: string | undefined, args: string, specReview: boolean) {
+  private promptFor(text: string, name: string | undefined, args: string, specReview: boolean, own: boolean) {
     if (name === SKETCH_COMMAND.name) return sketchPrompt(args);
     if (name === DIAGRAM_COMMAND.name) return diagramPrompt(args);
     if (specReview) return specReviewPrompt(args);
-    return expandChatMentions(text, this.transcriptPath);
+    const brief = name || own ? null : this.build.designActs.message(text);
+    return expandChatMentions(brief ?? text, this.transcriptPath);
   }
 
   private clearByDriver() {
@@ -515,6 +517,7 @@ export class AgentSession implements AgentHost {
   }
 
   resumeStopped(stopped: Stopped) {
+    if (this.build.designActs.isOpen) return;
     this.prompts.orQueue(resumePrompt(stopped));
   }
 

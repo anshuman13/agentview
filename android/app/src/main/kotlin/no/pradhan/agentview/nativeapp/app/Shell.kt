@@ -70,6 +70,7 @@ import no.pradhan.agentview.nativeapp.app.hub.startUpdate
 import no.pradhan.agentview.nativeapp.app.hub.track
 import no.pradhan.agentview.nativeapp.app.update.UpdateBanner
 import no.pradhan.agentview.nativeapp.chat.ChatScreen
+import no.pradhan.agentview.nativeapp.chat.design.DesignPage
 import no.pradhan.agentview.nativeapp.chat.transcript.codeColors
 import no.pradhan.agentview.nativeapp.chat.voice.VoiceHost
 import no.pradhan.agentview.nativeapp.chat.work.SpecPage
@@ -121,6 +122,7 @@ import no.pradhan.agentview.nativeapp.workspace.TerminalScreen
 
 private const val ORIGIN_ROUTE = "origin"
 private const val SPEC_ROUTE = "spec"
+private const val DESIGN_ROUTE = "design"
 
 internal fun icon(t: Tab): String = when (t) {
     Tab.Codex -> "sparkle"
@@ -153,7 +155,9 @@ private fun DestLabel(d: Dest) = Text(d.label, style = Type.label, color = Color
 
 private fun isMore(route: String?) = route != null && (route.startsWith("more/") || route == ORIGIN_ROUTE)
 
-private fun isAgent(route: String?) = route != null && (route.startsWith("agent/") || route.startsWith(SPEC_ROUTE))
+private val AGENT_ROUTES = listOf("agent/", SPEC_ROUTE, DESIGN_ROUTE)
+
+private fun isAgent(route: String?) = route != null && AGENT_ROUTES.any { route.startsWith(it) }
 
 private fun NavHostController.popAgents() {
     while (isAgent(currentDestination?.route)) if (!popBackStack()) break
@@ -198,6 +202,12 @@ private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState) {
             hub.shell.spec.value = null
         }
     }
+    LaunchedEffect(Unit) {
+        hub.shell.design.filterNotNull().collect {
+            nav.navigate("$DESIGN_ROUTE?chat=${Uri.encode(it)}") { launchSingleTop = true }
+            hub.shell.design.value = null
+        }
+    }
     LaunchedEffect(link) {
         val l = link ?: return@LaunchedEffect
         l.chat?.let { hub.open(it) }
@@ -221,6 +231,8 @@ private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState) {
             route.startsWith("more/") -> nav.openMore(route, keepAgents = l.sketch != null)
             else -> nav.goTab(route)
         }
+        // Over its chat, so Back returns there.
+        if (l.view == DESIGN_VIEW) hub.shell.design.value = l.chat
         hub.link.value = null
     }
 }
@@ -362,6 +374,10 @@ private fun AppNavHost(hub: Hub, nav: NavHostController, twoPane: Boolean, modif
                 onBack = { nav.popBackStack() }
             )
         }
+        composable(
+            "$DESIGN_ROUTE?chat={chat}",
+            arguments = listOf(navArgument("chat") { type = NavType.StringType })
+        ) { e -> DesignPage(hub, e.arguments?.getString("chat").orEmpty(), onBack = { nav.popBackStack() }) }
         (MORE_MAIN + MORE_TOOLS + MORE_OTHER).forEach { m ->
             composable("more/${m.route}") {
                 ReadingWidth(

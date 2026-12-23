@@ -1,17 +1,14 @@
 // Sketches: the open chat's HTML mockups (`.agentview/sketches`). The list by day (search over six, seven of a group
-// until Show all, rename and delete), and a sketch's view with Desktop/Phone and Light/Dark. The sketch itself is HTML, so its preview is a
-// sandboxed web view loaded with the framed document; it is hidden whenever the page or the sketch is not shown.
+// until Show all, rename and delete), and a sketch's view with Desktop/Phone and Light/Dark. The sketch itself is HTML, so the
+// guarded `design::preview` shows it; it is hidden whenever the page or the sketch is not shown.
 pub mod rules;
-
-use crate::theme::kit::Tip as _;
-use std::sync::{Arc, Mutex};
 
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
-use gpui_webview::WebView;
 use serde_json::{Value, json};
 
+use crate::design::preview::{Doc, Preview};
 use crate::hub::now_ms;
 use crate::hub::wiki::index::ago;
 use crate::net::Api;
@@ -20,20 +17,16 @@ use crate::shell::history::{Spot, Top};
 use crate::store::{Changed, Store};
 use crate::theme::dialog::Dialog;
 use crate::theme::in_view::list_in_view;
+use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, keys, kit, tokens};
-use rules::{SEARCH_MIN, by_age, sketch_doc, sketch_matches, sketch_problem, sketch_rename, sketch_title};
+use rules::{SEARCH_MIN, by_age, sketch_matches, sketch_problem, sketch_rename, sketch_title};
 
 actions!(sketches, [Back, NewSketch]);
 
 const CONTEXT: &str = "Sketches";
-// The sizes a sketch is laid out at.
-const DESKTOP: (f32, f32) = (1280., 800.);
-const PHONE: (f32, f32) = (390., 844.);
 const STAGE_PAD: Pixels = px(16.);
 // Two lines: the title and when it changed.
 const ROW_H: Pixels = px(57.);
-// What the preview's document reports once loaded, for the test bridge: a native view is not in `shot`.
-const PROBE: &str = "JSON.stringify({theme: document.documentElement.dataset.theme, w: innerWidth, h: innerHeight, text: (document.body && document.body.innerText || '').slice(0, 60)})";
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([KeyBinding::new("escape", Back, Some(CONTEXT))]);
@@ -54,9 +47,7 @@ pub struct Sketches {
     problem: Option<&'static str>,
     // The reason of a "failed" one.
     why: String,
-    preview: Option<Entity<WebView>>,
-    stage: Size<Pixels>,
-    probe: Arc<Mutex<Option<String>>>,
+    preview: Entity<Preview>,
     renaming: Option<String>,
     // The sketch the question before a delete is about.
     deleting: Option<String>,
@@ -107,9 +98,7 @@ impl Sketches {
             html: None,
             problem: None,
             why: String::new(),
-            preview: None,
-            stage: Size::default(),
-            probe: Arc::default(),
+            preview: cx.new(|_| Preview::default()),
             renaming: None,
             deleting: None,
             unfolded: vec![],
@@ -208,38 +197,30 @@ impl Sketches {
         cx.notify();
     }
 
-    // Loads the shown sketch into the preview, making it on first use, or hides it.
+    // Loads the shown sketch into the preview, or hides it.
     fn sync_preview(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let doc = self
+        let (device, theme) = (self.device, self.theme);
+        let html = self
             .html
             .as_deref()
-            .filter(|_| self.shown && self.open.is_some() && self.problem.is_none())
-            .map(|h| sketch_doc(h, self.theme));
-        let theme = if self.theme == "dark" {
-            wry::Theme::Dark
-        } else {
-            wry::Theme::Light
-        };
-        *self.probe.lock().unwrap() = None;
-        match (doc, &self.preview) {
-            (Some(doc), Some(v)) => v.update(cx, |w, _| {
-                let _ = w.set_theme(theme);
-                let _ = w.raw().load_html(&doc);
-                w.show();
-            }),
-            (Some(doc), None) => match WebView::build(wry::WebViewBuilder::new().with_html(doc), window, cx) {
-                Ok(web) => {
-                    let _ = web.set_theme(theme);
-                    self.preview = Some(cx.new(|_| web));
-                }
-                Err(e) => {
-                    eprintln!("sketch preview: {e}");
-                    self.problem = Some("failed");
-                    self.why = e.to_string();
-                }
-            },
-            (None, Some(v)) => v.update(cx, |w, _| w.hide()),
-            (None, None) => {}
+            .filter(|_| self.shown && self.open.is_some() && self.problem.is_none());
+        let loaded = self.preview.update(cx, |p, cx| {
+            p.device = device;
+            let Some(html) = html else {
+                p.hide(cx);
+                return Ok(());
+            };
+            let doc = Doc {
+                html,
+                theme,
+                state: None,
+            };
+            p.load(&doc, window, cx)
+        });
+        if let Err(e) = loaded {
+            eprintln!("sketch preview: {e}");
+            self.problem = Some("failed");
+            self.why = e.to_string();
         }
         cx.notify();
     }
@@ -315,20 +296,6 @@ impl Sketches {
         }
     }
 
-    // The preview's document as the page reports it, from the previous call: the next call has this one's answer.
-    fn page_probe(&self, cx: &App) -> Option<Value> {
-        let web = self.preview.as_ref().filter(|w| w.read(cx).visible())?;
-        let probe = self.probe.clone();
-        let _ = web.read(cx).raw().evaluate_script_with_callback(PROBE, move |r| {
-            *probe.lock().unwrap() = Some(r);
-        });
-        let got = self.probe.lock().unwrap().clone()?;
-        // The answer is the script's value as JSON: a string holding the JSON the script made.
-        serde_json::from_str::<String>(&got)
-            .ok()
-            .and_then(|t| serde_json::from_str(&t).ok())
-    }
-
     // What shows, for Back and Forward.
     pub fn place(&self) -> Spot {
         match &self.open {
@@ -371,8 +338,8 @@ impl Sketches {
             "theme": self.theme,
             "loaded": self.html.is_some(),
             "problem": self.problem,
-            "zoom": self.zoom(),
-            "page": self.page_probe(cx),
+            "zoom": self.preview.read(cx).zoom(),
+            "page": self.preview.read(cx).probe(cx),
             "renaming": self.renaming,
             "deleting": self.deleting,
             "error": self.error,
@@ -439,15 +406,15 @@ impl Sketches {
                 cx,
             ));
         let body =
-            match (self.problem, &self.preview) {
-                (Some("failed"), _) => {
+            match self.problem {
+                Some("failed") => {
                     let file = file.clone();
                     let retry = kit::button("sk-retry", "Retry", &c)
                         .on_click(cx.listener(move |s, _, window, cx| s.open_sketch(file.clone(), window, cx)));
                     let line = format!("Could not load the sketch: {}", self.why);
                     div().p(px(32.)).child(kit::failed(line, Some(retry), &c))
                 }
-                (Some(p), _) => {
+                Some(p) => {
                     let file = file.clone();
                     div().p(px(32.)).child(
                         kit::card(&c)
@@ -477,45 +444,8 @@ impl Sketches {
                             }),
                     )
                 }
-                (None, Some(web)) if self.html.is_some() => {
-                    let (w, h) = self.frame_size();
-                    let zoom = f64::from(self.zoom());
-                    if (web.read(cx).zoom() - zoom).abs() > 1e-3 {
-                        let _ = web.read(cx).set_zoom(zoom);
-                    }
-                    let view = cx.entity();
-                    div()
-                        .relative()
-                        .size_full()
-                        .child(
-                            canvas(
-                                move |b, _, cx| {
-                                    view.update(cx, |s, cx| {
-                                        if s.stage != b.size {
-                                            s.stage = b.size;
-                                            cx.notify();
-                                        }
-                                    })
-                                },
-                                |_, _, _, _| {},
-                            )
-                            .absolute()
-                            .size_full(),
-                        )
-                        .child(
-                            div().flex().justify_center().size_full().child(
-                                div()
-                                    .w(w)
-                                    .h(h)
-                                    .rounded(px(6.))
-                                    .border_1()
-                                    .border_color(c.border)
-                                    .overflow_hidden()
-                                    .child(web.clone()),
-                            ),
-                        )
-                }
-                _ => div().p(px(32.)).child(kit::loading("sk-one-loading", 4)),
+                None if self.html.is_some() => div().size_full().child(self.preview.clone()),
+                None => div().p(px(32.)).child(kit::loading("sk-one-loading", 4)),
             };
         div()
             .flex()
@@ -523,36 +453,6 @@ impl Sketches {
             .size_full()
             .child(head)
             .child(div().flex_1().min_h_0().p(STAGE_PAD).child(body))
-    }
-
-    // The frame's size in the stage: the device's width (desktop fills the height), scaled down to fit.
-    fn frame_size(&self) -> (Pixels, Pixels) {
-        let (w, h) = self.device_size();
-        let scale = self.zoom();
-        if self.device == "phone" {
-            (px(w * scale), px(h * scale))
-        } else {
-            (px(w * scale), self.stage.height.max(px(1.)))
-        }
-    }
-
-    fn device_size(&self) -> (f32, f32) {
-        if self.device == "phone" { PHONE } else { DESKTOP }
-    }
-
-    // How far the sketch is scaled so the device fits the stage, at most 1; the page itself zooms by this.
-    fn zoom(&self) -> f32 {
-        let (w, h) = self.device_size();
-        let (sw, sh) = (f32::from(self.stage.width), f32::from(self.stage.height));
-        if sw <= 0. {
-            return 1.;
-        }
-        let fit = (sw / w).min(1.);
-        if self.device == "phone" && sh > 0. {
-            fit.min(sh / h)
-        } else {
-            fit
-        }
     }
 
     fn row_el(&self, f: &SketchFile, cx: &mut Context<Self>) -> AnyElement {

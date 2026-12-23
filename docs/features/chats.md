@@ -89,6 +89,32 @@ Redacted blocks arrive empty and Codex chats send none.
   question is answered in its row. The chat's own build has its line above this one, and its helpers show in the build's
   list only ([runs.md](runs.md)). While the chat's own card shows, both lines are muted and leave out that it needs you.
   A click on a command shows its output, on a build or side chat opens it. The rules are shared with the phone (`shell-rows.json`, `build-rows.json`, `build-card.json`, `agent-rows.json`)
+- **Design of a build** (`desktop/app/src/design/step/`, [runs.md](runs.md#design-step)): right of the chat while its build waits for a choice, a
+  design or the spec; Build closes it. In a narrow window it takes the chat's place, with a way back. Closed, a line above
+  the box says what waits and opens it. It starts with the three paths, the picked one marked with its reason, Change, and
+  Start design or Write the spec; Start design also stands beside Build all. Then the steps on top, a tab per screen
+  (ticked when approved), its versions and states in one bar, the design, and a foot with what is approved, Compare with
+  the reference, and Approve. A version being drawn shows "Drawing version 3" with Stop, a turn that failed its reason with
+  Try again, and a version that is gone or too large says so and offers the others. The chat has a card for each version
+  - A click on the design pins a numbered note, written in the field under it, since a web view covers what the app draws on
+    it. A click on a pin or a note edits it. The notes go along with the next message
+  - While the design waits, the box ("Say what to change") asks for the next version of the one on show, also empty when
+    notes are pinned there. "Approve ..." and commands go as typed
+  - Compare (`compare.rs`) has a tab per screen, ticked when accepted, and the approved version beside the built picture in the
+    state you pick, with the differences numbered on it and listed below. Looks right goes on to the next screen, and Send back
+    takes a note, which a screen without differences needs. A missing picture says why, a screen nobody designed says "Not
+    designed", and a small change shows the screen from before the build. An answer to send back can be changed until the build goes on
+- **Design of a build on the phone** (`chat/design/`, rules shared with the desktop in `design-step.json`): a full page over the
+  chat, opened by Show design where the build waits for it (chat, Tasks, Running, build card), Design in the chat's menu or on the
+  line above a build's chat, the build's notification, and Start design beside Build all under the spec. Back returns to the chat.
+  It has the three paths, or a tab per screen, the versions, a menu for the state, the design, Approve and the box
+  - A tap pins a numbered note, written in a sheet; a tap on a pin edits it, and "2 notes to send" lists them all, also those
+    of another state. A drag scrolls and a pinch zooms
+  - The design has the policy of a sketch, never gets the tap itself, and has no interface to the app. Only the app's own call reads
+    the text under the finger (`DesignPreview.kt`)
+  - Compare shows the approved version with the built picture under it, its differences numbered on it and listed, then Send back
+    and Looks right, also for a screen that waits to go back. A picture that is missing says why, and a comparison that
+    stopped has Try again
 - **Waiting messages** (`waiting.rs`, `queue-strip.json`): under the running line, one line each with Remove and Send now (icons with a tooltip);
   more than two are a count that opens. After a stop, while they wait for you, the first one shows under the count with
   its buttons. The line says what they wait for: the agent's next step, Send now, or the time a

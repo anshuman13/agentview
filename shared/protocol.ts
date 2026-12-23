@@ -1,4 +1,13 @@
 import type { RetryWhy } from './build/build.js';
+import type {
+  ComparedScreen,
+  DesignNote,
+  DesignPath,
+  DesignScreen,
+  DesignState,
+  DesignTheme,
+  DrawAsk,
+} from './build/design.js';
 import type { TurnTokens } from './finance/prices.js';
 
 export type PendingQuestion = {
@@ -323,6 +332,8 @@ export type FinalCheck = {
   findings: { text: string; serious: boolean; task?: string }[];
   fixes: number;
   again?: boolean;
+  // Screens went back from Compare since, so the command runs once more at the end.
+  stale?: boolean;
 };
 
 // One build or scheduled coding job: sessionId is the Claude session (stable across restarts), chatId the live chat now running it.
@@ -359,7 +370,10 @@ export type ChatRun = {
   specAt?: number;
   until?: number | null;
   auto?: boolean;
-  phase?: 'spec' | 'task' | 'more' | 'check' | 'recap';
+  phase?: 'spec' | 'design' | 'task' | 'more' | 'check' | 'compare' | 'recap';
+  // The design step: its folder in .agentview/designs and the path of the build, null until one is picked.
+  // at: when the folder or its state last changed, so clients read it again.
+  design?: { slug: string; path: DesignPath | null; at: number };
   clearing?: boolean;
   pausing?: boolean;
   idle?: number;
@@ -388,6 +402,77 @@ export type ChatRun = {
   // The number of helpers you set for the build; without it a task gets at most 1.
   setHelpers?: number;
 };
+
+// GET /api/build/design: the design of a chat's newest build, null without one. Read again when the run's `design.at` changes.
+export type BuildDesign = {
+  // The build's run; its state, why and nextAt say what it waits for.
+  run: string;
+  slug: string;
+  title: string;
+  at: number;
+  // choose: the card with the three paths waits.
+  step: 'choose' | 'design' | 'spec' | 'build' | 'compare' | 'done';
+  // The path the rules or you picked, null when the list of screens could not be read. reason: "3 new screens, 1 new layout".
+  path: DesignPath | null;
+  reason: string;
+  screens: BuildDesignScreen[];
+  // The version on show, which your next message changes.
+  shown?: { screen: string; version: number };
+  // The versions being drawn while the run is running. While it is paused, those its last turn did not finish: Resume tries again.
+  drawing?: { screen: string; version: number }[];
+};
+
+export type BuildDesignScreen = DesignScreen & {
+  // Whether this build designs it; a small change has no versions and nothing to approve.
+  designed: boolean;
+  versions: BuildDesignVersion[];
+  approved?: number;
+  // Approved by a build that does not wait for you.
+  unseen?: boolean;
+  // Pinned and not sent yet, on the version each belongs to.
+  notes: { version: number; notes: DesignNote[] }[];
+  // The `name` of the reference's picture for GET /api/build/design/file.
+  picture?: string;
+  // The rest is Compare. Built without an approved design: shown as "Not designed", and it waits for you as the others do.
+  undesigned?: boolean;
+  // The built screen: each picture's `file` is a `name` for GET /api/build/design/file, x and y of a difference are
+  // percent of the picture, and `problem` says why pictures are missing. Absent until the screen was compared, also
+  // while one that went back is built and compared again.
+  built?: Omit<ComparedScreen, 'id'>;
+  // Your answer is asked: Looks right or Send back. A small change never waits.
+  waits?: boolean;
+  accepted?: boolean;
+  // Sent back with this note, and not started yet because other screens wait. Another answer still replaces it.
+  back?: { text: string };
+  // The screen from before the build, for a change without a design. `file` is a `name` for the same route.
+  beforeBuild?: { theme: DesignTheme; file: string }[];
+};
+
+export type BuildDesignVersion = {
+  version: number;
+  at: number;
+  summary: string;
+  // The states that have a button.
+  states: DesignState[];
+  // The `name` for GET /api/build/design/file.
+  file: string;
+  // Why it cannot be shown or approved: gone or too large.
+  problem?: string;
+};
+
+// POST /api/build/design, answered with { ok: true } once the build has taken it.
+export type DesignAct =
+  | { op: 'path'; path: DesignPath }
+  | { op: 'show'; screen: string; version: number }
+  // The unsent notes of one version, in place of those kept before.
+  | { op: 'notes'; screen: string; version: number; notes: DesignNote[] }
+  // Asks for the next version of this screen. Without notes, the unsent ones of that version go along.
+  | ({ op: 'send'; screen: string; version: number } & Pick<DrawAsk, 'text'> & Partial<Pick<DrawAsk, 'notes'>>)
+  | { op: 'approve'; screen: string; version: number }
+  // Compare: Looks right, and Send back with your note, which a screen without differences needs. The build goes on once
+  // every screen that waits has an answer.
+  | { op: 'accept'; screen: string }
+  | { op: 'back'; screen: string; text: string };
 
 export type McpProp = {
   type?: string | string[];
@@ -633,6 +718,8 @@ export type SpawnedBuild = {
   done: number;
   total: number;
   round?: string;
+  // What a build that needs you waits for.
+  why?: string;
   // The full path of the build's spec, for Open spec.
   spec?: string;
   provider?: Provider;

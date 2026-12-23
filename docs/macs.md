@@ -71,7 +71,7 @@ and the outbox is sent on every connect.
   in seconds; `build.sh <serial>` also installs it and compiles it with speed-profile. It holds
   `~/.android-keys/build.lock` while it runs, a lock Novel Reader's build shares, so two phone builds on one Mac queue
   instead of running at once.
-- The unit tests compare the chat screen, the session rows, the Board page and the Claude accounts in Settings with the PNGs in `android/app/src/test/screenshots`. After a deliberate UI
+- The unit tests compare the chat screen, a build's design, the session rows, the Board page and the Claude accounts in Settings with the PNGs in `android/app/src/test/screenshots`. After a deliberate UI
   change, re-record with `cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
   ./gradlew recordRoborazziDebug -Proborazzi.test.verify=false --tests '*ChatScreenshotTest'` (or another `'*ScreenshotTest'`), look at the images and
   commit them.
@@ -152,10 +152,21 @@ frame is saved to `gpui-window.json` and its single-instance socket is `gpui.soc
 It registers ⇧⌘Space system-wide (`desktop/app/src/shell/quick.rs`): the key raises the window and focuses the
 composer. When another app holds the key, the failure shows in the bridge `state`.
 
+**Compiling in memory.** On a Mac with the file `~/.agentview/ram-target` and 32 GB of memory or more, `desktop/target`
+is a link to a 10 GB disk in memory, so compiling does not wear the SSD. `desktop/env.sh` calls `scripts/ram-target.sh`
+before each cargo run: it makes the disk (`/Volumes/AgentViewTarget`), also after a restart, which empties it. When less
+than 14 GB is free or a step fails, it says so and cargo uses a folder on the SSD. A running compile keeps its folder. The
+SSD folder that was there is kept as `desktop/target.ssd` for that case; delete it when you want the space back.
+`scripts/prune-target.sh` empties the disk above 8 GB, a folder on the SSD above 15 GB. A worktree always uses its own
+folder. To go back, delete the file and the link.
+
+Written to the SSD after a one line edit, measured on 22 Dec 2026 for the whole Mac: `cargo check` 140 MB before and 3 MB
+in memory, one `shots.ts` picture 1,035 MB before and about 200 MB in memory (macOS alone wrote up to 180 MB in 30 s).
+
 Its test bridge is on 127.0.0.1:7778 (`desktop/app/src/shell/bridge.rs`, no token, localhost only; a test copy started
 with `AGENTVIEW_BRIDGE_PORT` and `AGENTVIEW_DATA_DIR` runs beside it, and the script reads the same variable), so agents can test
 the real app: `bun scripts/desktop.ts state` prints the page, chat rows, `sessions` (the saved chats with state and `unseen`, `needsYou` in order, bin, the name being typed, the chat whose ··· `menu` is open, the note and the `walk` of ⇧⌘N), open chat, transcript and composer
-state (`composer` is its text, `box` the mode, model and effort shown, whether the end button is send or stop, which control has the keys and the open list of `suggestions`, `voice` the mic, `find` the find bar's query, hits and current hit, `build` a build chat's list, null when the chat has none: `open`, `instead` (it has the chat's place), `asks`, `notice`, the rows of `needs`, `active`, `next` by lane and `aside`, the counts `working` and `done`, `task` the open task with its helper's work and whether it can be stopped, `helpers`, `failed` and `refused`, `above` the build's line (`build`), the running line with its rows and the waiting messages, `needs` the lists of Home and of an empty chat: rows with state, text and progress, and how many more), the command palette (open, query, shown rows, recent ids), the editor's tabs, shown files, caret line, dirty files, diagnostics count, completion list and signature (`assist`), change peek, Back and Forward counts, caret-line
+state (`composer` is its text, `box` the mode, model and effort shown, whether the end button is send or stop, which control has the keys and the open list of `suggestions`, `voice` the mic, `find` the find bar's query, hits and current hit, `build` a build chat's list, null when the chat has none: `open`, `instead` (it has the chat's place), `asks`, `notice`, the rows of `needs`, `active`, `next` by lane and `aside`, the counts `working` and `done`, `task` the open task with its helper's work and whether it can be stopped, `helpers`, `failed` and `refused`, `buildDesign` the design of a build, null when the chat has none: `open`, `instead`, `step` (0 design to 3 compare, 4 done), `body` (`choose`, `compare`, `empty`, or `drawing`, `unfinished` or `version` with its number), the `path` its button starts, the `screens` with their count of versions and the approved one, the `screen` and `state` on show, the `notes` and the one it `writes`, `pins`, `compares` (the reference stands beside it), `foot`, `approves` and `takesBox` (what the approve button and the box do now), `shows` with the preview's `zoom` and `page`, `failed` and `refused`, `above` the build's line (`build`), the line of a design that is closed (`design`), the running line with its rows and the waiting messages, `needs` the lists of Home and of an empty chat: rows with state, text and progress, and how many more), the command palette (open, query, shown rows, recent ids), the editor's tabs, shown files, caret line, dirty files, diagnostics count, completion list and signature (`assist`), change peek, Back and Forward counts, caret-line
 blame, change mark count, diff mode per group and last Stage/Revert note, explorer rows, the ⌘P switcher's shown files,
 the search hit count, the Source Control branch, staged and unstaged paths, the open history's commit count and compared
 files, the terminal panel's tabs and shown screen lines, Home's Today entries, done text, unread briefs and plan, Tasks' layout, the day the week was opened at, query, sections, cursor, selection count, open sheet, strip, profile `filter`, `recent` searches, whether Undo shows and the drop place during a drag (`over`), and Meetings' view (list, meeting with its state, notes and transcript, series or person), `mode`, query, chips, sections, the `blocks` of lines in the other modes and on a person's page, cursor, tracked `topics` and the chosen ones (`on`), transcript hits (`heard`, `unheard` when that search failed), text `typed` in its add fields and whether Undo shows, the Library's view (index sections and Needs a look counts, search hits, a page's groups, pending and Older counts, or Review's filters, sections and picks), query, note, whether Undo shows, the text typed in its fields and whether a claim clashes, the Board's saved view, shown columns with their cards, hidden count, cursor, sheet and note, Routines' jobs (name, schedule, note, badge) and the open job, hub Search's query, scope, groups (total, shown), cursor, recent queries and opened count, the Ask bar's text, mode, profile, recipe and note, and Finance's view, sub page, open stock or instrument, portfolio switch, counts, load errors and note, and Settings' group, saved settings, server, the Claude `accounts` without their emails, providers, Mac name, Macs and OpenRouter state, the Design page's open page, search, shown page slugs, cursor and copied name, the Slack summary's range, status, report groups, brief and chat count, and Sketches' list, query, open sketch, device, theme and rename or delete in progress, `keys "text hello" shift+Enter cmd+shift+Space` presses and releases keys (key
@@ -262,7 +273,12 @@ After a change from outside, `click "Refresh"`, since a hidden window never beco
 `git -C "$w/demo" status`, `log` and `stash list`. The stop leaves the sandbox's folder, so delete that too.
 `POST /stub/chat` with `idle`, `running [1-3]` or `streaming [1-3]` as the body scripts the stub's open chat and how many
 chats run; streaming sends 20 appends a second. `POST /stub/build` makes the open chat a build in one state (`scripts/stub/build.ts`): `working`,
-`permission`, `command` (a long one), `question`, `round`, `approval`, `limit`, `retry`, `blocked`, `paused`, `check` or `done`. `POST /stub/send` passes server messages (one or a list, as JSON) to the
+`permission`, `command` (a long one), `question`, `round`, `approval`, `limit`, `retry`, `blocked`, `paused`, `check` or `done`. For a build with
+a design (`scripts/stub/design.ts`) the states are `design-choose`, `design-drawing`, `design-waiting` (three versions,
+notes, an approved screen and a version whose file is gone), `design-redraw`, `design-spec`, `design-approval`,
+`design-build`, `design-comparing`, `design-compare` (screens that wait, are accepted, sent back, not designed or without
+a picture), `design-done` and `design-failed` (the turn that draws version 4 failed). There the server's own design code answers `/api/build/design`, so every act, Resume, Stop
+and typed message has its real effect, and a turn it starts ends after a second. `POST /stub/send` passes server messages (one or a list, as JSON) to the
 windows on the open chat, such as a `pending` card, and `POST /stub/get?path=/api/sessions` answers that path with the body.
 The stub's code folder (`scripts/stub/project.ts`) has 25 files in 6 folders, 3,000 files with `--large`. Go to file, Search, the Explorer and
 the editor work on it: a save, a new file, a rename and a delete stay until the stub stops. `POST /stub/file` with `changed` adds a
@@ -277,6 +293,7 @@ needs an unlocked screen for the frames.
 `bun scripts/stub/buildRun.ts` runs a test build with three tasks and two helpers in about 11 seconds, without the desktop app or an account: the
 server's real build code on a scripted Claude (`scripts/stub/claude.ts`), in a temp home and repo. It prints when each task
 ran and what Stop and a typed "pause" stopped, and fails when a free helper gets no next task or a pause leaves one running.
+A build with a design runs beside it, from the choice over a pinned note and an approval to a screen sent back from Compare.
 
 A Mac cannot reach its own NetBird address, so the Mac you are on is recognised by its address and opens on
 localhost.

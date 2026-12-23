@@ -6,6 +6,45 @@ fn parse(data: &str) -> ServerMessage {
 }
 
 #[test]
+fn an_answer_to_a_design_reads_as_the_server_takes_it() {
+    let note = DesignNote {
+        state: "empty".into(),
+        x: 52.3,
+        y: 4.,
+        under: "Add".into(),
+        text: "One button".into(),
+    };
+    let (screen, version) = ("work".to_owned(), 2);
+    let acts = [
+        DesignAct::Path { path: "none" },
+        DesignAct::Notes {
+            screen: screen.clone(),
+            version,
+            notes: vec![note],
+        },
+        DesignAct::Send {
+            screen: screen.clone(),
+            version,
+            text: "iterate".into(),
+        },
+        DesignAct::Accept { screen: screen.clone() },
+        DesignAct::Back {
+            screen,
+            text: "Wider".into(),
+        },
+    ];
+    let want = serde_json::json!([
+        { "op": "path", "path": "none" },
+        { "op": "notes", "screen": "work", "version": 2, "notes": [
+            { "state": "empty", "x": 52.3, "y": 4.0, "under": "Add", "text": "One button" }] },
+        { "op": "send", "screen": "work", "version": 2, "text": "iterate" },
+        { "op": "accept", "screen": "work" },
+        { "op": "back", "screen": "work", "text": "Wider" },
+    ]);
+    assert_eq!(serde_json::to_value(acts).unwrap(), want);
+}
+
+#[test]
 fn init_carries_session_tail_and_pending() {
     let ServerMessage::Init { state, boot, .. } = parse(include_str!("recorded/init.json")) else {
         panic!("not init")

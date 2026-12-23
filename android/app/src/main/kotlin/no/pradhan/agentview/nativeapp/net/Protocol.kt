@@ -303,6 +303,7 @@ data class ChatRun(
     val pausing: Boolean = false,
     val progress: String? = null,
     val task: String? = null,
+    val design: RunDesign? = null,
 )
 
 @Serializable

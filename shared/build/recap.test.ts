@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { ALL_DONE } from './build';
-import { endLine, readFindings, recapText, withFixes, type RunEnd } from './recap';
+import { endLine, readFindings, readScreens, recapText, withFixes, type RunEnd } from './recap';
 import { addTasks, finalCheck } from './specTasks';
 
 const spec = `Goal: x
@@ -41,6 +41,15 @@ it('reads findings once each, and none from prose', () => {
   expect(readFindings(['No serious finding yet.', lines, lines])).toEqual([
     { text: 'a.ts:1 loses the text', serious: true },
     { text: 'b.ts:2 slow', serious: false },
+  ]);
+});
+
+it('reads the screens the diff changes', () => {
+  const lines =
+    'Finding (minor): b.ts:2 slow\nScreen (new): Archive.\n- **Screen (layout)**: `Usage`\nNo Screen (new) else';
+  expect(readScreens(['On it.', lines])).toEqual([
+    { name: 'Archive', change: 'new' },
+    { name: 'Usage', change: 'layout' },
   ]);
 });
 

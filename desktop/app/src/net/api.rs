@@ -1,4 +1,4 @@
-use crate::protocol::{BuildFlow, ClientMessage, Earlier, SpawnedBuild};
+use crate::protocol::{BuildDesign, BuildFlow, ClientMessage, DesignAct, Earlier, SpawnedBuild};
 use std::error::Error;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
@@ -128,6 +128,31 @@ impl Api {
     pub fn build_flow(&self, chat: &str) -> NetResult<Option<BuildFlow>> {
         let url = self.url("/api/chat/build-flow", &[("chat", chat)]);
         Ok(serde_json::from_str(&self.get_text(&url)?)?)
+    }
+
+    // GET /api/build/design: the design of the chat's newest build, None without one.
+    pub fn build_design(&self, chat: &str) -> NetResult<Option<BuildDesign>> {
+        let url = self.url("/api/build/design", &[("chat", chat)]);
+        Ok(serde_json::from_str(&self.get_text(&url)?)?)
+    }
+
+    // GET /api/build/design/file: a version's page or a reference's picture, by the name the design gives.
+    pub fn design_file(&self, chat: &str, name: &str) -> NetResult<Vec<u8>> {
+        let url = self.url("/api/build/design/file", &[("chat", chat), ("name", name)]);
+        let sent = self.agent.get(&url).config().http_status_as_error(false).build();
+        let mut r = read(sent.call())?;
+        if r.status().as_u16() >= 400 {
+            return Err(reply_text(r).err().unwrap_or_else(|| NO_ANSWER.into()));
+        }
+        Ok(r.body_mut().with_config().limit(64 << 20).read_to_vec()?)
+    }
+
+    // POST /api/build/design. The error is the server's line for the user.
+    pub fn design_act(&self, chat: &str, act: &DesignAct) -> Result<(), String> {
+        let body = serde_json::to_value(act).map_err(|e| e.to_string())?;
+        let wait = Duration::from_secs(30);
+        self.json_call("POST", "/api/build/design", &[("chat", chat)], &body, wait)
+            .map(drop)
     }
 
     // GET /api/chat/spawned: the builds a chat started, oldest first.

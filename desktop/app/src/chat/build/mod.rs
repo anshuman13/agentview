@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 
 use super::Transcript;
 use super::running::rules::{LiveAgent, agents, time};
+use crate::design::step::DesignStep;
 use crate::hub::now_ms;
 use crate::protocol::{AgentEvent, BuildFlow, BuildRun, ChatEvent, ClientMessage, FlowState, FlowTask};
 use crate::shell::wake::{self, Ticking};
@@ -348,6 +349,7 @@ impl Build {
     fn act(&mut self, act: Act, cx: &mut Context<Self>) {
         match act {
             Act::Resume(_) => self.control("resume", cx),
+            Act::Design => self.show_design(cx),
             Act::Review => {
                 let base = self.run.as_ref().and_then(|r| r.base.clone());
                 if let Some(base) = base {
@@ -355,6 +357,33 @@ impl Build {
                 }
             }
         }
+    }
+
+    fn show_design(&self, cx: &mut Context<Self>) {
+        if let Some(design) = self.design(cx) {
+            design.update(cx, |d, cx| d.open(true, cx));
+        }
+    }
+
+    fn design(&self, cx: &App) -> Option<Entity<DesignStep>> {
+        self.host.upgrade().map(|chat| chat.read(cx).design.clone())
+    }
+
+    // Its screens are designed first, in place of building the spec as it is.
+    fn start_design(&mut self, cx: &mut Context<Self>) {
+        let Some(design) = self.design(cx) else { return };
+        let started = design.update(cx, |d, cx| d.start("design", cx));
+        (self.acting, self.refused) = (true, None);
+        cx.spawn(async move |this, cx| {
+            if let Err(e) = started.await {
+                let _ = this.update(cx, |b, cx| {
+                    (b.acting, b.refused) = (false, Some(e));
+                    cx.notify();
+                });
+            }
+        })
+        .detach();
+        cx.notify();
     }
 
     fn control(&mut self, op: &'static str, cx: &mut Context<Self>) {

@@ -29,6 +29,7 @@ import no.pradhan.agentview.nativeapp.app.hub.gitStatus
 import no.pradhan.agentview.nativeapp.app.hub.pulls
 import no.pradhan.agentview.nativeapp.app.hub.runControl
 import no.pradhan.agentview.nativeapp.app.hub.runInTerminal
+import no.pradhan.agentview.nativeapp.app.hub.showDesign
 import no.pradhan.agentview.nativeapp.app.hub.submit
 import no.pradhan.agentview.nativeapp.app.sketchLink
 import no.pradhan.agentview.nativeapp.chat.chats.ChatsSheet
@@ -36,6 +37,7 @@ import no.pradhan.agentview.nativeapp.chat.chats.rememberChatStep
 import no.pradhan.agentview.nativeapp.chat.composer.Composer
 import no.pradhan.agentview.nativeapp.chat.composer.PendingList
 import no.pradhan.agentview.nativeapp.chat.composer.Picker
+import no.pradhan.agentview.nativeapp.chat.design.designRun
 import no.pradhan.agentview.nativeapp.chat.outline.OutlineSheet
 import no.pradhan.agentview.nativeapp.chat.running.Running
 import no.pradhan.agentview.nativeapp.chat.running.RunningSheet
@@ -58,8 +60,11 @@ import no.pradhan.agentview.nativeapp.chat.work.openWork
 import no.pradhan.agentview.nativeapp.chat.work.rememberParent
 import no.pradhan.agentview.nativeapp.codex.autopilot.BUILD_APPROVE
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunReview
+import no.pradhan.agentview.nativeapp.codex.autopilot.SHOW_DESIGN
 import no.pradhan.agentview.nativeapp.codex.autopilot.activeRun
+import no.pradhan.agentview.nativeapp.codex.autopilot.asksDesign
 import no.pradhan.agentview.nativeapp.codex.autopilot.buildHead
+import no.pradhan.agentview.nativeapp.codex.autopilot.hasDesign
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.asked
@@ -150,7 +155,9 @@ internal class HeaderFacts(
     val what: String = "",
     val onParent: () -> Unit = {},
     val onSibling: (String) -> Unit = {},
-    val onTasks: (() -> Unit)? = null
+    val onTasks: (() -> Unit)? = null,
+    // The design of the build, while it has one to show.
+    val onDesign: (() -> Unit)? = null
 )
 
 fun fileChat(f: FilePath, live: List<LiveChat>, fallback: String): String =
@@ -240,7 +247,8 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onChats: (() -> Unit)? =
                 what = if (build == null) "side chat" else "build",
                 onParent = { parent?.back?.invoke() },
                 onSibling = { openWork(hub, it) },
-                onTasks = showTasks.takeIf { parent != null }
+                onTasks = showTasks.takeIf { parent != null },
+                onDesign = rememberDesign(hub, live.id)
             ),
             onChats
         )
@@ -388,13 +396,25 @@ private fun HeaderExtra(
             head,
             onTasks,
             run.spec?.let { spec -> { hub.shell.spec.value = SpecLink(spec, live.id) } },
-            if (run.state == "paused") {
-                (if (run.why == BUILD_APPROVE) "Build all" else "Resume") to { hub.runControl(run, "resume") }
-            } else {
-                null
-            }
+            if (run.phase.orEmpty() in DESIGN_PHASES && !asksDesign(run)) ({ hub.showDesign(live.id) }) else null,
+            goesOn(hub, live.id, run)
         )
     }
+}
+
+private val DESIGN_PHASES = setOf("design", "compare")
+
+// The one button of a paused build: only the design's page answers what it asks about the design.
+private fun goesOn(hub: Hub, chat: String, run: ChatRun): Pair<String, () -> Unit>? = when {
+    asksDesign(run) -> SHOW_DESIGN to { hub.showDesign(chat) }
+    run.state != "paused" -> null
+    else -> (if (run.why == BUILD_APPROVE) "Build all" else "Resume") to { hub.runControl(run, "resume") }
+}
+
+@Composable
+private fun rememberDesign(hub: Hub, chat: String): (() -> Unit)? {
+    val shows by hub.store.state.select(chat) { st -> designRun(st.runs, chat)?.let(::hasDesign) == true }
+    return if (shows) ({ hub.showDesign(chat) }) else null
 }
 
 @Composable

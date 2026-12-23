@@ -14,7 +14,7 @@ stopped it or the chat is open. A pending approval marks the run paused until th
 While a chat has an open build run, its Claude CLI runs lean (`lean` in `agent/claude/options.ts`, switched in `session.enqueue`): only Bash, Read, Edit, Write, Glob, Grep and Agent, no user or project settings, the repo's AGENTS.md (or CLAUDE.md) appended to the prompt and only `set_status` from AgentView's tools, so each task starts at about 12k tokens instead of 53k.
 
 `/build [auto] [until HH:MM] [helpers N] <request or spec path>` is a build run in its own chat (`shared/build/build.ts`, `session/build/build.ts`):
-a request first gets a spec with a Goal line, then each unchecked task runs in a fresh context (`/clear`, then a brief;
+a request first gets a spec with a Goal line, and before it a design when a page or a layout changes ([Design step](#design-step)), then each unchecked task runs in a fresh context (`/clear`, then a brief;
 the brief waits for the session to change, so a turn that ends before the clear ran, such as a helper reporting back, sends nothing)
 that makes the change, tests it with `bun run verify`, commits without pushing, ticks the box and adds to `<slug>.notes.md`.
 Before each task the server writes `<slug>.tasks/<N>.md` for it and the other open tasks (`shared/build/taskPart.ts`): the task, the
@@ -61,7 +61,7 @@ the diff since the run's first commit (`base`), without changing code. "Final ch
 the review. The server never runs the command itself. It reads the result from the recorded call (`session/build/finalCheck.ts`), also when it ran in the
 background; only the command exactly as written counts, since a pipe hides its exit code, else the result is "not checked". A failed command
 and findings the reply marks "Finding (serious): ..." become at most 3 new tasks, once per run; past the stop time they stay findings. After those tasks the
-command runs once more, without a review or new tasks. The recap always has the parts Done, Skipped, Not answered, Check, Open findings, Uncommitted files
+command runs once more, without a review or new tasks. Then a build with a design has [Compare](#compare). The recap always has the parts Done, Skipped, Not answered, Check, Open findings, Uncommitted files
 and Time, filled in by the server (`recapText`) and copied by the agent, which adds what was built and what is left to you. Its first line,
 "15 of 17 done, 2 skipped, checks passed", is why the run ended and so the push. A check or recap turn that fails on a lost connection goes again like a task.
  Build all on a spec's Tasks header, Start as Build on the New chat sheet and the
@@ -77,6 +77,55 @@ together; a task that names no files is left to the agent's judgment. With 2 or 
 task clashes with every other, it builds its own task. While helpers run the server tells it once to start no more (`helperLimit`) at the usage limits, at the
 stop time or after "Pause after this task", and tells it a number you changed. No helpers at 95% weekly usage. A build starts no new task at 95% of the 5-hour window: it pauses and
 resumes a minute after the reset.
+
+### Design step
+
+The first turn of a build lists the screens the request changes in `.agentview/designs/<slug>/screens.json`, each as `new`, `layout` or `small`
+(`LIST_SCREENS` in `shared/build/design.ts`). `designPath` picks the path: with a new page or layout the turn ends and the run pauses with "Choose how to
+start: design first"; else the spec follows in the same turn and the chat says "No design step: only small changes" or "No design step: no screen changes".
+You can take another path on the card, also "Start design" while the spec waits for Build all. A missing or broken list is asked for once more, then the
+card waits with no path picked. `/build <spec>` skips this; a spec whose line `Design: .agentview/designs/<slug>` names an approved design has it on its run.
+
+The agent draws version 1 of each new or changed screen as `<screen>.v<N>.html`, and the run pauses with "Look at the design". Every message
+then asks for the next version of the shown screen, with the notes pinned on it; a question gets an answer and no version, and a message sent
+while a version is drawn waits for it. Approving is per screen, by button or by typing "approve <screen>", and works for an older version too; a new version takes the
+approval back. When all are approved, the spec is written from those files; the server adds the "Design:" line when the agent left it out, and
+each task's own file names the version to build. When the spec changes a screen that has no approved design and is not marked "(small)", the run
+waits with the card instead of Build all, unless you chose to go on without a design. Stop pauses a drawing; Resume or a message starts it again with what it was asked.
+
+With auto nothing waits: two versions are drawn, the second after the agent's own check, and the recap has a part "Design not seen by you" with the
+screens. A turn that leaves a version out counts as one of the two, so the build goes on without a design that never comes.
+A spec that adds a screen goes back to the design once. When the list cannot be read twice, the build writes its spec and the recap says so.
+
+The host keeps what it knows in `state.json` in the design's folder (`session/build/design.ts`): the list as it was read, versions, approvals, shown version, unsent
+notes and the open turn, so a restart changes nothing. It copies each version to `.kept/` and puts back one that a turn changed or removed, which the chat says.
+Files are opened by names the server knows, never through a link and up to 1 MB (`designFiles.ts`). The picture of a reference is copied into the folder
+when it is a PNG, JPEG or WebP inside the project; no other is shown.
+
+`GET /api/build/design?chat=` gives the design of the chat's newest build (`BuildDesign`), `GET /api/build/design/file?chat=&name=` one version or
+picture, and `POST /api/build/design?chat=` takes one `DesignAct`: `path`, `show`, `notes` (kept unsent), `send`, `approve`, `accept` or `back`. `design.at` on the run
+changes when there is something new to read. `approve_build` approves the newest version of every screen, takes the picked path of the card, or accepts every built screen in Compare.
+
+### Compare
+
+A build with a design ends with a turn of its own after the final check and its tasks (phase `compare`, `session/build/compare.ts`): a fresh context takes a picture of each
+approved screen in each state of its version, light and dark, into `built/` of the design's folder, and writes the differences to `compare.json` (`compareBrief`).
+It changes no code. The server removes the old pictures and result first and keeps the new result in `state.json`. A missing, broken or partial result is asked for once
+more. A screen without a picture says why, and can still be accepted.
+
+The run then pauses with "Look at the built screens". Each screen waits for "Looks right" (`accept`) or "Send back" (`back`), with a note when it has no
+differences. Once every screen has an answer the build goes on: each one sent back becomes a task at the end of the spec with its differences and your note
+(`sentBackTask`), and only those screens are compared again. The build ends when all are accepted. The command of the final check runs once
+more before the recap when screens went back. Work you send back after the stop time is still built; at 95% weekly usage nothing can go back, and no pictures are taken.
+
+The final check also lists the screens the diff adds or lays out anew ("Screen (new): ..."). One without an approved design, or a new one on a "Screens:" line of the spec, gets pictures of its
+filled state, is marked `undesigned` ("Not designed") and waits like the others. Screens you chose to build without a design do not wait: with "Picture at the end"
+they get pictures, with no design at all they are left out.
+
+A small change gets pictures too and waits for nobody: the file of the first task that names the screen asks for `<screen>.before.light.png` and `.dark.png` in the design's
+folder, taken before its change, and Compare takes the ones from after. A build with only small changes therefore has the turn but no pause.
+With auto the differences go back once, the screens are compared again, and the recap lists what is left under "Left from Compare".
+A build of a spec without a "Design:" line has no Compare.
 
 `GET /api/chat/build-flow` gives the chat's newest build as lanes (`shared/build/flow.ts`, cases in `build-flow.json`): the
 `###` headings under Tasks, with each task merged, being worked on by a live agent, started (marked in progress, but no agent is on it now), built (waits for its test), blocked or waiting. The
@@ -126,7 +175,7 @@ and Pause or Resume on a build. Under the state line come the Now row (the lates
 run's what text with the total cost. The chat header reads "Running · 2 agents" while agents run with no turn, as the
 desktop's status bar does.
 
-A run needs you while its last round is blocked or a question, or it is paused for your approval, until a later round
+A run needs you while its last round is blocked or a question, or it is paused for your approval, a choice or a look at the design or the built screens, until a later round
 or a message from you in that chat (the server decides this, so both clients agree). There is no separate list of runs:
 a run shows in its chat, and a hub job's failed runs on its job page. On the phone a coding job's run that waits for review
 shows a review card above the composer: the last round, branch, size and age, the first 3 changed files with Show all, and

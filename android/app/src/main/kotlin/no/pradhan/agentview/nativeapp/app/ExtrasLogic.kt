@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.app
 
 import kotlinx.serialization.Serializable
+import no.pradhan.agentview.nativeapp.codex.autopilot.asksDesign
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
@@ -32,8 +33,12 @@ data class Notice(
     // Whether the notification shows all of what a permission asks: without that it has no Allow.
     val allow: Boolean = false,
     // A run that stopped for you: it keeps its sound in quiet hours.
-    val needsYou: Boolean = false
+    val needsYou: Boolean = false,
+    // The build waits for an answer about its design, so a tap opens that.
+    val design: Boolean = false
 )
+
+fun noticeLink(n: Notice) = if (n.design) designLink(n.chatId) else chatLink(n.chatId)
 
 fun noticeId(n: Notice) = (n.kind.channel + n.chatId).hashCode()
 
@@ -78,15 +83,18 @@ fun runKind(r: ChatRun) = if (r.kind == "job") NoticeKind.Routines else NoticeKi
 
 private fun runWord(r: ChatRun) = if (r.kind == "job") "Routine" else "Build"
 
+private fun hasEnded(before: ChatRun, r: ChatRun) =
+    before.state != RUN_DONE && r.state == RUN_DONE && r.why != STOPPED_BY_YOU
+
 // The notice a build or a routine in a repo earns when it ends or stops for you. A run whose chat
 // already waits or failed says nothing more: the chat has its own notice.
 fun runNotice(before: ChatRun, r: ChatRun, chat: LiveChat?, muted: Boolean): Notice? {
-    val ended = before.state != RUN_DONE && r.state == RUN_DONE && r.why != STOPPED_BY_YOU && !muted
+    val ended = hasEnded(before, r) && !muted
     val told = chat != null && (chat.pending > 0 || chat.failed)
     val needs = r.needsYou && !before.needsYou && !told
     if (!ended && !needs) return null
     val title = "${runWord(r)} ${if (needs) "needs you" else "ended"}${inRepo(chat?.cwd ?: r.cwd)}"
-    val n = Notice(runKind(r), r.chatId, title, r.title, needsYou = needs)
+    val n = Notice(runKind(r), r.chatId, title, r.title, needsYou = needs, design = needs && asksDesign(r))
     return if (r.why.isEmpty()) n else n.copy(body = r.why, sub = r.title)
 }
 

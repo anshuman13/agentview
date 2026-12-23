@@ -107,7 +107,7 @@ private fun AgentPage(
     val canStop by hub.store.state.select { it.session?.capabilities?.stopTask ?: true }
     val now by rememberNow(running)
     Column(Modifier.fillMaxSize()) {
-        OverLine(over, "agent", onBack, onStep)
+        OverLine(over, "agent", onBack, onOpen = onStep)
         PageHeader(a.description, subtitle = { SlotText(agentMeta(a, now)) }) {
             if (running && canStop && a.group == null) {
                 Button("Stop", {

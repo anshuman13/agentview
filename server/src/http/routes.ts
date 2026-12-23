@@ -7,6 +7,7 @@ import { BadRequest, parseObject, readBody, NotFound } from '../../../shared/nod
 import { memoryRoutes } from './memoryRoutes.js';
 import { chatFileRoutes, chatMcpRoutes, chatPrefixes, chatSessionRoutes, streamRoutes } from './chatRoutes.js';
 import { openPrefixes, sessionRoutes, systemRoutes, workspaceRoutes } from './openRoutes.js';
+import { designRoutes } from './designRoutes.js';
 import { runRoutes } from './runRoutes.js';
 import { travelRoutes } from './travelRoutes.js';
 import { financeRoutes } from './financeRoutes.js';
@@ -72,6 +73,7 @@ export function createRoutes(d: RouteDeps) {
     ...sessionRoutes(d),
     ...workspaceRoutes(d),
     ...runRoutes(d),
+    ...designRoutes(d),
     ...travelRoutes(),
     ...financeRoutes(),
     ...diagramRoutes(),

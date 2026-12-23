@@ -23,8 +23,11 @@ import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.buildFlow
 import no.pradhan.agentview.nativeapp.app.hub.setHelpers
+import no.pradhan.agentview.nativeapp.app.hub.showDesign
 import no.pradhan.agentview.nativeapp.app.hub.subChats
 import no.pradhan.agentview.nativeapp.chat.composer.PendingList
+import no.pradhan.agentview.nativeapp.codex.autopilot.SHOW_DESIGN
+import no.pradhan.agentview.nativeapp.codex.autopilot.asksDesign
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -131,6 +134,17 @@ private fun TasksHead(hub: Hub, chat: String, run: ChatRun, flow: BuildFlow?) = 
 // Why nothing goes on, with the one action that changes it.
 @Composable
 private fun StateRow(hub: Hub, run: ChatRun) {
+    if (asksDesign(run)) {
+        ListRow(run.why, trailing = {
+            Button(
+                SHOW_DESIGN,
+                { hub.showDesign(run.chatId) },
+                variant = ButtonVariant.Filled,
+                size = ButtonSize.Sm
+            )
+        })
+        return
+    }
     val state = remember(run.state, run.why) { buildState(run) } ?: return
     ListRow(
         state.title,

@@ -1,4 +1,12 @@
-import type { Account, ChatRun, ClientMessage, LiveChat, Provider, RestartWait } from '../../../shared/protocol.js';
+import type {
+  Account,
+  ChatRun,
+  ClientMessage,
+  DesignAct,
+  LiveChat,
+  Provider,
+  RestartWait,
+} from '../../../shared/protocol.js';
 
 export type HostRequest =
   | { op: 'hello' }
@@ -7,6 +15,7 @@ export type HostRequest =
   | { op: 'events_before'; id: string; before: string; limit?: number }
   | { op: 'outline'; id: string }
   | { op: 'build_flow'; id: string }
+  | { op: 'design'; id: string; act: DesignAct }
   | { op: 'crons' }
   | { op: 'cmd'; id: string; msg: ClientMessage }
   | { op: 'open'; sessionId: string }

@@ -24,7 +24,8 @@ pub fn is_sketch_path(path: &str) -> bool {
 }
 
 // Our own html and head come first so the policy covers the file; http-equiv metas go and targets are renamed.
-pub fn sketch_doc(html: &str, theme: &str) -> String {
+// state: what a design of a build shows (`html[data-state]`). The first html tag wins, so it holds over the file's own.
+pub fn sketch_doc(html: &str, theme: &str, state: Option<&str>) -> String {
     let clean = META.replace_all(html, |c: &regex::Captures| {
         if EQUIV.is_match(&c[0]) {
             String::new()
@@ -34,8 +35,9 @@ pub fn sketch_doc(html: &str, theme: &str) -> String {
     });
     let clean = TARGET.replace_all(&clean, "${1}data-target=");
     let doctype = DOCTYPE.find(&clean).map_or("", |m| m.as_str());
+    let state = state.map_or(String::new(), |s| format!(" data-state=\"{s}\""));
     format!(
-        "{doctype}<html data-theme=\"{theme}\"><head>{GUARD}</head>{}",
+        "{doctype}<html data-theme=\"{theme}\"{state}><head>{GUARD}</head>{}",
         &clean[doctype.len()..]
     )
 }
@@ -117,8 +119,28 @@ mod tests {
     #[test]
     fn doc_cases() {
         for c in cases("sketch-doc") {
-            assert_eq!(sketch_doc(s(&c["html"]), s(&c["theme"])), s(&c["doc"]), "{}", c["name"]);
+            assert_eq!(
+                sketch_doc(s(&c["html"]), s(&c["theme"]), None),
+                s(&c["doc"]),
+                "{}",
+                c["name"]
+            );
         }
+    }
+
+    #[test]
+    fn a_state_goes_before_the_files_own() {
+        let doc = sketch_doc(
+            "<!doctype html><html data-state=\"filled\"><p>x</p>",
+            "dark",
+            Some("empty"),
+        );
+        assert_eq!(
+            doc,
+            format!(
+                "<!doctype html><html data-theme=\"dark\" data-state=\"empty\"><head>{GUARD}</head><html data-state=\"filled\"><p>x</p>"
+            )
+        );
     }
 
     #[test]

@@ -35,6 +35,7 @@ function ownCommand(chat: AgentSession, text: string, id: string | undefined, vo
     notSent(chat, chat.build.askedToPause(text, pause, id, voice), id);
     return true;
   }
+  if (/^approve\b/i.test(text.trim()) && chat.build.designActs.typedApproval(text, id)) return true;
   const build = parseBuild(text);
   if (build) chat.build.start(text, build, id);
   return Boolean(build);

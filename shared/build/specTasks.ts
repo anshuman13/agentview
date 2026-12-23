@@ -46,13 +46,19 @@ export const boxes = (markdown: string) =>
 // A path in backticks, or a bare one with a slash or an extension.
 const PATHS = /`([^`]+)`|((?:[\w.@-]+\/)+[\w.@*-]*|[\w-]+\.[a-z]\w*)/gi;
 
-// The files and folders on the "Files:" line under a task. What stands in brackets explains a file and is left out.
-export function taskFiles(under: string[]) {
-  const from = under.findIndex((l) => /^\s*\**Files:/i.test(l));
-  if (from < 0) return [];
+// What stands after a label such as "Files:" under a task, up to the next label.
+function labelled(under: string[], label: 'Files' | 'Screens') {
+  const start = new RegExp(`^\\s*\\**${label}:\\**`, 'i');
+  const from = under.findIndex((l) => start.test(l));
+  if (from < 0) return '';
   const after = under.slice(from + 1);
   const next = after.findIndex((l) => /^\s*(?:[-*+]\s|\**[A-Z][\w ]*:)/.test(l));
-  const text = [under[from], ...(next < 0 ? after : after.slice(0, next))].join(' ').replace(/\([^()]*\)/g, '');
+  return [under[from].replace(start, ''), ...(next < 0 ? after : after.slice(0, next)).map((l) => l.trim())].join(' ');
+}
+
+// The files and folders on the "Files:" line under a task. What stands in brackets explains a file and is left out.
+export function taskFiles(under: string[]) {
+  const text = labelled(under, 'Files').replace(/\([^()]*\)/g, '');
   // A pattern such as src/*.ts stands for its folder.
   const paths = [...text.matchAll(PATHS)].map((m) =>
     (m[1] ?? m[2])
@@ -62,6 +68,56 @@ export function taskFiles(under: string[]) {
       .replace(/\/+$/, ''),
   );
   return [...new Set(paths.filter(Boolean))];
+}
+
+// The screens on the "Screens:" line under a task, each with the approved version it names: "Memory (design v3), Hub (small)".
+export function taskScreens(under: string[]): { name: string; version?: number; small?: boolean }[] {
+  return labelled(under, 'Screens')
+    .split(/,(?![^()]*\))/)
+    .flatMap((part) => {
+      const text = part.trim().replace(/\.$/, '');
+      const note = /\s*\(((?:design v\d+|new|layout|small)\b[^()]*)\)$/i.exec(text);
+      const name = (note ? text.slice(0, note.index) : text).replace(/`/g, '').trim();
+      const version = Number(/\bdesign v(\d+)/i.exec(note?.[1] ?? '')?.[1] ?? 0);
+      const small = /^small\b/i.test(note?.[1] ?? '');
+      return name && !/^none$/i.test(name) ? [{ name, ...(version && { version }), ...(small && { small }) }] : [];
+    });
+}
+
+// The screens of every task of a spec.
+export function specScreens(markdown: string) {
+  const tasks: string[][] = [];
+  let under: string[] | null = null;
+  for (const { line, m } of taskLines(markdown)) {
+    if (m) {
+      under = [];
+      tasks.push(under);
+    } else if (under && /^\s+\S/.test(line)) under.push(line);
+    else under = null;
+  }
+  return tasks.flatMap(taskScreens);
+}
+
+// The spec with its "Design:" line, put after "Final check:" or else after its title when the agent left it out.
+export function withDesign(markdown: string, dir: string) {
+  if (specDesign(markdown)) return markdown;
+  const lines = taskLines(markdown);
+  const place = (start: RegExp) => lines.findIndex((l) => !l.code && start.test(l.line));
+  const at = [place(/^\**Final check:/i), place(/^\**Goal:/i), place(/^#\s/)].find((i) => i >= 0) ?? -1;
+  const all = lines.map((l) => l.line);
+  all.splice(at + 1, 0, `Design: ${dir}`);
+  return all.join('\n');
+}
+
+// The slug on the "Design: .agentview/designs/<slug>" line of a spec.
+export function specDesign(markdown: string) {
+  for (const { line, code } of taskLines(markdown)) {
+    const slug = code
+      ? undefined
+      : /^\**Design:\**\s*`?\.agentview\/designs\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?`?\.?\s*$/i.exec(line)?.[1];
+    if (slug) return slug;
+  }
+  return null;
 }
 
 // The first file or folder both name, a file inside a named folder included.
