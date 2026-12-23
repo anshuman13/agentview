@@ -216,6 +216,7 @@ class ToolPagesScreenshotTest {
         shootAll("pull", "dependabot", large = false) {
             rule.onNodeWithText("Move the opening hours to the shop page").performClick()
             waitFor("The opening hours were on")
+            waitFor("Fix all 2")
         }
         rule.onNodeWithText("Approve").assertIsDisplayed()
     }
