@@ -73,6 +73,103 @@ describe('fetch, pull, push and checkout', () => {
   });
 });
 
+describe('pull with uncommitted changes in the way', () => {
+  const TEN = Array.from({ length: 10 }, (_, i) => `line ${i}\n`);
+  const lines = (at: number, text: string) => TEN.map((l, i) => (i === at ? `${text}\n` : l)).join('');
+  // a.txt has ten lines and b.txt one; the others then change a.txt's first line, and `more`.
+  function behind(more: Record<string, string> = {}) {
+    const { me, other } = remoteSetup();
+    write(me.dir, 'a.txt', lines(0, 'line 0'));
+    write(me.dir, 'b.txt', 'b\n');
+    me.sh(['add', '.']);
+    me.sh(['commit', '-q', '-m', 'files']);
+    me.sh(['push', '-q']);
+    other.sh(['pull', '-q']);
+    write(other.dir, 'a.txt', lines(0, 'theirs'));
+    for (const [file, text] of Object.entries(more)) write(other.dir, file, text);
+    other.sh(['add', '.']);
+    other.sh(['commit', '-q', '-m', 'theirs']);
+    other.sh(['push', '-q']);
+    const read = (file: string) => readFileSync(path.join(me.dir, file), 'utf8');
+    return { ...me, read, theirs: head(other.sh) };
+  }
+  const KEEP = { autostash: true };
+  type Answer = { ok: true; clash?: string };
+
+  it('puts them back, and a changed file that was staged is no longer staged', async () => {
+    const { dir, sh, read, theirs } = behind();
+    write(dir, 'a.txt', lines(9, 'mine'));
+    write(dir, 'b.txt', 'mine\n');
+    write(dir, 'new.txt', 'new\n');
+    sh(['add', 'b.txt', 'new.txt']);
+    await expect(post(dir, 'pull', {})).rejects.toThrow('Local changes to 1 file block the pull\na.txt');
+    expect(await post<Answer>(dir, 'pull', KEEP)).toEqual({ ok: true });
+    expect(head(sh)).toBe(theirs);
+    expect(read('a.txt')).toBe(lines(0, 'theirs').replace('line 9', 'mine'));
+    expect(
+      sh(['status', '--porcelain'])
+        .split('\n')
+        .map((l) => l.trim()),
+    ).toEqual(['M a.txt', 'M b.txt', 'A  new.txt']);
+    expect(sh(['diff', '--cached', '--name-only'])).toBe('new.txt');
+    expect(sh(['stash', 'list'])).toBe('');
+  });
+
+  it('says when they clash and are still in the stash', async () => {
+    const { dir, sh, theirs } = behind();
+    write(dir, 'a.txt', lines(0, 'mine'));
+    const { clash } = await post<Answer>(dir, 'pull', KEEP);
+    expect(clash).toContain('safe in the stash');
+    expect(head(sh)).toBe(theirs);
+    expect(sh(['diff', '--name-only', '--diff-filter=U'])).toBe('a.txt');
+    expect(sh(['show', 'stash@{0}:a.txt'])).toBe(lines(0, 'mine').trim());
+  });
+
+  for (const how of ['continue', 'abort'])
+    it(`keeps them through a merge that stops on conflicts, then ${how}`, async () => {
+      const { dir, sh, read } = behind();
+      write(dir, 'a.txt', lines(0, 'mine'));
+      sh(['commit', '-q', '-am', 'mine']);
+      const mine = head(sh);
+      write(dir, 'b.txt', 'mine\n');
+      sh(['add', 'b.txt']);
+      await expect(post(dir, 'pull-merge', {})).rejects.toThrow('Local changes to 1 file block the pull\nb.txt');
+      await expect(post(dir, 'pull-merge', KEEP)).rejects.toThrow('Pull with merge stopped on conflicts');
+      expect(read('b.txt')).toBe('b\n');
+      if (how === 'continue') {
+        write(dir, 'a.txt', lines(0, 'both'));
+        sh(['add', 'a.txt']);
+      }
+      expect(await post<Answer>(dir, `merge-${how}`, {})).toEqual({ ok: true });
+      expect(read('b.txt')).toBe('mine\n');
+      expect(read('a.txt')).toBe(lines(0, how === 'continue' ? 'both' : 'mine'));
+      if (how === 'abort') expect(head(sh)).toBe(mine);
+      expect(sh(['stash', 'list'])).toBe('');
+    });
+
+  it('says so when they clash at the end of the merge', async () => {
+    const { dir, sh } = behind({ 'b.txt': 'theirs\n' });
+    write(dir, 'a.txt', lines(0, 'mine'));
+    sh(['commit', '-q', '-am', 'mine']);
+    write(dir, 'b.txt', 'mine\n');
+    await expect(post(dir, 'pull-merge', KEEP)).rejects.toThrow('stopped on conflicts');
+    write(dir, 'a.txt', lines(0, 'both'));
+    sh(['add', 'a.txt']);
+    expect((await post<Answer>(dir, 'merge-continue', {})).clash).toContain('safe in the stash');
+    expect(sh(['show', 'stash@{0}:b.txt'])).toBe('mine');
+  });
+
+  it('leaves an untracked file alone', async () => {
+    const { dir, sh, read } = behind({ 'new.txt': 'theirs\n' });
+    const before = head(sh);
+    write(dir, 'new.txt', 'mine\n');
+    write(dir, 'a.txt', lines(9, 'mine'));
+    await expect(post(dir, 'pull', KEEP)).rejects.toThrow('Untracked files (1 file) block the pull\nnew.txt');
+    expect([read('new.txt'), read('a.txt'), head(sh)]).toEqual(['mine\n', lines(9, 'mine'), before]);
+    expect(sh(['stash', 'list'])).toBe('');
+  });
+});
+
 describe('branch, tag, cherry-pick and revert', () => {
   function repo() {
     const r = tempRepo();

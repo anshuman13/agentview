@@ -6,7 +6,7 @@ import { safeResolve } from '../paths.js';
 import { arg, type Body, exists, isAncestor, newRefName, pushed, text } from './actionArgs.js';
 import { CONFLICT_ACTIONS } from './conflicts.js';
 import { operation } from './graph.js';
-import { guardedGit } from './guard.js';
+import { guardedGit, guardedRun } from './guard.js';
 import { writing } from './gitExec.js';
 import { applyPatch } from './patch.js';
 import { clearOriginTags } from './refs.js';
@@ -49,7 +49,7 @@ async function cherryPickMany(cwd: string, hashes: unknown[]) {
 
 // Git refuses a checkout or pull that would overwrite local edits or untracked files; name the files so the app can
 // offer to stash them (with untracked files when any are in the way).
-async function unblocked(what: 'checkout' | 'pull', run: Promise<string>) {
+async function unblocked(what: 'checkout' | 'pull', run: Promise<unknown>) {
   try {
     return await run;
   } catch (err) {
@@ -98,14 +98,28 @@ async function rebasing(cwd: string, args: string[], what: string) {
   }
 }
 
-async function merging(cwd: string, args: string[], what: string) {
+async function merging(cwd: string, run: Promise<unknown>, what: string) {
   try {
-    return await guardedGit(cwd, args);
+    return await run;
   } catch (err) {
     if (await exists(cwd, 'MERGE_HEAD')) throw new Error(`${what} stopped on conflicts`);
     throw err;
   }
 }
+
+// Runs a command that puts the changes set aside by an autostash back at its end. When they clash git still succeeds and
+// keeps them in the stash, so `clash` then holds what it said.
+async function puttingBack(cwd: string, args: string[], env?: Record<string, string>) {
+  const newest = async () => (await git(cwd, ['stash', 'list', '-1', '--format=%H %gs'])).trim();
+  const before = await newest();
+  const { stderr } = await guardedRun(cwd, args, undefined, env);
+  const after = await newest();
+  return after !== before && after.endsWith(' autostash') ? { clash: stderr.trim() } : {};
+}
+
+// `autostash` sets uncommitted changes aside for the pull, in one command.
+const pulling = (cwd: string, body: Body, flags: string[]) =>
+  body.autostash === true ? puttingBack(cwd, ['pull', ...flags, '--autostash']) : guardedGit(cwd, ['pull', ...flags]);
 
 async function ignore(cwd: string, body: Body) {
   const paths = Array.isArray(body.paths) ? body.paths.filter((p): p is string => typeof p === 'string' && !!p) : [];
@@ -358,9 +372,10 @@ async function removeLock(cwd: string) {
 const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   fetch: (cwd, body) =>
     guardedGit(cwd, text(body, 'remote') ? ['fetch', '--prune', arg(body, 'remote')] : ['fetch', '--all', '--prune']),
-  pull: (cwd) => unblocked('pull', guardedGit(cwd, ['pull', '--ff-only'])),
+  pull: (cwd, body) => unblocked('pull', pulling(cwd, body, ['--ff-only'])),
   'pull-rebase': (cwd) => rebasing(cwd, ['pull', '--rebase'], 'Pull with rebase'),
-  'pull-merge': (cwd) => unblocked('pull', merging(cwd, ['pull', '--no-rebase', '--no-edit'], 'Pull with merge')),
+  'pull-merge': (cwd, body) =>
+    unblocked('pull', merging(cwd, pulling(cwd, body, ['--no-rebase', '--no-edit']), 'Pull with merge')),
   push,
   'push-to': pushTo,
   'push-branch': pushBranch,
@@ -421,7 +436,7 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   },
   merge: (cwd, body) => {
     const ref = arg(body, 'ref', 'branch');
-    return merging(cwd, ['merge', ...mergeMode(body.mode), ref], `Merging ${ref}`);
+    return merging(cwd, guardedGit(cwd, ['merge', ...mergeMode(body.mode), ref]), `Merging ${ref}`);
   },
   rebase: (cwd, body) => {
     const ref = arg(body, 'ref', 'branch');
@@ -459,6 +474,9 @@ for (const op of ['cherry-pick', 'revert', 'merge', 'rebase']) {
   ACTIONS[`${op}-continue`] = (cwd) => guardedGit(cwd, [op, '--continue'], undefined, { GIT_EDITOR: 'true' });
   ACTIONS[`${op}-abort`] = (cwd) => guardedGit(cwd, [op, '--abort']);
 }
+// The end of a merge puts back what its pull set aside.
+ACTIONS['merge-continue'] = (cwd) => puttingBack(cwd, ['merge', '--continue'], { GIT_EDITOR: 'true' });
+ACTIONS['merge-abort'] = (cwd) => puttingBack(cwd, ['merge', '--abort']);
 // git rebase --continue prints why it stopped on stdout; the error alone says only "code 1".
 ACTIONS['rebase-continue'] = (cwd) =>
   guardedGit(cwd, ['rebase', '--continue'], undefined, {

@@ -163,6 +163,8 @@ pub fn hit_conflicts(e: &str) -> bool {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Next {
     Pull,
+    // With the changes that are in the way set aside and put back.
+    PullKeeping,
     Push,
 }
 
@@ -187,6 +189,9 @@ pub fn refused(what: &str, e: &str) -> Refusal {
     if what == "pull" && e.contains("stopped on conflicts") {
         return note("Pull stopped on conflicts.", None);
     }
+    if let Some(r) = (what == "pull").then(|| in_the_way(e)).flatten() {
+        return r;
+    }
     let line = match what {
         "commit" => "Not committed".to_owned(),
         "push" => "Not pushed".to_owned(),
@@ -209,6 +214,48 @@ pub fn refused(what: &str, e: &str) -> Refusal {
         }
     } else {
         note(&format!("{line}: {e}"), None)
+    }
+}
+
+// A pull that uncommitted changes block, from the server's line and the file names under it. Git can set changes aside,
+// but not files it does not track.
+fn in_the_way(e: &str) -> Option<Refusal> {
+    let (first, names) = e.trim().split_once('\n')?;
+    let what = first.strip_suffix(" block the pull")?;
+    let n = names.lines().count();
+    let (line, next) = if what.starts_with("Untracked files") {
+        let line = match n {
+            1 => format!("Not pulled. {names} is in the way and not in git. Move or delete it."),
+            _ => format!("Not pulled. {n} files that are not in git are in the way. Move or delete them."),
+        };
+        (line, None)
+    } else {
+        let whose = match n {
+            _ if what.contains("untracked") => "Your changes and new files".to_owned(),
+            1 => "Your changes to 1 file".to_owned(),
+            _ => format!("Your changes to {n} files"),
+        };
+        (format!("Not pulled. {whose} are in the way."), Some(Next::PullKeeping))
+    };
+    let named = n == 1 && next.is_none();
+    Some(Refusal {
+        line,
+        raw: (!named).then(|| names.to_owned()),
+        next,
+    })
+}
+
+// The write went through, but git could not put the user's own changes back.
+pub fn clashed(what: &str, e: &str) -> Refusal {
+    let did = match what {
+        "continue" => "Merged",
+        "abort" => "Merge aborted",
+        _ => "Pulled",
+    };
+    Refusal {
+        line: format!("{did}, but your changes clash with it. They are safe in the stash."),
+        raw: Some(e.trim().to_owned()).filter(|e| !e.is_empty()),
+        next: None,
     }
 }
 
@@ -258,6 +305,10 @@ pub enum Done {
     Committed,
     CommittedAndPushed,
     Pulled,
+    // The changes that were in the way are back.
+    PulledKeeping,
+    // The same pull stopped on conflicts, and git holds the changes until the merge ends.
+    SetAside,
     // With how many commits there were to send.
     Pushed(i64),
     // With the operation's name.
@@ -273,6 +324,8 @@ pub fn done_text(done: Done, unpushed: i64) -> (String, bool) {
         Done::CommittedAndPushed => ("Committed and pushed".into(), false),
         Done::Pulled if unpushed > 0 => ("Pulled, your commits are not pushed".into(), true),
         Done::Pulled => ("Pulled".into(), false),
+        Done::PulledKeeping => ("Pulled. Your changes are back.".into(), unpushed > 0),
+        Done::SetAside => ("Your other changes come back when the merge ends.".into(), false),
         Done::Continued("Merge") if unpushed > 0 => ("Merged, not pushed".into(), true),
         Done::Continued(name) => (format!("{name} continued"), false),
         Done::Aborted(name) => (format!("{name} aborted"), false),
@@ -429,6 +482,28 @@ mod tests {
         assert_eq!(hook.line, "Not committed");
         assert_eq!(hook.raw.as_deref(), Some("FAIL a.test.ts\n1 test failed"));
         assert_eq!(refused("stage", "No paths given").line, "Stage failed: No paths given");
+    }
+
+    #[test]
+    fn a_blocked_pull_offers_to_keep_changes_but_not_untracked_files() {
+        let r = refused("pull", "Local changes to 2 files block the pull\na.rs\nb.rs");
+        assert_eq!(r.line, "Not pulled. Your changes to 2 files are in the way.");
+        assert_eq!(
+            (r.raw.as_deref(), r.next),
+            (Some("a.rs\nb.rs"), Some(Next::PullKeeping))
+        );
+        let r = refused("pull", "Untracked files (1 file) block the pull\nnew.rs");
+        assert_eq!(
+            r.line,
+            "Not pulled. new.rs is in the way and not in git. Move or delete it."
+        );
+        assert_eq!((r.raw, r.next), (None, None));
+        let r = refused(
+            "pull",
+            "Local changes and untracked files (2 files) block the pull\na.rs\nnew.rs",
+        );
+        assert_eq!(r.line, "Not pulled. Your changes and new files are in the way.");
+        assert_eq!(r.next, Some(Next::PullKeeping));
     }
 
     #[test]

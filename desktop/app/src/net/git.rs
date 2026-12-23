@@ -157,6 +157,13 @@ impl Api {
         self.git_post_value(chat, route, body).map(|_| ())
     }
 
+    // A pull, or the end of a merge. What git said when it could not put the user's own changes back and kept them in the
+    // stash.
+    pub fn git_post_back(&self, chat: &str, route: &str, body: Value) -> NetResult<Option<String>> {
+        let v = self.git_post_value(chat, route, body)?;
+        Ok(v["clash"].as_str().map(str::to_owned))
+    }
+
     fn git_post_value(&self, chat: &str, route: &str, body: Value) -> NetResult<Value> {
         let url = self.url(&format!("/api/git/{route}"), &[("chat", chat)]);
         let sent = self

@@ -25,7 +25,7 @@ use super::files::{OpenFile, fetch};
 use crate::hub::reveal::Reveal;
 use crate::net::{Api, GitFile, GitStatus, NetResult};
 use amend::{Amending, LastCommit};
-use rules::{Done, Refusal, Stopped};
+use rules::{Done, Next, Refusal, Stopped};
 
 actions!(
     source_control,
@@ -83,6 +83,8 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("shift-f7", PreviousChange, Some(LIST_ONLY)),
     ]);
 }
+
+const CLASH: &str = "clash";
 
 // Asks to show a changed file as a diff. With `stay` the list keeps the keys.
 pub struct OpenDiff {
@@ -314,7 +316,8 @@ impl Changes {
     }
 
     // Runs a git write, then reads the status again. `done` is what the page says once it went through. A refusal shows its
-    // text, and so does a step after the write itself that was refused (`Ok(Some((step, text)))`).
+    // text, and so does a step after the write itself that was refused (`Ok(Some((step, text)))`). As the
+    // step CLASH the text is git's, about changes it kept in the stash.
     fn write(
         &mut self,
         what: &'static str,
@@ -348,8 +351,13 @@ impl Changes {
                         if what == "continue" || what == "abort" {
                             c.stopped = None;
                         }
-                        c.just_stopped = after.as_ref().is_some_and(|(_, e)| rules::hit_conflicts(e));
-                        after.map(|(step, e)| rules::unsent(step, &e))
+                        c.just_stopped = after
+                            .as_ref()
+                            .is_some_and(|(step, e)| *step == CLASH || rules::hit_conflicts(e));
+                        after.map(|(step, e)| match step {
+                            CLASH => rules::clashed(what, &e),
+                            _ => rules::unsent(step, &e),
+                        })
                     }
                     Err(e) if or_ask.is_some() && rules::needs_yes(&e) => {
                         c.ask = or_ask;
@@ -358,6 +366,7 @@ impl Changes {
                     Err(e) if rules::hit_conflicts(&e) => {
                         c.just_stopped = true;
                         c.busy = None;
+                        c.done = (done == Some(Done::PulledKeeping)).then_some(Done::SetAside);
                         cx.emit(Wrote);
                         return c.refresh(cx);
                     }
@@ -534,7 +543,7 @@ impl Changes {
         self.write(
             how,
             Some(done(s.name)),
-            move |api, chat| api.git_post(chat, &route, json!({})).map(|()| None),
+            move |api, chat| Ok(api.git_post_back(chat, &route, json!({}))?.map(|e| (CLASH, e))),
             cx,
         );
     }
@@ -548,15 +557,22 @@ impl Changes {
         s.ahead.max(self.unsent)
     }
 
+    // A second pull, while the line says that changes are in the way, sets them aside and puts them back.
     fn pull(&mut self, cx: &mut Context<Self>) {
         if self.stopped.is_some() {
             return;
         }
+        let keeps = self.error.as_ref().is_some_and(|e| e.next == Some(Next::PullKeeping));
+        let (done, body) = if keeps {
+            (Done::PulledKeeping, json!({ "autostash": true }))
+        } else {
+            (Done::Pulled, json!({}))
+        };
         let route = rules::pull_route(self.unpushed());
         self.write(
             "pull",
-            Some(Done::Pulled),
-            move |api, chat| api.git_post(chat, route, json!({})).map(|()| None),
+            Some(done),
+            move |api, chat| Ok(api.git_post_back(chat, route, body)?.map(|e| (CLASH, e))),
             cx,
         );
     }

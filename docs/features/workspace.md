@@ -48,6 +48,11 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
 - **How it went** stands under the files until the next write: "Committed, not pushed" with Push beside it, "Pushed 2 commits",
   or what was refused. A refused commit keeps its message. A push refused because others pushed first has Pull & Merge beside it;
   the text of a hook opens at its end, where the reason is
+- **A pull your own changes block** says so with the files' names and has Pull & keep my changes beside it, and `u` again does
+  the same: git sets the changes aside, pulls and puts them back in one command. A changed file that was staged is then no
+  longer staged; a new one still is. When the changes clash with the pull the line says that they are safe in the stash, and
+  the file has both texts. When the merge stops on conflicts they come back once it is finished or aborted. A file in the way
+  that is not in git has to be moved or deleted
 - **History** (`history.rs`): `h`, a click on the branch or View History puts the graph in the main area, 200 commits a page,
   each with its author and day. A page under 720 px shows two branches or tags of a commit and keeps the rest, and the hash,
   in the row's tooltip. The search field finds words in the messages, and takes `author:`, `file:` and `sha:`
@@ -70,7 +75,8 @@ it". The routes clients use:
 
 - `status`, `stage`, `unstage`, `stage-hunk` and `unstage-hunk` (one change block, given as the index text), `discard`,
   `ignore`, `commit` (`amend: true` is refused for a merge commit and for one any remote branch contains),
-  `commit-message`, `fetch`, `pull`, `pull-merge` and `push`
+  `commit-message`, `fetch`, `pull`, `pull-merge` and `push`. The two pulls take `autostash: true`; they, `merge-continue`
+  and `merge-abort` answer with git's text in `clash` when the changes set aside did not fit and are still in the stash
 - `resolve-file` (`path`, `side` `ours` or `theirs`; `force` over a file with edits beyond the conflict markers), and
   `<operation>-continue` and `<operation>-abort` for a stopped `merge`, `rebase`, `cherry-pick` or `revert`
 - `graph?skip=&limit=&scope=`: commits over all refs in date order with parents, refs and stashes, the current branch with its

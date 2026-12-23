@@ -410,18 +410,25 @@ impl Changes {
             let (line, push) = rules::done_text(self.done?, self.unpushed());
             (line, c.fg, push.then_some(Next::Push))
         };
+        // A label this long would leave the line a narrow column, so it goes under the file names.
+        let below = next == Some(Next::PullKeeping);
         let next = next.map(|next| {
             let (label, tip) = match next {
                 Next::Pull => ("Pull & Merge", "Merge their commits with yours (U)"),
+                Next::PullKeeping => (
+                    "Pull & keep my changes",
+                    "Set your changes aside, pull and put them back (U)",
+                ),
                 Next::Push => ("Push", "Push (P)"),
             };
             kit::button("scm-next", label, c)
                 .tip(tip)
                 .on_click(cx.listener(move |ch, _, _, cx| match next {
-                    Next::Pull => ch.pull(cx),
+                    Next::Pull | Next::PullKeeping => ch.pull(cx),
                     Next::Push => ch.push(cx),
                 }))
         });
+        let (beside, under) = if below { (None, next) } else { (next, None) };
         let raw = self.error.as_ref().and_then(|e| e.raw.clone());
         Some(
             div()
@@ -439,7 +446,7 @@ impl Changes {
                         .gap(tokens::SPACE_8)
                         .min_h(px(28.))
                         .child(div().flex_1().min_w_0().text_color(ink).child(line))
-                        .children(next),
+                        .children(beside),
                 )
                 .children(raw.map(|raw| {
                     div()
@@ -450,7 +457,8 @@ impl Changes {
                         .restrict_scroll_to_axis()
                         .text_color(c.fg_muted)
                         .child(raw)
-                })),
+                }))
+                .children(under.map(|b| div().flex().pt(tokens::SPACE_4).child(b))),
         )
     }
 

@@ -6,6 +6,10 @@
 //   behind     fix-login, all pushed, and 3 commits of others to pull
 //   unfetched  the same, but the last fetch did not see those 3
 //   conflict   fix-login, 2 commits to push and 1 to pull that changed the same two files, so the pull stops
+//   blocked    3 commits to pull, and the change in src/login.ts is in the way until the pull sets it aside
+//   blocked-clash     the same, but the change does not fit the new text and stays in the stash
+//   blocked-new       the same, but the file in the way is not in git
+//   blocked-conflict  a change to package.json is in the way, and the pull then stops as in `conflict`
 // Each starts with the first changed files again. `slow-stage` lets the next stage take one step of /stub/pace, and
 // `failing-stage` refuses it after that. A message, a fetch, a pull and a push take one step of /stub/pace.
 // On /stub/fail the body `hook` stands for 30 lines of a failing hook.
@@ -42,6 +46,9 @@ interface Clash {
   left: string;
 }
 interface Repo {
+  // What is in the way of a pull, and what the pull set aside until its merge ends.
+  blocked?: 'back' | 'clash' | 'new';
+  aside?: Change[];
   branch: string;
   head: string;
   // The remote branch as last fetched, and as it is. A branch that was never pushed has neither.
@@ -158,10 +165,20 @@ const STARTS: Record<string, Pick<Repo, 'branch' | 'head' | 'upstream' | 'remote
   unfetched: { branch: 'fix-login', head: MINE, upstream: MINE, remote: TIP },
   conflict: { branch: 'fix-login', head: MINE, upstream: PARTED.hash, remote: PARTED.hash },
 };
+const PACKAGE: Change = { path: 'package.json', status: 'M', staged: false };
+const UNTRACKED = 'src/mail/reset.ts';
 const start = (state: string): Repo => ({
-  ...STARTS[state],
+  ...STARTS[state.startsWith('blocked') ? (state === 'blocked-conflict' ? 'conflict' : 'behind') : state],
   made: [],
-  changed: state === 'conflict' ? [] : firstChanges(),
+  ...(state.startsWith('blocked') && {
+    blocked: state === 'blocked-new' ? 'new' : state === 'blocked-clash' ? 'clash' : 'back',
+  }),
+  changed:
+    state === 'conflict'
+      ? []
+      : state === 'blocked-conflict'
+        ? [PACKAGE]
+        : [...firstChanges(), ...(state === 'blocked-new' ? [{ path: UNTRACKED, status: '?', staged: false }] : [])],
   lastFetch: Date.now() - 300_000,
 });
 let repo = start('first');
@@ -173,10 +190,10 @@ export function setGit(state: string): boolean {
     nextStage = state;
     return true;
   }
-  if (!Object.hasOwn(STARTS, state)) return false;
+  if (!Object.hasOwn(STARTS, state) && !/^blocked(-clash|-new|-conflict)?$/.test(state)) return false;
   repo = start(state);
   refillProject();
-  if (state === 'conflict') commitFiles(projectChanges().map((c) => c.path));
+  if (state.endsWith('conflict')) commitFiles(projectChanges().map((c) => c.path));
   return true;
 }
 
@@ -401,6 +418,7 @@ interface Sent {
   path?: string;
   side?: string;
   force?: boolean;
+  autostash?: boolean;
 }
 
 // A new file is untracked until it is staged.
@@ -530,6 +548,12 @@ function abortMerge() {
   for (const [path, text] of Object.entries(before)) setText(path, text);
   commitFiles(Object.keys(before));
   repo.changed = repo.changed.filter((f) => !Object.hasOwn(before, f.path));
+  endMerge();
+}
+
+function endMerge() {
+  repo.changed.push(...(repo.aside ?? []));
+  repo.aside = undefined;
   repo.stopped = undefined;
 }
 
@@ -549,18 +573,49 @@ function finishMerge() {
   repo.changed = allChanged().filter((f) => !f.staged);
   commitFiles(staged.map((f) => f.path));
   mergeCommit(staged.map((f) => ({ path: f.path, status: f.status, add: 1, del: 1 })));
-  repo.stopped = undefined;
+  endMerge();
 }
 
-function pull(merge: boolean) {
+const CLASHED = `Created autostash: 15b8061
+Applying autostash resulted in conflicts.
+Your changes are safe in the stash.
+You can run "git stash pop" or "git stash drop" at any time.`;
+// The pull is refused, or sets the change that is in the way aside. True when that change does not fit afterwards.
+function clear(ahead: number, autostash?: boolean) {
+  const { blocked } = repo;
+  if (!blocked) return false;
+  const inWay = blocked === 'new' ? UNTRACKED : ahead ? PACKAGE.path : LOGIN;
+  const own = allChanged().filter((f) => f.path === inWay);
+  if (!own.length) return false;
+  if (blocked === 'new') throw new Error(`Untracked files (1 file) block the pull\n${inWay}`);
+  if (!autostash) throw new Error(`Local changes to 1 file block the pull\n${inWay}`);
+  repo.blocked = undefined;
+  if (ahead) {
+    repo.aside = own;
+    repo.changed = repo.changed.filter((f) => f.path !== inWay);
+  }
+  return blocked === 'clash';
+}
+
+function clashLogin() {
+  const mine = 'const ttl = 3600;';
+  const marked = `<<<<<<< Updated upstream\nconst ttl = 1800;\n=======\n${mine}\n>>>>>>> Stashed changes`;
+  setText(LOGIN, (textOf(LOGIN) ?? '').replace(mine, marked));
+  repo.changed = allChanged().map((f) => (f.path === LOGIN ? { ...f, staged: false, conflict: true } : f));
+  return { clash: CLASHED };
+}
+
+function pull(merge: boolean, autostash?: boolean) {
   if (!repo.upstream) throw new Error(NO_UPSTREAM);
   fetchRemote();
   const { ahead, behind } = counts();
   if (!behind) return;
+  const clashes = clear(ahead, autostash);
   if (!ahead) repo.head = repo.upstream;
   else if (!merge) throw new Error(NO_FORWARD);
   else if (repo.upstream === PARTED.hash) stopMerge();
   else mergeCommit();
+  return clashes ? clashLogin() : undefined;
 }
 
 function push() {
@@ -606,8 +661,8 @@ const ACTIONS: Record<string, (sent: Sent) => unknown> = {
   commit: makeCommit,
   'commit-message': (sent) => slow(() => describe(sent)),
   fetch: () => slow(fetchRemote),
-  pull: () => slow(() => pull(false)),
-  'pull-merge': () => slow(() => pull(true)),
+  pull: ({ autostash }) => slow(() => pull(false, autostash)),
+  'pull-merge': ({ autostash }) => slow(() => pull(true, autostash)),
   push: () => slow(push),
   'resolve-file': resolveFile,
   'merge-abort': abortMerge,

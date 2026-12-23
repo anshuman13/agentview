@@ -43,7 +43,7 @@ export function denied(repo: string, args: string[], home?: string) {
   return denyPatterns(repo, home).find((p) => matches(p, command));
 }
 
-export async function guardedGit(
+export async function guardedRun(
   cwd: string,
   args: string[],
   home?: string,
@@ -55,3 +55,5 @@ export async function guardedGit(
   if (hit) throw new Error(`Blocked by the deny rules: ${hit}`);
   return writeGit(cwd, args, env, input);
 }
+
+export const guardedGit = async (...sent: Parameters<typeof guardedRun>) => (await guardedRun(...sent)).stdout;

@@ -49,8 +49,8 @@ function track(cwd: string, args: string[], write: boolean) {
   return { done, live, stopped: () => stopper.signal.aborted };
 }
 
-export const git = (cwd: string, args: string[], ok = [0], env?: Record<string, string>, input?: string) =>
-  run(cwd, args, ok, env, input, false);
+export const git = async (cwd: string, args: string[], ok = [0], env?: Record<string, string>, input?: string) =>
+  (await run(cwd, args, ok, env, input, false)).stdout;
 
 export const writeGit = (cwd: string, args: string[], env?: Record<string, string>, input?: string) =>
   run(cwd, args, [0], env, input, true);
@@ -76,12 +76,12 @@ async function run(
       ...(env && { env: { ...process.env, ...env } }),
     });
     done(0, r.stdout, r.stderr);
-    return r.stdout;
+    return { stdout: r.stdout, stderr: r.stderr };
   } catch (err) {
     const e = err as ExecError;
     const code = typeof e.code === 'number' ? e.code : null;
     done(code, e.stdout, e.stderr || e.message);
-    if (!stopped() && code !== null && ok.includes(code)) return e.stdout ?? '';
+    if (!stopped() && code !== null && ok.includes(code)) return { stdout: e.stdout ?? '', stderr: e.stderr ?? '' };
     throw failure(e, args, stopped());
   }
 }
