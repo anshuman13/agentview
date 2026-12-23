@@ -405,10 +405,11 @@ pub fn loan_days(l: &Loan, today: &str) -> Vec<(String, f64)> {
     out
 }
 
-// Where a line of Overview leads: a tab with one of its pages, "" for none, or a stock.
+// Where a line of Overview leads: a tab with one of its pages, "" for none, Portfolio on Overview's period, or a stock.
 #[derive(Debug, Clone, PartialEq)]
 pub enum To {
     Page(&'static str, &'static str),
+    Portfolio,
     Stock(String),
 }
 

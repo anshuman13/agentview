@@ -31,7 +31,7 @@ const PERIODS: [(&str, &str); 4] = [("1M", "1M"), ("3M", "3M"), ("1Y", "1Y"), ("
 
 struct Part {
     name: &'static str,
-    // Its page, or the Portfolio tab.
+    // Its page, or Portfolio.
     to: To,
     now: fn(&Worth) -> Option<f64>,
     of: fn(&WorthDay) -> f64,
@@ -52,7 +52,7 @@ const PARTS: [Part; 4] = [
     },
     Part {
         name: "Investments",
-        to: To::Page("portfolio", ""),
+        to: To::Portfolio,
         now: |w| w.investments,
         of: |d| d.investments,
     },
@@ -242,6 +242,7 @@ impl Finance {
                 }
                 self.open_page((!page.is_empty()).then_some(*page), cx);
             }
+            To::Portfolio => self.lend_period(self.worth_range, cx),
             To::Stock(symbol) => self.open(symbol.clone(), window, cx),
         }
     }
@@ -338,7 +339,7 @@ impl Finance {
             .zip(read)
             .zip(colors)
             .map(|((part, read), color)| {
-                let invested = read.filter(|_| part.name == "Investments");
+                let invested = read.filter(|_| part.to == To::Portfolio);
                 let paid_line = invested.and_then(|(_, change)| Some(paid_text(paid?, change)));
                 let two = paid_line.is_some();
                 // Pointed at, the line keeps its room, so nothing moves.

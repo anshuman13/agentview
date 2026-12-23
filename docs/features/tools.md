@@ -108,8 +108,8 @@ Claude prompts.
 
 **Overview** is the desktop's first tab. It starts with net worth and its change, the line from the stored days up to today
 with 1M, 3M, 1Y and All, and one bar of Home (value minus loan), Cash, Investments and Pension. Their rows give the amount,
-share and change over the period, which a small heading names, and follow the day you point at. A row opens its page, Investments the Portfolio tab. A
-part without data says "Add" and is left out of the line, which starts on the first day that has all the others. "Add" opens its page with the form. Investments leads to the Portfolio tab, and Income says where to
+share and change over the period, which a small heading names, and follow the day you point at. A row opens its page. A
+part without data says "Add" and is left out of the line, which starts on the first day that has all the others. "Add" opens its page with the form. Investments opens Portfolio on Overview's period; opened by its tab, Portfolio has its own again. Income says where to
 add payslips. When money was paid in or taken out during the period, Investments says how much of its change that is, "20 000
 deposited, 4 300 gain". The line is left out when the split may be wrong: an amount has no value in NOK, or an account's
 transactions begin after the period does. The daily sync reads no deposits; they come with an activity statement.

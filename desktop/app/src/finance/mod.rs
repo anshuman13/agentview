@@ -146,6 +146,8 @@ pub struct Finance {
     // The stocks whose options are being read from IB.
     reading: Vec<String>,
     pub range: &'static str,
+    // Portfolio's own period and the one it got from Overview, until a tab is opened.
+    lent: Option<(&'static str, &'static str)>,
     // Overview's period, which offers fewer than the portfolio's.
     pub worth_range: &'static str,
     what_if: home_loan::WhatIf,
@@ -224,6 +226,7 @@ impl Finance {
             find: find::Find::new(window, cx),
             reading: vec![],
             range: "1Y",
+            lent: None,
             worth_range: "1Y",
             what_if: Default::default(),
             extra_text,
@@ -478,6 +481,10 @@ impl Finance {
     }
 
     pub fn set_view(&mut self, view: &'static str, cx: &mut Context<Self>) {
+        // A period chosen on Portfolio since then is its own.
+        if let Some((own, _)) = self.lent.take().filter(|(_, lent)| *lent == self.range) {
+            self.range = own;
+        }
         self.view = view;
         self.prefs.view = view.into();
         self.save_prefs();
@@ -489,6 +496,13 @@ impl Finance {
             self.load_personal(cx);
         }
         cx.notify();
+    }
+
+    // Opens Portfolio on another page's period.
+    pub fn lend_period(&mut self, period: &'static str, cx: &mut Context<Self>) {
+        self.set_view("portfolio", cx);
+        self.lent = Some((self.range, period));
+        self.range = period;
     }
 
     pub fn open_page(&mut self, page: Option<&'static str>, cx: &mut Context<Self>) {
