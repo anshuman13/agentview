@@ -15,7 +15,8 @@ use serde_json::json;
 use super::editor::{NextChange, PreviousChange};
 use super::files::{OpenFile, fetch};
 use crate::hub::reveal::Reveal;
-use crate::net::{Api, GitFile, GitStatus};
+use crate::net::{Api, GitFile, GitStatus, NetResult};
+use rules::{Done, Refusal};
 
 actions!(
     source_control,
@@ -84,10 +85,15 @@ pub struct Changes {
     upstream: Option<String>,
     // What a branch without an upstream would push: its commits that are on no remote, once there is a remote.
     unsent: i64,
+    has_remote: bool,
     last_fetch: Option<f64>,
     message: Entity<TextareaState>,
-    // The last git error, shown until the next write.
-    error: Option<String>,
+    // The last refused write, shown until the next one.
+    error: Option<Refusal>,
+    // Git's text in it, which opens at its end: there it says why.
+    error_scroll: ScrollHandle,
+    // The last commit, push or pull that went through, shown until the next write.
+    done: Option<Done>,
     // Why the status could not be read, until it can be.
     unread: Option<String>,
     // The running write: stage, commit, fetch, pull, push...
@@ -106,6 +112,8 @@ pub struct Changes {
     drafted: Option<String>,
     // After the commit: None, or push (false) or pull then push (true).
     publish: Option<bool>,
+    // The running commit is followed by a push.
+    publishes: bool,
     _sub: Subscription,
 }
 
@@ -135,9 +143,12 @@ impl Changes {
             status: None,
             upstream: None,
             unsent: 0,
+            has_remote: false,
             last_fetch: None,
             message,
             error: None,
+            error_scroll: ScrollHandle::new(),
+            done: None,
             unread: None,
             busy: None,
             amend: false,
@@ -148,6 +159,7 @@ impl Changes {
             placeholder: String::new(),
             drafted: None,
             publish: None,
+            publishes: false,
             _sub: sub,
         }
     }
@@ -157,8 +169,10 @@ impl Changes {
         self.status = None;
         self.upstream = None;
         self.unsent = 0;
+        self.has_remote = false;
         self.last_fetch = None;
         self.error = None;
+        self.done = None;
         self.unread = None;
         self.ask = None;
         self.refresh(cx);
@@ -189,7 +203,8 @@ impl Changes {
             move || api.graph(&chat, 0, 1),
             |c, r, cx| {
                 if let Ok(g) = r {
-                    c.unsent = if g.origin.is_some() { g.local.len() as i64 } else { 0 };
+                    c.has_remote = g.origin.is_some();
+                    c.unsent = if c.has_remote { g.local.len() as i64 } else { 0 };
                     c.upstream = g.upstream;
                     c.last_fetch = g.last_fetch;
                     cx.notify();
@@ -198,12 +213,13 @@ impl Changes {
         );
     }
 
-    // Runs a git write, then reads the status again; a refusal shows its text, and so does what failed after the write
-    // itself was done (`Ok(Some(text))`).
+    // Runs a git write, then reads the status again. `done` is what the page says once it went through. A refusal shows its
+    // text, and so does a step after the write itself that was refused (`Ok(Some((step, text)))`).
     fn write(
         &mut self,
         what: &'static str,
-        work: impl FnOnce(&Api, &str) -> crate::net::NetResult<Option<String>> + Send + 'static,
+        done: Option<Done>,
+        work: impl FnOnce(&Api, &str) -> NetResult<Option<(&'static str, String)>> + Send + 'static,
         cx: &mut Context<Self>,
     ) {
         if self.busy.is_some() || self.chat.is_empty() {
@@ -212,6 +228,7 @@ impl Changes {
         let (api, chat) = (self.api.clone(), self.chat.clone());
         self.busy = Some(what);
         self.error = None;
+        self.done = None;
         self.ask = None;
         cx.notify();
         fetch(
@@ -219,20 +236,38 @@ impl Changes {
             move || work(&api, &chat).map_err(|e| e.to_string()),
             move |c, r, cx| {
                 c.busy = None;
-                match r {
+                let error = match r {
                     Ok(after) => {
                         if what == "commit" {
+                            c.count_commit();
                             c.committed = true;
                             c.amend = false;
                         }
-                        c.error = after;
+                        after.map(|(step, e)| rules::unsent(step, &e))
                     }
-                    Err(e) => c.error = Some(rules::refused(what, &e)),
-                }
+                    Err(e) => Some(rules::refused(what, &e)),
+                };
+                c.done = done.filter(|_| error.is_none());
+                c.refuse(error);
                 cx.emit(Wrote);
                 c.refresh(cx);
             },
         );
+    }
+
+    fn refuse(&mut self, error: Option<Refusal>) {
+        self.error = error;
+        self.error_scroll.scroll_to_bottom();
+    }
+
+    // Counts the commit just made until git's own counts are read, so that "not pushed" does not come a moment later.
+    fn count_commit(&mut self) {
+        let new = i64::from(!self.amend);
+        match &mut self.status {
+            Some(s) if self.upstream.is_some() => s.ahead += new,
+            _ if self.has_remote => self.unsent += new,
+            _ => {}
+        }
     }
 
     fn post(&mut self, route: &'static str, paths: Vec<String>, cx: &mut Context<Self>) {
@@ -241,6 +276,7 @@ impl Changes {
         }
         self.write(
             route,
+            None,
             move |api, chat| api.git_post(chat, route, json!({ "paths": paths })).map(|()| None),
             cx,
         );
@@ -263,15 +299,26 @@ impl Changes {
         let route = rules::pull_route(self.unpushed());
         self.write(
             "pull",
+            Some(Done::Pulled),
             move |api, chat| api.git_post(chat, route, json!({})).map(|()| None),
             cx,
         );
     }
 
-    fn sync(&mut self, route: &'static str, cx: &mut Context<Self>) {
+    fn push(&mut self, cx: &mut Context<Self>) {
         self.write(
-            route,
-            move |api, chat| api.git_post(chat, route, json!({})).map(|()| None),
+            "push",
+            Some(Done::Pushed(self.unpushed())),
+            |api, chat| api.git_post(chat, "push", json!({})).map(|()| None),
+            cx,
+        );
+    }
+
+    fn fetch_remote(&mut self, cx: &mut Context<Self>) {
+        self.write(
+            "fetch",
+            None,
+            |api, chat| api.git_post(chat, "fetch", json!({})).map(|()| None),
             cx,
         );
     }
@@ -310,6 +357,7 @@ impl Changes {
         let (api, chat, amend) = (self.api.clone(), self.chat.clone(), self.amend);
         self.busy = Some("message");
         self.error = None;
+        self.done = None;
         cx.notify();
         fetch(
             cx,
@@ -318,7 +366,7 @@ impl Changes {
                 c.busy = None;
                 match r {
                     Ok(m) => c.drafted = Some(m),
-                    Err(e) => c.error = Some(format!("No message written: {e}")),
+                    Err(e) => c.refuse(Some(rules::refused("message", &e))),
                 }
                 cx.notify();
             },
@@ -361,24 +409,28 @@ impl Changes {
         let (text, amend) = (self.text(cx), self.amend);
         let all: Vec<String> = self.files(false).iter().map(|f| f.path.clone()).collect();
         let (publish, upstream) = (self.publish.take(), self.upstream.is_some());
+        self.publishes = publish.is_some();
+        let done = if self.publishes {
+            Done::CommittedAndPushed
+        } else {
+            Done::Committed
+        };
         self.write(
             "commit",
+            Some(done),
             move |api, chat| {
                 if stage_all {
                     api.stage(chat, &all, true)?;
                 }
                 api.commit(chat, &text, amend)?;
-                let send = || {
-                    if publish == Some(true) && upstream {
-                        // The commit itself is not on the remote yet.
-                        api.git_post(chat, rules::pull_route(1), json!({}))?;
-                    }
-                    if publish.is_some() {
-                        api.git_post(chat, "push", json!({}))?;
-                    }
-                    crate::net::NetResult::Ok(())
+                let step = |name: &'static str, route: &str| {
+                    let sent = api.git_post(chat, route, json!({}));
+                    sent.err().map(|e| (name, e.to_string()))
                 };
-                Ok(send().err().map(|e| format!("Committed, but not pushed: {e}")))
+                // The commit itself is not on the remote yet.
+                let pulls = publish == Some(true) && upstream;
+                let refused = pulls.then(|| step("pull", rules::pull_route(1))).flatten();
+                Ok(refused.or_else(|| publish.and_then(|_| step("push", "push"))))
             },
             cx,
         );
@@ -483,7 +535,9 @@ impl Changes {
             "unstaged": paths(false),
             "selected": self.selected,
             "open": self.open,
-            "error": self.error.clone().or_else(|| self.unread()),
+            "error": self.error.as_ref().map(|e| e.line.clone()).or_else(|| self.unread()),
+            "errorText": self.error.as_ref().and_then(|e| e.raw.as_deref()),
+            "done": self.done.map(|d| rules::done_text(d, self.unpushed()).0),
             "busy": self.busy,
             "amend": self.amend,
             "ask": self.ask.as_ref().map(|a| &a.title),

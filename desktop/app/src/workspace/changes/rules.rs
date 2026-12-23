@@ -93,13 +93,104 @@ pub fn crowded_folder(files: &[&GitFile]) -> Option<String> {
     (count * 2 > untracked.len()).then(|| folder.to_owned())
 }
 
-// What a refused git write says: "Not committed: ..." or the route's own name, as in "Push failed: ...".
-pub fn refused(what: &str, e: &str) -> String {
-    if what == "commit" {
-        return format!("Not committed: {e}");
+// The step a note offers.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Next {
+    Pull,
+    Push,
+}
+
+// A refused git write: what did not happen and where things stand, git's own text when it has more than one line, and
+// the way out when the page has one.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Refusal {
+    pub line: String,
+    pub raw: Option<String>,
+    pub next: Option<Next>,
+}
+
+pub fn refused(what: &str, e: &str) -> Refusal {
+    let note = |line: &str, next| Refusal {
+        line: line.to_owned(),
+        raw: None,
+        next,
+    };
+    if what == "push" && e.contains("[rejected]") && (e.contains("fetch first") || e.contains("non-fast-forward")) {
+        return note("Not pushed. Others pushed to this branch first.", Some(Next::Pull));
     }
-    let (first, rest) = what.split_at(1);
-    format!("{}{rest} failed: {e}", first.to_uppercase())
+    if what == "pull" && e.contains("stopped on conflicts") {
+        return note(
+            "Pull stopped on conflicts. Edit the files marked !, stage them and commit.",
+            None,
+        );
+    }
+    let line = match what {
+        "commit" => "Not committed".to_owned(),
+        "push" => "Not pushed".to_owned(),
+        "pull" => "Not pulled".to_owned(),
+        "message" => "No message written".to_owned(),
+        _ => {
+            let (first, rest) = what.split_at(1);
+            format!("{}{rest} failed", first.to_uppercase())
+        }
+    };
+    let e = e.trim();
+    if e.contains('\n') {
+        Refusal {
+            line,
+            raw: Some(e.to_owned()),
+            next: None,
+        }
+    } else {
+        note(&format!("{line}: {e}"), None)
+    }
+}
+
+// The commit is made, and what was to follow it was refused.
+pub fn unsent(step: &str, e: &str) -> Refusal {
+    let r = refused(step, e);
+    Refusal {
+        line: format!("Committed. {}", r.line),
+        ..r
+    }
+}
+
+// A write that went through, for the line that says so.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Done {
+    Committed,
+    CommittedAndPushed,
+    Pulled,
+    // With how many commits there were to send.
+    Pushed(i64),
+}
+
+// What the line says, and whether Push is the step after it.
+pub fn done_text(done: Done, unpushed: i64) -> (String, bool) {
+    match done {
+        Done::Committed if unpushed > 0 => ("Committed, not pushed".into(), true),
+        Done::Committed => ("Committed".into(), false),
+        Done::CommittedAndPushed => ("Committed and pushed".into(), false),
+        Done::Pulled if unpushed > 0 => ("Pulled, your commits are not pushed".into(), true),
+        Done::Pulled => ("Pulled".into(), false),
+        Done::Pushed(0) => ("Pushed".into(), false),
+        Done::Pushed(n) => (format!("Pushed {}", commits(n)), false),
+    }
+}
+
+// The line while a write that can take long runs: a hook, or the network.
+pub fn doing(what: &str, publishes: bool) -> Option<&'static str> {
+    match what {
+        "commit" if publishes => Some("Committing and pushing"),
+        "commit" => Some("Committing"),
+        "push" => Some("Pushing"),
+        "pull" => Some("Pulling"),
+        _ => None,
+    }
+}
+
+pub fn commits(n: i64) -> String {
+    format!("{n} commit{}", if n == 1 { "" } else { "s" })
 }
 
 // With commits of your own the branches have parted, so a pull has to merge; otherwise it only moves the branch forward.
@@ -211,6 +302,18 @@ mod tests {
     fn subject_counts_the_first_line() {
         assert_eq!(subject_len("abc\n\nbody that is long"), 3);
         assert_eq!(subject_len(""), 0);
+    }
+
+    #[test]
+    fn a_refusal_says_what_was_done_and_the_way_out() {
+        let first = "To example.com:o/r.git\n ! [rejected] a -> a (fetch first)\nerror: failed to push some refs";
+        let r = unsent("push", first);
+        assert_eq!(r.line, "Committed. Not pushed. Others pushed to this branch first.");
+        assert_eq!((r.raw, r.next), (None, Some(Next::Pull)));
+        let hook = refused("commit", "FAIL a.test.ts\n1 test failed\n");
+        assert_eq!(hook.line, "Not committed");
+        assert_eq!(hook.raw.as_deref(), Some("FAIL a.test.ts\n1 test failed"));
+        assert_eq!(refused("stage", "No paths given").line, "Stage failed: No paths given");
     }
 
     #[test]

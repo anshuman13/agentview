@@ -8,7 +8,7 @@ use gpui_kit::component::{Disableable, Icon, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::rules::{self, SUBJECT_MAX};
+use super::rules::{self, Next, SUBJECT_MAX};
 use super::{CONTEXT, Changes, NextChange, OpenDiff, PreviousChange, ShowHistory, StepDiff};
 use crate::net::GitFile;
 use crate::sidebar::parts;
@@ -78,9 +78,9 @@ impl Changes {
                         m.min_w(px(180.))
                             .item(item("View History", |_, cx| cx.emit(ShowHistory)))
                             .separator()
-                            .item(item("Fetch", |ch, cx| ch.sync("fetch", cx)))
+                            .item(item("Fetch", Changes::fetch_remote))
                             .item(item("Pull", Changes::pull))
-                            .item(item("Push", |ch, cx| ch.sync("push", cx)))
+                            .item(item("Push", Changes::push))
                             .separator()
                             .item(
                                 item("Amend Last Commit", |ch, cx| {
@@ -99,7 +99,13 @@ impl Changes {
         let branch = status.map_or(String::new(), |s| s.branch.clone());
         let (unpushed, behind) = (self.unpushed(), status.map_or(0, |s| s.behind));
         let idle = self.busy.is_none();
-        let sync = |id: &'static str, name: &'static str, route: &'static str, count: i64, cx: &mut Context<Self>| {
+        type Run = fn(&mut Changes, &mut Context<Changes>);
+        let sync = |route: &'static str, count: i64, run: Run, cx: &mut Context<Self>| {
+            let (id, name) = match route {
+                "fetch" => ("scm-fetch", "repo-fetch"),
+                "pull" => ("scm-pull", "repo-pull"),
+                _ => ("scm-push", "repo-push"),
+            };
             let running = self.busy == Some(route);
             div()
                 .flex()
@@ -108,12 +114,7 @@ impl Changes {
                 .child(
                     act(id, if running { "loading" } else { name }, idle, c)
                         .size(px(26.))
-                        .when(idle, |d| {
-                            d.on_click(cx.listener(move |ch, _, _, cx| match route {
-                                "pull" => ch.pull(cx),
-                                _ => ch.sync(route, cx),
-                            }))
-                        }),
+                        .when(idle, |d| d.on_click(cx.listener(move |ch, _, _, cx| run(ch, cx)))),
                 )
                 .when(count > 0, |d| {
                     d.child(
@@ -156,9 +157,9 @@ impl Changes {
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(ShowHistory))),
             )
             .child(div().flex_1())
-            .children((self.busy == Some("fetch")).then(|| sync("scm-fetch", "repo-fetch", "fetch", 0, cx)))
-            .children((behind > 0).then(|| sync("scm-pull", "repo-pull", "pull", behind, cx)))
-            .children((unpushed > 0).then(|| sync("scm-push", "repo-push", "push", unpushed, cx)))
+            .children((self.busy == Some("fetch")).then(|| sync("fetch", 0, Changes::fetch_remote, cx)))
+            .children((behind > 0).then(|| sync("pull", behind, Changes::pull, cx)))
+            .children((unpushed > 0).then(|| sync("push", unpushed, Changes::push, cx)))
     }
 
     fn commit_box(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
@@ -271,6 +272,59 @@ impl Changes {
             .pb(tokens::SPACE_8)
             .child(message)
             .child(button)
+    }
+
+    // How the last commit, push or pull went, or what runs now, with the step that comes after it.
+    fn note(&self, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
+        let doing = self.busy.and_then(|what| rules::doing(what, self.publishes));
+        let (line, ink, next) = if let Some(e) = &self.error {
+            (e.line.clone(), c.err, e.next)
+        } else if let Some(doing) = doing {
+            (doing.to_owned(), c.fg_muted, None)
+        } else {
+            let (line, push) = rules::done_text(self.done?, self.unpushed());
+            (line, c.fg, push.then_some(Next::Push))
+        };
+        let next = next.map(|next| {
+            let label = match next {
+                Next::Pull => "Pull & Merge",
+                Next::Push => "Push",
+            };
+            kit::button("scm-next", label, c).on_click(cx.listener(move |ch, _, _, cx| match next {
+                Next::Pull => ch.pull(cx),
+                Next::Push => ch.push(cx),
+            }))
+        });
+        let raw = self.error.as_ref().and_then(|e| e.raw.clone());
+        Some(
+            div()
+                .flex()
+                .flex_none()
+                .flex_col()
+                .gap(tokens::SPACE_4)
+                .px(tokens::SPACE_12)
+                .py(tokens::SPACE_6)
+                .text_size(tokens::TEXT_SMALL)
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(tokens::SPACE_8)
+                        .min_h(px(28.))
+                        .child(div().flex_1().min_w_0().text_color(ink).child(line))
+                        .children(next),
+                )
+                .children(raw.map(|raw| {
+                    div()
+                        .id("scm-error")
+                        .max_h(px(160.))
+                        .overflow_y_scroll()
+                        .track_scroll(&self.error_scroll)
+                        .restrict_scroll_to_axis()
+                        .text_color(c.fg_muted)
+                        .child(raw)
+                })),
+        )
     }
 
     fn question(&self, cx: &mut Context<Self>) -> Option<Dialog> {
@@ -654,19 +708,7 @@ impl Render for Changes {
                         )
                     }),
             )
-            // Under the files, so a refused write does not move the buttons the pointer is on.
-            .children(self.error.clone().map(|e| {
-                div()
-                    .id("scm-error")
-                    .flex_none()
-                    .max_h(px(160.))
-                    .overflow_y_scroll()
-                    .restrict_scroll_to_axis()
-                    .px(tokens::SPACE_12)
-                    .py(tokens::SPACE_6)
-                    .text_size(tokens::TEXT_SMALL)
-                    .text_color(c.err)
-                    .child(e)
-            }))
+            // Under the files, so a note does not move the buttons the pointer is on.
+            .children(self.note(&c, cx))
     }
 }

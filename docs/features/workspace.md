@@ -33,8 +33,10 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
 - **Sync**: Pull shows when the branch is behind. Push shows when there are commits to send, also on a branch that was never
   pushed, where it makes the branch on `origin`; Fetch and Amend Last Commit are in the ··· menu. Pull only moves the branch forward
   while all your commits are pushed. With commits of your own it merges (`pull-merge`), and so does Commit & Sync. Push never
-  forces. When a merge stops on conflicts, edit the files marked `!`, stage them and commit. A git error shows under the files
-  until the next write
+  forces. When a merge stops on conflicts, edit the files marked `!`, stage them and commit
+- **How it went** stands under the files until the next write: "Committed, not pushed" with Push beside it, "Pushed 2 commits",
+  or what was refused. A refused commit keeps its message. A push refused because others pushed first has Pull & Merge beside it;
+  the text of a hook opens at its end, where the reason is
 - **History**: the History button puts the graph in the main area, 200 commits a page. A commit lists its files and compares
   with its first parent, the first commit with an empty folder; two refs compare directly (two dots) or from their merge
   base, and one side can be the working tree. Diffs show inline or split. A graph, comparison or file
