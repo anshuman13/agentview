@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.sessions
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.chat.MessageHit
 import no.pradhan.agentview.nativeapp.net.SavedSession
+import no.pradhan.agentview.nativeapp.ui.plural
 
 // shared/chat/subChats.ts: a chat that sends /clear goes on in a new session, linked to the chat's first (root)
 // session.
@@ -37,8 +38,6 @@ fun rootOf(links: Map<String, SubLink>, id: String): String {
     }
     return cur
 }
-
-private fun plural(n: Int, noun: String) = "$n $noun${if (n == 1) "" else "s"}"
 
 fun subChatLabel(count: Int, allBuild: Boolean, builds: Int = 0): String = listOfNotNull(
     if (count > 0) plural(count, if (allBuild) "task" else "sub-chat") else null,

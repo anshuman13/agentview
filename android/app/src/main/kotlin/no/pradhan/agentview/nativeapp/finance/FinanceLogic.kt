@@ -5,6 +5,7 @@ import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.KeyValueTone
 import no.pradhan.agentview.nativeapp.ui.ShareSlice
 import no.pradhan.agentview.nativeapp.ui.StatTone
+import no.pradhan.agentview.nativeapp.ui.plural
 import java.time.LocalDate
 
 private const val HUNDRED = 100
@@ -107,8 +108,6 @@ data class Summary(
     val missingNok: Int,
     val note: String
 )
-
-private fun plural(n: Int, word: String) = "$n $word${if (n == 1) "" else "s"}"
 
 fun summary(data: FinanceData): Summary {
     val held = currentHoldings(data)
