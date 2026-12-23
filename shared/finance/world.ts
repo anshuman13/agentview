@@ -367,7 +367,7 @@ const QUERY_CALLS = 10;
 const BACKFILLS = 4;
 const WEEKLY_BARS = 530;
 
-const chunk = <T>(xs: T[], n: number): T[][] =>
+export const chunk = <T>(xs: T[], n: number): T[][] =>
   Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 const history = (a: WorldAsk, rest: Record<string, unknown>): WorldCall => ({
   tool: 'get_price_history',

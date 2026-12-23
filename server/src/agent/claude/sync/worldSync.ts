@@ -23,6 +23,7 @@ import {
 import { errText } from '../../../../../shared/util.js';
 import {
   backfillQueue,
+  chunk,
   fxKey,
   instrumentKey,
   MACRO,
@@ -69,8 +70,6 @@ export const worldPrompt = (calls: Call[]) =>
   ].join('\n');
 
 const run = async (calls: Call[], timing: Timing) => (await runIbQuery(worldPrompt(calls), MODEL, timing)).calls;
-const chunk = <T>(xs: T[], n: number): T[][] =>
-  Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 const searchQuery = (symbol: string) => symbol.replace(/ /g, '.');
 
 // The FX pairs against USD that size the biggest companies; IB quotes EUR and GBP as XXX.USD, the rest as USD.XXX.
