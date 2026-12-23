@@ -239,6 +239,9 @@ chat's messages. With `--large` ten files are changed, and staging moves them be
 chats run; streaming sends 20 appends a second. `POST /stub/build` makes the open chat a build in one state (`scripts/stub/build.ts`): `working`,
 `permission`, `command` (a long one), `question`, `round`, `approval`, `limit`, `retry`, `blocked`, `paused`, `check` or `done`. `POST /stub/send` passes server messages (one or a list, as JSON) to the
 windows on the open chat, such as a `pending` card, and `POST /stub/get?path=/api/sessions` answers that path with the body.
+The stub's code folder (`scripts/stub/project.ts`) has 25 files in 6 folders, 3,000 files with `--large`. Go to file, Search, the Explorer and
+the editor work on it: a save, a new file, a rename and a delete stay until the stub stops. `POST /stub/file` with `changed` adds a
+line to the file last read or saved, or to `?path=`, as another program would, so the next save finds it changed on disk.
 `POST /stub/fail?path=/api/fs/*&status=500&method=POST` refuses the matching requests with the body as the error text (a path
 that ends in `*` is a prefix; status and method can be left out), and `DELETE /stub/fail[?path=]` ends that. For a server that is gone, stop the
 stub and start it again on its port. The state shows what a refusal left: the editor's `problem`, Travel's `unsavedNotes`, Deploy's

@@ -14,6 +14,8 @@
 // POST /stub/hold keeps a JSON list of events as the open chat's: it opens with the last 150, and paging and the outline
 // read the rest.
 // POST /stub/get?path=/api/... answers that path with the body, as JSON, from then on.
+// The code folder is project.ts: saves, new files, renames and deletes stay until the stub stops. POST /stub/file with
+// `changed` adds a line to the file last read or saved, or to ?path, as another program would, so the next save gets 409.
 // POST /stub/fail?path=/api/...&status=500 refuses that path with the body as the error text, for every method or only
 // for &method=POST; a path ending in * refuses all that start so. DELETE /stub/fail clears them all, or one with ?path.
 // POST /api/signin gives a sign-in that waits: Codex shows a code to type, any other login takes a pasted one. The code
@@ -43,6 +45,7 @@ import { hubSync, searchTranscripts, setHub, transcript } from './hub';
 import { boardInfo } from './hubRows';
 import { largeGet } from './large';
 import { LARGE_CHATS } from './longChat';
+import { changeOnDisk, fillProject, projectChanges, projectGet, projectWrite } from './project';
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -447,6 +450,7 @@ const loginText = (changed: boolean) => {
   );
   return `${lines.join('\n')}\n`;
 };
+fillProject({ text: loginText(true), head: loginText(false) }, LARGE_ON);
 const longScrollback = () =>
   Array.from({ length: 3000 }, (_, i) =>
     i % 50 === 0
@@ -682,10 +686,15 @@ let changedFiles = [
   { path: 'src/session/a-rather-long-folder-name/store.ts', status: 'A', staged: true },
   ...(process.env.STUB_LARGE === '1' ? TEN.split(' ') : []).map((path) => ({ path, status: 'M', staged: false })),
 ];
+// The list above, and what was saved or made since.
+const allChanged = () => [
+  ...changedFiles,
+  ...projectChanges().filter((c) => !changedFiles.some((f) => f.path === c.path)),
+];
 function stageFiles(path: string, body: string) {
   const { paths = [] } = JSON.parse(body || '{}') as { paths?: string[] };
   const staged = path === '/api/git/stage';
-  changedFiles = changedFiles.map((f) => (paths.includes(f.path) ? { ...f, staged } : f));
+  changedFiles = allChanged().map((f) => (paths.includes(f.path) ? { ...f, staged } : f));
   return json({ ok: true });
 }
 // A file at a revision: the parent side (a `^` rev or a parent hash) has the old timeout.
@@ -1367,17 +1376,13 @@ const GET: Record<string, (u: URL) => unknown> = {
     })),
   '/api/sessions': () => sessions.chats.map((c) => ({ ...c, lastModified: Date.now() - 3_600_000 })),
   '/api/repos': () => sessions.repos,
-  '/api/dir': (u) =>
-    u.searchParams.get('path')
-      ? [{ name: 'login.ts', dir: false, hidden: false }]
-      : [{ name: 'src', dir: true, hidden: false }],
-  '/api/file': () => ({ content: loginText(true), original: loginText(false), mtime: 1 }),
+  ...projectGet(() => ({ content: loginText(true), original: loginText(false), mtime: 1 })),
   '/api/git/status': () => ({
     branch: 'fix-login',
     ahead: 2,
     behind: 0,
     hashes: { 'w:src/login.ts': 'a1', 's:src/session/a-rather-long-folder-name/store.ts': 'b2' },
-    files: changedFiles,
+    files: allChanged(),
   }),
   '/api/git/branches': () => ({ branches: ['main', 'fix-login'], base: 'main' }),
   '/api/git/branch': () => ({
@@ -1634,12 +1639,18 @@ const scriptHub = (state: string) =>
   setHub(state) ? json({ ok: true }) : json({ error: 'body: empty or filled' }, 400);
 const scriptFinance = (state: string) =>
   setFinance(state) ? json({ ok: true }) : json({ error: 'body: empty, stale or filled' }, 400);
+function scriptFile(body: string, u: URL) {
+  if (body.trim() !== 'changed') return json({ error: 'body: changed' }, 400);
+  const path = changeOnDisk(u.searchParams.get('path') ?? undefined);
+  return path ? json({ path }) : json({ error: 'no such file in the project' }, 404);
+}
 // What a test sends the stub itself, by path under /stub.
 const SCRIPTS: Record<string, (body: string, u: URL) => Response> = {
   hub: (body) => scriptHub(body.trim()),
   finance: (body) => scriptFinance(body.trim()),
   chat: scriptChat,
   build: (body) => scriptBuild(body.trim()),
+  file: scriptFile,
   send: (body) => sendAll([JSON.parse(body)].flat()),
   hold: (body, u) => keep(u, JSON.parse(body)),
   get: (body, u) => keep(u, JSON.parse(body)),
@@ -1658,6 +1669,8 @@ async function recorded(req: Request) {
   if (canned.has(u.pathname)) return json(canned.get(u.pathname));
   if (u.pathname === SYNC) return json(hubSync(body));
   if (req.method === 'POST' && /^\/api\/git\/(un)?stage$/.test(u.pathname)) return stageFiles(u.pathname, body);
+  const wrote = projectWrite(req.method, u, body);
+  if (wrote) return json(wrote.body, wrote.status);
   if (u.pathname === '/api/finance/search' && searchOf(u) === 'slow') await Bun.sleep(8000);
   return signInReply(req, u, body) ?? financeWrite(req.method, u, body, financePages(u)) ?? answer(req);
 }
