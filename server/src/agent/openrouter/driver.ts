@@ -17,6 +17,8 @@ export function nativeDriver(
   fork = false,
 ): AgentDriver {
   let chat = openJournal(host.cwd, resume, fork);
+  // A task's agent is told itself to look at what a cut-off tool left.
+  if (host.task) delete chat.review;
   function start() {
     if (!chat.choice && !resume) {
       chat.choice = turnChoice();
@@ -33,6 +35,8 @@ export function nativeDriver(
     chat.events.push(user || { kind: 'user', id: userId ?? crypto.randomUUID(), text, at: Date.now() });
     chat.info.firstPrompt ??= user && user.kind === 'user' ? user.text : text;
     chat.info.title ||= chat.info.firstPrompt.slice(0, 80);
+    // A turn that fails before its first tool result would otherwise lose the task's brief.
+    if (host.task) chat.messages = [...chat.messages, { role: 'user', content: text }];
     chat.pending = id;
     save(chat);
     chat.choice ??= turnChoice();
@@ -48,7 +52,7 @@ export function nativeDriver(
     try {
       const choice = begin(id, text, userId);
       host.setSession({ model: choice.id });
-      const messages: Message[] = [...chat.messages, { role: 'user', content: text }];
+      const messages: Message[] = host.task ? [...chat.messages] : [...chat.messages, { role: 'user', content: text }];
       const reply = await runTurn(host, choice, messages, controller.signal, tools, budget, (event, completed) => {
         if (completed) chat.messages = completed;
         chat.events.push(event);

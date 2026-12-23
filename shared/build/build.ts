@@ -234,7 +234,7 @@ export const TEST_RULE =
   'When a change is done, run `bun run verify` once, and again only after a fix. Take one contact sheet if a screen changed. After a merge, run `bun run verify` on the merged result. The full check runs once at the end of a build and before a push.';
 
 // Builds also run in repos that have no verify script.
-const TESTING = `${TEST_RULE} So do not run the full check in this task. In a repo without a verify script, run the checks its AGENTS.md or CLAUDE.md names for the files you changed instead.`;
+export const TESTING = `${TEST_RULE} So do not run the full check in this task. In a repo without a verify script, run the checks its AGENTS.md or CLAUDE.md names for the files you changed instead.`;
 
 export function taskBrief(
   spec: string,
@@ -267,6 +267,8 @@ export const proofBrief = (tasks: { n: number; text: string }[]) =>
 // How long a permission or question of a build without approval waits for you.
 export const UNANSWERED_MINUTES = 30;
 export const UNANSWERED = `Nobody answered within ${UNANSWERED_MINUTES} minutes, so this was refused. Do not do the same thing another way. Go on with the parts of the task that do not need it. If the task cannot be done without the answer, set it aside: change its box to [~] with the reason after the task, and add that to the notes.`;
+
+export const TASK_UNANSWERED = `Nobody answered within ${UNANSWERED_MINUTES} minutes, so this was refused. Do not do the same thing another way. Go on with the parts of the task that do not need it. If the task cannot be done without the answer, call task_blocked.`;
 
 export const ALL_DONE = 'all tasks done';
 

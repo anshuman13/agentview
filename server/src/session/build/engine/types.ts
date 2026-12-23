@@ -29,6 +29,8 @@ export type EngineTask = {
   waitUntil?: number;
   needs?: Needs;
   summary?: string;
+  // What the user can do now.
+  works?: string;
   commits: string[];
   // Why it waits for a place, so the history says it once.
   held?: string;
@@ -53,6 +55,8 @@ export type Build = {
   lane?: Lane;
   // No agent is started or resumed before this time.
   hold?: number;
+  // Mekk is about to restart, so no agent is started or resumed.
+  restarting?: boolean;
   // The time the runner was last asked to come back at.
   wake?: number;
   says: number;
@@ -69,7 +73,7 @@ export type BuildEvent = { at: number } & (
   // busy: a command or helper still runs, or a message waits for the next turn.
   | ({ kind: 'turn_ended'; busy: boolean } & FromAgent)
   // commits: all commits of the task so far, those from before it was sent back included.
-  | ({ kind: 'task_done'; summary: string; commits: string[] } & FromAgent)
+  | ({ kind: 'task_done'; summary: string; works?: string; commits: string[] } & FromAgent)
   | ({ kind: 'task_blocked'; needs: Needs } & FromAgent)
   // The process is gone: after a stop command, or by a crash or lost connection. passes: trying again can help.
   | ({ kind: 'agent_ended'; session?: string; reason: string; passes: boolean } & FromAgent)
@@ -85,6 +89,8 @@ export type BuildEvent = { at: number } & (
   | { kind: 'time' }
   // The server started again, so no agent process is left.
   | { kind: 'restart' }
+  // Mekk waits for the running turns before it restarts, or no longer does.
+  | { kind: 'restarting'; on: boolean }
   | { kind: 'pause'; afterTask: boolean }
   | { kind: 'resume' }
   | { kind: 'stop' }
@@ -104,7 +110,7 @@ export type Command =
   // After a restart merge, check and save can come a second time for the same task.
   | { kind: 'merge'; task: number }
   | { kind: 'check'; task: number }
-  | { kind: 'save'; task: number; summary: string; commits: string[] }
+  | { kind: 'save'; task: number; summary: string; works?: string; commits: string[] }
   | { kind: 'needs_you'; task: number; needs: Needs }
   // Replaces the last one: send a time event then.
   | { kind: 'wait'; until: number }

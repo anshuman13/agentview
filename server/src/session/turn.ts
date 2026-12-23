@@ -1,15 +1,20 @@
 import type { TurnTokens } from '../../../shared/usage/prices.js';
 import { limitLabel, providerLabel } from '../../../shared/workspace/providers.js';
 import { clock } from '../../../shared/util.js';
-import type { TurnResult } from '../agent/types.js';
+import type { TaskLink, TurnResult } from '../agent/types.js';
 import type { UserEvent } from './messageQueue.js';
 import type { AgentSession } from './session.js';
+
+const failureOf = (failed: boolean, r: TurnResult) =>
+  failed ? { failed: r.text || 'The last turn failed', passing: r.passing } : undefined;
 
 export class Turn {
   count = 0;
   lastResult = '';
   lastError = false;
   tokens: TurnTokens | undefined;
+  // Why the last turn failed, for the build's engine.
+  private failure: { failed: string; passing?: string } | undefined;
   // A message sent mid-turn missed the turn's last step, so the CLI starts a turn for it.
   private expectTurn = false;
   private interrupted = false;
@@ -63,6 +68,7 @@ export class Turn {
     this.lastResult = r.ok ? r.text : '';
     this.lastError = !r.ok || Boolean(r.isError);
     s.failed = this.lastError;
+    this.failure = failureOf(this.lastError, r);
     this.interrupted = Boolean(r.interrupted);
     this.tokens = r.tokens;
     s.pushEvent({
@@ -124,6 +130,7 @@ export class Turn {
       // Messages typed while the stop was in flight go on in a fresh turn.
       s.waiting.dequeue();
     } else if (idle && s.usage.reset) this.limitReached(s.usage.reset);
+    const end = this.takeEnd();
     // A turn that ends without a result (a local command) must not read the last one's.
     s.usage.clear();
     this.lastResult = '';
@@ -132,6 +139,17 @@ export class Turn {
     this.tokens = undefined;
     if (idle) s.build.idle();
     if (idle && !s.state.session.running && !s.state.pending.length) s.onIdle?.();
+    this.tellTask(end);
+  }
+
+  private takeEnd() {
+    const end = { ...this.failure, limit: this.s.usage.reset ?? undefined };
+    this.failure = undefined;
+    return end;
+  }
+
+  private tellTask(end: Parameters<TaskLink['turnEnded']>[0]) {
+    if (this.count === 0 && !this.s.state.session.running) this.s.task?.turnEnded(end);
   }
 
   // Nothing waiting goes into a failed turn. True when the agent had been handed some of it.
@@ -202,5 +220,6 @@ export class Turn {
     s.waiting.dequeue(sendingNow);
     s.log.orphanRunning();
     if (midTurn && !s.closed) s.build.exited();
+    s.task?.exited();
   }
 }

@@ -306,6 +306,7 @@ export class ClaudeDriver implements AgentDriver {
       unattended,
       preferences: preferencesText(this.cwd),
       lean: this.lean,
+      task: Boolean(this.host.task),
     });
     this.mcp.servers = options.mcpServers ?? {};
     this.q = query({ prompt: this.input.stream(), options });
@@ -602,6 +603,8 @@ export class ClaudeDriver implements AgentDriver {
 
   private onResult(msg: Extract<SDKMessage, { type: 'result' }>) {
     this.live.end();
+    if ('startup_failure_reason' in msg && msg.startup_failure_reason === 'resume_target_not_found')
+      this.host.task?.lost(msg.errors[0] ?? 'Claude no longer has this session');
     const ok = msg.subtype === 'success';
     const interrupted =
       msg.subtype === 'error_during_execution' &&

@@ -15,6 +15,9 @@ export const broadcast = (m: ServerMessage, chat?: AgentSession) => push({ chat:
 
 export const live = new Map<string, { chat: AgentSession; watcher: { close(): void } }>();
 
+// The sessions of build tasks that run now. They are no chats: no list, sweep or restore includes them.
+export const tasks = new Map<string, AgentSession>();
+
 export const hub = {
   serving: false,
   counts: {} as Record<string, number>,
@@ -29,9 +32,9 @@ export const hub = {
 
 export const viewers = (chat: AgentSession) => hub.counts[chat.id] ?? 0;
 export const bySession = (sessionId: string | null) =>
-  [...live.values()].find((l) => l.chat.state.session.sessionId === sessionId)?.chat;
+  [...[...live.values()].map((l) => l.chat), ...tasks.values()].find((c) => c.state.session.sessionId === sessionId);
 export const get = (id: string) => {
-  const chat = live.get(id)?.chat;
+  const chat = live.get(id)?.chat ?? tasks.get(id);
   if (!chat) throw new Error('This chat was closed');
   return chat;
 };

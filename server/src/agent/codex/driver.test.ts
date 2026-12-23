@@ -62,6 +62,26 @@ describe('deliver', () => {
   });
 });
 
+describe('a task session', () => {
+  const resume = async (error: string) => {
+    const lost: string[] = [];
+    const { d } = setup(false, () => Promise.resolve());
+    d.host.task = { lost: (why: string) => lost.push(why) };
+    const rpc = {
+      request: async (method: string) => {
+        if (method === 'thread/resume') throw new Error(error);
+        return { account: {} };
+      },
+    };
+    await expect(d.open(rpc, false)).rejects.toThrow(error);
+    return lost;
+  };
+  it('says that its thread is gone, and not that the process ended', async () => {
+    expect(await resume('no rollout found for thread id t1')).toEqual(['no rollout found for thread id t1']);
+    expect(await resume('The codex process ended')).toEqual([]);
+  });
+});
+
 describe('a chat with a worktree', () => {
   it('starts a turn that may write in the worktree, and makes none for a turn that only reads', async () => {
     const { d, calls } = setup(false, () => Promise.resolve());

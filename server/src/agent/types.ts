@@ -130,8 +130,21 @@ export interface AgentDriver {
   close(): void;
 }
 
+// A session that works on one task of a build. Its two tools end the task; the end of a turn does not.
+export type TaskLink = {
+  done(r: { summary: string; works?: string; noCommit?: string }): Promise<string>;
+  blocked(q: { question: string; example?: string; answers: { text: string; result: string }[] }): string;
+  // Nothing runs any more. failed: why the last turn failed, passing as in TurnResult. limit: the usage limit that
+  // cut it off, until then.
+  turnEnded(t: { failed?: string; passing?: string; limit?: number }): void;
+  exited(): void;
+  // The provider cannot resume the session.
+  lost(reason: string): void;
+};
+
 // What the driver reports back to its session.
 export interface AgentHost {
+  readonly task?: TaskLink | null;
   readonly cwd: string;
   readonly state: ServerState;
   crons: Cron[];

@@ -42,9 +42,10 @@ export class ToolHooks {
     return bigBroVerdict(r);
   }
 
-  // Marks a subagent's set_status call, so its steps stay out of the chat's status line.
+  // Marks a subagent's set_status call, so its steps stay out of the chat's status line. Its task calls are refused.
   beforeStatus(input: HookInput): HookJSONOutput {
     if (input.hook_event_name !== 'PreToolUse' || !input.agent_id) return {};
+    if (!input.tool_name.endsWith('__set_status')) return denyTool('Only the agent of the task itself can end it.');
     return {
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',

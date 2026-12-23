@@ -7,7 +7,7 @@ import { BLOCKED } from '../../../../shared/build/build.js';
 import { waitFor } from '../../../../testing.js';
 import { Runs } from '../../session/build/runs.js';
 import { AgentSession } from '../../session/session.js';
-import type { AgentHost } from '../types.js';
+import type { AgentHost, TaskLink } from '../types.js';
 import { nativeDriver } from './driver.js';
 import { nativeSettings } from './settings.js';
 import { routerTools } from './tools.js';
@@ -130,6 +130,38 @@ test('a native build runs each task in a fresh context, pauses when blocked and 
   expect(git('log', '--format=%s')).toBe('Edit second line\nEdit first line\nStart');
   expect(JSON.stringify(back.state.events)).not.toContain(key);
   back.close();
+});
+
+test('a task cut off in its first tool goes on in the same session, with its brief', async () => {
+  const summaries: string[] = [];
+  const link = {
+    done: async (r: { summary: string }) => String(summaries.push(r.summary)),
+    turnEnded: () => undefined,
+  } as unknown as TaskLink;
+  const open = (ask: AgentHost['ask'], resume?: string) => {
+    const driver = (host: AgentHost) => nativeDriver(host, routerTools(host), undefined, resume);
+    const s = new AgentSession(root, driver, resume ?? null, link);
+    s.state.session.permissionMode = 'default';
+    s.ask = ask;
+    return s;
+  };
+  replies.push(act(['Commit', { message: 'Never answered' }]));
+  let asked = false;
+  const cut = open(() => {
+    asked = true;
+    return new Promise(() => undefined);
+  });
+  cut.sendPrompt('the brief');
+  await waitFor(() => expect(asked).toBe(true));
+  const id = cut.state.session.sessionId ?? '';
+  replies.push(act(['mcp__agentview__task_done', { summary: 'Did it' }]), say('Done.'));
+  const back = open(async (_name, input) => ({ behavior: 'allow', updatedInput: input }), id);
+  back.sendPrompt('go on');
+  await waitFor(() => expect(back.state.session.running).toBe(false));
+  expect(userTexts(requests[1])).toEqual(['the brief', 'go on']);
+  expect(summaries).toEqual(['Did it']);
+  back.close();
+  cut.close();
 });
 
 test('a busy provider makes the build wait to retry, a refused key does not', async () => {

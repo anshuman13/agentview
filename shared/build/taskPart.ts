@@ -124,6 +124,10 @@ function notesFor(notes: string, n: number, refs: Set<string>) {
   return kept;
 }
 
+// Every task by its place, with the files it names.
+export const taskList = (markdown: string) =>
+  splitTasks(markdown).tasks.map((t) => ({ n: t.n, text: t.text, open: t.open, files: taskFiles(t.lines) }));
+
 // An open task by its place, whether it names its files, and the open tasks it shares one with.
 export type OpenTask = { n: number; named: boolean; clashes: { n: number; file: string }[] };
 

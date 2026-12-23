@@ -1,0 +1,48 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { TESTING, notesPath } from '../../../../../shared/build/build.js';
+import { linkedParts, taskPart } from '../../../../../shared/build/taskPart.js';
+import { onDisk } from '../../../workspace/mekk.js';
+import type { EngineBuild } from './runner.js';
+import type { ResumeWhy } from './types.js';
+
+const textOf = (file: string) => readFile(file, 'utf8').catch(() => '');
+
+export const specFile = (b: Pick<EngineBuild, 'cwd' | 'spec'>) => onDisk(path.resolve(b.cwd, b.spec));
+
+// What the task needs from the spec and the notes, in <slug>.tasks/<place>.md. Returns that file.
+async function writePart(b: EngineBuild, n: number) {
+  const file = specFile(b);
+  const text = await readFile(file, 'utf8');
+  const notes = { path: notesPath(b.spec), text: await textOf(notesPath(file)) };
+  const parts = [];
+  for (const rel of linkedParts(text)) {
+    const found = await textOf(path.join(path.dirname(file), rel));
+    if (found) parts.push({ path: path.join(path.dirname(b.spec), rel), text: found });
+  }
+  const dir = file.replace(/\.\w+$/, '.tasks');
+  await mkdir(dir, { recursive: true });
+  const out = path.join(dir, `${n}.md`);
+  await writeFile(out, taskPart({ path: b.spec, text }, notes, parts, n));
+  return out;
+}
+
+export async function taskBrief(b: EngineBuild, n: number) {
+  const part = await writePart(b, n);
+  return `Task ${n} of ${b.build.tasks.length} of a build. Read ${part}, which holds what this task needs from the spec and the notes. If something is missing there, search ${b.spec} and ${notesPath(b.spec)} for it by name; do not read them whole. Do only this task: make the change, test it, and commit without pushing. ${TESTING} Give every command that can hang (network, scripts, SDK queries) a time limit of 2 minutes or less. Do not edit the spec or its notes: the build ticks the task and writes your summary there. Take as many turns as you need. When the work is committed, call task_done. If you need a decision from the user or cannot go on, call task_blocked. Only these two calls end the task, and only you make them, never a helper.`;
+}
+
+const CUT: Partial<Record<ResumeWhy, string>> = {
+  limit: 'The usage limit cut you off, and it has reset.',
+  crash: 'The connection or your process was lost.',
+  restart: 'Mekk restarted.',
+  stall: 'You showed no activity for 8 minutes, so you were stopped. Give a command that can hang a time limit.',
+  paused: 'The build was paused, and it goes on now.',
+};
+
+// The session still holds the brief, so this only says what happened. A message for the agent stands for itself.
+export function resumeBrief(why: ResumeWhy, message: boolean) {
+  const cut = CUT[why];
+  if (!cut) return message ? '' : 'Go on with the task.';
+  return `${cut} A command that ran then may have stopped halfway: look at git status and what it left, then go on with the task where you were.`;
+}

@@ -27,10 +27,11 @@ const newTask = (n: number, text: string, files: string[]): EngineTask => ({
   lost: 0,
 });
 
-export const newBuild = (tasks: { text: string; files: string[] }[], atOnce: number): Build => ({
+// A task keeps its place in the spec, so one that is already ticked or set aside there is passed as over.
+export const newBuild = (tasks: { text: string; files: string[]; over?: boolean }[], atOnce: number): Build => ({
   status: 'running',
   atOnce,
-  tasks: tasks.map((t, i) => newTask(i + 1, t.text, t.files)),
+  tasks: tasks.map((t, i) => ({ ...newTask(i + 1, t.text, t.files), ...(t.over && { step: 'done' as const }) })),
   queue: [],
   says: 0,
   history: [],
@@ -88,7 +89,7 @@ function tell(d: Draft, e: { task: number; text: string }) {
 
 const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
   begin(d) {
-    note(d, 'Started the build', plural(d.b.tasks.length, 'task'));
+    note(d, 'Started the build', plural(d.b.tasks.filter((t) => t.step !== 'done').length, 'task'));
   },
 
   time(d) {
@@ -127,7 +128,7 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
   task_done(d, e) {
     const t = mine(d, e);
     if (!t || t.step === 'ready' || t.step === 'done') return;
-    Object.assign(t, { step: 'ready', summary: e.summary, commits: e.commits });
+    Object.assign(t, { step: 'ready', summary: e.summary, works: e.works, commits: e.commits });
     t.resume = t.waitUntil = t.needs = undefined;
     note(d, `Task ${t.n} reported done`, plural(e.commits.length, 'commit'), t.n);
     // Its agent has not seen your last message yet.
@@ -211,7 +212,12 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     note(d, `Task ${t.n} is done`, t.summary ?? '', t.n);
   },
 
+  restarting(d, e) {
+    d.b.restarting = e.on || undefined;
+  },
+
   restart(d) {
+    d.b.restarting = undefined;
     for (const t of d.b.tasks) {
       if (t.step === 'build' && t.agent !== 'off') t.resume ??= 'restart';
       agentGone(t);

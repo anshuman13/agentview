@@ -13,6 +13,20 @@ import type { ServerMessage } from '../../../../shared/protocol.js';
 
 const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR!;
 
+it('a task session says that Claude no longer has its session', () => {
+  const s = claudeSession('/tmp/project', '11111111-2222-4333-8444-555555555555');
+  const lost: string[] = [];
+  Object.assign(s, { task: { lost: (why: string) => lost.push(why), turnEnded: () => undefined } });
+  // What the CLI writes before it exits, seen with 2.1.354.
+  const errors = ['No conversation found with session ID: 11111111-2222-4333-8444-555555555555'];
+  const result = { type: 'result', subtype: 'error_during_execution', is_error: true, uuid: 'r', errors };
+  (s.driver as unknown as { handle(m: unknown): void }).handle({
+    ...result,
+    startup_failure_reason: 'resume_target_not_found',
+  });
+  expect(lost).toEqual(errors);
+});
+
 describe('transcript sync', () => {
   const cwd = '/tmp/agentview-sync';
   const dir = path.join(CLAUDE_DIR, 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'));

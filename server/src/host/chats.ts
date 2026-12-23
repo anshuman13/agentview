@@ -39,7 +39,7 @@ import { broadcastLive, learning, runs, seenRunning, summaryOf } from './listing
 import { endedFailed, noteSeen, refreshMarks } from './seen.js';
 import { savedChanged, remember, saveSoon, saveWhenNew } from './restore/persist.js';
 import type { HostRequest } from './protocol.js';
-import { callTool } from '../agent/tools/index.js';
+import { callTool, toolsFor } from '../agent/tools/index.js';
 import { PROJECT, broadcast, bySession, get, hub, live, push, viewers } from './state.js';
 
 function onChatMessage(chat: AgentSession, m: ServerMessage) {
@@ -566,10 +566,15 @@ export async function reviseRun(id: string, text: string) {
 
 // A call from the chat's stdio tool server runs with the chat's own context, so an unattended chat's refusals apply.
 export const chatTool = (chat: AgentSession, name: string, args: unknown) =>
-  callTool(name, args, {
-    cwd: chat.cwd,
-    chatId: chat.state.session.sessionId,
-    provider: chat.driver.provider,
-    host: chat,
-    unattended: chat.driver.unattended,
-  });
+  callTool(
+    name,
+    args,
+    {
+      cwd: chat.cwd,
+      chatId: chat.state.session.sessionId,
+      provider: chat.driver.provider,
+      host: chat,
+      unattended: chat.driver.unattended,
+    },
+    toolsFor(Boolean(chat.task)),
+  );

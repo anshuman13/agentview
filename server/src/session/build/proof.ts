@@ -19,13 +19,13 @@ const parse = (out: string): TaskCommit[] =>
     .map((l) => ({ hash: l.slice(0, l.indexOf('\t')), subject: l.slice(l.indexOf('\t') + 1) }));
 
 // Empty outside a git repo or before its first commit: such a build is never asked for commits.
-const headOf = (cwd: string) =>
+export const headOf = (cwd: string) =>
   safeGit(cwd, ['rev-parse', '--verify', 'HEAD']).then(
     (out) => out.trim(),
     () => '',
   );
 
-const since = (cwd: string, head: string) =>
+export const since = (cwd: string, head: string) =>
   safeGit(cwd, ['log', '--no-merges', `-${MAX_COMMITS}`, '--reverse', FORMAT, `${head}..HEAD`]).then(parse, () => []);
 
 async function commitsIn(cwd: string, text: string) {

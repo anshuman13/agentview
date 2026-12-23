@@ -2,7 +2,7 @@ import { hhmm } from '../../../../../shared/build/build.js';
 import { sharedFile } from '../../../../../shared/build/specTasks.js';
 import { plural } from '../../../../../shared/util.js';
 import { endTry, liveTry, note, taskOf, type Draft } from './draft.js';
-import type { EngineTask, ResumeWhy } from './types.js';
+import type { Build, EngineTask, ResumeWhy } from './types.js';
 
 const RESUMED: Record<ResumeWhy, string> = {
   limit: 'The usage limit has reset',
@@ -16,6 +16,8 @@ const RESUMED: Record<ResumeWhy, string> = {
 // A task keeps its place and its files until it is merged.
 const underway = (t: EngineTask) => t.step === 'build' || t.step === 'ready';
 
+const held = (b: Build) => Boolean(b.hold || b.restarting);
+
 // What the state asks for after any event: agents to start, resume or talk to, and the next step of the merge.
 export function schedule(d: Draft) {
   const { b } = d;
@@ -23,7 +25,7 @@ export function schedule(d: Draft) {
   if (b.status !== 'running' && b.status !== 'pausing') return;
   runLane(d);
   for (const t of b.tasks) if (t.step === 'build') keepGoing(d, t);
-  if (!b.hold) fill(d);
+  if (!held(b)) fill(d);
   settle(d);
   askToWake(d);
 }
@@ -39,7 +41,7 @@ function runLane(d: Draft) {
   if (!lane || !t || lane.sent) return;
   lane.sent = true;
   if (lane.step === 'save') {
-    d.commands.push({ kind: 'save', task: t.n, summary: t.summary ?? '', commits: t.commits });
+    d.commands.push({ kind: 'save', task: t.n, summary: t.summary ?? '', works: t.works, commits: t.commits });
     return;
   }
   d.commands.push({ kind: lane.step, task: t.n });
@@ -54,7 +56,7 @@ function keepGoing(d: Draft, t: EngineTask) {
       say.sent = true;
       d.commands.push({ kind: 'say', task: t.n, try: live.n, say: { ...say } });
     }
-  } else if (t.agent === 'off' && !d.b.hold && (t.waitUntil ?? 0) <= d.at) launch(d, t);
+  } else if (t.agent === 'off' && !held(d.b) && (t.waitUntil ?? 0) <= d.at) launch(d, t);
 }
 
 // Starts or resumes the task's agent. Only a task without a session to go back to gets a new try, and with it the brief.
@@ -88,10 +90,10 @@ function fill(d: Draft) {
   const unstarted = d.b.status === 'pausing' ? [] : open.filter((t) => !liveTry(t));
   for (const t of [...open.filter(liveTry), ...unstarted]) {
     if (d.b.tasks.filter(underway).length >= d.b.atOnce) return;
-    const held = clash(d, t);
-    if (held) {
-      if (held !== t.held) note(d, `Task ${t.n} waits`, held, t.n);
-      t.held = held;
+    const why = clash(d, t);
+    if (why) {
+      if (why !== t.held) note(d, `Task ${t.n} waits`, why, t.n);
+      t.held = why;
     } else if (t.agent === 'on') {
       t.step = 'build';
       t.held = undefined;

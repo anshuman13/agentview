@@ -9,7 +9,8 @@ import { runs, summaryOf } from './listing.js';
 import { saveAndExit } from './restore/persist.js';
 import { notice, post } from '../integrations/notify.js';
 import { log } from '../log.js';
-import { apis, broadcast, hub, live, viewers } from './state.js';
+import { holdEngine } from './engine.js';
+import { apis, broadcast, hub, live, tasks, viewers } from './state.js';
 import type { RestartWait } from '../../../shared/protocol.js';
 
 const IDLE_MS = 10 * 60 * 1000;
@@ -27,14 +28,19 @@ const idle = (chat: AgentSession) =>
   viewers(chat) === 0 &&
   chat !== hub.lastViewed;
 
-const anyBusy = () => [...live.values()].some(({ chat }) => busy(chat));
+const anyBusy = () => [...live.values()].some(({ chat }) => busy(chat)) || [...tasks.values()].some(busy);
 
 // The chats a restart waits on, with why each one is busy.
-export const busyList = (): RestartWait[] =>
-  [...live.values()].flatMap(({ chat }) => {
+export const busyList = (): RestartWait[] => [
+  ...[...live.values()].flatMap(({ chat }) => {
     const why = busyWhy(chat, Boolean(runs.buildFor(chat.id)));
     return why ? [{ id: chat.id, title: summaryOf(chat).title, why }] : [];
-  });
+  }),
+  ...[...tasks.values()].flatMap((s) => {
+    const why = busyWhy(s, true);
+    return why ? [{ id: s.id, title: s.title, why }] : [];
+  }),
+];
 
 const TIDY_MS = 10 * 60_000;
 
@@ -67,6 +73,7 @@ export function restart(now: boolean, force: boolean, timeoutMs = WAIT_MS): Rest
     broadcast({ type: 'restarting', waitingOn: sent });
     deadline = Date.now() + timeoutMs;
     runs.holdSteps = true;
+    holdEngine(true);
     hub.restarting = setInterval(() => {
       const waiting = busyList();
       if (!waiting.length) saveAndExit();
@@ -85,6 +92,7 @@ export function cancelRestart(waiting?: RestartWait[], timeoutMs = 0): RestartSt
   clearInterval(hub.restarting);
   hub.restarting = null;
   runs.holdSteps = false;
+  holdEngine(false);
   for (const { chat } of live.values()) chat.build?.release();
   const text = waiting
     ? `Restart cancelled: ${waiting.map((w) => w.title).join(', ')} still busy after ${Math.round(timeoutMs / 60_000)} min. Force it with ?force`

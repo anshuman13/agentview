@@ -23,6 +23,7 @@ import {
   reviseRun,
 } from './chats.js';
 import { liveList, broadcastLive, runs } from './listing.js';
+import { resumeEngineBuilds } from './engine.js';
 import { cancelRestart, restart, restartStatus, sweepIdle } from './lifecycle.js';
 import { startMorningDigest } from '../integrations/morningDigest.js';
 import { refreshMarks, sendMark } from './seen.js';
@@ -220,4 +221,5 @@ hub.lastViewed =
     return live.values().next().value?.chat;
   }));
 markReady();
+resumeEngineBuilds();
 void moveProjects().catch((err) => log('mekk', 'could not move the project folders', err));

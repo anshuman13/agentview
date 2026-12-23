@@ -156,6 +156,21 @@ export function addTasks(markdown: string, tasks: string[]) {
   return all.join('\n');
 }
 
+// The spec with the task at that place ticked, set aside tasks counted.
+export function tickTask(markdown: string, n: number) {
+  let at = 0;
+  return taskLines(markdown)
+    .map(({ line, m }) =>
+      m && ++at === n
+        ? line
+            .replace(/\[[ ~]\]/, '[x]')
+            .trimEnd()
+            .replace(DOING, '')
+        : line,
+    )
+    .join('\n');
+}
+
 // The spec with its first unticked task set aside as [~] with the reason, so the run goes on to the next one.
 export function skipFirstTask(markdown: string, reason: string) {
   let skipped = false;

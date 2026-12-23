@@ -11,7 +11,16 @@ import type {
   SessionInfo,
   SubVia,
 } from '../../../shared/protocol.js';
-import type { AgentDriver, AgentHost, AskOptions, Cron, DriverFactory, History, TurnResult } from '../agent/types.js';
+import type {
+  AgentDriver,
+  AgentHost,
+  AskOptions,
+  Cron,
+  DriverFactory,
+  History,
+  TaskLink,
+  TurnResult,
+} from '../agent/types.js';
 import { resumePrompt, type Stopped } from './resume.js';
 import { Approvals } from './approvals.js';
 import { EventLog } from './eventLog.js';
@@ -27,7 +36,7 @@ import { PR_URL, createsPr } from './build/pr.js';
 import { errText } from '../../../shared/util.js';
 import { SKETCH_COMMAND, sketchPrompt } from '../../../shared/text/sketches.js';
 import { DIAGRAM_COMMAND, diagramPrompt } from '../../../shared/text/diagram.js';
-import { changesBuild } from '../../../shared/build/build.js';
+import { TASK_UNANSWERED, changesBuild } from '../../../shared/build/build.js';
 import { SPEC_REVIEW_COMMAND, SPEC_START, specReviewPrompt } from '../../../shared/build/specTasks.js';
 import { promptOnDisk } from '../workspace/mekk.js';
 import { RunLinks } from './build/runLinks.js';
@@ -98,6 +107,8 @@ export class AgentSession implements AgentHost {
     public cwd: string,
     driver: DriverFactory,
     sessionId: string | null = null,
+    // Set for the session of a build's task.
+    readonly task: TaskLink | null = null,
   ) {
     this.state = {
       session: {
@@ -128,7 +139,7 @@ export class AgentSession implements AgentHost {
     this.approvals = new Approvals(
       this.state,
       (m) => this.emit(m),
-      (req) => this.build.unanswered(req),
+      (req) => (this.task ? TASK_UNANSWERED : this.build.unanswered(req)),
     );
     this.log = new EventLog(
       this.state,
@@ -435,6 +446,10 @@ export class AgentSession implements AgentHost {
     this.enqueue(text, id);
   }
 
+  private get building() {
+    return Boolean(this.task || this.runs.buildFor(this.id));
+  }
+
   // own: a brief of the build itself, not a message of yours.
   enqueue(text: string, id?: string, own = false) {
     const [, name, args = ''] = /^\/([\w-]+)(?:\s+(.*))?$/s.exec(text.trim()) ?? [];
@@ -445,7 +460,7 @@ export class AgentSession implements AgentHost {
       name === 'code-review' || name === SKETCH_COMMAND.name || name === DIAGRAM_COMMAND.name || specReview;
     if (name && !asPrompt && this.driver.command(name, args)) return;
     this.reviewTarget = reviewTarget(text) ?? this.reviewTarget;
-    if (!name) this.driver.setLean?.(Boolean(this.runs.buildFor(this.id)));
+    if (!name) this.driver.setLean?.(this.building);
     this.begin();
     if (name === 'code-review' && /^\d*$/.test(args)) this.driver.review(args ? Number(args) : 'local', id);
     else this.driver.send(this.promptFor(text, name, args, specReview, own), id);

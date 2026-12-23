@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import type { SavedSession } from '../../../shared/protocol.js';
 import { askCwd } from '../../../shared/workspace/mekk.js';
 import { provider, providerIds, strategyOf } from './registry.js';
+import { taskSessions } from './taskSessions.js';
 import type { OtherChat } from './claude/sessions/search.js';
 import { newestHits } from './transcriptText.js';
 import type { MessageHit, Transcripts } from './types.js';
@@ -17,7 +18,7 @@ export async function searchAll(words: string[], max = 50, stores = transcriptSt
 }
 
 export async function listAll(stores = transcriptStores()): Promise<SavedSession[]> {
-  const seen = new Set<string>();
+  const seen = new Set(Object.keys(await taskSessions()));
   return (await Promise.all(stores.map((t) => t.list().catch(() => [] as SavedSession[]))))
     .flat()
     .filter((s) => !seen.has(s.sessionId) && !!seen.add(s.sessionId))

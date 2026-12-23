@@ -59,6 +59,8 @@ export function userInput(text: string): UserInput[] {
 }
 
 let lastRead: { at: number; read: Promise<{ rateLimits: RateLimits }> } | null = null;
+// What the app-server answers for a thread whose rollout file is gone or was never written.
+const NO_THREAD = /no rollout found|thread not found/i;
 // How long the process that read the history waits for the chat to start.
 const SPARE_MS = 5_000;
 // The commands the driver runs itself; the session adds its own.
@@ -180,10 +182,15 @@ export class CodexDriver implements AgentDriver {
     if (!account && requiresOpenaiAuth) throw new Error(NOT_SIGNED_IN);
     const params = this.threadStart();
     const method = this.threadId ? (this.fork ? 'thread/fork' : 'thread/resume') : 'thread/start';
-    const res = await rpc.request<{ thread: Thread; model: string }>(
-      method,
-      this.threadId ? { threadId: this.threadId, ...params, ...(!this.fork && { excludeTurns: true }) } : params,
-    );
+    const res = await rpc
+      .request<{ thread: Thread; model: string }>(
+        method,
+        this.threadId ? { threadId: this.threadId, ...params, ...(!this.fork && { excludeTurns: true }) } : params,
+      )
+      .catch((err) => {
+        if (method === 'thread/resume' && NO_THREAD.test(errText(err))) this.host.task?.lost(errText(err));
+        throw err;
+      });
     if (this.fork) this.host.system('Forked into a new chat');
     this.fork = false;
     if (this.dirs.length && res.thread.id !== this.threadId) void saveAddedDirs(res.thread.id, this.dirs);
@@ -210,7 +217,12 @@ export class CodexDriver implements AgentDriver {
   }
 
   private threadStart() {
-    const params = threadParams(this.host.state.session.id, this.host.cwd, this.host.tree?.rules());
+    const params = threadParams(
+      this.host.state.session.id,
+      this.host.cwd,
+      this.host.tree?.rules(),
+      Boolean(this.host.task),
+    );
     const job = this.sandbox();
     if (job)
       return {

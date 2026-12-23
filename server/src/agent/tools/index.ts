@@ -8,6 +8,7 @@ import { OPEN_FILE_RULES, openFileTool } from './openFile.js';
 import { PHONE_ALARM_RULES, phoneAlarmTool } from './phoneAlarm.js';
 import { runCodeTool } from './runCode.js';
 import { REPLY_RULES, STATUS_RULES, WRITING_RULES, statusTool } from './status.js';
+import { TASK_TOOLS } from './task.js';
 import type { Tool, ToolCtx } from './tool.js';
 import { TRAVEL_RULES, travelTool } from './travel.js';
 import { WIKI_RULES, wikiPageTool, wikiProposeTool, wikiRetireTool, wikiSearchTool } from './wiki.js';
@@ -31,6 +32,9 @@ export const TOOLS: Tool[] = [
   financeTool,
   phoneAlarmTool,
 ];
+
+// Only the session of a build's task can end that task.
+export const toolsFor = (task: boolean) => (task ? [...TOOLS, ...TASK_TOOLS] : TOOLS);
 
 // Tools that go through the chat's permission mode like Bash, since they run code.
 export const ASK_TOOLS = ['run_code'];

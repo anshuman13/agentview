@@ -13,7 +13,8 @@ import {
   type SDKUserMessage,
 } from '@anthropic-ai/claude-agent-sdk';
 import { BIG_BRO, type Effort } from '../../../../shared/protocol.js';
-import { ASK_TOOLS, TOOLS, TOOL_INSTRUCTIONS } from '../tools/index.js';
+import { ASK_TOOLS, TOOL_INSTRUCTIONS, toolsFor } from '../tools/index.js';
+import { TASK_TOOLS } from '../tools/task.js';
 import { WRITING_RULES } from '../tools/status.js';
 import { RUN_CODE_RULES } from '../tools/runCode.js';
 import type { ToolCtx } from '../tools/tool.js';
@@ -66,26 +67,29 @@ function agentviewServer(o: {
   openrouter?: OpenRouterSettings | null;
   unattended?: Unattended;
   lean?: boolean;
+  task?: boolean;
 }) {
   return createSdkMcpServer({
     name: 'agentview',
     alwaysLoad: true,
-    tools: TOOLS.filter((t) => !o.lean || t.name === 'set_status').map((t) =>
-      tool(t.name, t.description, t.schema, async (args) => ({
-        content: [
-          {
-            type: 'text' as const,
-            text: await t.handler(args, {
-              cwd: o.cwd,
-              chatId: o.chat(),
-              provider: o.openrouter ? 'openrouter' : 'claude',
-              host: o.host,
-              unattended: Boolean(o.unattended),
-            }),
-          },
-        ],
-      })),
-    ),
+    tools: toolsFor(Boolean(o.task))
+      .filter((t) => !o.lean || t.name === 'set_status' || TASK_TOOLS.includes(t))
+      .map((t) =>
+        tool(t.name, t.description, t.schema, async (args) => ({
+          content: [
+            {
+              type: 'text' as const,
+              text: await t.handler(args, {
+                cwd: o.cwd,
+                chatId: o.chat(),
+                provider: o.openrouter ? 'openrouter' : 'claude',
+                host: o.host,
+                unattended: Boolean(o.unattended),
+              }),
+            },
+          ],
+        })),
+      ),
   });
 }
 
@@ -114,6 +118,7 @@ export function agentOptions(o: {
   unattended?: Unattended;
   preferences?: string;
   lean?: boolean;
+  task?: boolean;
 }): Options {
   const full = agentFullOptions(o);
   if (!o.lean || o.openrouter) return full;
@@ -127,7 +132,7 @@ export function agentOptions(o: {
       append: [LEAN_STATUS, WRITING_RULES, ...(o.treeRules ? [o.treeRules] : []), repoInstructions(o.cwd)].join('\n\n'),
     },
     settingSources: [],
-    allowedTools: ['mcp__agentview__set_status'],
+    allowedTools: ['mcp__agentview__set_status', ...(o.task ? TASK_TOOLS.map((t) => `mcp__agentview__${t.name}`) : [])],
     extraArgs: {},
     mcpServers: { agentview: agentviewServer(o) },
     agents: {},
@@ -157,7 +162,9 @@ function agentFullOptions(o: Parameters<typeof agentOptions>[0]): Options {
     includePartialMessages: true,
     includeHookEvents: true,
     enableFileCheckpointing: true,
-    allowedTools: TOOLS.filter((t) => !ASK_TOOLS.includes(t.name)).map((t) => `mcp__agentview__${t.name}`),
+    allowedTools: toolsFor(Boolean(o.task))
+      .filter((t) => !ASK_TOOLS.includes(t.name))
+      .map((t) => `mcp__agentview__${t.name}`),
     disallowedTools: [
       'mcp__playwright',
       ...(o.unattended
@@ -191,7 +198,7 @@ function agentFullOptions(o: Parameters<typeof agentOptions>[0]): Options {
       PreToolUse: [
         { matcher: 'Agent|Task', hooks: [o.beforeAgent] },
         { matcher: EDIT_TOOLS.join('|'), hooks: [o.beforeEdit], timeout: TREE_S },
-        { matcher: 'mcp__agentview__set_status', hooks: [o.beforeStatus] },
+        { matcher: 'mcp__agentview__(set_status|task_done|task_blocked)', hooks: [o.beforeStatus] },
         // Making a worktree in a big repo can take minutes.
         { matcher: 'Bash', hooks: [o.beforeBash], timeout: TREE_S },
         { matcher: 'Grep|Glob', hooks: [o.beforeSearch] },
