@@ -73,7 +73,7 @@ private fun buildParts(page: BuildPage, build: EngineBuild, shown: Opened): Page
     Body.Result -> build.result?.let { end ->
         PageParts({ ResultBody(page, build, end, it) }) { ResultBar(page, build) }
     }
-    else -> PageParts({ RunningBody(page, build, it) }) { RunningBar(page, build) }
+    else -> PageParts({ RunningBody(page, build, it) }) { RunningBar(page) }
 }
 
 // The chat's conversation over the page. A swipe down on its bar, a tap beside it or Back closes it.
