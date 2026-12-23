@@ -128,6 +128,16 @@ and the outbox is sent on every connect.
   `a shell am start -n no.pradhan.agentview.native/no.pradhan.agentview.nativeapp.MainActivity --ez readonly true --es origin http://localhost:7777`.
   Screenshots: `a exec-out screencap -p > /tmp/x.png` (check the file is not empty). Reset any `wm size` or `wm density`
   change and stop it with `a emu kill` as soon as the check is done; never leave it running.
+- To check pushes with Mekk closed: start `scripts/audit/sandbox.sh --hub --seed` and ntfy's container
+  (`podman run -p 127.0.0.1:<port>:80 -e NTFY_BASE_URL=http://127.0.0.1:<port> docker.io/binwiederhier/ntfy serve`), put
+  that address as `ntfyServer` in the sandbox's `.mekk/observe.json`, and `adb reverse` all three ports. Build with
+  `./gradlew assembleRelease -PagentviewKeystore=$HOME/.android/debug.keystore` (`build.sh` would put the APK in `dist/`,
+  where phones get it). Install ntfy from F-Droid, set its default server, then tap "When Mekk is closed" in Settings.
+  - The sandbox has no login. For chats that ask, point `ANTHROPIC_BASE_URL` and a made-up `ANTHROPIC_AUTH_TOKEN` in
+    `env` of its `.claude/settings.json` at a small fake Messages API, with `permissions.ask` for the command to approve.
+  - Post to `/api/cmd` with `client=phone`: any other client counts as the desktop app and holds pushes for 3 minutes.
+  - Swipe Mekk away, then repeat `am kill` until `pidof` is empty. Doze needs `dumpsys battery unplug` and the screen off.
+  - Android's own tap on a collapsed stack of notifications opens the app and clears the stack. Expand it first.
 
 ## Macs
 
