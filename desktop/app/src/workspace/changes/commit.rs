@@ -508,7 +508,7 @@ impl History {
                     .px(tokens::SPACE_16)
                     .py(tokens::SPACE_12)
                     .text_color(c.fg_muted)
-                    .child("No files changed"),
+                    .child("No files changed in this folder"),
             );
         }
         let keys = self.focus.is_focused(window);

@@ -54,7 +54,11 @@ async function stashFile(cwd: string, body: Body) {
   const ref = stashRef(body);
   const file = text(body, 'path');
   if (!file) throw new Error('Pick a file');
-  const from = (await exists(cwd, `${ref}:${file}`)) ? ref : (await exists(cwd, `${ref}^3:${file}`)) ? `${ref}^3` : '';
+  const from = (await exists(cwd, `${ref}:./${file}`))
+    ? ref
+    : (await exists(cwd, `${ref}^3:./${file}`))
+      ? `${ref}^3`
+      : '';
   if (!from) throw new Error(`${file} is not in ${ref}`);
   return guardedGit(cwd, ['checkout', from, '--', file], undefined, LITERAL);
 }

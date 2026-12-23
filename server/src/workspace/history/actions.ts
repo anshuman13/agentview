@@ -208,9 +208,9 @@ async function restoreFile(cwd: string, body: Body) {
   const hash = arg(body, 'hash', 'commit');
   const file = text(body, 'path');
   if (!file) throw new Error('Pick a file');
-  const from = (await exists(cwd, `${hash}:${file}`))
+  const from = (await exists(cwd, `${hash}:./${file}`))
     ? hash
-    : (await exists(cwd, `${hash}^:${file}`))
+    : (await exists(cwd, `${hash}^:./${file}`))
       ? `${hash}^`
       : '';
   if (!from) throw new Error(`${file} is not in ${hash.slice(0, 7)}`);
@@ -224,7 +224,7 @@ async function writeIndex(cwd: string, body: Body, unstage: boolean) {
   if (!entries.length) throw new Error(`${file} is not tracked: stage the whole file`);
   const [mode, , stage] = entries[0].split(/\s/);
   if (entries.length > 1 || stage !== '0') throw new Error(`${file} has conflicts: resolve them first`);
-  if (unstage && !(await exists(cwd, `HEAD:${file}`)))
+  if (unstage && !(await exists(cwd, `HEAD:./${file}`)))
     throw new Error(`${file} is not in HEAD: unstage the whole file`);
   const blob = (
     await execText('git', ['hash-object', '-w', '--stdin', `--path=${file}`], {
@@ -232,7 +232,9 @@ async function writeIndex(cwd: string, body: Body, unstage: boolean) {
       input: body.content,
     })
   ).trim();
-  return guardedGit(cwd, ['update-index', '--cacheinfo', `${mode},${blob},${file}`]);
+  // `--cacheinfo` takes the name from the repository's root.
+  const prefix = (await git(cwd, ['rev-parse', '--show-prefix'])).replace(/\n$/, '');
+  return guardedGit(cwd, ['update-index', '--cacheinfo', `${mode},${blob},${prefix}${file}`]);
 }
 
 const stageHunk = (cwd: string, body: Body) => writeIndex(cwd, body, false);

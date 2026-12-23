@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
-import type { GitRefs } from '../../../../shared/protocol.js';
+import type { GitCommitDetail, GitRefs } from '../../../../shared/protocol.js';
 import { post, route, tempRepo, write } from './testRepo.js';
 
 describe('stashes and the deny guard', () => {
@@ -45,6 +45,28 @@ describe('stashes and the deny guard', () => {
     await post(r.dir, 'stash-drop', { ref: 'stash@{0}' });
     expect(r.sh(['stash', 'list'])).toBe('');
     await expect(post(r.dir, 'stash-drop', { ref: 'HEAD' })).rejects.toThrow('stash@');
+  });
+
+  it('names and restores the files of a stash from a subfolder', async () => {
+    const r = tempRepo();
+    const sub = path.join(r.dir, 'sub');
+    mkdirSync(sub);
+    write(r.dir, 'a.txt', 'root\n');
+    write(sub, 'a.txt', 'one\n');
+    r.sh(['add', '.']);
+    r.sh(['commit', '-q', '-m', 'init']);
+    write(r.dir, 'loose.txt', 'root\n');
+    write(sub, 'a.txt', 'two\n');
+    write(sub, 'new.txt', 'new\n');
+    r.sh(['stash', 'push', '-q', '-u']);
+    const { files } = await route<GitCommitDetail>(sub, 'details', { hash: r.sh(['rev-parse', 'stash@{0}']) });
+    expect(files.map((f) => [f.path, f.status])).toEqual([
+      ['a.txt', 'M'],
+      ['new.txt', '?'],
+    ]);
+    for (const f of files) await post(sub, 'stash-file', { ref: 'stash@{0}', path: f.path });
+    expect(r.sh(['status', '--porcelain'])).toBe('M  sub/a.txt\nA  sub/new.txt');
+    expect(readFileSync(path.join(sub, 'a.txt'), 'utf8')).toBe('two\n');
   });
 
   it('keeps a stash whose pop conflicts and says so', async () => {

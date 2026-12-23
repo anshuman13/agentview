@@ -68,7 +68,8 @@ export async function commitDetail(cwd: string, query: URLSearchParams): Promise
   const [full, parents, author, email, at, co, ...message] = head.split('\x1f');
   const base = parents.split(' ')[0] || EMPTY_TREE;
   const all = parents.split(' ').filter(Boolean);
-  const diff = ['diff-tree', '-r', '-M', '-z', '--no-ext-diff'];
+  // Names start at cwd, and files outside it are left out, as in the status.
+  const diff = ['diff-tree', '-r', '-M', '-z', '--no-ext-diff', '--relative'];
   const [names, numstat, untracked] = await Promise.all([
     safeGit(cwd, [...diff, '--name-status', base, full]),
     safeGit(cwd, [...diff, '--numstat', base, full]),

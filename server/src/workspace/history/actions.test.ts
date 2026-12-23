@@ -1,7 +1,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
-import type { GraphPage } from '../../../../shared/protocol.js';
+import type { GitCommitDetail, GraphPage } from '../../../../shared/protocol.js';
 import { parseCoAuthors } from './commit.js';
 import { parseShortlog, parseTrack, parseWorktrees } from './refs.js';
 import { post, remoteSetup, route, tempDir, tempRepo, write } from './testRepo.js';
@@ -408,6 +408,60 @@ describe('restore file', () => {
     await expect(post(r.dir, 'restore-file', { hash: base, path: 'b.txt' })).rejects.toThrow(
       'Blocked by the deny rules: git checkout*',
     );
+  });
+});
+
+describe('a chat in a subfolder', () => {
+  function subRepo() {
+    const r = tempRepo();
+    const sub = path.join(r.dir, 'sub');
+    mkdirSync(sub);
+    write(r.dir, 'a.txt', 'root\n');
+    write(sub, 'a.txt', 'a\nb\nc\n');
+    write(sub, 'old.txt', '1\n2\n3\n4\n');
+    r.sh(['add', '.']);
+    r.sh(['commit', '-q', '-m', 'init']);
+    return { ...r, sub, base: head(r.sh) };
+  }
+
+  it('names the files of a commit from the folder, and reads and restores them by that name', async () => {
+    const { dir, sub, sh, base } = subRepo();
+    write(dir, 'a.txt', 'root two\n');
+    write(sub, 'a.txt', 'a\nB\nc\n');
+    sh(['mv', 'sub/old.txt', 'sub/new.txt']);
+    sh(['commit', '-q', '-am', 'two']);
+    const hash = head(sh);
+    const { files } = await route<GitCommitDetail>(sub, 'details', { hash });
+    expect(files).toEqual([
+      { status: 'M', path: 'a.txt', add: 1, del: 1 },
+      { status: 'R', from: 'old.txt', path: 'new.txt', add: 0, del: 0 },
+    ]);
+    expect(await route(sub, 'file', { rev: hash, path: files[0].path })).toMatchObject({ content: 'a\nB\nc\n' });
+    expect(await route(sub, 'file', { rev: base, path: 'old.txt' })).toMatchObject({ content: '1\n2\n3\n4\n' });
+    await post(sub, 'restore-file', { hash, path: 'old.txt' });
+    await post(sub, 'restore-file', { hash: base, path: 'a.txt' });
+    expect(sh(['status', '--porcelain'])).toBe('M  sub/a.txt\nA  sub/old.txt');
+    write(dir, 'top.txt', 'x\n');
+    sh(['add', 'top.txt']);
+    await expect(post(sub, 'restore-file', { hash, path: 'top.txt' })).rejects.toThrow('top.txt is not in');
+    sh(['commit', '-q', '-m', 'top', '--', 'top.txt']);
+    expect((await route<GitCommitDetail>(sub, 'details', { hash: head(sh) })).files).toEqual([]);
+  });
+
+  it('stages and unstages lines in its own file, not in one of the same name in the root', async () => {
+    const { dir, sub, sh } = subRepo();
+    write(sub, 'a.txt', 'a\nB\nC\n');
+    await post(sub, 'stage-hunk', { path: 'a.txt', content: 'a\nB\nc\n' });
+    expect(await route(sub, 'file', { rev: 'INDEX', path: 'a.txt' })).toMatchObject({ content: 'a\nB\nc\n' });
+    expect(await route(dir, 'file', { rev: 'INDEX', path: 'a.txt' })).toMatchObject({ content: 'root\n' });
+    await post(sub, 'unstage-hunk', { path: 'a.txt', content: 'a\nb\nc\n' });
+    expect(sh(['diff', '--cached', '--name-only'])).toBe('');
+    write(dir, 'only.txt', 'root\n');
+    write(sub, 'only.txt', 'sub\n');
+    sh(['add', 'only.txt']);
+    sh(['commit', '-q', '-m', 'only']);
+    sh(['add', 'sub/only.txt']);
+    await expect(post(sub, 'unstage-hunk', { path: 'only.txt', content: 'x\n' })).rejects.toThrow('is not in HEAD');
   });
 });
 
