@@ -1712,10 +1712,7 @@ impl Render for Shell {
             Page::Meetings => self.meetings.clone().into_any_element(),
             Page::Wiki => self.wiki.clone().into_any_element(),
             Page::Memory => self.memory.clone().into_any_element(),
-            Page::Board => {
-                self.board.update(cx, |p, _| p.room = room);
-                self.board.clone().into_any_element()
-            }
+            Page::Board => self.board.clone().into_any_element(),
             Page::Jobs => self.jobs.clone().into_any_element(),
             Page::HubSearch => self.hub_search.clone().into_any_element(),
             Page::Summary => self.summary.clone().into_any_element(),

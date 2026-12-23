@@ -457,7 +457,7 @@ repo, the order, Lanes by repo and the Done period. The columns share the page's
 scrolls. One line at the foot names what is hidden, "Dropped and 2 cards hidden", with Show all, which also ends the repo
 filter and the Done period; an empty hidden Dropped column does not count. A card shows tokens once some are used. A column
 header has its count or limit, + and Hide, and only Building has a dot. Arrows move the cursor, ⌥ with an arrow moves the
-card and Enter opens the sheet: title, column, priority, repo, spec, tokens, linked chat count, Drop and Delete with Undo.
+card and Enter opens it in the middle, over the board, until Escape or a click beside it: title, column, priority, repo, spec, tokens, linked chat count, Drop and Delete with Undo.
 It has no drag, card menus, tags, linked chat list, and no way to set limits or card fields.
 
 **Phone** (`codex/board/`): Display has the same choices plus the card fields and column toggles. Columns snap one at a

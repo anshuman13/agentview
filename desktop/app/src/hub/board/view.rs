@@ -1,5 +1,5 @@
 // How the Board draws: the head with the layout and the filter menu, columns (or lanes by repo, or the list) of cards,
-// the line for what is hidden and the card sheet beside them.
+// the line for what is hidden and the open card over them.
 use crate::theme::kit::Tip as _;
 use gpui_kit::component::input::Input;
 use gpui_kit::prelude::*;
@@ -11,12 +11,11 @@ use super::rules::{
 };
 use super::{Board, CONTEXT};
 use crate::hub::menu::{self, Entry};
-use crate::hub::sheet_alone;
 use crate::theme::{Theme, kit, tokens};
 
 // The columns share the page's width down to this, then the board scrolls.
 const COLUMN_MIN: f32 = 190.;
-const SHEET_W: Pixels = px(340.);
+const SHEET_W: Pixels = px(480.);
 
 // The least width of a row of columns: without it the row is as wide as the page, which then has nothing to scroll to.
 fn row_width(columns: usize) -> Pixels {
@@ -404,7 +403,8 @@ impl Board {
             .into_any_element()
     }
 
-    fn sheet_el(&self, card: &Card, cx: &mut Context<Self>) -> Div {
+    // The open card in the middle of the page; a click beside it closes it.
+    fn sheet_el(&self, card: &Card, cx: &mut Context<Self>) -> Stateful<Div> {
         let c = Theme::of(cx).c;
         let moves = COLUMNS.iter().map(|col| {
             let card = card.clone();
@@ -465,21 +465,22 @@ impl Board {
             &c,
             cx,
         );
-        div()
+        let sheet = div()
+            .id("sheet")
+            .debug_selector(|| "board-sheet".into())
+            .occlude()
             .flex()
             .flex_col()
-            .flex_none()
-            .w(if sheet_alone(self.room, SHEET_W) {
-                self.room
-            } else {
-                SHEET_W
-            })
-            .h_full()
+            .w(SHEET_W)
+            .max_w_full()
+            .max_h_full()
             .gap(tokens::SPACE_16)
             .p(tokens::SPACE_16)
-            .border_l_1()
-            .border_color(c.border_card)
-            .bg(c.surf_bg)
+            .rounded(tokens::R_DIALOG)
+            .border_1()
+            .border_color(c.border_strong)
+            .bg(c.surf_overlay)
+            .shadow_lg()
             .child(
                 div()
                     .flex()
@@ -501,7 +502,7 @@ impl Board {
             .child(
                 div()
                     .id("sheet-body")
-                    .flex_1()
+                    .flex_initial()
                     .min_h_0()
                     .overflow_y_scroll()
                     .restrict_scroll_to_axis()
@@ -526,7 +527,7 @@ impl Board {
                                 div().flex().child(kit::segmented(prio, &c)),
                             ))
                             .when(!fact_rows.is_empty(), |d| {
-                                d.child(kit::list(fact_rows, tokens::SPACE_12, &c).bg(c.surf_bg))
+                                d.child(kit::list(fact_rows, tokens::SPACE_12, &c).bg(c.surf_overlay))
                             }),
                     ),
             )
@@ -546,7 +547,19 @@ impl Board {
                             .text_color(c.err)
                             .on_click(cx.listener(move |b, _, _, cx| b.remove(&remove, cx))),
                     ),
-            )
+            );
+        div()
+            .id("sheet-layer")
+            .occlude()
+            .absolute()
+            .inset_0()
+            .flex()
+            .items_center()
+            .justify_center()
+            .p(tokens::SPACE_24)
+            .bg(c.surf_bg.opacity(0.6))
+            .on_click(cx.listener(|b, _, window, cx| b.close_sheet(window, cx)))
+            .child(sheet)
     }
 }
 
@@ -567,32 +580,23 @@ impl Render for Board {
         };
         let sheet = self.sheet_card(cx).map(|card| self.sheet_el(&card, cx));
         let foot = self.foot(cx);
-        let alone = sheet.is_some() && sheet_alone(self.room, SHEET_W);
         let close = cx.listener(|b, undo: &bool, _, cx| b.close_note(*undo, cx));
         let note = self.note.el("board-note", close, &c);
         let page = div()
+            .relative()
             .flex()
+            .flex_col()
             .size_full()
-            .when(!alone, |d| {
-                d.child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .flex_1()
-                        .min_w_0()
-                        .h_full()
-                        .child(self.head(cx))
-                        .child(
-                            kit::sideways(div().id("board-scroll"), &self.reveal.scroll)
-                                .flex_1()
-                                .min_h_0()
-                                .overflow_scroll()
-                                .pb(tokens::SPACE_16)
-                                .child(body),
-                        )
-                        .children(foot),
-                )
-            })
+            .child(self.head(cx))
+            .child(
+                kit::sideways(div().id("board-scroll"), &self.reveal.scroll)
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_scroll()
+                    .pb(tokens::SPACE_16)
+                    .child(body),
+            )
+            .children(foot)
             .children(sheet);
         div()
             .id("board")

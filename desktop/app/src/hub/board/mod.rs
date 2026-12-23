@@ -76,8 +76,6 @@ pub struct Board {
     add_repo: Option<String>,
     reveal: Reveal,
     shown: Memo<(u64, i64), Shown>,
-    // The width the page has in the window, set by the shell.
-    pub room: Pixels,
     add: Field<InputState>,
     info: Value,
     asked: bool,
@@ -127,7 +125,6 @@ impl Board {
             add_repo: None,
             reveal: Reveal::default(),
             shown: Memo::default(),
-            room: px(0.),
             add: Field::new(add),
             info: json!({}),
             asked: false,
@@ -408,6 +405,10 @@ impl Board {
     }
 
     fn step(&mut self, dx: i32, dy: i32, cx: &mut Context<Self>) {
+        // The open card covers the board.
+        if self.sheet.is_some() {
+            return;
+        }
         self.reveal.ask();
         let shown = self.shown(cx);
         let grid = Grid::new(&shown.columns, shown.view.has_lanes());

@@ -45,8 +45,8 @@ example: settings-prose
 
 ## Sheet or dialog
 - A title, the body (rows or one form) and one primary action at the end.
-- On the desktop a sheet sits on the right of its list and takes the whole page when that is narrow; Escape closes it. On
-  the phone it is a bottom sheet, closed by Back, a drag or the scrim. A long form is a `FormSheet`: full height, no
+- On the desktop a sheet sits on the right of its list and takes the whole page when that is narrow; Escape closes it. A
+  Board card opens in the middle, since the board needs the width. On the phone it is a bottom sheet, closed by Back, a drag or the scrim. A long form is a `FormSheet`: full height, no
   drag, its one button fixed above the keyboard, and it asks before it drops changes.
 
 ```do
