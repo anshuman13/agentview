@@ -15,6 +15,7 @@ The keys of the desktop app. The phone app has no shortcuts. Each page binds its
 | ⌘P | Go to File |
 | ⇧⌘F | Find in files; ↓ goes to the results, Enter opens one, Escape goes back to the field |
 | ⇧⌘E | The Explorer |
+| ⌃⇧G | Source control, with the keys on its list |
 | ⌘J | Open the terminal, or close it and go back to where you typed before |
 | ⌘, | Settings |
 | ⌘Q | Quit; what was typed in a field is saved first |
@@ -122,6 +123,8 @@ All other keys go to the shell.
 | c / g | Source control | Write the commit message, or have it written and then change it; Escape goes back to the same file |
 | ⌘Enter / ⇧⌘Enter | Source control, the message | Commit, or commit and push; then the list has the keys |
 | p / u | Source control | Push, pull |
+| Enter, m / t | Source control, a file in conflict | Open it at its first conflict; in a merge keep my side or take theirs |
+| ⌘Enter / a | Source control, git stopped on conflicts | Finish once no conflict is left, or abort (asks first) |
 | F7 / ⇧F7 | Source control | Next or previous change in the shown diff, which opens at its first one |
 | n | Routines | New routine: type the name, Enter, then the prompt |
 | r / o / Delete | Routines, on a row or a routine's page | Run now, turn on or off, delete (asks first) |

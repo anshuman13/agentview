@@ -325,10 +325,10 @@ struct ChatRow<'a> {
     menu: row_menu::Menu,
 }
 
-// The Explorer's icon was clicked, also when the Explorer shows already: the tree takes the keys.
-pub struct FilesClicked;
+// The icon of the Explorer or Source control was clicked, also when it shows already: its list takes the keys.
+pub struct ListClicked(pub Page);
 
-impl EventEmitter<FilesClicked> for Sidebar {}
+impl EventEmitter<ListClicked> for Sidebar {}
 
 // A new chat was started, so its box takes the keys.
 pub struct Started;
@@ -849,8 +849,8 @@ impl Sidebar {
                     Target::View(v) => s.show_view(v, cx),
                     Target::Page(p) => {
                         s.open_page(p, cx);
-                        if p == Page::Files {
-                            cx.emit(FilesClicked);
+                        if matches!(p, Page::Files | Page::Changes) {
+                            cx.emit(ListClicked(p));
                         }
                     }
                 }))

@@ -54,7 +54,7 @@ use crate::ops::usage_page::UsagePage;
 use crate::palette::{self, Closed, Palette, Run};
 use crate::settings::Settings;
 use crate::settings::prefs::{self, Prefs};
-use crate::sidebar::{self, FilesClicked, OpenSelected, PAGES, Page, RowState, Sidebar, Started};
+use crate::sidebar::{self, ListClicked, OpenSelected, PAGES, Page, RowState, Sidebar, Started};
 use crate::sketches::{self, Sketches, rules::is_sketch_path};
 use crate::store::{Changed, Drafts, ShowFile, ShowRange, Store};
 use crate::theme::{Colors, Theme, keys, kit, tokens};
@@ -81,6 +81,7 @@ actions!(
         GoToFile,
         FindInFiles,
         ShowExplorer,
+        ShowChanges,
         FindInChat,
         ToggleTerminal,
         OpenPalette,
@@ -158,6 +159,7 @@ fn bindings() -> Vec<KeyBinding> {
         KeyBinding::new("cmd-p", GoToFile, None),
         KeyBinding::new("cmd-shift-f", FindInFiles, None),
         KeyBinding::new("cmd-shift-e", ShowExplorer, None),
+        KeyBinding::new("ctrl-shift-g", ShowChanges, None),
         KeyBinding::new("cmd-f", FindInChat, None),
         // On a page whose rows the arrows walk over; the pages with a cursor of their own bind it themselves.
         KeyBinding::new("/", FindInChat, Some("(Rows || Memory) && !Input")),
@@ -395,8 +397,8 @@ impl Shell {
                     composer.update(cx, |b, cx| b.focus(window, cx));
                 });
             }),
-            cx.subscribe_in(&sidebar, window, |s, _, _: &FilesClicked, window, cx| {
-                s.show_explorer(&ShowExplorer, window, cx)
+            cx.subscribe_in(&sidebar, window, |s, _, ev: &ListClicked, window, cx| {
+                s.show_list(ev.0, window, cx)
             }),
             cx.subscribe_in(&editor, window, |s, _, _: &Placed, window, cx| s.trace(window, cx)),
             cx.subscribe(&explorer, |s, _, ev: &Moved, cx| {
@@ -855,6 +857,9 @@ impl Shell {
                 .find(|p| p.name() == name)
                 .unwrap_or(Page::Chat);
             self.sidebar.update(cx, |s, cx| s.open_page(page, cx));
+            if matches!(page, Page::Files | Page::Changes) {
+                self.show_list(page, window, cx);
+            }
         } else if let Some(chat) = id.strip_prefix("chat:") {
             self.sidebar.update(cx, |s, cx| s.open_chat(chat, cx));
             self.type_in_chat(window, cx);
@@ -1144,12 +1149,27 @@ impl Shell {
 
     // From the editor to the tree, where the arrows move and `n` makes a file.
     fn show_explorer(&mut self, _: &ShowExplorer, window: &mut Window, cx: &mut Context<Self>) {
+        self.show_list(Page::Files, window, cx);
+    }
+
+    // From the editor back to the changed files.
+    fn show_changes(&mut self, _: &ShowChanges, window: &mut Window, cx: &mut Context<Self>) {
+        self.show_list(Page::Changes, window, cx);
+    }
+
+    // Shows the Explorer or Source control and gives its list the keys, also when it shows already.
+    fn show_list(&mut self, page: Page, window: &mut Window, cx: &mut Context<Self>) {
         self.close_overlay(window, cx);
-        self.sidebar.update(cx, |s, cx| s.open_page(Page::Files, cx));
-        // The tree has to be on the page before it can have the keys.
+        self.sidebar.update(cx, |s, cx| s.open_page(page, cx));
+        // The list has to be on the page before it can have the keys.
         self.follow_page(window, cx);
-        let explorer = self.workspace.read(cx).explorer.clone();
-        explorer.read(cx).focus.clone().focus(window, cx);
+        let workspace = self.workspace.read(cx);
+        let focus = if page == Page::Changes {
+            workspace.changes.read(cx).focus.clone()
+        } else {
+            workspace.explorer.read(cx).focus.clone()
+        };
+        focus.focus(window, cx);
     }
 
     // Saves the frame half a second after the last move or resize.
@@ -1701,6 +1721,7 @@ impl Render for Shell {
             .on_action(cx.listener(Self::go_to_file))
             .on_action(cx.listener(Self::find_in_files))
             .on_action(cx.listener(Self::show_explorer))
+            .on_action(cx.listener(Self::show_changes))
             .on_action(cx.listener(Self::find_in_chat))
             .on_action(cx.listener(|s, _: &chat::PageUp, window, cx| s.in_chat(cx, |t, cx| t.page(true, window, cx))))
             .on_action(
