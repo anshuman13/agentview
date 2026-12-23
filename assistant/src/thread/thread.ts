@@ -1,6 +1,5 @@
 import type { Database } from 'bun:sqlite';
 import { ask, connectedServers } from '../core/claude.js';
-import type { Profile } from '../core/db.js';
 import { logError, loop } from '../core/once.js';
 import type { Change } from '../core/sync.js';
 import { verifyLimit } from '../../../server/src/agent/claude/accounts.js';
@@ -9,17 +8,9 @@ import { answer, ANSWER_MS, type AnswerDeps, Failure } from './answer.js';
 import { jobRunner } from './jobs.js';
 import { routineTaps } from './routines.js';
 import { nextQuestion, pruneThread, type Question, saveRow, stateOf } from './rows.js';
+import { GRACE_MS, type Running, stopped, threadRunner } from './runner.js';
 
-const PROFILES: Profile[] = ['work', 'personal'];
 const MAX_TRIES = 2;
-// How long a stopped run may take to end before the next question starts.
-const GRACE_MS = 15_000;
-
-function stopped(signal: AbortSignal, grace: number) {
-  return new Promise<never>((_, reject) =>
-    signal.addEventListener('abort', () => setTimeout(() => reject(new Error('Stopped')), grace)),
-  );
-}
 
 function failure(err: unknown) {
   if (err instanceof Failure) return { error: err.message, until: err.until };
@@ -33,9 +24,6 @@ export function answerer(
   deps: AnswerDeps,
   { limit = ANSWER_MS, grace = GRACE_MS, handed }: { limit?: number; grace?: number; handed?: () => void } = {},
 ) {
-  const busy = new Map<Profile, Promise<void>>();
-  const running = new Map<Profile, { id: string; stop: AbortController }>();
-
   // Saves only while the row is still being answered, so whatever comes after Stop, Try again or a delete is dropped.
   const save = (row: Question, fields: Record<string, string | number | null>) => {
     if (stateOf(db(), row.profile, row.id) === 'answering') saveRow(db(), row, fields, Date.now());
@@ -43,7 +31,7 @@ export function answerer(
   const fail = (row: Question, error: string, until: number | null = null) =>
     save(row, { state: 'failed', step: null, error, until });
 
-  async function run(row: Question) {
+  async function run(row: Question, running: Running) {
     const tries = row.state === 'answering' ? (row.tries ?? 1) + 1 : 1;
     if (tries > MAX_TRIES) {
       fail(row, 'Mordin was restarted twice while answering this.');
@@ -83,25 +71,7 @@ export function answerer(
     }
   }
 
-  async function drain(profile: Profile) {
-    for (let row = nextQuestion(db(), profile); row; row = nextQuestion(db(), profile)) await run(row);
-  }
-
-  return {
-    wake() {
-      for (const [profile, r] of running) if (stateOf(db(), profile, r.id) !== 'answering') r.stop.abort();
-      for (const profile of PROFILES) {
-        if (busy.has(profile)) continue;
-        const work = drain(profile)
-          .catch((err) => logError('thread', err))
-          .finally(() => busy.delete(profile));
-        busy.set(profile, work);
-      }
-    },
-    idle: async () => {
-      await Promise.all(busy.values());
-    },
-  };
+  return threadRunner(db, 'thread', nextQuestion, run);
 }
 
 let live: { wake(): void } | null = null;

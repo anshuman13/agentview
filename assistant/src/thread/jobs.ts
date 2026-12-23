@@ -6,11 +6,10 @@ import { type AnswerDeps, Failure } from './answer.js';
 import { type JobCard, newCard, readJson } from './card.js';
 import { workOn } from './jobRun.js';
 import { type Question, saveRow, stateOf } from './rows.js';
+import { GRACE_MS, type Running, stopped, threadRunner } from './runner.js';
 
 export const JOB_MS = 20 * MIN;
-const PROFILES: Profile[] = ['work', 'personal'];
 const MAX_TRIES = 2;
-const GRACE_MS = 15_000;
 
 type JobRow = Question & { step: string | null; answer: string | null };
 
@@ -61,17 +60,9 @@ function failure(err: unknown) {
   return { error: 'Mordin could not finish this.', until: null };
 }
 
-const stopped = (signal: AbortSignal, grace: number) =>
-  new Promise<never>((_, reject) =>
-    signal.addEventListener('abort', () => setTimeout(() => reject(new Error('Stopped')), grace)),
-  );
-
 // Runs the jobs of the thread, one at a time per profile and beside its questions.
 export function jobRunner(db: () => Database, deps: AnswerDeps, { limit = JOB_MS, grace = GRACE_MS } = {}) {
-  const busy = new Map<Profile, Promise<void>>();
-  const running = new Map<Profile, { id: string; stop: AbortController }>();
-
-  async function run(row: JobRow) {
+  async function run(row: JobRow, running: Running) {
     const card = begin(db(), row);
     if (!card) return;
     const stop = new AbortController();
@@ -113,23 +104,5 @@ export function jobRunner(db: () => Database, deps: AnswerDeps, { limit = JOB_MS
     }
   }
 
-  async function drain(profile: Profile) {
-    for (let row = nextJob(db(), profile); row; row = nextJob(db(), profile)) await run(row);
-  }
-
-  return {
-    wake() {
-      for (const [profile, r] of running) if (stateOf(db(), profile, r.id) !== 'answering') r.stop.abort();
-      for (const profile of PROFILES) {
-        if (busy.has(profile)) continue;
-        const work = drain(profile)
-          .catch((err) => logError('thread job', err))
-          .finally(() => busy.delete(profile));
-        busy.set(profile, work);
-      }
-    },
-    idle: async () => {
-      await Promise.all(busy.values());
-    },
-  };
+  return threadRunner(db, 'thread job', nextJob, run);
 }
