@@ -27,7 +27,7 @@ use super::wiki::rules::{memory_claim, next_claim, restated_claim, step_claim};
 use super::{Hub, now_ms};
 use crate::held::Field;
 use crate::shell::history::{Spot, Top};
-use crate::theme::kit;
+use crate::theme::{Theme, kit};
 use folder::{Done, FolderPage};
 use groups::{Folder, Groups, memory_groups};
 pub use nav::Nav;
@@ -558,8 +558,20 @@ impl Render for Memory {
         if self.folder.read(cx).is_open() {
             return div().size_full().child(self.folder.clone()).into_any_element();
         }
+        let c = Theme::of(cx).c;
+        let head = self.head_el(cx);
+        let list = self.list_el(cx);
+        // The edge the rows go under, once they do.
+        let edge = if self.list.at() == Top::default() {
+            transparent_black()
+        } else {
+            c.border_strong
+        };
+        let list = div().size_full().border_t_1().border_color(edge).child(list);
         div()
             .id("memory")
+            .role(Role::Group)
+            .aria_label("Memory")
             .key_context(CONTEXT)
             .track_focus(&self.focus)
             .on_action(cx.listener(|m, _: &NextRow, window, cx| m.step(true, window, cx)))
@@ -571,10 +583,7 @@ impl Render for Memory {
             .on_action(cx.listener(|m, _: &gpui_kit::component::input::Escape, window, cx| m.escape(window, cx)))
             .relative()
             .size_full()
-            .child(kit::noted(
-                kit::held(self.head_el(cx), self.list_el(cx)),
-                self.note_el(cx),
-            ))
+            .child(kit::noted(kit::held(head, list), self.note_el(cx)))
             .into_any_element()
     }
 }

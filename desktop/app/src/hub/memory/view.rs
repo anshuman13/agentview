@@ -1,6 +1,6 @@
 // How the Memory page draws. Overview: a card of rows for what waits and what is old, then what new chats get. A
 // profile: its memories, with the card that adds one. A row shows the memory over where it came from and when, with
-// the chat as a link; its other actions show while it is hovered.
+// the chat as a link; its actions show while it is hovered or has the keys.
 use std::rc::Rc;
 
 use gpui_kit::component::input::{Input, InputState, Textarea};
@@ -243,7 +243,7 @@ impl Memory {
             "" => format!("Contested by {}, so chats do not get it", c.by),
             note => format!("Contested by {}: {note}", c.by),
         });
-        let chat = chat_of(f).map(|id| {
+        let chat = chat_of(f).zip(chat_title(f)).map(|(id, title)| {
             let id = id.to_string();
             div()
                 .id(ElementId::Name(format!("memory-chat-{}", key(f)).into()))
@@ -252,7 +252,7 @@ impl Memory {
                 .text_color(c.accent)
                 .cursor_pointer()
                 .hover(|d| d.underline())
-                .child(chat_title(f))
+                .child(title)
                 .on_click(cx.listener(move |_, _, _, cx| {
                     cx.stop_propagation();
                     cx.emit(OpenSession(id.clone()));
@@ -276,7 +276,7 @@ impl Memory {
         let k = key(f);
         let btn = |name: &str, label: &'static str| {
             let id = ElementId::Name(format!("memory-{name}-{k}").into());
-            kit::button(id, label, &c)
+            kit::button(id, label, &c).role(Role::Button).aria_label(label)
         };
         let (a, b) = (f.clone(), f.clone());
         let old = self.desk.similar(cx).get(&k).cloned();
@@ -330,32 +330,32 @@ impl Memory {
         out
     }
 
-    // Pin, Edit and Retire, shown while the row is hovered.
+    // Pin, Edit and Retire.
     fn more_el(&self, f: &Row, group: Group, cx: &mut Context<Self>) -> Vec<Stateful<Div>> {
         let c = Theme::of(cx).c;
         let k = key(f);
-        let btn =
-            |name: &str, icon: &str| kit::hover_button(SharedString::from(format!("memory-{name}-{k}")), icon, &c);
+        let btn = |name: &str, icon: &str, label: &'static str| {
+            kit::icon_button(SharedString::from(format!("memory-{name}-{k}")), icon, &c)
+                .role(Role::Button)
+                .aria_label(label)
+                .tip(label)
+        };
         let mut out = Vec::new();
         if matches!(group, Group::Yours | Group::Stale) {
             let (row, pinned) = (f.clone(), num(f, "pinned") > 0);
             out.push(
-                btn("pin", "pinned")
-                    .tip(if pinned { "Unpin" } else { "Pin to the top" })
+                btn("pin", "pinned", if pinned { "Unpin" } else { "Pin to the top" })
                     .on_click(cx.listener(move |m, _, _, cx| m.pin(&row, cx))),
             );
         }
         let row = f.clone();
         out.push(
-            btn("edit", "edit")
-                .tip("Edit")
-                .on_click(cx.listener(move |m, _, window, cx| m.start_edit(&row, window, cx))),
+            btn("edit", "edit", "Edit").on_click(cx.listener(move |m, _, window, cx| m.start_edit(&row, window, cx))),
         );
         if group == Group::Yours {
             let row = f.clone();
             out.push(
-                btn("retire", "archive")
-                    .tip("Retire")
+                btn("retire", "archive", "Retire")
                     .on_click(cx.listener(move |m, _, _, cx| m.act(cx, |d, cx| d.set_state(&row, true, cx)))),
             );
         }
@@ -377,7 +377,7 @@ impl Memory {
             )
     }
 
-    fn claim_el(&self, f: &Row, group: Group, (first, last): (bool, bool), cx: &mut Context<Self>) -> Div {
+    fn claim_el(&self, f: &Row, group: Group, (first, last): (bool, bool), cx: &mut Context<Self>) -> Stateful<Div> {
         let c = Theme::of(cx).c;
         let k = key(f);
         let editing = self.desk.editing.as_deref() == Some(k.as_str());
@@ -393,7 +393,7 @@ impl Memory {
         // Your words, for a rule that waits: they show what the learner made of them.
         let why = Some(text(f, "why")).filter(|w| group == Group::Waiting && !w.is_empty());
         // At the end of the last line, so that the text has the row's width. They are higher than that line, and the margin
-        // keeps the row as low as without them.
+        // keeps the row as low as without them. Hidden they keep their space, so nothing moves when they show.
         let buttons = (!editing).then(|| {
             div()
                 .flex()
@@ -402,52 +402,50 @@ impl Memory {
                 .gap(tokens::SPACE_6)
                 .my(-tokens::SPACE_4)
                 .ml_auto()
+                .when(!on, |d| d.opacity(0.).group_hover(kit::ROW_GROUP, |s| s.opacity(1.)))
                 .children(self.more_el(f, group, cx))
                 .children(self.asked_el(f, group, cx))
         });
-        div()
+        kit::round_ends(div(), first, last)
+            .id(ElementId::Name(format!("memory-{k}").into()))
+            .group(kit::ROW_GROUP)
+            .role(Role::ListItem)
+            .aria_label(text(f, "text").to_string())
+            .when(group == Group::Waiting, |d| {
+                d.aria_description("A approves, R rejects").aria_keyshortcuts("A R")
+            })
             .flex()
             .flex_col()
             .when(!under.is_empty(), |d| d.pb(tokens::SPACE_6))
+            .when(on, |d| kit::at(d, Some(&self.focus), &c).aria_active_descendant())
+            .hover(|d| d.bg(c.card_hover))
+            .on_click(cx.listener(move |m, _, _, cx| {
+                m.cursor = Some(at.clone());
+                cx.notify();
+            }))
             .child(
-                kit::round_ends(div(), first, last && under.is_empty())
-                    .id(ElementId::Name(format!("memory-{k}").into()))
-                    .group(kit::ROW_GROUP)
+                div()
                     .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_12)
+                    .flex_col()
+                    .gap(px(3.))
                     .px(INSET)
                     .py(px(10.))
-                    .when(on, |d| kit::at(d, Some(&self.focus), &c))
-                    .hover(|d| d.bg(c.card_hover))
-                    .on_click(cx.listener(move |m, _, _, cx| {
-                        m.cursor = Some(at.clone());
-                        cx.notify();
+                    .child(self.desk.text_el(f, &c))
+                    .children(why.map(|w| {
+                        div()
+                            .text_size(tokens::TEXT_SMALL)
+                            .text_color(c.fg_muted)
+                            .child(format!("“{w}”"))
                     }))
                     .child(
                         div()
                             .flex()
-                            .flex_col()
-                            .flex_1()
-                            .min_w_0()
-                            .gap(px(3.))
-                            .child(self.desk.text_el(f, &c))
-                            .children(why.map(|w| {
-                                div()
-                                    .text_size(tokens::TEXT_SMALL)
-                                    .text_color(c.fg_muted)
-                                    .child(format!("“{w}”"))
-                            }))
-                            .child(
-                                div()
-                                    .flex()
-                                    .flex_wrap()
-                                    .items_end()
-                                    .gap_x(tokens::SPACE_12)
-                                    .gap_y(tokens::SPACE_8)
-                                    .child(self.meta_el(f, group, cx).flex_1().min_w(px(160.)))
-                                    .children(buttons),
-                            ),
+                            .flex_wrap()
+                            .items_end()
+                            .gap_x(tokens::SPACE_12)
+                            .gap_y(tokens::SPACE_8)
+                            .child(self.meta_el(f, group, cx).flex_1().min_w(px(160.)))
+                            .children(buttons),
                     ),
             )
             .children(under)

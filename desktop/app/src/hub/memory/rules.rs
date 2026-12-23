@@ -73,11 +73,11 @@ pub fn undone(f: &Row, now: i64) -> Change {
     Change::new("facts", f, patch)
 }
 
-pub fn chat_title(f: &Row) -> String {
+pub fn chat_title(f: &Row) -> Option<String> {
     sources_of(f)
         .into_iter()
         .find(|s| s.kind == "chat" && !s.label.trim().is_empty())
-        .map_or_else(|| "Untitled chat".into(), |s| s.label)
+        .map(|s| s.label)
 }
 
 pub struct Learned {

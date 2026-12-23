@@ -410,9 +410,9 @@ What every new chat is told, and the rules and memory files of each folder. The 
   reach new chats (`preferences-left.json`). Its search covers memories, folders and files, retired ones too
 - **Work chats and Personal chats** list their memories, pinned first, then newest (`memory-groups.json`), or the retired
   ones. The title and search stay while the list scrolls
-- **A row** says where the memory came from, when, and its chat as a link. A suggestion has Approve and Reject, a memory
-  saved from your words has Undo for 14 days, an old one Retire and Confirm. Edit, Pin and Retire show on hover.
-  All have Undo. What replaces a pinned memory is pinned too
+- **A row** says where the memory came from, when, and its chat as a link when the chat has a name. A suggestion has Approve
+  and Reject, and Replace when it is like a memory you have; a memory saved from your words has Undo for 14 days, an old one
+  Retire and Confirm. These, Edit, Pin and Retire show on the row under the pointer or with the keys. All have Undo. What replaces a pinned memory is pinned too
 - **By keyboard** ↑ and ↓ go through all rows, also those out of view. On a suggestion A approves and R rejects, the next
   one follows, and ⌘Z goes back to it
 - **Add memory** saves a memory at once in the profile shown, in place of one it restates
