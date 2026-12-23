@@ -27,7 +27,8 @@ private data class Told(
     fun same(o: Told): Boolean {
         val near = abs(at - o.at) <= NEAR_MS
         return when {
-            run.isNotEmpty() || o.run.isNotEmpty() -> run == o.run && near
+            run.isNotEmpty() || o.run.isNotEmpty() ->
+                run == o.run && near && (kind == NoticeKind.Approval) == (o.kind == NoticeKind.Approval)
             request.isNotEmpty() && o.request.isNotEmpty() -> request == o.request
             else -> chat == o.chat && kind == o.kind && near
         }
@@ -50,7 +51,7 @@ class NoticeLog(private val store: KeyValue) {
         return twin == null
     }
 
-    // A quiet chat is only pushed, and a run that waits for you only comes over the stream.
+    // A quiet chat is only pushed.
     private fun oneWay(way: Way, n: Notice) =
-        n.kind == NoticeKind.Approval && n.requestId.isEmpty() && (way == Way.Push || n.runId.isNotEmpty())
+        n.kind == NoticeKind.Approval && n.requestId.isEmpty() && n.runId.isEmpty() && way == Way.Push
 }

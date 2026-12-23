@@ -88,4 +88,16 @@ describe('Runs', () => {
     runs.flush();
     expect(new Runs(file).get(id)).toMatchObject({ state: 'running', why: '', needsYou: false });
   });
+
+  it('tells once each time a run stops for you', () => {
+    const told: string[] = [];
+    const runs = new Runs(null, undefined, undefined, (r) => told.push(r.why));
+    const id = runs.start(init);
+    runs.update(id, { state: 'paused', why: WAITING });
+    runs.update(id, { round: 2 });
+    expect(told).toEqual([WAITING]);
+    runs.update(id, { state: 'running', why: '' });
+    runs.update(id, { state: 'paused', why: WAITING });
+    expect(told).toEqual([WAITING, WAITING]);
+  });
 });

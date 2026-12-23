@@ -9,6 +9,7 @@ import {
   BUILD_STALL_MS,
   STALL_MS,
   notifyRunEnded,
+  notifyRunNeeds,
   notifyStall,
   stallBody,
   stallWatch,
@@ -25,6 +26,14 @@ const LAND =
 const land = (chat: AgentSession) =>
   void chat.prompt(LAND).catch((err) => chat.system(`Not sent: ${errText(err)}`, true));
 
+// By then the run has its reason, and one that went on by itself no longer waits.
+const SETTLE_MS = 2000;
+function tellNeeds(run: ChatRun) {
+  const chat = live.get(run.chatId)?.chat;
+  if (!run.needsYou || desktopActive(hub.desktopAt) || (chat && viewers(chat))) return;
+  notifyRunNeeds(run, chat && summaryOf(chat));
+}
+
 export const runs = new Runs(
   path.join(os.homedir(), '.mekk', 'runs.json'),
   () => {
@@ -37,6 +46,7 @@ export const runs = new Runs(
     if (run.why === STOPPED_BY_YOU || (chat && viewers(chat))) return;
     notifyRunEnded(run, chat ? path.basename(chat.cwd) : '', !desktopActive(hub.desktopAt), failed);
   },
+  (run) => setTimeout(() => tellNeeds(run), SETTLE_MS),
 );
 
 export const learning = new LearnQueue({

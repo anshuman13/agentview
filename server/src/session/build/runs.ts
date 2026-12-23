@@ -75,6 +75,7 @@ export class Runs {
     private file: string | null = null,
     private onChange: () => void = () => undefined,
     private onEnd: (run: ChatRun, failed: boolean) => void = () => undefined,
+    private onNeeds: (run: ChatRun) => void = () => undefined,
   ) {
     const saved = file ? readJsonSync<unknown>(file, []) : [];
     this.runs = Array.isArray(saved)
@@ -255,9 +256,11 @@ export class Runs {
     const drop = new Set(ended.slice(KEEP_ENDED));
     this.runs = this.runs.filter((r) => !drop.has(r));
     for (const r of this.runs) if (r.rounds.length > KEEP_ROUNDS) r.rounds = r.rounds.slice(-KEEP_ROUNDS);
+    const waited = new Set(this.runs.filter((r) => r.needsYou));
     for (const r of this.runs) mark(r);
     this.version++;
     this.onChange();
+    for (const r of this.runs) if (r.needsYou && !waited.has(r)) this.onNeeds(r);
     if (this.file && !this.timer) {
       this.timer = setTimeout(() => this.flush(), SAVE_MS);
       this.timer.unref();

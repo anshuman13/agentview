@@ -163,7 +163,7 @@ With Mekk closed, a push from the server or Mordin becomes the same kind of noti
 - A chat's push has the buttons above. A request that did not fit in the push has none. Mordin's have Done, Snooze 1h, Open, Send reply, Skip, Make task or Retry; only Mordin's own address is called, and a button for another one is left out. When a call fails, the notification says why and keeps its buttons.
 - What came over the event stream does not show again from the push, nor the other way round (`NoticeLog.kt`): a request by its id, the end of a turn or run when both times are within a minute. A late push shows the time it was sent.
 - While the app is on screen, pushes about chats and runs stay silent and Mordin's show. Opening the app clears the chats' notifications and leaves Mordin's.
-- Muted chats and a turn inside an active run follow the rules above, so a build that stops with a question is silent while Mekk is closed.
+- Muted chats and a turn inside an active run follow the rules above. A build or job that stops for you sends its own push, "Build needs you in <repo>" with its question or the reason, 2 seconds after it stops (`notifyRunNeeds`). There is none when its chat already told you, or while the chat is open or the desktop app is in use.
 
 Without that registration, the same notifications can go to a topic on your own [ntfy](https://ntfy.sh) server.
 Set `ntfyServer` in `~/.mekk/observe.json` to its address and `ntfy` (or `AGENTVIEW_NTFY`) to the topic's full URL there,

@@ -67,6 +67,21 @@ export function notifyRunEnded(run: ChatRun, repo: string, push: boolean, failed
   post(`${title}${repo ? ` in ${repo}` : ''}`, run.title, run.why, extra, `${APP}/?chat=${run.chatId}`, push);
 }
 
+// A run that stopped for you. Its chat's own push already told of an open request or a failed turn, and on the Mac the
+// end of the turn has shown a notification.
+export function notifyRunNeeds(run: ChatRun, chat?: LiveChat) {
+  if (chat && (chat.pending > 0 || chat.failed)) return;
+  const repo = path.basename(chat?.cwd ?? run.cwd ?? '');
+  const title = `${run.kind === 'build' ? 'Build' : 'Job'} needs you${repo ? ` in ${repo}` : ''}`;
+  const why = (run.asked && run.rounds.at(-1)?.line) || run.why;
+  void pushNtfy(title, run.title, why, `${APP}/?chat=${run.chatId}`, '', {
+    kind: 'needs',
+    target: { type: 'chat', id: run.chatId },
+    run: run.id,
+    ...(run.sessionId && { sessionId: run.sessionId }),
+  });
+}
+
 export const notice = (kind: PushExtra['kind'], id: 'sessions' | 'mordin' = 'sessions'): PushExtra => ({
   kind,
   target: view(id),

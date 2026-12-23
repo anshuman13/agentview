@@ -65,5 +65,6 @@ class NoticeLogTest {
         assertFalse(first(Way.Push, ask("p1")))
         assertTrue(first(Way.Stream, ask("").copy(runId = "r1")))
         assertTrue("the run ended after it waited", first(Way.Push, done.copy(runId = "r1")))
+        assertFalse("the run waits", first(Way.Push, ask("").copy(runId = "r1")))
     }
 }

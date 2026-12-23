@@ -21,7 +21,7 @@ vi.mock('node:fs/promises', () => ({
     files.observe = files.tmp;
   }),
 }));
-const { notifyAway, notifyRunEnded, notifyStall, stallBody, stallWatch } = await import('./notify.js');
+const { notifyAway, notifyRunEnded, notifyRunNeeds, notifyStall, stallBody, stallWatch } = await import('./notify.js');
 const ntfy = await import('../../../shared/node/ntfy.js');
 
 describe('stallWatch', () => {
@@ -178,5 +178,16 @@ describe('what a chat push says', () => {
       notifyRunEnded(run as ChatRun, 'repo', true, failed);
       expect(last()[1]).toEqual({ kind, target, run: 'r1', sessionId: 's9', at: 8 });
     }
+  });
+
+  it('says what a stopped build needs, once', () => {
+    const rounds = [{ line: 'Which colour?' }];
+    const run = { id: 'r1', kind: 'build', chatId: 'c9', sessionId: 's9', title: 'T', why: 'blocked', rounds };
+    notifyRunNeeds({ ...run, asked: true } as ChatRun, chat);
+    expect(last()).toEqual(['Build needs you in repo', { kind: 'needs', target, run: 'r1', sessionId: 's9' }]);
+    expect(push.mock.lastCall?.[2]).toBe('Which colour?');
+    notifyRunNeeds(run as ChatRun, { ...chat, pending: 1 });
+    notifyRunNeeds(run as ChatRun, { ...chat, failed: true });
+    expect(push).toHaveBeenCalledTimes(1);
   });
 });

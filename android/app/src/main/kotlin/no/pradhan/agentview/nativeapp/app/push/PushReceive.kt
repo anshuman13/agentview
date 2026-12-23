@@ -14,7 +14,7 @@ import no.pradhan.agentview.nativeapp.app.silentNotice
 fun pushShows(p: PushPayload, on: Set<NoticeKind>, muted: Set<String>, foreground: Boolean): Boolean {
     val kind = kindOf(p)
     val turnEnd = kind == NoticeKind.Finished && p.run.isEmpty()
-    val silenced = p.sessionId in muted && (turnEnd || p.run.isNotEmpty())
+    val silenced = p.sessionId in muted && (turnEnd || (p.run.isNotEmpty() && kind != NoticeKind.Approval))
     return kind in on && (p.chat == null || !(foreground || silenced || (p.inRun && turnEnd)))
 }
 
