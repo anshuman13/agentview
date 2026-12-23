@@ -141,21 +141,7 @@ private fun SheetBody(
         scrimColor = c.scrim,
         shape = RoundedCornerShape(topStart = Tokens.radiusSheet, topEnd = Tokens.radiusSheet),
         tonalElevation = 0.dp,
-        dragHandle = {
-            Box(
-                Modifier.fillMaxWidth().height(Tokens.sp24).semantics {
-                    contentDescription = "Drag handle"
-                },
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    Modifier.size(
-                        Tokens.handleWidth,
-                        Tokens.handleHeight
-                    ).clip(RoundedCornerShape(Tokens.radiusSm)).background(c.borderStrong)
-                )
-            }
-        },
+        dragHandle = { SheetHandle() },
     ) {
         if (onBack != null) BackHandler(onBack = onBack)
         // The sheet is its own window: no text in it may register with a SelectionContainer behind it (that crashes on
@@ -205,6 +191,15 @@ private fun SheetBody(
             }
         }
     }
+}
+
+@Composable
+private fun SheetHandle() = Box(
+    Modifier.fillMaxWidth().height(Tokens.sp24).semantics { contentDescription = "Drag handle" },
+    contentAlignment = Alignment.Center
+) {
+    val bar = Modifier.size(Tokens.handleWidth, Tokens.handleHeight).clip(RoundedCornerShape(Tokens.radiusSm))
+    Box(bar.background(av.borderStrong))
 }
 
 // A full-height form: Close on the left of the title, and one button fixed at the bottom, above the keyboard. The
@@ -297,10 +292,15 @@ private fun HeldSheet(
     }
 }
 
-// A page of one item over the list it came from, as high as the window. PageFrame is what it holds.
+// A page of one item over the list it came from, as high as the window. PageFrame is what it holds. handle shows the
+// bar to drag it by.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PageSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = ModalBottomSheet(
+fun PageSheet(
+    onDismiss: () -> Unit,
+    handle: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit
+) = ModalBottomSheet(
     onDismissRequest = onDismiss,
     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     containerColor = av.containerLow,
@@ -308,7 +308,7 @@ fun PageSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit
     scrimColor = av.scrim,
     shape = RoundedCornerShape(topStart = Tokens.radiusSheet, topEnd = Tokens.radiusSheet),
     tonalElevation = 0.dp,
-    dragHandle = null,
+    dragHandle = if (handle) { { SheetHandle() } } else null,
     contentWindowInsets = { WindowInsets.safeDrawing },
 ) {
     val sheet = this
@@ -334,8 +334,7 @@ fun PageFrame(
         MoreButton(content = menu)
     }
     Column(
-        Modifier.weight(1f).nestedScroll(remember { DragOnlyToSheet() }).verticalScroll(rememberScrollState())
-            .padding(bottom = Tokens.sp8),
+        Modifier.weight(1f).scrollInSheet().padding(bottom = Tokens.sp8),
         content = content
     )
     ButtonRow(Modifier.padding(vertical = Tokens.sp6), buttons)
@@ -349,6 +348,11 @@ private object KeepScrollInside : NestedScrollConnection {
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) = available
     override suspend fun onPostFling(consumed: Velocity, available: Velocity) = available
 }
+
+// Content that scrolls in a PageSheet; a drag past its top moves the sheet.
+@Composable
+fun Modifier.scrollInSheet(): Modifier =
+    nestedScroll(remember { DragOnlyToSheet() }).verticalScroll(rememberScrollState())
 
 // The content's leftover fling stops here: a fling that runs the content out of room would otherwise fling the sheet
 // shut.

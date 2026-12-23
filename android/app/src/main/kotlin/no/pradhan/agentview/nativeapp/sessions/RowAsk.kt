@@ -4,11 +4,13 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import no.pradhan.agentview.nativeapp.app.editPreview
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.permission
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.asked
 
-// What Deny and Allow on a row answer: one request of one chat, with all of what it would run or change.
+// What Deny and Allow on a row or a card answer: one request of one chat, with all of what it would run or change.
 data class RowAsk(val chat: String, val id: String, val title: String, val subject: String)
 
 private const val FITS_CHARS = 180
@@ -43,6 +45,14 @@ private fun subjectOf(p: Pending.Permission): String? {
 
 // Whether the chat still waits for this answer, checked at the tap: it may have been answered elsewhere since.
 fun stillAsks(live: List<LiveChat>, ask: RowAsk) = live.any { it.id == ask.chat && it.asked?.id == ask.id }
+
+fun Hub.answerAsk(ask: RowAsk, allow: Boolean) {
+    if (stillAsks(store.state.value.live, ask)) {
+        permission(ask.id, allow, chat = ask.chat)
+    } else {
+        notify("Already answered")
+    }
+}
 
 // What a chat that needs you asks, in words; the chat has the rest of a long one.
 fun LiveChat.askText(): String = when (val a = asked) {

@@ -31,7 +31,6 @@ import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.loadBin
 import no.pradhan.agentview.nativeapp.app.hub.markRead
-import no.pradhan.agentview.nativeapp.app.hub.permission
 import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
 import no.pradhan.agentview.nativeapp.app.menu.NoMac
 import no.pradhan.agentview.nativeapp.app.menu.openMenu
@@ -268,17 +267,10 @@ private fun AskRow(
 
 @Composable
 private fun AskButtons(hub: Hub, ask: RowAsk) {
-    val answer = { allow: Boolean ->
-        if (stillAsks(hub.store.state.value.live, ask)) {
-            hub.permission(ask.id, allow, chat = ask.chat)
-        } else {
-            hub.notify("Already answered")
-        }
-    }
     val pad = Modifier.padding(start = Tokens.ringText - Tokens.listPad, bottom = Tokens.sp6)
     ButtonRow(pad.noTaps(!rememberAskReady())) {
-        Button("Deny", { answer(false) }, Modifier.weight(1f))
-        Button("Allow", { answer(true) }, Modifier.weight(1f), variant = ButtonVariant.Filled)
+        Button("Deny", { hub.answerAsk(ask, false) }, Modifier.weight(1f))
+        Button("Allow", { hub.answerAsk(ask, true) }, Modifier.weight(1f), variant = ButtonVariant.Filled)
     }
 }
 

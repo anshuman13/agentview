@@ -83,7 +83,7 @@ On the way back to Home, the meetings list and Search Mordin, the row you opened
   needs you (`waiting` in `CountsLogic.kt`). From 600dp a rail has the same ones. A tap on the shown tab returns to its
   own page. Links to a Mordin page and Add task open in the Mordin tab. A chat has no tab: it opens over the
   page it came from, and it and the pages over it have no tab bar (`barShown` in `BottomBarLogic.kt`)
-- **Back from a chat** (`ChatBack.kt`) goes to where it was opened from: Sessions, Home, Go through, another page, or the
+- **Back from a chat** (`ChatBack.kt`) goes to where it was opened from: Sessions, the thread, Go through, another page, or the
   chat before it when that opened it (the running line, a build's card, a new chat). From a notification, a widget or a
   shortcut, and when the app starts again on a chat, it goes to Sessions. The swipe on the title and the line on top of a
   build or side chat add no way back. A half-typed message stays
@@ -148,7 +148,7 @@ The rules both clients or the server apply:
   (`desktop/app/src/store/seen.rs`). Marking the chat on screen as unread lasts until you leave it and come back, or click it
 - **What needs you**, in order: needs you (longest wait first), failed and unseen, finished and unseen (newest first),
   running (by title). A failed chat you have seen keeps its label but leaves the list. The rule is `needsYou` in
-  `shared/chat/needsYou.ts`, with its cases in `shared/fixtures/needs-you.json`. The phone's Home, Chats sheet and row states
+  `shared/chat/needsYou.ts`, with its cases in `shared/fixtures/needs-you.json`. The phone's thread, Chats sheet and row states
   run it (`sessions/NeedsYou.kt`), the desktop runs it in `desktop/app/src/sidebar/rules.rs`,
   for Sessions and for the lists on Home (`desktop/app/src/needs/`)
 - **Title**: your own name for the chat, else its first prompt. A first prompt that starts with @mentions is titled by

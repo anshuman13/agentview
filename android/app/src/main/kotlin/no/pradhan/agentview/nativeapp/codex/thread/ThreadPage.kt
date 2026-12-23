@@ -36,7 +36,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 private const val NEAR_OLDEST = 10
 
 // The thread with Mordin, the oldest message at the top. The list is laid out from the bottom, so it opens there and
-// stays there when older messages are added. foot is what stands under the last message.
+// stays there when older messages are added. foot is what stands under the last message, which it is given.
 @Composable
 fun ThreadPage(
     st: CodexState,
@@ -45,9 +45,11 @@ fun ThreadPage(
     does: ThreadDoes,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
-    foot: @Composable () -> Unit = {}
+    foot: @Composable (last: Message?) -> Unit = {}
 ) {
-    val messages = remember(st.thread, st.items, profile) { threadOf(st.thread, st.items, profile) }
+    val messages = remember(st.thread, st.items, st.briefs, profile) {
+        threadOf(st.thread, st.items, profile, st.briefs)
+    }
     var limit by rememberSaveable(profile) { mutableIntStateOf(THREAD_PAGE) }
     val shown = remember(messages, limit) { messages.takeLast(limit).asReversed() }
     val list = rememberLazyListState()
@@ -66,7 +68,7 @@ fun ThreadPage(
             reverseLayout = true,
             verticalArrangement = Arrangement.spacedBy(Tokens.sp6, Alignment.Bottom)
         ) {
-            item(key = "foot") { foot() }
+            item(key = "foot") { foot(messages.lastOrNull()) }
             items(shown, key = { it.key }) { MessageView(it, st, now, profile == null, does) }
         }
     }

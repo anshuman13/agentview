@@ -242,7 +242,7 @@ fun SectionHeader(
     }
 }
 
-// True on pages whose Groups sit flat on the page surface (web .ov-page), such as the Mordin Home and Tasks.
+// True on pages whose Groups sit flat on the page surface (web .ov-page), such as Mordin and Tasks.
 val LocalFlatGroups = staticCompositionLocalOf { false }
 
 // The fill a row paints under itself (swipe rows need one): the card fill inside a Group card, else the page.

@@ -7,84 +7,51 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import no.pradhan.agentview.nativeapp.codex.overview.LiveItem
-import no.pradhan.agentview.nativeapp.codex.overview.LiveMeeting
-import no.pradhan.agentview.nativeapp.codex.overview.MorningLine
 import no.pradhan.agentview.nativeapp.codex.overview.MorningRow
-import no.pradhan.agentview.nativeapp.codex.overview.TaskRow
 import no.pradhan.agentview.nativeapp.codex.overview.liveMorning
-import no.pradhan.agentview.nativeapp.codex.overview.morningLines
 import no.pradhan.agentview.nativeapp.codex.overview.parseMorningRows
-import no.pradhan.agentview.nativeapp.codex.overview.taskRows
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.io.File
 import java.time.LocalDateTime
 import java.time.ZoneId
 
 class MorningLogicTest {
-    @Test fun turnsBriefRowsIntoOneLinePerTopic() {
-        val rows =
-            parseMorningRows(
-                """[{"section":"tasks","title":"Send invoice","meta":"overdue"},{"section":"meetings",""" +
-                    """"title":"Standup","meta":"09:00-09:30"},{"section":"meetings","title":"Review",""" +
-                    """"meta":"13:00-14:00"},{"section":"plan","title":"Free 7h30","meta":""},{"section":"plan",""" +
-                    """"title":"1 task at risk","meta":""},{"section":"closed","title":"Reply to Per",""" +
-                    """"meta":"Answered","item":"t1"},{"section":"closed","title":"Send deck","meta":"Sent",""" +
-                    """"item":"t2"},{"section":"maybe","title":"Book room","meta":"Booked","item":"t3"}]"""
-            )
+    @Test fun readsTheRowsAndSaysWhenItCannot() {
+        val json = """[{"section":"closed","title":"Reply to Per","meta":"Answered","item":"t1","meeting":""},""" +
+            """{"section":"plan","title":"Free 7h30"},{"section":"plan"}]"""
         assertEquals(
-            listOf(
-                MorningLine("Meetings", "Standup (09:00-09:30) and 1 more"),
-                MorningLine("Time", "Free 7h30, 1 task at risk"),
-                MorningLine("Tasks", "Send invoice (overdue)")
-            ),
-            morningLines(rows),
+            listOf(MorningRow("closed", "Reply to Per", "Answered", "t1"), MorningRow("plan", "Free 7h30", "")),
+            parseMorningRows(json)
         )
-        assertEquals(
-            listOf(TaskRow("Reply to Per", "Answered", "t1"), TaskRow("Send deck", "Sent", "t2")),
-            taskRows(rows, "closed")
-        )
-        assertEquals(listOf(TaskRow("Book room", "Booked", "t3")), taskRows(rows, "maybe"))
-        assertEquals(emptyList<MorningRow>(), parseMorningRows("nope"))
+        assertEquals(emptyList<MorningRow>(), parseMorningRows("[]"))
+        assertNull(parseMorningRows("nope"))
+        assertNull(parseMorningRows(null))
     }
 
+    // The desktop also makes the headline of each case; the phone's thread has the greeting instead.
     @Test fun liveMorningSharedCases() {
         codexZone = ZoneId.of("Europe/Oslo")
         fun time(o: JsonObject, k: String) = o[k]?.jsonPrimitive?.contentOrNull?.let {
-            LocalDateTime.parse(
-                it
-            ).atZone(codexZone).toInstant().toEpochMilli()
+            LocalDateTime.parse(it).atZone(codexZone).toInstant().toEpochMilli()
         }
-        fun gone(o: JsonObject) = (o["deleted"]?.jsonPrimitive?.intOrNull ?: 0) != 0
-        val cases = Json.parseToJsonElement(
-            File("../../shared/fixtures/morning-live.json").readText()
-        ).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+        fun rows(c: JsonObject, table: String) = c.getValue(table).jsonArray.map { it.jsonObject }.associate { o ->
+            val id = o.getValue("id").jsonPrimitive.content
+            val f = mapOf(
+                "status" to toJson(o["status"]?.jsonPrimitive?.contentOrNull),
+                "starts_at" to toJson(time(o, "starts_at")),
+                "ends_at" to toJson(time(o, "ends_at"))
+            )
+            id to Row(table, id, WORK, deleted = (o["deleted"]?.jsonPrimitive?.intOrNull ?: 0) != 0, f = f)
+        }
+        val cases = Json.parseToJsonElement(File("../../shared/fixtures/morning-live.json").readText())
+            .jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
         for (c in cases) {
-            val items = c.getValue(
-                "items"
-            ).jsonArray.map { it.jsonObject }.map {
-                LiveItem(
-                    it.getValue("id").jsonPrimitive.content,
-                    it["status"]?.jsonPrimitive?.contentOrNull,
-                    gone(it)
-                )
-            }
-            val meetings = c.getValue(
-                "meetings"
-            ).jsonArray.map { it.jsonObject }.map {
-                LiveMeeting(
-                    it.getValue("id").jsonPrimitive.content,
-                    time(it, "starts_at"),
-                    time(it, "ends_at"),
-                    gone(it)
-                )
-            }
-            val out = c.getValue("out").jsonObject
-            val got = liveMorning(parseMorningRows(c.getValue("rows").toString()), items, meetings, time(c, "now")!!)
-            val name = c.getValue("name").jsonPrimitive.content
-            assertEquals(name, out.getValue("headline").jsonPrimitive.content, got.headline)
-            assertEquals(name, parseMorningRows(out.getValue("rows").toString()), got.rows)
+            val brief = parseMorningRows(c.getValue("rows").toString()).orEmpty()
+            val got = liveMorning(brief, rows(c, "items"), rows(c, "meetings"), time(c, "now")!!)
+            val want = parseMorningRows(c.getValue("out").jsonObject.getValue("rows").toString())
+            assertEquals(c.getValue("name").jsonPrimitive.content, want, got)
         }
     }
 }

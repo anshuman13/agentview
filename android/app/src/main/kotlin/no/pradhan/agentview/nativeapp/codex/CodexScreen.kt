@@ -37,7 +37,6 @@ import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
 import no.pradhan.agentview.nativeapp.app.hub.searchRecent
 import no.pradhan.agentview.nativeapp.app.hub.setCodexFilter
 import no.pradhan.agentview.nativeapp.app.hub.setSearchRecent
-import no.pradhan.agentview.nativeapp.app.hub.track
 import no.pradhan.agentview.nativeapp.app.isMemoryRoute
 import no.pradhan.agentview.nativeapp.app.meetingRoutes
 import no.pradhan.agentview.nativeapp.app.menu.openMenu
@@ -67,9 +66,7 @@ import no.pradhan.agentview.nativeapp.codex.overview.AskBar
 import no.pradhan.agentview.nativeapp.codex.overview.GO_PEOPLE
 import no.pradhan.agentview.nativeapp.codex.overview.GO_THROUGH
 import no.pradhan.agentview.nativeapp.codex.overview.GoThroughPage
-import no.pradhan.agentview.nativeapp.codex.overview.HomeLinks
 import no.pradhan.agentview.nativeapp.codex.overview.Need
-import no.pradhan.agentview.nativeapp.codex.overview.OverviewPage
 import no.pradhan.agentview.nativeapp.codex.overview.peopleNeeds
 import no.pradhan.agentview.nativeapp.codex.sheets.AddSheet
 import no.pradhan.agentview.nativeapp.codex.sheets.EditorSheet
@@ -79,6 +76,12 @@ import no.pradhan.agentview.nativeapp.codex.tasks.TaskSearch
 import no.pradhan.agentview.nativeapp.codex.tasks.TasksPage
 import no.pradhan.agentview.nativeapp.codex.tasks.meetingTitles
 import no.pradhan.agentview.nativeapp.codex.tasks.split
+import no.pradhan.agentview.nativeapp.codex.thread.BriefLinks
+import no.pradhan.agentview.nativeapp.codex.thread.BriefSheet
+import no.pradhan.agentview.nativeapp.codex.thread.CardDoes
+import no.pradhan.agentview.nativeapp.codex.thread.CardLog
+import no.pradhan.agentview.nativeapp.codex.thread.CardOpens
+import no.pradhan.agentview.nativeapp.codex.thread.MordinSays
 import no.pradhan.agentview.nativeapp.codex.thread.Opens
 import no.pradhan.agentview.nativeapp.codex.thread.ThreadDoes
 import no.pradhan.agentview.nativeapp.codex.thread.ThreadOps
@@ -86,6 +89,8 @@ import no.pradhan.agentview.nativeapp.codex.thread.ThreadPage
 import no.pradhan.agentview.nativeapp.codex.thread.runningQuestion
 import no.pradhan.agentview.nativeapp.codex.thread.syncEvery
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
+import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
+import no.pradhan.agentview.nativeapp.sessions.answerAsk
 import no.pradhan.agentview.nativeapp.sessions.groupByRepo
 import no.pradhan.agentview.nativeapp.sessions.newChatChoices
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -115,7 +120,6 @@ private class CodexNav(private val pageS: MutableState<CodexPage>, private val r
     var open = ""
 
     var onTab: (Tab) -> Unit = {}
-    var onTasks: () -> Unit = {}
     var onRefresh: () -> Unit = {}
 
     var page by pageS
@@ -135,7 +139,7 @@ private class CodexNav(private val pageS: MutableState<CodexPage>, private val r
     val away get() = page != home
     val chips get() = chipS.value.split(',').filter { it.isNotEmpty() }.toSet()
 
-    // The box is under Home and under Tasks, not while you search or pick there.
+    // The box is under the thread and under Tasks, not while you search or pick there.
     val askShown get() = route == null && (page == Overview || (page == Tasks && !searching && picked == null))
 
     fun push(r: String) {
@@ -301,10 +305,6 @@ fun CodexScreen(
         hub.shell.tabTop.value = it
         onTab(it)
     }
-    nav.onTasks = {
-        hub.track("list:tasks")
-        nav.onTab(Tab.Tasks)
-    }
     val titles = remember(st.meetings) { meetingTitles(st.meetings) }
     CompositionLocalProvider(LocalMeetingTitles provides titles) {
         Box(Modifier.fillMaxSize().background(av.bg)) {
@@ -370,7 +370,7 @@ private val OWN_HEADER = listOf("meeting:", "series:", "person:", "wiki:")
 
 private fun goesThrough(route: String?) = route == GO_THROUGH || route == GO_PEOPLE
 
-// Null for what Home counts as needing you.
+// Null for what the thread counts as needing you.
 @Composable
 private fun onlyOf(route: String?, st: CodexState, profile: String?, now: Long): List<Need>? =
     remember(route, st.items, profile, now / MINUTE_MS) {
@@ -474,7 +474,6 @@ private fun CodexBody(
         hub.setSearchRecent(r)
     }
     val pages = rememberSaveableStateHolder()
-    val tasksAt by hub.shell.tasksAt.collectAsStateWithLifecycle()
     val kept = remember { mutableSetOf<String>() }
     val live = routesOf(nav.routeText) + page.key
     (kept - live.toSet()).forEach {
@@ -497,7 +496,9 @@ private fun CodexBody(
             GoThroughPage(hub, st, profile, now, ops.replies, nav::openRow, nav::pop, only = only)
         }
         extra != null -> pages.SaveableStateProvider(extra) { ExtraPage(hub, st, nav, profile, now, actions, ops) }
-        page == Overview -> pages.SaveableStateProvider(page.key) { MordinPage(hub, st, nav, profile, now, actions) }
+        page == Overview -> pages.SaveableStateProvider(page.key) {
+            MordinPage(hub, st, nav, profile, now, actions, ops.replies)
+        }
         page == Tasks -> TasksPage(
             st,
             profile,
@@ -505,7 +506,7 @@ private fun CodexBody(
             actions,
             TaskSearch(nav.searching, nav.query, { nav.query = it }, searchRecent, setRecent),
             TaskPicks(nav.picked) { nav.picked = it },
-            taskLinks(hub, nav, tasksAt) {
+            taskLinks(nav) {
                 words.query = it
                 words.scope = "all"
                 nav.push("search")
@@ -515,36 +516,63 @@ private fun CodexBody(
     }
 }
 
-// The thread, with the rows of Home under it.
-@Composable
-private fun MordinPage(hub: Hub, st: CodexState, nav: CodexNav, profile: String?, now: Long, actions: TaskActions) {
-    val browse = openLink()
-    val meeting = { r: Row -> nav.push("meeting:${r.key}") }
-    val open = { to: Opens ->
-        when (to) {
-            is Opens.Task -> nav.openRow(to.row)
-            is Opens.Meeting -> meeting(to.row)
-            is Opens.Page -> nav.push("wiki:${to.row.key}")
-            is Opens.Link -> browse(to.url)
-            Opens.Finance -> hub.link.value = DeepLink(page = "finance")
-        }
+private fun opensOf(hub: Hub, nav: CodexNav, browse: (String) -> Unit) = object : CardOpens {
+    override fun open(to: Opens) = when (to) {
+        is Opens.Task -> nav.openRow(to.row)
+        is Opens.Meeting -> nav.push("meeting:${to.row.key}")
+        is Opens.Page -> nav.push("wiki:${to.row.key}")
+        is Opens.Link -> browse(to.url)
+        Opens.Finance -> hub.link.value = DeepLink(page = "finance")
     }
+
+    override fun chat(id: String) {
+        hub.link.value = DeepLink(chat = id)
+    }
+
+    override fun goThrough() = nav.push(GO_THROUGH)
+
+    override fun status() {
+        hub.shell.status.value = true
+    }
+}
+
+// The thread, with what Mordin says now under it and the morning brief over it.
+@Composable
+private fun MordinPage(
+    hub: Hub,
+    st: CodexState,
+    nav: CodexNav,
+    profile: String?,
+    now: Long,
+    actions: TaskActions,
+    replies: ReplyOps
+) {
+    val opens = opensOf(hub, nav, openLink())
+    // The day of the brief that is open; it is open again after Back from a meeting it led to.
+    var brief by rememberSaveable { mutableStateOf<Long?>(null) }
     val does = ThreadDoes(
         remember(hub) { ThreadOps(hub.codex) },
         runningQuestion(st.thread, profile, st.reached) != null,
-        open,
+        opens::open,
         { actions.done(it) },
-        { q -> hub.askCodex(askIn(st, q.text.orEmpty(), q.profile), q.profile) }
+        { q -> hub.askCodex(askIn(st, q.text.orEmpty(), q.profile), q.profile) },
+        { m -> brief = m.row.long("from_at") }
     )
-    ThreadPage(st, profile, now, does, nav.onRefresh) {
-        val tasks = { group: String? ->
-            hub.shell.tasksAt.value = group
-            nav.onTasks()
-        }
-        val links =
-            HomeLinks(nav::openRow, meeting, tasks, { nav.push(GO_THROUGH) }, { hub.shell.status.value = true })
-        OverviewPage(hub, st, profile, now, actions, links)
+    val log = remember(hub) { CardLog(PrefsKeyValue(hub.prefs)) }
+    val cards = CardDoes(log, opens, actions, replies, hub::answerAsk)
+    ThreadPage(st, profile, now, does, nav.onRefresh) { last -> MordinSays(hub, st, profile, now, last, cards) }
+    val day = brief ?: return
+    val leave = { next: () -> Unit ->
+        brief = null
+        next()
     }
+    val links = BriefLinks(
+        opens::open,
+        { leave { nav.adding = true } },
+        { leave(opens::goThrough) },
+        { leave {} }
+    )
+    BriefSheet(hub, st, profile, now, day, links)
 }
 
 // The Meetings list, or a page of ExtraRoutes.kt.
@@ -579,12 +607,10 @@ private fun ExtraPage(
     )
 }
 
-private fun taskLinks(hub: Hub, nav: CodexNav, focus: String?, searchAll: (String) -> Unit) = TaskLinks(
+private fun taskLinks(nav: CodexNav, searchAll: (String) -> Unit) = TaskLinks(
     nav::openRow,
     searchAll,
     goThrough = { nav.push(GO_PEOPLE) },
-    focus = focus,
-    focused = { hub.shell.tasksAt.value = null },
     retry = nav.onRefresh
 )
 

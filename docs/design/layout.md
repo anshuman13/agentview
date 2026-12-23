@@ -38,13 +38,13 @@ example: boxed-groups
 ## Density
 - Desktop rows are 22px in trees (Explorer, Source Control), 28px in the sidebar and 40px on Mordin pages, and grow when
   their text wraps. Controls are 26px.
-- Phone rows are 56dp with a title and 72dp with meta, or 56dp with meta too on Mordin Home and in task lists.
+- Phone rows are 56dp with a title and 72dp with meta, or 56dp with meta too in task lists.
 
 ## Screen space on the phone
 - The content gets the screen: at most one fixed bar at the top and one at the bottom, and no banner, tip or empty section
   with a permanent row. Search and the one row of chips scroll away with the list.
-- Tasks and Sessions show at least 8 rows on the first screen when they have them. Home shows less: at most three rows
-  under Needs you and three under Today, each with one line to the rest.
+- Tasks and Sessions show at least 8 rows on the first screen when they have them. Mordin shows one
+  card at a time, with one line to the rest.
 - While you read down a chat its header is one low line and the Running line hides. A chat has no tab bar.
 - Side margins are 16dp, and a card never sits inside another card.
 

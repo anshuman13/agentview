@@ -5,7 +5,9 @@ import kotlinx.serialization.json.JsonNull
 import no.pradhan.agentview.nativeapp.codex.DAY_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.SYNCED_FIELDS
+import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.codex.edited
+import no.pradhan.agentview.nativeapp.codex.overview.briefsByDay
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import java.util.UUID
 
@@ -39,10 +41,16 @@ fun newQuestion(text: String, profile: String, now: Long, id: String = UUID.rand
 fun newTaskCard(task: Row) =
     threadRow(task.id, task.profile, task.updatedAt, mapOf("kind" to TASK, "item_id" to task.id))
 
-// One message of the thread: a question with its answer, or the card of a task. opensDay: the first one of its day.
-data class Message(val row: Row, val task: Row? = null, val opensDay: Boolean = false) {
+// One message of the thread: a question with its answer, the card of a task, or Mordin's greeting with the day's
+// morning briefs, of which row is the first. opensDay: the first one of its day.
+data class Message(
+    val row: Row,
+    val task: Row? = null,
+    val opensDay: Boolean = false,
+    val briefs: List<Row> = emptyList()
+) {
     val key get() = row.key
-    val at get() = row.at ?: row.updatedAt
+    val at get() = row.at ?: row.long("to_at") ?: row.updatedAt
 
     // A task that was moved takes its card along.
     val profile get() = (task ?: row).profile
@@ -54,13 +62,20 @@ private fun messageOf(row: Row, tasks: Map<String, Row>): Message? = when (row.s
     else -> null
 }
 
-// The messages of one profile, or of both, the oldest first. A card whose task is gone goes too, and a kind this app
-// does not know is left out.
-fun threadOf(rows: List<Row>, items: List<Row>, profile: String?): List<Message> {
+// The messages of one profile, or of both, the oldest first. A day with a morning brief opens with it. A card whose
+// task is gone goes too, and a kind this app does not know is left out.
+fun threadOf(
+    rows: List<Row>,
+    items: List<Row>,
+    profile: String?,
+    briefs: List<Row> = emptyList()
+): List<Message> {
     val tasks = items.filterNot { it.deleted }.associateBy { it.id }
-    val shown = rows.filterNot { it.deleted }.mapNotNull { messageOf(it, tasks) }
+    val greetings = briefsByDay(briefs, profile).values.map { Message(it.first(), briefs = it) }
+    val said = rows.filterNot { it.deleted }.mapNotNull { messageOf(it, tasks) }
         .filter { profile == null || it.profile == profile }
-        .sortedWith(compareBy({ it.at }, { it.key }))
+    val shown = (greetings + said)
+        .sortedWith(compareBy({ dayStart(it.at) }, { it.briefs.isEmpty() }, { it.at }, { it.key }))
     return shown.mapIndexed { i, m -> m.copy(opensDay = i == 0 || !sameDay(shown[i - 1].at, m.at)) }
 }
 

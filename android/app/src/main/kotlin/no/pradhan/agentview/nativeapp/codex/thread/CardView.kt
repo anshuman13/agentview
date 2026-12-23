@@ -1,0 +1,159 @@
+package no.pradhan.agentview.nativeapp.codex.thread
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.chat.chats.rememberAskReady
+import no.pradhan.agentview.nativeapp.codex.CodexState
+import no.pradhan.agentview.nativeapp.codex.LocalMeetingTitles
+import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
+import no.pradhan.agentview.nativeapp.codex.ReplyEdit
+import no.pradhan.agentview.nativeapp.codex.ReplyWords
+import no.pradhan.agentview.nativeapp.codex.overview.Need
+import no.pradhan.agentview.nativeapp.codex.overview.faultLine
+import no.pradhan.agentview.nativeapp.codex.rememberReply
+import no.pradhan.agentview.nativeapp.net.asked
+import no.pradhan.agentview.nativeapp.ui.AvIcon
+import no.pradhan.agentview.nativeapp.ui.Button
+import no.pradhan.agentview.nativeapp.ui.ButtonRow
+import no.pradhan.agentview.nativeapp.ui.LocalSheetPadded
+import no.pradhan.agentview.nativeapp.ui.Panel
+import no.pradhan.agentview.nativeapp.ui.Text
+import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.WhileStarted
+import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.noTaps
+import no.pradhan.agentview.nativeapp.ui.select
+
+// Beside two others a longer label needs more of the row.
+private const val SHORT_LABEL = 6
+private const val LONG_WEIGHT = 1.4f
+
+// What Mordin says under the last message: the time, a sentence and its card, or that nothing needs you; then how many
+// more wait and what is broken. It is away while a question waits for its answer.
+@Composable
+internal fun MordinSays(hub: Hub, st: CodexState, profile: String?, now: Long, last: Message?, does: CardDoes) {
+    val live by hub.store.state.select { it.live }
+    val connected by hub.connected.collectAsStateWithLifecycle()
+    WhileStarted(connected) { if (connected) hub.setup.look() }
+    var writing by rememberSaveable { mutableStateOf<String?>(null) }
+    val joined = does.log.joined
+    val front = remember(live, st.items, st.meetings, profile, now / MINUTE_MS, joined, writing) {
+        frontOf(CardRows(live, st.items, st.meetings), profile, now, joined, writing)
+    }
+    if (last != null && !isSettled(last.row)) return
+    val card = front.card
+    val key = card?.key ?: QUIET
+    val since = remember(key) { does.log.firstSeen(key, now) }
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad),
+        verticalArrangement = Arrangement.spacedBy(Tokens.sp6)
+    ) {
+        WhenLine(cardWhen(since, last?.at, now))
+        SayText(if (card == null) quietLine(front.next, now) else sentenceOf(card, now, LocalMeetingTitles.current))
+        if (card != null) {
+            key(card.key) { CardView(hub, card, now, does) { on -> writing = card.key.takeIf { on } } }
+        }
+        moreLine(front.more)?.let { GoLine(it, does.opens::goThrough) }
+        faultLine(hub.setup.rows, st.scans)?.let { GoLine(it, does.opens::status) }
+    }
+}
+
+// The day or the time over what follows.
+@Composable
+internal fun WhenLine(text: String) = Text(
+    text,
+    Modifier.fillMaxWidth().padding(top = Tokens.sp6),
+    style = Type.caption,
+    color = av.fgMuted,
+    textAlign = TextAlign.Center
+)
+
+// Mordin's own words.
+@Composable
+internal fun SayText(text: String) =
+    Text(text, Modifier.fillMaxWidth().padding(end = Tokens.sp12), style = Type.body, color = av.fg)
+
+// One muted line that leads to more.
+@Composable
+private fun GoLine(text: String, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable(onClick = onClick),
+    horizontalArrangement = Arrangement.spacedBy(Tokens.sp2),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    Text(text, Modifier.weight(1f), style = Type.subheadline, color = av.fgMuted)
+    AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
+}
+
+// A tap on the card opens what it is about.
+@Composable
+private fun CardView(hub: Hub, card: Card, now: Long, does: CardDoes, onWriting: (Boolean) -> Unit) {
+    val reply = askOf(card)?.let { rememberReply(hub, it.row) }
+    val editing = reply?.editing == true
+    val changed by rememberUpdatedState(onWriting)
+    LaunchedEffect(editing) { changed(editing) }
+    val tap = if (editing) Modifier else Modifier.clickable { does.openCard(card) }
+    Panel(Modifier.clip(RoundedCornerShape(Tokens.radiusLg)).then(tap)) {
+        CardBody(card, now, hub.readOnly, reply)
+        val buttons = buttonsOf(card, hub.readOnly, editing)
+        // Another ask of the same chat comes up in the same place.
+        if (buttons.isNotEmpty()) key(askId(card)) { CardButtons(buttons, reply) { does.press(it, card, reply) } }
+    }
+}
+
+private fun askOf(card: Card) = (card as? Card.Waits)?.need as? Need.Ask
+
+private fun askId(card: Card) = ((card as? Card.Waits)?.need as? Need.Chat)?.chat?.asked?.id
+
+@Composable
+private fun ColumnScope.CardBody(card: Card, now: Long, readOnly: Boolean, reply: ReplyEdit?) {
+    val words = cardWords(card, now, readOnly, LocalMeetingTitles.current)
+    Column {
+        Text(words.title, style = Type.headline, color = av.fg)
+        if (words.line.isNotEmpty()) Text(words.line, style = Type.meta, color = av.fgMuted)
+    }
+    if (words.text != null) Text(words.text, style = Type.body, color = av.fg)
+    val ask = askOf(card) ?: return
+    if (reply != null && (ask.drafted || reply.editing)) ReplyWords(reply, ask.row)
+}
+
+@Composable
+private fun CardButtons(buttons: List<Press>, reply: ReplyEdit?, onPress: (Press) -> Unit) =
+    CompositionLocalProvider(LocalSheetPadded provides true) {
+        // The next card comes up under the finger that pressed the last one.
+        ButtonRow(Modifier.noTaps(!rememberAskReady())) {
+            buttons.forEachIndexed { i, p ->
+                val sends = p == Press.Send || p == Press.SendNote
+                Button(
+                    p.label,
+                    { onPress(p) },
+                    Modifier.weight(if (p.label.length > SHORT_LABEL) LONG_WEIGHT else 1f),
+                    variant = variantOf(i, buttons.size),
+                    enabled = reply == null || (!reply.busy && !(sends && reply.blank))
+                )
+            }
+        }
+    }

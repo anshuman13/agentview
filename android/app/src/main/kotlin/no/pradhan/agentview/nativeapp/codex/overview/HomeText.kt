@@ -4,9 +4,7 @@ import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.checkItems
 import no.pradhan.agentview.nativeapp.codex.clock
-import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.profileLabel
-import no.pradhan.agentview.nativeapp.codex.rowProfile
 import no.pradhan.agentview.nativeapp.codex.setup.SetupRow
 import no.pradhan.agentview.nativeapp.codex.setup.button
 import no.pradhan.agentview.nativeapp.codex.shownTitle
@@ -18,7 +16,7 @@ import no.pradhan.agentview.nativeapp.sessions.folderName
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.agoShort
 
-// The words of Home and Go through.
+// The words for what needs you, in the thread, the morning brief and Go through.
 
 fun needTitle(n: Need) = when (n) {
     is Need.Chat -> n.chat.title.ifBlank { UNTITLED }
@@ -31,7 +29,7 @@ fun needTitle(n: Need) = when (n) {
 fun chatAsk(c: LiveChat) = c.askText().lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: "Needs you"
 
 // Slack gives a full name, of which the first word is enough in a row.
-private fun shortPerson(r: Row) = askPerson(r).let { if (r.source == "slack") it.substringBefore(' ') else it }
+fun shortPerson(r: Row) = askPerson(r).let { if (r.source == "slack") it.substringBefore(' ') else it }
 
 // The title of the meeting a task came from, or "Slack · Ada".
 fun originOf(r: Row, titles: (String) -> String?) =
@@ -39,7 +37,7 @@ fun originOf(r: Row, titles: (String) -> String?) =
 
 private const val TO_CONFIRM = "To confirm"
 
-private fun joined(vararg parts: String?) = parts.filterNot { it.isNullOrEmpty() }.joinToString(" · ")
+internal fun joined(vararg parts: String?) = parts.filterNot { it.isNullOrEmpty() }.joinToString(" · ")
 
 fun needLine(n: Need.Home, titles: (String) -> String?): String = when (n) {
     is Need.Chat -> chatAsk(n.chat)
@@ -55,37 +53,18 @@ fun needWhere(n: Need, now: Long, titles: (String) -> String?): String = when (n
     is Need.Claim -> joined("Wants to remember", agoShort(n.at, now, " ago"))
 }
 
-// The card's line: "Now, until 22:35" or "In 12 min, until 22:35".
+// When a meeting that is on or starts within the hour is: "Now, until 22:35" or "In 12 min, until 22:35".
 fun soonLine(m: Row, now: Long): String {
     val left = (m.startsAt ?: now) - now
     val start = if (left <= 0) "Now" else "In ${(left + MINUTE_MS - 1) / MINUTE_MS} min"
     return start + m.endsAt?.let { ", until ${clock(it)}" }.orEmpty()
 }
 
-fun dayTitle(r: Row) = if (r.table == "meetings") meetingTitle(r) else withoutEstimate(shownTitle(r))
-
-private fun stepsLine(r: Row): String? {
+// "1 of 3 steps done"; null for a task without steps.
+fun stepsLine(r: Row): String? {
     val checks = checkItems(r.text)
     return if (checks.isEmpty()) null else "${checks.count { it.done }} of ${checks.size} steps done"
 }
-
-// The one muted line of a row of Today. all: work and personal are shown together, so a task says which it is.
-fun dayLine(d: DayRow, now: Long, all: Boolean, titles: (String) -> String?): String? {
-    val r = d.row
-    return when {
-        r.table != "meetings" ->
-            stepsLine(r) ?: originOf(r, titles).ifEmpty { if (all) rowProfile(r.profile) else null }
-        d.at == null -> "All day"
-        d.at <= now -> soonLine(r, now)
-        else -> "Meeting"
-    }
-}
-
-// What is left under Today: "2 more today, 4 from earlier days"; null when nothing is.
-fun leftLine(more: Int, earlier: Int): String? = listOfNotNull(
-    if (more > 0) "$more more today" else null,
-    if (earlier > 0) "$earlier from earlier days" else null
-).joinToString(", ").ifEmpty { null }
 
 private const val CALENDAR = "calendar:"
 private const val SCAN = "scan:"

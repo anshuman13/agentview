@@ -8,8 +8,8 @@ import kotlinx.coroutines.launch
 
 data class Signing(val id: String, val step: Step, val notYet: Boolean = false)
 
-// The setup rows of the Status sheet, whose faults Home names. They are read when Home opens and when the app comes
-// back to it, at most once a minute, and after an action.
+// The setup rows of the Status sheet, whose faults the thread names. They are read when the thread opens and when the
+// app comes back to it, at most once a minute, and after an action.
 class SetupState(private val scope: CoroutineScope, private val api: SetupApi) {
     var rows by mutableStateOf<List<SetupRow>>(emptyList())
         private set

@@ -23,7 +23,7 @@ fun upAt(r: Row, now: Long): Long? = r.at ?: r.snoozedUntil?.takeIf { it > now }
 // What a person asked for, or a source found and you have not confirmed.
 fun fromPeople(r: Row) = r.status == "suggested" || (isAsk(r) && !waitsOnOther(r))
 
-// Someone else does it: Home leaves it out and Tasks has it under Waiting on others.
+// Someone else does it: the thread leaves it out and Tasks has it under Waiting on others.
 fun waitsOnOther(r: Row) = !r.str("assignee").isNullOrBlank()
 
 // The one group an open or unconfirmed task is in; null for every other row.

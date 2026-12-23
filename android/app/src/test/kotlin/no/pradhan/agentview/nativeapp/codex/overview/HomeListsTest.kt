@@ -1,7 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex.overview
 
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
-import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.overview.HomeFixture.ask
@@ -17,7 +16,6 @@ import no.pradhan.agentview.nativeapp.sessions.ChatState
 import no.pradhan.agentview.nativeapp.sessions.needsYouCases
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -29,13 +27,6 @@ class HomeListsTest {
     }
 
     private fun keys(needs: List<Need>) = needs.map { it.key.substringAfterLast(':') }
-    private fun ids(l: HomeLists) = l.today.map { it.row.id }
-    private fun lists(
-        items: List<Row> = emptyList(),
-        meetings: List<Row> = emptyList(),
-        profile: String? = null,
-        brief: Boolean = false
-    ) = homeLists(HomeRows(emptyList(), items, meetings), profile, now, brief)
 
     @Test fun waitingChatsThenDraftedAsksThenAsksThenTasksToConfirm() {
         val items = listOf(
@@ -82,80 +73,14 @@ class HomeListsTest {
         assertEquals(listOf("yes", "back"), keys(homeNeeds(emptyList(), items, WORK, now)))
     }
 
-    @Test fun whatSomeoneElseDoesIsNotOnHome() {
-        val bob = "assignee" to "Bob"
-        val items = listOf(
-            ask("ask", "a", ada, 1, bob),
-            item("today", "a", "at" to at("19:00"), bob),
-            item("undated", "a", bob),
-            item("earlier", "a", "at" to at("10:00", 21), bob),
-            item("mine", "a", "at" to at("19:00")),
-        )
-        val l = lists(items)
-        assertEquals(emptyList<String>(), keys(l.needs))
-        assertEquals(listOf("mine"), ids(l))
-        assertEquals(0 to 0, l.more to l.earlier)
+    @Test fun whatSomeoneElseDoesDoesNotNeedYou() {
+        val items = listOf(ask("ask", "a", ada, 1, "assignee" to "Bob"))
+        assertEquals(emptyList<Need>(), homeNeeds(emptyList(), items, null, now))
     }
 
-    @Test fun nothingGivesNothing() {
-        val l = lists()
-        assertTrue(l.quiet)
-        assertNull(leftLine(l.more, l.earlier))
-    }
-
-    @Test fun fiftyRowsShowThreeAndCountTheRest() {
-        val today = (0 until 50).map { item("t%02d".format(it), "a", "at" to at("17:%02d".format(it))) }
-        val asks = (0 until 50).map { ask("a$it", "a", ada, it) }
-        val l = lists(today.shuffled() + asks)
-        assertEquals(listOf("t00", "t01", "t02"), ids(l))
-        assertEquals(47, l.more)
-        assertEquals(50, l.needs.size)
-    }
-
-    @Test fun aLiveMeetingIsTheCardAndNotInToday() {
-        val live = meeting("live", "a", at("15:30"), at("16:30"))
-        val next = meeting("next", "b", at("16:20"), at("17:00"))
-        val l = lists(meetings = listOf(next, live))
-        assertEquals("live", l.soon?.id)
-        assertEquals(listOf("next"), ids(l))
-        assertEquals("Now, until 16:30", soonLine(live, now))
-        assertEquals("In 15 min, until 17:00", soonLine(next, now))
-    }
-
-    @Test fun theCardComesThirtyMinutesBefore() {
-        fun soon(start: Long) = lists(meetings = listOf(meeting("m", "a", start, start + HomeFixture.HOUR))).soon?.id
-        assertEquals("m", soon(at("16:35")))
-        assertNull(soon(at("16:36")))
-        val whole = meeting("day", "a", at("00:00"), at("00:00", 23))
-        val l = lists(meetings = listOf(whole))
-        assertNull(l.soon)
-        assertEquals("All day", dayLine(l.today.single(), now, false) { null })
-    }
-
-    @Test fun todayGoesByTimeThenWithoutATimeThenWhatHasPassed() {
-        val items = listOf(
-            item("passed", "a", "at" to at("14:00")),
-            item("date", "a", "at" to at("09:00")),
-            item("evening", "a", "at" to at("19:00")),
-            item("tomorrow", "a", "at" to at("10:00", 23)),
-            item("earlier", "a", "at" to at("10:00", 21)),
-            item("undated", "a"),
-        )
-        val meetings = listOf(
-            meeting("over", "a", at("10:00"), at("11:00")),
-            meeting("dinner", "a", at("18:00"), at("18:30")),
-        )
-        val l = lists(items, meetings)
-        assertEquals(listOf("dinner", "evening", "date"), ids(l))
-        assertEquals(1 to 1, l.more to l.earlier)
-        assertEquals("1 more today, 1 from earlier days", leftLine(l.more, l.earlier))
-        assertEquals(listOf("dinner", "evening"), ids(lists(items, meetings, brief = true)))
-        assertEquals(listOf("passed"), ids(lists(items.take(1))))
-    }
-
-    @Test fun theLastLineLeavesOutZero() {
-        assertEquals("2 more today", leftLine(2, 0))
-        assertEquals("4 from earlier days", leftLine(0, 4))
+    @Test fun aMeetingSaysHowLongItIsOnOrUntilItStarts() {
+        assertEquals("Now, until 16:30", soonLine(meeting("live", "a", at("15:30"), at("16:30")), now))
+        assertEquals("In 15 min, until 17:00", soonLine(meeting("next", "b", at("16:20"), at("17:00")), now))
     }
 
     @Test fun aRowSaysOneThing() {
@@ -167,9 +92,8 @@ class HomeListsTest {
         assertEquals("Ada · reply is drafted", needLine(needOf(HomeFixture.rollout), none))
         assertEquals("Barbara", needLine(needOf(HomeFixture.room), none))
         assertEquals("To confirm", needLine(needOf(HomeFixture.badges), none))
-        assertEquals("2 of 4 steps done", dayLine(DayRow(HomeFixture.plan, 0), now, true, none))
-        assertEquals("Personal", dayLine(DayRow(HomeFixture.milk, 0), now, true, none))
-        assertNull(dayLine(DayRow(HomeFixture.milk, 0), now, false, none))
+        assertEquals("2 of 4 steps done", stepsLine(HomeFixture.plan))
+        assertNull(stepsLine(HomeFixture.room))
     }
 
     @Test fun oneLineNamesWhatIsBroken() {

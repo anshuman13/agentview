@@ -2,7 +2,7 @@ package no.pradhan.agentview.nativeapp.app
 
 // How a chat came on screen.
 enum class ChatWay {
-    // From a page of the app: Sessions, Home, Go through.
+    // From a page of the app: Sessions, the thread, Go through.
     Page,
 
     // From outside the app: a notification, a widget or a shortcut.

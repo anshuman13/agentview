@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.codex
 
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
+import no.pradhan.agentview.nativeapp.codex.tasks.tagList
 import no.pradhan.agentview.nativeapp.net.Writes
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import java.time.Instant
@@ -46,6 +47,9 @@ fun replyPlace(r: Row) = when {
     r.source == "slack" && (r.status == "open" || r.status == "suggested") -> ReplyPlace.Here
     else -> ReplyPlace.Thread
 }
+
+// Only you can decide, so the hub drafted a holding note instead of an answer.
+fun decides(r: Row) = "needs-you" in tagList(r.tags)
 
 @Serializable class SentReply(val status: String = "", val url: String? = null)
 

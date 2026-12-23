@@ -5,9 +5,7 @@ import no.pradhan.agentview.nativeapp.app.claimRoute
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.attends
-import no.pradhan.agentview.nativeapp.codex.dayEnd
 import no.pradhan.agentview.nativeapp.codex.dayLabel
-import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.codex.hitSnippet
 import no.pradhan.agentview.nativeapp.codex.hitState
 import no.pradhan.agentview.nativeapp.codex.jobName
@@ -15,7 +13,6 @@ import no.pradhan.agentview.nativeapp.codex.jobs.jobsOf
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.meetingWhen
-import no.pradhan.agentview.nativeapp.codex.meetings.isBlock
 import no.pradhan.agentview.nativeapp.codex.overdue
 import no.pradhan.agentview.nativeapp.codex.pageTitle
 import no.pradhan.agentview.nativeapp.codex.parseQuery
@@ -28,7 +25,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.Split
 import no.pradhan.agentview.nativeapp.codex.tasks.dueToday
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.tasks.ranked
-import no.pradhan.agentview.nativeapp.codex.uniqueEvents
 import no.pradhan.agentview.nativeapp.codex.wiki.searchWiki
 
 // The pieces of the Mordin Overview.
@@ -54,28 +50,6 @@ fun failedCalendars(scans: List<SyncScan>) = scans.filter { it.scan.startsWith("
 
 // The Claude account whose claude.ai connectors hold the calendar.
 fun calendarAccount(scan: SyncScan) = if (scan.scan == "calendar:personal") "main" else "alt"
-
-// Meetings with a start time, in the profile, not focus blocks, in the pieces the Overview shows.
-class Meetings(val next: Row?, val today: List<Row>, val nextLater: Row?)
-
-fun meetingsOf(meetings: List<Row>, profile: String?, now: Long): Meetings {
-    // An event on both the work and personal calendars, or copied with another id, shows once.
-    val all = uniqueEvents(
-        meetings.filter {
-            !it.deleted && it.startsAt != null && matchesProfile(profile, it) && !isBlock(it)
-        }
-    )
-    val endOfDay = dayEnd(now)
-    val ahead = all.filter { (it.endsAt ?: it.startsAt!!) > now }.sortedBy { it.startsAt }
-    val todayAhead = ahead.filter { it.startsAt!! < endOfDay }
-    val next = todayAhead.firstOrNull()
-    val start = dayStart(now)
-    return Meetings(
-        next,
-        all.filter { it.startsAt!! >= start && it.startsAt!! < endOfDay }.sortedBy { it.startsAt },
-        todayAhead.firstOrNull { it != next && it.startsAt!! > now } ?: ahead.firstOrNull { it.startsAt!! >= endOfDay },
-    )
-}
 
 fun actionsOf(items: List<Row>, m: Row) = items.filter {
     !it.deleted && it.meetingId == m.id && it.profile == m.profile

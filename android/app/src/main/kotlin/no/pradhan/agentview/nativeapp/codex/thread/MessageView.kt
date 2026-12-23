@@ -33,7 +33,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.shownTitle
@@ -63,7 +62,8 @@ class ThreadDoes(
     val busy: Boolean,
     val open: (Opens) -> Unit,
     val onTaskDone: (HubRow) -> Unit,
-    val onChat: (HubRow) -> Unit
+    val onChat: (HubRow) -> Unit,
+    val onBrief: (Message) -> Unit
 )
 
 // all: work and personal are shown together, so an answer says which it was asked as.
@@ -72,22 +72,27 @@ internal fun MessageView(m: Message, st: CodexState, now: Long, all: Boolean, do
     Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad),
     verticalArrangement = Arrangement.spacedBy(Tokens.sp6)
 ) {
-    if (m.opensDay) {
-        Text(
-            dayLine(m.at, now),
-            Modifier.fillMaxWidth().padding(top = Tokens.sp6),
-            style = Type.caption,
-            color = av.fgMuted,
-            textAlign = TextAlign.Center
-        )
-    }
-    if (m.task != null) {
-        AddedTask(m, m.task, now, does)
-    } else {
-        Asked(m.row.text.orEmpty())
-        ReplyView(m.row, st, now, all, does)
+    if (m.opensDay) WhenLine(dayLine(m.at, now))
+    when {
+        m.briefs.isNotEmpty() -> Greeting(m, does.onBrief)
+        m.task != null -> AddedTask(m, m.task, now, does)
+        else -> {
+            Asked(m.row.text.orEmpty())
+            ReplyView(m.row, st, now, all, does)
+        }
     }
 }
+
+// How a day with a morning brief opens.
+@Composable
+private fun ColumnScope.Greeting(m: Message, onBrief: (Message) -> Unit) {
+    SayText(remember(m.briefs) { greeting(m.briefs) })
+    val line = remember(m.briefs) { briefLine(m.briefs) }
+    RowBox { ItemRow("Morning brief", { onBrief(m) }, RowLead.Icon("book"), line = line, trailing = { Leads() }) }
+}
+
+@Composable
+private fun Leads() = AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
 
 @Composable
 private fun Asked(text: String) =
@@ -185,9 +190,7 @@ private fun Sources(rows: List<SourceRow>, onOpen: (Opens) -> Unit) {
     if (rows.isEmpty()) return
     RowBox {
         rows.forEach { s ->
-            ItemRow(s.title, { onOpen(s.opens) }, RowLead.Icon(s.icon), line = s.line, trailing = {
-                AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
-            })
+            ItemRow(s.title, { onOpen(s.opens) }, RowLead.Icon(s.icon), line = s.line, trailing = { Leads() })
         }
     }
 }

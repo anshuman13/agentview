@@ -196,7 +196,6 @@
     <ID>CyclomaticComplexMethod:MarketLogic.kt$fun realisedGain(txns: List&lt;Txn&gt;): Realised</ID>
     <ID>CyclomaticComplexMethod:MarketLogic.kt$fun stockAsk( symbol: String, name: String, k: KeyNumbers, txns: List&lt;Txn&gt;, earnings: Earnings?, options: OptionSnap? = null, currency: String = "", hidden: Boolean = false ): String</ID>
     <ID>CyclomaticComplexMethod:MeetingsLogic.kt$fun waitingByPerson(items: List&lt;Row&gt;, briefs: List&lt;Row&gt;, profile: String?, now: Long): List&lt;Waiting&gt;</ID>
-    <ID>CyclomaticComplexMethod:MorningLogic.kt$fun liveMorning(rows: List&lt;MorningRow&gt;, items: List&lt;LiveItem&gt;, meetings: List&lt;LiveMeeting&gt;, now: Long): LiveBrief</ID>
     <ID>CyclomaticComplexMethod:NoticeActions.kt$suspend fun runNoticeAction( remote: NoticeRemote, readOnly: Boolean, op: String, chat: String, text: String = "", requestId: String = "", newId: () -&gt; String = { UUID.randomUUID().toString() } ): ActionResult</ID>
     <ID>CyclomaticComplexMethod:OpsLogic.kt$fun mcpState(r: McpRow): Pair&lt;String, BadgeTone&gt;</ID>
     <ID>CyclomaticComplexMethod:Pending.kt$@Composable private fun QuestionAsk(q: Pending.Question, hub: Hub)</ID>
@@ -523,7 +522,6 @@
     <ID>ModifierMissing:MarketUi.kt$VixTerm</ID>
     <ID>ModifierMissing:McpUi.kt$McpScreen</ID>
     <ID>ModifierMissing:MoreUi.kt$PinList</ID>
-    <ID>ModifierMissing:OverviewPage.kt$OverviewPage</ID>
     <ID>ModifierMissing:PagesUi.kt$CodeLine</ID>
     <ID>ModifierMissing:PagesUi.kt$Hint</ID>
     <ID>ModifierMissing:PagesUi.kt$PageBody</ID>
@@ -638,7 +636,6 @@
     <ID>ReturnCount:MarketLogic.kt$fun sectorShares(data: FinanceData, market: MarketData): List&lt;Share&gt;</ID>
     <ID>ReturnCount:MeetingsLogic.kt$fun meetingState(m: Row, now: Long): MState</ID>
     <ID>ReturnCount:MeetingsLogic.kt$fun searchMeetings( meetings: List&lt;Row&gt;, query: String, said: Set&lt;String&gt; = emptySet(), now: Long = System.currentTimeMillis() ): List&lt;Row&gt;</ID>
-    <ID>ReturnCount:MorningLogic.kt$fun gone(r: MorningRow): Boolean</ID>
     <ID>ReturnCount:NoticeActions.kt$suspend fun runNoticeAction( remote: NoticeRemote, readOnly: Boolean, op: String, chat: String, text: String = "", requestId: String = "", newId: () -&gt; String = { UUID.randomUUID().toString() } ): ActionResult</ID>
     <ID>ReturnCount:Offline.kt$TranscriptDisk$fun save(id: String, title: String, entry: RecentChats.Entry): Boolean</ID>
     <ID>ReturnCount:OpsLogic.kt$fun envBadge(env: DeployEnv): Pair&lt;String, BadgeTone&gt;?</ID>

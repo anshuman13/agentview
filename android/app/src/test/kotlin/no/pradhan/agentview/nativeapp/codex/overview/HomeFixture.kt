@@ -2,7 +2,6 @@ package no.pradhan.agentview.nativeapp.codex.overview
 
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.toJson
@@ -10,7 +9,7 @@ import no.pradhan.agentview.nativeapp.net.LiveChat
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-// Tuesday 22 December 2026 with invented people and work, for the tests of Home and Go through.
+// Tuesday 22 December 2026 with invented people and work, for the tests of the thread and Go through.
 internal object HomeFixture {
     val zone: ZoneId = ZoneId.of("Europe/Oslo")
     const val LINK = "https://slack.example.com/archives/rollout"
@@ -68,23 +67,12 @@ internal object HomeFixture {
             put("detail", "bun run test")
         }
     )
-    val oneToOne = meeting(
-        "grace",
-        "1:1 with Grace",
-        at("16:00"),
-        at("16:35"),
-        "calendar_url" to "https://meet.example.com/grace"
-    )
-    val interview = meeting("interview", "Customer interview: Nordic Bikes", at("23:20"), at("23:50"))
     val plan = item(
         "plan",
         "Write the rollout plan",
         "at" to at("16:30"),
         "text" to "- [x] Shops\n- [x] Dates\n- [ ] Training\n- [ ] Costs"
     )
-    val milk = item("milk", "Buy milk and coffee", "at" to at("18:00")).copy(profile = PERSONAL)
-    val travel = item("travel", "Approve the travel expenses", "at" to at("09:00"))
-    val late = item("late", "Book a dentist appointment", "at" to at("09:00", 19)).copy(profile = PERSONAL)
 
     const val HOUR = 3_600_000L
 }

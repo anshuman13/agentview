@@ -86,7 +86,7 @@ private fun store(
     EmptyCoroutineContext
 )
 
-private class FakeRemote : AssistantRemote {
+internal class FakeRemote : AssistantRemote {
     val calls = mutableListOf<String>()
     var reply = """{"status":"sent","url":null}"""
     var fail: String? = null

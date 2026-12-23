@@ -26,9 +26,6 @@ class ShellState {
     // The tab to show its own page, not what is open over it; taken by its screen.
     val tabTop = MutableStateFlow<Tab?>(null)
 
-    // The key of the group the Tasks tab scrolls to, taken by the page.
-    val tasksAt = MutableStateFlow<String?>(null)
-
     // What the Meetings filter shows; the app starts on Coming up.
     val meetingView = MutableStateFlow(MeetingShow.Coming)
 
@@ -38,7 +35,7 @@ class ShellState {
     // The Mac has been out of reach long enough to say so.
     val offline = MutableStateFlow(false)
 
-    // The Status sheet, opened from Home's fault line and Tools.
+    // The Status sheet, opened from the thread's fault line and Tools.
     val status = MutableStateFlow(false)
     val snackFloor = SnackFloor()
     val codexRoute = MutableStateFlow<String?>(null)

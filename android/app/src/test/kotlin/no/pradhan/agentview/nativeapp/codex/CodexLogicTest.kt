@@ -4,7 +4,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.codex.meetings.countdown
 import no.pradhan.agentview.nativeapp.codex.overview.TranscriptHit
-import no.pradhan.agentview.nativeapp.codex.overview.meetingsOf
+import no.pradhan.agentview.nativeapp.codex.overview.comingMeetings
 import no.pradhan.agentview.nativeapp.codex.overview.searchAll
 import no.pradhan.agentview.nativeapp.codex.overview.snippet
 import no.pradhan.agentview.nativeapp.codex.overview.transcriptHits
@@ -234,15 +234,12 @@ class CodexLogicTest {
             meeting("tomorrow", ms(2026, 11, 8, 9), ms(2026, 11, 8, 10)),
             meeting("p", ms(2026, 11, 7, 16), ms(2026, 11, 7, 17), PERSONAL),
         )
-        val m = meetingsOf(ms1, WORK, NOW)
-        assertEquals("live", m.next!!.id)
-        assertEquals(listOf("over", "live", "later"), m.today.map { it.id })
-        assertEquals("later", m.nextLater!!.id)
-        assertEquals("Ends in 30 min", countdown(m.next!!, NOW))
-        assertEquals("Starts in 3h 30m", countdown(m.nextLater!!, NOW))
-        assertEquals("later", meetingsOf(ms1.filter { it.id != "live" }, WORK, NOW).next!!.id)
+        val m = comingMeetings(ms1.shuffled(), WORK, NOW)
+        assertEquals(listOf("live", "later", "tomorrow"), m.map { it.id })
+        assertEquals("Ends in 30 min", countdown(m[0], NOW))
+        assertEquals("Starts in 3h 30m", countdown(m[1], NOW))
         val both = ms1 + meeting("later", ms(2026, 11, 7, 14), ms(2026, 11, 7, 15), PERSONAL)
-        assertEquals(listOf("over", "live", "later", "p"), meetingsOf(both, null, NOW).today.map { it.id })
+        assertEquals(listOf("live", "later", "p", "tomorrow"), comingMeetings(both, null, NOW).map { it.id })
     }
 
     private fun meeting(start: Long, end: Long) = Row(

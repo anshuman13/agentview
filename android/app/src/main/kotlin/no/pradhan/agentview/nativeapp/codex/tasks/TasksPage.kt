@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex.tasks
 
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -49,13 +48,11 @@ internal class TaskSearch(
 internal class TaskPicks(val keys: Set<String>?, val set: (Set<String>?) -> Unit)
 
 // Where the Tasks page leads. goThrough opens the screen that goes through what people asked; without it the whole
-// group opens in the list. focus is the key of the group to scroll to.
+// group opens in the list.
 internal class TaskLinks(
     val open: (Row) -> Unit,
     val searchAll: (String) -> Unit,
     val goThrough: (() -> Unit)? = null,
-    val focus: String? = null,
-    val focused: () -> Unit = {},
     val retry: () -> Unit = {}
 )
 
@@ -76,7 +73,6 @@ internal fun TasksPage(
     val chosen = chosenRows(groups.values.flatten().filter { it.status == "open" }, picks.keys)
     KeepPicks(chosen, picks)
     val list = rememberLazyListState()
-    FocusGroup(links, list)
     ShowSearch(search.on, list)
     var opened by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val shown = TaskList(now, actions, links, picks.takeUnless { search.on }, profile == null, opened) { opened += it }
@@ -118,13 +114,6 @@ private fun NotLoaded(onRetry: () -> Unit) = EmptyState(
 // The list keeps its first row in place, so the search field that joins above it would stay out of sight.
 @Composable
 private fun ShowSearch(on: Boolean, list: LazyListState) = LaunchedEffect(on) { if (on) list.scrollToItem(0) }
-
-@Composable
-private fun FocusGroup(links: TaskLinks, list: LazyListState) = LaunchedEffect(links.focus) {
-    val focus = links.focus ?: return@LaunchedEffect
-    TaskGroup.entries.firstOrNull { it.key == focus }?.let { scrollToKey(list, "group-${it.title}") }
-    links.focused()
-}
 
 // What each section of the list needs: the time, what a row does, and which groups are open.
 internal class TaskList(
@@ -179,17 +168,3 @@ private fun BoxScope.PickBar(
         }
     }
 )
-
-private const val SCROLL_PAGES = 30
-
-private suspend fun scrollToKey(list: LazyListState, key: String) {
-    repeat(SCROLL_PAGES) {
-        val hit = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
-        if (hit != null) {
-            list.scrollToItem(hit.index)
-            return
-        }
-        if (!list.canScrollForward) return
-        list.scrollBy(list.layoutInfo.viewportSize.height.toFloat())
-    }
-}

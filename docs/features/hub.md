@@ -10,7 +10,7 @@ On the desktop the pages are rows of the Mordin view in the sidebar (`desktop/ap
 page. On the phone Library, Routines and Board open from the [menu](layout.md#phone). Show (All, Work, Personal) is behind the Search page's filter icon and in Status under Settings,
 and holds for every page.
 
-The phone's Status sheet (`codex/overview/StatusSheet.kt`) opens from Tools and from Home's last line, over the page it was
+The phone's Status sheet (`codex/overview/StatusSheet.kt`) opens from Tools and from the thread's line about what is broken, over the page it was
 opened on, and Back from a routine opened there returns to that page. It starts
 with the Setup rows, then has Activity, Routines and Settings with Sync now, a paused scan's reason and each scan, where
 the failed scans come first and a calendar has Reconnect. While Mordin cannot be reached a banner says how old the data
@@ -60,9 +60,8 @@ its newer value for a field that was not typed in, and shows the line under a fi
 - On the desktop the left column of Today has the time, or the check of a task without one. A task due at 00:00 has only
   its day. A late task has its day at the right. "No time left for it" stands under a task still to come today when the
   free working hours before it are too short
-- An event on both calendars shows once, and a running meeting is marked Live. On the phone a meeting with a link has
-  Join in the 10 minutes before its start, and the header shows "N of M done" once a task is done
-- **Morning brief**: the first row of Today while today's brief is unread, with a live headline ("Now: 2 meetings left,
+- An event on both calendars shows once, and a running meeting is marked Live
+- **Morning brief** (desktop, for the phone see [Thread](#thread)): the first row of Today while today's brief is unread, with a live headline ("Now: 2 meetings left,
   3 tasks open"). It leaves out meetings that ended and tasks closed since; nothing is written back
   (`shared/fixtures/morning-live.json`). Read briefs are kept per device
 - **Plan your day** (desktop) proposes slots for today's estimated tasks in the free work gaps, with Accept and Accept all
@@ -87,25 +86,17 @@ its newer value for a field that was not typed in, and shows the line under a fi
   code to type and asks the server when the app comes back. The code is in no saved state, log or error
 - **Desktop**: a task row opens the task on Tasks, a meeting row the meeting, and the circle marks a task done. It has no
   row menus or Undo
-- **Phone**: the rows of Home stand under the [thread](#thread): what needs you, then the day
-  (`codex/overview/HomeLists.kt`). A part without rows does not show, and with nothing at all Home shows one line
-  - **The meeting** that is on or starts within 30 minutes is a card with Join
-  - **Needs you**: chats that wait for an answer, open Slack and mail asks without a date, and tasks to confirm, in that
-    order with the asks that have a drafted reply first, and the newest first in each. Three rows show, then "Go through
-    all N". Failed and finished chats are only in Sessions. The circle or a swipe right is Done, a swipe left Later; on a
-    task to confirm the swipes are Add and Not mine. A long press has the rest
-  - **Today**: an unread morning brief, then meetings that are not over and tasks by time, then what has no clock time,
-    then tasks whose time has passed. Three rows show. The last line, "2 more today, 4 from earlier days", opens Tasks
-  - A task or ask with an `assignee` is not on Home; Tasks has it under Waiting on others
-  - **A fault** is one muted last line, "Work calendar is not syncing", that opens Status. A part that was never set up
-    is only in Status
-- **Go through** (phone, `codex/overview/GoThrough.kt`) shows what needs you one at a time over the whole screen, in Home's
-  order as it was when it opened. An ask has its message, the drafted reply with Edit and Send, or Write a reply (in the
+- **Phone**: the [thread](#thread) is in place of Home. What needs you, there and in Go through (`codex/overview/HomeLists.kt`), is
+  the chats that wait for an answer, open Slack and mail asks without a date, and tasks to confirm, in that order with the asks
+  that have a drafted reply first, and the newest first in each. Failed and finished chats are only in Sessions, and a task
+  or ask with an `assignee` is on Tasks under Waiting on others
+- **Go through** (phone, `codex/overview/GoThrough.kt`) shows what needs you one at a time over the whole screen, in the
+  thread's order as it was when it opened. An ask has its message, the drafted reply with Edit and Send, or Write a reply (in the
   app for Slack, in the thread for mail), and Done, Later and Not mine; a chat has its own answers and Open chat; a task to
   confirm Add and Not mine. After an action the next slides in, and Undo slides back. A swipe goes on without deciding.
   Only a tap on Send posts a reply; text typed and not sent is kept as the draft. From Tasks it goes through
   every row of From people, also one that was put off before it was confirmed. The Memory page opens it with only the
-  memories that wait for approval; Home does not count those
+  memories that wait for approval; the thread does not count those
 
 ### Thread
 
@@ -113,6 +104,24 @@ The phone's Mordin tab is one thread (`codex/thread/`), the oldest message at th
 messages come 50 at a time as you scroll up. Each day starts with its date and time. The hub's side is in
 [assistant.md](../assistant.md#thread).
 
+- **A day with a morning brief** opens with Mordin's greeting: how many meetings and tasks the day had when the brief was
+  made, and the first meeting. The Morning brief row under it opens the sheet
+- **One card at a time** (`CardLogic.kt`, `CardText.kt`): after the last message Mordin says one sentence and shows one card. The
+  meeting that is on or starts within 30 minutes comes first, then what needs you. No model runs for it. Over it is the time it
+  first came up, kept on the phone
+  - A meeting has Join, after which the next card comes. A drafted reply has Later, Edit and Send, and a holding note Later, Send
+    note and Edit. An ask without a draft has Write a reply, a chat Deny and Allow for a plain permission, else Open chat, and
+    a task to confirm Not mine, Later and Add. A tap on the card opens what it is about
+  - Later moves an ask to the next morning, and hides a task to confirm until then. A reply you are writing keeps its card in place
+  - "3 more need you" under the card opens Go through. What is broken is one line, "Work calendar is not syncing", that opens
+    Status; a part that was never set up is only in Status
+  - Without a card it says "Nothing needs you now." and when the next meeting is. While a question waits for its answer the
+    card is away
+- **The morning brief** is a sheet over the thread (`BriefLogic.kt`, `BriefSheet.kt`), for work and personal together when both show.
+  Needs you has `asks`, `said` and `maybe`; Today `meetings`, `plan` and tasks with a time; Can wait the other `tasks`,
+  `left` and `waiting`; Closed by Mordin `closed`. The `note` is a line under the title. A part without rows does not show, and
+  meetings that ended and tasks closed since are left out (`shared/fixtures/morning-live.json`). A row opens its task or meeting,
+  and Back from a meeting returns to the sheet
 - **A question** gets its answer in the thread. Until then a spinner says what Mordin is doing, and Send is Stop, except
   while a task is typed. The phone syncs every 2 seconds while a question is open, else every 30
 - **An answer** has up to three rows for what it rests on: a task, meeting or Library page opens in the app, a link in the

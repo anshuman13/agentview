@@ -21,6 +21,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
@@ -39,9 +40,11 @@ import no.pradhan.agentview.nativeapp.codex.NOT_MINE
 import no.pradhan.agentview.nativeapp.codex.ReplyOps
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
+import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.memory.ClaimAsk
 import no.pradhan.agentview.nativeapp.codex.memory.EditClaim
 import no.pradhan.agentview.nativeapp.codex.memory.MemoryOps
+import no.pradhan.agentview.nativeapp.codex.tasks.sourceLink
 import no.pradhan.agentview.nativeapp.net.asked
 import no.pradhan.agentview.nativeapp.sessions.askText
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -126,9 +129,9 @@ private fun FullScreen(hub: Hub) {
     DisposableEffect(hub) { onDispose { hub.shell.navHidden.value = false } }
 }
 
-// What needs you, one at a time in Home's order. An action slides the next one in and can be undone, which slides back;
-// a swipe goes on without deciding. With only it goes through that list instead, such as what people asked for or
-// the memories to approve.
+// What needs you, one at a time in the thread's order. An action slides the next one in and can be undone, which slides
+// back; a swipe goes on without deciding. With only it goes through that list instead, such as what people asked for
+// or the memories to approve.
 @Composable
 fun GoThroughPage(
     hub: Hub,
@@ -216,6 +219,17 @@ private fun NeedMenu(r: Row, onOpen: () -> Unit) = MoreButton { close ->
         onOpen()
     })
     SourceChoice(r, close)
+}
+
+// The thread or mail a task came from.
+@Composable
+private fun SourceChoice(r: Row, close: () -> Unit) {
+    val uri = LocalUriHandler.current
+    val href = safeHref(r.sourceUrl) ?: return
+    MenuItem("Open in ${sourceLink(r).label}", "link-external", {
+        close()
+        uri.openUri(href)
+    })
 }
 
 @Composable
