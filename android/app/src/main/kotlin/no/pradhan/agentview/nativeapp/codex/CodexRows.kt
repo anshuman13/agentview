@@ -15,7 +15,7 @@ import java.util.UUID
 const val WORK = "work"
 const val PERSONAL = "personal"
 
-// shared/tables.ts: the synced columns of the tables the Codex screens read.
+// shared/tables.ts: the synced columns of the tables the Mordin screens read.
 val ITEM_FIELDS = listOf(
     "title",
     "text",

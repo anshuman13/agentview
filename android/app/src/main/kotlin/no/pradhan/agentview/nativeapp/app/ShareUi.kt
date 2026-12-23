@@ -22,7 +22,7 @@ fun ShareSheet(hub: Hub, item: SharedItem) {
     val done = { hub.shared.value = null }
     Sheet(done, "Share", padded = false, full = false) {
         if (!item.text.isNullOrBlank()) {
-            SectionHeader("Codex")
+            SectionHeader("Mordin")
             Group {
                 ListRow("Add as task", profileLabel(hub.codexProfile), onClick = {
                     if (hub.writes.allowed() && hub.shareToTask(item, hub.codexProfile)) {

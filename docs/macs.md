@@ -24,12 +24,12 @@ The full check is `bun run check`, with `bun run check:rust` when `desktop/` cha
 The phone app takes the Mac's address under Settings > Mac and works over NetBird. It listens on one event stream
 from the Mac and resumes it from the last event it saw after a drop.
 
-Files and text shared to the phone app open a Share sheet: images and PDFs can go to Travel as receipts (Add as receipt, filed under the trip of their date, no chat needed), text can become a Codex task, and both can go to an open chat, where they are attached in the composer, once; reopening the app from recents does
+Files and text shared to the phone app open a Share sheet: images and PDFs can go to Travel as receipts (Add as receipt, filed under the trip of their date, no chat needed), text can become a Mordin task, and both can go to an open chat, where they are attached in the composer, once; reopening the app from recents does
 not attach them again.
 
 AgentView only accepts connections from this Mac and the peers `netbird status` lists, and refuses requests and
 websockets from other websites, including other servers on localhost. On a shared NetBird network, list the devices
-that may connect by NetBird name in `~/.agentview/peers.json`, such as `["laptop", "phone"]`; the server and the hub
+that may connect by NetBird name in `~/.agentview/peers.json`, such as `["laptop", "phone"]`; the server and Mordin
 read it on every request, so an edit applies at once. Without the file every listed peer may connect; a file that is
 not a list of names lets in only this Mac.
 
@@ -37,7 +37,7 @@ not a list of names lets in only this Mac.
 
 `android/` holds the phone app, a native Kotlin and Jetpack Compose client, "AgentView" (package
 `no.pradhan.agentview.native`). The earlier WebView phone app was removed on 9 Nov 2026. It talks to the same
-server as the desktop app: the `/api/events` stream, `POST /api/cmd` and the `/api/assistant/*` hub proxy.
+server as the desktop app: the `/api/events` stream, `POST /api/cmd` and the `/api/assistant/*` Mordin proxy.
 
 Type and spacing come from `android/tokens.css` (the phone's own token file) and the icons from the codicons in `node_modules`:
 `./gradlew generateTokens generateIcons` writes `Tokens.kt` and `Codicons.kt`, so a change to that file reaches the app on the
@@ -165,7 +165,7 @@ the real app: `bun scripts/desktop.ts state` prints the page, chat rows, `sessio
 state (`composer` is its text, `box` the mode, model and effort shown, whether the end button is send or stop, which control has the keys and the open list of `suggestions`, `voice` the mic, `find` the find bar's query, hits and current hit, `build` a build chat's list, null when the chat has none: `open`, `instead` (it has the chat's place), `asks`, `notice`, the rows of `needs`, `active`, `next` by lane and `aside`, the counts `working` and `done`, `task` the open task with its helper's work and whether it can be stopped, `helpers`, `failed` and `refused`, `buildDesign` the design of a build, null when the chat has none: `open`, `instead`, `step` (0 design to 3 compare, 4 done), `body` (`choose`, `compare`, `empty`, or `drawing`, `unfinished` or `version` with its number), the `path` its button starts, the `screens` with their count of versions and the approved one, the `screen` and `state` on show, the `notes` and the one it `writes`, `pins`, `compares` (the reference stands beside it), `foot`, `approves` and `takesBox` (what the approve button and the box do now), `shows` with the preview's `zoom` and `page`, `failed` and `refused`, `above` the build's line (`build`), the line of a design that is closed (`design`), the running line with its rows and the waiting messages, `needs` the lists of Home and of an empty chat: rows with state, text and progress, and how many more), the command palette (open, query, shown rows, recent ids), the editor's tabs, shown files, caret line, dirty files, diagnostics count, completion list and signature (`assist`), change peek, Back and Forward counts, caret-line
 blame, change mark count, diff mode per group and last Stage/Revert note, explorer rows, the ⌘P switcher's shown files,
 the search hit count, the Source Control branch, staged and unstaged paths, the open history's commit count and compared
-files, the terminal panel's tabs and shown screen lines, Home's Today entries, done text, unread briefs and plan, Tasks' layout, the day the week was opened at, query, sections, cursor, selection count, open sheet, strip, profile `filter`, `recent` searches, whether Undo shows and the drop place during a drag (`over`), and Meetings' view (list, meeting with its state, notes and transcript, series or person), `mode`, query, chips, sections, the `blocks` of lines in the other modes and on a person's page, cursor, tracked `topics` and the chosen ones (`on`), transcript hits (`heard`, `unheard` when that search failed), text `typed` in its add fields and whether Undo shows, the Library's view (index sections and Needs a look counts, search hits, a page's groups, pending and Older counts, or Review's filters, sections and picks), query, note, whether Undo shows, the text typed in its fields and whether a claim clashes, the Board's saved view, shown columns with their cards, hidden count, cursor, sheet and note, Routines' jobs (name, schedule, note, badge) and the open job, hub Search's query, scope, groups (total, shown), cursor, recent queries and opened count, the Ask bar's text, mode, profile, recipe and note, and Finance's view, sub page, open stock or instrument, portfolio switch, counts, load errors and note, and Settings' group, saved settings, server, the Claude `accounts` without their emails, providers, Mac name, Macs and OpenRouter state, the Design page's open page, search, shown page slugs, cursor and copied name, the Slack summary's range, status, report groups, brief and chat count, and Sketches' list, query, open sketch, device, theme and rename or delete in progress, `keys "text hello" shift+Enter cmd+shift+Space` presses and releases keys (key
+files, the terminal panel's tabs and shown screen lines, Home's Today entries, done text, unread briefs and plan, Tasks' layout, the day the week was opened at, query, sections, cursor, selection count, open sheet, strip, profile `filter`, `recent` searches, whether Undo shows and the drop place during a drag (`over`), and Meetings' view (list, meeting with its state, notes and transcript, series or person), `mode`, query, chips, sections, the `blocks` of lines in the other modes and on a person's page, cursor, tracked `topics` and the chosen ones (`on`), transcript hits (`heard`, `unheard` when that search failed), text `typed` in its add fields and whether Undo shows, the Library's view (index sections and Needs a look counts, search hits, a page's groups, pending and Older counts, or Review's filters, sections and picks), query, note, whether Undo shows, the text typed in its fields and whether a claim clashes, the Board's saved view, shown columns with their cards, hidden count, cursor, sheet and note, Routines' jobs (name, schedule, note, badge) and the open job, the Search page's query, scope, groups (total, shown), cursor, recent queries and opened count, the Ask bar's text, mode, profile, recipe and note, and Finance's view, sub page, open stock or instrument, portfolio switch, counts, load errors and note, and Settings' group, saved settings, server, the Claude `accounts` without their emails, providers, Mac name, Macs and OpenRouter state, the Design page's open page, search, shown page slugs, cursor and copied name, the Slack summary's range, status, report groups, brief and chat count, and Sketches' list, query, open sketch, device, theme and rename or delete in progress, `keys "text hello" shift+Enter cmd+shift+Space` presses and releases keys (key
 names capitalised, PageUp, PageDown, Home, End, Delete and F1 to F12 included; `keys "hold Escape"` holds one down, as five repeats before it is let go, so a letter held in a field is typed six times), `click 120 340 [right] [double]` clicks at a point in
 window points (a 2x shot's pixels halved), `frames` gives every
 window draw since its last call (count, seconds covered, seconds since the last input, the draws the store, a clock, a page or
@@ -180,7 +180,7 @@ takes the focus). A shot taken while the window is inactive can show a stale
 frame; launching the binary again raises the window and the next shot is current.
 
 `open usage` or `open <chat id>` goes to a page or chat, `theme light` or `theme dark` changes the theme without saving it,
-and `settle` asks the hub for its rows, answers once the server is linked, no request is on its way and no text moves, after 5 s at most, and says
+and `settle` asks Mordin for its rows, answers once the server is linked, no request is on its way and no text moves, after 5 s at most, and says
 what it waited for: use it in place of a sleep. In a test copy `click` and `hover` also take a label: `click "Next"`,
 `click "Fix the login bug" right`. It is looked up in what the window shows: a whole text or tooltip first, then the
 start of one, then words in one, then an icon's file name (`ellipsis`), which finds the ··· buttons. The answer says what
@@ -199,8 +199,8 @@ bun scripts/shots.ts --all                          # every page
 It starts a hidden test copy on the stub, settles before each picture, writes `sheet.png` and the single pictures, prints
 their paths and stops the copy: 2 s for a screen, 11 s for every page in both themes. Look at the sheet once per change
 and open a single picture only for a detail. `--before` takes a commit, built once and kept in
-`~/Library/Caches/agentview-shots`, or a binary; it has to know these words, so 22 Dec 2026 or later. `--large` fills the
-hub and tool pages. Phone pictures come from the emulator (Android checks, above).
+`~/Library/Caches/agentview-shots`, or a binary; it has to know these words, so 22 Dec 2026 or later. `--large` fills 
+Mordin and tool pages. Phone pictures come from the emulator (Android checks, above).
 
 An app started with `AGENTVIEW_BRIDGE_PORT` never touches your clipboard, browser, Finder or file panels: a layer under
 gpui (`desktop/app/src/shell/system.rs`) keeps the clipboard in memory, records every opened link and answers the file
@@ -208,17 +208,17 @@ panel. `state.system` has `clipboard` (its text or image), `opened` and `panels`
 `clipboard image /abs/a.png` fills that clipboard for a paste, and `pick /abs/a.txt /abs/b.png` answers the next file
 panel; without a pick the panel is cancelled. A normal start uses the Mac's own, and both routes answer 409 there.
 
-`scripts/desktop-test.sh` starts such a test copy: it builds the release binary, starts a sandbox server and hub with
-seeded chats and hub rows, among them a meeting to join, Slack chats and a claim that may have changed (`scripts/audit/sandbox.sh`), or, with `--stub`, the stub with canned hub rows, Finance, Usage, Deploy and GitHub
+`scripts/desktop-test.sh` starts such a test copy: it builds the release binary, starts a sandbox server and Mordin with
+seeded chats and Mordin rows, among them a meeting to join, Slack chats and a claim that may have changed (`scripts/audit/sandbox.sh`), or, with `--stub`, the stub with canned Mordin rows, Finance, Usage, Deploy and GitHub
 data (`scripts/stub/stub.ts`), and prints the folder, server, pid and bridge port. `--stub --idle` leaves no chat running,
 for measuring; any other copy starts with `AGENTVIEW_AWAKE=1`, which counts its window as shown and active so that its
 timers (`shell/wake.rs`) also run behind the lock screen,
 `--hidden` never shows the window, takes the focus or adds a Dock icon, while the bridge draws each frame it is asked for,
 `--at <url>` uses a sandbox or stub that is already up, `--size 800x600` and `--theme dark` set the window,
-`--large` adds the generated hub rows of a year of use (`scripts/audit/seed-large.ts`: 1,500 tasks, 1,000 meetings, 300 cards,
+`--large` adds the generated Mordin rows of a year of use (`scripts/audit/seed-large.ts`: 1,500 tasks, 1,000 meetings, 300 cards,
 300 Library pages with 3,000 claims, 60 routines, very long titles and empty fields) and makes the sandbox's demo folder a
 repository with 3,000 changed files, a folder of 5,000 files and a file of 50,000 lines (`scripts/audit/seed-repo.ts`); with `--stub`
-it fills the hub (`scripts/stub/hubLarge.ts`: 300 meetings, 150 open tasks, 80 Library pages, 100 memories, 40 routines), the
+it fills Mordin (`scripts/stub/hubLarge.ts`: 300 meetings, 150 open tasks, 80 Library pages, 100 memories, 40 routines), the
 sessions list (29 chats in 4 projects, one, `c5`, with 2,000 messages; `POST /stub/chat` with `three` leaves one finished, one asking and one running) and the tool pages (`scripts/stub/large.ts`: 3,000 transactions, 150 positions, 300 watched symbols, 80 trips, 200 pull
 requests, 300 sketches, 60 MCP servers), and
 `scripts/desktop-test.sh stop <dir>` ends everything it started and deletes the folder with its logs; a start that fails keeps it. It refuses ports 7777 and 7790 and any address off this
@@ -228,13 +228,13 @@ computer stay off the live server too. `GET /stub/writes` on the stub lists the 
 unlocked screen, since macOS draws no windows behind the lock. `--binary <path>` starts an older build to compare with.
 `bun scripts/desktop-steps.ts <dir> tasks tasks+week meetings+decisions` measures the CPU time of opening a page until its first
 frame, the 300 ms after it (loading), a scroll step, a letter in its search field and, with `--hub=<sandbox hub>`, one changed
-row from the hub; it works behind the lock too. Openings are the mean of 5, or of `--times=<n>`. It stops with an error when a
+row from Mordin; it works behind the lock too. Openings are the mean of 5, or of `--times=<n>`. It stops with an error when a
 view or a search field was not reached, and an unknown view prints the list of them. Compare release builds only: a debug build
 is several times slower. The tool pages need the stub (`finance+transactions travel+trip usage+tokens mcp+tools sketches+all
 pulls+pull`), the repository pages the sandbox (`changes+diff explorer+many editor+big`).
-The stub's hub rows (`scripts/stub/hubRows.ts`) are a working week dated from the moment it starts: meetings behind, now and ahead,
+The stub's Mordin rows (`scripts/stub/hubRows.ts`) are a working week dated from the moment it starts: meetings behind, now and ahead,
 three decisions that change an earlier one of their series, tasks, a Library, memories, routines with a failed run, board cards and Slack
-chats. The stub keeps what a click writes, through the hub's own merge, until it stops. `POST /stub/hub` with `empty` deletes every
+chats. The stub keeps what a click writes, through Mordin's own merge, until it stops. `POST /stub/hub` with `empty` deletes every
 row and with `filled` brings them back. An open window follows at its next `settle`. Finance keeps its
 writes too (`scripts/stub/finance.ts`), and `POST /stub/finance` with `empty` leaves it without any data of yours, and with `stale`
 with two holdings, no trades and no sync that worked since yesterday 22:41; the page has to be opened again to show it. A search there for `slow` takes 8 seconds. Deploy shows production up to date, staging 4 commits
@@ -281,7 +281,7 @@ line to the file last read or saved, or to `?path=`, as another program would, s
 `POST /stub/fail?path=/api/fs/*&status=500&method=POST` refuses the matching requests with the body as the error text (a path
 that ends in `*` is a prefix; status and method can be left out), and `DELETE /stub/fail[?path=]` ends that. For a server that is gone, stop the
 stub and start it again on its port. The state shows what a refusal left: the editor's `problem`, Travel's `unsavedNotes`, Deploy's
-`refused` and `lost`, Settings' `unread` and `typed`, and hub Search's `unsaid`. `bun scripts/desktop-energy.ts <dir> <server> [state]...` puts a `--stub --idle`
+`refused` and `lost`, Settings' `unread` and `typed`, and the Search page's `unsaid`. `bun scripts/desktop-energy.ts <dir> <server> [state]...` puts a `--stub --idle`
 copy in each energy state and samples frames, CPU, power and idle wakeups for 60 s; `as-is` samples it as it stands. It also
 needs an unlocked screen for the frames.
 
@@ -297,8 +297,8 @@ most 64 characters, no control characters; empty goes back to the hostname). `/a
 `hostname`, read on each request, so the other Macs' lists show it
 within their 5 s probe cache.
 
-Every Mac follows `origin/main`. The Mac that runs the hub checks it every 5 minutes, takes the update, sends
-`POST /api/update` to every other Mac on NetBird, and restarts the hub when `assistant/`, `shared/` or the dependencies
+Every Mac follows `origin/main`. The Mac that runs Mordin checks it every 5 minutes, takes the update, sends
+`POST /api/update` to every other Mac on NetBird, and restarts Mordin when `assistant/`, `shared/` or the dependencies
 changed. Each Mac also checks once, 2 minutes after its server starts. The update fast-forwards a clean `main`. When `/Applications/AgentView.app` exists and is older than its code (desktop or shared
 changed since the commit in `~/.agentview/app-built.sha`, or no build yet), it shows one macOS notification "Desktop app
 update ready" per installed app build, not per commit (kept in `~/.agentview/app-notified.sha`), then restarts the server when

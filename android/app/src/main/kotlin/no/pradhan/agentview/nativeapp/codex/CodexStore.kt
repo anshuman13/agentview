@@ -77,7 +77,7 @@ fun syncedAt(last: Long, now: Long): String {
 fun syncLine(st: CodexState, now: Long): String {
     val waiting = if (st.pending > 0) " · ${plural(st.pending, "change")} waiting" else ""
     val base = when {
-        st.reconnecting -> "Reconnecting to the hub…"
+        st.reconnecting -> "Reconnecting to Mordin…"
         !st.error.isNullOrEmpty() -> "Sync failed: ${st.error}"
         st.lastSync > 0 -> "Synced ${agoShort(st.lastSync, now, " ago")}"
         else -> "Not synced yet"
@@ -98,6 +98,8 @@ private const val RETRY_SECOND_MS = 5_000L
 private const val RETRY_THIRD_MS = 15_000L
 private val RETRY_AFTER_MS = listOf(RETRY_FIRST_MS, RETRY_SECOND_MS, RETRY_THIRD_MS)
 
+private const val UNEXPECTED = "Unexpected answer from Mordin"
+
 // Gateway statuses (502, 503, 504) mean the hub could not be reached.
 private const val BAD_GATEWAY = 502
 private const val UNAVAILABLE = 503
@@ -113,7 +115,7 @@ fun hubRetry(failures: Int, error: Throwable): Long? {
 
 private fun syncErrorText(error: Throwable) =
     if (error is IOException || (error as? ApiError)?.code in HUB_DOWN) {
-        "Can't reach the hub"
+        "Can't reach Mordin"
     } else {
         error.message ?: "Sync failed"
     }
@@ -294,8 +296,8 @@ class CodexStore(
 
     private suspend fun parse(body: String): Page = withContext(parsing) {
         val reply = protocolJson.parseToJsonElement(body).jsonObject
-        val version = reply["version"]?.jsonPrimitive?.content?.toLongOrNull() ?: error("Unexpected hub response")
-        val changes = reply["changes"]?.jsonArray?.map { parseRow(it.jsonObject) } ?: error("Unexpected hub response")
+        val version = reply["version"]?.jsonPrimitive?.content?.toLongOrNull() ?: error(UNEXPECTED)
+        val changes = reply["changes"]?.jsonArray?.map { parseRow(it.jsonObject) } ?: error(UNEXPECTED)
         Page(
             version,
             changes,

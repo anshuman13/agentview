@@ -68,7 +68,7 @@ export async function runJob(db: Database, job: Job, notify = pushNtfy, query = 
   let notified = false;
   const addTask = tool(
     'add_task',
-    'Add a task for me to Codex.',
+    'Add a task for me to Mordin.',
     {
       title: z.string().describe('Short imperative task'),
       context: z.string().optional().describe('One sentence on why, with a link if there is one'),
@@ -138,7 +138,7 @@ export async function runJob(db: Database, job: Job, notify = pushNtfy, query = 
     '',
     allow.names.length
       ? `This runs on a schedule with no one watching. Only read, except with the tools this job allows: ${allow.names.join(', ')}.`
-      : 'This runs on a schedule with no one watching. Only read: do not send, post, create or change anything outside Codex.',
+      : 'This runs on a schedule with no one watching. Only read: do not send, post, create or change anything outside Mordin.',
     ...(browser
       ? [
           "The mcp__browser tools drive AgentView's own Chrome, which holds its own logins. Wait for a page to finish loading before you read it.",

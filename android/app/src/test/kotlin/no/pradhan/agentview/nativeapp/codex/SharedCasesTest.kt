@@ -159,6 +159,7 @@ import no.pradhan.agentview.nativeapp.codex.tasks.linkDomain
 import no.pradhan.agentview.nativeapp.codex.tasks.linkPath
 import no.pradhan.agentview.nativeapp.codex.tasks.linksIn
 import no.pradhan.agentview.nativeapp.codex.tasks.moveRule
+import no.pradhan.agentview.nativeapp.codex.tasks.noteOf
 import no.pradhan.agentview.nativeapp.codex.tasks.taskOrigin
 import no.pradhan.agentview.nativeapp.codex.wiki.ProposalSource
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewFilter
@@ -1656,6 +1657,7 @@ class SharedCasesTest {
                 expected,
                 closedByCodex(c.prim("tags")?.contentOrNull, c.prim("text")?.contentOrNull)
             )
+            c.prim("note")?.let { assertEquals(c.str("name"), it.content, noteOf(c.str("text"))) }
         }
     }
 
@@ -1667,13 +1669,13 @@ class SharedCasesTest {
             text: String = note
         ) = item("t", status, null, WORK, "tags" to tags, "text" to text)
         assertEquals(
-            ClosedMeta("Closed by Codex · PR merged", "https://github.com/org/api/pull/41"),
+            ClosedMeta("Closed by Mordin · PR merged", "https://github.com/org/api/pull/41"),
             closedMeta(row("done", "auto-done"))
         )
-        assertEquals("Closed by Codex · PR merged", closedMeta(row("dismissed", "auto-done"))?.text)
+        assertEquals("Closed by Mordin · PR merged", closedMeta(row("dismissed", "auto-done"))?.text)
         assertEquals(null, closedMeta(row("open", "auto-done")))
         assertEquals(null, closedMeta(row("done", "keep-open")))
-        assertEquals(ClosedMeta("Closed by Codex", null), closedMeta(row("done", "auto-done", "Ship it")))
+        assertEquals(ClosedMeta("Closed by Mordin", null), closedMeta(row("done", "auto-done", "Ship it")))
         val maybe = "Maybe done: replied https://x.slack.com/archives/C1/p1"
         assertEquals(
             ClosedMeta("Maybe done · replied", "https://x.slack.com/archives/C1/p1"),

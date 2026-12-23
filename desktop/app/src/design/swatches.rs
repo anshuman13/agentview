@@ -18,7 +18,7 @@ pub const TOKEN_GROUPS: [TokenGroup; 4] = [
     TokenGroup {
         slug: "type",
         name: "Type",
-        summary: "Text sizes, from section labels to hub page titles, and code",
+        summary: "Text sizes, from section labels to page titles, and code",
     },
     TokenGroup {
         slug: "spacing",

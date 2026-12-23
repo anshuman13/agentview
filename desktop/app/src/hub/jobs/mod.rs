@@ -508,7 +508,7 @@ impl Jobs {
                 self.edit(&j, json!({ "schedule": typed, "next_run_at": null }), cx);
             }
         } else if self.custom.typed(schedule, cx) {
-            self.say("Not a schedule the hub can run", None, cx);
+            self.say("Not a schedule Mordin can run", None, cx);
         }
     }
 
@@ -531,7 +531,7 @@ impl Jobs {
         }
         let last = last_run(j, runs);
         self.edit(j, json!({ "next_run_at": now }), cx);
-        self.say("Queued, the hub starts it within a minute", None, cx);
+        self.say("Queued, Mordin starts it within a minute", None, cx);
         self.asked = Some((key(j), last));
     }
 

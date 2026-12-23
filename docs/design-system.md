@@ -1,7 +1,7 @@
 # Design language
 
 AgentView has two clients with one voice and two looks. The desktop app is modelled on VS Code's workbench, with calmer
-cards on the hub pages. The phone app keeps its own Material look. They share the guidelines in `docs/design/`, the colour
+cards on Mordin's pages. The phone app keeps its own Material look. They share the guidelines in `docs/design/`, the colour
 meanings, the chart rules and the wording.
 
 | | Desktop | Phone |
@@ -64,8 +64,8 @@ A build keeps its designs in `.agentview/designs/<slug>/`, which git ignores: ea
 - **Quiet chrome, solid colours.** Surfaces and list colours are solid, so a row looks the same on any pane. Hover is
   instant; nothing glows, lifts or bounces
 - **Two densities on the desktop.** The workbench (sidebar, explorer, Source Control, transcript) has square 22px and 28px
-  rows that run edge to edge. Only the sidebar's chat and Codex page rows, and the projects in Sessions, have an inset, rounded fill.
-  Hub pages have 40px rows in one rounded card per group
+  rows that run edge to edge. Only the sidebar's chat and Mordin page rows, and the projects in Sessions, have an inset, rounded fill.
+  Mordin pages have 40px rows in one rounded card per group
 - **Few sizes.** Hierarchy comes from weight and space first
 - **One accent.** Ink is for focus, position, switches that are on and the one primary action; links are underlined. Everything else is grey, and colour means a state
 - **Honest hover.** Only what can be clicked has a hover fill or a pointer
@@ -84,8 +84,8 @@ the Settings choice.
 | `TEXT_SMALL` | 13px | buttons, descriptions, meta lines |
 | `TEXT_BODY` | 14px | row labels, fields, menus, running text |
 | `TEXT_TITLE` | 16px | a workbench page or chat title |
-| `TEXT_READING`, `TEXT_HEADLINE` | 14, 16px | replies and documents; headlines on hub pages |
-| `TEXT_LARGE_TITLE` | 28px | the title of a hub page |
+| `TEXT_READING`, `TEXT_HEADLINE` | 14, 16px | replies and documents; headlines on Mordin pages |
+| `TEXT_LARGE_TITLE` | 28px | the title of a Mordin page |
 
 Text is Inter in both apps, weight 400, and 500 for titles and strong text; nothing is bolder. Reply text is pure white in dark. Code uses `FONT_CODE` at `code_size()`, the size set in Settings > Editor, not a constant.
 
@@ -99,11 +99,11 @@ Space is `SPACE_2`, 4, 6, 8, 12, 16 and 24.
 | `H_NAV` | 28px | sidebar rows |
 | `H_CONTROL` | 28px | buttons and fields |
 | `H_HEADER` | 35px | pane headers, tab strips |
-| `ROW_H` | 40px | rows on hub pages |
+| `ROW_H` | 40px | rows on Mordin pages |
 | `R_ROW` | 4px | list rows and the small icon buttons in them |
 | `R_CONTROL`, `R_MENU`, `R_DIALOG` | 8, 8, 12px | buttons and fields, menus, dialogs |
 | `CHAT_W` | 804px | the centred chat column: 772px of text and its padding |
-| `R_CARD`, `R_COMPOSER` | 12, 16px | hub cards, the composer |
+| `R_CARD`, `R_COMPOSER` | 12, 16px | Mordin cards, the composer |
 | `SIDEBAR_W` | 300px | the sidebar, at most 30% of the window |
 
 ### Colour roles
@@ -121,7 +121,7 @@ The values are in `shared/design/colours.json`, and the Colour page of the Desig
 | Hovered row | `list_hover` |
 | Selected row | `list_selected` |
 | Selected row in the focused list, and on a card, where `list_selected` hardly shows in dark | `list_focus_selected` |
-| Hub card and its hover | `card`, `card_hover` |
+| Mordin card and its hover | `card`, `card_hover` |
 | Text | `fg`, `fg_strong` |
 | Secondary text | `fg_muted` |
 | Hairlines, card borders and outlines | `border`, `border_strong` |
@@ -154,9 +154,9 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 
 ## Desktop components
 
-### Hub pieces
+### Mordin pieces
 
-`theme/kit.rs` holds the pieces the hub pages are built from. Use them for a new page before writing one.
+`theme/kit.rs` holds the pieces Mordin's pages are built from. Use them for a new page before writing one.
 
 | Piece | Use |
 | --- | --- |
@@ -186,7 +186,7 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 
 ### Sidebar panes
 
-Every pane (Codex, Explorer, Source Control, Pull requests, Sessions, Workspace) is built from `sidebar/parts.rs`: `title`, the
+Every pane (Mordin, Explorer, Source Control, Pull requests, Sessions, Workspace) is built from `sidebar/parts.rs`: `title`, the
 35px title row; `search`, the search field on its own row under it; `section`, the uppercase header with its twistie; `count_pill`; `act` and `act_off`, the 22px muted icon
 button with a tooltip; and `chat_row`, the inset, rounded chat row.
 
@@ -196,7 +196,7 @@ Finance, Travel, Usage, Deploy, MCP servers and Settings start with `kit::title_
 `finance::view::{value_row, stat, stats, note, error_line}` and `Finance::seg`, and `finance::table` for a table whose headings sort. What an action did goes in `kit::note`, a failed load in
 `kit::failed`, and a field that also changed on another device gets `kit::changed` through `held::Field`. gpui-component gives Button, Checkbox,
 Switch, Input, menus and TextView for Markdown. `Theme::sync_components` gives them our surfaces, text, hairlines, selection and status colours, `primary` for main
-buttons and checked boxes, `accent` for links, and `surf_overlay` with `list_focus_selected` rows for menus. A hub page's main action is `kit::primary`.
+buttons and checked boxes, `accent` for links, and `surf_overlay` with `list_focus_selected` rows for menus. A Mordin page's main action is `kit::primary`.
 
 The Design system page (`desktop/app/src/design/`) shows the guidelines, the tokens and the shared pieces with live demos,
 and is built from the kit itself. Its search filters the pages by name, and a click on a token or piece copies its name. In a
@@ -276,7 +276,7 @@ Rules for the native app in `android/`. It keeps its own Material look and does 
 - **Spacing** is on the 4dp grid: sp2 4, sp4 8, sp6 12, sp8 16, sp12 24, sp16 32. Two 2dp tokens sit off the grid: `gapXs` for tight gaps and `strokeBold` for line widths. sp1, sp3, sp5 and sp7 exist only so old call sites compile; new code does not use them. The screen margin is 16dp (`listPad`) on both sides and groups sit 24dp apart.
 - **Touch targets** are 48dp with 8dp between targets. Painted controls may be smaller (Chip 32, Button sm 32) and reach 48 through `minimumInteractiveComponentSize`.
 - **Icons** are 24dp as standard (IconBtn, nav, FAB, row leading, search), 20 inline in text and 18 in chips and buttons. Menu items use 24.
-- **Rows** are 56dp with a title only and 72dp with meta; three-line rows grow to about 88dp. On Codex Home and in task lists a row with meta is 56dp too (`dense`), and 76dp when its title takes two lines. Leading element and text are 16dp apart.
+- **Rows** are 56dp with a title only and 72dp with meta; three-line rows grow to about 88dp. On Mordin Home and in task lists a row with meta is 56dp too (`dense`), and 76dp when its title takes two lines. Leading element and text are 16dp apart.
 - **Row ends**: ListRow keeps a 16dp end margin, the same as its start. A trailing IconBtn, MoreButton or Chevron is a 48dp box that reaches 8dp into that margin, so every trailing glyph in a list sits on one line while text, badges and buttons end at the margin.
 - **Type** is on a 4dp line grid. Reading text is never below 14sp; 12sp is for badges, nav labels and captions. Text uses `fg` or `fgMuted`, never `fgFaint` (3.3:1 to 3.9:1 on bg and surface, below 4.5:1), which is for icons and disabled states.
 
@@ -296,14 +296,14 @@ Rules for the native app in `android/`. It keeps its own Material look and does 
 - **Chat header** (`ChatHeader`) is 52dp without a hairline: Back, a one-line headline title over one line with the state in its colour and the project in `fgMuted`, and the chat menu, which starts with New chat. `PercentRing` with the context used is there only from 80%. The prompt being read replaces the muted line, and while you scroll down or type the header is that one line, 34dp. Everything above the messages is at most 104dp. The tab bar (`TabBar` in `Shell.kt`, below 600dp) is flat on `bg` with a hairline above it, 64dp, icon above label: the active tab is `fg` with a medium label, the others `fgMuted`. A chat has none. The rail from 600dp keeps a neutral `selected` pill. A selected ListRow is `selected` too, with `fgMutedSelected` meta. The composer (`ComposerBox`) is a one-row pill of Add, field and mic while empty, and a `radiusLg` box with the text over its controls while you type, dictate or have a draft. Dictating, the controls are Cancel, `LevelLine`, Stop and Send.
 - **Running line** (`RunningLine`) sits above the composer without a hairline, 48dp, in footnote text: what runs in the chat in `fgMuted` on the left, other chats in `fgMuted` with a chevron on the right, each its own tap target. Only the words that need the user are `needsYou`.
 - **Chats sheet** (`ChatsSheet`) is flat: sections of rows on the sheet with `StateIcon`, and one `AskCard` under the first chat that asks something, so no card sits in another. A new card takes no taps for half a second, because it appears where the last answer was given.
-- **Header** is at least 64dp with a 20sp semibold title that wraps and at most two icons at the right (more go in a More menu). The title's first line sits level with the icons, so a second line or a muted line grows the header downwards. There is no icon beside the title. A muted line under it is only for a page whose data has a date that matters. The scope chip shows only on tab roots, never on a page with a back button. Codex roots have no chip: a Lists button (`menu`, opening the drawer) replaces Back, and the profile label is muted text after the title (`PageHeader` `trailing`).
+- **Header** is at least 64dp with a 20sp semibold title that wraps and at most two icons at the right (more go in a More menu). The title's first line sits level with the icons, so a second line or a muted line grows the header downwards. There is no icon beside the title. A muted line under it is only for a page whose data has a date that matters. The scope chip shows only on tab roots, never on a page with a back button. Mordin roots have no chip: a Lists button (`menu`, opening the drawer) replaces Back, and the profile label is muted text after the title (`PageHeader` `trailing`).
 - **Sheet** opens with a title row (56dp, 20sp, an optional count and one trailing icon action), and its rows sit in Groups.
 - **Menu icons** are 24dp, and a menu opened from a kebab keeps 12dp from the screen edge.
 - **Show all and Copy**: a folded list ends in `ShowAll` or `MoreRow` (a muted line after the rows, never a row inside the Group). Copying goes through `rememberCopyText()`, which shows "<what> copied"; only `ui/` calls `setText` (`UiRulesTest`).
 - **Loading and EmptyState**: a loading page shows `Loading` (spinner and one line). A page-level EmptyState has `small = false`, one line and one button, and starts a third down the window on every page. `FailedState` is the same for an error: what failed, one way on, and the raw text behind "Show details". A section's EmptyState is small and sits under its SectionHeader, never inside a Group.
 
 - **Separation** is by tone (see Colour below): `bg` page, `surface` for bars and cards, `raised` for menus and dialogs. Hairlines only sit between rows of a group.
-- **Reading width**: the Codex tab and the list pages of More (Settings, MCP, Pull Requests, Deploy, Travel; `cappedRoute` in `app/Tabs.kt`) sit in a centred column of at most `pageMax` (760dp) on wider windows. Codex caps its content inside `CodexScreen`, so the snackbar keeps the full width. Chat, Sessions, agent and work screens and the tools (Files, Source Control, Terminal, Sketches) use the full width.
+- **Reading width**: the Mordin tab and the list pages of More (Settings, MCP, Pull Requests, Deploy, Travel; `cappedRoute` in `app/Tabs.kt`) sit in a centred column of at most `pageMax` (760dp) on wider windows. Mordin caps its content inside `CodexScreen`, so the snackbar keeps the full width. Chat, Sessions, agent and work screens and the tools (Files, Source Control, Terminal, Sketches) use the full width.
 
 ### Colour
 Colours are Material 3 roles. `shared/design/colours.json` sets each value for both themes, and `Theme.kt` maps every `colorScheme` slot, so Switch, pickers, dialogs and sheets need no call-site colours.
@@ -375,7 +375,7 @@ Rules:
 Screen frames and gestures in `ui/Structure.kt`, so features never import material3 for them:
 - `AppScaffold(toast, bottomBar)` is the app frame with the Toast host; `NavRail(RailItem)` is the rail from 600dp; `BadgedIcon` puts a count on a nav icon.
 - `SwipeRow(onStart, onEnd, background(SwipeSide))` is the swipe action above; `DragSwipeRow(onRelease(dx), background(side, dx))` is the free drag under it, which decides on release.
-- `SideDrawer`, `rememberSideDrawer` and `openWithMotion` are the Codex Lists drawer: a sheet at most `Tokens.sidebarW` wide, opened under `DrawerMotion`.
+- `SideDrawer`, `rememberSideDrawer` and `openWithMotion` are the Mordin Lists drawer: a sheet at most `Tokens.sidebarW` wide, opened under `DrawerMotion`.
 - `PullToRefresh`, `Divider` (hairline `border`, only between rows of a group), `ContentColor` and `currentContentColor` complete it. Text styles go through `ui.Text` overrides and `SlotText`, never material3 `Text`.
 
 ### Parts

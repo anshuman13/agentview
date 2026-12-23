@@ -18,7 +18,7 @@ export function keptOpen(r: Pick<Closable, 'tags' | 'field_times'>, now: number)
   return (r.tags ?? '').split(' ').includes(KEEP_OPEN) && (times.tags ?? 0) > now - KEEP_OPEN_DAYS * DAY;
 }
 
-// Closes with the reason and evidence on the task and the auto-done tag, so the app shows "Closed by Codex" and Undo.
+// Closes with the reason and evidence on the task and the auto-done tag, so the app shows "Closed by Mordin" and Undo.
 // The note is stamped just after the text's last change, not now, so a text edit typed offline before the close but
 // synced after it still wins: the user loses the close note, never their own words.
 export function closeChange(

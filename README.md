@@ -17,7 +17,7 @@
 ## What is it?
 
 AgentView runs coding agents on your own Mac, behind one interface. The desktop app and the phone app show the same chats, so
-you can start work at your desk and answer the agent from anywhere. A hub beside it keeps your tasks, meetings and notes.
+you can start work at your desk and answer the agent from anywhere. Mordin, the assistant beside it, keeps your tasks, meetings and notes.
 
 ## Features
 
@@ -37,7 +37,7 @@ you can start work at your desk and answer the agent from anywhere. A hub beside
 - **Code.** An editor with diffs, Source Control, a terminal and GitHub pull requests with review findings.
 - **Your tools.** Your own Chrome, MCP servers, deploys, usage, sketches, finance and travel.
 
-### Hub
+### Mordin
 - **Your day.** Home, Tasks, Meetings, Library, Board and Routines, filled from Slack, Gmail, the calendar and meeting transcripts.
 - **In context.** Person pages, and related notes and meetings while you write.
 - **Quiet.** Urgent pushes wait during a meeting and arrive as one when it ends.
@@ -89,10 +89,10 @@ Rules for working in this repo, for people and agents, are in [AGENTS.md](AGENTS
 
 ## Docs
 
-- [Features](docs/features.md): an index of one file per area (layout, editor, hub, chats, models, workspace, runs, tools, keyboard)
+- [Features](docs/features.md): an index of one file per area (layout, editor, Mordin, chats, models, workspace, runs, tools, keyboard)
 - [Integrations](docs/integrations.md): Chrome and MCP servers
 - [Phone and other Macs](docs/macs.md), including the [native Android app](docs/macs.md#native-android-app)
-- [Assistant plan](docs/assistant.md) and [Codex wiki and meetings](docs/codex-wiki.md)
+- [Assistant plan](docs/assistant.md) and [Mordin wiki and meetings](docs/codex-wiki.md)
 - [Architecture](docs/architecture.md), including [providers](docs/architecture.md#providers), and [decisions](docs/decisions.md)
 - [Design system](docs/design-system.md) and its [design docs](docs/design/) (principles, layout, patterns, voice)
 - [Drift check](docs/drift.md)

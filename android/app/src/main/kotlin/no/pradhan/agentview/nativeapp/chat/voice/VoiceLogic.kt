@@ -12,7 +12,7 @@ data class VoiceState(val phase: VoicePhase, val heard: String = "", val answer:
 const val VOICE_RULES = "(Spoken question. Answer in at most three short sentences of plain text, " +
     "no markdown or lists. Only read and summarise. Do not send prompts to any chat and do not change anything.)"
 
-// The question with the open chats and the rules a spoken answer needs, sent through the same path as the Codex ask
+// The question with the open chats and the rules a spoken answer needs, sent through the same path as the Mordin ask
 // bar.
 fun voicePrompt(question: String, chats: List<LiveChat>): String {
     val lines = chats.take(VOICE_CHATS_MAX).joinToString("\n") { c ->

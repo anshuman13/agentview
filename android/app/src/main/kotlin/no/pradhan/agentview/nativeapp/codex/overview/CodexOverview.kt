@@ -31,7 +31,7 @@ import no.pradhan.agentview.nativeapp.codex.tasks.ranked
 import no.pradhan.agentview.nativeapp.codex.uniqueEvents
 import no.pradhan.agentview.nativeapp.codex.wiki.searchWiki
 
-// The pieces of the Codex Overview.
+// The pieces of the Mordin Overview.
 
 // The hub's scan health from a sync reply (web ScanHealth).
 @Serializable class SyncScan(
@@ -96,7 +96,7 @@ fun todayDone(s: Split, now: Long) = doneCount(
 const val GOAL = "goal"
 
 // Item, meeting, wiki and job hits of the search: every word of the query must appear in
-// the row. route is the Codex route a wiki or job hit opens.
+// the row. route is the route a wiki or job hit opens.
 class Hit(
     val row: Row,
     val title: String,

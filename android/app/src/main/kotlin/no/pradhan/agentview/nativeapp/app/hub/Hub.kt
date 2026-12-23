@@ -226,7 +226,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     val loadingEarlier = MutableStateFlow(false)
 
-    // The Codex ask bar's draft and uploads live here, so a photo that finishes after the bar left (camera, page
+    // The Mordin ask bar's draft and uploads live here, so a photo that finishes after the bar left (camera, page
     // switch) still lands in it.
     val codexDraft = saved.getStateFlow("codexDraft", "")
 

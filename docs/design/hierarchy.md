@@ -9,7 +9,7 @@ Few sizes. Hierarchy comes from weight, case and space first. The sizes are in t
 - 13px: descriptions, buttons, meta lines, shortcuts.
 - 12px: section labels, badges, chart axes.
 - 16px: the title of a workbench page or a chat.
-- 28px medium: the title of a hub page, once.
+- 28px medium: the title of a Mordin page, once.
 - 14px: replies, messages and Markdown documents.
 
 ## Weight and space

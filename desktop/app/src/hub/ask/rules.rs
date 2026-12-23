@@ -129,7 +129,7 @@ pub fn ask_text(question: &str, profile: &str, items: &[Row], meetings: &[Row], 
     };
     let mut parts = vec![question.to_string()];
     if !open.is_empty() {
-        parts.push(format!("\nMy open items in Codex:\n{}", open.join("\n")));
+        parts.push(format!("\nMy open items in Mordin:\n{}", open.join("\n")));
     }
     if !others.is_empty() {
         parts.push(format!(

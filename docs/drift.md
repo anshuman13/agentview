@@ -28,7 +28,7 @@ Skip claims that still hold, wording, style and missing coverage. No findings is
 3. Write `.claude/drift/<YYYY-MM-DD>.md` (git-excluded with the rest of `.claude/drift`): one section per doc, one
    bullet per finding (claim, what the code does, fix doc or code). Say which docs failed to check.
 4. Findings with fix "doc": fix the doc in one commit, subject "Bring docs in line with the code".
-5. Findings with fix "code": one Codex task each with the `data_write` tool (table items, status suggested, title
+5. Findings with fix "code": one Mordin task each with the `data_write` tool (table items, status suggested, title
    "Docs drift: <short claim>", text the claim, the code reference and the report path), so the user confirms them in
    Needs you. Skip one that an open task already covers (`data_find` on the title words).
 6. set_status: done "<N> drift findings, <M> doc fixes, <K> tasks".

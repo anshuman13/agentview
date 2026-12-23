@@ -4,7 +4,7 @@ Status: the flag, the tiers, the send path, the ask card with Send, Edit and Ski
 "who does what" pass, the away digest, every-day away scans, claim-cited drafts, the manager setting, retries and the
 thread and external checks are built (4 Nov 2026); the other checks are still plans.
 
-Goal: the hub answers people on my behalf. Day to day it drafts and I approve from the phone; on vacation it answers
+Goal: Mordin answers people on my behalf. Day to day it drafts and I approve from the phone; on vacation it answers
 the safe questions itself, holds the rest with an away note and tells me what matters. Everything it sends says it
 is an assistant, and every send is logged and reversible by me.
 
@@ -20,12 +20,12 @@ is an assistant, and every send is logged and reversible by me.
   is one; when the answer is someone else's to give, the draft names and tags them and never guesses an owner; numbers, dates and names come verbatim from a claim or the thread, else the draft asks one precise question back; a claim older than 30 days is quoted "as of" its date; access, invite, seat and limit asks give the Support FAQ step first; a message with several questions gets the covered parts answered and names the part still to check, also in a hold draft; an ask to meet or talk gets one or two free half hours from my calendar over the next two working days (the free_slots tool), never an invented time
 - The scan gives each ask a kind; access asks (invites, seats, plan moves, permissions I grant) and limit asks are
   tagged `access` or `limit`, so I can grant them in one sitting in the admin console
-- When I edit or skip a draft the hub keeps the original; the first scan on a Monday (or `POST /slack/corrections`;
+- When I edit or skip a draft Mordin keeps the original; the first scan on a Monday (or `POST /slack/corrections`;
   needs 3 pairs) turns the differences into rules the drafter follows and proposes them on the How I
   write page (`assistant/src/slack/corrections.ts`)
 - Jobs run a prompt on a schedule with read-only tools plus the MCP tools the job lists (`assistant/src/jobs/jobs.ts`); every
   job can call `ask_context` to read my wiki claims, decisions and open tasks
-- A job with a repo (picked on the phone's job page) codes instead: the hub posts it to
+- A job with a repo (picked on the phone's job page) codes instead: Mordin posts it to
   `POST /api/jobs/start` on the server of its own Mac, which makes a `jobs/<slug>-<stamp>` worktree of that repo and opens
   an unattended claude chat in it (no push, no `gh`, changes left uncommitted), on the job's picked account when it has
   one (an optional `account` in the post; any other value than `main`, `alt` or `alt2` is a 400), else the folder's. The run shows in its chat's run head as
@@ -55,20 +55,20 @@ FAQ the drafts can lean on.
 | --- | --- | --- |
 | off | nobody | nothing (today) |
 | assist (daily) | me, one tap | nothing; every draft waits for Send or Skip |
-| away (vacation) | the hub | tier A answers and tier B holding notes; tier C only pushes me |
+| away (vacation) | Mordin | tier A answers and tier B holding notes; tier C only pushes me |
 
 The phone's Routines page has "Reply for me in Slack" under Watching: one line with the mode and the last
 check ("Drafts only · Checked 14:20"). A tap opens a sheet with a switch for `enabled` (also on a long press), what it covers, the last asks and, only when Auto send is
 on, a switch to turn that off. A switch saves its one key on a tap (`codex/jobs/SlackRepliesLogic.kt`); nothing else on the
-phone writes them, and no client has the other settings. They are read and changed through the hub: `GET
+phone writes them, and no client has the other settings. They are read and changed through Mordin: `GET
 /autopilot`, and `POST /autopilot` with only the keys to change, which the server passes on as `/api/assistant/autopilot`.
 `{"enabled": false}` turns replying off. The keys are `enabled`, `auto_send` (off by default), `away` (`from`, `to`,
 `backup`, `note`; sent as a whole), `escalate` and `manager` (the people it never answers), `channels` and `dms` (what it covers), `model`
-and `dry_run`. With `auto_send` off there is no away mode and the hub only reads and drafts. `GET /autopilot` also returns
-the mode, the last scan, the last asks with what was done and the spend by model. The settings live in the hub's meta table; a `autopilot.json` next
+and `dry_run`. With `auto_send` off there is no away mode and Mordin only reads and drafts. `GET /autopilot` also returns
+the mode, the last scan, the last asks with what was done and the spend by model. The settings live in Mordin's meta table; a `autopilot.json` next
 to the database seeds them once.
 
-Each scan logs its token counts and cost to meta `scan:slack:cost` (last 20); the logged tokens are not in the reply of `GET /autopilot`. Every hub Claude run (scans, drafts, sends, jobs) also adds its cost per model to a day row in meta
+Each scan logs its token counts and cost to meta `scan:slack:cost` (last 20); the logged tokens are not in the reply of `GET /autopilot`. Every Mordin Claude run (scans, drafts, sends, jobs) also adds its cost per model to a day row in meta
 `spend:YYYY-MM-DD` (kept 30 days), and `GET /autopilot` returns today and the last 7 days by model, plus the 7-day total for jobs. A job run also adds its cost to `jobspend:YYYY-MM-DD` by job id (kept 30 days). A run that names its
 tools loads only the MCP servers they come from (all connectors were about 187k tokens a run), and a run stopped
 early is interrupted so its cost still arrives. The prompt carries only chat summaries with messages in the last 2 days and asks from the last 7.
@@ -86,17 +86,17 @@ meeting to end. In away mode the scan runs every day from 07:00 to 22:00, and it
 so a first away scan answers nothing older than the mode.
 
 `enabled` on outside the away dates, or with `auto_send` off, is assist mode; inside them with `auto_send` on it is away mode. Dry run, on by default, logs every reply
-the hub would send on the ask instead of sending it. Send reply, pressed by me on the push or on the ask, posts even in a
+Mordin would send on the ask instead of sending it. Send reply, pressed by me on the push or on the ask, posts even in a
 dry run: the app sends the draft as it reads on the phone with the request, so an edit made a moment ago is what goes out, and
 a failed send stays on the draft card with a Retry button and the next scan posts it again (3 tries, then one push). If someone answered the thread first, nothing is posted and the ask
 closes. An ask the scan tiers hold or escalate (a decision, approval, review, something urgent) is tagged needs-you: its draft is
 the concrete step I will take and when, or the one missing detail asked back, or empty (never only "will check, get back to you"); the push says "Needs you" and has no Send action, and the card shows "Needs your decision" with a quiet Send
 note. Each ask is an open task whose draft shows on the task as the approval card. A tier answer that rests on a live wiki claim with confidence 0.8 or more is tagged faq: the
 push body says "FAQ answer, 90% sure" before the claim. The morning brief lists the asks still open oldest first with who asked and the age, the ones
-from yesterday or older under their own heading. At the first scan from 17:00 on a weekday the hub writes a day digest
+from yesterday or older under their own heading. At the first scan from 17:00 on a weekday Mordin writes a day digest
 (`briefs` kind `day`, `dayDigest`): what I sent (and how many edited), what failed, what I skipped and what still waits, as JSON `rows`
 (`id, who, chat, outcome, reason, edited, url`, reason cut to 6 words), and pushes the counts. `enabled` off is the kill switch. The scan reads the settings each
-time, so no restart is needed. Sent and dry-run replies are in the hub-only `replies`
+time, so no restart is needed. Sent and dry-run replies are in the Mordin-only `replies`
 table, one row per ask, with tier, confidence, the text and the permalink of the post.
 
 ## Tiers
@@ -114,7 +114,7 @@ Never sent, whatever the tier: credentials or tokens, anything to a Slack Connec
 thread where someone else already answered after the ask (the scan flags it, and the post step re-reads the thread and
 backs out if an answer came since, or if the asker withdrew or changed the ask: then the held draft stays with the note "thread changed since draft"), a reply to a bot, a second reply in the same thread (the replies row keeps a thread key; a follow-up in an answered
 thread is skipped and pushed to me instead), a
-reply to a message older than when the mode turned on, mail (Gmail keeps its own vacation responder; the hub only
+reply to a message older than when the mode turned on, mail (Gmail keeps its own vacation responder; Mordin only
 drafts).
 
 A post that fails is retried on the next away scans, three tries in all, then pushed to me once (`tries` on the
@@ -133,7 +133,7 @@ left" get answered from this week's numbers, not from memory.
 | Seats | Claude Team and Enterprise admin pages | Mondays 08:00 | seats used of 150 and the pending requests | fewer than 5 free seats |
 | Cost per department sheet | the cost per department sheet in Drive | weekly | refreshed rows from the spend check, as a new tab, never over the old one | never |
 | Access requests | `ai-help` and the request form thread | each scan | a task per request with what is missing | a request older than 2 workdays |
-| Usage limits | Settings → Usage for both of my accounts, through the hub's existing limit check | hourly | nothing | a limit that would pause the scans for more than an hour in work hours |
+| Usage limits | Settings → Usage for both of my accounts, through Mordin's existing limit check | hourly | nothing | a limit that would pause the scans for more than an hour in work hours |
 | Grafana alerts | the alert rules in the `grafana` MCP server | hourly in work hours | nothing | a firing alert in a dashboard I own |
 | Linear | issues assigned to me or mentioning me | weekdays 08:30 | a task per blocked issue, a drafted comment per question (approved like a Slack draft) | an issue marked urgent |
 
@@ -150,6 +150,6 @@ report writes itself.
 
 - Unit: tier and confidence parsing, the never-send rules (own earlier reply, human answered since, external channel,
   bot, old message), the hourly and daily caps, the away window and kill switch
-- Hub: a scan with `dry_run` logs a reply row and sends nothing; with the flag off it calls the send tool once per ask
+- Mordin: a scan with `dry_run` logs a reply row and sends nothing; with the flag off it calls the send tool once per ask
 - Manual: a DM from my personal Slack account to my work account in assist mode produces a push with Send, and Send
   posts in the thread with the marker

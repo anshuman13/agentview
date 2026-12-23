@@ -525,7 +525,7 @@ const RAW: [&str; 11] = [
 ];
 
 // The reasons for a failed load that are ours and say what is wrong. Any other is the server's own text.
-const KNOWN: [&str; 3] = ["Not connected", "The server did not answer", "The hub is not answering"];
+const KNOWN: [&str; 3] = ["Not connected", "The server did not answer", "Mordin is not answering"];
 
 // The line to show for "Could not load trips: <why>", and the reason alone when it is raw.
 fn plain(text: &str) -> (String, Option<String>) {

@@ -46,7 +46,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 
-// Speech in, the Codex ask path for the answer, speech out. It only reads: nothing is sent to other chats.
+// Speech in, the Mordin ask path for the answer, speech out. It only reads: nothing is sent to other chats.
 class VoiceMode(private val ctx: Context, private val hub: Hub, private val scope: CoroutineScope) {
     private val _state = MutableStateFlow<VoiceState?>(null)
     val state: StateFlow<VoiceState?> = _state

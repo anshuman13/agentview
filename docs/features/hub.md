@@ -1,20 +1,20 @@
-# Codex (the hub)
+# Mordin, the assistant
 
-Codex is the assistant part of both clients: Home, Tasks, Meetings and Library, with Board and Routines, Search and the
-Slack summary. The data lives on the hub ([assistant.md](../assistant.md)) and syncs to each client, so rules that
+Mordin is the assistant part of both clients: Home, Tasks, Meetings and Library, with Board and Routines, Search and the
+Slack summary. The data lives on the Mac that runs Mordin ([assistant.md](../assistant.md)) and syncs to each client, so rules that
 exist on both sides are checked by one `shared/fixtures/*.json` list. Rows belong to the work or the personal profile.
 
-## Codex
+## Mordin
 
-On the desktop the pages are rows of the Codex view in the sidebar (`desktop/app/src/hub/`), with the Ask bar under each
+On the desktop the pages are rows of the Mordin view in the sidebar (`desktop/app/src/hub/`), with the Ask bar under each
 page. On the phone a Lists button opens a drawer with Home, Tasks, Meetings, Library, Routines and, under Other, Board
 and Status. Show (All, Work, Personal) is behind the Search page's filter icon and in Status under Settings,
 and holds for every page.
 
 The phone's Status sheet (`codex/overview/StatusSheet.kt`) opens from the drawer and from Home's last line. It starts
 with the Setup rows, then has Activity, Routines and Settings with Sync now, a paused scan's reason and each scan, where
-the failed scans come first and a calendar has Reconnect. While the hub cannot be reached a banner says how old the data
-is. While a scan is held by an account's usage limit, a line names it and the time the limit ends. On the desktop a line above each hub page and Memory says "Could
+the failed scans come first and a calendar has Reconnect. While Mordin cannot be reached a banner says how old the data
+is. While a scan is held by an account's usage limit, a line names it and the time the limit ends. On the desktop a line above each Mordin page and Memory says "Could
 not sync, your changes stay on this Mac", with Retry, until a sync succeeds; edits are kept and sent then. With nothing
 synced before, it says "Could not load the tasks" (or the page's own rows) and the page leaves its empty text out.
 
@@ -133,8 +133,8 @@ What the clients show:
 - On the desktop, the groups Overdue (Move all to today), Today, To review, This week, Later, No date and a folded Done with Clear
   (`shared/fixtures/task-days.json`). Asks from a thread come first in No date (`task-groups.json`)
 - On the desktop, a row's meta is the time, then at most one of Repeats, the checklist count or priority, or where the task came from:
-  the meeting's title or "Slack · <person>" (`task-origin.json`). A task the hub's done check closed reads "Closed by
-  Codex · <reason>" with its evidence, and one it could not prove reads "Maybe done"
+  the meeting's title or "Slack · <person>" (`task-origin.json`). A task Mordin's done check closed reads "Closed by
+  Mordin · <reason>" with its evidence, and one it could not prove reads "Maybe done"
 - "- [ ]" lines in the notes are the checklist (`task-checklist.json`)
 - Select with Done, Move to tomorrow, Snooze and Delete for all picked rows
 - Search over every task and note of the profile ([Search](#search))
@@ -204,13 +204,13 @@ It has no reminders, priority or tag fields, estimate suggestions, time log, foc
 - When and Later open the same choices (`whenChoices`): the free gaps between today's meetings, In 1 hour, In 3 hours,
   Tonight until 19:00, Tomorrow unless a work task would skip the weekend, Next week, Pick a date (`date-sheet.json`),
   and No date when one is set
-- The More menu has six entries at most and the rest behind More: what is not set (Repeat, Estimate), Skip to the next time of a repeating task, Tidy (the hub's parse
+- The More menu has six entries at most and the rest behind More: what is not set (Repeat, Estimate), Skip to the next time of a repeating task, Tidy (Mordin's parse
   cleans the title and note and reads a due time), Mine and Not mine, Start a chat, which opens a coding chat with the
   task as its first message (`task-chat-prompt.json`), Related, Copy draft, Move and Delete
 - Picking a new due time for a repeating task moves its rule with it (`cadence.json`)
 - Priority, tags, reminders and time spent are not shown. They still sync, and an edit leaves them as they are
 
-Rules the hub and server keep:
+Rules Mordin and server keep:
 
 - No source adds an ask, promise, job task or meeting action again when an item with a similar title (and the same person)
   is open or suggested, or was closed in the last 30 days ([assistant.md](../assistant.md), Cross-source dedupe)
@@ -257,7 +257,7 @@ Tasks' search and the Search page use one task search, run on `shared/fixtures/t
 - On the desktop a meeting found by a decision or a person shows that decision or the names as its snippet
 - Scope chips All, Tasks, Meetings, Decisions (desktop), Transcripts, Library and Routines show their counts on the desktop.
   All shows 5 per group with Show all (Show N more on the phone); a scope shows 50 at a time. A scope without hits falls back to All
-- Transcript hits come from the hub, which keeps each transcript's text
+- Transcript hits come from Mordin, which keeps each transcript's text
 - A blank field shows the 5 last searches with Clear (`search-recent.json`), kept per device, on the phone also Recently opened
   behind one line. The desktop keeps them in `gpui-search.json`, which Search and Tasks share
 
@@ -279,7 +279,7 @@ and Slack tasks related to its title and people (`shared/fixtures/related-to-tas
 
 ### Meetings
 
-The hub imports the calendar every half hour. In each day, two or more routine meetings (in a series, with no notes,
+Mordin imports the calendar every half hour. In each day, two or more routine meetings (in a series, with no notes,
 recording, summary or actions) fold into one row (`shared/fixtures/meeting-fold.json`); the desktop never folds today's. The filter button beside the
 search has Mine, With actions, Not recorded and Series, and on the desktop the tracked topics and Track a topic.
 
@@ -443,7 +443,7 @@ People, Practices or Pages; claims without a page are Memory, which has its own 
   last come the skipped ones. The bar at the foot has the same three, and acts on the picked claims once there are any. A
   row shows the claim, its page (over the card when it has 2 or more, with Pick all), where it was said as a link, and
   what it replaces. A chat without a name is left out. Undo goes back to that claim. The chips are left out when all proposals are for one page
-- The hub proposes claims from meetings and Slack channel decisions of the last two weeks, and up to 3 stated preferences
+- Mordin proposes claims from meetings and Slack channel decisions of the last two weeks, and up to 3 stated preferences
   from a chat idle for 5 minutes ([codex-wiki.md](../codex-wiki.md)). It does not propose a claim like a rejected one, from
   a source you mostly reject, or about one task, file or ticket
 
@@ -492,13 +492,13 @@ More > Memory (`codex/memory/`). A `wiki:memory` link and a search hit on a memo
 
 ### Routines
 
-A routine is a prompt the hub runs on a schedule. Its row shows the schedule in words and the next run (the phone's row is
+A routine is a prompt Mordin runs on a schedule. Its row shows the schedule in words and the next run (the phone's row is
 below). One without a prompt never runs: its row and page say "No prompt, does not run" in place of the next run, and it is
 never queued (`job-no-prompt.json`). A job held by its account's usage limit says until when (`job-held.json`). Run now runs
 it once within a minute, also when it is off.
 
 A job's page has the name, When (`job-schedule.json`), the prompt, Only push when it found something, and its runs newest
-first with their output. The hub stores each run's cost. A job with a repo opens an unattended chat in a new worktree
+first with their output. Mordin stores each run's cost. A job with a repo opens an unattended chat in a new worktree
 instead, sandboxed to it, and nothing is pushed until you approve it ([autopilot.md](../autopilot.md)).
 
 - **Desktop** (`desktop/app/src/hub/jobs/`): the list has the failed routines first, with the reason in the muted line, then
@@ -506,11 +506,11 @@ instead, sandboxed to it, and nothing is pushed until you approve it ([autopilot
   in the muted line. Common cron lines read as words, "Every 30 min, 08-17 on weekdays", and any other shows as it is
   (`cron_words`). Run now shows on hover and in the row's menu, with Delete, which asks first and has Undo. A page has Run
   now, the switch and a menu with Rename and Delete in its header. When is one line that opens to the kind buttons, day and
-  time, or a custom line the hub can run (Custom starts as once, an hour from now). Then the runs, each with its result, when
+  time, or a custom line Mordin can run (Custom starts as once, an hour from now). Then the runs, each with its result, when
   it started and how long it took. An opened run has its first line in full, then the rest of the output and the cost; a
   failed last run is open from the start. The prompt and the tasks the job added come
   last. It shows the account and where the job runs but cannot change them.
-  After Run now the page asks the hub every 5 seconds until the run has ended, so it is seen to start and to end. New
+  After Run now the page asks Mordin every 5 seconds until the run has ended, so it is seen to start and to end. New
   routine asks for the name, then Enter goes to the prompt; keys in [keyboard.md](keyboard.md#pages). It is saved with its
   first change (`is_change`), and one that is left before that is not kept
 - **Phone**: everything that runs by itself is on this page (`codex/jobs/RoutinesUi.kt`, groups and order in

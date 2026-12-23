@@ -22,7 +22,7 @@
       }
     },
     {
-      "name": "done, dismissed and deleted tasks are dropped, Closed by Codex stays",
+      "name": "done, dismissed and deleted tasks are dropped, Closed by Mordin stays",
       "now": "2026-12-03T12:00:00",
       "rows": [
         { "section": "tasks", "title": "Send invoice", "meta": "overdue", "item": "t1" },

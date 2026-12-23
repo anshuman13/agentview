@@ -145,7 +145,7 @@ export async function checkStalls(
 function stallReason(p: Paused | undefined, h: ScanHealth | undefined, ok: number) {
   if (p) return `paused: usage limit until ${hm(p.until)}`;
   if (h?.error && (h.failed ?? 0) > ok) return h.error;
-  return `no success since ${ok ? hm(ok) : 'the hub started'}`;
+  return `no success since ${ok ? hm(ok) : 'Mordin started'}`;
 }
 
 export function startStallWatch(db: () => Database, sources: Record<string, () => boolean>) {

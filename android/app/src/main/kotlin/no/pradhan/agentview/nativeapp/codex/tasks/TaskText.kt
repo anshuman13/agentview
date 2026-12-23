@@ -60,8 +60,12 @@ fun repeatWords(text: String): String {
     return "Every " + if (word in WEEKDAYS) word.replaceFirstChar { it.uppercase() } else word
 }
 
+// A note from before the assistant was called Mordin.
+private val OLD_CLOSED = Regex("^Closed by Codex", RegexOption.MULTILINE)
+
 // The text without the rule on its first line, as it is edited, and the edited text with the rule back.
-fun textToEdit(text: String) = if (text.startsWith(RULE)) text.substringAfter('\n', "") else text
+fun textToEdit(text: String) = (if (text.startsWith(RULE)) text.substringAfter('\n', "") else text)
+    .replace(OLD_CLOSED, "Closed by Mordin")
 
 fun editedText(text: String, typed: String): String {
     if (!text.startsWith(RULE)) return typed

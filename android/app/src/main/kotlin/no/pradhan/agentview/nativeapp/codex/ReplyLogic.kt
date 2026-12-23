@@ -55,7 +55,7 @@ fun sentMessage(status: String) = when (status) {
     else -> "Reply sent"
 }
 
-// The hub calls Codex needs; Api implements them and tests fake them.
+// The hub calls Mordin needs; Api implements them and tests fake them.
 interface AssistantRemote {
     suspend fun autopilot(patch: String?): String
     suspend fun replyHistory(who: String): String

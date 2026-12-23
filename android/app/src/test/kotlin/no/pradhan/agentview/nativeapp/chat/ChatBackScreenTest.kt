@@ -34,7 +34,7 @@ class ChatBackScreenTest {
     private fun start() {
         fx.show(finishedTurn())
         rule.setContent { AgentViewTheme("light") { App(fx.hub) } }
-        waitForTab("Codex")
+        waitForTab("Mordin")
     }
 
     private fun waitForTab(label: String) =
@@ -51,7 +51,7 @@ class ChatBackScreenTest {
         openChat(DeepLink(chat = CHAT))
         rule.onNode(hasSetTextAction()).performTextInput("Half a sentence")
         rule.onNodeWithContentDescription("Back").performClick()
-        waitForTab("Codex")
+        waitForTab("Mordin")
         openChat(DeepLink(chat = CHAT))
         rule.waitUntilAtLeastOneExists(hasText("Half a sentence"), WAIT_MS)
     }

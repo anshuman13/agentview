@@ -34,7 +34,7 @@ example: colour-only
 
 ## Profiles
 - Work blue and Personal violet are the only identity colours on tasks and lists.
-- A profile is a dot next to its word in Codex lists, and never in the chat.
+- A profile is a dot next to its word in Mordin lists, and never in the chat.
 
 ## Agents and pages
 - Agents and running work are grey (`agent`) everywhere, so colour is left for what needs you, is done or failed.
@@ -46,6 +46,6 @@ example: colour-only
 - Two levels keep the panes apart: pages, the editor and the chat; and, darker, the sidebar, tab strips and the title,
   activity and status bars. The terminal, tool output and code blocks have their own panel tone, and
   menus and dialogs an overlay tone.
-- Hub pages put each group on a card, lighter than the page in dark and slightly darker in light, with hairline separators between the rows.
+- Mordin pages put each group on a card, lighter than the page in dark and slightly darker in light, with hairline separators between the rows.
 - Surfaces and list colours are solid, never see-through layers. Contrast targets are in
   [Accessibility](accessibility.md).

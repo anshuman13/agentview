@@ -16,7 +16,7 @@ private val SHOW_FILTERS = listOf(SearchShow.ALL, WORK, PERSONAL)
 
 private fun showLabel(filter: String) = if (filter == SearchShow.ALL) "Work and personal" else profileLabel(filter)
 
-// The work, personal or both that all of Codex shows, and its change.
+// The work, personal or both that all of Mordin shows, and its change.
 internal class SearchShow(val filter: String, val set: (String) -> Unit) {
     val profile get() = filter.takeIf { it != ALL }
 

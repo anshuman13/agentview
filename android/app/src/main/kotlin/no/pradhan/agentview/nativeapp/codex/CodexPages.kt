@@ -157,7 +157,7 @@ private fun KeepSearch(memory: SearchMemory, settled: String, total: Int) {
     }
 }
 
-// Search over all of Codex as you type. Before that it has the filters and the last searches.
+// Search over all of Mordin as you type. Before that it has the filters and the last searches.
 @Composable
 internal fun SearchPage(
     st: CodexState,

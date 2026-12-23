@@ -190,7 +190,7 @@ private fun rememberCodexNow(hub: Hub, st: CodexState): Long {
     return now
 }
 
-// The Codex tab: Overview and Tasks of the work profile, the personal profile or both, with the Board
+// The Mordin tab: Overview and Tasks of the work profile, the personal profile or both, with the Board
 // and Search pages.
 @Composable
 fun CodexScreen(hub: Hub) {
@@ -281,12 +281,12 @@ fun CodexScreen(hub: Hub) {
                         }
                     }
                     if (st.reconnecting) {
-                        Group { ListRow("Reconnecting to the hub…", syncedAt(st.lastSync, now), muted = true) }
+                        Group { ListRow("Reconnecting to Mordin…", syncedAt(st.lastSync, now), muted = true) }
                     } else {
                         if (st.error != null) {
                             Group {
                                 ListRow(
-                                    "Not synced with the hub",
+                                    "Not synced with Mordin",
                                     syncedAt(st.lastSync, now),
                                     trailing = { Button("Retry", { refresh() }, size = ButtonSize.Sm) }
                                 )
@@ -418,7 +418,7 @@ private fun ListsDrawer(page: CodexPage, go: (CodexPage) -> Unit, onStatus: () -
         verticalArrangement = Arrangement.spacedBy(Tokens.sp2)
     ) {
         Text(
-            "Codex",
+            "Mordin",
             style = Type.title,
             color = av.fg,
             modifier = Modifier.padding(horizontal = Tokens.sp4 + Tokens.listPad, vertical = Tokens.sp4)
@@ -483,7 +483,7 @@ private fun CodexBody(
     }
     extra?.let { kept += it }
     when {
-        !st.loaded -> Loading("Loading Codex…")
+        !st.loaded -> Loading("Loading Mordin…")
         extra == "search" || (extra == null && page == Search) -> SearchPage(
             st,
             SearchShow(profile ?: "all", hub::setCodexFilter),

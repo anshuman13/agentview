@@ -155,7 +155,7 @@ async function run() {
     await backupHub();
     const state = checkDatabase();
     if (state === 'ok') log('hub backup', 'saved');
-    else post('Hub backup is damaged', 'Hub backup', state.slice(0, 200));
+    else post('Mordin backup is damaged', 'Mordin backup', state.slice(0, 200));
   } catch (err) {
     log('hub backup', 'failed', err);
     warn();
@@ -171,7 +171,7 @@ function warn() {
   const age = backupAge(DIR, now);
   if (age < 2 || readJsonSync(mark, '') === localDay(now)) return;
   writeJsonSync(mark, localDay(now));
-  post(`Hub backup is ${age} days old`, 'Hub backup', `No new backup of the hub has been saved for ${age} days.`);
+  post(`Mordin backup is ${age} days old`, 'Mordin backup', `No new backup of Mordin has been saved for ${age} days.`);
 }
 
 // Looks each hour whether today's backup is there, so one that failed is tried again the same day.

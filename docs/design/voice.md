@@ -30,7 +30,7 @@ You are currently away
 ## Status words
 - Outcomes are nouns in sentence case: Sent, Failed, Skipped, Waiting, Edited. Counts as "1 sent", "2 failed".
 - "Needs you" is the only phrase for something waiting on the user's reply or decision: Sessions chat states and
-  runs, and the push for a Slack ask tagged `needs-you`, never a task. On the desktop Codex has no Needs you list; the
+  runs, and the push for a Slack ask tagged `needs-you`, never a task. On the desktop Mordin has no Needs you list; the
   phone's Home has a Needs you group with the chats that ask, the asks from people and the tasks to confirm. Suggested tasks, meeting actions and
   person rows say "To review", wiki pages "Needs review", held autopilot replies "Held". Use them as Badges, not in
   prose.

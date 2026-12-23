@@ -1,7 +1,7 @@
 package no.pradhan.agentview.nativeapp.app
 
 enum class Tab(val route: String, val label: String) {
-    Codex("assistant", "Codex"),
+    Codex("assistant", "Mordin"),
     Sessions("sessions", "Sessions"),
 }
 
@@ -32,8 +32,8 @@ val MORE_OTHER = listOf(
 val MORE_SETTINGS = MoreItem("settings", "Settings", "settings-gear")
 val MORE_PAGES = MORE_MAIN + MORE_TOOLS + MORE_OTHER + MORE_SETTINGS
 
-// The pages the shell keeps to a reading width; Codex caps its own content so its Add task button stays at the screen
-// edge.
+// The pages the shell keeps to a reading width; Mordin caps its own content so its Add task button stays at the
+// screen edge.
 private val CAPPED_ROUTES = setOf("settings", "mcp", "github", "deploy", "travel", "finance", "usage", "memory")
 
 fun cappedRoute(route: String) = route in CAPPED_ROUTES

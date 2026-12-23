@@ -285,18 +285,18 @@ mod tests {
     #[test]
     fn a_full_name_comes_before_what_was_used_last() {
         let cmds = [
-            cmd(Kind::Page, "Search hub"),
+            cmd(Kind::Page, "Search Mordin"),
             cmd(Kind::Page, "Search"),
             cmd(Kind::Page, "Research"),
         ];
-        let used = ["Page:Search hub"];
+        let used = ["Page:Search Mordin"];
         assert_eq!(
             labels(&cmds, "search", &used),
-            ["Page:Search", "Page:Search hub", "Page:Research"]
+            ["Page:Search", "Page:Search Mordin", "Page:Research"]
         );
         assert_eq!(
             labels(&cmds, "sea", &used),
-            ["Page:Search hub", "Page:Search", "Page:Research"]
+            ["Page:Search Mordin", "Page:Search", "Page:Research"]
         );
     }
 

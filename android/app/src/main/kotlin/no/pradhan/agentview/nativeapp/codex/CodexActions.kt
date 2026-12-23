@@ -54,11 +54,11 @@ fun wasUnassigned(tags: String?) = "was-unassigned" in tags.orEmpty().split(" ")
 
 data class ClosedByCodex(val label: String, val reason: String, val url: String?)
 
-// shared/build/autoDone.ts closedByCodex: a task the done check closed shows "Closed by Codex" with the reason and
+// shared/build/autoDone.ts closedByCodex: a task the done check closed shows "Closed by Mordin" with the reason and
 // evidence link.
 fun closedByCodex(tags: String?, text: String?): ClosedByCodex? {
     if (!isAutoDone(tags)) return null
-    return noteLine("Closed by Codex", "Closed by the done check: ", text)
+    return noteLine("Closed by Mordin", "Closed by the done check: ", text)
 }
 
 // shared/build/autoDone.ts maybeDone: an open task whose done verdict the evidence rule turned down shows "Maybe done"
@@ -83,7 +83,7 @@ private fun noteLine(label: String, prefix: String, text: String?): ClosedByCode
 
 data class ClosedMeta(val text: String, val url: String?)
 
-// "Closed by Codex · <reason>" and the evidence link on a done or dismissed task the done
+// "Closed by Mordin · <reason>" and the evidence link on a done or dismissed task the done
 // check closed, "Maybe done · <reason>" and the link on an open one whose done verdict the evidence rule turned down.
 fun closedMeta(row: Row): ClosedMeta? {
     val closed = row.status == "done" || row.status == "dismissed"

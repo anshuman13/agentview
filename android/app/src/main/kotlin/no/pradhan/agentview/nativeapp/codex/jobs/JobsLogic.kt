@@ -291,7 +291,7 @@ fun jobFootnotes(j: Row): List<String> {
     val where = repoLabel(
         j.str("repo")
     )?.let { repo ->
-        "Runs in a new worktree of $repo on the hub's Mac${if (provider == "claude") {
+        "Runs in a new worktree of $repo on Mordin's Mac${if (provider == "claude") {
             ""
         } else {
             " on ${providerLabel(

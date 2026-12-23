@@ -105,7 +105,7 @@ Refresh, New, Filter, Collapse, Sort, Settings
 ```
 
 ## Offline and degraded
-- Panes keep the last data they had, and say how old it is while the hub cannot be reached. A count that cannot be known
+- Panes keep the last data they had, and say how old it is while Mordin cannot be reached. A count that cannot be known
   is hidden, never shown as 0.
 - The phone shows an Offline and reconnecting badge after 2 s without the stream. It goes as soon as the stream is back.
 

@@ -22,7 +22,7 @@ class ShellState {
     val chatFrom = MutableStateFlow(ChatFrom())
     val addTask = MutableStateFlow(false)
 
-    // The Codex Status sheet, opened from Home's fault line and the Lists drawer.
+    // The Status sheet, opened from Home's fault line and the Lists drawer.
     val status = MutableStateFlow(false)
     val snackFloor = SnackFloor()
     val codexRoute = MutableStateFlow<String?>(null)
@@ -30,7 +30,7 @@ class ShellState {
     // The memory to show on the Memory page, by id, taken by the page.
     val memory = MutableStateFlow<String?>(null)
 
-    // The sheet the Codex tab's header asked its page for.
+    // The sheet the Mordin tab's header asked its page for.
     val pageAsk = MutableStateFlow<PageAsk?>(null)
 
     // The Settings group to open, taken by the page.

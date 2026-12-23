@@ -1,19 +1,19 @@
 # Layout
 
 There are two clients: the desktop app (GPUI, `desktop/`) and the phone app (Android, `android/`). They share the
-server, the hub and the rules in `shared/fixtures`. A feature only one of them has says so.
+server, Mordin and the rules in `shared/fixtures`. A feature only one of them has says so.
 
 ## Desktop
 
 Left to right: the activity bar, the sidebar, the page (or the editor) and the chat. The status bar runs along the
 bottom, and the terminal opens over it.
 
-- **Activity bar**: the sidebar toggle, then Codex, Explorer, Source control, GitHub pull requests, Sessions and
+- **Activity bar**: the sidebar toggle, then Mordin, Explorer, Source control, GitHub pull requests, Sessions and
   Workspace, then Memory, Sketches, Travel, Finance and Usage, with Settings at the foot. In a low window the
   icons move closer, and in a very low one the part above Settings scrolls. No page is a web view; only the Sketches preview is
 - **Pages without a list** (Finance, Travel, Usage, Sketches, Settings, MCP servers, Design system) close the sidebar while
   they show, and it comes back on the next page. A view opened from the activity bar beside them stays until you leave the page
-- **Codex view**: Home, Tasks, Meetings and Library; Board and Routines under Planning. Up and Down move through the
+- **Mordin view**: Home, Tasks, Meetings and Library; Board and Routines under Planning. Up and Down move through the
   pages (`CODEX` in `desktop/app/src/sidebar/mod.rs`). Search opens from the palette's "Search everything", the Slack summary from
   its card on Home, MCP servers and Design system from Settings > Tools; the palette finds all four
 - **Sessions view**: a search box, the chats by project with a fold and a New chat button each, New chat here (⌘N), Start a
@@ -43,12 +43,12 @@ bottom, and the terminal opens over it.
 - **Command palette** (⌘K, ⇧⌘P or F1), the one search. Before you type it lists the 5 rows used last and then the pages. A
   text finds pages first, then actions, open and saved chats, open tasks, meetings, Library pages and routines by title, at
   most 4 of a kind and 12 rows. "New chat in <name>" starts a chat in another project. What a row is and its key stand muted at the right. Under them "Search everything for
-  ..." takes the text to the [Search page](hub.md#search), the only one that asks the hub for transcripts. The last row,
+  ..." takes the text to the [Search page](hub.md#search), the only one that asks Mordin for transcripts. The last row,
   "Add task: ...", adds the text as a task and stays on the page, which says "Added" with Undo. The date, repeat, tags and
   estimate it read stand at its right. The action "Add task" opens Tasks with its field focused.
   Text in files has its own search (⇧⌘F)
 
-Hub pages carry the Ask bar under them ([Codex](hub.md)).
+Mordin pages carry the Ask bar under them ([Mordin](hub.md)).
 
 ### Menus and dialogs
 
@@ -75,11 +75,11 @@ In code: `desktop/app/src/shell/history.rs` holds the trail, `swipe.rs` the gest
 A page has `place`, which names its open item and scroll position, and `go_to`, which shows them again or answers false.
 Something new that scrolls sideways goes through `kit::sideways`.
 
-On the way back to Home, the meetings list and Search hub, the row you opened is marked again, so the arrows go on from it.
+On the way back to Home, the meetings list and Search Mordin, the row you opened is marked again, so the arrows go on from it.
 
 ## Phone
 
-- **Tabs**: Codex, Sessions and More, which opens the More sheet. Sessions counts the chats that are Done or need you,
+- **Tabs**: Mordin, Sessions and More, which opens the More sheet. Sessions counts the chats that are Done or need you,
   without the one on screen (`appCounts` in `CountsLogic.kt`, `shared/fixtures/counts.json`). A chat has no tab: it opens
   over the page it came from, and it and the pages over it have no tab bar (`barShown` in `BottomBarLogic.kt`)
 - **Back from a chat** (`ChatBack.kt`) goes to where it was opened from: Sessions, Home, Go through, another page, or the

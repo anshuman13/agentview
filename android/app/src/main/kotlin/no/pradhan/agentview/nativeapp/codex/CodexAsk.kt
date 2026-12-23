@@ -108,7 +108,7 @@ fun askText(
     return listOfNotNull(
         question,
         about?.let { "\nAbout this item:\n${line(it)}${it.text?.let { t -> "\n$t" } ?: ""}" },
-        if (open.isNotEmpty()) "\nMy open items in Codex:\n${open.joinToString("\n") { line(it) }}" else null,
+        if (open.isNotEmpty()) "\nMy open items in Mordin:\n${open.joinToString("\n") { line(it) }}" else null,
         if (others.isNotEmpty()) "\nWhat others took on in recent meetings:\n${others.joinToString("\n")}" else null,
         if (personal) {
             plansText(

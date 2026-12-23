@@ -328,7 +328,7 @@ pub fn note(_: &Design, cx: &mut Cx) -> AnyElement {
     let c = colors(cx);
     div()
         .child(finance::note("Saved 2 min ago", &c))
-        .child(finance::error_line("Could not reach the hub", &c))
+        .child(finance::error_line("Could not reach Mordin", &c))
         .into_any_element()
 }
 

@@ -128,7 +128,7 @@ const MORNING_LABELS: [(&str, &str); 10] = [
     ("asks", "Slack asks"),
     ("said", "You said"),
     ("left", "From last workday"),
-    ("closed", "Closed by Codex"),
+    ("closed", "Closed by Mordin"),
     ("maybe", "Maybe done"),
 ];
 // Sections listed one task per row, so each opens its task; `morning_lines` leaves them out.
@@ -210,7 +210,7 @@ pub struct LiveMeeting<'a> {
 }
 
 // The brief as it stands now: ended meetings and done, dismissed or deleted tasks drop out, and the headline counts
-// what is left. Closed by Codex lists done tasks on purpose, so it stays.
+// what is left. Closed by Mordin lists done tasks on purpose, so it stays.
 pub fn live_morning(
     rows: &[MorningRow],
     items: &[LiveItem],

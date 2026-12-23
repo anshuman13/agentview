@@ -10,7 +10,7 @@ in `~/.agentview/travel` (`travel.json` and `files/`); a deleted trip's or recei
   flips one item (`POST /api/travel/check`), so items the travel tool added meanwhile stay. On the desktop a trip under
   way starts at today, with the days that are over folded under Earlier days. The rows of the Checklist, Receipts and
   Notes say what is in them ("4 of 9 done", "852 EUR", the first line), and a click on a booking code copies it
-- **Find in calendar** sends the hub's events from 30 days back to 120 ahead to Claude (Sonnet, work account, no tools),
+- **Find in calendar** sends Mordin's events from 30 days back to 120 ahead to Claude (Sonnet, work account, no tools),
   which groups flights, trains, hotels and events away from home into trips. A found trip follows the calendar on the next
   Find until you edit it, and a deleted one is not found again (`mergeTrips` in `shared/finance/travel.ts`,
   `POST /api/travel/scan`)
@@ -22,7 +22,7 @@ in `~/.agentview/travel` (`travel.json` and `files/`); a deleted trip's or recei
   minutes shows as failed
 
 On the desktop, notes that the server does not have yet are kept over a restart, the trip's Notes row then says "Not saved
-yet", and notes changed elsewhere are not written over ([the rule](hub.md#codex)).
+yet", and notes changed elsewhere are not written over ([the rule](hub.md#mordin)).
 
 Both clients have New trip, Edit, Delete (asks first), Home address and Copy summary. The desktop page
 (`desktop/app/src/travel/`) shows receipts but cannot open, add or edit them, and has no plan item editing or CSV export.
@@ -185,8 +185,8 @@ Chats read the data with `mcp__agentview__finance` (`summary`, `holdings`, `tran
 `market`, `markets`, `search`, `personal`) and add to it with `import`, `add_transactions`, `set_holdings`, `set_cash`,
 `set_mortgage`, `set_budget`, `set_pension` and `import_payslips`.
 
-Everything is stored on the mini in `~/.agentview/finance` and goes into its backups. On a Mac without the hub the server
-forwards `/api/finance*` and the tool's calls to the mini (the hub's host on :7777, or `financeUrl` in settings.json), and
+Everything is stored on the mini in `~/.agentview/finance` and goes into its backups. On a Mac without Mordin the server
+forwards `/api/finance*` and the tool's calls to the mini (Mordin's host on :7777, or `financeUrl` in settings.json), and
 the page shows "Mini not reachable" when it cannot. Routes are in `server/src/http/financeRoutes.ts`, stores in
 `server/src/integrations/`, shared logic in `shared/finance/` with `finance.json`, `market.json`, `world.json`,
 `money.json` and `personal.json` in `shared/fixtures`. Tests, fixtures and the stub hold made-up values only. Charts follow

@@ -309,7 +309,7 @@ rule file, the global instructions and the memory files, from `/api/memory` (`co
 - **What a chat learned**: under the newest finished turn, "Remembered: ..." with Undo for a memory saved from
   your words, or "Wants to remember: ..." with Approve and Reject. It comes from the synced claims by the chat's session id
   (`chat-learned.json`, `desktop/app/src/chat/learned.rs`, `codex/memory/Learned.kt`) and goes when the next turn starts.
-  The desktop shows it within a minute; the phone asks the hub once when the chat opens and when a turn ends
+  The desktop shows it within a minute; the phone asks Mordin once when the chat opens and when a turn ends
 - The turn menu (long press on the task head) lists the claims a turn used and proposed and the memories it wrote
   (`shared/fixtures/used-claim-state.json`, `proposal-state.json`, `remembered.json`)
 

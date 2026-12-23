@@ -1,5 +1,6 @@
 [
   { "name": "no auto-done tag", "tags": "work", "text": "Closed by the done check: PR merged https://github.com/org/api/pull/41", "expected": null },
-  { "name": "reason and url", "tags": "auto-done", "text": "Closed by the done check: PR merged: Add the gateway https://github.com/org/api/pull/41", "expected": { "label": "Closed by Codex", "reason": "PR merged: Add the gateway", "url": "https://github.com/org/api/pull/41" } },
-  { "name": "latest note wins", "tags": "auto-done", "text": "Closed by the done check: old https://a.com/1\nClosed by the done check: Sent the file https://mail.google.com/mail/u/0/#all/abc", "expected": { "label": "Closed by Codex", "reason": "Sent the file", "url": "https://mail.google.com/mail/u/0/#all/abc" } }
+  { "name": "reason and url", "tags": "auto-done", "text": "Closed by the done check: PR merged: Add the gateway https://github.com/org/api/pull/41", "expected": { "label": "Closed by Mordin", "reason": "PR merged: Add the gateway", "url": "https://github.com/org/api/pull/41" } },
+  { "name": "latest note wins", "tags": "auto-done", "text": "Closed by the done check: old https://a.com/1\nClosed by the done check: Sent the file https://mail.google.com/mail/u/0/#all/abc", "expected": { "label": "Closed by Mordin", "reason": "Sent the file", "url": "https://mail.google.com/mail/u/0/#all/abc" } },
+  { "name": "an old note that says Codex", "tags": "auto-done", "text": "Ship it\nClosed by Codex: Sent the file", "expected": { "label": "Closed by Mordin", "reason": "", "url": null }, "note": "Ship it\nClosed by Mordin: Sent the file" }
 ]

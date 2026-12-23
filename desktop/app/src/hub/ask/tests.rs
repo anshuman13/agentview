@@ -22,7 +22,7 @@ fn work_text_has_others_and_no_plans() {
     let mut sync = meeting("sync", Some(now - 86_400_000), "work");
     sync.insert("others".into(), json!(r#"[{"who":"Kim","what":"send the deck"}]"#));
     let out = ask_text("what next", "work", &[item()], &[sync], now);
-    assert!(out.contains("My open items in Codex:\n- [work] Ship it"));
+    assert!(out.contains("My open items in Mordin:\n- [work] Ship it"));
     assert!(out.contains("Kim: send the deck"));
     assert!(out.contains("it belongs in Personal"));
     for w in ["web search", "opening hours", "personal meetings"] {

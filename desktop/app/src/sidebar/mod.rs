@@ -1,4 +1,4 @@
-// The activity bar and the sidebar beside it: the Codex view (hub pages), GitHub pull requests, Sessions (chats by
+// The activity bar and the sidebar beside it: the Mordin view (hub pages), GitHub pull requests, Sessions (chats by
 // project) or Workspace (repos by kind).
 mod folders;
 pub mod parts;
@@ -52,7 +52,7 @@ pub const PAGES: [(Page, &str); 21] = [
     (Page::Memory, "Memory"),
     (Page::Board, "Board"),
     (Page::Jobs, "Routines"),
-    (Page::HubSearch, "Search hub"),
+    (Page::HubSearch, "Search Mordin"),
     (Page::Summary, "Slack summary"),
     (Page::Finance, "Finance"),
     (Page::Travel, "Travel"),
@@ -165,7 +165,7 @@ enum Target {
 
 // The activity bar after the sidebar toggle: views, then pages, as web's ActivityBar.
 const VIEWS: [(&str, &str, Target); 6] = [
-    ("sparkle", "Codex", Target::View(View::Codex)),
+    ("sparkle", "Mordin", Target::View(View::Codex)),
     ("files", "Explorer", Target::Page(Page::Files)),
     ("source-control", "Source control", Target::Page(Page::Changes)),
     ("github", "GitHub pull requests", Target::Page(Page::GitHub)),
@@ -180,7 +180,7 @@ const PAGE_ICONS: [(&str, Page); 6] = [
     ("graph", Page::Usage),
     ("settings-gear", Page::Settings),
 ];
-// The Codex view's rows by section.
+// The Mordin view's rows by section.
 const CODEX: [(&str, &[(&str, Page)]); 2] = [
     (
         "",
@@ -716,7 +716,7 @@ impl Sidebar {
         row.map(|(id, _)| id.to_owned())
     }
 
-    // Up and Down open the next page in the Codex view, and move a cursor over the chats in Sessions, where Enter opens:
+    // Up and Down open the next page in the Mordin view, and move a cursor over the chats in Sessions, where Enter opens:
     // opening each chat passed would start an agent for it.
     fn select(&mut self, delta: i32, cx: &mut Context<Self>) {
         if self.view == View::Codex {
@@ -897,7 +897,7 @@ impl Sidebar {
             .flex()
             .flex_col()
             .gap(tokens::SPACE_2)
-            .child(parts::title("Codex", &c));
+            .child(parts::title("Mordin", &c));
         for (head, rows) in CODEX {
             if !head.is_empty() {
                 list = list.child(parts::section(head, head, None, &c).mt(tokens::SPACE_8));

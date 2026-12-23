@@ -42,7 +42,7 @@ import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 
-// The pages the Codex tab shows beyond Overview, Tasks and Board: Meetings, Wiki and Jobs with the pages under them.
+// The pages the Mordin tab shows beyond Overview, Tasks and Board: Meetings, Wiki and Jobs with the pages under them.
 // Meetings, Wiki and Jobs are tab roots, passed as the page value. A pushed route is "meeting:<key>" (ending in #notes
 // to focus My notes, or #said=<query> to open the transcript searched for it), "person:<name>", "wiki:<key>" (ending in
 // #<claim id> to open a claim), "job:<key>", "series:<key>" or "review".
@@ -69,7 +69,7 @@ fun routeTitle(route: String, st: CodexState): String = when {
 private fun jobTitle(route: String, st: CodexState) =
     st.jobs.firstOrNull { it.key == keyOf(route) && !it.deleted }?.let(::jobName) ?: "Job"
 
-// "wiki:memory", ending in #<id> to open one: the Memory page under More, not a page of the Codex tab.
+// "wiki:memory", ending in #<id> to open one: the Memory page under More, not a page of the Mordin tab.
 private const val MEMORY_ROUTE = "wiki:memory"
 
 fun isMemoryRoute(route: String) = route.substringBefore('#') == MEMORY_ROUTE

@@ -23,7 +23,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 
 // What the shown chat learned. The hub is asked once when the chat comes on screen and when a turn ends, not on a
-// clock, since only the Codex tab syncs by itself.
+// clock, since only the Mordin tab syncs by itself.
 @Composable
 internal fun rememberLearned(hub: Hub, chat: String, events: List<ChatEvent>, busy: Boolean): List<Learned> {
     val turn = remember(events, busy) { if (busy) null else turnStartAt(events) }

@@ -37,7 +37,7 @@ pub fn server_of(mac: &str) -> &str {
 pub const NOT_CONNECTED: &str = "Not connected, that did not reach the server";
 pub const NO_SERVER: &str = "Not connected to the server";
 pub const NO_ANSWER: &str = "The server did not answer in time";
-const NO_HUB: &str = "The hub is not answering";
+const NO_HUB: &str = "Mordin is not answering";
 // Events per page, as ROW_WINDOW in shared/protocol.ts.
 pub const ROW_WINDOW: usize = 150;
 

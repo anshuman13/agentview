@@ -1,5 +1,7 @@
 // A task's title and notes as the page shows them: the title without its estimate, and the notes without the repeat rule
 // and the steps, which have their own rows. What is typed goes back into the full text with nothing else changed.
+use std::borrow::Cow;
+
 use hubstore::sync::{Row, text};
 
 use super::repeat::is_repeat;
@@ -82,9 +84,15 @@ fn lines(notes: &str) -> Vec<Line<'_>> {
     out
 }
 
+// A note from before the assistant was called Mordin, with its new name.
+fn renamed(line: &str) -> Cow<'_, str> {
+    line.strip_prefix("Closed by Codex")
+        .map_or(Cow::Borrowed(line), |rest| format!("Closed by Mordin{rest}").into())
+}
+
 // The notes without the repeat rule and the steps.
 pub fn note_of(notes: &str) -> String {
-    let shown = lines(notes).into_iter().filter(|l| l.shown).map(|l| l.body);
+    let shown = lines(notes).into_iter().filter(|l| l.shown).map(|l| renamed(l.body));
     shown.collect::<Vec<_>>().join("\n")
 }
 
@@ -152,7 +160,8 @@ pub fn join_note(notes: &str, typed: &str) -> String {
     let first = typed.iter().position(|l| !blank(l));
     let last = typed.iter().rposition(|l| !blank(l));
     let new = first.zip(last).map_or(&[][..], |(a, b)| &typed[a..=b]);
-    let bodies: Vec<&str> = old.iter().map(|l| l.body).collect();
+    let shown: Vec<Cow<str>> = old.iter().map(|l| renamed(l.body)).collect();
+    let bodies: Vec<&str> = shown.iter().map(AsRef::as_ref).collect();
     if bodies == new {
         return notes.to_string();
     }

@@ -2,7 +2,7 @@
 
 ## Runs
 
-Every build and every coding job of the hub ([autopilot.md](../autopilot.md)) is a run, kept in the host in
+Every build and every coding job of Mordin ([autopilot.md](../autopilot.md)) is a run, kept in the host in
 `~/.agentview/runs.json` (active runs and the latest 100 ended ones, each with its last 50 rounds) and served at
 `GET /api/runs`. A round is the outcome of one turn, its one-line summary and its cost. A build's prompt tells the agent
 to answer first in plain sentences and finish the reply with `ROUND: <done|progress|blocked|question|nothing> <one sentence>`;
@@ -180,7 +180,7 @@ desktop's status bar does.
 
 A run needs you while its last round is blocked or a question, or it is paused for your approval, a choice or a look at the design or the built screens, until a later round
 or a message from you in that chat (the server decides this, so both clients agree). There is no separate list of runs:
-a run shows in its chat, and a hub job's failed runs on its job page. On the phone a coding job's run that waits for review
+a run shows in its chat, and a Mordin job's failed runs on its job page. On the phone a coding job's run that waits for review
 shows a review card above the composer: the last round, branch, size and age, the first 3 changed files with Show all, and
 Commit, push and open a PR with Approve (behind a confirm) and a menu with Revise… and Discard. The desktop's status bar
 shows how many chats run.

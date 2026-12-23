@@ -54,7 +54,7 @@ An opened chat takes the keys: type to answer. An open request takes them first,
 | ⌘F | Find in the chat; Enter and ⇧Enter step, also into older messages, Escape closes |
 | Tab | On to the mode, model, Attach, mic and Send; Space or Enter presses |
 | ⌘V | Attach an image from the clipboard |
-| ↑ / ↓ | Codex view: move through the pages. Sessions: move over the listed chats, Enter opens |
+| ↑ / ↓ | Mordin view: move through the pages. Sessions: move over the listed chats, Enter opens |
 
 ## Editor
 
@@ -103,9 +103,9 @@ All other keys go to the shell.
 | Key | Page | Action |
 | --- | --- | --- |
 | ↑ / ↓ | Every page with rows | Move between the rows; from the search field ↓ goes to the first one. Back marks the row that was opened |
-| j / k | Tasks, Meetings, Search hub | The same |
+| j / k | Tasks, Meetings, Search Mordin | The same |
 | Enter | Every page with rows, Board | Open the row or card |
-| ⌘F or / | Tasks, Meetings, Library, Memory, Search hub, Finance's Watchlist and transactions, MCP servers, Sketches, Settings, Design system | Focus the search field |
+| ⌘F or / | Tasks, Meetings, Library, Memory, Search Mordin, Finance's Watchlist and transactions, MCP servers, Sketches, Settings, Design system | Focus the search field |
 | Tab, then Enter or Space | Every page with a view switch | Reach the switch, pick a view; on Meetings ↑ and ↓ then move in it |
 | ↑ / ↓, Enter | A Library page | Move over its claims, edit one or approve a proposal |
 | ↑ / ↓, Enter | Library's Review | Move over the claims, open the claim's page |

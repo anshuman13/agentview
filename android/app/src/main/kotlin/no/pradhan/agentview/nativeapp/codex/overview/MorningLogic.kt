@@ -30,7 +30,7 @@ private val LABELS =
         "asks" to "Slack asks",
         "said" to "You said",
         "left" to "From last workday",
-        "closed" to "Closed by Codex",
+        "closed" to "Closed by Mordin",
         "maybe" to "Maybe done"
     )
 

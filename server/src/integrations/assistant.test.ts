@@ -45,7 +45,7 @@ describe('hubRows', () => {
     );
     const result = await hubRows('items').catch((err: Error) => err.message);
     unstubAllGlobals();
-    expect(result).toBe('Hub did not advance the sync version');
+    expect(result).toBe('Mordin did not advance the sync version');
   });
 });
 

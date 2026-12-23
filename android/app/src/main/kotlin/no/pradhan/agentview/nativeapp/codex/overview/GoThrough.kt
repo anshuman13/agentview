@@ -59,7 +59,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.noTaps
 import no.pradhan.agentview.nativeapp.ui.select
 
-// The Codex route of Go through; any page opens it with nav.push(GO_THROUGH), and back returns to that page.
+// The route of Go through; any page opens it with nav.push(GO_THROUGH), and back returns to that page.
 const val GO_THROUGH = "go"
 
 // The same for the group From people on Tasks: every row it counts.

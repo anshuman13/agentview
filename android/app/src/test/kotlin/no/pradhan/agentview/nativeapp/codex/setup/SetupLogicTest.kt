@@ -20,7 +20,7 @@ class SetupLogicTest {
     private fun failed(why: String, code: Int = 0) = Result.failure<SignIn>(ApiError(why, code))
 
     @Test fun onlyRowsThatNeedSomethingShow() {
-        val rows = listOf(SetupRow("hub", "ok", "The hub answers"), SetupRow("codex", "expired", "Codex is signed out"))
+        val rows = listOf(SetupRow("hub", "ok", "Mordin answers"), SetupRow("codex", "expired", "Codex is signed out"))
         assertEquals(listOf("codex"), shownSetup(rows).map { it.id })
         assertTrue(setupDue(0, 60_000))
         assertFalse(setupDue(1, 60_000))

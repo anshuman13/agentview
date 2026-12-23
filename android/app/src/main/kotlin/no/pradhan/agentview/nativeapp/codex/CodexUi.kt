@@ -66,7 +66,7 @@ import no.pradhan.agentview.nativeapp.ui.doneSwipe
 import no.pradhan.agentview.nativeapp.ui.laterSwipe
 import no.pradhan.agentview.nativeapp.ui.stateLine
 
-// The Codex task row: check circle, meta line, swipes and the long-press menu.
+// The task row: check circle, meta line, swipes and the long-press menu.
 
 @Composable
 fun CheckCircle(done: Boolean, label: String, ring: Color? = null, onClick: () -> Unit) {

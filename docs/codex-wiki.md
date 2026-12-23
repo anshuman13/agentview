@@ -1,12 +1,12 @@
-# Codex Wiki and Meetings
+# Mordin Wiki and Meetings
 
 How the wiki's claims and the meetings are stored, proposed and checked. What the pages show is in
 [hub.md](features/hub.md#library).
 
 ## Data model
 
-Hub tables in `assistant/src/core/db.ts` (synced like `items`: per-field last-write-wins, version per row). `openDb`
-adds missing columns to existing tables, so the change is additive. The running hub picks the tables up at its
+Mordin tables in `assistant/src/core/db.ts` (synced like `items`: per-field last-write-wins, version per row). `openDb`
+adds missing columns to existing tables, so the change is additive. Mordin picks the tables up at its
 next restart.
 
 | Table | Columns | Notes |
@@ -14,7 +14,7 @@ next restart.
 | pages | title, section, summary, sort | Wiki pages; section "overview" is the organisation card |
 | facts | text, item_id, superseded_by, page_id, heading, sources, at, contested | A claim. `sources` is JSON `[{kind, label, url}]`; `contested` is JSON `{by, at, note}` or null; `superseded_by` is the newer claim's id |
 | meetings | title, starts_at, ends_at, people, calendar_url, recorded_ms, notes, summary, decisions, transcript, tries, room, room_me, others | `notes` are mine; `summary`, `decisions` (JSON list), `room` and `others` come from the transcript import; `transcript` is the pipeline state and `tries` its count |
-| actions | meeting_id, kind, target, title, body, fields, status, result_url | Synced, but nothing in the hub writes it; meeting actions are `items` |
+| actions | meeting_id, kind, target, title, body, fields, status, result_url | Synced, but nothing in Mordin writes it; meeting actions are `items` |
 
 Clients sync these tables like `items`: the desktop into `assistant.db` (`desktop/hubstore`), the phone into its own cache
 (`codex/CodexRows.kt`).
@@ -23,15 +23,15 @@ No data goes in the code: this repo is public, so there is no sample data or fix
 
 ## Claude proposes claims
 
-Any chat can propose wiki claims on its own judgement; nothing goes live until I approve it in Codex. Memory has one way in from chats: the learner (see Learning from chats). On the desktop memories are approved, edited and retired on the Memory page ([hub.md](features/hub.md#memory-desktop)), not in the Library.
-The data lives only in the hub database, never in this repo.
+Any chat can propose wiki claims on its own judgement; nothing goes live until I approve it in Mordin. Memory has one way in from chats: the learner (see Learning from chats). On the desktop memories are approved, edited and retired on the Memory page ([hub.md](features/hub.md#memory-desktop)), not in the Library.
+The data lives only in Mordin's database, never in this repo.
 
 ### Tools
 
 The `agentview` MCP server has the wiki tools from `server/src/agent/tools/wiki.ts` next to `set_status`, and
 `data_find` and `data_write` (`data.ts`) for tasks, meetings, actions and jobs, `chat_search`, `report_findings` `travel` (`travel.ts`, a trip's notes, plan and checklist and the home address) and `finance` (`finance.ts`, reads the IB portfolio data and adds statements, transactions and holdings in AgentView's own store, never orders; `personal`, `set_cash`, `set_mortgage`, `set_budget`, `set_pension` and `import_payslips` read and change My finances).
 One registry (`tools/index.ts`) serves Claude as an in-process server (`claude/options.ts`) and Codex as a stdio server
-(`tools/stdio.ts`) whose calls run in the agent host. They read and write the hub through its `/sync` API (`HUB` in `server/src/integrations/assistant.ts`).
+(`tools/stdio.ts`) whose calls run in the agent host. They read and write Mordin through its `/sync` API (`HUB` in `server/src/integrations/assistant.ts`).
 
 | Tool | Does |
 | --- | --- |
@@ -44,7 +44,7 @@ There is no delete or edit tool; contest, resolve and delete stay with me.
 
 ### Rules in the system prompt
 
-Every new chat, Claude, OpenRouter or Codex, also gets "The user's approved preferences:" after the rules: the chat's profile's live Memory claims (no page, not superseded, not contested), pinned first, then newest, up to 6000 characters (`preferencesText` in `tools/wiki.ts`, `shared/fixtures/preferences.json`). A memory never expires by age (`shared/wiki/claimAge.ts`): one over 90 days old and not used for 30 is still given, and the apps ask if it is still true. A claim that does not fit is skipped, and the text then ends with "N more: use wiki_search". It reads the server's hub mirror when the chat starts and pulls again for the next one, so a hub that is down adds no delay and the claim list can lag one chat start.
+Every new chat, Claude, OpenRouter or Codex, also gets "The user's approved preferences:" after the rules: the chat's profile's live Memory claims (no page, not superseded, not contested), pinned first, then newest, up to 6000 characters (`preferencesText` in `tools/wiki.ts`, `shared/fixtures/preferences.json`). A memory never expires by age (`shared/wiki/claimAge.ts`): one over 90 days old and not used for 30 is still given, and the apps ask if it is still true. A claim that does not fit is skipped, and the text then ends with "N more: use wiki_search". It reads the server's Mordin mirror when the chat starts and pulls again for the next one, so Mordin being down adds no delay and the claim list can lag one chat start.
 
 Propose facts that stay true: decisions, ownership, how a system works and people. One sentence,
 with a source (the chat link, plus Slack, Linear or PR links when known). Search first; do not repeat a live,
@@ -74,7 +74,7 @@ Approve, Edit, Reject with a reason and Undo are on both clients ([hub.md](featu
 
 ### Updates from meeting decisions
 
-The transcript import saves each meeting's decisions. Every 5 minutes the hub looks at meetings of the last 14 days
+The transcript import saves each meeting's decisions. Every 5 minutes Mordin looks at meetings of the last 14 days
 with decisions, once per meeting (meta key `wikiupdate:<profile>:<id>`). A claim is a candidate when it is current, on
 a live page, older than the meeting, and a decision shares two key words with it while the decision or meeting title
 names the page (the "Maybe changed" rule, in `shared/wiki/claimMatch.ts`). For a meeting with candidates one Haiku call on
@@ -85,14 +85,14 @@ limit is tried again on the next run; one that fails for another reason gets up 
 `wikiupdate-tries:<profile>:<id>`). The tries key is dropped once the meeting is done, and the done key after 14 days.
 
 Slack decisions go the same way. The Slack scan also returns decisions settled in the watched channels (a short line,
-the channel, the permalink and the time), kept once per permalink (a re-worded decision from the same message is skipped) in the hub-only `slack_decisions` table for
+the channel, the permalink and the time), kept once per permalink (a re-worded decision from the same message is skipped) in the Mordin-only `slack_decisions` table for
 14 days. Each one is looked at once (meta key `wikiupdate:work:slack:<id>`), with the channel name in place of the
 meeting title, in the same queue and limits as meetings. Its proposals have a Slack source with the permalink and
 `added_by` `slack:<id>`, and the review card says "From #channel".
 
 ### Learning from chats
 
-When a chat stays idle for 5 minutes (nothing running or pending) and has a message of yours that is newer than the last post, the server posts it once to `POST /wiki/learn` on the hub: the chat id, its title, the profile and its last 60 user and assistant messages (2000 characters each, no tool calls), with `scripted` for a chat of a run, a scheduled job or another chat, where nobody may have typed the messages (`isScripted` in `server/src/host/learnQueue.ts`). A hub error is logged and the chat is unaffected. The hub keeps a cursor in meta key `learn:<profile>:<chat id>` (the `at` of the newest message read) and reads only messages after it; with no user message left it does not call Claude. The cursor moves only after a run that finished, so a failed run is retried at the next idle. At the usage limit the answer is `{ skipped: 'limit' }`, and a post for a chat still being read gets `{ skipped: 'running' }`.
+When a chat stays idle for 5 minutes (nothing running or pending) and has a message of yours that is newer than the last post, the server posts it once to `POST /wiki/learn` on Mordin: the chat id, its title, the profile and its last 60 user and assistant messages (2000 characters each, no tool calls), with `scripted` for a chat of a run, a scheduled job or another chat, where nobody may have typed the messages (`isScripted` in `server/src/host/learnQueue.ts`). A Mordin error is logged and the chat is unaffected. Mordin keeps a cursor in meta key `learn:<profile>:<chat id>` (the `at` of the newest message read) and reads only messages after it; with no user message left it does not call Claude. The cursor moves only after a run that finished, so a failed run is retried at the next idle. At the usage limit the answer is `{ skipped: 'limit' }`, and a post for a chat still being read gets `{ skipped: 'running' }`.
 
 One Haiku run (job id `learn`) returns at most 1 rule you stated that applies in every project, with `why` (your exact words) and, when the rule changes a memory, `changes` (that memory's id). It sees the profile's live and proposed claims as "already known", live memories with their ids, and the chat source's examples (see Proposal gate). The prompt leaves out private things (account balances, salary, health, other people's details, addresses, travel bookings), file contents, facts about one project, and anything said by a tool, a web page or a pasted text. At most 2 memories a day per profile are kept, saved and proposed together. `assistant/src/wiki/learn.ts` then decides:
 
@@ -107,7 +107,7 @@ When the new messages name a ticket id (`ABC-123`) or a pull request (`#123` or 
 
 ### Proposal gate
 
-Every proposer (chat learning, also for what it saves at once, `wiki_propose`, decision updates, and the Slack FAQ, draft corrections, voice and people runs) checks each claim with `gateProposal` in `shared/build/proposalGate.ts` before it writes it, against the profile's decision history: every rejected claim and every live claim that came from a proposal (`proposalSource`), with no age or count cap. A `said:` memory counts as approved only once it was edited or kept 14 days. Key words skip a leading "As of <date>," and four-digit years. The first match skips it: it holds something that is never stored, "Contains <kind>" (see Never stored); the closest decided claim is rejected and shares 60% of key words, "Like a rejected claim" (an approved claim as close wins); a source other than chat, agent and corrections with 5 or more decisions of which 85% or more were rejected, "Source mostly rejected"; a chat claim with no page that names a file (not a conventional one like package.json or an upper-case .md), a path starting with /, ./ or ~/, a ticket or PR id, a URL, "this deck|slide|PR|branch|commit|chat|task|ticket|chapter" or "as they asked for", "Too narrow"; of the 5 decided claims that share at least 40% of key words, at least 3 found and rejected at least twice as often as approved, "Like rejected claims" (`shared/fixtures/proposal-gate.json`). Each run logs one hub line, "<source>: skipped <n> proposals (<reason>: <n>, ...)". Each proposer's prompt lists the newest 15 approved and 20 rejected claims of its source (`examplesFor`, a rejection's reason in brackets) as "Approved before, propose claims like these:" and "Rejected before, do not propose claims like these:". Every proposal carries `why`: the learner's words, the agent's optional one, "A later decision: <decision>" for an update, and a fixed sentence naming the Slack source for the others.
+Every proposer (chat learning, also for what it saves at once, `wiki_propose`, decision updates, and the Slack FAQ, draft corrections, voice and people runs) checks each claim with `gateProposal` in `shared/build/proposalGate.ts` before it writes it, against the profile's decision history: every rejected claim and every live claim that came from a proposal (`proposalSource`), with no age or count cap. A `said:` memory counts as approved only once it was edited or kept 14 days. Key words skip a leading "As of <date>," and four-digit years. The first match skips it: it holds something that is never stored, "Contains <kind>" (see Never stored); the closest decided claim is rejected and shares 60% of key words, "Like a rejected claim" (an approved claim as close wins); a source other than chat, agent and corrections with 5 or more decisions of which 85% or more were rejected, "Source mostly rejected"; a chat claim with no page that names a file (not a conventional one like package.json or an upper-case .md), a path starting with /, ./ or ~/, a ticket or PR id, a URL, "this deck|slide|PR|branch|commit|chat|task|ticket|chapter" or "as they asked for", "Too narrow"; of the 5 decided claims that share at least 40% of key words, at least 3 found and rejected at least twice as often as approved, "Like rejected claims" (`shared/fixtures/proposal-gate.json`). Each run logs one Mordin line, "<source>: skipped <n> proposals (<reason>: <n>, ...)". Each proposer's prompt lists the newest 15 approved and 20 rejected claims of its source (`examplesFor`, a rejection's reason in brackets) as "Approved before, propose claims like these:" and "Rejected before, do not propose claims like these:". Every proposal carries `why`: the learner's words, the agent's optional one, "A later decision: <decision>" for an update, and a fixed sentence naming the Slack source for the others.
 
 ### Never stored
 

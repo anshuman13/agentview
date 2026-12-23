@@ -14,7 +14,7 @@ use crate::theme::Theme;
 
 fn rows() -> Vec<SetupRow> {
     serde_json::from_value(json!([
-        { "id": "hub", "state": "ok", "text": "The hub answers" },
+        { "id": "hub", "state": "ok", "text": "Mordin answers" },
         { "id": "codex", "state": "expired", "text": "Codex is signed out",
           "action": { "label": "Sign in", "kind": "signin", "value": "codex" } },
         { "id": "new", "state": "missing", "text": "Something new",

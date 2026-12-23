@@ -93,7 +93,7 @@ suspend fun Hub.askAnswer(question: String, profile: String): Result<String> {
             Exception("Read-only check, nothing was sent")
         )
     }
-    if (asking) return Result.failure(Exception("A Codex question is already running"))
+    if (asking) return Result.failure(Exception("A question to Mordin is already running"))
     asking = true
     try {
         val (id, before) = sendCodex(voicePrompt(question, store.state.value.live), profile)

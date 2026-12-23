@@ -224,7 +224,7 @@ export function buildBrief(db: Database, profile: Profile, now = Date.now()): Br
       ...top(left, (a) => `${a.meeting ? ` (${a.meeting})` : ''}${a.status === 'suggested' ? ' (yours?)' : ''}`),
     );
   if (closed.length)
-    lines.push('', `Closed by Codex · ${closed.length}`, ...top(closed, (c) => (c.reason ? ` (${c.reason})` : '')));
+    lines.push('', `Closed by Mordin · ${closed.length}`, ...top(closed, (c) => (c.reason ? ` (${c.reason})` : '')));
   if (maybe.length)
     lines.push('', `Maybe done · ${maybe.length}`, ...top(maybe, (m) => (m.meta ? ` (${m.meta})` : '')));
   const orUntitled = (r: Row) => shownTitle(r);

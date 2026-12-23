@@ -31,7 +31,9 @@ private val PALETTE = make(
     { true },
     "view:explorer" to "Show Explorer", "view:changes" to "Show Source Control", "view:github" to "Show Pull Requests", "view:chats" to "Show Sessions", "view:sessions" to "Show Workspace",
     "tab:chat" to "Tab: Chat", "tab:code" to "Tab: Files", "tab:term" to "Tab: Terminal", "tab:agents" to "Tab: Agents",
-    "codex:today" to "Codex: Overview", "codex:tasks" to "Codex: Tasks", "codex:meetings" to "Codex: Meetings", "codex:jobs" to "Codex: Jobs", "codex:wiki" to "Codex: Wiki", "codex:summary" to "Codex: Slack summary", "codex:board" to "Codex: Board", "codex:search" to "Codex: Search", "codex:newtask" to "Codex: New task",
+    "codex:today" to "Mordin: Overview", "codex:tasks" to "Mordin: Tasks", "codex:meetings" to "Mordin: Meetings",
+    "codex:jobs" to "Mordin: Jobs", "codex:wiki" to "Mordin: Wiki", "codex:summary" to "Mordin: Slack summary",
+    "codex:board" to "Mordin: Board", "codex:search" to "Mordin: Search", "codex:newtask" to "Mordin: New task",
     "terminal" to "Toggle Terminal", "toggleSidebar" to "Toggle Left Sidebar", "toggleChat" to "Toggle Chat", "file" to "Go to File", "repo" to "Open Repository",
     "forkChat" to "Fork Chat", "compact" to "Compact Context", "review" to "Toggle Review Changes", "spec" to "Start with a spec", "stop" to "Stop the Agent",
     "theme" to "Toggle Theme", "notify" to "Toggle Notifications", "shortcuts" to "Keyboard shortcuts", "phone" to "Open on Phone", "restart" to "Restart Server When Agents Are Idle",
@@ -42,7 +44,7 @@ val FEATURES: List<Feature> =
     make("page", {
         it != "settings"
     }, "deploy" to "Deploy", "mcp" to "MCP Servers", "memory" to "Memory", "sketches" to "Sketches", "travel" to "Travel", "finance" to "Finance", "usage" to "Usage", "settings" to "Settings") +
-        make("tab", { false }, "codex" to "Codex", "chat" to "Chat", "sessions" to "Sessions") +
+        make("tab", { false }, "codex" to "Mordin", "chat" to "Chat", "sessions" to "Sessions") +
         make("list", {
             false
         }, "overview" to "Home", "tasks" to "Tasks", "meetings" to "Meetings", "jobs" to "Routines", "wiki" to "Library") +

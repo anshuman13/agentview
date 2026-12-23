@@ -26,7 +26,7 @@ export function closedByCodex(
       .find((l) => l.startsWith(CLOSED_LINE))
       ?.slice(CLOSED_LINE.length)
       .trim() ?? '';
-  return { label: 'Closed by Codex', ...noteParts(line) };
+  return { label: 'Closed by Mordin', ...noteParts(line) };
 }
 
 // A done verdict the evidence rule turned down tags the task maybe-done and keeps one "Maybe done: <reason> <url>" line in its text.

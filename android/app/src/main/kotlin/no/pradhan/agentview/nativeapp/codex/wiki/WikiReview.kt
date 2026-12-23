@@ -252,7 +252,7 @@ fun ReviewListPage(
                     }, nav.claim, nav.chat)
                 }
             }
-            // Always clear the page's end, as the other Codex lists do, and the selection bar while it shows.
+            // Always clear the page's end, as the other Mordin lists do, and the selection bar while it shows.
             item { Spacer(Modifier.padding(bottom = Tokens.sp16 + if (chosen.isNotEmpty()) Tokens.fab else 0.dp)) }
         }
         if (!readOnly && chosen.isNotEmpty()) {

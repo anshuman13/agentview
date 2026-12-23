@@ -2,6 +2,7 @@ use hubstore::sync::Row;
 use serde_json::{Value, json};
 
 use super::capture::parse_capture;
+use super::parts::{join_note, note_of};
 use super::repeat::{Cadence, cadence_line, cadence_of, move_rule, next_repeat, parse_repeat, skip_target};
 use super::rules::{
     DayRow, TaskDay, add_check, group_order, task_day, task_group, task_origin, toggle_check, week_board, week_strip,
@@ -33,6 +34,20 @@ fn day_rows(v: &Value) -> Vec<DayRow> {
             rank: r["rank"].as_f64(),
         })
         .collect()
+}
+
+#[test]
+fn old_notes_say_mordin() {
+    let cases = fixture("closed-by-codex");
+    let c = list(&cases).iter().find(|c| c["note"].is_string()).unwrap();
+    let raw = c["text"].as_str().unwrap();
+    let shown = note_of(raw);
+    assert_eq!(shown, c["note"].as_str().unwrap());
+    assert_eq!(
+        join_note(raw, &shown),
+        raw,
+        "an old note that was only read is not saved"
+    );
 }
 
 #[test]

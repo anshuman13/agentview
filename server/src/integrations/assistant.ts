@@ -86,7 +86,10 @@ export async function assistantRoute(
     const resp = await fetch(`${hubBase()}${target}`, init);
     const text = await resp.text();
     const isJson = /\bjson\b/.test(resp.headers.get('content-type') ?? '') && text.trim().length > 0;
-    return { status: resp.status, text: isJson ? text : JSON.stringify({ error: `Hub returned HTTP ${resp.status}` }) };
+    return {
+      status: resp.status,
+      text: isJson ? text : JSON.stringify({ error: `Mordin returned HTTP ${resp.status}` }),
+    };
   } catch (err) {
     return { status: 502, text: JSON.stringify({ error: `Assistant hub unreachable: ${errText(err)}` }) };
   }
@@ -186,11 +189,11 @@ async function pull() {
   for (;;) {
     const asked = since;
     const resp = await hubFetch(`/changes?since=${asked}`);
-    if (!resp.ok) throw new Error(`Hub returned HTTP ${resp.status}`);
+    if (!resp.ok) throw new Error(`Mordin returned HTTP ${resp.status}`);
     const r = (await resp.json()) as Page;
     if (!applyPage(r, asked)) continue;
     if (!r.hasMore) break;
-    if (r.version === asked) throw new Error('Hub did not advance the sync version');
+    if (r.version === asked) throw new Error('Mordin did not advance the sync version');
   }
 }
 
@@ -198,7 +201,7 @@ export async function hubGet<T>(path: string): Promise<T> {
   const resp = await hubFetch(path);
   if (!resp.ok) {
     const body = (await resp.json().catch(() => null)) as { error?: unknown } | null;
-    throw new Error(typeof body?.error === 'string' ? body.error : `Hub returned HTTP ${resp.status}`);
+    throw new Error(typeof body?.error === 'string' ? body.error : `Mordin returned HTTP ${resp.status}`);
   }
   return (await resp.json()) as T;
 }
@@ -209,7 +212,7 @@ const HEALTH_TIMEOUT = 5_000;
 export async function hubScans(): Promise<{ scans: ScanHealth[]; paused: string[] }> {
   const get = async <T>(path: string) => {
     const resp = await hubFetch(path, {}, HEALTH_TIMEOUT);
-    if (!resp.ok) throw new Error(`Hub returned HTTP ${resp.status}`);
+    if (!resp.ok) throw new Error(`Mordin returned HTTP ${resp.status}`);
     return (await resp.json()) as T;
   };
   const { version } = await get<{ version: number }>('/health');
@@ -224,7 +227,7 @@ export async function hubPush(changes: HubChange[]) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ since: asked, changes }),
   });
-  if (!resp.ok) throw new Error(`Hub returned HTTP ${resp.status}: ${await resp.text()}`);
+  if (!resp.ok) throw new Error(`Mordin returned HTTP ${resp.status}: ${await resp.text()}`);
   // The reply holds the hub's changes since the mirror's version, so the mirror keeps them.
   applyPage((await resp.json()) as Page, asked);
 }
@@ -266,5 +269,5 @@ export async function hubLearn(post: {
     body: JSON.stringify(post),
     signal: AbortSignal.timeout(10 * 60_000),
   });
-  if (!resp.ok) throw new Error(`Hub returned HTTP ${resp.status}: ${await resp.text()}`);
+  if (!resp.ok) throw new Error(`Mordin returned HTTP ${resp.status}: ${await resp.text()}`);
 }

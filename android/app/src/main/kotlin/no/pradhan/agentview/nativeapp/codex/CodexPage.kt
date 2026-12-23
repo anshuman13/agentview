@@ -3,7 +3,7 @@ package no.pradhan.agentview.nativeapp.codex
 import androidx.compose.runtime.saveable.Saver
 import no.pradhan.agentview.nativeapp.app.EXTRA_ROOTS
 
-// The page the Codex tab shows under its routes. `key` names the page in saved state, tracking and area colours.
+// The page the Mordin tab shows under its routes. `key` names the page in saved state, tracking and area colours.
 sealed class CodexPage(val key: String) {
     data object Overview : CodexPage("overview")
     data object Tasks : CodexPage("tasks")

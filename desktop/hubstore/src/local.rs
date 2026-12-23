@@ -336,7 +336,7 @@ impl LocalStore {
                 .is_none_or(|t| t.elapsed() >= FULL_EVERY);
             let data = post(since, &changes, full)?;
             let (Some(version), Some(pulled)) = (data.version, data.changes) else {
-                return Err("Unexpected hub response".into());
+                return Err("Unexpected answer from Mordin".into());
             };
             if full {
                 *self.full_at.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
@@ -396,7 +396,7 @@ impl LocalStore {
             out.changed |= !valid.is_empty();
             more = data.has_more;
             if more && version == since {
-                return Err("Hub did not advance the sync version".into());
+                return Err("Mordin did not advance the sync version".into());
             }
             since = version;
             self.set_state("since", since)?;

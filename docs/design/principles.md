@@ -51,7 +51,7 @@ Autopilot is currently set to away mode, which means replies are drafted for you
 
 ## Space, not boxes
 - Workbench groups are separated by a section label; rows are square and run the full width of their list.
-- A hub page puts each group in one card with hairlines between its rows. Never a card in a card, and never a card per row.
+- A Mordin page puts each group in one card with hairlines between its rows. Never a card in a card, and never a card per row.
 - Spacing stays on the scale. See [Layout and grid](layout.md).
 
 ```do
@@ -73,5 +73,5 @@ example: boxed-groups
   See [Hierarchy and typography](hierarchy.md).
 
 ## Dense and even
-- 22px tree rows, 28px sidebar rows, 40px hub rows and 26px controls. One trailing slot per row shows the state at rest
+- 22px tree rows, 28px sidebar rows, 40px Mordin rows and 26px controls. One trailing slot per row shows the state at rest
   and the actions on hover, in the same place. The phone keeps its own touch sizes.

@@ -44,7 +44,7 @@ sealed interface Need {
         val drafted get() = replyDrafts(row).isNotEmpty()
     }
 
-    // A task Codex found and you have not taken yet.
+    // A task Mordin found and you have not taken yet.
     data class Confirm(val row: Row) : Home {
         override val key get() = taskKey(row)
         override val at get() = row.madeAt

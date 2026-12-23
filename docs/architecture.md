@@ -2,14 +2,14 @@
 
 ## Processes
 
-Three processes run on each Mac, and the hub runs on the Mac mini:
+Three processes run on each Mac, and Mordin runs on the Mac mini:
 
 | Process | Where | Role |
 | --- | --- | --- |
 | Menu bar app (`dist/bar.noindex/AgentView.app`, from `app/menubar/`) | menu bar | Starts the API server, restarts it when it exits or fails its health probe |
 | API server (`server/src/index.ts`) | :7777, ask on :7791 | The apps' API: event stream, files, git, terminals, GitHub, Deploy |
 | Agent host (`server/src/host/main.ts`) | `~/.agentview/host-<port>.sock` | Every chat and its agent process (Claude SDK, Codex app-server or native OpenRouter turns) |
-| Assistant hub (`assistant/src/server.ts`) | :7790, Mac mini | Tasks, meetings, wiki, jobs (see Assistant hub) |
+| Mordin (`assistant/src/server.ts`) | :7790, Mac mini | Tasks, meetings, wiki, jobs (see Mordin) |
 
 The menu bar app is built from `app/menubar/AgentViewBar.swift` by `scripts/start.sh`. Its watchdog probes `GET /api/health` every 30 seconds and restarts the API server after four failed probes in a row;
 a probe passes only on a 2xx answer (`app/menubar/Health.swift`), so a server stuck answering 500 or 503 is restarted
@@ -63,16 +63,16 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
 | `host/` | Agent host process, socket protocol and the API server's client for it |
 | `http/` | Access control, request bodies, SSE ring buffer, the phone's diagram page (`diagram/`), Mac discovery |
 | `workspace/` | Files, git, worktrees, terminals; `language/` the editor's language features (tsserver, pyright, format) |
-| `integrations/` | GitHub, attention inbox, notifications, Deploy, MCP client, the assistant hub proxy (`/api/assistant/*`) |
+| `integrations/` | GitHub, attention inbox, notifications, Deploy, MCP client, the Mordin proxy (`/api/assistant/*`) |
 | `chrome/` | AgentView's own Chrome profile, and opening links in Chrome |
 | `usage/` | Claude usage store (`~/.agentview/usage.db`, SQLite): the 5-minute limit sampler, per-call token recording from the Claude driver, the one-time transcript backfill and the `GET /api/usage` report |
 | `board/` | The planning board's server side: `POST /api/board` sums each card's tokens from `usage.db` calls over its linked chats, their later sessions and the build chats they started, and counts its spec's task boxes; `GET /api/board/specs` lists a repo's specs |
 
-`shared/` holds the wire protocol, the hub table list (`tables.ts`), the shapes the hub returns (`hub/types.ts`) and helpers used by the server and the hub.
+`shared/` holds the wire protocol, Mordin's table list (`tables.ts`), the shapes Mordin returns (`hub/types.ts`) and helpers used by the server and Mordin.
 
-## Assistant hub
+## Mordin
 
-`assistant/src/server.ts` runs on the Mac mini on :7790 as a launchd service (`assistant/deploy/`). Its routes live in
+The assistant. File names, routes and code call it the hub or codex. `assistant/src/server.ts` runs on the Mac mini on :7790 as a launchd service (`assistant/deploy/`). Its routes live in
 `assistant/src/routes/` (sync, tasks, calendar, transcripts) and share the helpers in `routes/http.ts`. Scans, jobs,
 transcript import and wiki updates call Claude through `assistant/src/core/claude.ts`, which runs on the profile's account
 and refuses at the usage limit. See [assistant.md](assistant.md).
@@ -94,8 +94,8 @@ last `limit` events (150, `ROW_WINDOW`) plus `earlier`, the count left out. Olde
 `GET /api/chat/outline?chat=` (host op `outline`) lists all its prompts with what came of each.
 `GET /api/crons` (host op `crons`, `shared/chat/crons.ts`) lists the timers and repeating checks the open chats have set, with the next run.
 `GET /api/setup` (`server/src/http/setup.ts`, rows in `shared/workspace/setup.ts`) lists what AgentView needs, each with a state
-(ok, missing, expired, failing), one sentence and, when it is not ok, one action: the Claude accounts, Codex, a project folder, the hub, the
-phone and each failing hub scan. Two Claude accounts that hold the same login have a row too. A Claude account is expired from a turn its sign-in refused until the next good turn
+(ok, missing, expired, failing), one sentence and, when it is not ok, one action: the Claude accounts, Codex, a project folder, Mordin, the
+phone and each failing Mordin scan. Two Claude accounts that hold the same login have a row too. A Claude account is expired from a turn its sign-in refused until the next good turn
 (`~/.agentview/claude-signin.json`), or when `claude auth status` says its login is gone and chats have used it. The main account is read and signed
 in without `CLAUDE_CONFIG_DIR`: set to `~/.claude`, the CLI looks for another login and says signed out (`agent/claude/who.ts`). Codex is expired when it is installed, chats ran on it
 and `codex login status` fails. A provider never set up has no row while another one works. The phone counts as set up once its
@@ -118,7 +118,7 @@ since the last update (`AgentSession.setSession`), and `init` carries them whole
 Slow reads are cached on the server: `listRepos` for 10 s (cleared by `createFolder`) and the claude.ai connector status,
 which after 5 minutes is served stale while one refresh runs in the background.
 
-`scripts/stub/stub.ts` stands in for the API server and the hub, with canned data; the desktop test copy talks to it
+`scripts/stub/stub.ts` stands in for the API server and Mordin, with canned data; the desktop test copy talks to it
 (`scripts/desktop-test.sh --stub`, see [macs.md](macs.md)). It refuses ports 7777 and 7790.
 
 `/` and every path outside `/api` answer 404 with one line of text, except `/diagram.html` and `/diagram.js`: the page
@@ -174,9 +174,9 @@ and a Changed on disk banner, ⌘F and ⌥⌘F find and replace, ⌃G go to line
 `language.rs`, change markers and caret-line blame in `gutter.rs` and `marks.rs`, and the diff modes with block Stage,
 Unstage and Revert in `blocks.rs`), `workspace/changes/` (the Source Control page and the history graph with compare,
 lanes in `lanes.rs`), `workspace/terminal/` (the ⌘J panel: an `alacritty_terminal` grid per
-`/api/terms` terminal painted on a canvas, plus run-in-terminal), `hub/` (the local hub copy as a GPUI entity: opens
+`/api/terms` terminal painted on a canvas, plus run-in-terminal), `hub/` (the local Mordin copy as a GPUI entity: opens
 `assistant.db` in the app data folder, keeps the shown rows per synced table and syncs through
-`/api/assistant/sync` once a minute in the active window and after each edit; `hub/home/` the Home page, `hub/tasks/` the Tasks page, `hub/meetings/` the Meetings pages, `hub/wiki/` the Library (index, page, Review), `hub/board/` the Board, `hub/jobs/` Routines, `hub/search/` the hub Search page, `hub/ask/` the Ask bar under hub pages, `hub/rows.rs` shared row helpers, `hub/plan.rs` the day planner, `hub/undo.rs` the note with Undo and the edits it takes back, `hub/menu.rs` the row menu,
+`/api/assistant/sync` once a minute in the active window and after each edit; `hub/home/` the Home page, `hub/tasks/` the Tasks page, `hub/meetings/` the Meetings pages, `hub/wiki/` the Library (index, page, Review), `hub/board/` the Board, `hub/jobs/` Routines, `hub/search/` Mordin's Search page, `hub/ask/` the Ask bar under Mordin pages, `hub/rows.rs` shared row helpers, `hub/plan.rs` the day planner, `hub/undo.rs` the note with Undo and the edits it takes back, `hub/menu.rs` the row menu,
 `hub/long.rs` a whole page as one list that builds only the rows in view, `theme/in_view.rs` the same for a card of equally high rows, or for groups of known heights, inside a scrolling page, `hub/memo.rs` values computed once per change of the
 rows, and `hub/time.rs` local-time helpers), `finance/` (the Finance page: Overview, Portfolio, Watchlist, Markets and a stock
 or instrument page over the server's `/api/finance*` routes, `net/finance.rs`; `rules.rs`, `market.rs`, `world.rs` and
@@ -195,12 +195,12 @@ area and the version cards draw in `choice.rs`, `view.rs` and `cards.rs`),
 `hub/summary/` (the Slack summary: the task report with `report.rs`, the latest Slack brief and the Slack chats read
 lately), `sketches/` (the chat's HTML sketches; `rules.rs` ports `shared/text/sketches.ts` with the `sketch-*.json`
 fixtures), `palette/` (the ⌘K command palette over every sidebar page, the workbench actions, the chats and
-the hub rows; `rules.rs` ranks them) and
+Mordin's rows; `rules.rs` ranks them) and
 `theme/` (the design tokens in `tokens.rs`, light and dark from the macOS appearance).
 
-The crate `desktop/hubstore` holds the local hub copy the app's `hub/` uses: the SQLite store and the sync with the
-hub (schema and column upgrades, guarded row swaps, field-time merge, batched push
-with parking after three rejects). Its synced columns come from `shared/fixtures/tables.json`, so a new hub column
+The crate `desktop/hubstore` holds the local Mordin copy the app's `hub/` uses: the SQLite store and the sync with 
+Mordin (schema and column upgrades, guarded row swaps, field-time merge, batched push
+with parking after three rejects). Its synced columns come from `shared/fixtures/tables.json`, so a new Mordin column
 needs no Rust change.
 
 Every page is GPUI; `sidebar::PAGES` lists them in sidebar order and the palette offers each. The one web view left is
@@ -240,7 +240,7 @@ MIT-compatible licences only, no Zed crate but `gpui*`) for `desktop/`. Run it w
 
 - Layers call downward only.
   Server: `http/` routes call `session/`, `workspace/` and `integrations/`; only `agent/` talks to the Claude SDK.
-  The hub imports Node helpers from `shared/node/`; from `server/src` only the Claude accounts, settings and Chrome
+  Mordin imports Node helpers from `shared/node/`; from `server/src` only the Claude accounts, settings and Chrome
   launch modules (a `noRestrictedImports` override in `biome.json`).
   On Android screens read state holders, which call `net/`. In the desktop app views call `net/` off the foreground
   thread, in the file of the route group.
@@ -268,7 +268,7 @@ MIT-compatible licences only, no Zed crate but `gpui*`) for `desktop/`. Run it w
   - Errors: a route throws `BadRequest`/`NotFound` (`shared/node/http.ts`) or returns `failed(status, message)` for
     other statuses; the dispatcher logs every 500. An empty
     block needs a comment saying why (`noEmptyBlockStatements`).
-  - Logging (server): `log(area, message, err?)` from `server/src/log.ts`; `noConsole` covers server and hub source.
+  - Logging (server): `log(area, message, err?)` from `server/src/log.ts`; `noConsole` covers server and Mordin source.
   - Config: env variables are read in `server/src/config.ts` (`noProcessEnv` elsewhere, old reads baselined).
   - State folder: `STATE_DIR` from `server/src/config.ts`.
   - Time: epoch milliseconds, `now` as a parameter; `MIN`, `HOUR`, `DAY`, `WEEK`, `dayStart` from `shared/time.ts`.
@@ -280,7 +280,7 @@ MIT-compatible licences only, no Zed crate but `gpui*`) for `desktop/`. Run it w
     write of one store. A lock left by a crash is taken over when its pid is dead, holds this process's pid, or is
     older than 30 s, so a pid reused after a reboot does not block the store. Only the taker holding the O_EXCL
     `<file>.takeover` guard (abandoned after 5 s) judges and removes a stale lock, so two or more takers cannot both win.
-  - Node helpers the server and hub share live in `shared/node/`; `plural`, `sleep`,
+  - Node helpers the server and Mordin share live in `shared/node/`; `plural`, `sleep`,
     `errText` in `shared/util.ts`.
 - No abstraction with one caller, no generic frameworks, no new dependency for something a few lines do.
 - Size is a hint, not a rule: aim for functions under about 50 lines, components under about 80 and files under about
@@ -297,7 +297,7 @@ Paths are under `android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/`.
   `HubWrites`, `HubCommands`, `HubCodex`, `HubOps`, `HubWorkspace`, `HubSettings`, `HubNotices`). State a single
   screen needs stays in that screen.
 - Stores hold synced or streamed state: `ChatStore` (`chat/`) for the live list and the viewed chat, `CodexStore`
-  (`codex/`) for the hub rows with its own disk cache. Screens read their `StateFlow`s.
+  (`codex/`) for Mordin's rows with its own disk cache. Screens read their `StateFlow`s.
 - Loading: a screen loads page data with `rememberLoad(keys) { ... }` (`ui/Collect.kt`), which keeps the last data
   while it reloads and turns errors into `loadErrorText`, or reads a store; not an ad hoc `LaunchedEffect` fetch.
   Flows are read with `collectAsStateWithLifecycle` (or `select` in `ui/Collect.kt`).
@@ -362,7 +362,7 @@ anything else.
    `/compact` and `/code-review`. Drivers only report raw facts.
 7. AgentView tools live once in `agent/tools/`. Claude and legacy OpenRouter get them through the in-process adapter, Codex
    through a stdio MCP server (`agent/tools/stdio.ts`) the host starts, named `agentview` so steps render the same.
-8. Words: text tied to one chat uses `providerLabel`; text that is not says "the agent". The hub Ask chat and other hub
+8. Words: text tied to one chat uses `providerLabel`; text that is not says "the agent". Mordin's Ask chat and other Mordin
    background work stay on Claude.
 9. New chats use the explicit provider or `defaultProvider`. An unavailable route stops startup.
    `chat-providers.json` stores provider and runtime by session ID. Old strings select the SDK for Claude and
@@ -423,7 +423,7 @@ Added on 21 Dec 2026 so chats can run on any OpenRouter model without a vendor C
   `.agentview/specs/*.md`. Commit runs `git commit -a` after approval with hooks, signing and fsmonitor off, so the
   agent cannot create files or run checks.
 - Not available: attachments, rewind, MCP management, unattended jobs.
-- Backups: the hub Mac's daily backup includes the journals, private settings, routes, queued prompts and run
+- Backups: Mordin's Mac's daily backup includes the journals, private settings, routes, queued prompts and run
   checkpoints. Restore into an empty state folder with the host stopped. Treat the backup as credentials.
 - Tests: `bun test server/src/agent/openrouter/`, plus the provider baseline (see Clients), which runs a native chat with no
   vendor CLI on `PATH`.
@@ -431,7 +431,7 @@ Added on 21 Dec 2026 so chats can run on any OpenRouter model without a vendor C
 ## Access
 
 Only this Mac and NetBird peers may connect, and requests from other origins are refused (`shared/node/access.ts`). The
-server (:7777) and the hub (:7790) listen only on `127.0.0.1`, `::1` and this Mac's NetBird
+server (:7777) and Mordin (:7790) listen only on `127.0.0.1`, `::1` and this Mac's NetBird
 addresses (`listenOn`); when NetBird is down at start they listen on loopback and add its addresses within a minute of
 it coming up.
 
@@ -447,7 +447,7 @@ connections and no frames (`server/src/http/diagram/diagram.ts`).
 ## Setup for a new user
 
 Nothing is specific to one person or company until `~/.agentview/settings.json` says so. The server creates it on the first
-start and fills in what applied on that Mac (a hub there, a deploy service reachable, extra Claude accounts logged in);
+start and fills in what applied on that Mac (Mordin there, a deploy service reachable, extra Claude accounts logged in);
 anywhere else it is empty. A settings save refuses (500) while the file exists but does not parse, so a bad edit is not
 replaced by the defaults. Keys, all optional:
 
@@ -455,14 +455,14 @@ replaced by the defaults. Keys, all optional:
 |---|---|---|
 | `deployUrl` | empty | Base URL of the deploy service. Empty hides the Deploy page, its nav item, palette entries and the Android screen, and `/api/deploy/*` answers 404. |
 | `owner` | "the owner" | Name in the Slack auto-reply texts. |
-| `hubUrl` | `http://localhost:7790` | How phones and other Macs reach the hub; used in push action links and by a server without the hub's launch agent installed, read per call. |
+| `hubUrl` | `http://localhost:7790` | How phones and other Macs reach Mordin; used in push action links and by a server without Mordin's launch agent installed, read per call. |
 | `accountLabels` | Account 1, Account 2, Account 3 | Names of the `main`, `alt` and `alt2` Claude accounts, for example `{ "main": "Personal", "alt": "Work" }`. |
 | `roots` | `["~/workspace"]` | Folders whose subfolders are the repos listed in Workspace and offered for new projects. `AGENTVIEW_ROOTS` (colon-separated) overrides it. |
 | `personalRoot` | empty | Folder whose chats use the personal profile, wiki and account (`main`); it is also a root. Empty means every folder is work. |
 | `featureUse` | `false` | Opt-in counts of which features are used. On, a client posts a feature id and a client (`phone`, `web` or `desktop`; anything else is a 400) per action to `/api/feature-use` and the server adds it to today's count in `~/.agentview/feature-use.json` (day, feature id, client, count; a count from an older file without a client reads as `unknown`; 90 days kept; nothing else, nothing sent anywhere). `GET /api/feature-use` returns the kept days as totals plus `clients`, the per-device split. Turning it off deletes the file. |
 | `hiddenFeatures` | `[]` | Feature ids the user hid from the app (see `shared/workspace/featureUse.ts`, `hideable`). `POST /api/settings` takes `{ hiddenFeatures }`, drops unknown and non-hideable ids and duplicates, and an empty list is valid. Independent of `featureUse`. |
 | `phoneAddress` | `''` | The phone's address on the private network. The Mac that builds the phone app installs each new build there over adb ([macs.md](macs.md)); empty turns that off. |
-| `hubBackup` | `false` | Whether this Mac keeps the daily backup of the hub ([assistant.md](assistant.md)). Set it on one Mac that is always on. |
+| `hubBackup` | `false` | Whether this Mac keeps the daily backup of Mordin ([assistant.md](assistant.md)). Set it on one Mac that is always on. |
 | `macLabel` | `''` | The name this Mac shows in place of its hostname. `/api/connect` answers it as `hostname`, read on each request, so this Mac's status bar and other Macs' lists (within their 5 s probe cache) show it without a restart. `POST /api/settings` takes `{ macLabel }`: trimmed, at most 64 characters, no control characters; empty clears it, anything else is 400. |
 | `ask` | `{ "port": 7791, "model": "haiku", "perHour": 60 }` | The loopback ask endpoint (`POST /api/ask`). `port` is read at start (0 turns it off; only the server on :7777 starts it), `model` and `perHour` on each request. A bad value falls back to its default. Not in the app's settings. |
 | `unattended` | `{ "allowWrite": [], "allowedDomains": ["registry.npmjs.org", "pypi.org", "files.pythonhosted.org"] }` | Limits of a scheduled coding chat: folders it may write besides its worktree and the temp folder, and the hosts its sandbox and WebFetch may reach. `localhost`, IP addresses and `*.netbird.cloud` entries are dropped; github.com is not a default. |

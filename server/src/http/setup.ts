@@ -51,20 +51,20 @@ function folderRow({ found, root }: Setup['folder']): SetupRow {
 const HUB_DOC = fileURLToPath(new URL('../../../docs/assistant.md', import.meta.url));
 
 function hubRow({ state, here }: Setup['hub']): SetupRow {
-  if (state === 'ok') return { id: 'hub', state, text: 'The hub answers' };
+  if (state === 'ok') return { id: 'hub', state, text: 'Mordin answers' };
   if (state === 'missing')
     return {
       id: 'hub',
       state,
-      text: 'No hub is set up, so tasks and meetings do not sync',
+      text: 'Mordin is not set up, so tasks and meetings do not sync',
       action: terminal('Read how', `open -t ${shellPath(HUB_DOC)}`),
     };
   return {
     id: 'hub',
     state,
-    text: 'The hub does not answer, so tasks and meetings do not sync',
+    text: 'Mordin does not answer, so tasks and meetings do not sync',
     action: here
-      ? terminal('Restart hub', 'launchctl kickstart -k gui/$(id -u)/no.pradhan.assistant')
+      ? terminal('Restart Mordin', 'launchctl kickstart -k gui/$(id -u)/no.pradhan.assistant')
       : { label: 'Check again', kind: 'recheck', value: '' },
   };
 }
