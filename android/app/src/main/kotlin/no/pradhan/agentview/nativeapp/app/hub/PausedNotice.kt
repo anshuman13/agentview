@@ -34,6 +34,9 @@ class PausedNotice {
     }
 }
 
+// A closed app with push registered at the Mac in use still gets its notifications, so nothing is paused then.
+fun watching(foreground: Boolean, allowed: Boolean, pushed: Boolean) = !foreground && allowed && !pushed
+
 // Steps the notice on every change of the link, foreground or notification setting, and once more two minutes into a
 // background outage: by delay while the process runs, by PausedAlarm when Doze or the freezer holds it. While the
 // stream is up in the background each tick re-arms the long check, so the alarm is always pending while watching.
@@ -41,8 +44,10 @@ internal fun Hub.watchPaused() {
     val notice = PausedNotice()
     PausedAlarm.hubs.incrementAndGet()
     addCloseable { PausedAlarm.hubs.decrementAndGet() }
-    val link = combine(_connected, foregroundNow, notifyOn, granted) { up, fore, on, ok -> up to (!fore && on && ok) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false to false)
+    val pushed = combine(push.state, origin) { state, mac -> state.registeredAt(mac) }
+    val link = combine(_connected, foregroundNow, notifyOn, granted, pushed) { up, fore, on, ok, push ->
+        up to watching(fore, on && ok, push)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false to false)
     viewModelScope.launch(Dispatchers.Default) {
         link.collectLatest { (up, watching) ->
             apply(notice.step(watching, up, System.currentTimeMillis()))

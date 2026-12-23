@@ -40,6 +40,7 @@ import no.pradhan.agentview.nativeapp.app.alarmPlan
 import no.pradhan.agentview.nativeapp.app.appCounts
 import no.pradhan.agentview.nativeapp.app.countChat
 import no.pradhan.agentview.nativeapp.app.historyOf
+import no.pradhan.agentview.nativeapp.app.push.pushOf
 import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.app.update.UpdateInstaller
 import no.pradhan.agentview.nativeapp.app.update.UpdateState
@@ -158,6 +159,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     ).also { s -> saved.get<String>(CHAT_KEY)?.takeIf { it.isNotEmpty() }?.let { showChat(s, it) } }
 
     val notifier = Notifier(app)
+
+    val push = pushOf(app)
 
     val modelLists = mutableMapOf<String, MutableStateFlow<List<ModelInfo>>>()
 
@@ -370,6 +373,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
             _connected.value = up
             if (!up) restart.value = null
             if (up) {
+                push.sendSoon()
                 reconnectRefresh.onConnected(
                     refresh = {
                         viewModelScope.launch { refreshSettings() }

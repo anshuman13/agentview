@@ -9,6 +9,8 @@ import android.content.Intent
 import android.os.SystemClock
 import kotlinx.coroutines.flow.MutableSharedFlow
 import no.pradhan.agentview.nativeapp.app.Notifier
+import no.pradhan.agentview.nativeapp.app.push.pushOf
+import no.pradhan.agentview.nativeapp.app.push.savedOrigin
 import java.util.concurrent.atomic.AtomicInteger
 
 // AND-11: a coroutine delay does not run while Doze or the app freezer holds the cached process, so the checks of the
@@ -48,19 +50,28 @@ fun alarmAfter(watching: Boolean, up: Boolean): Long? = when {
     else -> PAUSED_AFTER_MS
 }
 
-fun rearmAfter(notifyOn: Boolean, granted: Boolean): Long? = if (notifyOn && granted) PAUSED_AFTER_MS else null
+fun rearmAfter(notifyOn: Boolean, granted: Boolean, pushed: Boolean): Long? =
+    if (watching(foreground = false, notifyOn && granted, pushed)) PAUSED_AFTER_MS else null
 
-enum class AlarmOp { TICK, POST }
+enum class AlarmOp { TICK, POST, NONE }
 
 // A live Hub steps the rule. Without one the alarm started a fresh process after Android killed the old one: it was
-// armed because the app was watching in the background, and nothing reopens the stream now, so the notice is due.
-fun alarmOp(hubAlive: Boolean) = if (hubAlive) AlarmOp.TICK else AlarmOp.POST
+// armed because the app was watching in the background, and nothing reopens the stream now, so the notice is due,
+// unless push was registered since.
+fun alarmOp(hubAlive: Boolean, pushed: Boolean) = when {
+    hubAlive -> AlarmOp.TICK
+    pushed -> AlarmOp.NONE
+    else -> AlarmOp.POST
+}
+
+private fun pushed(context: Context) = pushOf(context).state.value.registeredAt(savedOrigin(context))
 
 class PausedAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        when (alarmOp(PausedAlarm.hubs.get() > 0)) {
+        when (alarmOp(PausedAlarm.hubs.get() > 0, pushed(context))) {
             AlarmOp.TICK -> PausedAlarm.ticks.tryEmit(Unit)
             AlarmOp.POST -> Notifier(context.applicationContext as Application).paused(true)
+            AlarmOp.NONE -> Unit
         }
     }
 }
@@ -70,6 +81,6 @@ class PausedRearmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext as Application
         val notifier = Notifier(app)
-        rearmAfter(notifier.kindsOn().isNotEmpty(), notifier.granted())?.let { PausedAlarm.arm(app, it) }
+        rearmAfter(notifier.kindsOn().isNotEmpty(), notifier.granted(), pushed(app))?.let { PausedAlarm.arm(app, it) }
     }
 }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The push registration and the UnifiedPush library's database (its keys) stay on this phone. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="push.xml" />
+        <exclude domain="database" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="push.xml" />
+        <exclude domain="database" path="." />
+    </device-transfer>
+</data-extraction-rules>

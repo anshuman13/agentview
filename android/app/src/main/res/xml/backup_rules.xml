@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The push registration and the UnifiedPush library's database (its keys) stay on this phone. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="push.xml" />
+    <exclude domain="database" path="." />
+</full-backup-content>

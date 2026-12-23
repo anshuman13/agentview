@@ -61,6 +61,13 @@ private fun Context.openChannel(k: NoticeKind) = startActivity(
         .putExtra(Settings.EXTRA_CHANNEL_ID, k.channel)
 )
 
+// A setting's row with a muted line under it.
+@Composable
+internal fun HintedRow(label: String, value: String, hint: String?, onClick: (() -> Unit)?) = Column {
+    FactRow(label, value, leads = onClick != null, onClick = onClick)
+    if (hint != null) Text(hint, Modifier.padding(horizontal = Tokens.listPad), style = Type.meta, color = av.fgMuted)
+}
+
 // A setting with a few choices: the row shows the current one and a tap opens them all in a menu.
 // The hint is a muted line under it.
 @Composable
@@ -73,17 +80,7 @@ internal fun ChoiceSetting(
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        Column {
-            FactRow(
-                label,
-                choices.firstOrNull { it.first == current }?.second.orEmpty(),
-                leads = true,
-                onClick = { open = true }
-            )
-            if (hint != null) {
-                Text(hint, Modifier.padding(horizontal = Tokens.listPad), style = Type.meta, color = av.fgMuted)
-            }
-        }
+        HintedRow(label, choices.firstOrNull { it.first == current }?.second.orEmpty(), hint) { open = true }
         Box(Modifier.align(Alignment.BottomEnd).padding(end = Tokens.listPad)) {
             Menu(open, { open = false }) {
                 choices.forEach { (value, text) ->

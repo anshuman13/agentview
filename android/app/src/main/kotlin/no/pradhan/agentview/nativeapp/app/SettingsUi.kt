@@ -22,6 +22,7 @@ import no.pradhan.agentview.nativeapp.app.hub.setDefaultProvider
 import no.pradhan.agentview.nativeapp.app.hub.setFeatureUse
 import no.pradhan.agentview.nativeapp.app.hub.setQuietHours
 import no.pradhan.agentview.nativeapp.app.hub.setTheme
+import no.pradhan.agentview.nativeapp.app.push.PushSetting
 import no.pradhan.agentview.nativeapp.chat.router.RouterPage
 import no.pradhan.agentview.nativeapp.codex.setup.AccountsPage
 import no.pradhan.agentview.nativeapp.codex.setup.SignInPage
@@ -126,6 +127,7 @@ private fun ColumnScope.PhoneRows(hub: Hub, onPage: (String) -> Unit) {
     ChoiceSetting("Theme", THEMES, theme, onPick = hub::setTheme)
     FactRow("Text and code", transcriptText.label, leads = true, onClick = { onPage(TEXT) })
     FactRow("Notifications", noticesText(notices), leads = true, onClick = { onPage(NOTICES) })
+    PushSetting(hub, usedMac(hub))
     ChoiceSetting(
         "Quiet hours",
         listOf("" to "Off") + QUIET_HOURS.map { it to quietText(it) },
@@ -136,11 +138,16 @@ private fun ColumnScope.PhoneRows(hub: Hub, onPage: (String) -> Unit) {
 
 @Composable
 private fun ColumnScope.ConnectionRows(hub: Hub, onOrigin: () -> Unit) {
+    GroupHeading("Connection")
+    FactRow("Mac", usedMac(hub), leads = true, onClick = onOrigin)
+}
+
+// The name of the Mac in use.
+@Composable
+private fun usedMac(hub: Hub): String {
     val origin by hub.origin.collectAsStateWithLifecycle()
     val said = hub.setup.accounts?.mac.orEmpty()
-    val name = remember(origin, said) { said.ifEmpty { macName(hub.knownMacs(), origin) } }
-    GroupHeading("Connection")
-    FactRow("Mac", name, leads = true, onClick = onOrigin)
+    return remember(origin, said) { said.ifEmpty { macName(hub.knownMacs(), origin) } }
 }
 
 @Composable

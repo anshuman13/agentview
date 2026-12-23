@@ -315,9 +315,14 @@ them in a menu in place.
 
 - **Agents**: Accounts with how many are signed in, New chats use, and OpenRouter, On or Off
   ([models.md](models.md#personal-and-work-claude-accounts))
-- **This phone**: Theme, Text and code, Notifications ([workspace.md](workspace.md)) and Quiet hours. Text and code has the
+- **This phone**: Theme, Text and code, Notifications ([workspace.md](workspace.md)), When Mekk is closed and Quiet hours. Text and code has the
   transcript's Text size (on top of Android's font size), the Transcript view of chats without their own, Code size and Wrap
   long lines. Transcript width is there only on a screen wide enough for two panes
+- **When Mekk is closed** (`app/push/`): On, Off, Setting up or Not set up, with a line under it when there is something to
+  do. It needs the ntfy app with your own server as its default. A tap registers with ntfy, and the phone sends the address
+  it gets to the Mac in use and to Mordin, again when it changed or did not arrive. Off takes it away from every Mac that
+  has it. The line says when ntfy uses another server, when a Mac has no ntfy server set or did not get the address, and,
+  checked only while Settings is open, when the phone or a Mac cannot reach the server. A read-only app changes nothing
 - **Connection**: the Mac in use ([macs.md](../macs.md#macs))
 - **About**: the version, and Count which features I use (off by default; turning it off asks first and deletes the counts).
   Counts are per feature per day, kept on the Mac for 90 days and never sent anywhere. Feature use, under it once something is

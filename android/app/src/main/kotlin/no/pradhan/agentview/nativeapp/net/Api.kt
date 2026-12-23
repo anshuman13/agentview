@@ -25,8 +25,9 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URLEncoder
 
-// until is when the usage limit that caused it ends.
-class ApiError(message: String, val code: Int = 0, val until: Long? = null) : Exception(message)
+// until is when the usage limit that caused it ends, reason the server's own word for why.
+class ApiError(message: String, val code: Int = 0, val until: Long? = null, val reason: String? = null) :
+    Exception(message)
 
 suspend fun <T> attempt(block: suspend () -> T): Result<T> =
     runCatching { block() }.onFailure { if (it is CancellationException) throw it }
@@ -40,6 +41,11 @@ fun chatScoped(path: String, chat: String) =
 // One client for the whole app, so its connections and threads are shared; callers that need other timeouts use
 // newBuilder().
 val sharedHttp: OkHttpClient by lazy { OkHttpClient() }
+
+// Where a phone registers for pushes: on a Mac, on Mordin through a Mac, and on Mordin itself.
+const val PUSH_PATH = "/api/push"
+const val MORDIN_PUSH_PATH = "/api/assistant/push"
+const val HUB_PUSH_PATH = "/push"
 
 class Api(
     private val origin: () -> String,
@@ -58,7 +64,8 @@ class Api(
                 val said = runCatching { protocolJson.parseToJsonElement(body.decodeToString()).jsonObject }.getOrNull()
                 val msg = (said?.get("error") as? JsonPrimitive)?.contentOrNull
                 val until = (said?.get("until") as? JsonPrimitive)?.longOrNull
-                throw ApiError(msg ?: "Server said ${r.code}", r.code, until)
+                val reason = (said?.get("reason") as? JsonPrimitive)?.contentOrNull
+                throw ApiError(msg ?: "Server said ${r.code}", r.code, until, reason)
             }
             body
         }

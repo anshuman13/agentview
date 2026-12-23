@@ -447,6 +447,9 @@ one, a plain `ntfy` topic on the same server gets the text. The endpoint, the ke
 log, error or answer.
 Every caller also passes a `PushExtra` (`shared/node/pushPayload.ts`): the kind (needs, finished or failed, the three
 switches on the phone) and the target a tap opens. Only the encrypted push carries them.
+On the phone `app/push/` holds it: `Registration` is the state and what each Mac has, one per process (`pushOf`), since
+`PushService` also gets a new endpoint with the app closed. Its file and the UnifiedPush library's database stay out of
+Android's backup and device transfer.
 
 One listener is loopback only: the ask endpoint (`POST /api/ask`, `server/src/ask/`) binds `127.0.0.1` on `ask.port`
 (default 7791) with its own `Bun.serve`, never `listenOn`, so NetBird peers and the LAN cannot reach it, and no setting

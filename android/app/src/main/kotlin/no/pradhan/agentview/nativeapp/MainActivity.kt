@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
                 lifecycleScope.launch(
                     Dispatchers.IO
                 ) { hub.notifier.clearChats() }
+                hub.push.start()
                 hub.connect()
                 hub.checkUpdate()
             }

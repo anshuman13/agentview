@@ -18,7 +18,7 @@ import no.pradhan.agentview.nativeapp.app.EXTRA_REQUEST
 import no.pradhan.agentview.nativeapp.app.KEY_REPLY
 import no.pradhan.agentview.nativeapp.app.NoticeKind
 import no.pradhan.agentview.nativeapp.app.Notifier
-import no.pradhan.agentview.nativeapp.app.hub.DEFAULT_ORIGIN
+import no.pradhan.agentview.nativeapp.app.push.savedOrigin
 import no.pradhan.agentview.nativeapp.app.runNoticeAction
 import no.pradhan.agentview.nativeapp.net.Api
 import no.pradhan.agentview.nativeapp.net.sharedHttp
@@ -33,7 +33,7 @@ class NoticeReceiver : BroadcastReceiver() {
             ?: intent.getStringExtra(EXTRA_ANSWER).orEmpty()
         val requestId = intent.getStringExtra(EXTRA_REQUEST).orEmpty()
         val readOnly = AppState.readOnly || intent.getBooleanExtra(EXTRA_READONLY, false)
-        val origin = context.getSharedPreferences("agentview", 0).getString("origin", null) ?: DEFAULT_ORIGIN
+        val origin = savedOrigin(context)
         val app = context.applicationContext as Application
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
