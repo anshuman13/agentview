@@ -7,6 +7,7 @@ use crate::hub::now_ms;
 use crate::hub::rows::deleted;
 use crate::hub::time::{clock, day_start, local, meeting_when, week_day};
 
+const UNTITLED: &str = "Untitled job";
 pub const FAILED_JOB_MS: i64 = 24 * 3_600_000;
 pub const DAYS: [&str; 7] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 const DAY_NAMES: [&str; 7] = [
@@ -40,11 +41,7 @@ fn opt(r: &Row, k: &str) -> Option<i64> {
 
 pub fn job_name(j: &Row) -> String {
     let n = text(j, "name").trim();
-    if n.is_empty() {
-        "Untitled job".into()
-    } else {
-        n.to_string()
-    }
+    if n.is_empty() { UNTITLED.into() } else { n.to_string() }
 }
 
 // The simple schedules get pickers; a one-off ("once YYYY-MM-DD HH:MM") or a cron line is Custom.
@@ -380,7 +377,7 @@ pub fn job_edits(j: &Row, name: &str, prompt: &str) -> Map<String, Value> {
     let mut patch = Map::new();
     if name != text(j, "name") {
         let n = name.trim();
-        patch.insert("name".into(), json!(if n.is_empty() { "Untitled job" } else { n }));
+        patch.insert("name".into(), json!(if n.is_empty() { UNTITLED } else { n }));
     }
     if prompt != text(j, "prompt") {
         patch.insert("prompt".into(), json!(prompt));
@@ -489,6 +486,15 @@ pub fn new_job(id: String, profile: &str, now: i64) -> Row {
     .as_object()
     .cloned()
     .unwrap_or_default()
+}
+
+// Whether an edit gives a new job something of its own, so it is worth keeping. An emptied name or a blank prompt does not.
+pub fn is_change(new: &Row, patch: &Row) -> bool {
+    patch.iter().any(|(k, v)| match (k.as_str(), v.as_str()) {
+        ("name", Some(UNTITLED)) => false,
+        ("prompt", Some(p)) => !p.trim().is_empty(),
+        _ => new.get(k) != Some(v),
+    })
 }
 
 // One cron field (`*`, `a-b`, lists and `/step`) within its range, as `shared/tasks/schedule.ts` reads it.

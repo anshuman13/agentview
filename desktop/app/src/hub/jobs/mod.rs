@@ -13,7 +13,7 @@ use std::time::Duration;
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
-use hubstore::sync::{Row, num, text};
+use hubstore::sync::{Row, edited, num, text};
 use serde_json::{Map, Value, json};
 
 use super::long::LongList;
@@ -70,8 +70,8 @@ pub struct Jobs {
     when_open: bool,
     unfolded: HashSet<&'static str>,
     runs_open: HashSet<String>,
-    // A new job is named first, once the hub copy has it.
-    unnamed: bool,
+    // A new job, until the hub copy has it.
+    draft: Option<Draft>,
     // The job Delete asks about.
     deleting: Option<Row>,
     note: Option<String>,
@@ -84,6 +84,12 @@ pub struct Jobs {
     // The open routine's page.
     page: PageScroll,
     _subs: Vec<Subscription>,
+}
+
+// It goes to the hub with its first real change, and is dropped when it is left before that.
+struct Draft {
+    row: Row,
+    sent: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -125,6 +131,11 @@ impl Jobs {
         let custom = cx.new(|cx| InputState::new(window, cx).placeholder("once 2027-01-04 09:00 or */15 8-17 * * 1-5"));
         let save_on = |ev: &InputEvent| matches!(ev, InputEvent::Blur | InputEvent::PressEnter { .. });
         let subs = vec![
+            wake::on_front(cx, |j, page, cx| {
+                if page.is_some_and(|p| p != Page::Jobs) {
+                    j.leave(cx);
+                }
+            }),
             cx.observe_in(&hub, window, |j, _, window, cx| {
                 j.follow(window, cx);
                 j.follow_runs(cx);
@@ -132,6 +143,7 @@ impl Jobs {
             }),
             cx.subscribe_in(&name, window, move |j, _, ev: &InputEvent, window, cx| {
                 if save_on(ev) {
+                    j.keep_a_name(window, cx);
                     j.save_text(cx);
                     let entered = !matches!(ev, InputEvent::Blur);
                     if std::mem::take(&mut j.renaming) && entered {
@@ -173,7 +185,7 @@ impl Jobs {
             when_open: false,
             unfolded: HashSet::new(),
             runs_open: HashSet::new(),
-            unnamed: false,
+            draft: None,
             deleting: None,
             note: None,
             asked: None,
@@ -209,15 +221,52 @@ impl Jobs {
     }
 
     pub fn job(&self, cx: &App) -> Option<Row> {
-        let k = self.open.as_ref()?;
-        self.rows("jobs", cx)
-            .iter()
-            .find(|j| !deleted(j) && &key(j) == k)
-            .cloned()
+        self.find(self.open.as_ref()?, cx)
+    }
+
+    fn find(&self, k: &str, cx: &App) -> Option<Row> {
+        let row = self.rows("jobs", cx).iter().find(|j| key(j) == k);
+        let new = self.draft.as_ref().map(|d| &d.row).filter(|j| key(j) == k);
+        row.or(new).filter(|j| !deleted(j)).cloned()
+    }
+
+    fn unsent(&self) -> bool {
+        self.draft.as_ref().is_some_and(|d| !d.sent)
+    }
+
+    // Enter over the selected name empties the field: a new routine then has the name it came with.
+    fn keep_a_name(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(d) = self.draft.as_ref().filter(|d| !d.sent)
+            && self.name.text(cx).trim().is_empty()
+        {
+            self.name.settle(text(&d.row, "name"), false, window, cx);
+        }
+    }
+
+    // Another page shows: a new routine without a change is not kept.
+    fn leave(&mut self, cx: &mut Context<Self>) {
+        if !self.unsent() {
+            return;
+        }
+        self.save(cx);
+        if self.unsent() {
+            self.drop_note();
+            (self.draft, self.open, self.renaming) = (None, None, false);
+            cx.notify();
+        }
     }
 
     fn edit(&mut self, j: &Row, patch: Value, cx: &mut Context<Self>) {
-        let (row, patch) = (j.clone(), obj(patch));
+        let (mut row, patch) = (j.clone(), obj(patch));
+        if let Some(d) = self.draft.as_mut().filter(|d| key(&d.row) == key(j)) {
+            if !d.sent && !rules::is_change(&d.row, &patch) {
+                return;
+            }
+            d.sent = true;
+            // The whole row goes along, as the hub copy may not have it yet.
+            row = edited(&d.row, &patch, now_ms());
+            d.row.clone_from(&row);
+        }
         self.hub.update(cx, |h, cx| h.edit_row("jobs", row, patch, cx));
     }
 
@@ -248,13 +297,16 @@ impl Jobs {
             keys::leave(CONTEXT, window, cx);
         }
         self.save(cx);
+        if self.unsent() {
+            self.draft = None;
+        }
         self.drop_note();
         self.runs_open.clear();
         // Why it failed is what one comes to read.
         let failed = rules::failed_run(j, self.rows("runs", cx), now_ms()).map(|r| text(r, "id").to_string());
         self.runs_open.extend(failed);
         self.unfolded.clear();
-        (self.renaming, self.when_open, self.unnamed) = (false, false, false);
+        (self.renaming, self.when_open) = (false, false);
         let (k, schedule) = (key(j), text(j, "schedule"));
         self.name.fill(format!("job:{k}:name"), text(j, "name"), window, cx);
         self.prompt
@@ -268,15 +320,20 @@ impl Jobs {
     }
 
     fn follow(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let rows = self.rows("jobs", cx);
+        if self
+            .draft
+            .as_ref()
+            .is_some_and(|d| rows.iter().any(|j| key(j) == key(&d.row)))
+        {
+            self.draft = None;
+        }
         let Some(j) = self.job(cx) else { return };
         let schedule = text(&j, "schedule");
         self.name.follow(text(&j, "name"), window, cx);
         self.prompt.follow(text(&j, "prompt"), window, cx);
         self.time.follow(&time_of(schedule), window, cx);
         self.custom.follow(schedule, window, cx);
-        if std::mem::take(&mut self.unnamed) {
-            self.rename(window, cx);
-        }
     }
 
     // Asks the hub more often while a run is on its way, and drops the note of Run now once that run shows.
@@ -341,17 +398,24 @@ impl Jobs {
     }
 
     pub fn add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let row = rules::new_job(uuid::Uuid::new_v4().to_string(), "work", now_ms());
+        let now = now_ms();
+        let row = rules::new_job(uuid::Uuid::new_v4().to_string(), "work", now);
         let patch = json!({ "name": "New routine", "schedule": "weekdays 08:00", "prompt": "", "enabled": 1 });
-        self.edit(&row, patch, cx);
+        let row = edited(&row, &obj(patch), now);
         self.open_job(&row, window, cx);
-        self.unnamed = true;
+        self.draft = Some(Draft { row, sent: false });
+        self.rename(window, cx);
     }
 
     pub fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.open.is_some() {
             self.drop_note();
             self.save(cx);
+            if self.unsent() {
+                self.drop_note();
+                self.draft = None;
+            }
+            self.renaming = false;
             self.open = None;
         }
         self.focus.focus(window, cx);
@@ -369,6 +433,11 @@ impl Jobs {
             return self.back(window, cx);
         }
         self.save(cx);
+        // Nothing was changed in a new routine, so there is no page to stay on. A time that is no time yet stays.
+        let wrong_time = |j: Row| self.time.typed(&time_of(text(&j, "schedule")), cx);
+        if self.unsent() && !self.job(cx).is_some_and(wrong_time) {
+            return self.back(window, cx);
+        }
         self.focus.focus(window, cx);
         cx.notify();
     }
@@ -466,7 +535,10 @@ impl Jobs {
         self.asked = Some((key(j), last));
     }
 
-    pub fn ask_delete(&mut self, j: &Row, cx: &mut Context<Self>) {
+    pub fn ask_delete(&mut self, j: &Row, window: &mut Window, cx: &mut Context<Self>) {
+        if self.unsent() {
+            return self.back(window, cx);
+        }
         self.deleting = Some(j.clone());
         cx.notify();
     }
@@ -526,8 +598,7 @@ impl Jobs {
                 self.list.put(spot.top);
             }
             ["job", k] => {
-                let job = self.rows("jobs", cx).iter().find(|j| !deleted(j) && key(j) == *k);
-                let Some(job) = job.cloned() else {
+                let Some(job) = self.find(k, cx) else {
                     return false;
                 };
                 if self.open.as_deref() != Some(*k) {

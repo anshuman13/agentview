@@ -457,7 +457,8 @@ instead, sandboxed to it, and nothing is pushed until you approve it ([autopilot
   failed last run is open from the start. The prompt and the tasks the job added come
   last. It shows the account and where the job runs but cannot change them.
   After Run now the page asks the hub every 5 seconds until the run has ended, so it is seen to start and to end. New
-  routine asks for the name, then Enter goes to the prompt; keys in [keyboard.md](keyboard.md#pages)
+  routine asks for the name, then Enter goes to the prompt; keys in [keyboard.md](keyboard.md#pages). It is saved with its
+  first change (`is_change`), and one that is left before that is not kept
 - **Phone**: everything that runs by itself is on this page (`codex/jobs/RoutinesUi.kt`, groups and order in
   `RoutinesLogic.kt`): the routines, then Watching with "Reply for me in Slack" ([autopilot.md](../autopilot.md#modes)), In
   chats with the timers and repeating checks agents set in open chats, by their next run (`GET /api/crons`, read when the

@@ -53,7 +53,10 @@ fn entry(
 
 fn delete_entry(j: &Row, cx: &Context<Jobs>) -> Entry {
     let row = j.clone();
-    entry("Delete", "trash", cx, move |p, _, cx| p.ask_delete(&row, cx)).danger()
+    entry("Delete", "trash", cx, move |p, window, cx| {
+        p.ask_delete(&row, window, cx)
+    })
+    .danger()
 }
 
 // The keys that act on one routine, on its row in the list and anywhere on its page.
@@ -61,7 +64,7 @@ fn with_keys<E: InteractiveElement>(el: E, j: &Row, cx: &Context<Jobs>) -> E {
     let (run, flip, delete) = (j.clone(), j.clone(), j.clone());
     el.on_action(cx.listener(move |p, _: &RunNow, _, cx| p.run_now(&run, cx)))
         .on_action(cx.listener(move |p, _: &Switch, _, cx| p.flip(&flip, cx)))
-        .on_action(cx.listener(move |p, _: &Remove, _, cx| p.ask_delete(&delete, cx)))
+        .on_action(cx.listener(move |p, _: &Remove, window, cx| p.ask_delete(&delete, window, cx)))
 }
 
 // An opened run's title over when it ran, on as many lines as it takes.
