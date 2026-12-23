@@ -9,8 +9,8 @@ const realFsModule = { ...(await import('node:fs/promises')) };
 afterAll(() => vi.mock('node:fs/promises', () => realFsModule));
 vi.mock('node:fs/promises', () => ({
   ...realFs,
-  readFile: vi.fn(async () => {
-    if (!files.observe) throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+  readFile: vi.fn(async (file: string) => {
+    if (!files.observe || !file.endsWith('observe.json')) throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
     return files.observe;
   }),
   mkdir: vi.fn(async () => undefined),
@@ -63,7 +63,8 @@ describe('notifyAway', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     stubGlobal('fetch', sent);
-    process.env.AGENTVIEW_NTFY = 'topic';
+    files.observe = '{"ntfyServer":"https://ntfy.test"}';
+    process.env.AGENTVIEW_NTFY = 'https://ntfy.test/t';
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -109,7 +110,7 @@ describe('notifyStall', () => {
   const chat = { id: 'c1', provider: 'claude', cwd: '/w/repo', title: 'Fix it' } as never;
   beforeEach(() => {
     stubGlobal('fetch', sent);
-    process.env.AGENTVIEW_NTFY = 'topic';
+    process.env.AGENTVIEW_NTFY = 'https://ntfy.test/t';
   });
   afterEach(() => {
     unstubAllGlobals();

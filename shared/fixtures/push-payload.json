@@ -1,0 +1,28 @@
+[
+  {
+    "name": "a finished chat",
+    "push": { "title": "Finished in repo", "text": "Fix the tests\nAll 12 tests pass.", "url": "http://100.64.0.1:7777/?chat=c1", "actions": "", "extra": { "kind": "finished", "target": { "type": "chat", "id": "c1" }, "sessionId": "s1", "at": 900 } },
+    "payload": { "v": 1, "sent": 1000, "origin": "http://100.64.0.1:7777", "title": "Finished in repo", "text": "Fix the tests\nAll 12 tests pass.", "url": "http://100.64.0.1:7777/?chat=c1", "actions": [], "kind": "finished", "target": { "type": "chat", "id": "c1" }, "sessionId": "s1", "at": 900 }
+  },
+  {
+    "name": "a reminder with actions",
+    "push": { "title": "Blåbær", "text": "Due 09:00", "url": "", "actions": "http, Done, http://100.64.0.1:7790/task/done?profile=work&id=t1, method=POST, clear=true; view, Open, https://example.com/a;b", "extra": { "kind": "needs", "target": { "type": "task", "id": "t1", "profile": "work" } } },
+    "payload": { "v": 1, "sent": 1000, "origin": "http://100.64.0.1:7777", "title": "Blåbær", "text": "Due 09:00", "url": "", "actions": [{ "type": "http", "label": "Done", "url": "http://100.64.0.1:7790/task/done?profile=work&id=t1", "method": "POST" }, { "type": "view", "label": "Open", "url": "https://example.com/a;b" }], "kind": "needs", "target": { "type": "task", "id": "t1", "profile": "work" } }
+  },
+  {
+    "name": "a whole permission request",
+    "push": { "title": "Needs you in repo", "text": "Run ls", "url": "", "actions": "", "extra": { "kind": "needs", "target": { "type": "chat", "id": "c1" }, "request": { "id": "p1", "kind": "permission", "toolName": "Bash", "title": "Run ls", "input": { "command": "ls" }, "canAlwaysAllow": false } } },
+    "payload": { "v": 1, "sent": 1000, "origin": "http://100.64.0.1:7777", "title": "Needs you in repo", "text": "Run ls", "url": "", "actions": [], "kind": "needs", "target": { "type": "chat", "id": "c1" }, "request": { "id": "p1", "kind": "permission", "toolName": "Bash", "title": "Run ls", "input": { "command": "ls" }, "canAlwaysAllow": false } }
+  },
+  {
+    "name": "a request too long for a push keeps only its id",
+    "fillCommand": 4000,
+    "push": { "title": "Needs you in repo", "text": "Run a long command", "url": "", "actions": "", "extra": { "kind": "needs", "target": { "type": "chat", "id": "c1" }, "request": { "id": "p2", "kind": "permission", "toolName": "Bash", "title": "Run a long command", "input": {}, "canAlwaysAllow": false } } },
+    "payload": { "v": 1, "sent": 1000, "origin": "http://100.64.0.1:7777", "title": "Needs you in repo", "text": "Run a long command", "url": "", "actions": [], "kind": "needs", "target": { "type": "chat", "id": "c1" }, "request": { "id": "p2" } }
+  },
+  {
+    "name": "a push with no kind or target, and a broken action",
+    "push": { "title": "Reply sent", "text": "", "url": "", "actions": "view, Open, " },
+    "payload": { "v": 1, "sent": 1000, "origin": "http://100.64.0.1:7777", "title": "Reply sent", "text": "", "url": "", "actions": [] }
+  }
+]

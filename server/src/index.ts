@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { attachTerminal, closeTerminals } from './workspace/terminal.js';
 import { ownProfile } from './chrome/launch.js';
 import { errText } from '../../shared/util.js';
-import { ntfyToken, ntfyTopic, topicWarning } from '../../shared/node/ntfy.js';
+import { pushStatus } from '../../shared/node/ntfy.js';
 import { askFolder } from './workspace/files.js';
 import { onPrsChanged } from './integrations/github.js';
 import { onAttention, startAttention } from './integrations/attention.js';
@@ -484,11 +484,5 @@ if (PORT === 7777 && askPort > 0) {
     log('ask', 'no token, ask endpoint off', err);
   }
 }
-void Promise.all([ntfyTopic(), ntfyToken()]).then(([t, token]) =>
-  console.log(
-    t === 'off'
-      ? 'push off'
-      : ['push on, the ntfy topic is in ~/.mekk/observe.json', topicWarning(t, token)].filter(Boolean).join('\n'),
-  ),
-);
+void pushStatus().then((line) => console.log(line));
 void migrateSettings().then(applyAccountLabels);

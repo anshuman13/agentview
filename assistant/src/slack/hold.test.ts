@@ -1,4 +1,8 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { setObserveFile } from '../../../shared/node/ntfy.js';
 import { openDb } from '../core/db.js';
 import { flushHeld, heldPushes, pushOrHold, pushQueued } from './hold.js';
 import { pushHours } from './slack.js';
@@ -41,7 +45,14 @@ describe('pushQueued', () => {
 
 describe('reviewed asks', () => {
   const realFetch = globalThis.fetch;
+  let tmp = '';
+  beforeEach(() => {
+    tmp = mkdtempSync(path.join(os.tmpdir(), 'hold-test-'));
+    writeFileSync(path.join(tmp, 'observe.json'), '{"ntfyServer":"https://ntfy.test"}');
+    setObserveFile(path.join(tmp, 'observe.json'));
+  });
   afterEach(() => {
+    rmSync(tmp, { recursive: true });
     globalThis.fetch = realFetch;
     delete process.env.AGENTVIEW_NTFY;
   });

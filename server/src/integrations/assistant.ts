@@ -52,6 +52,8 @@ const ROUTES: Record<string, Route> = {
   'POST /slack/skip': { timeout: 30_000, params: [always('id')] },
   'POST /slack/summary': { timeout: 300_000 },
   'POST /scan': { timeout: 300_000, params: [always('name'), flag('dry')] },
+  'POST /push': { timeout: 30_000, body: true },
+  'POST /push/remove': { timeout: 30_000, body: true },
   'POST /calendar': { timeout: 300_000, params: [{ name: 'fresh', mode: 'positive' }] },
 };
 

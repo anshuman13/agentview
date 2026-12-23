@@ -7,8 +7,9 @@ import { send, type Routes } from './http.js';
 import { ASSISTANT_DIR } from '../config.js';
 
 // Left out of the state folder: what can be made again, other Macs' copies, and live databases (copied on their own).
+// push.json, with its temp and set-aside copies, holds the phone's push address and keys.
 const SKIP_DIRS = new Set(['chrome', 'logs', 'assistant', 'hub-backup', 'mini-backups', 'backups']);
-const SKIP_FILES = /\.(db|db-wal|db-shm|sock|log)$/;
+const SKIP_FILES = /\.(db|db-wal|db-shm|sock|log)$|\/push\.json/;
 
 export type Roots = { home: string; state: string; assistant: string };
 

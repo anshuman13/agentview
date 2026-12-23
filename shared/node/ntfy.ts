@@ -1,71 +1,136 @@
 import os from 'node:os';
 import path from 'node:path';
+import { BadRequest } from './http.js';
 import { readJson } from './json.js';
+import { pushPayload, type PushExtra } from './pushPayload.js';
+import { dropTarget, readTarget, saveTarget, type PushTarget } from './pushTarget.js';
+import { encryptPush, validKeys } from './webPush.js';
 
-const OBSERVE = path.join(os.homedir(), '.mekk/observe.json');
-
-// A topic name on ntfy.sh or a full URL, from the environment or the ntfy key in observe.json. Off without either.
-export async function ntfyTopic() {
-  // biome-ignore lint/style/noProcessEnv: read per call; test-setup.ts clears it
-  if (process.env.AGENTVIEW_NTFY) return process.env.AGENTVIEW_NTFY;
-  const cfg = await readJson<{ ntfy?: unknown } | null>(OBSERVE, {});
-  return typeof cfg?.ntfy === 'string' && cfg.ntfy ? cfg.ntfy : 'off';
-}
-
-async function ntfyUrl() {
-  const topic = await ntfyTopic();
-  if (topic === 'off') return null;
-  return /^https?:\/\//.test(topic) ? topic : `https://ntfy.sh/${encodeURIComponent(topic)}`;
-}
-
-// An access token for the topic (the ntfyToken key in observe.json), sent as a bearer header.
-export async function ntfyToken() {
-  const cfg = await readJson<{ ntfyToken?: unknown } | null>(OBSERVE, {});
-  return typeof cfg?.ntfyToken === 'string' && cfg.ntfyToken ? cfg.ntfyToken : '';
-}
-
-// Anyone who subscribes to the same name can read a public ntfy.sh topic, so without a token only the title goes there.
-const isPublic = (url: string) => /^https?:\/\/ntfy\.sh(\/|$)/.test(url);
-
-const decoded = (s: string) => {
-  try {
-    return decodeURIComponent(s);
-  } catch {
-    return s;
-  }
+let observeFile = path.join(os.homedir(), '.mekk/observe.json');
+export const setObserveFile = (file: string) => {
+  observeFile = file;
 };
 
-// A public ntfy.sh topic without a token is guarded only by its name, and a short name is guessable.
-export function topicWarning(topic: string, token: string) {
-  const isUrl = /^https?:\/\//.test(topic);
-  if (token || (isUrl && !isPublic(topic))) return '';
-  const name = isUrl ? decoded(topic.replace(/^https?:\/\/ntfy\.sh\/?/, '').replace(/\/+$/, '')) : topic;
-  return name.length < 20
-    ? `warning: the ntfy topic "${name}" is short and guessable, anyone who subscribes to it reads the push titles; use 20 or more random characters or set ntfyToken`
-    : '';
+// Read per call, so an edit applies without a restart: the user's own ntfy server, a plain topic on it (also from the
+// environment) and the topic's access token.
+async function config() {
+  const cfg = await readJson<Record<string, unknown> | null>(observeFile, {});
+  const text = (key: string) => (typeof cfg?.[key] === 'string' ? cfg[key] : '');
+  // biome-ignore lint/style/noProcessEnv: read per call; test-setup.ts clears it
+  const topic = process.env.AGENTVIEW_NTFY || text('ntfy');
+  return { server: text('ntfyServer'), topic: topic === 'off' ? '' : topic, token: text('ntfyToken') };
+}
+
+// Plain http stays inside NetBird (100.64.0.0/10) or on this Mac.
+function privateHost(host: string) {
+  if (host === '127.0.0.1') return true;
+  const m = /^100\.(\d+)\.\d+\.\d+$/.exec(host);
+  return !!m && Number(m[1]) >= 64 && Number(m[1]) <= 127;
+}
+
+// The scheme, host and port of an address a push may go to at all, else null. Never the public ntfy.sh.
+function pushOrigin(address: string) {
+  const u = URL.parse(address);
+  if (!u || u.username || u.password || !/^https?:$/.test(u.protocol)) return null;
+  if (/(^|\.)ntfy\.sh\.?$/.test(u.hostname)) return null;
+  return u.protocol === 'https:' || privateHost(u.hostname) ? u.origin : null;
+}
+
+// The one check before anything is stored or sent: '' when the address is on the user's own server, else why not.
+export function refusal(address: string, server: string) {
+  if (!server) return 'no ntfyServer is set in ~/.mekk/observe.json';
+  const own = pushOrigin(server);
+  if (!own) return 'the ntfyServer in ~/.mekk/observe.json must be your own server, on https or a NetBird address';
+  return pushOrigin(address) === own ? '' : 'it is not on the ntfyServer in ~/.mekk/observe.json';
+}
+
+// Said once when the server starts, without the topic or any address.
+export async function pushStatus() {
+  const { server, topic } = await config();
+  const phone = await readTarget();
+  const why = topic && refusal(topic, server);
+  const lost = phone && refusal(phone.endpoint ?? '', server);
+  return [
+    (phone ? !lost : topic && !why) ? 'push on' : 'push off',
+    why && `the ntfy topic is ignored: ${why}`,
+    lost && 'the phone gets no pushes: its address is not on the ntfyServer',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+// Redirects are not followed, so a push cannot leave the server that was checked.
+const post = (url: string, headers: Record<string, string>, body: string | Uint8Array<ArrayBuffer>) =>
+  fetch(url, { method: 'POST', headers, body, redirect: 'manual', signal: AbortSignal.timeout(10_000) });
+
+async function reachable(server: string) {
+  try {
+    const r = await fetch(new URL('/v1/health', server), { redirect: 'manual', signal: AbortSignal.timeout(5_000) });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
+const MAX_ENDPOINT = 1000;
+
+// Stores the phone's registration in place of the one before. The answer never repeats an address.
+export async function registerPush(body: Record<string, unknown>, origin: string) {
+  const { endpoint, p256dh, auth } = body;
+  if (typeof endpoint !== 'string' || Buffer.byteLength(endpoint) > MAX_ENDPOINT) throw new BadRequest('Bad endpoint');
+  if (typeof p256dh !== 'string' || typeof auth !== 'string' || !validKeys({ p256dh, auth }))
+    throw new BadRequest('Bad push keys');
+  const { server } = await config();
+  if (refusal(endpoint, server))
+    return pushOrigin(server)
+      ? { status: 400, body: { error: 'The endpoint is on another ntfy server', reason: 'other_server' } }
+      : { status: 400, body: { error: 'No usable ntfy server is set on this Mac', reason: 'no_server' } };
+  await saveTarget({ endpoint, p256dh, auth, origin });
+  return { status: 200, body: { ok: true, reachable: await reachable(server) } };
+}
+
+export async function removePush(body: Record<string, unknown>) {
+  if (typeof body.endpoint !== 'string') throw new BadRequest('Bad endpoint');
+  return { ok: true, removed: await dropTarget(body.endpoint) };
+}
+
+async function sendEncrypted(to: Partial<PushTarget>, server: string, push: Parameters<typeof pushPayload>[0]) {
+  const { endpoint = '' } = to;
+  const message = !refusal(endpoint, server) && encryptPush(pushPayload(push, to.origin ?? '', Date.now()), to);
+  if (!message) return false;
+  const headers = { 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400' };
+  const r = await post(endpoint, headers, new Uint8Array(message));
+  if (r.status === 404 || r.status === 410) await dropTarget(endpoint);
+  return r.ok;
 }
 
 // HTTP header values must be ASCII; ntfy accepts RFC 2047 for the rest.
 const header = (s: string) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${Buffer.from(s).toString('base64')}?=`);
 
-export async function pushNtfy(title: string, subtitle: string, body: string, url: string, actions = '') {
-  const to = await ntfyUrl();
-  if (!to) return false;
-  const token = await ntfyToken();
-  const text = token || !isPublic(to) ? [subtitle, body].filter(Boolean).join('\n') : '';
-  return fetch(to, {
-    method: 'POST',
-    headers: {
-      Title: header(title),
-      ...(url ? { Click: url } : {}),
-      ...(actions ? { Actions: header(actions) } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: text,
-    signal: AbortSignal.timeout(10_000),
-  })
-    .then((r) => r.ok)
-    .catch(() => false);
+// Goes encrypted to the phone's endpoint when there is one, else as text to the plain topic. False when it was not sent.
+export async function pushNtfy(
+  title: string,
+  subtitle: string,
+  body: string,
+  url: string,
+  actions = '',
+  extra?: PushExtra,
+) {
+  const { server, topic, token } = await config();
+  const text = [subtitle, body].filter(Boolean).join('\n');
+  const phone = await readTarget();
+  if (phone) return sendEncrypted(phone, server, { title, text, url, actions, extra }).catch(() => false);
+  if (!topic || refusal(topic, server)) return false;
+  const headers = {
+    Title: header(title),
+    ...(url ? { Click: url } : {}),
+    ...(actions ? { Actions: header(actions) } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+  return post(topic, headers, text).then(
+    (r) => r.ok,
+    () => false,
+  );
 }
 
 export function headline(output: string, fallback: string) {

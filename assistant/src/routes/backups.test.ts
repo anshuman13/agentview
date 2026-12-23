@@ -23,7 +23,16 @@ beforeEach(() => {
     'transcripts/a.gz',
   ])
     put(`.mekk/${n}`);
-  for (const n of ['chrome/Cookies', 'logs/x', 'backups/old.tgz', 'usage.db-wal', 'server.log']) put(`.mekk/${n}`);
+  for (const n of [
+    'chrome/Cookies',
+    'logs/x',
+    'backups/old.tgz',
+    'usage.db-wal',
+    'server.log',
+    'push.json',
+    'push.json.bad-1',
+  ])
+    put(`.mekk/${n}`);
   for (const n of [
     '.claude/projects/p/a.jsonl',
     '.claude-alt/projects/p/b.jsonl',

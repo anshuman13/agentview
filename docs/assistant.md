@@ -26,7 +26,7 @@ so a power cut, an outage or a reboot at home only pauses scans and sync.
 - Backups: once a day the Mac with `hubBackup: true` in its settings saves the data of Mordin's Mac in `~/.mekk/hub-backup`
   (`server/src/integrations/hubBackup.ts`). No other Mac keeps or makes a backup, and Mordin's Mac runs no backup job.
   `GET /backups` on Mordin reads every database whole into memory and lists them with the files of `~/.mekk` (finance, travel and archived transcripts included;
-  the Chrome profile and logs left out) and the Claude and Codex transcripts; `GET /backups/file` serves a listed file.
+  the Chrome profile, logs and the phone's push registration left out) and the Claude and Codex transcripts; `GET /backups/file` serves a listed file.
   Files with the size and time of the day before are not fetched. The rest are cut in parts (4 MB, databases 64 KB), compressed and stored once
   under their sha256 in `parts/`, so a transcript that grew writes only its last part. `days/<date>.json` lists each
   day's files and parts. Days are kept 8 weeks, the newest always, and parts no day uses are deleted. After each save 

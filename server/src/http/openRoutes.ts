@@ -55,7 +55,8 @@ import { branchSlug, makeWorktree } from '../workspace/makeWorktree.js';
 import { savePaste } from './body.js';
 import { failed } from '../../../shared/node/json.js';
 import { readBody } from '../../../shared/node/http.js';
-import { entry, type Ctx, type Entry, type Prefix, type RouteDeps } from './routeTypes.js';
+import { registerPush, removePush } from '../../../shared/node/ntfy.js';
+import { entry, objectBody, type Ctx, type Entry, type Prefix, type RouteDeps } from './routeTypes.js';
 import { exec } from '../../../shared/node/exec.js';
 import { log } from '../log.js';
 import { helperReport, usageKey, usageReport } from '../usage/report.js';
@@ -580,6 +581,8 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       d.apk.peerBuilt();
       return { ok: true };
     }),
+    'POST /api/push': entry(({ body, url }) => registerPush(body, url.origin), objectBody),
+    'POST /api/push/remove': entry(({ body }) => removePush(body), objectBody),
     'ANY /api/connect': entry(async ({ req, ip, url }) => {
       const port =
         [url.searchParams.get('port'), req.headers.get('host')?.match(/:(\d+)$/)?.[1]].find(

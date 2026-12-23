@@ -436,6 +436,16 @@ server (:7777) and Mordin (:7790) listen only on `127.0.0.1`, `::1` and this Mac
 addresses (`listenOn`); when NetBird is down at start they listen on loopback and add its addresses within a minute of
 it coming up.
 
+Pushes to the phone (`pushNtfy` in `shared/node/ntfy.ts`) go only to the server named by `ntfyServer` in
+`~/.mekk/observe.json`: https, or http on a NetBird address (100.64.0.0/10) or 127.0.0.1, never ntfy.sh. The check runs
+when the phone registers and before each send, and redirects are not followed. The phone registers its UnifiedPush
+endpoint and public keys with `POST /api/push` on the server and `POST /push` on Mordin, and `/remove` after either path
+takes it away. The server keeps them in `~/.mekk/push.json`, Mordin in `push.json` in its own folder, both with mode 600
+and outside the backup. The answer says whether that Mac reaches the ntfy server. With a registration, each push goes
+encrypted to the endpoint (`webPush.ts`, content in `pushPayload.ts`), and an answer of 404 or 410 deletes it. Without
+one, a plain `ntfy` topic on the same server gets the text. The endpoint, the keys and the server's address go into no
+log, error or answer.
+
 One listener is loopback only: the ask endpoint (`POST /api/ask`, `server/src/ask/`) binds `127.0.0.1` on `ask.port`
 (default 7791) with its own `Bun.serve`, never `listenOn`, so NetBird peers and the LAN cannot reach it, and no setting
 changes the hostname. It also refuses a peer that is not loopback, a `Host` other than `127.0.0.1:<port>` or

@@ -14,7 +14,7 @@ host; the API server, which changes most often, restarts freely.
 **Driver interface around the Claude SDK.** Everything Claude-specific sits behind `AgentDriver` in `agent/claude/`,
 and each session reports its driver's capabilities, so another provider can be added without touching the session.
 
-**ntfy for phone pushes.** No app of our own to publish. Off until a topic is set, since a public ntfy server would get chat text without the user choosing it.
+**Phone pushes only through the user's own ntfy server.** Each Mac names it in `ntfyServer`, and nothing goes to ntfy.sh or any other server. A push to the phone app is encrypted (RFC 8291), so the ntfy server cannot read it either. UnifiedPush needs no Google Play services. Off until `ntfyServer` is set.
 
 **Servers bind loopback plus NetBird.** Not a wildcard, so the LAN and other interfaces cannot reach :7777, :5173 or :7790 even before the per-request peer check.
 

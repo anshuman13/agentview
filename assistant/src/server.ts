@@ -24,6 +24,7 @@ import { taskRoutes } from './routes/tasks.js';
 import { replyRoutes } from './routes/replies.js';
 import { scanRoutes } from './routes/scan.js';
 import { backupRoutes } from './routes/backups.js';
+import { pushRoutes } from './routes/push.js';
 
 const routes: Routes = {
   ...syncRoutes,
@@ -34,6 +35,7 @@ const routes: Routes = {
   ...replyRoutes(),
   ...scanRoutes(),
   ...backupRoutes,
+  ...pushRoutes,
 };
 
 const ownHost = (host = '') => allowedHostHeader(host) || host === new URL(HUB_URL).host;
