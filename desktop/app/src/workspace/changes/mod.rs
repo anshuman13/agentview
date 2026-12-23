@@ -485,6 +485,11 @@ impl Changes {
             .map(|f| &f.path)
     }
 
+    // The files in conflict, also outside the chat's folder.
+    fn left(&self) -> usize {
+        self.status.as_ref().map_or(0, rules::files_left)
+    }
+
     fn is_torn(&self, path: &str) -> bool {
         self.conflicts().any(|p| p == path)
     }
@@ -567,7 +572,7 @@ impl Changes {
     fn end(&mut self, how: &'static str, cx: &mut Context<Self>) {
         let Some(s) = self.halted() else { return };
         let goes_on = how == "continue";
-        if goes_on && self.conflicts().next().is_some() {
+        if goes_on && self.left() > 0 {
             return;
         }
         let done = if goes_on { Done::Continued } else { Done::Aborted };
@@ -584,7 +589,7 @@ impl Changes {
     fn left_over(&self) -> Option<&String> {
         // Before the status is read, no conflict is known.
         let read = self.status.is_some() && !self.just_stopped;
-        let solved = read && self.stopped.is_none() && self.conflicts().next().is_none();
+        let solved = read && self.stopped.is_none() && self.left() == 0;
         self.kept.get(&self.chat)?.last().filter(|_| solved)
     }
 
@@ -983,7 +988,7 @@ impl Changes {
             "noAmend": self.last.blocked,
             "message": self.text(cx),
             "queued": self.queued.is_some(),
-            "stopped": self.halted().map(|s| rules::stopped_text(s, self.conflicts().count())),
+            "stopped": self.halted().map(|s| rules::stopped_text(s, self.left())),
             "kept": self.left_over(),
             "ask": self.ask.as_ref().map(|a| &a.title),
             "unpushed": self.unpushed(),

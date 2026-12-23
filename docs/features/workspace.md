@@ -44,7 +44,8 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
   box, and Pull and Push wait. A file in conflict (`!`) opens in the editor at its first marker. In a merge its menu has
   Keep mine and Take theirs; a file you edited by hand is asked about first. The other operations swap the two sides, so
   they do not offer them. Staging a file tells git it is solved, and asks when a marker is still in it. With none left, Finish
-  Merge, or Continue with the operation's name, goes on
+  Merge, or Continue with the operation's name, goes on. Conflicts outside the chat's folder count as files left too, and a
+  line names the first one: they are solved in a chat in the repository's root
 - **How it went** stands under the files until the next write: "Committed, not pushed" with Push beside it, "Pushed 2 commits",
   "Pulled 3 commits", "Already up to date" when a pull brought nothing, or what was refused. A refused commit keeps its message.
   A push refused because others pushed first has Pull & Merge beside it; the text of a hook opens at its end, where the reason is

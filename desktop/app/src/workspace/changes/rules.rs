@@ -1,5 +1,5 @@
 // Source Control's text rules.
-use crate::net::{Clash, GitFile, GraphPage};
+use crate::net::{Clash, GitFile, GitStatus, GraphPage};
 
 // The untracked count past which a crowded folder is offered for .gitignore.
 pub const CROWD_MIN: usize = 500;
@@ -133,6 +133,24 @@ pub fn stopped_text(s: Stopped, left: usize) -> String {
         1 => format!("{} stopped, 1 file left", s.name),
         n => format!("{} stopped, {n} files left", s.name),
     }
+}
+
+// How many files are still in conflict, also those outside the chat's folder.
+pub fn files_left(s: &GitStatus) -> usize {
+    s.files.iter().filter(|f| f.conflict).count() + s.outside.conflicts.len()
+}
+
+// Names the files in conflict that this chat cannot solve.
+pub fn outside_text(conflicts: &[String]) -> Option<String> {
+    let first = conflicts.first()?;
+    Some(match conflicts.len() - 1 {
+        0 => format!("{first} is outside this chat's folder. Solve it in a chat in the repository's root."),
+        n => {
+            format!(
+                "{first} and {n} more are outside this chat's folder. Solve them in a chat in the repository's root."
+            )
+        }
+    })
 }
 
 // The 1-based line of the first conflict in a file.
@@ -425,6 +443,7 @@ pub fn step_to(n: usize, at: Option<usize>, by: isize) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     fn f(path: &str, status: &str) -> GitFile {
         GitFile {
@@ -588,6 +607,30 @@ mod tests {
         );
         assert_eq!(offers("revert"), Some((false, "Continue Revert", "Abort Revert")));
         assert_eq!(offers("bisect"), None);
+    }
+
+    #[test]
+    fn a_conflict_outside_the_folder_is_left_to_solve() {
+        let status = |v| serde_json::from_value::<GitStatus>(v).unwrap();
+        let read = |s: &GitStatus| stopped_text(stopped("merge").unwrap(), files_left(s));
+        let here = json!([{ "path": "b.ts", "status": "M", "staged": false, "conflict": true }]);
+        let mut s = status(json!({ "branch": "main", "files": here }));
+        assert_eq!(read(&s), "Merge stopped, 1 file left");
+        assert_eq!(outside_text(&s.outside.conflicts), None);
+        s.files.clear();
+        assert_eq!(read(&s), "Merge stopped, all solved");
+        let outside = json!({ "staged": ["../c.ts"], "conflicts": ["../a.ts"] });
+        s = status(json!({ "branch": "main", "files": [], "outside": outside }));
+        assert_eq!(read(&s), "Merge stopped, 1 file left");
+        assert_eq!(
+            outside_text(&s.outside.conflicts).unwrap(),
+            "../a.ts is outside this chat's folder. Solve it in a chat in the repository's root."
+        );
+        let three = ["../a.ts", "../b.ts", "../c.ts"].map(String::from);
+        assert_eq!(
+            outside_text(&three).unwrap(),
+            "../a.ts and 2 more are outside this chat's folder. Solve them in a chat in the repository's root."
+        );
     }
 
     #[test]

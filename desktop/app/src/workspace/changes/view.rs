@@ -343,7 +343,11 @@ impl Changes {
 
     // What git stopped in and how many files are left, with the way back, and the button that goes on once none is.
     fn stopped_box(&self, s: Stopped, c: &Colors, cx: &mut Context<Self>) -> Div {
-        let left = self.conflicts().count();
+        let left = self.left();
+        let outside = self
+            .status
+            .as_ref()
+            .and_then(|s| rules::outside_text(&s.outside.conflicts));
         let idle = self.busy.is_none();
         let finish = |d: Div| {
             d.child(
@@ -392,6 +396,7 @@ impl Changes {
                             .on_click(cx.listener(|ch, _, _, cx| ch.ask_abort(cx))),
                     ),
             )
+            .children(outside.map(|line| div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(line)))
             .when(left == 0, finish)
     }
 
@@ -851,7 +856,13 @@ impl Render for Changes {
         let halted = self.halted();
         let commits =
             halted.is_none() && (self.amend.is_some() || !self.text(cx).trim().is_empty() || self.has_changes());
-        let empty = self.status.as_ref().is_some_and(|s| s.files.is_empty());
+        let empty = self.status.as_ref().filter(|s| s.files.is_empty()).map(|s| {
+            if s.outside.conflicts.is_empty() {
+                "No changes"
+            } else {
+                "No changes in this folder"
+            }
+        });
         div()
             .key_context(CONTEXT)
             .track_focus(&self.focus)
@@ -904,7 +915,7 @@ impl Render for Changes {
                     .restrict_scroll_to_axis()
                     .children(staged)
                     .children(changes)
-                    .when(empty, |d| {
+                    .when_some(empty, |d, text| {
                         d.child(
                             div()
                                 .px(tokens::SPACE_12)
@@ -912,7 +923,7 @@ impl Render for Changes {
                                 .flex()
                                 .items_center()
                                 .text_color(c.fg_muted)
-                                .child("No changes"),
+                                .child(text),
                         )
                     }),
             )

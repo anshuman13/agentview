@@ -6,6 +6,7 @@
 //   behind     fix-login, all pushed, and 3 commits of others to pull
 //   unfetched  the same, but the last fetch did not see those 3
 //   conflict   fix-login, 2 commits to push and 1 to pull that changed the same two files, so the pull stops
+//   conflict-outside  a merge that has stopped on a file outside the chat's folder, and nothing changed in it
 //   blocked    3 commits to pull, and the change in src/login.ts is in the way until the pull sets it aside
 //   blocked-clash     the same, but the change does not fit the new text and stays in the stash until it is removed
 //   blocked-new       the same, but the file in the way is not in git
@@ -60,7 +61,7 @@ interface Repo {
   // The stash entry a clash left.
   kept?: string;
   // A merge that stopped, with the texts from before it.
-  stopped?: { clashes: Record<string, Clash>; before: Record<string, string> };
+  stopped?: { clashes: Record<string, Clash>; before: Record<string, string>; outside?: string[] };
 }
 
 const STARTED = Date.now();
@@ -166,6 +167,7 @@ const STARTS: Record<string, Pick<Repo, 'branch' | 'head' | 'upstream' | 'remote
   behind: { branch: 'fix-login', head: MINE, upstream: TIP, remote: TIP },
   unfetched: { branch: 'fix-login', head: MINE, upstream: MINE, remote: TIP },
   conflict: { branch: 'fix-login', head: MINE, upstream: PARTED.hash, remote: PARTED.hash },
+  'conflict-outside': { branch: 'fix-login', head: MINE, upstream: PARTED.hash, remote: PARTED.hash },
 };
 const PACKAGE: Change = { path: 'package.json', status: 'M', staged: false };
 const UNTRACKED = 'src/mail/reset.ts';
@@ -175,12 +177,12 @@ const start = (state: string): Repo => ({
   ...(state.startsWith('blocked') && {
     blocked: state === 'blocked-new' ? 'new' : state === 'blocked-clash' ? 'clash' : 'back',
   }),
-  changed:
-    state === 'conflict'
-      ? []
-      : state === 'blocked-conflict'
-        ? [PACKAGE]
-        : [...firstChanges(), ...(state === 'blocked-new' ? [{ path: UNTRACKED, status: '?', staged: false }] : [])],
+  ...(state === 'conflict-outside' && { stopped: { clashes: {}, before: {}, outside: ['../a.ts'] } }),
+  changed: state.startsWith('conflict')
+    ? []
+    : state === 'blocked-conflict'
+      ? [PACKAGE]
+      : [...firstChanges(), ...(state === 'blocked-new' ? [{ path: UNTRACKED, status: '?', staged: false }] : [])],
   lastFetch: Date.now() - 300_000,
 });
 let repo = start('first');
@@ -195,7 +197,7 @@ export function setGit(state: string): boolean {
   if (!Object.hasOwn(STARTS, state) && !/^blocked(-clash|-new|-conflict)?$/.test(state)) return false;
   repo = start(state);
   refillProject();
-  if (state.endsWith('conflict')) commitFiles(projectChanges().map((c) => c.path));
+  if (state.includes('conflict')) commitFiles(projectChanges().map((c) => c.path));
   return true;
 }
 
@@ -404,6 +406,7 @@ export const gitGet: Record<string, (u: URL) => unknown> = {
     ...counts(),
     hashes: { 'w:src/login.ts': 'a1', 's:src/session/a-rather-long-folder-name/store.ts': 'b2' },
     files: allChanged(),
+    ...(repo.stopped?.outside && { outside: { staged: [], conflicts: repo.stopped.outside } }),
   }),
   '/api/git/graph': graphPage,
   '/api/git/stats': graphStats,
@@ -570,7 +573,7 @@ function mergeCommit(files: Commit['files'] = []) {
 
 function finishMerge() {
   if (!repo.stopped) throw new Error('fatal: There is no merge in progress (MERGE_HEAD missing).');
-  if (repo.changed.some((f) => f.conflict))
+  if (repo.stopped.outside || repo.changed.some((f) => f.conflict))
     throw new Error('error: Committing is not possible because you have unmerged files.');
   const staged = allChanged().filter((f) => f.staged);
   repo.changed = allChanged().filter((f) => !f.staged);
