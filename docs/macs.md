@@ -245,6 +245,21 @@ push), `new` (a branch that was never pushed), `behind` (3 commits to pull; comm
 (the same, before a fetch saw them) or `conflict` (1 commit to pull, and that merge stops with two files in conflict). `blocked` has a change in the way of the pull,
 `blocked-clash` one that does not fit afterwards, `blocked-new` a file that is not in git, and `blocked-conflict` one before a merge that stops. `slow-stage` or `failing-stage` holds the next stage for a step of `/stub/pace`. With `--large` ten files are changed. A written message, a fetch, a pull and a push take one
 step of `/stub/pace`. For a failing hook send `hook` to `/stub/fail?path=/api/git/commit` or `.../push`: it stands for 30 lines of text.
+To try Source control on real git, start `scripts/desktop-test.sh --hidden` without `--stub`. The file `sandbox` in the folder it
+prints names the sandbox, and the open chat works in its `workspace/demo`, which is empty. Make that a repository, with a bare
+repository beside it as `origin` and a second clone that plays the colleague:
+
+```bash
+w="$(cat <dir>/sandbox)/workspace"; export HOME="${w%/workspace}"   # so that git reads none of your own settings
+git -C "$w" init -q --bare -b main shop.git
+git -C "$w/demo" init -q -b main && git -C "$w/demo" remote add origin "$w/shop.git"
+git -C "$w/demo" config user.name "Ada Lovelace" && git -C "$w/demo" config user.email ada@example.com
+git -C "$w/demo" commit -q --allow-empty -m "Start" && git -C "$w/demo" push -q -u origin main
+git -C "$w" clone -q shop.git grace   # with a name and mail of its own
+```
+
+After a change from outside, `click "Refresh"`, since a hidden window never becomes active. Compare what the app says with
+`git -C "$w/demo" status`, `log` and `stash list`. The stop leaves the sandbox's folder, so delete that too.
 `POST /stub/chat` with `idle`, `running [1-3]` or `streaming [1-3]` as the body scripts the stub's open chat and how many
 chats run; streaming sends 20 appends a second. `POST /stub/build` makes the open chat a build in one state (`scripts/stub/build.ts`): `working`,
 `permission`, `command` (a long one), `question`, `round`, `approval`, `limit`, `retry`, `blocked`, `paused`, `check` or `done`. `POST /stub/send` passes server messages (one or a list, as JSON) to the
