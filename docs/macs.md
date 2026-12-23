@@ -257,6 +257,8 @@ A prompt in the stub is answered (`scripts/stub/prompt.ts`): in Plan mode with a
 once to edit one, make one and delete one, with 60 lines in the first for `long`.
 `POST /stub/chat` with `waiting` makes the second chat ask a question until it is answered, `questions` three at once, and a saved chat opens with the first
 chat's messages.
+The chats `b1` to `b4` have builds on the engine: a plan, a running build, a question and a finished one. `POST /stub/engine` with `asks`
+makes a task of `b2` ask, and `check` ends its tasks with a final check that waits for you.
 Pull requests in the stub (`scripts/stub/pulls.ts`) are #6 with a failed check and a long review, #8 that passes and #9 without checks.
 Source control in the stub is a repository in memory (`scripts/stub/git.ts`), and no git runs: a stage, a commit, an amend, a discard, a
 fetch, a pull and a push change the lists, the counts and the history. `POST /stub/git` starts it again as `first` (2 commits to

@@ -232,6 +232,18 @@ export class EngineChats {
     }
   }
 
+  // Brings the running build of b2 on: `asks` makes one of its tasks ask, `check` ends its tasks with a final check that
+  // waits for you.
+  play(what: string) {
+    const p = this.at('b2').builds[1];
+    if (what === 'asks') p.blocked(9, SHIPPING);
+    else if (what === 'check') {
+      p.stuck = true;
+      for (const n of [7, 9, 11, 10, 12]) p.done(n);
+    } else throw new Error('Send asks or check');
+    return 'ok';
+  }
+
   private at(id: string) {
     const chat = this.chats.get(id);
     if (!chat) throw new Error(`No chat ${id}`);

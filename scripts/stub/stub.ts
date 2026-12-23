@@ -33,7 +33,8 @@
 // check, done) as the body puts a build with a spec on the open chat. An answer or Resume there leads to working.
 // The states of design.ts (design-choose to design-done) put a build with a design there.
 // The chats b1 to b4 have builds on the engine (engine/chats.ts): a plan, a running build, a question and a finished one. With
-// STUB_IDLE=1 they are not in the list until POST /stub/builds.
+// STUB_IDLE=1 they still open by id, and are not in the list until POST /stub/builds. POST /stub/engine with `asks` makes a
+// task of the running build ask, and `check` ends its tasks with a final check that waits for you.
 // Requests that are not a GET are recorded, a sync only when it sends an edit: GET /stub/writes lists them, with the status of
 // a refused one, and DELETE /stub/writes empties the list.
 import chat from './fixtures/chat.json';
@@ -1523,6 +1524,7 @@ const SCRIPTS: Record<string, (body: string, u: URL) => Response> = {
   pace: (body) => (setPace(Number(body)) ? json({ ok: true }) : json({ error: 'body: 10 to 600000 (ms)' }, 400)),
   build: (body) => scriptBuild(body.trim()),
   builds: listBuilds,
+  engine: (body) => json({ ok: engine.play(body.trim()) }),
   file: scriptFile,
   git: (body) =>
     setGit(body.trim())

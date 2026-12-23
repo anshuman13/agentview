@@ -28,6 +28,8 @@ export class PlayedBuild {
   readonly said: Record<number, { at: number; text: string }[]> = {};
   // The task whose next check fails.
   fails = 0;
+  // The next final check waits for you.
+  stuck = false;
   // Told after each event of now, with the build from before it.
   changed: (before: EngineBuild) => void = () => undefined;
   // The time of a script, none once it is over.
@@ -129,6 +131,11 @@ export class PlayedBuild {
   }
 
   private check(task: number) {
+    if (this.stuck && task > 1000) {
+      this.stuck = false;
+      const detail = 'src/shop.ts has changes of your own. Clear that up in /demo-shop, then answer here.';
+      return this.send({ kind: 'check_result', task, ok: false, yours: true, detail });
+    }
     const ok = this.fails !== task;
     if (!ok) this.fails = 0;
     this.send({ kind: 'check_result', task, ok, detail: ok ? 'Check passed in 48s' : '1 test failed' });
