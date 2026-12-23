@@ -323,7 +323,7 @@ describe('runDue', () => {
       };
       let finished = false;
       const done = runDue(db, now, run as never, async () => true, reply).then(() => (finished = true));
-      await tick();
+      while (statuses(db).filter((r) => (r as { status: string }).status === 'ok').length < 2) await tick();
       expect(statuses(db)).toEqual([
         { id: 'a', status: 'running' },
         { id: 'b', status: 'ok' },
