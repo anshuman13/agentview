@@ -136,7 +136,9 @@ async function take(copy: Copy, out: string): Promise<Picture[]> {
       await settle(copy, `${screen}, ${s}`);
     }
     for (const theme of THEMES) {
-      const label = [screen, theme, copy.name].filter(Boolean).join(', ');
+      const label = [screen.length > 40 ? `${screen.slice(0, 40)}…` : screen, theme, copy.name]
+        .filter(Boolean)
+        .join(', ');
       const title = own ? [`${i + 1}-${name}`, theme, copy.name].filter(Boolean).join(', ') : label;
       const file = path.join(out, `${title.replaceAll(', ', '-').replaceAll(/[^\w.-]/g, '_')}.png`);
       await call(copy.bridge, 'theme', theme);
@@ -158,9 +160,10 @@ const copies = started.flatMap((s) => (s.status === 'fulfilled' ? [s.value] : []
 try {
   for (const s of started) if (s.status === 'rejected') throw s.reason;
   const taken = await Promise.all(copies.map((c) => take(c, out)));
+  const stepped = screens.some((s) => s.includes(':'));
   // A screen's pictures side by side; many screens share a row to keep the sheet readable.
   const perScreen = THEMES.length * copies.length;
-  const columns = perScreen * (screens.length > 6 && perScreen === 2 ? 3 : 1);
+  const columns = perScreen * (screens.length > 6 && perScreen === 2 ? (stepped ? 2 : 3) : 1);
   const cells = screens.flatMap((screen) => taken.flat().filter((p) => p.screen === screen));
   const sheet = path.join(out, 'sheet.png');
   const width = Math.min(1200, Math.floor(SHEET_W / columns));
