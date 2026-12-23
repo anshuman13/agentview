@@ -94,6 +94,51 @@ export const QUESTION: PendingRequest = {
     },
   ],
 };
+// Three at once: one with a preview, one that takes several, one without descriptions.
+export const QUESTIONS: PendingRequest = {
+  id: 'ask-import',
+  kind: 'question',
+  questions: [
+    {
+      question: 'How should the import handle a shop that is closed?',
+      header: 'Closed shops',
+      options: [
+        {
+          label: 'Skip it',
+          description:
+            'The import goes on with the next shop and lists the skipped ones at the end. Their prices stay as they were yesterday, so a shop that opens late shows old prices until the next night.',
+          preview:
+            '**Skipped shops**\n\n- North Street\n- Harbour\n\n```ts\nfor (const shop of shops) {\n  if (!shop.open) {\n    skipped.push(shop.name);\n    continue;\n  }\n  await load(shop);\n}\n```\n\nThe list goes out with the morning mail.',
+        },
+        {
+          label: 'Wait for it',
+          description:
+            'The import tries again every ten minutes until the shop answers. Nothing is missing, but it can end after opening time.',
+          preview: 'Tries again at 02:10, 02:20 and 02:30.',
+        },
+        { label: 'Stop the import', description: 'Nothing is written, and you get a message.' },
+      ],
+    },
+    {
+      question: 'Which reports should it write?',
+      header: 'Reports',
+      multiSelect: true,
+      options: [
+        { label: 'Sales per shop', description: 'One line per shop and day.' },
+        { label: 'Missing prices', description: 'Every product without a price, with the shop that sells it.' },
+        { label: 'Slow shops', description: 'Shops that took longer than a minute.' },
+      ],
+    },
+    {
+      question: 'When should it run?',
+      header: 'Time',
+      options: [
+        { label: 'At 02:00', description: '' },
+        { label: 'At 05:00', description: '' },
+      ],
+    },
+  ],
+};
 
 type State = {
   md?: string;

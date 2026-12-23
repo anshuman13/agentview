@@ -8,7 +8,8 @@
 // `streaming [chats]` (20 appends a second), with 1 to 3 chats running.
 // With STUB_LARGE=1 the chat c5 has 2000 messages (longChat.ts) and `three` on /stub/chat leaves three chats an hour ago:
 // c8 finished, c2 asks and c1 still runs. `streaming` writes in the chat the window shows, and goes on there while it shows another.
-// POST /stub/chat with `waiting` makes the second chat, c2, ask a question; the answer to it ends the wait. A saved chat opens
+// POST /stub/chat with `waiting` makes the second chat, c2, ask a question, with `questions` three at once; the answer
+// ends the wait. A saved chat opens
 // with the messages of the first chat.
 // A prompt gets some steps and a streamed reply (prompt.ts), and what is sent meanwhile waits. POST /stub/pace with a number of
 // milliseconds sets how long a step takes: 600000 keeps the chat at work. A routine that is due starts after one step and
@@ -46,7 +47,7 @@ import spawned from './fixtures/spawned.json';
 import { outline } from '../../shared/chat/outline';
 import { ROW_WINDOW, type ChatEvent, type ClientMessage, type ServerState } from '../../shared/protocol';
 import { pageBefore } from '../../server/src/session/eventLog';
-import { BUILD_STATES, QUESTION, buildAfter, buildState } from './build';
+import { BUILD_STATES, QUESTION, QUESTIONS, buildAfter, buildState } from './build';
 import { deployJob, deployStatus, STAGING, waitingCommits } from './deploy';
 import { financeGet, financeWrite, refreshed, setFinance } from './finance';
 import { DROPPED, full, gitGet, gitWrite, HOOK, setGit } from './git';
@@ -118,7 +119,7 @@ const second = {
 };
 
 // The second chat asks a question.
-let waiting = false;
+let waiting: typeof QUESTION | null = null;
 // Three chats ran at once, and whether the finished one was opened since.
 let three: { seen: boolean } | null = null;
 // The chat the window shows.
@@ -143,7 +144,7 @@ function liveChats() {
     return { ...c, ...(IDLE && !running && { status: 'Idle' }), running, lastActive };
   };
   const [first, second] = live;
-  const asks = waiting ? { running: true, pending: 1, ask: 'Question', request: QUESTION } : {};
+  const asks = waiting ? { running: true, pending: 1, ask: 'Question', request: waiting } : {};
   // The titles of live.json stay outside the walk of three chats.
   const asking = { ...second, ...(three && { title: LARGE_CHATS.c2?.title, pr: undefined }) } as typeof second;
   const added = (id: string, more: object) => ({
@@ -213,7 +214,7 @@ const largeSaved = () =>
 function leaveThree() {
   if (!LARGE_ON) return json({ error: 'three needs STUB_LARGE=1' }, 400);
   three = { seen: false };
-  waiting = true;
+  waiting = QUESTION;
   send(initMessages(viewed)[0]);
   sendLive();
   return json({ ok: true, watching: watching.size });
@@ -226,11 +227,11 @@ function stateOf(id: string | null) {
   if (own && id) {
     const session = { ...chat.session, id, sessionId: own.sessionId, running: runs(id), pr: null };
     const status = session.running ? 'Working' : 'Idle';
-    return { ...empty, status, session, pending: id === 'c2' && waiting ? [QUESTION] : [] };
+    return { ...empty, status, session, pending: id === 'c2' && waiting ? [waiting] : [] };
   }
   const known = {
     c1: chat,
-    c2: waiting ? { ...second, pending: [QUESTION] } : second,
+    c2: waiting ? { ...second, events: chat.events, pending: [waiting] } : second,
     c3: diagram,
     c4: empty,
     c6: hostile,
@@ -370,14 +371,14 @@ function stream() {
 }
 
 function scriptChat(body: string) {
-  if (body.trim() === 'waiting') {
-    waiting = true;
+  if (body.trim() === 'waiting' || body.trim() === 'questions') {
+    waiting = body.trim() === 'waiting' ? QUESTION : QUESTIONS;
     sendLive();
     return json({ ok: true, watching: watching.size });
   }
   if (body.trim() === 'three') return leaveThree();
   const [, mode = '', chats = '1'] = /^(idle|running|streaming)(?: ([1-3]))?$/.exec(body.trim()) ?? [];
-  if (!mode) return json({ error: 'body: idle, waiting, three, running [1-3] or streaming [1-3]' }, 400);
+  if (!mode) return json({ error: 'body: idle, waiting, questions, three, running [1-3] or streaming [1-3]' }, 400);
   clearInterval(appends);
   script = { mode, chats: Number(chats), since: Date.now(), into: viewed };
   for (const m of scripted()) send(m);
@@ -1412,7 +1413,7 @@ function sawFinished(u: URL) {
 function answered(body: string) {
   const { type, id } = JSON.parse(body || '{}') as { type?: string; id?: string };
   if (!waiting || type !== 'answer') return;
-  waiting = false;
+  waiting = null;
   send({ type: 'resolved', id });
   sendLive();
 }

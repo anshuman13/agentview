@@ -1,6 +1,8 @@
 // A question or permission request with its answer buttons. A question also takes a typed answer; Deny and Keep planning
 // open a field for the reason. A permission takes the keys to be read, and what is typed on it starts the reason; ⌘Y, ⇧⌘Y
 // and ⌘D answer it. The open chat shows its own requests so, and the running line a child's.
+use std::cell::Cell;
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use gpui_kit::component::button::{Button, ButtonVariants};
@@ -10,6 +12,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::json;
 
+use super::above::SHARE;
 use super::build::PANEL_W;
 use super::pending::{Picks, answers, asked, changes, pick, plan_room, sends_on_click};
 use super::rows::step_label;
@@ -31,9 +34,18 @@ const SHORT: Pixels = px(144.);
 const UNREAD: Duration = Duration::from_millis(400);
 // The most of a plan where its card has no room of its own: in a row of the running line or in the build's list.
 const PLAN_H: Pixels = px(240.);
+// The most of a choice's preview: 8 lines and the space around them.
+const PREVIEW_H: Pixels = px(194.);
+// The heading and the row over a child's card in the running line with the space around them, and the least of its
+// questions that shows.
+const ROWS: Pixels = px(76.);
+const LEAST: Pixels = px(64.);
 // How far an arrow scrolls a plan, and what stays on screen of the page before.
 const STEP: Pixels = px(40.);
 const KEPT: Pixels = px(32.);
+
+// What has the keys in a question: its field, or one of its choices.
+type Spot = (usize, Option<usize>);
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([
@@ -69,7 +81,12 @@ pub struct AskCard {
     // It asks for more than 8 lines, and Show all was clicked.
     long: bool,
     whole: bool,
-    // The scroll place of the text, and the most of a plan or a whole text that shows.
+    // What had the keys in the last frame, and whether it still has to scroll into view.
+    spot: Option<Spot>,
+    reveal: bool,
+    // The choice with a preview the pointer was on last, until a key is pressed.
+    over: Option<(usize, usize)>,
+    // The scroll place of the text or the questions, and the most of a plan, a whole text or the questions that shows.
     scroll: ScrollHandle,
     room: Pixels,
     // An answer is on its way, and why the last one did not arrive.
@@ -160,6 +177,9 @@ impl AskCard {
             denying: false,
             long,
             whole: false,
+            spot: None,
+            reveal: false,
+            over: None,
             scroll: ScrollHandle::new(),
             room: PLAN_H,
             sent: false,
@@ -290,6 +310,9 @@ impl AskCard {
         if e.keystroke.modifiers.modified() {
             return;
         }
+        if self.over.take().is_some() {
+            cx.notify();
+        }
         let reads = self.permission_asked() && self.reader.is_focused(window);
         if e.keystroke.key == "escape" && reads && self.store.read(cx).chat_id() == self.chat {
             cx.stop_propagation();
@@ -413,15 +436,69 @@ impl AskCard {
                 shown.into(),
             ))
         } else {
+            let window = window.viewport_size().height;
+            let around = card.size.height - self.scroll.bounds().size.height;
             match self.is_plan() {
                 true => PLAN_H,
-                false => window.viewport_size().height * 0.4,
+                // The whole card fits in the running line's list, under its heading and its row.
+                false if !self.permission_asked() && card.size.width > px(PANEL_W) => {
+                    (window * SHARE - ROWS - around).max(LEAST)
+                }
+                false => window * 0.4,
             }
         };
         if (room - self.room).abs() >= px(1.) {
             self.room = room;
+            self.reveal = true;
             cx.notify();
         }
+    }
+
+    fn spot(&self, window: &Window, cx: &App) -> Option<Spot> {
+        let choice = self
+            .choices
+            .iter()
+            .enumerate()
+            .find_map(|(q, all)| Some((q, Some(all.iter().position(|h| h.is_focused(window))?))));
+        let field = || self.fields.iter().position(|f| f.focus_handle(cx).is_focused(window));
+        choice.or_else(|| field().map(|q| (q, None)))
+    }
+
+    // Scrolls the questions until `b` shows, its top before its end.
+    fn show(&mut self, b: Bounds<Pixels>, cx: &mut Context<Self>) {
+        self.reveal = false;
+        let view = self.scroll.bounds();
+        let by = (b.bottom() - view.bottom()).max(px(0.)).min(b.top() - view.top());
+        if by != px(0.) {
+            let mut at = self.scroll.offset();
+            at.y = (at.y - by).max(-self.scroll.max_offset().y).min(px(0.));
+            self.scroll.set_offset(at);
+        }
+        cx.notify();
+    }
+
+    // `el` scrolls into view when it got the keys, with what stands above it from `top` on.
+    fn revealed<E: ParentElement + Styled + 'static>(
+        &self,
+        el: E,
+        spot: Spot,
+        top: Option<Rc<Cell<Pixels>>>,
+        cx: &Context<Self>,
+    ) -> E {
+        if !self.reveal || self.spot != Some(spot) {
+            return el;
+        }
+        let this = cx.entity().downgrade();
+        el.relative().on_prepaint(move |b, window, cx| {
+            let top = top.as_ref().map_or(b.top(), |t| t.get());
+            // `b` is inside the border, and what is below fades out.
+            let end = point(b.right(), b.bottom() + tokens::SPACE_16);
+            let b = Bounds::from_corners(point(b.left(), top - tokens::SPACE_4), end);
+            let this = this.clone();
+            window.defer(cx, move |_, cx| {
+                let _ = this.update(cx, |a, cx| a.show(b, cx));
+            });
+        })
     }
 
     fn permission_asked(&self) -> bool {
@@ -432,9 +509,9 @@ impl AskCard {
         matches!(&self.request, PendingRequest::Permission { tool_name, .. } if tool_name == "ExitPlanMode")
     }
 
-    // A plan, several files and a text that shows in full take the height that is left and scroll.
+    // Questions, a plan, several files and a text that shows in full take the height that is left and scroll.
     fn scrolls(&self) -> bool {
-        self.is_plan() || self.files.len() > 1 || self.whole
+        !self.permission_asked() || self.is_plan() || self.files.len() > 1 || self.whole
     }
 
     // Each file under its path. The first 8 lines of each until Show all, and how many more there are.
@@ -597,7 +674,7 @@ impl AskCard {
         out
     }
 
-    // One choice, as tall as the kit's button; a long one wraps.
+    // One choice. With descriptions it is a row with its number, else as tall as the kit's button; long text wraps.
     fn choice(
         &self,
         q: usize,
@@ -606,23 +683,41 @@ impl AskCard {
         c: &Colors,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
-        let PendingOption { label, description, .. } = &question.options[o];
+        let PendingOption {
+            label,
+            description,
+            preview,
+        } = &question.options[o];
         let on = self.picks.get(&q).is_some_and(|p| p.contains(label));
         let (fill, over) = if on {
             (c.list_selected, c.list_selected)
         } else {
             (c.surf_bg, c.list_hover)
         };
-        let tip = match (description.is_empty(), o < 9) {
-            (true, true) => format!("Press {}", o + 1),
-            (false, true) => format!("{description} · press {}", o + 1),
-            (_, false) => description.clone(),
-        };
+        let rows = described(question);
+        let previews = has_text(preview);
+        let check = (on && question.multi_select).then(|| {
+            let icon = timeline::icon("check", px(14.), c.accent);
+            div().flex().flex_none().items_center().h(LINE_H).child(icon)
+        });
+        let number = rows.then(|| {
+            let n = if o < 9 { (o + 1).to_string() } else { String::new() };
+            div().flex_none().w(tokens::SPACE_12).text_color(c.fg_muted).child(n)
+        });
+        let about = Some(description).filter(|d| !d.is_empty());
+        let text = div()
+            .min_w_0()
+            .when(rows, |d| d.flex_1())
+            .child(label.clone())
+            .children(about.map(|d| div().text_color(c.fg_muted).child(d.clone())));
         div()
             .id(ElementId::Name(format!("{}-{q}-{label}", self.request.id()).into()))
             .debug_selector(|| format!("ask-{label}"))
             .track_focus(&self.choices[q][o].clone().tab_index(0).tab_stop(true))
+            .flex()
+            .gap(tokens::SPACE_8)
             .max_w_full()
+            .when(rows, |d| d.w_full())
             .min_h(tokens::H_CONTROL)
             .px(tokens::SPACE_12)
             .py(tokens::SPACE_4)
@@ -636,17 +731,90 @@ impl AskCard {
             .cursor_pointer()
             .hover(|d| d.bg(over))
             .focus(|d| d.border_color(c.focus))
-            .when(!tip.is_empty(), |d| d.tip(tip))
-            .child(label.clone())
+            .when(!rows && o < 9, |d| d.tip(format!("Press {}", o + 1)))
+            .children(number)
+            .child(text)
+            .children(check)
+            .when(previews, |d| {
+                d.on_hover(cx.listener(move |a, on: &bool, _, cx| {
+                    if *on && a.over != Some((q, o)) {
+                        a.over = Some((q, o));
+                        cx.notify();
+                    }
+                }))
+            })
             .on_click(cx.listener(move |a, _, _, cx| a.choose(q, o, cx)))
     }
 
-    // `send` puts Send at the right of its field.
-    fn question(&self, q: usize, question: &PendingQuestion, send: bool, c: &Colors, cx: &mut Context<Self>) -> Div {
+    // The preview of the choice under the pointer, else of the one with the keys. Where several choices have one it keeps
+    // its height, so the choices do not move away from the pointer.
+    fn preview(&self, q: usize, question: &PendingQuestion, c: &Colors) -> Option<Stateful<Div>> {
+        let keys = self.spot.and_then(|(q, o)| Some((q, o?)));
+        let (_, o) = self.over.filter(|s| s.0 == q).or(keys.filter(|s| s.0 == q))?;
+        let text = question.options[o].preview.as_ref().filter(|p| !p.trim().is_empty())?;
+        let several = question.options.iter().filter(|o| has_text(&o.preview)).count() > 1;
+        let id = format!("preview-{}-{q}-{o}", self.request.id());
+        let text = timeline::markdown(&format!("{id}-text"), text);
+        Some(
+            div()
+                .id(ElementId::Name(id.into()))
+                .debug_selector(|| "ask-preview".into())
+                .w_full()
+                .map(|d| if several { d.h(PREVIEW_H) } else { d.max_h(PREVIEW_H) })
+                .overflow_y_scroll()
+                .p(tokens::SPACE_8)
+                .rounded(tokens::R_CARD)
+                .border_1()
+                .border_color(c.border_card)
+                .bg(c.surf_bg)
+                .text_color(c.fg)
+                .child(text),
+        )
+    }
+
+    fn question(&self, q: usize, question: &PendingQuestion, c: &Colors, cx: &mut Context<Self>) -> Div {
+        let top = Rc::new(Cell::new(px(0.)));
         let choices: Vec<_> = (0..question.options.len())
-            .map(|o| self.choice(q, o, question, c, cx))
+            .map(|o| {
+                let choice = self.choice(q, o, question, c, cx);
+                self.revealed(choice, (q, Some(o)), (o == 0).then(|| top.clone()), cx)
+            })
             .collect();
-        let send = send.then(|| {
+        let several = question
+            .multi_select
+            .then(|| super::note("Choose one or more".into(), c.fg_muted));
+        div()
+            .flex()
+            .flex_col()
+            .flex_none()
+            .gap(tokens::SPACE_8)
+            .child(
+                div()
+                    .relative()
+                    .on_prepaint(move |b, _, _| top.set(b.top()))
+                    .flex()
+                    .flex_wrap()
+                    .items_baseline()
+                    .gap_x(tokens::SPACE_8)
+                    .child(head(question.question.clone(), c).max_w_full())
+                    .children(several),
+            )
+            .child(
+                div()
+                    .flex()
+                    .map(|d| match described(question) {
+                        true => d.flex_col().gap(tokens::SPACE_4),
+                        false => d.flex_wrap().gap(tokens::SPACE_8),
+                    })
+                    .children(choices),
+            )
+            .children(self.preview(q, question, c))
+    }
+
+    // A single question goes out with a click on a choice, or has Send beside its field once something is typed. Several
+    // questions or picks have Send once all are answered. The questions scroll, Send and a single question's field stay.
+    fn questions(&self, questions: &[PendingQuestion], c: &Colors, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let send = self.ready(cx).then(|| {
             Button::new(ElementId::Name(format!("submit-{}", self.request.id()).into()))
                 .label("Send")
                 .debug_selector(|| "ask-send".into())
@@ -654,33 +822,63 @@ impl AskCard {
                 .primary()
                 .on_click(cx.listener(|a, _, _, cx| a.submit(cx)))
         });
-        div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_8)
-            .child(head(question.question.clone(), c))
-            .child(div().flex().flex_wrap().gap(tokens::SPACE_8).children(choices))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_8)
-                    .children(self.fields.get(q).map(field))
-                    .children(send),
-            )
-    }
-
-    // A single question goes out with a click on a choice; Send comes with a typed answer. Several questions or picks
-    // have it once all are answered, by the last field.
-    fn questions(&self, questions: &[PendingQuestion], c: &Colors, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let send = self.ready(cx);
-        let last = questions.len().saturating_sub(1);
-        questions
+        let alone = questions.len() == 1;
+        let all: Vec<_> = questions
             .iter()
             .enumerate()
-            .map(|(q, question)| self.question(q, question, send && q == last, c, cx).into_any_element())
-            .collect()
+            .map(|(q, question)| {
+                let typed = self.fields.get(q).filter(|_| !alone);
+                let typed = typed.map(|f| self.revealed(div().flex().child(field(f)), (q, None), None, cx));
+                self.question(q, question, c, cx).children(typed)
+            })
+            .collect();
+        let list = div()
+            .id(ElementId::Name(format!("questions-{}", self.request.id()).into()))
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_16)
+            .max_h(self.room)
+            .overflow_y_scroll()
+            .track_scroll(&self.scroll)
+            .children(all);
+        // What is below fades out.
+        let more = -self.scroll.offset().y + px(1.) < self.scroll.max_offset().y;
+        let fade = more.then(|| {
+            div()
+                .absolute()
+                .bottom_0()
+                .left_0()
+                .right_0()
+                .h(tokens::SPACE_16)
+                .bg(linear_gradient(
+                    0.,
+                    linear_color_stop(c.surf_panel, 0.),
+                    linear_color_stop(c.surf_panel.opacity(0.), 1.),
+                ))
+        });
+        let list = div().relative().child(list).children(fade);
+        let typed = self.fields.first().filter(|_| alone).map(field);
+        let foot = (alone || send.is_some()).then(|| {
+            div()
+                .flex()
+                .items_center()
+                .justify_end()
+                .gap(tokens::SPACE_8)
+                .children(typed)
+                .children(send)
+                .into_any_element()
+        });
+        std::iter::once(list.into_any_element()).chain(foot).collect()
     }
+}
+
+fn has_text(preview: &Option<String>) -> bool {
+    preview.as_ref().is_some_and(|p| !p.trim().is_empty())
+}
+
+// A choice of it says what it means, so the choices stand under each other.
+fn described(question: &PendingQuestion) -> bool {
+    question.options.iter().any(|o| !o.description.is_empty())
 }
 
 fn pass_unless(done: bool, cx: &mut App) {
@@ -731,8 +929,13 @@ fn field(input: &Entity<InputState>) -> Div {
 }
 
 impl Render for AskCard {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
+        let spot = self.spot(window, cx);
+        if spot != self.spot {
+            self.spot = spot;
+            self.reveal = spot.is_some();
+        }
         let body = match self.request.clone() {
             PendingRequest::Question { questions, .. } => self.questions(&questions, &c, cx),
             req @ PendingRequest::Permission { .. } => self.permission(&req, &c, cx),

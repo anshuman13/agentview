@@ -5,7 +5,7 @@ use gpui_kit::*;
 use crate::theme::{Colors, kit, tokens};
 
 // The most of the window's height one of them takes.
-const SHARE: f32 = 0.35;
+pub const SHARE: f32 = 0.35;
 
 pub fn panel(id: &'static str, window: &Window, c: &Colors) -> Stateful<Div> {
     div()
