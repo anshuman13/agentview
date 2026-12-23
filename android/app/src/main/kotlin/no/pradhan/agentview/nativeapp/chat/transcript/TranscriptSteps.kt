@@ -55,7 +55,6 @@ import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chevron
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
@@ -372,7 +371,7 @@ internal fun AlarmCard(it: Item.Step, running: Boolean) {
                             Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         )
                     }
-                }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                }, size = ButtonSize.Sm)
             },
         )
         Column(

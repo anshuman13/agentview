@@ -209,7 +209,3 @@ suspend fun Hub.attach(name: String, mime: String, bytes: ByteArray): String? {
 }
 
 suspend fun Hub.image(chat: String, path: String): ByteArray? = attempt { api.image(chat, path) }.getOrNull()
-suspend fun Hub.mcpIcon(
-    name: String,
-    server: String?
-): ByteArray? = attempt { api.mcpIcon(name, server) }.getOrNull()

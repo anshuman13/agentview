@@ -4,7 +4,6 @@ import no.pradhan.agentview.nativeapp.chat.composer.ACCOUNT_LABEL
 import no.pradhan.agentview.nativeapp.chat.composer.toolId
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.clock
-import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.daysFrom
 import no.pradhan.agentview.nativeapp.codex.overview.SyncPaused
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
@@ -46,32 +45,8 @@ fun scheduleOf(kind: String, day: String, time: String) = when (kind) {
     else -> "$kind $time"
 }
 
-fun describeSchedule(s: String?): String {
-    val t = (s ?: "").trim().lowercase()
-    val m = SCHEDULE.find(t)
-    if (m == null) {
-        val once = Regex("^once (\\S+) (\\S+)$", RegexOption.IGNORE_CASE).find((s ?: "").trim())
-        if (once != null) {
-            val day = runCatching {
-                java.time.LocalDate.parse(
-                    once.groupValues[1]
-                ).atStartOfDay(codexZone).toInstant().toEpochMilli()
-            }.getOrNull()
-            return "Once, ${day?.let { weekdayDate(it) } ?: once.groupValues[1]} at ${once.groupValues[2]}"
-        }
-        return if (t.isEmpty()) "Weekdays at 08:00" else "Cron ${(s ?: "").trim()}"
-    }
-    val kind = m.groupValues[1]
-    val time = m.groupValues[TIME_GROUP].ifEmpty { "08:00" }.padStart(CLOCK_CHARS, '0')
-    return when (kind) {
-        "hourly" -> "Every hour"
-        "daily" -> "Every day at $time"
-        "weekdays" -> "Weekdays at $time"
-        else -> "${DAY_NAMES[DAYS.indexOf(m.groupValues[2].ifEmpty { "mon" })]} at $time"
-    }
-}
-
-class JobPreset(val name: String, val schedule: String, val prompt: String)
+// A quiet one tells you only when there is something: the hub asks the run to say so (assistant/src/jobs/jobs.ts).
+class JobPreset(val name: String, val schedule: String, val prompt: String, val quiet: Boolean = false)
 
 val WEEKLY_DIGEST = JobPreset(
     "Weekly digest",
@@ -97,7 +72,8 @@ val PR_REVIEW_DIGEST = JobPreset(
     "List the open pull requests that wait on my review and the ones I opened that have new review comments, " +
         "using the GitHub tools this job allows. For each one give the repo, the title, the author and how long " +
         "it has waited, oldest first. Add a task for each pull request that waited over 2 days. Send me the list " +
-        "with notify, or reply NOTHING NEW when there is none.",
+        "with notify when there is one.",
+    quiet = true
 )
 
 val DEPENDENCY_CHECK = JobPreset(
@@ -105,8 +81,8 @@ val DEPENDENCY_CHECK = JobPreset(
     "weekly mon 09:00",
     "Check the repo for outdated and vulnerable dependencies with its package manager's own commands (for " +
         "example bun outdated, npm audit or pip list --outdated). List the security fixes first, then major " +
-        "version updates, each with the current and latest version. Do not change any files. Reply NOTHING NEW " +
-        "when everything is up to date.",
+        "version updates, each with the current and latest version. Do not change any files.",
+    quiet = true
 )
 
 val JOB_PRESETS = listOf(WEEKLY_DIGEST, MORNING_BRIEFING, PR_REVIEW_DIGEST, DEPENDENCY_CHECK)
@@ -194,7 +170,7 @@ fun heldUntil(j: Row, paused: List<SyncPaused>, now: Long) = paused.firstOrNull 
     it.scan == jobScan(j) && it.until > now
 }?.until
 
-// The row's second line: the schedule, then why the job is queued, when it runs next or that it does not.
+// The When line of a routine's page: the schedule, then why the job is queued, when it runs next or that it does not.
 fun jobMeta(j: Row, own: List<Row>, paused: List<SyncPaused>, now: Long): String {
     val next = j.long("next_run_at")
     val queued = isQueued(j, own, now)
@@ -297,11 +273,7 @@ fun jobFields(j: Row): JobFields {
     )
 }
 
-fun accountLine(account: String?, profile: String, coding: Boolean) = when {
-    knownAccount(account) != null -> ACCOUNT_LABEL.getValue(account.orEmpty())
-    coding -> "Auto"
-    else -> "Auto, ${ACCOUNT_LABEL[profileAccount(profile)]}"
-}
+fun accountLine(account: String?): String = knownAccount(account)?.let(ACCOUNT_LABEL::getValue) ?: "Auto"
 
 fun toolsLine(j: Row, servers: List<String>) = j.str("tools")?.takeIf {
     it.isNotBlank()

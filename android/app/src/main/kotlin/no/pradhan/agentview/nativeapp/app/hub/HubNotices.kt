@@ -97,7 +97,7 @@ private fun Hub.postRunning(posts: RunningPosts, live: List<LiveChat>?) {
 }
 
 internal fun Hub.notify(n: Notice) {
-    if (n.kind != NoticeKind.Approval) {
+    if (n.kind != NoticeKind.Approval || n.run) {
         val minute = LocalTime.now().let { it.hour * MINUTES_PER_HOUR + it.minute }
         return notifier.post(n, silentNotice(n, minute, quietWindow(quietHours.value)))
     }

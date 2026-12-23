@@ -13,13 +13,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.NewChatFromHeader
 import no.pradhan.agentview.nativeapp.chat.composer.LocalCardChat
 import no.pradhan.agentview.nativeapp.chat.composer.PendingAsk
+import no.pradhan.agentview.nativeapp.chat.work.openOver
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.asked
 import no.pradhan.agentview.nativeapp.sessions.ChatState
@@ -40,6 +39,7 @@ import no.pradhan.agentview.nativeapp.ui.StateIcon
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.noTaps
 
 // The other open chats. The first one that asks something shows its card, so answering clears the queue from the top.
 @Composable
@@ -50,11 +50,11 @@ internal fun ChatsSheet(hub: Hub, rows: List<NeedsRow>, cwd: String, onDismiss: 
         return
     }
     Sheet(onDismiss, "Chats", padded = false, action = { IconBtn("edit", "New chat", { newChat = true }) }) {
-        if (rows.isEmpty()) EmptyState("No other chat needs you or runs", icon = "check")
+        if (rows.isEmpty()) EmptyState("No other chat needs you or runs", small = false)
         CompositionLocalProvider(LocalFlatGroups provides true) {
             ChatGroups(hub, rows) {
                 onDismiss()
-                hub.open(it)
+                hub.openOver(it)
             }
         }
     }
@@ -66,8 +66,8 @@ private fun ColumnScope.ChatGroups(hub: Hub, rows: List<NeedsRow>, onOpen: (Stri
     val asking = rows.filter { !hub.readOnly && it.chat.request != null }.map { it.id }
     val answering = picked?.takeIf { it in asking } ?: asking.firstOrNull()
     for ((state, list) in rows.groupBy { it.state }) {
-        val color = if (state == ChatState.Needs) av.accent else av.fgMuted
-        SectionHeader(state.group, list.size.toString(), color = color)
+        val color = if (state == ChatState.Needs) av.needsYou else av.fgMuted
+        SectionHeader(state.group, color = color)
         Group {
             for (r in list) key(r.id) {
                 val open = { onOpen(r.id) }
@@ -109,23 +109,23 @@ private fun Asking(hub: Hub, r: NeedsRow, onOpen: () -> Unit) {
     }
 }
 
-// Takes no taps at first: it appears where the last answer was given, and a double tap there must not answer this one.
 @Composable
-private fun Answer(hub: Hub, chat: String, asked: Pending) = key(asked.id) {
+internal fun Answer(hub: Hub, chat: String, asked: Pending) = key(asked.id) {
+    val pad = Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp8)
+    Box(pad.noTaps(!rememberAskReady())) {
+        CompositionLocalProvider(LocalCardChat provides chat) { PendingAsk(asked, "", hub) }
+    }
+}
+
+// False at first: an ask comes up where the last answer was given, and a double tap there must not answer this one.
+@Composable
+internal fun rememberAskReady(): Boolean {
     var ready by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(TAP_GUARD_MS)
         ready = true
     }
-    val guard = Modifier.pointerInput(ready) {
-        if (ready) return@pointerInput
-        awaitPointerEventScope {
-            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
-        }
-    }
-    Box(Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp8).then(guard)) {
-        CompositionLocalProvider(LocalCardChat provides chat) { PendingAsk(asked, "", hub) }
-    }
+    return ready
 }
 
 private const val TAP_GUARD_MS = 500L

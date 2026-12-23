@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -27,34 +28,37 @@ import no.pradhan.agentview.nativeapp.app.hub.deployStatus
 import no.pradhan.agentview.nativeapp.app.hub.rollbackDeploy
 import no.pradhan.agentview.nativeapp.app.hub.runDeploy
 import no.pradhan.agentview.nativeapp.net.attempt
-import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
+import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import no.pradhan.agentview.nativeapp.ui.ChoiceRow
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
+import no.pradhan.agentview.nativeapp.ui.FactRow
+import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.IconBtn
+import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.Loaded
 import no.pradhan.agentview.nativeapp.ui.Mono
-import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.MoreRow
+import no.pradhan.agentview.nativeapp.ui.PageHeader
+import no.pradhan.agentview.nativeapp.ui.RowLead
+import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextDialog
 import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.isoMillis
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
-import no.pradhan.agentview.nativeapp.workspace.ErrorHint
+import no.pradhan.agentview.nativeapp.ui.stateLine
+import no.pradhan.agentview.nativeapp.workspace.LoadState
 import no.pradhan.agentview.nativeapp.workspace.PageBody
-import no.pradhan.agentview.nativeapp.workspace.WorkspaceHeader
 import no.pradhan.agentview.nativeapp.workspace.openLink
 
 private const val JOB_POLL_MS = 3000L
@@ -113,203 +117,178 @@ fun DeployScreen(hub: Hub, onBack: () -> Unit) {
     }
     val job = remember(chat) { mutableStateOf<DeployJob?>(null) }
     var ask by remember { mutableStateOf<DeployAsk?>(null) }
+    var picking by remember { mutableStateOf(false) }
+    var env by rememberSaveable(chat, app) { mutableStateOf<String?>(null) }
     val link = openLink()
     val s = load.data
     PollDeployJob(hub, job, reload)
-    val started = { j: DeployJob? -> if (j != null) job.value = j }
 
     Column(Modifier.fillMaxSize()) {
-        WorkspaceHeader(hub, "Deploy", onBack, sub = s?.app) { IconBtn("refresh", "Refresh", reload) }
+        PageHeader("Deploy", onBack) { IconBtn("refresh", "Refresh", reload) }
         PageBody {
             LazyColumn(Modifier.fillMaxSize()) {
-                if (load.error.contains(
-                        "no deploy app"
-                    )
-                ) {
-                    item {
-                        EmptyState(
-                            "No deploy app here",
-                            "This repo has no .deploy/app.yaml",
-                            action = { SetupButton(hub, "deploy") },
-                            icon = "rocket"
-                        )
-                    }
-                } else {
-                    item { ErrorHint(load.error) }
+                if (s == null || load.error.isNotEmpty()) item { DeployProblem(hub, load, reload) }
+                if (s != null) deployEnvs(s, { picking = true }) { env = it }
+                job.value?.let { item { DeployJobRows(it, link) { job.value = null } } }
+                if (s != null && s.serviceUrl.isNotEmpty()) {
+                    item { MoreRow("Open the deploy service", { link(s.serviceUrl) }, start = Tokens.listPad) }
                 }
-                if (s == null && load.error.isEmpty()) item { Loading("Loading the deploy…") }
-                if (s != null) deployEnvs(s, System.currentTimeMillis(), link, hub, started, { app = it }) { ask = it }
-                job.value?.let { deployJobSection(it, link) { job.value = null } }
                 item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
             }
         }
     }
-    ask?.let { a ->
-        if (a.input != null) {
-            TextDialog(
-                a.title,
-                a.input,
-                a.action,
-                { v -> if (v.isNotBlank()) a.run(v.trim()) },
-                onDismiss = { ask = null },
-                detail = a.detail
-            )
-        } else {
-            ConfirmDialog(a.title, a.detail, a.action, { a.run("") }, danger = true, onDismiss = { ask = null })
-        }
+    if (picking && s != null) AppSheet(s, { app = it }) { picking = false }
+    s?.envs?.firstOrNull { it.name == env }?.let { e ->
+        val asks = EnvAsks(hub, s, e) { j -> if (j != null) job.value = j }
+        EnvSheet(e, s, asks, { ask = it }) { env = null }
+    }
+    ask?.let { DeployDialog(it) { ask = null } }
+}
+
+@Composable
+private fun DeployProblem(hub: Hub, load: Loaded<DeployStatus>, reload: () -> Unit) {
+    if (load.error.contains("no deploy app")) {
+        EmptyState("No deploy app here", "This repo has no .deploy/app.yaml", small = false, action = {
+            SetupButton(hub, "deploy")
+        })
+    } else {
+        LoadState("the deploys", load, reload)
     }
 }
 
-private fun LazyListScope.deployEnvs(
-    s: DeployStatus,
-    now: Long,
-    link: (String) -> Unit,
-    hub: Hub,
-    started: (DeployJob?) -> Unit,
-    onApp: (String) -> Unit,
-    onAsk: (DeployAsk) -> Unit
-) {
-    item {
-        SectionHeader(
-            s.app.ifEmpty { "Deploy" },
-            action = if (s.apps.size > 1) {
-                (
-                    {
-                        MoreButton(
-                            "Switch app"
-                        ) { close ->
-                            s.apps.forEach { a ->
-                                MenuItem(
-                                    a,
-                                    "rocket",
-                                    {
-                                        close()
-                                        onApp(a)
-                                    },
-                                    checked = a == s.app
-                                )
-                            }
-                        }
-                    }
-                    )
-            } else {
-                null
-            }
-        )
+private fun LazyListScope.deployEnvs(s: DeployStatus, onApps: () -> Unit, onEnv: (String) -> Unit) {
+    if (s.apps.size > 1) {
+        item { FactRow("App", s.app, leads = true, onClick = onApps) }
+    } else if (s.app.isNotEmpty()) {
+        item { GroupHeading(s.app) }
     }
-    item {
-        Group {
-            s.envs.forEachIndexed { i, env ->
-                if (i > 0) Hairline()
-                EnvRow(env, s, now, link, hub, started, onAsk)
-            }
-        }
-    }
-    if (s.serviceUrl.isNotEmpty()) {
-        item {
-            Group(
-                Modifier.padding(top = Tokens.sp6)
-            ) { ListRow("Open in the deploy service", onClick = { link(s.serviceUrl) }) }
-        }
+    items(s.envs, key = { it.name }) { e ->
+        val line = envMetaLine(e, s, System.currentTimeMillis())
+        ItemRow(e.label, { onEnv(e.name) }, RowLead.None, line = line)
     }
 }
 
 @Composable
-private fun EnvRow(
-    env: DeployEnv,
-    s: DeployStatus,
-    now: Long,
-    link: (String) -> Unit,
-    hub: Hub,
-    started: (DeployJob?) -> Unit,
-    onAsk: (DeployAsk) -> Unit
+private fun AppSheet(s: DeployStatus, onPick: (String) -> Unit, onDismiss: () -> Unit) =
+    Sheet(onDismiss, "App", padded = false, full = false) {
+        s.apps.forEach { a ->
+            ChoiceRow(a, checked = a == s.app, onClick = {
+                onDismiss()
+                onPick(a)
+            })
+        }
+    }
+
+@Composable
+private fun DeployDialog(a: DeployAsk, onDismiss: () -> Unit) {
+    if (a.input != null) {
+        val run = { v: String -> if (v.isNotBlank()) a.run(v.trim()) }
+        TextDialog(a.title, a.input, a.action, run, onDismiss = onDismiss, detail = a.detail)
+    } else {
+        ConfirmDialog(a.title, a.detail, a.action, { a.run("") }, danger = true, onDismiss = onDismiss)
+    }
+}
+
+// What Deploy and Roll back ask before they run.
+private class EnvAsks(
+    private val hub: Hub,
+    private val s: DeployStatus,
+    private val env: DeployEnv,
+    private val started: (DeployJob?) -> Unit
 ) {
-    val warn = deployWarning(env)
-    fun deploy(ref: String?) {
+    private val warn = deployWarning(env)?.let { " $it" }.orEmpty()
+
+    // Null asks for the branch or commit first.
+    fun deploy(ref: String?): DeployAsk {
         val what = if (ref != null) {
             "Deploys ${shortSha(ref)} (HEAD of ${s.head.branch}) of ${s.app} to ${env.label} " +
                 "through the deploy service."
         } else {
             "Branch or commit of ${s.app} to deploy to ${env.label} through the deploy service."
         }
-        onAsk(
-            DeployAsk(
-                "Deploy to ${env.label}?",
-                what + (warn?.let { " $it" } ?: ""),
-                "Deploy",
-                { v -> hub.runDeploy(s.app, env.name, ref ?: v, started) },
-                if (ref == null) s.head.branch else null,
-            )
+        return DeployAsk(
+            "Deploy to ${env.label}?",
+            what + warn,
+            "Deploy",
+            { v -> hub.runDeploy(s.app, env.name, ref ?: v, started) },
+            if (ref == null) s.head.branch else null,
         )
     }
-    fun rollBack() {
+
+    // Null when there is nothing to go back to.
+    fun rollBack(): DeployAsk? {
         val to = env.rollbackTo
         val d = env.deployed
-        if (to != null && d != null) {
-            onAsk(
-                DeployAsk(
-                    "Roll back ${env.label}?",
-                    "Redeploys ${shortSha(to.sha)} (deployed ${agoShort(isoMillis(to.at), now, " ago")}) " +
-                        "in place of ${shortSha(d.sha)}." + (warn?.let { " $it" } ?: ""),
-                    "Roll back",
-                    { hub.rollbackDeploy(s.app, env.name, to.sha, started) },
-                )
-            )
-        }
-    }
-    ListRow(env.label, envMetaLine(env, s, now), trailing = {
-        Button("Deploy", { deploy(s.head.sha) }, size = ButtonSize.Sm)
-        MoreButton { close ->
-            MenuItem("Deploy a branch or commit…", "rocket", {
-                close()
-                deploy(null)
-            })
-            env.deployed?.let { d ->
-                MenuItem(
-                    "Open ${shortSha(d.sha)} on GitHub",
-                    "link-external",
-                    {
-                        close()
-                        link("https://github.com/${s.repo}/commit/${d.sha}")
-                    }
-                )
-            }
-            MenuItem(
-                "Roll back",
-                "discard",
-                {
-                    close()
-                    rollBack()
-                },
-                enabled = env.rollbackTo != null && env.deployed != null
-            )
-        }
-    })
-}
-
-private fun LazyListScope.deployJobSection(j: DeployJob, link: (String) -> Unit, onClose: () -> Unit) {
-    item {
-        SectionHeader(
-            "Deploy",
-            action = {
-                Badge(
-                    if (!j.done) "Deploying" else if (j.ok) "Deployed" else "Failed",
-                    if (!j.done) BadgeTone.Running else if (j.ok) BadgeTone.Done else BadgeTone.Failed
-                )
-                if (j.done) Button("Close", onClose, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-            },
+        if (to == null || d == null) return null
+        val ago = agoShort(isoMillis(to.at), System.currentTimeMillis(), " ago")
+        return DeployAsk(
+            "Roll back ${env.label}?",
+            "Redeploys ${shortSha(to.sha)} (deployed $ago) in place of ${shortSha(d.sha)}.$warn",
+            "Roll back",
+            { hub.rollbackDeploy(s.app, env.name, to.sha, started) },
         )
     }
-    item {
-        Group {
-            Text(
-                j.lines.joinToString("\n"),
-                Modifier.horizontalScroll(rememberScrollState()).padding(Tokens.sp6),
-                style = Mono,
-                color = av.fg,
-                softWrap = false
-            )
-            if (j.url.isNotEmpty()) ListRow("Open in the deploy service", onClick = { link(j.url) })
+}
+
+// An environment: what runs there, and what to do with it.
+@Composable
+private fun EnvSheet(
+    env: DeployEnv,
+    s: DeployStatus,
+    asks: EnvAsks,
+    onAsk: (DeployAsk) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val link = openLink()
+    val ask = { a: DeployAsk ->
+        onDismiss()
+        onAsk(a)
+    }
+    Sheet(onDismiss, env.label, padded = false, full = false) {
+        Text(
+            envMetaLine(env, s, System.currentTimeMillis()),
+            Modifier.padding(horizontal = Tokens.listPad),
+            style = Type.subheadline,
+            color = av.fgMuted
+        )
+        ListRow("Deploy a branch or commit…", onClick = { ask(asks.deploy(null)) })
+        env.deployed?.let { d ->
+            ListRow("Open the commit on GitHub", onClick = {
+                onDismiss()
+                link("https://github.com/${s.repo}/commit/${d.sha}")
+            })
+        }
+        ButtonRow(Modifier.padding(top = Tokens.sp4)) {
+            asks.rollBack()?.let { a -> Button("Roll back", { ask(a) }, Modifier.weight(1f), fill = true) }
+            Button("Deploy", {
+                ask(asks.deploy(s.head.sha))
+            }, Modifier.weight(1f), variant = ButtonVariant.Filled, fill = true)
         }
     }
+}
+
+// The deploy that was started here: its state, and its log behind a line.
+@Composable
+private fun DeployJobRows(j: DeployJob, link: (String) -> Unit, onClose: () -> Unit) {
+    var log by rememberSaveable(j.id) { mutableStateOf(false) }
+    val (state, color) = when {
+        !j.done -> "Deploying" to av.agent
+        j.ok -> "Deployed" to av.ok
+        else -> "Failed" to av.err
+    }
+    ListRow("This deploy", stateLine(state, color), trailing = {
+        if (j.done) IconBtn("close", "Close this deploy", onClose)
+    })
+    MoreRow(if (log) "Hide the log" else "Show the log", { log = !log }, start = Tokens.listPad)
+    if (log) {
+        Text(
+            j.lines.joinToString("\n"),
+            Modifier.horizontalScroll(rememberScrollState())
+                .padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+            style = Mono,
+            color = av.fg,
+            softWrap = false
+        )
+    }
+    if (j.url.isNotEmpty()) MoreRow("Open this deploy", { link(j.url) }, start = Tokens.listPad)
 }

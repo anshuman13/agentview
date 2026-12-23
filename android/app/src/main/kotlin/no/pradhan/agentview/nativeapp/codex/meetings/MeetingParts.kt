@@ -9,32 +9,35 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.notesTemplatePicks
-import no.pradhan.agentview.nativeapp.app.hub.readWithRoomMic
 import no.pradhan.agentview.nativeapp.app.hub.rememberNotesTemplate
 import no.pradhan.agentview.nativeapp.codex.ChangedElsewhere
 import no.pradhan.agentview.nativeapp.codex.HeldField
 import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.parseWhen
 import no.pradhan.agentview.nativeapp.codex.rememberHeld
+import no.pradhan.agentview.nativeapp.codex.shownTitle
+import no.pradhan.agentview.nativeapp.codex.stripWhen
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.plural
 import androidx.compose.foundation.layout.Row as LRow
 
 // Held by the page, so notes scrolled out of view are still saved.
@@ -48,8 +51,10 @@ internal fun rememberNotes(hub: Hub, m: Row): HeldField {
     return notes
 }
 
+// The headings to start from show while you are in the empty field.
 @Composable
 internal fun NotesField(hub: Hub, m: Row, notes: HeldField, templates: Boolean, focus: FocusRequester) {
+    var focused by remember { mutableStateOf(false) }
     var caret by remember(m.key) { mutableStateOf(TextFieldValue(notes.typed)) }
     val field = if (caret.text == notes.typed) caret else TextFieldValue(notes.typed)
     val type = { v: TextFieldValue ->
@@ -59,12 +64,13 @@ internal fun NotesField(hub: Hub, m: Row, notes: HeldField, templates: Boolean, 
     TextField(
         field,
         type,
-        Modifier.padding(horizontal = Tokens.listPad).focusRequester(focus),
+        Modifier.padding(horizontal = Tokens.listPad).focusRequester(focus)
+            .onFocusChanged { focused = it.isFocused },
         minLines = 3,
-        placeholder = "Write your notes. They stay yours; the summary is written separately."
+        placeholder = "Write your notes"
     )
     ChangedElsewhere(notes, Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4))
-    if (templates && notes.typed.isEmpty()) {
+    if (templates && focused && notes.typed.isEmpty()) {
         val chips = remember(m.key) { notesTemplateChips(m, hub.notesTemplatePicks()) }
         LRow(
             Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
@@ -86,23 +92,44 @@ internal fun Pending(
 @Composable
 internal fun Fold(label: String, count: Int, open: Boolean, onToggle: () -> Unit) {
     if (count == 0) return
-    SectionHeader(label, count.toString(), open = open, onToggle = onToggle)
+    SectionHeader(label, open = open, onToggle = onToggle)
 }
 
+// Asked while it can still be recorded: the answer tells the hub who the room's voice is.
 @Composable
-internal fun RoomMic(hub: Hub, m: Row) {
-    val room = m.str("room") ?: ""
-    var busy by remember(m.key) { mutableStateOf(false) }
-    Group {
-        ListRow("On the room mic?", room, trailing = {
-            Button("No", {
-                hub.codex.update(m, mapOf("room_me" to 0))
-            }, variant = ButtonVariant.Plain, size = ButtonSize.Sm, enabled = !busy)
-            Button(if (busy) "Reading" else "Yes", {
-                busy = true
-                hub.readWithRoomMic(m) { busy = false }
-            }, variant = ButtonVariant.Filled, size = ButtonSize.Sm, enabled = !busy)
-        })
+internal fun RoomQuestion(c: MeetingCtx, room: String) {
+    val answer = { me: Int -> c.actions.change(c.m, mapOf("room_me" to me), "Saved") }
+    LRow(
+        Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp6),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+    ) {
+        Text("On the room mic in $room?", Modifier.weight(1f), style = Type.subheadline, color = av.fgMuted)
+        Button("No", { answer(0) }, size = ButtonSize.Sm)
+        Button("Yes", { answer(1) }, size = ButtonSize.Sm)
+    }
+}
+
+internal fun makeAction(c: MeetingCtx, text: String): Row? {
+    val at = parseWhen(text, c.now)
+    val title = stripWhen(text, at).ifEmpty { text }
+    return c.hub.codex.capture(title, "open", c.m.profile, at?.at, mapOf("meeting_id" to c.m.id))
+}
+
+// The unticked lines of the notes that are no action yet.
+@Composable
+internal fun NoteActions(c: MeetingCtx, all: List<Row>) {
+    val titles = all.filter { it.status == "open" || it.status == "done" }.map { shownTitle(it) }
+    val lines = unmadeActions(c.m.str("notes") ?: "", titles) { t -> stripWhen(t, parseWhen(t, c.now)) }
+    if (lines.isEmpty()) return
+    MoreRow("Add ${plural(lines.size, "action")} from your notes", { addActions(c, lines) }, start = Tokens.listPad)
+}
+
+private fun addActions(c: MeetingCtx, lines: List<String>) {
+    val made = lines.mapNotNull { makeAction(c, it) }
+    if (made.isEmpty()) return
+    c.actions.undoable("Added ${plural(made.size, "action")}") {
+        made.forEach { c.hub.codex.update(it, mapOf("deleted" to true)) }
     }
 }
 

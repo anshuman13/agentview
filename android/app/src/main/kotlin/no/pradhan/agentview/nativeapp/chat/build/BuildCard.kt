@@ -25,6 +25,7 @@ import no.pradhan.agentview.nativeapp.app.hub.post
 import no.pradhan.agentview.nativeapp.app.hub.showDesign
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.s
+import no.pradhan.agentview.nativeapp.chat.work.openSavedOver
 import no.pradhan.agentview.nativeapp.chat.work.openWork
 import no.pradhan.agentview.nativeapp.codex.autopilot.SHOW_DESIGN
 import no.pradhan.agentview.nativeapp.codex.autopilot.asksDesign
@@ -113,15 +114,15 @@ private fun cardActions(
 ): List<CardAction> {
     val go: (() -> Unit)? = when (val open = card.open) {
         is BuildCardOpen.Chat -> ({ openWork(hub, open.id) })
-        is BuildCardOpen.Session -> ({ scope.launch { hub.openSaved(open.id) } })
+        is BuildCardOpen.Session -> ({ scope.launch { hub.openSavedOver(open.id) } })
         null -> null
     }
     return listOfNotNull(
         resume?.let { r ->
             if (asksDesign) {
-                CardAction(SHOW_DESIGN, ButtonVariant.Gray) { hub.showDesign(r.chat) }
+                CardAction(SHOW_DESIGN, ButtonVariant.Outlined) { hub.showDesign(r.chat) }
             } else {
-                CardAction(r.label, ButtonVariant.Gray) {
+                CardAction(r.label, ButtonVariant.Outlined) {
                     hub.post(runCmd(r.run, "resume"), r.chat)
                     onSent("${r.run}:${card.status}")
                 }
@@ -129,9 +130,9 @@ private fun cardActions(
         },
         card.spec?.let { spec ->
             val chat = (card.open as? BuildCardOpen.Chat)?.id.orEmpty()
-            CardAction("Open spec", ButtonVariant.Plain) { hub.shell.spec.value = SpecLink(spec, chat) }
+            CardAction("Open spec", ButtonVariant.Outlined) { hub.shell.spec.value = SpecLink(spec, chat) }
         },
-        go?.let { CardAction("Open", ButtonVariant.Plain, it) },
+        go?.let { CardAction("Open", ButtonVariant.Outlined, it) },
     )
 }
 

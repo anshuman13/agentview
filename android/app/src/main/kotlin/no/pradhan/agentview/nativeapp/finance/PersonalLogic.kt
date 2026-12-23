@@ -9,12 +9,10 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.pow
 
 private const val MIN_YEAR = 1900
-private const val DAYS_1Y = 365L
 private const val YEAR_CHARS = 4
 private const val TENTHS = 10
 private const val TENTHS_D = 10.0
@@ -223,13 +221,6 @@ fun parsePersonal(body: String): PersonalPage = protocolJson.decodeFromString(Pe
 fun recentPayslips(payslips: List<Payslip>, count: Int = 12): List<Payslip> = payslips.sortedBy { it.month }.takeLast(
     count
 )
-
-val WORTH_RANGES = listOf("1Y", "All")
-
-fun worthSeries(snapshots: List<NetWorthSnapshot>, range: String, today: String): List<NetWorthSnapshot> {
-    val from = if (range == "1Y") LocalDate.parse(today).minusDays(DAYS_1Y).toString() else ""
-    return snapshots.filter { it.day >= from && it.day <= today }.sortedBy { it.day }
-}
 
 @Serializable
 data class IncomeTotal(

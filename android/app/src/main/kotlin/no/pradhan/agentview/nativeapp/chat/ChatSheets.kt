@@ -34,7 +34,9 @@ internal fun ChatSheets(
     live: LiveChat,
     session: SessionInfo?,
     panels: ChatPanels,
-    cwd: String
+    cwd: String,
+    // Away from a chat that is archived or closed.
+    onLeave: () -> Unit
 ) {
     val copyText = rememberCopyText()
     val sessionId = live.sessionId ?: session?.sessionId
@@ -92,13 +94,19 @@ internal fun ChatSheets(
             "Archive this chat?",
             "${live.title}\n\nYou can restore it from the bin for 7 days.",
             "Archive",
-            { hub.archive(sessionId!!) }
+            {
+                hub.archive(sessionId!!)
+                onLeave()
+            }
         ) { panels.dialog = null }
         "close" -> ConfirmDialog(
             "Close this chat?",
             "${live.title}\n\nThe agent is still working on it and will stop. The transcript is kept.",
             "Close",
-            { hub.closeChat(live.id) }
+            {
+                hub.closeChat(live.id)
+                onLeave()
+            }
         ) { panels.dialog = null }
     }
 }

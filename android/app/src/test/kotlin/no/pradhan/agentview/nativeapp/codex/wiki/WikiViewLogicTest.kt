@@ -5,7 +5,6 @@ import no.pradhan.agentview.nativeapp.codex.DAY_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.WORK
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -54,8 +53,6 @@ class WikiViewLogicTest {
         val none = reviewList(emptyList(), emptyList(), "all")
         assertEquals(listOf(CHANGED), reviewChips(none, 0, 1, 0).map { it.key })
         assertTrue(reviewChips(none, 0, 0, 0).isEmpty())
-        assertEquals("1 claim to review · 2 stale · 3 maybe changed", reviewMeta(1, 2, 3))
-        assertNull(reviewMeta(0, 0, 0))
     }
 
     @Test fun aLibrarySearchFindsArchivedPages() {

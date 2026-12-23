@@ -263,12 +263,6 @@ class Api(
     suspend fun image(chat: String, path: String): ByteArray = call(
         url("/api/image?chat=${enc(chat)}&path=${enc(path)}")
     )
-    suspend fun mcpIcon(
-        name: String,
-        server: String?
-    ): ByteArray = call(
-        url("/api/mcp/icon?name=${enc(name)}" + if (server?.startsWith("http") == true) "&url=${enc(server)}" else "")
-    )
 
     private fun scoped(path: String, chat: String) = chatScoped(path, chat)
 

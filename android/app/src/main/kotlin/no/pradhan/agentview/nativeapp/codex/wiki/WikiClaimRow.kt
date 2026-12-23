@@ -1,8 +1,8 @@
 package no.pradhan.agentview.nativeapp.codex.wiki
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -12,33 +12,61 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.dayLabel
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.shownTitle
-import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
+import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MenuSeparator
-import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.Menu
+import no.pradhan.agentview.nativeapp.ui.MenuEntries
+import no.pradhan.agentview.nativeapp.ui.MenuEntry
+import no.pradhan.agentview.nativeapp.ui.RowSwipe
+import no.pradhan.agentview.nativeapp.ui.SwipeLabel
+import no.pradhan.agentview.nativeapp.ui.SwipeRow
+import no.pradhan.agentview.nativeapp.ui.SwipeSide
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
-import androidx.compose.foundation.layout.Row as LayoutRow
+import no.pradhan.agentview.nativeapp.ui.rowFill
+import no.pradhan.agentview.nativeapp.ui.stateLine
 
+// Where a claim's links lead.
+internal class ClaimLinks(
+    val chat: (String) -> Unit,
+    val task: (Row) -> Unit = {},
+    val meeting: (Row) -> Unit = {}
+)
+
+// What the page says about one claim: stale asks if it is still true, flash marks the one that was looked for, and
+// mentions are the tasks and meetings with its words.
+internal class ClaimNotes(val stale: Boolean, val flash: Boolean, val mentions: List<Row> = emptyList())
+
+@Composable
+private fun claimMeta(f: Row, stale: Boolean): AnnotatedString {
+    val contest = contestOf(f)
+    val source = sourcesOf(f).firstOrNull()?.label
+    return when {
+        contest != null -> stateLine("Contested by ${contest.by}", av.needsYou, source)
+        f.str("state") == "proposed" -> stateLine("Proposed", av.needsYou, source)
+        stale -> stateLine("Still true?", av.needsYou, source)
+        else -> AnnotatedString(source.orEmpty())
+    }
+}
+
+// A claim on its page. A tap shows all of it and its dates. A proposed one is approved with a swipe right and rejected
+// with a swipe left, an old one confirmed or retired; a long press has the rest.
 @Composable
 internal fun ClaimRow(
     c: Claim,
@@ -46,155 +74,135 @@ internal fun ClaimRow(
     actions: TaskActions,
     review: ReviewOps,
     page: String,
-    onOpenChat: (String) -> Unit,
-    stale: Boolean = false,
-    flash: Boolean = false,
-    mentions: List<Row> = emptyList(),
-    onTask: (Row) -> Unit = {},
-    onMeeting: (Row) -> Unit = {}
+    links: ClaimLinks,
+    notes: ClaimNotes
 ) {
     val f = c.fact
-    val menu = remember(f.key) { mutableStateOf(false) }
     val copyText = rememberCopyText()
     val uri = LocalUriHandler.current
-    val contest = contestOf(f)
     var expanded by remember(f.key) { mutableStateOf(false) }
-    val warn = SpanStyle(color = av.warn)
-    val meta: AnnotatedString = buildAnnotatedString {
-        fun part(text: String, style: SpanStyle? = null) {
-            if (length > 0) append(" · ")
-            if (style != null) withStyle(style) { append(text) } else append(text)
-        }
-        if (f.str("state") == "proposed") part("Proposed")
-        contest?.let { part("Contested by ${it.by} - ${agoText(it.at, now)}", warn) }
-        sourcesOf(f).firstOrNull()?.let { part(it.label) }
-    }
     var editing by remember(f.key) { mutableStateOf(false) }
-    val retired = f.str("state") == "retired"
-    val acts = claimActions(f, stale)
-    val links = sourcesOf(f).drop(1).mapNotNull { s -> safeHref(s.url)?.let { s to it } }
-    val menuContent: @Composable ColumnScope.(() -> Unit) -> Unit = { dismiss ->
-        val pick = { act: () -> Unit ->
-            {
-                dismiss()
-                act()
-            }
-        }
-        if ("edit" in acts.menu) MenuItem("Edit", "edit", pick { editing = true })
-        if ("cite" in acts.menu) {
-            MenuItem(
-                "Cite",
-                "link",
-                pick {
-                    copyText(citeText(page, f, now), "Claim")
-                }
-            )
-        }
-        if ("resolve" in acts.menu) {
-            MenuItem(
-                "Resolve",
-                "check",
-                pick { actions.change(f, mapOf("contested" to null), "Marked as resolved") }
-            )
-        }
-        if (links.isNotEmpty()) MenuSeparator()
-        links.forEach { (s, href) -> MenuItem("${s.kindLabel}: ${s.label}", s.icon, pick { uri.openUri(href) }) }
-        c.old.forEach { o ->
-            MenuItem(
-                "Replaced ${o.long("at")?.let { shortDate(it, now) } ?: ""}".trim(),
-                "history",
-                {},
-                enabled = false
-            )
-        }
-        if (mentions.isNotEmpty()) MenuSeparator()
-        mentions.forEach { r ->
-            if (r.table == "meetings") {
-                MenuItem(
-                    meetingTitle(r) + (r.long("starts_at")?.let { " ${dayLabel(it)}" } ?: ""),
-                    "calendar",
-                    pick { onMeeting(r) }
-                )
-            } else {
-                MenuItem(shownTitle(r), "checklist", pick { onTask(r) })
-            }
-        }
-        chatOf(f)?.let { id ->
-            MenuSeparator()
-            MenuItem("Open chat", "sparkle", pick { onOpenChat(id) })
-        }
-        f.long(
-            "at"
-        )?.let {
-            MenuSeparator()
-            MenuItem(
-                "${if (stale) "Still true? " else ""}Updated ${shortDate(it, now)}",
-                "history",
-                {},
-                enabled = false
-            )
-        }
-        if ("retire" in acts.menu || "restore" in acts.menu) {
-            MenuItem(
-                if (retired) "Restore" else "Retire",
-                if (retired) "history" else "archive",
-                pick {
-                    if (retired) {
-                        actions.change(
-                            f,
-                            mapOf("state" to null),
-                            "Claim restored"
-                        )
-                    } else {
-                        actions.retireClaim(f)
-                    }
-                },
-                danger = !retired
-            )
-        }
-    }
+    val acts = claimActions(f, notes.stale)
+    val edit = MenuEntry("Edit", "edit") { editing = true }
+    val cite = MenuEntry("Cite", "link") { copyText(citeText(page, f, now), "Claim") }
+    val swipes = claimSwipes(f, acts, actions, review)
+    val entries = listOfNotNull(edit.takeIf { "edit" in acts.menu }, cite.takeIf { "cite" in acts.menu }) +
+        claimEntries(f, acts, actions, links) + sourceEntries(f, uri::openUri) +
+        notes.mentions.map { mention(it, links) }
     Column {
-        ListRow(
-            f.str("text") ?: "",
-            meta,
-            clamp = if (expanded) Int.MAX_VALUE else 3,
-            selected = flash,
-            onClick = { expanded = !expanded },
-            onLongClick = if (acts.menu.isEmpty()) null else ({ menu.value = true }),
-            trailing = {
-                acts.buttons.forEach { b ->
-                    when (b) {
-                        "reject" -> IconBtn("close", "Reject", { review.reject(listOf(f)) })
-                        "approve" -> IconBtn("check", "Approve", { review.approve(listOf(f)) })
-                        "confirm" -> Button(
-                            "Confirm",
-                            { actions.confirmClaim(f) },
-                            variant = ButtonVariant.Tinted,
-                            size = ButtonSize.Sm
-                        )
-                        else -> MoreButton(expanded = menu, content = menuContent)
-                    }
-                }
-            }
-        )
-        contest?.note?.ifEmpty { null }?.let {
-            Text(
-                it,
-                Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp4),
-                style = Type.footnote,
-                color = av.fgMuted
+        ClaimSwipe(swipes.first, swipes.second, entries) { hold ->
+            ListRow(
+                f.str("text").orEmpty(),
+                claimMeta(f, notes.stale),
+                clamp = if (expanded) Int.MAX_VALUE else CLAIM_LINES,
+                selected = notes.flash,
+                onClick = { expanded = !expanded },
+                onLongClick = hold
             )
         }
-        if (editing) {
-            ClaimTextSheet(
-                "Edit claim",
-                f.str("text") ?: "",
-                "Save",
-                { editing = false },
-                claim = true
-            ) { text -> review.edit(f, text) }
+        contestOf(f)?.note?.ifEmpty { null }?.let { ClaimNote(it) }
+        if (expanded) claimDates(c, now)?.let { ClaimNote(it) }
+    }
+    if (editing) {
+        ClaimTextSheet("Edit claim", f.str("text").orEmpty(), "Save", { editing = false }, claim = true) { text ->
+            review.edit(f, text)
         }
     }
+}
+
+private const val CLAIM_LINES = 3
+
+@Composable
+private fun ClaimNote(text: String) = Text(
+    text,
+    Modifier.padding(horizontal = Tokens.listPad).padding(bottom = Tokens.sp4),
+    style = Type.footnote,
+    color = av.fgMuted
+)
+
+// "Updated 3 Jan, replaced 2 Dec"; null without a date.
+private fun claimDates(c: Claim, now: Long): String? {
+    val old = c.old.mapNotNull { it.long("at") }.map { "replaced ${shortDate(it, now)}" }
+    return (listOfNotNull(c.fact.long("at")?.let { "updated ${shortDate(it, now)}" }) + old)
+        .joinToString(", ").replaceFirstChar { it.uppercase() }.ifEmpty { null }
+}
+
+// The swipes right and left of a claim, by what its state asks for.
+private fun claimSwipes(
+    f: Row,
+    acts: ClaimActions,
+    actions: TaskActions,
+    review: ReviewOps
+): Pair<RowSwipe?, RowSwipe?> = when {
+    "approve" in acts.buttons -> approveSwipe(f, review) to rejectSwipe(f, review)
+    "confirm" in acts.buttons ->
+        RowSwipe("Confirm", "check") { actions.confirmClaim(f) } to
+            RowSwipe("Retire", "archive") { actions.retireClaim(f) }
+    else -> null to null
+}
+
+private fun claimEntries(f: Row, acts: ClaimActions, actions: TaskActions, links: ClaimLinks): List<MenuEntry> {
+    val resolve = MenuEntry("Resolve", "check") {
+        actions.change(f, mapOf("contested" to null), "Marked as resolved")
+    }
+    val restore = MenuEntry("Restore", "history") { actions.change(f, mapOf("state" to null), "Claim restored") }
+    val retire = MenuEntry("Retire", "archive", danger = true) { actions.retireClaim(f) }
+    return listOfNotNull(
+        resolve.takeIf { "resolve" in acts.menu },
+        restore.takeIf { "restore" in acts.menu },
+        chatOf(f)?.let { id -> MenuEntry("Open chat", "comment") { links.chat(id) } },
+        retire.takeIf { "retire" in acts.menu }
+    )
+}
+
+// The links the claim's line does not show.
+private fun sourceEntries(f: Row, open: (String) -> Unit) = sourcesOf(f).drop(1).mapNotNull { s ->
+    safeHref(s.url)?.let { href -> MenuEntry("${s.kindLabel}: ${s.label}", s.icon) { open(href) } }
+}
+
+private fun mention(r: Row, links: ClaimLinks) = if (r.table == "meetings") {
+    val day = r.long("starts_at")?.let { " ${dayLabel(it)}" }.orEmpty()
+    MenuEntry(meetingTitle(r) + day, "calendar") { links.meeting(r) }
+} else {
+    MenuEntry(shownTitle(r), "checklist") { links.task(r) }
+}
+
+internal fun approveSwipe(f: Row, review: ReviewOps) = RowSwipe("Approve", "check") { review.approve(listOf(f)) }
+
+internal fun rejectSwipe(f: Row, review: ReviewOps) = RowSwipe("Reject", "close") { review.reject(listOf(f)) }
+
+// A row of more than one line with its swipes and the menu of its long press; TalkBack has the swipes as actions.
+@Composable
+internal fun ClaimSwipe(
+    start: RowSwipe?,
+    end: RowSwipe?,
+    entries: List<MenuEntry>,
+    row: @Composable (hold: (() -> Unit)?) -> Unit
+) {
+    var open by remember { mutableStateOf(false) }
+    val spoken = listOfNotNull(start, end).map { s ->
+        CustomAccessibilityAction(s.label) {
+            s.run()
+            true
+        }
+    }
+    val body = @Composable {
+        Box(Modifier.background(rowFill()).semantics { customActions = spoken }) {
+            row(if (entries.isEmpty()) null else ({ open = true }))
+            Box(Modifier.align(Alignment.BottomEnd).padding(end = Tokens.listPad)) {
+                Menu(open, { open = false }) { MenuEntries(entries) { open = false } }
+            }
+        }
+    }
+    if (start == null && end == null) return body()
+    SwipeRow(start?.run, end?.run, { side ->
+        when (side) {
+            SwipeSide.Start -> start?.let {
+                SwipeLabel(av.okContainer, it.icon, it.label, av.onOkContainer, start = true)
+            }
+            SwipeSide.End -> end?.let { SwipeLabel(av.sunken, it.icon, it.label, av.fg) }
+        }
+    }) { body() }
 }
 
 // The page's proposed claims with Reject all and Approve all, then what was decided until the page is left.
@@ -209,29 +217,19 @@ internal fun PendingBanner(
 ) {
     if (proposed.isEmpty()) {
         if (decided != null) {
-            LayoutRow(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-            ) {
-                AvIcon("check", null, tint = av.fgMuted)
-                Text(decided, style = Type.subheadline, color = av.fgMuted)
-            }
+            Text(decided, Modifier.padding(Tokens.listPad), style = Type.subheadline, color = av.fgMuted)
         }
         return
     }
-    LayoutRow(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-    ) {
-        Text(
-            (if (page.str("state") == "proposed") "New page with " else "") + plural(proposed.size, "proposed claim"),
-            Modifier.weight(1f),
-            style = Type.subheadline,
-            color = av.fg
-        )
-        if (!readOnly) {
-            Button("Reject all", onReject, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-            Button("Approve all", onApprove, variant = ButtonVariant.Tinted, size = ButtonSize.Sm)
-        }
+    Text(
+        (if (page.str("state") == "proposed") "New page with " else "") + plural(proposed.size, "proposed claim"),
+        Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+        style = Type.subheadline,
+        color = av.fg
+    )
+    if (readOnly) return
+    ButtonRow {
+        Button("Reject all", onReject, Modifier.weight(1f))
+        Button("Approve all", onApprove, Modifier.weight(1f), variant = ButtonVariant.Filled)
     }
 }

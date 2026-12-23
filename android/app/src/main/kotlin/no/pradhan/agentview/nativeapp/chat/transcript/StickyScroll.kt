@@ -25,7 +25,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 
 // The bars make room while the reader scrolls down through the chat; scrolling up or the end brings them back.
 @Composable
-internal fun HideNavOnScroll(hub: Hub, listState: LazyListState, atBottom: Boolean) {
+internal fun ReadOnScroll(hub: Hub, listState: LazyListState, atBottom: Boolean) {
     val bottom by rememberUpdatedState(atBottom)
     LaunchedEffect(listState) {
         var last = Int.MAX_VALUE to Int.MAX_VALUE
@@ -39,12 +39,12 @@ internal fun HideNavOnScroll(hub: Hub, listState: LazyListState, atBottom: Boole
             val pos = index to offset
             if (moving && last.first != Int.MAX_VALUE) {
                 val older = index > last.first || (index == last.first && offset > last.second)
-                if (pos != last) hub.shell.navHidden.value = !older && !bottom
+                if (pos != last) hub.shell.reading.value = !older && !bottom
             }
             last = pos
         }
     }
-    LaunchedEffect(atBottom) { if (atBottom) hub.shell.navHidden.value = false }
+    LaunchedEffect(atBottom) { if (atBottom) hub.shell.reading.value = false }
 }
 
 // The prompt of the turn the row at this place of the newest-first list is in; null on a prompt whose start shows.

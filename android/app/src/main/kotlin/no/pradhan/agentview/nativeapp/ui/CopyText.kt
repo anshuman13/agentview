@@ -20,3 +20,10 @@ fun rememberCopyText(): CopyText {
     val notice = LocalNotice.current
     return remember(clip, notice) { CopyText(clip, notice) }
 }
+
+// The text on the clipboard, null when there is none. Read it only on a tap, because Android tells the user each time.
+@Composable
+fun rememberPasteText(): () -> String? {
+    val clip = LocalClipboardManager.current
+    return remember(clip) { { clip.getText()?.text?.trim()?.ifEmpty { null } } }
+}

@@ -26,7 +26,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -63,10 +62,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import no.pradhan.agentview.nativeapp.app.BarEvent
-import no.pradhan.agentview.nativeapp.app.BarState
-import no.pradhan.agentview.nativeapp.app.barHidden
-import no.pradhan.agentview.nativeapp.app.barState
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatFiles
 import no.pradhan.agentview.nativeapp.app.hub.interrupt
@@ -120,9 +115,7 @@ internal fun Composer(
         ""
     }
     val attach = rememberAttach(hub, { uploading += it }) { mark -> s.replaceMarks(s.marks + mark) }
-    var bar by remember(chatId) {
-        mutableStateOf(barState(BarState(), if (s.full.isEmpty()) BarEvent.TextEmpty else BarEvent.TextFilled))
-    }
+    var focused by remember(chatId) { mutableStateOf(false) }
     val imeVisible = WindowInsets.isImeVisible
     LaunchedEffect(chatId) { hub.draftChanged.collect { if (it == chatId) s.reload() } }
     val focus = remember { FocusRequester() }
@@ -140,22 +133,16 @@ internal fun Composer(
             }
         }
     }
-    LaunchedEffect(imeVisible) { bar = barState(bar, if (imeVisible) BarEvent.KeyboardUp else BarEvent.KeyboardDown) }
-    LaunchedEffect(s.full.isEmpty()) {
-        bar = barState(bar, if (s.full.isEmpty()) BarEvent.TextEmpty else BarEvent.TextFilled)
-    }
     val listening = dictation.voice.listening
-    LaunchedEffect(bar, listening) { hub.shell.composing.value = barHidden(bar) || listening }
-    DisposableEffect(chatId) { onDispose { hub.shell.composing.value = false } }
     val c = av
     val canTalk = SpeechRecognizer.isRecognitionAvailable(LocalContext.current)
-    val typing = (bar.focused && imeVisible) || listening
+    val typing = (focused && imeVisible) || listening
     val open = typing || s.text.text.isNotEmpty()
     val shape = RoundedCornerShape(if (open || s.marks.isNotEmpty()) Tokens.radiusLg else Tokens.radiusPill)
     Column(
         Modifier.aboveSnacks(hub.shell.snackFloor).fillMaxWidth().background(
             c.bg
-        ).padding(start = Tokens.listPad, end = Tokens.listPad, top = Tokens.sp4, bottom = Tokens.sp2),
+        ).padding(start = Tokens.listPad, end = Tokens.listPad, top = Tokens.sp4, bottom = Tokens.sp4),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp2)
     ) {
         if (suggestions.isNotEmpty()) {
@@ -236,7 +223,7 @@ internal fun Composer(
                             s,
                             composerPlaceholder(placeholderState(waiting, session?.compacting == true, running)),
                             Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged {
-                                bar = barState(bar, if (it.isFocused) BarEvent.Focus else BarEvent.Blur)
+                                focused = it.isFocused
                             },
                             dictation::typed,
                             typing
@@ -253,7 +240,6 @@ internal fun Composer(
             )
         }
     }
-    ComposerSheets(hub, session, panels.composerSheet) { panels.composerSheet = it }
 }
 
 @Composable

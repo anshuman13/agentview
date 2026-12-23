@@ -18,14 +18,9 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
-import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
-import no.pradhan.agentview.nativeapp.app.BarEvent
-import no.pradhan.agentview.nativeapp.app.BarState
 import no.pradhan.agentview.nativeapp.app.FEATURES
 import no.pradhan.agentview.nativeapp.app.appCounts
-import no.pradhan.agentview.nativeapp.app.barHidden
-import no.pradhan.agentview.nativeapp.app.barState
 import no.pradhan.agentview.nativeapp.app.chatNotice
 import no.pradhan.agentview.nativeapp.app.countChat
 import no.pradhan.agentview.nativeapp.app.featureRows
@@ -161,12 +156,10 @@ import no.pradhan.agentview.nativeapp.codex.sheets.quickDays
 import no.pradhan.agentview.nativeapp.codex.sheets.repeatLabel
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceLine
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceOf
-import no.pradhan.agentview.nativeapp.codex.tasks.groupOrder
 import no.pradhan.agentview.nativeapp.codex.tasks.linkDomain
 import no.pradhan.agentview.nativeapp.codex.tasks.linkPath
 import no.pradhan.agentview.nativeapp.codex.tasks.linksIn
 import no.pradhan.agentview.nativeapp.codex.tasks.moveRule
-import no.pradhan.agentview.nativeapp.codex.tasks.taskGroup
 import no.pradhan.agentview.nativeapp.codex.tasks.taskOrigin
 import no.pradhan.agentview.nativeapp.codex.wiki.ProposalSource
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewFilter
@@ -225,10 +218,7 @@ import no.pradhan.agentview.nativeapp.sessions.buildFact
 import no.pradhan.agentview.nativeapp.sessions.chatBranch
 import no.pradhan.agentview.nativeapp.sessions.chatMatches
 import no.pradhan.agentview.nativeapp.sessions.chatPlace
-import no.pradhan.agentview.nativeapp.sessions.foldedState
-import no.pradhan.agentview.nativeapp.sessions.groupIdle
 import no.pradhan.agentview.nativeapp.sessions.heldOrder
-import no.pradhan.agentview.nativeapp.sessions.items
 import no.pradhan.agentview.nativeapp.sessions.queryWords
 import no.pradhan.agentview.nativeapp.sessions.since
 import no.pradhan.agentview.nativeapp.sessions.withNew
@@ -752,25 +742,6 @@ class SharedCasesTest {
         }
     }
 
-    @Test fun taskGroupCases() {
-        for (c in cases("task-groups")) {
-            val task = c["task"]?.jsonObject
-            val got: Any? = if (task != null) {
-                taskGroup(
-                    task.nullable("status")?.jsonPrimitive?.contentOrNull,
-                    task.nullable("at")?.jsonPrimitive?.longOrNull,
-                    task.nullable("group_name")?.jsonPrimitive?.contentOrNull,
-                    c.getValue("endOfToday").jsonPrimitive.long
-                )
-            } else {
-                groupOrder(c.getValue("groups").jsonArray.map { it.jsonPrimitive.content })
-            }
-            val e = c.getValue("expected")
-            val want: Any? = if (e is JsonArray) e.map { it.jsonPrimitive.content } else e.jsonPrimitive.contentOrNull
-            assertEquals(c.str("name"), want, got)
-        }
-    }
-
     @Test fun suggestionCases() {
         for (c in cases("suggestions")) {
             val r = c.getValue("row").jsonObject
@@ -806,29 +777,20 @@ class SharedCasesTest {
         }
     }
 
+    // The cases with a group or states are for the folds of the desktop's sidebar; the phone has none.
     @Test fun sessionRowCases() {
         for (c in cases("session-row")) {
-            val row = c["row"]?.jsonObject
-            val group = c["group"]?.jsonObject
-            val got: Any? = when {
-                row?.str("kind") == "chat" -> since(
-                    row.getValue("lastModified").jsonPrimitive.long,
-                    c.getValue("now").jsonPrimitive.long
-                )
-                row != null -> buildFact(
+            val row = c["row"]?.jsonObject ?: continue
+            val got = if (row.str("kind") == "chat") {
+                since(row.getValue("lastModified").jsonPrimitive.long, c.getValue("now").jsonPrimitive.long)
+            } else {
+                buildFact(
                     row.str("state"),
                     row.getValue("done").jsonPrimitive.int,
                     row.getValue("total").jsonPrimitive.int
                 )
-                group != null -> groupIdle(
-                    group.getValue("open").jsonPrimitive.int,
-                    group.getValue("last").jsonPrimitive.long,
-                    c.getValue("now").jsonPrimitive.long
-                )
-                else -> foldedState(c.getValue("states").jsonArray.map { it.jsonPrimitive.content })?.name?.lowercase()
             }
-            val want: Any? = c.nullable("expected")?.jsonPrimitive?.let { it.booleanOrNull ?: it.content }
-            assertEquals(c.str("name"), want, got)
+            assertEquals(c.str("name"), c.str("expected"), got)
         }
     }
 
@@ -2797,16 +2759,6 @@ class SharedCasesTest {
                     c.getValue("count").jsonPrimitive.int
                 )
             )
-        }
-    }
-
-    @Test fun bottomBar() {
-        for (c in cases("bottom-bar")) {
-            val events = c.getValue(
-                "events"
-            ).jsonArray.map { e -> BarEvent.valueOf(e.jsonPrimitive.content.replaceFirstChar { it.uppercase() }) }
-            val hidden = events.runningFold(BarState(), ::barState).drop(1).map(::barHidden)
-            assertEquals(c.str("name"), c.getValue("hidden").jsonArray.map { it.jsonPrimitive.boolean }, hidden)
         }
     }
 

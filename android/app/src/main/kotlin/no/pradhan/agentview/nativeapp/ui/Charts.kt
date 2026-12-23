@@ -528,18 +528,10 @@ fun ShareBar(
 ) {
     if (rows.size < min) return
     Column(modifier) {
-        Row(
-            Modifier.fillMaxWidth().padding(
-                top = Tokens.sp4
-            ).height(Tokens.sp4).clip(RoundedCornerShape(Tokens.radiusPill)),
-            horizontalArrangement = Arrangement.spacedBy(Tokens.gapXs)
-        ) {
-            rows.forEachIndexed { i, r ->
-                Box(
-                    Modifier.weight(r.share.toFloat().coerceAtLeast(0.005f)).fillMaxHeight().background(chartColor(i))
-                )
-            }
-        }
+        PartBar(
+            rows.mapIndexed { i, r -> BarPart(chartColor(i), r.share.toFloat()) },
+            Modifier.padding(top = Tokens.sp4)
+        )
         FlowRow(
             Modifier.fillMaxWidth().padding(top = Tokens.sp2),
             horizontalArrangement = Arrangement.spacedBy(Tokens.sp6),

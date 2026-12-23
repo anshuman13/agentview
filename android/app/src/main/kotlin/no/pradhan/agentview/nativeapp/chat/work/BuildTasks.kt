@@ -110,7 +110,7 @@ private fun PartHead(row: FlowRow.Head, onFold: (Boolean) -> Unit) = SectionHead
     "${row.part.label} \u00b7 ${row.count}",
     open = row.open,
     onToggle = row.open?.let { { onFold(!it) } },
-    color = if (row.part == FlowPart.Needs) av.accent else av.fgMuted
+    color = if (row.part == FlowPart.Needs) av.needsYou else av.fgMuted
 )
 
 @Composable
@@ -127,8 +127,8 @@ private fun TasksHead(hub: Hub, chat: String, run: ChatRun, flow: BuildFlow?) = 
         style = Type.footnote,
         color = av.fgMuted
     )
-    Button("Spec", { hub.openSpec(run, chat) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-    Button("Messages", { hub.buildTasks.value = null }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+    Button("Spec", { hub.openSpec(run, chat) }, size = ButtonSize.Sm)
+    Button("Messages", { hub.buildTasks.value = null }, size = ButtonSize.Sm)
 }
 
 // Why nothing goes on, with the one action that changes it.
@@ -152,7 +152,7 @@ private fun StateRow(hub: Hub, run: ChatRun) {
         trailing = state.action?.let { label ->
             {
                 // A wait that ends by itself asks nothing of you, so its button is quiet.
-                val variant = if (state.waits) ButtonVariant.Gray else ButtonVariant.Filled
+                val variant = if (state.waits) ButtonVariant.Outlined else ButtonVariant.Filled
                 ResumeButton(hub, run, label, variant)
             }
         }

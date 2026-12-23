@@ -13,21 +13,19 @@ import androidx.compose.ui.Modifier
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.pageTitle
-import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.splitTitle
-import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.IconTile
-import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.IconBtn
+import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.MenuSeparator
+import no.pradhan.agentview.nativeapp.ui.MoreRow
+import no.pradhan.agentview.nativeapp.ui.RowLead
+import no.pradhan.agentview.nativeapp.ui.RowSwipe
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -35,25 +33,28 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import androidx.compose.foundation.layout.Row as LayoutRow
 
-@Composable
-internal fun PageIcon(p: Row) = IconTile(pageGlyph(p.str("section")))
-
 // A retired page with Restore, as a Library search lists it.
 @Composable
-internal fun ArchivedRow(p: Row, now: Long, actions: TaskActions, readOnly: Boolean) = ListRow(
-    pageTitle(p),
-    "${p.str("section")?.ifEmpty { null } ?: "Pages"} · Archived ${agoText(p.updatedAt, now)}",
-    leading = { PageIcon(p) },
-    trailing = if (readOnly) {
-        null
-    } else {
-        {
-            Button("Restore", {
-                actions.change(p, mapOf("state" to null), "Restored ${pageTitle(p)}")
-            }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+internal fun ArchivedRow(p: Row, now: Long, actions: TaskActions, readOnly: Boolean, onOpen: (Row) -> Unit) {
+    val restore = { actions.change(p, mapOf("state" to null), "Restored ${pageTitle(p)}") }
+    ItemRow(
+        pageTitle(p),
+        { onOpen(p) },
+        RowLead.None,
+        line = "Archived ${agoText(p.updatedAt, now)}",
+        start = if (readOnly) null else RowSwipe("Restore", "history", restore),
+        menu = if (readOnly) {
+            null
+        } else {
+            { close ->
+                MenuItem("Restore", "history", {
+                    close()
+                    restore()
+                })
+            }
         }
-    }
-)
+    )
+}
 
 private const val NOTES_SHOWN = 20
 
@@ -70,24 +71,16 @@ internal fun NotesSheet(
 ) {
     var adding by remember { mutableStateOf(false) }
     var all by remember { mutableStateOf(false) }
-    Sheet(onDismiss, "Notes", padded = false, count = notes.size.toString()) {
-        if (!readOnly) Group { ListRow("New note", leading = { AvIcon("add") }, onClick = { adding = true }) }
+    Sheet(onDismiss, "Notes", padded = false, action = {
+        if (!readOnly) IconBtn("add", "New note", { adding = true })
+    }) {
         if (notes.isEmpty()) {
-            EmptyState(
-                "No notes yet",
-                "Notes you save and asks marked Nothing asked show here",
-                icon = "note"
-            )
+            EmptyState("No notes yet", small = false)
         } else {
-            Group(Modifier.padding(top = Tokens.sp4)) {
-                (if (all) notes else notes.take(NOTES_SHOWN)).forEachIndexed { i, r ->
-                    if (i > 0) Hairline()
-                    NoteRow(r, now, actions, readOnly, onNote)
-                }
-            }
+            (if (all) notes else notes.take(NOTES_SHOWN)).forEach { NoteRow(it, now, actions, readOnly, onNote) }
         }
         if (!all && notes.size > NOTES_SHOWN) {
-            ShowAll(notes.size, { all = true })
+            MoreRow("Show ${notes.size - NOTES_SHOWN} more", { all = true }, start = Tokens.listPad)
         }
     }
     if (adding) {
@@ -99,13 +92,11 @@ internal fun NotesSheet(
 
 @Composable
 internal fun NoteRow(r: Row, now: Long, actions: TaskActions, readOnly: Boolean, onOpen: (Row) -> Unit) {
-    ListRow(
+    ItemRow(
         shownTitle(r),
-        "${agoText(r.updatedAt, now)} · ${profileLabel(r.profile)}",
-        leading = {
-            IconTile("note")
-        },
-        onClick = if (readOnly) null else ({ onOpen(r) }),
+        { if (!readOnly) onOpen(r) },
+        RowLead.None,
+        line = agoText(r.updatedAt, now),
         menu = if (readOnly) {
             null
         } else {
@@ -115,6 +106,7 @@ internal fun NoteRow(r: Row, now: Long, actions: TaskActions, readOnly: Boolean,
                         dismiss()
                         actions.toTask(r)
                     })
+                    MenuSeparator()
                     MenuItem("Delete", "trash", {
                         dismiss()
                         actions.deleteNote(r)
@@ -162,7 +154,7 @@ internal fun ClaimTextSheet(
         }, Modifier.padding(vertical = Tokens.sp4), placeholder = placeholder, minLines = 2)
         never?.let { Text("Not saved: it contains $it", style = Type.footnote, color = av.err) }
         LayoutRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4, Alignment.End)) {
-            Button("Cancel", onDismiss, variant = ButtonVariant.Plain)
+            Button("Cancel", onDismiss)
             Button(save, {
                 never = if (claim) neverStore(text) else null
                 if (never == null) {
@@ -181,12 +173,14 @@ internal fun TaskActions.retireClaim(f: Row) = change(f, mapOf("state" to "retir
 @Composable
 internal fun ProposeClaim(page: Row?, filter: String?, actions: TaskActions) {
     var open by remember { mutableStateOf(false) }
-    Button("Propose claim", { open = true }, variant = ButtonVariant.Filled, icon = "add")
-    if (open) {
-        ClaimTextSheet("Propose claim", "", "Propose", { open = false }, claim = true) { text ->
-            newFact(text, page?.id, proposalProfile(page, filter), System.currentTimeMillis())?.let {
-                actions.create(it, "Claim proposed")
-            }
+    Button("Propose claim", { open = true })
+    if (open) ProposeSheet(page, filter, actions) { open = false }
+}
+
+@Composable
+internal fun ProposeSheet(page: Row?, filter: String?, actions: TaskActions, onDismiss: () -> Unit) =
+    ClaimTextSheet("Propose claim", "", "Propose", onDismiss, claim = true) { text ->
+        newFact(text, page?.id, proposalProfile(page, filter), System.currentTimeMillis())?.let {
+            actions.create(it, "Claim proposed")
         }
     }
-}

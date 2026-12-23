@@ -4,13 +4,10 @@ import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.app.claimRoute
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.Row
-import no.pradhan.agentview.nativeapp.codex.TaskMetaParts
 import no.pradhan.agentview.nativeapp.codex.attends
-import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.dayEnd
 import no.pradhan.agentview.nativeapp.codex.dayLabel
 import no.pradhan.agentview.nativeapp.codex.dayStart
-import no.pradhan.agentview.nativeapp.codex.dueText
 import no.pradhan.agentview.nativeapp.codex.hitSnippet
 import no.pradhan.agentview.nativeapp.codex.hitState
 import no.pradhan.agentview.nativeapp.codex.jobName
@@ -93,40 +90,6 @@ fun todayDone(s: Split, now: Long) = doneCount(
     },
     (dueToday(s, now) + s.overdue).filter { it.status == "open" && it.at != null }.distinctBy { it.key }.size
 )
-
-// The Today list from todayRows, with each entry's row by key. Tasks without a date are not in it: Home lists them on
-// their own.
-class Today(
-    val entries: List<TodayEntry>,
-    val rows: Map<String, Row>
-)
-
-fun overviewToday(
-    s: Split,
-    meetings: List<Row>,
-    now: Long,
-    brief: Boolean = false
-): Today {
-    val due = dueToday(s, now).filter { it.status == "open" && it.at != null }
-    val late = s.overdue.filter { it.status == "open" }
-    val todo = due.sortedBy { it.at ?: 0L }
-    val plain = { r: Row -> PlainRow(r.key, r.at, status = r.status) }
-    val timed = meetings.filter { it.startsAt != null }
-    val entries = todayRows(
-        late.map(plain),
-        timed.map {
-            PlainRow(it.key, it.startsAt, it.endsAt)
-        },
-        todo.map(plain),
-        UpNextPick(null, null, null),
-        now,
-        brief = brief
-    )
-    return Today(
-        entries,
-        (late + todo + timed).associateBy { it.key }
-    )
-}
 
 // A weekly goal is an item with status goal; the planning board replaced the goal pages, the rows stay and search
 // leaves them out of tasks.
@@ -260,20 +223,3 @@ fun searchAll(st: CodexState, query: String, profile: String?, now: Long = Syste
 }
 
 const val OVERDUE = "Overdue"
-
-// A Today task's title, an overdue row's due text, else its time, extra and origin.
-data class TodayTaskText(val title: String, val due: String?, val meta: String?)
-
-fun todayTaskText(r: Row, late: Boolean, parts: TaskMetaParts, now: Long): TodayTaskText {
-    val meta = listOfNotNull(
-        r.at?.takeIf {
-            hasTime(it)
-        }?.let { clock(it) },
-        parts.origin.ifEmpty { parts.extra }.ifEmpty { null }
-    ).joinToString(" · ")
-    return TodayTaskText(
-        shownTitle(r),
-        if (late) dueText(r, now) else null,
-        if (late) null else meta.ifEmpty { null }
-    )
-}

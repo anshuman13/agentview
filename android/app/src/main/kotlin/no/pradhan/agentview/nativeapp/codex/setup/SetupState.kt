@@ -8,8 +8,8 @@ import kotlinx.coroutines.launch
 
 data class Signing(val id: String, val step: Step, val notYet: Boolean = false)
 
-// The setup rows on Home. They are read when Home opens and when the app comes back to it, at most once a minute, and
-// after an action.
+// The setup rows of the Status sheet, whose faults Home names. They are read when Home opens and when the app comes
+// back to it, at most once a minute, and after an action.
 class SetupState(private val scope: CoroutineScope, private val api: SetupApi) {
     var rows by mutableStateOf<List<SetupRow>>(emptyList())
         private set
@@ -22,7 +22,7 @@ class SetupState(private val scope: CoroutineScope, private val api: SetupApi) {
     var signing by mutableStateOf<Signing?>(null)
         private set
 
-    // The Claude accounts in Settings, read when its Models page opens and after a sign-in.
+    // The Claude accounts in Settings, read when Settings opens and after a sign-in.
     var accounts by mutableStateOf<ClaudeAccounts?>(null)
         private set
     var accountsFailed by mutableStateOf<String?>(null)
@@ -33,8 +33,6 @@ class SetupState(private val scope: CoroutineScope, private val api: SetupApi) {
     private var reads = 0
     private var asks = 0
     private var accountReads = 0
-
-    fun signingOf(row: SetupRow) = signing?.takeIf { row.button?.kind == "signin" && it.id == row.button?.value }
 
     fun look() {
         check(pressed = false)
@@ -101,19 +99,20 @@ class SetupState(private val scope: CoroutineScope, private val api: SetupApi) {
         }
     }
 
-    // Starts the sign-in on the Mac. Codex's page opens here; Claude's waits for the user to pick the browser, since it
-    // approves the account that browser is signed in to. Only one runs, so another one ends.
+    // Starts the sign-in on the Mac and opens its page here. The page approves the account the browser is signed in
+    // to, so SignInPage also offers the link for another browser. Only one runs, so another one ends.
     fun signIn(id: String, open: (String) -> Unit) {
         if (signing?.let { it.id != id } == true) cancel()
         failed = null
         ask(id, Step.Starting, { api.signIn(id) }) { reply ->
-            started(reply).also { if (it is Step.Type) open(it.url) }
+            started(reply).also { it.page?.let(open) }
         }
     }
 
     fun sendCode(code: String) {
         val id = signing?.takeIf { it.step is Step.Paste }?.id ?: return
-        ask(id, Step.Checking, { api.sendCode(id, code.trim()) }, ::afterCode)
+        val sent = code.trim()
+        ask(id, Step.Checking, { api.sendCode(id, sent) }) { withoutCode(afterCode(it), sent) }
     }
 
     // Whether a sign-in that waits for its page went through, asked on coming back from it and on Check.

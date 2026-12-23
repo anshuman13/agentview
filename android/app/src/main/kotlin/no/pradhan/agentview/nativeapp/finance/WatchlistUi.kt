@@ -1,15 +1,10 @@
 package no.pradhan.agentview.nativeapp.finance
 
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,176 +12,120 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.Chip
+import no.pradhan.agentview.nativeapp.ui.ChipRow
+import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.Sparkline
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.Loaded
+import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.MenuLabel
+import no.pradhan.agentview.nativeapp.ui.PageHeader
+import no.pradhan.agentview.nativeapp.ui.SlotText
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.lazyGroup
-import no.pradhan.agentview.nativeapp.workspace.ErrorHint
-import no.pradhan.agentview.nativeapp.workspace.Hint
-import java.text.NumberFormat
-import java.util.Locale
+import no.pradhan.agentview.nativeapp.workspace.PageBody
 
-private const val PRICE_W_STEPS = 21
-
-// Watchlist: Finance's Watchlist view with sort chips, remove and the add-symbol sheet.
-private val tnum = TextStyle(fontFeatureSettings = "tnum")
-private val NUM = NumberFormat.getNumberInstance(Locale.forLanguageTag("nb-NO")).apply {
-    minimumFractionDigits = 2
-    maximumFractionDigits = 2
-}
-private fun num(n: Double): String = NUM.format(n)
-private fun sign(n: Double) = "${if (n > 0) "+" else ""}${num(n)}"
+// The whole watchlist on its own page: sort it, add to it and, from a row's menu, remove from it.
 private val SORT_LABEL =
     mapOf("symbol" to "Symbol", "price" to "Price", "day" to "Day", "ytd" to "YTD", "fromHigh" to "From high")
-const val HELD_NOTE = "Held in your portfolio"
+private const val HELD_NOTE = "Held in your portfolio"
 
-// Fixed price column, so the sparklines line up when a row has no day change.
-private val PRICE_W = Tokens.sp2 * PRICE_W_STEPS
-
-@Composable
-private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg
-    n > 0 -> av.gain
-    else -> av.loss }
-
-@Composable
-private fun WatchItem(
-    market: MarketData,
-    r: WatchRow,
-    today: String,
-    onOpen: (String) -> Unit,
-    onRemove: ((WatchRow) -> Unit)?
-) {
-    val meta = listOfNotNull(
-        r.name.takeIf { it.isNotEmpty() && it != r.symbol },
-        r.ytdPct?.let { "YTD ${sign(it)}%" },
-    ).joinToString(" · ")
-    ListRow(
-        r.symbol,
-        meta.ifEmpty { null },
-        fitState = true,
-        menu = factsMenu(r.fromHighPct?.let { "${sign(it)}% from high" }),
-        state = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                sparkline(market.closes[r.symbol].orEmpty(), today).let { Sparkline(it.closes, it.up) }
-                Column(Modifier.widthIn(min = PRICE_W), horizontalAlignment = Alignment.End) {
-                    Text(r.last?.let(::num) ?: "-", style = Type.subheadline.merge(tnum), color = av.fg)
-                    Text(
-                        r.dayAbs?.let { d ->
-                            sign(d) + (
-                                r.dayPct?.let {
-                                    " ${sign(it)}%"
-                                } ?: ""
-                                )
-                        } ?: "-",
-                        style = Type.caption.merge(tnum),
-                        color = tone(r.dayAbs)
-                    )
-                }
-            }
-        },
-        trailing = onRemove?.let { remove ->
-            {
-                val held = r.source == "holding"
-                IconBtn("trash", if (held) HELD_NOTE else "Remove ${r.symbol}", { remove(r) }, enabled = !held)
-            }
-        },
-        onClick = { onOpen(r.symbol) },
-    )
+internal fun watchLine(r: WatchRow): String {
+    val last = r.last?.let(::priceNumber) ?: "No price yet"
+    return if (r.name.isEmpty()) last else "${r.symbol} · $last"
 }
 
-private fun asOfTime(t: Long) = java.time.Instant.ofEpochMilli(
-    t
-).atZone(
-    java.time.ZoneId.systemDefault()
-).format(java.time.format.DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.ENGLISH))
-
 @Composable
-private fun QuotesAsOfLine(market: MarketData) {
-    quotesAsOf(market)?.let {
-        Text(
-            "Quotes as of ${asOfTime(it.at)}, ${it.session}",
-            Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
-            style = Type.footnote,
-            color = av.fgMuted
-        )
+internal fun WatchlistPage(
+    hub: Hub,
+    load: Loaded<MarketData>,
+    mine: Boolean,
+    acts: MarketActs,
+    onBack: () -> Unit
+) {
+    var adding by remember { mutableStateOf(false) }
+    val remove = rememberRemove(hub, acts.onRetry)
+    val market = load.data
+    Column(Modifier.fillMaxSize()) {
+        PageHeader(FinancePage.Watchlist.title, onBack, subtitle = market?.let(::quotesLine)) {
+            if (market != null) IconBtn("add", "Add symbol", { adding = true })
+        }
+        PageBody {
+            when {
+                market == null -> Waiting("your watchlist", load.error, acts.onRetry)
+                market.watchlist.isEmpty() -> EmptyState("No symbols yet", small = false, action = {
+                    Button("Add symbol", { adding = true })
+                })
+                else -> WatchList(market, load.error.isNotEmpty(), acts) { watchMenu(it, mine, remove) }
+            }
+        }
+        if (adding && market != null) {
+            AddSymbolSheet(hub, market.watchlist.map { it.symbol }, { adding = false }, acts.onRetry)
+        }
     }
 }
 
 @Composable
-fun WatchlistView(
-    hub: Hub,
-    market: MarketData?,
-    error: String,
-    mine: Boolean,
-    onChanged: () -> Unit,
-    onOpen: (String) -> Unit
+private fun WatchList(
+    market: MarketData,
+    old: Boolean,
+    acts: MarketActs,
+    menuOf: (WatchRow) -> @Composable ColumnScope.(dismiss: () -> Unit) -> Unit
 ) {
-    var sort by rememberSaveable { mutableStateOf("symbol") }
-    var adding by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf<String?>(null) }
+    var sort by rememberSaveable { mutableStateOf(WATCH_SORTS[0]) }
+    LazyColumn(Modifier.fillMaxSize()) {
+        if (old) item(key = "old") { NotUpdated(acts.onRetry) }
+        item(key = "sorts") {
+            ChipRow { WATCH_SORTS.forEach { s -> Chip(SORT_LABEL[s] ?: s, { sort = s }, on = s == sort) } }
+        }
+        items(watchRows(market, sort), key = { "watch:${it.symbol}" }) { r ->
+            PriceRow(r.name.ifEmpty { r.symbol }, watchLine(r), r.dayPct, menuOf(r)) { acts.onOpen(r.symbol) }
+        }
+    }
+}
+
+private fun quotesLine(market: MarketData): (@Composable () -> Unit)? {
+    val q = quotesAsOf(market) ?: return null
+    return { SlotText("Quotes as of ${marketsTime(q.at)}, ${q.session}", color = av.fgMuted) }
+}
+
+// A holding is always on the list, and the menu only says so while your portfolio may be seen.
+private fun watchMenu(
+    r: WatchRow,
+    mine: Boolean,
+    onRemove: (WatchRow) -> Unit
+): @Composable ColumnScope.(dismiss: () -> Unit) -> Unit = { close ->
+    val held = r.source == "holding"
+    if (r.ytdPct != null) MenuLabel("YTD ${percent(r.ytdPct)}")
+    if (r.fromHighPct != null) MenuLabel("${percent(r.fromHighPct)} from high")
+    if (held && mine) MenuLabel(HELD_NOTE)
+    MenuItem("Remove", "trash", {
+        close()
+        onRemove(r)
+    }, danger = true, enabled = !held)
+}
+
+@Composable
+private fun rememberRemove(hub: Hub, onChange: () -> Unit): (WatchRow) -> Unit {
+    var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val remove = { r: WatchRow ->
+    return { r ->
         if (hub.readOnly) {
             hub.notify(READ_ONLY_SENT)
-        } else if (busy == null) {
-            busy = r.symbol
+        } else if (!busy) {
+            busy = true
             scope.launch {
                 hub.notify(
                     hub.finance.unwatch(r.symbol)
                         .fold({ "Removed ${r.symbol}" }, { "Could not remove ${r.symbol}: ${it.message}" })
                 )
-                busy = null
-                onChanged()
+                busy = false
+                onChange()
             }
         }
     }
-    LazyColumn(Modifier.fillMaxSize()) {
-        item { ErrorHint(error) }
-        if (market == null) { if (error.isEmpty()) item { Loading("Loading watchlist…") } } else {
-            val rows = watchRows(market, sort)
-            val today = localDay(System.currentTimeMillis())
-            item(key = "watch-h") {
-                SectionHeader("Watchlist", rows.size.toString(), action = {
-                    Button("Add symbol", { adding = true }, size = ButtonSize.Sm, icon = "add")
-                })
-            }
-            item(key = "asof") { QuotesAsOfLine(market) }
-            item(key = "sorts") {
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(
-                        rememberScrollState()
-                    ).padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
-                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-                ) {
-                    WATCH_SORTS.forEach { s -> Chip(SORT_LABEL[s] ?: s, { sort = s }, on = s == sort) }
-                }
-            }
-            if (rows.isEmpty()) {
-                item(key = "none") { Hint("No symbols on the watchlist") }
-            } else {
-                lazyGroup(rows, {
-                    "watch:${it.symbol}"
-                }) { r -> WatchItem(market, r, today, onOpen, remove.takeIf { mine || r.source != "holding" }) }
-            }
-        }
-    }
-    if (adding && market != null) AddSymbolSheet(hub, market.watchlist.map { it.symbol }, { adding = false }, onChanged)
 }

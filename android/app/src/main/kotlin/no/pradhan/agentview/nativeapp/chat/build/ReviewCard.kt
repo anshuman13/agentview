@@ -34,7 +34,7 @@ private fun ReviewActions(keep: String, undo: String?, state: String?, onKeep: (
     } else {
         Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
             Button(keep, onKeep, variant = ButtonVariant.Filled, size = ButtonSize.Sm)
-            if (undo != null) Button(undo, onUndo, variant = ButtonVariant.Gray, size = ButtonSize.Sm)
+            if (undo != null) Button(undo, onUndo, size = ButtonSize.Sm)
         }
     }
 }

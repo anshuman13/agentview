@@ -60,16 +60,6 @@ fun unlistedBuild(live: List<LiveChat>, saved: List<SavedSession>) = live.any { 
     }
 }
 
-// The most urgent state of the builds a chat started, from every chat (everyChat).
-fun buildsState(chats: List<LiveChat>, ids: List<String>?, own: List<String> = emptyList()): ChatState? {
-    if (ids.isNullOrEmpty() && chats.none { it.spawnedBy != null }) return null
-    val all = ids.orEmpty() + own
-    return chats.filter {
-        (ids != null && (it.sessionId in ids || it.firstSession in ids)) ||
-            (it.spawnedBy != null && it.spawnedBy in all)
-    }.mapNotNull { it.listState() }.minOrNull()
-}
-
 // Each chat row by its root id and every member id, so an open chat on a sub-chat finds its row.
 fun rowsById(
     saved: List<SavedSession>
@@ -156,22 +146,8 @@ fun chatBranch(saved: String?, repo: String?): String? {
     return b.takeIf { !isDefaultBranch(it) }
 }
 
-// The state of a chat's row: its own, or that of a build it started when that is more urgent.
-fun chatState(live: LiveChat?, saved: SavedSession?, builds: ChatState? = null): ChatState? {
-    val own = when {
-        live != null -> live.needsState()
-        saved?.failed == true -> ChatState.Failed
-        saved?.unseen == true -> ChatState.Done
-        else -> null
-    }
-    return listOfNotNull(own, builds).minOrNull()
-}
-
 // The line under a repo in a picker: its root folder and branch (web RepoPicker).
 fun repoDetail(r: Repo) = metaLine(r.root, if (r.kind == "new") "empty" else r.branch.ifEmpty { "no git" })
-
-private fun urgency(c: LiveChat) = if (c.pending > 0) 0 else if (c.running) 1 else 2
-val byUrgency = Comparator<LiveChat> { a, b -> urgency(a) - urgency(b) }.thenByDescending { it.lastActive }
 
 // The keys in their held order; keys not held come first in the order given, held keys no
 // longer present are dropped.
@@ -179,33 +155,6 @@ fun heldOrder(held: List<String>?, keys: List<String>): List<String> {
     val slot = held.orEmpty().withIndex().associate { it.value to it.index }
     return keys.filter { it !in slot } + keys.filter { it in slot }.sortedBy { slot.getValue(it) }
 }
-
-private fun <T> List<T>.heldBy(held: List<String>?, id: (T) -> String): List<T> {
-    val byId = associateBy(id)
-    return heldOrder(held, byId.keys.toList()).map { byId.getValue(it) }
-}
-
-private fun <T> MutableList<T>.holdBy(held: List<String>?, id: (T) -> String) {
-    val ordered = heldBy(held, id)
-    clear()
-    addAll(ordered)
-}
-
-private val LiveChat.heldKey get() = sessionId ?: id
-
-// The order taken when the Sessions screen opens or its search, segment or status changes: the groups, the rows inside
-// each group (open chats by urgency, then saved) and the Recent list, newest first.
-class HeldOrder(val groups: List<String>, val rows: List<String>, val recent: List<String>)
-
-fun holdOrder(groups: List<RepoGroup>) = HeldOrder(
-    groups.map { it.key },
-    groups.flatMap { g -> g.open.map { it.heldKey } + g.recent.map { it.sessionId } },
-    groups.flatMap { g ->
-        g.open.map {
-            it.heldKey to it.lastActive
-        } + g.recent.map { it.sessionId to it.lastModified }
-    }.sortedByDescending { it.second }.map { it.first },
-)
 
 // shared/util.ts withNew: the held order with keys that appeared since put first, once; the same list when nothing is
 // new.
@@ -215,21 +164,14 @@ fun List<String>.withNew(keys: List<String>): List<String> {
     return if (added.isEmpty()) this else added + this
 }
 
-// Groups and chats that appeared since go first, once, and stay held; this when nothing is new.
-fun HeldOrder.extend(groups: List<RepoGroup>): HeldOrder {
-    val now = holdOrder(groups)
-    val next = HeldOrder(this.groups.withNew(now.groups), rows.withNew(now.rows), recent.withNew(now.recent))
-    return if (next.groups === this.groups && next.rows === rows && next.recent === recent) this else next
-}
-
 class RepoGroup(val key: String, val name: String) {
-    val open = mutableListOf<LiveChat>()
-    val recent = mutableListOf<SavedSession>()
     var last = 0L
-    var waiting = 0
+        private set
+    var waiting = false
 
-    // web RepoGroup.missing: every saved chat of the project has lost its folder.
-    val missing get() = recent.isNotEmpty() && recent.all { it.missing }
+    fun seen(at: Long) {
+        last = maxOf(last, at)
+    }
 }
 
 fun queryWords(q: String) = q.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
@@ -254,15 +196,12 @@ fun newChatChoices(groups: List<RepoGroup>, ws: Workspace, sessionCwd: String?):
     }
 }
 
-fun shownChoices(choices: List<RepoChoice>, picked: String?, all: Boolean, max: Int = 5): List<RepoChoice> =
-    if (all || choices.size <= max) choices else choices.filterIndexed { i, c -> i < max || c.key == picked }
-
 // A chat matches when every word of the query is, ignoring case, in its title, repo
 // name, or the title, first prompt, summary or branch of its saved copy.
 fun chatMatches(words: List<String>, title: String, saved: SavedSession?, repo: String?) =
     matchesWords(words, title, saved?.title, saved?.firstPrompt, saved?.summary, saved?.gitBranch, repo)
 
-// While the Sessions search has text, the bin chats whose title or repo match;
+// While the search has text, the bin chats whose title or repo match;
 // all of them otherwise.
 fun binMatches(filter: String, bin: List<BinnedSession>, repo: (BinnedSession) -> String?): List<BinnedSession> {
     val words = queryWords(filter)
@@ -272,95 +211,18 @@ fun binMatches(filter: String, bin: List<BinnedSession>, repo: (BinnedSession) -
 // The row that folds the bin's search matches.
 fun binToggle(open: Boolean, n: Int) = if (open) "Hide the bin" else "Show $n in the bin"
 
-// ws.saved holds the grouped rows (groupChats), so an open chat on a sub-chat stands for its root's row.
-fun groupByRepo(live: List<LiveChat>, ws: Workspace, filter: String = "", held: HeldOrder? = null): List<RepoGroup> {
-    val words = queryWords(filter)
-    val saved = rowsById(ws.saved)
+// Every project once, the ones with a waiting chat first and then the newest.
+fun groupByRepo(live: List<LiveChat>, ws: Workspace): List<RepoGroup> {
     val m = LinkedHashMap<String, RepoGroup>()
-    fun add(cwd: String, title: String, sessionId: String?, last: Long): RepoGroup? {
-        val key = folderKey(cwd, ws.repos, ws.trees)
-        val name = folderName(key)
-        if (words.isNotEmpty()) {
-            val s = sessionId?.let { saved[it] }
-            if (!chatMatches(words, title, s, name)) return null
-        }
-        val g = m.getOrPut(key) { RepoGroup(key, name) }
-        g.last = maxOf(g.last, last)
-        return g
+    fun group(cwd: String) = folderKey(cwd, ws.repos, ws.trees).let { m.getOrPut(it) { RepoGroup(it, folderName(it)) } }
+    for (s in ws.saved) group(s.cwd).seen(s.lastModified)
+    for (c in live) {
+        group(c.cwd).seen(c.lastActive)
+        if (c.pending > 0) group(c.cwd).waiting = true
     }
-    val buildOf = buildOfLive(ws.saved)
-    val (folded, open) = live.partition { buildOf(it) != null }
-    val shown = mutableSetOf<String>()
-    for (c in open.sortedWith(byUrgency)) {
-        val id = saved.rowId(c)
-        if (id != null && !shown.add(id)) continue
-        val g = add(c.cwd, c.title, c.sessionId, c.lastActive) ?: continue
-        g.open += c
-        if (c.pending > 0) g.waiting++
-    }
-    val ids = open.mapNotNull { saved.rowId(it) }.toSet()
-    for (s in ws.saved) if (s.sessionId !in ids) add(s.cwd, s.title, s.sessionId, s.lastModified)?.recent?.add(s)
-    for (c in folded) {
-        val id = buildOf(c)!!
-        val g = m.values.firstOrNull { g ->
-            g.recent.any {
-                it.sessionId == id
-            } || g.open.any { saved.rowId(it.sessionId) == id }
-        }
-        if (g != null && c.pending > 0) g.waiting++
-    }
-    for (r in ws.repos) if (r.cwd !in m && (words.isEmpty() || matchesWords(words, r.name))) {
-        m[r.cwd] = RepoGroup(r.cwd, folderName(r.cwd)).apply {
-            last = r.lastCommit.toLong()
-        }
-    }
-    for (g in m.values) {
-        g.open.sortWith(byUrgency)
-        g.recent.sortByDescending { it.lastModified }
-        g.open.holdBy(held?.rows) { it.heldKey }
-        g.recent.holdBy(held?.rows) { it.sessionId }
-    }
-    val (waiting, rest) = m.values.sortedByDescending { it.last }.partition { it.waiting > 0 }
-    return waiting + rest.heldBy(held?.groups) { it.key }
+    for (r in ws.repos) if (r.cwd !in m) group(r.cwd).seen(r.lastCommit.toLong())
+    return m.values.sortedByDescending { it.last }.sortedByDescending { it.waiting }
 }
-
-data class ChatItem(val live: LiveChat?, val saved: SavedSession?, val repo: String? = null) {
-    val key get() = live?.id ?: saved!!.sessionId
-    val heldKey get() = live?.heldKey ?: saved!!.sessionId
-}
-
-fun ChatItem.state(saved: Map<String, SavedSession>, chats: List<LiveChat> = emptyList()): ChatState? {
-    val s = this.live?.sessionId?.let { saved[it] } ?: this.saved
-    return chatState(live, s, buildsState(chats, s?.buildMembers, s?.ownIds().orEmpty()))
-}
-
-fun ChatItem.stalled() = live?.stalled == true
-
-fun RepoGroup.items() = open.map { ChatItem(it, null, name) } + recent.map { ChatItem(null, it, name) }
-
-// Rows a project group shows before "Show all N" (S2: the 5 newest).
-const val GROUP_SHOWN = 5
-
-// The same when there is one project, so the first screen is full.
-const val ONLY_GROUP_SHOWN = 8
-
-// A project group's chats, newest first: open ones and saved ones, without pinned or pending chats (they
-// sit in their own lists); held keeps each row in place while its state changes (web RepoGroupView).
-fun groupItems(g: RepoGroup, pins: Set<String>, saved: Map<String, SavedSession>, held: HeldOrder?): List<ChatItem> =
-    (
-        g.open.filter { !it.waits && saved.rowId(it.sessionId) !in pins }.map {
-            ChatItem(it, null, g.name) to it.lastActive
-        } + g.recent.filter { it.sessionId !in pins }.map { ChatItem(null, it, g.name) to it.lastModified }
-        ).sortedByDescending { it.second }.map { it.first }.heldBy(held?.recent) { it.heldKey }
-
-fun projectGroups(
-    groups: List<RepoGroup>,
-    pins: Set<String>,
-    saved: Map<String, SavedSession>,
-    held: HeldOrder?
-): List<Pair<RepoGroup, List<ChatItem>>> =
-    groups.map { it to groupItems(it, pins, saved, held) }.filter { it.second.isNotEmpty() }
-        .sortedByDescending { it.first.last }
 
 fun mutedIds(muted: Set<String>, saved: List<SavedSession>) = muted + saved.filter {
     it.sessionId in muted
@@ -369,31 +231,6 @@ fun mutedIds(muted: Set<String>, saved: List<SavedSession>) = muted + saved.filt
 fun rowPins(ws: Workspace, saved: Map<String, SavedSession> = rowsById(ws.saved)) = ws.pins.map {
     saved.rowId(it)!!
 }.distinct()
-
-// Pinned chats, live or saved, that match the filter.
-fun pinnedRows(live: List<LiveChat>, ws: Workspace, filter: String): List<ChatItem> {
-    val words = queryWords(filter)
-    val saved = rowsById(ws.saved)
-    return rowPins(ws, saved).mapNotNull { id ->
-        val c = live.sortedWith(byUrgency).firstOrNull { saved.rowId(it.sessionId) == id }
-        val s = if (c == null) saved[id] else null
-        val title = c?.title ?: s?.title ?: return@mapNotNull null
-        val cwd = c?.cwd ?: s!!.cwd
-        val repo = folderName(folderKey(cwd, ws.repos, ws.trees))
-        if (words.isNotEmpty() && !chatMatches(words, title, saved[id], repo)) null else ChatItem(c, s, repo)
-    }
-}
-
-// Chats waiting on the user that match the filter, most urgent first.
-fun waitingRows(live: List<LiveChat>, ws: Workspace, filter: String): List<LiveChat> {
-    val words = queryWords(filter)
-    val saved = rowsById(ws.saved)
-    return live.filter { c ->
-        val s = saved[c.sessionId]
-        c.waits &&
-            (words.isEmpty() || chatMatches(words, c.title, s, folderName(folderKey(c.cwd, ws.repos, ws.trees))))
-    }.sortedWith(byUrgency)
-}
 
 fun since(t: Long, now: Long = System.currentTimeMillis()): String {
     val m = maxOf(0L, (now - t) / MINUTE_MS)

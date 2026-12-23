@@ -22,6 +22,9 @@ fun NeedsRow.line(): String = when (state) {
     ChatState.Running -> metaLine(progress(chat), doing(chat))
 }
 
+// How far it is, else what it does now.
+fun LiveChat.workLine(): String = progress(this) ?: doing(this)
+
 private fun progress(c: LiveChat): String? =
     c.run?.progress?.let { "$it done" } ?: c.todos?.let { "${it.done} of ${it.total} done" }
 

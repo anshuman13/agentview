@@ -10,7 +10,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -33,6 +32,6 @@ fun UpdateBanner(state: UpdateState, onTap: () -> Unit, modifier: Modifier = Mod
             style = Type.subheadline,
             modifier = Modifier.weight(1f).padding(vertical = Tokens.sp8)
         )
-        bannerAction(state)?.let { Button(it, onTap, variant = ButtonVariant.Plain, size = ButtonSize.Sm) }
+        bannerAction(state)?.let { Button(it, onTap, size = ButtonSize.Sm) }
     }
 }

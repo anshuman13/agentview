@@ -21,7 +21,7 @@ The full check is `bun run check`, with `bun run check:rust` when `desktop/` cha
 
 ## Phone
 
-The phone app takes the Mac's address under Settings > Mac address and works over NetBird. It listens on one event stream
+The phone app takes the Mac's address under Settings > Mac and works over NetBird. It listens on one event stream
 from the Mac and resumes it from the last event it saw after a drop.
 
 Files and text shared to the phone app open a Share sheet: images and PDFs can go to Travel as receipts (Add as receipt, filed under the trip of their date, no chat needed), text can become a Codex task, and both can go to an open chat, where they are attached in the composer, once; reopening the app from recents does
@@ -71,7 +71,7 @@ and the outbox is sent on every connect.
   in seconds; `build.sh <serial>` also installs it and compiles it with speed-profile. It holds
   `~/.android-keys/build.lock` while it runs, a lock Novel Reader's build shares, so two phone builds on one Mac queue
   instead of running at once.
-- The unit tests compare the chat screen, a build's design, the session rows, the Board page and the Claude accounts in Settings with the PNGs in `android/app/src/test/screenshots`. After a deliberate UI
+- The unit tests compare the chat screen, a build's design, the session rows, Codex Home, Go through, the Board page and Settings with its pages with the PNGs in `android/app/src/test/screenshots`. After a deliberate UI
   change, re-record with `cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
   ./gradlew recordRoborazziDebug -Proborazzi.test.verify=false --tests '*ChatScreenshotTest'` (or another `'*ScreenshotTest'`), look at the images and
   commit them.
@@ -135,11 +135,11 @@ and the outbox is sent on every connect.
 
 ## Macs
 
-The desktop app lists the other Macs on NetBird that run AgentView in Settings > Macs, the phone under Settings > Mac address.
+The desktop app lists the other Macs on NetBird that run AgentView in Settings > Macs, the phone under Settings > Mac.
 The Mac the client talks to is marked "In use", and the phone shows how many chats work on each. Pick one to switch to it:
 both change over in place, without a restart. The list comes from the Mac in use; on the desktop a This computer row
-stays when that Mac stops answering, and the phone shows the error with Retry and an address field that also takes a NetBird
-IP. The server probes the other Macs at most every 5 s and answers with its last list while a new probe runs, so a sleeping
+stays when that Mac stops answering. The phone keeps the Macs it has seen: one that does not answer stays in the list as
+"Offline", with Forget this Mac in its menu. Other address opens a field that also takes a NetBird IP. The server probes the other Macs at most every 5 s and answers with its last list while a new probe runs, so a sleeping
 Mac does not hold the list for the probe timeout of 6 s. A peer NetBird is still connecting to is not asked at all.
 
 The desktop app (`desktop/`, see [Architecture](architecture.md#gpui-desktop-app)) is a native GPUI app. `bun run app`

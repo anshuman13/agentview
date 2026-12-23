@@ -15,6 +15,7 @@ import no.pradhan.agentview.nativeapp.net.Writes
 import no.pradhan.agentview.nativeapp.net.parseMessage
 import no.pradhan.agentview.nativeapp.ops.McpLogin
 import no.pradhan.agentview.nativeapp.ops.McpRow
+import no.pradhan.agentview.nativeapp.ops.PullRequest
 import no.pradhan.agentview.nativeapp.ops.agentMeta
 import no.pradhan.agentview.nativeapp.ops.agentRowMeta
 import no.pradhan.agentview.nativeapp.ops.buildAgents
@@ -28,7 +29,6 @@ import no.pradhan.agentview.nativeapp.ops.mcpCanUse
 import no.pradhan.agentview.nativeapp.ops.mcpDot
 import no.pradhan.agentview.nativeapp.ops.mcpGroupBody
 import no.pradhan.agentview.nativeapp.ops.mcpLogin
-import no.pradhan.agentview.nativeapp.ops.mcpMeta
 import no.pradhan.agentview.nativeapp.ops.mcpNoTools
 import no.pradhan.agentview.nativeapp.ops.mcpNote
 import no.pradhan.agentview.nativeapp.ops.mcpSections
@@ -36,7 +36,6 @@ import no.pradhan.agentview.nativeapp.ops.mcpShortName
 import no.pradhan.agentview.nativeapp.ops.mcpState
 import no.pradhan.agentview.nativeapp.ops.mcpToolCount
 import no.pradhan.agentview.nativeapp.ops.mcpToolGroups
-import no.pradhan.agentview.nativeapp.ops.mcpToolInputs
 import no.pradhan.agentview.nativeapp.ops.mcpUsage
 import no.pradhan.agentview.nativeapp.ops.mergeMcp
 import no.pradhan.agentview.nativeapp.ops.openConnectorsBody
@@ -94,7 +93,10 @@ class PagesLogicTest {
                 """[{"number":1,"title":"A","mine":true,"review":"APPROVED","checks":"success",""" +
                     """"updatedAt":"2026-11-07T10:00:00Z"},{"number":2,"title":"B","reviewRequested":true}]"""
             )
-        assertEquals(listOf(1, 1, 2), prGroups(prs).map { it.prs.size })
+        // A pull request of mine that waits for my review too is in one group only.
+        val both = PullRequest(3, mine = true, reviewRequested = true)
+        val groups = prGroups(prs + both + PullRequest(4))
+        assertEquals(listOf(listOf(2, 3), listOf(1), listOf(4)), groups.map { g -> g.prs.map { it.number } })
         assertEquals("Approved" to Status.Ok, reviewLabel("APPROVED"))
         assertNull(reviewLabel("WHATEVER"))
         assertEquals(DotState.Ok, checkDot(prs[0].checks))
@@ -173,8 +175,6 @@ class PagesLogicTest {
         )
         assertEquals(mapOf("grafana_prod" to (2 to 1)), mcpCalls(events))
         assertEquals("40 ms · 2 calls · 1 error", mcpUsage(McpRow(probed[0]), 2 to 1))
-        assertEquals("Local · Your servers · Personal", mcpMeta(rows[0], personal = true))
-        assertEquals("Web · Claude.ai", mcpMeta(rows[2]))
         val ta = McpTool("a")
         val tb = McpTool("b", readOnly = true)
         assertEquals(
@@ -182,22 +182,6 @@ class PagesLogicTest {
             mcpToolGroups(listOf(ta, tb))
         )
         assertEquals(listOf("Tools" to listOf(ta)), mcpToolGroups(listOf(ta)))
-        val schema = { n: List<String> ->
-            kotlinx.serialization.json.JsonObject(
-                mapOf(
-                    "properties" to kotlinx.serialization.json.JsonObject(
-                        n.associateWith {
-                            kotlinx.serialization.json.JsonObject(emptyMap())
-                        }
-                    )
-                )
-            )
-        }
-        assertNull(mcpToolInputs(null))
-        assertEquals("Takes 1 input: a", mcpToolInputs(schema(listOf("a"))))
-        assertEquals("Takes 2 inputs: a and b", mcpToolInputs(schema(listOf("a", "b"))))
-        assertEquals("Takes 3 inputs: a, b, and c", mcpToolInputs(schema(listOf("a", "b", "c"))))
-        assertEquals("Takes 5 inputs: a, b, c, and 2 more", mcpToolInputs(schema(listOf("a", "b", "c", "d", "e"))))
         assertEquals("1 tool", mcpToolCount(McpRow(probed[0])))
         assertNull(mcpToolCount(rows[1]))
         assertNull(mcpNote(rows[2]))

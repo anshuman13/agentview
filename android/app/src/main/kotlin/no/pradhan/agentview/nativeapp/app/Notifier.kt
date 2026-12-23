@@ -29,6 +29,7 @@ private const val RUNNING_CHANNEL = "running"
 private const val ALARM_ID = "alarm"
 private const val PAUSED_ID = 2
 private const val OFF_KEY = "noticesOff"
+private const val JOINED_KEY = "noticesJoined"
 const val RUNNING_TIMEOUT_MS = 30 * 60_000L
 const val EXTRA_CHAT = "chat"
 const val EXTRA_NOTICE_ID = "noticeId"
@@ -39,6 +40,9 @@ const val EXTRA_ANSWER = "answer"
 const val ANSWER_LABEL_MAX = 20
 const val KEY_REPLY = "reply"
 
+// Every channel a kind has or had.
+private val CHANNELS = NoticeKind.entries.map { it.channel }.toSet() + RUN_CHANNELS
+
 // Notifications while the app is in the background and the ongoing list of chats that wait for
 // you.
 class Notifier(private val app: Application) {
@@ -47,12 +51,13 @@ class Notifier(private val app: Application) {
     private val prefs = app.getSharedPreferences("agentview", 0)
 
     init {
+        joinRuns()
         val off = noticesOff()
         NoticeKind.entries.filter { it.channel !in off }.forEach(::create)
         manager.createNotificationChannel(
             NotificationChannel(
                 WAITING_CHANNEL,
-                "Needs you",
+                "Waiting chats",
                 NotificationManager.IMPORTANCE_MIN
             ).apply { setShowBadge(true) }
         )
@@ -74,11 +79,25 @@ class Notifier(private val app: Application) {
         manager.createNotificationChannel(NotificationChannel(k.channel, k.label, importance))
     }
 
+    // Once, when builds and routines lose the channels they had: a kind is on when any of its channels was. One the
+    // user blocked in Android stays blocked, because only they can undo that.
+    private fun joinRuns() {
+        if (prefs.getBoolean(JOINED_KEY, false)) return
+        val off = noticesOff()
+        val blocked = CHANNELS.filter {
+            manager.getNotificationChannel(it)?.importance == NotificationManager.IMPORTANCE_NONE
+        }
+        val on = kindsOf(CHANNELS - off - blocked.toSet())
+        val now = (NoticeKind.entries - on).map { it.channel }.toSet()
+        prefs.edit().putStringSet(OFF_KEY, now).putBoolean(JOINED_KEY, true).apply()
+        RUN_CHANNELS.forEach { manager.deleteNotificationChannel(it) }
+    }
+
     // The kinds switched off in Settings: they have no channel, so they stay away when the next start makes the others.
     // The one switch of older versions (notify) counts as all of them.
     private fun noticesOff(): Set<String> {
         if (!prefs.getBoolean("notify", true)) {
-            val all = NoticeKind.entries.map { it.channel }.toSet()
+            val all = CHANNELS
             prefs.edit().putStringSet(OFF_KEY, all).remove("notify").apply()
         }
         return prefs.getStringSet(OFF_KEY, null)?.toSet().orEmpty()
@@ -170,7 +189,7 @@ class Notifier(private val app: Application) {
         if (silent) builder.setSilent(true).setPriority(NotificationCompat.PRIORITY_LOW)
         if (n.sub.isNotEmpty()) builder.setSubText(n.sub)
         if (n.detail.isNotEmpty()) builder.setStyle(NotificationCompat.BigTextStyle().bigText(n.detail))
-        val replies = n.ask == NoticeAsk.Question || n.kind == NoticeKind.Finished
+        val replies = n.ask == NoticeAsk.Question || (n.kind == NoticeKind.Finished && !n.run)
         if (n.ask == NoticeAsk.Permission) {
             if (n.allow) {
                 builder.addAction(action(NoticeOp.ALLOW, n.chatId, id, n.kind.channel, "Allow", n.permissionId))

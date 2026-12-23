@@ -1,9 +1,7 @@
 package no.pradhan.agentview.nativeapp.sessions
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -33,28 +31,15 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rowFill
 
-class ChatBuilds(val list: List<SpawnedBuild>, val reload: () -> Unit) {
-    val state get() = foldedState(list.map { it.state })
-}
-
-// web useChatBuilds: every build a chat started (oldest first), polled while the row shows.
+// The builds a chat started, oldest first and polled while they show: a state icon, the provider icon, the title, while
+// running "3 of 18", then the short model while its chat is open and the age; after each build the chats typed in after
+// it.
 @Composable
-fun rememberChatBuilds(hub: Hub, sessionId: String?, members: List<String>?, live: ChatState?): ChatBuilds {
-    val has = sessionId != null && (!members.isNullOrEmpty() || live != null)
+fun BuildRows(hub: Hub, sessionId: String, onOpen: () -> Unit) {
     var builds by remember(sessionId) { mutableStateOf<List<SpawnedBuild>>(emptyList()) }
     var removed by remember(sessionId) { mutableIntStateOf(0) }
-    WhileStarted(has, sessionId, live, removed, members?.size) {
-        if (has && sessionId != null) pollBuilds(hub.api, sessionId, again = true) { builds = it }
-    }
-    return ChatBuilds(if (has) builds else emptyList()) { removed++ }
-}
-
-// The builds under an open chat row: a state icon, the provider icon, the title, while running
-// "3 of 18", then the short model while its chat is open and the age; after each build the chats typed in after it.
-@Composable
-fun BuildRows(hub: Hub, builds: ChatBuilds, onOpen: () -> Unit) {
+    WhileStarted(sessionId, removed) { pollBuilds(hub.api, sessionId, again = true) { builds = it } }
     val scope = rememberCoroutineScope()
     var deleting by remember { mutableStateOf<SpawnedBuild?>(null) }
     deleting?.let { b ->
@@ -62,10 +47,10 @@ fun BuildRows(hub: Hub, builds: ChatBuilds, onOpen: () -> Unit) {
             "Delete this build?",
             "${b.title.ifBlank { "Build" }}\n\nYou can restore it from the bin for 7 days.",
             "Delete",
-            { hub.archiveBuild(b.sessionId) { builds.reload() } }
+            { hub.archiveBuild(b.sessionId) { removed++ } }
         ) { deleting = null }
     }
-    for (b in builds.list) {
+    for (b in builds) {
         ListRow(
             b.title.ifBlank { "Build" },
             buildFact(b.state, b.done, b.total).ifEmpty { null },
@@ -83,7 +68,6 @@ fun BuildRows(hub: Hub, builds: ChatBuilds, onOpen: () -> Unit) {
                 b.model?.let { Text(shortModel(it), style = rowAgeStyle(), color = av.fgMuted) }
                 b.lastActive?.let { RowAge(it) }
             },
-            modifier = Modifier.background(rowFill()).padding(start = Tokens.leadWidth),
             menu = if (hub.readOnly) {
                 null
             } else {
@@ -121,10 +105,7 @@ fun ContinuationRow(c: Continuation, onClick: () -> Unit, modifier: Modifier = M
     leading = { StateIcon(null) },
     leadMin = Tokens.sp4,
     trailing = { RowAge(c.lastActive) },
-    modifier = modifier.background(rowFill()).padding(start = Tokens.leadWidth),
+    modifier = modifier,
     clamp = ROW_TITLE_LINES,
     onClick = onClick,
 )
-
-// A chat row's builds and whether its twistie shows them.
-class Fold(val builds: ChatBuilds, val open: Boolean, val onTwistie: () -> Unit)

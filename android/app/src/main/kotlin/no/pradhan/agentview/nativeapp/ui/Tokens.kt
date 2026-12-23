@@ -71,7 +71,7 @@ object Tokens {
     val elev2 = 6.dp
     val elev3 = 32.dp
     // Sizes tokens.css does not have.
-    val buttonMd = 40.dp
+    val buttonMd = 44.dp
     val menuMin = 200.dp
     val bar = 3.dp
     val stroke = 1.5.dp
@@ -81,6 +81,8 @@ object Tokens {
     val emptyHint = 320.dp
     val fab = 56.dp
     val leadWidth = 24.dp
+    val ringText = 50.dp
+    val timeW = 44.dp
     val dot = 8.dp
     val stateIcon = 16.dp
     val arc = 12.dp
@@ -104,7 +106,7 @@ object Tokens {
 
 object Type {
     val largeTitle = TextStyle(fontFamily = AppFont, fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight(700))
-    val title = TextStyle(fontFamily = AppFont, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight(700))
+    val title = TextStyle(fontFamily = AppFont, fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight(600))
     val headline = TextStyle(fontFamily = AppFont, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight(600))
     val body = TextStyle(fontFamily = AppFont, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight(400))
     val callout = TextStyle(fontFamily = AppFont, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight(500))

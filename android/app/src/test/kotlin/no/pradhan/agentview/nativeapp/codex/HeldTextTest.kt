@@ -4,6 +4,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import no.pradhan.agentview.nativeapp.codex.tasks.editedText
+import no.pradhan.agentview.nativeapp.codex.tasks.titleEdit
 import no.pradhan.agentview.nativeapp.net.FakeKv
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -148,6 +150,25 @@ class HeldTextTest {
         text.save()
         assertEquals("Call Bob", s.state.value.items[0].title)
         assertEquals("mine", s.text())
+    }
+
+    @Test fun anEditOnTheTaskPageKeepsWhatAnotherDeviceChanged() = runTest {
+        remote = task("Plan ~2h", "Repeats: every month 09:00\\nold", 100)
+        val s = open()
+        val title = field(s, "title")
+        val text = field(s)
+        title.type(titleEdit(title.typed).copy(text = "Plan the talk").title)
+        text.type(editedText(text.typed, "mine"))
+        arrives(s, task("Plan it ~1h", "Repeats: every month 09:00\\ntheirs", 2000), title, text)
+        assertTrue(title.clash && text.clash)
+        title.save()
+        text.save()
+        assertEquals("Plan it ~1h", s.state.value.items[0].title)
+        assertEquals("Repeats: every month 09:00\ntheirs", s.text())
+        title.settle(mine = true)
+        text.settle(mine = true)
+        assertEquals("Plan the talk ~2h", s.state.value.items[0].title)
+        assertEquals("Repeats: every month 09:00\nmine", s.text())
     }
 
     @Test fun anEmptyTitleIsNotSaved() = runTest {

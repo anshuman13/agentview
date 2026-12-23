@@ -1,21 +1,14 @@
 package no.pradhan.agentview.nativeapp.codex.meetings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -23,508 +16,177 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.askCodex
 import no.pradhan.agentview.nativeapp.app.hub.resolveQuestion
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
-import no.pradhan.agentview.nativeapp.codex.QuestionList
 import no.pradhan.agentview.nativeapp.codex.Row
-import no.pradhan.agentview.nativeapp.codex.TaskActions
-import no.pradhan.agentview.nativeapp.codex.bolded
-import no.pradhan.agentview.nativeapp.codex.clock
+import no.pradhan.agentview.nativeapp.codex.askIn
 import no.pradhan.agentview.nativeapp.codex.firstName
-import no.pradhan.agentview.nativeapp.codex.liveRows
-import no.pradhan.agentview.nativeapp.codex.meetingTitle
-import no.pradhan.agentview.nativeapp.codex.overview.OVERDUE
-import no.pradhan.agentview.nativeapp.codex.shownTitle
+import no.pradhan.agentview.nativeapp.codex.prepText
 import no.pradhan.agentview.nativeapp.codex.snoozeChoices
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
-import no.pradhan.agentview.nativeapp.codex.weekdayDate
 import no.pradhan.agentview.nativeapp.codex.whenText
-import no.pradhan.agentview.nativeapp.net.attempt
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Badge
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
-import no.pradhan.agentview.nativeapp.ui.SearchField
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.StatusDot
+import no.pradhan.agentview.nativeapp.ui.MenuSeparator
+import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.itemGroup
+import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
-import no.pradhan.agentview.nativeapp.ui.rememberSettled
+import no.pradhan.agentview.nativeapp.ui.shownRows
 
-private const val SEARCH_SETTLE_MS = 300L
+// Where the title of a row with a time starts.
+internal val TimeText = Tokens.listPad + Tokens.timeW + Tokens.sp6
 
-private const val PAGE_SIZE = 50
-
-@Composable
-internal fun MeetingListRow(
-    m: Row,
-    now: Long,
-    noDay: Boolean = false,
-    said: String? = null,
-    marks: String = "",
-    onNotes: (Row) -> Unit,
-    onClick: () -> Unit
-) {
-    val live = isLive(m, now)
-    val text = meetingRowMeta(m, now, noDay, said)
-    val kept = if (hasRecording(m)) "Recorded" else if (hasNotes(m)) "Has notes" else null
-    val meta = if (said != null && marks.isNotEmpty()) bolded(text, marks) else text
-    val calendar = if (m.id.startsWith("cal:")) safeHref(m.str("calendar_url")) else null
-    val uri = LocalUriHandler.current
-    ListRow(
-        if (marks.isEmpty()) {
-            meetingTitle(
-                m
-            )
-        } else {
-            bolded(
-                m.title ?: "",
-                marks
-            )
-        },
-        meta,
-        state = when {
-            live -> ({ Badge("Live", BadgeTone.Running) })
-            kept != null -> ({ StatusDot(DotState.Faint, desc = kept) })
-            else -> null
-        },
-        fitState = !live,
-        clamp = ROW_TITLE_LINES,
-        onClick = onClick,
-        menu = { close ->
-            if (calendar != null) {
-                MenuItem("Open calendar", "calendar", {
-                    close()
-                    uri.openUri(calendar)
-                })
-            }
-            MenuItem("Notes", "edit", {
-                close()
-                onNotes(m)
-            })
-        }
-    )
+// Which parts of the list are open.
+private class OpenParts(private val keys: List<String>, val open: (String) -> Unit) {
+    fun has(key: String) = key in keys
 }
 
-@Composable
-private fun WaitingRowView(g: Waiting) {
-    val copyText = rememberCopyText()
-    val uri = LocalUriHandler.current
-    val links = g.rows.mapNotNull { r -> safeHref(r.url)?.let { r.title to it } }
-    ListRow(
-        g.name,
-        g.rows.joinToString(
-            ", "
-        ) { "${it.title} (${it.days}d)" },
-        state = if (g.rows[0].late) {
-            (
-                {
-                    Badge(
-                        "Late",
-                        BadgeTone.Failed
-                    )
-                }
-                )
-        } else {
-            null
-        },
-        trailing = {
-            Button(
-                "Copy nudge",
-                {
-                    copyText(nudgeText(g), "Nudge")
-                },
-                variant = ButtonVariant.Plain,
-                size = ButtonSize.Sm
-            )
-            if (links.isNotEmpty()) {
-                MoreButton { close ->
-                    links.forEach { (title, href) ->
-                        MenuItem(
-                            "Open $title",
-                            "link-external",
-                            {
-                                close()
-                                uri.openUri(href)
-                            }
-                        )
-                    }
-                }
-            }
-        }
-    )
-}
+private const val COMING = "coming"
+private const val EARLIER = "Earlier"
 
+// The meeting that is on or comes next, the coming days, and what is over (MeetingList.kt). Open questions and whom you
+// wait for are one muted line each until they are opened.
 @Composable
-fun MeetingsListPage(
-    hub: Hub,
-    st: CodexState,
-    profile: String?,
-    now: Long,
-    chips: Set<String>,
-    onChip: (String) -> Unit,
-    onNotes: (Row) -> Unit,
-    onOpen: (Row) -> Unit,
-    onSaid: (Row, String) -> Unit
-) {
+internal fun MeetingsListPage(hub: Hub, st: CodexState, profile: String?, now: Long, to: MeetingRoutes) {
     val resolved by hub.resolvedQuestions.collectAsStateWithLifecycle()
-    var query by rememberSaveable { mutableStateOf("") }
-    var shown by rememberSaveable(query, chips.joinToString()) { mutableIntStateOf(PAGE_SIZE) }
     val minute = now / MINUTE_MS
-    val mine = remember(st.meetings, profile) { liveRows(st.meetings.filter { matchesProfile(profile, it) }) }
-    val marks = remember(query) { meetingSearchWords(query) }
-    val settled = rememberSettled(marks, SEARCH_SETTLE_MS)
-    val hits by produceState(emptyMap<String, String>(), settled, profile) {
-        value = emptyMap()
-        if (settled.isNotEmpty()) {
-            value = attempt {
-                hub.meetings.searchTranscripts(settled, profile)
-            }.getOrDefault(emptyList()).let(::saidByKey)
-        }
+    val mine = remember(st.meetings, profile) { st.meetings.filter { matchesProfile(profile, it) } }
+    val list = remember(mine, st.items, minute) { meetingList(mine, st.items, now) }
+    val wait = remember(list, st.briefs) {
+        list.card?.takeUnless(::isSolo)?.let { cardWait(waitsOf(it, mine, st.items, st.briefs, now)) }
     }
-    val said = if (settled == marks) hits else emptyMap()
-    val found = remember(
-        mine,
-        st.items,
-        chips,
-        query,
-        said,
-        minute
-    ) { searchMeetings(filterMeetings(mine, st.items, chips, now), query, said.keys, now) }
-    val groups = remember(found, minute) { groupMeetings(found, now) }
     val waiting = remember(st.items, st.briefs, profile, minute) { waitingByPerson(st.items, st.briefs, profile, now) }
     val questions = remember(mine, resolved, minute) { visibleQuestions(openQuestions(mine, now), resolved) }
-    var questionsOpen by rememberSaveable { mutableStateOf(false) }
-    var waitingOpen by rememberSaveable { mutableStateOf(false) }
-    var earlierOpen by rememberSaveable { mutableStateOf(false) }
-    val days = remember(mine, st.items, minute) { foldedDays(mine, st.items, now) }
-    val more = { shown += PAGE_SIZE }
-    LazyColumn(Modifier.fillMaxWidth()) {
-        item { SearchField(query, { query = it }, "Search meetings") }
-        item {
-            LazyRow(
-                Modifier.padding(vertical = Tokens.sp2),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Tokens.listPad),
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-            ) {
-                items(MEETING_CHIPS) { c -> Chip(c, { onChip(c) }, on = c in chips) }
+    var opened by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val parts = OpenParts(opened) { opened += it }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Tokens.sp16)) {
+        list.card?.let { m ->
+            item(key = "card") {
+                val prepare: () -> Unit = { hub.askCodex(askIn(st, prepText(m, now), m.profile), m.profile) }
+                NextMeeting(m, now, wait, prepare) { to.open(m) }
             }
         }
-        val plain = query.isEmpty() && chips.isEmpty()
-        if (plain) {
-            daySections(days, RowCtx(now, onNotes, onOpen), earlierOpen, { earlierOpen = !earlierOpen }, shown, more)
-            if (questions.isNotEmpty()) {
-                item {
-                    SectionHeader(
-                        "Open questions",
-                        if (questionsOpen) null else questions.size.toString(),
-                        open = questionsOpen,
-                        onToggle = { questionsOpen = !questionsOpen }
-                    )
-                }
-                if (questionsOpen) {
-                    item { QuestionList(questions, now, onOpen) { hub.resolveQuestion(it, st.meetings, now) } }
-                }
-            }
-            if (waiting.isNotEmpty()) {
-                item {
-                    SectionHeader(
-                        "Waiting on",
-                        if (waitingOpen) null else waiting.size.toString(),
-                        open = waitingOpen,
-                        onToggle = { waitingOpen = !waitingOpen }
-                    )
-                }
-                if (waitingOpen) items(waiting) { WaitingRowView(it) }
-            }
-            item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
-            return@LazyColumn
+        comingSection(list, parts, to)
+        earlierSection(list, now, parts, to)
+        if (list.empty) item(key = "none") { EmptyState("No meetings yet", small = false) }
+        quietGroup("Open questions", plural(questions.size, "open question"), questions, ::questionKey, parts) { q ->
+            QuestionRow(q, now, to.open) { hub.resolveQuestion(it, st.meetings, now) }
         }
-        val page = pastPage(groups, shown)
-        for (g in page.groups) {
-            item { SectionHeader(g.label) }
-            items(g.rows, key = { "r" + it.key }) { m ->
-                // A transcript hit opens the meeting at the matched words.
-                val hit = said[m.key]
-                MeetingListRow(m, now, noDay = true, said = hit, marks = marks, onNotes = onNotes) {
-                    meetingRowOpenAt(hit, settled)?.let { onSaid(m, it) } ?: onOpen(m)
-                }
-            }
-        }
-        if (page.total > shown) item { ShowMore(page.total - shown, more) }
-        if (groups.isEmpty()) item { NoMeetings(chips, query, onChip) }
-        item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
-    }
-}
-
-class FoldedDays(
-    val today: List<FoldEntry<Row>>,
-    val week: List<FoldEntry<Row>>,
-    val earlier: List<FoldEntry<Row>>,
-    val earlierCount: Int
-)
-
-fun foldedDays(meetings: List<Row>, items: List<Row>, now: Long): FoldedDays {
-    val series = inSeries(meetings)
-    val actions = items.groupBy { it.profile to it.meetingId }
-    val facts = { m: Row -> foldFactsOf(m, actions[m.profile to m.id].orEmpty(), series, now) }
-    val d = meetingDays(meetings, now)
-    return FoldedDays(foldByDay(d.today, facts), foldByDay(d.week, facts), foldByDay(d.earlier, facts), d.earlier.size)
-}
-
-private fun LazyListScope.daySections(
-    days: FoldedDays,
-    row: RowCtx,
-    earlierOpen: Boolean,
-    onEarlier: () -> Unit,
-    shown: Int,
-    onMore: () -> Unit
-) {
-    item { SectionHeader("Today") }
-    if (days.today.isEmpty()) item { EmptyState("No meetings today") }
-    entries(days.today, true, row)
-    if (days.week.isNotEmpty()) {
-        item { SectionHeader("Next 7 days") }
-        entries(days.week, false, row)
-    }
-    if (days.earlierCount > 0) {
-        item {
-            SectionHeader(
-                "Earlier",
-                if (earlierOpen) null else days.earlierCount.toString(),
-                open = earlierOpen,
-                onToggle = onEarlier
-            )
-        }
-        if (earlierOpen) {
-            entries(days.earlier.take(shown), false, row)
-            if (days.earlier.size > shown) item { ShowMore(days.earlier.size - shown, onMore) }
+        val people = "${plural(waiting.size, "person", "people")} you wait for"
+        quietGroup("You wait for", people, waiting, { it.name.lowercase() }, parts) { g ->
+            NudgeRow(g, to.person)
         }
     }
 }
 
-private class RowCtx(val now: Long, val onNotes: (Row) -> Unit, val onOpen: (Row) -> Unit)
+private fun LazyListScope.comingSection(list: MeetingList, parts: OpenParts, to: MeetingRoutes) {
+    val total = list.days.sumOf { it.rows.size }
+    val shown = shownRows(total, parts.has(COMING), COMING_ROWS)
+    firstDays(list.days, shown).forEach { d ->
+        item(key = "day-${d.label}") { GroupHeading(d.label) }
+        items(d.rows, key = ::entryKey) { e -> EntryRow(e, null, list::comingLine, to) }
+    }
+    if (shown < total) {
+        item(key = "more-$COMING") { MoreRow("Show ${total - shown} more", { parts.open(COMING) }, start = TimeText) }
+    }
+}
+
+private fun LazyListScope.earlierSection(list: MeetingList, now: Long, parts: OpenParts, to: MeetingRoutes) = itemGroup(
+    EARLIER,
+    list.earlier,
+    ::entryKey,
+    parts.has(EARLIER),
+    { parts.open(EARLIER) },
+    limit = EARLIER_ROWS,
+    start = TimeText,
+    more = { "Show all" }
+) { e -> EntryRow(e, now, list::earlierLine, to) }
 
 private fun entryKey(e: FoldEntry<Row>) = when (e) {
     is FoldEntry.Fold -> "f" + e.rows[0].key
     is FoldEntry.One -> "m" + e.m.key
 }
 
-private fun LazyListScope.entries(list: List<FoldEntry<Row>>, noDay: Boolean, c: RowCtx) {
-    items(list, key = ::entryKey) { e ->
-        when (e) {
-            is FoldEntry.One -> MeetingListRow(e.m, c.now, noDay = noDay, onNotes = c.onNotes) {
-                c.onOpen(e.m)
-            }
-            is FoldEntry.Fold -> FoldRow(e.rows, noDay, c)
-        }
+// past is the time now for a meeting that is over, whose line says the day; a coming one is under its day.
+@Composable
+private fun EntryRow(e: FoldEntry<Row>, past: Long?, line: (Row) -> String?, to: MeetingRoutes) = when (e) {
+    is FoldEntry.One -> MeetingRow(e.m, line(e.m), to.notes) { to.open(e.m) }
+    is FoldEntry.Fold -> RoutineRow(e.rows, past?.let { pastDay(e.rows[0], it) }) { m ->
+        MeetingRow(m, line(m), to.notes) { to.open(m) }
     }
 }
 
-@Composable
-private fun FoldRow(rows: List<Row>, noDay: Boolean, c: RowCtx) {
-    var open by rememberSaveable(rows[0].key) { mutableStateOf(false) }
-    val at = rows[0].startsAt!!
-    Column {
-        ListRow(
-            foldLabel(rows.size),
-            if (noDay) clock(at) else "${weekdayDate(at)}, ${clock(at)}",
-            trailing = { AvIcon(if (open) "chevron-up" else "chevron-down", null, Tokens.icon) },
-            onClick = { open = !open }
-        )
-        if (open) {
-            rows.forEach { m ->
-                MeetingListRow(m, c.now, noDay = noDay, onNotes = c.onNotes) { c.onOpen(m) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun NoMeetings(chips: Set<String>, query: String, onChip: (String) -> Unit) {
-    if (chips.isNotEmpty()) {
-        EmptyState(
-            "No meetings match",
-            "Try fewer filters",
-            icon = "calendar",
-            small = false,
-            action = { Button("Clear filters", { chips.forEach(onChip) }, size = ButtonSize.Sm) }
-        )
+private fun <T> LazyListScope.quietGroup(
+    title: String,
+    count: String,
+    rows: List<T>,
+    key: (T) -> String,
+    parts: OpenParts,
+    row: @Composable (T) -> Unit
+) {
+    if (rows.isEmpty()) return
+    if (parts.has(title)) {
+        item(key = "group-$title") { GroupHeading(title) }
+        items(rows, key = { "$title-${key(it)}" }) { row(it) }
     } else {
-        EmptyState(
-            if (query.isNotEmpty()) "No meetings match" else "No past meetings yet",
-            if (query.isNotEmpty()) {
-                "Search covers titles, people, notes, summaries and decisions"
-            } else {
-                "Coming meetings are listed by day"
-            },
-            icon = "calendar",
-            small = false
-        )
+        item(key = "more-$title") { MoreRow("Show $count", { parts.open(title) }, start = Tokens.listPad) }
     }
 }
 
+// The long press of an action. Its ring and its page have the rest.
 @Composable
-private fun ShowMore(n: Int, onClick: () -> Unit) =
-    Button(
-        "Show more ($n)",
-        onClick,
-        Modifier.padding(start = Tokens.listPad),
-        variant = ButtonVariant.Plain,
-        size = ButtonSize.Sm
-    )
-
-@Composable
-fun ActionLine(
-    r: Row,
-    m: Row,
-    now: Long,
-    actions: TaskActions,
-    readOnly: Boolean,
-    from: String? = null,
-    onTask: ((Row) -> Unit)? = null
-) {
-    val status = r.status ?: ""
-    val at = r.at
-    val late = status == "open" && at != null && at < now
-    val rest = if (isDropped(r)) DROPPED_META else actionMeta(r, now, from)
-    val primary: Pair<String, () -> Unit>? = when (status) {
-        "open" -> "Done" to { actions.done(r) }
-        "done" -> "Not done" to { actions.reopen(r) }
-        "suggested" -> "Mine" to { actions.accept(r) }
-        "unassigned" -> "Take it" to { actions.accept(r) }
-        "dismissed" -> "Restore" to { actions.restore(r) }
-        else -> null
-    }
-    ListRow(
-        shownTitle(
-            r
-        ),
-        rest,
-        strike = status == "done",
-        below = if (late) {
-            (
-                {
-                    Badge(
-                        OVERDUE,
-                        BadgeTone.Failed
-                    )
-                }
-                )
-        } else {
-            null
-        },
-        clamp = if (onTask == null) Int.MAX_VALUE else ROW_TITLE_LINES,
-        onClick = onTask?.let { { it(r) } },
-        trailing = {
-            if (primary != null) {
-                Button(
-                    primary.first,
-                    primary.second,
-                    variant = ButtonVariant.Plain,
-                    size = ButtonSize.Sm,
-                    enabled = !readOnly
-                )
-            }
-            MoreButton { close -> ActionMenuItems(r, m, now, actions, readOnly, close, onTask) }
-        }
-    )
-}
-
-@Composable
-fun ColumnScope.ActionMenuItems(
-    r: Row,
-    m: Row,
-    now: Long,
-    actions: TaskActions,
-    readOnly: Boolean,
-    close: () -> Unit,
-    onEdit: ((Row) -> Unit)?,
-    extra: @Composable ColumnScope.() -> Unit = {
-    }
-) {
+internal fun ColumnScope.ActionMenu(r: Row, c: MeetingCtx, close: () -> Unit) {
     val copyText = rememberCopyText()
     val uri = LocalUriHandler.current
     var sub by remember(r.key) { mutableStateOf<String?>(null) }
+    if (sub == "assign") return AssignItems(r, c, close)
+    if (sub == "snooze") return SnoozeItems(r, c, close)
+    val act = !c.hub.readOnly
+    val items = actionMenu(r.status.orEmpty())
+
+    @Composable
+    fun item(text: String, icon: String, danger: Boolean = false, run: () -> Unit) = MenuItem(text, icon, {
+        close()
+        run()
+    }, danger = danger)
+    if (items.notMine && act) {
+        item("Not mine", "circle-slash") { c.actions.dismiss(r, "Moved to Not mine") }
+    }
+    if (items.assign && act) MenuItem("Assign", "person", { sub = "assign" })
+    if (items.snooze && act) MenuItem("Snooze", "clock", { sub = "snooze" })
+    item("Copy as message", "copy") { copyText(draftFor(r, c.m), "Message") }
+    if (r.status == "open") item("New Linear issue", "issues") { uri.openUri(linearIssue(r, c.m)) }
+    if (act) {
+        MenuSeparator()
+        item("Delete", "trash", danger = true) { c.actions.delete(r) }
+    }
+}
+
+@Composable
+private fun ColumnScope.AssignItems(r: Row, c: MeetingCtx, close: () -> Unit) {
     val cur = r.str("assignee")?.ifEmpty { null }
     val assign = { who: String? ->
-        if (who != cur) {
-            actions.change(
-                r,
-                mapOf("assignee" to who),
-                "Assigned to ${who?.let { firstName(displayName(it)) } ?: "me"}"
-            )
-        }
+        close()
+        val to = who?.let { firstName(displayName(it)) } ?: "me"
+        if (who != cur) c.actions.change(r, mapOf("assignee" to who), "Assigned to $to")
     }
-    val items = actionMenu(r.status ?: "")
-    if (sub == "assign") {
-        MenuItem("Me", "person", {
-            close()
-            assign(null)
-        }, checked = cur == null)
-        val people = peopleOf(m)
-        (if (cur != null && cur !in people) listOf(cur) + people else people).forEach { n ->
-            MenuItem(displayName(n), "person", {
-                close()
-                assign(n)
-            }, checked = n == cur)
-        }
-    } else if (sub == "snooze") {
-        snoozeChoices(now).forEach { s ->
-            val to = s.at(now, r.profile)
-            MenuItem("${s.label} · ${whenText(to, now)}", "clock", {
-                close()
-                actions.snooze(r, to)
-            })
-        }
-    } else {
-        if (items.notMine) {
-            MenuItem(
-                "Not mine",
-                "circle-slash",
-                {
-                    close()
-                    actions.dismiss(r, "Moved to Not mine")
-                },
-                enabled = !readOnly
-            )
-        }
-        if (items.assign) MenuItem("Assign", "person", { sub = "assign" }, enabled = !readOnly)
-        if (items.snooze) MenuItem("Snooze", "clock", { sub = "snooze" }, enabled = !readOnly)
-        if (onEdit != null) {
-            MenuItem("Edit", "edit", {
-                close()
-                onEdit(r)
-            })
-        }
-        if (r.status == "open") {
-            MenuItem("New Linear issue", "issues", {
-                close()
-                uri.openUri(linearIssue(r, m))
-            })
-        }
-        MenuItem(
-            "Copy as message",
-            "copy",
-            {
-                close()
-                copyText(draftFor(r, m), "Message")
-            }
-        )
-        extra()
-        MenuItem("Delete", "trash", {
-            close()
-            actions.delete(r)
-        }, danger = true, enabled = !readOnly)
+    MenuItem("Me", "person", { assign(null) }, checked = cur == null)
+    val people = peopleOf(c.m)
+    (if (cur != null && cur !in people) listOf(cur) + people else people).forEach { n ->
+        MenuItem(displayName(n), "person", { assign(n) }, checked = n == cur)
     }
+}
+
+@Composable
+private fun ColumnScope.SnoozeItems(r: Row, c: MeetingCtx, close: () -> Unit) = snoozeChoices(c.now).forEach { s ->
+    val to = s.at(c.now, r.profile)
+    MenuItem("${s.label} · ${whenText(to, c.now)}", "clock", {
+        close()
+        c.actions.snooze(r, to)
+    })
 }

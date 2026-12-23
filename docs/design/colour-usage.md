@@ -6,6 +6,8 @@ Colour carries meaning, never decoration. The values are on the Colour token pag
 ## The accent
 - Pink marks what you can act on and where you are: focus, the open tab, links and switches that are on. The one primary
   action of a page is filled with ink: near-black in light, white in dark.
+- The phone uses less of it: pink is for links in running text, the cursor and selected text. A switch that is on, the
+  open tab, a focused field, a chosen row, radio mark or day, and Done are in the text colour.
 - Selected rows are neutral; only the selected row of the focused list and a chip that is on are accent-tinted.
 - Never: a pink heading, a pink icon that does not act, two filled primary buttons on a screen.
 
@@ -18,7 +20,7 @@ example: many-primaries
 ```
 
 ## Status
-- `ok` is green for done, `warn` blue-grey for warnings and at risk, `accent` pink for what needs you, `err` red-pink for failed, late or destructive. A status colour always appears next to a word
+- `ok` is green for done, `warn` blue-grey for warnings and at risk, `accent` pink for what needs you on the desktop and yellow `needsYou` on the phone, `err` red-pink for failed, late or destructive. A status colour always appears next to a word
   or an icon, never alone.
 - A soft tint of a status colour holds a pill, badge or banner: 10% behind coloured text, 14% behind the icon of a tile.
   The phone uses the solid status containers instead.

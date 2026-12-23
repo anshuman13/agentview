@@ -15,9 +15,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.buildDesign
 import no.pradhan.agentview.nativeapp.net.BuildDesign
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.EmptyState
+import no.pradhan.agentview.nativeapp.ui.FailedState
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.PageHeader
@@ -61,9 +60,7 @@ internal fun DesignPage(hub: Hub, chat: String, onBack: () -> Unit, frame: Desig
         Hairline()
         when {
             facts != null -> DesignContent(hub, facts, Modifier.weight(1f))
-            load.error.isNotEmpty() -> EmptyState("Design not loaded: ${load.error}", action = {
-                Button("Retry", reload, size = ButtonSize.Sm)
-            })
+            load.error.isNotEmpty() -> FailedState("Could not load the design", reload, details = load.error)
             load.busy -> Loading("Loading the design")
             else -> EmptyState("This chat has no build with a design")
         }

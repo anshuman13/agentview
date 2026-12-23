@@ -3,17 +3,22 @@ package no.pradhan.agentview.nativeapp.codex.board
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import kotlinx.coroutines.test.TestScope
 import no.pradhan.agentview.nativeapp.codex.CodexStore
+import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.newCapture
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
 import no.pradhan.agentview.nativeapp.ui.IconBtn
@@ -87,19 +92,22 @@ private val INFO = mapOf(
 class BoardScreenshotTest {
     @get:Rule val rule = createComposeRule()
     private var theme by mutableStateOf("light")
+    private var scale by mutableFloatStateOf(1f)
     private val store =
         CodexStore(TestScope(), { _, _ -> "" }, { "" }, { true }, {}, { NOW }, EmptyCoroutineContext, null)
     private val act = BoardActions(store, { _, _ -> }) { NOW }
 
-    private fun start() {
-        CARDS.forEach { store.add(it) }
+    private fun start(cards: List<Row> = CARDS) {
+        cards.forEach { store.add(it) }
         rule.setContent {
             AgentViewTheme(theme) {
-                Column(Modifier.fillMaxSize().background(av.bg)) {
-                    PageHeader("Board") { IconBtn("settings", "Display", {}) }
-                    val st by store.state.collectAsState()
-                    Column(Modifier.weight(1f)) {
-                        BoardPage(BoardData(st.items, st.briefs, null, NOW, false, INFO), act, false) {}
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
+                    Column(Modifier.fillMaxSize().background(av.bg)) {
+                        PageHeader("Board") { IconBtn("settings", "Display", {}) }
+                        val st by store.state.collectAsState()
+                        Column(Modifier.weight(1f)) {
+                            BoardPage(BoardData(st.items, st.briefs, null, NOW, false, INFO), act, false) {}
+                        }
                     }
                 }
             }
@@ -114,9 +122,19 @@ class BoardScreenshotTest {
         }
     }
 
+    // The columns without a card are named in one line.
+    @Test fun few() {
+        start(CARDS.filter { it.id == "c2" || it.id == "c4" })
+        rule.waitUntilAtLeastOneExists(hasText("Print styles"))
+        snap("few")
+    }
+
     @Test fun board() {
         start()
         rule.waitUntilAtLeastOneExists(hasText("Offline mode for the phone app"))
         snap("columns")
+        scale = 1.3f
+        rule.waitForIdle()
+        captureScreenRoboImage("src/test/screenshots/board_large_dark.png")
     }
 }

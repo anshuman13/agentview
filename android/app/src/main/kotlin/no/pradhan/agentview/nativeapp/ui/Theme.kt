@@ -27,7 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import no.pradhan.agentview.nativeapp.R
 import no.pradhan.agentview.nativeapp.ui.colors.AvColors
@@ -52,9 +51,6 @@ private fun variable(res: Int, vararg weights: Int) = FontFamily(
 )
 val AppFont = variable(R.font.inter, FONT_LIGHT, FONT_REGULAR, FONT_MEDIUM, FONT_SEMIBOLD, FONT_BOLD)
 val MonoFont = variable(R.font.jetbrains_mono, FONT_REGULAR, FONT_MEDIUM, FONT_BOLD)
-val ReadingFont = FontFamily.Serif
-val SerifTitle = Type.title.copy(fontFamily = ReadingFont, fontWeight = FontWeight.Normal)
-val SerifHeading = SerifTitle.copy(fontSize = 20.sp, lineHeight = 26.sp)
 
 private val typography = Typography(
     displayLarge = Type.largeTitle, displayMedium = Type.display, displaySmall = Type.title,

@@ -53,6 +53,7 @@ import androidx.compose.material3.Switch as M3Switch
 
 private const val CHOICE_SM_SCALE = 0.8f
 private const val DISABLED_ALPHA = 0.5f
+private const val DISABLED_TRACK = 0.38f
 
 private const val CARET_BAND = 120f
 
@@ -121,11 +122,7 @@ private fun TextField(
     var held by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     val shown = if (held.text == value) held else TextFieldValue(value, TextRange(value.length))
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    LaunchedEffect(shown.selection, layout, focused) {
-        val l = layout ?: return@LaunchedEffect
-        if (singleLine || !focused || l.layoutInput.text.length != shown.text.length) return@LaunchedEffect
-        bring.bringIntoView(l.getCursorRect(shown.selection.end).inflate(CARET_BAND))
-    }
+    CaretInView(bring, shown, layout, focused && !singleLine)
     BasicTextField(
         shown, {
             held = it
@@ -149,6 +146,59 @@ private fun TextField(
                 value.isEmpty(), focused, placeholder, singleLine, pill, style, leading, trailing, inner, size, invalid
             )
         },
+    )
+}
+
+// Brings the line of the caret into view while typing in a field of more lines, above the keyboard.
+@Composable
+private fun CaretInView(
+    bring: BringIntoViewRequester,
+    value: TextFieldValue,
+    layout: TextLayoutResult?,
+    typing: Boolean
+) = LaunchedEffect(value.selection, layout, typing) {
+    val l = layout ?: return@LaunchedEffect
+    if (!typing || l.layoutInput.text.length != value.text.length) return@LaunchedEffect
+    bring.bringIntoView(l.getCursorRect(value.selection.end).inflate(CARET_BAND))
+}
+
+// Text edited where it stands on a page, with no box around it: a title, a note, a new step.
+@Composable
+fun InlineField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    style: TextStyle = Type.body,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val bring = remember { BringIntoViewRequester() }
+    var held by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    val shown = if (held.text == value) held else TextFieldValue(value, TextRange(value.length))
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    CaretInView(bring, shown, layout, focused)
+    BasicTextField(
+        shown,
+        {
+            held = it
+            if (it.text != value) onValueChange(it.text)
+        },
+        modifier.bringIntoViewRequester(bring),
+        onTextLayout = { layout = it },
+        textStyle = style.copy(color = av.fg),
+        cursorBrush = SolidColor(av.accent),
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        interactionSource = interaction,
+        decorationBox = { inner ->
+            Box {
+                if (value.isEmpty()) Text(placeholder, style = style, color = av.fgMuted)
+                inner()
+            }
+        }
     )
 }
 
@@ -236,6 +286,20 @@ fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: Str
     )
 }
 
+// A search field with one filter icon beside it, in the text colour while a filter is on.
+@Composable
+fun FilterSearch(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    filtered: Boolean,
+    onFilter: () -> Unit,
+    modifier: Modifier = Modifier
+) = Row(modifier.padding(end = Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
+    SearchField(value, onValueChange, placeholder, Modifier.weight(1f))
+    IconBtn("list-filter", "Filter", onFilter, on = filtered)
+}
+
 @Composable
 fun FieldLabel(text: String) = Text(text, style = Type.label, color = av.fgMuted)
 
@@ -247,7 +311,7 @@ enum class ChoiceSize(val scale: Float) { Sm(CHOICE_SM_SCALE), Md(1f) }
 
 fun fieldBorder(focused: Boolean, invalid: Boolean, c: AvColors): Color = when {
     invalid -> c.err
-    focused -> c.focus
+    focused -> c.fg
     else -> Color.Transparent
 }
 
@@ -313,6 +377,15 @@ fun Checkbox(
     )
 }
 
+// A switch that is on is filled with ink, like the main button.
+@Composable
+internal fun switchColors() = SwitchDefaults.colors(
+    checkedThumbColor = av.onPrimary,
+    checkedTrackColor = av.primary,
+    disabledCheckedThumbColor = av.onPrimary,
+    disabledCheckedTrackColor = av.primary.copy(alpha = DISABLED_TRACK)
+)
+
 // Switch (web): an on/off that applies at once; label first, the track at the end, the row reads as one switch.
 @Composable
 fun Switch(
@@ -337,10 +410,7 @@ fun Switch(
         checked,
         null,
         enabled = enabled,
-        colors = SwitchDefaults.colors(
-            disabledCheckedTrackColor = av.accent.copy(alpha = 0.38f),
-            disabledCheckedThumbColor = av.onPrimary
-        )
+        colors = switchColors()
     )
 }
 

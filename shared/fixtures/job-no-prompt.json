@@ -6,7 +6,7 @@
     "run": null,
     "state": null,
     "desktop": "Every day 16:00 · No prompt, does not run",
-    "phone": "Every day at 16:00 · No prompt, does not run"
+    "phone": "Every day 16:00 · No prompt, does not run"
   },
   {
     "name": "no prompt with a next run that has passed is not queued",
@@ -15,7 +15,7 @@
     "run": null,
     "state": null,
     "desktop": "Every day 08:00 · No prompt, does not run",
-    "phone": "Every day at 08:00 · No prompt, does not run"
+    "phone": "Every day 08:00 · No prompt, does not run"
   },
   {
     "name": "a blank prompt is no prompt, also before the hub has planned a run",
@@ -24,7 +24,7 @@
     "run": null,
     "state": null,
     "desktop": "Weekdays 08:00 · No prompt, does not run",
-    "phone": "Weekdays at 08:00 · No prompt, does not run"
+    "phone": "Weekdays 08:00 · No prompt, does not run"
   },
   {
     "name": "no prompt and switched off",
@@ -33,7 +33,7 @@
     "run": null,
     "state": "Off",
     "desktop": "Every day 16:00",
-    "phone": "Every day at 16:00"
+    "phone": "Every day 16:00"
   },
   {
     "name": "a run that is going on shows first",
@@ -42,7 +42,7 @@
     "run": { "status": "running", "output": null },
     "state": "Running",
     "desktop": "Every day 16:00 · running now",
-    "phone": "Every day at 16:00"
+    "phone": "Every day 16:00"
   },
   {
     "name": "a failed run shows first, also when the next run has passed",
@@ -51,7 +51,7 @@
     "run": { "status": "error", "output": "The log could not be read" },
     "state": "Failed",
     "desktop": "The log could not be read",
-    "phone": "Every day at 08:00 · No prompt, does not run"
+    "phone": "Every day 08:00 · No prompt, does not run"
   },
   {
     "name": "with a prompt the next run shows",
@@ -60,7 +60,7 @@
     "run": null,
     "state": null,
     "desktop": "Every day 16:00 · next today",
-    "phone": "Every day at 16:00 · Next today 16:00"
+    "phone": "Every day 16:00 · Next today 16:00"
   },
   {
     "name": "with a prompt and a next run that has passed it is queued",
@@ -69,6 +69,6 @@
     "run": null,
     "state": "Queued",
     "desktop": "Every day 08:00 · queued",
-    "phone": "Every day at 08:00"
+    "phone": "Every day 08:00"
   }
 ]

@@ -1,41 +1,18 @@
 package no.pradhan.agentview.nativeapp.codex
 
-import no.pradhan.agentview.nativeapp.codex.meetings.meetingGroupTitle
-import no.pradhan.agentview.nativeapp.codex.tasks.Day
-import no.pradhan.agentview.nativeapp.codex.tasks.Split
 import no.pradhan.agentview.nativeapp.codex.tasks.Suggestion
 import no.pradhan.agentview.nativeapp.codex.tasks.WEEKDAYS
-import no.pradhan.agentview.nativeapp.codex.tasks.channelOf
-import no.pradhan.agentview.nativeapp.codex.tasks.linksIn
 import no.pradhan.agentview.nativeapp.codex.tasks.suggestionsOf
 import java.time.Instant
 
-// What the task editor sheet (EditorSheet in CodexSheets.kt) and the Tasks page (TasksPage in CodexPages.kt) work out
-// without drawing anything.
+// What a task's page (sheets/TaskPage.kt) and the Tasks page (tasks/TasksPage.kt) work out without drawing anything.
 
 internal fun dueLabel(at: Long?, now: Long): String {
-    if (at == null) return "No due"
+    if (at == null) return "Not set"
     val time = if (hourOf(at) != 0 || minuteOf(at) != 0) " ${clock(at)}" else ""
     return when (daysFrom(at, now)) { 0L -> "Today$time"
         1L -> "Tomorrow$time"
         else -> dayHeading(at, now) + time }
-}
-
-fun isLate(row: Row, now: Long) = (row.at ?: Long.MAX_VALUE) < now && row.status == "open"
-
-// The task sheet from top to bottom: what you act on first, Related last.
-enum class TaskPart { Text, Closed, Checklist, Reply, Due, Buttons, Snooze, Repeat, Subtask, Links, Related }
-
-fun taskParts(row: Row, text: String, readOnly: Boolean): List<TaskPart> = TaskPart.entries.filter {
-    when (it) {
-        TaskPart.Closed -> closedMeta(row) != null
-        TaskPart.Checklist -> checkItems(text).isNotEmpty()
-        TaskPart.Reply -> replyDrafts(row).isNotEmpty()
-        TaskPart.Repeat -> row.status == "open"
-        TaskPart.Subtask -> !readOnly && (row.status == "open" || row.status == "done")
-        TaskPart.Links -> linksIn(text).isNotEmpty()
-        else -> true
-    }
 }
 
 // The replies to pick from on a Slack ask that is still open.
@@ -78,12 +55,6 @@ fun chosenRows(
     picked: Set<String>?
 ): List<Row> = if (picked == null) emptyList() else pickable.filter { it.key in picked }
 
-fun tasksAllClear(
-    s: Split,
-    days: List<Day>,
-    review: List<Row>
-) = s.overdue.isEmpty() && days.all { it.rows.isEmpty() } && review.isEmpty()
-
 fun taskMeeting(
     r: Row,
     meetings: List<Row>,
@@ -91,10 +62,3 @@ fun taskMeeting(
 ): Row? = r.meetingId?.takeIf {
     it.isNotEmpty()
 }?.let { id -> meetings.firstOrNull { (withDeleted || !it.deleted) && it.profile == r.profile && it.id == id } }
-
-// Header over a review group: the meeting, "You said" for your own promise, otherwise the channel.
-fun reviewHeader(first: Row, meeting: Row?) = when {
-    !first.meetingId.isNullOrEmpty() -> "Is this yours? · ${meetingGroupTitle(meeting?.title, first.people)}"
-    isSaid(first) -> "You said · ${channelOf(first).label}"
-    else -> "Is this yours? · ${channelOf(first).label}"
-}

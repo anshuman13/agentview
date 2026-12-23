@@ -1,15 +1,14 @@
 package no.pradhan.agentview.nativeapp.app
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -29,28 +27,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -95,17 +88,18 @@ import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.BadgedIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ContentColor
+import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
+import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.LocalCodeColors
 import no.pradhan.agentview.nativeapp.ui.LocalNotice
+import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.NavRail
 import no.pradhan.agentview.nativeapp.ui.RailItem
 import no.pradhan.agentview.nativeapp.ui.SNACK_MS
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.ToastResult
@@ -121,23 +115,20 @@ import no.pradhan.agentview.nativeapp.workspace.SketchesScreen
 import no.pradhan.agentview.nativeapp.workspace.TerminalScreen
 
 private const val ORIGIN_ROUTE = "origin"
-private const val SPEC_ROUTE = "spec"
-private const val DESIGN_ROUTE = "design"
 
 internal fun icon(t: Tab): String = when (t) {
     Tab.Codex -> "sparkle"
-    Tab.Chat -> "comment"
     Tab.Sessions -> "comment-discussion"
 }
 
-private const val RAIL_MIN_DP = 600
+internal const val RAIL_MIN_DP = 600
 
 // Material window size class: two panes from 840dp.
 private const val EXPANDED_MIN_DP = 840
 
 fun isExpanded(widthDp: Int) = widthDp >= EXPANDED_MIN_DP
 
-private class Dest(
+internal class Dest(
     val label: String,
     val icon: String,
     val selected: Boolean,
@@ -151,13 +142,13 @@ private fun DestIcon(d: Dest) = BadgedIcon(
 ) { AvIcon(d.icon, null, Tokens.iconLg) }
 
 @Composable
-private fun DestLabel(d: Dest) = Text(d.label, style = Type.label, color = Color.Unspecified)
+private fun DestLabel(d: Dest) = Text(
+    d.label,
+    style = Type.label.copy(fontWeight = if (d.selected) FontWeight.Medium else FontWeight.Normal),
+    color = Color.Unspecified
+)
 
 private fun isMore(route: String?) = route != null && (route.startsWith("more/") || route == ORIGIN_ROUTE)
-
-private val AGENT_ROUTES = listOf("agent/", SPEC_ROUTE, DESIGN_ROUTE)
-
-private fun isAgent(route: String?) = route != null && AGENT_ROUTES.any { route.startsWith(it) }
 
 private fun NavHostController.popAgents() {
     while (isAgent(currentDestination?.route)) if (!popBackStack()) break
@@ -169,13 +160,42 @@ private fun NavHostController.openMore(route: String, keepAgents: Boolean = fals
     navigate(route) { launchSingleTop = true }
 }
 
-// Drops the agent pages and More pages on top first, so the tab shows its own screen and not the page saved with it.
+private fun isOverTab(route: String?) = route == CHAT_ROUTE || isAgent(route) || isMore(route)
+
+// Drops the chat, agent and More pages on top first, so the tab shows its own screen and not the page saved with it.
 private fun NavHostController.goTab(route: String) {
-    while (currentDestination?.route.let { isAgent(it) || isMore(it) }) if (!popBackStack()) break
+    while (isOverTab(currentDestination?.route)) if (!popBackStack()) break
     navigate(route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
+    }
+}
+
+// Shows the open chat over the page. A chat that is already there stays, with the one before it next on the way back.
+private fun NavHostController.showChat(shell: ShellState, id: String?, outside: Boolean, twoPane: Boolean) {
+    popAgents()
+    val there = showsChat(currentDestination?.route, twoPane) || popBackStack(CHAT_ROUTE, inclusive = false)
+    val way = when {
+        outside -> ChatWay.Outside
+        there -> ChatWay.Chat
+        else -> ChatWay.Page
+    }
+    shell.chatOpened(way, id)
+    if (!there) navigate(CHAT_ROUTE) { launchSingleTop = true }
+}
+
+// Back from a chat, with its button and the gesture: ChatBack.kt has the rule.
+private fun NavHostController.leaveChat(hub: Hub) {
+    val open = hub.store.state.value.live.map { it.id }.toSet()
+    when (val to = hub.shell.chatFrom.value.back(open)) {
+        is BackTo.Chat -> {
+            hub.shell.chatOpened(ChatWay.Step, to.id)
+            hub.places.back.value = to.id
+            hub.open(to.id)
+        }
+        BackTo.Page -> popBackStack()
+        BackTo.Sessions -> goTab(Tab.Sessions.route)
     }
 }
 
@@ -184,6 +204,7 @@ private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState) {
     val notice by hub.notice.collectAsStateWithLifecycle()
     val link by hub.link.collectAsStateWithLifecycle()
     val show = rememberShowSnack(snack)
+    val twoPane = isExpanded(LocalConfiguration.current.screenWidthDp)
     LaunchedEffect(notice) {
         notice?.let {
             show(it, null, SNACK_MS)
@@ -229,6 +250,11 @@ private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState) {
         when {
             route == null -> Unit
             route.startsWith("more/") -> nav.openMore(route, keepAgents = l.sketch != null)
+            route == CHAT_ROUTE -> {
+                // A new chat has no id yet; its own link follows.
+                val id = if (l.action == Shortcut.NEW_CHAT) null else hub.store.wanted
+                nav.showChat(hub.shell, id, l.outside, twoPane)
+            }
             else -> nav.goTab(route)
         }
         // Over its chat, so Back returns there.
@@ -260,16 +286,12 @@ private fun rememberDests(
     more: Boolean,
     onMore: (Boolean) -> Unit
 ): List<Dest> {
-    val shownPending by hub.store.state.select { s -> s.live.firstOrNull { it.id == s.shownId }?.pending ?: 0 }
     val counts by hub.counts.collectAsStateWithLifecycle()
-    val inAgent = isAgent(route)
+    // The rail of a wide window stays beside a chat, which belongs to Sessions.
+    val inChat = route == CHAT_ROUTE || isAgent(route)
     return Tab.entries.map { t ->
-        val badge = when (t) {
-            Tab.Chat -> shownPending
-            Tab.Sessions -> counts.chats
-            else -> 0
-        }
-        val selected = (route == t.route || (t == Tab.Chat && inAgent)) && !more
+        val badge = if (t == Tab.Sessions) counts.chats else 0
+        val selected = (route == t.route || (t == Tab.Sessions && inChat)) && !more
         Dest(t.label, icon(t), selected, badge) {
             onMore(false)
             hub.track("tab:${t.name.lowercase()}")
@@ -281,43 +303,27 @@ private fun rememberDests(
     }
 }
 
+// Flat on the page, with a hairline above. The selected tab has the text's own colour and a heavier label.
 @Composable
-private fun PillTabBar(dests: List<Dest>) {
-    val shape = RoundedCornerShape(Tokens.radiusPill)
-    Box(
-        Modifier.fillMaxWidth().windowInsetsPadding(
-            WindowInsets.navigationBars
-        ).padding(start = Tokens.sp4, end = Tokens.sp4, top = Tokens.sp2, bottom = Tokens.sp2)
-    ) {
-        Row(
-            Modifier.fillMaxWidth().shadow(
-                Tokens.elev2,
-                shape
-            ).clip(
-                shape
-            ).background(av.surface).border(BorderStroke(Tokens.hairline, av.border), shape).padding(Tokens.sp2),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            dests.forEach { d ->
-                val tint = if (d.selected) av.fg else av.fgMuted
-                Column(
-                    Modifier.weight(
-                        1f
-                    ).heightIn(
-                        min = Tokens.touch
-                    ).clip(shape).background(if (d.selected) av.selected else Color.Transparent)
-                        .semantics(mergeDescendants = true) {
-                            role = Role.Tab
-                            selected = d.selected
-                        }
-                        .clickable(onClick = d.onClick).padding(vertical = Tokens.sp2),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    ContentColor(tint) {
-                        DestIcon(d)
-                        DestLabel(d)
+internal fun TabBar(dests: List<Dest>) = Column(
+    Modifier.fillMaxWidth().background(av.bg).windowInsetsPadding(WindowInsets.navigationBars)
+) {
+    Divider()
+    Row(Modifier.fillMaxWidth()) {
+        dests.forEach { d ->
+            Column(
+                Modifier.weight(1f).heightIn(min = Tokens.tabbarH)
+                    .semantics(mergeDescendants = true) {
+                        role = Role.Tab
+                        selected = d.selected
                     }
+                    .clickable(onClick = d.onClick).padding(vertical = Tokens.sp4),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                ContentColor(if (d.selected) av.fg else av.fgMuted) {
+                    DestIcon(d)
+                    DestLabel(d)
                 }
             }
         }
@@ -332,24 +338,28 @@ private fun SideRail(dests: List<Dest>) {
 @Composable
 private fun AppNavHost(hub: Hub, nav: NavHostController, twoPane: Boolean, modifier: Modifier) {
     val openAgent = { id: String -> nav.navigate("agent/${Uri.encode(id)}") }
+    val openChat = {
+        hub.shell.chatOpened(ChatWay.Page, hub.store.wanted)
+        nav.navigate(CHAT_ROUTE) { launchSingleTop = true }
+    }
     NavHost(nav, startDestination = Tab.Codex.route, modifier = modifier) {
         composable(Tab.Codex.route) { CodexScreen(hub) }
-        composable(
-            Tab.Chat.route
-        ) {
+        composable(CHAT_ROUTE) {
             if (twoPane) {
-                TwoPane(hub, openAgent) { nav.openMore("usage") }
+                TwoPane(hub, openAgent) { nav.openMore("more/usage") }
             } else {
-                ChatScreen(hub, openAgent) { nav.goTab(Tab.Sessions.route) }
+                val back = { nav.leaveChat(hub) }
+                BackHandler(onBack = back)
+                ChatScreen(hub, openAgent, back)
             }
         }
         composable(
             Tab.Sessions.route
         ) {
             if (twoPane) {
-                TwoPane(hub, openAgent) { nav.openMore("usage") }
+                TwoPane(hub, openAgent) { nav.openMore("more/usage") }
             } else {
-                SessionsScreen(hub, onOpen = { nav.goTab(Tab.Chat.route) }, onUsage = { nav.openMore("usage") })
+                SessionsScreen(hub, onOpen = openChat, onUsage = { nav.openMore("more/usage") })
             }
         }
         composable("agent/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
@@ -378,7 +388,7 @@ private fun AppNavHost(hub: Hub, nav: NavHostController, twoPane: Boolean, modif
             "$DESIGN_ROUTE?chat={chat}",
             arguments = listOf(navArgument("chat") { type = NavType.StringType })
         ) { e -> DesignPage(hub, e.arguments?.getString("chat").orEmpty(), onBack = { nav.popBackStack() }) }
-        (MORE_MAIN + MORE_TOOLS + MORE_OTHER).forEach { m ->
+        MORE_PAGES.forEach { m ->
             composable("more/${m.route}") {
                 ReadingWidth(
                     m.route
@@ -407,13 +417,14 @@ private fun ReadingWidth(route: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun MoreSheet(deploy: Boolean, hidden: List<String>, onDismiss: () -> Unit, go: (MoreItem) -> Unit) {
-    Sheet(onDismiss = onDismiss, title = "More", padded = false) {
+internal fun MoreSheet(deploy: Boolean, hidden: List<String>, onDismiss: () -> Unit, go: (MoreItem) -> Unit) {
+    var all by rememberSaveable { mutableStateOf(false) }
+    val other = shownMore(MORE_OTHER, deploy, hidden)
+    val settings = @Composable { IconBtn(MORE_SETTINGS.icon, MORE_SETTINGS.label, { go(MORE_SETTINGS) }) }
+    Sheet(onDismiss = onDismiss, title = "More", padded = false, action = settings) {
         MoreGroup(shownMore(MORE_MAIN, deploy, hidden), go)
-        MoreGroup(shownMore(MORE_TOOLS, deploy, hidden), go)
-        val other = shownMore(MORE_OTHER, deploy, hidden)
-        if (other.isNotEmpty()) SectionHeader("Other")
-        MoreGroup(other, go)
+        MoreGroup(shownMore(MORE_TOOLS, deploy, hidden) + if (all) other else emptyList(), go)
+        if (!all && other.isNotEmpty()) MoreRow("Show more", { all = true }, start = Tokens.listPad)
     }
 }
 
@@ -449,14 +460,8 @@ fun App(hub: Hub) {
     val rail = width >= RAIL_MIN_DP
     LaunchedEffect(route, width) { hub.shell.chatShows.value = showsChat(route, isExpanded(width)) }
     val navHidden by hub.shell.navHidden.collectAsStateWithLifecycle()
-    val composing by hub.shell.composing.collectAsStateWithLifecycle()
-    val ime = WindowInsets.ime.getBottom(LocalDensity.current)
-    var barHeight by remember { mutableIntStateOf(0) }
-    var barUnderKeyboard by remember { mutableStateOf(false) }
-    val writing = composing && route == Tab.Chat.route
-    LaunchedEffect(writing, ime >= barHeight) { barUnderKeyboard = writing && (barUnderKeyboard || ime >= barHeight) }
     val shownId by hub.store.state.select { it.shownId }
-    LaunchedEffect(route, shownId) { hub.shell.navHidden.value = false }
+    LaunchedEffect(route, shownId) { hub.shell.reading.value = false }
     val dests = rememberDests(hub, nav, route, more) { more = it }
 
     Box(Modifier.fillMaxSize()) {
@@ -464,19 +469,14 @@ fun App(hub: Hub) {
             snack,
             hub.shell.snackFloor,
             bottomBar = {
-                // While writing in a chat the bar goes without animating once the keyboard covers it, and comes back
-                // the same way,
-                // so the chat's bottom edge follows the keyboard alone instead of the bar and the keyboard moving it in
-                // turn.
-                if (!rail && !barUnderKeyboard) {
+                if (!rail) {
                     AnimatedVisibility(
-                        visible = !navHidden && !isAgent(route),
-                        modifier = Modifier.onSizeChanged { barHeight = it.height },
+                        visible = barShown(route, navHidden),
                         enter = slideInVertically(tween(Tokens.dur * 2)) { it } +
                             expandVertically(tween(Tokens.dur * 2)),
                         exit = slideOutVertically(tween(Tokens.dur * 2)) { it } +
                             shrinkVertically(tween(Tokens.dur * 2)),
-                    ) { PillTabBar(dests) }
+                    ) { TabBar(dests) }
                 }
             },
         ) { pad ->
@@ -533,7 +533,7 @@ private fun OfflineBanner(onRetry: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text("Offline. Trying to reconnect…", color = av.onWarnContainer, style = Type.subheadline)
-        Button("Retry", onRetry, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+        Button("Retry", onRetry, size = ButtonSize.Sm)
     }
 }
 

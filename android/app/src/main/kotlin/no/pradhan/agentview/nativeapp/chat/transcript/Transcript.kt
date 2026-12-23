@@ -63,6 +63,7 @@ import no.pradhan.agentview.nativeapp.chat.build.ChangeReview
 import no.pradhan.agentview.nativeapp.chat.composer.BlockedAsk
 import no.pradhan.agentview.nativeapp.chat.foldRows
 import no.pradhan.agentview.nativeapp.chat.rememberSubChats
+import no.pradhan.agentview.nativeapp.chat.work.openSavedOver
 import no.pradhan.agentview.nativeapp.codex.memory.Learned
 import no.pradhan.agentview.nativeapp.codex.memory.LearnedLines
 import no.pradhan.agentview.nativeapp.codex.memory.rememberLearned
@@ -152,7 +153,7 @@ fun Transcript(
     val atBottom by remember {
         derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < TOP_SLACK_PX }
     }
-    HideNavOnScroll(hub, listState, atBottom)
+    ReadOnScroll(hub, listState, atBottom)
     val jump by hub.jumpTurn.collectAsStateWithLifecycle()
     DisposableEffect(atBottom, finding, jump) {
         hub.store.atLatest = atBottom && !finding && jump == null
@@ -259,7 +260,7 @@ fun Transcript(
                         Text(
                             if (loading) "Loading earlier…" else "Show earlier ($earlier hidden)",
                             style = if (loading) Type.footnote else Type.callout,
-                            color = if (loading) av.fgMuted else av.accentText
+                            color = av.fgMuted
                         )
                     }
                 }
@@ -284,7 +285,7 @@ fun Transcript(
             JumpButton(replies, Modifier.align(Alignment.BottomEnd).padding(end = Tokens.sp4, bottom = Tokens.sp4)) {
                 stick.value = true
                 pin.value = false
-                hub.shell.navHidden.value = false
+                hub.shell.reading.value = false
                 scope.launch { listState.animateScrollToItem(0) }
             }
         }
@@ -507,7 +508,7 @@ internal fun ItemRow(
                     Modifier
                 } else {
                     Modifier.clickable {
-                        scope.launch { hub.openSaved(from) }
+                        scope.launch { hub.openSavedOver(from) }
                     }
                 },
                 style = Type.footnote,

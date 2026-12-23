@@ -78,7 +78,7 @@ class SubChatsState(private val hub: Hub, private val scope: CoroutineScope) {
                 }
                 .onFailure { e ->
                     feeds[id]?.let { f ->
-                        feeds[id] = f.copy(loading = false, error = e.message ?: "Could not load the sub-chat")
+                        feeds[id] = f.copy(loading = false, error = "Could not load the sub-chat")
                     }
                 }
         }
@@ -204,6 +204,6 @@ private fun MoreLine(text: String, onClick: () -> Unit) {
         Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(text, style = Type.callout, color = av.accentText)
+        Text(text, style = Type.callout, color = av.fgMuted)
     }
 }

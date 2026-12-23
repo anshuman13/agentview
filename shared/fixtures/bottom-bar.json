@@ -1,5 +1,0 @@
-[
-  { "name": "focus then type", "events": ["focus", "textFilled"], "hidden": [true, true] },
-  { "name": "keyboard down while empty shows the bar", "events": ["focus", "keyboardDown"], "hidden": [true, false] },
-  { "name": "keyboard down with text stays hidden", "events": ["focus", "textFilled", "keyboardDown"], "hidden": [true, true, true] }
-]

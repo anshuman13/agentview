@@ -179,7 +179,7 @@ class SearchLogicTest {
         }
     }
 
-    @Test fun hitMetaShowsProfileOnlyUnderAll() {
+    @Test fun hitMetaNamesPersonalOnlyUnderAll() {
         val row =
             Row(
                 "items",
@@ -189,8 +189,10 @@ class SearchLogicTest {
                 f = mapOf("status" to kotlinx.serialization.json.JsonPrimitive("done"))
             )
         val h = Hit(row, "t", "snip", state = "Done 1 Dec", done = true)
-        assertEquals(listOf("Work", "Done 1 Dec", "snip"), hitParts(h, true))
-        assertEquals(listOf("Done 1 Dec", "snip"), hitParts(h, false))
+        assertEquals(listOf("Done 1 Dec", "snip"), hitParts(h, true))
+        val own = Hit(row.copy(profile = "personal"), "t", "snip", state = "Done 1 Dec", done = true)
+        assertEquals(listOf("Personal", "Done 1 Dec", "snip"), hitParts(own, true))
+        assertEquals(listOf("Done 1 Dec", "snip"), hitParts(own, false))
     }
 
     private fun group(key: String, n: Int) = ScopeGroup(

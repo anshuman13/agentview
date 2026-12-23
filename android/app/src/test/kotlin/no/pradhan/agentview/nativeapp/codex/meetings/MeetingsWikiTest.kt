@@ -12,7 +12,6 @@ import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.item
 import no.pradhan.agentview.nativeapp.codex.jobs.canRunNow
-import no.pradhan.agentview.nativeapp.codex.jobs.describeSchedule
 import no.pradhan.agentview.nativeapp.codex.jobs.of
 import no.pradhan.agentview.nativeapp.codex.toJson
 import no.pradhan.agentview.nativeapp.codex.wiki.archivedPages
@@ -144,27 +143,6 @@ class MeetingsWikiTest {
         assertEquals(listOf("Sara" to listOf("contract")), g.map { it.name to it.rows.map { r -> r.title } })
     }
 
-    private fun mail(n: Int) = List(n) { Unanswered("t$it", "u$it", "Ada", "m$it") }
-    private fun inbox(
-        dm: Row? = null,
-        asks: List<Row> = emptyList(),
-        promises: List<Row> = emptyList(),
-        mail: List<Unanswered> = emptyList()
-    ) = PersonInbox(dm, asks, promises, mail)
-
-    @Test fun betweenOrdersPromisesAsksAndMailCappedAtFive() {
-        val rows = betweenRows(
-            inbox(
-                promises = listOf(item("said:1", extra = arrayOf("title" to "p"))),
-                asks = listOf(item("a", extra = arrayOf("title" to "a"))),
-                mail = mail(5)
-            ),
-            "Ada"
-        )
-        assertEquals(listOf("p", "a", "m0", "m1", "m2"), rows.map { it.title })
-        assertEquals(listOf("You told Ada", "Ada asked you", "Waiting on Ada"), rows.take(3).map { it.meta })
-    }
-
     @Test fun peopleNamesMatchByEmailOrName() {
         assertEquals("Anna Berg", displayName("anna.berg@example.com"))
         assertTrue(sameName("Anna Berg", "anna.berg@example.com"))
@@ -219,15 +197,6 @@ class MeetingsWikiTest {
         assertEquals(listOf("f1"), searchWiki(emptyList(), listOf(f), "team").claims.map { it.id })
         assertTrue(pageNeedsReview(row("pages", "p1", WORK, "state" to "proposed"), emptyList()))
         assertFalse(pageNeedsReview(row("pages", "p1"), emptyList()))
-    }
-
-    @Test fun schedulesReadAsText() {
-        assertEquals("Weekdays at 08:00", describeSchedule("weekdays 08:00"))
-        assertEquals("Every hour", describeSchedule("hourly"))
-        assertEquals("Mondays at 09:30", describeSchedule("weekly mon 9:30"))
-        assertEquals("Every day at 07:00", describeSchedule("daily 07:00"))
-        assertEquals("Once, Sun, 1 Nov at 20:38", describeSchedule("once 2026-11-01 20:38"))
-        assertEquals("Cron */15 0-8 * * 1-5", describeSchedule("*/15 0-8 * * 1-5"))
     }
 
     @Test fun runNowIsOffWhileRunningQueuedOrBlank() {

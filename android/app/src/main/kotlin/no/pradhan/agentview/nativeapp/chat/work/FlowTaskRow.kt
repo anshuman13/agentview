@@ -163,7 +163,6 @@ private fun Blocked(hub: Hub, facts: BuildFacts) {
         Button(
             "Open spec",
             { hub.openSpec(facts.run, facts.live.id) },
-            variant = ButtonVariant.Gray,
             size = ButtonSize.Sm
         )
     }

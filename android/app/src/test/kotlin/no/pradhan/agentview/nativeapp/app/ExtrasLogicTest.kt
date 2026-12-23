@@ -66,7 +66,7 @@ class ExtrasLogicTest {
     @Test fun aDesignLinkOpensOverItsChat() {
         val link = parseDeepLink(designLink("a b/1"))
         assertEquals(DESIGN_VIEW to "a b/1", link?.view to link?.chat)
-        assertEquals(Tab.Chat.route, link?.let(::routeFor))
+        assertEquals(CHAT_ROUTE, link?.let(::routeFor))
     }
 
     @Test fun sketchesLinkCarriesTheSlugAndBuildsPageIsIgnored() {
@@ -78,7 +78,7 @@ class ExtrasLogicTest {
         assertEquals(Shortcut.NEW_CHAT, parseDeepLink("agentview://open?action=new-chat")?.action)
         assertEquals(Shortcut.ADD_TASK, parseDeepLink("agentview://open?action=add-task")?.action)
         assertNull(parseDeepLink("agentview://open?action=other"))
-        assertEquals(Tab.Chat.route, routeFor(DeepLink(action = Shortcut.NEW_CHAT)))
+        assertEquals(CHAT_ROUTE, routeFor(DeepLink(action = Shortcut.NEW_CHAT)))
         assertEquals(Tab.Codex.route, routeFor(DeepLink(action = Shortcut.ADD_TASK)))
     }
 

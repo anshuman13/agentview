@@ -20,14 +20,6 @@ private const val QTY_SCALE_D = 10_000.0
 
 // shared/finance/finance.ts: the Interactive Brokers portfolio the mini keeps in ~/.agentview/finance. Parsing runs on
 // the server, so only the view logic is mirrored here.
-// Finance views in control order; the first is the default (web FINANCE_VIEWS).
-val FINANCE_VIEWS = listOf("markets", "portfolio", "watchlist", "personal")
-val FINANCE_VIEW_LABEL = mapOf(
-    "markets" to "Markets",
-    "portfolio" to "Portfolio",
-    "watchlist" to "Watchlist",
-    "personal" to "My finances"
-)
 val TXN_TYPES = listOf("buy", "sell", "dividend", "fee", "interest", "deposit", "withdrawal", "tax", "other")
 
 @Serializable
