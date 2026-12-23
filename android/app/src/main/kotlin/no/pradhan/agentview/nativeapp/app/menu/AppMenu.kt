@@ -12,7 +12,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
@@ -60,8 +64,14 @@ fun AppMenu(hub: Hub, go: (String) -> Unit, content: @Composable () -> Unit) {
             go(it)
         }
     }, content = content)
-    // Added when the menu opens, so it comes before the handlers of the page under it.
-    if (drawer.isOpen) BackHandler { close() }
+    // Added a frame after the menu shows, so it comes before the handlers of the page under it, also when Android
+    // rebuilds both at once, as on a theme change.
+    var backCloses by remember { mutableStateOf(false) }
+    LaunchedEffect(drawer.isOpen) {
+        withFrameNanos { }
+        backCloses = drawer.isOpen
+    }
+    if (backCloses) BackHandler { close() }
 }
 
 @Composable
