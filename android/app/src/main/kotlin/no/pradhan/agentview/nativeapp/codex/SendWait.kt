@@ -1,0 +1,107 @@
+package no.pradhan.agentview.nativeapp.codex
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
+import no.pradhan.agentview.nativeapp.codex.thread.DraftChange
+import no.pradhan.agentview.nativeapp.ui.plural
+
+const val UNDO_SECONDS = 5
+private const val SECOND_MS = 1_000L
+
+// Android can stop an app in the background for hours; a wait that ends this much too late sends nothing.
+private const val LATE_MS = 5_000L
+
+// Where a reply is after a tap on Send.
+sealed interface Sending {
+    // left is in seconds; Undo still stops it.
+    data class Waits(val left: Int) : Sending
+
+    data object Posts : Sending
+
+    data class Sent(val row: Row, val at: Long, val url: String?) : Sending
+
+    data class Failed(val why: String) : Sending
+}
+
+// The seconds between a tap on Send and the reply going out. It lives as long as the app does and no longer, so a reply
+// whose wait was cut off is never sent, and every page that shows the reply shows the same wait.
+class SendWait(private val scope: CoroutineScope, private val now: () -> Long = System::currentTimeMillis) {
+    private val steps = mutableStateMapOf<String, Sending>()
+    private val waits = HashMap<String, Job>()
+
+    // The last reply that went out, for its card in the thread.
+    var sent by mutableStateOf<Sending.Sent?>(null)
+        private set
+
+    // The replies on their way out.
+    val held get() = steps.filterValues { it is Sending.Waits || it == Sending.Posts }.keys
+
+    fun of(key: String): Sending? = steps[key]
+
+    fun start(row: Row, post: (done: (SentReply?, String?) -> Unit) -> Unit) {
+        val key = row.key
+        if (steps[key] != null && steps[key] !is Sending.Failed) return
+        steps[key] = Sending.Waits(UNDO_SECONDS)
+        waits[key] = scope.launch {
+            val from = now()
+            for (left in UNDO_SECONDS downTo 1) {
+                steps[key] = Sending.Waits(left)
+                delay(SECOND_MS)
+            }
+            if (now() - from > UNDO_SECONDS * SECOND_MS + LATE_MS) {
+                steps[key] = Sending.Failed("Not sent, the app was in the background")
+            } else {
+                steps[key] = Sending.Posts
+                post { reply, why -> settle(row, reply, why) }
+            }
+        }
+    }
+
+    fun undo(key: String) {
+        if (steps[key] !is Sending.Waits) return
+        waits.remove(key)?.cancel()
+        steps.remove(key)
+    }
+
+    fun forget(key: String) {
+        if (steps[key] is Sending.Failed) steps.remove(key)
+    }
+
+    private fun settle(row: Row, reply: SentReply?, why: String?) {
+        when (reply?.status) {
+            null -> steps[row.key] = Sending.Failed(why ?: NOT_SENT)
+            "changed" -> steps[row.key] = Sending.Failed(sentMessage(reply.status))
+            "answered" -> steps.remove(row.key)
+            else -> {
+                val done = Sending.Sent(row, reply.at ?: now(), reply.url ?: row.sourceUrl)
+                sent = done
+                steps[row.key] = done
+                // By then the hub has closed the task; a new question in the same thread opens it again.
+                scope.launch {
+                    delay(MINUTE_MS)
+                    if (steps[row.key] === done) steps.remove(row.key)
+                }
+            }
+        }
+    }
+}
+
+// What happens to drafted replies, shared by every page that shows one.
+internal class ReplyDesk(val wait: SendWait, val change: DraftChange)
+
+fun sendingTitle(step: Sending, row: Row) =
+    if (step is Sending.Sent) "Sent to ${shortPerson(row)}" else "Sending to ${shortPerson(row)}"
+
+fun sendingLine(step: Sending) = when (step) {
+    is Sending.Waits -> "Goes out in ${plural(step.left, "second")}"
+    Sending.Posts -> "Sending…"
+    is Sending.Sent -> clock(step.at)
+    is Sending.Failed -> step.why
+}

@@ -187,3 +187,15 @@ fun stripWhen(text: String, w: When?): String {
         .replace(Regex("[\\s,]*(?:and )?(?:set|add) a reminder\\s*$", RegexOption.IGNORE_CASE), "")
         .replace(Regex("\\s{2,}"), " ").trim()
 }
+
+// A line on what failed, with when the usage limit ends while it lasts.
+fun untilLine(why: String, until: Long?, now: Long): String {
+    if (until == null || until <= now) return why
+    val at = whenText(until, now, withTime = true, clockOnly = true)
+    val on = when (daysFrom(until, now)) {
+        0L -> "at "
+        in 2 until DAYS_PER_WEEK -> "on "
+        else -> ""
+    }
+    return "$why It ends $on$at."
+}

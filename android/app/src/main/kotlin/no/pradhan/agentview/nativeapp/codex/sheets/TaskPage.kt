@@ -440,7 +440,8 @@ private fun ownerEntries(c: TaskCtx, m: TaskMoves): List<MenuEntry> {
 
 private fun draftEntries(c: TaskCtx, onCopy: (String) -> Unit): List<MenuEntry> {
     val draft = c.row.draft?.takeIf { it.isNotBlank() } ?: return emptyList()
-    val skips = replyDrafts(c.row).isNotEmpty() && !c.readOnly
+    // Skipping tells the Slack scan why; a mail has no such record.
+    val skips = c.row.source == "slack" && replyDrafts(c.row).isNotEmpty() && !c.readOnly
     return listOfNotNull(
         MenuEntry("Copy draft", "copy") { onCopy(draft) },
         if (skips) MenuEntry("Skip reply", "circle-slash") { c.replies.skip(c.row) } else null

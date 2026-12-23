@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -550,6 +551,8 @@ private fun MordinPage(
     actions: TaskActions,
     replies: ReplyOps
 ) {
+    // Text in the box changes a draft only while the thread is open.
+    DisposableEffect(hub) { onDispose { hub.replies.change.open = null } }
     val opens = opensOf(hub, nav, openLink())
     // The day of the brief that is open; it is open again after Back from a meeting it led to.
     var brief by rememberSaveable { mutableStateOf<Long?>(null) }

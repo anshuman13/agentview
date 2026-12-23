@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.codex.thread
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.ReplyPlace
 import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.Sending
 import no.pradhan.agentview.nativeapp.codex.decides
 import no.pradhan.agentview.nativeapp.codex.meetings.joinLink
 import no.pradhan.agentview.nativeapp.codex.overview.Need
@@ -47,7 +48,7 @@ private fun cardsOf(rows: CardRows, profile: String?, now: Long, soon: Row?): Li
     listOfNotNull(soon?.let(Card::Meeting)) + homeNeeds(rows.chats, rows.items, profile, now).map(Card::Waits)
 
 // joined: the meetings whose Join was tapped, so the next card took their place. writing: the card whose reply is being
-// written, which stays until it is sent.
+// written, changed or sent, which stays until it went out.
 fun frontOf(
     rows: CardRows,
     profile: String?,
@@ -71,6 +72,7 @@ enum class Press(val label: String) {
     Edit("Edit"),
     Cancel("Cancel"),
     Send("Send"),
+    Undo("Undo"),
     SendNote("Send note"),
     Write("Write a reply"),
     OpenTask("Open task"),
@@ -80,6 +82,9 @@ enum class Press(val label: String) {
     NotMine("Not mine"),
     Add("Add")
 }
+
+// After a tap on Send there is only Undo, until the reply goes out.
+fun sendingButtons(sending: Sending) = if (sending is Sending.Waits) listOf(Press.Undo) else emptyList()
 
 // From left to right; the last one is filled, so that is what you most likely want.
 fun buttonsOf(card: Card, readOnly: Boolean, editing: Boolean = false): List<Press> = when (card) {

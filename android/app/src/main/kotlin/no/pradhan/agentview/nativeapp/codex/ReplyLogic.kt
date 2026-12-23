@@ -3,10 +3,14 @@ package no.pradhan.agentview.nativeapp.codex
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.tasks.tagList
+import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.Writes
 import no.pradhan.agentview.nativeapp.net.protocolJson
+import no.pradhan.agentview.nativeapp.ui.loadErrorText
 import java.time.Instant
 import java.time.format.DateTimeFormatter
+
+internal const val NOT_SENT = "Reply not sent"
 
 fun isSaid(r: Row) = r.id.startsWith("said:")
 
@@ -51,10 +55,14 @@ fun replyPlace(r: Row) = when {
 // Only you can decide, so the hub drafted a holding note instead of an answer.
 fun decides(r: Row) = "needs-you" in tagList(r.tags)
 
-@Serializable class SentReply(val status: String = "", val url: String? = null)
+@Serializable class SentReply(val status: String = "", val url: String? = null, val at: Long? = null)
+
+// Why a call failed, and when a usage limit ends.
+fun errorLine(e: Throwable, fallback: String, now: Long) =
+    untilLine(e.message?.ifEmpty { null }?.let(::loadErrorText) ?: fallback, (e as? ApiError)?.until, now)
 
 fun sentMessage(status: String) = when (status) {
-    "answered" -> "Not sent: someone already answered in the thread"
+    "answered" -> "Not sent: the thread already has an answer"
     "changed" -> "Not sent: the thread changed since the draft"
     else -> "Reply sent"
 }
@@ -64,6 +72,7 @@ interface AssistantRemote {
     suspend fun autopilot(patch: String?): String
     suspend fun replyHistory(who: String): String
     suspend fun sendReply(id: String, edited: Boolean, text: String?): String
+    suspend fun sendMail(profile: String, id: String, text: String): String
     suspend fun skipAsk(id: String)
 }
 
@@ -74,22 +83,32 @@ class ReplyOps(
     private val store: CodexStore,
     private val snack: (String, (() -> Unit)?) -> Unit,
 ) {
+    fun allowed() = writes.allowed()
+
+    // Posts at once, so only ReplyEdit.send calls it, after a tap on Send and the wait for Undo. A mail is answered
+    // from the account of its profile. done gets the hub's answer, or why it failed, before the sync closes the task.
     // The text goes with the request, so an edit made a moment ago is what gets posted before it has synced.
-    fun send(row: Row, text: String, edited: Boolean, done: (Boolean, String?) -> Unit = { _, _ -> }) {
+    fun send(row: Row, text: String, edited: Boolean, done: (SentReply?, String?) -> Unit = { _, _ -> }) {
+        var answer: SentReply? = null
         var failure: String? = null
-        writes.run("Reply not sent", {
+        writes.run(NOT_SENT, {
             try {
-                val r = protocolJson.decodeFromString(
-                    SentReply.serializer(),
+                check(canReply(store.current(row))) { "Not sent, this was closed meanwhile" }
+                val body = if (row.source == GMAIL) {
+                    remote.sendMail(row.profile, row.id, text.trim())
+                } else {
                     remote.sendReply(row.id, edited, text.trim())
-                )
+                }
+                val r = protocolJson.decodeFromString(SentReply.serializer(), body)
+                answer = r
+                done(r, null)
                 store.sync()
                 snack(sentMessage(r.status), null)
             } catch (e: Exception) {
-                failure = e.message ?: "Reply not sent"
+                failure = errorLine(e, NOT_SENT, System.currentTimeMillis())
                 throw e
             }
-        }) { ok -> done(ok, failure) }
+        }) { if (answer == null) done(null, failure) }
     }
 
     fun skip(row: Row, done: (Boolean) -> Unit = {}) {

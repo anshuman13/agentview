@@ -76,6 +76,7 @@ class CardDoes(
     private fun onAsk(press: Press, card: Card, row: Row, reply: ReplyEdit?) {
         when (press) {
             Press.Send, Press.SendNote -> reply?.send(replies, row)
+            Press.Undo -> reply?.undo()
             Press.Edit -> reply?.edit(reply.text(row))
             Press.Cancel -> reply?.cancel(row.draft)
             Press.Write -> write(row, reply)

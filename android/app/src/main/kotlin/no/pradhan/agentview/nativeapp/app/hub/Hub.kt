@@ -52,10 +52,13 @@ import no.pradhan.agentview.nativeapp.chat.modelsKey
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatPlaces
 import no.pradhan.agentview.nativeapp.chat.transcript.TranscriptFeed
 import no.pradhan.agentview.nativeapp.codex.CodexStore
+import no.pradhan.agentview.nativeapp.codex.ReplyDesk
+import no.pradhan.agentview.nativeapp.codex.SendWait
 import no.pradhan.agentview.nativeapp.codex.Unsaved
 import no.pradhan.agentview.nativeapp.codex.meetings.parseResolved
 import no.pradhan.agentview.nativeapp.codex.setup.SetupApi
 import no.pradhan.agentview.nativeapp.codex.setup.SetupState
+import no.pradhan.agentview.nativeapp.codex.thread.DraftChange
 import no.pradhan.agentview.nativeapp.net.Api
 import no.pradhan.agentview.nativeapp.net.BinnedSession
 import no.pradhan.agentview.nativeapp.net.ChatTitles
@@ -299,6 +302,13 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val codexFilter = MutableStateFlow(prefs.getString("codexFilter", null) ?: "all")
 
     val writes = Writes(viewModelScope, { readOnly }, { notify(it) })
+
+    internal val replies = ReplyDesk(
+        SendWait(viewModelScope),
+        DraftChange(viewModelScope, codex, writes::allowed, { r, draft, text ->
+            api.changeDraft(r.profile, r.id, draft, text)
+        })
+    )
 
     val theme = MutableStateFlow(prefs.getString("theme", null) ?: "")
     val transcriptView = MutableStateFlow(prefs.getString("transcriptView", null) ?: "normal")

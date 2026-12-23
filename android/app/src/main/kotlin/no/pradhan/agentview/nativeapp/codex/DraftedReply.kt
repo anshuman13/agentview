@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.codex
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,7 +23,8 @@ import no.pradhan.agentview.nativeapp.ui.av
 
 // The reply to an ask: the drafted text on a card with Edit and Send, or Write a reply when there is no draft. Only a
 // tap on Send posts it, and the hub still refuses when the thread changed since the draft. A closed task keeps its
-// card, with enabled off. It insets itself, except in a padded sheet.
+// card, with enabled off. After the tap it says when the reply goes out, with Undo. It insets itself, except in a
+// padded sheet.
 @Composable
 fun DraftedReply(
     hub: Hub,
@@ -36,15 +38,29 @@ fun DraftedReply(
         WriteReply(row, enabled, { s.edit("") }, modifier)
         return
     }
+    val sending = s.sending
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
         Box(Modifier.padding(horizontal = if (LocalSheetPadded.current) 0.dp else Tokens.listPad)) {
-            Panel {
-                Text(if (decides(row)) "Holding note" else "Your reply", style = Type.meta, color = av.fgMuted)
-                ReplyWords(s, row)
-            }
+            Panel { if (sending == null) DraftText(s, row) else SendingText(sending, row) }
         }
-        ReplyButtons(s, row, enabled && !s.busy) { s.send(replies, row) }
+        when (sending) {
+            null -> ReplyButtons(s, row, enabled && !s.busy) { s.send(replies, row) }
+            is Sending.Waits -> ButtonRow { Button("Undo", s::undo, Modifier.weight(1f)) }
+            else -> Unit
+        }
     }
+}
+
+@Composable
+private fun ColumnScope.DraftText(s: ReplyEdit, row: Row) {
+    Text(if (decides(row)) "Holding note" else "Your reply", style = Type.meta, color = av.fgMuted)
+    ReplyWords(s, row)
+}
+
+@Composable
+private fun SendingText(sending: Sending, row: Row) = Column {
+    Text(sendingTitle(sending, row), style = Type.headline, color = av.fg)
+    Text(sendingLine(sending), style = Type.meta, color = av.fgMuted)
 }
 
 @Composable

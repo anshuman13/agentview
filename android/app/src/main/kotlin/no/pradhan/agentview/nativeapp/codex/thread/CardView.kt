@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -31,13 +32,18 @@ import no.pradhan.agentview.nativeapp.codex.LocalMeetingTitles
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.ReplyEdit
 import no.pradhan.agentview.nativeapp.codex.ReplyWords
+import no.pradhan.agentview.nativeapp.codex.Sending
 import no.pradhan.agentview.nativeapp.codex.overview.Need
 import no.pradhan.agentview.nativeapp.codex.overview.faultLine
+import no.pradhan.agentview.nativeapp.codex.overview.taskKey
 import no.pradhan.agentview.nativeapp.codex.rememberReply
+import no.pradhan.agentview.nativeapp.codex.sendingLine
+import no.pradhan.agentview.nativeapp.codex.sendingTitle
 import no.pradhan.agentview.nativeapp.net.asked
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
+import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.LocalSheetPadded
 import no.pradhan.agentview.nativeapp.ui.Panel
 import no.pradhan.agentview.nativeapp.ui.Text
@@ -61,17 +67,23 @@ internal fun MordinSays(hub: Hub, st: CodexState, profile: String?, now: Long, l
     WhileStarted(connected) { if (connected) hub.setup.look() }
     var writing by rememberSaveable { mutableStateOf<String?>(null) }
     val joined = does.log.joined
-    val front = remember(live, st.items, st.meetings, profile, now / MINUTE_MS, joined, writing) {
-        frontOf(CardRows(live, st.items, st.meetings), profile, now, joined, writing)
+    val desk = hub.replies
+    val kept = writing ?: (desk.wait.held + desk.change.held).firstOrNull()?.let(::taskKey)
+    // A reply that went out is done before the sync says so.
+    val items = st.items.filterNot { desk.wait.of(it.key) is Sending.Sent }
+    val front = remember(live, items, st.meetings, profile, now / MINUTE_MS, joined, kept) {
+        frontOf(CardRows(live, items, st.meetings), profile, now, joined, kept)
     }
+    val card = front.card.takeIf { last == null || isSettled(last.row) }
+    if (askOf(card) == null) SideEffect { desk.change.open = null }
     if (last != null && !isSettled(last.row)) return
-    val card = front.card
     val key = card?.key ?: QUIET
     val since = remember(key) { does.log.firstSeen(key, now) }
     Column(
         Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp6)
     ) {
+        sentShown(desk.wait.sent, last, profile)?.let { SentView(it, does.opens::open) }
         WhenLine(cardWhen(since, last?.at, now))
         SayText(if (card == null) quietLine(front.next, now) else sentenceOf(card, now, LocalMeetingTitles.current))
         if (card != null) {
@@ -111,30 +123,44 @@ private fun GoLine(text: String, onClick: () -> Unit) = Row(
 // A tap on the card opens what it is about.
 @Composable
 private fun CardView(hub: Hub, card: Card, now: Long, does: CardDoes, onWriting: (Boolean) -> Unit) {
-    val reply = askOf(card)?.let { rememberReply(hub, it.row) }
+    val ask = askOf(card)
+    val reply = ask?.let { rememberReply(hub, it.row) }
     val editing = reply?.editing == true
+    if (ask != null && reply != null) {
+        val open = OpenDraft(ask.row, reply).takeIf { ask.drafted && reply.text(ask.row).isNotBlank() }
+        SideEffect { hub.replies.change.open = open.takeIf { reply.sending != Sending.Posts } }
+    }
     val changed by rememberUpdatedState(onWriting)
     LaunchedEffect(editing) { changed(editing) }
     val tap = if (editing) Modifier else Modifier.clickable { does.openCard(card) }
     Panel(Modifier.clip(RoundedCornerShape(Tokens.radiusLg)).then(tap)) {
-        CardBody(card, now, hub.readOnly, reply)
-        val buttons = buttonsOf(card, hub.readOnly, editing)
+        val sending = reply?.sending
+        if (ask != null && sending != null) {
+            CardHead(sendingTitle(sending, ask.row), sendingLine(sending))
+        } else {
+            CardBody(card, now, hub.readOnly, reply, ask?.let { hub.replies.change.line(it.row) })
+        }
+        val buttons = sending?.let(::sendingButtons) ?: buttonsOf(card, hub.readOnly, editing)
         // Another ask of the same chat comes up in the same place.
         if (buttons.isNotEmpty()) key(askId(card)) { CardButtons(buttons, reply) { does.press(it, card, reply) } }
     }
 }
 
-private fun askOf(card: Card) = (card as? Card.Waits)?.need as? Need.Ask
+private fun askOf(card: Card?) = (card as? Card.Waits)?.need as? Need.Ask
 
 private fun askId(card: Card) = ((card as? Card.Waits)?.need as? Need.Chat)?.chat?.asked?.id
 
 @Composable
-private fun ColumnScope.CardBody(card: Card, now: Long, readOnly: Boolean, reply: ReplyEdit?) {
+private fun CardHead(title: String, line: String) = Column {
+    Text(title, style = Type.headline, color = av.fg)
+    if (line.isNotEmpty()) Text(line, style = Type.meta, color = av.fgMuted)
+}
+
+// change is what became of the draft after a line in the box, in place of where it is from.
+@Composable
+private fun ColumnScope.CardBody(card: Card, now: Long, readOnly: Boolean, reply: ReplyEdit?, change: String?) {
     val words = cardWords(card, now, readOnly, LocalMeetingTitles.current)
-    Column {
-        Text(words.title, style = Type.headline, color = av.fg)
-        if (words.line.isNotEmpty()) Text(words.line, style = Type.meta, color = av.fgMuted)
-    }
+    CardHead(words.title, change ?: words.line)
     if (words.text != null) Text(words.text, style = Type.body, color = av.fg)
     val ask = askOf(card) ?: return
     if (reply != null && (ask.drafted || reply.editing)) ReplyWords(reply, ask.row)
@@ -151,8 +177,8 @@ private fun CardButtons(buttons: List<Press>, reply: ReplyEdit?, onPress: (Press
                     p.label,
                     { onPress(p) },
                     Modifier.weight(if (p.label.length > SHORT_LABEL) LONG_WEIGHT else 1f),
-                    variant = variantOf(i, buttons.size),
-                    enabled = reply == null || (!reply.busy && !(sends && reply.blank))
+                    variant = if (p == Press.Undo) ButtonVariant.Outlined else variantOf(i, buttons.size),
+                    enabled = p == Press.Undo || reply == null || (!reply.busy && !(sends && reply.blank))
                 )
             }
         }

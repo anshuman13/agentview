@@ -92,9 +92,9 @@ its newer value for a field that was not typed in, and shows the line under a fi
   or ask with an `assignee` is on Tasks under Waiting on others
 - **Go through** (phone, `codex/overview/GoThrough.kt`) shows what needs you one at a time over the whole screen, in the
   thread's order as it was when it opened. An ask has its message, the drafted reply with Edit and Send, or Write a reply (in the
-  app for Slack, in the thread for mail), and Done, Later and Not mine; a chat has its own answers and Open chat; a task to
+  app for Slack, in Gmail for mail), and Done, Later and Not mine; a chat has its own answers and Open chat; a task to
   confirm Add and Not mine. After an action the next slides in, and Undo slides back. A swipe goes on without deciding.
-  Only a tap on Send posts a reply; text typed and not sent is kept as the draft. From Tasks it goes through
+  Only a tap on Send posts a reply, 5 seconds later so that Undo can stop it; text typed and not sent is kept as the draft. From Tasks it goes through
   every row of From people, also one that was put off before it was confirmed. The Memory page opens it with only the
   memories that wait for approval; the thread does not count those
 
@@ -112,6 +112,13 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
   - A meeting has Join, after which the next card comes. A drafted reply has Later, Edit and Send, and a holding note Later, Send
     note and Edit. An ask without a draft has Write a reply, a chat Deny and Allow for a plain permission, else Open chat, and
     a task to confirm Not mine, Later and Add. A tap on the card opens what it is about
+  - While a drafted reply is the card, text in the box changes it ("make it the 18th", `DraftChange.kt`): the same card shows the
+    new draft and what changed, and the draft is saved on the task. The chip says Change draft, and a tap on it picks Task or
+    Ask instead. A text that is a question or a task goes its usual way. A failure is a line on the card, and the text stays
+    in the box
+  - After a tap on Send the card says "Goes out in 5 seconds" with Undo (`codex/SendWait.kt`), then "Sent to Ada" with the time and a
+    link, over the next card until something newer is said. The phone does the waiting: if the app closes during it, nothing is
+    sent and the draft stays
   - Later moves an ask to the next morning, and hides a task to confirm until then. A reply you are writing keeps its card in place
   - "3 more need you" under the card opens Go through. What is broken is one line, "Work calendar is not syncing", that opens
     Status; a part that was never set up is only in Status
@@ -265,7 +272,9 @@ Rules Mordin and server keep:
 - Goal rows and the tasks' `goal` links stay in the database but show nowhere
 
 **Approvals** on the phone: a drafted reply shows the exact text that goes out with Edit and one button that sends it, the
-same in Go through and on the task's page (`codex/DraftedReply.kt`). A Slack ask can have up to 3 suggestions
+same in the thread, in Go through and on the task's page (`codex/DraftedReply.kt`). All send through `ReplyEdit.send`, which waits
+5 seconds for Undo. A mail is answered in its own thread, from the account it came to
+([assistant.md](../assistant.md#changing-a-draft-and-sending-a-mail-reply)). An ask can have up to 3 suggestions
 (`suggestions.json`); Send posts the text as shown. A task or a meeting action to confirm is a row with the ring in the
 colour of what needs you: a tap on the ring or a swipe right adds it, a swipe left is Not mine.
 

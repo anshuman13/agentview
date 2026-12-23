@@ -13,6 +13,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.ui.TabItem
 import no.pradhan.agentview.nativeapp.ui.Tabs
@@ -23,14 +25,20 @@ import no.pradhan.agentview.nativeapp.ui.av
 
 // The reply to an ask while it is read, edited and sent. field holds the text while it is edited; leaving without
 // sending keeps it as the draft.
-internal class ReplyEdit(val field: HeldField, editing: MutableState<Boolean>) {
+internal class ReplyEdit(
+    val field: HeldField,
+    editing: MutableState<Boolean>,
+    private val desk: ReplyDesk,
+    private val key: String
+) {
     var editing by editing
         private set
     var pick by mutableIntStateOf(0)
-    var busy by mutableStateOf(false)
-        private set
-    var error by mutableStateOf("")
-        private set
+
+    // Null while it is only a draft, or could not be sent.
+    val sending get() = desk.wait.of(key).takeUnless { it is Sending.Failed }
+    val busy get() = sending != null || desk.change.works(key)
+    val error get() = (desk.wait.of(key) as? Sending.Failed)?.why ?: desk.change.failure(key).orEmpty()
     val blank get() = editing && field.typed.isBlank()
 
     // The text as it is shown and sent.
@@ -46,26 +54,44 @@ internal class ReplyEdit(val field: HeldField, editing: MutableState<Boolean>) {
     fun cancel(draft: String?) {
         field.type(draft.orEmpty())
         editing = false
-        error = ""
+        clearError()
     }
 
+    // Ends the editing and keeps the text as the draft.
+    fun rest() {
+        if (editing) {
+            field.save()
+            pick = 0
+        }
+        editing = false
+        desk.wait.forget(key)
+    }
+
+    private fun clearError() {
+        desk.wait.forget(key)
+        desk.change.forget(key)
+    }
+
+    // The only way a reply goes out: it waits for Undo first, and nothing is sent when the app closes meanwhile.
     fun send(replies: ReplyOps, row: Row) {
         val text = text(row)
-        if (busy || text.isBlank()) return
-        busy = true
-        error = ""
-        replies.send(row, text, text.trim() != row.draft.orEmpty().trim()) { ok, failure ->
-            busy = false
-            error = if (ok) "" else failure ?: "Reply not sent"
-        }
+        if (busy || text.isBlank() || !replies.allowed()) return
+        val edited = desk.change.wasChanged(key) || text.trim() != row.draft.orEmpty().trim()
+        clearError()
+        desk.wait.start(row) { done -> replies.send(row, text, edited, done) }
     }
+
+    fun undo() = desk.wait.undo(key)
 }
 
 @Composable
 internal fun rememberReply(hub: Hub, row: Row): ReplyEdit {
     val field = rememberHeld(hub, row, "draft")
     val editing = rememberSaveable(row.key) { mutableStateOf(false) }
-    return remember(field, editing) { ReplyEdit(field, editing) }
+    val reply = remember(field, editing) { ReplyEdit(field, editing, hub.replies, row.key) }
+    // Android may end the app once it is in the background.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (reply.editing) field.save() }
+    return reply
 }
 
 // The text that goes out, or the field to change it in, and why it was not sent.

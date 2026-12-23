@@ -15,13 +15,15 @@ internal fun dueLabel(at: Long?, now: Long): String {
         else -> dayHeading(at, now) + time }
 }
 
-// The replies to pick from on a Slack ask that is still open.
+internal const val GMAIL = "gmail"
+
+// An open Slack ask, or a mail that can be answered in its own thread.
+fun canReply(row: Row) = (row.status == "open" || row.status == "suggested") &&
+    (row.source == "slack" || (row.source == GMAIL && row.id.startsWith("$GMAIL:")))
+
+// The replies to pick from on an ask that can be answered here.
 fun replyDrafts(row: Row): List<Suggestion> =
-    if (row.source == "slack" && (row.status == "open" || row.status == "suggested")) {
-        suggestionsOf(row.draft, row.str("solutions"))
-    } else {
-        emptyList()
-    }
+    if (canReply(row)) suggestionsOf(row.draft, row.str("solutions")) else emptyList()
 
 fun repeatChoices(at: Long?): List<Pair<String, String>> {
     val z = at?.let { Instant.ofEpochMilli(it).atZone(codexZone) }

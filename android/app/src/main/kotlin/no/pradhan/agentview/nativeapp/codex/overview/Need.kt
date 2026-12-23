@@ -37,6 +37,8 @@ sealed interface Need {
     }
 }
 
-private fun taskKey(r: Row) = "task:${r.key}"
+private fun taskKey(r: Row) = taskKey(r.key)
+
+fun taskKey(row: String) = "task:$row"
 
 fun needOf(r: Row): Need.Home = if (isAsk(r)) Need.Ask(r) else Need.Confirm(r)

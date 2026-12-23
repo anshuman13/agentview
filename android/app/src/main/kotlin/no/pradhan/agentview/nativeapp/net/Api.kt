@@ -14,6 +14,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.app.NoticeRemote
 import no.pradhan.agentview.nativeapp.chat.ROW_WINDOW
@@ -24,7 +25,8 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URLEncoder
 
-class ApiError(message: String, val code: Int = 0) : Exception(message)
+// until is when the usage limit that caused it ends.
+class ApiError(message: String, val code: Int = 0, val until: Long? = null) : Exception(message)
 
 suspend fun <T> attempt(block: suspend () -> T): Result<T> =
     runCatching { block() }.onFailure { if (it is CancellationException) throw it }
@@ -53,12 +55,10 @@ class Api(
         client.newCall(req.build()).execute().use { r ->
             val body = r.body.bytes()
             if (!r.isSuccessful) {
-                val msg = runCatching {
-                    protocolJson.parseToJsonElement(
-                        body.decodeToString()
-                    ).jsonObject["error"]?.jsonPrimitive?.contentOrNull
-                }.getOrNull()
-                throw ApiError(msg ?: "Server said ${r.code}", r.code)
+                val said = runCatching { protocolJson.parseToJsonElement(body.decodeToString()).jsonObject }.getOrNull()
+                val msg = (said?.get("error") as? JsonPrimitive)?.contentOrNull
+                val until = (said?.get("until") as? JsonPrimitive)?.longOrNull
+                throw ApiError(msg ?: "Server said ${r.code}", r.code, until)
             }
             body
         }
@@ -199,6 +199,25 @@ class Api(
             url("/api/assistant/slack/reply?id=${enc(id)}" + if (edited) "&edited=1" else "").post(body),
             slow
         ).decodeToString()
+    }
+
+    override suspend fun sendMail(profile: String, id: String, text: String): String {
+        val body = buildJsonObject {
+            put("profile", profile)
+            put("id", id)
+            put("text", text)
+        }
+        return call(url("/api/assistant/gmail/reply").post(body.toString().toRequestBody(json)), long).decodeToString()
+    }
+
+    suspend fun changeDraft(profile: String, id: String, draft: String, text: String): String {
+        val body = buildJsonObject {
+            put("profile", profile)
+            put("id", id)
+            put("draft", draft)
+            put("text", text)
+        }
+        return call(url("/api/assistant/draft/change").post(body.toString().toRequestBody(json)), slow).decodeToString()
     }
 
     override suspend fun skipAsk(id: String) {

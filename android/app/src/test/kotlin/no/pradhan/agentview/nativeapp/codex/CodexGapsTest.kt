@@ -90,6 +90,7 @@ internal class FakeRemote : AssistantRemote {
     val calls = mutableListOf<String>()
     var reply = """{"status":"sent","url":null}"""
     var fail: String? = null
+    var code = 0
     override suspend fun autopilot(patch: String?): String = "{}"
     override suspend fun replyHistory(who: String): String {
         calls.add(
@@ -102,6 +103,11 @@ internal class FakeRemote : AssistantRemote {
             "send:$id:$edited:$text"
         )
         fail?.let { throw ApiError(it) }
+        return reply
+    }
+    override suspend fun sendMail(profile: String, id: String, text: String): String {
+        calls.add("mail:$profile:$id:$text")
+        fail?.let { throw ApiError(it, code) }
         return reply
     }
     override suspend fun skipAsk(id: String) { calls.add("skip:$id") }

@@ -13,9 +13,11 @@ import no.pradhan.agentview.nativeapp.codex.HOUR_MS
 import no.pradhan.agentview.nativeapp.codex.HeldField
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
+import no.pradhan.agentview.nativeapp.codex.ReplyDesk
 import no.pradhan.agentview.nativeapp.codex.ReplyEdit
 import no.pradhan.agentview.nativeapp.codex.ReplyOps
 import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.SendWait
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.Unsaved
 import no.pradhan.agentview.nativeapp.codex.WORK
@@ -220,7 +222,10 @@ class CardTest {
             { now }
         )
 
-        fun reply(r: Row) = ReplyEdit(HeldField(store, Unsaved(FakeKv()), r, "draft"), mutableStateOf(false))
+        private val waits = ReplyDesk(SendWait(scope), DraftChange(scope, store, { true }, { _, _, _ -> "{}" }))
+
+        fun reply(r: Row) =
+            ReplyEdit(HeldField(store, Unsaved(FakeKv()), r, "draft"), mutableStateOf(false), waits, r.key)
         fun row(r: Row) = store.state.value.items.single { it.id == r.id }
     }
 
