@@ -23,9 +23,9 @@ const WORDS = 'The session now lasts one day, and the four login tests pass. I l
 const STOP_MS = 300;
 // The steps before a plan only read.
 const READS = 2;
-const SHORT_PLAN = `Set \`ttl\` in \`src/login.ts\` to one day.
-Add a test for a session that has run out.
-Run the login tests.`;
+const SHORT_PLAN = `1. Set \`ttl\` in \`src/login.ts\` to one day.
+2. Add a test for a session that has run out.
+3. Run the login tests.`;
 const PLAN = `# Keep people signed in for a day
 
 A session ends at once today, because \`ttl\` is 0. This plan gives it one day, renews it while it is used, and signs out
@@ -86,7 +86,7 @@ A "Remember me" box and a list of open sessions. Both can come later without ano
 // The plan after Keep planning, with what was asked for at its top.
 const changed = (plan: string, note: string) =>
   plan === SHORT_PLAN
-    ? `${plan}\nChanged: ${note}`
+    ? `${plan}\n\nChanged: ${note}`
     : PLAN.replace('\n\n', () => `, second version\n\n**Changed:** ${note}\n\n`).replace(
         '5. Clear old sessions once a day',
         '5. Clear old sessions once an hour\n6. Say in the release notes that everybody signs in again',
