@@ -20,6 +20,7 @@ import { calendarRoutes } from './routes/calendar.js';
 import { transcriptRoutes } from './routes/transcripts.js';
 import { wikiRoutes } from './routes/wiki.js';
 import { taskRoutes } from './routes/tasks.js';
+import { replyRoutes } from './routes/replies.js';
 import { scanRoutes } from './routes/scan.js';
 import { backupRoutes } from './routes/backups.js';
 
@@ -29,6 +30,7 @@ const routes: Routes = {
   ...transcriptRoutes,
   ...wikiRoutes,
   ...taskRoutes,
+  ...replyRoutes(),
   ...scanRoutes(),
   ...backupRoutes,
 };

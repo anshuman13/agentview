@@ -115,7 +115,8 @@ thread where someone else already answered after the ask (the scan flags it, and
 backs out if an answer came since, or if the asker withdrew or changed the ask: then the held draft stays with the note "thread changed since draft"), a reply to a bot, a second reply in the same thread (the replies row keeps a thread key; a follow-up in an answered
 thread is skipped and pushed to me instead), a
 reply to a message older than when the mode turned on, mail (Gmail keeps its own vacation responder; Mordin only
-drafts).
+drafts, and a mail reply goes out only through `POST /gmail/reply` when I tap Send, see
+[assistant.md](assistant.md#changing-a-draft-and-sending-a-mail-reply)).
 
 A post that fails is retried on the next away scans, three tries in all, then pushed to me once (`tries` on the
 replies row). Every sent reply starts with a short marker: "(auto-reply from <owner>'s assistant)" in away mode, the owner being the `owner` setting, nothing in

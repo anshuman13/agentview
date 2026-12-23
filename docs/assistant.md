@@ -125,6 +125,24 @@ row then changes its `kind`. An app that does not know the new kind skips the ro
   when it found something on, a `NOTHING NEW` run makes no row and only clears a failure. A run that starts a coding session shows
   only when it failed. Try again writes `asked`, which makes the routine due now.
 
+### Changing a draft and sending a mail reply
+
+Both routes take a JSON body with the `profile` and the `id` of the ask in `items`, and answer an error as `{error, until}`
+with a line the phone can show. `until` is when the usage limit ends, else null.
+
+- `POST /draft/change` with `draft` (as it reads on the phone) and `text` ("make it the 18th") answers
+  `{kind: "changed", draft, note}`, or `{kind: "question"}` or `{kind: "task"}` when the text is not about the draft. It works on
+  open Slack and Gmail asks and saves nothing: the phone writes the new draft to the task. It runs like an answer, for 1
+  minute at most, with only `search`, `list` and `read` and no connector (`thread/changeDraft.ts`).
+- `POST /gmail/reply` with `text` is the tap on Send for a drafted mail reply (`calendar/mailReply.ts`). A Haiku run on the
+  account of the profile reads the mail's thread and answers in it with the Gmail connector's `reply` tool, to the sender
+  only. Code checks that call: it goes out at most once, with the exact text and a message id read in that thread. The
+  answer is `{status, url, at}`: `sent` closes the ask, `answered` closes it because I had already replied, `changed` leaves it open.
+- The same text for the same mail is sent once; a second call gets the first answer. The state is in meta
+  `mailreply:<profile>:<id>`, written before the mail goes out. After a run that was cut off, the next call looks for the text in
+  the thread before it sends.
+- A connector that may not send gives 403 and "The work Gmail connection may not send mail, so nothing was sent."
+
 ## Slack and Gmail scans
 
 On weekdays from 07 to 19 Mordin reads the work account with Haiku and read-only connector tools. Slack is read
@@ -145,7 +163,7 @@ had no success for 45 minutes of work hours, Mordin sends one push with the last
 The same scan call writes a reply draft for each new ask, in my voice, 2 to 4 sentences in the language of the ask,
 kept in the item's `draft` column. For it the model reads the ask's thread and calls a local `ask_context` tool, which
 returns up to 3 current wiki claims, ranked by relevance, and 3 meeting decisions of the last 30 days that share at least two key words
-with the ask. Nothing is sent: the ask row has Copy draft next to the source link. My own promises get no draft.
+with the ask. The scan sends nothing: the ask row has Copy draft next to the source link. My own promises get no draft.
 
 Both scans also pick up my own promises ("I'll send it tomorrow") from what I wrote, as tasks (open from Slack, suggested from Gmail) labelled
 "You said" with the link and a due date when I named one. The Slack scan skips messages that only report something
