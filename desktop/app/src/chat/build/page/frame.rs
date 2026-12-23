@@ -274,7 +274,11 @@ impl BuildPage {
             ),
             BuildState::Done | BuildState::Stopped => {
                 let base = rules::base(view)?;
-                let review = kit::primary("build-page-review", "Review changes", "source-control", c)
+                // Beside Chat the whole label would cut the state under the title.
+                let narrow = rules::talk_width(f32::from(self.room)).is_none();
+                let label = if narrow { "Review" } else { "Review changes" };
+                let review = kit::primary("build-page-review", label, "source-control", c)
+                    .tip("Review changes")
                     .debug_selector(|| "build-page-review".into())
                     .on_click(cx.listener(move |p, _, _, cx| {
                         let base = base.clone();
