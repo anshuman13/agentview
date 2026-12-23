@@ -264,12 +264,6 @@ impl Transcript {
         self.asks.cards().collect()
     }
 
-    // The card of an open request, by the request's id.
-    fn card_of(&self, id: &str, cx: &App) -> Option<Entity<AskCard>> {
-        let pending = &self.store.read(cx).chats.pending;
-        self.asks.of(pending.iter().find(|p| p.id() == id)?, cx)
-    }
-
     fn leave_out_helpers(&self, cx: &mut Context<Self>) {
         let ids = self.build.read(cx).helper_ids(cx);
         self.running.view.update(cx, |r, cx| r.leave_out(ids, cx));

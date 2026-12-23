@@ -2,8 +2,6 @@
 // plan and the build and sends what you do. frame.rs draws the frame and its header, pictures.rs reads the pictures,
 // and each body has its own file: plan.rs, part.rs, running.rs, task.rs, history.rs, question.rs, result.rs, switch.rs.
 // What a body keeps for itself, such as a field or a fold, is the `State` in its file.
-// The bodies do not use all of it yet: this goes once they are drawn.
-#![allow(dead_code)]
 mod frame;
 mod history;
 mod part;
@@ -23,7 +21,6 @@ use gpui_kit::*;
 use serde_json::{Value, json};
 
 use crate::chat::Transcript;
-use crate::chat::composer::ask::AskCard;
 use crate::chat::running::rules::time;
 use crate::net::{Api, NetResult};
 use crate::protocol::{
@@ -142,7 +139,7 @@ struct Reads {
 
 pub struct BuildPage {
     store: Entity<Store>,
-    // It holds the cards of the open questions.
+    // It holds the cards of the open questions, which the frame draws where the conversation is covered.
     host: WeakEntity<Transcript>,
     // The width the chat has for the page and the conversation.
     pub room: Pixels,
@@ -787,12 +784,6 @@ impl BuildPage {
             });
         })
         .detach();
-    }
-
-    // The card of what an agent asks, by its id in the chat's open requests. The conversation draws it too, so draw it
-    // only where that is covered.
-    pub(super) fn ask_card(&self, id: &str, cx: &App) -> Option<Entity<AskCard>> {
-        self.host.upgrade()?.read(cx).card_of(id, cx)
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

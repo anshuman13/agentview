@@ -3,7 +3,8 @@
 //   bun scripts/shots.ts --all
 // A screen is a page (home, usage, chat, ...; a wrong one lists them) or a chat's id. The steps run on every screen once it
 // is open, in the words of scripts/desktop.ts: --steps 'click "Next"; hover Close; keys cmd+k'. `stub <path> <body>`
-// posts to the stub first, such as 'stub /stub/build working'. --before puts the old version beside the new one; that
+// posts to the stub first, such as 'stub /stub/build working'. Steps of one screen stand after its name and a colon:
+// 'b2: click "Error messages"'. --before puts the old version beside the new one; that
 // version needs these bridge words too. A commit is built once and kept in ~/Library/Caches/agentview-shots.
 // --large fills the hub and tool pages with a year of use. --no-build takes the release build as it is.
 // Prints the sheet, the single pictures and how long it took, and stops what it started.
@@ -41,10 +42,12 @@ if (!screens.length) {
   );
   process.exit(2);
 }
-const steps = flags.steps
-  .split(';')
-  .map((s) => s.trim())
-  .filter(Boolean);
+const stepsOf = (text: string) =>
+  text
+    .split(';')
+    .map((s) => s.trim())
+    .filter(Boolean);
+const steps = stepsOf(flags.steps);
 
 async function run(cmd: string[], opts: { cwd?: string; env?: Record<string, string> } = {}): Promise<string> {
   const p = Bun.spawn(cmd, { cwd: opts.cwd ?? repo, env: { ...process.env, ...opts.env }, stderr: 'pipe' });
@@ -117,16 +120,20 @@ async function settle(copy: Copy, what: string): Promise<void> {
 
 async function take(copy: Copy, out: string): Promise<Picture[]> {
   const made: Picture[] = [];
-  for (const screen of screens) {
-    await call(copy.bridge, 'open', screen);
-    await settle(copy, screen);
-    for (const s of steps) {
+  for (const [i, screen] of screens.entries()) {
+    const [, name = screen, own = ''] = screen.match(/^([^:]+):(.*)$/s) ?? [];
+    // An earlier screen may have made it narrow.
+    if (screens.some((s) => s.includes(':'))) await call(copy.bridge, 'window', `size ${flags.size.replace('x', ' ')}`);
+    await call(copy.bridge, 'open', name);
+    await settle(copy, name);
+    for (const s of [...steps, ...stepsOf(own)]) {
       await step(copy, s);
       await settle(copy, `${screen}, ${s}`);
     }
     for (const theme of THEMES) {
       const label = [screen, theme, copy.name].filter(Boolean).join(', ');
-      const file = path.join(out, `${label.replaceAll(', ', '-').replaceAll(/[^\w.-]/g, '_')}.png`);
+      const title = own ? [`${i + 1}-${name}`, theme, copy.name].filter(Boolean).join(', ') : label;
+      const file = path.join(out, `${title.replaceAll(', ', '-').replaceAll(/[^\w.-]/g, '_')}.png`);
       await call(copy.bridge, 'theme', theme);
       await settle(copy, label);
       await call(copy.bridge, 'shot', file);

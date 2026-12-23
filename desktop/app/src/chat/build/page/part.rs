@@ -129,7 +129,7 @@ impl BuildPage {
         let open = view.is_none() && !plan.started;
         let screens = looks
             .iter()
-            .map(|look| self.look(look, part, looks.len() > 1, room, fits, c, cx));
+            .map(|look| self.screen(look, part, looks.len() > 1, room, fits, c, cx));
         let screens = (!looks.is_empty()).then(|| {
             div()
                 .flex()
@@ -310,7 +310,7 @@ impl BuildPage {
 
     // named: the part has more screens. fits: the pictures can also stand beside the tasks.
     #[allow(clippy::too_many_arguments)]
-    fn look(
+    fn screen(
         &self,
         look: &Look<'_>,
         part: &PlanPart,
