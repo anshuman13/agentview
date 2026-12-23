@@ -29,6 +29,7 @@ you can start work at your desk and answer the agent from anywhere. A hub beside
 
 ### Builds
 - **From request to commits.** `/build` writes a spec, waits for your yes, then does the tasks one by one.
+- **Design first.** A build with new screens can draw them, take your notes on them, and compare the result with what you approved.
 - **Helpers side by side.** Independent tasks run in their own worktrees, and each agent reads only its part of the spec.
 - **Made for the night.** A build retries after a lost connection, can be paused at once, and ends with a check, a review and a recap.
 
