@@ -1,7 +1,8 @@
-// A build in its chat: the spec's tasks as a list beside the transcript, a task's helper at work in the same panel, and
+// A build of the old loop in its chat (page/ is one on the engine): the spec's tasks as a list beside the transcript, a task's helper at work in the same panel, and
 // one line above the box. It reads the flow again only when the run, its agents or its open questions change.
 mod helpers;
 mod line;
+mod page;
 mod panel;
 mod rules;
 mod task;
@@ -20,6 +21,7 @@ use crate::store::{Changed, Chats, Store};
 use crate::time::now_ms;
 use helpers::Ask;
 pub use line::BuildLine;
+pub use page::{BuildPage, Layout};
 use rules::{Act, Work};
 pub use rules::{PANEL_W, Room, Stand, fit, names_task, plain_name};
 
@@ -193,7 +195,7 @@ impl Build {
         if !chats.settled {
             return;
         }
-        let run = chats.build(&chats.session.id).cloned();
+        let run = chats.build(&chats.session.id).filter(|r| !r.engine).cloned();
         let key = run.as_ref().map(|r| Key::of(r, chats));
         if run != self.run {
             self.run = run;

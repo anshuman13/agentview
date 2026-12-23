@@ -29,7 +29,7 @@ use gpui_kit::component::message_scroller::{MessageScroller, MessageScrollerStat
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use build::{BuildLine, Room};
+use build::{BuildLine, BuildPage, Layout, Room};
 use composer::ask::{AskCard, Asks};
 use find::Find;
 use fitted::Fitted;
@@ -50,7 +50,7 @@ use crate::protocol::{ClientMessage, PendingRequest};
 use crate::shell::frames;
 use crate::shell::wake::{self, Ticking};
 use crate::store::{Changed, Chats, Drafts, Store};
-use crate::theme::{Theme, kit, tokens};
+use crate::theme::{Colors, Theme, kit, tokens};
 
 // Longest tool input or result text an open tool row shows.
 const DETAIL_MAX: usize = 4000;
@@ -65,6 +65,8 @@ pub struct Transcript {
     working: Entity<Working>,
     build: Entity<Build>,
     build_line: Fitted<BuildLine>,
+    // Its build on the engine, or a plan: a page that has the chat beside it.
+    page: Entity<BuildPage>,
     // The design of its build, beside the chat, and the card of each version under the row it came after.
     pub design: Entity<DesignStep>,
     cards: HashMap<String, Vec<Card>>,
@@ -117,6 +119,8 @@ impl Transcript {
         let composer = cx.new(|cx| Composer::new(store.clone(), drafts, design.clone(), window, cx));
         let host = cx.weak_entity();
         let build = cx.new(|cx| Build::new(store.clone(), host, cx));
+        let host = cx.weak_entity();
+        let page = cx.new(|cx| BuildPage::new(store.clone(), host, window, cx));
         let build_line = cx.new(|cx| BuildLine::new(build.clone(), design.clone(), cx));
         let setup = cx.new(|cx| Setup::new(store.read(cx).api(), window, cx));
         let running = cx.new(|cx| Running::new(store.clone(), cx));
@@ -142,6 +146,7 @@ impl Transcript {
                 t.place_cards(cx);
                 cx.notify();
             }),
+            cx.observe(&page, |_, _, cx| cx.notify()),
             cx.subscribe(&build, |t, _, _: &build::Read, cx| t.leave_out_helpers(cx)),
             cx.observe(&build_line, |_, _, cx| cx.notify()),
             cx.observe(&running, |_, _, cx| cx.notify()),
@@ -166,6 +171,7 @@ impl Transcript {
             working: cx.new(|cx| Working::new(store.clone(), cx)),
             build,
             build_line: Fitted::new(build_line, cx),
+            page,
             design,
             cards: HashMap::new(),
             designs: false,
@@ -244,9 +250,24 @@ impl Transcript {
         self.build.read(cx).bridge_state(cx)
     }
 
+    // The chat has a plan or a build on the engine, and shows its page.
+    pub fn has_page(&self, cx: &App) -> bool {
+        self.page.read(cx).shows()
+    }
+
+    pub fn page_state(&self, cx: &App) -> serde_json::Value {
+        self.page.read(cx).bridge_state(cx)
+    }
+
     // The cards of the open questions.
     fn cards(&self) -> Vec<Entity<AskCard>> {
         self.asks.cards().collect()
+    }
+
+    // The card of an open request, by the request's id.
+    fn card_of(&self, id: &str, cx: &App) -> Option<Entity<AskCard>> {
+        let pending = &self.store.read(cx).chats.pending;
+        self.asks.of(pending.iter().find(|p| p.id() == id)?, cx)
     }
 
     fn leave_out_helpers(&self, cx: &mut Context<Self>) {
@@ -293,8 +314,9 @@ impl Transcript {
         }
     }
 
-    // Brings the chat back when its build's list or design has its place.
+    // Brings the chat back when its build's page, list or design has its place.
     pub fn uncover(&self, cx: &mut Context<Self>) {
+        self.page.update(cx, |p, cx| p.uncover(cx));
         self.design.update(cx, |d, cx| {
             if d.instead && d.on_show() {
                 d.open(false, cx);
@@ -515,6 +537,20 @@ impl Transcript {
         }
     }
 
+    // Over the conversation in a narrow window, which has the page of the build in its place otherwise.
+    fn back_to_page(&self, c: &Colors, cx: &Context<Self>) -> Div {
+        let back = kit::action("chat-to-build", "Back to the build", "arrow-left", c)
+            .debug_selector(|| "chat-to-build".into())
+            .on_click(cx.listener(|t, _, _, cx| t.page.update(cx, |p, cx| p.leave_talk(cx))));
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .h(px(44.))
+            .px(tokens::SPACE_8)
+            .child(back)
+    }
+
     fn send(&self, msg: ClientMessage, cx: &mut Context<Self>) {
         self.store.update(cx, |s, cx| s.send(msg, cx));
     }
@@ -621,15 +657,38 @@ impl Render for Transcript {
         if went || choice.is_some() {
             cx.defer_in(window, move |t, window, cx| t.hand_keys(went, choice, window, cx));
         }
-        let designs = self.design.read(cx).on_show();
-        let chat_w = chat_width(f32::from(self.room));
+        let room = self.room;
+        let paged = self.has_page(cx).then(|| {
+            self.page.update(cx, |p, _| p.room = room);
+            self.page.read(cx).layout()
+        });
+        // Drawn again only when it changes itself.
+        let page = |w: DefiniteLength| {
+            self.page
+                .clone()
+                .cached(StyleRefinement::default().w(w).h_full().flex_none())
+        };
+        if paged == Some(Layout::Alone) {
+            return div().flex().size_full().child(page(relative(1.)));
+        }
+        // The page's own room follows from the conversation's.
+        let talk = match paged {
+            Some(Layout::Beside(w)) => Some(px(w)),
+            _ => None,
+        };
+        let page = talk.map(|w| page((self.room - w).into()));
+        let room = talk.unwrap_or(self.room);
+        // The page has what the design and the list of an older build showed.
+        let paged = paged.is_some();
+        let designs = !paged && self.design.read(cx).on_show();
+        let chat_w = chat_width(f32::from(room));
         self.design.update(cx, |d, _| d.instead = designs && chat_w.is_none());
         if designs && chat_w.is_none() {
             return div().flex().size_full().child(self.design.clone());
         }
         let area = chat_w.filter(|_| designs);
-        let total = area.map_or(self.room, px);
-        let open = self.build.read(cx).is_open();
+        let total = area.map_or(room, px);
+        let open = !paged && self.build.read(cx).is_open();
         let fit = build::fit(open, f32::from(total));
         self.build.update(cx, |b, _| b.instead = fit == Room::Instead);
         // Drawn again only when it changes itself.
@@ -644,7 +703,7 @@ impl Render for Transcript {
         let beside = (fit == Room::Beside).then(|| list(px(build::PANEL_W).into()));
         let room = total - beside.as_ref().map_or(px(0.), |_| px(build::PANEL_W));
         self.wide = room.min(tokens::CHAT_W);
-        let line = self.build_line.view.read(cx).shows();
+        let line = !paged && self.build_line.view.read(cx).shows();
         let line = line.then(|| self.build_line.element(self.wide));
         let asks = self
             .asks
@@ -729,7 +788,13 @@ impl Render for Transcript {
         let chat = if empty {
             chat.justify_center().child(foot)
         } else {
-            chat.child(head::header(&self.store, &self.saved, &c, cx))
+            let head = match paged {
+                // The page's header stands beside it.
+                true if page.is_some() => None,
+                true => Some(self.back_to_page(&c, cx).into_any_element()),
+                false => Some(head::header(&self.store, &self.saved, &c, cx)),
+            };
+            chat.children(head)
                 .children(self.find_bar(&c, cx))
                 .child(self.line_keys(cx))
                 .child(
@@ -749,10 +814,23 @@ impl Render for Transcript {
             None => chat,
         };
         let design = area.map(|_| div().flex_1().min_w_0().h_full().child(self.design.clone()));
+        // Beside the page of a build the chat stands at the right.
+        let chat = match talk {
+            Some(w) => div()
+                .flex()
+                .flex_none()
+                .w(w)
+                .h_full()
+                .border_l_1()
+                .border_color(c.border)
+                .child(chat),
+            None => chat,
+        };
         div()
             .flex()
             .size_full()
             .bg(c.surf_bg)
+            .children(page)
             .child(chat)
             .children(design)
             .children(beside)

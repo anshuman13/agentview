@@ -1,0 +1,838 @@
+// The page of a build on the engine, from its plan to its result, with the conversation beside it. This file reads the
+// plan and the build and sends what you do. frame.rs draws the frame and its header, pictures.rs reads the pictures,
+// and each body has its own file: plan.rs, part.rs, running.rs, task.rs, history.rs, question.rs, result.rs, switch.rs.
+// What a body keeps for itself, such as a field or a fold, is the `State` in its file.
+// The bodies do not use all of it yet: this goes once they are drawn.
+#![allow(dead_code)]
+mod frame;
+mod history;
+mod part;
+mod pictures;
+mod plan;
+mod question;
+mod result;
+mod rules;
+mod running;
+mod switch;
+mod task;
+
+use std::collections::HashMap;
+use std::time::Duration;
+
+use gpui_kit::*;
+use serde_json::{Value, json};
+
+use crate::chat::Transcript;
+use crate::chat::composer::ask::AskCard;
+use crate::chat::running::rules::time;
+use crate::net::{Api, NetResult};
+use crate::protocol::{
+    BuildAct, BuildDecision, BuildPlan, BuildRun, BuildTask, BuildTranscript, BuildTry, BuildView, ChatEvent, PlanAct,
+    PlanPart,
+};
+use crate::shell::wake::{self, Every, Scope, Ticking};
+use crate::sidebar::Page;
+use crate::store::{Changed, Chats, Store, merge_tail};
+use crate::time::now_ms;
+use pictures::Pictures;
+pub use rules::Layout;
+use rules::{Entry, Pick};
+
+// How often what the agents do is read while they work, and how much of it.
+const POLL: Duration = Duration::from_secs(8);
+const DOING: usize = 20;
+const LOG_PAGE: usize = 100;
+
+// What the plan and the build are read from: they are read again when it changes.
+#[derive(Debug, Clone, Default, PartialEq)]
+struct Key {
+    chat: String,
+    // The plan written last in the chat, and when.
+    plan: Option<(String, f64)>,
+    // The builds on the engine, the newest last.
+    runs: Vec<RunKey>,
+    pending: usize,
+    // A build of the old loop goes on, which has its own view.
+    old: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+struct RunKey {
+    id: String,
+    state: String,
+    why: String,
+    progress: Option<String>,
+    spec_at: Option<f64>,
+    pausing: bool,
+}
+
+impl Key {
+    fn of(chats: &Chats) -> Self {
+        let chat = &chats.session.id;
+        let plan = chats.session.rest.get("plan").and_then(|p| {
+            let slug = p.get("slug")?.as_str()?.to_owned();
+            Some((slug, p.get("at").and_then(Value::as_f64).unwrap_or_default()))
+        });
+        let runs = chats.builds.iter().filter(|r| r.engine && r.chat_id == *chat);
+        Self {
+            chat: chat.clone(),
+            plan,
+            runs: runs.map(RunKey::of).collect(),
+            pending: chats.pending.len(),
+            old: chats.build(chat).is_some_and(|r| !r.engine && r.ended_at.is_none()),
+        }
+    }
+
+    fn ids(&self) -> Vec<&str> {
+        self.runs.iter().map(|r| r.id.as_str()).collect()
+    }
+}
+
+impl RunKey {
+    fn of(r: &BuildRun) -> Self {
+        Self {
+            id: r.id.clone(),
+            state: r.state.clone(),
+            why: r.why.clone(),
+            progress: r.progress.clone(),
+            spec_at: r.spec_at,
+            pausing: r.pausing,
+        }
+    }
+}
+
+// What stands in the place of the conversation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Side {
+    // A task by its place, or a step over 1000.
+    Task(u32),
+    History,
+}
+
+// What the page shows in the middle.
+pub(super) enum Shown<'a> {
+    Plan(&'a BuildPlan),
+    Build(&'a BuildView),
+}
+
+// What the agent of the open task did.
+#[derive(Default)]
+pub(super) struct Log {
+    // The agent session on show, the last one when none was chosen.
+    pub attempt: Option<u32>,
+    pub events: Vec<ChatEvent>,
+    // Events before the first held one.
+    pub earlier: u64,
+    // It has been read once.
+    pub read: bool,
+    pub failed: Option<String>,
+}
+
+// Dropping one stops waiting for its answer.
+#[derive(Default)]
+struct Reads {
+    plan: Option<Task<()>>,
+    // The plan of the build on show, when a newer one was written since.
+    own_plan: Option<Task<()>>,
+    view: Option<Task<()>>,
+    log: Option<Task<()>>,
+    history: Option<Task<()>>,
+    doing: Option<Task<()>>,
+}
+
+pub struct BuildPage {
+    store: Entity<Store>,
+    // It holds the cards of the open questions.
+    host: WeakEntity<Transcript>,
+    // The width the chat has for the page and the conversation.
+    pub room: Pixels,
+    key: Key,
+    // By slug: the chat's newest, and the one of the build on show.
+    plans: HashMap<String, BuildPlan>,
+    // The server has no such plan or build any more.
+    plan_gone: bool,
+    view_gone: bool,
+    plan_failed: Option<String>,
+    view: Option<BuildView>,
+    view_failed: Option<String>,
+    // Chosen in the switch, until the chat has another build.
+    pick: Option<Pick>,
+    // The id of the open part.
+    part: Option<String>,
+    side: Option<Side>,
+    log: Log,
+    history: Option<Result<Vec<BuildDecision>, String>>,
+    // The latest step of each task that runs, by its place.
+    doing: HashMap<u32, String>,
+    // Why the server did not take the last thing you did.
+    refused: Option<String>,
+    // It is being sent.
+    busy: bool,
+    // Stop was clicked and asks first.
+    stops: bool,
+    // A narrow window shows the conversation.
+    talk: bool,
+    pictures: Pictures,
+    reads: Reads,
+    // The times last drawn, and the clock that says when one changes.
+    times: Vec<String>,
+    tick: Option<Ticking>,
+    poll: Option<Entity<Every>>,
+    scroll: ScrollHandle,
+    side_scroll: ScrollHandle,
+    plan_state: plan::State,
+    part_state: part::State,
+    running_state: running::State,
+    task_state: task::State,
+    history_state: history::State,
+    question_state: question::State,
+    result_state: result::State,
+    switch_state: switch::State,
+    _sub: Subscription,
+}
+
+impl BuildPage {
+    pub fn new(
+        store: Entity<Store>,
+        host: WeakEntity<Transcript>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let sub = cx.subscribe(&store, |p: &mut Self, _, changed: &Changed, cx| {
+            if changed.chat() || changed.runs || changed.pending {
+                p.follow(cx);
+            }
+            if changed.link && p.store.read(cx).linked {
+                p.read_failed(cx);
+            }
+        });
+        Self {
+            store,
+            host,
+            room: px(0.),
+            key: Key::default(),
+            plans: HashMap::new(),
+            plan_gone: false,
+            view_gone: false,
+            plan_failed: None,
+            view: None,
+            view_failed: None,
+            pick: None,
+            part: None,
+            side: None,
+            log: Log::default(),
+            history: None,
+            doing: HashMap::new(),
+            refused: None,
+            busy: false,
+            stops: false,
+            talk: false,
+            pictures: Pictures::default(),
+            reads: Reads::default(),
+            times: Vec::new(),
+            tick: None,
+            poll: None,
+            scroll: ScrollHandle::new(),
+            side_scroll: ScrollHandle::new(),
+            plan_state: plan::State::new(window, cx),
+            part_state: part::State::new(window, cx),
+            running_state: running::State::new(window, cx),
+            task_state: task::State::new(window, cx),
+            history_state: history::State::new(window, cx),
+            question_state: question::State::new(window, cx),
+            result_state: result::State::new(window, cx),
+            switch_state: switch::State::new(window, cx),
+            _sub: sub,
+        }
+    }
+
+    // The chat has a plan or a build on the engine, so its page takes the place of the plain chat.
+    pub fn shows(&self) -> bool {
+        let plan = self.key.plan.is_some() && !self.plan_gone;
+        let build = !self.key.runs.is_empty() && !self.view_gone;
+        !self.key.old && (plan || build)
+    }
+
+    pub fn layout(&self) -> Layout {
+        rules::layout(f32::from(self.room), self.side.is_some(), self.talk)
+    }
+
+    // Brings the conversation back.
+    pub fn uncover(&mut self, cx: &mut Context<Self>) {
+        if !self.shows() || (self.side.is_none() && self.talk) {
+            return;
+        }
+        self.close_side(cx);
+        self.talk = true;
+        cx.notify();
+    }
+
+    pub fn leave_talk(&mut self, cx: &mut Context<Self>) {
+        self.talk = false;
+        cx.notify();
+    }
+
+    fn follow(&mut self, cx: &mut Context<Self>) {
+        let chats = &self.store.read(cx).chats;
+        if !chats.settled {
+            return;
+        }
+        let key = Key::of(chats);
+        if key == self.key {
+            return;
+        }
+        let was = std::mem::replace(&mut self.key, key);
+        let other = was.chat != self.key.chat;
+        if other {
+            self.clear();
+        }
+        let slug = |k: &Key| k.plan.as_ref().map(|(slug, _)| slug.clone());
+        let builds = was.ids() != self.key.ids();
+        if builds || slug(&was) != slug(&self.key) {
+            self.pick = None;
+            (self.plan_gone, self.view_gone) = (false, false);
+        }
+        // A build that starts closes its plan to changes.
+        if other || builds || was.plan != self.key.plan {
+            self.load_plan(cx);
+        }
+        if other || was.runs != self.key.runs || was.pending != self.key.pending {
+            self.load_view(cx);
+        }
+        cx.notify();
+    }
+
+    // For another chat.
+    fn clear(&mut self) {
+        self.plans.clear();
+        (self.plan_gone, self.view_gone) = (false, false);
+        (self.plan_failed, self.view_failed) = (None, None);
+        self.view = None;
+        self.pick = None;
+        self.part = None;
+        self.side = None;
+        self.log = Log::default();
+        self.history = None;
+        self.doing.clear();
+        self.refused = None;
+        (self.busy, self.stops, self.talk) = (false, false, false);
+        self.pictures.clear();
+        self.reads = Reads::default();
+        (self.tick, self.poll) = (None, None);
+        self.scroll = ScrollHandle::new();
+        self.plan_state.clear();
+        self.part_state.clear();
+        self.running_state.clear();
+        self.task_state.clear();
+        self.history_state.clear();
+        self.question_state.clear();
+        self.result_state.clear();
+        self.switch_state.clear();
+    }
+
+    // Asks the server off the foreground thread, until the task is dropped.
+    fn read<T: Send + 'static>(
+        &self,
+        cx: &mut Context<Self>,
+        work: impl FnOnce(&Api) -> NetResult<T> + Send + 'static,
+        done: impl FnOnce(&mut Self, Result<T, String>, &mut Context<Self>) + 'static,
+    ) -> Task<()> {
+        let api = self.store.read(cx).api();
+        let got = cx.background_spawn(async move { work(&api).map_err(|e| e.to_string()) });
+        cx.spawn(async move |this, cx| {
+            let got = got.await;
+            let _ = this.update(cx, |p, cx| done(p, got, cx));
+        })
+    }
+
+    fn load_plan(&mut self, cx: &mut Context<Self>) {
+        let Some((slug, _)) = self.key.plan.clone() else {
+            self.reads.plan = None;
+            return;
+        };
+        let (chat, name) = (self.key.chat.clone(), slug.clone());
+        let read = self.read(
+            cx,
+            move |api| api.build_plan(&chat, &name),
+            move |p, got, cx| p.took_plan(slug, got, cx),
+        );
+        self.reads.plan = Some(read);
+    }
+
+    pub fn took_plan(&mut self, slug: String, got: Result<Option<BuildPlan>, String>, cx: &mut Context<Self>) {
+        self.reads.plan = None;
+        match got {
+            Ok(plan) => {
+                self.plan_failed = None;
+                self.plan_gone = plan.is_none();
+                match plan {
+                    Some(plan) => self.plans.insert(slug, plan),
+                    None => self.plans.remove(&slug),
+                };
+            }
+            Err(e) => self.plan_failed = Some(format!("Plan not loaded: {e}")),
+        }
+        cx.notify();
+    }
+
+    // The build you chose, else the one that goes on now or the newest.
+    fn load_view(&mut self, cx: &mut Context<Self>) {
+        if self.key.runs.is_empty() {
+            (self.view, self.view_failed) = (None, None);
+            self.reads.view = None;
+            return self.follow_clock(cx);
+        }
+        let run = match &self.pick {
+            Some(Pick::Build(id)) => id.clone(),
+            _ => String::new(),
+        };
+        let chat = self.key.chat.clone();
+        let read = self.read(cx, move |api| api.build_view(&chat, &run), Self::took_view);
+        self.reads.view = Some(read);
+    }
+
+    pub fn took_view(&mut self, got: Result<Option<BuildView>, String>, cx: &mut Context<Self>) {
+        self.reads.view = None;
+        match got {
+            Ok(view) => {
+                let id = |v: &Option<BuildView>| v.as_ref().map(|v| v.sum.id.clone());
+                if id(&view) != id(&self.view) {
+                    self.doing.clear();
+                    self.side = None;
+                    self.stops = false;
+                }
+                self.view_gone = view.is_none();
+                self.view = view;
+                self.view_failed = None;
+            }
+            Err(e) => self.view_failed = Some(format!("Build not loaded: {e}")),
+        }
+        if self.log_task().is_some_and(|n| !self.has_task(n)) {
+            self.side = None;
+        }
+        self.load_own_plan(cx);
+        self.load_side(cx);
+        self.follow_clock(cx);
+        cx.notify();
+    }
+
+    fn load_own_plan(&mut self, cx: &mut Context<Self>) {
+        let own = self.view.as_ref().and_then(|v| v.plan.clone());
+        let Some(slug) = own.filter(|s| !self.plans.contains_key(s)) else {
+            return;
+        };
+        if self.key.plan.as_ref().is_some_and(|(s, _)| *s == slug) {
+            return;
+        }
+        let (chat, name) = (self.key.chat.clone(), slug.clone());
+        let read = self.read(
+            cx,
+            move |api| api.build_plan(&chat, &name),
+            move |p, got, cx| {
+                p.reads.own_plan = None;
+                // Without it the parts still show, only their tasks and drawings do not open.
+                if let Ok(Some(plan)) = got {
+                    p.plans.insert(slug, plan);
+                    cx.notify();
+                }
+            },
+        );
+        self.reads.own_plan = Some(read);
+    }
+
+    // After the connection was lost.
+    fn read_failed(&mut self, cx: &mut Context<Self>) {
+        if self.plan_failed.is_some() {
+            self.load_plan(cx);
+        }
+        if self.view_failed.is_some() {
+            self.load_view(cx);
+        }
+    }
+
+    fn read_again(&mut self, cx: &mut Context<Self>) {
+        self.load_plan(cx);
+        self.load_view(cx);
+    }
+
+    // The plan written last in the chat.
+    fn newest_plan(&self) -> Option<&BuildPlan> {
+        self.plans.get(&self.key.plan.as_ref()?.0)
+    }
+
+    pub(super) fn shown(&self) -> Option<Shown<'_>> {
+        let (plan, view) = (self.newest_plan(), self.view.as_ref());
+        // Until the build is there it is not known which of them shows.
+        if view.is_none() && !self.key.runs.is_empty() && !self.view_gone {
+            return None;
+        }
+        if rules::plan_first(self.pick.as_ref(), plan, view) {
+            return plan.map(Shown::Plan);
+        }
+        view.map(Shown::Build)
+    }
+
+    // The plan on show, or the one the build on show was made from.
+    pub(super) fn plan_on(&self) -> Option<&BuildPlan> {
+        match self.shown()? {
+            Shown::Plan(plan) => Some(plan),
+            Shown::Build(view) => self.plans.get(view.plan.as_ref()?),
+        }
+    }
+
+    pub(super) fn part_on(&self) -> Option<(&BuildPlan, &PlanPart)> {
+        let (id, plan) = (self.part.as_ref()?, self.plan_on()?);
+        Some((plan, plan.parts.iter().find(|p| p.id == *id)?))
+    }
+
+    pub(super) fn open_part(&mut self, id: Option<String>, cx: &mut Context<Self>) {
+        self.part = id;
+        self.part_state.clear();
+        self.scroll = ScrollHandle::new();
+        cx.notify();
+    }
+
+    pub(super) fn choose(&mut self, pick: Pick, cx: &mut Context<Self>) {
+        let on = self.view.as_ref().map(|v| v.sum.id.clone());
+        let other = matches!(&pick, Pick::Build(id) if on.as_ref() != Some(id));
+        self.pick = Some(pick);
+        self.part = None;
+        self.close_side(cx);
+        self.scroll = ScrollHandle::new();
+        if other {
+            self.view = None;
+            self.load_view(cx);
+        }
+        cx.notify();
+    }
+
+    pub(super) fn entries(&self) -> Vec<Entry> {
+        let plan_on = matches!(self.shown(), Some(Shown::Plan(_)));
+        rules::entries(self.newest_plan(), self.view.as_ref(), plan_on)
+    }
+
+    // A task of the build on show, by its place.
+    pub(super) fn task_of(&self, n: u32) -> Option<&BuildTask> {
+        self.view.as_ref()?.tasks.iter().find(|t| t.n == n)
+    }
+
+    // The agent sessions of a task or a step, the newest last.
+    pub(super) fn tries(&self, n: u32) -> &[BuildTry] {
+        let step = || self.view.as_ref()?.steps.iter().find(|s| s.n == n);
+        let task = self.task_of(n).map(|t| &t.tries);
+        let tries = task.or_else(|| step().map(|s| &s.tries));
+        tries.map(Vec::as_slice).unwrap_or_default()
+    }
+
+    fn has_task(&self, n: u32) -> bool {
+        let step = |v: &BuildView| v.steps.iter().any(|s| s.n == n);
+        self.task_of(n).is_some() || self.view.as_ref().is_some_and(step)
+    }
+
+    // How long the agent of a task works on it, empty while none does.
+    pub(super) fn worked(&self, n: u32) -> String {
+        let last = self.tries(n).last().filter(|t| t.end.is_none());
+        last.map_or_else(String::new, |t| time(now_ms() - t.start))
+    }
+
+    // What the agent of a task does now, "Edit form.tsx".
+    pub(super) fn latest(&self, n: u32) -> Option<&str> {
+        self.doing.get(&n).map(String::as_str)
+    }
+
+    // The place of the task whose log is open.
+    pub(super) fn log_task(&self) -> Option<u32> {
+        match self.side {
+            Some(Side::Task(n)) => Some(n),
+            _ => None,
+        }
+    }
+
+    pub(super) fn open_task(&mut self, n: u32, cx: &mut Context<Self>) {
+        self.open_side(Side::Task(n), cx);
+    }
+
+    pub(super) fn open_history(&mut self, cx: &mut Context<Self>) {
+        self.open_side(Side::History, cx);
+    }
+
+    fn open_side(&mut self, side: Side, cx: &mut Context<Self>) {
+        self.side = Some(side);
+        self.talk = false;
+        self.log = Log::default();
+        self.history = None;
+        self.task_state.clear();
+        self.history_state.clear();
+        self.side_scroll = ScrollHandle::new();
+        self.load_side(cx);
+        cx.notify();
+    }
+
+    pub(super) fn close_side(&mut self, cx: &mut Context<Self>) {
+        self.side = None;
+        self.log = Log::default();
+        (self.reads.log, self.reads.history) = (None, None);
+        cx.notify();
+    }
+
+    fn load_side(&mut self, cx: &mut Context<Self>) {
+        match self.side {
+            Some(Side::Task(_)) => self.load_log(cx),
+            Some(Side::History) => self.load_history(cx),
+            None => {}
+        }
+    }
+
+    // Shows another agent session of the open task.
+    pub(super) fn show_attempt(&mut self, attempt: Option<u32>, cx: &mut Context<Self>) {
+        self.log = Log {
+            attempt,
+            ..Log::default()
+        };
+        self.load_log(cx);
+        cx.notify();
+    }
+
+    // Reads the end of the open task's log, and keeps the older events that are held.
+    pub(super) fn load_log(&mut self, cx: &mut Context<Self>) {
+        self.read_log(String::new(), cx, |log, got| {
+            let held = std::mem::take(&mut log.events);
+            (log.events, log.earlier) = merge_tail(&held, log.earlier, got.events, got.earlier);
+        });
+    }
+
+    // Reads the page before the first event of it.
+    pub(super) fn load_older(&mut self, cx: &mut Context<Self>) {
+        let first = self.log.events.first().and_then(ChatEvent::id).map(str::to_owned);
+        let Some(first) = first.filter(|_| self.log.earlier > 0 && self.reads.log.is_none()) else {
+            return;
+        };
+        self.read_log(first, cx, |log, mut got| {
+            got.events.append(&mut log.events);
+            (log.events, log.earlier) = (got.events, got.earlier);
+        });
+    }
+
+    fn read_log(
+        &mut self,
+        before: String,
+        cx: &mut Context<Self>,
+        put: impl FnOnce(&mut Log, BuildTranscript) + 'static,
+    ) {
+        let Some((n, run)) = self.log_task().zip(self.run_id()) else {
+            return;
+        };
+        let (chat, attempt) = (self.key.chat.clone(), self.log.attempt);
+        let read = self.read(
+            cx,
+            move |api| api.build_transcript(&chat, &run, (n, attempt), &before, LOG_PAGE),
+            move |p, got, cx| {
+                p.reads.log = None;
+                p.log.read = true;
+                match got {
+                    Ok(got) => {
+                        p.log.failed = None;
+                        put(&mut p.log, got);
+                    }
+                    Err(e) => p.log.failed = Some(format!("Not loaded: {e}")),
+                }
+                cx.notify();
+            },
+        );
+        self.reads.log = Some(read);
+    }
+
+    pub(super) fn load_history(&mut self, cx: &mut Context<Self>) {
+        let Some(run) = self.run_id() else { return };
+        let chat = self.key.chat.clone();
+        let read = self.read(
+            cx,
+            move |api| api.build_history(&chat, &run),
+            |p, got, cx| {
+                p.reads.history = None;
+                p.history = Some(got.map_err(|e| format!("Not loaded: {e}")));
+                cx.notify();
+            },
+        );
+        self.reads.history = Some(read);
+    }
+
+    fn run_id(&self) -> Option<String> {
+        self.view.as_ref().map(|v| v.sum.id.clone())
+    }
+
+    // The clock and the reading of what the agents do go on only while the build does.
+    fn follow_clock(&mut self, cx: &mut Context<Self>) {
+        let on = self.view.as_ref().is_some_and(|v| rules::runs(v.sum.state));
+        if on != self.tick.is_some() {
+            self.tick = on.then(|| wake::ticking(cx, |p, cx| p.moved(cx)));
+            self.poll = on.then(|| wake::every(POLL, Scope::Page(Page::Chat), cx, Self::look));
+        } else if let Some(poll) = &self.poll {
+            poll.update(cx, Every::due);
+        }
+    }
+
+    // Draws again when a time reads differently.
+    fn moved(&mut self, cx: &mut Context<Self>) {
+        if self.shows() && self.times_now() != self.times {
+            cx.notify();
+        }
+    }
+
+    fn times_now(&self) -> Vec<String> {
+        let Some(v) = &self.view else { return Vec::new() };
+        let tasks = v.running.iter().map(|n| self.worked(*n));
+        std::iter::once(rules::took(&v.sum, now_ms())).chain(tasks).collect()
+    }
+
+    // Reads the latest step of each task that runs, and the end of the log on show.
+    fn look(&mut self, cx: &mut Context<Self>) {
+        if !self.shows() {
+            return;
+        }
+        let live = |n: u32| self.tries(n).last().is_some_and(|t| t.end.is_none());
+        if self.reads.log.is_none() && self.log.attempt.is_none() && self.log_task().is_some_and(live) {
+            self.load_log(cx);
+        }
+        let Some(view) = &self.view else { return };
+        if self.reads.doing.is_some() || view.running.is_empty() {
+            return;
+        }
+        let (chat, run, tasks) = (self.key.chat.clone(), view.sum.id.clone(), view.running.clone());
+        let cwd = self.cwd(cx);
+        let read = self.read(
+            cx,
+            move |api| {
+                // One that cannot be read keeps what it said.
+                let step = |n: u32| {
+                    let got = api.build_transcript(&chat, &run, (n, None), "", DOING).ok()?;
+                    Some((n, rules::last_step(&got.events, &cwd)?))
+                };
+                Ok(tasks.into_iter().filter_map(step).collect::<Vec<_>>())
+            },
+            |p, got, cx| {
+                p.reads.doing = None;
+                let mut doing = p.doing.clone();
+                doing.extend(got.unwrap_or_default());
+                let runs = p.view.as_ref().map(|v| v.running.clone()).unwrap_or_default();
+                doing.retain(|n, _| runs.contains(n));
+                if doing != p.doing {
+                    p.doing = doing;
+                    cx.notify();
+                }
+            },
+        );
+        self.reads.doing = Some(read);
+    }
+
+    // The folder of the build on show, which its paths are relative to.
+    fn cwd(&self, cx: &App) -> String {
+        let chats = &self.store.read(cx).chats;
+        let id = self.view.as_ref().map(|v| v.sum.id.as_str());
+        let run = chats.builds.iter().find(|r| Some(r.id.as_str()) == id);
+        let own = run.map(|r| r.cwd.clone()).filter(|cwd| !cwd.is_empty());
+        own.or_else(|| chats.session.cwd.clone()).unwrap_or_default()
+    }
+
+    // Sends what you did to the build on show. `done` hears whether the server took it.
+    pub(super) fn act(
+        &mut self,
+        act: BuildAct,
+        cx: &mut Context<Self>,
+        done: impl FnOnce(&mut Self, bool, &mut Context<Self>) + 'static,
+    ) {
+        if let Some(run) = self.run_id() {
+            self.send(move |api, chat| api.build_act(chat, &run, &act), cx, done);
+        }
+    }
+
+    // The same for the plan on show.
+    pub(super) fn plan_act(
+        &mut self,
+        act: PlanAct,
+        cx: &mut Context<Self>,
+        done: impl FnOnce(&mut Self, bool, &mut Context<Self>) + 'static,
+    ) {
+        if let Some(slug) = self.plan_on().map(|p| p.slug.clone()) {
+            self.send(move |api, chat| api.plan_act(chat, &slug, &act), cx, done);
+        }
+    }
+
+    // One at a time. Why the server did not take it shows over the foot, in the server's words.
+    fn send(
+        &mut self,
+        work: impl FnOnce(&Api, &str) -> Result<(), String> + Send + 'static,
+        cx: &mut Context<Self>,
+        done: impl FnOnce(&mut Self, bool, &mut Context<Self>) + 'static,
+    ) {
+        if std::mem::replace(&mut self.busy, true) {
+            return;
+        }
+        self.refused = None;
+        cx.notify();
+        let (api, chat) = (self.store.read(cx).api(), self.key.chat.clone());
+        let to = chat.clone();
+        let sent = cx.background_spawn(async move { work(&api, &to) });
+        cx.spawn(async move |this, cx| {
+            let got = sent.await;
+            let _ = this.update(cx, |p, cx| {
+                if p.key.chat != chat {
+                    return;
+                }
+                p.busy = false;
+                p.refused = got.as_ref().err().cloned();
+                done(p, got.is_ok(), cx);
+                p.read_again(cx);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    // The card of what an agent asks, by its id in the chat's open requests. The conversation draws it too, so draw it
+    // only where that is covered.
+    pub(super) fn ask_card(&self, id: &str, cx: &App) -> Option<Entity<AskCard>> {
+        self.host.upgrade()?.read(cx).card_of(id, cx)
+    }
+
+    pub fn bridge_state(&self, cx: &App) -> Value {
+        if !self.shows() {
+            return Value::Null;
+        }
+        let shown = self.shown();
+        let (body, title) = match &shown {
+            Some(Shown::Plan(p)) => ("plan", Some(p.title.clone())),
+            Some(Shown::Build(v)) if v.result.is_some() => ("result", Some(v.sum.title.clone())),
+            Some(Shown::Build(v)) => ("running", Some(v.sum.title.clone())),
+            None => ("loading", None),
+        };
+        let side = match self.side {
+            Some(Side::Task(n)) => json!(n),
+            Some(Side::History) => json!("history"),
+            None => Value::Null,
+        };
+        let (word, tally) = self.stand();
+        json!({
+            "body": body,
+            "title": title,
+            "stand": [word, tally],
+            "layout": match self.layout() {
+                Layout::Alone => json!("alone"),
+                Layout::Beside(w) => json!(w),
+                Layout::Talk => json!("talk"),
+            },
+            "part": self.part_on().map(|(_, p)| &p.name),
+            "side": side,
+            "log": [self.log.events.len() as u64, self.log.earlier],
+            "history": self.history.as_ref().and_then(|h| h.as_ref().ok()).map(Vec::len),
+            "switch": self.entries().iter().map(|e| json!([e.title, e.word, e.on])).collect::<Vec<_>>(),
+            "doing": self.doing.values().collect::<Vec<_>>(),
+            "pictures": self.pictures.counts(),
+            "cwd": !self.cwd(cx).is_empty(),
+            "stops": self.stops,
+            "busy": self.busy,
+            "failed": [&self.plan_failed, &self.view_failed],
+            "refused": self.refused,
+        })
+    }
+}

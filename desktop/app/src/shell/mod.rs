@@ -1293,6 +1293,7 @@ impl Shell {
             "ask": self.ask.read(cx).bridge_state(cx),
         });
         state["build"] = self.transcript.read(cx).build_state(cx);
+        state["buildPage"] = self.transcript.read(cx).page_state(cx);
         state["buildDesign"] = self.transcript.read(cx).design.read(cx).bridge_state(cx);
         state["needs"] = self.needs.read(cx).bridge_state();
         state["setup"] = self.transcript.read(cx).setup.read(cx).bridge_state();
@@ -1740,7 +1741,9 @@ impl Render for Shell {
             cx.defer(move |cx| wake::showing_chat(shows, cx));
         }
         let clear = !self.palette.read(cx).open && !self.workspace.read(cx).switcher.read(cx).open;
-        let design_shows = (self.page == Page::Chat, clear);
+        // The page of a build on the engine has the design's place.
+        let on_page = self.page == Page::Chat && !self.transcript.read(cx).has_page(cx);
+        let design_shows = (on_page, clear);
         if self.design_shows != design_shows {
             self.design_shows = design_shows;
             let design = self.transcript.read(cx).design.clone();
