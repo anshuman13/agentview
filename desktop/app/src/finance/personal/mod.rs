@@ -1,20 +1,25 @@
-// Cash, Income, Budget and Pension, behind Overview. `edit.rs` has their forms.
+// Cash, Income, Budget and Pension, behind Overview (`overview.rs`). `edit.rs` has their forms, `home_loan.rs` is Home.
+pub(super) mod edit;
+pub(super) mod home_loan;
+pub(super) mod overview;
+pub mod rules;
+
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::Finance;
-use super::data::{Payslip, PersonalData};
-use super::edit::Edit;
-use super::overview::month_el;
-use super::personal_rules::{IncomeTotal, budget_summary, cash_summary, income_totals, last_months, net_change};
-use super::table::{self, Column, ROW_H, Sort, number, table};
-use super::view::{link, nb, nok, pct1, section, share, tone, whole};
+use crate::finance::Finance;
+use crate::finance::data::{Payslip, PersonalData};
+use crate::finance::table::{self, Column, ROW_H, Sort, number, table};
+use crate::finance::view::{link, nb, nok, pct1, section, share, tone, whole};
 use crate::format::plural;
 use crate::theme::chart;
 use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::{day_text, now_ms};
+use edit::Edit;
+use overview::month_el;
+use rules::{IncomeTotal, budget_summary, cash_summary, income_totals, last_months, net_change};
 
 const MONTHS: i32 = 12;
 const BARS_H: f32 = 160.;

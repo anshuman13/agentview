@@ -6,11 +6,11 @@ use jiff::Span;
 use jiff::civil::Date;
 use serde::Serialize;
 
-use super::data::{BudgetLine, FinanceData, MarketData, Mortgage, Payslip, PersonalData, WorthDay};
-use super::market::market_failure;
-use super::portfolio::allocation::by_holding;
-use super::rules::{accounts_failure, add_days, current_holdings};
-use super::view::{nb, share};
+use crate::finance::data::{BudgetLine, FinanceData, MarketData, Mortgage, Payslip, PersonalData, WorthDay};
+use crate::finance::market::market_failure;
+use crate::finance::portfolio::allocation::by_holding;
+use crate::finance::rules::{accounts_failure, add_days, current_holdings};
+use crate::finance::view::{nb, share};
 use crate::format::jround;
 use crate::time::{day_text, local};
 
@@ -568,9 +568,9 @@ fn earnings_soon(k: &Known, today: &str, now: i64) -> Option<Look> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::data::{Account, CashAccount, Earnings, Holding, SyncError};
-    use super::super::rules::IB_NOT_CONNECTED;
     use super::*;
+    use crate::finance::data::{Account, CashAccount, Earnings, Holding, SyncError};
+    use crate::finance::rules::IB_NOT_CONNECTED;
     use crate::time::parse;
 
     fn mortgage(balance: f64, rate_pct: f64, term_years: f64) -> Mortgage {

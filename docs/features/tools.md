@@ -123,7 +123,7 @@ deposited, 4 300 gain". The line is left out when the split may be wrong: an amo
 transactions begin after the period does, or the money paid in differs by over 1% from what the holdings were bought for,
 since cash at the broker does not count as Investments. The daily sync reads no deposits; they come with an activity statement.
 
-Under them come at most three facts, and nothing when there is none (`worth_a_look` in `personal_rules.rs`), in this order:
+Under them come at most three facts, and nothing when there is none (`worth_a_look` in `finance/personal/rules.rs`), in this order:
 a failed sync with how old the numbers are, a balance older than 45 days, a balance dated in the future, a holding above
 40% of the portfolio, cash for less than 3 months of outgoings, and earnings of a held stock within 14 days. Each opens the
 place it is about. Each month splits the income into interest, principal, other outgoings and what is left, and opens

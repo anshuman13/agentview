@@ -5,12 +5,12 @@ use gpui_kit::component::input::Input;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::Finance;
-use super::data::{Mortgage, PersonalData};
 use super::edit::{Edit, amount};
 use super::overview::{legend, split_bar};
-use super::personal_rules::{Loan, loan, loan_days, months_on, mortgage_split};
-use super::view::{empty_with, nb, nok, section, stat, stats, today};
+use super::rules::{Loan, loan, loan_days, months_on, mortgage_split};
+use crate::finance::Finance;
+use crate::finance::data::{Mortgage, PersonalData};
+use crate::finance::view::{empty_with, nb, nok, section, stat, stats, today};
 use crate::format::plural;
 use crate::theme::chart::{self, Series};
 use crate::theme::tokens::Colors;
@@ -29,7 +29,7 @@ const POINTS: [(&str, &str); 4] = [("-1", "−1"), ("0", "0"), ("1", "+1"), ("2"
 
 // The chosen extra payment and change of the rate, as the keys of `EXTRAS` and `POINTS`.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(super) struct WhatIf {
+pub(crate) struct WhatIf {
     extra: &'static str,
     points: &'static str,
 }

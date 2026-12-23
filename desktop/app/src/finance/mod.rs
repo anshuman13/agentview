@@ -3,14 +3,10 @@
 // indexes, companies, movers, sectors) and a stock or instrument page over the view it was opened from. Data comes from
 // the server's finance routes; the eye hides everything personal.
 pub mod data;
-mod edit;
-mod home_loan;
 pub mod market;
 pub mod markets;
-mod overview;
 pub mod page;
-mod personal;
-pub mod personal_rules;
+pub mod personal;
 mod portfolio;
 pub mod rules;
 pub mod table;
@@ -107,7 +103,7 @@ pub struct Finance {
     path: PathBuf,
     prefs: Prefs,
     pub view: &'static str,
-    // A page behind Overview (`overview::PAGES`) or Portfolio (`portfolio::PAGES`).
+    // A page behind Overview (`personal::overview::PAGES`) or Portfolio (`portfolio::PAGES`).
     pub page: Option<&'static str>,
     // That page shows all its rows.
     pub all_rows: bool,
@@ -142,10 +138,10 @@ pub struct Finance {
     lent: Option<(&'static str, &'static str)>,
     // Overview's period, which offers fewer than the portfolio's.
     pub worth_range: &'static str,
-    what_if: home_loan::WhatIf,
+    what_if: personal::home_loan::WhatIf,
     pub extra_text: Entity<InputState>,
     // The open forms, at most one for each page behind Overview.
-    forms: Vec<edit::Form>,
+    forms: Vec<personal::edit::Form>,
     pub stock_range: &'static str,
     pub sector_sort: Sort,
     pub company_sort: Sort,
@@ -709,7 +705,7 @@ impl Finance {
         let Some(view) = rules::VIEWS.iter().map(|v| v.0).find(|v| v == view) else {
             return false;
         };
-        let pages = overview::PAGES.iter().chain(&portfolio::PAGES);
+        let pages = personal::overview::PAGES.iter().chain(&portfolio::PAGES);
         let page = pages.map(|p| p.0).find(|p| p == page);
         if self.view != view {
             self.set_view(view, cx);
@@ -748,7 +744,7 @@ impl Finance {
             "stale": self.stale(),
             "note": self.note,
             "found": self.find.hits(),
-            "form": self.open_form().map(edit::Form::title),
+            "form": self.open_form().map(personal::edit::Form::title),
         })
     }
 }

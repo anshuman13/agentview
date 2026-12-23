@@ -9,7 +9,7 @@ use super::data::{
 };
 use super::market::{self, AskInput, KeyNumbers, Line};
 use super::markets::world;
-use super::personal_rules;
+use super::personal::rules as personal_rules;
 use super::rules::{self, HoldingRow, SeriesPoint, TxnFilter};
 
 fn fixture(name: &str) -> Value {

@@ -6,10 +6,10 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::{Map, Value, json};
 
-use super::Finance;
-use super::data::{CashAccount, PersonalData};
-use super::personal_rules::budget_summary;
-use super::view::{empty_with, nb, section, today};
+use super::rules::budget_summary;
+use crate::finance::Finance;
+use crate::finance::data::{CashAccount, PersonalData};
+use crate::finance::view::{empty_with, nb, section, today};
 use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
@@ -347,7 +347,7 @@ struct Line {
     amount: Entity<InputState>,
 }
 
-pub(super) struct Form {
+pub(crate) struct Form {
     edit: Edit,
     // In the order of the edit's asks.
     values: Vec<Entity<InputState>>,
@@ -362,7 +362,7 @@ pub(super) struct Form {
 }
 
 impl Form {
-    pub(super) fn title(&self) -> &'static str {
+    pub(crate) fn title(&self) -> &'static str {
         self.edit.title()
     }
 
@@ -428,7 +428,7 @@ fn field_row(ask: &Ask, input: &Entity<InputState>, c: &Colors) -> Div {
 
 impl Finance {
     // The form that shows now.
-    pub(super) fn open_form(&self) -> Option<&Form> {
+    pub(crate) fn open_form(&self) -> Option<&Form> {
         let shows = self.mine() && self.detail.is_none();
         let page = self.page.filter(|_| shows)?;
         self.forms.iter().find(|f| f.edit.page() == page)
@@ -489,12 +489,12 @@ impl Finance {
     }
 
     // The page is left: a form with nothing typed in it goes, another one waits there.
-    pub(super) fn leave_forms(&mut self, cx: &App) {
+    pub(crate) fn leave_forms(&mut self, cx: &App) {
         self.forms.retain(|f| f.saving || f.typed(cx) != f.first);
     }
 
     // Drops the form that shows, for Cancel and Escape.
-    pub(super) fn close_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn close_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let page = self.page;
         self.forms.retain(|f| Some(f.edit.page()) != page);
         // Only when the form had it: a save can end after the user went elsewhere.
@@ -731,8 +731,8 @@ mod tests {
     // Over the test macro that gpui_kit exports.
     use core::prelude::v1::test;
 
-    use super::super::data::{Budget, BudgetLine, Mortgage, PersonalPage};
     use super::*;
+    use crate::finance::data::{Budget, BudgetLine, Mortgage, PersonalPage};
     use crate::net::Api;
 
     fn typed(values: &[&str]) -> Typed {

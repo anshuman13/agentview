@@ -3,15 +3,15 @@
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::Finance;
-use super::data::{Bar, PersonalData, PersonalPage, WorthDay};
 use super::edit::{Edit, Form};
-use super::market::{cut, period_from};
-use super::personal_rules::{
+use super::rules::{
     BudgetSummary, Known, Look, To, Worth, budget_summary, income_totals, month_parts, net_change, paid_in, paid_text,
     start_day, worth_a_look, worth_days,
 };
-use super::view::{
+use crate::finance::Finance;
+use crate::finance::data::{Bar, PersonalData, PersonalPage, WorthDay};
+use crate::finance::market::{cut, period_from};
+use crate::finance::view::{
     link, list_row, nb, nok, pct1, period_words, section, share, signed, signed_nok, today, tone, trail, whole,
 };
 use crate::format::jround;
@@ -20,7 +20,7 @@ use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::now_ms;
 
-pub(super) const PAGES: [(&str, &str); 5] = [
+pub(crate) const PAGES: [(&str, &str); 5] = [
     ("home", "Home"),
     ("cash", "Cash"),
     ("income", "Income"),
@@ -174,7 +174,7 @@ fn column(width: Pixels, text: String, color: Hsla) -> Div {
 }
 
 impl Finance {
-    pub(super) fn mine_el(&self, cx: &mut Context<Self>) -> Div {
+    pub(crate) fn mine_el(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         if !self.mine() {
             let hidden = self.hidden_row("fn-hidden-overview", "Overview hidden", cx);
