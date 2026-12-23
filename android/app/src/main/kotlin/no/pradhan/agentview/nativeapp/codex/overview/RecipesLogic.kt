@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.codex
+package no.pradhan.agentview.nativeapp.codex.overview
 
 import no.pradhan.agentview.nativeapp.codex.tasks.split
 
