@@ -93,15 +93,21 @@ impl Board {
             ],
             &c,
         );
-        div().px(px(32.)).pt(tokens::SPACE_24).pb(tokens::SPACE_16).child(
-            kit::title_bar("Board", None, &c)
-                .child(layouts)
-                .child(self.filter_el(v, &shown.cards, cx))
-                .child(
-                    kit::primary("board-new", "Add card", "add", &c)
-                        .on_click(cx.listener(|b, _, window, cx| b.add_idea(window, cx))),
-                ),
-        )
+        let bar = kit::title_bar("Board", None, &c)
+            .child(layouts)
+            .child(self.filter_el(v, &shown.cards, cx))
+            .child(
+                kit::primary("board-new", "Add card", "add", &c)
+                    .on_click(cx.listener(|b, _, window, cx| b.add_idea(window, cx))),
+            );
+        div()
+            .w_full()
+            .px(px(32.))
+            .pt(tokens::SPACE_24)
+            .pb(tokens::SPACE_16)
+            // Over the list, which is as wide as any page's.
+            .when(v.layout == "list", |d| d.max_w(kit::COLUMN_W).mx_auto())
+            .child(bar)
     }
 
     // What is hidden, with the way to show it.

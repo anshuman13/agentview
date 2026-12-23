@@ -166,7 +166,7 @@ A failed run is retried after 2, 5 and 10 minutes inside work hours, then waits 
 had no success for 45 minutes of work hours, Mordin sends one push with the last error or the pause, and arms again after a success.
 
 The same scan call writes a reply draft for each new ask, in my voice, 2 to 4 sentences in the language of the ask,
-kept in the item's `draft` column. For it the model reads the ask's thread and calls a local `ask_context` tool, which
+kept in the item's `draft` column. When the ask needs my own decision, the draft is the reply for the likeliest choice, and `why` names what it assumes. For it the model reads the ask's thread and calls a local `ask_context` tool, which
 returns up to 3 current wiki claims, ranked by relevance, and 3 meeting decisions of the last 30 days that share at least two key words
 with the ask. The scan sends nothing: the ask row has Copy draft next to the source link. My own promises get no draft.
 
@@ -244,6 +244,11 @@ ask instead of sending. See [autopilot.md](autopilot.md).
 With the phone registered (Settings > When Mekk is closed), Mordin's pushes show as Mekk's own notifications, with the
 laptop off too. Their buttons call Mordin at `hubUrl`, the address it gave when the phone registered. See Notifications in
 [features/workspace.md](features/workspace.md#notifications).
+
+## Which code runs
+
+`GET /version` answers the commit Mordin runs, when it was made and when Mordin started (`routes/version.ts`), read at the
+start, so a pull without a restart shows. The start line in the log names the commit too.
 
 ## Devices and access
 

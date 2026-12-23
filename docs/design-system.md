@@ -412,8 +412,8 @@ never import material3.
 
 **Rows**
 - `ItemRow`: the row of tasks, asks, chats, routines and meetings: a `RowLead` (ring, time, icon, blank to stay in line
-  with ringed rows, or none to start at the edge), a title in medium weight on one line
-  (two from 1.3 text size), one muted line and one short time, or a chevron or text button in its place. A tap opens it, a tap on the ring completes it, the swipes
+  with ringed rows, or none to start at the edge), a title in medium weight on at most
+  two lines, one muted line and one short time, or a chevron or text button in its place. A tap opens it, a tap on the ring completes it, the swipes
   (`doneSwipe`, `laterSwipe`) are also TalkBack actions, and a long press opens its menu
 - `RingTap`: a ring with its touch target, at the start of a row or of an item's page
 - `TickRow`: a step to tick, a ring and its whole text, struck through once done

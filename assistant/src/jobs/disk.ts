@@ -1,8 +1,12 @@
 import { existsSync, readdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { MIN } from '../../../shared/time.js';
 
-const run = (cmd: string[]) => new Response(Bun.spawn(cmd, { stdout: 'pipe', stderr: 'ignore' }).stdout).text();
+// A command that takes longer is stopped, and what it printed until then counts.
+const LIMIT = 4 * MIN;
+const run = (cmd: string[], limit = LIMIT) =>
+  new Response(Bun.spawn(cmd, { stdout: 'pipe', stderr: 'ignore', timeout: limit }).stdout).text();
 
 const dirs = (dir: string) =>
   existsSync(dir)
@@ -59,7 +63,7 @@ export async function diskReport(home = os.homedir()) {
   const section = (title: string, rows: string[]) => [title, ...(rows.length ? rows : ['none'])].join('\n');
   return [
     section('Disk', [df.trim().split('\n').pop() ?? '']),
-    section('Largest home folders', largest(top, 12)),
+    section('Largest home folders (the ones measured within 4 minutes)', largest(top, 12)),
     section('Library caches', largest(caches, 8)),
     section(
       'Agent worktree folders',

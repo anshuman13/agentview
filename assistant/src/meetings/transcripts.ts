@@ -15,15 +15,16 @@ import { getMeta, setMeta, type Profile } from '../core/db.js';
 import { loop, once, serial } from '../core/once.js';
 import { seenItems } from '../core/seen.js';
 import { applyChanges, type Change } from '../core/sync.js';
-import { DAY, MIN } from '../../../shared/time.js';
+import { DAY, HOUR, MIN } from '../../../shared/time.js';
 import { docReader, readSaved } from './transcriptDocs.js';
 import { proposeWikiUpdates } from '../wiki/wikiUpdates.js';
 
 const WITHIN = 3 * DAY;
 export const TRIES = 8;
-const REPEAT_TRIES = 2;
+const REPEAT_TRIES = 4;
 const REPEAT_WITHIN = 60 * DAY;
 const RETRY = 15 * MIN;
+const LONGEST_RETRY = 12 * HOUR;
 const EXPIRE = 7 * DAY;
 
 const Notes = z.object({
@@ -87,10 +88,12 @@ function triesFor(db: Database, profile: Profile, m: Pending) {
     : TRIES;
 }
 
-// Calendar meetings that ended in the last days and are not processed yet, tried at most TRIES times (REPEAT_TRIES after a previous occurrence without one), RETRY apart.
+// Calendar meetings that ended in the last days and are not processed yet, tried at most TRIES times (REPEAT_TRIES after a previous occurrence without one). Each wait is twice the one before, since notes can come late.
 // A solo meeting (empty people list) is never due. A meeting summarized by hand before it ended is still waiting; one summarized before this state existed is done.
 // A personal meeting that is also a work meeting (the personal calendar lists work events) is read in work only.
 const WORK_TWIN = "EXISTS (SELECT 1 FROM meetings w WHERE w.profile = 'work' AND w.id = meetings.id AND w.deleted = 0)";
+
+const waitAfter = (count: number) => Math.min(RETRY * 2 ** Math.max(count - 1, 0), LONGEST_RETRY);
 
 export function dueMeetings(db: Database, profile: Profile, now = Date.now()): Pending[] {
   const rows = db
@@ -100,7 +103,7 @@ export function dueMeetings(db: Database, profile: Profile, now = Date.now()): P
     .all(profile, now, now - WITHIN) as Pending[];
   return rows.filter((m) => {
     const [count, last] = triesOf(db, profile, m.id);
-    return count < triesFor(db, profile, m) && now - last >= RETRY;
+    return count < triesFor(db, profile, m) && now - last >= waitAfter(count);
   });
 }
 

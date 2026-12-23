@@ -31,7 +31,7 @@ import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.Tokens
 
 // A meeting's page. Its name is the title. Before and during it: Join, who waits for what and your notes; after it the
-// summary, your actions and the decisions (MeetingPart.kt). The rest is under Show more and in the More menu.
+// summary, your actions and the decisions (MeetingPart.kt). The rest is under the last row and in the More menu.
 
 @Composable
 private fun rememberPrep(c: MeetingCtx, ahead: Boolean): MeetingPrep? {
@@ -129,7 +129,8 @@ private fun LazyListScope.meetingPart(part: MeetingPart, c: MeetingCtx, v: Meeti
 private fun LazyListScope.moreSection(c: MeetingCtx, v: MeetingView, scroll: MeetingScroll) {
     val open = v.folds.isOpen(MORE)
     item(key = MORE) {
-        MoreRow(if (open) "Show less" else "Show more", { v.folds.toggle(MORE) }, start = Tokens.listPad)
+        val label = if (open) "Show less" else "Show links, series and more"
+        MoreRow(label, { v.folds.toggle(MORE) }, start = Tokens.listPad)
     }
     if (open) meetingBelow(c, v, scroll)
 }

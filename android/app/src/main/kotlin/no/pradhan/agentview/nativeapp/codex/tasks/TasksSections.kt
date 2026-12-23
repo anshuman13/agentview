@@ -25,7 +25,7 @@ private const val DONE = "done"
 
 // Search mode: the field, the filter chips, then recent searches or the results.
 internal fun LazyListScope.searchSection(search: TaskSearch, hits: List<Row>, list: TaskList) {
-    item(key = "search") { SearchField(search.query, search.setQuery, "Search tasks") }
+    item(key = "search") { SearchField(search.query, search.setQuery, "Search tasks", focus = true) }
     item(key = "chips") { TaskChips(search.query, search.setQuery) }
     if (search.query.isBlank()) return recentSection(search)
     items(hits, key = { "hit-${it.key}" }) { r ->

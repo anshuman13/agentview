@@ -13,7 +13,7 @@ use crate::time::now_ms;
 const CHANNELS: usize = 3;
 // An older brief is no news. The page still has it.
 const FRESH_FOR: i64 = 24 * 3_600_000;
-const NAME_W: Pixels = px(128.);
+const NAME_W: Pixels = px(168.);
 
 impl Summary {
     pub fn asks_row(&self, cx: &mut Context<Self>) -> Option<AnyElement> {

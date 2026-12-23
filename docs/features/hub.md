@@ -112,14 +112,15 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
   tasks Mordin is unsure about. No model runs for it. Over it is the time it
   first came up, kept on the phone
   - A meeting has Join, after which the next card comes. Above it are up to two lines (`MeetingCards.kt`): the first decision of
-    the last meeting in the series, and what you still owe someone who attends. The card goes when the meeting starts
+    the last meeting in the series, and what you still owe someone who attends. A meeting with a link keeps the card for
+    10 minutes after its start, another goes when it starts
   - A meeting that is over comes back once, when its summary is ready and for a day after. Mordin says what was decided, and
     the card lists the actions for you: Not mine and Add for one, Choose and Add both (Add all from three) for more. Actions
     left out of a choice come as tasks to confirm. Those Mordin was sure of are tasks already; with nothing to add the button
     is OK. Then "Added 2 tasks" with Undo keeps its place over the next card that day, until something newer is said
   - A task Mordin found done without proof it can use asks "Is this done?" with the reason, Not done and Done
-  - A drafted reply has Later, Edit and Send, and a holding note Later, Send
-    note and Edit. An ask without a draft has Write a reply, a chat Deny and Allow for a plain permission, else Open chat, and
+  - A drafted reply has Later, Edit and Send. When the ask needs your own decision the draft is Mordin's guess at it and
+    says so, and Edit is the filled button. An ask without a draft has Write a reply, a chat Deny and Allow for a plain permission, else Open chat, and
     a task to confirm Not mine, Later and Add. A tap on the card opens what it is about
   - While a drafted reply is the card, text in the box changes it ("make it the 18th", `DraftChange.kt`): the same card shows the
     new draft and what changed, and the draft is saved on the task. The chip says Change draft, and a tap on it picks Task or
@@ -127,7 +128,7 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
     in the box
   - After a tap on Send the card says "Goes out in 5 seconds" with Undo (`codex/SendWait.kt`), then "Sent to Ada" with the time and a
     link, over the next card until something newer is said. The phone does the waiting: if the app closes during it, nothing is
-    sent and the draft stays
+    sent, the draft stays, and the app says so when it opens again
   - Later moves an ask to the next morning, and hides a task to confirm until then. A reply you are writing keeps its card in place
   - "3 more need you" under the card opens Go through. What is broken is one line, "Work calendar is not syncing", that opens
     Status; a part that was never set up is only in Status
@@ -393,7 +394,8 @@ and on the person's page, and count as raised once that meeting ends.
   proposes the decision on the page it or its meeting names, or on a new proposed page with the meeting's name
 - **Load** says how many hours of this week go to meetings, coming ones included, and how far that is from the average of the
   earlier weeks with meetings, over a bar for each of 8 weeks. Where the time goes has the series of the last 4 weeks with
-  their hours, how often and how long they met, and the decisions and actions that came out. It is sorted by hours or by Least
+  their hours, how often and how long they met, and the decisions and actions that came out, when there are any. A calendar entry
+  without other people or a call, such as a flight, is no meeting here. It is sorted by hours or by Least
   came out of it. Most time with is folded under it, and the foot says how many of the meetings were recorded
 - **Week** is a report of one week, Monday to Sunday: Done, Decided (by meeting, as in Decisions) and Still open. Still open
   has each task once with why: it waits on someone, slipped from a day of this week, comes from a meeting of this week, was
@@ -410,9 +412,10 @@ It has no Unassigned and Not mine lists, and a person's page has no pinned texts
 **Phone**, in addition:
 
 - The list (`meetings/MeetingList.kt`) starts with a card: the meeting that is on or comes next, one line on who waits for
-  what, Prepare (a chat that gets you ready) and Join. An all-day event and a focus block are never the card. Then come the
+  what, Prepare (a chat that gets you ready) and Join. An all-day event and a focus block are never the card. Join shows
+  on the day of the meeting only. "Show 3 earlier today" opens what is over today. Then come the
   meetings of the next 7 days by day with the time at the left, 7 rows until Show more
-- The header's filter icon opens Show: Coming up, Earlier, Open questions and People you wait for. A chip names the picked
+- The header's filter icon opens Show: Coming up, Earlier, Decisions, Open questions and People you wait for. A chip names the picked
   one, and a tap on it goes back to Coming up, where the app also starts. Earlier has the meetings that are over by day,
   the newest first, 6 rows until Show more. A question swipes right for Resolve and a person for Copy nudge
 - A long press on a meeting has Notes and Open calendar. The magnifier opens the meetings' search, which has the chips,
@@ -427,7 +430,7 @@ It has no Unassigned and Not mine lists, and a person's page has no pinned texts
 - An open action swipes right for Done and left for Later, one to confirm right for Add and left for Not mine; a long press
   on the heading confirms or dismisses all of them. A long press on an action has Not mine, Assign, Snooze, Copy as message, New
   Linear issue (opens Linear's form in the browser) and Delete with Undo; a tap opens its task
-- Show more on a meeting has what was decided and asked before it with related claims, the pinned texts, the links, Add an
+- Show links, series and more on a meeting has what was decided and asked before it with related claims, the pinned texts, the links, Add an
   action, Series and people, Unassigned, Others took, Not mine, the Transcript and Ask about this meeting
   (`meeting-ask-text.json`). The More menu has Ask the agent, Open calendar, the copies (agenda, follow-up, Markdown), Pin
   from the summary, Summary format, reading the transcript again and Delete notes
@@ -436,7 +439,7 @@ It has no Unassigned and Not mine lists, and a person's page has no pinned texts
 - The person page (`meetings/PersonUi.kt`) has their name in the header with Copy as Markdown. It starts with what waits
   for you, where the ring and a swipe right are Done, their Slack DM, unanswered mail and open tasks, and has the claims
   that name them. Groups show three rows, then Show N more
-- It has no log of all decisions, series value or points to raise. A meeting's own decisions are on its page
+- It has no series value or points to raise
 
 ### Board
 
@@ -479,7 +482,8 @@ People, Practices or Pages; claims without a page are Memory, which has its own 
   page's newest claim, after the day in Recently changed, and Needs review at its end in every list. A search lists claims first, with the words marked and the page's name below, 7 until Show all,
   then pages; a click on a claim opens its page at that claim
 - **Index on the phone** (`codex/wiki/WikiIndex.kt`): a search, one row "3 claims to review" while any wait, then the pages
-  by section, five each and then "Show N more". A page says Needs review in its muted line and has Archive on a long press.
+  by section, five each and then "Show N more". A page's muted line is Needs review when it does, then
+  the day and the text of its newest claim. It has Archive on a long press.
   New page and Propose claim are in the header's +, Notes, Ask and Review claims in the More menu
 - **A page on the phone** (`codex/wiki/WikiUi.kt`) has its name in the header. A tap on a claim shows all of it and its
   dates. A proposed claim swipes right for Approve and left for Reject, an old one for Confirm and Retire, and a long
@@ -575,7 +579,7 @@ instead, sandboxed to it, and nothing is pushed until you approve it ([autopilot
   routine asks for the name, then Enter goes to the prompt; keys in [keyboard.md](keyboard.md#pages). It is saved with its
   first change (`is_change`), and one that is left before that is not kept
 - **Phone**: everything that runs by itself is on this page (`codex/jobs/RoutinesUi.kt`, groups and order in
-  `RoutinesLogic.kt`). First the routines, the failed ones on top with the first line of why, seven and then "Show N
+  `RoutinesLogic.kt`). First the routines, the failed ones on top with their next run and the first line of why, seven and then "Show N
   more". Then Watching with "Reply for me in Slack" ([autopilot.md](../autopilot.md#modes)), and In chats with the timers
   and repeating checks agents set in open chats, by their next run (`GET /api/crons`, read when the page opens and when a
   chat starts or ends a turn; a tap opens the chat). Last, "Show N off or finished" with the routines that are off and the

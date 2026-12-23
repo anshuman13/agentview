@@ -11,6 +11,7 @@ import no.pradhan.agentview.nativeapp.codex.daysFrom
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.overview.allDay
 import no.pradhan.agentview.nativeapp.codex.overview.soonLine
+import no.pradhan.agentview.nativeapp.codex.thread.decisionsOf
 import no.pradhan.agentview.nativeapp.codex.uniqueEvents
 import no.pradhan.agentview.nativeapp.codex.weekdayDate
 import no.pradhan.agentview.nativeapp.ui.plural
@@ -28,6 +29,7 @@ enum class MeetingShow(val label: String) {
     Coming("Coming up"),
     Earlier("Earlier"),
     Questions("Open questions"),
+    Decisions("Decisions"),
     People("People you wait for")
 }
 
@@ -39,6 +41,12 @@ class MeetingList(
     val earlier: List<MeetingDay>,
     private val says: MeetingSays
 ) {
+    // How many of today's are over, which only the filter would show.
+    fun overToday(now: Long) = earlier.firstOrNull()?.rows.orEmpty().sumOf { e ->
+        val rows = if (e is FoldEntry.Fold) e.rows else listOf((e as FoldEntry.One).m)
+        rows.count { daysFrom(it.startsAt ?: 0L, now) == 0L }
+    }
+
     val coming get() = card != null || days.isNotEmpty()
     val empty get() = !coming && earlier.isEmpty()
 
@@ -62,6 +70,16 @@ fun meetingList(meetings: List<Row>, items: List<Row>, now: Long): MeetingList {
     val days = byDay(ahead.filter { it !== card && startOf(it) < end }) { maxOf(dayStart(startOf(it)), today) }
     return MeetingList(card, days, byDay(over.reversed()) { dayStart(startOf(it)) }, says)
 }
+
+// One decision of a meeting that is over.
+class Decided(val meeting: Row, val at: Int, val text: String) {
+    val key get() = "${meeting.key}:$at"
+}
+
+// Every decision, the newest meeting first.
+fun allDecisions(meetings: List<Row>, now: Long): List<Decided> =
+    uniqueEvents(liveRows(meetings).filter { startOf(it) in 1..now }.sortedByDescending(::startOf))
+        .flatMap { m -> decisionsOf(m).mapIndexed { i, text -> Decided(m, i, text) } }
 
 private fun startOf(m: Row) = m.startsAt ?: 0L
 

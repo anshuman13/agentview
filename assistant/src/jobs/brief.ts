@@ -36,7 +36,7 @@ const top = <T extends Row>(rows: T[], tag: (r: T) => string = () => '') => [
   ...(rows.length > TOP ? [`- +${rows.length - TOP} more`] : []),
 ];
 
-function riskCount(db: Database, profile: Profile, now: number) {
+function risky(db: Database, profile: Profile, now: number) {
   const week = new Date(now).setHours(24 * 7, 0, 0, 0);
   const busy = db
     .prepare(
@@ -52,7 +52,7 @@ function riskCount(db: Database, profile: Profile, now: number) {
     tasks.map((t) => ({ ...t, title: shownTitle(t) })),
     busy.map((m) => [m.starts_at, m.ends_at] as Span),
     now,
-  ).length;
+  ).map((r) => r.task.title);
 }
 
 function latePromises(db: Database, profile: Profile, now: number) {
@@ -195,10 +195,12 @@ export function buildBrief(db: Database, profile: Profile, now = Date.now()): Br
     lines.push(`Meetings · ${meetings.length}`);
     for (const m of meetings) lines.push(`${span(m)} ${m.title ?? 'Meeting'}`);
   }
-  const free = gaps.reduce((n, [a, b]) => n + b - a, 0);
+  // By the minutes the clock shows, so 08:00-17:00 is 9h also when the brief is made at 08:00:45.
+  const minute = (t: number) => Math.floor(t / 60_000);
+  const free = gaps.reduce((n, [a, b]) => n + minute(b) - minute(a), 0);
   lines.push(
     gaps.length
-      ? `Free ${minutesText(Math.round(free / 60_000))}: ${gaps.map(([a, b]) => `${clock(a)}-${clock(b)}`).join(', ')}`
+      ? `Free ${minutesText(free)}: ${gaps.map(([a, b]) => `${clock(a)}-${clock(b)}`).join(', ')}`
       : 'No free time 08:00-17:00',
   );
   if (tasks.length)
@@ -210,8 +212,8 @@ export function buildBrief(db: Database, profile: Profile, now = Date.now()): Br
         (t) => `${dated(t) && Number(t.at) < now ? ' (overdue)' : ''}${t.rolls ? ` (rolled ${t.rolls}x)` : ''}`,
       ),
     );
-  const risk = riskCount(db, profile, now);
-  if (risk) lines.push('', `At risk: ${plural(risk, 'task')}`);
+  const risk = risky(db, profile, now);
+  if (risk.length) lines.push('', `At risk: ${plural(risk.length, 'task')}`, ...risk.map((t) => `- ${t}`));
   const promises = latePromises(db, profile, now);
   const lateText = `${plural(promises, 'promise')} from others ${promises === 1 ? 'is' : 'are'} late`;
   if (promises) lines.push('', lateText);
@@ -245,11 +247,11 @@ export function buildBrief(db: Database, profile: Profile, now = Date.now()): Br
     ...section('plan', [
       gaps.length
         ? {
-            title: `Free ${minutesText(Math.round(free / 60_000))}`,
+            title: `Free ${minutesText(free)}`,
             meta: gaps.map(([a, b]) => `${clock(a)}-${clock(b)}`).join(', '),
           }
         : { title: 'No free time 08:00-17:00' },
-      ...(risk ? [{ title: `${plural(risk, 'task')} at risk` }] : []),
+      ...(risk.length ? [{ title: `At risk: ${risk.slice(0, TOP).join(', ')}` }] : []),
       ...(promises ? [{ title: lateText }] : []),
     ]),
     ...section(
@@ -298,7 +300,7 @@ export function buildBrief(db: Database, profile: Profile, now = Date.now()): Br
     empty:
       !meetings.length &&
       !due &&
-      !risk &&
+      !risk.length &&
       !promises &&
       !slack.length &&
       !left.length &&

@@ -4,6 +4,8 @@
     { "name": "meeting known", "row": { "meeting": "work:m1", "source": "meeting", "people": "Ada · Bo" }, "out": "AI training next steps" },
     { "name": "meeting missing", "row": { "meeting": "work:gone", "source": "meeting", "people": null }, "out": "" },
     { "name": "Slack DM", "row": { "meeting": null, "source": "slack", "people": "Jorinde Stavseng · DM" }, "out": "Slack · Jorinde Stavseng" },
+    { "name": "the title names the person", "title": "Reply to Jorinde, the login fails", "row": { "meeting": null, "source": "slack", "people": "Jorinde Stavseng · DM" }, "out": "Slack" },
+    { "name": "a longer word is another", "title": "Reply to Adam", "row": { "meeting": null, "source": "slack", "people": "Ada · DM" }, "out": "Slack · Ada" },
     { "name": "chat", "row": { "meeting": null, "source": "chat", "people": null }, "out": "" }
   ]
 }

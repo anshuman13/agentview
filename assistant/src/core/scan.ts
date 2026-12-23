@@ -51,7 +51,7 @@ function note(db: Database, name: string, fields: Partial<ScanHealth>) {
 export async function recordScan(db: Database, name: string, fn: () => Promise<Counts>) {
   try {
     const counts = await fn();
-    note(db, name, { ok: Date.now(), counts });
+    note(db, name, { ok: Date.now(), counts, error: undefined, failed: undefined });
     return counts;
   } catch (err) {
     note(db, name, { error: errText(err), failed: Date.now() });
@@ -63,12 +63,17 @@ export async function recordScan(db: Database, name: string, fn: () => Promise<C
 export const runScan = (db: Database, name: string, fn: () => Promise<Counts>) =>
   once(key(name), () => recordScan(db, name, fn));
 
+// A scan that worked again has no error to show.
+function withoutOldError({ error, failed, ...h }: ScanHealth): ScanHealth {
+  return (h.ok ?? 0) > (failed ?? 0) ? h : { ...h, ...(error && { error }), ...(failed && { failed }) };
+}
+
 export function scanHealth(db: Database, missing: string[] = []): ScanHealth[] {
   const rows = db
     .prepare("SELECT value FROM meta WHERE key LIKE 'scan:%' AND key NOT LIKE '%:cost' ORDER BY key")
     .all() as { value: string }[];
   const health = rows
-    .map((r) => JSON.parse(r.value) as ScanHealth)
+    .map((r) => withoutOldError(JSON.parse(r.value) as ScanHealth))
     .filter((h) => h.scan !== 'calendar' && !missing.includes(h.scan));
   return [...health, ...missing.map((scan) => ({ scan, missing: true }))];
 }

@@ -65,7 +65,7 @@ import androidx.compose.ui.unit.dp
 // The one row, group and ring of the phone's pages. A page draws none of its own.
 
 const val GROUP_ROWS = 3
-private const val LARGE_TEXT = 1.3f
+private const val TITLE_LINES = 2
 private const val COMPLETE = "Complete"
 private val RowTitle = Type.body.copy(fontWeight = FontWeight.Medium)
 private val GroupTitle = Type.callout.copy(fontWeight = FontWeight.SemiBold)
@@ -96,7 +96,10 @@ fun StateRing(state: RingState, modifier: Modifier = Modifier) {
     if (state == RingState.Working) {
         WorkArc(modifier.then(named).size(Tokens.icon))
     } else {
-        Box(modifier.then(named).size(Tokens.icon).border(Tokens.stroke, state.color(), CircleShape))
+        Box(
+            modifier.then(named).size(Tokens.icon).border(Tokens.stroke, state.color(), CircleShape),
+            contentAlignment = Alignment.Center
+        ) { if (state == RingState.Done) AvIcon("check", null, Tokens.iconSm, tint = state.color()) }
     }
 }
 
@@ -128,10 +131,10 @@ fun stateLine(state: String, color: Color, rest: String? = null): AnnotatedStrin
     if (!rest.isNullOrEmpty()) append(" · $rest")
 }
 
-// The row of tasks, asks, chats, routines and meetings: its lead, a title on one line, one muted line and at most one
-// short time, or the lines a file gained and lost. A tap opens it, a tap on the ring runs onRing (named by ringLabel),
-// a swipe right is start and left is end, and a long press opens the menu. trailing is a chevron or one text button in
-// place of the time. The title takes two lines at large text sizes.
+// The row of tasks, asks, chats, routines and meetings: its lead, a title on at most two lines, one muted line and at
+// most one short time, or the lines a file gained and lost. A tap opens it, a tap on the ring runs onRing (named by
+// ringLabel), a swipe right is start and left is end, and a long press opens the menu. trailing is a chevron or one
+// text button in place of the time.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ItemRow(
@@ -217,9 +220,8 @@ private fun SwipeBack(swipe: RowSwipe?, side: SwipeSide) {
 @Composable
 private fun RowText(words: CharSequence, line: CharSequence?, modifier: Modifier = Modifier) {
     val title = words as? AnnotatedString ?: AnnotatedString(words.toString())
-    val lines = if (LocalDensity.current.fontScale >= LARGE_TEXT) 2 else 1
     Column(modifier.padding(vertical = Tokens.sp4)) {
-        Text(title, style = RowTitle, color = av.fg, maxLines = lines, overflow = TextOverflow.Ellipsis)
+        Text(title, style = RowTitle, color = av.fg, maxLines = TITLE_LINES, overflow = TextOverflow.Ellipsis)
         if (!line.isNullOrEmpty()) {
             Text(
                 line as? AnnotatedString ?: AnnotatedString(line.toString()),

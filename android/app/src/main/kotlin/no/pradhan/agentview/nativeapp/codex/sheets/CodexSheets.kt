@@ -116,11 +116,16 @@ fun EditorSheet(
     )
     PageSheet(close) {
         TaskPage(task, moves) {
-            if (isAsk(row) || replyDrafts(row).isNotEmpty()) DraftedReply(hub, row, replies, enabled = !hub.readOnly)
+            if (isAsk(row) || replyDrafts(row).isNotEmpty()) TaskReply(hub, row, replies)
         }
     }
     choosing?.let { TaskChoices(it, task, moves, meetings, onMeeting) { choosing = null } }
 }
+
+// Apart from the note above it and the rows below it.
+@Composable
+private fun TaskReply(hub: Hub, row: Row, replies: ReplyOps) =
+    DraftedReply(hub, row, replies, Modifier.padding(vertical = Tokens.sp6), !hub.readOnly)
 
 internal class TaskDraft(val title: HeldField, val text: HeldField) {
     val clash get() = title.clash || text.clash

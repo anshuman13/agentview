@@ -32,6 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
@@ -271,13 +273,22 @@ private fun FieldFrame(
     }
 }
 
-// Search field (web .jb-search): a pill with a search glyph and a clear button.
+// Search field (web .jb-search): a pill with a search glyph and a clear button. With focus the cursor is in it when it
+// opens empty.
 @Composable
-fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
+fun SearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    focus: Boolean = false
+) {
+    val asks = remember { FocusRequester() }
+    if (focus) LaunchedEffect(Unit) { if (value.isEmpty()) asks.requestFocus() }
     TextField(
         value,
         onValueChange,
-        modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+        modifier.focusRequester(asks).padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
         placeholder = placeholder,
         singleLine = true,
         pill = true,
@@ -296,7 +307,7 @@ fun FilterSearch(
     onFilter: () -> Unit,
     modifier: Modifier = Modifier
 ) = Row(modifier.padding(end = Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
-    SearchField(value, onValueChange, placeholder, Modifier.weight(1f))
+    SearchField(value, onValueChange, placeholder, Modifier.weight(1f), focus = true)
     IconBtn("list-filter", "Filter", onFilter, on = filtered)
 }
 

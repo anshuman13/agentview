@@ -75,6 +75,7 @@ import no.pradhan.agentview.nativeapp.codex.search.SearchShow
 import no.pradhan.agentview.nativeapp.codex.search.SearchWords
 import no.pradhan.agentview.nativeapp.codex.sheets.AddSheet
 import no.pradhan.agentview.nativeapp.codex.sheets.EditorSheet
+import no.pradhan.agentview.nativeapp.codex.tasks.TaskGroup
 import no.pradhan.agentview.nativeapp.codex.tasks.TaskLinks
 import no.pradhan.agentview.nativeapp.codex.tasks.TaskPicks
 import no.pradhan.agentview.nativeapp.codex.tasks.TaskSearch
@@ -335,7 +336,7 @@ private fun ownHeader(route: String?, st: CodexState) =
 
 private fun searchOf(nav: CodexNav): (() -> Unit)? = when {
     nav.route != null -> null
-    nav.page == Tasks -> { { nav.searching = true } }
+    nav.page == Tasks -> if (nav.searching) null else ({ nav.searching = true })
     nav.page == Overview -> { { nav.push("search") } }
     nav.page == MEETINGS -> { { nav.push(MEETING_SEARCH) } }
     else -> null
@@ -358,7 +359,7 @@ private fun CodexHeader(
             page == Overview -> "Mordin"
             else -> page.key.replaceFirstChar { it.uppercase() }
         },
-        back = nav.pop.takeIf { nav.route != null },
+        back = if (nav.searching) nav::close else nav.pop.takeIf { nav.route != null },
         onMenu = hub::openMenu,
         profileLabel = filterKey.takeIf { it != "all" && nav.route == null && page != Board }?.let { profileLabel(it) },
         onSearch = searchOf(nav),
@@ -441,7 +442,8 @@ private fun CodexBody(
         )
         goesThrough(extra) -> {
             val only = onlyOf(extra, st, profile, now)
-            GoThroughPage(hub, st, profile, now, ops.replies, nav::openRow, nav.pop, only = only)
+            val from = if (only == null) 0 else TaskGroup.People.limit
+            GoThroughPage(hub, st, profile, now, ops.replies, nav::openRow, nav.pop, only = only, from = from)
         }
         extra != null -> ExtraPage(hub, st, nav, profile, now, actions, ops)
         page == Overview -> MordinPage(hub, st, nav, profile, now, actions, ops.replies)

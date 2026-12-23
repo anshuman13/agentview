@@ -281,7 +281,8 @@ impl Jobs {
                     c.fg_muted,
                 ))
             });
-        if !open {
+        // What is written in the title in full leaves nothing to show under it.
+        if !open || (output.is_empty() && cost.is_none()) {
             return row.into_any_element();
         }
         div()

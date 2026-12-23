@@ -100,9 +100,9 @@ private class Steps(val keys: List<String>, val pager: PagerState, private val s
 }
 
 @Composable
-private fun rememberSteps(needs: List<Need>): Steps {
+private fun rememberSteps(needs: List<Need>, from: Int): Steps {
     val keys = rememberSaveable { ArrayList(needs.map { it.key }) }
-    val pager = rememberPagerState { keys.size + 1 }
+    val pager = rememberPagerState(if (from < keys.size) from else 0) { keys.size + 1 }
     val scope = rememberCoroutineScope()
     val steps = remember(pager, scope) { Steps(keys, pager, scope) }
     steps.show(needs)
@@ -131,7 +131,7 @@ private fun FullScreen(hub: Hub) {
 
 // What needs you, one at a time in the thread's order. An action slides the next one in and can be undone, which slides
 // back; a swipe goes on without deciding. With only it goes through that list instead, such as what people asked for
-// or the memories to approve.
+// or the memories to approve. from is the page it opens on, after the ones the list before it showed.
 @Composable
 fun GoThroughPage(
     hub: Hub,
@@ -142,14 +142,15 @@ fun GoThroughPage(
     onOpen: (Row) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    only: List<Need>? = null
+    only: List<Need>? = null,
+    from: Int = 0
 ) {
     FullScreen(hub)
     val live by hub.store.state.select { it.live }
     val needs = remember(only, live, st.items, profile, now / MINUTE_MS) {
         only ?: homeNeeds(live, st.items, profile, now)
     }
-    val steps = rememberSteps(needs)
+    val steps = rememberSteps(needs, from)
     val ops = rememberNeedOps(hub, steps)
     val shown = steps.need(steps.at)
     Column(modifier.fillMaxSize().noTaps(steps.sliding)) {
@@ -271,7 +272,9 @@ private fun NeedHead(n: Need, now: Long, steps: Steps) {
             style = Type.title,
             color = av.fg
         )
-        Text(needWhere(n, now, LocalMeetingTitles.current), style = Type.meta, color = av.fgMuted)
+        // A line that does not fit breaks after a dot, not before it.
+        val where = needWhere(n, now, LocalMeetingTitles.current).replace(" · ", "\u00a0· ")
+        Text(where, style = Type.meta, color = av.fgMuted)
     }
 }
 

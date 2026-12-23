@@ -404,7 +404,7 @@ impl Meetings {
         let summary = text(m, "summary").trim().to_string();
         if summary.is_empty() {
             let due = matches!(state, State::Done | State::Waiting | State::Missing);
-            return due.then(|| muted(no_summary(state), &c));
+            return due.then(|| muted(no_summary(state), &c).px(tokens::SPACE_4));
         }
         let id = ElementId::Name(format!("summary-{}", key(m)).into());
         let body = kit::card(&c)
@@ -516,7 +516,7 @@ impl Meetings {
             .children(last)
             .children(self.links_el(m, cx))
             .when(!adds.is_empty(), |d| {
-                d.child(div().flex().gap(tokens::SPACE_4).children(adds))
+                d.child(div().flex().ml(-tokens::SPACE_4).gap(tokens::SPACE_4).children(adds))
             })
     }
 }

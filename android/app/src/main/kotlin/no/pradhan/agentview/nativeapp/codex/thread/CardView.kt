@@ -59,7 +59,7 @@ private const val SHORT_LABEL = 6
 private const val LONG_WEIGHT = 1.4f
 
 // What Mordin says under the last message: the time, a sentence and its card, or that nothing needs you; then how many
-// more wait and what is broken. It is away while a question waits for its answer.
+// more wait and what is broken. It is away while a question waits for its answer, unless that could not be sent.
 @Composable
 internal fun MordinSays(hub: Hub, st: CodexState, profile: String?, now: Long, last: Message?, does: CardDoes) {
     val live by hub.store.state.select { it.live }
@@ -75,9 +75,10 @@ internal fun MordinSays(hub: Hub, st: CodexState, profile: String?, now: Long, l
     val front = remember(live, items, st.meetings, st.briefs, profile, now / MINUTE_MS, joined, kept, said) {
         frontOf(CardRows(live, items, st.meetings, st.briefs), profile, now, joined, kept, said)
     }
-    val card = front.card.takeIf { last == null || isSettled(last.row) }
+    val waits = last != null && !isSettled(last.row) && replyOf(last.row, st.reached, now) != Reply.NotSent
+    val card = front.card.takeIf { !waits }
     if (askOf(card) == null) SideEffect { desk.change.open = null }
-    if (last != null && !isSettled(last.row)) return
+    if (waits) return
     val key = card?.key ?: QUIET
     val since = remember(key) { does.log.firstSeen(key, now) }
     Column(
@@ -186,13 +187,12 @@ internal fun CardButtons(buttons: List<Press>, reply: ReplyEdit?, onPress: (Pres
         // The next card comes up under the finger that pressed the last one.
         ButtonRow(Modifier.noTaps(!rememberAskReady())) {
             buttons.forEachIndexed { i, p ->
-                val sends = p == Press.Send || p == Press.SendNote
                 Button(
                     p.label,
                     { onPress(p) },
                     Modifier.weight(if (p.label.length > SHORT_LABEL) LONG_WEIGHT else 1f),
                     variant = if (p == Press.Undo) ButtonVariant.Outlined else variantOf(i, buttons.size),
-                    enabled = p == Press.Undo || reply == null || (!reply.busy && !(sends && reply.blank))
+                    enabled = p == Press.Undo || reply == null || (!reply.busy && !(p == Press.Send && reply.blank))
                 )
             }
         }

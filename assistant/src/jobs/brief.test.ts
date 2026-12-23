@@ -87,7 +87,11 @@ it('counts tasks this week that will not fit before they are due, leaving out bl
     "INSERT INTO meetings (id, profile, version, updated_at, title, starts_at, ends_at) VALUES ('block:held', 'work', 1, 0, 'Focus: Draft memo', ?, ?)",
   ).run(at(MON, 10), at(MON, 11));
   const lines = buildBrief(db, 'work', at(MON, 8)).text.split('\n');
-  expect(lines).toContain('At risk: 1 task');
+  expect(lines[lines.indexOf('At risk: 1 task') + 1]).toBe('- Write the plan ~8h');
+});
+
+it('counts free time by the minutes the clock shows', () => {
+  expect(buildBrief(openDb(':memory:'), 'work', at(MON, 8) + 45_000).text).toContain('Free 9h: 08:00-17:00');
 });
 
 it('stores and pushes once per profile and weekday morning', async () => {

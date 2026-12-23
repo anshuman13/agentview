@@ -23,7 +23,6 @@ import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.LocalMeetingTitles
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.clock
-import no.pradhan.agentview.nativeapp.codex.meetings.TimeText
 import no.pradhan.agentview.nativeapp.codex.overview.briefsByDay
 import no.pradhan.agentview.nativeapp.codex.overview.homeNeeds
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -132,20 +131,19 @@ private fun NothingPlanned(today: Boolean, onAdd: () -> Unit) {
 
 @Composable
 private fun BriefRow(item: BriefItem, onOpen: (Opens) -> Unit) {
-    val lead = leadOf(item)
     val row = item.row
     if (row == null) {
         Text(
             listOfNotNull(item.title, item.line).joinToString(": "),
             Modifier.fillMaxWidth().padding(vertical = Tokens.sp4)
-                .padding(start = if (lead is RowLead.Time) TimeText else Tokens.ringText, end = Tokens.listPad),
+                .padding(horizontal = Tokens.listPad),
             style = Type.meta,
             color = av.fgMuted
         )
         return
     }
     val opens = if (row.table == "meetings") Opens.Meeting(row) else Opens.Task(row)
-    ItemRow(item.title, { onOpen(opens) }, lead, line = item.line)
+    ItemRow(item.title, { onOpen(opens) }, leadOf(item), line = item.line)
 }
 
 private fun leadOf(item: BriefItem): RowLead = when (item.part) {

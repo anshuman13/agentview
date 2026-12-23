@@ -154,6 +154,7 @@ fn task_origins() {
             r["meeting"].as_str(),
             r["source"].as_str().unwrap_or(""),
             r["people"].as_str().unwrap_or(""),
+            c["title"].as_str().unwrap_or(""),
             |k| fx["meetings"][k].as_str().map(Into::into),
         );
         assert_eq!(out, c["out"].as_str().unwrap(), "{}", c["name"]);

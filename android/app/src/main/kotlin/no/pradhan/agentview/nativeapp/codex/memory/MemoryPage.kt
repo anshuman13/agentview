@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.rememberInMemory
+import no.pradhan.agentview.nativeapp.app.menu.openMenu
 import no.pradhan.agentview.nativeapp.codex.ReplyOps
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.overview.GoThroughPage
@@ -116,7 +117,14 @@ fun MemoryScreen(hub: Hub, asked: String, onBack: () -> Unit, modifier: Modifier
     if (folder != null) return FolderPage(hub, folder, load) { page.folder = null }
     if (review != null) return MemoryReview(hub, profile, review, page::close)
     Column(modifier.fillMaxSize()) {
-        PageHeader("Memory", onBack, trailing = profile?.let(::profileLabel)) {
+        // Opened from the menu it is a page as the others there; a link leads back.
+        val linked = asked.isNotEmpty()
+        PageHeader(
+            "Memory",
+            onBack.takeIf { linked },
+            onMenu = hub::openMenu,
+            trailing = profile?.let(::profileLabel)
+        ) {
             if (!hub.readOnly) IconBtn("add", "Remember", { adding = true })
         }
         MemoryList(hub, profile, folders, load, page) { adding = true }

@@ -25,6 +25,7 @@ import { replyRoutes } from './routes/replies.js';
 import { scanRoutes } from './routes/scan.js';
 import { backupRoutes } from './routes/backups.js';
 import { pushRoutes } from './routes/push.js';
+import { running, versionRoutes } from './routes/version.js';
 
 const routes: Routes = {
   ...syncRoutes,
@@ -36,6 +37,7 @@ const routes: Routes = {
   ...scanRoutes(),
   ...backupRoutes,
   ...pushRoutes,
+  ...versionRoutes,
 };
 
 const ownHost = (host = '') => allowedHostHeader(host) || host === new URL(HUB_URL).host;
@@ -125,7 +127,7 @@ async function start() {
     });
   }
   listenOn((hostname) => serve(port, hostname));
-  console.log(`Assistant server listening on port ${port}`);
+  console.log(`Assistant server ${running.commit} listening on port ${port}`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

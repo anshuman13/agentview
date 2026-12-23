@@ -167,6 +167,9 @@ private fun ReviewSelectionBar(
 }
 
 private const val RECENT_SHOWN = 20
+private const val FEW = 3
+
+private fun ReviewList.bare() = ReviewList(filters.take(1), "all", sections)
 
 // The claims the page lists, one list per chip.
 private class ReviewLists(
@@ -178,7 +181,14 @@ private class ReviewLists(
     private val facts: List<Row>
 ) {
     val titles = pages.associate { it.id to pageTitle(it) }
-    val chips = reviewChips(proposed, stale.size, changed.size, recent.size)
+
+    // A few proposals need no filter by source.
+    val chips = reviewChips(
+        if (reviewProposals(facts).size > FEW) proposed else proposed.bare(),
+        stale.size,
+        changed.size,
+        recent.size
+    )
 
     fun shown(filter: String) = (chips.firstOrNull { it.key == filter } ?: chips.first()).key
 
@@ -241,7 +251,7 @@ fun ReviewListPage(
     val chosen = lists.waiting(shown).filter { it.key in picked }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxWidth()) {
-            item { ReviewChips(lists.chips, shown) { filter = it } }
+            if (lists.chips.size > 1) item { ReviewChips(lists.chips, shown) { filter = it } }
             when (shown) {
                 STALE -> staleClaims(lists.stale, lists.titles, now, actions, readOnly, nav.claim)
                 CHANGED -> changedClaims(lists.changed, lists.titles, now, nav.claim)

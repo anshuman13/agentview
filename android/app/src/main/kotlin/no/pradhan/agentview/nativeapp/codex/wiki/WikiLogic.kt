@@ -222,6 +222,13 @@ fun statsByPage(facts: List<Row>): Map<String?, PageStats> {
     return out
 }
 
+// The newest current claim of each page.
+fun latestClaims(facts: List<Row>): Map<String?, Row> {
+    val current = currentClaims(facts)
+    return liveRows(facts).filter(current).groupBy { it.str("page_id")?.ifEmpty { null } }
+        .mapValues { (_, of) -> of.maxBy(::factTime) }
+}
+
 class Source(val kind: String, val label: String, val url: String?) {
     val icon get() = when (kind) { "slack", "chat" -> "comment-discussion"
         "linear" -> "issues"

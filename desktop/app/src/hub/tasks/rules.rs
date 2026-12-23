@@ -174,10 +174,12 @@ pub fn group_order(names: &[String]) -> Vec<String> {
 }
 
 // Where a task came from: its meeting's title, or "Slack · <person>".
+// `said` is the task's title: a person it names stands there only.
 pub fn task_origin(
     meeting: Option<&str>,
     source: &str,
     people: &str,
+    said: &str,
     title: impl Fn(&str) -> Option<String>,
 ) -> String {
     if let Some(t) = meeting.and_then(title).map(|t| t.trim().to_string())
@@ -190,8 +192,12 @@ pub fn task_origin(
     } else {
         ""
     };
+    let first = person.split(' ').next().unwrap_or("");
+    let word = |c: char| c.is_alphanumeric() || matches!(c, '\'' | '-');
     if person.is_empty() {
         String::new()
+    } else if said.split(|c| !word(c)).any(|w| w == first) {
+        "Slack".into()
     } else {
         format!("Slack · {person}")
     }

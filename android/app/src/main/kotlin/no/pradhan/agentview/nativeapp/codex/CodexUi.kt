@@ -142,6 +142,7 @@ fun taskMetaParts(row: Row, titles: ((String) -> String?)? = null): TaskMetaPart
             row.meetingId?.ifEmpty { null }?.let { "${row.profile}:$it" },
             row.source,
             row.people,
+            row.title.orEmpty(),
             titles
         )
     } else {

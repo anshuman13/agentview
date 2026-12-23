@@ -27,6 +27,9 @@ import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 // A meeting that starts within this time comes first.
 private const val SOON_MS = 30 * MINUTE_MS
 
+// How long after its start a meeting you have not joined keeps its card.
+private const val LATE_JOIN_MS = 10 * MINUTE_MS
+
 sealed interface Card {
     val key: String
 
@@ -74,7 +77,10 @@ private fun cardsOf(
     val maybe = unsure.map(Card::Unsure).associateBy { it.key }
     val waits = needs.map { n -> maybe[n.key].takeIf { n.key != writing } ?: Card.Waits(n) }
     val more = maybe.values.filter { u -> needs.none { it.key == u.key } }
-    return listOfNotNull(soon) + after + (waits + more).filter { it.key !in listed }
+    // A chat that waits holds up work; a finished meeting does not.
+    val (chats, rest) = (waits + more).filter { it.key !in listed }
+        .partition { it is Card.Waits && it.need is Need.Chat }
+    return listOfNotNull(soon) + chats + after + rest
 }
 
 // The keys of what a card shows.
@@ -83,6 +89,12 @@ private fun listedIn(card: Card?) =
 
 private fun unsureOf(items: List<Row>, profile: String?, now: Long) = items.filter {
     !it.deleted && canMarkNotDone(it) && matchesProfile(profile, it) && (it.snoozedUntil ?: 0L) <= now
+}
+
+// Without a link there is nothing to join late.
+private fun canStillJoin(m: Row, now: Long): Boolean {
+    val left = (m.startsAt ?: 0L) - now
+    return left in 1..SOON_MS || (left in -LATE_JOIN_MS..0 && joinLink(m) != null)
 }
 
 // joined: the meetings whose Join was tapped, so the next card took their place. said: the ones that are over and that
@@ -95,9 +107,9 @@ fun frontOf(
     writing: String? = null,
     said: Set<String> = emptySet()
 ): Front {
-    val ahead = comingMeetings(rows.meetings, profile, now).filterNot(::allDay)
-        .filter { (it.startsAt ?: 0L) > now }
-    val soon = ahead.firstOrNull { (it.startsAt ?: 0L) - now <= SOON_MS && it.key !in joined }
+    val near = comingMeetings(rows.meetings, profile, now).filterNot(::allDay)
+    val ahead = near.filter { (it.startsAt ?: 0L) > now }
+    val soon = near.firstOrNull { it.key !in joined && canStillJoin(it, now) }
         ?.let { Card.Meeting(it, beforeLines(it, rows, now)) }
     val needs = homeNeeds(rows.chats, rows.items, profile, now)
     val unsure = unsureOf(rows.items, profile, now)
@@ -114,7 +126,6 @@ enum class Press(val label: String) {
     Cancel("Cancel"),
     Send("Send"),
     Undo("Undo"),
-    SendNote("Send note"),
     Write("Write a reply"),
     OpenTask("Open task"),
     Deny("Deny"),
@@ -148,12 +159,11 @@ fun buttonsOf(card: Card, readOnly: Boolean, editing: Boolean = false): List<Pre
 }
 
 private fun askButtons(n: Need.Ask, editing: Boolean): List<Press> {
-    val send = if (decides(n.row)) Press.SendNote else Press.Send
     return when {
-        editing -> listOf(Press.Cancel, send)
-        // A holding note is not the answer, so it is not the button to press.
-        n.drafted && decides(n.row) -> listOf(Press.Later, send, Press.Edit)
-        n.drafted -> listOf(Press.Later, Press.Edit, send)
+        editing -> listOf(Press.Cancel, Press.Send)
+        // Its draft assumes what you would decide, so Send is not the button to press without reading.
+        n.drafted && decides(n.row) -> listOf(Press.Later, Press.Send, Press.Edit)
+        n.drafted -> listOf(Press.Later, Press.Edit, Press.Send)
         replyPlace(n.row) == ReplyPlace.None -> listOf(Press.Later, Press.OpenTask)
         else -> listOf(Press.Later, Press.Write)
     }

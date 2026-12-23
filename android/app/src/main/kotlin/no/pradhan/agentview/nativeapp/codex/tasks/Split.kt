@@ -12,6 +12,11 @@ import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.search.overdue
 import no.pradhan.agentview.nativeapp.codex.wasUnassigned
 
+private val NOT_WORD = Regex("[^\\p{L}\\p{N}'-]+")
+
+// Whether title already says who person is, by the first name.
+internal fun namesPerson(title: String, person: String) = person.substringBefore(' ') in title.split(NOT_WORD)
+
 // The open tasks by when they are due, and the item helpers around them.
 class Split(
     val overdue: List<Row>,
@@ -24,10 +29,21 @@ class Split(
 
 // The meeting's title when the meeting is known, "Slack · <person>" for a Slack task,
 // where the person is people up to the first " · "; otherwise "".
-fun taskOrigin(meeting: String?, source: String?, people: String?, meetingTitle: (String) -> String?): String {
+// said is the task's title: a person it names stands there only.
+fun taskOrigin(
+    meeting: String?,
+    source: String?,
+    people: String?,
+    said: String = "",
+    meetingTitle: (String) -> String?
+): String {
     if (meeting != null) meetingTitle(meeting)?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
     val person = if (source == "slack") (people ?: "").split(" · ")[0].trim() else ""
-    return if (person.isNotEmpty()) "Slack · $person" else ""
+    return when {
+        person.isEmpty() -> ""
+        namesPerson(said, person) -> "Slack"
+        else -> "Slack · $person"
+    }
 }
 
 // Live meeting titles by profile:id.

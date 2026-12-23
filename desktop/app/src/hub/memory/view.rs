@@ -93,12 +93,12 @@ impl Memory {
         let c = Theme::of(cx).c;
         let search = field(kit::icon("search", px(14.), c.fg_muted), &self.search, &c).flex_1();
         let (head, tools) = match self.profile() {
-            None => (kit::heading("Overview", None, &c), div().flex().child(search)),
+            None => (kit::title_bar("Overview", None, &c), div().flex().child(search)),
             Some(p) => {
                 let add = kit::primary("memory-add", "Add memory", "add", &c)
                     .on_click(cx.listener(|m, _, window, cx| m.start_draft(window, cx)));
                 (
-                    kit::heading(profile_label(p), None, &c).child(add),
+                    kit::title_bar(profile_label(p), None, &c).child(add),
                     div()
                         .flex()
                         .items_center()
@@ -191,7 +191,7 @@ impl Memory {
         match self.profile() {
             None => hub.empty_state(
                 "pass",
-                "You're all caught up",
+                "No memories to review",
                 "What a chat wants to remember shows up here for your OK.",
                 c,
             ),
@@ -248,7 +248,6 @@ impl Memory {
                 .id(ElementId::Name(format!("memory-chat-{}", key(f)).into()))
                 .max_w_full()
                 .truncate()
-                .text_color(c.accent)
                 .cursor_pointer()
                 .hover(|d| d.underline())
                 .child(title)

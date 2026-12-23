@@ -318,11 +318,13 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val writes = Writes(viewModelScope, { readOnly }, { notify(it) })
 
     internal val replies = ReplyDesk(
-        SendWait(viewModelScope),
+        SendWait(viewModelScope, PrefsKeyValue(prefs)),
         DraftChange(viewModelScope, codex, writes::allowed, { r, draft, text ->
             api.changeDraft(r.profile, r.id, draft, text)
         })
     )
+
+    init { replies.wait.cutOff()?.let { notify(it) } }
 
     val theme = MutableStateFlow(prefs.getString("theme", null) ?: "")
     val transcriptView = MutableStateFlow(prefs.getString("transcriptView", null) ?: "normal")

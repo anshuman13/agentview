@@ -53,7 +53,7 @@ fun DraftedReply(
 
 @Composable
 private fun ColumnScope.DraftText(s: ReplyEdit, row: Row) {
-    Text(if (decides(row)) "Holding note" else "Your reply", style = Type.meta, color = av.fgMuted)
+    Text(if (decides(row)) "Suggested reply, you decide" else "Your reply", style = Type.meta, color = av.fgMuted)
     ReplyWords(s, row)
 }
 
@@ -71,7 +71,7 @@ private fun WriteReply(row: Row, enabled: Boolean, onWrite: () -> Unit, modifier
     ButtonRow(modifier) {
         Button("Write a reply", {
             if (place == ReplyPlace.Here) onWrite() else safeHref(row.sourceUrl)?.let(uri::openUri)
-        }, Modifier.weight(1f), enabled = enabled)
+        }, Modifier.weight(1f), ButtonVariant.Filled, enabled = enabled)
     }
 }
 
@@ -83,10 +83,10 @@ private fun ReplyButtons(s: ReplyEdit, row: Row, enabled: Boolean, onSend: () ->
         Button("Edit", { s.edit(s.text(row)) }, Modifier.weight(1f), enabled = enabled)
     }
     Button(
-        if (decides(row)) "Send note" else "Send",
+        "Send",
         onSend,
         Modifier.weight(1f),
-        // A holding note is not the answer, so it is not the button to press.
+        // This draft assumes what you would decide, so it is not the button to press without reading.
         variant = if (decides(row)) ButtonVariant.Outlined else ButtonVariant.Filled,
         enabled = enabled && s.text(row).isNotBlank()
     )

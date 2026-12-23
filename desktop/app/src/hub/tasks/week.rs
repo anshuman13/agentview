@@ -18,7 +18,7 @@ use crate::time::{at_time, clock, now_ms};
 // A narrower page scrolls sideways from Today.
 const DAY_MIN: Pixels = px(150.);
 
-// The time and the name run on over two lines, so that a long name still says what it is.
+// The time and the name run on over four lines, as a task does, so that a long name still says what it is.
 fn meeting_el(m: &Row, c: &Colors) -> Div {
     let time = clock(at_time(m.get("starts_at")).unwrap_or(0));
     let muted = HighlightStyle {
@@ -31,7 +31,7 @@ fn meeting_el(m: &Row, c: &Colors) -> Div {
         .border_l_2()
         .border_color(c.accent.opacity(0.6))
         .text_size(tokens::TEXT_SMALL)
-        .child(div().line_clamp(2).text_ellipsis().child(text))
+        .child(div().line_clamp(4).text_ellipsis().child(text))
 }
 
 fn column_label(i: usize, day: i64, now: i64) -> String {

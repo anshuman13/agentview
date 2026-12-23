@@ -52,7 +52,7 @@ fun replyPlace(r: Row) = when {
     else -> ReplyPlace.Thread
 }
 
-// Only you can decide, so the hub drafted a holding note instead of an answer.
+// Only you can decide, so the hub's draft assumes the most likely answer.
 fun decides(r: Row) = "needs-you" in tagList(r.tags)
 
 @Serializable class SentReply(val status: String = "", val url: String? = null, val at: Long? = null)

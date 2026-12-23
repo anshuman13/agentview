@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.bolded
 import no.pradhan.agentview.nativeapp.codex.clock
+import no.pradhan.agentview.nativeapp.codex.daysFrom
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.overview.allDay
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -37,11 +38,12 @@ import no.pradhan.agentview.nativeapp.ui.stateLine
 
 // The rows of the Meetings pages.
 
-// The meeting that is on or comes next. A tap opens it, Prepare starts a chat that gets you ready, Join opens its call.
+// The meeting that is on or comes next. A tap opens it, Prepare starts a chat that gets you ready, Join opens its call
+// on the day of the meeting.
 @Composable
 internal fun NextMeeting(m: Row, now: Long, wait: String?, onPrepare: () -> Unit, onOpen: () -> Unit) {
     val uri = LocalUriHandler.current
-    val link = joinLink(m)
+    val link = joinLink(m).takeIf { daysFrom(m.startsAt ?: now, now) <= 0 }
     Box(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2)) {
         Panel(Modifier.clip(RoundedCornerShape(Tokens.radiusLg)).clickable(onClick = onOpen)) {
             Column {
@@ -96,7 +98,7 @@ internal fun RoutineRow(rows: List<Row>, row: @Composable (Row) -> Unit) {
         ItemRow(
             foldLabel(rows.size),
             { open = !open },
-            RowLead.Time(rows[0].startsAt?.let(::clock).orEmpty()),
+            RowLead.Time(rows.mapNotNull { it.startsAt }.minOrNull()?.let(::clock).orEmpty()),
             line = titles
         )
         if (open) rows.forEach { row(it) }
@@ -127,6 +129,15 @@ internal fun QuestionRow(
         }
     )
 }
+
+// What was decided, and in which meeting.
+@Composable
+internal fun DecisionRow(d: Decided, now: Long, onOpen: (Row) -> Unit) = ItemRow(
+    d.text,
+    { onOpen(d.meeting) },
+    RowLead.None,
+    line = "${meetingTitle(d.meeting)} · ${dayInLine(d.meeting.startsAt ?: 0L, now)}"
+)
 
 // What you wait for from one person. A tap opens the person, a swipe right copies a nudge.
 @Composable

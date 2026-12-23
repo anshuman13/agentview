@@ -37,9 +37,9 @@ export function questionPrompt(text: string, earlier: Exchange[]) {
 }
 
 const MINE = 'portfolio|savings|salary|holdings|stocks|shares|investments|payslips?|pension|mortgage|bank balance';
-const SPENT = 'spend|spent|earn|earned|save|saved|owe|paid|pay|invest|invested';
+const SPENT = 'spend|spent|earn|earned|save|saved|paid|pay|invest|invested';
 const MONEY = new RegExp(
-  `\\bnet worth\\b|\\bhow much money\\b|\\bmy (?:${MINE})\\b|\\bhow much (?:do|did|have|am) (?:i|we) (?:${SPENT})\\b`,
+  `\\bnet worth\\b|\\bhow much money\\b|\\bmy (?:${MINE})\\b|\\bhow much (?:do|did|have|am) i (?:${SPENT})\\b`,
   'i',
 );
 

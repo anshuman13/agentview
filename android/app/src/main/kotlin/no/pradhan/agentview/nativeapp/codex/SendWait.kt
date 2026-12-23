@@ -10,10 +10,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
 import no.pradhan.agentview.nativeapp.codex.thread.DraftChange
+import no.pradhan.agentview.nativeapp.net.KeyValue
 import no.pradhan.agentview.nativeapp.ui.plural
 
 const val UNDO_SECONDS = 5
 private const val SECOND_MS = 1_000L
+private const val WAITING = "reply.waiting"
 
 // Android can stop an app in the background for hours; a wait that ends this much too late sends nothing.
 private const val LATE_MS = 5_000L
@@ -32,9 +34,28 @@ sealed interface Sending {
 
 // The seconds between a tap on Send and the reply going out. It lives as long as the app does and no longer, so a reply
 // whose wait was cut off is never sent, and every page that shows the reply shows the same wait.
-class SendWait(private val scope: CoroutineScope, private val now: () -> Long = System::currentTimeMillis) {
+// kv remembers who a waiting reply is for, so the next start can say that it did not go out.
+class SendWait(
+    private val scope: CoroutineScope,
+    private val kv: KeyValue? = null,
+    private val now: () -> Long = System::currentTimeMillis
+) {
     private val steps = mutableStateMapOf<String, Sending>()
     private val waits = HashMap<String, Job>()
+
+    private val people = LinkedHashMap<String, String>()
+
+    // What the last run of the app did not send because it was closed during the wait. Said once.
+    fun cutOff(): String? {
+        val who = kv?.get(WAITING)?.ifEmpty { null } ?: return null
+        kv.put(WAITING, null)
+        return "Not sent, the app was closed: your reply to $who"
+    }
+
+    private fun remember(key: String, who: String?) {
+        if (who == null) people.remove(key) else people[key] = who
+        kv?.put(WAITING, people.values.distinct().joinToString(" and ").ifEmpty { null })
+    }
 
     // The last reply that went out, for its card in the thread.
     var sent by mutableStateOf<Sending.Sent?>(null)
@@ -49,12 +70,14 @@ class SendWait(private val scope: CoroutineScope, private val now: () -> Long = 
         val key = row.key
         if (steps[key] != null && steps[key] !is Sending.Failed) return
         steps[key] = Sending.Waits(UNDO_SECONDS)
+        remember(key, shortPerson(row))
         waits[key] = scope.launch {
             val from = now()
             for (left in UNDO_SECONDS downTo 1) {
                 steps[key] = Sending.Waits(left)
                 delay(SECOND_MS)
             }
+            remember(key, null)
             if (now() - from > UNDO_SECONDS * SECOND_MS + LATE_MS) {
                 steps[key] = Sending.Failed("Not sent, the app was in the background")
             } else {
@@ -67,6 +90,7 @@ class SendWait(private val scope: CoroutineScope, private val now: () -> Long = 
     fun undo(key: String) {
         if (steps[key] !is Sending.Waits) return
         waits.remove(key)?.cancel()
+        remember(key, null)
         steps.remove(key)
     }
 

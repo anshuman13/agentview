@@ -19,7 +19,7 @@ internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
     "ui/Components.kt: overflow = TextOverflow.Ellipsis," to ONE_LINE,
     "ui/Components.kt: maxLines = clamp," to CLAMP,
     "ui/Components.kt: overflow = TextOverflow.Ellipsis," to CLAMP,
-    "ui/Rows.kt: Text(title, style = RowTitle, color = av.fg, maxLines = lines, overflow = TextOverflow.Ellipsis)" to ITEM,
+    "ui/Rows.kt: Text(title, style = RowTitle, color = av.fg, maxLines = TITLE_LINES, overflow = TextOverflow.Ellipsis)" to ITEM,
     "ui/Rows.kt: maxLines = 1," to ITEM,
     "ui/Rows.kt: overflow = TextOverflow.Ellipsis" to ITEM,
     "ui/Rows.kt: maxLines = 1," to "a project's name: its chats and the project sheet have it in full",

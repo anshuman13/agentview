@@ -32,7 +32,7 @@ interface CardOpens {
     fun status()
 }
 
-// What the buttons of a card do. Only Send and Send note post a reply.
+// What the buttons of a card do. Only Send posts a reply.
 class CardDoes(
     val log: CardLog,
     val opens: CardOpens,
@@ -65,7 +65,8 @@ class CardDoes(
     }
 
     private fun join(m: Row) {
-        joinLink(m)?.let { opens.open(Opens.Link(it)) }
+        val link = joinLink(m) ?: return
+        opens.open(Opens.Link(link))
         log.join(m.key, now())
     }
 
@@ -100,7 +101,7 @@ class CardDoes(
 
     private fun onAsk(press: Press, card: Card, row: Row, reply: ReplyEdit?) {
         when (press) {
-            Press.Send, Press.SendNote -> reply?.send(replies, row)
+            Press.Send -> reply?.send(replies, row)
             Press.Undo -> reply?.undo()
             Press.Edit -> reply?.edit(reply.text(row))
             Press.Cancel -> reply?.cancel(row.draft)

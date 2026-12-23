@@ -89,6 +89,10 @@ fun JobPageView(
     val servers = rememberMcpProbe(hub).names
     LazyColumn(Modifier.fillMaxWidth()) {
         item { JobHead(hub, actions, job, runs, now, edit) }
+        item {
+            JobSettings(hub, job, runs, st, servers, now, { sheet = it }) { runsOpen = true }
+            jobFootnotes(job).forEach { Footnote(it) }
+        }
         item { SectionHeader("Instructions") }
         item {
             Group {
@@ -103,10 +107,6 @@ fun JobPageView(
                     color = av.fg
                 )
             }
-        }
-        item {
-            JobSettings(hub, job, runs, st, servers, now, { sheet = it }) { runsOpen = true }
-            jobFootnotes(job).forEach { Footnote(it) }
         }
         jobTasksSection(job, tasks, now, onTask)
         item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
@@ -134,7 +134,7 @@ fun JobPageView(
 private fun JobHead(hub: Hub, actions: TaskActions, job: Row, runs: List<Row>, now: Long, onEdit: (() -> Unit)?) {
     val state = jobState(job, runs, now)
     val canRun = canRunNow(job, runs, now)
-    SectionHeader("${profileLabel(job.profile)} account", action = {
+    SectionHeader(profileLabel(job.profile), action = {
         if (state != null) StateBadge(state)
         Button("Run now", {
             runJobNow(hub, actions, job)

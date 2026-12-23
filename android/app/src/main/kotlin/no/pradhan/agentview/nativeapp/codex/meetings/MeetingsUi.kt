@@ -74,7 +74,8 @@ internal fun MeetingsListPage(
             val wait = remember(list, st.briefs) {
                 list.card?.takeUnless(::isSolo)?.let { cardWait(waitsOf(it, mine, st.items, st.briefs, now)) }
             }
-            ComingUp(list, to, none) { m ->
+            val earlier = { hub.shell.meetingView.value = MeetingShow.Earlier }
+            ComingUp(list, to, list.overToday(now), earlier, none) { m ->
                 val prepare: () -> Unit = { hub.askCodex(askIn(st, prepText(m, now), m.profile), m.profile) }
                 NextMeeting(m, now, wait, prepare) { to.open(m) }
             }
@@ -86,6 +87,10 @@ internal fun MeetingsListPage(
             Picked(hub, view, questions, ::questionKey, none) { q ->
                 QuestionRow(q, now, to.open, RowLead.None) { hub.resolveQuestion(it, st.meetings, now) }
             }
+        }
+        MeetingShow.Decisions -> {
+            val decided = remember(mine, minute) { allDecisions(mine, now) }
+            Picked(hub, view, decided, { it.key }, none) { DecisionRow(it, now, to.open) }
         }
         MeetingShow.People -> {
             val people = remember(st.items, st.briefs, profile, minute) {
@@ -100,6 +105,8 @@ internal fun MeetingsListPage(
 private fun ComingUp(
     list: MeetingList,
     to: MeetingRoutes,
+    over: Int,
+    onEarlier: () -> Unit,
     none: @Composable () -> Unit,
     card: @Composable (Row) -> Unit
 ) {
@@ -110,6 +117,9 @@ private fun ComingUp(
         list.card?.let { m -> item(key = "card") { card(m) } }
         dayRows(list.days, shown, list::comingLine, to)
         if (shown < total) more("Show ${total - shown} more") { all = true }
+        if (over > 0) {
+            item(key = "over") { MoreRow("Show $over earlier today", onEarlier, start = Tokens.listPad) }
+        }
         if (!list.coming) item(key = "none") { none() }
     }
 }
@@ -180,6 +190,7 @@ private fun NoRows(view: MeetingShow, noMeetings: Boolean, onNotes: () -> Unit) 
     }
     MeetingShow.Earlier -> EmptyState("No earlier meetings", small = false)
     MeetingShow.Questions -> EmptyState("No open questions", small = false)
+    MeetingShow.Decisions -> EmptyState("No decisions yet", small = false)
     MeetingShow.People -> EmptyState("You wait for nobody", small = false)
 }
 

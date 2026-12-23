@@ -10,6 +10,7 @@ import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.dayInLine
 import no.pradhan.agentview.nativeapp.codex.meetings.peopleOf
 import no.pradhan.agentview.nativeapp.codex.overview.Need
+import no.pradhan.agentview.nativeapp.codex.overview.askPerson
 import no.pradhan.agentview.nativeapp.codex.overview.askPlace
 import no.pradhan.agentview.nativeapp.codex.overview.joined
 import no.pradhan.agentview.nativeapp.codex.overview.needTitle
@@ -50,8 +51,13 @@ private fun foundSentence(from: String) =
 
 private fun meetingSentence(m: Row, now: Long): String {
     val left = (m.startsAt ?: now) - now
-    if (left <= 0) return "${meetingTitle(m)} starts now."
-    return "${meetingTitle(m)} starts in ${plural(((left + MINUTE_MS - 1) / MINUTE_MS).toInt(), "minute")}."
+    val late = (-left / MINUTE_MS).toInt()
+    val at = when {
+        late > 0 -> "started ${plural(late, "minute")} ago"
+        left <= 0 -> "starts now"
+        else -> "starts in ${plural(((left + MINUTE_MS - 1) / MINUTE_MS).toInt(), "minute")}"
+    }
+    return "${meetingTitle(m)} $at."
 }
 
 // "Rollout review is done. You decided: Start on 18 January."
@@ -60,11 +66,28 @@ private fun afterSentence(m: Row): String {
     return "${meetingTitle(m)} is done." + if (decided.isEmpty()) "" else " You decided: $decided"
 }
 
+// "Ada asked: Can we wait?" A title such as "Reply to Ada, the login fails" says the person once.
+private fun askedLine(who: String, title: String): String {
+    // More capitalised words are the rest of the name.
+    val name = "${Regex.escape(who)}(?: \\p{Lu}\\S*?)*"
+    val rest = Regex("^(?i:reply|respond|answer) to $name(, |: | about )(.+)$").find(title)
+        ?: return "$who asked: ${sentence(title)}"
+    val (link, what) = rest.destructured
+    val said = sentence(what)
+    return if (link == " about ") "$who asked about $said" else "$who asked: ${said.replaceFirstChar(Char::uppercase)}"
+}
+
+// "Reply to Ada, Kim" names everyone who waits and says nothing more.
+private fun onlyNames(title: String, people: String) =
+    people.isNotEmpty() && Regex("^(?i:reply|respond|answer) to ${Regex.escape(people)}[.]?$").matches(title.trim())
+
 private fun askSentence(n: Need.Ask): String {
-    val asked = "${shortPerson(n.row)} asked: ${sentence(needTitle(n))}"
+    val who = shortPerson(n.row)
+    val title = needTitle(n)
+    val asked = if (onlyNames(title, askPerson(n.row))) "$who waits for a reply." else askedLine(who, title)
     return when {
         !n.drafted -> asked
-        decides(n.row) -> "$asked I drafted a holding note."
+        decides(n.row) -> "$asked I drafted a reply, but you decide."
         else -> "$asked I drafted a reply."
     }
 }
@@ -103,7 +126,7 @@ fun cardWords(card: Card, now: Long, readOnly: Boolean, titles: (String) -> Stri
         when (n) {
             is Need.Chat -> CardWords(needTitle(n), joined(folderName(n.chat.cwd), ago), chatText(n.chat, readOnly))
             is Need.Ask -> CardWords(
-                "${if (n.drafted && decides(n.row)) "Holding note" else "Reply"} to ${shortPerson(n.row)}",
+                "Reply to ${shortPerson(n.row)}",
                 joined(channelOf(n.row).label, askPlace(n.row), ago),
                 if (n.drafted) null else messageOf(n.row)
             )

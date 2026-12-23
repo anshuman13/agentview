@@ -1510,7 +1510,8 @@ class SharedCasesTest {
                 taskOrigin(
                     r.prim("meeting")?.content,
                     r.prim("source")?.content,
-                    r.prim("people")?.content
+                    r.prim("people")?.content,
+                    c.prim("title")?.content.orEmpty()
                 ) { titles[it] }
             )
         }

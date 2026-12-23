@@ -14,7 +14,7 @@ const meeting = (id: string, endedAgo: number, fields: Record<string, string> = 
 });
 
 describe('transcripts', () => {
-  it('gives a meeting two tries when the previous one had no transcript', () => {
+  it('gives a meeting fewer tries when the previous one had no transcript', () => {
     const db = openDb(':memory:');
     const day = 24 * 60 * MIN;
     applyChanges(db, [
@@ -33,7 +33,12 @@ describe('transcripts', () => {
     ]);
     const due = dueMeetings(db, 'work', now);
     expect(due.map((m) => m.id).sort()).toEqual(['cal:new', 'cal:other']);
-    for (let i = 1; i <= 2; i++) markTried(db, 'work', due, now + i * 15 * MIN);
+    markTried(db, 'work', due, now);
+    markTried(db, 'work', due, now + 15 * MIN);
+    // Notes that come 40 minutes after the meeting are still found.
+    expect(dueMeetings(db, 'work', now + 45 * MIN)).toHaveLength(2);
+    markTried(db, 'work', due, now + 45 * MIN);
+    markTried(db, 'work', due, now + 105 * MIN);
     expect(
       db.prepare("SELECT id, transcript FROM meetings WHERE id IN ('cal:new', 'cal:other') ORDER BY id").all(),
     ).toEqual([
@@ -59,18 +64,21 @@ describe('transcripts', () => {
     markTried(db, 'work', due, now, true);
     expect(dueMeetings(db, 'work', now + 5 * MIN)).toEqual([]);
     expect(db.prepare("SELECT transcript FROM meetings WHERE id = 'cal:just'").get()).toEqual({ transcript: null });
+    let at = now;
     for (let i = 1; i <= TRIES; i++) {
-      expect(dueMeetings(db, 'work', now + i * 15 * MIN)).toHaveLength(3);
-      markTried(db, 'work', due, now + i * 15 * MIN);
+      at += Math.min(15 * 2 ** Math.max(i - 2, 0), 12 * 60) * MIN;
+      const left = dueMeetings(db, 'work', at).map((m) => m.id);
+      expect(left).toEqual(expect.arrayContaining(['cal:hours', 'cal:early', 'cal:just']));
+      markTried(db, 'work', due, at);
     }
-    expect(dueMeetings(db, 'work', now + 300 * MIN).map((m) => m.id)).toEqual(['cal:later']);
+    expect(dueMeetings(db, 'work', at + 12 * 60 * MIN).map((m) => m.id)).toEqual(['cal:later']);
     expect(db.prepare("SELECT transcript, tries FROM meetings WHERE id = 'cal:just'").get()).toEqual({
       transcript: 'missing',
       tries: TRIES,
     });
-    pruneTried(db, now + 2 * 24 * 60 * MIN);
+    pruneTried(db, at + 2 * 24 * 60 * MIN);
     expect(db.prepare("SELECT COUNT(*) AS n FROM meta WHERE key LIKE 'transcript:%'").get()).toEqual({ n: 3 });
-    pruneTried(db, now + 4 * 24 * 60 * MIN);
+    pruneTried(db, at + 4 * 24 * 60 * MIN);
     expect(db.prepare("SELECT COUNT(*) AS n FROM meta WHERE key LIKE 'transcript:%'").get()).toEqual({ n: 0 });
   });
 

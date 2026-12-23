@@ -56,7 +56,8 @@ private class LibraryRows(
     val pages: List<Row>,
     val facts: List<Row>,
     val notes: List<Row>,
-    val sections: List<WikiSection>
+    val sections: List<WikiSection>,
+    val latest: Map<String?, Row>
 )
 
 @Composable
@@ -64,7 +65,9 @@ private fun rememberLibraryRows(st: CodexState, profile: String?, now: Long): Li
     val pages = remember(st.pages, profile) { st.pages.filter { matchesProfile(profile, it) } }
     val facts = remember(st.facts, profile) { st.facts.filter { matchesProfile(profile, it) } }
     val notes = remember(st.items, profile) { split(st.items, profile, now).notes }
-    return remember(pages, facts, notes) { LibraryRows(pages, facts, notes, wikiSections(pages)) }
+    return remember(pages, facts, notes) {
+        LibraryRows(pages, facts, notes, wikiSections(pages), latestClaims(facts))
+    }
 }
 
 // The Library: search, the claims that wait for review, and the pages by group. A search lists what it finds instead.
@@ -96,7 +99,7 @@ fun WikiIndexPage(
             hitGroup("Archived", found.archived, folds) { ArchivedRow(it, now, actions, readOnly, nav.open) }
         } else {
             reviewRow(reviewProposals(rows.facts), nav.review)
-            pageSections(rows, folds, actions.takeUnless { readOnly }, nav.open)
+            pageSections(rows, folds, now, actions.takeUnless { readOnly }, nav.open)
         }
         item(key = "end") { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
     }
@@ -146,12 +149,15 @@ private fun LazyListScope.reviewRow(waiting: List<Row>, onReview: () -> Unit) {
 private fun LazyListScope.pageSections(
     rows: LibraryRows,
     folds: Folds,
+    now: Long,
     actions: TaskActions?,
     onOpen: (Row) -> Unit
 ) {
     val overview = liveRows(rows.pages).firstOrNull { it.str("section") == "overview" }
     if (overview != null) {
-        item(key = overview.key) { PageRow(overview, needsReview(overview, rows.facts), null, onOpen) }
+        item(key = overview.key) {
+            PageRow(overview, needsReview(overview, rows.facts), latestLine(rows, overview, now), null, onOpen)
+        }
     }
     if (overview == null && rows.sections.isEmpty()) {
         item(key = "none") {
@@ -167,19 +173,31 @@ private fun LazyListScope.pageSections(
             onOpen = { folds.open(s.name) },
             limit = PAGES_SHOWN,
             start = Tokens.listPad
-        ) { PageRow(it, needsReview(it, rows.facts), actions, onOpen) }
+        ) { PageRow(it, needsReview(it, rows.facts), latestLine(rows, it, now), actions, onOpen) }
     }
+}
+
+// When a page last changed and its newest claim: "3 Dec · The gateway runs in prod".
+private fun latestLine(rows: LibraryRows, page: Row, now: Long): String? {
+    val f = rows.latest[page.id] ?: return null
+    return "${shortDate(factTime(f), now)} · ${f.str("text").orEmpty().trim()}"
 }
 
 @Composable
 private fun needsReview(page: Row, facts: List<Row>) = remember(page, facts) { pageNeedsReview(page, facts) }
 
 @Composable
-private fun PageRow(p: Row, review: Boolean, actions: TaskActions?, onOpen: (Row) -> Unit) = ItemRow(
+private fun PageRow(
+    p: Row,
+    review: Boolean,
+    latest: String?,
+    actions: TaskActions?,
+    onOpen: (Row) -> Unit
+) = ItemRow(
     pageTitle(p),
     { onOpen(p) },
     RowLead.None,
-    line = if (review) stateLine("Needs review", av.needsYou) else null,
+    line = if (review) stateLine("Needs review", av.needsYou, latest) else latest,
     menu = if (actions == null) {
         null
     } else {

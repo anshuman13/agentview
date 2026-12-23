@@ -10,7 +10,9 @@ use hubstore::sync::{Row, text};
 use super::decisions::who;
 use super::groups::{When, join_url, outcome};
 use super::modes::Mode;
-use super::rules::{MEETING_CHIPS, display_name, fold_label, is_live_now, people_of, starts, time_span};
+use super::rules::{
+    MEETING_CHIPS, display_name, fold_label, is_all_day, is_event, is_live_now, people_of, starts, time_span,
+};
 use super::{ListRow, Meetings, SearchMeetings, Section, View, topics};
 use crate::hub::long::{card_row, in_column};
 use crate::hub::rows::{key, meeting_title};
@@ -210,7 +212,8 @@ impl Meetings {
             marked(meeting_title(m)).into()
         };
         let made = outcome(m, self.counts(cx).get(&k).copied().unwrap_or_default());
-        let live = is_live_now(m, now);
+        // A flight or a day out of office is no meeting that runs.
+        let live = is_live_now(m, now) && !is_all_day(m) && !is_event(m);
         let soon = matches!(place, Place::Now { .. });
         let under = match place {
             // Join and the time take the right, so Live stands with the names.

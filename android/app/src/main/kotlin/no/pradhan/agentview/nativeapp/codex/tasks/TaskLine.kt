@@ -9,8 +9,10 @@ import no.pradhan.agentview.nativeapp.codex.closedMeta
 import no.pradhan.agentview.nativeapp.codex.dayLabel
 import no.pradhan.agentview.nativeapp.codex.daysFrom
 import no.pradhan.agentview.nativeapp.codex.overview.askPerson
+import no.pradhan.agentview.nativeapp.codex.overview.askPlace
 import no.pradhan.agentview.nativeapp.codex.overview.hasTime
 import no.pradhan.agentview.nativeapp.codex.overview.isAsk
+import no.pradhan.agentview.nativeapp.codex.overview.joined
 import no.pradhan.agentview.nativeapp.codex.replyDrafts
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.taskMetaParts
@@ -40,7 +42,12 @@ fun lateText(row: Row, now: Long): String? {
     return if (days > 0) "${plural(days.toInt(), "day")} late" else null
 }
 
-private fun askText(row: Row) = askPerson(row) + if (replyDrafts(row).isEmpty()) "" else " · reply is drafted"
+// Who asked, or where they did when the title names them.
+private fun askText(row: Row): String {
+    val named = namesPerson(taskTitle(row), askPerson(row))
+    val from = if (named) joined(channelOf(row).label, askPlace(row)) else askPerson(row)
+    return joined(from, if (replyDrafts(row).isEmpty()) null else "reply is drafted")
+}
 
 // One thing about the task, the first that is there. titles gives a meeting's title for its profile:id.
 fun taskDetail(row: Row, titles: (String) -> String?, showProfile: Boolean): String {

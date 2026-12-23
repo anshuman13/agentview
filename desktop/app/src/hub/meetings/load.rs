@@ -10,7 +10,7 @@ use hubstore::sync::{Row, num, text};
 use serde_json::{Value, json};
 
 use super::list::{header, muted};
-use super::rules::{DAY, display_name, ends, list_of, people_of, series_title, starts};
+use super::rules::{DAY, display_name, ends, is_event, list_of, people_of, series_title, starts};
 use super::{Meetings, View};
 use crate::format::plural;
 use crate::hub::long::{card_row, in_column};
@@ -111,7 +111,9 @@ pub fn load(meetings: &[Row], items: &[Row], now: i64) -> Load {
     let mut series: HashMap<String, (usize, SeriesTime)> = HashMap::new();
     let (mut recorded, mut held) = (0, 0);
     for m in live(meetings) {
-        let Some((s, ms)) = timed(m) else { continue };
+        let Some((s, ms)) = timed(m).filter(|_| !is_event(m)) else {
+            continue;
+        };
         if s < end
             && let Some(week) = weeks.iter_mut().rev().find(|w| w.start <= s)
         {
@@ -231,14 +233,14 @@ fn came_out(s: &SeriesTime) -> String {
         format!("{} times", s.times)
     };
     let minutes = (s.ms as f64 / s.times.max(1) as f64 / 60_000.).round() as i64;
-    let some = |n: usize, word: &str| {
-        if n == 0 { format!("no {word}s") } else { plural(n, word) }
-    };
-    format!(
-        "{often} \u{b7} {minutes} min \u{b7} {}, {}",
-        some(s.decisions, "decision"),
-        some(s.actions, "action")
-    )
+    let made: Vec<String> = [(s.decisions, "decision"), (s.actions, "action")]
+        .into_iter()
+        .filter(|m| m.0 > 0)
+        .map(|(n, word)| plural(n, word))
+        .collect();
+    let mut out = vec![often, format!("{minutes} min"), made.join(", ")];
+    out.retain(|p| !p.is_empty());
+    out.join(" \u{b7} ")
 }
 
 #[derive(Default)]
@@ -616,6 +618,19 @@ mod tests {
             meeting("monthly", "2026-10-27T09:00", 0.5, json!({ "title": "Numbers" })),
             meeting("before", "2026-09-22T09:00", 0.5, json!({ "title": "Numbers" })),
             meeting("once", "2026-10-28T11:00", 3., json!({ "title": "Offsite" })),
+            // Nobody else and no call, such as a flight.
+            meeting(
+                "cal:f1",
+                "2026-10-27T15:00",
+                2.,
+                json!({ "title": "Flight", "people": "[]" }),
+            ),
+            meeting(
+                "cal:f2",
+                "2026-10-28T15:00",
+                2.,
+                json!({ "title": "Flight", "people": "[]" }),
+            ),
         ];
         let item = |of: &str, status: &str| {
             obj(json!({ "profile": "work", "meeting_id": of, "status": status, "deleted": 0 }))
@@ -630,7 +645,7 @@ mod tests {
         let latest: Vec<&str> = got.iter().map(|s| text(&s.latest, "id")).collect();
         assert_eq!(latest, ["3", "monthly"]);
         assert_eq!(came_out(&got[0]), "2 times \u{b7} 45 min \u{b7} 1 decision, 2 actions");
-        assert_eq!(came_out(&got[1]), "Once \u{b7} 30 min \u{b7} no decisions, no actions");
+        assert_eq!(came_out(&got[1]), "Once \u{b7} 30 min");
         assert_eq!(sorted(&got, Sort::Hours), [0, 1]);
         assert_eq!(sorted(&got, Sort::Least), [1, 0]);
     }

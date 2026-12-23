@@ -39,6 +39,21 @@ pub struct Source {
     pub url: Option<String>,
 }
 
+// "example.com/…/12" for a source that is named by its bare link.
+fn source_label(label: &str) -> String {
+    let Some((_, rest)) = label
+        .split_once("://")
+        .filter(|l| !l.0.contains(' ') && !l.1.contains(' '))
+    else {
+        return label.to_string();
+    };
+    let rest = rest.split(['?', '#']).next().unwrap_or(rest).trim_end_matches('/');
+    match rest.split('/').collect::<Vec<_>>()[..] {
+        [host, _, .., last] => format!("{host}/\u{2026}/{last}"),
+        _ => rest.to_string(),
+    }
+}
+
 pub fn sources_of(f: &Row) -> Vec<Source> {
     let Ok(Value::Array(list)) = serde_json::from_str::<Value>(text(f, "sources")) else {
         return Vec::new();
@@ -47,7 +62,7 @@ pub fn sources_of(f: &Row) -> Vec<Source> {
         .filter_map(|s| {
             Some(Source {
                 kind: s["kind"].as_str().unwrap_or("doc").to_string(),
-                label: s["label"].as_str()?.to_string(),
+                label: source_label(s["label"].as_str()?),
                 url: s["url"].as_str().map(str::to_string),
             })
         })

@@ -31,7 +31,7 @@ import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.plural
 
-// What a meeting's page has under Show more, from what the last meetings left to the transcript.
+// What a meeting's page has under Show links, series and more, from what the last meetings left to the transcript.
 
 private const val PRIOR_DECISIONS = 3
 

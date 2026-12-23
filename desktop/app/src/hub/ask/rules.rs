@@ -13,7 +13,7 @@ use crate::time::{at_hour, at_time, clock, local, week_day};
 const DAY: i64 = 86_400_000;
 
 static ASK_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)^(what|when|who|whom|why|how|which|where|did|does|is|are|was|were|can|could|should|will|would|summari[sz]e|explain)\b").unwrap()
+    Regex::new(r"(?i)^(what|when|who|whom|why|how|which|where|did|does|is|are|was|were|can|could|should|will|would|summari[sz]e|explain|compare|look up|search|list|show|tell)\b").unwrap()
 });
 static PERSONAL_WORDS: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\b(trip|travel|train|flight|fly|eurostar|hotel|airbnb|holiday|vacation|ferie|reise|museum|tickets?|restaurant|dinner|birthday|family|kids|weekend|booking|upgrade)\b").unwrap()
@@ -117,7 +117,7 @@ const PERSONAL_TAIL: &str = "\nRead these events in Calendar for location and no
 pub fn ask_text(question: &str, profile: &str, items: &[Row], meetings: &[Row], now: i64) -> String {
     let open: Vec<String> = items
         .iter()
-        .filter(|r| !deleted(r) && text(r, "status") == "open")
+        .filter(|r| !deleted(r) && text(r, "status") == "open" && text(r, "profile") == profile)
         .take(60)
         .map(line)
         .collect();

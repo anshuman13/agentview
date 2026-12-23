@@ -92,7 +92,7 @@ class RoutinesLogicTest {
         val next = "next_run_at" to at(23, 8)
         val error = row("runs", "r", "job_id" to "a", "status" to "error", "output" to "Could not start\nmore")
         val daily = job("a", "daily 08:00", 1, next)
-        assertEquals(RoutineLine(JobState.Failed, "Could not start"), line(daily, error))
+        assertEquals(RoutineLine(JobState.Failed, "Next tomorrow 08:00 · Could not start"), line(daily, error))
         assertEquals(RoutineLine(null, "Every day 08:00"), line(daily))
         val blank = job("a", "daily 08:00", 1, next, "prompt" to "")
         assertEquals(RoutineLine(null, "Every day 08:00 · No prompt, does not run"), line(blank))

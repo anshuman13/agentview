@@ -81,12 +81,13 @@ class DraftReplyTest {
         val went = mutableListOf<SendTo?>()
         var answer: () -> String = { ANSWER }
         var clock = now
+        val kv = FakeKv()
         val store = CodexStore(app, { _, _ -> "{}" }, { "{}" }, { true }, {}, { now }, EmptyCoroutineContext)
         val change = DraftChange(app, store, { true }, { r, draft, text ->
             asked += "${r.profile}:${r.id}:$draft:$text"
             answer()
         }, { now })
-        val wait = SendWait(app) { clock }
+        val wait = SendWait(app, kv) { clock }
         val ops = ReplyOps(remote, Writes(app, { false }, { notices += it }), store, { t, _ -> notices += t })
         val reply = ReplyEdit(
             HeldField(store, Unsaved(FakeKv()), row, "draft"),
@@ -108,6 +109,22 @@ class DraftReplyTest {
         val p = Phone(this, row)
         block(p)
         p.app.cancel()
+    }
+
+    @Test fun aReplyCutOffByClosingTheAppIsSaidOnceAtTheNextStart() = phone { p ->
+        p.send()
+        runCurrent()
+        p.app.cancel()
+        val next = SendWait(this, p.kv)
+        assertEquals("Not sent, the app was closed: your reply to Ada", next.cutOff())
+        assertNull(next.cutOff())
+        assertEquals(emptyList<String>(), p.remote.calls)
+    }
+
+    @Test fun aReplyThatWentOutIsNotSaidAtTheNextStart() = phone { p ->
+        p.send()
+        advanceUntilIdle()
+        assertNull(SendWait(this, p.kv).cutOff())
     }
 
     @Test fun aLineInTheBoxChangesTheDraftOnTheSameCard() = phone { p ->

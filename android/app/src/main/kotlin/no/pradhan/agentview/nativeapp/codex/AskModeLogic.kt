@@ -5,7 +5,7 @@ import no.pradhan.agentview.nativeapp.chat.composer.IMAGE_MARK
 
 private val ASK = Regex(
     "^(what|when|who|whom|why|how|which|where|did|does|is|are|was|were|can|could|should|will|would|summari[sz]e|" +
-        "explain)\\b",
+        "explain|compare|look up|search|list|show|tell)\\b",
     RegexOption.IGNORE_CASE
 )
 

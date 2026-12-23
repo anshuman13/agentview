@@ -19,6 +19,7 @@ use super::rules::{check_items, late_days, task_origin};
 use super::search::{TASK_CHIPS, has_token, hit_state, match_hits, parse_query, toggle_token};
 use super::when::due_when;
 use super::{Kind, RECENT, Section, TaskDrag, Tasks, pickable};
+use crate::format::plural;
 use crate::hub::long::{card_row, in_column};
 use crate::hub::rows::{deleted, key};
 use crate::hub::sheet_alone;
@@ -143,9 +144,13 @@ impl Tasks {
         let meeting =
             (!text(r, "meeting_id").is_empty()).then(|| format!("{}:{}", text(r, "profile"), text(r, "meeting_id")));
         let origin = if pickable(r) {
-            task_origin(meeting.as_deref(), text(r, "source"), text(r, "people"), |m| {
-                titles.get(m).cloned()
-            })
+            task_origin(
+                meeting.as_deref(),
+                text(r, "source"),
+                text(r, "people"),
+                text(r, "title"),
+                |m| titles.get(m).cloned(),
+            )
         } else {
             String::new()
         };
@@ -518,10 +523,15 @@ impl Tasks {
             };
             let on = shown == Some(day);
             let over = c.accent.opacity(0.3);
-            let count = match (tasks, meetings) {
-                (0, 0) => None,
-                (0, _) => Some("\u{2013}".to_string()),
-                (n, _) => Some(n.to_string()),
+            let has: Vec<String> = [(tasks, "task"), (meetings, "meeting")]
+                .into_iter()
+                .filter(|h| h.0 > 0)
+                .map(|(n, word)| plural(n, word))
+                .collect();
+            let tip = if has.is_empty() {
+                name.clone()
+            } else {
+                format!("{name}: {}", has.join(", "))
             };
             let load = div()
                 .flex()
@@ -529,7 +539,7 @@ impl Tasks {
                 .gap(tokens::SPACE_4)
                 .min_h(px(16.))
                 .text_color(if tasks > 0 { c.fg } else { c.fg_muted })
-                .children(count)
+                .children((tasks > 0).then(|| tasks.to_string()))
                 .when(meetings > 0, |d| {
                     d.child(div().flex_none().size(px(4.)).rounded_full().bg(c.fg_muted))
                 });
@@ -555,7 +565,7 @@ impl Tasks {
                         .child(label),
                 )
                 .child(load)
-                .tip(name.clone())
+                .tip(tip)
                 .drag_over::<TaskDrag>(move |d, _, _, _| d.bg(over))
                 .on_drop(cx.listener(move |t, d: &TaskDrag, _, cx| t.drop_on_day(&d.0, day, &name, cx)))
                 .on_click(cx.listener(move |t, _, _, cx| t.pick_day(day, cx)))

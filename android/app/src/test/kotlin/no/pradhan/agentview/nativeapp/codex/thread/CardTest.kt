@@ -87,6 +87,8 @@ class CardTest {
         assertEquals("Rollout review starts in 12 minutes.", said(Card.Meeting(review)))
         val soon = review.copy(f = meeting("review", "Rollout review", now + 1, now + HOUR_MS).f)
         assertEquals("Rollout review starts in 1 minute.", said(Card.Meeting(soon)))
+        val late = meeting("r", "Rollout review", now - 3 * MINUTE_MS, now + HOUR_MS)
+        assertEquals("Rollout review started 3 minutes ago.", said(Card.Meeting(late)))
         assertEquals("Rollout review starts now.", said(Card.Meeting(meeting("r", "Rollout review", now, now + 1))))
         assertEquals(listOf("Join"), labels(Card.Meeting(review)))
         assertEquals(emptyList<String>(), labels(Card.Meeting(soon)))
@@ -100,10 +102,10 @@ class CardTest {
         assertEquals(CardWords("Reply to Ada", "Slack · #rollout · 2h ago"), cardWords(card, now, false, titles))
     }
 
-    @Test fun aHoldingNoteIsNotTheFilledButton() {
+    @Test fun aReplyYouMustDecideIsNotTheFilledButton() {
         val card = task(HomeFixture.ask("n", "Can we wait?", "Ada · DM", 1, "draft" to "On it", "tags" to "needs-you"))
-        assertEquals("Ada asked: Can we wait? I drafted a holding note.", said(card))
-        assertEquals(listOf("Later", "Send note", "Edit"), labels(card))
+        assertEquals("Ada asked: Can we wait? I drafted a reply, but you decide.", said(card))
+        assertEquals(listOf("Later", "Send", "Edit"), labels(card))
     }
 
     @Test fun anAskWithoutADraftCanBeAnswered() {
@@ -149,7 +151,27 @@ class CardTest {
         assertNull(moreLine(front(listOf(HomeFixture.badges)).more))
     }
 
-    @Test fun aMeetingIsTheCardInTheThirtyMinutesBeforeItAndNotWhileItIsOn() {
+    @Test fun aMeetingWithALinkKeepsItsCardForTenMinutes() {
+        fun card(late: Long, link: String? = MEET, joined: Set<String> = emptySet()) = front(
+            meetings = listOf(meeting("m", "a", now - late, now + HOUR_MS, "calendar_url" to link)),
+            joined = joined
+        ).card
+        assertTrue(card(0) != null)
+        assertTrue(card(10 * MINUTE_MS) != null)
+        assertNull(card(11 * MINUTE_MS))
+        assertNull(card(MINUTE_MS, link = null))
+        assertNull(card(MINUTE_MS, joined = setOf("work:m")))
+    }
+
+    @Test fun aTitleThatNamesThePersonSaysItOnce() {
+        fun asked(title: String, people: String = "Ada · DM") = said(task(HomeFixture.ask("n", title, people, 1)))
+        assertEquals("Ada asked: The login fails.", asked("Reply to Ada, the login fails"))
+        assertEquals("Ada asked about the login.", asked("Reply to Ada Lovelace about the login"))
+        assertEquals("Ada asked: Reply to Kim, the login fails.", asked("Reply to Kim, the login fails"))
+        assertEquals("Ada waits for a reply.", asked("Reply to Ada Lovelace, Kim", "Ada Lovelace, Kim · DM"))
+    }
+
+    @Test fun aMeetingIsTheCardInTheThirtyMinutesBeforeIt() {
         fun card(start: Long, end: Long) = front(meetings = listOf(meeting("m", "a", start, end))).card
         assertTrue(card(now + 30 * MINUTE_MS, now + HOUR_MS) != null)
         assertNull(card(now + 31 * MINUTE_MS, now + HOUR_MS))
@@ -234,7 +256,7 @@ class CardTest {
     @Test fun onlySendPostsAReply() = runTest {
         val rows = listOf(HomeFixture.rollout, HomeFixture.room, HomeFixture.badges)
         val cards = rows.map(::task) + listOf(Card.Meeting(review), chat(permission), chat(checkout))
-        for (press in Press.entries - Press.Send - Press.SendNote) {
+        for (press in Press.entries - Press.Send) {
             val d = Desk(this)
             rows.forEach { d.store.add(it) }
             cards.forEach { card ->

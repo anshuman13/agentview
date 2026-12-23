@@ -33,7 +33,7 @@ fun shortPerson(r: Row) = askPerson(r).let { if (r.source == "slack") it.substri
 
 // The title of the meeting a task came from, or "Slack · Ada".
 fun originOf(r: Row, titles: (String) -> String?) =
-    taskOrigin(r.meetingId?.ifEmpty { null }?.let { "${r.profile}:$it" }, r.source, r.people, titles)
+    taskOrigin(r.meetingId?.ifEmpty { null }?.let { "${r.profile}:$it" }, r.source, r.people, meetingTitle = titles)
 
 private const val TO_CONFIRM = "To confirm"
 
@@ -45,10 +45,13 @@ fun needLine(n: Need.Home, titles: (String) -> String?): String = when (n) {
     is Need.Confirm -> joined(TO_CONFIRM, originOf(n.row, titles))
 }
 
-// Under Go through's title: "Ada Lovelace · #rollout · 2h ago".
+// Under Go through's title: "Ada Lovelace · #rollout · 2h ago", without the person when the title names them.
 fun needWhere(n: Need, now: Long, titles: (String) -> String?): String = when (n) {
     is Need.Chat -> joined("Needs you", folderName(n.chat.cwd), agoShort(n.at, now, " ago"))
-    is Need.Ask -> joined(askPerson(n.row), askPlace(n.row), agoShort(n.at, now, " ago"))
+    is Need.Ask -> {
+        val who = askPerson(n.row).takeUnless { shortPerson(n.row) in needTitle(n) }
+        joined(who, askPlace(n.row), agoShort(n.at, now, " ago"))
+    }
     is Need.Confirm -> joined(TO_CONFIRM, originOf(n.row, titles), agoShort(n.at, now, " ago"))
     is Need.Claim -> joined("Wants to remember", agoShort(n.at, now, " ago"))
 }

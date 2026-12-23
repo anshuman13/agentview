@@ -81,8 +81,10 @@ fun routineLine(j: Row, own: List<Row>, paused: List<SyncPaused>, now: Long): Ro
     return when {
         state == JobState.Queued ->
             RoutineLine(state, heldUntil(j, paused, now)?.let { "Usage limit until ${clock(it)}" } ?: "Starts soon")
-        state == JobState.Failed && !isFolded(j, own, now) ->
-            RoutineLine(state, firstLine(own.first().str("output")).ifEmpty { describeSchedule(j.str("schedule")) })
+        state == JobState.Failed && !isFolded(j, own, now) -> {
+            val why = firstLine(own.first().str("output")).ifEmpty { describeSchedule(j.str("schedule")) }
+            RoutineLine(state, metaLine(nextRun(j, now), why))
+        }
         isFinished(j, own, now) ->
             RoutineLine(JobState.Failed.takeIf { failed(own) }, finishedLine(j, own, now))
         state == JobState.Failed || state == JobState.Off ->
@@ -95,7 +97,9 @@ fun routineLine(j: Row, own: List<Row>, paused: List<SyncPaused>, now: Long): Ro
 
 // The next run, for a schedule that has no short words.
 private fun unusualNext(j: Row, now: Long) =
-    j.long("next_run_at")?.takeIf { scheduleWords(j.str("schedule")) == null }?.let { "Next ${nextText(it, now)}" }
+    if (scheduleWords(j.str("schedule")) == null) nextRun(j, now) else null
+
+private fun nextRun(j: Row, now: Long) = j.long("next_run_at")?.let { "Next ${nextText(it, now)}" }
 
 fun timerLine(c: ChatCron, now: Long): String {
     val at = when {
