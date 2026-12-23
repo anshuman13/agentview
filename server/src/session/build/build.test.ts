@@ -272,6 +272,42 @@ test('a pending restart holds the next task and the clear, and release starts th
   expect(enqueue).toHaveBeenCalledTimes(2);
 });
 
+test('a task ticked during a turn counts at once, and nothing counts before the tasks start', async () => {
+  const { mkdtemp, writeFile } = await import('node:fs/promises');
+  const dir = await mkdtemp('/tmp/build-count-');
+  await writeFile(`${dir}/x.md`, '# X\n\n## Tasks\n- [x] 1. One\n- [ ] 2. Two\n');
+  const { loop, run, s } = fake(null);
+  Object.assign(s, { cwd: dir });
+  s.state.session.running = true;
+  Object.assign(run, { spec: 'x.md', state: 'paused', phase: 'design' });
+  await loop.specChanged();
+  expect(run.specAt).toBeGreaterThan(0);
+  expect(run.progress).toBeUndefined();
+  Object.assign(run, { state: 'running', phase: 'task', specAt: 1, progress: '0 of 2', task: '1. One' });
+  await loop.specChanged();
+  expect(run).toMatchObject({ progress: '1 of 2', task: '2. Two' });
+});
+
+test('a slow older read of the tasks does not overwrite a newer count', async () => {
+  const { mkdtemp, rename, rm, writeFile } = await import('node:fs/promises');
+  const dir = await mkdtemp('/tmp/build-count-');
+  const file = `${dir}/x.md`;
+  // Reading a pipe waits until something is written to it.
+  Bun.spawnSync(['mkfifo', file]);
+  const { loop, run, s } = fake(null);
+  Object.assign(s, { cwd: dir });
+  Object.assign(run, { spec: 'x.md', specAt: 1, progress: '0 of 2' });
+  const older = loop.specChanged();
+  await new Promise((r) => setTimeout(r, 50));
+  await rename(file, `${dir}/old`);
+  await writeFile(file, '- [x] 1. One\n- [x] 2. Two\n');
+  await loop.specChanged();
+  await writeFile(`${dir}/old`, '- [x] 1. One\n- [ ] 2. Two\n');
+  await older;
+  expect(run.progress).toBe('2 of 2');
+  await rm(dir, { recursive: true });
+});
+
 test('a task sent 3 times with its box unticked pauses the run', async () => {
   const { mkdtemp, writeFile } = await import('node:fs/promises');
   const dir = await mkdtemp('/tmp/build-repeat-');

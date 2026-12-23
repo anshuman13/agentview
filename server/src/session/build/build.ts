@@ -102,6 +102,8 @@ export class BuildLoop {
   private checkFrom = 0;
   // The replies of a task's turns so far; helpers make it take more than one.
   private replies = '';
+  // Counts the reads of the task list, so a slow older one does not overwrite a newer count.
+  private counts = 0;
   // The number of helpers the agent was last told.
   private allowed = 0;
   readonly helpers: BuildHelpers;
@@ -151,7 +153,10 @@ export class BuildLoop {
     if (run?.phase === 'design' && run.state === 'running') this.design.touched(run);
     if (!run?.spec) return;
     const at = (await stat(this.abs(run.spec)).catch(() => null))?.mtimeMs;
-    if (at && at !== run.specAt) this.s.runs.update(run.id, { specAt: at });
+    if (!at || at === run.specAt) return;
+    this.s.runs.update(run.id, { specAt: at });
+    // The count starts with the tasks, so a spec still being written or designed shows none.
+    if (run.progress) await this.open(run);
   }
 
   start(text: string, args: BuildArgs | 'usage', id: string = randomUUID()) {
@@ -970,13 +975,15 @@ export class BuildLoop {
   }
 
   private async open(run: ChatRun) {
+    const count = ++this.counts;
     const text = run.spec ? await readFile(this.abs(run.spec), 'utf8').catch(() => '') : '';
     const tasks = specTasks(text);
     const done = tasks.filter((t) => t.done).length;
-    this.s.runs.update(run.id, {
-      progress: `${done} of ${tasks.length}`,
-      task: tasks.find((t) => !t.done)?.text ?? '',
-    });
+    if (count === this.counts)
+      this.s.runs.update(run.id, {
+        progress: `${done} of ${tasks.length}`,
+        task: tasks.find((t) => !t.done)?.text ?? '',
+      });
     return tasks.length - done;
   }
 
