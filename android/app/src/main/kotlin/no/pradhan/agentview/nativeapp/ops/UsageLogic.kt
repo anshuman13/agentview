@@ -110,7 +110,7 @@ fun limitRows(latest: UsageLatest?, now: Long): List<LimitRow> {
     if (latest == null) return emptyList()
     val rows = mutableListOf<LimitRow>()
     latest.fiveHour?.let { rows += windowRow("5-hour", it.pct, it.resetsAt, now) }
-    latest.week?.let { rows += windowRow("Weekly", it.pct, it.resetsAt, now) }
+    latest.week?.let { rows += windowRow(WEEKLY, it.pct, it.resetsAt, now) }
     for (m in latest.models) rows += windowRow(MODEL_LABEL[m.name] ?: m.name, m.pct, m.resetsAt, now)
     latest.extra?.let { x ->
         val text = if (!x.enabled) {
@@ -130,13 +130,18 @@ fun limitRows(latest: UsageLatest?, now: Long): List<LimitRow> {
 }
 
 private const val NEAR_PCT = 80
+private const val WEEKLY = "Weekly"
 
-// The fullest limit from 80% on, as one line: "Claude Work: weekly limit 84% used".
+// The fullest limit from 80% on, in a few words: "week 84% used". Usage says whose it is.
 fun nearLimit(accounts: List<UsageAccount>, now: Long): String? = accounts.flatMap { a ->
-    limitRows(a.latest, now).filter { it.pct >= NEAR_PCT && it.text != OFF }.map { a.name to it }
-}.maxByOrNull { it.second.pct }?.let { (name, r) ->
-    val limit = if (r.label == EXTRA) "extra usage" else "${r.label.replaceFirstChar(Char::lowercase)} limit"
-    "$name: $limit ${r.pct}% used"
+    limitRows(a.latest, now).filter { it.pct >= NEAR_PCT && it.text != OFF }
+}.maxByOrNull { it.pct }?.let { r ->
+    val limit = when (r.label) {
+        WEEKLY -> "week"
+        EXTRA -> "extra usage"
+        else -> r.label
+    }
+    "$limit ${r.pct}% used"
 }
 
 // The 7-day line: each local day's highest 5-hour and weekly percent, oldest first; samples without the window are

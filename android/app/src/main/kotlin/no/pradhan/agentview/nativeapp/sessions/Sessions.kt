@@ -2,14 +2,12 @@ package no.pradhan.agentview.nativeapp.sessions
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +19,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
@@ -34,8 +36,8 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.GROUP_ROWS
-import no.pradhan.agentview.nativeapp.ui.Group
+import no.pradhan.agentview.nativeapp.ui.FoldHeading
+import no.pradhan.agentview.nativeapp.ui.FoldedRow
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
@@ -49,12 +51,11 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.itemGroup
 import no.pradhan.agentview.nativeapp.ui.noTaps
 import no.pradhan.agentview.nativeapp.ui.stateLine
 
-// Sessions: the chat that needs you first with its question and its two answers, then the others that need you, what
-// works, what is ready for you and the rest. Every project is in the one list.
+// Sessions: the chats by project. The project that needs you is first, with the two answers of the chat that waits
+// longest, then those at work. A project where nothing happens is one line.
 @Composable
 fun SessionsScreen(hub: Hub, onOpen: () -> Unit, onUsage: () -> Unit, modifier: Modifier = Modifier) {
     val dialogs = remember { SessionDialogs() }
@@ -71,6 +72,7 @@ fun SessionsScreen(hub: Hub, onOpen: () -> Unit, onUsage: () -> Unit, modifier: 
         } else {
             PageHeader("Sessions") {
                 IconBtn("search", "Search", { searching = true })
+                if (!hub.readOnly) IconBtn("mic", "Ask by voice", { hub.voiceRequest.tryEmit(Unit) })
                 IconBtn("add", "New chat", { dialogs.shown = SessionDialog.New(null) })
             }
             SessionsBody(rows, onUsage, Modifier.weight(1f))
@@ -93,81 +95,134 @@ private fun SessionsBody(rows: SessionRows, onUsage: () -> Unit, modifier: Modif
             refreshing = false
         }
     }
-    val groups = rememberGroups(rows)
-    val waiting = !connected && groups.all.isEmpty() && rows.ws.repos.isEmpty()
+    val shown = rememberShown(rows)
+    val waiting = !connected && shown.projects.isEmpty() && rows.ws.repos.isEmpty()
     PullToRefresh(refreshing, refresh, modifier) {
-        if (waiting) OfflineChats(rows) else GroupedChats(rows, groups, onUsage)
+        if (waiting) OfflineChats(rows) else Projects(rows, shown, onUsage)
     }
 }
 
-// The rows of Earlier keep the order they had when the page opened. The saved chats come after the open ones, so the
-// order is taken again with them.
+// What the page shows. The projects and their quiet chats keep the order they had when the page opened, and a project
+// that was at work since then stays open.
+private class Shown(val groups: SessionGroups, val projects: List<ProjectGroup>, val open: Set<String>)
+
+private class Held(var rows: List<String> = emptyList(), var projects: List<String> = emptyList()) {
+    val open = mutableSetOf<String>()
+}
+
+// The saved chats come after the open ones, so the order is taken again with them.
 @Composable
-private fun rememberGroups(rows: SessionRows): SessionGroups {
-    val held = remember(rows.ws.saved.isEmpty()) { HeldKeys() }
+private fun rememberShown(rows: SessionRows): Shown {
+    val held = remember(rows.ws.saved.isEmpty()) { Held() }
     return remember(rows.live, rows.ws, held) {
-        sessionGroups(rows.live, rows.ws, held.keys).also { g -> held.keys = g.earlier.map { it.heldKey } }
+        val groups = sessionGroups(rows.live, rows.ws, held.rows)
+        val projects = projectGroups(groups, rows.ws.repos, held.projects)
+        held.rows = groups.earlier.map { it.heldKey }
+        if (held.projects.isEmpty()) projects.take(OPEN_PROJECTS).mapTo(held.open) { it.key }
+        held.projects = projects.map { it.key }
+        projects.filter { it.busy }.mapTo(held.open) { it.key }
+        Shown(groups, projects, held.open.toSet())
     }
 }
-
-private class HeldKeys(var keys: List<String> = emptyList())
 
 @Composable
-private fun GroupedChats(rows: SessionRows, groups: SessionGroups, onUsage: () -> Unit) {
+private fun Projects(rows: SessionRows, shown: Shown, onUsage: () -> Unit) {
     val near = rememberNearLimit(rows.hub)
-    var opened by rememberSaveable { mutableStateOf(listOf<String>()) }
-    val open = { title: String -> opened = opened + title }
-    val first = groups.needs.firstOrNull()
-    val read = groups.ready.filter { it.state == ChatState.Done }.mapNotNull { it.sessionId }
-    val hold = if (read.isEmpty()) {
-        emptyList()
-    } else {
-        listOf(RowSwipe("Mark all read", "check-all") { rows.hub.markRead(read) })
-    }
-    val above = groups.needs.size + minOf(groups.working.size, GROUP_ROWS) + minOf(groups.ready.size, GROUP_ROWS)
+    // What you folded or opened yourself, and the projects with every chat on show.
+    var folds by rememberSaveable { mutableStateOf(mapOf<String, Boolean>()) }
+    var full by rememberSaveable { mutableStateOf(listOf<String>()) }
+    val first = shown.groups.needs.firstOrNull()?.key
+    val isOpen = { p: ProjectGroup -> folds[p.key] ?: (p.key in shown.open) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Tokens.sp16)) {
-        if (near != null) item(key = "usage") { MoreRow(near, onUsage, start = Tokens.listPad) }
-        if (groups.all.isEmpty()) item(key = "empty") { NoChats(rows) }
-        if (first != null) item(key = first.key) { FirstAsk(rows, first) }
-        items(groups.needs.drop(1), key = { it.key }) { rows.Row(it) }
-        chats(rows, WORKING, groups.working, WORKING in opened, { open(WORKING) })
-        chats(rows, READY, groups.ready, READY in opened, { open(READY) }, hold = hold)
-        chats(rows, EARLIER, groups.earlier, EARLIER in opened, { open(EARLIER) }, earlierRows(above))
+        item(key = "counts") { Counts(shown.groups, near, onUsage) }
+        if (shown.projects.isEmpty()) item(key = "empty") { NoChats(rows) }
+        for (p in shown.projects) {
+            if (isOpen(p)) {
+                item(key = "p-${p.key}") { Heading(rows, p) { folds = folds + (p.key to false) } }
+                val n = if (p.key in full) p.rows.size else minOf(p.first, p.rows.size)
+                for (e in p.rows.take(n)) {
+                    item(key = e.key) { AskRow(rows, e, p.key, first) }
+                    items(e.builds, key = { it.key }) { AskRow(rows, it, p.key, first, Modifier.padding(start = UNDER)) }
+                }
+                val rest = p.rows.size - n
+                if (rest > 0) item(key = "more-${p.key}") { MoreRow("Show $rest more", { full = full + p.key }) }
+            } else {
+                item(key = "p-${p.key}") { FoldedRow(p.name, foldedNote(p), { folds = folds + (p.key to true) }) }
+            }
+        }
     }
 }
 
-private fun LazyListScope.chats(
-    rows: SessionRows,
-    title: String,
-    list: List<SessionEntry>,
-    open: Boolean,
-    onOpen: () -> Unit,
-    limit: Int = GROUP_ROWS,
-    hold: List<RowSwipe> = emptyList()
-) = itemGroup(title, list, { it.key }, open, onOpen, limit, hold, { "Show all ${list.size}" }) { rows.Row(it) }
+// How many chats need you, work and are ready, and the fullest limit when it is near. A tap opens Usage.
+@Composable
+private fun Counts(groups: SessionGroups, near: String?, onUsage: () -> Unit) {
+    val parts = countsLine(groups)
+    if (parts.isEmpty() && near == null) return
+    val needs = av.needsYou
+    val text = buildAnnotatedString {
+        parts.forEachIndexed { i, (state, words) ->
+            if (i > 0) append(" · ")
+            if (state == ChatState.Needs) withStyle(SpanStyle(color = needs)) { append(words) } else append(words)
+        }
+        if (near != null) append(if (parts.isEmpty()) near else " · $near")
+    }
+    val tap = if (near == null) Modifier else Modifier.clickable(onClickLabel = "Usage", onClick = onUsage)
+    Text(
+        text,
+        Modifier.fillMaxWidth().then(tap).padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
+        style = Type.meta,
+        color = av.fgMuted,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+@Composable
+private fun Heading(rows: SessionRows, p: ProjectGroup, onFold: () -> Unit) {
+    val hub = rows.hub
+    val add = { rows.dialogs.shown = SessionDialog.New(p.key) }
+    val read = p.ready.filter { it.state == ChatState.Done }.mapNotNull { it.sessionId }
+    val hold = if (read.isEmpty()) emptyList() else listOf(RowSwipe("Mark all read", "check-all") { hub.markRead(read) })
+    FoldHeading(p.name, onFold, "New chat in ${p.name}", add.takeIf { !hub.readOnly }, hold = hold)
+}
+
+@Composable
+private fun foldedNote(p: ProjectGroup): CharSequence {
+    val age = rowAge(p.at, System.currentTimeMillis())
+    val word = when {
+        p.needs -> "Needs you" to av.needsYou
+        p.busy -> "Working" to av.agent
+        p.ready.isNotEmpty() -> "${p.ready.size} ready" to av.ok
+        else -> return age
+    }
+    return stateLine(word.first, word.second, age)
+}
 
 @Composable
 private fun NoChats(rows: SessionRows) = EmptyState("No chats yet", icon = "comment-discussion", small = false) {
     Button("New chat", { rows.dialogs.shown = SessionDialog.New(null) }, variant = ButtonVariant.Filled)
 }
 
-// The chat that waits longest, with what it asks in full. A plain permission has its two answers here; a tap anywhere
-// else opens the chat, which has the rest.
+// A chat of a project. The one that waits longest also shows what it wants to run, and has its two answers when it is a
+// plain permission; the chat has the rest.
 @Composable
-private fun FirstAsk(rows: SessionRows, e: SessionEntry) {
+private fun AskRow(
+    rows: SessionRows,
+    e: SessionEntry,
+    project: String,
+    first: String?,
+    modifier: Modifier = Modifier
+) = Column(modifier) {
+    rows.ProjectRow(e, project)
+    if (e.key != first) return@Column
     val readOnly = rows.hub.readOnly
-    val ask = remember(e.chat.id, e.chat.request, readOnly) { e.chat.rowAsk(readOnly) }
-    Group {
-        rows.Row(e, line = stateLine("Needs you", av.needsYou, e.place))
-        val asked = e.chat.askText()
+    val ask = remember(e.chat.id, e.chat.request, readOnly) { e.chat.rowAsk(readOnly) } ?: return@Column
+    if (!ask.subject.isNullOrEmpty()) {
         val text = Modifier.fillMaxWidth().clickable(onClickLabel = "Open the chat") { rows.open(e) }
             .padding(start = Tokens.ringText, end = Tokens.listPad, bottom = Tokens.sp6)
-        Column(text, Arrangement.spacedBy(Tokens.sp2)) {
-            if (asked.isNotEmpty()) Text(asked, style = Type.body, color = av.fg)
-            if (!ask?.subject.isNullOrEmpty()) Text(ask!!.subject, style = Type.meta, color = av.fgMuted)
-        }
-        if (ask != null) key(ask.id) { AskButtons(rows.hub, ask) }
+        Text(ask.subject, text, style = Type.meta, color = av.fg)
     }
+    key(ask.id) { AskButtons(rows.hub, ask) }
 }
 
 @Composable
@@ -202,6 +257,8 @@ private fun OfflineChats(rows: SessionRows) {
     }
 }
 
-private const val WORKING = "Working"
-private const val READY = "Ready for you"
-private const val EARLIER = "Earlier"
+// How many projects are open at first when nothing works.
+private const val OPEN_PROJECTS = 2
+
+// How far a build stands in from the chat that started it.
+private val UNDER = Tokens.ringText - Tokens.listPad

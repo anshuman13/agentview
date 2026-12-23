@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -35,6 +36,7 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.ui.stateLine
 
@@ -77,7 +79,20 @@ class SessionRows(
     fun answers(e: SessionEntry) = !hub.readOnly && e.chat.id != shown && e.chat.asked != null
 
     @Composable
-    fun Row(e: SessionEntry, modifier: Modifier = Modifier, line: CharSequence = rowLine(e)) {
+    fun Row(e: SessionEntry, modifier: Modifier = Modifier, line: CharSequence = rowLine(e)) =
+        ChatRow(e, modifier, line)
+
+    // Under the heading of its project: a second line only while it works, waits or is of another repo.
+    @Composable
+    fun ProjectRow(e: SessionEntry, project: String, modifier: Modifier = Modifier) {
+        val place = e.place.takeIf { e.project != project }
+        val said = if (e.state == ChatState.Done) "" else said(e, whole = place == null)
+        val line = if (said.isEmpty() && e.builds.isNotEmpty()) plural(e.builds.size, "build") else said
+        ChatRow(e, modifier, joined(line, place))
+    }
+
+    @Composable
+    private fun ChatRow(e: SessionEntry, modifier: Modifier, line: CharSequence) {
         val at = e.at.takeIf { e.state != ChatState.Running && it > 0 }
         ItemRow(
             e.chat.title.ifBlank { UNTITLED },
@@ -93,14 +108,27 @@ class SessionRows(
     }
 
     @Composable
-    private fun rowLine(e: SessionEntry): CharSequence {
-        val scale = LocalDensity.current.fontScale
+    private fun rowLine(e: SessionEntry): CharSequence = joined(said(e), e.place)
+
+    private fun joined(line: CharSequence, place: String?): CharSequence = when {
+        place == null -> line
+        line.isEmpty() -> place
+        else -> buildAnnotatedString {
+            append(line)
+            append(" · $place")
+        }
+    }
+
+    // What a chat's state has to say, cut to leave room for the project unless it is whole.
+    @Composable
+    private fun said(e: SessionEntry, whole: Boolean = false): CharSequence {
+        val scale = if (whole) 0f else LocalDensity.current.fontScale
         return when (e.state) {
-            ChatState.Needs -> metaLine(shortLine(e.chat.askText(), scale).ifEmpty { "Needs you" }, e.place)
-            ChatState.Failed -> stateLine("Failed", av.err, e.place)
-            ChatState.Done -> metaLine(shortLine(e.chat.last.orEmpty(), scale), e.place)
-            ChatState.Running -> metaLine(shortLine(e.chat.workLine(), scale).takeIf { it != WORKING }, e.place)
-            null -> metaLine(note(e), e.place)
+            ChatState.Needs -> shortLine(e.chat.askText(), scale).ifEmpty { "Needs you" }
+            ChatState.Failed -> stateLine("Failed", av.err)
+            ChatState.Done -> shortLine(e.chat.last.orEmpty(), scale)
+            ChatState.Running -> shortLine(e.chat.workLine(), scale).takeIf { it != WORKING }.orEmpty()
+            null -> note(e).orEmpty()
         }
     }
 

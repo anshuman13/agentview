@@ -68,8 +68,8 @@ class UsageLogicTest {
             UsageAccount(name, name, UsageLatest(fiveHour = UsageWindow(day), week = UsageWindow(week)))
         assertNull(nearLimit(listOf(account("Codex", 79.4, 12.0)), 0))
         val both = listOf(account("Codex", 80.0, 12.0), account("Claude Work", 10.0, 83.6))
-        assertEquals("Claude Work: weekly limit 84% used", nearLimit(both, 0))
-        assertEquals("Codex: 5-hour limit 80% used", nearLimit(both.take(1), 0))
+        assertEquals("week 84% used", nearLimit(both, 0))
+        assertEquals("5-hour 80% used", nearLimit(both.take(1), 0))
         val off = UsageAccount("a", "A", UsageLatest(extra = UsageExtra(pct = 100.0)))
         assertNull(nearLimit(listOf(off), 0))
     }

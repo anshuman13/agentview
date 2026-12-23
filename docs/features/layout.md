@@ -168,29 +168,33 @@ The rules both clients or the server apply:
 
 On the phone:
 
-- **Sessions** has the chats of every project in one list (`sessionGroups` in `ListLogic.kt`), and a chat is in exactly one
-  group: the ones that need you, Working, Ready for you (failed ones first, then finished ones you have not opened) and
-  Earlier. A build has a row of its own only while it has a state. Working and Ready for you show 3 rows, and Earlier what
-  fills the screen, then "Show all N". In Earlier pinned chats are first, then the newest
-- The chat that waits longest is a card with what it asks. A plain permission has Deny and Allow there, with the whole
+- **Sessions** has the chats by project (`projectGroups` in `ListLogic.kt`). A repo named after another, such as `shop-web`
+  after `shop`, is in its group. The project that needs you comes first, then those at work, then the newest, and while
+  the page is open they keep their places. In a project the order is needs you, working, ready (failed or not opened yet)
+  and the rest, pinned ones first. All chats with a state show, at least 3 rows, then "Show N more"
+- A project where nothing works or waits is one line with its age and "N ready", except the first two. A tap opens it, and
+  a tap on a heading folds it. **+** on a heading starts a chat there
+- A build stands under the chat that started it, set in, and only while it has a state. Without that chat it has its own row
+- One line on top counts what needs you, works and is ready. From 80% of a usage limit it also has the fullest one, and a
+  tap opens Usage (`nearLimit` in `UsageLogic.kt`)
+- The chat that waits longest shows what it wants to run. A plain permission has Deny and Allow there, with the whole
   command, the file and size of an edit, or every field of another tool (`rowAsk` in `RowAsk.kt`). A question, a plan, a
-  permission that asks twice and one too long for the card open the chat instead, and read-only mode has no buttons. A
-  tap answers only the request the card shows: if the chat no longer waits for it, nothing is sent and "Already answered"
-  shows. The buttons take no taps for the first half second
-- A row is its ring, its title, one muted line that ends with the project, and its age. The line says what the chat asks,
-  how far it is, its last words, "Failed", or for a quiet one at most one of No activity for 10 min, Folder missing, Paused,
-  the time of its next round, Pinned and Muted
+  permission that asks twice and one too long open the chat instead, and read-only mode has no buttons. A tap answers
+  only the request the row shows: if the chat no longer waits for it, nothing is sent and "Already answered" shows. The
+  buttons take no taps for the first half second
+- A row is its ring, its title and its age. It has a second line only when there is something to say: what the chat asks,
+  how far it is, "Failed", its repo when that is not the heading's, or for a quiet one at most one of No activity for
+  10 min, Folder missing, Paused, the time of its next round, Pinned and Muted. In Search the line ends with the project
 - A long press opens the row's menu: Answer for one that asks (in a sheet), Retry for a failed one, Resume for a stalled one,
   Builds, Pin, Rename, Mark as unread, Mute, New chat in the project, Close chat and Archive. Six show at most and the rest
   is behind More. A row swipes right to pin and
   left to archive, which asks first. A running or waiting chat only swipes right, and nothing swipes in read-only mode.
-  A long press on Ready for you has Mark all read
-- From 80% of a usage limit one muted line on top names the fullest one and opens Usage (`nearLimit` in `UsageLogic.kt`)
+  A long press on a project with finished chats has Mark all read
 - **Search** (the icon in the header) finds chats and messages, in one project when you pick it; a project without words
   lists all its chats. The Bin is at its end behind "Show N in the bin" (`shared/fixtures/bin-search.json`), with
   "<repo> · 6d left" per chat. A tap restores one after a question, and a long press has Restore and Delete for good.
   Empty bin is the last row
-- **+** opens the [New chat](chats.md#new-chat-fork-and-rewind) form, which also has Ask by voice
+- The header has Search, Ask by voice and **+** for a [New chat](chats.md#new-chat-fork-and-rewind)
 - An open chat that failed ends with "<Provider> stopped: <the error's first line>" and Retry; a stalled one has Resume above
   the composer, which stops the hung turn and sends "continue" once
 

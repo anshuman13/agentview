@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.sessions
 
 import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.net.Repo
 import no.pradhan.agentview.nativeapp.net.SavedSession
 
 // Needs you, as counts.json counts it: an open question or permission, or a run that stopped for you.
@@ -15,7 +16,10 @@ data class SessionEntry(
     val row: SavedSession?,
     val build: Boolean,
     val project: String,
-    val pinned: Boolean = false
+    val pinned: Boolean = false,
+    // The session of the chat that started it, and the builds it started that have a state.
+    val startedBy: String? = null,
+    val builds: List<SessionEntry> = emptyList()
 ) {
     val key get() = (if (open) "o-" else "s-") + chat.id
     val sessionId get() = row?.sessionId ?: chat.sessionId
@@ -46,9 +50,10 @@ fun sessionGroups(live: List<LiveChat>, ws: Workspace, held: List<String> = empt
     val buildOf = buildOfLive(ws.saved)
     fun entry(c: LiveChat, state: ChatState?): SessionEntry {
         val row = c.sessionId?.let { rows[it] } ?: c.firstSession?.let { rows[it] }
-        val build = row == null && buildOf(c) != null
+        val by = if (row == null) buildOf(c) else null
         val project = folderKey(c.cwd, ws.repos, ws.trees)
-        return SessionEntry(c, c.id in openIds, state, row, build, project, (row?.sessionId ?: c.sessionId) in pins)
+        val pinned = (row?.sessionId ?: c.sessionId) in pins
+        return SessionEntry(c, c.id in openIds, state, row, by != null, project, pinned, by ?: c.spawnedBy)
     }
     val marked = needsYou(everyChat(live, ws.saved)).map { entry(it.chat, it.state) }
     val shown = marked.mapTo(HashSet()) { it.chat.id }
@@ -70,11 +75,77 @@ fun sessionGroups(live: List<LiveChat>, ws: Workspace, held: List<String> = empt
     )
 }
 
-private const val SCREEN_ROWS = 8
-private const val EARLIER_ROWS = 3
+// The chats of one project and of the repos named after it: "shop" has those of "shop-web". What needs you is first,
+// then what works, what is ready and the rest. A build stands under the chat that started it.
+class ProjectGroup(val key: String, val rows: List<SessionEntry>) {
+    private val every = rows.flatMap { listOf(it) + it.builds }
+    val name get() = folderName(key)
+    val at = every.maxOf { it.at }
+    val needs = every.any { it.state == ChatState.Needs }
+    val busy = needs || every.any { it.state == ChatState.Running }
+    val ready = every.filter { it.state == ChatState.Done || it.state == ChatState.Failed }
 
-// How many of Earlier show at first: what fills the screen, and at least a few.
-fun earlierRows(above: Int) = maxOf(EARLIER_ROWS, SCREEN_ROWS - above)
+    // How many rows show before "Show N more": all that have a state, and at least a few.
+    val first = maxOf(FIRST_ROWS, rows.count { it.rank() < QUIET })
+}
+
+private const val FIRST_ROWS = 3
+private const val QUIET = 3
+
+private fun ChatState?.rank() = when (this) {
+    ChatState.Needs -> 0
+    ChatState.Running -> 1
+    ChatState.Failed, ChatState.Done -> 2
+    null -> QUIET
+}
+
+private fun SessionEntry.rank() = minOf(state.rank(), builds.minOfOrNull { it.state.rank() } ?: QUIET)
+
+// The projects with chats. The one that needs you comes first, then those at work, then the newest; while the page is
+// open they keep the order held, except that one that needs you still goes first.
+fun projectGroups(groups: SessionGroups, repos: List<Repo>, held: List<String> = emptyList()): List<ProjectGroup> {
+    val rows = withBuilds(groups.all)
+    val known = repos.map { it.cwd } + rows.map { it.project }
+    val family = known.distinct().associateWith { familyOf(it, known) }
+    val all = rows.groupBy { family.getValue(it.project) }.map { (key, list) ->
+        ProjectGroup(key, list.sortedBy { it.rank() })
+    }.sortedByDescending { it.at }.sortedByDescending { it.busy }
+    val byKey = all.associateBy { it.key }
+    val keys = all.map { it.key }
+    return heldOrder(held.withNew(keys), keys).map(byKey::getValue).sortedByDescending { it.needs }
+}
+
+// The shortest project this one is named after, in the same folder; itself when there is none.
+private fun familyOf(project: String, known: List<String>) =
+    known.filter { project.startsWith("$it-") }.minByOrNull { it.length } ?: project
+
+// Each build moves under the chat that started it, or the one that started that. Without its chat it has its own row.
+private fun withBuilds(rows: List<SessionEntry>): List<SessionEntry> {
+    val bySession = HashMap<String, SessionEntry>()
+    for (e in rows) {
+        val ids = e.row?.ownIds().orEmpty() + listOfNotNull(e.sessionId, e.chat.sessionId, e.chat.firstSession)
+        ids.forEach { bySession.putIfAbsent(it, e) }
+    }
+    fun host(e: SessionEntry): SessionEntry? {
+        val seen = mutableSetOf(e.key)
+        var at = e
+        while (true) {
+            val up = at.startedBy?.let(bySession::get)?.takeIf { seen.add(it.key) } ?: break
+            at = up
+        }
+        return at.takeIf { it !== e }
+    }
+    val hosts = rows.associate { it.key to host(it) }
+    val under = rows.filter { hosts[it.key] != null }.groupBy { hosts.getValue(it.key)!!.key }
+    return rows.filter { hosts[it.key] == null }.map { it.copy(builds = under[it.key].orEmpty()) }
+}
+
+// The line over the projects: "1 needs you · 2 working · 3 ready", without what there is none of.
+fun countsLine(groups: SessionGroups): List<Pair<ChatState, String>> = listOf(
+    ChatState.Needs to (groups.needs.size to if (groups.needs.size == 1) "needs you" else "need you"),
+    ChatState.Running to (groups.working.size to "working"),
+    ChatState.Done to (groups.ready.size to "ready")
+).filter { it.second.first > 0 }.map { (state, n) -> state to "${n.first} ${n.second}" }
 
 // The chats of a project (null for every one) that match the words, newest first. Nothing until one of them is given.
 fun foundChats(groups: SessionGroups, query: String, project: String?): List<SessionEntry> {

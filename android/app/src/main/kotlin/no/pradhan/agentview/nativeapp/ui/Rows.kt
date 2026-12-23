@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
@@ -45,6 +46,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +59,8 @@ import androidx.compose.ui.unit.dp
 const val GROUP_ROWS = 3
 private const val LARGE_TEXT = 1.3f
 private const val COMPLETE = "Complete"
+private val RowTitle = Type.body.copy(fontWeight = FontWeight.Medium)
+private val GroupTitle = Type.callout.copy(fontWeight = FontWeight.SemiBold)
 
 // The size of a time's text at the normal text size, in dp.
 private val TIME_TEXT = Type.meta.fontSize.value.dp
@@ -199,7 +203,7 @@ private fun RowText(words: CharSequence, line: CharSequence?, modifier: Modifier
     val title = words as? AnnotatedString ?: AnnotatedString(words.toString())
     val lines = if (LocalDensity.current.fontScale >= LARGE_TEXT) 2 else 1
     Column(modifier.padding(vertical = Tokens.sp4)) {
-        Text(title, style = Type.body, color = av.fg, maxLines = lines, overflow = TextOverflow.Ellipsis)
+        Text(title, style = RowTitle, color = av.fg, maxLines = lines, overflow = TextOverflow.Ellipsis)
         if (!line.isNullOrEmpty()) {
             Text(
                 line as? AnnotatedString ?: AnnotatedString(line.toString()),
@@ -295,20 +299,12 @@ fun FactRow(
     if (leads) AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
 }
 
-// The muted heading over a group of rows. A long press offers what hold does to the whole group.
+// The heading over a group of rows. A long press offers what hold does to the whole group.
 @Composable
 fun GroupHeading(text: String, modifier: Modifier = Modifier, hold: List<RowSwipe> = emptyList()) {
     if (hold.isEmpty()) return HeadingText(text, modifier)
     val haptic = LocalHapticFeedback.current
-    val items: @Composable ColumnScope.(() -> Unit) -> Unit = { close ->
-        hold.forEach { a ->
-            MenuItem(a.label, a.icon, {
-                close()
-                a.run()
-            })
-        }
-    }
-    MenuBox(items, modifier) { open ->
+    MenuBox(holdMenu(hold), modifier) { open ->
         val press = Modifier.heightIn(min = Tokens.touch).pointerInput(Unit) {
             detectTapGestures(onLongPress = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -333,9 +329,68 @@ private fun HeadingText(text: String, modifier: Modifier = Modifier, hold: List<
             heading()
             if (spoken.isNotEmpty()) customActions = spoken
         }.padding(horizontal = Tokens.listPad).padding(top = Tokens.sp10, bottom = Tokens.sp2),
-        style = Type.subheadline,
-        color = av.fgMuted
+        style = GroupTitle,
+        color = av.fg
     )
+}
+
+// The heading of a group that folds, such as a project of Sessions: a tap folds it, and + adds to it. A long press
+// offers what hold does to the whole group.
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun FoldHeading(
+    text: String,
+    onFold: () -> Unit,
+    addLabel: String,
+    onAdd: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    hold: List<RowSwipe> = emptyList()
+) = MenuBox(holdMenu(hold), modifier.padding(top = Tokens.sp4)) { open ->
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text,
+            Modifier.weight(1f).heightIn(min = Tokens.touch)
+                .combinedClickable(onClickLabel = "Fold", onLongClick = open, onClick = onFold)
+                .semantics { heading() }.padding(start = Tokens.listPad).wrapContentHeight(),
+            style = Type.headline,
+            color = av.fg,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (onAdd != null) IconBtn("add", addLabel, onAdd, Modifier.padding(end = Tokens.sp2), iconSize = Tokens.icon)
+    }
+}
+
+// The same group while it is folded, on one line: its name, what is in it that you have not seen, and its age.
+@Composable
+fun FoldedRow(text: String, note: CharSequence, onOpen: () -> Unit, modifier: Modifier = Modifier) = Row(
+    modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable(onClickLabel = "Show", onClick = onOpen)
+        .padding(horizontal = Tokens.listPad),
+    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    Text(
+        text,
+        Modifier.weight(1f),
+        style = RowTitle,
+        color = av.fg,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
+    SideTime(note)
+    AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
+}
+
+private fun holdMenu(hold: List<RowSwipe>): (@Composable ColumnScope.(() -> Unit) -> Unit)? {
+    if (hold.isEmpty()) return null
+    return { close ->
+        hold.forEach { a ->
+            MenuItem(a.label, a.icon, {
+                close()
+                a.run()
+            })
+        }
+    }
 }
 
 // A muted line that shows more of what is above it: "Show 5 more", "Go through all 8". start is where its text begins;
