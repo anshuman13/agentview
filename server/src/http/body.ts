@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, stat, unlink, writeFile } from 'node:fs/promises';
 import { readBytes, type Body } from '../../../shared/node/http.js';
 
-const PASTES = path.join(os.homedir(), '.agentview', 'pastes');
+const PASTES = path.join(os.homedir(), '.mekk', 'pastes');
 const PASTE_TTL = 7 * 24 * 60 * 60_000;
 
 async function prunePastes(dir: string) {

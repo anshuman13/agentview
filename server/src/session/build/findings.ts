@@ -4,7 +4,7 @@ import type { Finding, ReviewFindings } from '../../../../shared/protocol.js';
 import { specSlug } from '../../../../shared/build/specTasks.js';
 import { readJson, writeJson } from '../../../../shared/node/json.js';
 
-const FILE = path.join(process.env.AGENTVIEW_FINDINGS_DIR ?? path.join(os.homedir(), '.agentview'), 'findings.json');
+const FILE = path.join(process.env.AGENTVIEW_FINDINGS_DIR ?? path.join(os.homedir(), '.mekk'), 'findings.json');
 
 type Stored = Record<string, Record<string, { at: number; findings: Finding[]; dismissed: string[] }>>;
 

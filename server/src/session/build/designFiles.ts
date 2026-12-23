@@ -42,7 +42,7 @@ import { inside } from '../../../../shared/util.js';
 import { OLD_DIR } from '../../../../shared/workspace/mekk.js';
 import { onDisk } from '../../workspace/mekk.js';
 
-// The folder of a design, .agentview/designs/<slug>. The agent writes the versions there and may put anything in it, so
+// The folder of a design, .mekk/designs/<slug>. The agent writes the versions there and may put anything in it, so
 // each file is opened by a name the server knows, never through a link, and only up to a size.
 
 const MAX_PICTURE_BYTES = 20_000_000;

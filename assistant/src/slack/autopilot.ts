@@ -16,7 +16,7 @@ import { ymd } from '../../../shared/util.js';
 import { DAY, HOUR } from '../../../shared/time.js';
 import type { AutopilotAway, AutopilotConfig } from '../../../shared/hub/types.js';
 
-// Kept outside the repo in ~/.agentview/assistant/autopilot.json. enabled turns the assist mode on: every ask with a draft
+// Kept outside the repo in ~/.mekk/assistant/autopilot.json. enabled turns the assist mode on: every ask with a draft
 // is pushed with a Send reply action. auto_send (beta, off) turns on the away window: inside it the hub answers tier A asks
 // itself and sends one holding note per person; dry_run logs what it would send instead of sending.
 export type Away = Pick<AutopilotAway, 'from' | 'to'> & Partial<AutopilotAway>;

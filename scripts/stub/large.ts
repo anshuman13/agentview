@@ -233,7 +233,7 @@ export function largeGet(base: Get): Get {
     '/api/sketches': () =>
       list(300, (i) => ({
         name: `${i}-${name(i)}.html`,
-        path: `.agentview/sketches/${i}.html`,
+        path: `.mekk/sketches/${i}.html`,
         mtime: Date.now() - i * DAY,
       })),
     '/api/mcp/probe': () => list(60, server),

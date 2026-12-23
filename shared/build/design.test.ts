@@ -54,7 +54,7 @@ each('parseVersionFile', screenCases.files, (c) => {
 
 it('knows the list the agent wrote by its path', () => {
   expect(screensSlug(`/repo/${screensPath('memory-page')}`)).toBe('memory-page');
-  expect(screensSlug('.agentview/designs/a/b/screens.json')).toBeNull();
+  expect(screensSlug('.mekk/designs/a/b/screens.json')).toBeNull();
   expect(screensSlug('x.agentview/designs/a/screens.json')).toBeNull();
 });
 
@@ -115,7 +115,7 @@ describe('parseCompare', () => {
 describe('the instructions', () => {
   it('list the screens first and write the spec in the same turn only without a design', () => {
     const start = buildStartPrompt('add a memory page');
-    expect(start).toContain('.agentview/designs/<slug>/screens.json');
+    expect(start).toContain('.mekk/designs/<slug>/screens.json');
     expect(start).toContain('When you are unsure, take the larger change');
     expect(start).toContain('When any screen is "new" or "layout", stop after the list');
     expect(start.endsWith(buildSpecPrompt('add a memory page'))).toBe(true);
@@ -132,8 +132,8 @@ describe('the instructions', () => {
       ],
     });
     for (const said of [
-      '.agentview/designs/memory-page/memory.v1.html: Memory, for the desktop app, 1280px wide',
-      '.agentview/designs/memory-page/memory-phone.v1.html: Memory (phone), for the phone app, 390px wide',
+      '.mekk/designs/memory-page/memory.v1.html: Memory, for the desktop app, 1280px wide',
+      '.mekk/designs/memory-page/memory-phone.v1.html: Memory (phone), for the phone app, 390px wide',
       'It should look like Work: look at the picture /pictures/work.png first',
       'its own tokens and its shared parts',
       'no placeholder text',
@@ -157,8 +157,8 @@ describe('the instructions', () => {
       changes: [{ screen: memory, version: 2, next: 3 }],
       ask: { text: 'iterate', notes: [{ state: 'empty', x: 40.4, y: 12, under: 'Add "memory"', text: 'Too big' }] },
     });
-    expect(brief).toContain('- .agentview/designs/memory-page/memory.v2.html: Memory');
-    expect(brief).toContain('A complete redesign goes in .agentview/designs/memory-page/memory.v3.html.');
+    expect(brief).toContain('- .mekk/designs/memory-page/memory.v2.html: Memory');
+    expect(brief).toContain('A complete redesign goes in .mekk/designs/memory-page/memory.v3.html.');
     expect(brief).toContain('My message: iterate');
     expect(brief).toContain(
       '1. In the empty state, at 40% from the left and 12% from the top, on "Add \\"memory\\"": Too big',
@@ -171,8 +171,8 @@ describe('the instructions', () => {
 
   it('write the spec from the approved versions', () => {
     const brief = designedSpecPrompt('add a memory page', 'memory-page', approved);
-    expect(brief).toContain('- Memory: .agentview/designs/memory-page/memory.v3.html');
-    expect(brief).toContain('"Design: .agentview/designs/memory-page"');
+    expect(brief).toContain('- Memory: .mekk/designs/memory-page/memory.v3.html');
+    expect(brief).toContain('"Design: .mekk/designs/memory-page"');
     expect(brief).toContain('Memory (design v3), Memory (phone) (design v1)');
     expect(brief.startsWith(approvedDesign('memory-page', approved))).toBe(true);
     expect(brief.endsWith(buildSpecPrompt('add a memory page'))).toBe(true);
@@ -180,11 +180,11 @@ describe('the instructions', () => {
 
   it('compare every state in both themes and change no code', () => {
     const brief = compareBrief('memory-page', [{ screen: memory, version: 3, states: ['filled', 'empty'] }]);
-    expect(brief).toContain('.agentview/designs/memory-page/memory.v3.html, states filled, empty');
+    expect(brief).toContain('.mekk/designs/memory-page/memory.v3.html, states filled, empty');
     expect(brief).toContain('in light and in dark');
     expect(brief).toContain('AGENTS.md');
-    expect(brief).toContain('.agentview/designs/memory-page/built, named <id>.<state>.<theme>.png');
-    expect(brief).toContain('Write .agentview/designs/memory-page/compare.json');
+    expect(brief).toContain('.mekk/designs/memory-page/built, named <id>.<state>.<theme>.png');
+    expect(brief).toContain('Write .mekk/designs/memory-page/compare.json');
     expect(brief).toContain('Change no code');
   });
 
@@ -212,10 +212,10 @@ describe('the instructions', () => {
 
 describe('a spec with a design', () => {
   it('names its folder outside of code', () => {
-    expect(specDesign('# A\nDesign: .agentview/designs/memory-page\n')).toBe('memory-page');
-    expect(specDesign('**Design:** `.agentview/designs/memory-page/`')).toBe('memory-page');
-    expect(specDesign('## Design\n```\nDesign: .agentview/designs/memory-page\n```')).toBeNull();
-    expect(specDesign('Design: .agentview/designs/../../x')).toBeNull();
+    expect(specDesign('# A\nDesign: .mekk/designs/memory-page\n')).toBe('memory-page');
+    expect(specDesign('**Design:** `.mekk/designs/memory-page/`')).toBe('memory-page');
+    expect(specDesign('## Design\n```\nDesign: .mekk/designs/memory-page\n```')).toBeNull();
+    expect(specDesign('Design: .mekk/designs/../../x')).toBeNull();
   });
 
   it('names the screens of a task with their versions', () => {
@@ -236,24 +236,24 @@ describe('a spec with a design', () => {
   it('reads the screens of every task, and adds the design line a spec left out', () => {
     const spec = '# A\nFinal check: `x`\n\n## Tasks\n- [ ] One\n  Screens: Hub (small)\n- [x] Two\n  Screens: Chats\n';
     expect(specScreens(spec)).toEqual([{ name: 'Hub', small: true }, { name: 'Chats' }]);
-    const added = withDesign(spec, '.agentview/designs/a');
-    expect(added).toStartWith('# A\nFinal check: `x`\nDesign: .agentview/designs/a\n\n## Tasks');
-    expect(withDesign(added, '.agentview/designs/b')).toBe(added);
+    const added = withDesign(spec, '.mekk/designs/a');
+    expect(added).toStartWith('# A\nFinal check: `x`\nDesign: .mekk/designs/a\n\n## Tasks');
+    expect(withDesign(added, '.mekk/designs/b')).toBe(added);
   });
 
   it('asks the first task on a small change for a picture from before', () => {
     const text =
       '# A\n\n## Tasks\n- [x] One\n  Screens: Hub (small)\n- [ ] Two\n  Screens: Hub (small), Usage (small)\n';
     const small = (id: string, name: string) => ({ ...memory, id, name, change: 'small' as const });
-    const before = { dir: '/p/.agentview/designs/a', screens: [small('hub', 'Hub'), small('usage', 'Usage')] };
+    const before = { dir: '/p/.mekk/designs/a', screens: [small('hub', 'Hub'), small('usage', 'Usage')] };
     const part = taskPart({ path: 'a.md', text }, { path: 'a.notes.md', text: '' }, [], 2, [], before);
-    expect(part).toContain('- Usage: /p/.agentview/designs/a/usage.before.light.png and /p/');
+    expect(part).toContain('- Usage: /p/.mekk/designs/a/usage.before.light.png and /p/');
     expect(part).not.toContain('hub.before');
   });
 
   it("puts the approved file in the task's own part", () => {
     const text = `# A
-Design: .agentview/designs/memory-page
+Design: .mekk/designs/memory-page
 
 ## Tasks
 - [ ] Page (R1)
@@ -262,7 +262,7 @@ Design: .agentview/designs/memory-page
 `;
     const part = (n: number) =>
       taskPart({ path: 'a.md', text }, { path: 'a.notes.md', text: '' }, [], n, [memory, phone]);
-    expect(part(1)).toContain('- Memory: .agentview/designs/memory-page/memory.v3.html');
+    expect(part(1)).toContain('- Memory: .mekk/designs/memory-page/memory.v3.html');
     expect(part(2)).not.toContain('## Approved design');
   });
 });

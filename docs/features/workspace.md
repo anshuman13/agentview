@@ -2,14 +2,14 @@
 
 ## Workspace
 
-Repos come from the `roots` and `personalRoot` folders in `~/.agentview/settings.json` (default `~/workspace`). `AGENTVIEW_ROOTS` (colon-separated) overrides them.
+Repos come from the `roots` and `personalRoot` folders in `~/.mekk/settings.json` (default `~/workspace`). `AGENTVIEW_ROOTS` (colon-separated) overrides them.
 Chats start only inside these folders or Paseo worktrees.
 
 - Chats keep running in the background. Ones that need you are marked and listed first
 - Failing CI on your pull request shows under Needs you, and once autofix is on a fix chat starts by itself, once per pushed
-  commit; the item then says "Fixing in" with the chat and opens it. `autofix` in `~/.agentview/attention.json`
+  commit; the item then says "Fixing in" with the chat and opens it. `autofix` in `~/.mekk/attention.json`
   limits that to the listed repo names, `false` or no key leaves it off. The commit to chat map is kept in
-  `~/.agentview/autofix.json`, so a restart does not start a second fix chat for a commit
+  `~/.mekk/autofix.json`, so a restart does not start a second fix chat for a commit
 - A chat closes after 10 idle minutes with no one viewing it. Reopen it from Recent
 - Chats and Paseo worktrees idle for 12 hours can be deleted (worktree branches are kept)
 - A Paseo worktree whose branch has a merged PR and nothing uncommitted shows Merged and can be removed at once
@@ -158,7 +158,7 @@ Allow shows only when the notification holds the whole request. An edit with mor
 In the background the phone app gets these notifications only over its open event stream. When that stream has been down for 2 minutes with notifications on, it posts one quiet "Notifications paused: not connected to Mekk" notice, cancelled on the next connect or when the app opens (`app/hub/PausedNotice.kt`). An inexact alarm that may fire in Doze (`app/hub/PausedAlarm.kt`) stays armed while the app watches in the background: every 15 minutes while the stream is up, so a frozen app wakes to notice a dead socket, and 2 minutes after a drop, since a plain delay waits while the app is frozen. When Android has stopped the app, the alarm starts it again and posts the notice itself. A reboot clears the alarm and an update stops the app, so after either one, with notifications on and allowed, the app arms the 2 minute step again.
 
 For a phone in the background, the same notifications can go to an [ntfy](https://ntfy.sh) topic. Push is off
-until you set `AGENTVIEW_NTFY`, or `ntfy` in `~/.agentview/observe.json`, to a topic name or a full URL on your own
+until you set `AGENTVIEW_NTFY`, or `ntfy` in `~/.mekk/observe.json`, to a topic name or a full URL on your own
 server, then subscribe to it in the ntfy app. Anyone who knows a public ntfy.sh topic name can read it, so pushes there
 carry only the title until `ntfyToken` in `observe.json` holds an access token, sent as a bearer header with the full
 text. Without a token, a public topic name under 20 characters logs a warning at server start, since a short name is

@@ -69,7 +69,7 @@ You need a Mac with [Bun](https://bun.sh), and Claude Code or Codex installed. T
 - **It keeps the Mac awake** while the menu bar app runs. Quitting that app stops Mekk.
 - **Away from home** the phone reaches the Mac over [NetBird](https://netbird.io). There is no hosted version.
 - **Restarts are safe.** Running chats go on when the server restarts.
-- **Files.** Settings and logs are in `~/.agentview`. `PROJECT_DIR=/path` sets the folder of the very first chat.
+- **Files.** Settings and logs are in `~/.mekk`. `PROJECT_DIR=/path` sets the folder of the very first chat.
 
 ## Development
 

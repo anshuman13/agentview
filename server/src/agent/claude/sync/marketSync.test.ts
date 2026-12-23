@@ -124,7 +124,7 @@ afterAll(() => {
 });
 
 beforeEach(() => {
-  fs.rmSync(path.join(home, '.agentview', 'finance'), { recursive: true, force: true });
+  fs.rmSync(path.join(home, '.mekk', 'finance'), { recursive: true, force: true });
   prompts.length = 0;
   fail = '';
   for (const k of Object.keys(recaps)) delete recaps[Number(k)];

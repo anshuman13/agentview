@@ -66,7 +66,7 @@ describe('finance forward', () => {
       { method: 'GET', path: '/api/finance', type: null, body: '' },
       { method: 'POST', path: '/api/finance/upload?name=U1.csv', type: 'text/csv', body: 'Statement,Header\n' },
     ]);
-    expect(fs.existsSync(path.join(home, '.agentview', 'finance'))).toBe(false);
+    expect(fs.existsSync(path.join(home, '.mekk', 'finance'))).toBe(false);
   });
 
   it('answers with the error when the mini cannot be reached', async () => {

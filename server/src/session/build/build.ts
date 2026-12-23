@@ -994,7 +994,7 @@ export class BuildLoop {
     return tasks.length - done;
   }
 
-  // The spec the spec turn wrote: the newest file changed since the run started, in .agentview/specs first and
+  // The spec the spec turn wrote: the newest file changed since the run started, in .mekk/specs first and
   // then in the older folders.
   private async newestSpec(since: number) {
     for (const rel of SPEC_DIRS) {

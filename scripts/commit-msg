@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installed by `bun run hooks`: a commit message is one subject line of 50 characters or fewer,
-# with no em or en dash, no ` -- ` and no word from the private list in ~/.agentview/denylist.txt.
+# with no em or en dash, no ` -- ` and no word from the private list in ~/.mekk/denylist.txt.
 fail() {
   echo "commit-msg: $1" >&2
   exit 1

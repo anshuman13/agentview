@@ -1201,7 +1201,7 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/sketches': () =>
     ['order page', 'order page, narrow', 'checkout steps', 'empty basket', 'price tags', 'first ideas'].map((n, i) => ({
       name: `${n}.html`,
-      path: `.agentview/sketches/${n}.html`,
+      path: `.mekk/sketches/${n}.html`,
       mtime: Date.now() - [0.01, 0.1, 1, 9, 12, 60][i] * DAY,
     })),
   '/api/sessions': () => [

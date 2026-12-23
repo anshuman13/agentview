@@ -23,16 +23,16 @@ so a power cut, an outage or a reboot at home only pauses scans and sync.
   does not lock a field, see Thread for the one exception). A device whose
   saved version is past Mordin's, as after a restore from backup, pulls everything again, and so does the phone app
   when an update adds a synced table. The desktop app saves its version only after the rows of that pull
-- Backups: once a day the Mac with `hubBackup: true` in its settings saves the data of Mordin's Mac in `~/.agentview/hub-backup`
+- Backups: once a day the Mac with `hubBackup: true` in its settings saves the data of Mordin's Mac in `~/.mekk/hub-backup`
   (`server/src/integrations/hubBackup.ts`). No other Mac keeps or makes a backup, and Mordin's Mac runs no backup job.
-  `GET /backups` on Mordin reads every database whole into memory and lists them with the files of `~/.agentview` (finance, travel and archived transcripts included;
+  `GET /backups` on Mordin reads every database whole into memory and lists them with the files of `~/.mekk` (finance, travel and archived transcripts included;
   the Chrome profile and logs left out) and the Claude and Codex transcripts; `GET /backups/file` serves a listed file.
   Files with the size and time of the day before are not fetched. The rest are cut in parts (4 MB, databases 64 KB), compressed and stored once
   under their sha256 in `parts/`, so a transcript that grew writes only its last part. `days/<date>.json` lists each
   day's files and parts. Days are kept 8 weeks, the newest always, and parts no day uses are deleted. After each save 
   Mordin's database is restored to a temp folder and checked with `PRAGMA integrity_check`. A failed backup saves no day and
   is tried again each hour, with one notice a day once the newest is 2 days old. No Time Machine.
-- Restore: on the Mac that keeps the backup run `bun scripts/restore-backup.ts <day|latest> <folder>`, which writes that day's files as `databases/`, `state/` (`~/.agentview`) and `home/` and checks every part against its hash. For Mordin's database, copy `databases/assistant.sqlite` to Mordin's Mac, stop Mordin (`launchctl bootout gui/$(id -u) no.pradhan.assistant`), run `assistant/deploy/restore.sh <backup.db>` with it, then load Mordin again. The script refuses while Mordin answers on its port, checks the backup with `PRAGMA integrity_check`, moves the old database and its `-wal`/`-shm` aside as `assistant.db.before-restore-<time>`, deletes the `hub` meta key so Mordin mints a new id (the phone drops its cache and pulls everything) and carries the version counter on from the old database, so a client that keeps its saved version still gets every row written after the restore.
+- Restore: on the Mac that keeps the backup run `bun scripts/restore-backup.ts <day|latest> <folder>`, which writes that day's files as `databases/`, `state/` (`~/.mekk`) and `home/` and checks every part against its hash. For Mordin's database, copy `databases/assistant.sqlite` to Mordin's Mac, stop Mordin (`launchctl bootout gui/$(id -u) no.pradhan.assistant`), run `assistant/deploy/restore.sh <backup.db>` with it, then load Mordin again. The script refuses while Mordin answers on its port, checks the backup with `PRAGMA integrity_check`, moves the old database and its `-wal`/`-shm` aside as `assistant.db.before-restore-<time>`, deletes the `hub` meta key so Mordin mints a new id (the phone drops its cache and pulls everything) and carries the version counter on from the old database, so a client that keeps its saved version still gets every row written after the restore.
 - Database lock: Mordin is the only writer of its database. Anything else (a `sqlite3` shell, a script) opens the live file read only (`sqlite3 -readonly`); a writer holding the lock past the 5 s `busy_timeout` makes every request answer 503 `database busy`, which the clients retry quietly.
 
 ## Profiles and accounts
@@ -181,7 +181,7 @@ pass proposes the claims they change for Review (see [codex-wiki.md](codex-wiki.
 voice and people runs included, passes each claim through the proposal gate and logs one line per run with what it skipped
 (see codex-wiki.md, Proposal gate).
 
-Each scan is off until its config file exists in `~/.agentview/assistant`:
+Each scan is off until its config file exists in `~/.mekk/assistant`:
 
 ```json
 // slack.json
@@ -244,7 +244,7 @@ ask instead of sending. See [autopilot.md](autopilot.md).
 There are no keys to copy. NetBird is the identity: each device has its own WireGuard key enrolled through SSO, and a
 device cannot send traffic as another one's address. Mordin answers only NetBird peers, names each request by its
 peer (`phone`, `laptop`, `desktop`) and records which device changed an item. Removing a device in the NetBird
-dashboard cuts it off, and `~/.agentview/peers.json` (a list of NetBird names, see [macs.md](macs.md)) narrows
+dashboard cuts it off, and `~/.mekk/peers.json` (a list of NetBird names, see [macs.md](macs.md)) narrows
 access to the named devices. Mekk and Mordin share this check (`shared/node/access.ts`). Mordin also refuses
 requests from web pages other than the phone app (an Origin or cross-site Sec-Fetch-Site header), so a page open in a
 browser on a peer cannot write to it. A Host header that names neither this Mac nor a NetBird peer is refused too.

@@ -24,7 +24,7 @@ describe('resolved questions route', () => {
     await resolved.resolvedRoute('POST', 'b');
     await resolved.resolvedRoute('POST', 'a');
     expect((await resolved.resolvedRoute('GET', null)).body).toEqual(['b', 'a']);
-    expect(JSON.parse(fs.readFileSync(path.join(home, '.agentview', 'questions-resolved.json'), 'utf8'))).toEqual([
+    expect(JSON.parse(fs.readFileSync(path.join(home, '.mekk', 'questions-resolved.json'), 'utf8'))).toEqual([
       'b',
       'a',
     ]);

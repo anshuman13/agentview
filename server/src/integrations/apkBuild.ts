@@ -5,7 +5,7 @@ import { log } from '../log.js';
 import { notifyMac, pidGuard, REPO, type RunCommand, runJob, type Spawn, sh, spawnLogged } from './buildJob.js';
 
 const HOME = os.homedir();
-export const APK_FAILED = 'Phone app build failed, see ~/.agentview/apk-build.log';
+export const APK_FAILED = 'Phone app build failed, see ~/.mekk/apk-build.log';
 
 type ApkDeps = {
   run: RunCommand;
@@ -34,9 +34,9 @@ export function apkBuilder(over: Partial<ApkDeps> = {}) {
     built: () => undefined,
     keystore: path.join(HOME, '.android-keys/agentview.keystore'),
     sdk: '/opt/homebrew/share/android-commandlinetools',
-    stamp: path.join(HOME, '.agentview/apk-built.sha'),
-    pid: path.join(HOME, '.agentview/apk-build.pid'),
-    log: path.join(HOME, '.agentview/apk-build.log'),
+    stamp: path.join(HOME, '.mekk/apk-built.sha'),
+    pid: path.join(HOME, '.mekk/apk-build.pid'),
+    log: path.join(HOME, '.mekk/apk-build.log'),
     // biome-ignore lint/style/noProcessEnv: read per call, a switch sandbox.sh sets
     off: () => Boolean(process.env.AGENTVIEW_NO_SELF_UPDATE),
     now: Date.now,

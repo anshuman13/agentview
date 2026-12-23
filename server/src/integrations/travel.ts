@@ -19,7 +19,7 @@ import {
   type TravelData,
 } from '../../../shared/finance/travel.js';
 
-const travelDir = () => path.join(os.homedir(), '.agentview', 'travel');
+const travelDir = () => path.join(os.homedir(), '.mekk', 'travel');
 const filesDir = () => path.join(travelDir(), 'files');
 const trashDir = () => path.join(travelDir(), 'trash');
 

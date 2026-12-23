@@ -4,7 +4,7 @@ import type { Socket } from 'node:net';
 import type { ServerMessage } from '../../shared/protocol.js';
 import { PORT } from './config.js';
 
-export const socketPath = (port: number | string) => path.join(os.homedir(), '.agentview', `host-${port}.sock`);
+export const socketPath = (port: number | string) => path.join(os.homedir(), '.mekk', `host-${port}.sock`);
 export const SOCK = socketPath(PORT);
 
 // Host to API: replies carry the request number; everything else is a broadcast, to one chat's viewers or to all.

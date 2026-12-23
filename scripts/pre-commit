@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installed by `bun run hooks`: a commit fails on unformatted staged files, a lint finding above the baseline,
-# or an added path or line holding a word from the private list in ~/.agentview/denylist.txt (one word or phrase per
+# or an added path or line holding a word from the private list in ~/.mekk/denylist.txt (one word or phrase per
 # line). The awk skips the diff headers by position, so an added line that starts with `+` is still checked.
 deny="$HOME/.mekk/denylist.txt"; [ -e "$deny" ] || deny="$HOME/.agentview/denylist.txt"
 added() {

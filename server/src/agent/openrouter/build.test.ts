@@ -14,7 +14,7 @@ import { routerTools } from './tools.js';
 import type { Message } from './turn.js';
 
 const key = 'fake-openrouter-sentinel';
-const spec = '.agentview/specs/demo.md';
+const spec = '.mekk/specs/demo.md';
 const tooled = { id: 'sample/build:free', billing: 'free' };
 const data = [
   { id: tooled.id, pricing: { prompt: '0', completion: '0' }, supported_parameters: ['tools'] },
@@ -29,12 +29,12 @@ const file = (name: string) => readFileSync(join(root, name), 'utf8');
 
 beforeEach(async () => {
   root = mkdtempSync(join(tmpdir(), 'native-build-'));
-  mkdirSync(join(root, '.agentview/specs'), { recursive: true });
+  mkdirSync(join(root, '.mekk/specs'), { recursive: true });
   mkdirSync(join(root, 'hooks'));
   writeFileSync(join(root, 'hooks/pre-commit'), `#!/bin/sh\ntouch ${root}/hooked\n`, { mode: 0o755 });
   writeFileSync(join(root, 'app.txt'), 'one\ntwo\n');
   writeFileSync(join(root, spec), 'Goal: demo\n\n## Tasks\n\n- [ ] First change\n- [ ] Second change\n');
-  writeFileSync(join(root, '.gitignore'), '.agentview/\nhooks/\n');
+  writeFileSync(join(root, '.gitignore'), '.mekk/\nhooks/\n');
   git('init', '-q');
   git('config', 'user.email', 'build@example.invalid');
   git('config', 'user.name', 'Build');
@@ -189,7 +189,7 @@ test('the commit tool refuses option-like or multi-line messages and denied comm
       new AbortController().signal,
     );
   expect((await read(spec)).isError).toBe(false);
-  writeFileSync(join(root, '.agentview/private.md'), 'x');
-  expect((await read('.agentview/private.md')).isError).toBe(true);
-  expect((await read('.agentview/specs/../private.md')).isError).toBe(true);
+  writeFileSync(join(root, '.mekk/private.md'), 'x');
+  expect((await read('.mekk/private.md')).isError).toBe(true);
+  expect((await read('.mekk/specs/../private.md')).isError).toBe(true);
 });

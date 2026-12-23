@@ -16,7 +16,7 @@ import { loadSettings } from './settings.js';
 
 export const FEATURE_USE_FILE =
   // biome-ignore lint/style/noProcessEnv: test-setup.ts and sandbox.sh set it before any import
-  process.env.AGENTVIEW_FEATURE_USE ?? path.join(os.homedir(), '.agentview/feature-use.json');
+  process.env.AGENTVIEW_FEATURE_USE ?? path.join(os.homedir(), '.mekk/feature-use.json');
 
 const KEEP_DAYS = 90;
 

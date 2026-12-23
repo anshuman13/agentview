@@ -74,7 +74,7 @@ fn a_sketch_the_chat_opens_shows_in_sketches(cx: &mut TestAppContext) {
     let (shell, cx) = window(cx);
     say(
         &shell,
-        &json!({ "type": "open_file", "path": ".agentview/sketches/login.html" }),
+        &json!({ "type": "open_file", "path": ".mekk/sketches/login.html" }),
         cx,
     );
     let s = state(&shell, cx);

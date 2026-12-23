@@ -25,7 +25,7 @@ model. Read the doc for the area before searching the code (Docs, at the end).
 - Run the unit tests with `bun run test` from the root or `server/`, `assistant/` (`bun test <file>` for one file). It
   adds `--parallel`: a plain `bun test` fails 13 tests in `server/`, because frozen `agent/claude/sessions` and
   `session/build` tests still leak state into later files. A plain run passes in `shared/` and `assistant/`.
-  Elsewhere tests would use live state in `~/.agentview`, so any test that loads `shared/node/json.ts` refuses to run.
+  Elsewhere tests would use live state in `~/.mekk`, so any test that loads `shared/node/json.ts` refuses to run.
 - A lint finding above the baseline is fixed in the code. The baseline only shrinks: `bun scripts/lint.ts --update`
   after fixing old findings.
 - Desktop app behaviour is tested in the real app through its test bridge (`bun scripts/desktop.ts`, see

@@ -4,7 +4,7 @@ import { jsonFile, failed } from '../../../../../shared/node/json.js';
 import { removeSession } from './bin.js';
 import { forgetMarks } from './seen.js';
 
-const store = jsonFile<string[]>(path.join(os.homedir(), '.agentview', 'pins.json'), []);
+const store = jsonFile<string[]>(path.join(os.homedir(), '.mekk', 'pins.json'), []);
 
 export const listPins = () => store.read();
 

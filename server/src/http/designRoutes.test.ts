@@ -10,7 +10,7 @@ import { copyReference, restoreVersion, writeState } from '../session/build/desi
 const PNG = Buffer.from('\x89PNG\r\n\x1a\nrest', 'latin1');
 let root = '';
 let cwd = '';
-const dir = () => path.join(cwd, '.agentview/designs/memory');
+const dir = () => path.join(cwd, '.mekk/designs/memory');
 const req = vi.fn(async (_: unknown): Promise<unknown> => null);
 
 beforeEach(() => {

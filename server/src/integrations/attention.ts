@@ -15,8 +15,8 @@ import { deployWatch } from './deploy.js';
 import { post } from './notify.js';
 import { readJson, writeJson } from '../../../shared/node/json.js';
 
-const FILE = path.join(os.homedir(), '.agentview/attention.json');
-const FIXES = path.join(os.homedir(), '.agentview/autofix.json');
+const FILE = path.join(os.homedir(), '.mekk/attention.json');
+const FIXES = path.join(os.homedir(), '.mekk/autofix.json');
 const EVERY = 15 * 60_000;
 const EDIT_AGE = 10 * 60_000;
 const STALE_AFTER = 2 * 24 * 60 * 60_000;

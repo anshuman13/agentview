@@ -20,7 +20,7 @@ const AUTO = ORDER.filter((a) => !ACCOUNT_NOTE[a]);
 // bun test only preloads test-setup.ts from a folder with a bunfig.toml; elsewhere tests would delete live state.
 // biome-ignore lint/style/noProcessEnv: the guard that refuses tests without test-setup.ts
 if (process.env.NODE_ENV === 'test' && !process.env.AGENTVIEW_LIMITS_DIR)
-  throw new Error('Run bun test from the repo root or server/, so test-setup.ts isolates ~/.agentview');
+  throw new Error('Run bun test from the repo root or server/, so test-setup.ts isolates ~/.mekk');
 const LIMITS = path.join(STATE_DIR, 'limits.json');
 const CHATS = path.join(STATE_DIR, 'chat-accounts.json');
 

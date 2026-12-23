@@ -54,7 +54,7 @@ export function designPath(screens: Pick<DesignScreen, 'change'>[]): DesignPath 
   return screens.every((s) => s.change === 'small') ? 'picture' : 'design';
 }
 
-export const DESIGN_DIR = '.agentview/designs';
+export const DESIGN_DIR = '.mekk/designs';
 export const MAX_DESIGN_BYTES = 1_000_000;
 const SCREENS_FILE = 'screens.json';
 const COMPARE_FILE = 'compare.json';
@@ -362,7 +362,7 @@ export const approvedDesign = (slug: string, approved: ScreenVersion[]) =>
     'The design is approved. Read these files first and write the spec from them, so that what is built looks and works as they show in every state and both themes:',
     ...approved.map(({ screen: s, version }) => `- ${s.name}: ${versionPath(slug, s.id, version)}`),
     '',
-    `Name the spec .agentview/specs/${slug}.md. After its "Final check:" line write the line "Design: ${designDir(slug)}". A task that changes a screen names it in its "Screens:" line with the approved version, exactly as "Screens: <name> (design v<N>)", with commas between several: ${approved.map((a) => screenRef(a)).join(', ')}. A screen of ${screensPath(slug)} without a design is named as "<name> (small)". A screen that is not on that list is not part of this build.`,
+    `Name the spec .mekk/specs/${slug}.md. After its "Final check:" line write the line "Design: ${designDir(slug)}". A task that changes a screen names it in its "Screens:" line with the approved version, exactly as "Screens: <name> (design v<N>)", with commas between several: ${approved.map((a) => screenRef(a)).join(', ')}. A screen of ${screensPath(slug)} without a design is named as "<name> (small)". A screen that is not on that list is not part of this build.`,
   ].join('\n');
 
 export const screenRef = ({ screen: s, version }: ScreenVersion) => `${s.name} (design v${version})`;

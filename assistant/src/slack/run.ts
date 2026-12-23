@@ -19,7 +19,7 @@ export const READ_TOOLS = [
   'slack_read_user_profile',
 ].map((t) => SLACK + t);
 
-// Kept outside the repo in ~/.agentview/assistant/slack.json: my Slack user id, the workspace domain and the channels to watch.
+// Kept outside the repo in ~/.mekk/assistant/slack.json: my Slack user id, the workspace domain and the channels to watch.
 export type SlackConfig = { me: string; domain: string; channels: string[]; push?: { from: number; to: number } };
 
 export function slackConfig(file = path.join(DB_DIR, 'slack.json')): SlackConfig | null {

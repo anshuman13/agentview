@@ -353,7 +353,7 @@ Markdown checklist without a model call.
 
 **Series** (2 or more past meetings with the same title): cadence, people, what is open across it and the occurrences.
 **Person**: their commitments, open questions, decisions with Copy, and meetings. Questions stay
-listed until resolved; resolved keys are kept in `~/.agentview/questions-resolved.json` (newest 500).
+listed until resolved; resolved keys are kept in `~/.mekk/questions-resolved.json` (newest 500).
 
 **Points to raise** (desktop) with a person wait for the first meeting with them after they were raised, show in its Prep
 and on the person's page, and count as raised once that meeting ends.

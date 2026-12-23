@@ -12,7 +12,7 @@ const SKIP_FILES = /\.(db|db-wal|db-shm|sock|log)$/;
 
 export type Roots = { home: string; state: string; assistant: string };
 
-const ROOTS: Roots = { home: os.homedir(), state: path.join(os.homedir(), '.agentview'), assistant: ASSISTANT_DIR };
+const ROOTS: Roots = { home: os.homedir(), state: path.join(os.homedir(), '.mekk'), assistant: ASSISTANT_DIR };
 
 // Reads every database whole into memory, never as a live file. A missing hub database is an error: opening it would
 // make an empty one, and the backup would look fine.
@@ -56,7 +56,7 @@ export function hubFiles(roots = ROOTS) {
     if (d.isDirectory() && d.name.startsWith('.claude'))
       add(path.join(roots.home, d.name, 'projects'), `home/${d.name}/projects`);
   add(path.join(roots.home, '.codex/sessions'), 'home/.codex/sessions');
-  add(path.join(roots.home, '.agentview-last.json'), 'home/.agentview-last.json');
+  add(path.join(roots.home, '.mekk-last.json'), 'home/.mekk-last.json');
   return found;
 }
 

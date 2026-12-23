@@ -488,7 +488,7 @@ void Promise.all([ntfyTopic(), ntfyToken()]).then(([t, token]) =>
   console.log(
     t === 'off'
       ? 'push off'
-      : ['push on, the ntfy topic is in ~/.agentview/observe.json', topicWarning(t, token)].filter(Boolean).join('\n'),
+      : ['push on, the ntfy topic is in ~/.mekk/observe.json', topicWarning(t, token)].filter(Boolean).join('\n'),
   ),
 );
 void migrateSettings().then(applyAccountLabels);

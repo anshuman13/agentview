@@ -1,5 +1,5 @@
 // The hub pages' shared pieces: a centred page column, large titles, section labels, grouped cards with hairline
-// separators, pills and round checks. See .agentview/specs/gpui-codex-design.md.
+// separators, pills and round checks. See .mekk/specs/gpui-codex-design.md.
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;

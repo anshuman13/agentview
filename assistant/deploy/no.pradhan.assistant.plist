@@ -17,7 +17,7 @@
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>WorkingDirectory</key><string>/Users/oda/workspace_personal/agentview</string>
-  <key>StandardOutPath</key><string>/Users/oda/.agentview/assistant/api.log</string>
-  <key>StandardErrorPath</key><string>/Users/oda/.agentview/assistant/api.log</string>
+  <key>StandardOutPath</key><string>/Users/oda/.mekk/assistant/api.log</string>
+  <key>StandardErrorPath</key><string>/Users/oda/.mekk/assistant/api.log</string>
 </dict>
 </plist>

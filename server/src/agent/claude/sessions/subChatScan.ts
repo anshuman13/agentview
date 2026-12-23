@@ -125,7 +125,7 @@ async function sentOf(s: ScanSession) {
   sent.set(s.sessionId, { size, times });
   return times;
 }
-const RUNS = path.join(os.homedir(), '.agentview', 'runs.json');
+const RUNS = path.join(os.homedir(), '.mekk', 'runs.json');
 
 export async function scanPass(list: Listed[]) {
   await Promise.all(

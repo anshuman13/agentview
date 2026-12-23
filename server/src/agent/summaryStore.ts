@@ -4,7 +4,7 @@ import { jsonFile } from '../../../shared/node/json.js';
 
 export type Summaries = Record<string, { text: string; at: number }>;
 
-const store = jsonFile<Summaries>(path.join(os.homedir(), '.agentview', 'summaries.json'), {});
+const store = jsonFile<Summaries>(path.join(os.homedir(), '.mekk', 'summaries.json'), {});
 
 export const readSummaries = () => store.read();
 

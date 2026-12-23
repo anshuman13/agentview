@@ -18,7 +18,7 @@ import {
 } from '../../../shared/finance/finance.js';
 
 // Read per call, not at import, so a test that stubs HOME after another file loaded this one still gets its own dir.
-export const financeDir = () => path.join(os.homedir(), '.agentview', 'finance');
+export const financeDir = () => path.join(os.homedir(), '.mekk', 'finance');
 const store = jsonFile<FinanceData>(() => path.join(financeDir(), 'finance.json'), emptyFinance());
 const MAX_FILE = 20_000_000;
 const TOO_BIG = 'Statements over 20 MB cannot be added';

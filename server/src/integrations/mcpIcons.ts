@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 // A server's logo, like Claude's connector list: the favicon from the service's own site, cached on disk.
-const DIR = path.join(os.homedir(), '.agentview', 'mcp-icons');
+const DIR = path.join(os.homedir(), '.mekk', 'mcp-icons');
 
 const DOMAINS: [RegExp, string][] = [
   [/gmail/i, 'mail.google.com'],

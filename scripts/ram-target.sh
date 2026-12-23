@@ -1,7 +1,7 @@
 #!/bin/sh
 # Keeps desktop/target on a disk in memory, so that compiling does not wear the SSD. desktop/env.sh calls it before each
 # cargo run; a restart empties the disk and the next call makes it again. Only for the main checkout of a Mac that has
-# the file ~/.agentview/ram-target. When it cannot, it says why and cargo uses the SSD folder.
+# the file ~/.mekk/ram-target. When it cannot, it says why and cargo uses the SSD folder.
 marker="$HOME/.mekk/ram-target"; [ -e "$marker" ] || marker="$HOME/.agentview/ram-target"
 repo=$(cd "$(dirname "$0")/.." && pwd) || exit 0
 [ -e "$marker" ] && [ -d "$repo/.git" ] || exit 0

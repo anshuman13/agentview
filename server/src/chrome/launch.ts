@@ -3,7 +3,7 @@ import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { exec } from '../../../shared/node/exec.js';
 
-const PROFILE = path.join(os.homedir(), '.agentview/chrome');
+const PROFILE = path.join(os.homedir(), '.mekk/chrome');
 export const PROFILE_PORT = 9333;
 
 export const ownProfile = () => existsSync(PROFILE);

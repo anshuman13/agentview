@@ -6,7 +6,7 @@
 # browser) still gets every row written after the restore instead of skipping those up to its saved version.
 set -euo pipefail
 
-STATE_DIR="${STATE_DIR:-$HOME/.agentview}"
+STATE_DIR="${STATE_DIR:-$HOME/.mekk}"
 ASSISTANT_DIR="${ASSISTANT_DIR:-$STATE_DIR/assistant}"
 PORT="${ASSISTANT_PORT:-7790}"
 DB="$ASSISTANT_DIR/assistant.db"

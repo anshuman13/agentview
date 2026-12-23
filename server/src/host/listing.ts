@@ -19,7 +19,7 @@ import { openTool, summary } from './summary.js';
 import { broadcast, hub, live, viewers } from './state.js';
 
 export const runs = new Runs(
-  path.join(os.homedir(), '.agentview', 'runs.json'),
+  path.join(os.homedir(), '.mekk', 'runs.json'),
   () => {
     broadcastLive();
     hub.runsChanged();

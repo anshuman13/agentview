@@ -32,7 +32,7 @@ vi.mock('../agent/claude/stream/receipts.js', () => ({
 
 const upload = (tripId = '') =>
   travel.addReceipt(new Request('http://x', { method: 'POST', body: new Uint8Array([1, 2, 3]) }), tripId, 'taxi.jpg');
-const filesDir = () => path.join(home, '.agentview', 'travel', 'files');
+const filesDir = () => path.join(home, '.mekk', 'travel', 'files');
 const leftovers = () => (fs.existsSync(filesDir()) ? fs.readdirSync(filesDir()) : []);
 const newTrip = async (body: Record<string, unknown>) => {
   const trip = await travel.saveTrip(body);
@@ -106,6 +106,6 @@ describe('deleteTrip', () => {
     const [file] = leftovers();
     await travel.deleteTrip(trip.id);
     expect(leftovers()).toEqual([]);
-    expect(fs.readdirSync(path.join(home, '.agentview', 'travel', 'trash'))).toContain(file);
+    expect(fs.readdirSync(path.join(home, '.mekk', 'travel', 'trash'))).toContain(file);
   });
 });

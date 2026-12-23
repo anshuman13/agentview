@@ -48,7 +48,7 @@ async function restartHub(files: string[]) {
   await sh(['launchctl', 'kickstart', '-k', `gui/${os.userInfo().uid}/no.pradhan.assistant`]);
 }
 
-const STAMP = path.join(os.homedir(), '.agentview/app-built.sha');
+const STAMP = path.join(os.homedir(), '.mekk/app-built.sha');
 
 // Whether the installed desktop app is older than its code: never built here, or desktop or shared changed since the
 // commit it was built from.
@@ -83,8 +83,8 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
     notify: notifyMac,
     app: APP,
     stamp: STAMP,
-    notified: path.join(os.homedir(), '.agentview/app-notified.sha'),
-    log: path.join(os.homedir(), '.agentview/app-update.log'),
+    notified: path.join(os.homedir(), '.mekk/app-notified.sha'),
+    log: path.join(os.homedir(), '.mekk/app-update.log'),
     off,
     now: Date.now,
     limit: 30 * 60_000,
@@ -130,8 +130,8 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
         ok
           ? 'New desktop app installed: reopen Mekk.'
           : end === 'stopped'
-            ? 'Desktop app build took too long and was stopped, see ~/.agentview/app-update.log.'
-            : 'Desktop app build failed, see ~/.agentview/app-update.log.',
+            ? 'Desktop app build took too long and was stopped, see ~/.mekk/app-update.log.'
+            : 'Desktop app build failed, see ~/.mekk/app-update.log.',
       );
       return ok;
     })()

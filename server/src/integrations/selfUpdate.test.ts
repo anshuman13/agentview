@@ -147,7 +147,7 @@ describe('appUpdater', () => {
     const t = setup('desktop/a.rs\n');
     const app = appUpdater({ ...t.deps, limit: 5 });
     expect(await app.build()).toBe(false);
-    expect(t.notes).toEqual(['Desktop app build took too long and was stopped, see ~/.agentview/app-update.log.']);
+    expect(t.notes).toEqual(['Desktop app build took too long and was stopped, see ~/.mekk/app-update.log.']);
     expect(await app.state()).toBe('ready');
   });
 });

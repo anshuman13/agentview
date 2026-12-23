@@ -1,5 +1,5 @@
 // Personal money snapshot (payslips, cash, mortgage, budget, pension, net worth), kept by the server on the mini in
-// ~/.agentview/finance/personal.json. Android mirrors the logic in PersonalLogic.kt. Amounts are NOK; missing values are null.
+// ~/.mekk/finance/personal.json. Android mirrors the logic in PersonalLogic.kt. Amounts are NOK; missing values are null.
 
 export type Extra = { label: string; amount: number | null };
 

@@ -191,7 +191,7 @@ describe('agentOptions unattended', () => {
     expect(o.sandbox?.filesystem?.denyRead).toEqual(
       expect.arrayContaining([
         path.join(os.homedir(), '.ssh'),
-        path.join(os.homedir(), '.agentview'),
+        path.join(os.homedir(), '.mekk'),
         path.join(os.homedir(), '.claude'),
         '/home/x/.claude-alt',
       ]),

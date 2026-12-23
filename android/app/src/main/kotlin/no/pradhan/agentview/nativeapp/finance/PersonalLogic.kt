@@ -22,7 +22,7 @@ private const val RECENT_PAYSLIPS = 3
 
 // shared/finance/personal.ts: the personal money snapshot (payslips, cash, mortgage, budget, pension, net worth) the
 // server keeps in
-// ~/.agentview/finance/personal.json. Amounts are NOK; missing values are null.
+// ~/.mekk/finance/personal.json. Amounts are NOK; missing values are null.
 
 @Serializable
 data class Extra(val label: String = "", val amount: Double? = null)

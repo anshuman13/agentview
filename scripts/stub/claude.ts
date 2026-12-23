@@ -150,7 +150,7 @@ class StubClaude {
     if (text.startsWith('Build run, design step')) return this.draw(text, design, write);
     if (text.includes('First list the screens')) {
       const list = design.lists.shift();
-      if (list !== undefined) write(`.agentview/designs/${design.slug}/screens.json`, list);
+      if (list !== undefined) write(`.mekk/designs/${design.slug}/screens.json`, list);
       if (!text.includes('Write a spec for') || !list || /"(?:new|layout)"/.test(list))
         return 'Listed.\nROUND: progress Listed the screens';
     }
@@ -196,7 +196,7 @@ class StubClaude {
   private compare(text: string, design: NonNullable<Script['design']>, write: Write) {
     const found = design.compares?.shift() ?? {};
     if (found === '') return 'Looked.\nROUND: done Looked';
-    const dir = `.agentview/designs/${design.slug}`;
+    const dir = `.mekk/designs/${design.slug}`;
     const screens = [...text.matchAll(/^- .+ \(id ([\w-]+), .+, states (.+)$/gm)].map(([, id, states]) => {
       const { differences = [], problem } = found[id] ?? {};
       const shots = states.split(', ').flatMap((state) => ['light', 'dark'].map((theme) => ({ state, theme })));

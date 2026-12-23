@@ -10,8 +10,7 @@ const put = (name: string) => {
   mkdirSync(path.dirname(path.join(home, name)), { recursive: true });
   writeFileSync(path.join(home, name), 'x');
 };
-const files = () =>
-  hubFiles({ home, state: path.join(home, '.agentview'), assistant: path.join(home, '.agentview/assistant') });
+const files = () => hubFiles({ home, state: path.join(home, '.mekk'), assistant: path.join(home, '.mekk/assistant') });
 const list = () => [...files().keys()].sort();
 
 beforeEach(() => {
@@ -23,8 +22,8 @@ beforeEach(() => {
     'travel/travel.json',
     'transcripts/a.gz',
   ])
-    put(`.agentview/${n}`);
-  for (const n of ['chrome/Cookies', 'logs/x', 'backups/old.tgz', 'usage.db-wal', 'server.log']) put(`.agentview/${n}`);
+    put(`.mekk/${n}`);
+  for (const n of ['chrome/Cookies', 'logs/x', 'backups/old.tgz', 'usage.db-wal', 'server.log']) put(`.mekk/${n}`);
   for (const n of [
     '.claude/projects/p/a.jsonl',
     '.claude-alt/projects/p/b.jsonl',
@@ -41,10 +40,10 @@ it('refuses to run without a hub database', () => {
 });
 
 it('lists state, transcripts and a whole copy of each database', async () => {
-  mkdirSync(path.join(home, '.agentview/assistant'));
+  mkdirSync(path.join(home, '.mekk/assistant'));
   const open: Database[] = [];
   for (const n of ['assistant/assistant.db', 'usage.db']) {
-    const db = new Database(path.join(home, '.agentview', n), { create: true });
+    const db = new Database(path.join(home, '.mekk', n), { create: true });
     db.run('PRAGMA journal_mode = WAL');
     db.run('create table t(x)');
     db.run("insert into t values ('row')");

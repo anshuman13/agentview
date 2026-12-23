@@ -101,7 +101,7 @@ async function readPayslips(target: string, password: string) {
 }
 
 // Reads payslip (YYYY-MM.txt) and annual statement (annual-YYYY.txt) text from a file or folder, by default
-// ~/.agentview/finance/payslips/text. With a password it reads the PDFs instead, in memory; the password is not kept.
+// ~/.mekk/finance/payslips/text. With a password it reads the PDFs instead, in memory; the password is not kept.
 // Months edited by hand are kept; annual statements replace the same year.
 export async function importPayslips(
   body: { path?: string; password?: string },

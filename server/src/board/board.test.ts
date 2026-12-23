@@ -40,22 +40,22 @@ describe('board tokens', () => {
 });
 
 describe('board specs', () => {
-  mkdirSync(path.join(repo, '.agentview', 'specs'), { recursive: true });
+  mkdirSync(path.join(repo, '.mekk', 'specs'), { recursive: true });
   mkdirSync(path.join(repo, '.claude', 'specs'), { recursive: true });
   writeFileSync(
-    path.join(repo, '.agentview', 'specs', 'one.md'),
+    path.join(repo, '.mekk', 'specs', 'one.md'),
     '# One\n\n- [x] a\n- [ ] b\n  - [X] c\n```\n- [ ] not a task\n```\n',
   );
   writeFileSync(path.join(repo, '.claude', 'specs', 'old.md'), '- [ ] x\n');
-  writeFileSync(path.join(repo, '.agentview', 'specs', 'notes.txt'), '');
+  writeFileSync(path.join(repo, '.mekk', 'specs', 'notes.txt'), '');
   utimesSync(path.join(repo, '.claude', 'specs', 'old.md'), 1, 1);
 
   it('reads ticked and total task boxes, and says when the spec is gone', async () => {
     const info = await boardInfo(
       [
-        { id: 'k1', chats: [], repo, spec: '.agentview/specs/one.md' },
-        { id: 'k2', chats: [], repo, spec: '.agentview/specs/gone.md' },
-        { id: 'k3', chats: [], repo: null, spec: '.agentview/specs/one.md' },
+        { id: 'k1', chats: [], repo, spec: '.mekk/specs/one.md' },
+        { id: 'k2', chats: [], repo, spec: '.mekk/specs/gone.md' },
+        { id: 'k3', chats: [], repo: null, spec: '.mekk/specs/one.md' },
       ],
       deps,
     );
@@ -65,9 +65,9 @@ describe('board specs', () => {
   });
 
   it('never reads a file outside the repo or one that is not a spec', () => {
-    expect(specFile(repo, '.agentview/specs/one.md')).toBe(path.join(repo, '.agentview/specs/one.md'));
-    expect(specFile(repo, '../other/.agentview/specs/x.md')).toBeNull();
+    expect(specFile(repo, '.mekk/specs/one.md')).toBe(path.join(repo, '.mekk/specs/one.md'));
+    expect(specFile(repo, '../other/.mekk/specs/x.md')).toBeNull();
     expect(specFile(repo, 'src/index.ts')).toBeNull();
-    expect(specFile('relative', '.agentview/specs/one.md')).toBeNull();
+    expect(specFile('relative', '.mekk/specs/one.md')).toBeNull();
   });
 });

@@ -7,7 +7,7 @@ import { NO_PRICES, WORLD_UNIVERSE, type WorldQuote } from '../../../shared/fina
 
 let home: string;
 let world: typeof import('./world.js');
-const dir = () => path.join(home, '.agentview', 'finance');
+const dir = () => path.join(home, '.mekk', 'finance');
 // Monday 30 Nov 2026, 23:00 UTC: past the NYSE close, and already 1 Dec in Asia.
 const NOW = Date.UTC(2026, 10, 30, 23);
 const DAY = 86_400_000;

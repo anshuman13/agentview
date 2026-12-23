@@ -55,7 +55,7 @@ A new page, dialog or panel, or a layout with parts moved, added or removed, is 
 A small change that keeps the layout needs no design. The rule is in `AGENTS.md`, the steps of a build in
 [Design step](features/runs.md#design-step).
 
-A build keeps its designs in `.agentview/designs/<slug>/`, which git ignores: each version is `<screen>.v<N>.html`, and
+A build keeps its designs in `.mekk/designs/<slug>/`, which git ignores: each version is `<screen>.v<N>.html`, and
 `state.json` says which one is approved. The spec names the folder on its "Design:" line and the version on each
 "Screens:" line. Build from that version, in all its states and both themes.
 

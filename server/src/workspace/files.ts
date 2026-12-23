@@ -58,7 +58,7 @@ async function walk(root: string, rel: string): Promise<string[]> {
 
 const MAX_SKETCHES = 200;
 
-// Regular .html files directly in the chat's sketch folders, newest first; a name in .agentview/sketches hides the
+// Regular .html files directly in the chat's sketch folders, newest first; a name in .mekk/sketches hides the
 // same name in the older folders. Symlinks and folders are not listed.
 export async function listSketches(cwd: string) {
   const byName = new Map<string, { name: string; path: string; mtime: number }>();

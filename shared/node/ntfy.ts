@@ -2,7 +2,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { readJson } from './json.js';
 
-const OBSERVE = path.join(os.homedir(), '.agentview/observe.json');
+const OBSERVE = path.join(os.homedir(), '.mekk/observe.json');
 
 // A topic name on ntfy.sh or a full URL, from the environment or the ntfy key in observe.json. Off without either.
 export async function ntfyTopic() {

@@ -108,7 +108,7 @@ export class Host {
   private spawn() {
     this.spawned = Date.now();
     try {
-      const logs = path.join(os.homedir(), '.agentview', 'logs');
+      const logs = path.join(os.homedir(), '.mekk', 'logs');
       mkdirSync(logs, { recursive: true });
       const log = openLog(path.join(logs, 'host.log'));
       try {

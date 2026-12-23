@@ -17,7 +17,7 @@ private const val RANK_UNDATED = 3
 private const val CHECK_TEXT_MAX = 200
 private const val MAX_CHECK_ITEMS = 100
 
-// shared/finance/travel.ts: work trips and their receipts, kept by the Mac in ~/.agentview/travel.
+// shared/finance/travel.ts: work trips and their receipts, kept by the Mac in ~/.mekk/travel.
 val CATEGORIES = listOf("Flight", "Train", "Taxi", "Hotel", "Meal", "Other")
 
 val PLAN_KINDS = listOf("flight", "train", "taxi", "hotel", "meal", "event", "other")

@@ -31,7 +31,7 @@ const status = JSON.stringify({
   },
 });
 
-// A temp allow list, so no test reads ~/.agentview/peers.json; absent unless a test writes it.
+// A temp allow list, so no test reads ~/.mekk/peers.json; absent unless a test writes it.
 const file = path.join(mkdtempSync(path.join(tmpdir(), 'peers-')), 'peers.json');
 beforeEach(() => {
   setPeersFile(file);

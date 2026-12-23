@@ -326,7 +326,7 @@ export const card = (id: string, title: string, board: string, order: number, c:
       priority: c.priority ?? 0,
       repo: c.repo === undefined ? null : (REPOS[c.repo] ?? null),
       est_tokens: c.est ?? null,
-      spec: c.spec ? `.agentview/specs/${c.spec}.md` : null,
+      spec: c.spec ? `.mekk/specs/${c.spec}.md` : null,
       chats: c.chats ?? null,
     },
     { made: back((c.moved ?? 1) + 6), times: { board: Math.round(back(c.moved ?? 1)) } },

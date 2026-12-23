@@ -7,7 +7,7 @@ import { stubEnv, unstubAllEnvs } from '../../../testing.js';
 
 let home: string;
 let personal: typeof import('./personal.js');
-const dir = () => path.join(home, '.agentview', 'finance');
+const dir = () => path.join(home, '.mekk', 'finance');
 const file = () => path.join(dir(), 'personal.json');
 const NOON = new Date(2026, 2, 3, 12).getTime();
 

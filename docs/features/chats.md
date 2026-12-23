@@ -317,7 +317,7 @@ rule file, the global instructions and the memory files, from `/api/memory` (`co
 `/code-review <number>` reports findings for a pull request, and `/code-review` for the working tree. On the phone they
 show in the pull request's page or at the bottom of Source control, most severe first. A tap opens the whole
 finding with Open file and Fix, which sends it to the chat. A swipe right is Fix, a swipe left is Dismiss, which hides it for
-good (kept per repo in `~/.agentview/findings.json`), a long press has both, and Fix all sends them all. `/spec-review` reports under the target `spec:<slug>`. A repeat review replaces the list
+good (kept per repo in `~/.mekk/findings.json`), a long press has both, and Fix all sends them all. `/spec-review` reports under the target `spec:<slug>`. A repeat review replaces the list
 and keeps dismissed findings hidden. The desktop app does not list findings.
 
 A pull request Claude opened with `gh pr create` stays linked to its chat. On the desktop the row matches by PR number and `repoKey`, so
@@ -333,7 +333,7 @@ tools, skills, memory files, free space), read through `context_usage`; Codex sh
 ## Sub-chats
 
 A chat that sends `/clear` (by hand or in a build run) gets a new Claude session, a sub-chat of the chat's root. The host
-records the link in `~/.agentview/subchats.json` as `{ child: { parent, via, at } }` with `via` `build` or `clear`
+records the link in `~/.mekk/subchats.json` as `{ child: { parent, via, at } }` with `via` `build` or `clear`
 (`server/src/session/build/subChats.ts`); a fork, a resume or a new chat records nothing. Chats split before this existed
 are linked by a scan (`subChatScan.ts`, `linkOlder` in `shared/chat/subChats.ts`): a session whose transcript starts with
 `/clear` links to the session in the same cwd, branch and account whose last entry is the latest one at most 2 minutes

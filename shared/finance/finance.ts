@@ -1,4 +1,4 @@
-// Interactive Brokers portfolio data, kept by the server on the mini in ~/.agentview/finance. Android mirrors the view logic in FinanceLogic.kt.
+// Interactive Brokers portfolio data, kept by the server on the mini in ~/.mekk/finance. Android mirrors the view logic in FinanceLogic.kt.
 
 export const TXN_TYPES = [
   'buy',

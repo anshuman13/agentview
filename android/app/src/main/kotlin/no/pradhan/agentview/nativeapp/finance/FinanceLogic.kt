@@ -18,7 +18,7 @@ private const val MAX_EXACT_WHOLE = 1e15
 private const val QTY_SCALE = 10_000
 private const val QTY_SCALE_D = 10_000.0
 
-// shared/finance/finance.ts: the Interactive Brokers portfolio the mini keeps in ~/.agentview/finance. Parsing runs on
+// shared/finance/finance.ts: the Interactive Brokers portfolio the mini keeps in ~/.mekk/finance. Parsing runs on
 // the server, so only the view logic is mirrored here.
 val TXN_TYPES = listOf("buy", "sell", "dividend", "fee", "interest", "deposit", "withdrawal", "tax", "other")
 

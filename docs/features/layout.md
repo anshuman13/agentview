@@ -109,7 +109,7 @@ On the way back to Home, the meetings list and Search Mordin, the row you opened
   plan's usage when it runs high, permission mode, model, effort, account, output style, transcript view, Add folder, the
   Running sheet ("Agents · 3" or "Run"), Tools and Close chat, which stops the agent and keeps the chat in Sessions. Add folder (Claude chats) lets Claude use a second folder, kept per
   session in
-  `~/.agentview/added-dirs.json`; each shows as a chip above the field with a close mark
+  `~/.mekk/added-dirs.json`; each shows as a chip above the field with a close mark
 - **Page header**: every page has one header row: Back, the title and at most two icons. A line under
   the title shows only where a date matters, as on a trip or a pull request
 - **Pull to refresh** syncs Home, Tasks, Meetings, the Library and Routines
@@ -139,7 +139,7 @@ The rules both clients or the server apply:
 - **States**: Needs you (amber question mark), Failed (red dot, the last turn errored, cleared when the next starts),
   Running (arc in the agent colour) and Done (green dot, a turn ended since you last had the chat on screen)
 - **Seen** is kept on the server, per row, so a chat split by /clear or run by a build has one mark. `seen.json` in
-  `~/.agentview` holds when you last opened the chat (0 is Mark as unread) and `turn-ends.json` when its last turn ended
+  `~/.mekk` holds when you last opened the chat (0 is Mark as unread) and `turn-ends.json` when its last turn ended
   and whether it failed. Your first message in a chat makes its entry; a chat with no entry, such as a scheduled job
   you never opened, is never unseen. The server works out `unseen` for open and saved chats and sends a `seen` message
   to every client when a mark changes (`server/src/host/seen.ts`). An open chat's own fields win over the saved ones.
@@ -159,13 +159,13 @@ The rules both clients or the server apply:
 - **Order** is taken when the list is shown and kept while it is open: a chat that changes state keeps its place and a
   new one goes first once (`shared/fixtures/session-order.json`)
 - **Bin**: Archive (Delete on the desktop) moves a chat to the bin for 7 days. After that its transcript and subagent folder move to
-  `~/.agentview/transcripts/<cwd-slug>/<id>.jsonl.gz`; Delete for good and Empty bin delete them instead
+  `~/.mekk/transcripts/<cwd-slug>/<id>.jsonl.gz`; Delete for good and Empty bin delete them instead
   (`server/src/agent/claude/sessions/bin.ts`). Hours left follow `shared/fixtures/bin-left.json`
 - **Auto-archive**: once an hour the server archives every chat idle for 7 days (`ARCHIVE_MS`), except pinned chats,
   open chats that run or wait on you, and the latest row of each folder (`autoArchive.ts`)
 - **Worktrees**: deleting a chat removes the git worktrees its helper subagents ran in, changes and all; a helper's
   branch goes too unless it has commits the checkout lacks
-- **Pins** are kept in `~/.agentview/pins.json`, so every device sees them. A binned chat keeps its pin until it is
+- **Pins** are kept in `~/.mekk/pins.json`, so every device sees them. A binned chat keeps its pin until it is
   deleted for good
 - **Folder missing**: a chat whose folder is gone stays listed. `/api/sessions` marks it `missing`, and the server opens
   it read-only: a prompt gets a system line instead of being sent
@@ -216,7 +216,7 @@ folds a prompt of more than 6 lines behind Show more.
 
 ## Specs
 
-- **Spec tasks**: a Markdown file under `.agentview/specs/`, `.claude/specs/` or `.kiro/specs/` with `- [ ]` or `- [x]`
+- **Spec tasks**: a Markdown file under `.mekk/specs/`, `.claude/specs/` or `.kiro/specs/` with `- [ ]` or `- [x]`
   lines gets a Tasks header with "N of M done" in the desktop editor and the phone's file view. The phone lists the open
   tasks, and a tap on one shows it whole with Start. Start sends that task to the chat with the rule to mark it in progress and tick it when done, queued while the agent runs. The parser is
   `shared/build/specTasks.ts` with `shared/fixtures/spec-tasks.json`, mirrored in `workspace/FilesLogic.kt` and
@@ -233,7 +233,7 @@ only raises the window.
 
 ## Deploy, Pull requests and MCP servers
 
-**Deploy** (only with `deployUrl` set in `~/.agentview/settings.json`) has a row per environment: what runs there, since
+**Deploy** (only with `deployUrl` set in `~/.mekk/settings.json`) has a row per environment: what runs there, since
 when and by whom, and "4 commits behind" when HEAD has more, which opens the list of them. Only such a row has a Deploy
 button, and it asks once, with a warning for production. The row's menu has Deploy a branch or commit and Roll back. While
 a deploy runs the row shows its step and how long it has taken, read every 10 s, and the log of one started here stands

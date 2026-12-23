@@ -9,4 +9,4 @@ const [day, out] = process.argv.slice(2);
 if (!(day && out)) throw new Error(`usage: restore-backup.ts <day|latest> <folder>; days: ${backupDays().join(' ')}`);
 if (existsSync(out)) throw new Error(`${out} exists`);
 const from = day === 'latest' ? (backupDays().at(-1) ?? '') : day;
-console.log(`${restoreDay(path.join(os.homedir(), '.agentview/hub-backup'), from, out)} files of ${from} in ${out}`);
+console.log(`${restoreDay(path.join(os.homedir(), '.mekk/hub-backup'), from, out)} files of ${from} in ${out}`);

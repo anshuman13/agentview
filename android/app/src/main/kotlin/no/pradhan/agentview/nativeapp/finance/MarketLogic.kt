@@ -32,7 +32,7 @@ private const val QTY_EPSILON = 1e-9
 private const val FIX3_SCALE = 3
 private const val MAX_EXACT_WHOLE = 1e15
 
-// shared/finance/market.ts: watchlist, quotes and price history the mini keeps in ~/.agentview/finance. Only the view
+// shared/finance/market.ts: watchlist, quotes and price history the mini keeps in ~/.mekk/finance. Only the view
 // logic is mirrored here.
 @Serializable
 data class WatchEntry(

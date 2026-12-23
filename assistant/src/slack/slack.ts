@@ -250,7 +250,7 @@ async function pushUrgent(db: Database, c: SlackConfig, urgent: NewAsk[], mode: 
 
 // The Sonnet summary across all chats since the last one, with the tasks it adds. Runs when I ask for it.
 export async function summarizeSlack(db: Database, now = Date.now(), c = slackConfig(), runner: typeof run = run) {
-  if (!c) throw new Error('Slack is not set up: add ~/.agentview/assistant/slack.json');
+  if (!c) throw new Error('Slack is not set up: add ~/.mekk/assistant/slack.json');
   const last = db
     .prepare("SELECT MAX(to_at) AS t FROM briefs WHERE profile = ? AND deleted = 0 AND kind = 'slack'")
     .get(PROFILE) as { t: number | null };

@@ -43,7 +43,7 @@ DESKTOP=/Applications/Mekk.app
 if [ -d "$DESKTOP" ] && [ "$(/usr/libexec/PlistBuddy -c 'Print :AgentViewUI' "$DESKTOP/Contents/Info.plist" 2>/dev/null)" != gpui ]; then
   echo "Building the GPUI desktop app into /Applications/Mekk.app (a few minutes)."
   sh desktop/install.sh
-  mkdir -p "$HOME/.agentview" && git rev-parse HEAD > "$HOME/.agentview/app-built.sha"
+  mkdir -p "$HOME/.mekk" && git rev-parse HEAD > "$HOME/.mekk/app-built.sha"
   pkill -f "$DESKTOP/Contents/MacOS/" 2>/dev/null && sleep 2
   open /Applications/Mekk.app
 fi
@@ -60,7 +60,7 @@ fi
 # launchd starts Mekk at login and again whenever it exits, also after Quit in the menu or when a copy opened
 # outside launchd goes away: a Mac reached only over NetBird has nobody at it to start the server again.
 if [ "$STATE" != loaded ]; then
-  mkdir -p "$(dirname "$AGENT")" "$HOME/.agentview/logs"
+  mkdir -p "$(dirname "$AGENT")" "$HOME/.mekk/logs"
   cat > "$AGENT" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -77,8 +77,8 @@ if [ "$STATE" != loaded ]; then
 PLIST
   # In a session of its own: this terminal can be one the old copy serves, which closes when that copy stops.
   perl -MPOSIX -e 'setsid(); exec @ARGV' sh -c '. scripts/barJob.sh; bar_job_load "$@"' sh "$JOB" "$AGENT" "$OLD" $RUNNING \
-    >"$HOME/.agentview/logs/start.log" 2>&1 &
-  wait $! || { cat "$HOME/.agentview/logs/start.log"; exit 1; }
+    >"$HOME/.mekk/logs/start.log" 2>&1 &
+  wait $! || { cat "$HOME/.mekk/logs/start.log"; exit 1; }
 elif [ -z "$BUILT" ] && [ -n "$RUNNING" ] && launchctl print "$JOB" | grep -q "pid = $RUNNING$"; then
   echo "Mekk is running. Use the menu bar icon to restart the server."
   exit 0
@@ -87,4 +87,4 @@ else
   [ -n "$RUNNING" ] && kill $RUNNING && sleep 2
   launchctl kickstart "$JOB"
 fi
-echo "Mekk is starting on http://localhost:7777 (logs in ~/.agentview/logs)"
+echo "Mekk is starting on http://localhost:7777 (logs in ~/.mekk/logs)"

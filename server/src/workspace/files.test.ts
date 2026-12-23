@@ -23,8 +23,8 @@ describe('readFileWithOriginal access', () => {
   it('refuses the login files of other tools, not only key folders', async () => {
     for (const f of [
       '.codex/auth.json',
-      '.agentview/openrouter.json',
-      '.agentview/openrouter-private/settings.json',
+      '.mekk/openrouter.json',
+      '.mekk/openrouter-private/settings.json',
       '.docker/config.json',
       '.kube/config',
       '.npmrc',

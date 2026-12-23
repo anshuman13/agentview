@@ -24,7 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-private const val SKETCH = ".agentview/sketches/login.html"
+private const val SKETCH = ".mekk/sketches/login.html"
 
 // The title of an opened sketch: the plain file view shows the file name.
 private const val PREVIEW = "login"
@@ -90,9 +90,9 @@ class SketchFromChatTest {
     }
 
     @Test fun aSketchThatIsGoneSaysSo() {
-        show { listOf(say("`.agentview/sketches/$GONE.html`")) }
+        show { listOf(say("`.mekk/sketches/$GONE.html`")) }
         scrollTo(hasText("Draw the login page"))
-        tapPath(".agentview/sketches/$GONE.html")
+        tapPath(".mekk/sketches/$GONE.html")
         rule.waitUntilAtLeastOneExists(hasText("Could not show the sketch"), WAIT_MS)
     }
 

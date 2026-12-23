@@ -8,7 +8,7 @@ To activate it:
 
 1. Create the assistant directory:
    ```bash
-   mkdir -p ~/.agentview/assistant
+   mkdir -p ~/.mekk/assistant
    ```
 
 2. Copy the plist file to ~/Library/LaunchAgents:
@@ -33,7 +33,7 @@ NetBird name. To cut a device off, remove it in the NetBird dashboard.
 
 ## Backup
 
-On one other Mac that is always on, set `hubBackup` to `true` in `~/.agentview/settings.json`.
+On one other Mac that is always on, set `hubBackup` to `true` in `~/.mekk/settings.json`.
 
 ## Restoring a backup
 

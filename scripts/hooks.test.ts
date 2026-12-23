@@ -9,8 +9,8 @@ const root = mkdtempSync(join(tmpdir(), 'hooks-'));
 const home = join(root, 'home');
 const bin = join(root, 'bin');
 const repo = join(root, 'repo');
-for (const d of [join(home, '.agentview'), bin, repo]) mkdirSync(d, { recursive: true });
-writeFileSync(join(home, '.agentview', 'denylist.txt'), 'Zorblax\nacme corp\n');
+for (const d of [join(home, '.mekk'), bin, repo]) mkdirSync(d, { recursive: true });
+writeFileSync(join(home, '.mekk', 'denylist.txt'), 'Zorblax\nacme corp\n');
 for (const stub of ['bun', 'bunx']) {
   writeFileSync(join(bin, stub), '#!/bin/sh\nexit 0\n');
   chmodSync(join(bin, stub), 0o755);

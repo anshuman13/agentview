@@ -31,7 +31,7 @@ describe('spawn links', () => {
     });
     expect(await spawned.spawnedOf('p')).toEqual(['b', 'c']);
     expect(await spawned.spawnedOf('q')).toEqual([]);
-    expect(JSON.parse(fs.readFileSync(path.join(home, '.agentview', 'spawned.json'), 'utf8')).b.parent).toBe('p');
+    expect(JSON.parse(fs.readFileSync(path.join(home, '.mekk', 'spawned.json'), 'utf8')).b.parent).toBe('p');
   });
 });
 

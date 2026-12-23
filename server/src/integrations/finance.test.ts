@@ -14,7 +14,7 @@ const BANK = statement('a bank CSV is refused');
 
 let home: string;
 let finance: typeof import('./finance.js');
-const dir = () => path.join(home, '.agentview', 'finance');
+const dir = () => path.join(home, '.mekk', 'finance');
 const uploads = () => (fs.existsSync(path.join(dir(), 'uploads')) ? fs.readdirSync(path.join(dir(), 'uploads')) : []);
 const upload = (text: string, name = 'U1234567_2025.csv') =>
   finance.uploadStatement(new Request('http://x', { method: 'POST', body: text }), name);

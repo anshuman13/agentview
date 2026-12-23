@@ -6,7 +6,7 @@ type TurnEnd = { at: number; failed?: true };
 // Both are keyed by the chat's row: the first session of a chat split by /clear or run by a build.
 export type Marks = { seen: Record<string, number>; ends: Record<string, TurnEnd> };
 
-const file = (name: string) => path.join(os.homedir(), '.agentview', name);
+const file = (name: string) => path.join(os.homedir(), '.mekk', name);
 const seenStore = jsonFile<Marks['seen']>(file('seen.json'), {});
 const endStore = jsonFile<Marks['ends']>(file('turn-ends.json'), {});
 

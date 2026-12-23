@@ -312,7 +312,7 @@ export function buildState(state: State, chats: { id: string }[], session: objec
     nextAt: null,
     rounds: [],
     needsYou: false,
-    spec: '.agentview/specs/new-look.md',
+    spec: '.mekk/specs/new-look.md',
     specAt: Date.now(),
     phase: 'task',
     setHelpers: 2,

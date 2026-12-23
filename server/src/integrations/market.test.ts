@@ -8,7 +8,7 @@ import type { Holding } from '../../../shared/finance/finance.js';
 
 let home: string;
 let market: typeof import('./market.js');
-const dir = () => path.join(home, '.agentview', 'finance');
+const dir = () => path.join(home, '.mekk', 'finance');
 const NOW = new Date(2026, 10, 28, 12).getTime();
 const data = async (now?: number) => {
   const d = await market.marketData(now);

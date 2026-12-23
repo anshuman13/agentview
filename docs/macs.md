@@ -29,7 +29,7 @@ not attach them again.
 
 Mekk only accepts connections from this Mac and the peers `netbird status` lists, and refuses requests and
 websockets from other websites, including other servers on localhost. On a shared NetBird network, list the devices
-that may connect by NetBird name in `~/.agentview/peers.json`, such as `["laptop", "phone"]`; the server and Mordin
+that may connect by NetBird name in `~/.mekk/peers.json`, such as `["laptop", "phone"]`; the server and Mordin
 read it on every request, so an edit applies at once. Without the file every listed peer may connect; a file that is
 not a list of names lets in only this Mac.
 
@@ -82,13 +82,13 @@ and the outbox is sent on every connect.
   every later one is in-app or installed by the Mac that built it (both below).
 - A Mac with the Mekk keystore and the Android SDK (`/opt/homebrew/share/android-commandlinetools`), and without
   `AGENTVIEW_NO_SELF_UPDATE`, rebuilds the phone app itself (Labrat today; `server/src/integrations/apkBuild.ts`). When
-  `android/` changed since the commit in `~/.agentview/apk-built.sha` (or that file is missing), the server runs
+  `android/` changed since the commit in `~/.mekk/apk-built.sha` (or that file is missing), the server runs
   `nice -n 15 android/build.sh` in the background once at start and after a self-update pull that touches `android/`,
-  with its Gradle daemon stopping after a minute idle. The log is `~/.agentview/apk-build.log` and the pid
-  `~/.agentview/apk-build.pid`, so a restarted server starts no second build; a build is stopped after 20 minutes. On
+  with its Gradle daemon stopping after a minute idle. The log is `~/.mekk/apk-build.log` and the pid
+  `~/.mekk/apk-build.pid`, so a restarted server starts no second build; a build is stopped after 20 minutes. On
   success the start commit goes into `apk-built.sha` (a pull during the build gets one more build) and
   `/api/apk/version` serves the new `dist/AgentView.json`; while it runs that route says `building: true`. A failed or
-  stopped build sends one notification, "Phone app build failed, see ~/.agentview/apk-build.log", and the old APK stays
+  stopped build sends one notification, "Phone app build failed, see ~/.mekk/apk-build.log", and the old APK stays
   served until the next pull or start. The count needs a full clone, since a shallow one counts low.
 - In-app updates (`app/update/` on the phone). After a good build the server sends `app_update` on `/api/events`, and
   the app also asks `GET /api/apk/version` on start and each return to the foreground, at most once a minute, and at once when you
@@ -106,19 +106,19 @@ and the outbox is sent on every connect.
 - Any Mac offers the update (`server/src/integrations/apkShare.ts`). `GET /api/apk/version` answers with the newest build
   among this Mac and its NetBird peers; each peer gets 3 seconds, one that is offline is skipped, and their answers are
   kept for 30 seconds. An APK without `AgentView.json` next to it counts as none. `/api/app.apk` serves that same
-  build: one from another Mac is first copied to `~/.agentview/apk-peer/` (only the last one is kept), because Bun
+  build: one from another Mac is first copied to `~/.mekk/apk-peer/` (only the last one is kept), because Bun
   sends no content length with a streamed body and the phone needs it for its progress. It never serves an APK older
   than the version just reported; when the Mac that has it stopped answering, the phone gets a 503 and Retry. Macs
   ask each other with `?peer=1`, which answers from their own `dist/` only. After a good build the Mac posts
   `/api/apk/built` to its peers, and each sends `app_update` to its own phones.
 - The Mac that builds the phone app also installs it over adb (`server/src/integrations/phoneInstall.ts`), because
-  Android's Advanced Protection may block the in-app update. It is on when `phoneAddress` in `~/.agentview/settings.json`
+  Android's Advanced Protection may block the in-app update. It is on when `phoneAddress` in `~/.mekk/settings.json`
   holds the phone's private network address (port 5555 is used), and off where the build itself is off
   (`AGENTVIEW_NO_SELF_UPDATE`, the sandbox). After a good build, and at server start for a missed one, it connects,
   installs with `install -r` only when the build is newer than the installed `versionCode`, reads the version back and
   disconnects. A phone that is offline is tried again after 5 and 15 minutes, then hourly for three days or until a
   newer build. A closed port, a refused adb key or a refused install sends one notification per build; it never scans
-  ports, pairs or uninstalls. `~/.agentview/apk-phone.json` holds the last build it handled.
+  ports, pairs or uninstalls. `~/.mekk/apk-phone.json` holds the last build it handled.
 - The phone closes port 5555 when it restarts. To open it again, turn on Wireless debugging on Wi-Fi and run
   `bun scripts/phone-adb.ts <ip:port>` with the address on that page, on the Mac that builds the app. A Mac the phone
   does not know yet also needs `<pairing ip:port> <code>` from "Pair device with pairing code".
@@ -148,7 +148,7 @@ frame is saved to `gpui-window.json` and its single-instance socket is `gpui.soc
 It registers ⇧⌘Space system-wide (`desktop/app/src/shell/quick.rs`): the key raises the window and focuses the
 composer. When another app holds the key, the failure shows in the bridge `state`.
 
-**Compiling in memory.** On a Mac with the file `~/.agentview/ram-target` and 32 GB of memory or more, `desktop/target`
+**Compiling in memory.** On a Mac with the file `~/.mekk/ram-target` and 32 GB of memory or more, `desktop/target`
 is a link to a 10 GB disk in memory, so compiling does not wear the SSD. `desktop/env.sh` calls `scripts/ram-target.sh`
 before each cargo run: it makes the disk (`/Volumes/AgentViewTarget`), also after a restart, which empties it. When less
 than 14 GB is free or a step fails, it says so and cargo uses a folder on the SSD. A running compile keeps its folder. The
@@ -300,16 +300,16 @@ within their 5 s probe cache.
 Every Mac follows `origin/main`. The Mac that runs Mordin checks it every 5 minutes, takes the update, sends
 `POST /api/update` to every other Mac on NetBird, and restarts Mordin when `assistant/`, `shared/` or the dependencies
 changed. Each Mac also checks once, 2 minutes after its server starts. The update fast-forwards a clean `main`. When `/Applications/Mekk.app` (or `AgentView.app`, its name before the rename) exists and is older than its code (desktop or shared
-changed since the commit in `~/.agentview/app-built.sha`, or no build yet), it shows one macOS notification "Desktop app
-update ready" per installed app build, not per commit (kept in `~/.agentview/app-notified.sha`), then restarts the server when
+changed since the commit in `~/.mekk/app-built.sha`, or no build yet), it shows one macOS notification "Desktop app
+update ready" per installed app build, not per commit (kept in `~/.mekk/app-notified.sha`), then restarts the server when
 `server/`, `shared/` or the dependencies changed. Local commits or edits stop the update. Before it fetches, an `origin` that ends in `agentview` moves to `mekk` once that address answers. `AGENTVIEW_NO_SELF_UPDATE=1` turns it off.
 
 The desktop app is rebuilt only when you ask. `GET /api/update` answers `{ app: 'ready' | 'building' | 'current' | 'none', built }`
 (`built` is the commit in `app-built.sha`; 'none' without the app or with self-update off). The
 GPUI app asks localhost when its window comes into view, every 5 minutes and every 30 s during a build, and shows "Desktop update ready" at the foot of its sidebar; clicking it sends `POST /api/update?app=1`, which starts one build
-(`nice -n 15`, `CARGO_BUILD_JOBS=2`, log in `~/.agentview/app-update.log`), and the item reads "Building desktop app"
+(`nice -n 15`, `CARGO_BUILD_JOBS=2`, log in `~/.mekk/app-update.log`), and the item reads "Building desktop app"
 until it finishes, or for at most 30 minutes, after which the build is stopped. Its pid is kept in
-`~/.agentview/app-build.pid`, so a server restarted mid build still reads "building" and starts no second one. The build (`desktop/install.sh`, which stamps the binary with its commit) puts the new bundle
+`~/.mekk/app-build.pid`, so a server restarted mid build still reads "building" and starts no second one. The build (`desktop/install.sh`, which stamps the binary with its commit) puts the new bundle
 beside the installed one as `Mekk.app.new`, then swaps it in, deletes an `AgentView.app` beside it, writes `app-built.sha` and notifies you to reopen
 Mekk. Until you do, the sidebar of the running window reads "Reopen to finish the update", since its own commit
 differs from `built`.

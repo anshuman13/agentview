@@ -83,10 +83,10 @@ setInterval(() => void netbirdStatus(), TTL).unref();
 
 const loopback = (a: string) => a === '127.0.0.1' || a === '::1';
 
-// Optional allow list of NetBird names, such as ["laptop", "phone"], in ~/.agentview/peers.json, read on every call so
+// Optional allow list of NetBird names, such as ["laptop", "phone"], in ~/.mekk/peers.json, read on every call so
 // an edit applies without a restart. Missing: every listed peer may connect. Present but not a list of names: only
 // this Mac, so a typo never opens access to the whole network.
-let peersFile = path.join(os.homedir(), '.agentview/peers.json');
+let peersFile = path.join(os.homedir(), '.mekk/peers.json');
 export const setPeersFile = (file: string) => {
   peersFile = file;
 };

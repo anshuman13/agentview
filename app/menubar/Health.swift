@@ -7,7 +7,7 @@ func healthy(_ res: URLResponse?) -> Bool {
   return (200..<300).contains(http.statusCode)
 }
 
-// True while a desktop app build runs: the server keeps the build's pid in ~/.agentview/app-build.pid (DESK-04,
+// True while a desktop app build runs: the server keeps the build's pid in ~/.mekk/app-build.pid (DESK-04,
 // server/src/integrations/selfUpdate.ts) and treats a dead pid, or a file older than the build's 30 minute limit, as
 // stale. The same rule here keeps the watchdog from waiting on a build that is long gone.
 func buildRunning(_ path: String, now: Date = Date(), limit: TimeInterval = 30 * 60) -> Bool {

@@ -139,7 +139,7 @@ export type ChatEvent =
 
 // The Claude login a chat runs on: the main one, or a second one to fall back to.
 export type Account = 'main' | 'alt' | 'alt2';
-// The labels are replaced at startup by the ones in ~/.agentview/settings.json.
+// The labels are replaced at startup by the ones in ~/.mekk/settings.json.
 export const ACCOUNT_LABEL: Record<Account, string> = { main: 'Account 1', alt: 'Account 2', alt2: 'Account 3' };
 // Display names on the Usage page.
 export const ACCOUNT_NAME: Record<Account, string> = { main: 'Personal', alt: 'Work', alt2: 'Enterprise' };
@@ -371,7 +371,7 @@ export type ChatRun = {
   until?: number | null;
   auto?: boolean;
   phase?: 'spec' | 'design' | 'task' | 'more' | 'check' | 'compare' | 'recap';
-  // The design step: its folder in .agentview/designs and the path of the build, null until one is picked.
+  // The design step: its folder in .mekk/designs and the path of the build, null until one is picked.
   // at: when the folder or its state last changed, so clients read it again.
   design?: { slug: string; path: DesignPath | null; at: number };
   clearing?: boolean;

@@ -8,7 +8,7 @@ import { profileOfPath } from '../../shared/workspace/workspace.js';
 import { readJsonSync, writeJson } from '../../shared/node/json.js';
 
 // biome-ignore lint/style/noProcessEnv: test-setup.ts and sandbox.sh set it before any import
-export const SETTINGS_FILE = process.env.AGENTVIEW_SETTINGS ?? path.join(os.homedir(), '.agentview/settings.json');
+export const SETTINGS_FILE = process.env.AGENTVIEW_SETTINGS ?? path.join(os.homedir(), '.mekk/settings.json');
 
 // owner: the name in auto-replies. hubUrl: how phones and other Macs reach the hub. financeUrl: the mini's server for
 // the Finance page, default the hub's host on port 7777. deployUrl: the base URL of the deploy

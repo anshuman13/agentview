@@ -8,21 +8,21 @@ Three processes run on each Mac, and Mordin runs on the Mac mini:
 | --- | --- | --- |
 | Menu bar app (`dist/bar.noindex/Mekk.app`, from `app/menubar/`) | menu bar | Starts the API server, restarts it when it exits or fails its health probe |
 | API server (`server/src/index.ts`) | :7777, ask on :7791 | The apps' API: event stream, files, git, terminals, GitHub, Deploy |
-| Agent host (`server/src/host/main.ts`) | `~/.agentview/host-<port>.sock` | Every chat and its agent process (Claude SDK, Codex app-server or native OpenRouter turns) |
+| Agent host (`server/src/host/main.ts`) | `~/.mekk/host-<port>.sock` | Every chat and its agent process (Claude SDK, Codex app-server or native OpenRouter turns) |
 | Mordin (`assistant/src/server.ts`) | :7790, Mac mini | Tasks, meetings, wiki, jobs (see Mordin) |
 
 The menu bar app is built from `app/menubar/AgentViewBar.swift` by `scripts/start.sh`. Its watchdog probes `GET /api/health` every 30 seconds and restarts the API server after four failed probes in a row;
 a probe passes only on a 2xx answer (`app/menubar/Health.swift`), so a server stuck answering 500 or 503 is restarted
-too. No failure counts while a desktop app build holds a live pid in `~/.agentview/app-build.pid`, since the build is
+too. No failure counts while a desktop app build holds a live pid in `~/.mekk/app-build.pid`, since the build is
 what slows the server. "Open Mekk" and notification clicks open the installed desktop app with the chat link, or say that it is not installed
 (`openPlan` in `app/menubar/Open.swift`). `app/menubar/check.sh` tests both with a small `swiftc` main and checks that the bar app still builds; run
 it when `app/menubar` changes.
 
-The API server starts the agent host in its own process group. The host owns every chat and its agent process and listens on `~/.agentview/host-<port>.sock` (a stale socket file is
+The API server starts the agent host in its own process group. The host owns every chat and its agent process and listens on `~/.mekk/host-<port>.sock` (a stale socket file is
 only replaced under the `host-<port>.sock.lock` pid lock, so of two hosts starting together one serves). The serving
 host writes its pid to `host-<port>.sock.pid` and removes it on a clean exit; Quit in the menu bar app sends that pid
 SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of the host's group (its CLIs). Its log is
-`~/.agentview/logs/host.log`, moved to `host.log.1` at start once it passes 20 MB (the menu bar app does the same for its server log). Requests and broadcasts travel as newline-delimited JSON (`server/src/host/protocol.ts`, framing in `server/src/socket.ts`).
+`~/.mekk/logs/host.log`, moved to `host.log.1` at start once it passes 20 MB (the menu bar app does the same for its server log). Requests and broadcasts travel as newline-delimited JSON (`server/src/host/protocol.ts`, framing in `server/src/socket.ts`).
 
 ## Restarts
 
@@ -42,15 +42,15 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
   unchanged, still waiting for idle.
 - Background tasks (workflow runs, background agents, `run_in_background` shell commands) hold the restart like
   running turns do.
-- Before exiting, the host writes `~/.agentview/restore.json` (open chats, crons, queued messages and any stopped work: the
+- Before exiting, the host writes `~/.mekk/restore.json` (open chats, crons, queued messages and any stopped work: the
   tasks that were running and whether a turn was in progress); the next host reopens them from there and asks
   each chat with stopped work to resume it. A crash skips that, so a second after a change the host also writes every open chat
   with its crons and queued messages (without stopped work), and a crash loses none of them. The queue
   (`session/messageQueue.ts`) comes back waiting for Send now or for the usage reset it had (`held`), or goes on behind
   the resumed turn. `session.queueHeld` tells clients that it waits, with the reset time in `until`.
-- Tries and jobs are runs (`session/build/runs.ts`) in `~/.agentview/runs.json`. The host broadcasts them as `runs` messages, the API
+- Tries and jobs are runs (`session/build/runs.ts`) in `~/.mekk/runs.json`. The host broadcasts them as `runs` messages, the API
   server caches them like the chats and sends them to clients (last 10 rounds each).
-- Claude usage lives in `~/.agentview/usage.db` (SQLite, WAL): limit samples every 5 minutes per logged-in account and the
+- Claude usage lives in `~/.mekk/usage.db` (SQLite, WAL): limit samples every 5 minutes per logged-in account and the
   tokens of every model call, read by the Usage page through `GET /api/usage` (see [features/models.md](features/models.md#usage)).
 - With no API server for five minutes and nothing running, the host saves and exits.
 
@@ -65,7 +65,7 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
 | `workspace/` | Files, git, worktrees, terminals; `language/` the editor's language features (tsserver, pyright, format) |
 | `integrations/` | GitHub, attention inbox, notifications, Deploy, MCP client, the Mordin proxy (`/api/assistant/*`) |
 | `chrome/` | Mekk's own Chrome profile, and opening links in Chrome |
-| `usage/` | Claude usage store (`~/.agentview/usage.db`, SQLite): the 5-minute limit sampler, per-call token recording from the Claude driver, the one-time transcript backfill and the `GET /api/usage` report |
+| `usage/` | Claude usage store (`~/.mekk/usage.db`, SQLite): the 5-minute limit sampler, per-call token recording from the Claude driver, the one-time transcript backfill and the `GET /api/usage` report |
 | `board/` | The planning board's server side: `POST /api/board` sums each card's tokens from `usage.db` calls over its linked chats, their later sessions and the build chats they started, and counts its spec's task boxes; `GET /api/board/specs` lists a repo's specs |
 
 `shared/` holds the wire protocol, Mordin's table list (`tables.ts`), the shapes Mordin returns (`hub/types.ts`) and helpers used by the server and Mordin.
@@ -95,10 +95,10 @@ last `limit` events (150, `ROW_WINDOW`) plus `earlier`, the count left out. Olde
 `GET /api/setup` (`server/src/http/setup.ts`, rows in `shared/workspace/setup.ts`) lists what Mekk needs, each with a state
 (ok, missing, expired, failing), one sentence and, when it is not ok, one action: the Claude accounts, Codex, a project folder, Mordin, the
 phone and each failing Mordin scan. Two Claude accounts that hold the same login have a row too. A Claude account is expired from a turn its sign-in refused until the next good turn
-(`~/.agentview/claude-signin.json`), or when `claude auth status` says its login is gone and chats have used it. The main account is read and signed
+(`~/.mekk/claude-signin.json`), or when `claude auth status` says its login is gone and chats have used it. The main account is read and signed
 in without `CLAUDE_CONFIG_DIR`: set to `~/.claude`, the CLI looks for another login and says signed out (`agent/claude/who.ts`). Codex is expired when it is installed, chats ran on it
 and `codex login status` fails. A provider never set up has no row while another one works. The phone counts as set up once its
-app has connected to this Mac (`~/.agentview/phone-seen.json`) or to another Mac on NetBird; a readonly check does not count.
+app has connected to this Mac (`~/.mekk/phone-seen.json`) or to another Mac on NetBird; a readonly check does not count.
 An expired or missing provider has a `signin` action: `POST /api/signin` `{id}` runs the CLI's own login on the server
 (`server/src/agent/signIn.ts`) and answers with a link for the app to open. Claude's page shows a code that goes back with
 `POST /api/signin/code` `{id, code}`; Codex gives a `userCode` to type on its page, and `GET /api/signin?id=` tells when it is done.
@@ -394,7 +394,7 @@ Added on 21 Dec 2026 so chats can run on any OpenRouter model without a vendor C
 
 | File | Role |
 | --- | --- |
-| `settings.ts` | Key, favorites and default choice in `~/.agentview/openrouter-private/settings.json` (0600), served at `/api/openrouter/native` |
+| `settings.ts` | Key, favorites and default choice in `~/.mekk/openrouter-private/settings.json` (0600), served at `/api/openrouter/native` |
 | `catalog.ts` | Model catalog: context, tool support and prices; a free choice needs a free route and zero prices |
 | `stream.ts` | Parses the streamed chat completion chunks, text and tool calls |
 | `turn.ts` | One turn: the request loop, tool calls, limits, retries |
@@ -421,7 +421,7 @@ Added on 21 Dec 2026 so chats can run on any OpenRouter model without a vendor C
 - Workspace: file access goes through `/usr/bin/python3 -I -S` with directory-relative, no-follow operations. Files are
   at most 256 KiB, tool output 32,000 bytes, a helper run 5 seconds, approval plus run 1 minute.
 - Builds: run on a tool-capable model; `buildBlocked` refuses others before the first step. Read and Edit also reach
-  `.agentview/specs/*.md`. Commit runs `git commit -a` after approval with hooks, signing and fsmonitor off, so the
+  `.mekk/specs/*.md`. Commit runs `git commit -a` after approval with hooks, signing and fsmonitor off, so the
   agent cannot create files or run checks.
 - Not available: attachments, rewind, MCP management, unattended jobs.
 - Backups: Mordin's Mac's daily backup includes the journals, private settings, routes, queued prompts and run
@@ -439,7 +439,7 @@ it coming up.
 One listener is loopback only: the ask endpoint (`POST /api/ask`, `server/src/ask/`) binds `127.0.0.1` on `ask.port`
 (default 7791) with its own `Bun.serve`, never `listenOn`, so NetBird peers and the LAN cannot reach it, and no setting
 changes the hostname. It also refuses a peer that is not loopback, a `Host` other than `127.0.0.1:<port>` or
-`localhost:<port>`, and any request with an `Origin` header, then checks the Bearer token in `~/.agentview/ask-token`
+`localhost:<port>`, and any request with an `Origin` header, then checks the Bearer token in `~/.mekk/ask-token`
 (see Ask in `docs/features/tools.md`).
 
 The diagram page runs under a content security policy: scripts only from the server itself, inline styles, no
@@ -447,7 +447,7 @@ connections and no frames (`server/src/http/diagram/diagram.ts`).
 
 ## Setup for a new user
 
-Nothing is specific to one person or company until `~/.agentview/settings.json` says so. The server creates it on the first
+Nothing is specific to one person or company until `~/.mekk/settings.json` says so. The server creates it on the first
 start and fills in what applied on that Mac (Mordin there, a deploy service reachable, extra Claude accounts logged in);
 anywhere else it is empty. A settings save refuses (500) while the file exists but does not parse, so a bad edit is not
 replaced by the defaults. Keys, all optional:
@@ -460,7 +460,7 @@ replaced by the defaults. Keys, all optional:
 | `accountLabels` | Account 1, Account 2, Account 3 | Names of the `main`, `alt` and `alt2` Claude accounts, for example `{ "main": "Personal", "alt": "Work" }`. |
 | `roots` | `["~/workspace"]` | Folders whose subfolders are the repos listed in Workspace and offered for new projects. `AGENTVIEW_ROOTS` (colon-separated) overrides it. |
 | `personalRoot` | empty | Folder whose chats use the personal profile, wiki and account (`main`); it is also a root. Empty means every folder is work. |
-| `featureUse` | `false` | Opt-in counts of which features are used. On, a client posts a feature id and a client (`phone`, `web` or `desktop`; anything else is a 400) per action to `/api/feature-use` and the server adds it to today's count in `~/.agentview/feature-use.json` (day, feature id, client, count; a count from an older file without a client reads as `unknown`; 90 days kept; nothing else, nothing sent anywhere). `GET /api/feature-use` returns the kept days as totals plus `clients`, the per-device split. Turning it off deletes the file. |
+| `featureUse` | `false` | Opt-in counts of which features are used. On, a client posts a feature id and a client (`phone`, `web` or `desktop`; anything else is a 400) per action to `/api/feature-use` and the server adds it to today's count in `~/.mekk/feature-use.json` (day, feature id, client, count; a count from an older file without a client reads as `unknown`; 90 days kept; nothing else, nothing sent anywhere). `GET /api/feature-use` returns the kept days as totals plus `clients`, the per-device split. Turning it off deletes the file. |
 | `hiddenFeatures` | `[]` | Feature ids the user hid from the app (see `shared/workspace/featureUse.ts`, `hideable`). `POST /api/settings` takes `{ hiddenFeatures }`, drops unknown and non-hideable ids and duplicates, and an empty list is valid. Independent of `featureUse`. |
 | `phoneAddress` | `''` | The phone's address on the private network. The Mac that builds the phone app installs each new build there over adb ([macs.md](macs.md)); empty turns that off. |
 | `hubBackup` | `false` | Whether this Mac keeps the daily backup of Mordin ([assistant.md](assistant.md)). Set it on one Mac that is always on. |
@@ -470,4 +470,4 @@ replaced by the defaults. Keys, all optional:
 
 The server reads the file on each request, `roots` included, and the host process applies the labels at start, so restart the
 server after editing `accountLabels` or `personalRoot`. The phone app starts on `http://localhost:7777` until another Mac is picked under Settings > Mac.
-ntfy and Sentry stay in `~/.agentview/observe.json` and show only when configured there.
+ntfy and Sentry stay in `~/.mekk/observe.json` and show only when configured there.

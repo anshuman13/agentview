@@ -11,7 +11,7 @@ import { designView } from '../../server/src/session/build/designFiles';
 import type { AgentSession } from '../../server/src/session/session';
 import { git, stubQuery, type Script } from './claude';
 
-const SPEC = '.agentview/specs/parts.md';
+const SPEC = '.mekk/specs/parts.md';
 // The second helper outlasts the first one and the task that follows it.
 const SECONDS = { 1: 3, 2: 8, 3: 3 };
 const LIMIT_MS = 30_000;
@@ -21,7 +21,7 @@ const HOME = 'AGENTVIEW_STUB_BUILD';
 // from this one's environment but PATH.
 function inTempHome() {
   const home = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'agentview-build-run-')));
-  const state = path.join(home, '.agentview');
+  const state = path.join(home, '.mekk');
   mkdirSync(state);
   mkdirSync(path.join(home, '.claude'));
   const login = JSON.stringify({ oauthAccount: {}, hasCompletedOnboarding: true });
@@ -48,7 +48,7 @@ function repo(home: string, name: string) {
   mkdirSync(path.join(cwd, path.dirname(SPEC)), { recursive: true });
   const tasks = [1, 2, 3].map((n) => `- [ ] Write part ${n}\n  Files: \`part${n}.txt\`.\n`).join('');
   writeFileSync(path.join(cwd, SPEC), `# Parts\nGoal: three files.\nFinal check: skip\n\n## Tasks\n${tasks}`);
-  writeFileSync(path.join(cwd, '.gitignore'), '.agentview\n');
+  writeFileSync(path.join(cwd, '.gitignore'), '.mekk\n');
   git(cwd, 'init', '-q');
   git(cwd, 'add', '-A');
   git(cwd, 'commit', '-qm', 'Start');
@@ -161,7 +161,7 @@ async function designedBuild(open: Open, home: string) {
     compares: [{ memory: { differences: [CLOSE] } }, {}],
   };
   const name = 'Build with a design';
-  const b = build(open, home, name, '/build Add a memory page', { spec: '.agentview/specs/memory.md', design });
+  const b = build(open, home, name, '/build Add a memory page', { spec: '.mekk/specs/memory.md', design });
   const { chat, run } = b;
   const acts = chat.build.designActs;
   const waits = (why: string) => until(`"${why}"`, () => run()?.why === why && !chat.state.session.running);

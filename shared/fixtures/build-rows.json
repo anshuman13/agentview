@@ -2,14 +2,14 @@
   {
     "name": "every build, finished ones too, running with task and round",
     "builds": [
-      { "chatId": "c1", "sessionId": "s1", "title": "chat-view-review", "state": "running", "done": 42, "total": 72, "round": "Removed Done today", "spec": "/w/app/.agentview/specs/chat-view-review.md" },
+      { "chatId": "c1", "sessionId": "s1", "title": "chat-view-review", "state": "running", "done": 42, "total": 72, "round": "Removed Done today", "spec": "/w/app/.mekk/specs/chat-view-review.md" },
       { "sessionId": "s2", "title": "old", "state": "done", "done": 3, "total": 3 },
       { "sessionId": "s3", "title": "", "state": "needs", "done": 0, "total": 4 },
       { "sessionId": "s4", "title": "x", "state": "stopped", "done": 1, "total": 2 },
       { "sessionId": "s5", "title": "spec", "state": "paused", "done": 0, "total": 0 }
     ],
     "expected": [
-      { "sessionId": "s1", "chatId": "c1", "title": "chat-view-review", "status": "Running", "needs": false, "meta": "Task 43 of 72 · Removed Done today", "spec": "/w/app/.agentview/specs/chat-view-review.md", "resume": null },
+      { "sessionId": "s1", "chatId": "c1", "title": "chat-view-review", "status": "Running", "needs": false, "meta": "Task 43 of 72 · Removed Done today", "spec": "/w/app/.mekk/specs/chat-view-review.md", "resume": null },
       { "sessionId": "s2", "title": "old", "status": "Done", "needs": false, "meta": "3 of 3 tasks", "resume": null },
       { "sessionId": "s3", "title": "Build", "status": "Needs you", "needs": true, "meta": "Task 1 of 4", "resume": null },
       { "sessionId": "s4", "title": "x", "status": "Stopped", "needs": false, "meta": "1 of 2 tasks", "resume": null },
@@ -19,11 +19,11 @@
   {
     "name": "a build waiting for approval offers Build all and counts the spec's tasks, not its spec round",
     "builds": [
-      { "chatId": "c7", "sessionId": "s7", "runId": "r7", "title": "dark-mode", "state": "approval", "done": 0, "total": 5, "round": "question Spec ready with 8 tasks", "spec": "/w/app/.agentview/specs/dark-mode.md" },
+      { "chatId": "c7", "sessionId": "s7", "runId": "r7", "title": "dark-mode", "state": "approval", "done": 0, "total": 5, "round": "question Spec ready with 8 tasks", "spec": "/w/app/.mekk/specs/dark-mode.md" },
       { "chatId": "c8", "sessionId": "s8", "runId": "r8", "title": "login", "state": "needs", "done": 1, "total": 3, "round": "blocked The emulator is offline" }
     ],
     "expected": [
-      { "sessionId": "s7", "chatId": "c7", "title": "dark-mode", "status": "Waiting for approval", "needs": true, "meta": "5 tasks", "spec": "/w/app/.agentview/specs/dark-mode.md", "resume": { "chat": "c7", "run": "r7", "label": "Build all" } },
+      { "sessionId": "s7", "chatId": "c7", "title": "dark-mode", "status": "Waiting for approval", "needs": true, "meta": "5 tasks", "spec": "/w/app/.mekk/specs/dark-mode.md", "resume": { "chat": "c7", "run": "r7", "label": "Build all" } },
       { "sessionId": "s8", "chatId": "c8", "title": "login", "status": "Needs you", "needs": true, "meta": "Task 2 of 3 · blocked The emulator is offline", "resume": { "chat": "c8", "run": "r8", "label": "Resume" } }
     ]
   }

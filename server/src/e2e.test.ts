@@ -8,7 +8,7 @@ import { waitFor } from '../../testing.js';
 
 const home = mkdtempSync('/tmp/av-e2e-');
 const cwd = path.join(home, 'project');
-mkdirSync(path.join(home, '.agentview'), { recursive: true });
+mkdirSync(path.join(home, '.mekk'), { recursive: true });
 mkdirSync(cwd);
 const chat = { id: 'c1', sessionId: 's1', cwd, title: 'Test', running: false, pending: 0, status: '', lastActive: 0 };
 const asked: Record<string, unknown>[] = [];
@@ -35,7 +35,7 @@ const answer = (req: Record<string, unknown>) =>
       : null;
 
 function fakeHost() {
-  const sock = path.join(home, '.agentview', `host-${port}.sock`);
+  const sock = path.join(home, '.mekk', `host-${port}.sock`);
   return net
     .createServer((s) => {
       let buf = '';

@@ -1,4 +1,4 @@
-// Work trips and their receipts, kept by the server in ~/.agentview/travel. Android mirrors the logic in TravelLogic.kt.
+// Work trips and their receipts, kept by the server in ~/.mekk/travel. Android mirrors the logic in TravelLogic.kt.
 
 export const CATEGORIES = ['Flight', 'Train', 'Taxi', 'Hotel', 'Meal', 'Other'] as const;
 export type Category = (typeof CATEGORIES)[number];

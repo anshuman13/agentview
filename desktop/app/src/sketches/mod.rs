@@ -1,4 +1,4 @@
-// Sketches: the open chat's HTML mockups (`.agentview/sketches`). The list by day (search over six, seven of a group
+// Sketches: the open chat's HTML mockups (`.mekk/sketches`). The list by day (search over six, seven of a group
 // until Show all, rename and delete), and a sketch's view with Desktop/Phone and Light/Dark. The sketch itself is HTML, so the
 // guarded `design::preview` shows it; it is hidden whenever the page or the sketch is not shown.
 pub mod rules;

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Starts a server (and with --hub a hub) whose state all lives in a fresh temp dir, for audit measurements that must not
-# touch ~/.agentview, the live server on :7777 or the live hub on :7790.
+# touch ~/.mekk, the live server on :7777 or the live hub on :7790.
 #   scripts/audit/sandbox.sh [--hub] [--seed] [--large]   start; prints the dir and ports, writes <dir>/sandbox.env;
 #                                               --large adds the hub rows of a year of use (seed-large.ts) and
 #                                               makes demo a repository with 3,000 changed files (seed-repo.ts)
@@ -31,7 +31,7 @@ if [ "${1:-}" = quit ]; then
   dir="${2:?usage: sandbox.sh quit <dir>}"
   # shellcheck disable=SC1091
   . "$dir/sandbox.env"
-  pidfile="$dir/.agentview/host-$PORT.sock.pid"
+  pidfile="$dir/.mekk/host-$PORT.sock.pid"
   [ -f "$pidfile" ] || { echo "FAIL no host pid file $pidfile" >&2; exit 1; }
   host="$(cat "$pidfile")"
   while read -r pid; do kill "$pid" 2>/dev/null || true; done <"$dir/pids"
@@ -42,7 +42,7 @@ if [ "${1:-}" = quit ]; then
   kill -TERM -- "-$host" 2>/dev/null || true
   for _ in $(seq 100); do pgrep -f "$dir/workspace/demo" >/dev/null || break; sleep 0.1; done
   left="$(pgrep -f "$dir/workspace/demo" || true)"
-  saved="$(stat -f %m "$dir/.agentview/restore.json" 2>/dev/null || echo 0)"
+  saved="$(stat -f %m "$dir/.mekk/restore.json" 2>/dev/null || echo 0)"
   [ -z "$left" ] || { echo "FAIL still running after 10 s: $left" >&2; exit 1; }
   [ "$saved" -ge "$before" ] || { echo "FAIL restore.json not written on SIGTERM" >&2; exit 1; }
   [ ! -f "$pidfile" ] || { echo "FAIL host pid file left behind" >&2; exit 1; }
@@ -64,13 +64,13 @@ free_port() { bun -e 'const s = Bun.serve({ port: 0, fetch: () => new Response()
 
 dir="$(mktemp -d -t agentview-audit)"
 real="$(cd ~ && pwd)"
-case "$dir" in "$real/.agentview"*) echo "temp dir $dir is inside the live state folder" >&2; exit 1 ;; esac
+case "$dir" in "$real/.mekk"*) echo "temp dir $dir is inside the live state folder" >&2; exit 1 ;; esac
 port="$(free_port)"
 aport="$(free_port)"
 [ "$port" != 7777 ] && [ "$aport" != 7790 ] || { echo "got a live port" >&2; exit 1; }
 
-mkdir -p "$dir/.agentview/assistant" "$dir/.agentview/logs" "$dir/workspace/demo"
-echo '{"roots":["~/workspace"]}' >"$dir/.agentview/settings.json"
+mkdir -p "$dir/.mekk/assistant" "$dir/.mekk/logs" "$dir/workspace/demo"
+echo '{"roots":["~/workspace"]}' >"$dir/.mekk/settings.json"
 # A login without credentials: chats open, and a turn fails before it reaches an account. With its own CLAUDE_CONFIG_DIR
 # the CLI also looks for a Keychain entry of its own, never the real one.
 mkdir -p "$dir/.claude"
@@ -81,12 +81,12 @@ export HOME='$dir'
 export PORT='$port'
 export AGENTVIEW_PORT='$port'
 export AGENTVIEW_URL='http://127.0.0.1:$port'
-export AGENTVIEW_SETTINGS='$dir/.agentview/settings.json'
-export AGENTVIEW_LIMITS_DIR='$dir/.agentview'
-export AGENTVIEW_FEATURE_USE='$dir/.agentview/feature-use.json'
-export AGENTVIEW_FINDINGS_DIR='$dir/.agentview'
+export AGENTVIEW_SETTINGS='$dir/.mekk/settings.json'
+export AGENTVIEW_LIMITS_DIR='$dir/.mekk'
+export AGENTVIEW_FEATURE_USE='$dir/.mekk/feature-use.json'
+export AGENTVIEW_FINDINGS_DIR='$dir/.mekk'
 export AGENTVIEW_NO_SELF_UPDATE=1
-export ASSISTANT_DIR='$dir/.agentview/assistant'
+export ASSISTANT_DIR='$dir/.mekk/assistant'
 export ASSISTANT_PORT='$aport'
 export ASSISTANT_HUB='http://localhost:$aport'
 export ASSISTANT_PUBLIC='http://localhost:$aport'
@@ -109,10 +109,10 @@ if [ "$seed" = 1 ]; then
 fi
 
 : >"$dir/pids"
-(cd "$repo/server" && exec bun src/index.ts "$PROJECT_DIR" >"$dir/.agentview/logs/server.log" 2>&1) &
+(cd "$repo/server" && exec bun src/index.ts "$PROJECT_DIR" >"$dir/.mekk/logs/server.log" 2>&1) &
 echo $! >>"$dir/pids"
 if [ "$hub" = 1 ]; then
-  (cd "$repo/assistant" && exec bun src/server.ts >"$dir/.agentview/logs/hub.log" 2>&1) &
+  (cd "$repo/assistant" && exec bun src/server.ts >"$dir/.mekk/logs/hub.log" 2>&1) &
   echo $! >>"$dir/pids"
 fi
 
@@ -123,7 +123,7 @@ wait_for() {
     [ "$code" != 000 ] && return 0
     sleep 0.5
   done
-  echo "no answer from $1, see $dir/.agentview/logs" >&2
+  echo "no answer from $1, see $dir/.mekk/logs" >&2
   "$0" stop "$dir" >/dev/null
   exit 1
 }

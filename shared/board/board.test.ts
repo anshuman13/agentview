@@ -66,12 +66,12 @@ describe('linkBuildToCard', () => {
     profile: 'work',
     status: 'card',
     deleted: false,
-    spec: '.agentview/specs/offline.md',
+    spec: '.mekk/specs/offline.md',
     repo: '/code/app/',
     chats: 'a',
     ...extra,
   });
-  const build = { chat: 'b', spec: './.agentview/specs/offline.md', repo: '/code/app' };
+  const build = { chat: 'b', spec: './.mekk/specs/offline.md', repo: '/code/app' };
 
   it('adds the build chat to each card on its spec in its repo', () => {
     const out = linkBuildToCard([card('1'), card('2', { chats: null })], build);
@@ -83,7 +83,7 @@ describe('linkBuildToCard', () => {
 
   it('leaves cards on another spec, another repo, deleted, not cards, or already linked', () => {
     const cards = [
-      card('1', { spec: '.agentview/specs/other.md' }),
+      card('1', { spec: '.mekk/specs/other.md' }),
       card('2', { repo: '/code/site' }),
       card('3', { deleted: true }),
       card('4', { status: 'open' }),

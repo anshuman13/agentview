@@ -7,7 +7,7 @@ import { detectDeployUrl } from './integrations/deploy.js';
 import { EMPTY_SETTINGS, SETTINGS_FILE, saveSettings, type Settings } from './settings.js';
 import { exec } from '../../shared/node/exec.js';
 
-const HUB_DB = path.join(os.homedir(), '.agentview/assistant/assistant.db');
+const HUB_DB = path.join(os.homedir(), '.mekk/assistant/assistant.db');
 
 // Before the settings file existed these values were fixed in the code. The first start without the file writes the ones that
 // applied on this Mac (a hub here, a deploy service reachable, extra Claude accounts logged in), so nothing changes for it.

@@ -26,7 +26,7 @@ mkdirSync(path.dirname(signIn), { recursive: true });
 writeFileSync(signIn, JSON.stringify({ oauthAccount: {} }));
 afterAll(() => rmSync(signIn, { force: true }));
 
-const SPEC = '.agentview/specs/memory.md';
+const SPEC = '.mekk/specs/memory.md';
 const LOOK = 'Look at the built screens';
 const screen = (id: string, name: string, change: string) => ({ id, name, app: 'desktop', change, why: 'more room' });
 const list = (...screens: object[]) => JSON.stringify({ title: 'Memory page', screens });
@@ -179,9 +179,9 @@ describe('Compare', () => {
     const b = build({ lists: [list(screen('usage', 'Usage', 'small'))], screens: 'Usage (small)' });
     await b.waits('Approve the spec: Build all');
     b.resume();
-    const part = path.join(b.cwd, '.agentview/specs/memory.tasks/1.md');
+    const part = path.join(b.cwd, '.mekk/specs/memory.tasks/1.md');
     await b.ends();
-    const before = path.join(b.cwd, '.agentview/designs/memory/usage.before.light.png');
+    const before = path.join(b.cwd, '.mekk/designs/memory/usage.before.light.png');
     expect(readFileSync(part, 'utf8')).toContain(`- Usage: ${before} and `);
     writeFileSync(before, 'x');
     expect(b.screens()).toMatchObject([

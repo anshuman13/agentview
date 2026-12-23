@@ -35,7 +35,7 @@ const MIN = 60_000;
 const TURN_MS = 1000;
 const SLUG = 'memory-page';
 const CWD = path.join(os.tmpdir(), `agentview-stub-design-${process.env.STUB_PORT ?? 7788}`);
-const SPEC = `.agentview/specs/${SLUG}.md`;
+const SPEC = `.mekk/specs/${SLUG}.md`;
 const FIXTURES = path.join(import.meta.dir, 'fixtures/design');
 
 const SCREENS = {

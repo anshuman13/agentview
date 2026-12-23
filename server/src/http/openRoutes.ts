@@ -298,7 +298,7 @@ const jobBody = z.object({
   provider: z.string().nullish(),
 });
 
-const RUNS_FILE = path.join(os.homedir(), '.agentview', 'runs.json');
+const RUNS_FILE = path.join(os.homedir(), '.mekk', 'runs.json');
 const savedRuns = async (): Promise<ChatRun[]> => {
   const saved = JSON.parse(await readFile(RUNS_FILE, 'utf8').catch(() => '[]')) as unknown;
   return Array.isArray(saved)

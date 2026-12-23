@@ -126,7 +126,7 @@ fun Hub.saveFile(
     api.put("/api/file?path=${enc(path)}", content, pageChat)
 }, done)
 
-// Change a file in the chat's .agentview/sketches;
+// Change a file in the chat's .mekk/sketches;
 // the notice carries the server's reason.
 private fun Hub.sketchWrite(failure: String, done: (Boolean) -> Unit, call: suspend () -> String) =
     writes.run(failure, {

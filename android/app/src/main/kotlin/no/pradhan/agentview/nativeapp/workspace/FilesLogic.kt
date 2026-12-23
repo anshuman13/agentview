@@ -150,7 +150,7 @@ fun startTaskPrompt(t: SpecTask, path: String) =
         "its box and remove that suffix in one edit before moving on."
 
 fun specPrompt(request: String) =
-    "Write a spec for the request below in .agentview/specs/<slug>.md with three sections: " +
+    "Write a spec for the request below in .mekk/specs/<slug>.md with three sections: " +
         "Requirements (each starts its line with a short id such as R1, and has testable acceptance " +
         "criteria), Design, and Tasks (`- [ ]` lines, each one small step). Say exactly what is meant: when " +
         "the request can be read in two ways, ask me first. A task line names one outcome and ends with the " +

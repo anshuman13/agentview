@@ -18,13 +18,13 @@ and each session reports its driver's capabilities, so another provider can be a
 
 **Servers bind loopback plus NetBird.** Not a wildcard, so the LAN and other interfaces cannot reach :7777, :5173 or :7790 even before the per-request peer check.
 
-**Expired transcripts are archived, not deleted.** Bin expiry and old-chat deletes gzip the Claude transcript into `~/.agentview/transcripts/`, so a chat can be read again later; only Delete for good and Empty bin remove it.
+**Expired transcripts are archived, not deleted.** Bin expiry and old-chat deletes gzip the Claude transcript into `~/.mekk/transcripts/`, so a chat can be read again later; only Delete for good and Empty bin remove it.
 
 **Idle chats go to the bin after a week, never a whole repo.** Auto-archive ran at 2 days and was removed (6 Dec 2026) after it binned whole projects; it came back on 20 Dec 2026 at 7 days, and the latest row of each folder always stays.
 
 **Only Mordin is backed up, once a day, to one other Mac.** The copy is incremental (parts stored once by hash) and kept 8 weeks. Before 22 Dec 2026 each Mac wrote hourly archives and the laptop pulled Mordin's, which wrote about 38 GB a day to its SSD. Chats and state of the other Macs are not backed up.
 
-**Working files in `.agentview/`.** Specs, sketches and plans that agents write live in `.agentview/` (git-ignored), not in
+**Working files in `.mekk/`.** Specs, sketches and plans that agents write live in `.mekk/` (git-ignored), not in
 `.claude/`, which keeps only agents, skills, workflows and settings. Older `.claude/specs` and `.claude/sketches` stay readable.
 
 **CSP allows inline styles.** `style-src` keeps `'unsafe-inline'` because React style props, CodeMirror, mermaid and xterm set inline styles and a nonce cannot cover style attributes; scripts stay `'self'` only.
@@ -53,7 +53,7 @@ and each session reports its driver's capabilities, so another provider can be a
 
 **The desktop app runs one copy.** `tauri-plugin-single-instance` is registered first in `app/src-tauri/src/lib.rs`, so a second copy (`open -n`, the binary run directly, a bundle at another path) raises the first window and exits instead of opening the same `assistant.db`, whose sync cursor two copies would share and whose writes fail with "database is locked" while the other copy holds a transaction (DESK-10, 7 Dec 2026).
 
-**Peer allow list is a file, not a setting.** `~/.agentview/peers.json` lists the NetBird names that may connect to the server and Mordin, read on every request; missing means every NetBird peer, unreadable means only this Mac. A file keeps it out of the frozen settings UI and lets Mordin, which has no settings, share it (SEC-04, 7 Dec 2026).
+**Peer allow list is a file, not a setting.** `~/.mekk/peers.json` lists the NetBird names that may connect to the server and Mordin, read on every request; missing means every NetBird peer, unreadable means only this Mac. A file keeps it out of the frozen settings UI and lets Mordin, which has no settings, share it (SEC-04, 7 Dec 2026).
 
 **The desktop window keeps its own frame and zoom.** `app/src-tauri/src/frame.rs` saves the frame and zoom to `window.json` in the app data dir and `setup` reopens the window there, moved onto a display that still exists. Zoom runs through the app's `window_zoom` command instead of Tauri's `zoomHotkeysEnabled` polyfill, which kept the level only in the page; `tauri-plugin-window-state` was left out because it has no zoom (DESK-09, 7 Dec 2026).
 
@@ -112,7 +112,7 @@ and each session reports its driver's capabilities, so another provider can be a
 
 **A design is one HTML file per version, without scripts.** States and themes are chosen by CSS alone, so the desktop app and the phone show the same file in the guarded preview. A small change updates the same version and takes its approval back, so an approval always means the file you saw; a new number is a complete redesign (23 Dec 2026).
 
-**Rust compiles in one place, in memory where a Mac asks for it.** Only the main checkout compiles, since each worktree would write gigabytes of its own, and total writes are what wears an SSD. The memory disk needs the file `~/.agentview/ram-target`, because it takes up to 10 GB of memory (22 Dec 2026).
+**Rust compiles in one place, in memory where a Mac asks for it.** Only the main checkout compiles, since each worktree would write gigabytes of its own, and total writes are what wears an SSD. The memory disk needs the file `~/.mekk/ram-target`, because it takes up to 10 GB of memory (22 Dec 2026).
 
 **The accent is ink, and red means failed.** Pink links and switches read as failed beside a red-pink error, and blue on running work took colour from what needs you. Colour is now only for a state, a profile, a chart or code (23 Dec 2026).
 

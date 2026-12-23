@@ -10,13 +10,13 @@ import { claudeTranscript } from './chatMentions.js';
 import { forgetThread } from '../../codex/threads.js';
 import { codexArchive, isCodexId } from '../../codex/transcripts.js';
 
-const store = jsonFile<BinnedSession[]>(path.join(os.homedir(), '.agentview', 'bin.json'), []);
+const store = jsonFile<BinnedSession[]>(path.join(os.homedir(), '.mekk', 'bin.json'), []);
 
 export const archiveTranscript = async (id: string) => {
   const file = claudeTranscript(id);
   if (!file) return false;
   const src = path.dirname(file);
-  const dest = path.join(os.homedir(), '.agentview', 'transcripts', path.basename(src));
+  const dest = path.join(os.homedir(), '.mekk', 'transcripts', path.basename(src));
   await mkdir(dest, { recursive: true });
   await writeFile(path.join(dest, `${id}.jsonl.gz`), Bun.gzipSync(await readFile(file)));
   const folder = path.join(src, id);

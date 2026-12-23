@@ -172,7 +172,7 @@ function hubRows(now: number): [string, string, number, Record<string, string | 
 
 async function seedHub(count: number, large: boolean) {
   const { openDb, nextVersion } = await import('../../assistant/src/core/db.ts');
-  const file = path.join(home, '.agentview', 'assistant', 'assistant.db');
+  const file = path.join(home, '.mekk', 'assistant', 'assistant.db');
   const db = openDb(file);
   const insert = db.prepare(
     'INSERT INTO items (id, profile, version, updated_at, title, text, status) VALUES (?, ?, ?, ?, ?, ?, ?)',

@@ -218,7 +218,7 @@ internal fun CardSheet(
         val bad = "Write a number such as 400k or 2M".takeIf { d.parsed is Parsed.Invalid }
         DraftField("Estimate", d.est, { d.est = it }, on, "400k or 2M", bad)
         val missing = "Spec not found".takeIf { card.spec != null && info?.missing == true }
-        DraftField("Spec", d.spec, { d.spec = it }, on, ".agentview/specs/name.md", missing)
+        DraftField("Spec", d.spec, { d.spec = it }, on, ".mekk/specs/name.md", missing)
         Choices("Column", Column.entries, d.col, { it.label }) { if (on) d.col = it }
         Choices("Priority", PRIORITY.indices.toList(), d.priority, { PRIORITY[it] }) { if (on) d.priority = it }
         if (info != null && info.used > 0) TokensUsed(info)

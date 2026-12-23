@@ -3,7 +3,7 @@
 ## Runs
 
 Every build and every coding job of Mordin ([autopilot.md](../autopilot.md)) is a run, kept in the host in
-`~/.agentview/runs.json` (active runs and the latest 100 ended ones, each with its last 50 rounds) and served at
+`~/.mekk/runs.json` (active runs and the latest 100 ended ones, each with its last 50 rounds) and served at
 `GET /api/runs`. A round is the outcome of one turn, its one-line summary and its cost. A build's prompt tells the agent
 to answer first in plain sentences and finish the reply with `ROUND: <done|progress|blocked|question|nothing> <one sentence>`;
 the line is read by the server and hidden from the transcript, the chat row and push bodies. The desktop's transcript also hides
@@ -80,11 +80,11 @@ resumes a minute after the reset.
 
 ### Design step
 
-The first turn of a build lists the screens the request changes in `.agentview/designs/<slug>/screens.json`, each as `new`, `layout` or `small`
+The first turn of a build lists the screens the request changes in `.mekk/designs/<slug>/screens.json`, each as `new`, `layout` or `small`
 (`LIST_SCREENS` in `shared/build/design.ts`). `designPath` picks the path: with a new page or layout the turn ends and the run pauses with "Choose how to
 start: design first"; else the spec follows in the same turn and the chat says "No design step: only small changes" or "No design step: no screen changes".
 You can take another path on the card, also "Start design" while the spec waits for Build all. A missing or broken list is asked for once more, then the
-card waits with no path picked. `/build <spec>` skips this; a spec whose line `Design: .agentview/designs/<slug>` names an approved design has it on its run.
+card waits with no path picked. `/build <spec>` skips this; a spec whose line `Design: .mekk/designs/<slug>` names an approved design has it on its run.
 
 The agent draws version 1 of each new or changed screen as `<screen>.v<N>.html`, and the run pauses with "Look at the design". Every message
 is then about the version on show, with the notes pinned on it. A change is made in that version's own file, and only a complete redesign gets the next number. A question,
@@ -148,7 +148,7 @@ clients read the flow again without polling. A merged task has its `commits`, or
 
 A build started with `start_build` belongs to the chat that called it. The host keeps the calling chat's session id
 with the new build chat and, when the build chat gets its first session id, writes `{ child: { parent, kind, at } }` to
-`~/.agentview/spawned.json` (`server/src/session/build/spawned.ts`); a session gets one parent at most, a build started
+`~/.mekk/spawned.json` (`server/src/session/build/spawned.ts`); a session gets one parent at most, a build started
 from a build chat gets the parent of that build chat, and builds started any other way record nothing. `/api/sessions` returns it as `spawnedBy` on the build chat's root. 
 
 On the phone the tool call shows in the calling chat as a build card (`BuildCard.kt`, `shared/fixtures/build-card.json`): the

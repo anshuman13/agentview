@@ -27,8 +27,8 @@ mkdirSync(path.dirname(signIn), { recursive: true });
 writeFileSync(signIn, JSON.stringify({ oauthAccount: {} }));
 afterAll(() => rmSync(signIn, { force: true }));
 
-const SPEC = '.agentview/specs/memory.md';
-const DIR = '.agentview/designs/memory';
+const SPEC = '.mekk/specs/memory.md';
+const DIR = '.mekk/designs/memory';
 const screen = (id: string, name: string, change: string) => ({ id, name, app: 'desktop', change, why: 'more room' });
 const list = (...screens: object[]) => JSON.stringify({ title: 'Memory page', screens });
 const MEMORY = screen('memory', 'Memory', 'new');
@@ -192,7 +192,7 @@ describe('a build with a new page', () => {
     void b.chat.queueNext('Wider');
     await until('the change', () => b.view().screens[0].versions[0]?.summary === 'Change 1');
     await waits(b, LOOK);
-    expect(b.briefs.at(-1)).toContain('- .agentview/designs/memory/memory.v1.html: Memory');
+    expect(b.briefs.at(-1)).toContain('- .mekk/designs/memory/memory.v1.html: Memory');
   });
 
   test('the last approval during a compact starts the spec once, after it', async () => {
@@ -323,7 +323,7 @@ test('a build with auto draws twice and never waits', async () => {
   expect([...whys]).toEqual([]);
   expect(b.briefs[2]).toContain('Nobody looks at this design before the build');
   expect(b.view().screens[0]).toMatchObject({ approved: 2, unseen: true, versions: [{}, {}] });
-  const part = '.agentview/specs/memory.tasks/1.md';
+  const part = '.mekk/specs/memory.tasks/1.md';
   await until('the file of its task', () => existsSync(path.join(b.cwd, part)) && b.file(part).length > 0);
   expect(b.file(part)).toContain(`- Memory: ${DIR}/memory.v2.html`);
 });

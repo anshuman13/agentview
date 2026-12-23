@@ -9,7 +9,7 @@ for i in $(seq "${2:-5}"); do
   "$repo/scripts/audit/sandbox.sh" stop "$D" >/dev/null 2>&1; sleep 1
   : > "$D/pids"
   t0=$(perl -MTime::HiRes=time -e 'printf "%.3f", time')
-  (cd "$repo/server" && exec bun src/index.ts "$PROJECT_DIR" >>"$D/.agentview/logs/server.log" 2>&1) & echo $! >> "$D/pids"
+  (cd "$repo/server" && exec bun src/index.ts "$PROJECT_DIR" >>"$D/.mekk/logs/server.log" 2>&1) & echo $! >> "$D/pids"
   first=""; ok=""
   for _ in $(seq 400); do
     c=$(curl -s -m 1 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/api/state" || true)

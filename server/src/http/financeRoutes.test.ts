@@ -58,7 +58,7 @@ vi.mock('../agent/claude/sync/worldSync.js', () => ({
 }));
 
 let dispatch: (req: Request, url: URL, ip: string) => Promise<Response>;
-const dir = () => path.join(home, '.agentview', 'finance');
+const dir = () => path.join(home, '.mekk', 'finance');
 
 async function call(method: string, p: string, body?: string) {
   const url = new URL(p, 'http://x');

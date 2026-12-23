@@ -24,7 +24,7 @@ const GMAIL = 'mcp__claude_ai_Gmail__';
 const READ_TOOLS = ['search_threads', 'get_thread'].map((t) => GMAIL + t);
 const dayStart = (t: number, days = 0) => Math.floor(new Date(t).setHours(24 * days, 0, 0, 0) / 1000);
 
-// Kept outside the repo in ~/.agentview/assistant/gmail.json: my address, and the hours pushes may go out.
+// Kept outside the repo in ~/.mekk/assistant/gmail.json: my address, and the hours pushes may go out.
 type GmailConfig = { me: string; push?: { from: number; to: number } };
 
 function gmailConfig(file = path.join(DB_DIR, 'gmail.json')): GmailConfig | null {

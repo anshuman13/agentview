@@ -4,7 +4,7 @@
 
 Travel is a page for trips, work or leisure. It opens on the current trip, else the next one, and Back shows the list:
 current first, then upcoming, then undated, with past trips folded under Archived ("Show N past trips" on the phone). Mekk keeps them on the server Mac
-in `~/.agentview/travel` (`travel.json` and `files/`); a deleted trip's or receipt's files go to `trash/` for 7 days.
+in `~/.mekk/travel` (`travel.json` and `files/`); a deleted trip's or receipt's files go to `trash/` for 7 days.
 
 - **A trip** has its itinerary, one group per day with the next timed item marked, a Checklist, Receipts and Notes. A tick
   flips one item (`POST /api/travel/check`), so items the travel tool added meanwhile stay. On the desktop a trip under
@@ -186,7 +186,7 @@ Chats read the data with `mcp__agentview__finance` (`summary`, `holdings`, `tran
 `market`, `markets`, `search`, `personal`) and add to it with `import`, `add_transactions`, `set_holdings`, `set_cash`,
 `set_mortgage`, `set_budget`, `set_pension` and `import_payslips`.
 
-Everything is stored on the mini in `~/.agentview/finance` and goes into its backups. On a Mac without Mordin the server
+Everything is stored on the mini in `~/.mekk/finance` and goes into its backups. On a Mac without Mordin the server
 forwards `/api/finance*` and the tool's calls to the mini (Mordin's host on :7777, or `financeUrl` in settings.json), and
 the page shows "Mini not reachable" when it cannot. Routes are in `server/src/http/financeRoutes.ts`, stores in
 `server/src/integrations/`, shared logic in `shared/finance/` with `finance.json`, `market.json`, `world.json`,
@@ -196,7 +196,7 @@ the Charts section of the [design system](../design-system.md).
 ## Sketches
 
 `/sketch <what>` (Claude and Codex chats; with no text it sketches the screen being discussed) asks the agent for one
-self-contained HTML mockup in `.agentview/sketches/<name>.html`: inline CSS, no scripts, no external URLs, both themes under
+self-contained HTML mockup in `.mekk/sketches/<name>.html`: inline CSS, no scripts, no external URLs, both themes under
 `html[data-theme]`, working at 390px and 1280px.
 
 The Sketches page lists the `.html` files directly in that folder of the open chat, newest first, with a search, Rename and
@@ -231,11 +231,11 @@ The desktop app shows a mermaid block as code. No client can edit a diagram.
 
 Apps on this Mac (first Novel Reader) can run one read-only Claude query on the user's plan with `POST
 http://127.0.0.1:7791/api/ask`. The server on :7777 starts a separate listener for it after it binds, on `127.0.0.1`
-only and on `ask.port` from `~/.agentview/settings.json` (default 7791, 0 turns it off; a dev server on another port
+only and on `ask.port` from `~/.mekk/settings.json` (default 7791, 0 turns it off; a dev server on another port
 never starts it). A taken port logs `ask: port <n> in use, ask endpoint off` and the server runs on. The listener serves
 only this path: any other path is 404 and another method is 405, both `{ "error" }`.
 
-At start the server creates `~/.agentview/ask-token` when missing (32 random bytes as hex, mode 600) and tightens a
+At start the server creates `~/.mekk/ask-token` when missing (32 random bytes as hex, mode 600) and tightens a
 wider mode to 600; it rereads the file when it changes, so a new token works without a restart. Each request must come
 from loopback with `Host: 127.0.0.1:<port>` or `localhost:<port>` and no `Origin` header (else 403), then carry
 `Authorization: Bearer <token>` (else 401).
@@ -256,7 +256,7 @@ show on the Usage page. Code: `server/src/ask/` (token, limits, handler, listene
 
 ```sh
 curl -s http://127.0.0.1:7791/api/ask \
-  -H "Authorization: Bearer $(cat ~/.agentview/ask-token)" \
+  -H "Authorization: Bearer $(cat ~/.mekk/ask-token)" \
   -H 'X-Ask-Caller: novel-reader' -H 'Content-Type: application/json' \
   -d '{"prompt":"Name one Norwegian novel.","webSearch":false,"schema":{"type":"object","properties":{"title":{"type":"string"}},"required":["title"]}}'
 ```

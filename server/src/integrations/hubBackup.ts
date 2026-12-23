@@ -10,7 +10,7 @@ import { loadSettings } from '../settings.js';
 import { hubBase, hubRunsHere } from './assistant.js';
 import { post } from './notify.js';
 
-const DIR = path.join(os.homedir(), '.agentview/hub-backup');
+const DIR = path.join(os.homedir(), '.mekk/hub-backup');
 const HUB_DB = 'databases/assistant.sqlite';
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;

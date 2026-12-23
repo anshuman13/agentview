@@ -6,7 +6,7 @@ import { groupOf } from './subChats.js';
 
 type Spawned = Record<string, SpawnLink>;
 
-const store = jsonFile<Spawned>(path.join(os.homedir(), '.agentview', 'spawned.json'), {});
+const store = jsonFile<Spawned>(path.join(os.homedir(), '.mekk', 'spawned.json'), {});
 
 const ofKind = (links: Spawned, kind: SpawnLink['kind']): Spawned =>
   Object.fromEntries(Object.entries(links).filter(([, l]) => l.kind === kind));

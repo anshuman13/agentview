@@ -75,8 +75,8 @@ const data: FinanceData = {
 beforeAll(async () => {
   home = fs.mkdtempSync(path.join(os.tmpdir(), 'finance-tool-'));
   stubEnv('HOME', home);
-  fs.mkdirSync(path.join(home, '.agentview', 'finance'), { recursive: true });
-  fs.writeFileSync(path.join(home, '.agentview', 'finance', 'finance.json'), JSON.stringify(data));
+  fs.mkdirSync(path.join(home, '.mekk', 'finance'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.mekk', 'finance', 'finance.json'), JSON.stringify(data));
   ({ financeTool } = await import('./finance.js'));
   ({ readFinance } = await import('../../integrations/finance.js'));
 });
@@ -155,8 +155,6 @@ describe('finance tool, personal', () => {
     expect(await run({ action: 'import_payslips', path: folder, password: 'secret-pw' })).toBe(
       `No payslip PDF files in ${folder}`,
     );
-    expect(fs.readFileSync(path.join(home, '.agentview', 'finance', 'personal.json'), 'utf8')).not.toContain(
-      'secret-pw',
-    );
+    expect(fs.readFileSync(path.join(home, '.mekk', 'finance', 'personal.json'), 'utf8')).not.toContain('secret-pw');
   });
 });

@@ -1,5 +1,5 @@
 [
-  { "name": "a spec file", "path": "/w/app/.agentview/specs/pink-door.md", "slug": "pink-door" },
+  { "name": "a spec file", "path": "/w/app/.mekk/specs/pink-door.md", "slug": "pink-door" },
   { "name": "an older Claude spec file", "path": "/w/app/.claude/specs/pink-door.md", "slug": "pink-door" },
   { "name": "a Kiro phase file is titled by its folder", "path": "/w/app/.kiro/specs/kiro-one/requirements.md", "slug": "kiro-one" }
 ]

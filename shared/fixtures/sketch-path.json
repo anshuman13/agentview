@@ -1,5 +1,5 @@
 [
-  { "name": "a relative sketch", "path": ".agentview/sketches/login.html", "sketch": true },
+  { "name": "a relative sketch", "path": ".mekk/sketches/login.html", "sketch": true },
   { "name": "a sketch from before .mekk", "path": ".agentview/sketches/login.html", "sketch": true },
   { "name": "an older Claude sketch", "path": ".claude/sketches/login.html", "sketch": true },
   { "name": "a similar folder name", "path": "x.claude/sketches/login.html", "sketch": false }

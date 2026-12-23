@@ -30,10 +30,10 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'ram-target-'));
   target = join(root, 'repo/desktop/target');
   volume = join(root, 'volume');
-  for (const d of ['bin', 'home/.agentview', 'repo/.git', 'repo/scripts', 'repo/desktop/target'])
+  for (const d of ['bin', 'home/.mekk', 'repo/.git', 'repo/scripts', 'repo/desktop/target'])
     mkdirSync(join(root, d), { recursive: true });
   for (const s of ['ram-target.sh', 'prune-target.sh']) cpSync(join(import.meta.dir, s), join(root, 'repo/scripts', s));
-  writeFileSync(join(root, 'home/.agentview/ram-target'), '');
+  writeFileSync(join(root, 'home/.mekk/ram-target'), '');
   writeFileSync(join(target, 'old'), 'built on the SSD');
   stub('sysctl', 'echo 51539607552');
   stub('memory_pressure', 'echo "System-wide memory free percentage: 80%"');
@@ -73,7 +73,7 @@ test('a Mac without the file and a worktree keep their folder', () => {
   expect(isLink()).toBe(false);
   rmSync(join(root, 'repo/.git'));
   mkdirSync(join(root, 'repo/.git'));
-  rmSync(join(root, 'home/.agentview/ram-target'));
+  rmSync(join(root, 'home/.mekk/ram-target'));
   run('ram-target.sh');
   expect(isLink()).toBe(false);
 });

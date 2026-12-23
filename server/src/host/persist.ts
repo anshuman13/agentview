@@ -10,8 +10,8 @@ import { SOCK } from '../socket.js';
 import { hostPidFile, removePid } from './pidFile.js';
 import { hub, live } from './state.js';
 
-export const LAST = path.join(os.homedir(), '.agentview-last.json');
-export const RESTORE = path.join(os.homedir(), '.agentview', 'restore.json');
+export const LAST = path.join(os.homedir(), '.mekk-last.json');
+export const RESTORE = path.join(os.homedir(), '.mekk', 'restore.json');
 
 let remembered = '';
 export function remember(chat: AgentSession) {

@@ -59,7 +59,7 @@ describe('travel tool', () => {
   it('sets edited on a calendar trip that really changes', async () => {
     await integrations.saveTrip({ name: 'Lyon', from: '2026-12-01', to: '2026-12-03' });
     const id = (await integrations.travelData()).trips[0].id;
-    const raw = path.join(home, '.agentview', 'travel', 'travel.json');
+    const raw = path.join(home, '.mekk', 'travel', 'travel.json');
     const data = JSON.parse(fs.readFileSync(raw, 'utf8'));
     data.trips[0].calendar = true;
     fs.writeFileSync(raw, JSON.stringify(data));
