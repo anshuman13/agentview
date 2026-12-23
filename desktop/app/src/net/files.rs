@@ -67,7 +67,10 @@ impl Api {
     // GET /api/image: the file's bytes and its mime type.
     pub fn image_bytes(&self, chat: &str, path: &str) -> NetResult<(Vec<u8>, String)> {
         let url = self.url("/api/image", &[("chat", chat), ("path", path)]);
-        let mut r = read(self.agent.get(&url).call())?;
+        let mut r = read(self.agent.get(&url).config().http_status_as_error(false).build().call())?;
+        if r.status().as_u16() >= 400 {
+            return reply_text(r).map(|_| Default::default());
+        }
         let mime = r
             .headers()
             .get("content-type")

@@ -3,7 +3,7 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::api::read;
+use super::api::{read, reply_text};
 use super::{Api, NetResult};
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -158,9 +158,12 @@ impl Api {
         let sent = self
             .agent
             .post(&url)
+            .config()
+            .http_status_as_error(false)
+            .build()
             .header("content-type", "application/json")
             .send(body.to_string());
-        Ok(read(sent)?.body_mut().with_config().limit(64 << 20).read_to_string()?)
+        reply_text(read(sent)?)
     }
 
     pub fn ts(&self, chat: &str, path: &str, text: &str, op: &str, pos: usize) -> NetResult<TsReply> {

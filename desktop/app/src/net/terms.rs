@@ -13,7 +13,7 @@ use serde_json::json;
 use tungstenite::protocol::Role;
 use tungstenite::{Message, WebSocket};
 
-use super::api::{read, wrote};
+use super::api::{reply_text, wrote};
 use super::{Api, NetResult};
 
 // The close code the server sends when the terminal no longer exists.
@@ -29,24 +29,31 @@ pub struct TermInfo {
 
 impl Api {
     pub fn terms(&self, chat: &str) -> NetResult<Vec<TermInfo>> {
-        let sent = self.agent.get(&self.url("/api/terms", &[("chat", chat)])).call();
-        let body = read(sent)?.into_body().read_to_string()?;
-        Ok(serde_json::from_str(&body)?)
+        Ok(serde_json::from_str(
+            &self.get_text(&self.url("/api/terms", &[("chat", chat)]))?,
+        )?)
     }
 
     pub fn create_term(&self, chat: &str) -> NetResult<TermInfo> {
-        let sent = self.agent.post(&self.url("/api/terms", &[("chat", chat)])).send_empty();
-        let body = wrote(sent)?.into_body().read_to_string()?;
-        Ok(serde_json::from_str(&body)?)
+        let sent = self
+            .agent
+            .post(&self.url("/api/terms", &[("chat", chat)]))
+            .config()
+            .http_status_as_error(false)
+            .build()
+            .send_empty();
+        Ok(serde_json::from_str(&reply_text(wrote(sent)?)?)?)
     }
 
     pub fn close_term(&self, chat: &str, id: &str) -> NetResult<()> {
         let sent = self
             .agent
             .delete(&self.url("/api/terms", &[("chat", chat), ("id", id)]))
+            .config()
+            .http_status_as_error(false)
+            .build()
             .call();
-        wrote(sent)?;
-        Ok(())
+        reply_text(wrote(sent)?).map(drop)
     }
 
     pub fn term_socket_url(&self, id: &str) -> String {
@@ -243,7 +250,8 @@ fn pump(ws: &mut WebSocket<Wire>, events: &async_channel::Sender<TermEvent>) -> 
 
 #[cfg(test)]
 mod tests {
-    use super::{TermEvent, TermSocket, clear_frame, input_frame, resize_frame};
+    use super::{Api, TermEvent, TermSocket, clear_frame, input_frame, resize_frame};
+    use std::io::{Read, Write};
     use tungstenite::protocol::CloseFrame;
     use tungstenite::{Message, accept};
 
@@ -252,6 +260,34 @@ mod tests {
         assert_eq!(input_frame("ls\r"), r#"{"t":"i","d":"ls\r"}"#);
         assert_eq!(resize_frame(80, 24), r#"{"t":"r","c":80,"r":24}"#);
         assert_eq!(clear_frame(), r#"{"t":"c"}"#);
+    }
+
+    #[test]
+    fn a_refusal_gives_the_servers_reason() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let api = Api::new(&format!("http://{}", listener.local_addr().unwrap()));
+        let server = std::thread::spawn(move || {
+            for _ in 0..5 {
+                let (mut s, _) = listener.accept().unwrap();
+                let _ = s.read(&mut [0; 4096]).unwrap();
+                let body = r#"{"error":"no shell at /bin/zsh"}"#;
+                let len = body.len();
+                write!(
+                    s,
+                    "HTTP/1.1 500 X\r\nconnection: close\r\ncontent-length: {len}\r\n\r\n{body}"
+                )
+                .unwrap();
+            }
+        });
+        let said = [
+            api.terms("a").unwrap_err(),
+            api.create_term("a").unwrap_err(),
+            api.close_term("a", "1").unwrap_err(),
+            api.image_bytes("a", "a.png").unwrap_err(),
+            api.format("a", "a.ts", "").unwrap_err(),
+        ];
+        assert!(said.iter().all(|e| e.to_string() == "no shell at /bin/zsh"), "{said:?}");
+        server.join().unwrap();
     }
 
     // Output arrives as events, input goes out as frames, and the 4404 close ends the socket as Gone.
