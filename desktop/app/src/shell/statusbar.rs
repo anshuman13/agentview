@@ -71,6 +71,15 @@ pub fn header_state(c: &LiveChat, build: Option<Stand>) -> (String, Tone) {
                 _ => ("Paused".into(), Tone::Warn),
             };
         }
+        // Its tasks have agents of their own, so the chat itself is idle.
+        if run["engine"] == true {
+            let words = if run["needsYou"] == true {
+                ("Build needs you", Tone::Needs)
+            } else {
+                ("Build running", Tone::Running)
+            };
+            return (words.0.into(), words.1);
+        }
         return ("Waiting for the next round".into(), Tone::Idle);
     }
     ("Idle".into(), Tone::Idle)
