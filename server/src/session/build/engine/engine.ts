@@ -1,8 +1,8 @@
 import { hhmm, RETRY_MINUTES } from '../../../../../shared/build/build.js';
 import { plural } from '../../../../../shared/util.js';
 import { agentGone, block, endTry, fresh, liveTry, note, owe, stopAgent, taskOf, type Draft } from './draft.js';
-import { schedule } from './schedule.js';
-import type { Build, BuildEvent, Command, EngineTask, Needs } from './types.js';
+import { late, schedule } from './schedule.js';
+import { ASKS, type Build, type BuildEvent, type Command, type EngineTask, type Needs, type NewTask } from './types.js';
 
 // A task whose merge or check failed this many times needs you.
 const MAX_FAILS = 3;
@@ -11,10 +11,12 @@ const FINISH = 'You stopped without calling task_done or task_blocked. Finish th
 type Kind = BuildEvent['kind'];
 type Of<K extends Kind> = Extract<BuildEvent, { kind: K }>;
 
-const newTask = (n: number, text: string, files: string[]): EngineTask => ({
+const newTask = (n: number, { text, files, after, more }: NewTask): EngineTask => ({
   n,
   text,
   files,
+  ...(after?.length && { after }),
+  ...(more && { more }),
   step: 'open',
   tries: [],
   agent: 'off',
@@ -28,15 +30,11 @@ const newTask = (n: number, text: string, files: string[]): EngineTask => ({
 });
 
 // A task keeps its place in the spec, so one that is already ticked or set aside there is passed as over.
-export const newBuild = (
-  tasks: { text: string; files: string[]; over?: boolean }[],
-  atOnce: number,
-  check?: string,
-): Build => ({
+export const newBuild = (tasks: (NewTask & { over?: boolean })[], atOnce: number, check?: string): Build => ({
   status: 'running',
   atOnce,
   check: { command: check, line: check },
-  tasks: tasks.map((t, i) => ({ ...newTask(i + 1, t.text, t.files), ...(t.over && { step: 'done' as const }) })),
+  tasks: tasks.map((t, i) => ({ ...newTask(i + 1, t), ...(t.over && { step: 'done' as const }) })),
   queue: [],
   says: 0,
   history: [],
@@ -88,7 +86,17 @@ function failed(d: Draft, t: EngineTask, what: string, e: { detail: string; your
 
 const named = (command?: string) => (command ? `\`${command}\`` : 'no check');
 
+// The first answer runs the command the spec names, the second keeps to what was approved.
 function changedCheck(b: Build, line?: string): Needs {
+  if (!b.check.command && line)
+    return {
+      text: 'May the build run this check command after each merge?',
+      example: `The spec names ${named(line)}, and you have not approved it.`,
+      answers: [
+        { text: 'Run it', result: `After each merge the build runs ${named(line)}` },
+        { text: 'Run no check', result: 'Tasks are merged without a check' },
+      ],
+    };
   return {
     text: "The build's check command has changed. Which one may it run?",
     example: `You approved ${named(b.check.command)}, and the spec now says ${named(line)}.`,
@@ -103,9 +111,17 @@ function changedCheck(b: Build, line?: string): Needs {
 const inLane = (d: Draft, task: number, at: 'merge' | 'check' | 'save') =>
   d.b.lane?.task === task && d.b.lane.step === at && d.b.lane.sent ? taskOf(d, task) : undefined;
 
+// An ended build goes on when you give it work.
+function reopen(d: Draft) {
+  if (d.b.status !== 'done') return;
+  d.b.status = 'running';
+  if (late(d)) d.b.until = undefined;
+}
+
 function tell(d: Draft, e: { task: number; text: string }) {
   const t = taskOf(d, e.task);
   if (!t) return;
+  if (t.step === 'blocked') reopen(d);
   if (d.b.status === 'stopped' || t.step === 'done' || (d.b.lane?.task === t.n && d.b.lane.step === 'save'))
     return note(d, `Your message did not reach task ${t.n}`, 'It is already over', t.n);
   owe(d, t, 'you', e.text);
@@ -119,6 +135,7 @@ function tell(d: Draft, e: { task: number; text: string }) {
 
 const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
   begin(d) {
+    d.b.status = 'running';
     note(d, 'Started the build', plural(d.b.tasks.filter((t) => t.step !== 'done').length, 'task'));
   },
 
@@ -237,7 +254,7 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     if (!t || d.b.ask) return;
     const needs = changedCheck(d.b, e.line);
     d.b.ask = { task: t.n, line: e.line, needs };
-    note(d, 'The check command needs your approval', needs.example ?? '', t.n);
+    note(d, ASKS, needs.example ?? '', t.n);
     d.commands.push({ kind: 'needs_you', task: t.n, needs });
   },
 
@@ -263,6 +280,10 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     endTry(d, t, 'done');
     stopAgent(d, t);
     note(d, `Task ${t.n} is done`, t.summary ?? '', t.n);
+    if (!t.more) return;
+    d.b.dry = e.found?.length ? 0 : (d.b.dry ?? 0) + 1;
+    for (const f of e.found ?? []) d.b.tasks.push(newTask(d.b.tasks.length + 1, f));
+    note(d, `Found ${plural(e.found?.length ?? 0, 'more task')}`, 'There is time until the stop time', t.n);
   },
 
   restarting(d, e) {
@@ -277,8 +298,7 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     }
     if (d.b.status === 'stopped' || d.b.status === 'done') return;
     if (d.b.lane) d.b.lane.sent = false;
-    d.b.ask = undefined;
-    d.b.wake = undefined;
+    d.b.ask = d.b.wake = d.b.looking = undefined;
     note(d, 'Went on from the saved state', 'Mekk restarted');
   },
 
@@ -299,7 +319,7 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
   },
 
   resume(d) {
-    if (d.b.status === 'stopped' || d.b.status === 'done') return;
+    if (d.b.status !== 'pausing' && d.b.status !== 'paused' && d.b.status !== 'running') return;
     d.b.status = 'running';
     for (const t of d.b.tasks) t.waitUntil = undefined;
     note(d, 'Resumed', 'You asked for it');
@@ -322,6 +342,7 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     if (!t || d.b.status === 'stopped') return;
     if (t.step === 'done' || d.b.lane?.task === t.n)
       return note(d, `Did not start task ${t.n} over`, 'Its work is merged already or right now', t.n);
+    reopen(d);
     stopAgent(d, t);
     endTry(d, t, 'replaced');
     sendBack(d, t);
@@ -334,9 +355,21 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
   add_task(d, e) {
     if (d.b.status === 'stopped') return;
     const n = d.b.tasks.length + 1;
-    d.b.tasks.push(newTask(n, e.text, e.files));
-    if (d.b.status === 'done') d.b.status = 'running';
-    note(d, `Added task ${n}`, 'You asked for it', n);
+    d.b.tasks.push(newTask(n, e));
+    d.b.looking = undefined;
+    reopen(d);
+    note(d, `Added task ${n}`, e.more ? 'Every task is done, and there is time left' : 'You asked for it', n);
+  },
+
+  set(d, e) {
+    if (e.atOnce) {
+      d.b.atOnce = e.atOnce;
+      note(d, `Runs up to ${plural(e.atOnce, 'task')} at once`, 'You asked for it');
+    }
+    if (e.until === undefined) return;
+    d.b.until = e.until ?? undefined;
+    d.b.dry = undefined;
+    note(d, e.until ? `Keeps going until ${hhmm(e.until)}` : 'Stops when every task is done', 'You asked for it');
   },
 
   answer(d, e) {

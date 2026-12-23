@@ -7,7 +7,10 @@ export type ToolCtx = {
   cwd: string;
   chatId: string | null;
   provider: Provider;
-  host: Pick<AgentHost, 'setStatus' | 'openFile' | 'phoneAlarm' | 'startBuild' | 'approveBuild' | 'task' | 'plans'>;
+  host: Pick<
+    AgentHost,
+    'setStatus' | 'openFile' | 'phoneAlarm' | 'startBuild' | 'approveBuild' | 'task' | 'plans' | 'builds'
+  >;
   unattended?: boolean;
 };
 

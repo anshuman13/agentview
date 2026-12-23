@@ -85,6 +85,10 @@ function start(check: string, tasks = 2, atOnce = tasks) {
   const b: EngineBuild = {
     id: 'abcd-1',
     cwd: repo,
+    home: repo,
+    chat: 'c',
+    title: 'Demo',
+    startedAt: 1,
     spec: SPEC,
     provider: 'claude',
     runtime: 'claude-sdk',

@@ -3,6 +3,7 @@ import { errText } from '../../../shared/util.js';
 import type { AgentSession } from '../session/session.js';
 import { parseBuild, parsePause } from '../../../shared/build/build.js';
 import { buildApart, subtask } from './chats.js';
+import { controlRun, onEngine, toTask, typedBuild, typedPause } from './builds.js';
 import { parseSubtask } from '../session/commands.js';
 import { randomUUID } from 'node:crypto';
 
@@ -21,6 +22,25 @@ function promptCommand(chat: AgentSession, msg: Msg<'prompt'>) {
   notSent(chat, chat.prompt(msg.text, id, msg.voice === true), id);
 }
 
+// What you can do in the session of a build's task: answer its requests, look and stop a helper. Words for it go through the
+// build, and the rest would end or change a turn the build counts on.
+const IN_TASK: ClientMessage['type'][] = [
+  'answer',
+  'permission',
+  'allow_blocked',
+  'stop_task',
+  'usage',
+  'context_usage',
+  'mcp_status',
+];
+
+function taskCommand(chat: AgentSession, msg: ClientMessage) {
+  if ((msg.type === 'prompt' || msg.type === 'queue' || msg.type === 'steer') && typeof msg.text === 'string')
+    toTask(chat, msg.text, shortId(msg.id));
+  else if (!IN_TASK.includes(msg.type)) throw new Error('This is a task of a build. Write to it, or pause its build');
+  else return chatCommand(chat, msg);
+}
+
 // What the host runs itself: /subtask, /build and a typed request to pause a build.
 function ownCommand(chat: AgentSession, text: string, id: string | undefined, voice = false) {
   // Sent again by a client that did not hear the first one arrive.
@@ -30,13 +50,26 @@ function ownCommand(chat: AgentSession, text: string, id: string | undefined, vo
     subtask(chat, text, task, id ?? randomUUID());
     return true;
   }
+  if (pauseCommand(chat, text, id, voice)) return true;
+  if (/^approve\b/i.test(text.trim()) && chat.build.designActs.typedApproval(text, id)) return true;
+  return buildCommand(chat, text, id);
+}
+
+function pauseCommand(chat: AgentSession, text: string, id: string | undefined, voice: boolean) {
   const pause = parsePause(text);
-  if (pause && chat.runs.buildFor(chat.id)) {
-    notSent(chat, chat.build.askedToPause(text, pause, id, voice), id);
+  if (!pause) return false;
+  if (typedPause(chat, text, pause, id ?? randomUUID())) return true;
+  if (!chat.runs.buildFor(chat.id)) return false;
+  notSent(chat, chat.build.askedToPause(text, pause, id, voice), id);
+  return true;
+}
+
+function buildCommand(chat: AgentSession, text: string, id: string | undefined) {
+  const build = parseBuild(text);
+  if (build && onEngine(chat)) {
+    notSent(chat, typedBuild(chat, text, build, id ?? randomUUID()), id);
     return true;
   }
-  if (/^approve\b/i.test(text.trim()) && chat.build.designActs.typedApproval(text, id)) return true;
-  const build = parseBuild(text);
   if (build && build !== 'usage' && buildApart(chat, text, build, id ?? randomUUID())) return true;
   if (build) chat.build.start(text, build, id);
   return Boolean(build);
@@ -63,6 +96,11 @@ function setModelCommand(chat: AgentSession, msg: Msg<'set_model'>) {
 // Chat-level commands from a client. The ones whose failure the client should hear about return their promise.
 // biome-ignore lint/suspicious/noConfusingVoidType: it forwards handlers that return void or a promise, and main.ts awaits either
 export function command(chat: AgentSession, msg: ClientMessage): Promise<unknown> | void {
+  return chat.task ? taskCommand(chat, msg) : chatCommand(chat, msg);
+}
+
+// biome-ignore lint/suspicious/noConfusingVoidType: as command()
+function chatCommand(chat: AgentSession, msg: ClientMessage): Promise<unknown> | void {
   switch (msg.type) {
     case 'prompt':
       return promptCommand(chat, msg);
@@ -109,7 +147,9 @@ export function command(chat: AgentSession, msg: ClientMessage): Promise<unknown
         typeof msg.hunk === 'number' ? msg.hunk : undefined,
       );
     case 'run':
-      return chat.runControl(String(msg.run), msg.op);
+      return controlRun(chat, String(msg.run), msg.op).then((done) => {
+        if (!done) chat.runControl(String(msg.run), msg.op);
+      });
     case 'interrupt':
       console.log(`stop from a client: chat ${chat.id}`);
       return void chat.stop();

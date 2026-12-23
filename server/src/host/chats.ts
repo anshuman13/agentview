@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import type { Account, AgentRuntime, Provider, ServerMessage } from '../../../shared/protocol.js';
@@ -23,7 +24,7 @@ import {
   sweepTrees,
   treeRepo,
 } from '../workspace/chatTree.js';
-import { errText } from '../../../shared/util.js';
+import { errText, inside } from '../../../shared/util.js';
 import { BUILD_CAP_PCT, parseBuild, type BuildArgs } from '../../../shared/build/build.js';
 import { latestSample } from '../usage/store.js';
 import { log } from '../log.js';
@@ -35,6 +36,8 @@ import { applyInitialModel } from './initialModel.js';
 import { moveOpened } from './restore/moveProjects.js';
 import { watchFiles } from './watchFiles.js';
 import { lastActive } from './summary.js';
+import { chatBuilds, nameChat, onEngine, startPlan, takeBuilds, typedBuild } from './builds.js';
+import { engineFolders } from './engine.js';
 import { broadcastLive, learning, runs, seenRunning, summaryOf } from './listing.js';
 import { endedFailed, noteSeen, refreshMarks } from './seen.js';
 import { savedChanged, remember, saveSoon, saveWhenNew } from './restore/persist.js';
@@ -46,17 +49,7 @@ function onChatMessage(chat: AgentSession, m: ServerMessage) {
   broadcast(m, chat);
   const away = () => (viewers(chat) ? null : summaryOf(chat));
   notifyAway(m, away, () => desktopActive(hub.desktopAt));
-  if (m.type === 'session' && chat.state.session.sessionId) {
-    provider(chat.driver.provider, chat.state.session.runtime).rememberAccount?.(
-      chat.state.session.sessionId,
-      chat.state.session.account,
-    );
-    rememberProvider(chat.state.session.sessionId, chat.driver.provider, chat.state.session.runtime);
-    linkPendingSpawn(chat.id, chat.state.session.sessionId);
-    chat.firstSession ??= chat.state.session.sessionId;
-    const spec = runs.buildFor(chat.id)?.spec;
-    if (spec) void linkBuild(chat.cwd, spec, chat.state.session.sessionId);
-  }
+  if (m.type === 'session' && chat.state.session.sessionId) noteSession(chat, chat.state.session.sessionId);
   if (m.type === 'session' && chat === hub.lastViewed) remember(chat);
   if (m.type === 'session') saveWhenNew(chat);
   if (m.type !== 'append') savedChanged(chat);
@@ -68,6 +61,17 @@ function onChatMessage(chat: AgentSession, m: ServerMessage) {
     (changed) => changed && broadcastLive(),
     (err) => log('seen', `could not save the state of ${chat.id}`, err),
   );
+}
+
+function noteSession(chat: AgentSession, sessionId: string) {
+  const { runtime, account } = chat.state.session;
+  provider(chat.driver.provider, runtime).rememberAccount?.(sessionId, account);
+  rememberProvider(sessionId, chat.driver.provider, runtime);
+  linkPendingSpawn(chat.id, sessionId);
+  if (!chat.firstSession) nameChat(chat, sessionId);
+  chat.firstSession ??= sessionId;
+  const spec = runs.buildFor(chat.id)?.spec;
+  if (spec) void linkBuild(chat.cwd, spec, sessionId);
 }
 
 function linkPendingSpawn(chatId: string, sessionId: string) {
@@ -121,11 +125,15 @@ const QUIET_MS = 30 * 60_000;
 export async function tidyTrees(now = Date.now()) {
   const open = [...live.values()].map((l) => l.chat).filter((c) => c.tree?.dir);
   const quiet = (c: AgentSession) =>
-    !c.tree?.own && !c.state.session.running && !c.state.pending.length && now - lastActive(c) > QUIET_MS;
+    !c.tree?.own &&
+    !c.state.session.running &&
+    !c.state.pending.length &&
+    !runs.activeFor(c.id)?.engine &&
+    now - lastActive(c) > QUIET_MS;
   for (const chat of open.filter(quiet))
     await chat.tree?.tidy().catch((err) => log('worktree', `could not tidy the worktree of ${chat.id}`, err));
-  const used = open.map((c) => c.tree?.dir);
-  await sweepTrees((dir) => used.includes(dir));
+  const used = [...open.map((c) => c.tree?.dir), ...engineFolders()];
+  await sweepTrees((dir) => used.some((d) => d && inside(d, dir)));
 }
 
 const unattendedSession = (sessionId?: string) => Boolean(runs.jobOfSession(sessionId));
@@ -173,8 +181,11 @@ export async function createChat(
   chat.onJobTurn = (id, failed) => void reviewJob(chat, id, failed);
   chat.startBuild = buildChat;
   chat.approveBuild = approveBuilds;
+  chat.startPlan = (slug, how) => startPlan(chat, slug, how);
+  chat.builds = chatBuilds(chat);
   chat.phoneAlarm = phoneAlarm;
   await chat.loadHistory();
+  if (resume && !fork) await takeBuilds(chat);
   chat.onMessage((m) => onChatMessage(chat, m));
   if (!resume || fork) chat.start();
   const watched = chat.codeDir;
@@ -278,11 +289,14 @@ export async function newInFolder(req: NewRequest) {
 async function startIn(req: NewRequest) {
   const from = live.get(req.from)?.chat;
   const build = req.text && !req.fork && !req.upTo ? parseBuild(req.text) : null;
-  if (req.text && build && build !== 'usage') return startBuildIn(req, req.text, build);
+  const claude = (req.provider ?? loadSettings().defaultProvider) === 'claude';
+  if (req.text && build && build !== 'usage' && !(claude && loadSettings().buildEngine))
+    return startBuildIn(req, req.text, build);
   const chat = req.upTo && from ? await forkFrom(from, req.upTo) : await newChat(req.cwd, from, req.fork, req.provider);
   if (chat.state.session.runtime === 'openrouter-native' && req.model !== undefined) await chat.setModel(req.model);
   else applyInitialModel(chat, req.model);
-  if (req.text) chat.prompt(req.text, req.id).catch((err) => chat.system(`Not sent: ${errText(err)}`, true));
+  if (req.text && build && onEngine(chat)) void typedBuild(chat, req.text, build, req.id ?? randomUUID());
+  else if (req.text) chat.prompt(req.text, req.id).catch((err) => chat.system(`Not sent: ${errText(err)}`, true));
   return chat.id;
 }
 
@@ -578,3 +592,5 @@ export const chatTool = (chat: AgentSession, name: string, args: unknown) =>
     },
     toolsFor(Boolean(chat.task)),
   );
+
+hub.openSaved = openSaved;

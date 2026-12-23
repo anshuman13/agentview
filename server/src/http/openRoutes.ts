@@ -79,6 +79,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         d.runs().some((r) => r.kind === 'build' && r.state === 'running' && chats.includes(r.chatId))
       )
         return failed(409, 'This build is running. Stop it first.');
+      await stopBuilds(d, ids);
       for (const id of ids) {
         const opened = d.bySession(id);
         if (opened) await d.closeByUser(opened);
@@ -289,6 +290,13 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       });
     }),
   };
+}
+
+// The builds on the engine of chats that are deleted.
+async function stopBuilds(d: RouteDeps, sessions: string[]) {
+  const mine = (r: ChatRun) => sessions.includes(r.sessionId) || sessions.some((id) => d.bySession(id) === r.chatId);
+  for (const r of d.runs())
+    if (r.engine && r.state !== 'done' && mine(r)) await d.host.req({ op: 'build_stop', run: r.id });
 }
 
 // The state a build card shows for a build chat's run; no run reads as a spec still being written.

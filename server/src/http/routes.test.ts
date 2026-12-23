@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, utimesSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'bun:test';
-import type { LiveChat, SavedSession } from '../../../shared/protocol.js';
+import type { ChatRun, LiveChat, SavedSession } from '../../../shared/protocol.js';
 
 const mocks = {
   helperWorktrees: vi.fn(async (_id: string) => [] as Array<{ path: string; branch: string }>),
@@ -126,12 +126,17 @@ beforeEach(() => {
 });
 
 describe('routes', () => {
-  it("removes the worktrees of a deleted chat's subagents at once", async () => {
+  it("removes the worktrees of a deleted chat's subagents at once, and stops its build", async () => {
     mocks.removeChat.mockResolvedValue({ purged: false });
     mocks.helperWorktrees.mockImplementation(async (id: string) =>
       id === 's' ? [{ path: '/r/.claude/worktrees/agent-a', branch: 'worktree-agent-a' }] : [],
     );
-    await call('DELETE', '/api/sessions?id=s&archive');
+    const req = vi.fn(async () => undefined);
+    await call('DELETE', '/api/sessions?id=s&archive', undefined, {
+      runs: () => [{ id: 'b', engine: true, state: 'running', sessionId: 's' }] as ChatRun[],
+      host: { req, notify: () => undefined } as unknown as RouteDeps['host'],
+    });
+    expect(req).toHaveBeenCalledWith({ op: 'build_stop', run: 'b' });
     expect(mocks.removeHelperWorktree).toHaveBeenCalledWith({
       path: '/r/.claude/worktrees/agent-a',
       branch: 'worktree-agent-a',

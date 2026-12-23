@@ -16,6 +16,12 @@ const RESUMED: Record<ResumeWhy, string> = {
 // A task keeps its place and its files until it is merged.
 const underway = (t: EngineTask) => t.step === 'build' || t.step === 'ready';
 
+// A search for more work goes again this many times when it finds none.
+const MAX_DRY = 2;
+
+// The stop time is reached.
+export const late = ({ b, at }: Draft) => b.until !== undefined && b.until <= at;
+
 const held = (b: Build) => Boolean(b.hold || b.restarting);
 
 // What the state asks for after any event: agents to start, resume or talk to, and the next step of the merge.
@@ -87,7 +93,7 @@ const startedAgain = (t: EngineTask) =>
 // Fills the free places. A task that already has a session goes before a new one, and still goes on before a pause.
 function fill(d: Draft) {
   const open = d.b.tasks.filter((t) => t.step === 'open' && t.agent !== 'stopping');
-  const unstarted = d.b.status === 'pausing' ? [] : open.filter((t) => !liveTry(t));
+  const unstarted = d.b.status === 'pausing' || late(d) ? [] : open.filter((t) => !liveTry(t));
   const places = Math.min(d.b.atOnce, d.b.room ?? d.b.atOnce);
   for (const t of [...open.filter(liveTry), ...unstarted]) {
     if (d.b.tasks.filter(underway).length >= places) return;
@@ -103,8 +109,11 @@ function fill(d: Draft) {
   }
 }
 
-// Why the task cannot run beside those that build or are not merged yet. One that names no files runs alone.
+// Why the task cannot run yet: a task it comes after is not done, or it cannot run beside those that build or are not
+// merged yet. One that names no files runs alone.
 function clash(d: Draft, t: EngineTask) {
+  const first = t.after?.find((n) => taskOf(d, n)?.step !== 'done');
+  if (first) return `It comes after task ${first}`;
   for (const o of d.b.tasks) {
     if (o.n === t.n || !underway(o)) continue;
     if (!t.files.length) return `It names no files, so it runs alone, after task ${o.n}`;
@@ -115,12 +124,25 @@ function clash(d: Draft, t: EngineTask) {
   return null;
 }
 
+// Why the build has nothing left to do now that nothing runs, or null when it waits.
+function over(d: Draft) {
+  const { b } = d;
+  if (b.tasks.every((t) => t.step === 'done')) return 'Every task is done';
+  if (held(b) || b.status !== 'running' || b.tasks.some((t) => t.agent !== 'off' && t.step === 'open')) return null;
+  if (late(d) && !b.tasks.some((t) => t.step === 'open' && liveTry(t))) return `It is ${hhmm(b.until as number)}`;
+  return b.auto ? 'Nothing else can go on without you' : null;
+}
+
 function settle(d: Draft) {
   const { b } = d;
-  if (b.lane || b.tasks.some(underway)) return;
-  if (b.tasks.every((t) => t.step === 'done')) {
+  if (b.lane || b.looking || b.tasks.some(underway)) return;
+  const why = over(d);
+  if (why && b.status === 'running' && b.until && !late(d) && (b.dry ?? 0) < MAX_DRY) {
+    b.looking = true;
+    d.commands.push({ kind: 'look' });
+  } else if (why) {
     b.status = 'done';
-    note(d, 'Finished', 'Every task is done');
+    note(d, 'Finished', why);
     d.commands.push({ kind: 'finish' });
   } else if (b.status === 'pausing') {
     b.status = 'paused';
@@ -131,11 +153,14 @@ function settle(d: Draft) {
 function askToWake(d: Draft) {
   const { b } = d;
   const waits = b.tasks.flatMap((t) => (t.step === 'build' && t.waitUntil ? [t.waitUntil] : []));
-  const times = [...waits, ...(b.hold ? [b.hold] : [])].filter((x) => x > d.at);
+  // With nothing underway only the stop time is left to come.
+  const stop = b.status === 'running' && b.until && !b.tasks.some(underway) ? [b.until] : [];
+  const times = [...waits, ...(b.hold ? [b.hold] : []), ...stop].filter((x) => x > d.at);
   const until = times.length ? Math.min(...times) : undefined;
   if (until && until !== b.wake) {
     d.commands.push({ kind: 'wait', until });
-    note(d, `Waiting until ${hhmm(until)}`, b.hold === until ? 'Usage limit' : 'Before trying again');
+    const why = b.hold === until ? 'Usage limit' : 'Before trying again';
+    if (until !== b.until) note(d, `Waiting until ${hhmm(until)}`, why);
   }
   b.wake = until;
 }

@@ -12,8 +12,8 @@ type LearnDeps = { isLive: (id: string) => boolean; titleOf: (chat: AgentSession
 // A chat of a run, a scheduled job or another chat gets messages nobody typed, so its words do not prove what you said.
 export function isScripted(chat: Pick<AgentSession, 'id' | 'driver' | 'spawnedBy' | 'state'>, runs: ChatRun[]) {
   const { sessionId } = chat.state.session;
-  const own = (r: { chatId: string; sessionId: string }) =>
-    r.chatId === chat.id || (!!sessionId && r.sessionId === sessionId);
+  // A build on the engine writes to sessions of its own.
+  const own = (r: ChatRun) => !r.engine && (r.chatId === chat.id || (!!sessionId && r.sessionId === sessionId));
   return chat.driver.unattended || !!chat.spawnedBy || runs.some(own);
 }
 

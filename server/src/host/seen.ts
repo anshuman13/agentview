@@ -36,7 +36,7 @@ async function noteStart(chat: AgentSession, sessionId: string) {
   await refreshMarks();
 }
 
-async function noteEnd(sessionId: string, failed: boolean) {
+export async function noteEnd(sessionId: string, failed: boolean) {
   const at = Date.now();
   const row = await rootOf(sessionId);
   await markTurnEnd(row, { at, ...(failed && { failed: true }) });

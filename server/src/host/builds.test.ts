@@ -1,0 +1,417 @@
+import { afterAll, afterEach, beforeAll, beforeEach, expect, setDefaultTimeout, test, vi } from 'bun:test';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { smallTask } from '../../../shared/build/plan/testPlan.js';
+import * as ntfy from '../../../shared/node/ntfy.js';
+import type { PushExtra } from '../../../shared/node/pushPayload.js';
+import type { BuildAct, BuildPlan, BuildView, ChatRun, ClientMessage } from '../../../shared/protocol.js';
+import type { BuildFlow } from '../../../shared/build/flow.js';
+import { waitFor } from '../../../testing.js';
+import { callTool, toolsFor } from '../agent/tools/index.js';
+import type { AgentHost } from '../agent/types.js';
+import { createRoutes } from '../http/routes.js';
+import type { RouteDeps } from '../http/routeTypes.js';
+import { Agent, fakeDriver } from '../session/build/engine/testAgent.js';
+import type { AgentSession } from '../session/session.js';
+import { SETTINGS_FILE } from '../settings.js';
+import { sh } from '../workspace/testRepo.js';
+import type { HostRequest } from './protocol.js';
+
+setDefaultTimeout(30_000);
+
+// Bun keeps a module mock for every later test file, so the real module goes back after this one.
+const registry = { ...(await import('../agent/registry.js')) };
+type Act = (a: Agent, text: string) => unknown;
+let acts: Record<number, Act[]> = {};
+let prompts: { task?: number; session: string; text: string }[] = [];
+let sessions = 0;
+const given = (a: Agent, text: string) => {
+  const task = a.host.task ? Number(/tasks\/(\d+)\.md/.exec(text)?.[1] ?? 0) || lastTask.get(a.session) : undefined;
+  if (task) lastTask.set(a.session, task);
+  prompts.push({ task, session: a.session, text });
+  if (!task) return () => a.ends();
+  const next = acts[task]?.shift();
+  const file = `${task}.txt`;
+  return () => (next ? next(a, text) : existsSync(path.join(a.cwd, file)) ? a.finish() : a.doTask(file));
+};
+const lastTask = new Map<string, number>();
+const claude = {
+  ...registry.provider('claude'),
+  verifyLimits: async () => undefined,
+  driver: (cwd: string, resume?: string) => (host: AgentHost) =>
+    fakeDriver(new Agent(host, resume ?? `${host.task ? 't' : 'c'}${++sessions}-${process.pid}`, cwd), given),
+  transcripts: { path: () => '/', read: async () => [{ id: 'e', kind: 'assistant', text: 'Saved', at: 1 }] },
+};
+vi.mock('../agent/registry.js', () => ({
+  ...registry,
+  provider: (id: 'claude' | 'codex', ...rest: []) =>
+    id === 'claude' ? claude : { ...registry.provider(id, ...rest), verifyLimits: async () => undefined },
+  strategyOf: () => claude,
+}));
+afterAll(() => void vi.mock('../agent/registry.js', () => registry));
+
+const { CodexDriver } = await import('../agent/codex/driver.js');
+const { closeChat, createChat } = await import('./chats.js');
+const { buildOp, flow, stopBuild } = await import('./builds.js');
+const { command } = await import('./commands.js');
+const { allBuilds, runnerOf } = await import('./engine.js');
+const { liveList, runs } = await import('./listing.js');
+const { get, live, tasks } = await import('./state.js');
+
+type Push = [title: string, chat: string, text: string, url: string, actions: string, extra: PushExtra];
+const SPEC = '.mekk/specs/demo.md';
+let root = '';
+let repo = '';
+let settings = '';
+let chat: AgentSession;
+const pushed = vi.spyOn(ntfy, 'pushNtfy').mockResolvedValue(undefined as never);
+
+beforeAll(() => {
+  settings = readFileSync(SETTINGS_FILE, 'utf8');
+  writeFileSync(SETTINGS_FILE, JSON.stringify({ ...JSON.parse(settings), buildEngine: true }));
+});
+afterAll(() => {
+  writeFileSync(SETTINGS_FILE, settings);
+  pushed.mockRestore();
+});
+beforeEach(async () => {
+  root = realpathSync(mkdtempSync(path.join(tmpdir(), 'builds-')));
+  repo = path.join(root, 'shop');
+  mkdirSync(path.join(repo, '.mekk/specs'), { recursive: true });
+  writeFileSync(path.join(repo, '.gitignore'), '.mekk\n');
+  for (const args of [
+    ['init', '-q'],
+    ['add', '-A'],
+    ['commit', '-q', '-m', 'Start'],
+  ])
+    sh(repo, ...args);
+  acts = {};
+  prompts = [];
+  pushed.mockClear();
+  chat = await createChat(repo);
+  // Its first turn gives it a session.
+  await chat.prompt('Hello');
+  await waitFor(() => expect(chat.state.session.running).toBe(false));
+});
+afterEach(async () => {
+  for (const b of allBuilds()) if (!['done', 'stopped'].includes(b.build.status)) stopBuild(b.id);
+  await waitFor(() => expect(tasks.size).toBe(0));
+  for (const l of [...live.values()]) closeChat(l.chat);
+  rmSync(root, { recursive: true, force: true });
+});
+
+const spec = (tasks: string[], name = SPEC, check = '') =>
+  writeFileSync(
+    path.join(repo, name),
+    `Goal: demo\n${check}\n\n## Tasks\n\n${tasks.map((t) => `- [ ] ${t}\n`).join('')}`,
+  );
+const say = (text: string, to = chat) => command(to, { type: 'prompt', text, id: crypto.randomUUID() });
+const lines = (of = chat) => of.state.events.flatMap((e) => (e.kind === 'system' ? [e.text] : []));
+
+const host = async (r: HostRequest) => {
+  if (r.op === 'build') return buildOp(get(r.id), r);
+  if (r.op === 'build_flow') return flow(get(r.id));
+  if (r.op === 'plan') return get(r.id).plans.act(r.slug, r.act);
+  throw new Error(`no ${r.op} here`);
+};
+async function call<T>(method: string, route: string, body?: unknown) {
+  const { dispatch } = createRoutes({
+    chats: () => new Map(liveList().map((c) => [c.id, c])),
+    runs: () => runs.shown(),
+    lastViewed: () => chat.id,
+    streams: { get: () => undefined },
+    handleCommand: (_: unknown, msg: ClientMessage, target: string) => command(get(target), msg),
+    host: { req: host },
+  } as unknown as RouteDeps);
+  const url = new URL(`http://x${route}`);
+  const res = await dispatch(new Request(url, { method, ...(body ? { body: JSON.stringify(body) } : {}) }), url, '::1');
+  return { status: res.status, body: (await res.json()) as T };
+}
+const q = (more = '') => `/api/build/run${more}?chat=${chat.id}`;
+const view = async (run = '') => (await call<BuildView>('GET', `${q()}&run=${run}`)).body;
+const act = async (a: BuildAct, run = '') => {
+  const res = await call<{ error?: string }>('POST', `${q()}&run=${run}`, a);
+  return res.status === 200 ? 'ok' : `${res.status} ${res.body.error}`;
+};
+const cmd = (msg: ClientMessage, to = chat) => call<{ error?: string }>('POST', `/api/cmd?chat=${to.id}`, msg);
+const until = (check: () => unknown) => waitFor(check, { timeout: 15_000, interval: 10 });
+const state = (want: string, run = '') => until(async () => expect((await view(run))?.state as string).toBe(want));
+const taskIs = (n: number, want: string) =>
+  until(async () => expect((await view())?.tasks[n - 1]?.state as string).toBe(want));
+const waits: Act = (a) => a.works();
+const asks: Act = (a) => {
+  a.blocked();
+  a.ends();
+};
+const tool = (name: string, args: object) =>
+  callTool(
+    name,
+    args,
+    { cwd: repo, chatId: chat.state.session.sessionId, provider: 'claude', host: chat },
+    toolsFor(false, true),
+  );
+
+test('/build with a spec runs in the chat itself, and reads as a normal run in the apps of today', async () => {
+  spec(['One', 'Two']);
+  acts[1] = [waits];
+  const chats = live.size;
+  const turns = prompts.length;
+  say(`/build ${SPEC}`);
+  await taskIs(1, 'building');
+  expect(live.size).toBe(chats);
+
+  const run = (await call<ChatRun[]>('GET', '/api/runs')).body.find((r) => r.chatId === chat.id);
+  expect(run).toMatchObject({
+    kind: 'build',
+    state: 'running',
+    phase: 'task',
+    title: 'Build: demo',
+    spec: SPEC,
+    progress: '0 of 2',
+    task: 'One',
+    needsYou: false,
+    sessionId: chat.state.session.sessionId,
+  });
+  expect(liveList().find((c) => c.id === chat.id)?.run).toMatchObject({
+    kind: 'build',
+    state: 'running',
+    engine: true,
+  });
+  const flowNow = async () => (await call<BuildFlow>('GET', `/api/chat/build-flow?chat=${chat.id}`)).body;
+  expect((await flowNow()).lanes[0].tasks).toMatchObject([
+    { n: 1, text: 'One', state: 'working', step: 'build', agent: 'Helper 1' },
+    { n: 2, state: 'waiting' },
+  ]);
+
+  // The buttons of today: Pause lets the task end, and Resume goes on.
+  await cmd({ type: 'run', run: run?.id ?? '', op: 'pause' });
+  expect(runs.get(run?.id)).toMatchObject({ state: 'running', pausing: true, why: 'Pausing after this task' });
+  say('/build helpers 3');
+  await until(() => expect(lines()).toContain('demo: runs up to 3 tasks at once'));
+  await act({ op: 'message', task: 1, text: 'Go on' });
+  await state('paused');
+  expect(runs.get(run?.id)).toMatchObject({ state: 'paused', why: 'Paused by you', progress: '1 of 2' });
+  await cmd({ type: 'run', run: run?.id ?? '', op: 'resume' });
+  await state('done');
+  expect(runs.get(run?.id)).toMatchObject({ state: 'done', why: '2 of 2 done', progress: '2 of 2' });
+  expect(await flowNow()).toMatchObject({ merged: 2, total: 2 });
+  expect(lines()).toContain('demo: the build ended, 2 of 2 tasks done');
+  // The chat's agent had no turn, and its session is the same.
+  expect(prompts.slice(turns).filter((p) => !p.task)).toEqual([]);
+  expect(readFileSync(path.join(repo, SPEC), 'utf8')).toContain('- [x] One\n- [x] Two');
+  // The work is on the branch of the chat's own worktree, so the shared folder stays as it is.
+  expect(sh(chat.tree?.dir ?? '', 'log', '--format=%s')).toContain('Add 2.txt');
+  expect(sh(repo, 'status', '--porcelain')).toBe('');
+});
+
+test('Build all starts the plan with its parts, and a finished part leaves one line', async () => {
+  const input = smallTask();
+  const [part] = input.parts;
+  const later = {
+    ...part,
+    id: 'second',
+    name: 'A second part',
+    screens: [],
+    tasks: [{ ...part.tasks[0], id: 'after', screens: [], after: [part.tasks[0].id] }],
+  };
+  const story = [{ title: 'You open it' }, { title: 'You see it' }];
+  await tool('write_plan', { ...input, story, check: 'true', parts: [part, later] });
+  const plan = (await call<BuildPlan>('GET', `/api/build/plan?chat=${chat.id}`)).body;
+  acts[2] = [asks];
+  const approve = () =>
+    call<{ error?: string }>('POST', `/api/build/plan?chat=${chat.id}&slug=${plan.slug}`, {
+      op: 'approve',
+      rev: plan.rev,
+    });
+  expect((await approve()).status).toBe(200);
+  expect((await approve()).body.error).toContain('has started');
+  await taskIs(2, 'blocked');
+  const v = await view();
+  expect(v).toMatchObject({ plan: plan.slug, check: 'true', title: plan.title, needsYou: true, running: [], next: [] });
+  expect(v.parts).toEqual([
+    { id: part.id, name: part.name, tasks: [1], done: 1, works: ['You can see it'] },
+    { id: 'second', name: 'A second part', tasks: [2], done: 0, works: [] },
+  ]);
+  expect(v.tasks[1]).toMatchObject({ after: [1], needs: { text: 'Which colour?' } });
+  expect(lines()).toContain(`${plan.title}: ${part.name} is done. You can see it`);
+});
+
+test('a question goes to the chat, the needs list and the phone, and is answered once', async () => {
+  spec(['One']);
+  acts[1] = [asks, waits];
+  say(`/build ${SPEC}`);
+  await taskIs(1, 'blocked');
+  expect(lines()).toContain('demo: task 1 needs you. Which colour?');
+  expect(runs.activeFor(chat.id)).toMatchObject({
+    state: 'paused',
+    why: 'Needs you: a task is blocked',
+    needsYou: true,
+  });
+  const needs = (pushed.mock.calls as unknown as Push[]).filter((c) => c[5].kind === 'needs');
+  expect(needs).toHaveLength(1);
+  const [title, , text, , , extra] = needs[0];
+  expect([title, text]).toEqual(['Build needs you in shop', 'Task 1: Which colour?']);
+  expect(extra).toMatchObject({
+    kind: 'needs',
+    run: runs.activeFor(chat.id)?.id,
+    question: { task: 1, answers: [{ text: 'Red', result: 'It stands out' }, { text: 'Grey' }] },
+  });
+  // What you write in the chat is for the chat.
+  await chat.prompt('How is it going?');
+  expect(runs.activeFor(chat.id)?.needsYou).toBe(true);
+  expect(await act({ op: 'answer', task: 1, text: 'Red' })).toBe('ok');
+  expect(await act({ op: 'answer', task: 1, text: 'Grey' })).toBe('409 Its question is already answered');
+  await until(() => expect(prompts.at(-1)).toMatchObject({ task: 1, text: 'Message from the user:\nRed' }));
+  expect(runs.activeFor(chat.id)?.needsYou).toBe(false);
+});
+
+test('the history, what an agent did, a message, a new agent and an added task', async () => {
+  spec(['One', 'Two']);
+  acts[1] = [waits, waits];
+  say(`/build ${SPEC}`);
+  await taskIs(1, 'building');
+  const transcript = (more = '') =>
+    call<{ events: { kind: string; text: string }[]; error?: string }>('GET', `${q('/task')}&task=1${more}`);
+  await until(async () => expect((await transcript()).body.events.at(-1)?.text).toBe('Working'));
+  expect(await act({ op: 'start_over', task: 1 })).toBe('ok');
+  await until(async () => expect((await view()).tasks[0].tries).toHaveLength(2));
+  expect((await view()).tasks[0].tries[0]).toMatchObject({ n: 1, result: 'replaced' });
+  expect((await transcript('&try=1')).body.events[0].text).toBe('Saved');
+  expect((await call('GET', `${q('/task')}&task=9`)).status).toBe(404);
+
+  expect(await act({ op: 'add', text: 'Three', files: ['c.ts'] })).toBe('ok');
+  expect(await tool('build', { do: 'add', text: 'Four' })).toStartWith('Done.');
+  expect(await tool('build', { do: 'state' })).toContain('Task 4 (waiting): Four');
+  // Typed in the task's own session, as an app that has it open would send it.
+  const [session] = tasks.values();
+  expect(() => command(session, { type: 'interrupt' })).toThrow('task of a build');
+  command(session, { type: 'prompt', text: 'Use blue', id: 'm1' });
+  command(session, { type: 'prompt', text: 'Use blue', id: 'm1' });
+  await state('done');
+  expect(prompts.filter((p) => p.text.includes('Use blue'))).toHaveLength(1);
+  const history = (await call<{ did: string }[]>('GET', q('/history'))).body.map((h) => h.did);
+  expect(history).toEqual(
+    expect.arrayContaining(['Task 1 starts over', 'Passed your message to task 1', 'Added task 3']),
+  );
+  expect(readFileSync(path.join(repo, SPEC), 'utf8')).toContain('- [x] Three\n  Files: `c.ts`\n- [x] Four');
+  expect(await act({ op: 'message', task: 1, text: 'Hi' })).toBe('409 Task 1 is done already');
+});
+
+test('a chat runs its builds one at a time, and shows them all', async () => {
+  spec(['One']);
+  spec(['Two'], '.mekk/specs/other.md');
+  acts[1] = [waits];
+  say(`/build ${SPEC}`);
+  await taskIs(1, 'building');
+  say('/build .mekk/specs/other.md');
+  await until(() => expect(lines()).toContain('other: starts after the build before it'));
+  const v = await view();
+  expect(v.builds.map((b) => [b.title, b.state])).toEqual([
+    ['demo', 'running'],
+    ['other', 'waiting'],
+  ]);
+  const other = v.builds[1].id;
+  expect(await act({ op: 'resume' }, other)).toBe('409 The build before it goes first');
+  // The lists show the one that goes on.
+  expect(liveList().find((c) => c.id === chat.id)?.run?.id).toBe(v.id);
+  expect(await act({ op: 'stop' })).toBe('ok');
+  await state('done', other);
+  expect((await view(v.id)).state).toBe('stopped');
+  expect(await act({ op: 'add', text: 'More' }, 'nope')).toBe('409 This chat has no such build');
+});
+
+test('a check command nobody approved runs only after your answer', async () => {
+  spec(['One'], SPEC, 'Final check: `touch checked`');
+  expect(await tool('start_build', { spec: SPEC })).toContain('build started');
+  await until(async () => expect((await view()).ask?.line).toBe('touch checked'));
+  const { ask, check } = await view();
+  expect([ask?.needs.answers?.map((a) => a.text), check]).toEqual([['Run it', 'Run no check'], undefined]);
+  expect(await act({ op: 'check', line: 'rm x', run: true })).toBe('409 That question is no longer open');
+  expect(await act({ op: 'check', line: 'touch checked', run: false })).toBe('ok');
+  await state('done');
+  expect(sh(chat.tree?.dir ?? '', 'status', '--porcelain')).toBe('');
+
+  // Typed by you, the spec is approved as it is.
+  spec(['One'], '.mekk/specs/mine.md', 'Final check: `true`');
+  acts[1] = [(a) => a.doTask('mine.txt')];
+  say('/build .mekk/specs/mine.md');
+  await until(async () =>
+    expect(await view((await view()).builds[1]?.id)).toMatchObject({ state: 'done', check: 'true' }),
+  );
+});
+
+test("a permission a task's agent asks for is answered in the chat, also after that was closed", async () => {
+  spec(['One']);
+  const answers: unknown[] = [];
+  const signal = new AbortController().signal;
+  const ask: Act = async (a) => {
+    for (const command of ['npm publish', 'npm login'])
+      answers.push((await a.host.canUseTool('Bash', { command }, { signal })).behavior);
+    await a.doTask();
+  };
+  acts[1] = [ask];
+  say(`/build ${SPEC}`);
+  await until(() => expect(chat.state.pending).toHaveLength(1));
+  expect(chat.state.pending[0]).toMatchObject({ kind: 'permission', title: 'Task 1: Run a shell command' });
+  expect((await view()).tasks[0].request).toBe(chat.state.pending[0].id);
+  await cmd({ type: 'permission', id: chat.state.pending[0].id, allow: true });
+  await until(() => expect(chat.state.pending[0]).toMatchObject({ input: { command: 'npm login' } }));
+
+  const { sessionId } = chat.state.session;
+  closeChat(chat);
+  chat = await createChat(repo, sessionId ?? '');
+  expect(chat.state.pending).toHaveLength(1);
+  expect((await view()).state).toBe('running');
+  await cmd({ type: 'permission', id: chat.state.pending[0].id, allow: false });
+  await state('done');
+  expect(answers).toEqual(['allow', 'deny']);
+  expect(chat.state.pending).toEqual([]);
+  // The line is there again when the chat is loaded.
+  closeChat(chat);
+  chat = await createChat(repo, sessionId ?? '');
+  expect(lines()).toEqual(['demo: the build ended, 1 of 1 tasks done']);
+});
+
+test('/build with a request asks the chat for a plan, and without approval that starts by itself', async () => {
+  say('/build auto until 23:59 Grey button');
+  await until(() =>
+    expect(prompts.at(-1)?.text).toBe(
+      'Plan this build with write_plan. It starts by itself once the plan is written: Grey button',
+    ),
+  );
+  acts[1] = [waits];
+  expect(await tool('write_plan', smallTask())).toContain('has started by itself');
+  await taskIs(1, 'building');
+  expect(await view()).toMatchObject({ auto: true, until: expect.any(Number) });
+  // A typed request pauses it, and what comes after it is for the chat.
+  say('Pause the build. What is left?');
+  await state('paused');
+  expect(prompts.at(-1)).toMatchObject({ task: undefined, text: 'Pause the build. What is left?' });
+});
+
+test('a new chat whose first message starts a build gets a session, and the build knows it', async () => {
+  spec(['One']);
+  acts[1] = [waits];
+  chat = await createChat(repo);
+  say(`/build ${SPEC}`);
+  await until(() => expect(chat.state.session.sessionId).toBeTruthy());
+  await until(async () => expect(allBuilds().at(-1)?.chat).toBe(chat.state.session.sessionId ?? ''));
+  await taskIs(1, 'building');
+  runnerOf(allBuilds().at(-1)?.id ?? '')?.send({ kind: 'stop' });
+});
+
+test('a Codex chat starts the old loop in a chat of its own, as before', async () => {
+  vi.spyOn(CodexDriver.prototype, 'start').mockImplementation(() => undefined);
+  const send = vi.spyOn(CodexDriver.prototype, 'send').mockImplementation(() => undefined);
+  spec(['One']);
+  const builds = allBuilds().length;
+  const codex = await createChat(repo, undefined, '', false, 'codex');
+  say(`/build ${SPEC}`, codex);
+  const run = () => runs.list().find((r) => r.kind === 'build' && r.state !== 'done' && !r.engine);
+  await until(() => expect(run()).toBeDefined());
+  expect(run()?.chatId).not.toBe(codex.id);
+  expect(allBuilds()).toHaveLength(builds);
+  runs.end(run()?.id, 'test');
+  send.mockRestore();
+});

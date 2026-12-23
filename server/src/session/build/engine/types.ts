@@ -1,3 +1,5 @@
+import type { BuildDecision, BuildNeeds } from '../../../../../shared/protocol.js';
+
 export type ResumeWhy = 'limit' | 'crash' | 'restart' | 'stall' | 'paused' | 'message';
 
 // One agent session for a task. Without `end` it is the task's live try, also while no process runs for it.
@@ -13,12 +15,16 @@ export type Try = {
 export type Say = { id: number; from: 'you' | 'engine'; text: string; sent?: boolean };
 
 // A question with what each answer leads to, or only a text when the engine itself needs you.
-export type Needs = { text: string; example?: string; answers?: { text: string; result: string }[] };
+export type Needs = BuildNeeds;
 
 export type EngineTask = {
   n: number;
   text: string;
   files: string[];
+  // The tasks that must be done before it starts.
+  after?: number[];
+  // It looks for more work for the goal and adds tasks to the spec, while a stop time is not reached.
+  more?: true;
   // open: waits for a free place. ready: its agent is done, and it waits to be merged or is merged now (Build.lane).
   step: 'open' | 'build' | 'ready' | 'blocked' | 'done';
   tries: Try[];
@@ -47,14 +53,24 @@ export type Lane = { task: number; step: 'merge' | 'check' | 'save'; sent: boole
 // so a change to it asks again.
 export type Check = { command?: string; line?: string };
 
-export type Decision = { at: number; task?: number; did: string; why: string };
+// What the history says when the check command needs you.
+export const ASKS = 'The check command needs your approval';
 
 export type Build = {
-  status: 'running' | 'pausing' | 'paused' | 'stopped' | 'done';
+  // waiting: another build of its chat goes first.
+  status: 'waiting' | 'running' | 'pausing' | 'paused' | 'stopped' | 'done';
   atOnce: number;
   // How many the usage limits leave room for, at the last event.
   room?: number;
   check: Check;
+  // It waits for nobody: a blocked task is left, and the build ends when nothing else can go on.
+  auto?: true;
+  // The stop time: no task starts after it, and until then it looks for more work once every task is done.
+  until?: number;
+  // The searches for more work in a row that found none.
+  dry?: number;
+  // The runner was asked for a task that looks for more work.
+  looking?: true;
   // The spec names another check command than the one you approved, and the lane waits for your answer.
   ask?: { task: number; line?: string; needs: Needs };
   tasks: EngineTask[];
@@ -69,8 +85,10 @@ export type Build = {
   // The time the runner was last asked to come back at.
   wake?: number;
   says: number;
-  history: Decision[];
+  history: BuildDecision[];
 };
+
+export type NewTask = Pick<EngineTask, 'text' | 'files' | 'after' | 'more'>;
 
 type FromAgent = { task: number; try: number };
 
@@ -102,7 +120,8 @@ export type BuildEvent = { at: number; room?: number } & (
   | { kind: 'check_answer'; line?: string; run: boolean }
   // A stopped build could not take an unchecked merge out of its branch.
   | { kind: 'left_in'; task: number; why: string }
-  | { kind: 'saved'; task: number }
+  // found: the open tasks the spec has after the ones known here, once a search for more work is over.
+  | { kind: 'saved'; task: number; found?: NewTask[] }
   | { kind: 'time' }
   // The server started again, so no agent process is left.
   | { kind: 'restart' }
@@ -112,7 +131,10 @@ export type BuildEvent = { at: number; room?: number } & (
   | { kind: 'resume' }
   | { kind: 'stop' }
   | { kind: 'start_over'; task: number }
-  | { kind: 'add_task'; text: string; files: string[] }
+  // The runner has put it at the end of the spec's list.
+  | ({ kind: 'add_task' } & NewTask)
+  // null takes the stop time away.
+  | { kind: 'set'; atOnce?: number; until?: number | null }
   | { kind: 'answer'; task: number; text: string }
   | { kind: 'message'; task: number; text: string }
 );
@@ -131,4 +153,6 @@ export type Command =
   | { kind: 'needs_you'; task: number; needs: Needs }
   // Replaces the last one: send a time event then.
   | { kind: 'wait'; until: number }
+  // Adds a task to the spec that looks for more work.
+  | { kind: 'look' }
   | { kind: 'finish' };

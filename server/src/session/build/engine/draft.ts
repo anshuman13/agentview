@@ -44,7 +44,7 @@ export function block(d: Draft, t: EngineTask, needs: Needs) {
   t.needs = needs;
   t.resume = t.waitUntil = undefined;
   note(d, `Task ${t.n} needs you`, needs.text, t.n);
-  d.commands.push({ kind: 'needs_you', task: t.n, needs });
+  if (!d.b.auto) d.commands.push({ kind: 'needs_you', task: t.n, needs });
 }
 
 // A new word from you gives a task its chances back.

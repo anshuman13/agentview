@@ -119,10 +119,40 @@ and why, what stays as it is, the check command and the details for the agents. 
 - The server keeps `plan.json` beside `state.json` in `.mekk/designs/<slug>/`. The versions, notes and files are those of the design step.
 - Another option you pick goes to the chat as a message. Build all waits until the plan has it, and `write_plan` refuses the plan while a drawing that shows the choice is unchanged.
 - Build all approves the plan, the drawings, the spec and the check command by one hash. A new `write_plan`, an edit of the spec or a drawing by itself, or a change you ask for ends the
-  approval. `takeApproved` hands an approved plan to its build once; after that it no longer changes. Nothing calls it yet.
+  approval. `takeApproved` hands an approved plan to its build once; after that it no longer changes. Build all then starts the build in the chat; when that
+  fails the plan stays approved and says why.
 
 `GET /api/build/plan?chat=&slug=` gives a `BuildPlan`, the newest of the chat without `slug`. `GET /api/build/plan/file?chat=&slug=&name=` gives one drawing or picture. `POST /api/build/plan?chat=&slug=`
 takes one `PlanAct`: `choose`, `change`, `notes` or `approve` with the `rev` on show. `plan.at` on the session changes when there is something new to read.
+
+### Build on the engine
+
+With `buildEngine` on, a Claude chat runs its builds beside itself: no child row, no `/clear`, and no turn of the chat's agent. Codex, OpenRouter and unattended chats keep the build loop
+described above, and so does a chat until a build that runs in it has ended.
+
+- `/build <request>` asks the chat for a plan, and Build all starts it. With `auto` the plan is approved as it is written and starts at once. `until` and `helpers` are kept with the plan.
+- `/build <spec>` typed by you starts that spec and approves its check command. When the agent starts a spec with `start_build`, or the command changes later, the build asks before it runs one.
+- It builds in the chat's own worktree, else in the chat's folder. `helpers N` is the number of tasks at once.
+- A chat can have several builds. One goes on at a time, and the next begins when it has ended or was stopped.
+- A task waits for those on its "After: task N" line (`schedule.ts`). They have to stand above it in the spec.
+- With `until` no task starts after that time. When every task is done earlier, a task looks for more work and adds it to the spec; after two in a row that find none the build ends.
+- With `auto` a blocked task waits for nobody: the build ends when nothing else can go on, and an answer opens it again. The check command always waits for you.
+- Each finished part, each question and the end leave one line in the chat. They are made from the build's state, so they are there again after a restart. A question also marks the
+  run as "needs you" and goes to the phone with its answers (`question` in `PushExtra`).
+- A permission a task asks for is in the chat's `pending`, titled "Task N: ...", and is answered there with the usual commands. A message typed in a task's own session goes
+  through the build. Stop, a model change and the like are refused there.
+- What you write in the chat is for the chat. Its agent has the tool `build` to read the state, add a task, pause, or pass a message to a task (`agent/tools/build.ts`).
+- "Pause" typed in the chat stops the agents at once, and "pause after this task" and the Pause button let the running tasks finish. Closing the chat leaves the build running; deleting it stops the build.
+- The branch is not pushed at the end.
+
+The routes take `chat` and, for another build than the one that goes on, `run`. The types are in `shared/protocol.ts`.
+
+- `GET /api/build/run` gives a `BuildView`: the parts with what works now, the tasks, what runs and comes next, the open question about the check command, and every build of the chat. Read it
+  again when `specAt` of the run changes.
+- `GET /api/build/run/history` gives the decisions. `GET /api/build/run/task?task=&try=` gives what a task's agent did, paged with `before` and `limit` as `/api/chat/events`.
+- `POST /api/build/run` takes one `BuildAct`: `answer`, `message`, `check`, `start_over`, `add`, `pause`, `resume`, `stop` or `set`. A refusal is a 409 with the reason.
+
+`/api/runs`, the live list and `/api/chat/build-flow` give such a build as a normal run, so apps without its page still show it.
 
 ### Compare
 

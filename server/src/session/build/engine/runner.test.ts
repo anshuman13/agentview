@@ -10,6 +10,7 @@ import { newBuild } from './engine.js';
 import { BuildRunner, type EngineBuild, type RunnerDeps } from './runner.js';
 import { SessionLost } from './taskAgent.js';
 import { Agent, fakeDriver } from './testAgent.js';
+import type { Build } from './types.js';
 
 const SPEC = '.mekk/specs/demo.md';
 let root: string;
@@ -43,7 +44,7 @@ const given = (a: Agent, text: string) => {
   return () => (script.shift() ?? ((x) => x.doTask()))(a, text);
 };
 
-const start = (tasks = ['One', 'Two', 'Three']) => {
+const start = (tasks = ['One', 'Two', 'Three'], state: Partial<Build> = {}) => {
   writeFileSync(path.join(root, SPEC), `Goal: demo\n\n## Tasks\n\n${tasks.map((t) => `- [ ] ${t}\n`).join('')}`);
   const build = newBuild(
     tasks.map((text) => ({ text, files: [] })),
@@ -52,11 +53,15 @@ const start = (tasks = ['One', 'Two', 'Three']) => {
   const b: EngineBuild = {
     id: 'b',
     cwd: root,
+    home: root,
+    chat: 'c',
+    title: 'Demo',
+    startedAt: 1,
     spec: SPEC,
     provider: 'claude',
     runtime: 'claude-sdk',
     bases: {},
-    build,
+    build: { ...build, ...state },
   };
   runner = new BuildRunner(b, deps);
   runner.send({ kind: 'begin' });
@@ -225,6 +230,46 @@ test('a message no turn starts for goes to the agent again', async () => {
   await status('done');
   expect(prompts.map((p) => p.session)).toEqual(['s1', 's1', 's1']);
   expect(prompts[2].text).toContain('Use blue');
+});
+
+test('until its stop time it looks for more work, builds what it finds and stops after two empty searches', async () => {
+  const none = (a: Agent) => a.host.task?.done({ summary: 'Nothing left', noCommit: 'it only looks for work' });
+  const empty = async (a: Agent) => {
+    await none(a);
+    a.ends();
+  };
+  script.push(
+    (a) => a.doTask(),
+    async (a) => {
+      writeFileSync(path.join(root, SPEC), `${file(SPEC)}- [ ] Two\n  Files: \`two.ts\`\n`);
+      await empty(a);
+    },
+    (a) => a.doTask(),
+    empty,
+    empty,
+  );
+  start(['One'], { until: Date.now() + 3_600_000 });
+  await status('done');
+  const look = 'Look for more work that serves the goal';
+  expect(runner.state.tasks.map((t) => t.text)).toEqual(['One', look, 'Two', look, look]);
+  expect(prompts[1].text).toContain('find more work that serves the goal');
+  expect(prompts[2].text).toStartWith('Task 3 of 3 of a build');
+  expect(file(SPEC)).not.toContain('- [ ]');
+});
+
+test('a task you add goes in the spec after what someone else wrote there', async () => {
+  let go = () => undefined as unknown;
+  script.push((a) => {
+    go = () => a.doTask();
+  });
+  start(['One']);
+  await waitFor(() => expect(prompts).toHaveLength(1));
+  writeFileSync(path.join(root, SPEC), `${file(SPEC)}- [ ] By hand\n`);
+  await runner.add('Added\nlater', ['a.ts']);
+  expect(runner.state.tasks.map((t) => t.text)).toEqual(['One', 'By hand', 'Added later']);
+  go();
+  await status('done');
+  expect(file(SPEC)).toContain('- [x] One\n- [x] By hand\n- [x] Added later\n  Files: `a.ts`');
 });
 
 test('a usage limit ends the agent and resumes it after the reset', async () => {

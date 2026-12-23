@@ -38,6 +38,8 @@ export type SavedPlan = {
   asked?: boolean;
   approved?: { rev: string; at: number };
   started?: number;
+  // How its build runs, from the /build line that asked for the plan.
+  how?: { until?: number; auto?: boolean; helpers?: number };
 };
 
 export const hashOf = (data: string | Buffer) => createHash('sha256').update(data).digest('hex').slice(0, 16);

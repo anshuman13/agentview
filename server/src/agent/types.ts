@@ -6,6 +6,7 @@ import type { RawUsage, UsageKey } from '../usage/store.js';
 import type {
   Account,
   AgentEvent,
+  BuildAct,
   SavedSession,
   CacheInfo,
   Capabilities,
@@ -142,6 +143,13 @@ export type TaskLink = {
   lost(reason: string): void;
 };
 
+// The builds of a chat on the engine, for the chat's own agent. Each answers what the tool says, or throws why not.
+export type ChatBuilds = {
+  start(o: { spec: string; auto?: boolean; until?: string; helpers?: number }): Promise<string>;
+  state(build?: string): Promise<string>;
+  act(build: string | undefined, act: BuildAct): Promise<string>;
+};
+
 // What the driver reports back to its session.
 export interface AgentHost {
   readonly task?: TaskLink | null;
@@ -160,7 +168,8 @@ export interface AgentHost {
   // Approves the waiting specs and resumes the paused builds the session from started; returns what the tool says.
   approveBuild?: (from: string, chat?: string) => Promise<string>;
   // Writes the plan of a build and returns what the tool says. Throws why a plan is refused.
-  readonly plans?: { write(input: Record<string, unknown>): string };
+  readonly plans?: { write(input: Record<string, unknown>): Promise<string> };
+  builds?: ChatBuilds;
   phoneAlarm(a: { time: string; day?: string; label?: string }): Promise<string>;
   setSession(patch: Partial<SessionInfo>): void;
   noteFile(rel: string, source: 'tool' | 'watcher'): void;

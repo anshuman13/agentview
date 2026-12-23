@@ -9,8 +9,10 @@ import { startEngineBuild } from './engine.js';
 
 test('the engine is off by default and then starts nothing', async () => {
   expect(EMPTY_SETTINGS.buildEngine).toBe(false);
-  const build = { cwd: '/tmp', spec: '.mekk/specs/x.md', provider: 'claude', runtime: 'claude-sdk' } as const;
-  await expect(startEngineBuild(build)).rejects.toThrow('engine is off');
+  const run = { provider: 'claude', runtime: 'claude-sdk', home: '/tmp', chat: 's', title: 'X' } as const;
+  await expect(startEngineBuild({ cwd: '/tmp', spec: '.mekk/specs/x.md', ...run }, { chatId: 'c' })).rejects.toThrow(
+    'engine is off',
+  );
 });
 
 test('a task session has no row in the chat list', async () => {

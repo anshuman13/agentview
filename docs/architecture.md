@@ -56,6 +56,9 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
   `host/engine.ts` opens the sessions and keeps each build in `~/.mekk/builds/<id>.json`, written before a command runs. After a restart
   the open builds go on from there. Task sessions are in `tasks` (`host/state.ts`), not in `live`, and `~/.mekk/task-sessions.json`
   keeps them out of the chat list. Only they have the tools `task_done` and `task_blocked` (`agent/tools/task.ts`).
+- Such a build belongs to the chat that started it ([features/runs.md](features/runs.md#build-on-the-engine)). `host/builds.ts` starts, reads and steers it for the routes, the commands
+  and the chat's own agent. `host/buildChats.ts` shows it in the chat: the run record made from its state (`engine/view.ts`), a line, a push, and the permission requests of its
+  tasks. A run with `engine` is never touched by what the build loop does with its own run (`Runs.buildFor` leaves it out), so a restart, a closed chat or `/clear` does not end it.
 - The plan of such a build is data (`shared/build/plan/`, `session/build/plan/`): the chat's agent writes it with `write_plan`, and the server makes the spec from it
   ([features/runs.md](features/runs.md#plan-of-a-build-on-the-engine)).
 - With more than one task at once (`helpers`, fewer when the usage limits leave no room), each task works in a git worktree of its own

@@ -28,6 +28,8 @@ export const hub = {
   unrestored: [] as PersistedChat[],
   // Set by persist.ts, which imports the runs and so cannot be imported by listing.ts.
   runsChanged: (): void => undefined,
+  // Set by chats.ts, for a build whose chat was closed.
+  openSaved: (_sessionId: string): Promise<AgentSession> => Promise.reject(new Error('No chat can open yet')),
 };
 
 export const viewers = (chat: AgentSession) => hub.counts[chat.id] ?? 0;

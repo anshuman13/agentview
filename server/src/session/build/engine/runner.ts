@@ -9,7 +9,7 @@ import { resumeBrief, taskBrief } from './brief.js';
 import { step } from './engine.js';
 import { LaneWork } from './lane.js';
 import type { Merged } from './merge.js';
-import { saveTask } from './record.js';
+import { addToSpec, LOOK, saveTask, unknownTasks } from './record.js';
 import { TaskAgent, type Sent } from './taskAgent.js';
 import { checkedHead, commitsOf, folderOf, needsTree, newTree, setUp, treeOf, type Tree } from './trees.js';
 import type { Build, BuildEvent, Command, Say } from './types.js';
@@ -19,6 +19,15 @@ export type EngineBuild = {
   // The folder it builds in, and its spec from there.
   cwd: string;
   spec: string;
+  // The folder of the chat it belongs to, and the session that chat had then. Later ones are linked to it.
+  home: string;
+  chat: string;
+  title: string;
+  // Its plan, by slug, and the plan's parts with the places of their tasks.
+  plan?: string;
+  parts?: BuildPart[];
+  startedAt: number;
+  endedAt?: number;
   provider: Provider;
   runtime: AgentRuntime;
   account?: Account;
@@ -37,8 +46,14 @@ export type EngineBuild = {
   build: Build;
 };
 
+export type BuildPart = { id: string; name: string; tasks: number[] };
+
 export type RunnerDeps = {
   write(b: EngineBuild): void;
+  // After an event, with the state from before it.
+  changed?(b: EngineBuild, before: Build): void;
+  // A task or the check command waits for you.
+  needsYou?(b: EngineBuild, c: Extract<Command, { kind: 'needs_you' }>): void;
   open(b: EngineBuild, task: number, cwd: string, link: TaskLink, resume?: string): Promise<AgentSession>;
   closed(s: AgentSession): void;
   // How many tasks the usage limits leave room for.
@@ -56,6 +71,8 @@ export class BuildRunner {
   private stepping = false;
   private closed = false;
   private lane: LaneWork;
+  // The spec's list is changed by one at a time, so a task's place there stays its number.
+  private spec: Promise<unknown> = Promise.resolve();
   // Worktrees are made and removed one at a time.
   private trees: Promise<unknown> = Promise.resolve();
   private timers: { wake?: NodeJS.Timeout; retry?: NodeJS.Timeout } = {};
@@ -69,6 +86,32 @@ export class BuildRunner {
 
   get state() {
     return this.saved.build;
+  }
+
+  get build() {
+    return this.saved;
+  }
+
+  // A task you or the engine adds goes in the spec first, after those someone else wrote there meanwhile.
+  add(text: string, files: string[] = []) {
+    const next = this.spec.then(async () => {
+      if (this.closed || this.state.status === 'stopped') throw new Error('The build has stopped');
+      for (const t of await unknownTasks(this.saved)) this.send({ kind: 'add_task', ...t });
+      if (text === LOOK && this.state.tasks.some((t) => t.more && t.step !== 'done')) return;
+      await addToSpec(this.saved, text, files);
+      for (const t of await unknownTasks(this.saved)) this.send({ kind: 'add_task', ...t });
+    });
+    this.spec = next.catch(() => undefined);
+    return next;
+  }
+
+  setChat(chat: string) {
+    this.save({ chat });
+  }
+
+  setHelpers(helpers: number) {
+    this.save({ helpers });
+    this.send({ kind: 'set', atOnce: Math.max(1, helpers) });
   }
 
   // An event a command leads to waits until the other commands of the same step have run.
@@ -104,11 +147,17 @@ export class BuildRunner {
 
   private take(e: BuildEvent) {
     const next = this.step(e);
-    if (next) this.save({ build: next.build });
+    const before = this.saved.build;
+    if (next) this.save({ build: next.build, endedAt: this.ended(next.build, e.at) });
     this.events.shift();
     for (const c of next?.commands ?? []) this.obey(c);
+    if (next) this.deps.changed?.(this.saved, before);
     if (e.kind === 'stop') this.lane.stop();
     if (['stop', 'restart', 'saved', 'agent_ended'].includes(e.kind)) this.tidy();
+  }
+
+  private ended(b: Build, at: number) {
+    return b.status === 'done' || b.status === 'stopped' ? (this.saved.endedAt ?? at) : undefined;
   }
 
   // An event the engine cannot take is dropped, so it does not hold up the ones after it.
@@ -143,6 +192,10 @@ export class BuildRunner {
         return void this.lane.run(c.kind, c.task).then((r) => r && this.send(r));
       case 'save':
         return void this.record(c);
+      case 'needs_you':
+        return this.deps.needsYou?.(this.saved, c);
+      case 'look':
+        return void this.look();
       case 'wait':
         clearTimeout(this.timers.wake);
         this.timers.wake = after(c.until, () => this.send({ kind: 'time' }));
@@ -236,10 +289,25 @@ export class BuildRunner {
     }).catch((err) => log('build', `could not tidy build ${this.saved.id}`, err));
   }
 
+  private async look() {
+    try {
+      await this.add(LOOK);
+    } catch (err) {
+      log('build', `could not add a search for more work to build ${this.saved.id}`, err);
+      if (!this.closed) setTimeout(() => void this.look(), RETRY_MS).unref?.();
+    }
+  }
+
   private async record(c: Extract<Command, { kind: 'save' }>) {
     try {
-      await saveTask(this.saved, c);
-      this.send({ kind: 'saved', task: c.task });
+      // In turn with other changes to the list, so what a search found gets the next places.
+      const saving = this.spec.then(async () => {
+        await saveTask(this.saved, c);
+        const more = this.state.tasks[c.task - 1]?.more;
+        this.send({ kind: 'saved', task: c.task, ...(more && { found: await unknownTasks(this.saved) }) });
+      });
+      this.spec = saving.catch(() => undefined);
+      await saving;
     } catch (err) {
       log('build', `could not write the result of task ${c.task}`, err);
       if (!this.closed) setTimeout(() => void this.record(c), RETRY_MS).unref?.();

@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { BUILD_RULES, approveBuildTool, buildTool } from './build.js';
+import {
+  approveBuildTool,
+  BUILD_RULES,
+  buildStateTool,
+  buildTool,
+  ENGINE_BUILD_RULES,
+  engineStartTool,
+} from './build.js';
 import { chatSearchTool } from './chats.js';
 import { DATA_RULES, dataFindTool, dataWriteTool } from './data.js';
 import { FINANCE_RULES, financeTool } from './finance.js';
@@ -35,10 +42,10 @@ export const TOOLS: Tool[] = [
 ];
 
 // Only the session of a build's task can end that task. plans: a chat that can have a build on the engine.
-export const toolsFor = (task: boolean, plans = false) => [
-  ...TOOLS,
+export const toolsFor = (task: boolean, plans = false): Tool[] => [
+  ...(plans ? TOOLS.map((t) => (t.name === buildTool.name ? (engineStartTool as Tool) : t)) : TOOLS),
   ...(task ? TASK_TOOLS : []),
-  ...(plans ? [planTool] : []),
+  ...(plans ? [planTool, buildStateTool as Tool] : []),
 ];
 
 // Tools that go through the chat's permission mode like Bash, since they run code.
@@ -53,19 +60,21 @@ const HOST_RULES = [
   'An MCP server or connector that connects after this chat started is not loaded here; it loads when Mekk restarts the server (Developer: Restart Server When Agents Are Idle). Say that in one line and carry on with the rest of the work.',
 ].join(' ');
 
-export const TOOL_INSTRUCTIONS = [
-  HOST_RULES,
-  OPEN_FILE_RULES,
-  STATUS_RULES,
-  REPLY_RULES,
-  WRITING_RULES,
-  WIKI_RULES,
-  DATA_RULES,
-  BUILD_RULES,
-  TRAVEL_RULES,
-  FINANCE_RULES,
-  PHONE_ALARM_RULES,
-].join(' ');
+export const toolInstructions = (plans: boolean) =>
+  [
+    HOST_RULES,
+    OPEN_FILE_RULES,
+    STATUS_RULES,
+    REPLY_RULES,
+    WRITING_RULES,
+    WIKI_RULES,
+    DATA_RULES,
+    plans ? ENGINE_BUILD_RULES : BUILD_RULES,
+    TRAVEL_RULES,
+    FINANCE_RULES,
+    PHONE_ALARM_RULES,
+  ].join(' ');
+export const TOOL_INSTRUCTIONS = toolInstructions(false);
 
 export async function callTool(name: string, args: unknown, ctx: ToolCtx, tools = TOOLS): Promise<string> {
   const tool = tools.find((t) => t.name === name);

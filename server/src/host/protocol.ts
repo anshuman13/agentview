@@ -1,5 +1,6 @@
 import type {
   Account,
+  BuildAct,
   ChatRun,
   ClientMessage,
   DesignAct,
@@ -17,6 +18,9 @@ export type HostRequest =
   | { op: 'build_flow'; id: string }
   | { op: 'design'; id: string; act: DesignAct }
   | { op: 'plan'; id: string; slug: string; act: PlanAct }
+  // The builds of a chat on the engine; without run the one that goes on now.
+  | ({ op: 'build'; id: string; run?: string } & BuildAsk)
+  | { op: 'build_stop'; run: string }
   | { op: 'crons' }
   | { op: 'cmd'; id: string; msg: ClientMessage }
   | { op: 'open'; sessionId: string }
@@ -60,6 +64,11 @@ export type HostRequest =
   | { op: 'restart'; now: boolean; force: boolean; timeoutMs?: number }
   | { op: 'restart_status' }
   | { op: 'restart_cancel' };
+
+export type BuildAsk =
+  | { ask: 'view' | 'history' }
+  | { ask: 'transcript'; task: number; try?: number; before?: string; limit?: number }
+  | { ask: 'act'; act: BuildAct };
 
 export type Hello = {
   last: string;

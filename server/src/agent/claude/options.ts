@@ -13,7 +13,7 @@ import {
   type SDKUserMessage,
 } from '@anthropic-ai/claude-agent-sdk';
 import { BIG_BRO, type Effort } from '../../../../shared/protocol.js';
-import { ASK_TOOLS, TOOL_INSTRUCTIONS, toolsFor } from '../tools/index.js';
+import { ASK_TOOLS, toolInstructions, toolsFor } from '../tools/index.js';
 import { TASK_TOOLS } from '../tools/task.js';
 import { WRITING_RULES } from '../tools/status.js';
 import { RUN_CODE_RULES } from '../tools/runCode.js';
@@ -62,8 +62,9 @@ export const repoInstructions = (cwd: string, home = os.homedir()) => {
 };
 
 // Builds run on the engine only from a Claude chat of yours, while its setting is on.
-const chatTools = (o: { task?: boolean; openrouter?: OpenRouterSettings | null; unattended?: Unattended }) =>
-  toolsFor(Boolean(o.task), !o.task && !o.openrouter && !o.unattended && loadSettings().buildEngine);
+type ChatKind = { task?: boolean; openrouter?: OpenRouterSettings | null; unattended?: Unattended };
+const plans = (o: ChatKind) => !o.task && !o.openrouter && !o.unattended && loadSettings().buildEngine;
+const chatTools = (o: ChatKind) => toolsFor(Boolean(o.task), plans(o));
 
 function agentviewServer(o: {
   cwd: string;
@@ -156,7 +157,7 @@ function agentFullOptions(o: Parameters<typeof agentOptions>[0]): Options {
       type: 'preset',
       preset: 'claude_code',
       append: [
-        TOOL_INSTRUCTIONS,
+        toolInstructions(plans(o)),
         ...(o.preferences ? [o.preferences] : []),
         ...(o.treeRules ? [o.treeRules] : []),
         ...(o.unattended ? [] : [RUN_CODE_RULES, CHROME, ...(ownProfile() ? [OWN_CHROME] : [])]),

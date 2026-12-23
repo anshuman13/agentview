@@ -23,12 +23,12 @@ import {
   reviseRun,
 } from './chats.js';
 import { liveList, broadcastLive, runs } from './listing.js';
+import { buildOp, flow, stopBuild } from './builds.js';
 import { resumeEngineBuilds } from './engine.js';
 import { cancelRestart, restart, restartStatus, sweepIdle } from './lifecycle.js';
 import { startMorningDigest } from '../integrations/morningDigest.js';
 import { refreshMarks, sendMark } from './seen.js';
 import { LAST, remember, saveAndExit } from './restore/persist.js';
-import { runningAgents } from './restore/restore.js';
 import { moveProjects } from './restore/moveProjects.js';
 import { restoreChats } from './restore/restoreChats.js';
 import { SOCK } from '../socket.js';
@@ -126,7 +126,11 @@ async function handle(req: HostRequest): Promise<unknown> {
     case 'events_before':
       return get(req.id).before(req.before, req.limit);
     case 'build_flow':
-      return get(req.id).build.flow(runningAgents(get(req.id)));
+      return flow(get(req.id));
+    case 'build':
+      return buildOp(get(req.id), req);
+    case 'build_stop':
+      return stopBuild(req.run);
     case 'design':
       return get(req.id).build.designActs.act(req.act);
     case 'plan':

@@ -5,7 +5,6 @@ import path from 'node:path';
 import { plural } from '../../../shared/util.js';
 import { readJsonSync, writeJsonSync } from '../../../shared/node/json.js';
 import { BUILD_HELPERS, burnRate, buildHelpers } from '../../../shared/build/build.js';
-import { finalCheck } from '../../../shared/build/specTasks.js';
 import { taskList } from '../../../shared/build/taskPart.js';
 import { provider, rememberProvider } from '../agent/registry.js';
 import { noteTaskSession } from '../agent/taskSessions.js';
@@ -17,17 +16,46 @@ import { newBuild } from '../session/build/engine/engine.js';
 import { branchOf } from '../session/build/engine/merge.js';
 import { BuildRunner, type EngineBuild, type RunnerDeps } from '../session/build/engine/runner.js';
 import { SessionLost } from '../session/build/engine/taskAgent.js';
+import { isOver } from '../session/build/engine/view.js';
 import { headOf } from '../session/build/proof.js';
 import { AgentSession } from '../session/session.js';
 import { loadSettings } from '../settings.js';
 import { latestSample, samplesSince } from '../usage/store.js';
 import { applyInitialModel } from './initialModel.js';
+import { runs } from './listing.js';
+import { askYou, chatNow, shareRequest, showBuild, tellChat } from './buildChats.js';
 import { broadcast, tasks } from './state.js';
 
 // The builds that run on the engine. Each is one file, written on every change.
 const DIR = path.join(STATE_DIR, 'builds');
 const fileOf = (id: string) => path.join(DIR, `${id}.json`);
 const runners = new Map<string, BuildRunner>();
+let known: Map<string, EngineBuild> | undefined;
+
+// Every build by its id, the ended ones too.
+function builds() {
+  if (known) return known;
+  known = new Map();
+  mkdirSync(DIR, { recursive: true });
+  for (const name of readdirSync(DIR).filter((n) => n.endsWith('.json'))) {
+    const b = readJsonSync<EngineBuild | null>(path.join(DIR, name), null);
+    if (b?.build) known.set(b.id, b);
+    else log('build', `could not read ${name}`);
+  }
+  return known;
+}
+
+export const allBuilds = () => [...builds().values()].sort((a, b) => a.startedAt - b.startedAt);
+export const buildOf = (id: string) => builds().get(id);
+
+// The task each running session works on, by the session's id here.
+const working = new Map<string, { build: string; task: number }>();
+export const taskOf = (sessionId: string) => working.get(sessionId);
+export const sessionsOf = (build: string) =>
+  [...tasks.values()].flatMap((s) => {
+    const at = working.get(s.id);
+    return at?.build === build ? [{ s, task: at.task }] : [];
+  });
 
 // The session of one try, in the build's folder or the task's worktree. It is no chat of its own.
 async function openTask(b: EngineBuild, task: number, cwd: string, link: TaskLink, resume?: string) {
@@ -46,6 +74,7 @@ async function openTask(b: EngineBuild, task: number, cwd: string, link: TaskLin
   let known = resume;
   s.onMessage((m) => {
     broadcast(m, s);
+    shareRequest(b.id, task, s, m);
     const { sessionId, account } = s.state.session;
     if (m.type !== 'session' || !sessionId || sessionId === known) return;
     known = sessionId;
@@ -54,6 +83,7 @@ async function openTask(b: EngineBuild, task: number, cwd: string, link: TaskLin
     rememberProvider(sessionId, b.provider, b.runtime);
   });
   tasks.set(s.id, s);
+  working.set(s.id, { build: b.id, task });
   // The CLI takes its tools at launch, and setting the model launches it.
   s.driver.setLean?.(true);
   if (b.runtime !== 'openrouter-native') applyInitialModel(s, b.model);
@@ -82,61 +112,118 @@ function room(b: EngineBuild) {
   }
 }
 
+function write(b: EngineBuild) {
+  writeJsonSync(fileOf(b.id), b);
+  builds().set(b.id, b);
+  showBuild(b);
+}
+
 const deps: RunnerDeps = {
-  write: (b) => writeJsonSync(fileOf(b.id), b),
+  write,
   open: openTask,
-  closed: (s) => void tasks.delete(s.id),
+  closed: (s) => {
+    tasks.delete(s.id);
+    working.delete(s.id);
+  },
   room,
+  changed(b, before) {
+    tellChat(b, before);
+    if (isOver(b)) beginNext(b.id);
+  },
+  needsYou: askYou,
 };
 
-export type NewEngineBuild = Pick<
-  EngineBuild,
-  'cwd' | 'spec' | 'provider' | 'runtime' | 'account' | 'model' | 'effort' | 'helpers'
->;
-
-// helpers: how many tasks run at once.
-export async function startEngineBuild(o: NewEngineBuild) {
-  if (!loadSettings().buildEngine) throw new Error('The build engine is off');
-  const spec = await readFile(specFile(o), 'utf8');
-  const list = taskList(spec);
-  const open = list.filter((t) => t.open).length;
-  if (!open) throw new Error(`${o.spec} has no open task`);
-  const id = randomUUID();
-  // Worktrees need a commit to start from.
-  const git = await headOf(o.cwd);
-  const build = newBuild(
-    list.map((t) => ({ text: t.text, files: t.files, over: !t.open })),
-    git ? (o.helpers ?? BUILD_HELPERS) : 1,
-    finalCheck(spec).command,
-  );
-  const runner = new BuildRunner({ ...o, id, ...(git && { branch: await branchOf(o.cwd) }), bases: {}, build }, deps);
+// Also for a build that has ended, which goes on when you give it work.
+export function runnerOf(id: string) {
+  const b = buildOf(id);
+  if (!b) return undefined;
+  const runner = runners.get(id) ?? new BuildRunner(b, deps);
   runners.set(id, runner);
-  log('build', `started build ${id} with ${plural(open, 'task')}`);
-  runner.send({ kind: 'begin' });
   return runner;
 }
 
+// The builds of one chat, which it runs one at a time.
+const besides = (id: string) => allBuilds().filter((b) => b.id !== id && chatNow(b.id) === chatNow(id));
+const goesOn = (b: EngineBuild) => !isOver(b) && b.build.status !== 'waiting';
+export const anotherRuns = (id: string) => besides(id).find(goesOn);
+
+// The folders open builds work in, whose worktrees stay while they do.
+export const engineFolders = () => allBuilds().flatMap((b) => (isOver(b) ? [] : [b.cwd]));
+
+function beginNext(over: string) {
+  if (anotherRuns(over)) return;
+  const next = besides(over).find((b) => b.build.status === 'waiting');
+  if (next) runnerOf(next.id)?.send({ kind: 'begin' });
+}
+
+export type NewEngineBuild = Pick<
+  EngineBuild,
+  | 'cwd'
+  | 'spec'
+  | 'provider'
+  | 'runtime'
+  | 'account'
+  | 'model'
+  | 'effort'
+  | 'helpers'
+  | 'home'
+  | 'chat'
+  | 'title'
+  | 'plan'
+  | 'parts'
+>;
+// chatId: the open chat it belongs to. check: the command you approved, the only one it runs without asking.
+type StartOptions = { chatId: string; check?: string; until?: number; auto?: boolean };
+
+// helpers: how many tasks run at once.
+export async function startEngineBuild(o: NewEngineBuild, { chatId, check, until, auto }: StartOptions) {
+  if (!loadSettings().buildEngine) throw new Error('The build engine is off');
+  const list = taskList(await readFile(specFile(o), 'utf8'));
+  const open = list.filter((t) => t.open);
+  if (!open.length) throw new Error(`${o.spec} has no open task`);
+  const early = open.find((t) => t.after.some((n) => n >= t.n));
+  if (early) throw new Error(`Task ${early.n} of ${o.spec} has to come after the tasks named on its "After:" line`);
+  const id = randomUUID();
+  // Worktrees need a commit to start from.
+  const git = await headOf(o.cwd);
+  const build = {
+    ...newBuild(
+      list.map((t) => ({ ...t, over: !t.open })),
+      git ? Math.max(1, o.helpers ?? BUILD_HELPERS) : 1,
+      check,
+    ),
+    status: 'waiting' as const,
+    ...(until && { until }),
+    ...(auto && { auto: true as const }),
+  };
+  const b = { ...o, id, ...(git && { branch: await branchOf(o.cwd) }), bases: {}, startedAt: Date.now(), build };
+  showBuild(b, { chatId, sessionId: o.chat });
+  write(b);
+  log('build', `started build ${id} with ${plural(open.length, 'task')}`);
+  if (!anotherRuns(id)) runnerOf(id)?.send({ kind: 'begin' });
+  return id;
+}
+
 // An ended build can still have a worktree to remove, or a merge to take out that a stop did not get to.
-const isOver = (b: EngineBuild) =>
-  ['done', 'stopped'].includes(b.build.status) &&
-  !Object.keys(b.trees ?? {}).length &&
-  (!b.merged || Boolean(b.merged.passed));
+const settled = (b: EngineBuild) =>
+  isOver(b) && !Object.keys(b.trees ?? {}).length && (!b.merged || Boolean(b.merged.passed));
+
+// Nothing goes on while the engine is off, and the lists say so.
+function showOff() {
+  for (const b of allBuilds()) if (!isOver(b)) showBuild({ ...b, build: { ...b.build, status: 'paused' } });
+}
 
 // After a start of the host: each open build goes on from its saved state.
 export function resumeEngineBuilds() {
-  if (!loadSettings().buildEngine) return;
-  mkdirSync(DIR, { recursive: true });
-  for (const name of readdirSync(DIR).filter((n) => n.endsWith('.json'))) {
-    const b = readJsonSync<EngineBuild | null>(path.join(DIR, name), null);
-    if (!b?.build) log('build', `could not read ${name}`);
-    if (!b?.build || isOver(b) || runners.has(b.id)) continue;
-    const runner = new BuildRunner(b, deps);
-    runners.set(b.id, runner);
-    runner.send({ kind: 'restart' });
+  if (!loadSettings().buildEngine) return showOff();
+  for (const b of allBuilds()) {
+    if (!isOver(b) || runs.get(b.id)) showBuild(b);
+    if (b.build.status !== 'waiting' && !settled(b) && !runners.has(b.id)) runnerOf(b.id)?.send({ kind: 'restart' });
   }
+  // One that ended just before the restart has not started the next.
+  for (const b of allBuilds()) if (b.build.status === 'waiting') beginNext(b.id);
 }
 
 export function holdEngine(on: boolean) {
-  for (const r of runners.values())
-    if (!['done', 'stopped'].includes(r.state.status)) r.send({ kind: 'restarting', on });
+  for (const r of runners.values()) if (!isOver(r.build)) r.send({ kind: 'restarting', on });
 }

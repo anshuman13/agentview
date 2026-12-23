@@ -28,6 +28,7 @@ export function runField(run: ChatRun | undefined): Pick<LiveChat, 'run'> {
       nextAt: run.nextAt,
       round: run.round,
       needsYou: run.needsYou,
+      ...(run.engine && { engine: run.engine }),
       ...(run.progress && { progress: run.progress }),
       ...(last && { outcome: last.outcome, line: last.line }),
     },

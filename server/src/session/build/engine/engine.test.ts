@@ -427,3 +427,55 @@ describe('the brief is sent once', () => {
       expect(p.b.status).toBe('done');
     });
 });
+
+describe('what a build waits for', () => {
+  const after = (p: Play, n: number, first: number[]) => {
+    p.b.tasks[n - 1].after = first;
+  };
+
+  it('starts a task only after the tasks it comes after are done', () => {
+    const p = new Play([['a.ts']], 3);
+    p.send({ kind: 'add_task', text: 'Two', files: ['b.ts'], after: [1] });
+    expect(p.kinds(2)).toEqual([]);
+    expect(p.whys()).toContain('Task 2 waits: It comes after task 1');
+    p.finish(1);
+    expect(p.kinds(2)).toEqual(['start']);
+  });
+
+  it('without approval it goes on past a blocked task, ends with it open, and goes on once you answer', () => {
+    const p = new Play([['a.ts'], ['b.ts'], ['c.ts']]);
+    p.b.auto = true;
+    after(p, 3, [1]);
+    p.send({ kind: 'task_blocked', ...p.live(1), needs: { text: 'Which?' } });
+    p.finish(2);
+    expect(p.b.status).toBe('done');
+    expect(p.kinds()).not.toContain('needs_you');
+    expect(p.b.tasks.map((t) => t.step)).toEqual(['blocked', 'done', 'open']);
+    p.send({ kind: 'answer', task: 1, text: 'Red' });
+    expect([p.b.status, p.task(1).step]).toEqual(['running', 'build']);
+  });
+
+  it('starts nothing after the stop time, and ends when what runs is done', () => {
+    const p = new Play([['a.ts'], ['b.ts']]);
+    p.b.until = p.at + MIN;
+    p.at += 2 * MIN;
+    p.finish(1);
+    expect([p.b.status, p.kinds(2)]).toEqual(['done', []]);
+  });
+
+  it('ends at the stop time when only a blocked task is left', () => {
+    const p = new Play([['a.ts']]);
+    p.b.until = p.at + MIN;
+    p.send({ kind: 'task_blocked', ...p.live(1), needs: { text: 'Which?' } });
+    expect(p.last('wait')?.until).toBe(p.b.until);
+    p.send({ kind: 'time' }, 2 * MIN);
+    expect(p.b.status).toBe('done');
+  });
+
+  it('waits behind another build of its chat until it begins', () => {
+    const b: Build = { ...newBuild([{ text: 'One', files: [] }], 1), status: 'waiting' };
+    for (const e of [{ kind: 'restart' }, { kind: 'resume' }, { kind: 'time' }] as const)
+      expect(step(b, { ...e, at: 1 }).commands).toEqual([]);
+    expect(kindsOf(step(b, { kind: 'begin', at: 1 }).commands)).toEqual(['start']);
+  });
+});

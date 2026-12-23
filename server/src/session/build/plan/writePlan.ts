@@ -160,11 +160,12 @@ function reply(plan: Plan, old: SavedPlan | null, drawings: Drawing[]) {
   ].join(' ');
 }
 
-export function writePlan(o: { cwd: string; chat: string; input: Fields; at?: number }) {
+export function writePlan(o: { cwd: string; chat: string; input: Fields; at?: number; how?: SavedPlan['how'] }) {
   const { cwd, chat } = o;
   const { replace_spec: replace, ...input } = o.input;
   const slug = typeof input.slug === 'string' ? input.slug : '';
   const old = readPlan(cwd, slug);
+  const how = o.how ?? old?.how;
   if (slug) checkPlace(cwd, slug, chat, old, replace === true);
   const parsed = parsePlan(JSON.stringify(old ? patchPlan(old.plan, input) : input));
   if ('problem' in parsed) return refuse(`${parsed.problem}. Correct it and call write_plan again.`);
@@ -187,6 +188,7 @@ export function writePlan(o: { cwd: string; chat: string; input: Fields; at?: nu
     drawn: Object.fromEntries(drawings.map((d) => [d.screen.id, { version: d.version, hash: hashOf(d.data) }])),
     now,
     picked: {},
+    ...(how && { how }),
   };
   writePlanFile(cwd, saved);
   return { saved, reply: `${reply(plan, old, drawings)} Drawings are in ${designDir(slug)}.` };

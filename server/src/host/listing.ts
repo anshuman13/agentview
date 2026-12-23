@@ -30,7 +30,8 @@ const land = (chat: AgentSession) =>
 const SETTLE_MS = 2000;
 function tellNeeds(run: ChatRun) {
   const chat = live.get(run.chatId)?.chat;
-  if (!run.needsYou || desktopActive(hub.desktopAt) || (chat && viewers(chat))) return;
+  // A build on the engine tells of each question by itself.
+  if (run.engine || !run.needsYou || desktopActive(hub.desktopAt) || (chat && viewers(chat))) return;
   notifyRunNeeds(run, chat && summaryOf(chat));
 }
 
@@ -42,7 +43,8 @@ export const runs = new Runs(
   },
   (run, failed) => {
     const chat = live.get(run.chatId)?.chat;
-    if (chat?.tree?.own && run.kind === 'build' && !failed && run.why === 'done') setTimeout(() => land(chat), 0);
+    if (chat?.tree?.own && run.kind === 'build' && !run.engine && !failed && run.why === 'done')
+      setTimeout(() => land(chat), 0);
     if (run.why === STOPPED_BY_YOU || (chat && viewers(chat))) return;
     notifyRunEnded(run, chat ? path.basename(chat.cwd) : '', !desktopActive(hub.desktopAt), failed);
   },

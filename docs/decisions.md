@@ -134,8 +134,12 @@ and each session reports its driver's capabilities, so another provider can be a
 
 **The state folders are `~/.mekk` and `.mekk/`, and stored `.agentview/` paths stay as they are.** They are mapped where they are read, so no database changes and Macs can update at different times. The home folder keeps a link at the old name; a project gets none, because the ignore rule `.agentview/` does not match a link (23 Dec 2026).
 
-**The build engine is one function without side effects.** `server/src/session/build/engine/` takes the saved state and an event and gives the new state and commands. It reads no transcript and holds no timers, so each failure is a short test and a restart goes on from the state on disk. Only its `start` command sends a task's brief. Nothing runs it yet (23 Dec 2026).
+**The build engine is one function without side effects.** `server/src/session/build/engine/` takes the saved state and an event and gives the new state and commands. It reads no transcript and holds no timers, so each failure is a short test and a restart goes on from the state on disk. Only its `start` command sends a task's brief (23 Dec 2026).
 
 **The spec of a build on the engine is made from its plan.** The agent sends one plan and the server writes the spec, so a changed part or choice cannot miss it. A spec edited by hand ends the approval, because Build all approves exactly what you saw, the check command included (23 Dec 2026).
 
 **The build engine merges tasks with merge commits.** A picked or rebased commit gets a new hash, so the notes would name commits that are not on the branch, and a merge that runs again after a restart could not tell that it is done. With a merge, git itself says what is in, and a worktree is removed only when all of it is (23 Dec 2026).
+
+**A build on the engine belongs to the chat that started it.** The tasks have sessions of their own, so the chat keeps its context and stays free for questions, and one row holds the plan, the build and what you say about it. The run record is made from the build's state on every change, so the apps' lists need no second truth. The old loop writes to its own run at many places, so it never sees one of the engine (23 Dec 2026).
+
+**Only you approve a check command.** Build all, `/build <spec>` and `/build auto` are typed or pressed by you. A build the agent starts from a spec asks first, because the agent may have written that line itself (23 Dec 2026).

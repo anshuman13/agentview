@@ -10,22 +10,31 @@ import type { AgentSession } from '../../session.js';
 import { isApproved, readPlan, revOf, waitsFor, writePlanFile, type SavedPlan } from './planFiles.js';
 import { writePlan } from './writePlan.js';
 
+const END_TURN = 'Tell the user in one sentence what it builds, and end your turn.';
+
 type Act<Op extends PlanAct['op']> = Extract<PlanAct, { op: Op }>;
 
 // The plans of a chat: its agent writes them, and you choose, ask for changes and approve in the apps. What you ask
 // goes to the chat as a message of yours, so the agent changes the plan with everything it knows.
 export class PlanActs {
+  // How the build of the next plan runs, from the /build line that asked for it.
+  next: NonNullable<SavedPlan['how']> | undefined;
+
   constructor(private s: AgentSession) {}
 
   private get chat() {
     return this.s.firstSession ?? this.s.state.session.sessionId ?? '';
   }
 
-  write(input: Fields) {
+  async write(input: Fields) {
     if (!loadSettings().buildEngine) throw new Error('This chat cannot write plans');
-    const { saved, reply } = writePlan({ cwd: this.s.cwd, chat: this.chat, input });
+    const { saved, reply } = writePlan({ cwd: this.s.cwd, chat: this.chat, input, how: this.next });
+    this.next = undefined;
     this.show(saved);
-    return promptOnDisk(this.s.cwd, reply);
+    if (!saved.how?.auto) return promptOnDisk(this.s.cwd, reply);
+    // You asked for no approval, so the plan is approved as it was written.
+    await this.approve(saved, revOf(saved));
+    return `Plan written, and its build has started by itself. ${END_TURN}`;
   }
 
   // Clients read the plan again.
@@ -115,7 +124,7 @@ export class PlanActs {
   }
 
   // Build all: the plan as you saw it, with its drawings, choices, spec and check command.
-  private approve(saved: SavedPlan, rev: string) {
+  private async approve(saved: SavedPlan, rev: string) {
     if (rev !== revOf(saved)) throw new Error('The plan has changed. Look at it again before Build all');
     if (saved.asked && this.s.state.session.running)
       throw new Error('The change you asked for is being made. Wait for this turn to end, or stop it');
@@ -127,6 +136,9 @@ export class PlanActs {
     writeState(this.s.cwd, saved.plan.slug, state);
     saved.approved = { rev, at: Date.now() };
     this.save(saved);
+    await this.s.startPlan?.(saved.plan.slug, saved.how ?? {});
+    const now = readPlan(this.s.cwd, saved.plan.slug);
+    if (now) this.save(now);
   }
 }
 
@@ -139,10 +151,11 @@ export function takeApproved(cwd: string, slug: string) {
   const order = buildOrder(saved.plan);
   const place = (id: string) => order.findIndex((t) => t.id === id) + 1;
   return {
+    title: saved.plan.title,
+    // For a build that could not start.
+    giveBack: () => writePlanFile(cwd, saved),
     spec: planSpecPath(slug),
     check: saved.plan.check,
     parts: saved.plan.parts.map((p) => ({ id: p.id, name: p.name, tasks: p.tasks.map((t) => place(t.id)) })),
-    // The places of the tasks each task comes after.
-    after: order.map((t) => t.after.map(place)),
   };
 }

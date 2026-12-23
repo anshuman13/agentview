@@ -12,6 +12,81 @@ export const BUILD_RULES = [
   'When the user says a waiting build looks good or to go ahead, approve it with mcp__agentview__approve_build instead of messaging the build chat or telling the user to tap Approve. In the design step that approves the newest version of every screen, so call it only when the user has seen the design. At the end such a build waits until the user has looked at each built screen beside its design; approving accepts them all.',
 ].join(' ');
 
+// For a chat whose builds run on the engine.
+export const ENGINE_BUILD_RULES = [
+  'When the user asks to build something task by task, overnight or until a time, write its plan with mcp__agentview__write_plan. They look at it here and start it with Build all, so do not tell them to type /build.',
+  'The build then runs beside this chat: each task has an agent of its own, and the build merges and checks their work, commits without pushing and leaves a line here when a part is done. Do none of its tasks yourself, and do not wait for it.',
+  'mcp__agentview__build says how it stands, adds a task, pauses it or passes a message to a task. Look there before you say anything about a build, and pass on what the user says about a task as they said it.',
+  'mcp__agentview__start_build is only for a spec that exists already. mcp__agentview__approve_build is only for older builds that run in a chat of their own.',
+].join(' ');
+
+const builds = 'This chat cannot run builds.';
+const until = z
+  .string()
+  .regex(/^\d{1,2}:\d{2}$/)
+  .optional()
+  .describe('Keep going and find more work for the goal until this local time, HH:MM.');
+
+export const engineStartTool = defineTool({
+  name: 'start_build',
+  description:
+    'Build an existing spec in this chat, each task in an agent session of its own. For a request without a spec use write_plan. The user is asked about the check command of the spec before it runs.',
+  schema: {
+    spec: z.string().describe('.mekk/specs/<slug>.md in this project.'),
+    auto: z
+      .boolean()
+      .optional()
+      .describe('true only when the user asked for no approval: go on past blocked tasks and end without them.'),
+    until,
+    helpers: z
+      .number()
+      .int()
+      .min(1)
+      .max(MAX_SET_HELPERS)
+      .optional()
+      .describe('How many tasks run at once. Only when the user gave a number.'),
+  },
+  async handler(args, { host, unattended }) {
+    if (unattended || !host.builds) return builds;
+    try {
+      return await host.builds.start(args);
+    } catch (err) {
+      return `Build not started: ${errText(err)}`;
+    }
+  },
+});
+
+export const buildStateTool = defineTool({
+  name: 'build',
+  description:
+    'Read or steer a build of this chat. state: what runs, what comes next and what waits for the user. message: pass words to the agent of a task, which also answers its question. add: a new task at the end. pause: after the tasks that run, or with now at once. stop ends the build for good, so only when the user asks for that.',
+  schema: {
+    do: z.enum(['state', 'message', 'add', 'pause', 'resume', 'stop']),
+    task: z.number().int().min(1).optional().describe('For message: the number of the task.'),
+    text: z.string().optional().describe('For message: what the user said. For add: one outcome in plain words.'),
+    files: z
+      .array(z.string())
+      .optional()
+      .describe('For add: the files it changes. Without any it runs alone, after the others.'),
+    now: z.boolean().optional().describe('For pause: stop the agents that work.'),
+    build: z.string().optional().describe('The id of another build of this chat than the one that goes on now.'),
+  },
+  async handler({ do: what, task, text, files, now, build }, { host, unattended }) {
+    if (unattended || !host.builds) return builds;
+    if (what === 'state') return host.builds.state(build);
+    const words = text?.trim() ?? '';
+    if ((what === 'message' || what === 'add') && !words) return `Give the text to ${what}.`;
+    if (what === 'message' && !task) return 'Give the number of the task.';
+    try {
+      if (what === 'message') return await host.builds.act(build, { op: 'message', task: task as number, text: words });
+      if (what === 'add') return await host.builds.act(build, { op: 'add', text: words, files });
+      return await host.builds.act(build, what === 'pause' ? { op: 'pause', now } : { op: what });
+    } catch (err) {
+      return `Not done: ${errText(err)}`;
+    }
+  },
+});
+
 export const buildTool = defineTool({
   name: 'start_build',
   description:
@@ -27,11 +102,7 @@ export const buildTool = defineTool({
       .boolean()
       .optional()
       .describe('true only when the user asked for no approval: skip blocked tasks instead of waiting.'),
-    until: z
-      .string()
-      .regex(/^\d{1,2}:\d{2}$/)
-      .optional()
-      .describe('Keep going and find more work for the goal until this local time, HH:MM.'),
+    until,
     helpers: z
       .number()
       .int()
