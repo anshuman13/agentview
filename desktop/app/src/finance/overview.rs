@@ -6,14 +6,14 @@ use gpui_kit::*;
 use super::Finance;
 use super::data::{Bar, PersonalData, PersonalPage, WorthDay};
 use super::edit::{Edit, Form};
-use super::holdings::{signed, whole};
 use super::market::{cut, period_from};
 use super::personal_rules::{
     BudgetSummary, Known, Look, To, Worth, budget_summary, income_totals, month_parts, net_change, paid_in, paid_text,
     start_day, worth_a_look, worth_days,
 };
-use super::portfolio::today;
-use super::view::{link, list_row, nb, nok, pct1, period_words, section, share, signed_nok, tone, trail};
+use super::view::{
+    link, list_row, nb, nok, pct1, period_words, section, share, signed, signed_nok, today, tone, trail, whole,
+};
 use crate::format::jround;
 use crate::theme::chart::{self, Series};
 use crate::theme::tokens::Colors;

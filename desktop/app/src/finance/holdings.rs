@@ -7,8 +7,7 @@ use super::data::{FinanceData, Quote};
 use super::market::sparkline;
 use super::rules::{HoldingRow, holding_rows, older_day};
 use super::table::{self, Column, Sort, number, table};
-use super::view::{link, nb, pct1, price, qty, share, tone};
-use crate::format::jround;
+use super::view::{link, pct1, price, qty, share, signed, tone, whole};
 use crate::theme::chart::spark;
 use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, kit, tokens};
@@ -24,14 +23,6 @@ const COLUMNS: [Column; 5] = [
 
 pub(super) fn title(r: &HoldingRow) -> &str {
     if r.name.is_empty() { &r.symbol } else { &r.name }
-}
-
-pub(super) fn whole(n: f64) -> String {
-    nb(jround(n), 0, 0)
-}
-
-pub(super) fn signed(n: f64) -> String {
-    format!("{}{}", if jround(n) > 0.0 { "+" } else { "" }, whole(n))
 }
 
 impl Finance {
@@ -80,7 +71,7 @@ impl Finance {
                     cx.notify();
                 }))
         });
-        let today = super::portfolio::today();
+        let today = super::view::today();
         let now = now_ms();
         let at = rows.iter().filter_map(|r| self.quote(&r.symbol)).map(|q| q.at).max();
         let newest = at.unwrap_or(now);

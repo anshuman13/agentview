@@ -10,12 +10,12 @@ use super::market::{
     AskInput, STOCK_PERIODS, STRESS_NOTE, Trade, TradeMarker, against, average_cost, chart_closes, cut, distance,
     key_numbers, period_from, quote_session, range_part, stock_ask, trade_markers, trades_on, vix_term,
 };
-use super::portfolio::{PAGES, compare_chart, percent_lines, today};
+use super::portfolio::{PAGES, compare_chart, percent_lines};
 use super::rules::{VIEWS, add_days, holding_rows, trade_gap};
 use super::table::{self, Column, Sort, number, table};
 use super::view::{
     Group, Row, card_group, chart_color, head_row, nb, nok, pct1, period_words, price, qty, section, share, signed_nok,
-    tone, value_row, when,
+    today, tone, value_row, when,
 };
 use super::world::no_data_text;
 use crate::hub::wiki::AskChat;

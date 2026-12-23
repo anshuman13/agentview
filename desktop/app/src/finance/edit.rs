@@ -9,8 +9,7 @@ use serde_json::{Map, Value, json};
 use super::Finance;
 use super::data::{CashAccount, PersonalData};
 use super::personal_rules::budget_summary;
-use super::portfolio::today;
-use super::view::{nb, section};
+use super::view::{empty_with, nb, section, today};
 use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
@@ -725,24 +724,6 @@ impl Finance {
             .children(rows)
             .child(div().flex().child(add))
     }
-}
-
-// The one line of a page without data, with the page's button.
-pub(super) fn empty_with(text: impl Into<SharedString>, button: Stateful<Div>, c: &Colors) -> Div {
-    kit::card(c).child(
-        div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .justify_center()
-            .gap(tokens::SPACE_12)
-            .min_h(px(64.))
-            .px(kit::ROW_PAD)
-            .py(tokens::SPACE_8)
-            .text_color(c.fg_muted)
-            .child(text.into())
-            .child(button),
-    )
 }
 
 #[cfg(test)]

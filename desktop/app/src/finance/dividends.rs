@@ -4,11 +4,9 @@ use gpui_kit::*;
 
 use super::Finance;
 use super::data::FinanceData;
-use super::edit::empty_with;
-use super::portfolio::today;
 use super::rules::{InstrumentDividends, YearTotals, dividends_and_fees};
 use super::table::{ROW_H, number};
-use super::view::{list_row, nb, nok, section, trail};
+use super::view::{empty_with, list_row, nb, nok, section, today, trail};
 use crate::format::{jround, plural};
 use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;

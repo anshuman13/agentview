@@ -6,9 +6,9 @@ use super::data::FinanceData;
 use super::market::{
     GainBar, Line, Period, cut, gain_bars, period_from, realised_gain, realised_in, rebased, tax_estimate,
 };
-use super::portfolio::{INDEXES, periods, today};
+use super::portfolio::{INDEXES, periods};
 use super::rules::{holding_rows, trade_gap};
-use super::view::{nok, pct1, section, signed_nok, stat, stats, tone};
+use super::view::{nok, pct1, section, signed_nok, stat, stats, today, tone};
 use super::{Finance, page};
 use crate::format::plural;
 use crate::theme::chart::{self, Series};

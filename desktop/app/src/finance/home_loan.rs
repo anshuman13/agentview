@@ -7,11 +7,10 @@ use gpui_kit::*;
 
 use super::Finance;
 use super::data::{Mortgage, PersonalData};
-use super::edit::{Edit, amount, empty_with};
+use super::edit::{Edit, amount};
 use super::overview::{legend, split_bar};
 use super::personal_rules::{Loan, loan, loan_days, months_on, mortgage_split};
-use super::portfolio::today;
-use super::view::{nb, nok, section, stat, stats};
+use super::view::{empty_with, nb, nok, section, stat, stats, today};
 use crate::format::plural;
 use crate::theme::chart::{self, Series};
 use crate::theme::tokens::Colors;

@@ -159,7 +159,7 @@ impl Finance {
             .map(|q| kit::note_line(format!("Quotes as of {}, {}", when(q.at), q.session), &c));
         let rows: Rc<[WatchRow]> = rows.into();
         let (n, of_menu, me) = (rows.len(), rows.clone(), cx.entity());
-        let today = super::portfolio::today();
+        let today = super::view::today();
         let list = table(
             "fn-watchlist",
             &COLUMNS,

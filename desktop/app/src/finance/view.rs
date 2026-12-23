@@ -105,6 +105,36 @@ pub fn when(at: i64) -> String {
     stamp(at, now_ms())
 }
 
+pub fn today() -> String {
+    crate::time::local(now_ms()).date().to_string()
+}
+
+pub fn whole(n: f64) -> String {
+    nb(jround(n), 0, 0)
+}
+
+pub fn signed(n: f64) -> String {
+    format!("{}{}", if jround(n) > 0.0 { "+" } else { "" }, whole(n))
+}
+
+// The one line of a page without data, with the page's button.
+pub fn empty_with(text: impl Into<SharedString>, button: Stateful<Div>, c: &Colors) -> Div {
+    kit::card(c).child(
+        div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .justify_center()
+            .gap(tokens::SPACE_12)
+            .min_h(px(64.))
+            .px(kit::ROW_PAD)
+            .py(tokens::SPACE_8)
+            .text_color(c.fg_muted)
+            .child(text.into())
+            .child(button),
+    )
+}
+
 // A section label in sentence case, with muted meta or a control at its end.
 pub fn section(label: impl Into<String>, meta: Option<AnyElement>, c: &Colors) -> Div {
     kit::section(label.into(), c).children(meta.map(|m| div().font_weight(FontWeight::NORMAL).child(m)))

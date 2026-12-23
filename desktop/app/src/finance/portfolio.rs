@@ -6,13 +6,14 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::data::{Account, Bar, FinanceData, Quote};
-use super::edit::empty_with;
 use super::market::{Line, PERIODS, Period, Today, against, realised_in, today_change};
 use super::rules::{
     Share, SyncFailure, YearTotals, accounts_failure, dividends_and_fees, last_trade, last_txn, older_day,
     since_purchase, staleness, summary, sync_error_hint,
 };
-use super::view::{Group, Row, link, list_row, nb, nok, pct1, period_words, signed_nok, tone, value_row, when};
+use super::view::{
+    Group, Row, empty_with, link, list_row, nb, nok, pct1, period_words, signed_nok, today, tone, value_row, when,
+};
 use super::{Finance, page};
 use crate::theme::chart::{self, Chart, Cursor, Series};
 use crate::theme::kit::Tip as _;
@@ -28,10 +29,6 @@ pub(super) const PAGES: [(&str, &str); 4] = [
 ];
 // What Compare and Returns offer: a fund that follows the index, and the index's name.
 pub(super) const INDEXES: [(&str, &str); 2] = [("SPY", "S&P 500"), ("QQQ", "Nasdaq 100")];
-
-pub(super) fn today() -> String {
-    crate::time::local(now_ms()).date().to_string()
-}
 
 pub(super) fn periods() -> Vec<(&'static str, &'static str)> {
     PERIODS.iter().map(|p| (*p, *p)).collect()
