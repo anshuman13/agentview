@@ -34,9 +34,8 @@ fun workOf(b: EngineBuild, n: Int): Work? =
         Work(n, true, s.state, s.needs, notes = listOfNotNull(s.problem), tries = s.tries, hasAgent = agent)
     }
 
-// The server takes words for a task until it is done, and for a step only when it asks.
-fun canWrite(b: EngineBuild, w: Work) =
-    b.state != "stopped" && w.state != "done" && (!w.step || w.state == "blocked")
+// The server takes words for a task until it is done. A step takes none: its question has Run it again and Skip.
+fun canWrite(b: EngineBuild, w: Work) = b.state != "stopped" && w.state != "done" && !w.step
 
 // Not while its work is merged, and only when an agent has been at it.
 fun canStartOver(b: EngineBuild, w: Work) =

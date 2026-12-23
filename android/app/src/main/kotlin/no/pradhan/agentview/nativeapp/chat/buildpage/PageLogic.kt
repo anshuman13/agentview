@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.chat.buildpage
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.chat.ChatTone
 import no.pradhan.agentview.nativeapp.chat.StatusLine
+import no.pradhan.agentview.nativeapp.chat.work.plainTitle
 import no.pradhan.agentview.nativeapp.net.BuildNeeds
 import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.BuildScreen
@@ -36,15 +37,22 @@ data class PagePlace(val pick: String = "", val opened: List<Opened> = emptyList
 
 const val PICK_PLAN = "plan"
 
-// What a build waits for. n is the task or step that asks, null for the check command.
-data class Question(val n: Int?, val title: String, val needs: BuildNeeds, val line: String? = null) {
+// What a build waits for. n is the task or step that asks, null for the check command. step: one of the final check,
+// which takes no words: it runs again or is skipped.
+data class Question(
+    val n: Int?,
+    val title: String,
+    val needs: BuildNeeds,
+    val line: String? = null,
+    val step: Boolean = false
+) {
     val id get() = n?.toString() ?: CHECK_ASK
 }
 
 fun questions(b: EngineBuild): List<Question> =
     listOfNotNull(b.ask?.let { Question(null, "The check command", it.needs, it.line) }) +
-        b.tasks.filter { it.state == "blocked" }.map { Question(it.n, it.text, it.needs ?: BuildNeeds()) } +
-        b.steps.filter { it.state == "blocked" }.map { Question(it.n, it.name, it.needs ?: BuildNeeds()) }
+        b.tasks.filter { it.state == "blocked" }.map { Question(it.n, plainTitle(it.text), it.needs ?: BuildNeeds()) } +
+        b.steps.filter { it.state == "blocked" }.map { Question(it.n, it.name, it.needs ?: BuildNeeds(), step = true) }
 
 // The screens you answer with Good or Send back, also once you did.
 fun askedScreens(b: EngineBuild): List<BuildScreen> = b.screens.filter { it.waits || it.accepted || it.back != null }
@@ -143,7 +151,7 @@ private fun planHead(plan: BuildPlan, shown: Opened): PageHead {
 
 private fun taskHead(b: EngineBuild, id: String): PageHead? =
     b.tasks.firstOrNull { it.n.toString() == id }
-        ?.let { PageHead(it.text, taskStatus(it.state), listOf("Task $id")) }
+        ?.let { PageHead(plainTitle(it.text), taskStatus(it.state), listOf("Task $id")) }
         ?: b.steps.firstOrNull { it.n.toString() == id }?.let { PageHead(it.name, taskStatus(it.state)) }
 
 private fun partHead(b: EngineBuild, id: String): PageHead? = b.parts.firstOrNull { it.id == id }?.let {

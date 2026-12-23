@@ -28,11 +28,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import kotlinx.serialization.json.JsonObject
 import no.pradhan.agentview.nativeapp.app.answerAct
 import no.pradhan.agentview.nativeapp.net.BuildActs
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.net.NeedsAnswer
 import no.pradhan.agentview.nativeapp.ui.AvIcon
+import no.pradhan.agentview.nativeapp.ui.Button
+import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -73,9 +76,7 @@ private fun Asked(question: Question) = Column {
         style = Type.title,
         color = av.fg
     )
-    // The one about the check command says what changed, which is no example.
-    val lead = if (question.n == null) "" else "Example: "
-    if (!needs.example.isNullOrEmpty()) Text(lead + needs.example, style = Type.meta, color = av.fgMuted)
+    if (!needs.example.isNullOrEmpty()) Text(needs.example, style = Type.meta, color = av.fgMuted)
 }
 
 @Composable
@@ -84,7 +85,7 @@ private fun Answers(page: BuildPage, build: EngineBuild, question: Question) {
     var sent by remember { mutableStateOf<NeedsAnswer?>(null) }
     val answers = question.needs.answers
     val beside = LocalDensity.current.fontScale < LARGE_TEXT && answers.all { it.result.length <= SHORT_RESULT }
-    Column(Modifier.padding(top = Tokens.sp4), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+    Column(Modifier.padding(top = Tokens.sp8), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         for (answer in answers) {
             val send = {
                 answerAct(build, question, answer)?.let { act ->
@@ -142,10 +143,36 @@ private fun OtherTasks(page: BuildPage, build: EngineBuild, question: Question) 
     }
 }
 
-// The check command is one of two, so its question takes no words of your own.
+// The check command is one of two, so its question takes no words of your own. A step of the final check takes none
+// either.
 @Composable
 internal fun QuestionBar(page: BuildPage, build: EngineBuild, question: Question) {
     val n = question.n ?: return TalkBar(page)
+    if (question.step) return StepBar(page, build, question, n)
     val hint = if (question.needs.answers.isEmpty()) "Write an answer" else "Or write an answer"
     WriteBar(page, asked(build, question), hint) { text, done -> page.tellBuild(BuildActs.answer(n, text), done) }
 }
+
+@Composable
+private fun StepBar(page: BuildPage, build: EngineBuild, question: Question, n: Int) = key(asked(build, question)) {
+    // A step that runs again can stop on the same words, so the buttons come back with the next read.
+    var sending by remember(build) { mutableStateOf(false) }
+    val enabled = !page.hub.readOnly && !sending
+    val tell = { act: JsonObject ->
+        sending = true
+        page.tellBuild(act) { taken -> if (!taken) sending = false }
+    }
+    PageBar(page) {
+        Button("Skip", { tell(BuildActs.setAside(n)) }, Modifier.weight(1f), enabled = enabled, fill = true)
+        Button(
+            AGAIN,
+            { tell(BuildActs.answer(n, AGAIN)) },
+            Modifier.weight(1f),
+            variant = ButtonVariant.Filled,
+            enabled = enabled,
+            fill = true
+        )
+    }
+}
+
+private const val AGAIN = "Run it again"
