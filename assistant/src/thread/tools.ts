@@ -23,7 +23,7 @@ export const guard =
   async (name, input) =>
     allowed[profile].includes(name)
       ? { behavior: 'allow', updatedInput: input }
-      : { behavior: 'deny', message: 'You can only read, with the tools it was given.' };
+      : { behavior: 'deny', message: 'You can only read, with the tools you were given.' };
 
 // The connectors of the account that no allowed tool comes from, such as the broker's, so the model never sees them.
 export function otherServers(profile: Profile, servers: string[]) {
