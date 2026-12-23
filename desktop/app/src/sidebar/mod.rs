@@ -772,7 +772,9 @@ impl Sidebar {
             .justify_center()
             .w_full()
             .h(px(40.))
-            .flex_none()
+            // In a low window the icons move closer before the bar scrolls.
+            .min_h(px(32.))
+            .py(tokens::SPACE_2)
             .cursor_pointer()
             .group("activity")
             .child(
@@ -780,7 +782,8 @@ impl Sidebar {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .size(px(36.))
+                    .w(px(36.))
+                    .h_full()
                     .rounded(px(9.))
                     .border_1()
                     .border_color(if on { c.border_strong } else { transparent_black() })
@@ -793,9 +796,9 @@ impl Sidebar {
                     div()
                         .absolute()
                         .left_0()
-                        .top(px(10.))
+                        .top(relative(0.25))
                         .w(px(3.))
-                        .h(px(20.))
+                        .h(relative(0.5))
                         .rounded_r(px(3.))
                         .bg(c.fg),
                 )
@@ -831,7 +834,7 @@ impl Sidebar {
                 .on_click(cx.listener(move |s, _, _, cx| s.open_page(page, cx)))
         };
         let [pages @ .., settings] = &PAGE_ICONS;
-        // Settings stays at the foot; in a low window the rest scrolls above it.
+        // Settings stays at the foot; in a very low window the rest scrolls above it.
         div()
             .flex()
             .flex_col()
