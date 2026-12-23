@@ -598,6 +598,7 @@ fn files_changed(events: &[ChatEvent]) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use core::prelude::v1::test;
     use serde_json::json;
 
     fn events(list: serde_json::Value) -> Vec<ChatEvent> {

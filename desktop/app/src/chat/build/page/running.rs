@@ -529,6 +529,7 @@ fn sentence(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use core::prelude::v1::test;
 
     fn task(n: u32, text: &str, state: TaskState, after: &[u32]) -> BuildTask {
         BuildTask {
