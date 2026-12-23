@@ -144,7 +144,7 @@ impl Settings {
             setting(
                 "wrap",
                 "Word wrap",
-                "Wrap long lines in files and diffs",
+                "Wrap lines at 80 characters in files and diffs",
                 on_off("st-wrap", p.word_wrap, |p, on| p.word_wrap = on, cx),
                 &c,
             ),

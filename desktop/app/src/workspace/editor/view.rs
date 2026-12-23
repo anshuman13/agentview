@@ -3,7 +3,7 @@
 use crate::theme::kit::Tip as _;
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::input::{Editor as CodeEditor, EditorState, GutterStyle, Input};
+use gpui_kit::component::input::{Editor as CodeEditor, EditorState, GutterStyle, Input, RopeExt};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -18,7 +18,7 @@ use super::{
 use crate::diff::{DiffMode, diff_view};
 use crate::shell::swipe::watch_editor;
 use crate::theme::{Theme, file_icon, icons, kit, tokens};
-use crate::workspace::wide::wide_diff;
+use crate::workspace::wide::{editor_width, wide_diff};
 
 fn name_of(path: &str) -> String {
     path.rsplit('/').next().unwrap_or(path).to_owned()
@@ -418,6 +418,7 @@ impl Editor {
     // The code view with what lies over it: the change peek, the completion list and the signature.
     fn code(&self, g: usize, view: &Entity<EditorState>, cx: &mut Context<Self>) -> AnyElement {
         let pressed = view.clone();
+        let width = editor_width(view.read(cx).text().lines_len(), cx);
         div()
             .relative()
             .size_full()
@@ -431,6 +432,7 @@ impl Editor {
                 CodeEditor::new(view)
                     .bordered(false)
                     .h_full()
+                    .when_some(width, |e, w| e.max_w(w))
                     .font_family(tokens::FONT_CODE)
                     .text_size(crate::settings::prefs::code_size())
                     .line_height(px(18.))

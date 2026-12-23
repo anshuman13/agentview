@@ -133,7 +133,7 @@ hierarchy, inlay hints and semantic tokens. A save overwrites the file and keeps
 
 ## Settings
 
-Settings > Editor has the code font size, tab size, insert spaces and word wrap (on unless you turn it off; open files and diffs follow it, and with it off a long line scrolls sideways), kept in `gpui-settings.json`.
+Settings > Editor has the code font size, tab size, insert spaces and word wrap (at 80 characters, or sooner in a narrow pane; on unless you turn it off; open files and diffs follow it, and with it off a long line scrolls sideways), kept in `gpui-settings.json`.
 
 ## Not in the desktop app
 
