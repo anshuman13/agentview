@@ -598,7 +598,7 @@ impl DesignStep {
         own.any(|s| !rules::notes(s, on.version).is_empty())
     }
 
-    // What was typed in the box, with the pinned notes: the server asks for the next version or answers a question.
+    // What was typed in the box, with the pinned notes: the agent changes the version or answers a question.
     pub fn say(&mut self, text: &str, cx: &mut Context<Self>) -> Task<Result<(), String>> {
         let Some(ScreenVersion { screen, version }) = self.target(cx) else {
             return Task::ready(Err("The design step is over".into()));

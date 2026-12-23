@@ -12,7 +12,8 @@ type Write = (rel: string, data: string | Buffer) => void;
 type Mark = { at: number; what: string; task?: number };
 
 // seconds: how long the helper of each task works. marks: what happened, in order.
-// lists: what it writes as screens.json, one per time it is asked. draws: false leaves the version out of that drawing turn.
+// lists: what it writes as screens.json, one per time it is asked. draws: what each drawing turn does, by default the
+// versions it is asked for or a change to the one your message is about; false draws nothing, 'new' a redesign.
 // screens: the "Screens:" line of the spec it writes, check: what it answers the final check with, else the spec skips it.
 // compares: what it finds in each turn of Compare, by screen; '' writes no compare.json. It builds its tasks itself.
 export type Script = {
@@ -23,7 +24,7 @@ export type Script = {
   design?: {
     slug: string;
     lists: string[];
-    draws?: boolean[];
+    draws?: (boolean | 'new')[];
     screens: string;
     briefs: string[];
     check?: string;
@@ -53,6 +54,7 @@ class StubClaude {
   private helpers = new Map<string, Helper>();
   private started = new Set<number>();
   private room = 0;
+  private changes = 0;
 
   constructor(
     private script: Script,
@@ -145,12 +147,7 @@ class StubClaude {
       mkdirSync(path.dirname(file), { recursive: true });
       writeFileSync(file, content);
     };
-    if (text.startsWith('Build run, design step')) {
-      if (design.draws?.shift() === false) return 'It is the list on the left.\nROUND: progress Answered';
-      for (const [, file] of text.matchAll(/^- (\S+\.v\d+\.html):/gm))
-        write(file, `<html><head><meta name="design-summary" content="Drawn as ${path.basename(file)}"></head></html>`);
-      return 'Drawn.\nROUND: progress Drew a version';
-    }
+    if (text.startsWith('Build run, design step')) return this.draw(text, design, write);
     if (text.includes('First list the screens')) {
       const list = design.lists.shift();
       if (list !== undefined) write(`.agentview/designs/${design.slug}/screens.json`, list);
@@ -164,6 +161,19 @@ class StubClaude {
       `# Plan\nFinal check: ${check}\n\n## Tasks\n- [ ] Build it\n  Screens: ${design.screens}\n`,
     );
     return 'Written.\nROUND: done Wrote the spec';
+  }
+
+  // A redesign gets a file of its own, and a change goes in the file your message is about.
+  private draw(text: string, design: NonNullable<Script['design']>, write: Write) {
+    const does = design.draws?.shift();
+    if (does === false) return 'It is the list on the left.\nROUND: progress Answered';
+    const lines = text.matchAll(/^- (\S+\.v\d+\.html):(?:.* redesign goes in (\S+\.html)\.)?/gm);
+    for (const [, asked, redesign] of lines) {
+      const file = does === 'new' ? (redesign ?? asked) : asked;
+      const summary = redesign && file === asked ? `Change ${++this.changes}` : `Drawn as ${path.basename(file)}`;
+      write(file, `<html><head><meta name="design-summary" content="${summary}"></head></html>`);
+    }
+    return 'Drawn.\nROUND: progress Drew a version';
   }
 
   // The turns after the spec: its tasks, the final check and Compare.

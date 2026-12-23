@@ -283,18 +283,35 @@ const DRAW_RULES = [
   'If a state cannot occur, leave it out and name it in <meta name="design-without" content="loading">, with commas between several.',
   'Say in one sentence what this version shows or what changed since the last one in <meta name="design-summary" content="...">.',
   'The file is self-contained and under 1 MB: inline CSS, no scripts, nothing loaded from outside (images as inline SVG or data URIs).',
-  'Never edit or delete an earlier version. Change no code and write no spec.',
+  'Change no code and write no spec.',
 ];
+const KEEP_VERSIONS = 'Never edit or delete an earlier version.';
 
 // from: the version it goes on from, none for a first one.
 export type Drawing = ScreenVersion & { from?: number };
+
+// The version a message is about. next: the number a complete redesign of it gets.
+export type Change = ScreenVersion & { next: number };
+
+const about = ({ screen: s, version }: ScreenVersion, slug: string) =>
+  `- ${versionPath(slug, s.id, version)}: ${s.name}, for ${APP_VIEW[s.app]}.`;
+
+const changeLine = (slug: string, c: Change) =>
+  `${about(c, slug)} A complete redesign goes in ${versionPath(slug, c.screen.id, c.next)}.`;
+
+const MESSAGE_RULES = [
+  'First decide what my message is:',
+  '- A question, or a word to go on such as "go with the spec": answer it in one or two sentences and change no file. I approve the screens in the app, and the spec starts by itself after the last one.',
+  '- A change: edit the file named above in place, also for a large change, and say what changed in its design-summary. When I name nothing to change, improve what is weakest. Change another screen only when I ask for it, in the file of its newest version. Delete no version.',
+  '- Only when I ask for a complete redesign: write the new file named above and leave the old one as it is.',
+];
 
 function drawingLine(slug: string, { screen: s, version, from }: Drawing) {
   const reference = s.reference
     ? ` It should look like ${s.reference.name}: look at the picture ${s.reference.image} first.`
     : '';
   const before = from ? ` Start from ${versionPath(slug, s.id, from)}.` : '';
-  return `- ${versionPath(slug, s.id, version)}: ${s.name}, for ${APP_VIEW[s.app]}. What changes: ${s.why.replace(/[.\s]+$/, '')}.${before}${reference}`;
+  return `${about({ screen: s, version }, slug)} What changes: ${s.why.replace(/[.\s]+$/, '')}.${before}${reference}`;
 }
 
 const noteLine = (n: DesignNote, i: number) =>
@@ -304,23 +321,34 @@ const noteLine = (n: DesignNote, i: number) =>
 export const CHECK_YOURSELF =
   'Nobody looks at this design before the build, so check it yourself. Compare the last version with its reference and with every rule below, then write the next version with its weakest points fixed.';
 
-// What to change since the last version: the text of the box and the pinned notes.
+// What you said about a version: the text of the box and the pinned notes.
 export type DrawAsk = { text: string; notes: DesignNote[] };
 
-export function drawBrief(o: { slug: string; request: string; drawings: Drawing[]; ask?: DrawAsk }) {
-  const one = o.drawings.length === 1;
+export function drawBrief(o: {
+  slug: string;
+  request: string;
+  drawings: Drawing[];
+  changes?: Change[];
+  ask?: DrawAsk;
+}) {
+  const { drawings, changes = [] } = o;
+  const one = drawings.length + changes.length === 1;
   const ask = o.ask && [
     ...(o.ask.text.trim() ? [`My message: ${o.ask.text.trim()}`] : []),
     ...(o.ask.notes.length ? ['My notes on the design:', ...o.ask.notes.map(noteLine)] : []),
-    'If I only ask a question, answer it and write no version. Otherwise write the next version, also when I name nothing to change: then improve what is weakest.',
+    ...(changes.length ? MESSAGE_RULES : ['If I only ask a question, answer it and write no version.']),
   ];
   return [
-    `Build run, design step for the request below. Write ${one ? 'this version of the screen as one HTML file' : 'one HTML file per screen'}:`,
-    ...o.drawings.map((d) => drawingLine(o.slug, d)),
+    'Build run, design step for the request below.',
+    ...(changes.length ? ['My message is about:', ...changes.map((c) => changeLine(o.slug, c))] : []),
+    ...(drawings.length
+      ? [`Write ${drawings.length === 1 ? 'this version of the screen as one HTML file' : 'one HTML file per screen'}:`]
+      : []),
+    ...drawings.map((d) => drawingLine(o.slug, d)),
     '',
     ...(ask ? [...ask, ''] : []),
     'Rules for every design:',
-    ...DRAW_RULES.map((r) => `- ${r}`),
+    ...[...DRAW_RULES, ...(changes.length ? [] : [KEEP_VERSIONS])].map((r) => `- ${r}`),
     '',
     `Reply with one or two sentences on what ${one ? 'it shows' : 'they show'}, then stop: I look at the design before the spec is written.`,
     '',

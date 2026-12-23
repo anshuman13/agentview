@@ -37,7 +37,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.plural
 import java.util.UUID
 
-// Under a version: Approve or what comes next, and the box that asks for the next version while the design waits.
+// Under a version: Approve or what comes next, and the box for changes while the design waits.
 @Composable
 internal fun DesignFoot(
     hub: Hub,
@@ -45,7 +45,7 @@ internal fun DesignFoot(
     screen: DesignScreen,
     version: DesignVersion?,
     book: NoteBook,
-    onApproved: () -> Unit
+    onApprove: () -> Unit
 ) {
     val takes = version != null && takesAnswers(facts.design, facts.run, facts.running)
     Column(
@@ -55,17 +55,8 @@ internal fun DesignFoot(
         Hairline()
         if (isStuck(facts.design, facts.run)) Stuck(hub, facts)
         val inset = Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad)
-        val lock = approveLock(facts.design, screen, facts.building)
-        val designs = facts.design.stage() == DesignStage.Design
-        if (version != null && designs && lock == null && canApprove(screen, version)) {
-            Button(
-                "Approve ${screen.name}",
-                { hub.answer(facts, approveAct(versionAt(screen, version))) { ok -> if (ok) onApproved() } },
-                inset,
-                variant = ButtonVariant.Filled,
-                enabled = !hub.readOnly,
-                fill = true
-            )
+        if (version != null && canApprove(facts.design, screen, version, facts.building)) {
+            ApproveButton(hub, facts, screen, version, onApprove, inset)
         } else {
             Text(
                 designFoot(facts.design, facts.building, screen),
@@ -79,6 +70,23 @@ internal fun DesignFoot(
 }
 
 @Composable
+private fun ApproveButton(
+    hub: Hub,
+    facts: DesignFacts,
+    screen: DesignScreen,
+    version: DesignVersion,
+    onApprove: () -> Unit,
+    modifier: Modifier = Modifier
+) = Button(
+    "Approve ${screen.name}",
+    { hub.answer(facts, approveAct(versionAt(screen, version))) { ok -> if (ok) onApprove() } },
+    modifier,
+    variant = ButtonVariant.Filled,
+    enabled = !hub.readOnly,
+    fill = true
+)
+
+@Composable
 internal fun Stuck(hub: Hub, facts: DesignFacts) = Row(
     Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad),
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
@@ -90,7 +98,7 @@ internal fun Stuck(hub: Hub, facts: DesignFacts) = Row(
 
 private const val BOX_LINES = 5
 
-// Sent empty it still asks for a version when notes are pinned.
+// It may be sent empty when notes are pinned.
 @Composable
 private fun VersionBox(
     hub: Hub,
@@ -139,7 +147,7 @@ private fun NotesToSend(at: ScreenVersion, book: NoteBook) {
     }
 }
 
-// "Approve ..." and commands go as typed, since the server reads them; anything else asks for the next version.
+// "Approve ..." and commands go as typed, since the server reads them; anything else is about the version on show.
 private fun Hub.sendVersion(
     facts: DesignFacts,
     at: ScreenVersion,

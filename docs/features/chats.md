@@ -100,7 +100,7 @@ Redacted blocks arrive empty and Codex chats send none.
   Try again, and a version that is gone or too large says so and offers the others. The chat has a card for each version
   - A click on the design pins a numbered note, written in the field under it, since a web view covers what the app draws on
     it. A click on a pin or a note edits it. The notes go along with the next message
-  - While the design waits, the box ("Say what to change") asks for the next version of the one on show, also empty when
+  - While the design waits, the box ("Say what to change") is about the version on show, also empty when
     notes are pinned there. "Approve ..." and commands go as typed
   - Compare (`compare.rs`) has a tab per screen, ticked when accepted, and the approved version beside the built picture in the
     state you pick, with the differences numbered on it and listed below. Looks right goes on to the next screen, and Send back

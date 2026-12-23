@@ -149,19 +149,24 @@ describe('the instructions', () => {
     expect(brief).not.toContain('My message');
   });
 
-  it('give the next version the message and the pinned notes', () => {
+  it('give a message its version, the pinned notes and when to number a new one', () => {
     const brief = drawBrief({
       slug: 'memory-page',
       request: 'add a memory page',
-      drawings: [{ screen: memory, version: 3, from: 2 }],
+      drawings: [],
+      changes: [{ screen: memory, version: 2, next: 3 }],
       ask: { text: 'iterate', notes: [{ state: 'empty', x: 40.4, y: 12, under: 'Add "memory"', text: 'Too big' }] },
     });
-    expect(brief).toContain('Start from .agentview/designs/memory-page/memory.v2.html.');
+    expect(brief).toContain('- .agentview/designs/memory-page/memory.v2.html: Memory');
+    expect(brief).toContain('A complete redesign goes in .agentview/designs/memory-page/memory.v3.html.');
     expect(brief).toContain('My message: iterate');
     expect(brief).toContain(
       '1. In the empty state, at 40% from the left and 12% from the top, on "Add \\"memory\\"": Too big',
     );
-    expect(brief).toContain('If I only ask a question, answer it and write no version');
+    expect(brief).toContain('"go with the spec"');
+    expect(brief).toContain('A change: edit the file named above in place');
+    expect(brief).toContain('Only when I ask for a complete redesign');
+    expect(brief).not.toContain('Never edit or delete an earlier version');
   });
 
   it('write the spec from the approved versions', () => {

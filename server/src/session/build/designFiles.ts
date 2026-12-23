@@ -95,8 +95,9 @@ export type SavedDesign = {
   // Approved by the build itself.
   unseen: string[];
   notes: { screen: string; version: number; notes: DesignNote[] }[];
-  // What the open or last unfinished turn draws.
-  turn?: { drawings: DrawnVersion[]; ask?: DrawAsk };
+  // The open or last unfinished turn. drawings: what it must draw. changes: the versions your message is about, which it
+  // may change or only answer. touched: what such a turn has started to write.
+  turn?: { drawings: DrawnVersion[]; ask?: DrawAsk; changes?: DrawnVersion[]; touched?: DrawnVersion[] };
   // Drawing turns that ended well, in a build that waits for nobody.
   rounds: number;
   pictures: Record<string, string>;
@@ -186,12 +187,22 @@ export const readVersion = (cwd: string, slug: string, screen: string, version: 
 export const keepVersion = (cwd: string, slug: string, screen: string, version: number, data: Buffer) =>
   writeIn(cwd, keptDir(slug), keptName(screen, version), data);
 
+const readKept = (cwd: string, slug: string, screen: string, version: number) =>
+  readIn(cwd, keptDir(slug), keptName(screen, version), MAX_DESIGN_BYTES);
+
+// The version when it is no longer as it was kept, and null when it is.
+export function changedVersion(cwd: string, slug: string, screen: string, version: number) {
+  const kept = readKept(cwd, slug, screen, version);
+  if ('problem' in kept) return null;
+  const now = readVersion(cwd, slug, screen, version);
+  return 'data' in now && now.data.equals(kept.data) ? null : now;
+}
+
 // Puts back a version that is no longer as it was kept. True when it did.
 export function restoreVersion(cwd: string, slug: string, screen: string, version: number) {
-  const kept = readIn(cwd, keptDir(slug), keptName(screen, version), MAX_DESIGN_BYTES);
+  if (!changedVersion(cwd, slug, screen, version)) return false;
+  const kept = readKept(cwd, slug, screen, version);
   if ('problem' in kept) return false;
-  const now = readVersion(cwd, slug, screen, version);
-  if ('data' in now && now.data.equals(kept.data)) return false;
   writeIn(cwd, designDir(slug), versionFile(screen, version), kept.data);
   return true;
 }
@@ -317,6 +328,9 @@ export function designFile(
   if (!known) return { problem: 'This design has no such file' };
   const dir = BUILT_FILE.test(name) ? builtDir(slug) : designDir(slug);
   const got = readIn(cwd, dir, name, version ? MAX_DESIGN_BYTES : MAX_PICTURE_BYTES);
+  // A turn may be writing it: the finished one shows until that turn ends.
+  const kept = version && 'data' in got ? readKept(cwd, slug, version.id, version.version) : got;
+  if ('data' in kept) return { type: TYPES[path.extname(name).slice(1)], data: kept.data };
   if ('data' in got) return { type: TYPES[path.extname(name).slice(1)], data: got.data };
   return { problem: version ? problemOf(got.problem) : 'This picture is gone or too large' };
 }
@@ -382,13 +396,14 @@ export function designView(cwd: string, run: ChatRun): BuildDesign | null {
       ...builtView(cwd, run, s, screen),
     };
   });
-  const drawing = s.turn?.drawings.map(({ screen, version }) => ({ screen, version }));
+  const { drawings = [], touched = [] } = s.turn ?? {};
+  const drawing = [...drawings, ...touched].map(({ screen, version }) => ({ screen, version }));
   return {
     ...head,
     title: s.list.title,
     reason: s.reason,
     screens,
     ...(s.shown && { shown: s.shown }),
-    ...(drawing && { drawing }),
+    ...(drawing.length > 0 && { drawing }),
   };
 }

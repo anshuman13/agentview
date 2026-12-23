@@ -145,9 +145,10 @@ export class BuildLoop {
     return buildFlow(await readFile(this.abs(run.spec), 'utf8'), run, agents, this.s.state.pending.length > 0);
   }
 
-  // After a tool ran: tells clients when it changed the spec, such as a task's step.
+  // After a tool ran: tells clients when it changed the spec, such as a task's step, or a design.
   async specChanged() {
     const run = this.run;
+    if (run?.phase === 'design' && run.state === 'running') this.design.touched(run);
     if (!run?.spec) return;
     const at = (await stat(this.abs(run.spec)).catch(() => null))?.mtimeMs;
     if (at && at !== run.specAt) this.s.runs.update(run.id, { specAt: at });
@@ -223,16 +224,16 @@ export class BuildLoop {
     if (!run) return;
     const { runs } = this.s;
     runs.update(run.id, { sessionId: this.s.state.session.sessionId ?? run.sessionId });
-    this.design.guard(run);
+    const cut = failed || interrupted;
+    if (this.drawn(run, cut)) return;
     // What ends in a build you paused is the turn you stopped or an answer to you, never a step.
-    if (run.state === 'paused' && run.why === PAUSED_BY_YOU) return;
+    if (run.why === PAUSED_BY_YOU) return;
     if (this.resumed) return this.next();
     if (run.clearing) return this.cleared(run);
     if (run.phase === 'recap') return this.recapped(run, failed, passing);
     if (this.stopped) return this.retryStall(run);
     this.stalls = 0;
-    if (this.drawn(run, failed, interrupted)) return;
-    if (!failed && !interrupted && LOOKING.includes(run.phase)) {
+    if (!cut && LOOKING.includes(run.phase)) {
       if (await this.looked(run)) return;
       // What it found is saved, so the turn itself never waits for you.
       outcome = 'done';
@@ -247,10 +248,15 @@ export class BuildLoop {
     return Boolean(run.spec) && !(await this.checked(run, run.spec ?? ''));
   }
 
-  // Read before a message that waited behind the turn goes out. True when the versions wait for you now.
-  private drawn(run: ChatRun, failed: boolean, interrupted: boolean) {
-    if (run.phase !== 'design' || failed || interrupted) return false;
-    if (run.state !== 'running' || this.s.usage.reset) return false;
+  // Puts back the designs a turn may not change, and takes in what a turn of the design step drew. Read before a message
+  // that waited behind the turn goes out. True when the versions wait for you now.
+  private drawn(run: ChatRun, cut: boolean) {
+    const waits = this.resumed || run.clearing || this.stopped || this.s.usage.reset;
+    const drew = run.phase === 'design' && run.state === 'running' && !cut && !waits;
+    // A stalled turn goes on in the same context, so its files stay as it left them.
+    if (!this.stopped || run.phase !== 'design') this.design.guard(run, drew);
+    if (!drew) return false;
+    this.stalls = 0;
     this.design.drawn(run);
     if (run.auto) return false;
     // You approved the last screen while it ran.

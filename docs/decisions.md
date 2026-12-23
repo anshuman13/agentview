@@ -110,7 +110,7 @@ and each session reports its driver's capabilities, so another provider can be a
 
 **A build with a design ends when you have seen the built screens.** A fresh context that built none of them compares each with its approved design and changes no code; you say "Looks right" or send it back as a task. With auto nothing waits, and the recap lists what you have not seen (22 Dec 2026).
 
-**A design is one HTML file per version, without scripts.** States and themes are chosen by CSS alone, so the desktop app and the phone show the same file in the guarded preview. A version is never edited, so an approval always means the file you saw (22 Dec 2026).
+**A design is one HTML file per version, without scripts.** States and themes are chosen by CSS alone, so the desktop app and the phone show the same file in the guarded preview. A small change updates the same version and takes its approval back, so an approval always means the file you saw; a new number is a complete redesign (23 Dec 2026).
 
 **Rust compiles in one place, in memory where a Mac asks for it.** Only the main checkout compiles, since each worktree would write gigabytes of its own, and total writes are what wears an SSD. The memory disk needs the file `~/.agentview/ram-target`, because it takes up to 10 GB of memory (22 Dec 2026).
 

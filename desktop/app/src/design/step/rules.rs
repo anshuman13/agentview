@@ -300,7 +300,7 @@ pub fn is_stuck(d: &BuildDesign, run: &BuildRun) -> bool {
     step && d.drawing.is_empty() && run.state == "paused" && !asks
 }
 
-// Whether what is typed asks for the next version. An approval or a command is for the server to read.
+// Whether what is typed is about the design on show. An approval or a command is for the server to read.
 pub fn asks_for_version(text: &str) -> bool {
     let text = text.trim_start();
     let approves = text.get(..7).is_some_and(|s| s.eq_ignore_ascii_case("approve"));

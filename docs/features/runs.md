@@ -87,9 +87,9 @@ You can take another path on the card, also "Start design" while the spec waits 
 card waits with no path picked. `/build <spec>` skips this; a spec whose line `Design: .agentview/designs/<slug>` names an approved design has it on its run.
 
 The agent draws version 1 of each new or changed screen as `<screen>.v<N>.html`, and the run pauses with "Look at the design". Every message
-then asks for the next version of the shown screen, with the notes pinned on it; a question gets an answer and no version, and a message sent
-while a version is drawn waits for it. Approving is per screen, by button or by typing "approve <screen>", and works for an older version too. It also works while a turn or a compact runs, except on a screen
-that turn draws; after the last approval the spec starts once that turn ends; a new version takes the
+is then about the version on show, with the notes pinned on it. A change is made in that version's own file, and only a complete redesign gets the next number. A question,
+or "go with the spec", gets an answer and draws nothing: a screen counts as drawn from the first change to its file. A message sent while a turn runs waits for it. Approving is per screen, by button or by typing "approve <screen>", and works for an older version too. It also works while a turn or a compact runs, except on a screen
+that turn draws; after the last approval the spec starts once that turn ends; a new or changed version takes the
 approval back. When all are approved, the spec is written from those files; the server adds the "Design:" line when the agent left it out, and
 each task's own file names the version to build. When the spec changes a screen that has no approved design and is not marked "(small)", the run
 waits with the card instead of Build all, unless you chose to go on without a design. Stop pauses a drawing; Resume or a message starts it again with what it was asked.
@@ -99,7 +99,8 @@ screens. A turn that leaves a version out counts as one of the two, so the build
 A spec that adds a screen goes back to the design once. When the list cannot be read twice, the build writes its spec and the recap says so.
 
 The host keeps what it knows in `state.json` in the design's folder (`session/build/design.ts`): the list as it was read, versions, approvals, shown version, unsent
-notes and the open turn, so a restart changes nothing. It copies each version to `.kept/` and puts back one that a turn changed or removed, which the chat says.
+notes and the open turn, so a restart changes nothing. It copies each version to `.kept/`, which the apps are shown while a turn changes it. Only a turn that answers your message and ends well may change a version;
+one that any other turn changed or removed is put back, which the chat says.
 Files are opened by names the server knows, never through a link and up to 1 MB (`designFiles.ts`). The picture of a reference is copied into the folder
 when it is a PNG, JPEG or WebP inside the project; no other is shown.
 

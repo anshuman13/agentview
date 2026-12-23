@@ -156,7 +156,7 @@ async function designedBuild(open: Open, home: string) {
   const design = {
     slug: 'memory',
     lists: [JSON.stringify({ title: 'Memory page', screens: [MEMORY] })],
-    screens: 'Memory (design v2)',
+    screens: 'Memory (design v1)',
     briefs,
     compares: [{ memory: { differences: [CLOSE] } }, {}],
   };
@@ -181,10 +181,15 @@ async function designedBuild(open: Open, home: string) {
   acts.act({ op: 'send', screen: 'memory', version: 1, text: 'Iterate', notes: [note] });
   await waits(LOOK_AT_DESIGN);
   see(briefs.at(-1)?.includes('on "Add memory": One button is enough') ?? false, 'the agent gets the pinned note');
-  see(memory()?.versions.length === 2, 'your message adds version 2 and version 1 stays');
-  acts.act({ op: 'approve', screen: 'memory', version: 2 });
+  see(
+    memory()
+      ?.versions.map((v) => v.summary)
+      .join() === 'Change 1',
+    'your message changes version 1',
+  );
+  acts.act({ op: 'approve', screen: 'memory', version: 1 });
   await waits(APPROVE);
-  see(briefs.at(-1)?.includes('memory.v2.html') ?? false, 'the spec is written from version 2');
+  see(briefs.at(-1)?.includes('memory.v1.html') ?? false, 'the spec is written from version 1');
   chat.build.control('resume');
   await waits(LOOK_AT_BUILT);
   see(memory()?.built?.differences.length === 1, 'Compare shows the difference and waits');

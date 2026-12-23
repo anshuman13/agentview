@@ -99,7 +99,7 @@ private fun ColumnScope.ScreenBody(
     screen: DesignScreen,
     body: DesignBody,
     note: String?,
-    onApproved: () -> Unit,
+    onApprove: () -> Unit,
     onVersion: (Int) -> Unit
 ) {
     var picked by rememberSaveable(facts.run.id) { mutableStateOf(DESIGN_STATES.first()) }
@@ -115,7 +115,7 @@ private fun ColumnScope.ScreenBody(
             VersionBody(hub, facts, OnShow(screen, version, state), book, onVersion)
         }
     }
-    DesignFoot(hub, facts, screen, version, book, onApproved)
+    DesignFoot(hub, facts, screen, version, book, onApprove)
     NoteEditor(book)
 }
 
@@ -251,7 +251,8 @@ internal fun VersionFrame(
     onSpot: ((Spot) -> Unit)? = null
 ) {
     val file = on.version.file
-    val (load, reload) = rememberLoad(facts.chat, facts.run.id, file) {
+    // A change keeps the version's file name.
+    val (load, reload) = rememberLoad(facts.chat, facts.run.id, file, on.version.at) {
         hub.designFile(facts.chat, file).decodeToString()
     }
     val shape = RoundedCornerShape(Tokens.radius)

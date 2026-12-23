@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { ChatRun } from '../../../../shared/protocol.js';
 import { parseBuild } from '../../../../shared/build/build.js';
 import { stubQuery, type Script } from '../../../../scripts/stub/claude.js';
-import { designView } from './designFiles.js';
+import { designFile, designView } from './designFiles.js';
 
 // Builds on the scripted Claude: the server's real chat, driver and build loop, without the tasks.
 const scripts = new Map<string, Script>();
@@ -32,6 +32,8 @@ const DIR = '.agentview/designs/memory';
 const screen = (id: string, name: string, change: string) => ({ id, name, app: 'desktop', change, why: 'more room' });
 const list = (...screens: object[]) => JSON.stringify({ title: 'Memory page', screens });
 const MEMORY = screen('memory', 'Memory', 'new');
+const HUB = screen('hub', 'Hub', 'layout');
+const specs = (briefs: string[]) => briefs.filter((t) => t.startsWith('The design is approved'));
 
 const open: { close(): void }[] = [];
 const dirs: string[] = [];
@@ -77,7 +79,7 @@ const APPROVE = 'Approve the spec: Build all';
 
 describe('a build with a new page', () => {
   test('goes through two versions to its spec', async () => {
-    const b = build({ lists: [list(MEMORY)] });
+    const b = build({ lists: [list(MEMORY)], draws: [true, 'new'] });
     await waits(b, CHOOSE);
     expect(b.run()).toMatchObject({ needsYou: true, design: { slug: 'memory', path: 'design' } });
     expect(b.view()).toMatchObject({ step: 'choose', reason: '1 new screen' });
@@ -91,7 +93,8 @@ describe('a build with a new page', () => {
     void b.chat.prompt('Iterate');
     await waits(b, LOOK);
     const brief = b.briefs.at(-1);
-    expect(brief).toContain(`${DIR}/memory.v2.html: Memory`);
+    expect(brief).toContain(`${DIR}/memory.v1.html: Memory`);
+    expect(brief).toContain(`redesign goes in ${DIR}/memory.v2.html.`);
     expect(brief).toContain('My message: Iterate');
     expect(brief).toContain('Too small');
     expect(b.view()).toMatchObject({ step: 'design', shown: { screen: 'memory', version: 2 } });
@@ -112,50 +115,85 @@ describe('a build with a new page', () => {
     expect(b.run().design).toMatchObject({ slug: 'memory', path: 'design' });
   });
 
-  test('puts back an older version a turn changed, and a new version takes the approval back', async () => {
-    const other = screen('hub', 'Hub', 'layout');
-    const b = build({ lists: [list(MEMORY, other)] });
+  test('a change updates the same version and takes its approval back', async () => {
+    const b = build({ lists: [list(MEMORY, HUB)] });
+    await waits(b, CHOOSE);
+    b.chat.build.control('resume');
+    await waits(b, LOOK);
+    const first = b.file(`${DIR}/memory.v1.html`);
+    const { at } = b.view().screens[0].versions[0];
+    b.chat.build.designActs.act({ op: 'approve', screen: 'memory', version: 1 });
+    expect(b.run().why).toBe(LOOK);
+    expect(b.view().shown).toEqual({ screen: 'hub', version: 1 });
+    rmSync(path.join(b.cwd, `${DIR}/hub.v1.html`));
+    b.chat.build.designActs.act({ op: 'send', screen: 'memory', version: 1, text: 'Wider' });
+    expect(b.view().drawing).toBeUndefined();
+    await waits(b, LOOK);
+    expect(b.file(`${DIR}/memory.v1.html`)).not.toBe(first);
+    expect(b.view().screens[0].versions).toMatchObject([{ version: 1, summary: 'Change 1' }]);
+    expect(b.view().screens[0].versions[0].at).toBeGreaterThan(at);
+    expect(b.view().screens[0].approved).toBeUndefined();
+    expect(b.said()).toContain('Memory changed after you approved it, so it needs your approval again');
+    // A version that was removed still comes back.
+    expect(existsSync(path.join(b.cwd, `${DIR}/hub.v1.html`))).toBe(true);
+    expect(b.said().join()).toContain('Put back Hub version 1');
+  });
+
+  test('a turn of another step cannot change a version', async () => {
+    const b = build({ lists: [list(MEMORY)] });
     await waits(b, CHOOSE);
     b.chat.build.control('resume');
     await waits(b, LOOK);
     const first = b.file(`${DIR}/memory.v1.html`);
     b.chat.build.designActs.act({ op: 'approve', screen: 'memory', version: 1 });
-    expect(b.run().why).toBe(LOOK);
-    expect(b.view().shown).toEqual({ screen: 'hub', version: 1 });
     writeFileSync(path.join(b.cwd, `${DIR}/memory.v1.html`), 'changed');
-    rmSync(path.join(b.cwd, `${DIR}/hub.v1.html`));
-    b.chat.build.designActs.act({ op: 'send', screen: 'memory', version: 1, text: 'Wider' });
-    await waits(b, LOOK);
+    await waits(b, APPROVE);
     expect(b.file(`${DIR}/memory.v1.html`)).toBe(first);
-    expect(existsSync(path.join(b.cwd, `${DIR}/hub.v1.html`))).toBe(true);
-    expect(b.said().at(-1)).toContain('Put back Memory version 1, Hub version 1');
-    expect(b.view().screens[0].approved).toBeUndefined();
+    expect(b.view().screens[0].approved).toBe(1);
   });
 
-  test('a question gets no version', async () => {
+  test('a question draws nothing and keeps the approval', async () => {
+    const b = build({ lists: [list(MEMORY, HUB)], draws: [true, false] });
+    await waits(b, CHOOSE);
+    b.chat.build.control('resume');
+    await waits(b, LOOK);
+    b.chat.build.designActs.act({ op: 'approve', screen: 'memory', version: 1 });
+    b.chat.build.designActs.act({ op: 'show', screen: 'memory', version: 1 });
+    void b.chat.prompt('What is on the left?');
+    await until('the turn', () => b.chat.state.session.running);
+    expect(b.view().drawing).toBeUndefined();
+    await waits(b, LOOK);
+    expect(b.view().screens[0]).toMatchObject({ approved: 1, versions: [{ version: 1 }] });
+  });
+
+  test('a screen counts as drawn from the first change to its file', async () => {
     const b = build({ lists: [list(MEMORY)], draws: [true, false] });
     await waits(b, CHOOSE);
     b.chat.build.control('resume');
     await waits(b, LOOK);
-    void b.chat.prompt('What is on the left?');
-    await waits(b, LOOK);
-    expect(b.view().screens[0].versions).toHaveLength(1);
-    expect(b.view().drawing).toBeUndefined();
+    const shown = designFile(b.cwd, 'memory', 'memory.v1.html');
+    void b.chat.prompt('Wider');
+    await until('the turn', () => b.chat.state.session.running);
+    writeFileSync(path.join(b.cwd, `${DIR}/memory.v1.html`), '<html>half');
+    await b.chat.build.specChanged();
+    expect(b.view().drawing).toEqual([{ screen: 'memory', version: 1 }]);
+    // The apps get the finished version until the turn ends.
+    expect(designFile(b.cwd, 'memory', 'memory.v1.html')).toEqual(shown);
+    await b.chat.stop();
+    await waits(b, 'Paused by you');
+    expect(b.file(`${DIR}/memory.v1.html`)).not.toContain('half');
   });
 
-  test('a message during a turn waits for its version', async () => {
+  test('a message during a turn is about the version it draws', async () => {
     const b = build({ lists: [list(MEMORY)] });
     await waits(b, CHOOSE);
     b.chat.build.control('resume');
     await until('the first turn', () => b.chat.state.session.running);
     void b.chat.queueNext('Wider');
-    await until('the second version', () => b.view().screens[0].versions.length === 2);
+    await until('the change', () => b.view().screens[0].versions[0]?.summary === 'Change 1');
     await waits(b, LOOK);
-    expect(b.briefs.at(-1)).toContain('Start from .agentview/designs/memory/memory.v1.html');
+    expect(b.briefs.at(-1)).toContain('- .agentview/designs/memory/memory.v1.html: Memory');
   });
-
-  const specs = (briefs: string[]) => briefs.filter((t) => t.startsWith('The design is approved'));
-  const HUB = screen('hub', 'Hub', 'layout');
 
   test('the last approval during a compact starts the spec once, after it', async () => {
     const b = build({ lists: [list(MEMORY)] });
@@ -229,18 +267,19 @@ describe('a build with a new page', () => {
     await until('the turn', () => b.chat.state.session.running);
     await b.chat.stop();
     await waits(b, 'Paused by you');
-    expect(b.view().drawing).toEqual([{ screen: 'memory', version: 2 }]);
+    expect(b.view().drawing).toBeUndefined();
     b.chat.build.control('resume');
     await waits(b, LOOK);
     expect(b.briefs.at(-1)).toContain('My message: Wider');
+    const { versions } = b.view().screens[0];
+    expect(versions).toMatchObject([{ version: 1, summary: expect.stringContaining('Change') }]);
     void b.chat.prompt('Now blue');
     await until('the turn', () => b.chat.state.session.running);
     await b.chat.stop();
     await waits(b, 'Paused by you');
     expect(b.chat.build.designActs.typedApproval('approve memory')).toBe(true);
     await waits(b, APPROVE);
-    expect(b.view()).toMatchObject({ screens: [{ approved: 2 }] });
-    expect(b.view().drawing).toBeUndefined();
+    expect(b.view().screens).toMatchObject([{ approved: 1, versions }]);
   });
 });
 
@@ -331,9 +370,9 @@ test('a restart in the middle keeps versions, approvals, notes and the open turn
   expect(again).toContain('My message: Iterate');
   expect(again).toContain('Wider');
   expect(designView(b.cwd, run())?.screens).toMatchObject([
-    { id: 'memory', versions: [{ version: 1 }, { version: 2 }], notes: [] },
+    { id: 'memory', versions: [{ version: 1, summary: 'Change 1' }], notes: [] },
     { id: 'hub', approved: 1 },
   ]);
-  chat.build.designActs.act({ op: 'approve', screen: 'memory', version: 2 });
+  chat.build.designActs.act({ op: 'approve', screen: 'memory', version: 1 });
   await waits({ chat, run }, APPROVE);
 });

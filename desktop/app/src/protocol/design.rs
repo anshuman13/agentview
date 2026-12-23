@@ -163,7 +163,7 @@ pub enum DesignAct {
         version: u32,
         notes: Vec<DesignNote>,
     },
-    // Asks for the next version; the unsent notes go along.
+    // A message about this version; the unsent notes go along.
     Send {
         screen: String,
         version: u32,

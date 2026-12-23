@@ -115,28 +115,6 @@ private fun screenBody(d: BuildDesign, s: DesignScreen, running: Boolean, pick: 
     }
 }
 
-// What happens to a screen while one of its finished versions is on show.
-fun turnNote(d: BuildDesign, running: Boolean, pick: Pick?): String? {
-    if (designBody(d, running, pick) !is DesignBody.Version) return null
-    val s = pickedScreen(d, pick)
-    val n = s?.let { drawnVersion(d, it) }
-    return when {
-        n == null -> null
-        !running -> "Version $n is not finished"
-        s.versions.any { it.version == n } -> "Changing version $n"
-        else -> "Drawing version $n"
-    }
-}
-
-// Why a finished version of this screen cannot be approved now. Any other turn leaves Approve open.
-fun approveLock(d: BuildDesign, s: DesignScreen, running: Boolean): String? =
-    drawnVersion(d, s)?.takeIf { running }?.let { "Approve waits for version $it" }
-
-// The screen to look at once this one is approved: the next that waits for you and is not being drawn.
-fun nextScreen(d: BuildDesign, running: Boolean, approved: String): DesignScreen? = d.screens
-    .filter { it.designed && it.approved == null && it.versions.isNotEmpty() && it.id != approved }
-    .firstOrNull { !running || drawnVersion(d, it) == null }
-
 // The state a version is shown in: the one picked, or its first when it has no such state.
 fun shownState(v: DesignVersion, picked: String): String =
     picked.takeIf { it in v.states } ?: v.states.firstOrNull() ?: DESIGN_STATES.first()
@@ -191,11 +169,9 @@ fun isStuck(d: BuildDesign, run: ChatRun): Boolean {
     return step && d.drawing.isEmpty() && run.state == "paused" && !asks
 }
 
-fun canApprove(s: DesignScreen, v: DesignVersion) = v.problem == null && v.version != s.approved
-
 private const val APPROVE_WORD = "approve"
 
-// Whether what is typed asks for the next version. An approval or a command is for the server to read.
+// Whether what is typed is about the design on show. An approval or a command is for the server to read.
 fun asksForVersion(text: String): Boolean {
     val t = text.trimStart()
     return !t.startsWith(APPROVE_WORD, ignoreCase = true) && !t.startsWith("/")

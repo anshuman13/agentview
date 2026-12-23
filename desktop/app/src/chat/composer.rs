@@ -84,7 +84,7 @@ struct Voice {
 pub struct Composer {
     store: Entity<Store>,
     drafts: Entity<Drafts>,
-    // While a screen is being designed the box asks for its next version.
+    // While a screen is being designed the box writes about the version on show.
     design: Entity<DesignStep>,
     // The chat whose text the box holds, and what its draft is kept under.
     chat: String,

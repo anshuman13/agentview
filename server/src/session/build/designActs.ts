@@ -31,7 +31,7 @@ export class DesignActs {
     return this.loop.run();
   }
 
-  // What the agent gets for a message of yours: in the design step the brief of the next version, else null.
+  // What the agent gets for a message of yours: in the design step a brief about the version on show, else null.
   message(text: string) {
     const run = this.run;
     if (run?.phase !== 'design') return null;

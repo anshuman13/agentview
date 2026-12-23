@@ -137,15 +137,19 @@ export class DesignBuild {
       this.endTurn();
       this.send('memory-phone', 1, 'Make the button wider.');
       this.endTurn();
-      // A version whose file is gone, which can be neither shown nor approved.
-      rmSync(path.join(CWD, versionPath(SLUG, 'memory-phone', 2)));
       this.send('memory', 2, '', [{ state: 'filled', x: 80, y: 22.9, under: 'Forget', text: 'Too many buttons' }]);
       this.endTurn();
       this.approve('learned', 1);
+      // A version whose file is gone, which can be neither shown nor approved.
+      rmSync(path.join(CWD, versionPath(SLUG, 'memory-phone', 2)));
       this.acts.act({ op: 'notes', screen: 'memory', version: 3, notes: NOTES });
       this.acts.act({ op: 'show', screen: 'memory', version: 3 });
     },
-    redraw: () => this.send('memory', 3, 'Almost there.'),
+    redraw: () => {
+      this.send('memory', 3, 'Almost there.');
+      this.write(versionPath(SLUG, 'memory', 4), designPage('memory', 4));
+      this.step.touched(this.run);
+    },
     spec: () => {
       this.endTurn();
       this.approve('memory', 4);
@@ -371,8 +375,12 @@ export class DesignBuild {
     return file;
   }
 
+  // Every message counts as one that asks for a redesign, so the versions add up.
   private drawn() {
-    for (const { screen, version } of this.step.state(this.run).turn?.drawings ?? []) {
+    const { turn, versions } = this.step.state(this.run);
+    const next = (screen: string) => versions.filter((v) => v.screen === screen).length + 1;
+    const redesigns = (turn?.changes ?? []).map(({ screen }) => ({ screen, version: next(screen) }));
+    for (const { screen, version } of [...(turn?.drawings ?? []), ...redesigns]) {
       const file = this.write(versionPath(SLUG, screen, version), designPage(screen, version));
       // The time a version shows is the time of its file.
       this.clock = this.made ? Date.now() : this.clock + 4 * MIN;
