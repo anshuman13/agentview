@@ -1,0 +1,138 @@
+import { hhmm } from '../../../../../shared/build/build.js';
+import { sharedFile } from '../../../../../shared/build/specTasks.js';
+import { plural } from '../../../../../shared/util.js';
+import { endTry, liveTry, note, taskOf, type Draft } from './draft.js';
+import type { EngineTask, ResumeWhy } from './types.js';
+
+const RESUMED: Record<ResumeWhy, string> = {
+  limit: 'The usage limit has reset',
+  crash: 'Its agent or connection was lost',
+  restart: 'Mekk restarted',
+  stall: 'It showed no activity',
+  paused: 'The build goes on after your pause',
+  message: 'There is a message for it',
+};
+
+// A task keeps its place and its files until it is merged.
+const underway = (t: EngineTask) => t.step === 'build' || t.step === 'ready';
+
+// What the state asks for after any event: agents to start, resume or talk to, and the next step of the merge.
+export function schedule(d: Draft) {
+  const { b } = d;
+  if (b.hold && b.hold <= d.at) b.hold = undefined;
+  if (b.status !== 'running' && b.status !== 'pausing') return;
+  runLane(d);
+  for (const t of b.tasks) if (t.step === 'build') keepGoing(d, t);
+  if (!b.hold) fill(d);
+  settle(d);
+  askToWake(d);
+}
+
+function runLane(d: Draft) {
+  const { b } = d;
+  if (!b.lane && b.queue.length) {
+    const n = b.queue.shift() as number;
+    b.lane = { task: n, step: taskOf(d, n)?.commits.length ? 'merge' : 'save', sent: false };
+  }
+  const { lane } = b;
+  const t = lane && taskOf(d, lane.task);
+  if (!lane || !t || lane.sent) return;
+  lane.sent = true;
+  if (lane.step === 'save') {
+    d.commands.push({ kind: 'save', task: t.n, summary: t.summary ?? '', commits: t.commits });
+    return;
+  }
+  d.commands.push({ kind: lane.step, task: t.n });
+  if (lane.step === 'merge') note(d, `Merging task ${t.n}`, 'Its agent reported it done', t.n);
+  else note(d, `Checking task ${t.n}`, 'It is merged, and the check runs now', t.n);
+}
+
+function keepGoing(d: Draft, t: EngineTask) {
+  const live = liveTry(t);
+  if (t.agent === 'on' && live) {
+    for (const say of t.owed.filter((s) => !s.sent)) {
+      say.sent = true;
+      d.commands.push({ kind: 'say', task: t.n, try: live.n, say: { ...say } });
+    }
+  } else if (t.agent === 'off' && !d.b.hold && (t.waitUntil ?? 0) <= d.at) launch(d, t);
+}
+
+// Starts or resumes the task's agent. Only a task without a session to go back to gets a new try, and with it the brief.
+function launch(d: Draft, t: EngineTask) {
+  if (t.agent !== 'off') throw new Error(`task ${t.n} already has an agent`);
+  const live = liveTry(t);
+  const why = t.resume ?? 'message';
+  t.step = 'build';
+  t.agent = 'on';
+  t.resume = t.waitUntil = t.held = undefined;
+  for (const s of t.owed) s.sent = true;
+  const say = t.owed.map((s) => ({ ...s }));
+  if (live?.session) {
+    d.commands.push({ kind: 'resume', task: t.n, try: live.n, session: live.session, why, say });
+    note(d, `Resumed task ${t.n}`, RESUMED[why], t.n);
+    return;
+  }
+  endTry(d, t, 'lost');
+  const n = t.tries.length + 1;
+  t.tries.push({ n, start: d.at });
+  d.commands.push({ kind: 'start', task: t.n, try: n, say });
+  note(d, `Started task ${t.n}`, n === 1 ? `${plural(d.b.atOnce, 'task')} at once` : startedAgain(t), t.n);
+}
+
+const startedAgain = (t: EngineTask) =>
+  t.tries.at(-2)?.result === 'replaced' ? 'You pressed Start over' : 'Its last session could not be resumed';
+
+// Fills the free places. A task that already has a session goes before a new one, and still goes on before a pause.
+function fill(d: Draft) {
+  const open = d.b.tasks.filter((t) => t.step === 'open' && t.agent !== 'stopping');
+  const unstarted = d.b.status === 'pausing' ? [] : open.filter((t) => !liveTry(t));
+  for (const t of [...open.filter(liveTry), ...unstarted]) {
+    if (d.b.tasks.filter(underway).length >= d.b.atOnce) return;
+    const held = clash(d, t);
+    if (held) {
+      if (held !== t.held) note(d, `Task ${t.n} waits`, held, t.n);
+      t.held = held;
+    } else if (t.agent === 'on') {
+      t.step = 'build';
+      t.held = undefined;
+      keepGoing(d, t);
+    } else launch(d, t);
+  }
+}
+
+// Why the task cannot run beside those that build or are not merged yet. One that names no files runs alone.
+function clash(d: Draft, t: EngineTask) {
+  for (const o of d.b.tasks) {
+    if (o.n === t.n || !underway(o)) continue;
+    if (!t.files.length) return `It names no files, so it runs alone, after task ${o.n}`;
+    if (!o.files.length) return `Task ${o.n} names no files, so it runs alone`;
+    const file = sharedFile(t.files, o.files);
+    if (file) return `Shares ${file} with task ${o.n}`;
+  }
+  return null;
+}
+
+function settle(d: Draft) {
+  const { b } = d;
+  if (b.lane || b.tasks.some(underway)) return;
+  if (b.tasks.every((t) => t.step === 'done')) {
+    b.status = 'done';
+    note(d, 'Finished', 'Every task is done');
+    d.commands.push({ kind: 'finish' });
+  } else if (b.status === 'pausing') {
+    b.status = 'paused';
+    note(d, 'Paused', 'The tasks that ran are done');
+  }
+}
+
+function askToWake(d: Draft) {
+  const { b } = d;
+  const waits = b.tasks.flatMap((t) => (t.step === 'build' && t.waitUntil ? [t.waitUntil] : []));
+  const times = [...waits, ...(b.hold ? [b.hold] : [])].filter((x) => x > d.at);
+  const until = times.length ? Math.min(...times) : undefined;
+  if (until && until !== b.wake) {
+    d.commands.push({ kind: 'wait', until });
+    note(d, `Waiting until ${hhmm(until)}`, b.hold === until ? 'Usage limit' : 'Before trying again');
+  }
+  b.wake = until;
+}
