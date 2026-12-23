@@ -1,6 +1,8 @@
 #!/bin/sh
 set -e
 cd "$(dirname "$0")/.."
+# Moves the state folder first, since this script writes to it.
+bun shared/node/mekkHome.ts
 
 # The .noindex folder keeps the launcher out of Spotlight, so only the desktop app in /Applications shows there.
 APP=dist/bar.noindex/Mekk.app

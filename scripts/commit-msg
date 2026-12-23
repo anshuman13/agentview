@@ -16,7 +16,7 @@ em=$(printf '\342\200\224')
 en=$(printf '\342\200\223')
 case "$subject" in *"$em"* | *"$en"*) fail 'no em or en dash' ;; esac
 case "$subject" in *' -- '*) fail 'no double hyphen between clauses' ;; esac
-deny="$HOME/.agentview/denylist.txt"
+deny="$HOME/.mekk/denylist.txt"; [ -e "$deny" ] || deny="$HOME/.agentview/denylist.txt"
 if [ -s "$deny" ] && printf '%s\n' "$subject" | grep -iwFf "$deny" >&2; then
   fail 'public repo: remove the names above'
 fi

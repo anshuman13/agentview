@@ -14,6 +14,7 @@ import {
 } from '../../../../shared/build/design.js';
 import type { FoundScreen } from '../../../../shared/build/recap.js';
 import { specScreens } from '../../../../shared/build/specTasks.js';
+import { onDisk } from '../../workspace/mekk.js';
 import type { ChatRun } from '../../../../shared/protocol.js';
 import { plural } from '../../../../shared/util.js';
 import type { AgentSession } from '../session.js';
@@ -89,7 +90,7 @@ export class CompareStep {
     const screens = at.state.list.screens.filter(
       (s) => s.change !== 'new' && this.kind(run, at.state, s) === 'picture',
     );
-    return { dir: path.join(this.s.cwd, designDir(at.slug)), screens };
+    return { dir: onDisk(path.join(this.s.cwd, designDir(at.slug))), screens };
   }
 
   // The screens that still have to be compared, those that went back included.

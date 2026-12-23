@@ -32,7 +32,8 @@ pub fn is_default(branch: &str) -> bool {
 }
 
 pub fn is_personal(cwd: &str, root: &str) -> bool {
-    cwd.ends_with("/.agentview/codex-personal") || (!root.is_empty() && inside(cwd, root))
+    let ask = cwd.strip_suffix("/codex-personal").unwrap_or("");
+    ask.ends_with("/.mekk") || ask.ends_with("/.agentview") || (!root.is_empty() && inside(cwd, root))
 }
 
 // The chats a row stands for: top-level chats not started by another listed chat.

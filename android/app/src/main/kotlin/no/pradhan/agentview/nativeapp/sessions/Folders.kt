@@ -124,10 +124,12 @@ fun folderKey(cwd: String, repos: List<Repo>, trees: List<Worktree>): String {
 var personalRoot = ""
 
 // shared/workspace/workspace.ts ASK_DIRS: the personal Ask Claude folder counts as personal.
+private val ASK_PERSONAL = Regex("/\\.(mekk|agentview)/codex-personal$")
+
 fun segmentOf(
     key: String,
     root: String = personalRoot
-) = if (key.endsWith("/.agentview/codex-personal") || (root.isNotEmpty() && inside(key, root))) PERSONAL else WORK
+) = if (ASK_PERSONAL.containsMatchIn(key) || (root.isNotEmpty() && inside(key, root))) PERSONAL else WORK
 
 fun folderName(key: String) = key.substringAfterLast('/').ifEmpty { key }
 

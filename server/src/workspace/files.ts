@@ -4,11 +4,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { inside } from '../../../shared/util.js';
 import { SKETCH_DIRS, sketchRename, sketchTitle } from '../../../shared/text/sketches.js';
+import { MEKK_DIR, OLD_DIR } from '../../../shared/workspace/mekk.js';
 import { ASK_DIRS } from '../../../shared/workspace/workspace.js';
 import { expandHome, workspaceRoots } from '../settings.js';
 import { type Encoding, isEncoding } from '../../../shared/protocol.js';
 import { decodeText, detectEncoding, encodeText } from './encoding.js';
 import { git } from './git.js';
+import { onDisk } from './mekk.js';
 import { safeResolve } from './paths.js';
 
 export { safeResolve };
@@ -57,7 +59,7 @@ async function walk(root: string, rel: string): Promise<string[]> {
 const MAX_SKETCHES = 200;
 
 // Regular .html files directly in the chat's sketch folders, newest first; a name in .agentview/sketches hides the
-// same name in the older .claude/sketches. Symlinks and folders are not listed.
+// same name in the older folders. Symlinks and folders are not listed.
 export async function listSketches(cwd: string) {
   const byName = new Map<string, { name: string; path: string; mtime: number }>();
   for (const rel of SKETCH_DIRS) {
@@ -142,7 +144,8 @@ const DENIED = [
   '.config/gh',
   '.codex/auth.json',
   '.claude/.credentials.json',
-  '.agentview/openrouter.json',
+  `${MEKK_DIR}/openrouter.json`,
+  `${OLD_DIR}/openrouter.json`,
   'openrouter-private',
   '.docker/config.json',
   '.kube',
@@ -168,7 +171,7 @@ export async function insideReal(cwd: string, abs: string) {
 async function viewPath(cwd: string, p: string): Promise<string> {
   p = expandHome(p);
   if (!path.isAbsolute(p)) safeResolve(cwd, p);
-  const abs = await real(path.resolve(cwd, p));
+  const abs = await real(onDisk(path.resolve(cwd, p)));
   const joined = `/${abs.split(path.sep).join('/')}/`.toLowerCase();
   if (DENIED.some((d) => joined.includes(`/${d}/`))) throw new Error('path is not viewable');
   return abs;

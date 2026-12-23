@@ -4,6 +4,7 @@ dist
 .claude/settings.local.json
 .DS_Store
 .agentview/
+.mekk/
 *.keystore
 *.jks
 desktop/target

@@ -28,7 +28,8 @@ import { errText } from '../../../shared/util.js';
 import { SKETCH_COMMAND, sketchPrompt } from '../../../shared/text/sketches.js';
 import { DIAGRAM_COMMAND, diagramPrompt } from '../../../shared/text/diagram.js';
 import { changesBuild } from '../../../shared/build/build.js';
-import { SPEC_REVIEW_COMMAND, specReviewPrompt } from '../../../shared/build/specTasks.js';
+import { SPEC_REVIEW_COMMAND, SPEC_START, specReviewPrompt } from '../../../shared/build/specTasks.js';
+import { promptOnDisk } from '../workspace/mekk.js';
 import { RunLinks } from './build/runLinks.js';
 import { BuildLoop } from './build/build.js';
 import { SESSION_COMMANDS, sessionCommands, withSessionCommands } from './commands.js';
@@ -427,11 +428,14 @@ export class AgentSession implements AgentHost {
   }
 
   private promptFor(text: string, name: string | undefined, args: string, specReview: boolean, own: boolean) {
-    if (name === SKETCH_COMMAND.name) return sketchPrompt(args);
+    if (name === SKETCH_COMMAND.name) return promptOnDisk(this.cwd, sketchPrompt(args));
     if (name === DIAGRAM_COMMAND.name) return diagramPrompt(args);
-    if (specReview) return specReviewPrompt(args);
+    if (specReview) return promptOnDisk(this.cwd, specReviewPrompt(args));
     const brief = name || own ? null : this.build.designActs.message(text);
-    return expandChatMentions(brief ?? text, this.transcriptPath);
+    // Your own words stay as typed; the phone's spec request is one of our prompts.
+    const ours = own || brief || text.startsWith(SPEC_START);
+    const sent = brief ?? text;
+    return expandChatMentions(ours ? promptOnDisk(this.cwd, sent) : sent, this.transcriptPath);
   }
 
   private clearByDriver() {

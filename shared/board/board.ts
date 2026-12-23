@@ -169,7 +169,11 @@ export function linkChat(chats: string | null | undefined, chat: string): string
   return ids.includes(chat) ? null : [...ids, chat].join(' ');
 }
 
-const specKey = (spec: string) => spec.trim().replace(/^\.\//, '');
+const specKey = (spec: string) =>
+  spec
+    .trim()
+    .replace(/^\.\//, '')
+    .replace(/^\.agentview\//, '.mekk/');
 const repoKey = (repo: string) => repo.replace(/\/+$/, '');
 
 export type LinkableCard = {

@@ -1,3 +1,4 @@
+import '../../../shared/node/mekkHome.js';
 import path from 'node:path';
 import net from 'node:net';
 import { fileURLToPath } from 'node:url';
@@ -27,6 +28,7 @@ import { startMorningDigest } from '../integrations/morningDigest.js';
 import { refreshMarks, sendMark } from './seen.js';
 import { LAST, remember, saveAndExit } from './persist.js';
 import { runningAgents } from './restore.js';
+import { moveProjects } from './moveProjects.js';
 import { restoreChats } from './restoreChats.js';
 import { SOCK } from '../socket.js';
 import { pidLock } from '../../../shared/node/pidLock.js';
@@ -35,6 +37,7 @@ import { hostPidFile, writePid } from './pidFile.js';
 import { PORT, PROJECT, bySession, get, hub, live, viewers } from './state.js';
 import type { Hello, HostRequest } from './protocol.js';
 import { readJson } from '../../../shared/node/json.js';
+import { log } from '../log.js';
 import { applyAccountLabels } from '../settings.js';
 import { forgetPrs } from '../integrations/github.js';
 import { hubRows } from '../integrations/assistant.js';
@@ -217,3 +220,4 @@ hub.lastViewed =
     return live.values().next().value?.chat;
   }));
 markReady();
+void moveProjects().catch((err) => log('mekk', 'could not move the project folders', err));

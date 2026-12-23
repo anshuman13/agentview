@@ -1,6 +1,7 @@
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
+import { onDisk } from '../../workspace/mekk.js';
 import { defineTool } from './tool.js';
 
 export const OPEN_FILE_RULES =
@@ -16,7 +17,7 @@ export const openFileTool = defineTool({
   },
   async handler({ path: p, line }, { cwd, host }) {
     // biome-ignore lint/style/noProcessEnv: expands ~ in a path the agent gave
-    const abs = path.resolve(cwd, p.replace(/^~(?=\/|$)/, process.env.HOME ?? '~'));
+    const abs = onDisk(path.resolve(cwd, p.replace(/^~(?=\/|$)/, process.env.HOME ?? '~')));
     const s = await stat(abs).catch(() => null);
     if (!s?.isFile()) return `No file at ${abs}`;
     const rel = path.relative(cwd, abs);

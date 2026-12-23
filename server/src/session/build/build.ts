@@ -58,6 +58,7 @@ import {
   specTasks,
   withDesign,
 } from '../../../../shared/build/specTasks.js';
+import { onDisk } from '../../workspace/mekk.js';
 import { linkedParts, openTasks, taskPart } from '../../../../shared/build/taskPart.js';
 import { plural } from '../../../../shared/util.js';
 import { log } from '../../log.js';
@@ -139,7 +140,7 @@ export class BuildLoop {
   }
 
   private abs(spec: string) {
-    return path.resolve(this.s.cwd, spec);
+    return onDisk(path.resolve(this.s.cwd, spec));
   }
 
   // The chat's newest build as lanes, also when it has ended; null before it has a spec.
@@ -994,7 +995,7 @@ export class BuildLoop {
   }
 
   // The spec the spec turn wrote: the newest file changed since the run started, in .agentview/specs first and
-  // then in the older .claude/specs.
+  // then in the older folders.
   private async newestSpec(since: number) {
     for (const rel of SPEC_DIRS) {
       const dir = path.join(this.s.cwd, rel);

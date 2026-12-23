@@ -270,6 +270,8 @@ MIT-compatible licences only, no Zed crate but `gpui*`) for `desktop/`. Run it w
   - Logging (server): `log(area, message, err?)` from `server/src/log.ts`; `noConsole` covers server and Mordin source.
   - Config: env variables are read in `server/src/config.ts` (`noProcessEnv` elsewhere, old reads baselined).
   - State folder: `STATE_DIR` from `server/src/config.ts`.
+  - The state folder was `~/.agentview` before it was `~/.mekk`: `shared/node/mekkHome.ts` moves it at the first start and leaves a link.
+    `server/src/workspace/mekk.ts` moves a project's folder when nothing runs there, and finds a file under either name.
   - Time: epoch milliseconds, `now` as a parameter; `MIN`, `HOUR`, `DAY`, `WEEK`, `dayStart` from `shared/time.ts`.
   - Ids: `newId`, `shortId`, `hashId` from `shared/node/ids.ts`.
   - Persistence: state files are written with `writeJson`/`writeJsonSync`/`jsonFile` (`shared/node/json.ts`, temp

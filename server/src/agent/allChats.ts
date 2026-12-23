@@ -1,8 +1,11 @@
 import { existsSync } from 'node:fs';
 import type { SavedSession } from '../../../shared/protocol.js';
+import { askCwd } from '../../../shared/workspace/mekk.js';
 import { provider, providerIds, strategyOf } from './registry.js';
 import type { OtherChat } from './claude/sessions/search.js';
 import type { MessageHit, Transcripts } from './types.js';
+
+const moved = <T extends SavedSession>(s: T): T => ({ ...s, cwd: askCwd(s.cwd) });
 
 export const transcriptStores = (): Transcripts[] => [...new Set(providerIds().map((id) => provider(id).transcripts))];
 
@@ -24,7 +27,8 @@ export async function listAll(stores = transcriptStores()): Promise<SavedSession
   const seen = new Set<string>();
   return (await Promise.all(stores.map((t) => t.list().catch(() => [] as SavedSession[]))))
     .flat()
-    .filter((s) => !seen.has(s.sessionId) && !!seen.add(s.sessionId));
+    .filter((s) => !seen.has(s.sessionId) && !!seen.add(s.sessionId))
+    .map(moved);
 }
 
 export async function otherChats(
@@ -47,7 +51,7 @@ export async function otherChats(
 export async function savedChat(id: string, stores = [strategyOf(id).transcripts]) {
   for (const t of stores) {
     const s = await t.info(id).catch(() => null);
-    if (s) return s;
+    if (s) return moved(s);
   }
   return null;
 }

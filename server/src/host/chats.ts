@@ -22,6 +22,7 @@ import { desktopActive } from '../presence.js';
 import { notifyAway, watched } from '../integrations/notify.js';
 import { allowedFolder } from '../workspace/files.js';
 import { applyInitialModel } from './initialModel.js';
+import { moveOpened } from './moveProjects.js';
 import { watchFiles } from './watchFiles.js';
 import { lastActive } from './summary.js';
 import { broadcastLive, learning, runs, seenRunning, summaryOf } from './listing.js';
@@ -93,6 +94,7 @@ export async function createChat(
   // The account a chat starts on depends on the limit marks, so a wrong one is cleared first.
   const route = resolveRoute(resume, choice ?? (resume ? undefined : loadSettings().defaultProvider), inherited);
   const p = provider(route.provider, route.runtime);
+  await moveOpened(cwd);
   await p.verifyLimits(cwd, resume, account);
   const chat = new AgentSession(cwd, p.driver(cwd, resume, fork, unattended, account), resume ?? null);
   chat.state.session.runtime = route.runtime;

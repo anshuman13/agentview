@@ -1,3 +1,4 @@
+import '../../shared/node/mekkHome.js';
 import { pathToFileURL } from 'node:url';
 import { APP_ORIGINS, allowedHostHeader, allowedPeer, listenOn, peerName } from '../../shared/node/access.js';
 import { openDb } from './core/db.js';

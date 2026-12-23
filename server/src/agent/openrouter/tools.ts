@@ -9,7 +9,7 @@ const file_path = z
   .string()
   .max(512)
   .regex(
-    /^(\.agentview\/specs\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.md|[a-zA-Z0-9_-][a-zA-Z0-9_.-]*(\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*)$/,
+    /^(\.(?:mekk|agentview)\/specs\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.md|[a-zA-Z0-9_-][a-zA-Z0-9_.-]*(\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*)$/,
   )
   .refine((p) => !/(secret|credential|password|token|^env$|id_rsa|id_ed25519|\.(env|pem|key|p12|pfx)$)/i.test(p));
 const read = z.strictObject({ file_path });

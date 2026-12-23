@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { realpathSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
+import { basename } from 'node:path';
 import { STATE_DIR } from '../../config.js';
 
 // Use directory descriptors throughout. Node's path-based rename cannot pin the approved parent.
@@ -74,11 +75,11 @@ export function workspace(cwd: string) {
       signal.throwIfAborted();
       const state = realpathSync(STATE_DIR);
       const target = `${root}/${path}`;
-      const checked = /^\.agentview\/specs\/[^/]+\.md$/.test(path) ? `${root}/${path.slice(17)}` : target;
+      const checked = /^\.(?:mekk|agentview)\/specs\/[^/]+\.md$/.test(path) ? `${root}/${basename(path)}` : target;
       if (
         root === '/' ||
         target.startsWith(`${state}/`) ||
-        /\/(?:\.agentview|openrouter-private|\.ssh|\.aws|\.claude|\.codex)(?:\/|$)/i.test(checked)
+        /\/(?:\.mekk|\.agentview|openrouter-private|\.ssh|\.aws|\.claude|\.codex)(?:\/|$)/i.test(checked)
       )
         throw new Error('Protected workspace');
       const child = execFile(

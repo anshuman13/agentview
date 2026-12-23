@@ -13,7 +13,7 @@ const isTest = (f: string) => f.endsWith('.test.ts');
 const TS_SETUP =
   /^(package\.json|bun\.lock|bunfig\.toml|biome\.json|test-setup\.ts)$|^(server|shared|assistant)\/(package\.json|bunfig\.toml|tsconfig\.json)$/;
 // Nothing in the checks reads these.
-const NO_CHECK = /^docs\/|^\.(claude|agentview|github)\/|^[^/]+\.md$|^LICENSE$|^\.git[^/]*$/;
+const NO_CHECK = /^docs\/|^\.(claude|mekk|agentview|github)\/|^[^/]+\.md$|^LICENSE$|^\.git[^/]*$/;
 // These read the sources of several apps, so no import leads to them.
 const SCANS_SOURCES = ['shared/folderSize.test.ts', 'shared/protocolParity.test.ts', 'scripts/tokens.test.ts'];
 

@@ -17,7 +17,7 @@ static EQUIV: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\bhttp-equiv\b
 static TARGET: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(?i)([\s/"'])target\s*="#).unwrap());
 static DOCTYPE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^\s*<!doctype[^>]*>").unwrap());
 static PATH: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(^|/)\.(agentview|claude)/sketches/[^/]+\.html$").unwrap());
+    LazyLock::new(|| Regex::new(r"(^|/)\.(mekk|agentview|claude)/sketches/[^/]+\.html$").unwrap());
 
 pub fn is_sketch_path(path: &str) -> bool {
     PATH.is_match(path)

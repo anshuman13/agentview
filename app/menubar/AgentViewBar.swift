@@ -6,8 +6,15 @@ import UserNotifications
 // The bundle sits at <repo>/dist/bar.noindex/Mekk.app.
 let repo = Bundle.main.bundleURL.resolvingSymlinksInPath()
   .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().path
-let logs = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".agentview/logs")
-let buildPid = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".agentview/app-build.pid").path
+// This app starts before the server, which moves the old folder: until then it uses the old one, later linked to the new.
+let state: URL = {
+  let home = FileManager.default.homeDirectoryForCurrentUser
+  let now = home.appendingPathComponent(".mekk"), old = home.appendingPathComponent(".agentview")
+  let moved = (try? FileManager.default.contentsOfDirectory(atPath: now.path))?.isEmpty == false
+  return !moved && FileManager.default.fileExists(atPath: old.path) ? old : now
+}()
+let logs = state.appendingPathComponent("logs")
+let buildPid = state.appendingPathComponent("app-build.pid").path
 
 final class Child {
   let name: String
@@ -118,7 +125,7 @@ func freePorts(_ ports: [Int]) {
 // stops it separately: the host writes its pid beside its socket, SIGTERM lets it save restore.json, then its CLIs go.
 // The pid must still be a host from this repo, not a process that reused the number.
 func stopHost(port: Int) {
-  let file = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".agentview/host-\(port).sock.pid").path
+  let file = state.appendingPathComponent("host-\(port).sock.pid").path
   guard let text = try? String(contentsOfFile: file, encoding: .utf8), let p = pid_t(text.trimmingCharacters(in: .whitespacesAndNewlines)), p > 0 else { return }
   guard output("/bin/ps", ["-o", "command=", "-p", "\(p)"]).contains("host/main.ts") else { return }
   stopGroup(p, within: 5, leaderFirst: true)

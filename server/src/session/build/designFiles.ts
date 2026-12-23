@@ -39,6 +39,8 @@ import {
 } from '../../../../shared/build/design.js';
 import type { BuildDesign, BuildDesignScreen, BuildDesignVersion, ChatRun } from '../../../../shared/protocol.js';
 import { inside } from '../../../../shared/util.js';
+import { OLD_DIR } from '../../../../shared/workspace/mekk.js';
+import { onDisk } from '../../workspace/mekk.js';
 
 // The folder of a design, .agentview/designs/<slug>. The agent writes the versions there and may put anything in it, so
 // each file is opened by a name the server knows, never through a link, and only up to a size.
@@ -133,7 +135,7 @@ export function needsAnswer(s: SavedDesign, path: DesignPath | null, screen: Des
 // The real path of a folder in the design, null when it is missing or a link leads elsewhere.
 function folder(cwd: string, rel: string) {
   try {
-    const want = path.join(realpathSync(cwd), rel);
+    const want = onDisk(path.join(realpathSync(cwd), rel));
     return realpathSync(want) === want && statSync(want).isDirectory() ? want : null;
   } catch {
     return null;
@@ -166,7 +168,7 @@ function readIn(cwd: string, rel: string, name: string, max: number): Read {
 
 // Renamed into place, so a link with that name is replaced and not followed.
 function writeIn(cwd: string, rel: string, name: string, data: string | Buffer) {
-  mkdirSync(path.join(cwd, rel), { recursive: true });
+  mkdirSync(onDisk(path.join(cwd, rel)), { recursive: true });
   const dir = folder(cwd, rel);
   if (!dir) throw new Error(`${rel} is not a folder of the project`);
   const tmp = path.join(dir, `.${randomUUID()}.tmp`);
@@ -219,9 +221,11 @@ export function versionFiles(cwd: string, slug: string) {
 
 // The screens.json files written since then, newest first.
 export function newLists(cwd: string, since: number) {
-  const root = folder(cwd, DESIGN_DIR);
-  if (!root) return [];
-  return readdirSync(root)
+  const slugs = [DESIGN_DIR, `${OLD_DIR}/designs`].flatMap((rel) => {
+    const root = folder(cwd, rel);
+    return root ? readdirSync(root) : [];
+  });
+  return [...new Set(slugs)]
     .filter((slug) => SLUG.test(slug))
     .flatMap((slug) => {
       const got = readIn(cwd, designDir(slug), 'screens.json', MAX_DESIGN_BYTES);

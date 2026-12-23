@@ -2,6 +2,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { CardAsk, CardInfo, CardSpec, CardTokens } from '../../../shared/board/board.js';
 import { isSpecPath, SPEC_DIRS, specTasks } from '../../../shared/build/specTasks.js';
+import { onDisk } from '../workspace/mekk.js';
 
 export type BoardDeps = {
   // Every session of a chat: its first and its later ones (after /clear or build tasks).
@@ -22,7 +23,7 @@ const ZERO: CardTokens = { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 };
 
 export function specFile(repo: string, spec: string) {
   if (!path.isAbsolute(repo) || !isSpecPath(spec)) return null;
-  const file = path.resolve(repo, spec);
+  const file = onDisk(path.resolve(repo, spec));
   return file.startsWith(path.resolve(repo) + path.sep) ? file : null;
 }
 

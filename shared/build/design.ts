@@ -61,7 +61,7 @@ const COMPARE_FILE = 'compare.json';
 const KEBAB = '[a-z0-9]+(?:-[a-z0-9]+)*';
 const ID = new RegExp(`^${KEBAB}$`);
 const VERSION_FILE = new RegExp(`^(${KEBAB})\\.v([1-9]\\d{0,3})\\.html$`);
-const SCREENS_PATH = new RegExp(`(?:^|/)\\.agentview/designs/(${KEBAB})/screens\\.json$`);
+const SCREENS_PATH = new RegExp(`(?:^|/)\\.(?:mekk|agentview)/designs/(${KEBAB})/screens\\.json$`);
 
 export const designDir = (slug: string) => `${DESIGN_DIR}/${slug}`;
 export const screensPath = (slug: string) => `${designDir(slug)}/${SCREENS_FILE}`;

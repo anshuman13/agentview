@@ -1,11 +1,13 @@
+import { MEKK_DIR, OLD_DIR } from '../workspace/mekk.js';
+
 export type SpecTask = { n: number; text: string; done: boolean; doing: boolean };
 
 const TASK = /^\s*(?:[-*+]|\d+[.)])\s+\[([ xX~])\]\s+(.+?)\s*$/;
 // " (in progress)" or, with the step it is on, " (in progress: build, round 2, 2 of 9 failed)".
 export const DOING = / \(in progress(?::\s*([^)]*))?\)$/;
-// Where specs are written, newest folder first; the older .claude/specs stays readable.
-export const SPEC_DIRS = ['.agentview/specs', '.claude/specs'];
-const SPEC_PATH = /(^|\/)\.(agentview|claude|kiro)\/specs\/.+\.(md|markdown|mdx)$/i;
+// Where specs are written, newest folder first; the older ones stay readable.
+export const SPEC_DIRS = [`${MEKK_DIR}/specs`, `${OLD_DIR}/specs`, '.claude/specs'];
+const SPEC_PATH = /(^|\/)\.(mekk|agentview|claude|kiro)\/specs\/.+\.(md|markdown|mdx)$/i;
 
 export const isSpecPath = (path: string) => SPEC_PATH.test(path);
 
@@ -114,7 +116,7 @@ export function specDesign(markdown: string) {
   for (const { line, code } of taskLines(markdown)) {
     const slug = code
       ? undefined
-      : /^\**Design:\**\s*`?\.agentview\/designs\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?`?\.?\s*$/i.exec(line)?.[1];
+      : /^\**Design:\**\s*`?\.(?:mekk|agentview)\/designs\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?`?\.?\s*$/i.exec(line)?.[1];
     if (slug) return slug;
   }
   return null;
@@ -166,8 +168,10 @@ export function skipFirstTask(markdown: string, reason: string) {
     .join('\n');
 }
 
+export const SPEC_START = 'Write a spec for the request below in ';
+
 export const specPrompt = (request: string) =>
-  `Write a spec for the request below in .agentview/specs/<slug>.md with three sections: Requirements (each starts its line with a short id such as R1, and has testable acceptance criteria), Design, and Tasks (\`- [ ]\` lines, each one small step). Say exactly what is meant: when the request can be read in two ways, ask me first. A task line names one outcome and ends with the ids it covers, as in "(R1, R3)". Indented under it: "Files:" with the files it changes, "Screens:" with each screen it changes by name, if any, and "Done when:" with the check that proves it. Never write "every changed screen", "the docs" or "final checks" as a task: each task updates its own docs and takes its own pictures. When the change has a process or flow of three or more steps, put one Mermaid flowchart of it (at most about 15 nodes, labels of a few words) at the top of Design. Do not change any code; stop for review when the spec is written. When the tasks are done later, tick each box right after finishing it (one edit per task) and mark the one you are on with " (in progress)".\n\nRequest: ${request}`;
+  `${SPEC_START}.agentview/specs/<slug>.md with three sections: Requirements (each starts its line with a short id such as R1, and has testable acceptance criteria), Design, and Tasks (\`- [ ]\` lines, each one small step). Say exactly what is meant: when the request can be read in two ways, ask me first. A task line names one outcome and ends with the ids it covers, as in "(R1, R3)". Indented under it: "Files:" with the files it changes, "Screens:" with each screen it changes by name, if any, and "Done when:" with the check that proves it. Never write "every changed screen", "the docs" or "final checks" as a task: each task updates its own docs and takes its own pictures. When the change has a process or flow of three or more steps, put one Mermaid flowchart of it (at most about 15 nodes, labels of a few words) at the top of Design. Do not change any code; stop for review when the spec is written. When the tasks are done later, tick each box right after finishing it (one edit per task) and mark the one you are on with " (in progress)".\n\nRequest: ${request}`;
 
 export const SPEC_REVIEW_COMMAND = 'spec-review';
 
