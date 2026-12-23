@@ -88,7 +88,7 @@ Redacted blocks arrive empty and Codex chats send none.
   lists them, what needs you first. A build has Build all, Resume or Pause and Open spec, and a child's permission or
   question is answered in its row. The chat's own build has its line above this one, and its helpers show in the build's
   list only ([runs.md](runs.md)). While the chat's own card shows, both lines are muted and leave out that it needs you.
-  A click on a command shows its output, on a build or side chat opens it. The rules are shared with the phone (`shell-rows.json`, `build-rows.json`, `build-card.json`, `agent-rows.json`)
+  A click on a command shows its output, on a build or side chat opens it. The rules are shared with the phone (`build-rows.json`, `build-card.json`, `agent-rows.json`)
 - **Design of a build** (`desktop/app/src/design/step/`, [runs.md](runs.md#design-step)): right of the chat while its build waits for a choice, a
   design or the spec; Build closes it. In a narrow window it takes the chat's place, with a way back. Closed, a line above
   the box says what waits and opens it. It starts with the three paths, the picked one marked with its reason, Change, and
