@@ -235,22 +235,33 @@ class PagesScreenshotTest {
 
     @Test fun search() {
         val words = SearchWords(mutableStateOf(""), mutableStateOf("all"))
+        var profile by mutableStateOf("all")
+        var filtering by mutableStateOf(false)
+        val filter = { SearchShow(profile) { profile = it } }
         val recent = SearchRecent(listOf("rollout due:week", "badges", "@grace"), listOf("wiki:work:rollout"))
         show {
             Column {
                 PageHeader("Search", onMenu = {})
                 SearchPage(
                     SEARCHED,
-                    SearchShow("all") {},
+                    filter(),
                     words,
                     SearchMemory(recent) {},
                     SearchLinks({}, {}, {})
                 ) { _, _ -> emptyList() }
             }
+            if (filtering) SearchFilterSheet(filter(), words) { filtering = false }
         }
         for (t in listOf("light", "dark")) shoot("search_blank", t, "Recent searches")
         words.ask("shops")
         shootAll("search_hits", "Lunch with the shops team")
+        words.ask("shops due:overdue")
+        profile = WORK
+        for (t in listOf("light", "dark")) shoot("search_filtered", t, "Overdue")
+        filtering = true
+        for (t in listOf("light", "dark")) shoot("search_filter_sheet", t, "Unassigned")
+        filtering = false
+        profile = "all"
         words.ask("nothing like it")
         shoot("search_none", "dark", "No matches")
     }

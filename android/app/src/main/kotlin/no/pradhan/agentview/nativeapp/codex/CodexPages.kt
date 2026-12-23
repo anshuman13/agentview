@@ -1,8 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -34,23 +33,16 @@ import no.pradhan.agentview.nativeapp.codex.overview.transcriptHits
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.ChipRow
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FactRow
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.Menu
-import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberSettled
 
 private const val RECENT_SAVE_MS = 2000L
 private const val ALL = "all"
-private val SHOW_FILTERS = listOf(ALL, WORK, PERSONAL)
-
-private fun showLabel(filter: String) = if (filter == ALL) "All" else profileLabel(filter)
 
 // The words of the Search page and its scope chip, kept while a hit is open over it.
 internal class SearchWords(queryS: MutableState<String>, scopeS: MutableState<String>) {
@@ -61,15 +53,16 @@ internal class SearchWords(queryS: MutableState<String>, scopeS: MutableState<St
         query = words
         if (words.isBlank()) scope = ALL
     }
+
+    // Puts a task filter in the words or takes it out. A kind without tasks would hide what it does.
+    fun toggle(token: String) {
+        if (!showsTasks(scope)) scope = ALL
+        ask(toggleToken(query, token))
+    }
 }
 
 // What the last searches were on this phone.
 internal class SearchMemory(val recent: SearchRecent, val keep: (SearchRecent) -> Unit)
-
-// The work, personal or both that all of Codex shows, and its change.
-internal class SearchShow(val filter: String, val set: (String) -> Unit) {
-    val profile get() = filter.takeIf { it != ALL }
-}
 
 // Where a hit goes.
 internal class SearchLinks(val task: (Row) -> Unit, val meeting: (Row) -> Unit, val route: (String) -> Unit)
@@ -201,18 +194,14 @@ internal fun SearchPage(
     }
     var shown by remember(settled, words.scope) { mutableIntStateOf(SCOPE_PAGE) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Tokens.sp16)) {
-        item(key = "search") { SearchField(query, words::ask, "Search tasks, meetings and more") }
-        item(key = "show") { ShowRow(show) }
-        if (query.isBlank() || filterChipsShown(inScope, total)) {
-            item(key = "chips") { TaskChips(query, words::ask) }
-        }
+        item(key = "search") { SearchTop(show, words) }
+        val scoped = Scoped(groups, inScope) { words.scope = it }
+        filterRow(show, words, scoped.takeIf { total > 0 })
         if (query.isBlank()) {
             lastSearches(memory, words::ask)
             lastOpened(opened, show.profile == null, all, { all = !all }, open)
             return@LazyColumn
         }
-        val scoped = Scoped(groups, inScope) { words.scope = it }
-        scopeRow(scoped)
         found(scoped, shown, { shown += SCOPE_PAGE }) { g, h -> HitRow(h, show.profile == null, plain) { open(g, h) } }
         if (total == 0 && settled == query) item(key = "none") { EmptyState("No matches") }
     }
@@ -221,14 +210,20 @@ internal fun SearchPage(
 // What was found, the scope that shows of it and the pick of another.
 private class Scoped(val groups: List<ScopeGroup>, val scope: String, val pick: (String) -> Unit)
 
-private fun LazyListScope.scopeRow(found: Scoped) {
-    if (found.groups.all { it.hits.isEmpty() }) return
-    item(key = "scopes") {
+// One row: the filters that are on, then the kinds that were found.
+private fun LazyListScope.filterRow(show: SearchShow, words: SearchWords, found: Scoped?) {
+    if (found == null && !filtered(show, words)) return
+    item(key = "chips") {
         ChipRow {
-            scopeChips(found.groups).forEach { (k, label) -> Chip(label, { found.pick(k) }, on = found.scope == k) }
+            FiltersOn(show, words)
+            if (found != null) Kinds(found)
         }
     }
 }
+
+@Composable
+private fun RowScope.Kinds(found: Scoped) =
+    scopeChips(found.groups).forEach { (k, label) -> Chip(label, { found.pick(k) }, on = found.scope == k) }
 
 private fun LazyListScope.found(
     found: Scoped,
@@ -279,19 +274,4 @@ private fun HitRow(h: Hit, all: Boolean, plain: String, onOpen: () -> Unit) {
         if (h.done) withStyle(SpanStyle(muted)) { append(bolded(h.title, plain)) } else append(bolded(h.title, plain))
     }
     ItemRow(title, onOpen, RowLead.None, line = hitMeta(h, all, plain).takeIf { it.isNotEmpty() })
-}
-
-// What all of Codex shows: work, personal or both.
-@Composable
-private fun ShowRow(show: SearchShow) = Box {
-    var picking by remember { mutableStateOf(false) }
-    FactRow("Show", showLabel(show.filter), leads = true, onClick = { picking = true })
-    Menu(picking, { picking = false }) {
-        SHOW_FILTERS.forEach { f ->
-            MenuItem(showLabel(f), "", {
-                picking = false
-                show.set(f)
-            }, checked = f == show.filter)
-        }
-    }
 }

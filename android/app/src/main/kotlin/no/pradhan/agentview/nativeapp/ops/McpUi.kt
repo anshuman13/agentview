@@ -2,7 +2,6 @@ package no.pradhan.agentview.nativeapp.ops
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -21,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.coroutineScope
@@ -40,15 +38,14 @@ import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
 import no.pradhan.agentview.nativeapp.ui.EmptyState
+import no.pradhan.agentview.nativeapp.ui.FilterSearch
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.Loaded
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Status
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -168,7 +165,11 @@ private fun McpListPage(
             LazyColumn(Modifier.fillMaxSize(), listState) {
                 item { ServersState(hub, probe, rows.isEmpty(), session?.provider, check) }
                 if (rows.isNotEmpty()) {
-                    item { ServerSearch(query, { query = it }, list.filter != McpFilter()) { filtering = true } }
+                    item {
+                        FilterSearch(query, { query = it }, "Search the servers", list.filter != McpFilter(), {
+                            filtering = true
+                        })
+                    }
                     item {
                         NoMatch(list, query) {
                             query = ""
@@ -190,15 +191,6 @@ private fun NoConnectors(caps: Capabilities?, provider: String?) {
     if (!(caps ?: Capabilities()).can("connectors")) {
         Hint("Connectors are not available in ${providerLabel(provider)} chats")
     }
-}
-
-@Composable
-private fun ServerSearch(query: String, onQuery: (String) -> Unit, filtered: Boolean, onFilter: () -> Unit) = Row(
-    Modifier.padding(end = Tokens.sp4),
-    verticalAlignment = Alignment.CenterVertically
-) {
-    SearchField(query, onQuery, "Search the servers", Modifier.weight(1f))
-    IconBtn("list-filter", "Filter", onFilter, on = filtered)
 }
 
 @Composable

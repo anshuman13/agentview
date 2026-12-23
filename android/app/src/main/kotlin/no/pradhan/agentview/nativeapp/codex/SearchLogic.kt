@@ -358,8 +358,8 @@ fun scopeChips(groups: List<ScopeGroup>): List<Triple<String, String, Int>> = SE
 fun shownScope(groups: List<ScopeGroup>, scope: String) =
     if (groups.any { it.key == scope && it.hits.isNotEmpty() }) scope else "all"
 
-// web filterChipsShown: the filter chips row sits under the scope chips in All and Tasks, and whenever nothing matches.
-fun filterChipsShown(scope: String, total: Int = 1) = scope == "all" || scope == "tasks" || total == 0
+// The task filters change what All and Tasks show, not the other kinds.
+fun showsTasks(scope: String) = scope == "all" || scope == "tasks"
 
 fun scopeHits(groups: List<ScopeGroup>, scope: String, shown: Int = SCOPE_PAGE): List<Pair<ScopeGroup, List<Hit>>> =
     groups.filter {

@@ -8,7 +8,8 @@ exist on both sides are checked by one `shared/fixtures/*.json` list. Rows belon
 
 On the desktop the pages are rows of the Codex view in the sidebar (`desktop/app/src/hub/`), with the Ask bar under each
 page. On the phone a Lists button opens a drawer with Home, Tasks, Meetings, Library, Routines and, under Other, Board
-and Status. Show (All, Work, Personal) is on the Search page and in Status under Settings, and holds for every page.
+and Status. Show (All, Work, Personal) is behind the Search page's filter icon and in Status under Settings,
+and holds for every page.
 
 The phone's Status sheet (`codex/overview/StatusSheet.kt`) opens from the drawer and from Home's last line. It starts
 with the Setup rows, then has Activity, Routines and Settings with Sync now, a paused scan's reason and each scan, where
@@ -219,7 +220,8 @@ Tasks' search and the Search page use one task search, run on `shared/fixtures/t
   (`meeting-search.json`, `wiki-job-search.json`)
 - Filters in the query narrow task hits: `is:open`, `is:done`, `is:note`, `is:review`, `is:unassigned`, `due:today`,
   `due:overdue`, `due:week`, `#tag` and `@person`. An unknown value stays a plain word. Filter chips add and remove them;
-  one `is:` and one `due:` can be on together
+  one `is:` and one `due:` can be on together. The phone's Search page has them behind the filter icon beside the field,
+  under Show; one that is on leads the row of scope chips, and a tap on it there takes it off
 - Open and suggested tasks come first, then unassigned, notes and done. In each group rows with every word in the title
   come first. Meetings rank by title, then today's, upcoming and past. Library and routine hits rank by title, then newest
 - Matched words are bold; a snippet shows only when the title has none of them (`search-marks.json`, `snippet.json`)

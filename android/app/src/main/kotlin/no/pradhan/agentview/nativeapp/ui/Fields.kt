@@ -286,6 +286,20 @@ fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: Str
     )
 }
 
+// A search field with one filter icon beside it, in the text colour while a filter is on.
+@Composable
+fun FilterSearch(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    filtered: Boolean,
+    onFilter: () -> Unit,
+    modifier: Modifier = Modifier
+) = Row(modifier.padding(end = Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
+    SearchField(value, onValueChange, placeholder, Modifier.weight(1f))
+    IconBtn("list-filter", "Filter", onFilter, on = filtered)
+}
+
 @Composable
 fun FieldLabel(text: String) = Text(text, style = Type.label, color = av.fgMuted)
 
