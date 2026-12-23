@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import type { GraphPage } from '../../../../shared/protocol.js';
@@ -167,6 +167,17 @@ describe('pull with uncommitted changes in the way', () => {
     await expect(post(dir, 'pull', KEEP)).rejects.toThrow('Untracked files (1 file) block the pull\nnew.txt');
     expect([read('new.txt'), read('a.txt'), head(sh)]).toEqual(['mine\n', lines(9, 'mine'), before]);
     expect(sh(['stash', 'list'])).toBe('');
+  });
+});
+
+describe('a push that a hook refuses', () => {
+  it('gives what the hook printed, which git sends to stdout', async () => {
+    const { me } = remoteSetup();
+    write(me.dir, 'a.txt', 'two\n');
+    me.sh(['commit', '-q', '-am', 'two']);
+    write(me.dir, '.git/hooks/pre-push', '#!/bin/sh\necho no push on Friday\nexit 1\n');
+    chmodSync(path.join(me.dir, '.git/hooks/pre-push'), 0o755);
+    await expect(post(me.dir, 'push', {})).rejects.toThrow(/^no push on Friday\n.*failed to push/s);
   });
 });
 

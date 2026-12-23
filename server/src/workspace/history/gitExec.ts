@@ -93,5 +93,7 @@ function failure(e: ExecError, args: string[], stopped: boolean) {
   if (stopped) return new Error(`git ${args[0]} was stopped`);
   if (e.code === 'ENOENT') return new Error('git is not installed');
   if (e.killed) return new Error(`git ${args[0]} timed out after 300s`);
-  return new Error(e.stderr?.trim() || e.message);
+  // What a pre-push hook prints goes to stdout, and git's own line does not say why.
+  const hook = args[0] === 'push' ? (e.stdout?.trim() ?? '') : '';
+  return new Error([hook, e.stderr?.trim() || e.message].filter(Boolean).join('\n'));
 }
