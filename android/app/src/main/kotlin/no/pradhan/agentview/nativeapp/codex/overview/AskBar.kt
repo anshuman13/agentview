@@ -43,7 +43,11 @@ import no.pradhan.agentview.nativeapp.codex.sheets.parseCapture
 import no.pradhan.agentview.nativeapp.codex.showsStop
 import no.pradhan.agentview.nativeapp.codex.tabAfter
 import no.pradhan.agentview.nativeapp.codex.thread.ThreadOps
+import no.pradhan.agentview.nativeapp.codex.thread.answersJob
+import no.pradhan.agentview.nativeapp.codex.thread.jobTitle
+import no.pradhan.agentview.nativeapp.codex.thread.nextPick
 import no.pradhan.agentview.nativeapp.codex.thread.runningQuestion
+import no.pradhan.agentview.nativeapp.codex.thread.waitingJob
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.ChipTone
 import no.pradhan.agentview.nativeapp.ui.Group
@@ -56,6 +60,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.aboveSnacks
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.codex.Row as HubRow
 
 private const val MAX_LINES = 4
 
@@ -84,9 +89,10 @@ fun AskBar(
     }
     val target = profile ?: picked ?: remember(text, st.meetings) { guessProfile(text, st.meetings, hub.codexProfile) }
     val mode = askMode(text, pickedMode)
-    val to = sendTo(text, mode)
     val ops = remember(hub) { ThreadOps(hub.codex) }
     val running = remember(st.thread, profile, st.reached) { runningQuestion(st.thread, profile, st.reached) }
+    val job = rememberWaiting(st, profile, from)
+    val to = goesTo(text, pickedMode, job)
     // A canned question or a photo is for Claude, whatever its words are.
     val fill = { t: String ->
         pickedMode = AskMode.Ask
@@ -94,18 +100,20 @@ fun AskBar(
     }
     Column(modifier.aboveSnacks(hub.shell.snackFloor)) {
         if (!blank) {
-            val hint = remember(text, mode, now) { hintFor(text, mode, now) }
-            AskChips(mode, { pickedMode = mode.other }, hint) {
-                if (profile == null) ProfileChip(target) { picked = it }
+            val hint = remember(text, to, now, job) { hintFor(text, to, now, job) }
+            val asks = profile == null && to != SendTo.Answer
+            AskChips(labelOf(to, mode), { pickedMode = nextPick(text, pickedMode, job) }, hint) {
+                ProfileChip(target, asks) { picked = it }
             }
         }
         AskRecipes(text, fill)
         val stop = running?.takeIf { showsStop(text, to, true) }?.let { q -> { ops.stop(q) } }
-        AskField(hub, text, mode, placeholder, fill, stop) {
+        AskField(hub, text, to, boxHint(job, placeholder), fill, stop) {
             val sent = when (to) {
                 SendTo.Task -> addTask(hub, ops, text, target, from)
                 SendTo.Thread -> ops.ask(text.trim(), target)
                 SendTo.Chat -> hub.askCodex(askIn(st, text.trim(), target), target)
+                SendTo.Answer -> ops.answer(job, text)
             }
             if (sent) {
                 hub.setCodexDraft("")
@@ -115,21 +123,27 @@ fun AskBar(
     }
 }
 
+// Under the thread the box answers a job that waits for you.
 @Composable
-private fun AskChips(mode: AskMode, onMode: () -> Unit, hint: String, profile: @Composable () -> Unit) {
+private fun rememberWaiting(st: CodexState, profile: String?, from: Tab): HubRow? =
+    remember(st.thread, profile, from) { waitingJob(st.thread, profile).takeIf { from == Tab.Codex } }
+
+@Composable
+private fun AskChips(label: String, onMode: () -> Unit, hint: String, profile: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(start = Tokens.listPad, end = Tokens.listPad, top = Tokens.sp4),
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Chip(mode.label, onMode)
+        Chip(label, onMode)
         profile()
         if (hint.isNotEmpty()) Text(hint, Modifier.weight(1f), style = Type.subheadline, color = av.fgMuted)
     }
 }
 
 @Composable
-private fun ProfileChip(profile: String, onPick: (String) -> Unit) {
+private fun ProfileChip(profile: String, shown: Boolean, onPick: (String) -> Unit) {
+    if (!shown) return
     val work = profile == WORK
     Chip(
         profileLabel(profile),
@@ -154,7 +168,7 @@ private fun AskRecipes(text: String, onPick: (String) -> Unit) {
 private fun AskField(
     hub: Hub,
     text: String,
-    mode: AskMode,
+    to: SendTo,
     placeholder: String,
     onPhoto: (String) -> Unit,
     onStop: (() -> Unit)?,
@@ -183,7 +197,7 @@ private fun AskField(
         VoiceButton({ spoken, final ->
             dictation.apply(text, text.length, spoken, final)?.let { hub.setCodexDraft(it.first) }
         }, { hub.notify(it) })
-        SendButton(if (mode == AskMode.Ask) "Send" else "Add task", ready, onStop, onSend)
+        SendButton(if (to == SendTo.Task) "Add task" else "Send", ready, onStop, onSend)
     }
 }
 
@@ -195,8 +209,18 @@ private fun SendButton(label: String, ready: Boolean, onStop: (() -> Unit)?, onS
         IconBtn("send", label, onSend, enabled = ready, on = ready)
     }
 
-private fun hintFor(text: String, mode: AskMode, now: Long) =
-    if (mode == AskMode.Task) parseCapture(text, null, false, now).hint(now) else ""
+private fun labelOf(to: SendTo, mode: AskMode) = if (to == SendTo.Answer) "Answer" else mode.label
+
+private fun boxHint(job: HubRow?, placeholder: String) = if (job == null) placeholder else "Answer Mordin"
+
+private fun goesTo(text: String, picked: AskMode?, job: HubRow?) =
+    if (answersJob(text, picked, job)) SendTo.Answer else sendTo(text, askMode(text, picked))
+
+private fun hintFor(text: String, to: SendTo, now: Long, job: HubRow?) = when (to) {
+    SendTo.Answer -> job?.let { jobTitle(it) }.orEmpty()
+    SendTo.Task -> parseCapture(text, null, false, now).hint(now)
+    else -> ""
+}
 
 // Under the thread its card says it was added.
 private fun addTask(hub: Hub, ops: ThreadOps, typed: String, profile: String, from: Tab): Boolean {

@@ -55,6 +55,7 @@ import no.pradhan.agentview.nativeapp.codex.Row as HubRow
 
 private const val BUBBLE_WIDTH = 0.85f
 private const val BUBBLE_FILL = 0.05f
+private val ROW_CARDS = listOf(JOB, ROUTINE, ROUTINE_RUN)
 
 // What the thread's rows and buttons do. busy: a question runs, so no other is asked again meanwhile.
 class ThreadDoes(
@@ -63,7 +64,8 @@ class ThreadDoes(
     val open: (Opens) -> Unit,
     val onTaskDone: (HubRow) -> Unit,
     val onChat: (HubRow) -> Unit,
-    val onBrief: (Message) -> Unit
+    val onBrief: (Message) -> Unit,
+    val cards: RowCardDoes
 )
 
 // all: work and personal are shown together, so an answer says which it was asked as.
@@ -76,6 +78,11 @@ internal fun MessageView(m: Message, st: CodexState, now: Long, all: Boolean, do
     when {
         m.briefs.isNotEmpty() -> Greeting(m, does.onBrief)
         m.task != null -> AddedTask(m, m.task, now, does)
+        m.row.str("kind") in ROW_CARDS -> {
+            if (m.row.str("kind") != ROUTINE_RUN) Asked(m.row.text.orEmpty())
+            RowCardView(m.row, st, now, does.cards)
+            if (all) Text(profileLabel(m.row.profile), style = Type.meta, color = av.fgMuted)
+        }
         else -> {
             Asked(m.row.text.orEmpty())
             ReplyView(m.row, st, now, all, does)
@@ -186,7 +193,7 @@ private fun RowBox(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun Sources(rows: List<SourceRow>, onOpen: (Opens) -> Unit) {
+internal fun Sources(rows: List<SourceRow>, onOpen: (Opens) -> Unit) {
     if (rows.isEmpty()) return
     RowBox {
         rows.forEach { s ->
@@ -204,13 +211,13 @@ private fun AddedTask(m: Message, task: HubRow, now: Long, does: ThreadDoes) = R
         RowLead.Ring(if (done) RingState.Done else RingState.Task),
         line = taskLine(task, now),
         onRing = { does.onTaskDone(task) }.takeIf { task.status == "open" },
-        trailing = { if (canUndo(m, now)) Undo { does.ops.undo(m) } }
+        trailing = { if (canUndo(m, now)) TextAction("Undo") { does.ops.undo(m) } }
     )
 }
 
 @Composable
-private fun Undo(onClick: () -> Unit) = Text(
-    "Undo",
+internal fun TextAction(label: String, onClick: () -> Unit) = Text(
+    label,
     Modifier.clickable(role = Role.Button, onClick = onClick).heightIn(min = Tokens.touch).wrapContentHeight()
         .padding(start = Tokens.sp8),
     style = Type.callout,

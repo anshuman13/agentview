@@ -45,6 +45,10 @@ private fun RoutineForm.scheduled(schedule: String?): RoutineForm {
 
 fun presetForm(p: JobPreset) = RoutineForm(p.name, p.prompt, quiet = p.quiet).scheduled(p.schedule)
 
+// What Mordin proposes in the thread. Its tools stay yours to pick.
+fun proposedForm(name: String, prompt: String, schedule: String, quiet: Boolean) =
+    RoutineForm(name, prompt, quiet = quiet).scheduled(schedule)
+
 fun routineForm(j: Row) = RoutineForm(
     name = j.str("name").orEmpty(),
     prompt = j.str("prompt").orEmpty(),

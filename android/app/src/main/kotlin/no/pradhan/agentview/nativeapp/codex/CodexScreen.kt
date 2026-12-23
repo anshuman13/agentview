@@ -83,6 +83,9 @@ import no.pradhan.agentview.nativeapp.codex.thread.CardLog
 import no.pradhan.agentview.nativeapp.codex.thread.CardOpens
 import no.pradhan.agentview.nativeapp.codex.thread.MordinSays
 import no.pradhan.agentview.nativeapp.codex.thread.Opens
+import no.pradhan.agentview.nativeapp.codex.thread.RowCardDoes
+import no.pradhan.agentview.nativeapp.codex.thread.RowCardSheets
+import no.pradhan.agentview.nativeapp.codex.thread.RowSheet
 import no.pradhan.agentview.nativeapp.codex.thread.ThreadDoes
 import no.pradhan.agentview.nativeapp.codex.thread.ThreadOps
 import no.pradhan.agentview.nativeapp.codex.thread.ThreadPage
@@ -550,17 +553,24 @@ private fun MordinPage(
     val opens = opensOf(hub, nav, openLink())
     // The day of the brief that is open; it is open again after Back from a meeting it led to.
     var brief by rememberSaveable { mutableStateOf<Long?>(null) }
+    // The form, result or session a job's or routine's card opened.
+    var sheet by rememberSaveable { mutableStateOf<RowSheet?>(null) }
+    val ops = remember(hub) { ThreadOps(hub.codex) }
+    val say = { said: String, undo: (() -> Unit)? -> hub.notify(said, undo) }
+    val rowCards = RowCardDoes(ops, say, { nav.push("job:${it.key}") }) { sheet = it }
     val does = ThreadDoes(
-        remember(hub) { ThreadOps(hub.codex) },
+        ops,
         runningQuestion(st.thread, profile, st.reached) != null,
         opens::open,
         { actions.done(it) },
         { q -> hub.askCodex(askIn(st, q.text.orEmpty(), q.profile), q.profile) },
-        { m -> brief = m.row.long("from_at") }
+        { m -> brief = m.row.long("from_at") },
+        rowCards
     )
     val log = remember(hub) { CardLog(PrefsKeyValue(hub.prefs)) }
     val cards = CardDoes(log, opens, actions, replies, hub::answerAsk)
     ThreadPage(st, profile, now, does, nav.onRefresh) { last -> MordinSays(hub, st, profile, now, last, cards) }
+    sheet?.let { RowCardSheets(hub, st, now, it, rowCards, { to -> sheet = to }, opens::open) }
     val day = brief ?: return
     val leave = { next: () -> Unit ->
         brief = null
@@ -655,14 +665,7 @@ private fun CodexSheetsHost(
             }
         }) { nav.editKey = null }
     }
-    chatText?.let { text ->
-        val live by hub.store.state.select { it.live }
-        val sessionCwd by hub.store.state.select { it.session?.cwd }
-        val ws by hub.workspace.collectAsStateWithLifecycle()
-        LaunchedEffect(Unit) { hub.refreshWorkspace() }
-        val (here, choices) = newChatChoices(groupByRepo(live, ws), ws, sessionCwd)
-        NewChatSheet(hub, null, choices, onDismiss = { chatText = null }, initial = here, text = text)
-    }
+    chatText?.let { text -> NewSessionSheet(hub, text) { chatText = null } }
     if (nav.adding) {
         AddSheet(hub, profile, now, {
             nav.adding = false
@@ -670,6 +673,17 @@ private fun CodexSheetsHost(
             scope.launch { show("Task · $added", null, SNACK_MS) }
         }
     }
+}
+
+// A new session with its text filled in, for the project you pick.
+@Composable
+internal fun NewSessionSheet(hub: Hub, text: (String?) -> String, onDismiss: () -> Unit) {
+    val live by hub.store.state.select { it.live }
+    val sessionCwd by hub.store.state.select { it.session?.cwd }
+    val ws by hub.workspace.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { hub.refreshWorkspace() }
+    val (here, choices) = newChatChoices(groupByRepo(live, ws), ws, sessionCwd)
+    NewChatSheet(hub, null, choices, onDismiss = onDismiss, initial = here, text = text)
 }
 
 @Composable

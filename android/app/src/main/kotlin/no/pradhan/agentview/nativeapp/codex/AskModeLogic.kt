@@ -22,8 +22,9 @@ enum class AskMode(val label: String) {
 // What Send does with the ask box's text; a tap on the chip wins over the rule.
 fun askMode(text: String, picked: AskMode?) = picked ?: if (isQuestion(text)) AskMode.Ask else AskMode.Task
 
-// Where the text goes: a task and its card, a question in the thread, or a new chat, which can look at a photo.
-enum class SendTo { Task, Thread, Chat }
+// Where the text goes: a task and its card, a question in the thread, a new chat, which can look at a photo, or a job
+// that waits for an answer (thread/JobCard.kt).
+enum class SendTo { Task, Thread, Chat, Answer }
 
 fun sendTo(text: String, mode: AskMode) = when {
     mode == AskMode.Task -> SendTo.Task

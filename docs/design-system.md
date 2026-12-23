@@ -405,6 +405,8 @@ never import material3.
 **Thread** (`codex/thread/`)
 - `MordinSays`: Mordin's sentence, then one `Panel` with a title, a muted line, the text and up to three buttons. The last button
   is filled, the one before it outlined and a third only text (`variantOf`). A line under it that leads on is muted with a chevron
+- `RowCardView`: the same `Panel` for a job or a routine, with its steps as rings. Choices Mordin wrote that are too long to
+  stand side by side get a line each
 
 **Rows**
 - `ItemRow`: the row of tasks, asks, chats, routines and meetings: a `RowLead` (ring, time, icon, blank to stay in line

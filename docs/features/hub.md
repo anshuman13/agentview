@@ -123,12 +123,20 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
   meetings that ended and tasks closed since are left out (`shared/fixtures/morning-live.json`). A row opens its task or meeting,
   and Back from a meeting returns to the sheet
 - **A question** gets its answer in the thread. Until then a spinner says what Mordin is doing, and Send is Stop, except
-  while a task is typed. The phone syncs every 2 seconds while a question is open, else every 30
+  while a task is typed. The phone syncs every 2 seconds while a question is open or a job runs, else every 30
 - **An answer** has up to three rows for what it rests on: a task, meeting or Library page opens in the app, a link in the
   browser, and one about money opens Finance, without an amount. A long press has Copy and Open as chat, which starts a
   chat with the question
 - **A question that failed** says why, and when a usage limit ends. It has Try again, as a stopped one has, while no other
   question runs
+- **A longer job** is one card (`JobCard.kt`, `RowCardView.kt`) with its steps, which are done and Stop. It asks with
+  "Waiting for you", up to two choices and Stop beside its title. Meanwhile the box answers it, as the Answer chip shows; a tap on
+  the chip makes the text a task or a question again. The result has Open, and Make a task until one is made. A failed or stopped
+  job has Try again. Work on code has Start session, which opens a new session on the Mac with the text filled in; when it
+  comes beside a result the button is in the open result. A job holds back neither questions nor Mordin's next card
+- **A proposed routine** (`RoutineCard.kt`) has its name, its time in words and when it tells you, with Change and Start. Nothing is
+  saved before Start or the form's Create. Change opens the routine form filled in, without tools. A started one has Open routine
+- **A routine that found something or failed** is one card with Open routine; a long result has Open, a failed one Try again
 - **Without a connection** the question stays under "Not sent. Your question is kept here." and goes by itself once Mordin
   answers, also after the app was closed. "Can't reach Mordin" over the thread has the last sync time and Try again
 - **A typed task** is a card with its title, time and profile. Its ring is green once done. Undo removes the task and the

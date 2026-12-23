@@ -44,14 +44,14 @@ private class FormLook(
 @Composable
 internal fun NewRoutineSheet(
     hub: Hub,
-    actions: TaskActions,
     profile: String,
     start: RoutineForm,
+    onCreate: (Row) -> Unit,
     onDismiss: () -> Unit
 ) {
     val rows = JobFields(provider = false, account = true, quiet = true, tools = true)
     RoutineSheet(hub, FormLook("New routine", "Create", profile, rows, new = true), start, { _, form ->
-        actions.create(newRoutine(profile, form, System.currentTimeMillis()), "Routine created")
+        onCreate(newRoutine(profile, form, System.currentTimeMillis()))
     }, onDismiss)
 }
 

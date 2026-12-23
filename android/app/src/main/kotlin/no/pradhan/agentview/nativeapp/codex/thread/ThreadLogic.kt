@@ -21,10 +21,15 @@ private const val SYNC_ASKING_MS = 2_000L
 private const val THREAD = "thread"
 private const val QUESTION = "question"
 private const val TASK = "task"
+internal const val JOB = "job"
+internal const val ROUTINE = "routine"
+internal const val ROUTINE_RUN = "routine_run"
 
 private const val ASKED = "asked"
 private const val ANSWERING = "answering"
 private const val STOPPED = "stopped"
+internal const val WAITING = "waiting"
+internal const val PROPOSED = "proposed"
 
 val STOP = mapOf<String, Any?>("state" to STOPPED)
 val ASK_AGAIN = mapOf<String, Any?>("state" to ASKED)
@@ -41,8 +46,8 @@ fun newQuestion(text: String, profile: String, now: Long, id: String = UUID.rand
 fun newTaskCard(task: Row) =
     threadRow(task.id, task.profile, task.updatedAt, mapOf("kind" to TASK, "item_id" to task.id))
 
-// One message of the thread: a question with its answer, the card of a task, or Mordin's greeting with the day's
-// morning briefs, of which row is the first. opensDay: the first one of its day.
+// One message of the thread: a question with its answer, the card of a task, a job or a routine, or Mordin's greeting
+// with the day's morning briefs, of which row is the first. opensDay: the first one of its day.
 data class Message(
     val row: Row,
     val task: Row? = null,
@@ -57,7 +62,7 @@ data class Message(
 }
 
 private fun messageOf(row: Row, tasks: Map<String, Row>): Message? = when (row.str("kind")) {
-    QUESTION -> Message(row)
+    QUESTION, JOB, ROUTINE, ROUTINE_RUN -> Message(row)
     TASK -> tasks[row.str("item_id")]?.let { Message(row, it) }
     else -> null
 }
@@ -110,13 +115,16 @@ fun replyOf(row: Row, reached: Boolean, now: Long): Reply = when (row.str("state
     else -> Reply.Failed(failure(row, now))
 }
 
-private fun isOpen(row: Row) =
-    !row.deleted && row.str("kind") == QUESTION && (row.str("state") == ASKED || row.str("state") == ANSWERING)
+private fun isRunning(row: Row, vararg kinds: String) =
+    !row.deleted && row.str("kind") in kinds && (row.str("state") == ASKED || row.str("state") == ANSWERING)
+
+// A job runs beside the questions, so it holds none back.
+private fun isOpen(row: Row) = isRunning(row, QUESTION)
 
 // It has its answer, or will get none.
 fun isSettled(row: Row) = !isOpen(row)
 
-fun syncEvery(rows: List<Row>) = if (rows.any(::isOpen)) SYNC_ASKING_MS else SYNC_EVERY_MS
+fun syncEvery(rows: List<Row>) = if (rows.any { isRunning(it, QUESTION, JOB) }) SYNC_ASKING_MS else SYNC_EVERY_MS
 
 // The question Stop ends: the one being answered, else the first that waits. One that is not sent does not run.
 fun runningQuestion(rows: List<Row>, profile: String?, reached: Boolean): Row? = rows

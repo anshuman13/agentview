@@ -33,8 +33,8 @@ fun dayLine(at: Long, now: Long): String {
 }
 
 // Why a question failed, as Mordin wrote it, and when a usage limit ends while it lasts.
-internal fun failure(row: Row, now: Long): String {
-    val why = row.str("error") ?: "Mordin could not answer this."
+internal fun failure(row: Row, now: Long, unsaid: String = "Mordin could not answer this."): String {
+    val why = row.str("error") ?: unsaid
     val until = row.long("until")?.takeIf { it > now } ?: return why
     val at = whenText(until, now, withTime = true, clockOnly = true)
     val day = if (daysFrom(until, now) in 2 until DAYS_PER_WEEK) "on " else ""

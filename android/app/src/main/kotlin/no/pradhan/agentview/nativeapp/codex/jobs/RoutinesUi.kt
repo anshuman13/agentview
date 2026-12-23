@@ -88,7 +88,9 @@ fun RoutinesPage(
         ) { JobRow(rows, it) }
         item(key = "end") { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
     }
-    making?.let { NewRoutineSheet(hub, actions, profile ?: WORK, it) { making = null } }
+    making?.let { form ->
+        NewRoutineSheet(hub, profile ?: WORK, form, { actions.create(it, "Routine created") }) { making = null }
+    }
 }
 
 private const val ON = "On"
