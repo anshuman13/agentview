@@ -171,6 +171,24 @@ describe('the phone', () => {
     });
   });
 
+  it('is reached through the socket on the Mac that runs the server', async () => {
+    const unix = path.join(tmp, 's');
+    const paths: string[] = [];
+    const local = Bun.serve({
+      unix,
+      fetch: (req) => {
+        paths.push(new URL(req.url).pathname);
+        return new Response('');
+      },
+    });
+    observe({ ntfyServer: own, ntfySocket: unix });
+    expect((await register()).body).toEqual({ ok: true, reachable: true });
+    expect(await send()).toBe(true);
+    await local.stop(true);
+    expect(paths).toEqual(['/v1/health', '/upSecret123']);
+    expect(got).toEqual([]);
+  });
+
   it('gets nothing, also not as plain text, with a broken key or when its server is no longer the own one', async () => {
     writeFileSync(pushFile(), JSON.stringify({ endpoint: endpoint(), p256dh: 'x', auth: phone.keys.auth }));
     expect(await send()).toBe(false);

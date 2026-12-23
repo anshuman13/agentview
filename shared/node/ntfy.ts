@@ -12,13 +12,18 @@ export const setObserveFile = (file: string) => {
 };
 
 // Read per call, so an edit applies without a restart: the user's own ntfy server, a plain topic on it (also from the
-// environment) and the topic's access token.
+// environment), the topic's access token, and the server's socket file on the Mac that runs it.
 async function config() {
   const cfg = await readJson<Record<string, unknown> | null>(observeFile, {});
   const text = (key: string) => (typeof cfg?.[key] === 'string' ? cfg[key] : '');
   // biome-ignore lint/style/noProcessEnv: read per call; test-setup.ts clears it
   const topic = process.env.AGENTVIEW_NTFY || text('ntfy');
-  return { server: text('ntfyServer'), topic: topic === 'off' ? '' : topic, token: text('ntfyToken') };
+  return {
+    server: text('ntfyServer'),
+    topic: topic === 'off' ? '' : topic,
+    token: text('ntfyToken'),
+    socket: text('ntfySocket') || undefined,
+  };
 }
 
 // Plain http stays inside NetBird (100.64.0.0/10) or on this Mac.
@@ -59,13 +64,15 @@ export async function pushStatus() {
     .join('\n');
 }
 
-// Redirects are not followed, so a push cannot leave the server that was checked.
-const post = (url: string, headers: Record<string, string>, body: string | Uint8Array<ArrayBuffer>) =>
-  fetch(url, { method: 'POST', headers, body, redirect: 'manual', signal: AbortSignal.timeout(10_000) });
+// Redirects are not followed, so a push cannot leave the server that was checked. A Mac cannot connect to its own
+// NetBird address, so the one that runs ntfy goes through the socket.
+const post = (url: string, headers: Record<string, string>, body: string | Uint8Array<ArrayBuffer>, unix?: string) =>
+  fetch(url, { method: 'POST', headers, body, unix, redirect: 'manual', signal: AbortSignal.timeout(10_000) });
 
-async function reachable(server: string) {
+async function reachable(server: string, unix?: string) {
   try {
-    const r = await fetch(new URL('/v1/health', server), { redirect: 'manual', signal: AbortSignal.timeout(5_000) });
+    const signal = AbortSignal.timeout(5_000);
+    const r = await fetch(new URL('/v1/health', server), { unix, redirect: 'manual', signal });
     return r.ok;
   } catch {
     return false;
@@ -80,13 +87,13 @@ export async function registerPush(body: Record<string, unknown>, origin: string
   if (typeof endpoint !== 'string' || Buffer.byteLength(endpoint) > MAX_ENDPOINT) throw new BadRequest('Bad endpoint');
   if (typeof p256dh !== 'string' || typeof auth !== 'string' || !validKeys({ p256dh, auth }))
     throw new BadRequest('Bad push keys');
-  const { server } = await config();
+  const { server, socket } = await config();
   if (refusal(endpoint, server))
     return pushOrigin(server)
       ? { status: 400, body: { error: 'The endpoint is on another ntfy server', reason: 'other_server' } }
       : { status: 400, body: { error: 'No usable ntfy server is set on this Mac', reason: 'no_server' } };
   await saveTarget({ endpoint, p256dh, auth, origin });
-  return { status: 200, body: { ok: true, reachable: await reachable(server) } };
+  return { status: 200, body: { ok: true, reachable: await reachable(server, socket) } };
 }
 
 export async function removePush(body: Record<string, unknown>) {
@@ -94,12 +101,16 @@ export async function removePush(body: Record<string, unknown>) {
   return { ok: true, removed: await dropTarget(body.endpoint) };
 }
 
-async function sendEncrypted(to: Partial<PushTarget>, server: string, push: Parameters<typeof pushPayload>[0]) {
+async function sendEncrypted(
+  to: Partial<PushTarget>,
+  { server, socket }: { server: string; socket?: string },
+  push: Parameters<typeof pushPayload>[0],
+) {
   const { endpoint = '' } = to;
   const message = !refusal(endpoint, server) && encryptPush(pushPayload(push, to.origin ?? '', Date.now()), to);
   if (!message) return false;
   const headers = { 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400' };
-  const r = await post(endpoint, headers, new Uint8Array(message));
+  const r = await post(endpoint, headers, new Uint8Array(message), socket);
   if (r.status === 404 || r.status === 410) await dropTarget(endpoint);
   return r.ok;
 }
@@ -116,10 +127,10 @@ export async function pushNtfy(
   actions: string,
   extra: PushExtra,
 ) {
-  const { server, topic, token } = await config();
+  const { server, topic, token, socket } = await config();
   const text = [subtitle, body].filter(Boolean).join('\n');
   const phone = await readTarget();
-  if (phone) return sendEncrypted(phone, server, { title, text, url, actions, extra }).catch(() => false);
+  if (phone) return sendEncrypted(phone, { server, socket }, { title, text, url, actions, extra }).catch(() => false);
   if (!topic || refusal(topic, server)) return false;
   const headers = {
     Title: header(title),
@@ -127,7 +138,7 @@ export async function pushNtfy(
     ...(actions ? { Actions: header(actions) } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
-  return post(topic, headers, text).then(
+  return post(topic, headers, text, socket).then(
     (r) => r.ok,
     () => false,
   );
