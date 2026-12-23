@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { BuildDesign } from '../../../shared/protocol.js';
 import type { RouteDeps } from './routeTypes.js';
 import { createRoutes } from './routes.js';
-import { copyReference, restoreVersion, writeState } from '../session/build/designFiles.js';
+import { copyReference, restoreVersion, writeState } from '../session/build/design/designFiles.js';
 
 const PNG = Buffer.from('\x89PNG\r\n\x1a\nrest', 'latin1');
 let root = '';

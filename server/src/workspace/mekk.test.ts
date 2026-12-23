@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { gitEnv } from '../../../testing.js';
 import { specCounts, listSpecs } from '../board/board.js';
-import { newLists } from '../session/build/designFiles.js';
+import { newLists } from '../session/build/design/designFiles.js';
 import { listSketches, readFileWithOriginal, writeFileText } from './files.js';
 import { moveProject, onDisk, promptOnDisk } from './mekk.js';
 

@@ -70,9 +70,9 @@ import { readCheck } from './finalCheck.js';
 import { tidyHelpers } from './tidy.js';
 import { BuildHelpers } from './helpers.js';
 import { TaskSteps } from './taskSteps.js';
-import { CompareStep } from './compare.js';
-import { DesignStep } from './design.js';
-import { DesignActs } from './designActs.js';
+import { CompareStep } from './design/compare.js';
+import { DesignStep } from './design/design.js';
+import { DesignActs } from './design/designActs.js';
 import type { AgentSession } from '../session.js';
 
 // A spec run in one chat: each task in a fresh context (/clear, then a brief), until the list is done, the stop time, or the usage cap.

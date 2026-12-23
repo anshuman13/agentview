@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { BUILD_CAP_PCT } from '../../../../shared/build/build.js';
+import { BUILD_CAP_PCT } from '../../../../../shared/build/build.js';
 import {
   DESIGN_THEMES,
   builtFile,
@@ -11,13 +11,13 @@ import {
   type CompareScreen,
   type DesignScreen,
   type DesignState,
-} from '../../../../shared/build/design.js';
-import type { FoundScreen } from '../../../../shared/build/recap.js';
-import { specScreens } from '../../../../shared/build/specTasks.js';
-import { onDisk } from '../../workspace/mekk.js';
-import type { ChatRun } from '../../../../shared/protocol.js';
-import { plural } from '../../../../shared/util.js';
-import type { AgentSession } from '../session.js';
+} from '../../../../../shared/build/design.js';
+import type { FoundScreen } from '../../../../../shared/build/recap.js';
+import { specScreens } from '../../../../../shared/build/specTasks.js';
+import { onDisk } from '../../../workspace/mekk.js';
+import type { ChatRun } from '../../../../../shared/protocol.js';
+import { plural } from '../../../../../shared/util.js';
+import type { AgentSession } from '../../session.js';
 import type { DesignStep } from './design.js';
 import {
   clearCompare,

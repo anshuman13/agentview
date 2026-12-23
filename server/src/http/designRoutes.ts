@@ -3,7 +3,7 @@ import { errText } from '../../../shared/util.js';
 import { DESIGN_STATES } from '../../../shared/build/design.js';
 import type { DesignAct } from '../../../shared/protocol.js';
 import { failed } from '../../../shared/node/json.js';
-import { designFile, designView } from '../session/build/designFiles.js';
+import { designFile, designView } from '../session/build/design/designFiles.js';
 import { entry, type Ctx, type Entry, type RouteDeps } from './routeTypes.js';
 
 const MAX_TEXT = 10_000;

@@ -98,7 +98,7 @@ With auto nothing waits: two versions are drawn, the second after the agent's ow
 screens. A turn that leaves a version out counts as one of the two, so the build goes on without a design that never comes.
 A spec that adds a screen goes back to the design once. When the list cannot be read twice, the build writes its spec and the recap says so.
 
-The host keeps what it knows in `state.json` in the design's folder (`session/build/design.ts`): the list as it was read, versions, approvals, shown version, unsent
+The host keeps what it knows in `state.json` in the design's folder (`session/build/design/design.ts`): the list as it was read, versions, approvals, shown version, unsent
 notes and the open turn, so a restart changes nothing. It copies each version to `.kept/`, which the apps are shown while a turn changes it. Only a turn that answers your message and ends well may change a version;
 one that any other turn changed or removed is put back, which the chat says.
 Files are opened by names the server knows, never through a link and up to 1 MB (`designFiles.ts`). The picture of a reference is copied into the folder
@@ -110,7 +110,7 @@ changes when there is something new to read. `approve_build` approves the newest
 
 ### Compare
 
-A build with a design ends with a turn of its own after the final check and its tasks (phase `compare`, `session/build/compare.ts`): a fresh context takes a picture of each
+A build with a design ends with a turn of its own after the final check and its tasks (phase `compare`, `session/build/design/compare.ts`): a fresh context takes a picture of each
 approved screen in each state of its version, light and dark, into `built/` of the design's folder, and writes the differences to `compare.json` (`compareBrief`).
 It changes no code. The server removes the old pictures and result first and keeps the new result in `state.json`. A missing, broken or partial result is asked for once
 more. A screen without a picture says why, and can still be accepted.

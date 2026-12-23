@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { APPROVE, parseBuild } from '../../shared/build/build';
 import { CHOOSE_PATH, LOOK_AT_BUILT, LOOK_AT_DESIGN } from '../../shared/build/design';
-import { designView } from '../../server/src/session/build/designFiles';
+import { designView } from '../../server/src/session/build/design/designFiles';
 import type { AgentSession } from '../../server/src/session/session';
 import { git, stubQuery, type Script } from './claude';
 

@@ -9,13 +9,13 @@ import {
   type DesignPath,
   type DesignScreen,
   type ScreenList,
-} from '../../../../shared/build/design.js';
-import { buildSpecPrompt, buildStartPrompt, designedSpecPrompt } from '../../../../shared/build/build.js';
-import { specDesign, specScreens } from '../../../../shared/build/specTasks.js';
-import type { ChatRun, DesignAct } from '../../../../shared/protocol.js';
-import { plural } from '../../../../shared/util.js';
-import { log } from '../../log.js';
-import type { AgentSession } from '../session.js';
+} from '../../../../../shared/build/design.js';
+import { buildSpecPrompt, buildStartPrompt, designedSpecPrompt } from '../../../../../shared/build/build.js';
+import { specDesign, specScreens } from '../../../../../shared/build/specTasks.js';
+import type { ChatRun, DesignAct } from '../../../../../shared/protocol.js';
+import { plural } from '../../../../../shared/util.js';
+import { log } from '../../../log.js';
+import type { AgentSession } from '../../session.js';
 import {
   changedVersion,
   copyReference,

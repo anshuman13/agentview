@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { endsByItself } from '../../../../shared/build/build.js';
-import { CHOOSE_PATH, LOOK_AT_BUILT, type DesignPath } from '../../../../shared/build/design.js';
-import type { ChatRun, DesignAct } from '../../../../shared/protocol.js';
-import { errText } from '../../../../shared/util.js';
-import type { AgentSession } from '../session.js';
+import { endsByItself } from '../../../../../shared/build/build.js';
+import { CHOOSE_PATH, LOOK_AT_BUILT, type DesignPath } from '../../../../../shared/build/design.js';
+import type { ChatRun, DesignAct } from '../../../../../shared/protocol.js';
+import { errText } from '../../../../../shared/util.js';
+import type { AgentSession } from '../../session.js';
 import type { CompareStep } from './compare.js';
 import type { DesignStep } from './design.js';
-import { ROUND_INSTRUCTION } from './runs.js';
+import { ROUND_INSTRUCTION } from '../runs.js';
 
 type Loop = {
   run: () => ChatRun | undefined;

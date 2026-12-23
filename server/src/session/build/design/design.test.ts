@@ -2,9 +2,9 @@ import { afterAll, afterEach, describe, expect, test, vi } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { ChatRun } from '../../../../shared/protocol.js';
-import { parseBuild } from '../../../../shared/build/build.js';
-import { stubQuery, type Script } from '../../../../scripts/stub/claude.js';
+import type { ChatRun } from '../../../../../shared/protocol.js';
+import { parseBuild } from '../../../../../shared/build/build.js';
+import { stubQuery, type Script } from '../../../../../scripts/stub/claude.js';
 import { designFile, designView } from './designFiles.js';
 
 // Builds on the scripted Claude: the server's real chat, driver and build loop, without the tasks.
@@ -19,7 +19,7 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
   },
 }));
 afterAll(() => void vi.mock('@anthropic-ai/claude-agent-sdk', () => sdk));
-const { claudeSession } = await import('../../agent/claude/testSession.js');
+const { claudeSession } = await import('../../../agent/claude/testSession.js');
 
 // The temp settings folder of the tests, with an account that looks signed in.
 const signIn = path.join(process.env.CLAUDE_CONFIG_DIR ?? '', '.claude.json');
