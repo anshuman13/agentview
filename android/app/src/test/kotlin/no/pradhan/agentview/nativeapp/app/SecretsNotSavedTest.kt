@@ -126,8 +126,7 @@ class SecretsNotSavedTest {
 
     private fun open(page: String) {
         val fx = fixture()
-        fx.hub.shell.settingsGroup.value = page
-        show { SettingsScreen(fx.hub, {}, {}) }
+        show { SettingsScreen(fx.hub, {}, {}, page) }
     }
 
     private fun show(content: @Composable () -> Unit) = rule.setContent {

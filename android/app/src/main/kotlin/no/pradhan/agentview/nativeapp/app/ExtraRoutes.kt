@@ -45,12 +45,6 @@ import no.pradhan.agentview.nativeapp.ui.PageHeader
 // Meetings, Wiki and Jobs are tab roots, passed as the page value. A pushed route is "meeting:<key>" (ending in #notes
 // to focus My notes, or #said=<query> to open the transcript searched for it), "person:<name>", "wiki:<key>" (ending in
 // #<claim id> to open a claim), "job:<key>", "series:<key>" or "review".
-val EXTRA_ROOTS = setOf("meetings", "jobs", "wiki")
-const val ROUTE_SEP = '\u0001'
-
-fun routesOf(text: String): List<String> = if (text.isEmpty()) emptyList() else text.split(ROUTE_SEP)
-fun pushRoute(text: String, route: String) = if (text.isEmpty()) route else text + ROUTE_SEP + route
-fun popRoute(text: String) = text.substringBeforeLast(ROUTE_SEP, "")
 
 private fun keyOf(route: String) = route.substringAfter(':')
 
@@ -61,7 +55,7 @@ fun routeTitle(route: String, st: CodexState): String = when {
     route == "review" -> "Review"
     route == "wiki" || route.startsWith("wiki:") -> "Library"
     route == "jobs" -> "Routines"
-    route == "search" -> "Search"
+    route.startsWith("search") -> "Search"
     else -> jobTitle(route, st)
 }
 
@@ -120,10 +114,7 @@ fun ExtraContent(
             if (m == null) {
                 GoneMeeting(pop)
             } else {
-                val toNotes = {
-                    pop()
-                    push(wikiRoute)
-                }
+                val toNotes = { push(wikiRoute) }
                 MeetingPage(
                     MeetingCtx(hub, st, m, now, actions, ops, to),
                     toNotes.takeIf { anchor == "notes" },

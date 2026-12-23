@@ -63,7 +63,8 @@ private class MemoryPageState(
     folderS: MutableState<String?>,
     memoryS: MutableState<String?>,
     reviewS: MutableState<String?>,
-    openedS: MutableState<List<String>>
+    openedS: MutableState<List<String>>,
+    linkedS: MutableState<Boolean>
 ) {
     var query by queryS
     var folder by folderS
@@ -76,33 +77,44 @@ private class MemoryPageState(
 
     // The groups that show all their rows.
     var opened by openedS
+
+    // A link opened the memory, so closing it leaves the page.
+    var linked by linkedS
+    var onBack: () -> Unit = {}
+
+    fun close() {
+        if (linked) onBack()
+        memory = null
+        review = null
+    }
 }
 
 @Composable
-private fun rememberMemoryPage() = MemoryPageState(
+private fun rememberMemoryPage(onBack: () -> Unit) = MemoryPageState(
     rememberLazyListState(),
     rememberSaveable { mutableStateOf("") },
     rememberSaveable { mutableStateOf<String?>(null) },
     rememberSaveable { mutableStateOf<String?>(null) },
     rememberSaveable { mutableStateOf<String?>(null) },
-    rememberSaveable { mutableStateOf(emptyList<String>()) }
-)
+    rememberSaveable { mutableStateOf(emptyList<String>()) },
+    rememberSaveable { mutableStateOf(false) }
+).also { it.onBack = onBack }
 
 // Everything an agent remembers: your memories from the hub's copy on the phone, and the files on the Mac by folder.
 // What waits for your OK is decided in Go through.
 @Composable
-fun MemoryScreen(hub: Hub, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun MemoryScreen(hub: Hub, asked: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val filter by hub.codexFilter.collectAsStateWithLifecycle()
     val profile = filter.takeIf { it != "all" }
     val (folders, load) = rememberLoad { hub.memoryFolders() }
-    val page = rememberMemoryPage()
+    val page = rememberMemoryPage(onBack)
     var adding by remember { mutableStateOf(false) }
-    AskedMemory(hub, page)
+    AskedMemory(hub, asked, page)
     WhileStarted(hub) { hub.codex.sync() }
     val folder = page.folder
     val review = page.review
     if (folder != null) return FolderPage(hub, folder, load) { page.folder = null }
-    if (review != null) return MemoryReview(hub, profile, review) { page.review = null }
+    if (review != null) return MemoryReview(hub, profile, review, page::close)
     Column(modifier.fillMaxSize()) {
         PageHeader("Memory", onBack, trailing = profile?.let(::profileLabel)) {
             if (!hub.readOnly) IconBtn("add", "Remember", { adding = true })
@@ -119,18 +131,16 @@ fun MemoryScreen(hub: Hub, onBack: () -> Unit, modifier: Modifier = Modifier) {
 // Opens the memory a link asked for: its page, or Go through at it while it waits for your OK. One that is not here
 // leaves the list.
 @Composable
-private fun AskedMemory(hub: Hub, page: MemoryPageState) {
-    val asked by hub.shell.memory.collectAsStateWithLifecycle()
+private fun AskedMemory(hub: Hub, asked: String, page: MemoryPageState) {
+    var taken by rememberSaveable { mutableStateOf(asked.isEmpty()) }
     val loaded by hub.codex.state.select { it.loaded }
     LaunchedEffect(asked, loaded) {
-        val id = asked
-        if (id == null || !loaded) return@LaunchedEffect
+        if (taken || !loaded) return@LaunchedEffect
         val groups = memoryGroups(hub.codex.state.value.facts, emptyList(), "", System.currentTimeMillis())
-        page.query = ""
-        page.folder = null
-        page.review = groups.waiting.firstOrNull { it.id == id }?.id
-        page.memory = (groups.yours + groups.stale + groups.retired).firstOrNull { it.id == id }?.key
-        hub.shell.memory.value = null
+        page.review = groups.waiting.firstOrNull { it.id == asked }?.id
+        page.memory = (groups.yours + groups.stale + groups.retired).firstOrNull { it.id == asked }?.key
+        page.linked = page.review != null || page.memory != null
+        taken = true
     }
 }
 
@@ -219,7 +229,7 @@ private fun OpenMemory(hub: Hub, page: MemoryPageState, act: MemoryActs, now: Lo
     val key = page.memory ?: return
     val facts by hub.codex.state.select { it.facts }
     val f = facts.firstOrNull { it.key == key && !it.deleted && it.str("state") != "rejected" } ?: return
-    MemoryItemPage(f, facts, act, now) { page.memory = null }
+    MemoryItemPage(f, facts, act, now, page::close)
 }
 
 // One row for all that waits. A search shows the ones it finds.

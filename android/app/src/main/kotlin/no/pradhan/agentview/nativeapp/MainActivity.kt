@@ -39,9 +39,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         askNotifications(false)
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
-            handle(
-                intent
-            )
+            handle(intent, starts = true)
         }
         lifecycleScope.launch { hub.wantsPermission.collect { askNotifications(true) } }
         // The installer's confirm screen and the "Install unknown apps" setting, shown only while in front (Android
@@ -113,13 +111,13 @@ class MainActivity : ComponentActivity() {
         handle(intent)
     }
 
-    private fun handle(intent: Intent) {
+    private fun handle(intent: Intent, starts: Boolean = false) {
         if (intent.hasExtra("readonly")) hub.readOnly = intent.getBooleanExtra("readonly", false)
         intent.getStringExtra(
             "origin"
         )?.takeIf { it.isNotBlank() && it.trim().trimEnd('/') != hub.origin.value }?.let(hub::saveOrigin)
         sharedFrom(intent)?.let { hub.shared.value = it }
-        parseDeepLink(intent.dataString)?.let { hub.link.value = it.copy(outside = true) }
+        parseDeepLink(intent.dataString)?.let { hub.link.value = it.copy(starts = starts) }
         intent.getStringExtra(
             "fixture"
         )?.let {

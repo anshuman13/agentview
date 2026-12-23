@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import no.pradhan.agentview.nativeapp.app.SpecLink
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.runControl
+import no.pradhan.agentview.nativeapp.app.hub.showTranscript
 import no.pradhan.agentview.nativeapp.chat.composer.PendingList
 import no.pradhan.agentview.nativeapp.chat.running.RunningAgent
 import no.pradhan.agentview.nativeapp.chat.workedMinutes

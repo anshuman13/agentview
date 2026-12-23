@@ -2,11 +2,13 @@ package no.pradhan.agentview.nativeapp.chat
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -23,7 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-// The Back button and the Back gesture in the whole app; ChatBackTest has the rule for every way in.
+// The Back button and the Back gesture in the whole app; HistoryTest has the rule for every way in.
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -59,11 +61,31 @@ class ChatBackScreenTest {
         rule.waitUntilAtLeastOneExists(hasText("Half a sentence"), WAIT_MS)
     }
 
-    @Test fun backFromANotificationsChatGoesToSessions() {
+    @Test fun backFromAChatThatStartedTheAppGoesToSessions() {
         start()
-        openChat(DeepLink(chat = CHAT, outside = true))
-        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        openChat(DeepLink(chat = CHAT, starts = true))
+        back()
         waitForTab("Sessions")
+    }
+
+    private fun back() = rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+
+    @Test fun backShowsAScreenAsYouLeftItAndClosesItsSearchFirst() {
+        start()
+        rule.onNode(hasText("Tasks") and hasClickAction()).performClick()
+        waitForTab("Tasks")
+        rule.onNodeWithContentDescription("Search tasks").performClick()
+        val field = hasSetTextAction() and hasText("Milk")
+        rule.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Milk")
+        openChat(DeepLink(chat = CHAT))
+        rule.waitUntilDoesNotExist(field, WAIT_MS)
+        back()
+        rule.waitUntilAtLeastOneExists(field, WAIT_MS)
+        back()
+        rule.waitUntilDoesNotExist(field, WAIT_MS)
+        waitForTab("Tasks")
+        back()
+        waitForTab("Mordin")
     }
 
     private fun waitForView(name: String) =
@@ -73,18 +95,28 @@ class ChatBackScreenTest {
         start()
         val run = ChatRun("r", kind = "build", chatId = CHAT, spec = "a.md", phase = "task")
         fx.hub.store.handle(ServerMessage.Runs(listOf(run)))
-        openChat(DeepLink(chat = CHAT, outside = true))
+        openChat(DeepLink(chat = CHAT, starts = true))
         waitForView("Tasks")
         rule.onNodeWithContentDescription("Transcript").performClick()
         waitForView("Transcript")
-        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        back()
         waitForView("Tasks")
         rule.onNodeWithContentDescription("Transcript").performClick()
         waitForView("Transcript")
         rule.onNodeWithContentDescription("Back").performClick()
         waitForView("Tasks")
-        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        back()
         waitForTab("Sessions")
+    }
+
+    @Test fun aBuildOpenedOnItsTranscriptGoesBackToWhereYouWere() {
+        start()
+        val run = ChatRun("r", kind = "build", chatId = CHAT, spec = "a.md", phase = "task")
+        fx.hub.store.handle(ServerMessage.Runs(listOf(run)))
+        openChat(DeepLink(chat = CHAT, transcript = true))
+        waitForView("Transcript")
+        rule.onNodeWithContentDescription("Back").performClick()
+        waitForTab("Mordin")
     }
 
     private companion object {

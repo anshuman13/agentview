@@ -16,7 +16,6 @@
     <ID>CognitiveComplexMethod:CodexDateSheet.kt$@Composable fun DateSheet( value: DuePick, now: Long, cadence: Boolean, onDone: (DuePick?) -&gt; Unit, onDismiss: () -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:CodexRepeat.kt$fun cadenceOf(text: String?, at: Long?, now: Long): String</ID>
     <ID>CognitiveComplexMethod:CodexRows.kt$fun mergeIncoming(local: Row?, inc: Row): Row</ID>
-    <ID>CognitiveComplexMethod:CodexScreen.kt$@Composable fun CodexScreen( hub: Hub, home: CodexPage = Overview, open: String = "", onLeave: () -&gt; Unit = {}, onTab: (Tab) -&gt; Unit = {} )</ID>
     <ID>CognitiveComplexMethod:CodexSheets.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun AddSheet( hub: Hub, profile: String?, now: Long, onDismiss: () -&gt; Unit, onAdded: (String) -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:CodexStore.kt$CodexStore$private suspend fun attempt(): Exception?</ID>
     <ID>CognitiveComplexMethod:Split.kt$fun split(items: List&lt;Row&gt;, profile: String?, now: Long): Split</ID>
@@ -71,7 +70,6 @@
     <ID>CognitiveComplexMethod:ShareUi.kt$@Composable fun ShareSheet(hub: Hub, item: SharedItem)</ID>
     <ID>CognitiveComplexMethod:Sheets.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable private fun SheetBody( onDismiss: () -&gt; Unit, title: String, padded: Boolean, full: Boolean, count: String?, action: (@Composable () -&gt; Unit)?, onBack: (() -&gt; Unit)?, scroll: ScrollState, content: @Composable ColumnScope.() -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:Shell.kt$@Composable fun App(hub: Hub)</ID>
-    <ID>CognitiveComplexMethod:Shell.kt$@Composable private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState)</ID>
     <ID>CognitiveComplexMethod:ShellTokens.kt$fun shellTokens(src: String): List&lt;ShellSpan&gt;</ID>
     <ID>CognitiveComplexMethod:SketchesUi.kt$@Composable internal fun SketchFrame( page: String, desktop: Boolean, modifier: Modifier = Modifier.fillMaxSize(), thumb: Boolean = false )</ID>
     <ID>CognitiveComplexMethod:Steps.kt$fun buildTranscript(events: List&lt;ChatEvent&gt;): List&lt;Item&gt;</ID>
@@ -162,7 +160,6 @@
     <ID>CyclomaticComplexMethod:CodexRepeat.kt$fun cadenceOf(text: String?, at: Long?, now: Long): String</ID>
     <ID>CyclomaticComplexMethod:CodexRepeat.kt$private fun read(m: MatchResult, now: Long): Rule?</ID>
     <ID>CyclomaticComplexMethod:CodexRows.kt$fun mergeIncoming(local: Row?, inc: Row): Row</ID>
-    <ID>CyclomaticComplexMethod:CodexScreen.kt$@Composable fun CodexScreen( hub: Hub, home: CodexPage = Overview, open: String = "", onLeave: () -&gt; Unit = {}, onTab: (Tab) -&gt; Unit = {} )</ID>
     <ID>CyclomaticComplexMethod:CodexSheets.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun AddSheet( hub: Hub, profile: String?, now: Long, onDismiss: () -&gt; Unit, onAdded: (String) -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:CodexStore.kt$CodexStore$private suspend fun attempt(): Exception?</ID>
     <ID>CyclomaticComplexMethod:Split.kt$fun split(items: List&lt;Row&gt;, profile: String?, now: Long): Split</ID>
@@ -213,7 +210,6 @@
     <ID>CyclomaticComplexMethod:SearchLogic.kt$fun searchTasks(rows: List&lt;Row&gt;, query: String, now: Long = System.currentTimeMillis()): List&lt;Row&gt;</ID>
     <ID>CyclomaticComplexMethod:SeriesLogic.kt$fun openQuestions(meetings: List&lt;Row&gt;, now: Long): List&lt;Question&gt;</ID>
     <ID>CyclomaticComplexMethod:SharedCasesTest.kt$SharedCasesTest$@Test fun reviewBatch()</ID>
-    <ID>CyclomaticComplexMethod:Shell.kt$@Composable private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState)</ID>
     <ID>CyclomaticComplexMethod:ShellTokens.kt$fun shellTokens(src: String): List&lt;ShellSpan&gt;</ID>
     <ID>CyclomaticComplexMethod:Steps.kt$fun buildTranscript(events: List&lt;ChatEvent&gt;): List&lt;Item&gt;</ID>
     <ID>CyclomaticComplexMethod:Steps.kt$fun stepLabel(name: String, input: JsonObject, cwd: String = "", result: ChatEvent? = null): Label</ID>
@@ -222,7 +218,6 @@
     <ID>CyclomaticComplexMethod:StockUi.kt$@Composable fun StockScreen( hub: Hub, symbol: String, data: FinanceData, mine: Boolean, onBack: () -&gt; Unit, onWatched: () -&gt; Unit = { } )</ID>
     <ID>CyclomaticComplexMethod:StockUi.kt$@Composable private fun KeyBlock(k: KeyNumbers, currency: String)</ID>
     <ID>CyclomaticComplexMethod:SummaryFormat.kt$fun templateFor(m: Row, series: List&lt;Row&gt;, picks: Map&lt;String, String&gt;): String</ID>
-    <ID>CyclomaticComplexMethod:Tabs.kt$fun routeFor(link: DeepLink): String?</ID>
     <ID>CyclomaticComplexMethod:TaskRelated.kt$fun relatedToTask(items: List&lt;Row&gt;, meetings: List&lt;Row&gt;, task: Row, now: Long, max: Int = 5): List&lt;Row&gt;</ID>
     <ID>CyclomaticComplexMethod:TermLogic.kt$TermScreen$fun write(data: String)</ID>
     <ID>CyclomaticComplexMethod:TermLogic.kt$TermScreen$private fun csi(params: String, final: Char)</ID>
@@ -258,7 +253,6 @@
     <ID>LongMethod:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onBack: (() -&gt; Unit)? = null)</ID>
     <ID>LongMethod:ChatStore.kt$ChatStore$fun handle(m: ServerMessage)</ID>
     <ID>LongMethod:CodexDateSheet.kt$@Composable fun DateSheet( value: DuePick, now: Long, cadence: Boolean, onDone: (DuePick?) -&gt; Unit, onDismiss: () -&gt; Unit )</ID>
-    <ID>LongMethod:CodexScreen.kt$@Composable fun CodexScreen( hub: Hub, home: CodexPage = Overview, open: String = "", onLeave: () -&gt; Unit = {}, onTab: (Tab) -&gt; Unit = {} )</ID>
     <ID>LongMethod:CodexSheets.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun AddSheet( hub: Hub, profile: String?, now: Long, onDismiss: () -&gt; Unit, onAdded: (String) -&gt; Unit )</ID>
     <ID>LongMethod:Components.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun ListRow( title: CharSequence, meta: CharSequence? = null, leading: (@Composable () -&gt; Unit)? = null, leadMin: Dp = Tokens.leadWidth, state: (@Composable RowScope.() -&gt; Unit)? = null, stateSlot: Boolean = state != null, fitState: Boolean = false, trailing: (@Composable RowScope.() -&gt; Unit)? = null, menu: (@Composable ColumnScope.(dismiss: () -&gt; Unit) -&gt; Unit)? = null, oneLine: Boolean = false, clamp: Int = Int.MAX_VALUE, below: (@Composable RowScope.() -&gt; Unit)? = null, strike: Boolean = false, muted: Boolean = false, selected: Boolean = false, compact: Boolean = false, dense: Boolean = false, modifier: Modifier = Modifier, onClick: (() -&gt; Unit)? = null, onLongClick: (() -&gt; Unit)? = null, toggle: Toggle? = null, )</ID>
     <ID>LongMethod:Composer.kt$@OptIn(ExperimentalLayoutApi::class) @Composable internal fun Composer( hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?, running: Boolean, waiting: Boolean, panels: ChatPanels )</ID>
@@ -276,7 +270,6 @@
     <ID>LongMethod:TravelUi.kt$@Composable fun TravelScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:WikiUi.kt$@Composable fun WikiPageView( st: CodexState, page: Row, profile: String?, now: Long, actions: TaskActions, review: ReviewOps, onReview: () -&gt; Unit, onBack: () -&gt; Unit, onOpenChat: (String) -&gt; Unit, anchor: String? = null, onAsk: ((String) -&gt; Unit)? = null, readOnly: Boolean = false, onTask: (Row) -&gt; Unit = {}, onMeeting: (Row) -&gt; Unit = {} )</ID>
     <ID>LongParameterList:CodexScreen.kt$( hub: Hub, st: CodexState, nav: CodexNav, profile: String?, now: Long, actions: TaskActions, ops: CodexOps, editing: Row?, snack: ToastState )</ID>
-    <ID>LongParameterList:CodexScreen.kt$CodexNav$(private val pageS: MutableState&lt;CodexPage&gt;, private val routeS: MutableState&lt;String&gt;, private val editS: MutableState&lt;String?&gt;, private val addingS: MutableState&lt;Boolean&gt;, private val chipS: MutableState&lt;String&gt;, private val searchingS: MutableState&lt;Boolean&gt;, private val queryS: MutableState&lt;String&gt;, private val pickS: MutableState&lt;Set&lt;String&gt;?&gt;)</ID>
     <ID>LongParameterList:CodexSheets.kt$( hub: Hub, row: Row, items: List&lt;Row&gt;, meetings: List&lt;Row&gt;, now: Long, actions: TaskActions, replies: ReplyOps, from: Row?, onMeeting: (Row) -&gt; Unit, onAsk: (Row) -&gt; Unit, onChat: ((String?) -&gt; String) -&gt; Unit, onOpenChat: (String) -&gt; Unit, onDismiss: () -&gt; Unit )</ID>
     <ID>LongParameterList:ExtraRoutes.kt$( route: String, hub: Hub, st: CodexState, profile: String?, now: Long, actions: TaskActions, ops: CodexOps, chips: Set&lt;String&gt;, onChip: (String) -&gt; Unit, push: (String) -&gt; Unit, pop: () -&gt; Unit, onTask: (Row) -&gt; Unit, )</ID>
     <ID>LongParameterList:Fields.kt$( empty: Boolean, focused: Boolean, placeholder: String, singleLine: Boolean, pill: Boolean, style: TextStyle, leading: (@Composable () -&gt; Unit)?, trailing: (@Composable () -&gt; Unit)?, inner: @Composable () -&gt; Unit, size: FieldSize = FieldSize.Md, invalid: Boolean = false, )</ID>
@@ -438,7 +431,6 @@
     <ID>MatchingDeclarationName:Voice.kt$Dictation</ID>
     <ID>MaxLineLength:CodexRows.kt$"jobs" to listOf("name", "schedule", "prompt", "enabled", "next_run_at", "tools", "repo", "quiet", "account", "provider")</ID>
     <ID>MaxLineLength:CodexRows.kt$"meetings" to listOf("title", "starts_at", "ends_at", "people", "calendar_url", "recorded_ms", "notes", "summary", "decisions", "transcript", "tries", "room", "room_me", "organizer_me", "others", "links")</ID>
-    <ID>MaxLineLength:CodexScreen.kt$CodexNav$private</ID>
     <ID>MaxLineLength:Codicons.kt$Codicons$"copy" to ("M8.75 7.25h6a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-6a1.5 1.5 0 0 1-1.5-1.5v-6a1.5 1.5 0 0 1 1.5-1.5ZM12.75 7.25v-2a1.5 1.5 0 0 0-1.5-1.5h-6a1.5 1.5 0 0 0-1.5 1.5v6a1.5 1.5 0 0 0 1.5 1.5h2" to false)</ID>
     <ID>MaxLineLength:Codicons.kt$Codicons$"debug-stop" to ("M6.5 5h7a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5h-7a1.5 1.5 0 0 1-1.5-1.5v-7a1.5 1.5 0 0 1 1.5-1.5Z" to true)</ID>
     <ID>MaxLineLength:Codicons.kt$Codicons$"ellipsis" to ("M3.9 10a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0-2.2 0ZM8.9 10a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0-2.2 0ZM13.9 10a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0-2.2 0Z" to true)</ID>
@@ -469,7 +461,6 @@
     <ID>MaxLineLength:TokenGen.kt$TokenGen$listOf("large-title", "title", "headline", "body", "callout", "subheadline", "footnote", "caption", "meta", "display", "label", "reading")</ID>
     <ID>MaxLineLength:Transcript.kt$private</ID>
     <ID>MaximumLineLength:CodexRows.kt$ </ID>
-    <ID>MaximumLineLength:CodexScreen.kt$CodexNav$private</ID>
     <ID>MaximumLineLength:Codicons.kt$Codicons$ </ID>
     <ID>MaximumLineLength:FeatureUseLogic.kt$ </ID>
     <ID>MaximumLineLength:FeatureUseLogic.kt$private</ID>

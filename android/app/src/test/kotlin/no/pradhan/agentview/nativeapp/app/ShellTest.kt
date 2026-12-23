@@ -57,18 +57,20 @@ class ShellTest {
             DeepLink(view = "watchlist", page = "travel"),
             parseDeepLink("agentview://open?page=travel&view=watchlist&symbol=X")
         )
-        assertEquals("more/finance", routeFor(DeepLink(page = "finance", symbol = "NVDA")))
+        assertEquals(Place("more/finance"), placeFor(DeepLink(page = "finance", symbol = "NVDA"), HOME))
         assertNull(parseDeepLink("agentview://open?page=nope"))
         assertNull(parseDeepLink("agentview://open"))
         assertNull(parseDeepLink(null))
     }
+
+    private fun routeOf(link: DeepLink) = placeFor(link, Place(CHAT_ROUTE, "c"))?.route
 
     // Notifications, the waiting widget, the shortcuts (pinned ones too) and Share use these links.
     @Test fun oldLinksOpenWhatTheyDid() {
         val opens = mapOf(
             "view=assistant" to "assistant",
             "action=add-task" to "assistant",
-            "action=new-chat" to "chat",
+            "action=new-chat" to null,
             "view=chats" to "sessions",
             "view=sessions" to "sessions",
             "view=agents" to "chat",
@@ -82,10 +84,10 @@ class ShellTest {
             "view=zzz" to null
         ) + PAGE_IDS.associate { "page=$it" to "more/$it" }
         for ((query, route) in opens) {
-            assertEquals(query, route, parseDeepLink("agentview://open?$query")?.let(::routeFor))
+            assertEquals(query, route, parseDeepLink("agentview://open?$query")?.let(::routeOf))
         }
-        assertEquals("sessions", parseDeepLink(SESSIONS_LINK)?.let(::routeFor))
-        assertEquals("chat", parseDeepLink(chatLink("a b"))?.let(::routeFor))
+        assertEquals("sessions", parseDeepLink(SESSIONS_LINK)?.let(::routeOf))
+        assertEquals("chat", parseDeepLink(chatLink("a b"))?.let(::routeOf))
     }
 
     @Test fun everyMordinTabHasItsOwnPage() {

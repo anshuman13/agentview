@@ -1,6 +1,8 @@
 package no.pradhan.agentview.nativeapp.app.hub
 
 import kotlinx.serialization.json.JsonObject
+import no.pradhan.agentview.nativeapp.app.DESIGN_ROUTE
+import no.pradhan.agentview.nativeapp.app.Place
 import no.pradhan.agentview.nativeapp.chat.work.BuildFlow
 import no.pradhan.agentview.nativeapp.net.BuildDesign
 import no.pradhan.agentview.nativeapp.net.ChatRun
@@ -38,6 +40,4 @@ fun Hub.stopTurn(chat: String) = post(interruptCmd(), chat)
 fun Hub.resumeBuild(run: ChatRun) = post(runCmd(run.id, "resume"), run.chatId)
 
 // The design's page of a build's chat.
-fun Hub.showDesign(chat: String) {
-    shell.design.value = chat
-}
+fun Hub.showDesign(chat: String) = go(Place(DESIGN_ROUTE, chat))

@@ -28,6 +28,7 @@ import no.pradhan.agentview.nativeapp.app.AlarmPlan
 import no.pradhan.agentview.nativeapp.app.AppCounts
 import no.pradhan.agentview.nativeapp.app.AppState
 import no.pradhan.agentview.nativeapp.app.DeepLink
+import no.pradhan.agentview.nativeapp.app.History
 import no.pradhan.agentview.nativeapp.app.NoticeKind
 import no.pradhan.agentview.nativeapp.app.Notifier
 import no.pradhan.agentview.nativeapp.app.SharedItem
@@ -38,6 +39,7 @@ import no.pradhan.agentview.nativeapp.app.alarmIntent
 import no.pradhan.agentview.nativeapp.app.alarmPlan
 import no.pradhan.agentview.nativeapp.app.appCounts
 import no.pradhan.agentview.nativeapp.app.countChat
+import no.pradhan.agentview.nativeapp.app.historyOf
 import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.app.update.UpdateInstaller
 import no.pradhan.agentview.nativeapp.app.update.UpdateState
@@ -104,6 +106,7 @@ const val WORKSPACE_MIN_AGE_MS = 30_000L
 const val BUILD_RETRY_MS = 3_000L
 const val DEFAULT_CODE_FONT = 13
 private const val CHAT_KEY = "chat"
+private const val HISTORY_KEY = "history"
 private const val FLUSH_RETRY_MS = 15_000L
 private const val LIVE_WAIT_MS = 10_000L
 private const val SWITCH_WAIT_MS = 15_000L
@@ -204,9 +207,6 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val link = MutableStateFlow<DeepLink?>(null)
     val sketchSlug = MutableStateFlow<String?>(null)
 
-    // The path of a sketch a chat opens; the Sketches page takes it.
-    val sketchPath = MutableStateFlow<String?>(null)
-
     // finance?symbol= and finance?view=markets: the Finance page opens that stock page or that tab.
     val financeLink = MutableStateFlow<DeepLink?>(null)
 
@@ -275,8 +275,14 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     // Where each chat was being read, for the way back from an agent, build or side chat over it.
     val places = ChatPlaces()
 
-    // The build chat that shows its transcript instead of its tasks (BuildView.kt). Opening a chat clears it.
-    val transcriptOf = MutableStateFlow<String?>(null)
+    // Where you are and the way back, kept when Android stops the app.
+    private val _history = MutableStateFlow(historyOf(saved[HISTORY_KEY]))
+    val history: StateFlow<History> = _history
+
+    fun move(step: (History) -> History) {
+        _history.value = step(_history.value)
+        saved[HISTORY_KEY] = _history.value.encode()
+    }
 
     // The chat a reply's Ask on the side asks in.
     val askSide = MutableStateFlow<String?>(null)
@@ -561,8 +567,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         stream.start()
     }
 
-    fun open(id: String, transcript: Boolean = false) {
-        transcriptOf.value = id.takeIf { transcript }
+    fun open(id: String) {
         saved[CHAT_KEY] = id
         showChat(store, id)
         if (_connected.value) post(viewCmd(id), id, viewing = true)
@@ -597,7 +602,6 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
             store.cancelSwitch()
             return null
         }
-        transcriptOf.value = null
         saved[CHAT_KEY] = s.shownId
         return s.shownId
     }

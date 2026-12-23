@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import no.pradhan.agentview.nativeapp.app.ChatWay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.closeChat
 import no.pradhan.agentview.nativeapp.app.hub.gitStatus
@@ -55,7 +55,7 @@ import no.pradhan.agentview.nativeapp.chat.work.BuildTasks
 import no.pradhan.agentview.nativeapp.chat.work.BuildView
 import no.pradhan.agentview.nativeapp.chat.work.Over
 import no.pradhan.agentview.nativeapp.chat.work.PausedLine
-import no.pradhan.agentview.nativeapp.chat.work.openOver
+import no.pradhan.agentview.nativeapp.chat.work.openAside
 import no.pradhan.agentview.nativeapp.chat.work.rememberBuildHead
 import no.pradhan.agentview.nativeapp.chat.work.rememberParent
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunReview
@@ -214,8 +214,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
     val parent = rememberParent(hub, live, onBack)
     val build = rememberBuildHead(hub, live.id, panels, finding = panels.find || asked != null)
     val tasks = build?.run?.takeIf { build.view == BuildView.Tasks }
-    val toTasks = { build?.onView?.invoke(BuildView.Tasks) ?: Unit }
-    BackHandler(build?.view == BuildView.Transcript, toTasks)
+    val tasksList = rememberLazyListState()
     Column(Modifier.fillMaxSize()) {
         ChatHeader(
             hub,
@@ -232,9 +231,9 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
                 what = if (build == null) "side chat" else "build",
                 onParent = { parent?.back?.invoke() },
                 build = build,
-                onSibling = { hub.openOver(it, ChatWay.Step) }
+                onSibling = { hub.openAside(it) }
             ),
-            if (build?.view == BuildView.Transcript && onBack != null) toTasks else onBack
+            onBack?.let { leave -> { if (panels.find) panels.find = false else leave() } }
         )
         if (!connected && hasEvents) OfflineLine()
         if (panels.find) {
@@ -269,6 +268,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
                             session?.permissionMode ?: "default",
                             onOpenAgent
                         ),
+                        tasksList,
                         Modifier.fillMaxSize()
                     )
                     return@CompositionLocalProvider

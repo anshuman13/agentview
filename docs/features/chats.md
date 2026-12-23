@@ -204,10 +204,10 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   left running in the background neither count on the line nor show in the sheet. A chat on a coding job has the run's
   state on top. Agents that have ended are folded at the end. One function, `runningWork` in `RunningLogic.kt`, makes the counts and the groups for both
 - **Work over its chat**: an agent, build or side chat opens with a line on top, the parent's title and "2 of 3". A tap
-  returns to where the parent was being read (`ChatPlace.kt`), and Back goes to where this chat was opened from. The arrows go to the previous and next one of the
+  returns to where the parent was being read (`ChatPlace.kt`), which is a step like any other. The arrows go to the previous and next one of the
   same kind (`chat/work/`, `Families`). A finished agent shows its report first, a running one its newest steps
 - A build opens on its **tasks** ([runs.md](runs.md)): what needs you, who works on what and on which step, and each finished
-  task's result and commit. The two icons in the header switch to the transcript and back. A round records the task it
+  task's result and commit. The two icons in the header switch to the transcript and back, and Back from the transcript goes to the tasks only when you came from them. A round records the task it
   worked on, so results stay right when tasks are done out of order
 - **Spec page**: Open spec shows a build's spec with Build all or Resume at the foot. A tap on a paragraph adds a comment,
   and Send comments sends them all to the build's chat as one message. Back asks before it drops comments

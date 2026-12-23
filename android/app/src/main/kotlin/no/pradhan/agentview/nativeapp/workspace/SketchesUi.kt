@@ -92,23 +92,14 @@ internal fun parseSketches(body: String): List<SketchFile> = protocolJson.decode
 
 // Sketches: the mockups the agent wrote with /sketch, and a frame that shows one.
 @Composable
-fun SketchesScreen(hub: Hub, onBack: () -> Unit) {
+fun SketchesScreen(hub: Hub, direct: String, onBack: () -> Unit) {
+    // A sketch opened from a chat shows by its path, without the list, and Back returns to that chat.
+    if (direct.isNotEmpty()) {
+        return SketchView(hub, SketchFile(sketchName(direct), direct), ready = true, onBack = onBack)
+    }
     val chat by hub.store.state.select { it.shownId }
     val (load, reload) = rememberLoad(chat) { hub.sketches() }
     var open by rememberSaveable(chat) { mutableStateOf<String?>(null) }
-    // A sketch opened from a chat shows by its path, without the list, and Back returns to that chat.
-    var direct by rememberSaveable(chat) { mutableStateOf(hub.sketchPath.value) }
-    val path by hub.sketchPath.collectAsStateWithLifecycle()
-    LaunchedEffect(path) {
-        path?.let {
-            direct = it
-            hub.sketchPath.value = null
-        }
-    }
-    direct?.let {
-        SketchView(hub, SketchFile(sketchName(it), it), ready = true, onBack = onBack)
-        return
-    }
     var want by remember { mutableStateOf<String?>(null) }
     val slug by hub.sketchSlug.collectAsStateWithLifecycle()
     LaunchedEffect(slug) {

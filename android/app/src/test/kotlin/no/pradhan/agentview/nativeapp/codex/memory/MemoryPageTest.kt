@@ -3,10 +3,9 @@ package no.pradhan.agentview.nativeapp.codex.memory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.JsonPrimitive
-import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.claimRoute
+import no.pradhan.agentview.nativeapp.app.codexPlace
 import no.pradhan.agentview.nativeapp.app.isMemoryRoute
-import no.pradhan.agentview.nativeapp.app.routeFor
 import no.pradhan.agentview.nativeapp.codex.CodexStore
 import no.pradhan.agentview.nativeapp.codex.DAY_MS
 import no.pradhan.agentview.nativeapp.codex.Row
@@ -33,8 +32,8 @@ class MemoryPageTest {
         assertEquals("wiki:memory#a", claim)
         assertTrue(isMemoryRoute(claim) && isMemoryRoute("wiki:memory"))
         assertFalse(isMemoryRoute("wiki:work:memory-notes"))
-        assertEquals("more/memory", routeFor(DeepLink(codexRoute = claim)))
-        assertEquals("assistant", routeFor(DeepLink(codexRoute = "wiki:work:p#a")))
+        assertEquals("more/memory", codexPlace(claim).route)
+        assertEquals("wiki:work:p#a", codexPlace("wiki:work:p#a").route)
     }
 
     @Test fun aSavedMemoryShowsUndoForADay() {

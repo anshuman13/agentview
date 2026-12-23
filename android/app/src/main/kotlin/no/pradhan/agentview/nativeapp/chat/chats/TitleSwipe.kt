@@ -7,7 +7,6 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -19,9 +18,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import no.pradhan.agentview.nativeapp.app.ChatWay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.chat.work.openOver
+import no.pradhan.agentview.nativeapp.chat.work.openAside
 import no.pradhan.agentview.nativeapp.sessions.NeedsRow
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import kotlin.math.abs
@@ -29,15 +27,14 @@ import kotlin.math.abs
 // Opens the next or previous open chat; false when there is none. rows is read when the swipe ends.
 @Composable
 internal fun rememberChatStep(hub: Hub, shown: String, rows: List<NeedsRow>): (Boolean) -> Boolean {
-    var trail by remember { mutableStateOf(ChatTrail()) }
     val chat by rememberUpdatedState(shown)
     val list by rememberUpdatedState(rows)
     val go = { next: Boolean ->
         val open = hub.store.state.value.live.mapTo(mutableSetOf()) { it.id }
-        val step = stepChat(trail, chat, list.map { it.id }, open, next)
+        val step = stepChat(hub.shell.trail, chat, list.map { it.id }, open, next)
         step?.at?.let {
-            trail = step
-            hub.openOver(it, ChatWay.Step)
+            hub.shell.trail = step
+            hub.openAside(it)
         }
         step != null
     }

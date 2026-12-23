@@ -125,3 +125,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **A longer job changes the row of its question, and its card is JSON in `step`.** It needs no new column, so every app keeps syncing, and an older one skips the kind. A job that asks something ends its run and goes on from its notes, so it can wait for days and over a restart. A routine has one result row that its runs update, because an hourly one would fill the thread (23 Dec 2026).
 
 **Routines work through MCP, never the browser, unless I said so for that routine.** With no one watching, a browser that is logged in can do anything I can, while a connector's tools are checked one by one (23 Dec 2026).
+
+**Back on the phone has one history of our own, without androidx.navigation.** Tabs, chats, pages and links are places in one list (`History.kt`), each at most once, so two screens that open each other cannot loop and one test lists every way back. Navigation kept a stack per tab, which needed a rule for each way into a chat. Pages now change without its fade, and Back shows no preview of the screen before (23 Dec 2026).

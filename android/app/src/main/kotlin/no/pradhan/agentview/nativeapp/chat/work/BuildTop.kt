@@ -16,6 +16,7 @@ import no.pradhan.agentview.nativeapp.app.hub.buildDesign
 import no.pradhan.agentview.nativeapp.app.hub.jumpTo
 import no.pradhan.agentview.nativeapp.app.hub.runControl
 import no.pradhan.agentview.nativeapp.app.hub.showDesign
+import no.pradhan.agentview.nativeapp.app.hub.showTranscript
 import no.pradhan.agentview.nativeapp.chat.composer.PendingList
 import no.pradhan.agentview.nativeapp.chat.design.approveDesign
 import no.pradhan.agentview.nativeapp.chat.design.designAsk

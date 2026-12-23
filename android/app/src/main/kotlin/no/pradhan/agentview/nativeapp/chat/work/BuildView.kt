@@ -5,6 +5,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.chatPlace
+import no.pradhan.agentview.nativeapp.app.hub.go
+import no.pradhan.agentview.nativeapp.app.hub.showTranscript
 import no.pradhan.agentview.nativeapp.chat.ChatPanels
 import no.pradhan.agentview.nativeapp.codex.autopilot.BUILD_APPROVE
 import no.pradhan.agentview.nativeapp.codex.autopilot.asksDesign
@@ -31,24 +34,17 @@ fun buildView(run: ChatRun?, asked: Boolean): BuildView? = when {
     else -> BuildView.Tasks
 }
 
-internal fun Hub.showTranscript(chat: String) {
-    transcriptOf.value = chat
-}
-
-// What Back does first in a build: false when it is on its tasks, and Back leaves the chat.
-internal fun Hub.backToTasks(view: BuildView?): Boolean {
-    if (view != BuildView.Transcript) return false
+internal fun Hub.showTasks(chat: String) {
     findRequest.value = null
-    transcriptOf.value = null
-    return true
+    go(chatPlace(chat))
 }
 
 // The chat's build with the view that shows. finding: a find is open or waits for the messages.
 @Composable
 internal fun rememberBuildHead(hub: Hub, chat: String, panels: ChatPanels, finding: Boolean): BuildHead? {
     val run by hub.store.state.select(chat) { chatBuild(it.runs, chat) }
-    val asked by hub.transcriptOf.collectAsStateWithLifecycle()
-    val view = buildView(run, asked == chat || finding)
+    val history by hub.history.collectAsStateWithLifecycle()
+    val view = buildView(run, history.top.transcript || finding)
     TranscriptOnDemand(hub, chat, panels, finding)
     LaunchedEffect(chat, view) {
         if (view != BuildView.Tasks) return@LaunchedEffect
@@ -62,7 +58,7 @@ internal fun rememberBuildHead(hub: Hub, chat: String, panels: ChatPanels, findi
                 hub.showTranscript(chat)
             } else {
                 panels.find = false
-                hub.backToTasks(view)
+                hub.showTasks(chat)
             }
         }
     }

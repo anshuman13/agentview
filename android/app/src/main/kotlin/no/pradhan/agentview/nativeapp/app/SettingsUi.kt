@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,17 +50,13 @@ internal fun settingsGroup(page: String?) = if (page == "models") ACCOUNTS else 
 // Settings: every setting with its value, in four groups. Accounts, OpenRouter, Text and code and Notifications have a
 // page of their own, and a sign-in that is under way covers them all.
 @Composable
-fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {
-    // The open page after the ones it was opened from, "accounts/openrouter"; empty is Settings itself.
-    var path by rememberSaveable { mutableStateOf("") }
-    val asked by hub.shell.settingsGroup.collectAsStateWithLifecycle()
-    LaunchedEffect(asked) {
-        asked?.let { path = it }
-        hub.shell.settingsGroup.value = null
-    }
-    val up = { path = path.substringBeforeLast('/', "") }
+fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit, start: String = "") {
+    // The open page after the ones it was opened from, "accounts/openrouter"; empty is Settings itself. A link opens
+    // the page `start`, which Back leaves.
+    var path by rememberSaveable { mutableStateOf(start) }
+    val up = { if (path == start) onBack() else path = path.substringBeforeLast('/', "") }
     val open = { page: String -> path = if (path.isEmpty()) page else "$path/$page" }
-    BackHandler(path.isNotEmpty(), up)
+    BackHandler(path != start, up)
     val signing = hub.setup.signing
     if (signing != null) {
         BackHandler(onBack = hub.setup::cancel)

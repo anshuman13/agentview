@@ -6,13 +6,13 @@ import org.junit.Test
 
 class BottomBarLogicTest {
     @Test fun thePagesHaveTheBar() {
-        for (route in listOf(null, "more/settings", "origin") + Tab.entries.map { it.route }) {
-            assertTrue("$route", barShown(route, hidden = false))
+        for (route in listOf("more/settings", ORIGIN_ROUTE, "meeting:m") + Tab.entries.map { it.route }) {
+            assertTrue(route, barShown(route, hidden = false))
         }
     }
 
     @Test fun aChatAndThePagesOverItHaveNoBar() {
-        for (route in listOf(CHAT_ROUTE, "agent/{id}", "$SPEC_ROUTE?path={path}", "$DESIGN_ROUTE?chat={chat}")) {
+        for (route in listOf(CHAT_ROUTE, AGENT_ROUTE, SPEC_ROUTE, DESIGN_ROUTE)) {
             assertFalse(route, barShown(route, hidden = false))
         }
     }

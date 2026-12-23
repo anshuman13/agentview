@@ -17,8 +17,8 @@ data class DeepLink(
     val financeView: String? = null,
     // A sketch's path, from a chat only: no link from outside sets it.
     val sketch: String? = null,
-    // Tapped outside the app: Back from its chat goes to Sessions.
-    val outside: Boolean = false,
+    // It started the app, so there is no screen to go back to.
+    val starts: Boolean = false,
     // To the transcript of a build, not its tasks. From inside the app only.
     val transcript: Boolean = false
 )

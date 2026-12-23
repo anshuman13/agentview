@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.app
 
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -38,6 +37,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,39 +52,30 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavHostController
-import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.chatPlace
+import no.pradhan.agentview.nativeapp.app.hub.go
+import no.pradhan.agentview.nativeapp.app.hub.goBack
 import no.pradhan.agentview.nativeapp.app.hub.newChat
 import no.pradhan.agentview.nativeapp.app.hub.notify
 import no.pradhan.agentview.nativeapp.app.hub.startUpdate
 import no.pradhan.agentview.nativeapp.app.hub.track
 import no.pradhan.agentview.nativeapp.app.menu.AppMenu
 import no.pradhan.agentview.nativeapp.app.menu.LIST_PAGES
-import no.pradhan.agentview.nativeapp.app.menu.MORE_ROUTES
 import no.pradhan.agentview.nativeapp.app.menu.RESTART_WAITS
 import no.pradhan.agentview.nativeapp.app.menu.STATUS
 import no.pradhan.agentview.nativeapp.app.menu.TOOLS_ROUTE
 import no.pradhan.agentview.nativeapp.app.menu.ToolsScreen
 import no.pradhan.agentview.nativeapp.app.menu.featureOf
-import no.pradhan.agentview.nativeapp.app.menu.isListRoute
-import no.pradhan.agentview.nativeapp.app.menu.listRoute
 import no.pradhan.agentview.nativeapp.app.update.UpdateBanner
 import no.pradhan.agentview.nativeapp.chat.ChatScreen
 import no.pradhan.agentview.nativeapp.chat.design.DesignPage
 import no.pradhan.agentview.nativeapp.chat.transcript.codeColors
 import no.pradhan.agentview.nativeapp.chat.voice.VoiceHost
 import no.pradhan.agentview.nativeapp.chat.work.SpecPage
-import no.pradhan.agentview.nativeapp.codex.CODEX_TABS
 import no.pradhan.agentview.nativeapp.codex.CodexScreen
 import no.pradhan.agentview.nativeapp.codex.memory.MemoryScreen
 import no.pradhan.agentview.nativeapp.codex.overview.StatusHost
@@ -127,7 +119,7 @@ import no.pradhan.agentview.nativeapp.workspace.FilesScreen
 import no.pradhan.agentview.nativeapp.workspace.SketchesScreen
 import no.pradhan.agentview.nativeapp.workspace.TerminalScreen
 
-private const val ORIGIN_ROUTE = "origin"
+private const val MORE = "more/"
 
 internal fun icon(t: Tab): String = when (t) {
     Tab.Codex -> "sparkle"
@@ -168,74 +160,10 @@ private fun DestLabel(d: Dest) = Text(
     color = Color.Unspecified
 )
 
-private fun isMore(route: String?) =
-    route != null && (route.startsWith("more/") || isListRoute(route) || route == ORIGIN_ROUTE)
-
-private fun NavHostController.popAgents() {
-    while (isAgent(currentDestination?.route)) if (!popBackStack()) break
-}
-
-// With `keepAgents` Back returns to the agent page the link was on.
-private fun NavHostController.openMore(route: String, keepAgents: Boolean = false) {
-    if (!keepAgents) popAgents()
-    navigate(route) { launchSingleTop = true }
-}
-
-// A row of the menu or of Tools. A page that is already under this one is shown again, not opened twice.
-private fun NavHostController.openPage(hub: Hub, route: String) {
-    hub.track(featureOf(route))
-    if (route == STATUS) {
-        hub.shell.status.value = true
-        return
-    }
-    if (!popBackStack(route, inclusive = false)) openMore(route)
-}
-
-private fun isOverTab(route: String?) = route == CHAT_ROUTE || isAgent(route) || isMore(route)
-
-// Drops the chat, agent and More pages on top first, so the tab shows its own screen and not the page saved with it.
-private fun NavHostController.goTab(route: String) {
-    while (isOverTab(currentDestination?.route)) if (!popBackStack()) break
-    navigate(route) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
-    }
-}
-
-// Shows the open chat over the page. A chat that is already there stays, with the one before it next on the way back.
-private fun NavHostController.showChat(shell: ShellState, id: String?, outside: Boolean, twoPane: Boolean) {
-    popAgents()
-    val there = showsChat(currentDestination?.route, twoPane) || popBackStack(CHAT_ROUTE, inclusive = false)
-    val way = when {
-        outside -> ChatWay.Outside
-        there -> ChatWay.Chat
-        else -> ChatWay.Page
-    }
-    shell.chatOpened(way, id)
-    if (!there) navigate(CHAT_ROUTE) { launchSingleTop = true }
-}
-
-// Back from a chat, with its button and the gesture: ChatBack.kt has the rule.
-private fun NavHostController.leaveChat(hub: Hub) {
-    val open = hub.store.state.value.live.map { it.id }.toSet()
-    when (val to = hub.shell.chatFrom.value.back(open)) {
-        is BackTo.Chat -> {
-            hub.shell.chatOpened(ChatWay.Step, to.id)
-            hub.places.back.value = to.id
-            hub.open(to.id)
-        }
-        BackTo.Page -> popBackStack()
-        BackTo.Sessions -> goTab(Tab.Sessions.route)
-    }
-}
-
 @Composable
-private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState) {
+private fun AppEffects(hub: Hub, snack: ToastState) {
     val notice by hub.notice.collectAsStateWithLifecycle()
-    val link by hub.link.collectAsStateWithLifecycle()
     val show = rememberShowSnack(snack)
-    val twoPane = isExpanded(LocalConfiguration.current.screenWidthDp)
     LaunchedEffect(notice) {
         notice?.let {
             show(it, null, SNACK_MS)
@@ -250,46 +178,35 @@ private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState) {
     }
     LaunchedEffect(Unit) {
         hub.shell.spec.filterNotNull().collect {
-            nav.navigate("$SPEC_ROUTE?path=${Uri.encode(it.path)}&chat=${Uri.encode(it.chat)}")
+            hub.go(Place(SPEC_ROUTE, it.path, it.chat))
             hub.shell.spec.value = null
         }
     }
-    LaunchedEffect(Unit) {
-        hub.shell.design.filterNotNull().collect {
-            nav.navigate("$DESIGN_ROUTE?chat=${Uri.encode(it)}") { launchSingleTop = true }
-            hub.shell.design.value = null
-        }
-    }
+    FollowLinks(hub)
+}
+
+@Composable
+private fun FollowLinks(hub: Hub) {
+    val link by hub.link.collectAsStateWithLifecycle()
     LaunchedEffect(link) {
         val l = link ?: return@LaunchedEffect
-        l.chat?.let { hub.open(it, l.transcript) }
+        l.chat?.let(hub::open)
         if (l.page == "sketches") l.slug?.let { hub.sketchSlug.value = it }
-        l.sketch?.let { hub.sketchPath.value = it }
-        if (l.page == "settings") hub.shell.settingsGroup.value = settingsGroup(l.slug)
         if (l.page == "finance") hub.financeLink.value = l
         l.term?.let { hub.termId.value = it }
         if (l.action == Shortcut.NEW_CHAT) hub.newChat()
         if (l.action == Shortcut.ADD_TASK) hub.shell.addTask.value = true
-        l.codexRoute?.let {
-            if (isMemoryRoute(it)) {
-                hub.shell.memory.value = it.substringAfter('#', "").ifEmpty { null }
-            } else {
-                hub.shell.codexRoute.value = it
-            }
-        }
-        val route = routeFor(l)
-        when {
-            route == null -> Unit
-            route.startsWith("more/") -> nav.openMore(route, keepAgents = l.sketch != null)
-            route == CHAT_ROUTE -> {
-                // A new chat has no id yet; its own link follows.
-                val id = if (l.action == Shortcut.NEW_CHAT) null else hub.store.wanted
-                nav.showChat(hub.shell, id, l.outside, twoPane)
-            }
-            else -> nav.goTab(route)
+        placeFor(l, hub.chatPlace(hub.store.wanted, l.transcript))?.let { to ->
+            hub.move { if (l.starts) it.start(to) else it.go(to) }
         }
         hub.link.value = null
     }
+}
+
+// A row of the menu or of Tools.
+private fun Hub.openPage(route: String) {
+    track(featureOf(route))
+    if (route == STATUS) shell.status.value = true else go(Place(route))
 }
 
 @Composable
@@ -308,21 +225,13 @@ private fun rememberOfflineBanner(connected: Boolean): OfflineState {
 }
 
 @Composable
-private fun rememberDests(
-    hub: Hub,
-    nav: NavHostController,
-    route: String?
-): List<Dest> {
+private fun rememberDests(hub: Hub, shown: Tab?): List<Dest> {
     val counts by hub.counts.collectAsStateWithLifecycle()
-    // The rail of a wide window stays beside a chat, which belongs to Sessions.
-    val inChat = route == CHAT_ROUTE || isAgent(route)
     return Tab.entries.map { t ->
         val waits = (DotState.Needs to "Needs you").takeIf { t == Tab.Sessions && counts.waiting > 0 }
-        val selected = route == t.route || (t == Tab.Sessions && inChat)
-        Dest(t.label, icon(t), selected, waits, alone = Tokens.barAlone.takeIf { t == Tab.Sessions }) {
-            if (route == t.route) hub.shell.tabTop.value = t
+        Dest(t.label, icon(t), t == shown, waits, alone = Tokens.barAlone.takeIf { t == Tab.Sessions }) {
             hub.track("tab:${t.name.lowercase()}")
-            nav.goTab(t.route)
+            hub.move { it.tap(t) }
         }
     }
 }
@@ -375,86 +284,63 @@ private fun SideRail(dests: List<Dest>) {
     NavRail(dests.map { d -> RailItem(d.label, d.selected, d.onClick) { DestIcon(d) } })
 }
 
+// The shown place. Each keeps its state as long as Back can return to it.
 @Composable
-private fun AppNavHost(hub: Hub, nav: NavHostController, twoPane: Boolean, modifier: Modifier) {
-    val openAgent = { id: String -> nav.navigate("agent/${Uri.encode(id)}") }
-    val openChat = {
-        hub.shell.chatOpened(ChatWay.Page, hub.store.wanted)
-        nav.navigate(CHAT_ROUTE) { launchSingleTop = true }
+private fun ShownPlace(hub: Hub, history: History, twoPane: Boolean, back: () -> Unit, modifier: Modifier) {
+    val states = rememberSaveableStateHolder()
+    val kept = remember { mutableSetOf<String>() }
+    LaunchedEffect(history) {
+        val keys = history.places.map { it.key }.toSet()
+        (kept - keys).forEach(states::removeState)
+        kept.clear()
+        kept += keys
     }
-    NavHost(nav, startDestination = Tab.Codex.route, modifier = modifier) {
-        CODEX_TABS.forEach { t ->
-            composable(t.route) { CodexScreen(hub, rootOf(t), onTab = { nav.goTab(it.route) }) }
+    val at = history.top
+    Box(modifier) {
+        if (showsChat(at.route, twoPane)) {
+            ChatPanes(hub, history, twoPane, states, back)
+        } else {
+            states.SaveableStateProvider(at.key) { PlaceScreen(hub, at, back) }
         }
-        composable(CHAT_ROUTE) {
-            if (twoPane) {
-                TwoPane(hub, openAgent) { nav.openMore("more/usage") }
-            } else {
-                val back = { nav.leaveChat(hub) }
-                BackHandler(onBack = back)
-                ChatScreen(hub, openAgent, back)
-            }
-        }
-        composable(Tab.Sessions.route) {
-            if (twoPane) {
-                TwoPane(hub, openAgent) { nav.openMore("more/usage") }
-            } else {
-                SessionsScreen(hub, onOpen = openChat, onUsage = { nav.openMore("more/usage") })
-            }
-        }
-        composable("agent/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
-            AgentScreen(
-                hub,
-                e.arguments?.getString("id") ?: "",
-                onBack = { nav.popBackStack() },
-                onOpenAgent = openAgent,
-                onStep = { id ->
-                    nav.navigate("agent/${Uri.encode(id)}") { popUpTo("agent/{id}") { inclusive = true } }
-                }
-            )
-        }
-        composable(
-            "$SPEC_ROUTE?path={path}&chat={chat}",
-            arguments = listOf("path", "chat").map { navArgument(it) { type = NavType.StringType } }
-        ) { e ->
-            SpecPage(
-                hub,
-                e.arguments?.getString("path").orEmpty(),
-                e.arguments?.getString("chat").orEmpty(),
-                onBack = { nav.popBackStack() }
-            )
-        }
-        composable(
-            "$DESIGN_ROUTE?chat={chat}",
-            arguments = listOf(navArgument("chat") { type = NavType.StringType })
-        ) { e -> DesignPage(hub, e.arguments?.getString("chat").orEmpty(), onBack = { nav.popBackStack() }) }
-        LIST_PAGES.forEach { (route, page) ->
-            composable("$route?open={open}", arguments = listOf(navArgument("open") { defaultValue = "" })) { e ->
-                CodexScreen(hub, page, e.arguments?.getString("open").orEmpty(), onLeave = { nav.popBackStack() })
-            }
-        }
-        composable(TOOLS_ROUTE) {
-            ReadingWidth("tools") { ToolsScreen(hub, onBack = { nav.popBackStack() }, go = { nav.openPage(hub, it) }) }
-        }
-        (MORE_ROUTES - TOOLS_ROUTE).map { it.substringAfter('/') }.forEach { page ->
-            composable("more/$page") {
-                ReadingWidth(
-                    page
-                ) {
-                    MorePage(
-                        page,
-                        hub,
-                        onBack = { nav.popBackStack() },
-                        onOrigin = { nav.navigate(ORIGIN_ROUTE) { launchSingleTop = true } }
-                    )
-                }
-            }
-        }
-        composable(
-            ORIGIN_ROUTE
-        ) { Column(Modifier.fillMaxSize()) { OriginScreen(hub, onDone = { nav.popBackStack() }) } }
     }
 }
+
+@Composable
+private fun PlaceScreen(hub: Hub, at: Place, back: () -> Unit) {
+    val tab = at.tab
+    val list = LIST_PAGES[at.route]
+    when {
+        tab == Tab.Sessions -> Sessions(hub)
+        tab != null -> CodexScreen(hub, rootOf(tab))
+        list != null -> CodexScreen(hub, list)
+        at.route == AGENT_ROUTE -> AgentScreen(
+            hub,
+            at.id,
+            onBack = back,
+            onOpenAgent = hub::openAgent,
+            onStep = { id -> hub.move { it.aside(Place(AGENT_ROUTE, id)) } }
+        )
+        at.route == SPEC_ROUTE -> SpecPage(hub, at.id, at.chat, onBack = back)
+        at.route == DESIGN_ROUTE -> DesignPage(hub, at.id, onBack = back)
+        at.route == ORIGIN_ROUTE -> Column(Modifier.fillMaxSize()) { OriginScreen(hub, onDone = back) }
+        at.route == TOOLS_ROUTE -> ReadingWidth("tools") { ToolsScreen(hub, back, hub::openPage) }
+        at.route.startsWith(MORE) -> {
+            val page = at.route.removePrefix(MORE)
+            ReadingWidth(page) { MorePage(page, at.id, hub, back) }
+        }
+        else -> CodexScreen(hub, route = at.route, onBack = back)
+    }
+}
+
+private fun Hub.openAgent(id: String) = go(Place(AGENT_ROUTE, id))
+
+// A chat opened from a find goes straight to its transcript.
+@Composable
+private fun Sessions(hub: Hub) = SessionsScreen(
+    hub,
+    onOpen = { hub.go(hub.chatPlace(hub.store.wanted, transcript = hub.findRequest.value != null)) },
+    onUsage = { hub.go(Place("more/usage")) }
+)
 
 @Composable
 private fun ReadingWidth(route: String, content: @Composable () -> Unit) {
@@ -466,25 +352,33 @@ private fun ReadingWidth(route: String, content: @Composable () -> Unit) {
 
 @Composable
 fun App(hub: Hub) {
-    val nav = rememberNavController()
+    val history by hub.history.collectAsStateWithLifecycle()
+    val route = history.top.route
+    val width = LocalConfiguration.current.screenWidthDp
+    val twoPane = isExpanded(width)
+    val back = { hub.goBack(twoPane) }
+    // Before the pages, so what is open on one closes first.
+    BackHandler(history.canGoBack, back)
     val snack = remember { ToastState() }
     val notify = remember(hub) { { text: String -> hub.notify(text) } }
     val connected by hub.connected.collectAsStateWithLifecycle()
     val shared by hub.shared.collectAsStateWithLifecycle()
-    AppEffects(hub, nav, snack)
+    AppEffects(hub, snack)
     val offline = rememberOfflineBanner(connected) == OfflineState.Shown
     LaunchedEffect(offline) { hub.shell.offline.value = offline }
-    val route = nav.currentBackStackEntryAsState().value?.destination?.route
-    val width = LocalConfiguration.current.screenWidthDp
     val rail = width >= RAIL_MIN_DP
-    LaunchedEffect(route, width) { hub.shell.chatShows.value = showsChat(route, isExpanded(width)) }
+    LaunchedEffect(route, twoPane) { hub.shell.chatShows.value = showsChat(route, twoPane) }
     val navHidden by hub.shell.navHidden.collectAsStateWithLifecycle()
     val shownId by hub.store.state.select { it.shownId }
     LaunchedEffect(route, shownId) { hub.shell.reading.value = false }
-    val dests = rememberDests(hub, nav, route)
+    // A wide window has a chat beside Sessions, which is the place Back returns to.
+    LaunchedEffect(route, twoPane, shownId) {
+        if (twoPane && route == Tab.Sessions.route && shownId.isNotEmpty()) hub.go(hub.chatPlace(shownId))
+    }
+    val dests = rememberDests(hub, history.tab)
     val restart by hub.restart.collectAsStateWithLifecycle()
 
-    AppMenu(hub, { nav.openPage(hub, it) }) {
+    AppMenu(hub, hub::openPage) {
         Box(Modifier.fillMaxSize()) {
             AppScaffold(
                 snack,
@@ -508,13 +402,13 @@ fun App(hub: Hub) {
                 ) {
                     if (rail) SideRail(dests)
                     Column(Modifier.weight(1f).fillMaxHeight()) {
-                        if (offline && !saysOffline(route, isExpanded(width))) OfflineBanner(onRetry = hub::retry)
+                        if (offline && !saysOffline(route, twoPane)) OfflineBanner(onRetry = hub::retry)
                         if (connected) ShellUpdateBanner(hub)
                         CompositionLocalProvider(
                             LocalNotice provides notify,
                             LocalMenuDot provides RESTART_WAITS.takeIf { restart != null },
                             LocalCodeColors provides { t, l -> codeColors(t, l) }
-                        ) { AppNavHost(hub, nav, isExpanded(width), Modifier.weight(1f)) }
+                        ) { ShownPlace(hub, history, twoPane, back, Modifier.weight(1f)) }
                     }
                 }
             }
@@ -523,15 +417,25 @@ fun App(hub: Hub) {
     }
 
     shared?.let { ShareSheet(hub, it) }
-    StatusHost(hub) { nav.openMore("${listRoute("jobs")}?open=${Uri.encode(it)}") }
+    StatusHost(hub) { hub.go(Place(it)) }
 }
 
+// The chat, beside Sessions in a wide window.
 @Composable
-private fun TwoPane(hub: Hub, onOpenAgent: (String) -> Unit, onUsage: () -> Unit) {
+private fun ChatPanes(hub: Hub, history: History, twoPane: Boolean, states: SaveableStateHolder, back: () -> Unit) {
+    val shownId by hub.store.state.select { it.shownId }
+    val chat = history.top.takeIf { it.route == CHAT_ROUTE } ?: Place(CHAT_ROUTE, shownId)
     Row(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(2f).fillMaxHeight()) { SessionsScreen(hub, onOpen = {}, onUsage = onUsage) }
-        Box(Modifier.width(Tokens.hairline).fillMaxHeight().background(av.border))
-        Box(Modifier.weight(CHAT_PANE_WEIGHT).fillMaxHeight()) { ChatScreen(hub, onOpenAgent) }
+        if (twoPane) {
+            val sessions = history.places.lastOrNull { it.tab == Tab.Sessions } ?: Place(Tab.Sessions.route)
+            Box(Modifier.weight(2f).fillMaxHeight()) {
+                states.SaveableStateProvider(sessions.key) { Sessions(hub) }
+            }
+            Box(Modifier.width(Tokens.hairline).fillMaxHeight().background(av.border))
+        }
+        Box(Modifier.weight(CHAT_PANE_WEIGHT).fillMaxHeight()) {
+            states.SaveableStateProvider(chat.key) { ChatScreen(hub, hub::openAgent, back.takeIf { !twoPane }) }
+        }
     }
 }
 
@@ -558,24 +462,19 @@ private fun ShellUpdateBanner(hub: Hub) {
 }
 
 @Composable
-private fun MorePage(
-    page: String,
-    hub: Hub,
-    onBack: () -> Unit,
-    onOrigin: () -> Unit
-) = when (page) {
+private fun MorePage(page: String, id: String, hub: Hub, onBack: () -> Unit) = when (page) {
     "files" -> FilesScreen(hub, onBack)
     "changes" -> ChangesScreen(hub, onBack)
     "github" -> PullsScreen(hub, onBack)
     "terminal" -> TerminalScreen(hub, onBack)
     "deploy" -> DeployScreen(hub, onBack)
     "mcp" -> McpScreen(hub, onBack)
-    "sketches" -> SketchesScreen(hub, onBack)
+    "sketches" -> SketchesScreen(hub, id, onBack)
     "travel" -> TravelScreen(hub, onBack)
     "finance" -> FinanceScreen(hub, onBack)
-    "memory" -> MemoryScreen(hub, onBack)
+    "memory" -> MemoryScreen(hub, id, onBack)
     "usage" -> UsageScreen(hub, onBack)
-    else -> SettingsScreen(hub, onBack, onOrigin)
+    else -> SettingsScreen(hub, onBack, { hub.go(Place(ORIGIN_ROUTE)) }, id)
 }
 
 private const val CHAT_PANE_WEIGHT = 3f

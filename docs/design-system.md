@@ -368,7 +368,7 @@ Rules:
 - Exception: a Board card's long press picks it up to drag, with the long-press haptic, instead of opening a menu. Its sheet picks the column, which does what the drag does, so the drag is never the only route. Cards have no swipe actions, because a swipe scrolls the columns.
 - A swipe action (`SwipeRow`: start-to-end done or pin, end-to-start snooze or archive) also sits in the menu and shows a 5 s Undo snack.
 - Menus have at most six entries; forms and pickers open in `Sheet`.
-- Back is system predictive back (`enableOnBackInvokedCallback` is on). `BackHandler` is only for in-screen state; there is no in-app edge swipe and no swipe between tabs. A sideways swipe on the chat title (`titleSwipe`, 48dp) goes to the next or previous open chat; the Chats sheet and TalkBack actions do the same.
+- Back follows the one history of the app (`History.kt`), and pages change at once. A page has a `BackHandler` only for what is open on it; there is no in-app edge swipe and no swipe between tabs. A sideways swipe on the chat title (`titleSwipe`, 48dp) goes to the next or previous open chat; the Chats sheet and TalkBack actions do the same.
 - Hide on scroll and the FAB follow the navigation spec.
 
 ### Structure

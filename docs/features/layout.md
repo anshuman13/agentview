@@ -80,14 +80,14 @@ On the way back to Home, the meetings list and Search Mordin, the row you opened
 ## Phone
 
 - **Tabs**: Mordin, Tasks and Meetings share one pill, and Sessions has its own beside it, with a yellow dot while a chat
-  needs you (`waiting` in `CountsLogic.kt`). From 600dp a rail has the same ones. A tap on the shown tab returns to its
-  own page. Links to a Mordin page and Add task open in the Mordin tab. A chat has no tab: it opens over the
-  page it came from, and it and the pages over it have no tab bar (`barShown` in `BottomBarLogic.kt`)
-- **Back from a chat** (`ChatBack.kt`) goes to where it was opened from: Sessions, the thread, Go through, another page, or the
-  chat before it when that opened it (the running line, a build's card, a new chat). From a notification, a widget or a
-  shortcut, and when the app starts again on a chat, it goes to Sessions. The swipe on the title and the line on top of a
-  build or side chat add no way back. In a build's
-  transcript, Back goes to its tasks first. A half-typed message stays
+  needs you (`waiting` in `CountsLogic.kt`). From 600dp a rail has the same ones. A tap on the shown tab goes to its
+  top. A chat has no tab: it opens over the page it came from, and it and the pages over it have no tab bar (`barShown` in `BottomBarLogic.kt`)
+- **Back** (`History.kt`) goes to the screen you came from, with the button and the gesture alike, after it closed what is
+  open on the page. The whole app has one history, and each screen is in it once: opening it again moves it to the end. A
+  link or a notification returns to the screen it was opened over. When it started the app, a chat goes to Sessions and a
+  meeting to Meetings, then to Mordin. The swipe on the title and the arrows between builds or agents return to where you
+  were before the first of them. A chat, meeting, Library page or routine that is gone is passed over. A half-typed
+  message stays, and the way back is kept when Android stops the app
 - **Menu** (`app/menu/`): the button at the top left opens it over the whole app. It has Library, Routines, Board and Memory,
   Finance and Travel under Personal, and Tools, Usage and Settings under Mac. Sessions, Library, Routines and Board have the
   button too. Back closes the menu first, and Back from a page opened from it returns to the page under it. A link that opens a
@@ -111,7 +111,7 @@ On the way back to Home, the meetings list and Search Mordin, the row you opened
   session in
   `~/.agentview/added-dirs.json`; each shows as a chip above the field with a close mark
 - **Page header**: every page has one header row: Back, the title and at most two icons. A line under
-  the title shows only where a date matters, as on a trip or a pull request. Back, also the system back, returns to the tab open before
+  the title shows only where a date matters, as on a trip or a pull request
 - **Pull to refresh** syncs Home, Tasks, Meetings, the Library and Routines
 - **Scroll restore**: Back from a task or meeting returns the list to its place, per list and profile filter
 - **Row swipes**: a swipe acts when released at least 80 dp from where it started; a task's left swipe past 55% of the

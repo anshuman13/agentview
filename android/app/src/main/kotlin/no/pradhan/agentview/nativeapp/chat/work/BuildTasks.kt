@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -62,7 +63,7 @@ private fun rememberPage(hub: Hub, live: LiveChat, run: ChatRun): Pair<Page?, St
 // A build's page: what it needs from you, every task being worked on, by whom and on which step, then what is next by
 // lane and what is done.
 @Composable
-internal fun BuildTasks(hub: Hub, facts: BuildFacts, modifier: Modifier = Modifier) {
+internal fun BuildTasks(hub: Hub, facts: BuildFacts, list: LazyListState, modifier: Modifier = Modifier) {
     val (live, run) = facts.live to facts.run
     val (page, error) = rememberPage(hub, live, run)
     val flow = page?.flow
@@ -75,7 +76,7 @@ internal fun BuildTasks(hub: Hub, facts: BuildFacts, modifier: Modifier = Modifi
     val asks = facts.pending.isNotEmpty() || live.pending > 0
     val top = flowTop(run, asks, rows.any { it is FlowRow.Task && it.task.needs })
     TranscriptUnread(hub, live.id)
-    LazyColumn(modifier) {
+    LazyColumn(modifier, list) {
         // Always there, so a card that comes later is in view and not above it.
         item(key = "top") {
             Spacer(Modifier.padding(top = Tokens.sp2))
