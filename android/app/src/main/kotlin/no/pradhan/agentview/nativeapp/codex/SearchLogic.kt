@@ -106,7 +106,6 @@ fun shownTitle(row: Row) = row.title?.trim()?.ifEmpty { null }
 fun meetingTitle(m: Row) = m.title?.trim()?.ifEmpty { null } ?: UNTITLED
 fun pageTitle(p: Row) = p.title?.trim()?.ifEmpty { null } ?: UNTITLED
 fun pinText(p: Row) = p.text?.trim()?.ifEmpty { null } ?: p.title?.trim()?.ifEmpty { null } ?: UNTITLED
-fun chatName(c: Row) = c.str("name")?.trim()?.ifEmpty { null } ?: "DM"
 fun jobName(j: Row) = j.str("name")?.trim()?.ifEmpty { null } ?: "Untitled job"
 
 fun checkLabel(row: Row, done: Boolean, picking: Boolean, selected: Boolean): String {
