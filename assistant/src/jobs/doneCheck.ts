@@ -231,16 +231,14 @@ export function saveChecks(
   dry?: DryRow[],
 ) {
   const byId = new Map(tasks.map((t) => [t.id, t]));
-  const seen = results.replace(/\\+\//g, '/');
-  const shown = urlsIn(seen);
-  const shownSlack = new Set([...shown].map(slackMessage).filter(Boolean));
+  const shown = linkCheck(results);
   let closed = 0;
   const rejected = new Set<string>();
   for (const v of verdicts) {
     const t = byId.get(v.id);
     if (!t) continue;
     const url = trimUrl(v.url?.trim() ?? '');
-    const kept = v.verdict === 'done' && linkShown(url, seen, shown, shownSlack) && !ownSource(t, url);
+    const kept = v.verdict === 'done' && shown(url) && !ownSource(t, url);
     if (dry) dry.push({ id: t.id, title: shownTitle(t), verdict: v.verdict, url: v.url, reason: v.reason, kept });
     if (v.verdict === 'done' && !kept) {
       rejected.add(t.id);
@@ -279,8 +277,12 @@ function finishPass(
 }
 
 // A link counts when a tool result returned it, named its Gmail thread or showed the same Slack message.
-function linkShown(url: string, seen: string, shown: Set<string>, shownSlack: Set<string | undefined>) {
-  return /^https?:\/\/\S+$/.test(url) && (shown.has(url) || threadIn(url, seen) || shownSlack.has(slackMessage(url)));
+export function linkCheck(results: string) {
+  const seen = results.replace(/\\+\//g, '/');
+  const shown = urlsIn(seen);
+  const shownSlack = new Set([...shown].map(slackMessage).filter(Boolean));
+  return (url: string) =>
+    /^https?:\/\/\S+$/.test(url) && (shown.has(url) || threadIn(url, seen) || shownSlack.has(slackMessage(url)));
 }
 
 const ownSource = (t: CheckTask, url: string) => t.source === 'action' && url === trimUrl(t.source_url ?? '');
