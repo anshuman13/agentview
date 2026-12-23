@@ -1,6 +1,14 @@
 // A chat of the stub that answers a prompt as the server does (session/prompts.ts, messageQueue.ts, turn.ts): a few steps,
-// a streamed reply, then done. A message sent meanwhile waits for the next step.
-import type { ChatEvent, ClientMessage, ServerMessage, ServerState, SessionUpdate } from '../../shared/protocol';
+// a streamed reply, then done. A message sent meanwhile waits for the next step. In Plan mode it looks around and asks with a
+// plan first, of three lines when the prompt has the word `short`; Keep planning brings a changed one.
+import type {
+  ChatEvent,
+  ClientMessage,
+  PendingPermission,
+  ServerMessage,
+  ServerState,
+  SessionUpdate,
+} from '../../shared/protocol';
 
 type UserEvent = Extract<ChatEvent, { kind: 'user' }>;
 // `tell` sends to the window while it shows this chat, `listed` sends the chat list again.
@@ -13,6 +21,76 @@ const STEPS: [tool: string, input: Record<string, unknown>, output: string][] = 
 ];
 const WORDS = 'The session now lasts one day, and the four login tests pass. I left the rest of the file as it was.';
 const STOP_MS = 300;
+// The steps before a plan only read.
+const READS = 2;
+const SHORT_PLAN = `Set \`ttl\` in \`src/login.ts\` to one day.
+Add a test for a session that has run out.
+Run the login tests.`;
+const PLAN = `# Keep people signed in for a day
+
+A session ends at once today, because \`ttl\` is 0. This plan gives it one day, renews it while it is used, and signs out
+everywhere when the password changes.
+
+## What is there now
+
+- \`src/login.ts\` makes the session and sets the cookie
+- \`src/session.ts\` reads it back on each request
+- \`src/password.ts\` changes the password and leaves the sessions alone
+- No test covers a session that has run out
+
+## Steps
+
+1. Give \`ttl\` one day and move it to \`src/config.ts\`
+2. Store when each session ends, beside its id
+3. Renew a session that is used in its last hour
+4. End all sessions of a person when the password changes
+5. Clear old sessions once a day
+
+### The new check
+
+\`\`\`ts
+export function alive(session: Session, now = Date.now()) {
+  if (session.endsAt <= now) return false;
+  if (session.endsAt - now < HOUR) renew(session, now + ttl);
+  return true;
+}
+\`\`\`
+
+A session without an end was made before this change. It counts as ended, so everybody signs in once more.
+
+## Files
+
+| File | Change | Lines |
+| --- | --- | --- |
+| \`src/config.ts\` | \`ttl\` and \`HOUR\` | 4 |
+| \`src/login.ts\` | Store the end | 6 |
+| \`src/session.ts\` | The new check | 18 |
+| \`src/password.ts\` | End the sessions | 5 |
+| \`test/login.test.ts\` | Four new tests | 60 |
+
+## Tests
+
+- A new session lasts one day
+- One used in its last hour is renewed
+- One past its end is refused
+- A new password ends the other sessions
+
+## Risks
+
+- Everybody is signed out once, on the day this ships
+- A clock that is wrong by hours ends sessions early
+
+## Left out
+
+A "Remember me" box and a list of open sessions. Both can come later without another change to the table.`;
+// The plan after Keep planning, with what was asked for at its top.
+const changed = (plan: string, note: string) =>
+  plan === SHORT_PLAN
+    ? `${plan}\nChanged: ${note}`
+    : PLAN.replace('\n\n', () => `, second version\n\n**Changed:** ${note}\n\n`).replace(
+        '5. Clear old sessions once a day',
+        '5. Clear old sessions once an hour\n6. Say in the release notes that everybody signs in again',
+      );
 
 // How long a step takes. A long one keeps the chat at work for a picture.
 let pace = 1500;
@@ -32,6 +110,8 @@ export class Talk {
   private queued: UserEvent[] = [];
   private held: { ids: Set<string>; followed: boolean } | null = null;
   private openStep: string | null = null;
+  // The plan that waits for an answer.
+  private asked: { request: PendingPermission; plan: string } | null = null;
   private reply: Extract<ChatEvent, { kind: 'assistant' }> | null = null;
 
   constructor(
@@ -66,6 +146,9 @@ export class Talk {
         return true;
       case 'interrupt':
         this.stop();
+        return true;
+      case 'permission':
+        this.answer(msg.id, msg.allow, msg.note?.trim());
         return true;
       case 'set_model':
         this.session({ model: msg.model });
@@ -190,9 +273,12 @@ export class Talk {
     this.session({ sessionId, running: true, stopping: false, turn: { startedAt: Date.now(), tokens: 0 } });
     this.wire.tell({ type: 'status', text: 'Working' });
     this.wire.listed();
-    this.later(pace / 2, () => this.step(0));
+    const plan = /\bshort\b/i.test(text) ? SHORT_PLAN : PLAN;
+    this.later(pace / 2, () => this.step(0, this.state.session.permissionMode === 'plan' ? plan : undefined));
   }
-  private step(i: number) {
+  // With a plan it asks once it has read.
+  private step(i: number, plan?: string) {
+    if (plan && i === READS) return this.propose(plan);
     const step = STEPS[i];
     if (!step) return this.say();
     const [name, input, text] = step;
@@ -203,8 +289,49 @@ export class Talk {
       this.openStep = null;
       this.event({ id: `${id}r`, kind: 'tool_result', toolUseId: id, text, isError: false, at: Date.now() });
       this.read();
-      this.step(i + 1);
+      this.step(i + 1, plan);
     });
+  }
+  private propose(plan: string) {
+    const id = this.next('p');
+    const input = { plan };
+    this.openStep = id;
+    this.event({ id, kind: 'tool_use', name: 'ExitPlanMode', input, summary: '', at: Date.now() });
+    const request: PendingPermission = {
+      id: `${id}q`,
+      kind: 'permission',
+      toolName: 'ExitPlanMode',
+      title: 'Approve the plan to start building',
+      input,
+      canAlwaysAllow: false,
+    };
+    this.asked = { request, plan };
+    this.state.pending = [request];
+    this.wire.tell({ type: 'pending', request });
+    this.wire.listed();
+  }
+  private settle() {
+    const asked = this.asked;
+    if (!asked) return;
+    this.asked = null;
+    this.state.pending = [];
+    this.wire.tell({ type: 'resolved', id: asked.request.id });
+    this.wire.listed();
+  }
+  // The texts of a refusal are the server's (session/approvals.ts).
+  private answer(id: string, allow: boolean, note?: string) {
+    const step = this.openStep;
+    if (!step || this.asked?.request.id !== id || this.state.session.stopping) return;
+    const { plan } = this.asked;
+    this.settle();
+    this.openStep = null;
+    const refused = note ? `The user declined this and wrote: ${note}` : 'User denied this action in the AgentView UI.';
+    const text = allow ? 'User has approved your plan. You can now start coding.' : refused;
+    this.event({ id: `${step}r`, kind: 'tool_result', toolUseId: step, text, isError: !allow, at: Date.now() });
+    this.read();
+    if (!allow) return this.later(pace, () => this.propose(changed(plan, note || 'smaller steps')));
+    this.session({ permissionMode: 'default' });
+    this.later(pace / 2, () => this.step(READS));
   }
   private say() {
     const parts = WORDS.split(/(?<= )/);
@@ -228,6 +355,7 @@ export class Talk {
   }
   // The turn ended on purpose, by Stop or for a newer message, with its step or reply cut off.
   private halt(byYou = false) {
+    this.settle();
     const id = this.openStep;
     this.openStep = null;
     const cut = { text: 'Stopped', isError: true, stopped: true, at: Date.now() };
