@@ -260,7 +260,7 @@ fun Transcript(
                         Text(
                             if (loading) "Loading earlier…" else "Show earlier ($earlier hidden)",
                             style = if (loading) Type.footnote else Type.callout,
-                            color = if (loading) av.fgMuted else av.accentText
+                            color = av.fgMuted
                         )
                     }
                 }

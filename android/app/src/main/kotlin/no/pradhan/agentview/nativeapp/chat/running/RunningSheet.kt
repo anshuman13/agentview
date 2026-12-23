@@ -125,7 +125,7 @@ private fun RunningList(
     }
     val earlier = remember(agents, live.agentList) { agents.filter { a -> live.agentList.none { it.id == a.id } } }
     val idle = run == null && work.isEmpty
-    if (idle && build.isEmpty() && earlier.isEmpty()) EmptyState("Nothing is running", icon = "check")
+    if (idle && build.isEmpty() && earlier.isEmpty()) EmptyState("Nothing is running", small = false)
     NeedsYou(work, buildRow, side)
     run?.let {
         ThisRun(hub, it, live)
@@ -134,7 +134,7 @@ private fun RunningList(
     if (build.isNotEmpty()) Group { Rows(build) { PageRow(it) } }
     if (work.agents.isNotEmpty()) {
         val stops = work.agents.filter { canStop && it.stops }
-        SectionHeader("Agents", work.agents.size.toString()) {
+        SectionHeader("Agents") {
             if (stops.size > 1) StopAll(hub, stops)
         }
         Group { Rows(work.agents) { a -> AgentRow(hub, a, now, canStop) { openAgent(a.id) } } }
@@ -149,7 +149,7 @@ private fun RunningList(
 @Composable
 private fun <T> Section(label: String, rows: List<T>, row: @Composable (T) -> Unit) {
     if (rows.isEmpty()) return
-    SectionHeader(label, rows.size.toString())
+    SectionHeader(label)
     Group { Rows(rows, row) }
 }
 
@@ -168,7 +168,7 @@ private fun NeedsYou(
     val builds = work.builds.filter { it.needs }
     val sides = work.sides.filter { it.needs }
     if (builds.isEmpty() && sides.isEmpty()) return
-    SectionHeader("Needs you", (builds.size + sides.size).toString(), color = av.needsYou)
+    SectionHeader("Needs you", color = av.needsYou)
     Group {
         Rows(builds, build)
         if (builds.isNotEmpty() && sides.isNotEmpty()) Hairline(lead = true)
@@ -286,7 +286,7 @@ private fun BuildRow(hub: Hub, b: RunningBuild, onSpec: (String) -> Unit, onOpen
                             hub.post(runCmd(r.run, "resume"), r.chat)
                             sent = true
                         }
-                    }, variant = ButtonVariant.Filled, size = ButtonSize.Sm)
+                    }, size = ButtonSize.Sm)
                 }
                 spec?.let { Button("Open spec", { onSpec(it) }, size = ButtonSize.Sm) }
             }
@@ -340,6 +340,6 @@ private fun EarlierAgents(agents: List<Agent>, alone: Boolean, now: () -> Long, 
     if (agents.isEmpty()) return
     var picked by remember { mutableStateOf<Boolean?>(null) }
     val open = picked ?: alone
-    SectionHeader("Earlier agents", agents.size.toString(), open = open, onToggle = { picked = !open })
+    SectionHeader("Earlier agents", open = open, onToggle = { picked = !open })
     if (open) AgentList(agents, now, onOpen)
 }

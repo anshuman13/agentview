@@ -122,7 +122,7 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 
 ## Phone transcript
 
-- The header is one line: Back, the title over "Working · project" and the menu: New chat, Find in chat, Review changes, the
+- The header is one line: Back, the title over "Working · project" and the menu: New chat, Find in chat, Review changes when there are some, the
   pull request when there is one, Chat settings and Archive. A ring with the context used is there only from 80%, and a tap on
   it opens Chat settings. At most one more row sits under it: offline. Archive and Close chat go Back from the chat
 - Inside a turn whose prompt starts above the screen, the prompt takes the place of the state and project line, and a tap

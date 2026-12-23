@@ -240,10 +240,12 @@ private fun ChatMenuItems(panels: ChatPanels, facts: HeaderFacts, sessionId: Str
         close()
         panels.find = true
     })
-    MenuItem(reviewLabel(false, facts.onReview != null), "source-control", {
-        close()
-        facts.onReview?.invoke()
-    }, enabled = facts.onReview != null)
+    facts.onReview?.let { review ->
+        MenuItem(reviewLabel(running = false, hasChanges = true), "source-control", {
+            close()
+            review()
+        })
+    }
     facts.pr?.let { pr ->
         MenuItem("Pull request ${prStripMeta(pr)}", "git-pull-request", {
             close()

@@ -180,7 +180,7 @@ private fun PlanAsk(p: Pending.Permission, mode: String, hub: Hub, provider: Str
                                 it,
                                 Modifier.padding(start = Tokens.sp4, top = Tokens.sp2),
                                 style = Type.subheadline,
-                                color = av.accent
+                                color = av.fgMuted
                             )
                         }
                     }
@@ -390,9 +390,9 @@ private fun OptionRow(
                 ).size(
                     Tokens.iconSm
                 ).border(
-                    BorderStroke(Tokens.hairline, if (on) av.accent else av.fgMuted),
+                    BorderStroke(Tokens.hairline, if (on) av.fg else av.fgMuted),
                     CircleShape
-                ).padding(Tokens.gapXs).background(if (on) av.accent else Color.Transparent, CircleShape)
+                ).padding(Tokens.gapXs).background(if (on) av.fg else Color.Transparent, CircleShape)
             )
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.gapXs)) {

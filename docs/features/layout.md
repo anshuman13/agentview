@@ -143,7 +143,8 @@ On the phone:
   how far it is, its last words, "Failed", or for a quiet one at most one of No activity for 10 min, Folder missing, Paused,
   the time of its next round, Pinned and Muted
 - A long press opens the row's menu: Answer for one that asks (in a sheet), Retry for a failed one, Resume for a stalled one,
-  Builds, New chat in the project, Pin, Mark as unread, Mute, Rename, Close chat and Archive. A row swipes right to pin and
+  Builds, Pin, Rename, Mark as unread, Mute, New chat in the project, Close chat and Archive. Six show at most and the rest
+  is behind More. A row swipes right to pin and
   left to archive, which asks first. A running or waiting chat only swipes right, and nothing swipes in read-only mode.
   A long press on Ready for you has Mark all read
 - From 80% of a usage limit one muted line on top names the fullest one and opens Usage (`nearLimit` in `UsageLogic.kt`)

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,21 +16,16 @@ import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.featureUseCounts
 import no.pradhan.agentview.nativeapp.app.hub.setHiddenFeatures
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
+import no.pradhan.agentview.nativeapp.ui.FailedState
+import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.LocalFlatGroups
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuLabel
 import no.pradhan.agentview.nativeapp.ui.MenuSeparator
+import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.SNACK_MS
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.SnackHost
 import no.pradhan.agentview.nativeapp.ui.ToastResult
 import no.pradhan.agentview.nativeapp.ui.ToastState
@@ -39,6 +33,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.rememberShowSnack
+import no.pradhan.agentview.nativeapp.ui.shownRows
 import java.time.LocalDate
 
 private const val SHOWN = 5
@@ -75,18 +70,11 @@ private fun <T> FeatureSection(
     menu: (T) -> (@Composable ColumnScope.(() -> Unit) -> Unit)?
 ) {
     var all by remember { mutableStateOf(false) }
-    SectionHeader(label, rows.size.toString())
-    CompositionLocalProvider(LocalFlatGroups provides true) {
-        Group {
-            (if (all) rows else rows.take(SHOWN)).forEachIndexed { i, r ->
-                if (i > 0) Hairline()
-                ListRow(title(r), meta(r), menu = menu(r))
-            }
-        }
-    }
-    if (!all && rows.size > SHOWN) {
-        ShowAll(rows.size, { all = true })
-    }
+    if (rows.isEmpty()) return
+    val shown = shownRows(rows.size, all, SHOWN)
+    GroupHeading(label)
+    rows.take(shown).forEach { r -> ListRow(title(r), meta(r), menu = menu(r)) }
+    if (shown < rows.size) MoreRow("Show ${rows.size - shown} more", { all = true }, start = Tokens.listPad)
 }
 
 // Every feature the Mac has counted (web FeatureUseSheet), split into never used and used, for the last 7 or 30 days; hidden features are listed apart.
@@ -118,9 +106,7 @@ fun FeatureUseSheet(hub: Hub, onDismiss: () -> Unit) {
             }
         }
         if (use == null && load.error.isNotEmpty()) {
-            EmptyState("Could not load feature use", load.error, action = {
-                Button("Retry", reload, size = ButtonSize.Sm)
-            })
+            FailedState("Could not load feature use", reload, details = load.error)
         }
         use?.let { d ->
             val rows = remember(d, span) { featureRows(d.days, today, span, d.clients) }

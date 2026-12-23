@@ -268,7 +268,7 @@ fun VoicePanel(
                     if (s.phase == VoicePhase.Listening) "mic-filled" else "sparkle",
                     null,
                     Tokens.iconMd,
-                    tint = av.accentText
+                    tint = av.fg
                 )
             }
             Text(

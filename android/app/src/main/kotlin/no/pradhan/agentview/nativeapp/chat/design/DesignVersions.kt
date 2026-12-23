@@ -36,6 +36,7 @@ import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.EmptyState
+import no.pradhan.agentview.nativeapp.ui.FailedState
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
@@ -244,9 +245,7 @@ internal fun VersionFrame(
         when {
             text != null -> VersionPage(facts.frame, rememberDoc(text, on, isDarkApp(hub)), pins, onSpot)
             load.error.isEmpty() -> Loading("Loading version ${on.version.version}")
-            else -> EmptyState("Could not load the design: ${load.error}", action = {
-                Button("Retry", reload, size = ButtonSize.Sm)
-            })
+            else -> FailedState("Could not load the design", reload, details = load.error, small = true)
         }
     }
 }

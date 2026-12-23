@@ -50,7 +50,7 @@ internal fun ChatsSheet(hub: Hub, rows: List<NeedsRow>, cwd: String, onDismiss: 
         return
     }
     Sheet(onDismiss, "Chats", padded = false, action = { IconBtn("edit", "New chat", { newChat = true }) }) {
-        if (rows.isEmpty()) EmptyState("No other chat needs you or runs", icon = "check")
+        if (rows.isEmpty()) EmptyState("No other chat needs you or runs", small = false)
         CompositionLocalProvider(LocalFlatGroups provides true) {
             ChatGroups(hub, rows) {
                 onDismiss()
@@ -67,7 +67,7 @@ private fun ColumnScope.ChatGroups(hub: Hub, rows: List<NeedsRow>, onOpen: (Stri
     val answering = picked?.takeIf { it in asking } ?: asking.firstOrNull()
     for ((state, list) in rows.groupBy { it.state }) {
         val color = if (state == ChatState.Needs) av.needsYou else av.fgMuted
-        SectionHeader(state.group, list.size.toString(), color = color)
+        SectionHeader(state.group, color = color)
         Group {
             for (r in list) key(r.id) {
                 val open = { onOpen(r.id) }

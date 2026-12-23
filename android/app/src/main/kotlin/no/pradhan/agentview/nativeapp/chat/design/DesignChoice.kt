@@ -96,13 +96,13 @@ private fun PathOption(path: PathText, label: String?, on: Boolean, enabled: Boo
     val shape = RoundedCornerShape(Tokens.radiusLg)
     Column(
         Modifier.fillMaxWidth().clip(shape).background(if (on) av.selected else av.groupCard)
-            .border(Tokens.hairline, if (on) av.accent else av.border, shape)
+            .border(Tokens.hairline, if (on) av.fg else av.border, shape)
             .selectable(on, enabled, Role.RadioButton, onClick = onClick)
             .padding(Tokens.sp8),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp2)
     ) {
         Text(path.title, style = Type.headline)
-        if (on && label != null) Text(label, style = Type.footnote, color = av.accentText)
+        if (on && label != null) Text(label, style = Type.footnote, color = av.fgMuted)
         Text(path.text, style = Type.subheadline, color = av.fgMuted)
     }
 }

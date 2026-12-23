@@ -149,7 +149,7 @@ fun SearchSheet(hub: Hub, onClose: () -> Unit, onOpen: (String) -> Unit) {
         },
     ) {
         if (opened.isNotEmpty()) {
-            SectionHeader("Opened", opened.size.toString())
+            SectionHeader("Opened")
             opened.forEach { o ->
                 ListRow(
                     "${o.key} ${o.name ?: ""}".trim(),

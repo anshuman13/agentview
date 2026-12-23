@@ -25,8 +25,8 @@ import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.asked
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MenuSeparator
+import no.pradhan.agentview.nativeapp.ui.MenuEntries
+import no.pradhan.agentview.nativeapp.ui.MenuEntry
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.RowLead
@@ -89,10 +89,7 @@ class SessionRows(
             selected = e.chat.id == shown,
             start = pinSwipe(e),
             end = archiveSwipe(e)
-        ) { close ->
-            StateItems(e, close)
-            ChatItems(e, close)
-        }
+        ) { close -> MenuEntries(stateEntries(e) + chatEntries(e), close) }
     }
 
     @Composable
@@ -136,60 +133,54 @@ class SessionRows(
     }
 
     // What the chat's state asks for.
-    @Composable
-    private fun StateItems(e: SessionEntry, close: () -> Unit) {
-        if (answers(e)) Item("Answer", "comment", close) { dialogs.shown = SessionDialog.Answer(e.chat.id) }
-        if (e.open && e.chat.failed && !hub.readOnly) {
-            Item("Retry", "refresh", close) {
-                hub.open(e.chat.id)
-                hub.retryTurn(e.chat.id)
-            }
+    private fun stateEntries(e: SessionEntry): List<MenuEntry> {
+        val builds = e.sessionId?.takeIf { e.hasBuilds(live) }
+        val answer = MenuEntry("Answer", "comment") { dialogs.shown = SessionDialog.Answer(e.chat.id) }
+        val retry = MenuEntry("Retry", "refresh") {
+            hub.open(e.chat.id)
+            hub.retryTurn(e.chat.id)
         }
-        if (e.chat.stalled) Item("Resume", "play", close) { hub.resume(e.chat.id) }
-        val id = e.sessionId?.takeIf { e.hasBuilds(live) }
-        if (id != null) Item("Builds", "layers", close) { dialogs.shown = SessionDialog.Builds(id) }
-        Item("New chat in ${e.place}", "add", close) { dialogs.shown = SessionDialog.New(e.project) }
+        return listOfNotNull(
+            answer.takeIf { answers(e) },
+            retry.takeIf { e.open && e.chat.failed && !hub.readOnly },
+            MenuEntry("Resume", "play") { hub.resume(e.chat.id) }.takeIf { e.chat.stalled },
+            builds?.let { MenuEntry("Builds", "layers") { dialogs.shown = SessionDialog.Builds(it) } }
+        )
     }
 
     // What every chat has. A build is pinned and archived with the chat that started it.
-    @Composable
-    private fun ChatItems(e: SessionEntry, close: () -> Unit) {
+    private fun chatEntries(e: SessionEntry): List<MenuEntry> {
         val id = e.sessionId
-        if (id != null) MarkItems(e, id, close)
-        if (e.open) {
-            Item("Close chat", "close", close) {
-                if (e.busy) dialogs.shown = SessionDialog.Close(e.chat) else hub.closeChat(e.chat.id)
+        val close = MenuEntry("Close chat", "close") {
+            if (e.busy) dialogs.shown = SessionDialog.Close(e.chat) else hub.closeChat(e.chat.id)
+        }
+        val new = MenuEntry("New chat in ${e.place}", "add") { dialogs.shown = SessionDialog.New(e.project) }
+        val archive = id?.takeUnless { e.build }?.let {
+            MenuEntry("Archive", "archive", danger = true) {
+                dialogs.shown = SessionDialog.Archive(it, e.chat.title)
             }
         }
-        if (id != null && !e.build) {
-            MenuSeparator()
-            Item("Archive", "archive", close, danger = true) {
-                dialogs.shown = SessionDialog.Archive(id, e.chat.title)
-            }
-        }
+        return markEntries(e) + listOfNotNull(new, close.takeIf { e.open }, archive)
     }
 
-    @Composable
-    private fun MarkItems(e: SessionEntry, id: String, close: () -> Unit) {
+    private fun markEntries(e: SessionEntry): List<MenuEntry> {
+        val id = e.sessionId ?: return emptyList()
         val quiet = id in chats.muted
-        if (!e.build) {
-            Item(if (e.pinned) "Unpin" else "Pin", if (e.pinned) "pinned" else "pin", close) { hub.pin(id, !e.pinned) }
+        val pin = MenuEntry(if (e.pinned) "Unpin" else "Pin", if (e.pinned) "pinned" else "pin") {
+            hub.pin(id, !e.pinned)
         }
-        if (e.state == null && e.chat.id != shown) {
-            Item("Mark as unread", "mail", close) { hub.markUnread(id) }
-        }
-        Item(if (quiet) "Unmute" else "Mute", if (quiet) "bell" else "bell-slash", close) { hub.setMuted(id, !quiet) }
-        Item("Rename", "edit", close) {
-            dialogs.shown = SessionDialog.Rename(id, e.row?.title?.ifBlank { null } ?: e.chat.title)
-        }
+        return listOfNotNull(
+            pin.takeUnless { e.build },
+            MenuEntry("Rename", "edit") {
+                dialogs.shown = SessionDialog.Rename(id, e.row?.title?.ifBlank { null } ?: e.chat.title)
+            },
+            MenuEntry("Mark as unread", "mail") { hub.markUnread(id) }
+                .takeIf { e.state == null && e.chat.id != shown },
+            MenuEntry(if (quiet) "Unmute" else "Mute", if (quiet) "bell" else "bell-slash") {
+                hub.setMuted(id, !quiet)
+            }
+        )
     }
-
-    @Composable
-    private fun Item(text: String, icon: String, close: () -> Unit, danger: Boolean = false, run: () -> Unit) =
-        MenuItem(text, icon, {
-            close()
-            run()
-        }, danger = danger)
 }
 
 private const val WORKING = "Working"

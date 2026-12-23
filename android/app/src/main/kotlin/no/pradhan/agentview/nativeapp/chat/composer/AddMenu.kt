@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.chat.composer
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
@@ -22,9 +23,10 @@ import no.pradhan.agentview.nativeapp.net.menuModes
 import no.pradhan.agentview.nativeapp.net.modeSteps
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Menu
+import no.pradhan.agentview.nativeapp.ui.MenuEntries
+import no.pradhan.agentview.nativeapp.ui.MenuEntry
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuLabel
-import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 
 private enum class AddPage { Add, Permission }
 
@@ -70,7 +72,7 @@ internal fun AddMenu(
 }
 
 @Composable
-private fun AddItems(
+private fun ColumnScope.AddItems(
     session: SessionInfo?,
     attach: Attach,
     onTalk: (() -> Unit)?,
@@ -79,29 +81,22 @@ private fun AddItems(
     onPermission: () -> Unit,
     close: () -> Unit
 ) {
-    val item = @Composable { text: String, icon: String, value: String, go: () -> Unit ->
-        MenuItem(text, icon, {
-            close()
-            go()
-        }, value = value)
-    }
     val caps = session?.capabilities
-    if (caps?.attachments != false) {
-        item("Camera", "device-camera", "", attach.takePhoto)
-        item("Photos", "file-media", "", attach.choosePhoto)
-        item("Files", "file", "", attach.chooseFile)
-        MenuSeparator()
-    }
-    onTalk?.let { item("Talk", "unmute", "", it) }
-    if (caps?.forkAt != false) {
-        item("Ask on the side", "comment-discussion", "", onSide)
-    }
     val connectors = composerConnectors(session?.mcp.orEmpty())
-    if (connectors.isNotEmpty() && caps?.can("mcp") != false) {
-        item("Connectors", "plug", "${connectors.count { it.on }} on", onConnectors)
-    }
     val mode = menuModes(session?.provider, session?.permissionMode ?: "default", session?.review == true).label
-    MenuItem("Permission", "shield", onPermission, value = mode)
+    val files = listOf(
+        MenuEntry("Camera", "device-camera", run = attach.takePhoto),
+        MenuEntry("Photos", "file-media", run = attach.choosePhoto),
+        MenuEntry("Files", "file", run = attach.chooseFile)
+    )
+    val rest = listOfNotNull(
+        MenuEntry("Permission", "shield", value = mode, stays = true, run = onPermission),
+        onTalk?.let { MenuEntry("Talk", "unmute", run = it) },
+        MenuEntry("Ask on the side", "comment-discussion", run = onSide).takeIf { caps?.forkAt != false },
+        MenuEntry("Connectors", "plug", value = "${connectors.count { it.on }} on", run = onConnectors)
+            .takeIf { connectors.isNotEmpty() && caps?.can("mcp") != false }
+    )
+    MenuEntries((if (caps?.attachments != false) files else emptyList()) + rest, close)
 }
 
 @Composable

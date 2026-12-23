@@ -132,7 +132,7 @@ private fun SpecText(
     val failed = load.error.isNotEmpty() || load.data?.error != null
     when {
         text != null -> Paragraphs(text, notes, onEdit)
-        failed -> EmptyState(load.error.ifEmpty { "This spec could not be read" })
+        failed -> EmptyState("This spec could not be read", small = false)
         else -> Loading("Loading the spec")
     }
 }
@@ -161,7 +161,7 @@ private fun Paragraphs(
                         it,
                         Modifier.padding(start = Tokens.sp4, top = Tokens.sp2),
                         style = Type.subheadline,
-                        color = av.accent
+                        color = av.fgMuted
                     )
                 }
             }
