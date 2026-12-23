@@ -1,11 +1,26 @@
 import path from 'node:path';
 import { BLOCKED, PAUSED_BY_YOU, WAITING_RESET } from '../../../../../shared/build/build.js';
 import type { BuildFlow, FlowTask } from '../../../../../shared/build/flow.js';
-import type { BuildSummary, BuildTask, BuildView, ChatEvent, ChatRun, Round } from '../../../../../shared/protocol.js';
+import { versionFile } from '../../../../../shared/build/design.js';
+import type {
+  BuildScreen,
+  BuildStep,
+  BuildSummary,
+  BuildTask,
+  BuildTry,
+  BuildView,
+  ChatEvent,
+  ChatRun,
+  Round,
+} from '../../../../../shared/protocol.js';
 import { inside } from '../../../../../shared/util.js';
 import { firstSentence, STOPPED_BY_YOU } from '../runs.js';
-import type { BuildPart, EngineBuild } from './runner.js';
-import { ASKS, type EngineTask } from './types.js';
+import { beforePictures } from '../design/designFiles.js';
+import { everyTask, nameOf, titleOf } from './draft.js';
+import { partOfScreen, partsOf } from './parts.js';
+import { resultOf } from './result.js';
+import type { EngineBuild } from './runner.js';
+import { ASKS, type EngineScreen, type EngineTask } from './types.js';
 
 // What clients see of a build on the engine: the run record and task list today's apps read, and the build's own page.
 
@@ -18,31 +33,34 @@ const doneOf = (b: EngineBuild) => b.build.tasks.filter((t) => t.step === 'done'
 const tally = (b: EngineBuild) => `${doneOf(b)} of ${b.build.tasks.length}`;
 const runs = (b: EngineBuild) => b.build.tasks.filter((t) => t.step === 'build' || t.step === 'ready');
 // Without approval a blocked task waits for nobody, but the check command always does.
+const stepNow = (b: EngineBuild) => b.build.steps?.find((t) => t.step === 'build' || t.step === 'ready');
 const waitsForYou = (b: EngineBuild) =>
-  !isOver(b) && (Boolean(b.build.ask) || (!b.build.auto && b.build.tasks.some((t) => t.step === 'blocked')));
+  !isOver(b) && (Boolean(b.build.ask) || (!b.build.auto && everyTask(b.build).some((t) => t.step === 'blocked')));
 
 export const WAITS = 'Waits for the build before it';
 
 function stateOf(b: EngineBuild): Pick<ChatRun, 'state' | 'why' | 'nextAt'> {
-  const { status, hold, tasks } = b.build;
+  const { status, hold } = b.build;
   if (status === 'stopped') return { state: 'done', why: STOPPED_BY_YOU, nextAt: null };
   if (status === 'done') return { state: 'done', why: `${tally(b)} done`, nextAt: null };
   if (status === 'waiting') return { state: 'paused', why: WAITS, nextAt: null };
   if (status === 'paused') return { state: 'paused', why: PAUSED_BY_YOU, nextAt: null };
-  if (waitsForYou(b) && (!runs(b).length || b.build.ask)) return { state: 'paused', why: BLOCKED, nextAt: null };
-  if (hold && !tasks.some((t) => t.agent === 'on')) return { state: 'paused', why: WAITING_RESET, nextAt: hold };
+  if (waitsForYou(b) && ((!runs(b).length && !stepNow(b)) || b.build.ask))
+    return { state: 'paused', why: BLOCKED, nextAt: null };
+  if (hold && !everyTask(b.build).some((t) => t.agent === 'on'))
+    return { state: 'paused', why: WAITING_RESET, nextAt: hold };
   return { state: 'running', why: status === 'pausing' ? 'Pausing after this task' : '', nextAt: null };
 }
 
 // The history as the rounds of a run: what each task said when it was done, and what a blocked one asks.
 function rounds(b: EngineBuild): Round[] {
-  const { tasks, history, ask } = b.build;
+  const { history, ask } = b.build;
   const at = (n: number) => history.filter((h) => h.task === n).at(-1)?.at ?? b.startedAt;
-  const all = tasks.flatMap((t): Omit<Round, 'n'>[] => {
+  const all = everyTask(b.build).flatMap((t): Omit<Round, 'n'>[] => {
     if (t.step === 'done' && t.summary)
       return [{ at: at(t.n), outcome: 'done', line: firstSentence(t.summary), task: t.text }];
     if (t.step === 'blocked')
-      return [{ at: at(t.n), outcome: 'question', line: `Task ${t.n}: ${t.needs?.text ?? ''}`, task: t.text }];
+      return [{ at: at(t.n), outcome: 'question', line: `${titleOf(t)}: ${t.needs?.text ?? ''}`, task: t.text }];
     return [];
   });
   const asked = ask ? [{ at: at(ask.task), outcome: 'question' as const, line: ask.needs.text }] : [];
@@ -66,8 +84,8 @@ export function runOf(b: EngineBuild) {
     round: 0,
     max: 0,
     progress: tally(b),
-    task: (runs(b)[0] ?? build.tasks.find((t) => t.step !== 'done'))?.text,
-    specAt: build.history.at(-1)?.at,
+    task: (runs(b)[0] ?? stepNow(b) ?? build.tasks.find((t) => t.step !== 'done'))?.text,
+    specAt: Math.max(build.history.at(-1)?.at ?? 0, ...(build.screens ?? []).map((s) => s.shot?.at ?? 0)) || undefined,
     until: build.until ?? null,
     auto: Boolean(build.auto),
     pausing: build.status === 'pausing',
@@ -93,16 +111,9 @@ const FLOW: Record<BuildTask['state'], Pick<FlowTask, 'state' | 'step'>> = {
   merging: { state: 'working', step: 'merge' },
   checking: { state: 'working', step: 'test' },
   blocked: { state: 'blocked' },
+  aside: { state: 'blocked' },
   done: { state: 'merged' },
 };
-
-// The parts of its plan, with what was added later in one of its own.
-function partsOf(b: EngineBuild): BuildPart[] {
-  const parts = b.parts ?? [];
-  const known = new Set(parts.flatMap((p) => p.tasks));
-  const rest = b.build.tasks.filter((t) => !known.has(t.n)).map((t) => t.n);
-  return rest.length ? [...parts, { id: 'more', name: parts.length ? 'Added later' : '', tasks: rest }] : parts;
-}
 
 export function flowOf(b: EngineBuild): BuildFlow {
   const working = runs(b).map((t) => t.n);
@@ -114,6 +125,7 @@ export function flowOf(b: EngineBuild): BuildFlow {
       text: t.text,
       ...FLOW[state],
       ...(FLOW[state].state === 'working' && { agent: `Helper ${at + 1}` }),
+      ...(state === 'aside' && { why: 'Set aside' }),
       ...(state === 'blocked' && { why: t.needs?.text ?? '', needs: waitsForYou(b) }),
       ...(state === 'done' && { commits: t.commits.map((hash) => ({ hash, subject: '' })) }),
     };
@@ -127,7 +139,7 @@ export function flowOf(b: EngineBuild): BuildFlow {
     }),
     merged: merged(tasks),
     total: tasks.length,
-    agents: b.build.tasks.filter((t) => t.agent === 'on').length,
+    agents: everyTask(b.build).filter((t) => t.agent === 'on').length,
     testing: tasks.filter((t) => t.step === 'test').map((t) => t.text),
     next: tasks.filter((t) => t.state === 'built').map((t) => t.text),
   };
@@ -143,6 +155,14 @@ export const summaryOf = (b: EngineBuild): BuildSummary => ({
   startedAt: b.startedAt,
   ...(b.endedAt && { endedAt: b.endedAt }),
 });
+
+// What needs you after the end, for its line in the chat.
+function ending(b: EngineBuild) {
+  if (b.build.status !== 'done') return '';
+  const { check, left } = resultOf(b);
+  const titles = left.map((l) => l.title);
+  return `${check.result === 'failed' ? '. The final check failed' : ''}${titles.length ? `. Left for you: ${titles.join('; ')}` : ''}`;
+}
 
 // The lines a build leaves in its chat, made from its state so they are there again when the chat is loaded: each part that
 // is done, each task that waits for you, and the end.
@@ -162,9 +182,9 @@ export function linesOf(b: EngineBuild): Extract<ChatEvent, { kind: 'system' }>[
     const works = own.flatMap((t) => t.works ?? []).at(-1);
     return [line(`part-${p.id}`, at, `${b.title}: ${p.name} is done${works ? `. ${works}` : ''}`)];
   });
-  const asks = tasks.flatMap((t) => {
-    const at = t.step === 'blocked' && waitsForYou(b) && last(t.n, `Task ${t.n} needs you`);
-    return at ? [line(`task-${t.n}`, at, `${b.title}: task ${t.n} needs you. ${t.needs?.text ?? ''}`)] : [];
+  const asks = everyTask(b.build).flatMap((t) => {
+    const at = t.step === 'blocked' && waitsForYou(b) && last(t.n, `${titleOf(t)} needs you`);
+    return at ? [line(`task-${t.n}`, at, `${b.title}: ${nameOf(t)} needs you. ${t.needs?.text ?? ''}`)] : [];
   });
   const check = ask ? [line('check', last(ask.task, ASKS) ?? b.startedAt, `${b.title}: ${ask.needs.text}`)] : [];
   const end = isOver(b)
@@ -172,7 +192,7 @@ export function linesOf(b: EngineBuild): Extract<ChatEvent, { kind: 'system' }>[
         line(
           'end',
           b.endedAt ?? b.startedAt,
-          `${b.title}: the build ${status === 'done' ? 'ended' : 'was stopped'}, ${tally(b)} tasks done`,
+          `${b.title}: the build ${status === 'done' ? 'ended' : 'was stopped'}, ${tally(b)} tasks done${ending(b)}`,
         ),
       ]
     : [];
@@ -184,10 +204,39 @@ const names = (ns: number[]) => `${ns.length === 1 ? 'Task' : 'Tasks'} ${ns.join
 function nowLine(b: EngineBuild, running: number[], next: number[]) {
   const { state, why } = stateOf(b);
   if (state === 'done') return why === STOPPED_BY_YOU ? `Stopped, ${tally(b)} done` : `Finished, ${tally(b)} done`;
-  const does = running.length
-    ? `${names(running)} ${running.length === 1 ? 'runs' : 'run'}`
-    : why || 'Nothing runs yet';
+  const step = stepNow(b);
+  const tasks = running.length ? `${names(running)} ${running.length === 1 ? 'runs' : 'run'}` : '';
+  const does = tasks || (!why && step ? `${titleOf(step)} runs` : why || 'Nothing runs yet');
   return next.length ? `${does}. Next: ${names(next).toLowerCase()}` : does;
+}
+
+const triesOf = (t: EngineTask): BuildTry[] =>
+  t.tries.map(({ n, start, end, result }) => ({ n, start, ...(end && { end }), ...(result && { result }) }));
+
+const stepState = ({ step }: EngineTask): BuildStep['state'] =>
+  step === 'done' || step === 'blocked' ? step : 'running';
+
+function screenView(b: EngineBuild, s: EngineScreen): BuildScreen {
+  const { id, name, app, change, why, version, states, tasks, shot, compared, accepted, back } = s;
+  const part = partOfScreen(b.parts ?? [], s);
+  const before = version || !b.design ? [] : beforePictures(b.home, b.design, id);
+  const waits = b.build.status === 'done' && version && (shot || compared) && !accepted && !back;
+  return {
+    id,
+    name,
+    app,
+    change,
+    why,
+    ...(part && { part }),
+    tasks,
+    ...(version && { drawing: { version, file: versionFile(id, version), states } }),
+    ...(before.length && { before }),
+    ...(shot && { real: { at: shot.at, pictures: shot.pictures } }),
+    ...(compared && { compared }),
+    ...(waits && { waits: true as const }),
+    ...(accepted && { accepted }),
+    ...(back && { back: { text: back.note, ...(back.task && { task: back.task }) } }),
+  };
 }
 
 // requests: the permission request each task's agent waits on.
@@ -218,11 +267,23 @@ export function viewOf(b: EngineBuild, builds: EngineBuild[], requests: Record<n
       ...(t.summary && { summary: t.summary }),
       ...(t.works && { works: t.works }),
       commits: t.commits,
-      tries: t.tries.map(({ n, start, end, result }) => ({ n, start, ...(end && { end }), ...(result && { result }) })),
+      tries: triesOf(t),
       ...(requests[t.n] && { request: requests[t.n] }),
     })),
     running,
     next,
+    screens: (build.screens ?? []).map((s) => screenView(b, s)),
+    steps: (build.steps ?? []).map((t) => ({
+      n: t.n,
+      kind: t.kind as BuildStep['kind'],
+      name: titleOf(t),
+      state: stepState(t),
+      ...(t.out?.problem && { problem: t.out.problem }),
+      ...(t.step === 'blocked' && t.needs && { needs: t.needs }),
+      tries: triesOf(t),
+      ...(requests[t.n] && { request: requests[t.n] }),
+    })),
+    ...(isOver(b) && { result: resultOf(b) }),
     ...(build.ask && { ask: { ...(build.ask.line && { line: build.ask.line }), needs: build.ask.needs } }),
     ...(build.check.command && { check: build.check.command }),
     ...(build.until && { until: build.until }),

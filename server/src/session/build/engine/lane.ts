@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { STEP_FROM } from '../../../../../shared/build/build.js';
 import { finalCheck } from '../../../../../shared/build/specTasks.js';
 import { errText } from '../../../../../shared/util.js';
 import { log } from '../../../log.js';
@@ -126,13 +127,20 @@ export class LaneWork {
     const { cwd, branch, merged, build } = this.b;
     const mine = merged?.task === task ? merged : undefined;
     const { command } = build.check;
+    const head = await headOf(cwd);
+    const { checked } = this.b;
     const passed = { ok: true, detail: command ? `\`${command}\` passed` : 'No check command' };
     if (mine?.passed) return passed;
     if (branch !== undefined && (await branchOf(cwd)) !== branch) return yours(await this.out(this.moved()));
+    // The check after the last merge saw the same commit.
+    if (task > STEP_FROM && command && checked?.command === command && checked.head === head) return passed;
     const ran = command && (await runCheck(command, cwd, this.o.checkMs ?? CHECK_MS, this.cut.signal));
     if (ran === null) return null;
     if (!ran || ran.ok) {
-      if (mine) this.o.save({ merged: { ...mine, passed: true } });
+      this.o.save({
+        ...(mine && { merged: { ...mine, passed: true } }),
+        ...(command && head && { checked: { head, command } }),
+      });
       return passed;
     }
     const failed = `\`${command}\` ${ran.why}`;

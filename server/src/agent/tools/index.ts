@@ -16,7 +16,8 @@ import { PHONE_ALARM_RULES, phoneAlarmTool } from './phoneAlarm.js';
 import { planTool } from './plan.js';
 import { runCodeTool } from './runCode.js';
 import { REPLY_RULES, STATUS_RULES, WRITING_RULES, statusTool } from './status.js';
-import { TASK_TOOLS } from './task.js';
+import type { TaskLink } from '../types.js';
+import { TASK_TOOLS, taskTools } from './task.js';
 import type { Tool, ToolCtx } from './tool.js';
 import { TRAVEL_RULES, travelTool } from './travel.js';
 import { WIKI_RULES, wikiPageTool, wikiProposeTool, wikiRetireTool, wikiSearchTool } from './wiki.js';
@@ -41,10 +42,10 @@ export const TOOLS: Tool[] = [
   phoneAlarmTool,
 ];
 
-// Only the session of a build's task can end that task. plans: a chat that can have a build on the engine.
-export const toolsFor = (task: boolean, plans = false): Tool[] => [
+// Only the session of a build's task can end that task. In Claude it says by its kind which tools it gets. plans: a chat that can have a build on the engine.
+export const toolsFor = (task: boolean | TaskLink['kind'], plans = false): Tool[] => [
   ...(plans ? TOOLS.map((t) => (t.name === buildTool.name ? (engineStartTool as Tool) : t)) : TOOLS),
-  ...(task ? TASK_TOOLS : []),
+  ...(typeof task === 'string' ? taskTools(task) : task ? TASK_TOOLS : []),
   ...(plans ? [planTool, buildStateTool as Tool] : []),
 ];
 

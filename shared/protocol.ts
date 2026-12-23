@@ -1,6 +1,8 @@
 import type { RetryWhy } from './build/build.js';
 import type {
+  CompareDifference,
   ComparedScreen,
+  ComparePicture,
   DesignNote,
   DesignPath,
   DesignScreen,
@@ -431,8 +433,8 @@ export type BuildTask = {
   // Its place in the spec's list, from 1.
   n: number;
   text: string;
-  // ready: its agent is done, and it waits for its merge.
-  state: 'waiting' | 'building' | 'ready' | 'merging' | 'checking' | 'blocked' | 'done';
+  // ready: its agent is done, and it waits for its merge. aside: you set it aside, and an answer or Start over takes it back.
+  state: 'waiting' | 'building' | 'ready' | 'merging' | 'checking' | 'blocked' | 'aside' | 'done';
   // Why it waits, such as "It comes after task 2".
   why?: string;
   after?: number[];
@@ -446,6 +448,60 @@ export type BuildTask = {
   tries: BuildTry[];
   // A permission request of its agent waits in the chat's `pending`, under this id. Answer it there, with a command.
   request?: string;
+};
+
+// The steps after the last task: the check command, a review of the whole change, the built screens beside their
+// drawings, and what you have now.
+export type StepKind = 'check' | 'review' | 'compare' | 'recap';
+export type BuildStep = {
+  // Over 1000. It opens as a task does, with GET /api/build/run/task, apart from the check, which has no agent.
+  n: number;
+  kind: StepKind;
+  // Such as "The review".
+  name: string;
+  state: 'running' | 'blocked' | 'done';
+  // Why it gave no result.
+  problem?: string;
+  // The check waits for you: `answer` runs it again, `set_aside` goes on without it.
+  needs?: BuildNeeds;
+  tries: BuildTry[];
+  request?: string;
+};
+
+// A screen the build changes, from its drawing to the real one.
+export type BuildScreen = Pick<DesignScreen, 'id' | 'name' | 'app' | 'change' | 'why'> & {
+  // The part it belongs to, by id.
+  part?: string;
+  // The tasks that change it.
+  tasks: number[];
+  // The approved drawing. All `file`s here are a `name` for GET /api/build/run/file?chat=&run=&name=.
+  drawing?: { version: number; file: string; states: DesignState[] };
+  // Pictures from before the build, for a change without a drawing.
+  before?: { theme: DesignTheme; file: string }[];
+  // The real screen, which takes the place of the drawing. A new picture keeps its file name, so read it again when `at`
+  // changes. It is the finished one when `compared` is there, or when every task in `tasks` is done.
+  real?: { at: number; pictures: ComparePicture[] };
+  // What Compare found, with x and y in percent of the picture. problem: why pictures are missing.
+  compared?: { differences: CompareDifference[]; problem?: string };
+  // The build has ended and you have not answered: Good or Send back.
+  waits?: true;
+  accepted?: true;
+  // It is built again with this note. task: once the build has it.
+  back?: { text: string; task?: number };
+};
+
+// What the end of a build says. A build that ended without a recap, such as one you stopped, has what the server knows.
+export type BuildResult = {
+  // What you can do now, by part. aside: nothing of the part is done.
+  parts: { id: string; name: string; state: 'done' | 'partly' | 'aside'; now?: string; try?: string }[];
+  // Left for you. task: one that is not done.
+  left: { title: string; detail?: string; task?: number }[];
+  check: { result: FinalCheck['result']; command?: string };
+  // What the review checked, in one or two sentences.
+  checked?: string;
+  unchecked: string[];
+  // Problems the review found that nobody fixed.
+  findings: { text: string; serious: boolean }[];
 };
 
 export type BuildDecision = { at: number; task?: number; did: string; why: string };
@@ -479,6 +535,12 @@ export type BuildView = BuildSummary & {
   // The places of the tasks that run, and of those that start next.
   running: number[];
   next: number[];
+  // Only a build with a design has screens.
+  screens: BuildScreen[];
+  // Newest last. A build whose spec skips the final check has none, or only a comparison.
+  steps: BuildStep[];
+  // Once the build has ended or was stopped. It is gone while the build goes on again.
+  result?: BuildResult;
   // The check command needs you: the spec names `line`, or none. The first answer runs it, the second keeps to `check`.
   ask?: { line?: string; needs: BuildNeeds };
   check?: string;
@@ -500,6 +562,13 @@ export type BuildAct =
   | { op: 'message'; task: number; text: string }
   // The answer to `ask`. line: the one you were asked about. run: use it.
   | { op: 'check'; line?: string; run: boolean }
+  // Good: the built screen is right.
+  | { op: 'good'; screen: string }
+  // Send back: a new task gets your note and what Compare found, also after the build has ended. A screen without a
+  // difference needs a note.
+  | { op: 'send_back'; screen: string; text: string }
+  // The build goes on and ends without this task, which stays open in the result.
+  | { op: 'set_aside'; task: number }
   // A new agent for the task.
   | { op: 'start_over'; task: number }
   | { op: 'add'; text: string; files?: string[] }

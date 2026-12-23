@@ -18,6 +18,7 @@ import type { ChatBuilds } from '../agent/types.js';
 import { loadSettings } from '../settings.js';
 import { pageBefore } from '../session/eventLog.js';
 import { specFile } from '../session/build/engine/brief.js';
+import { everyTask } from '../session/build/engine/draft.js';
 import type { BuildRunner, EngineBuild } from '../session/build/engine/runner.js';
 import { flowOf, isOver, linesOf, viewOf } from '../session/build/engine/view.js';
 import { takeApproved } from '../session/build/plan/planActs.js';
@@ -172,7 +173,7 @@ export async function transcript(
   o: { task: number; try?: number; before?: string; limit?: number },
 ): Promise<BuildTranscript> {
   const { b } = await pick(chat, id);
-  const tries = b?.build.tasks.find((t) => t.n === o.task)?.tries;
+  const tries = b && everyTask(b.build).find((t) => t.n === o.task)?.tries;
   const at = o.try === undefined ? tries?.at(-1) : tries?.find((t) => t.n === o.try);
   if (!b || !at) throw new Error('Nothing has run for this task yet');
   const open = sessionsOf(b.id).find(({ s, task }) => task === o.task && s.state.session.sessionId === at.session);
@@ -188,12 +189,35 @@ export async function act(chat: AgentSession, id: string | undefined, a: BuildAc
   if (!b) throw new Error('This chat has no build');
   showBuild(b, { chatId: chat.id, sessionId: b.chat });
   const runner = runnerOf(b.id) as BuildRunner;
-  if (b.build.status === 'done' && anotherRuns(b.id)) throw new Error('Another build of this chat runs now');
+  if (a.op !== 'good' && b.build.status === 'done' && anotherRuns(b.id))
+    throw new Error('Another build of this chat runs now');
+  if (a.op === 'send_back' && weekFull(chat))
+    throw new Error(`Weekly usage is over ${BUILD_CAP_PCT}%, so nothing more is built`);
   return apply(runner, a);
 }
 
+const weekFull = (chat: AgentSession) => (latestSample(chat.driver.account)?.week?.pct ?? 0) >= BUILD_CAP_PCT;
+
+// A screen you can look at and that is not being built again already.
+function builtScreen(runner: BuildRunner, id: string) {
+  const s = runner.state.screens?.find((x) => x.id === id);
+  if (!s) throw new Error('The build has no such screen');
+  if (s.back) throw new Error(`${s.name} is being built again already`);
+  if (!s.shot && !s.compared) throw new Error(`${s.name} is not built yet`);
+  return s;
+}
+
+function sendBack(runner: BuildRunner, { screen, text }: Extract<BuildAct, { op: 'send_back' }>) {
+  const s = builtScreen(runner, screen);
+  if (runner.state.status === 'stopped') throw new Error('The build was stopped');
+  const note = text.trim();
+  if (!note && !s.compared?.differences.length) throw new Error('Say what to change on this screen');
+  return runner.send({ kind: 'send_back', screen, note });
+}
+
 function openTask(runner: BuildRunner, n: number) {
-  const t = runner.state.tasks.find((x) => x.n === n);
+  const step = runner.state.steps?.find((x) => x.n === n && x.step === 'blocked');
+  const t = step ?? runner.state.tasks.find((x) => x.n === n);
   if (!t) throw new Error(`The build has no task ${n}`);
   if (runner.state.status === 'stopped') throw new Error('The build was stopped');
   if (t.step === 'done') throw new Error(`Task ${n} is done already`);
@@ -209,7 +233,8 @@ const open = (runner: BuildRunner) => {
 function apply(runner: BuildRunner, a: BuildAct): unknown {
   switch (a.op) {
     case 'answer':
-      if (openTask(runner, a.task).step !== 'blocked') throw new Error('Its question is already answered');
+      if (!['blocked', 'aside'].includes(openTask(runner, a.task).step))
+        throw new Error('Its question is already answered');
       return runner.send({ kind: 'answer', task: a.task, text: a.text });
     case 'message':
       openTask(runner, a.task);
@@ -219,8 +244,15 @@ function apply(runner: BuildRunner, a: BuildAct): unknown {
       if (!ask || ask.line !== a.line) throw new Error('That question is no longer open');
       return runner.send({ kind: 'check_answer', line: a.line, run: a.run });
     }
+    case 'good':
+      builtScreen(runner, a.screen);
+      return runner.send({ kind: 'accept', screen: a.screen });
+    case 'send_back':
+      return sendBack(runner, a);
+    case 'set_aside':
+      return setAside(runner, a.task);
     case 'start_over':
-      openTask(runner, a.task);
+      if (openTask(runner, a.task).kind) throw new Error('The build runs this step by itself');
       return runner.send({ kind: 'start_over', task: a.task });
     case 'add':
       return runner.add(a.text, a.files);
@@ -235,6 +267,12 @@ function apply(runner: BuildRunner, a: BuildAct): unknown {
     case 'set':
       return set(runner, a);
   }
+}
+
+function setAside(runner: BuildRunner, task: number) {
+  if (openTask(runner, task).step === 'aside') throw new Error(`Task ${task} is set aside already`);
+  if (runner.state.lane?.task === task) throw new Error(`Task ${task} is being merged right now`);
+  return runner.send({ kind: 'set_aside', task });
 }
 
 function set(runner: BuildRunner, { helpers, until }: Extract<BuildAct, { op: 'set' }>) {
@@ -313,7 +351,27 @@ function stateText(v: BuildView) {
   const ask = v.ask
     ? [`Waits for the user: ${v.ask.needs.text} ${v.ask.needs.example ?? ''} Only they can answer that, in the app.`]
     : [];
-  return [`${v.title}, build ${v.id}, ${v.state}. ${v.now}.`, ...ask, ...tasks, ...others].join('\n');
+  const screens = v.screens.map((s) => {
+    const is = s.back
+      ? 'is built again'
+      : s.accepted
+        ? 'the user finds it good'
+        : s.waits
+          ? 'waits for the user to look'
+          : s.real
+            ? 'built'
+            : 'not built yet';
+    return `Screen ${s.id}, ${s.name}: ${[is, ...(s.compared?.differences.map((d) => d.text) ?? [])].join('. ')}`;
+  });
+  const { left = [], unchecked = [], findings = [] } = v.result ?? {};
+  const end = [
+    ...left.map((l) => `Left for the user: ${l.title}. ${l.detail ?? ''}`),
+    ...unchecked.map((u) => `Not checked: ${u}`),
+    ...findings.map((f) => `Open problem: ${f.text}`),
+  ];
+  return [`${v.title}, build ${v.id}, ${v.state}. ${v.now}.`, ...ask, ...tasks, ...screens, ...end, ...others].join(
+    '\n',
+  );
 }
 
 // What the chat's agent can do with its builds.
@@ -340,6 +398,11 @@ export const chatBuilds = (chat: AgentSession): ChatBuilds => ({
 
 export async function buildOp(chat: AgentSession, { run, ...req }: { run?: string } & BuildAsk) {
   if (req.ask === 'transcript') return transcript(chat, run, req);
+  if (req.ask === 'design') {
+    const { b } = await pick(chat, run);
+    if (!b?.design) throw new Error('This build has no design');
+    return { cwd: b.home, slug: b.design };
+  }
   if (req.ask !== 'act') return req.ask === 'view' ? view(chat, run) : history(chat, run);
   await act(chat, run, req.act);
   return null;

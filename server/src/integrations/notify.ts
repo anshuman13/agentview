@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { STEP_FROM } from '../../../shared/build/build.js';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
 import { type PushExtra, view } from '../../../shared/node/pushPayload.js';
 import type { ChatRun, LiveChat, ServerMessage } from '../../../shared/protocol.js';
@@ -85,7 +86,8 @@ export function notifyRunNeeds(run: ChatRun, chat?: LiveChat) {
 // A task of a build on the engine, or its check command, waits for you. The phone shows the answers as buttons.
 export function notifyBuildNeeds(run: ChatRun, question: NonNullable<PushExtra['question']>, chat?: LiveChat) {
   const repo = path.basename(chat?.cwd ?? run.cwd ?? '');
-  const text = question.check ? question.text : `Task ${question.task}: ${question.text}`;
+  // The final check has a number no task has.
+  const text = question.check || question.task > STEP_FROM ? question.text : `Task ${question.task}: ${question.text}`;
   void pushNtfy(`Build needs you${repo ? ` in ${repo}` : ''}`, run.title, text, `${APP}/?chat=${run.chatId}`, '', {
     kind: 'needs',
     target: { type: 'chat', id: run.chatId },

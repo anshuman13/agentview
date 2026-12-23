@@ -2,6 +2,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import { MAX_SET_HELPERS } from '../../../../shared/build/build.js';
 import { isSpecPath } from '../../../../shared/build/specTasks.js';
+import type { BuildAct } from '../../../../shared/protocol.js';
 import { errText } from '../../../../shared/util.js';
 import { defineTool } from './tool.js';
 
@@ -56,14 +57,51 @@ export const engineStartTool = defineTool({
   },
 });
 
+type Steer = { do: string; task?: number; screen?: string; text?: string; files?: string[]; now?: boolean };
+
+// What is missing in the call, if anything.
+function missing({ do: what, task, screen, text }: Steer): string | undefined {
+  if ((what === 'message' || what === 'add') && !text?.trim()) return `Give the text to ${what}.`;
+  if ((what === 'message' || what === 'set_aside') && !task) return 'Give the number of the task.';
+  if (what === 'send_back' && !screen) return 'Give the id of the screen.';
+}
+
+// What the call asks of the build, or what is missing in it.
+function actOf(steer: Steer): BuildAct | string {
+  const { task = 0, screen = '', text = '', files, now } = steer;
+  const words = text.trim();
+  const lack = missing(steer);
+  if (lack) return lack;
+  switch (steer.do) {
+    case 'message':
+      return { op: 'message', task, text: words };
+    case 'set_aside':
+      return { op: 'set_aside', task };
+    case 'send_back':
+      return { op: 'send_back', screen, text: words };
+    case 'add':
+      return { op: 'add', text: words, files };
+    case 'pause':
+      return { op: 'pause', now };
+    case 'resume':
+      return { op: 'resume' };
+    default:
+      return { op: 'stop' };
+  }
+}
+
 export const buildStateTool = defineTool({
   name: 'build',
   description:
-    'Read or steer a build of this chat. state: what runs, what comes next and what waits for the user. message: pass words to the agent of a task, which also answers its question. add: a new task at the end. pause: after the tasks that run, or with now at once. stop ends the build for good, so only when the user asks for that.',
+    'Read or steer a build of this chat. state: what runs, what comes next, what waits for the user and, at the end, the result. message: pass words to the agent of a task, which also answers its question. add: a new task at the end. set_aside: the build goes on and ends without a task, only when the user says so. send_back: a built screen is wrong; give its id and what the user said, also after the build has ended. pause: after the tasks that run, or with now at once. stop ends the build for good, so only when the user asks for that.',
   schema: {
-    do: z.enum(['state', 'message', 'add', 'pause', 'resume', 'stop']),
-    task: z.number().int().min(1).optional().describe('For message: the number of the task.'),
-    text: z.string().optional().describe('For message: what the user said. For add: one outcome in plain words.'),
+    do: z.enum(['state', 'message', 'add', 'set_aside', 'send_back', 'pause', 'resume', 'stop']),
+    task: z.number().int().min(1).optional().describe('For message and set_aside: the number of the task.'),
+    screen: z.string().optional().describe('For send_back: the id of the screen.'),
+    text: z
+      .string()
+      .optional()
+      .describe('For message and send_back: what the user said. For add: one outcome in plain words.'),
     files: z
       .array(z.string())
       .optional()
@@ -71,16 +109,13 @@ export const buildStateTool = defineTool({
     now: z.boolean().optional().describe('For pause: stop the agents that work.'),
     build: z.string().optional().describe('The id of another build of this chat than the one that goes on now.'),
   },
-  async handler({ do: what, task, text, files, now, build }, { host, unattended }) {
+  async handler({ build, ...args }, { host, unattended }) {
     if (unattended || !host.builds) return builds;
-    if (what === 'state') return host.builds.state(build);
-    const words = text?.trim() ?? '';
-    if ((what === 'message' || what === 'add') && !words) return `Give the text to ${what}.`;
-    if (what === 'message' && !task) return 'Give the number of the task.';
+    if (args.do === 'state') return host.builds.state(build);
+    const act = actOf(args);
+    if (typeof act === 'string') return act;
     try {
-      if (what === 'message') return await host.builds.act(build, { op: 'message', task: task as number, text: words });
-      if (what === 'add') return await host.builds.act(build, { op: 'add', text: words, files });
-      return await host.builds.act(build, what === 'pause' ? { op: 'pause', now } : { op: what });
+      return await host.builds.act(build, act);
     } catch (err) {
       return `Not done: ${errText(err)}`;
     }

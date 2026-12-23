@@ -9,7 +9,7 @@ import type { BuildAct, BuildPlan, BuildView, ChatRun, ClientMessage } from '../
 import type { BuildFlow } from '../../../shared/build/flow.js';
 import { waitFor } from '../../../testing.js';
 import { callTool, toolsFor } from '../agent/tools/index.js';
-import type { AgentHost } from '../agent/types.js';
+import type { AgentHost, TaskLink } from '../agent/types.js';
 import { createRoutes } from '../http/routes.js';
 import type { RouteDeps } from '../http/routeTypes.js';
 import { Agent, fakeDriver } from '../session/build/engine/testAgent.js';
@@ -24,12 +24,15 @@ setDefaultTimeout(30_000);
 const registry = { ...(await import('../agent/registry.js')) };
 type Act = (a: Agent, text: string) => unknown;
 let acts: Record<number, Act[]> = {};
-let prompts: { task?: number; session: string; text: string }[] = [];
+// The same for the steps of the end.
+let stepActs: Partial<Record<TaskLink['kind'], Act[]>> = {};
+let prompts: { task?: number; step?: string; session: string; text: string }[] = [];
 let sessions = 0;
 const given = (a: Agent, text: string) => {
   const task = a.host.task ? Number(/tasks\/(\d+)\.md/.exec(text)?.[1] ?? 0) || lastTask.get(a.session) : undefined;
   if (task) lastTask.set(a.session, task);
-  prompts.push({ task, session: a.session, text });
+  prompts.push({ task, ...(a.host.task && a.kind !== 'task' && { step: a.kind }), session: a.session, text });
+  if (a.host.task && a.kind !== 'task') return () => (stepActs[a.kind]?.shift() ?? ((x, t) => x.handIn(t)))(a, text);
   if (!task) return () => a.ends();
   const next = acts[task]?.shift();
   const file = `${task}.txt`;
@@ -87,6 +90,7 @@ beforeEach(async () => {
   ])
     sh(repo, ...args);
   acts = {};
+  stepActs = {};
   prompts = [];
   pushed.mockClear();
   chat = await createChat(repo);
@@ -115,7 +119,7 @@ const host = async (r: HostRequest) => {
   if (r.op === 'plan') return get(r.id).plans.act(r.slug, r.act);
   throw new Error(`no ${r.op} here`);
 };
-async function call<T>(method: string, route: string, body?: unknown) {
+async function request(route: string, method = 'GET', body?: unknown) {
   const { dispatch } = createRoutes({
     chats: () => new Map(liveList().map((c) => [c.id, c])),
     runs: () => runs.shown(),
@@ -125,7 +129,10 @@ async function call<T>(method: string, route: string, body?: unknown) {
     host: { req: host },
   } as unknown as RouteDeps);
   const url = new URL(`http://x${route}`);
-  const res = await dispatch(new Request(url, { method, ...(body ? { body: JSON.stringify(body) } : {}) }), url, '::1');
+  return dispatch(new Request(url, { method, ...(body ? { body: JSON.stringify(body) } : {}) }), url, '::1');
+}
+async function call<T>(method: string, route: string, body?: unknown) {
+  const res = await request(route, method, body);
   return { status: res.status, body: (await res.json()) as T };
 }
 const q = (more = '') => `/api/build/run${more}?chat=${chat.id}`;
@@ -198,7 +205,8 @@ test('/build with a spec runs in the chat itself, and reads as a normal run in t
   expect(await flowNow()).toMatchObject({ merged: 2, total: 2 });
   expect(lines()).toContain('demo: the build ended, 2 of 2 tasks done');
   // The chat's agent had no turn, and its session is the same.
-  expect(prompts.slice(turns).filter((p) => !p.task)).toEqual([]);
+  expect(prompts.slice(turns).filter((p) => !p.task && !p.step)).toEqual([]);
+  expect(prompts.slice(turns).flatMap((p) => p.step ?? [])).toEqual(['review', 'recap']);
   expect(readFileSync(path.join(repo, SPEC), 'utf8')).toContain('- [x] One\n- [x] Two');
   // The work is on the branch of the chat's own worktree, so the shared folder stays as it is.
   expect(sh(chat.tree?.dir ?? '', 'log', '--format=%s')).toContain('Add 2.txt');
@@ -235,6 +243,127 @@ test('Build all starts the plan with its parts, and a finished part leaves one l
   ]);
   expect(v.tasks[1]).toMatchObject({ after: [1], needs: { text: 'Which colour?' } });
   expect(lines()).toContain(`${plan.title}: ${part.name} is done. You can see it`);
+});
+
+// A plan of two parts: a drawn screen, and one without a screen.
+async function drawnPlan(check: string) {
+  const input = smallTask();
+  const [part] = input.parts;
+  const screens = [{ ...part.screens[0], change: 'layout' }];
+  const later = {
+    ...part,
+    id: 'mail',
+    name: 'The email',
+    screens: [],
+    tasks: [{ ...part.tasks[0], id: 'send', name: 'Send it', files: ['mail.ts'], screens: [] }],
+  };
+  mkdirSync(path.join(repo, '.mekk/designs/grey-button'), { recursive: true });
+  writeFileSync(
+    path.join(repo, '.mekk/designs/grey-button/order.v1.html'),
+    '<html data-state="filled"><meta name="design-without" content="empty, loading, failed"></html>',
+  );
+  const story = [{ title: 'You open it' }, { title: 'You see it' }];
+  await tool('write_plan', { ...input, story, check, parts: [{ ...part, screens }, later] });
+  const plan = (await call<BuildPlan>('GET', `/api/build/plan?chat=${chat.id}`)).body;
+  await call('POST', `/api/build/plan?chat=${chat.id}&slug=${plan.slug}`, { op: 'approve', rev: plan.rev });
+}
+const shotsIn = (text: string) => /as PNG in (\S+) and/.exec(text)?.[1] ?? '';
+const buildsScreen =
+  (file: string): Act =>
+  (a, text) => {
+    a.shows(shotsIn(text), 'order');
+    return a.doTask(file);
+  };
+
+test('a screen is seen as built, sent back after the end and built again, with a task set aside', async () => {
+  const wide = { state: 'filled', x: 10, y: 20, text: 'The button is wider' };
+  acts[1] = [buildsScreen('1.txt')];
+  acts[2] = [asks];
+  acts[3] = [waits, buildsScreen('3.txt')];
+  stepActs.compare = [
+    (a, text) => {
+      const pictures = a.shots(/in (\S+\/shots\/\S+)\.$/m.exec(text)?.[1] ?? '', 'order');
+      a.handIn(text, { screens: [{ id: 'order', pictures, differences: [wide] }] });
+    },
+  ];
+  stepActs.recap = [
+    (a, text) =>
+      a.handIn(text, {
+        parts: [{ id: 'button', now: 'The button is grey.', try: 'Open any order.' }],
+        left: [{ task: 2, title: 'Say which colour', detail: 'Then the email is sent.' }],
+        unchecked: ['A real order'],
+      }),
+  ];
+  await drawnPlan('true');
+  await taskIs(2, 'blocked');
+  const during = await view();
+  expect(during.result).toBeUndefined();
+  expect(during.screens).toMatchObject([
+    {
+      id: 'order',
+      part: 'button',
+      tasks: [1],
+      drawing: { version: 1, file: 'order.v1.html' },
+      real: { pictures: [{ theme: 'light', file: 'order.filled.light.png' }, { theme: 'dark' }] },
+    },
+  ]);
+  const file = (name: string) =>
+    request(`${q('/file')}&name=${name}`).then((res) => [res.status, res.headers.get('content-type')]);
+  expect(await file('order.filled.light.png')).toEqual([200, 'image/png']);
+  expect(await file('order.v1.html')).toEqual([200, 'text/html; charset=utf-8']);
+  expect((await file('other.filled.light.png'))[0]).toBe(404);
+
+  expect(await act({ op: 'set_aside', task: 2 })).toBe('ok');
+  await state('done');
+  expect(readFileSync(path.join(repo, '.mekk/specs/grey-button.md'), 'utf8')).toMatch(
+    /- \[~\] Send it \(waits for an answer: Which colour\?\)/,
+  );
+  const v = await view();
+  expect(v.steps.map((s) => [s.kind, s.state])).toEqual([
+    ['check', 'done'],
+    ['review', 'done'],
+    ['compare', 'done'],
+    ['recap', 'done'],
+  ]);
+  expect(v.result).toEqual({
+    parts: [
+      { id: 'button', name: 'Refund button', state: 'done', now: 'The button is grey.', try: 'Open any order.' },
+      { id: 'mail', name: 'The email', state: 'aside' },
+    ],
+    left: [{ task: 2, title: 'Say which colour', detail: 'Then the email is sent.' }],
+    check: { result: 'passed', command: 'true' },
+    checked: 'A refund pays once.',
+    unchecked: ['A real order'],
+    findings: [],
+  });
+  expect(v.screens[0]).toMatchObject({ waits: true, compared: { differences: [wide] } });
+  expect(lines().at(-1)).toBe('Grey button: the build ended, 1 of 2 tasks done. Left for you: Say which colour');
+
+  const sent = { op: 'send_back', screen: 'order', text: 'Also\n- [ ] taller' } as const;
+  expect(await act({ op: 'good', screen: 'nope' })).toBe('409 The build has no such screen');
+  expect(await act(sent)).toBe('ok');
+  expect(await act(sent)).toBe('409 Order page is being built again already');
+  await until(() => expect(prompts.some((p) => p.task === 3)).toBe(true));
+  const again = await view();
+  expect(again.result).toBeUndefined();
+  expect(again.parts[0].tasks).toEqual([1, 3]);
+  expect(again.screens[0]).toMatchObject({ back: { text: 'Also\n- [ ] taller', task: 3 } });
+  const spec3 = readFileSync(path.join(repo, '.mekk/specs/grey-button.tasks/3.md'), 'utf8');
+  expect(spec3).toContain('at 10% from the left and 20% from the top of the built picture: The button is wider');
+  expect(spec3).toContain('which goes before the design: Also - [ ] taller');
+  const before = again.screens[0].real?.at ?? 0;
+  await act({ op: 'message', task: 3, text: `as PNG in ${shotsIn(prompts.filter((p) => p.task === 3)[0].text)} and` });
+  await state('done');
+  const last = await view();
+  expect(last.screens[0].real?.at).toBeGreaterThan(before);
+  expect(last.screens[0]).toMatchObject({ waits: true, compared: { differences: [] } });
+  expect(last.screens[0].back).toBeUndefined();
+  // The work that went back is not reviewed again, but it is checked, compared and part of the recap.
+  expect(last.steps.slice(4).map((s) => s.kind)).toEqual(['check', 'compare', 'recap']);
+  expect(await act({ op: 'good', screen: 'order' })).toBe('ok');
+  expect((await view()).screens[0]).toMatchObject({ accepted: true });
+  expect((await view()).screens[0].waits).toBeUndefined();
+  expect((await view()).state).toBe('done');
 });
 
 test('a question goes to the chat, the needs list and the phone, and is answered once', async () => {

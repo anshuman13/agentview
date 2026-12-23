@@ -2,9 +2,10 @@ import { randomUUID } from 'node:crypto';
 import type { ServerMessage } from '../../../../../shared/protocol.js';
 import { errText } from '../../../../../shared/util.js';
 import { providerLabel } from '../../../../../shared/workspace/providers.js';
-import type { TaskLink } from '../../../agent/types.js';
+import { oneLine, type ComparedScreen, type ComparePicture } from '../../../../../shared/build/design.js';
+import type { StepReport, TaskLink } from '../../../agent/types.js';
 import type { AgentSession } from '../../session.js';
-import type { BuildEvent, Say } from './types.js';
+import type { BuildEvent, Say, StepOut } from './types.js';
 
 export type Sent = BuildEvent extends infer E ? (E extends BuildEvent ? Omit<E, 'at'> : never) : never;
 
@@ -23,6 +24,10 @@ const NOT_COMMITTED =
 const notCommitted = (files: string[]) =>
   `Not done yet: your worktree has files that are not committed: ${files.slice(0, 10).join(', ')}. Commit them, or remove what does not belong to the task, and call task_done again.`;
 const RECORDED = 'Recorded. The build merges and checks it. End your turn now.';
+const STEP_RECORDED = 'Recorded. End your turn now.';
+const SHOWN = 'The user sees it now. Hand it in again when the screen changes.';
+const NOT_SHOWN = (names: string) =>
+  `Not done yet: nobody has seen ${names} as built. Take real pictures and hand them in with screen_done, then call task_done again. When pictures cannot be taken here, call task_done again without them.`;
 const ASKED = 'The user has the question. End your turn now: the answer comes as a message here.';
 
 // Slash commands are for chats: /clear in a task would lose its brief.
@@ -30,6 +35,7 @@ const words = (say: Say) => (say.from === 'you' ? `Message from the user:\n${say
 const idsOf = (says: Say[]) => says.map((s) => s.id);
 
 type Options = {
+  kind: TaskLink['kind'];
   task: number;
   try: number;
   session?: string;
@@ -40,7 +46,24 @@ type Options = {
   commits(): Promise<string[] | null>;
   // What is not committed in the task's own worktree.
   loose(): Promise<string[]>;
+  // The names of the screens it changes and has handed in no picture of.
+  unseen(): string[];
+  // Takes in pictures, or says what is wrong with them.
+  shot(r: { screen: string; pictures: ComparePicture[] }): string | { screen: string; pictures: ComparePicture[] };
+  compared(r: Extract<StepReport, { kind: 'compare' }>): string | ComparedScreen[];
 };
+
+// What a step handed in, as the state keeps it.
+function outOf(r: StepReport): StepOut {
+  if (r.kind === 'review')
+    return {
+      checked: r.checked,
+      unchecked: r.unchecked,
+      findings: r.findings.map((f) => ({ serious: f.serious, text: oneLine(f.text) })),
+    };
+  if (r.kind === 'compare') return {};
+  return { parts: r.parts, left: r.left, unchecked: r.unchecked };
+}
 
 // The agent process of one try: turns what its session does into events for the engine, each end once.
 export class TaskAgent {
@@ -54,13 +77,17 @@ export class TaskAgent {
   private quiet = false;
   private lastSeen = Date.now();
   private nearSent = 0;
+  // It was asked once for pictures.
+  private askedShots = false;
   private timer: NodeJS.Timeout | undefined;
   // The engine's messages in a prompt, by the prompt's id, and the prompts the agent was given but has not acted on yet.
   private says = new Map<string, number[]>();
   private given = new Set<string>();
   private early: Say[] = [];
 
-  constructor(private o: Options) {}
+  constructor(private o: Options) {
+    this.link.kind = o.kind;
+  }
 
   private get who() {
     return { task: this.o.task, try: this.o.try };
@@ -144,12 +171,35 @@ export class TaskAgent {
     if (this.close()) this.o.report({ kind: 'agent_ended', ...this.who, reason, passes });
   }
 
+  private step(r: StepReport) {
+    const screens = r.kind === 'compare' ? this.o.compared(r) : undefined;
+    if (typeof screens === 'string') return screens;
+    this.finished = true;
+    this.o.report({ kind: 'step_done', ...this.who, out: outOf(r), ...(screens && { screens }) });
+    return STEP_RECORDED;
+  }
+
+  private shot(r: { screen: string; pictures: ComparePicture[] }) {
+    const got = this.o.shot(r);
+    if (typeof got === 'string') return got;
+    this.o.report({ kind: 'shot', ...this.who, ...got });
+    return SHOWN;
+  }
+
   private readonly link: TaskLink = {
+    kind: 'task',
+    shot: (r) => this.shot(r),
+    step: (r) => this.step(r),
     done: async ({ summary, works, noCommit }) => {
       const loose = await this.o.loose();
       if (loose.length) return notCommitted(loose);
       const commits = await this.o.commits();
       if (commits && !commits.length && !noCommit) return NOT_COMMITTED;
+      const unseen = this.o.unseen();
+      if (unseen.length && !this.askedShots) {
+        this.askedShots = true;
+        return NOT_SHOWN(unseen.join(', '));
+      }
       this.finished = true;
       const text = noCommit ? `${summary}\nNo commit: ${noCommit}` : summary;
       this.o.report({ kind: 'task_done', ...this.who, summary: text, works, commits: commits ?? [] });

@@ -1,6 +1,7 @@
 import type { McpServerDef } from '../integrations/mcpClient.js';
 import type { UnattendedLimits } from '../settings.js';
 import type { ChatTree } from '../workspace/chatTree.js';
+import type { ComparedScreen, ComparePicture } from '../../../shared/build/design.js';
 import type { TurnTokens } from '../../../shared/usage/prices.js';
 import type { RawUsage, UsageKey } from '../usage/store.js';
 import type {
@@ -131,8 +132,23 @@ export interface AgentDriver {
   close(): void;
 }
 
-// A session that works on one task of a build. Its two tools end the task; the end of a turn does not.
+// What the agent of a step at the end of a build hands in.
+export type StepReport =
+  | { kind: 'review'; checked: string; unchecked: string[]; findings: { serious: boolean; text: string }[] }
+  | { kind: 'compare'; screens: ComparedScreen[] }
+  | {
+      kind: 'recap';
+      parts: { id: string; now: string; try?: string }[];
+      left: { task?: number; title: string; detail: string }[];
+      unchecked: string[];
+    };
+
+// A session that works on one task of a build, or on a step of its end. Only its tools end it; the end of a turn does not.
 export type TaskLink = {
+  kind: 'task' | StepReport['kind'];
+  // Real pictures of a screen the task built. Returns what the agent is told, as the two below do.
+  shot(r: { screen: string; pictures: ComparePicture[] }): string;
+  step(r: StepReport): string;
   done(r: { summary: string; works?: string; noCommit?: string }): Promise<string>;
   blocked(q: { question: string; example?: string; answers: { text: string; result: string }[] }): string;
   // Nothing runs any more. failed: why the last turn failed, passing as in TurnResult. limit: the usage limit that

@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { DESIGN_STATES, DESIGN_THEMES } from '../../../../shared/build/design.js';
+import type { TaskLink } from '../types.js';
 import { defineTool, type Tool } from './tool.js';
 
 const NO_TASK = 'This chat does not work on a task of a build.';
@@ -54,4 +56,126 @@ export const taskBlockedTool = defineTool({
   },
 });
 
+const pictures = z
+  .array(
+    z.object({
+      state: z.enum(DESIGN_STATES),
+      theme: z.enum(DESIGN_THEMES),
+      file: z.string().describe('The path of the PNG.'),
+    }),
+  )
+  .max(8);
+
+const screenDoneTool = defineTool({
+  name: 'screen_done',
+  description:
+    'Hand in real pictures of a screen this task built, as soon as it works. The user sees them in place of its drawing. Never a picture of the drawing. Call it again when the screen changes after it.',
+  schema: { screen: z.string().describe('Its name or id.'), pictures: pictures.min(1) },
+  async handler(r, { host }) {
+    return host.task ? host.task.shot(r) : NO_TASK;
+  },
+});
+
+const unchecked = z
+  .array(z.string().min(1).max(300))
+  .max(10)
+  .describe('What nobody could check, each in a few words the user knows, such as "A refund to a real card".');
+
+const reviewDoneTool = defineTool({
+  name: 'review_done',
+  description: 'Hand in the review. Only this call finishes it.',
+  schema: {
+    checked: z
+      .string()
+      .min(1)
+      .max(500)
+      .describe('What you checked and found right, in one or two sentences the user knows. No file names.'),
+    unchecked,
+    findings: z
+      .array(
+        z.object({
+          serious: z.boolean().describe('It must be fixed before this is used.'),
+          text: z.string().min(1).max(500).describe('"<file>:<line> <what fails and when>".'),
+        }),
+      )
+      .max(30),
+  },
+  async handler(r, { host }) {
+    return host.task ? host.task.step({ kind: 'review', ...r }) : NO_TASK;
+  },
+});
+
+const compareDoneTool = defineTool({
+  name: 'compare_done',
+  description: 'Hand in the comparison, with an entry for every screen you were given. Only this call finishes it.',
+  schema: {
+    screens: z.array(
+      z.object({
+        id: z.string(),
+        pictures,
+        differences: z.array(
+          z.object({
+            state: z.enum(DESIGN_STATES),
+            x: z.number().min(0).max(100).describe('Where it is in the picture, in percent from its left.'),
+            y: z.number().min(0).max(100).describe('In percent from its top.'),
+            text: z.string().min(1).max(500).describe('What differs, in one sentence.'),
+          }),
+        ),
+        problem: z.string().max(500).optional().describe('Why pictures are missing. Only then.'),
+      }),
+    ),
+  },
+  async handler({ screens }, { host }) {
+    return host.task ? host.task.step({ kind: 'compare', screens }) : NO_TASK;
+  },
+});
+
+const recapDoneTool = defineTool({
+  name: 'recap_done',
+  description:
+    'Hand in what the user has now. Only this call finishes the recap. Write for someone who knows the product and not the code: plain words, no file names, no task numbers.',
+  schema: {
+    parts: z
+      .array(
+        z.object({
+          id: z.string(),
+          now: z
+            .string()
+            .min(1)
+            .max(200)
+            .describe('What works now, or for a part that is not finished what is there and what is missing.'),
+          try: z
+            .string()
+            .max(200)
+            .optional()
+            .describe('How to try it, such as "Open any paid order from the last 30 days". Omit when it cannot be.'),
+        }),
+      )
+      .describe('One entry per part you were given.'),
+    left: z
+      .array(
+        z.object({
+          task: z.number().int().min(1).optional().describe('The number of the task that waits for it.'),
+          title: z.string().min(1).max(100).describe('What the user has to do, such as "Add the mail password".'),
+          detail: z.string().max(300).describe('What happens then.'),
+        }),
+      )
+      .max(10)
+      .describe('Only what needs the user. Each task that is not done has one.'),
+    unchecked,
+  },
+  async handler(r, { host }) {
+    return host.task ? host.task.step({ kind: 'recap', ...r }) : NO_TASK;
+  },
+});
+
 export const TASK_TOOLS = [taskDoneTool, taskBlockedTool] as Tool[];
+
+// What the agent of a task, or of a step at the end of a build, hands its work in with.
+export const taskTools = (kind: TaskLink['kind']) =>
+  ({
+    task: [...TASK_TOOLS, screenDoneTool],
+    review: [reviewDoneTool],
+    compare: [compareDoneTool],
+    recap: [recapDoneTool],
+  })[kind] as Tool[];

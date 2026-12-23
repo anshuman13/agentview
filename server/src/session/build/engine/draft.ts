@@ -1,9 +1,43 @@
-import type { Build, Command, EngineTask, Needs, Say, Try } from './types.js';
+import type { Build, Command, EngineTask, NewTask, Say, Try } from './types.js';
 
 // The copy of the state one event works on, with the commands it leads to.
 export type Draft = { b: Build; at: number; commands: Command[] };
 
-export const taskOf = (d: Draft, n: number) => d.b.tasks.find((t) => t.n === n);
+// The spec's tasks and the steps of the end: each has an agent, tries and messages in the same way.
+export const everyTask = (b: Pick<Build, 'tasks' | 'steps'>) => [...b.tasks, ...(b.steps ?? [])];
+export const taskOf = (d: Draft, n: number) => everyTask(d.b).find((t) => t.n === n);
+
+const STEP_NAMES = { check: 'the final check', review: 'the review', compare: 'the comparison', recap: 'the recap' };
+export const nameOf = (t: Pick<EngineTask, 'n' | 'kind'>) => (t.kind ? STEP_NAMES[t.kind] : `task ${t.n}`);
+export const titleOf = (t: Pick<EngineTask, 'n' | 'kind'>) => {
+  const name = nameOf(t);
+  return `${name[0].toUpperCase()}${name.slice(1)}`;
+};
+
+// The stop time is reached.
+export const late = ({ b, at }: Draft) => b.until !== undefined && b.until <= at;
+
+// A task keeps its place and its files until it is merged.
+export const underway = (t: EngineTask) => t.step === 'build' || t.step === 'ready';
+
+export const newTask = (n: number, { text, files, after, more, screens }: NewTask): EngineTask => ({
+  n,
+  text,
+  files,
+  ...(after?.length && { after }),
+  ...(more && { more }),
+  ...(screens?.length && { screens }),
+  step: 'open',
+  tries: [],
+  agent: 'off',
+  owed: [],
+  commits: [],
+  nudged: false,
+  stalls: 0,
+  retries: 0,
+  fails: 0,
+  lost: 0,
+});
 
 export function note(d: Draft, did: string, why: string, task?: number) {
   const last = d.b.history.at(-1);
@@ -39,16 +73,15 @@ export function agentGone(t: EngineTask) {
   for (const s of t.owed) s.sent = false;
 }
 
-export function block(d: Draft, t: EngineTask, needs: Needs) {
-  t.step = 'blocked';
-  t.needs = needs;
-  t.resume = t.waitUntil = undefined;
-  note(d, `Task ${t.n} needs you`, needs.text, t.n);
-  if (!d.b.auto) d.commands.push({ kind: 'needs_you', task: t.n, needs });
-}
-
 // A new word from you gives a task its chances back.
 export function fresh(t: EngineTask) {
   t.nudged = false;
   t.stalls = t.retries = t.fails = t.lost = 0;
+}
+
+// An open task that waits for one that is set aside, also through others.
+export function stuck(b: Build, t: EngineTask, seen: number[] = []): boolean {
+  if (t.step === 'aside') return true;
+  if (t.step !== 'open' || seen.includes(t.n)) return false;
+  return Boolean(t.after?.some((n) => b.tasks.some((o) => o.n === n && stuck(b, o, [...seen, t.n]))));
 }

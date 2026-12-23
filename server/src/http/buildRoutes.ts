@@ -4,14 +4,19 @@ import { MAX_SET_HELPERS } from '../../../shared/build/build.js';
 import type { BuildAct } from '../../../shared/protocol.js';
 import { failed } from '../../../shared/node/json.js';
 import type { BuildAsk } from '../host/protocol.js';
+import { designReply } from './designRoutes.js';
 import { entry, type Ctx, type Entry, type RouteDeps } from './routeTypes.js';
 
 const text = z.string().trim().min(1).max(10_000);
 const task = z.number().int().min(1);
+const screen = z.string().min(1).max(200);
 const act: z.ZodType<BuildAct> = z.discriminatedUnion('op', [
   z.object({ op: z.literal('answer'), task, text }),
   z.object({ op: z.literal('message'), task, text }),
   z.object({ op: z.literal('check'), line: z.string().max(10_000).optional(), run: z.boolean() }),
+  z.object({ op: z.literal('good'), screen }),
+  z.object({ op: z.literal('send_back'), screen, text: z.string().max(10_000) }),
+  z.object({ op: z.literal('set_aside'), task }),
   z.object({ op: z.literal('start_over'), task }),
   z.object({ op: z.literal('add'), text, files: z.array(z.string().min(1).max(500)).max(50).optional() }),
   z.object({ op: z.literal('pause'), now: z.boolean().optional() }),
@@ -56,6 +61,11 @@ export function buildRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         limit: count(url, 'limit'),
       }),
     ),
+    // A drawing or a real picture of one of its screens.
+    'GET /api/build/run/file': entry(async ({ url }) => {
+      const at = (await ask(url, { ask: 'design' })) as { cwd: string; slug: string } | ReturnType<typeof failed>;
+      return 'slug' in at ? designReply(at.cwd, at.slug, url) : at;
+    }),
     'POST /api/build/run': entry(
       async ({ url, body }) => (await ask(url, { ask: 'act', act: body }, 409)) ?? { ok: true },
       act,

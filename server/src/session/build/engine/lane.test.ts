@@ -15,8 +15,10 @@ import { waitFor } from '../../../../../testing.js';
 import { sh } from '../../../workspace/testRepo.js';
 import { AgentSession } from '../../session.js';
 import { newBuild } from './engine.js';
+import { addItems } from './record.js';
 import { BuildRunner, type EngineBuild, type RunnerDeps } from './runner.js';
 import { Agent, fakeDriver } from './testAgent.js';
+import type { Build } from './types.js';
 
 setDefaultTimeout(30_000);
 
@@ -59,6 +61,7 @@ const deps: RunnerDeps = {
       prompts.push({ task, text, cwd });
       const act = acts[task]?.shift();
       return () => {
+        if (a.kind !== 'task') return a.handIn(text);
         if (act) return act(a, text);
         return existsSync(path.join(cwd, `${task}.txt`)) ? a.finish() : a.doTask(`${task}.txt`);
       };
@@ -79,7 +82,7 @@ const writeSpec = (check: string, tasks: number) =>
   );
 
 // Its tasks share no file by name, so all of them run at once.
-function start(check: string, tasks = 2, atOnce = tasks) {
+function start(check: string, tasks = 2, atOnce = tasks, more: Partial<Build> = {}) {
   writeSpec(check, tasks);
   const list = Array.from({ length: tasks }, (_, i) => ({ text: `Part ${i + 1}`, files: [`${i + 1}.txt`] }));
   const b: EngineBuild = {
@@ -94,7 +97,7 @@ function start(check: string, tasks = 2, atOnce = tasks) {
     runtime: 'claude-sdk',
     branch: 'main',
     bases: {},
-    build: newBuild(list, atOnce, check),
+    build: { ...newBuild(list, atOnce, check), ...more },
   };
   runner = new BuildRunner(b, deps);
   runner.send({ kind: 'begin' });
@@ -438,4 +441,39 @@ test('with one at a time, a task goes to a worktree only while another waits in 
   runner.send({ kind: 'answer', task: 1, text: 'Red' });
   await status('done');
   expect(runner.state.tasks.map((t) => t.commits.length)).toEqual([1, 1]);
+});
+
+test('a failed final check becomes one task, and a commit that was checked is not checked twice', async () => {
+  acts[2] = [
+    async (a) => {
+      await step(1, 'done');
+      put('mine.txt', 'bad\n');
+      git('commit', '-qam', 'Mine');
+      await a.host.task?.done({ summary: 'Looked', noCommit: 'nothing to change' });
+      a.ends();
+    },
+  ];
+  acts[3] = [(a) => a.doTask('mine.txt', 'good\n')];
+  start('echo x >> ../ran; ! grep bad mine.txt', 2, 2, { final: true });
+  await status('done');
+  // After task 1, the one that failed, and after the fix.
+  expect(lines('ran')).toHaveLength(3);
+  expect(runner.state.steps?.map((s) => [s.kind, s.out?.result])).toEqual([
+    ['check', 'failed'],
+    ['check', 'passed'],
+    ['review', undefined],
+    ['recap', undefined],
+  ]);
+  expect(file(SPEC)).toContain('- [x] Fix from the final check: `echo x >> ../ran; ! grep bad mine.txt` fails');
+  const [review] = told(1003);
+  expect(review).toContain('- Task 1, Part 1: ');
+  expect(review).toContain('- Task 3, Fix from the final check');
+});
+
+test('a task for the spec that was written just before a restart is not written twice', async () => {
+  acts[1] = [() => undefined];
+  start('true', 1);
+  const items = [{ id: 1, text: 'Fix it', files: ['a.ts'] }];
+  expect(await addItems(saved(), items)).toEqual(await addItems(saved(), items));
+  expect(file(SPEC).match(/- \[ \] Fix it\n {2}Files: `a.ts`/g)).toHaveLength(1);
 });

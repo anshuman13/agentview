@@ -6,10 +6,13 @@ import { after } from '../../wakeups.js';
 import { looseIn } from '../../../workspace/worktrees.js';
 import { tidyTasks } from '../tidy.js';
 import { resumeBrief, taskBrief } from './brief.js';
+import { everyTask } from './draft.js';
 import { step } from './engine.js';
+import { stepBrief } from './stepBrief.js';
 import { LaneWork } from './lane.js';
 import type { Merged } from './merge.js';
-import { addToSpec, LOOK, saveTask, unknownTasks } from './record.js';
+import { addItems, addToSpec, LOOK, saveAside, saveTask, unknownTasks } from './record.js';
+import { dropShots, screensOf, takeCompared, takeShot } from './screens.js';
 import { TaskAgent, type Sent } from './taskAgent.js';
 import { checkedHead, commitsOf, folderOf, needsTree, newTree, setUp, treeOf, type Tree } from './trees.js';
 import type { Build, BuildEvent, Command, Say } from './types.js';
@@ -23,6 +26,8 @@ export type EngineBuild = {
   home: string;
   chat: string;
   title: string;
+  // The slug of its design, in the chat's folder. The real pictures of its screens go there too.
+  design?: string;
   // Its plan, by slug, and the plan's parts with the places of their tasks.
   plan?: string;
   parts?: BuildPart[];
@@ -43,6 +48,8 @@ export type EngineBuild = {
   trees?: Record<number, Tree>;
   // The last merge.
   merged?: Merged;
+  // The commit the check command passed on last.
+  checked?: { head: string; command: string };
   build: Build;
 };
 
@@ -153,6 +160,7 @@ export class BuildRunner {
     for (const c of next?.commands ?? []) this.obey(c);
     if (next) this.deps.changed?.(this.saved, before);
     if (e.kind === 'stop') this.lane.stop();
+    if ((e.kind === 'saved' || e.kind === 'step_done') && this.saved.design) dropShots(this.saved, e.task);
     if (['stop', 'restart', 'saved', 'agent_ended'].includes(e.kind)) this.tidy();
   }
 
@@ -196,6 +204,13 @@ export class BuildRunner {
         return this.deps.needsYou?.(this.saved, c);
       case 'look':
         return void this.look();
+      case 'add':
+        return void this.inSpec(async () => {
+          const items = await addItems(this.saved, c.items);
+          this.send({ kind: 'added', items, found: await unknownTasks(this.saved) });
+        });
+      case 'aside':
+        return void this.inSpec(() => saveAside(this.saved, c.task, c.why));
       case 'wait':
         clearTimeout(this.timers.wake);
         this.timers.wake = after(c.until, () => this.send({ kind: 'time' }));
@@ -203,7 +218,9 @@ export class BuildRunner {
   }
 
   private launch(c: { task: number; try: number; say: Say[] }, text: () => Promise<string>, session?: string) {
+    const kind = this.kindOf(c.task);
     const agent: TaskAgent = new TaskAgent({
+      kind: !kind || kind === 'check' ? 'task' : kind,
       task: c.task,
       try: c.try,
       session,
@@ -212,9 +229,22 @@ export class BuildRunner {
       report: (e) => this.report(agent, e),
       commits: () => commitsOf(this.saved, c.task),
       loose: () => this.loose(c.task),
+      unseen: () => this.unseen(c.task),
+      shot: (r) => takeShot(this.saved, c.task, r),
+      compared: (r) => takeCompared(this.saved, c.task, r),
     });
     this.agents.set(c.task, agent);
     void agent.begin(text, c.say);
+  }
+
+  private kindOf(task: number) {
+    return everyTask(this.state).find((t) => t.n === task)?.kind;
+  }
+
+  private unseen(task: number) {
+    return screensOf(this.saved, task)
+      .filter((s) => s.shot?.task !== task)
+      .map((s) => s.name);
   }
 
   private report(agent: TaskAgent, e: Sent) {
@@ -229,6 +259,7 @@ export class BuildRunner {
   }
 
   private async brief(task: number) {
+    if (this.kindOf(task)) return stepBrief(this.saved, task);
     // A later try keeps the first one's base and folder: its commits are the task's too.
     if (this.saved.bases[task] === undefined) {
       const base = await checkedHead(() => this.saved);
@@ -287,6 +318,18 @@ export class BuildRunner {
       const idle = over.filter((t) => t.agent === 'off' && !this.agents.has(t.n));
       for (const n of await tidyTasks(this.saved, idle)) this.setTree(n, undefined);
     }).catch((err) => log('build', `could not tidy build ${this.saved.id}`, err));
+  }
+
+  // A change to the spec, in turn with the others. It is tried again until it is written, and can run twice.
+  private async inSpec(work: () => Promise<void>) {
+    const next = this.spec.then(() => (this.closed ? undefined : work()));
+    this.spec = next.catch(() => undefined);
+    try {
+      await next;
+    } catch (err) {
+      log('build', `could not change the spec of build ${this.saved.id}`, err);
+      if (!this.closed) setTimeout(() => void this.inSpec(work), RETRY_MS).unref?.();
+    }
   }
 
   private async look() {

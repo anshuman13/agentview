@@ -26,9 +26,11 @@ test('only a task session has task_done and task_blocked, and a question needs t
   const asked: unknown[] = [];
   const task = { blocked: (q: unknown) => asked.push(q) && 'asked' } as unknown as TaskLink;
   const ctx = { cwd: '/tmp', chatId: 'c', provider: 'claude', host: { task } } as unknown as ToolCtx;
-  const names = (on: boolean) => toolsFor(on).map((t) => t.name);
+  const names = (on: Parameters<typeof toolsFor>[0]) => toolsFor(on).map((t) => t.name);
   expect(names(false)).not.toContain('task_done');
   expect(names(true)).toEqual(expect.arrayContaining(['set_status', 'task_done', 'task_blocked']));
+  // A step of the end has its own tool, and cannot ask you anything.
+  expect(names('review').filter((n) => /_done$|_blocked$/.test(n))).toEqual(['review_done']);
   await expect(callTool('task_done', { summary: 'x' }, ctx)).rejects.toThrow('No tool');
   const one = [{ answer: 'Red', result: 'It stands out' }];
   await expect(callTool('task_blocked', { question: 'Which?', answers: one }, ctx, toolsFor(true))).rejects.toThrow();

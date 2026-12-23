@@ -1,4 +1,11 @@
-import type { BuildDecision, BuildNeeds } from '../../../../../shared/protocol.js';
+import type {
+  CompareDifference,
+  ComparedScreen,
+  ComparePicture,
+  DesignScreen,
+  DesignState,
+} from '../../../../../shared/build/design.js';
+import type { BuildDecision, BuildNeeds, FinalCheck, StepKind } from '../../../../../shared/protocol.js';
 
 export type ResumeWhy = 'limit' | 'crash' | 'restart' | 'stall' | 'paused' | 'message';
 
@@ -23,10 +30,22 @@ export type EngineTask = {
   files: string[];
   // The tasks that must be done before it starts.
   after?: number[];
+  // The names of the screens it changes.
+  screens?: string[];
   // It looks for more work for the goal and adds tasks to the spec, while a stop time is not reached.
   more?: true;
+  // A step of the end of the build, in `Build.steps`. seen: the tasks that were done when it began.
+  kind?: StepKind;
+  seen?: number[];
+  // The screens a step looks at.
+  due?: string[];
+  out?: StepOut;
+  // The final check asked for it, or you sent a screen back, and then `back` is that screen.
+  fix?: true;
+  back?: string;
+  // aside: you set it aside, and the build ends without it.
   // open: waits for a free place. ready: its agent is done, and it waits to be merged or is merged now (Build.lane).
-  step: 'open' | 'build' | 'ready' | 'blocked' | 'done';
+  step: 'open' | 'build' | 'ready' | 'blocked' | 'aside' | 'done';
   tries: Try[];
   // The process of the last try. stopping: told to stop, and agent_ended has not come yet.
   agent: 'off' | 'on' | 'stopping';
@@ -46,6 +65,44 @@ export type EngineTask = {
   fails: number;
   lost: number;
 };
+
+// What a step gave. problem: why it gave nothing.
+export type StepOut = {
+  problem?: string;
+  // check: what the command gave, none when it did not run.
+  result?: FinalCheck['result'];
+  // review
+  findings?: FinalCheck['findings'];
+  checked?: string;
+  unchecked?: string[];
+  // recap: by part what you can do now and how to try it, and what is left for you.
+  parts?: { id: string; now: string; try?: string }[];
+  left?: { task?: number; title: string; detail: string }[];
+};
+
+// A screen of the design, from its drawing to what was built.
+export type EngineScreen = Pick<DesignScreen, 'id' | 'name' | 'app' | 'change' | 'why'> & {
+  // The approved drawing and its states.
+  version?: number;
+  states: DesignState[];
+  // The tasks that change it.
+  tasks: number[];
+  // The real screen, handed in by this task or step. The files are in the design's `built` folder.
+  shot?: { at: number; task: number; pictures: ComparePicture[] };
+  // What Compare found, until the screen changes again.
+  compared?: { differences: CompareDifference[]; problem?: string };
+  accepted?: true;
+  // It is built again with this note. task: once that is in the spec.
+  back?: { note: string; task?: number };
+  // How often it went back.
+  round?: number;
+};
+
+// A task the runner still has to put in the spec. For a screen that goes back it makes the text itself.
+export type Adding = { id: number; sent?: boolean; files: string[] } & (
+  | { text: string }
+  | { screen: string; note: string; round: number; differences: CompareDifference[] }
+);
 
 export type Lane = { task: number; step: 'merge' | 'check' | 'save'; sent: boolean };
 
@@ -74,6 +131,14 @@ export type Build = {
   // The spec names another check command than the one you approved, and the lane waits for your answer.
   ask?: { task: number; line?: string; needs: Needs };
   tasks: EngineTask[];
+  // The spec has a final check: the build ends with that, a review and a recap.
+  final?: true;
+  // The steps of the end, in the order they ran, with numbers from STEP_FROM on.
+  steps?: EngineTask[];
+  screens?: EngineScreen[];
+  adding?: Adding[];
+  // A build that waits for nobody has sent the differences back, which it does once.
+  selfBack?: true;
   // Tasks that are ready, in the order they are merged.
   queue: number[];
   // The one task that is merged, checked or saved now.
@@ -88,7 +153,7 @@ export type Build = {
   history: BuildDecision[];
 };
 
-export type NewTask = Pick<EngineTask, 'text' | 'files' | 'after' | 'more'>;
+export type NewTask = Pick<EngineTask, 'text' | 'files' | 'after' | 'more' | 'screens'>;
 
 type FromAgent = { task: number; try: number };
 
@@ -103,6 +168,10 @@ export type BuildEvent = { at: number; room?: number } & (
   // commits: all commits of the task so far, those from before it was sent back included.
   | ({ kind: 'task_done'; summary: string; works?: string; commits: string[] } & FromAgent)
   | ({ kind: 'task_blocked'; needs: Needs } & FromAgent)
+  // Real pictures of a screen, already copied into the design.
+  | ({ kind: 'shot'; screen: string; pictures: ComparePicture[] } & FromAgent)
+  // The agent of a step handed in its result. screens: what Compare found.
+  | ({ kind: 'step_done'; out: StepOut; screens?: ComparedScreen[] } & FromAgent)
   // The process is gone: after a stop command, or by a crash or lost connection. passes: trying again can help.
   | ({ kind: 'agent_ended'; session?: string; reason: string; passes: boolean } & FromAgent)
   // The provider cannot resume this session.
@@ -122,6 +191,13 @@ export type BuildEvent = { at: number; room?: number } & (
   | { kind: 'left_in'; task: number; why: string }
   // found: the open tasks the spec has after the ones known here, once a search for more work is over.
   | { kind: 'saved'; task: number; found?: NewTask[] }
+  // These are in the spec now, each under its text. found: the open tasks the spec has after the ones known here.
+  | { kind: 'added'; items: { id: number; text: string }[]; found: NewTask[] }
+  // You looked at a built screen: it is good, or it goes back with your note.
+  | { kind: 'accept'; screen: string }
+  | { kind: 'send_back'; screen: string; note: string }
+  // The build goes on, and ends, without this task.
+  | { kind: 'set_aside'; task: number }
   | { kind: 'time' }
   // The server started again, so no agent process is left.
   | { kind: 'restart' }
@@ -153,6 +229,10 @@ export type Command =
   | { kind: 'needs_you'; task: number; needs: Needs }
   // Replaces the last one: send a time event then.
   | { kind: 'wait'; until: number }
+  // Puts tasks at the end of the spec's list. After a restart it can come again for the same ones.
+  | { kind: 'add'; items: Adding[] }
+  // Marks the task in the spec as set aside with the reason, or as open again without one.
+  | { kind: 'aside'; task: number; why?: string }
   // Adds a task to the spec that looks for more work.
   | { kind: 'look' }
   | { kind: 'finish' };

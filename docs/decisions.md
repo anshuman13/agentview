@@ -143,3 +143,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **A build on the engine belongs to the chat that started it.** The tasks have sessions of their own, so the chat keeps its context and stays free for questions, and one row holds the plan, the build and what you say about it. The run record is made from the build's state on every change, so the apps' lists need no second truth. The old loop writes to its own run at many places, so it never sees one of the engine (23 Dec 2026).
 
 **Only you approve a check command.** Build all, `/build <spec>` and `/build auto` are typed or pressed by you. A build the agent starts from a spec asks first, because the agent may have written that line itself (23 Dec 2026).
+
+**A build on the engine ends without waiting for you to look at its screens.** The result is there when you come back, and Good or Send back work after the end, because a build that waits holds up the next one of the chat. The end is made of steps that run as tasks do, so a restart, a usage limit or a lost connection is handled in one place (23 Dec 2026).

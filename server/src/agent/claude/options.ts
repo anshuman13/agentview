@@ -14,10 +14,11 @@ import {
 } from '@anthropic-ai/claude-agent-sdk';
 import { BIG_BRO, type Effort } from '../../../../shared/protocol.js';
 import { ASK_TOOLS, toolInstructions, toolsFor } from '../tools/index.js';
-import { TASK_TOOLS } from '../tools/task.js';
+import { taskTools } from '../tools/task.js';
 import { WRITING_RULES } from '../tools/status.js';
 import { RUN_CODE_RULES } from '../tools/runCode.js';
 import type { ToolCtx } from '../tools/tool.js';
+import type { TaskLink } from '../types.js';
 import { ownChromeMcp, ownProfile } from '../../chrome/launch.js';
 import { loadSettings } from '../../settings.js';
 import { sandboxOf } from './unattended.js';
@@ -62,9 +63,9 @@ export const repoInstructions = (cwd: string, home = os.homedir()) => {
 };
 
 // Builds run on the engine only from a Claude chat of yours, while its setting is on.
-type ChatKind = { task?: boolean; openrouter?: OpenRouterSettings | null; unattended?: Unattended };
+type ChatKind = { task?: TaskLink['kind']; openrouter?: OpenRouterSettings | null; unattended?: Unattended };
 const plans = (o: ChatKind) => !o.task && !o.openrouter && !o.unattended && loadSettings().buildEngine;
-const chatTools = (o: ChatKind) => toolsFor(Boolean(o.task), plans(o));
+const chatTools = (o: ChatKind) => toolsFor(o.task ?? false, plans(o));
 
 function agentviewServer(o: {
   cwd: string;
@@ -73,13 +74,13 @@ function agentviewServer(o: {
   openrouter?: OpenRouterSettings | null;
   unattended?: Unattended;
   lean?: boolean;
-  task?: boolean;
+  task?: TaskLink['kind'];
 }) {
   return createSdkMcpServer({
     name: 'agentview',
     alwaysLoad: true,
     tools: chatTools(o)
-      .filter((t) => !o.lean || t.name === 'set_status' || TASK_TOOLS.includes(t))
+      .filter((t) => !o.lean || t.name === 'set_status' || (o.task && taskTools(o.task).includes(t)))
       .map((t) =>
         tool(t.name, t.description, t.schema, async (args) => ({
           content: [
@@ -124,7 +125,7 @@ export function agentOptions(o: {
   unattended?: Unattended;
   preferences?: string;
   lean?: boolean;
-  task?: boolean;
+  task?: TaskLink['kind'];
 }): Options {
   const full = agentFullOptions(o);
   if (!o.lean || o.openrouter) return full;
@@ -138,7 +139,10 @@ export function agentOptions(o: {
       append: [LEAN_STATUS, WRITING_RULES, ...(o.treeRules ? [o.treeRules] : []), repoInstructions(o.cwd)].join('\n\n'),
     },
     settingSources: [],
-    allowedTools: ['mcp__agentview__set_status', ...(o.task ? TASK_TOOLS.map((t) => `mcp__agentview__${t.name}`) : [])],
+    allowedTools: [
+      'mcp__agentview__set_status',
+      ...(o.task ? taskTools(o.task).map((t) => `mcp__agentview__${t.name}`) : []),
+    ],
     extraArgs: {},
     mcpServers: { agentview: agentviewServer(o) },
     agents: {},
@@ -204,7 +208,10 @@ function agentFullOptions(o: Parameters<typeof agentOptions>[0]): Options {
       PreToolUse: [
         { matcher: 'Agent|Task', hooks: [o.beforeAgent] },
         { matcher: EDIT_TOOLS.join('|'), hooks: [o.beforeEdit], timeout: TREE_S },
-        { matcher: 'mcp__agentview__(set_status|task_done|task_blocked)', hooks: [o.beforeStatus] },
+        {
+          matcher: 'mcp__agentview__(set_status|task_blocked|(task|screen|review|compare|recap)_done)',
+          hooks: [o.beforeStatus],
+        },
         // Making a worktree in a big repo can take minutes.
         { matcher: 'Bash', hooks: [o.beforeBash], timeout: TREE_S },
         { matcher: 'Grep|Glob', hooks: [o.beforeSearch] },

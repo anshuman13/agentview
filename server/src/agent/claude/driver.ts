@@ -306,7 +306,7 @@ export class ClaudeDriver implements AgentDriver {
       unattended,
       preferences: preferencesText(this.cwd),
       lean: this.lean,
-      task: Boolean(this.host.task),
+      task: this.host.task?.kind,
     });
     this.mcp.servers = options.mcpServers ?? {};
     this.q = query({ prompt: this.input.stream(), options });

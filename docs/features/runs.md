@@ -144,13 +144,31 @@ described above, and so does a chat until a build that runs in it has ended.
 - What you write in the chat is for the chat. Its agent has the tool `build` to read the state, add a task, pause, or pass a message to a task (`agent/tools/build.ts`).
 - "Pause" typed in the chat stops the agents at once, and "pause after this task" and the Pause button let the running tasks finish. Closing the chat leaves the build running; deleting it stops the build.
 - The branch is not pushed at the end.
+- `set_aside` ends the wait for a task: the spec marks it `[~]` with the reason, what comes after it is not started, and the build ends without them. An answer, a message or Start over takes it back.
+
+Once the tasks are over, the last steps run (`engine/end.ts`), each with a session of its own that starts, waits and is resumed as a task's. They have numbers over 1000 (`STEP_FROM`):
+
+1. Check: the server runs the approved command, and takes over the result when it passed on the same commit after the last merge. A failure becomes one task, once per build.
+2. Review: a fresh agent reads the whole change since the build began and hands in problems, what it checked and what it could not. At most 3 serious ones become tasks. A later review reads only what you added after it.
+3. Compare: a fresh agent takes pictures of each built screen that has a drawing and hands in the differences. A screen you found good is left out. With `auto` the differences go back once.
+4. Recap: an agent says per part what works now and how to try it, what is left for you and what was not checked.
+
+After new work only the steps it makes out of date run again. A step that gives no result does not hold the build: the result says so. Only a check that you have to clear, such as a
+folder on another branch, waits for you. "Final check: skip" leaves out all but Compare. After the stop time the steps still run, and add no tasks.
+
+A task that changes a screen hands in real pictures with `screen_done` when the screen works. The server copies them to `built/` in the design's folder, and they take the place of the drawing.
+A task that hands in none is asked for them once. The build does not wait for you to look: after the end each compared screen has Good and Send back. Send back also works
+earlier, after the stop time and after the end, but not in a stopped build or at 95% weekly usage. It adds a task with your note and the differences in the screen's part, and the build
+goes on. `state.compare` in the design's `state.json` is only used by the build loop.
 
 The routes take `chat` and, for another build than the one that goes on, `run`. The types are in `shared/protocol.ts`.
 
-- `GET /api/build/run` gives a `BuildView`: the parts with what works now, the tasks, what runs and comes next, the open question about the check command, and every build of the chat. Read it
+- `GET /api/build/run` gives a `BuildView`: the parts with what works now, the tasks, what runs and comes next, the open question about the check command, the screens, the last steps, and every build of the chat. Once
+  the build has ended, `result` has what you can do now, what is left for you, what was not checked and the open problems, from the recap and the state (`engine/result.ts`). Read it
   again when `specAt` of the run changes.
+- `GET /api/build/run/file?name=` gives a drawing or a real picture by the name in the view.
 - `GET /api/build/run/history` gives the decisions. `GET /api/build/run/task?task=&try=` gives what a task's agent did, paged with `before` and `limit` as `/api/chat/events`.
-- `POST /api/build/run` takes one `BuildAct`: `answer`, `message`, `check`, `start_over`, `add`, `pause`, `resume`, `stop` or `set`. A refusal is a 409 with the reason.
+- `POST /api/build/run` takes one `BuildAct`: `answer`, `message`, `check`, `good`, `send_back`, `set_aside`, `start_over`, `add`, `pause`, `resume`, `stop` or `set`. A refusal is a 409 with the reason.
 
 `/api/runs`, the live list and `/api/chat/build-flow` give such a build as a normal run, so apps without its page still show it.
 

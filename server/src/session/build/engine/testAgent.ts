@@ -1,8 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { gitEnv } from '../../../../../testing.js';
-import type { AgentDriver, AgentHost, TaskLink } from '../../../agent/types.js';
+import type { AgentDriver, AgentHost, StepReport, TaskLink } from '../../../agent/types.js';
+
+export const PNG = Buffer.from('\x89PNG\r\n\x1a\n', 'latin1');
 
 // A task's agent in the tests: it does what the test tells it, in a real folder.
 export class Agent {
@@ -47,6 +49,35 @@ export class Agent {
         { text: 'Grey', result: 'It is calm' },
       ],
     });
+  get kind() {
+    return this.link.kind;
+  }
+  // Real pictures of a screen: light and dark, saved where the brief says.
+  shots(dir: string, id: string) {
+    mkdirSync(dir, { recursive: true });
+    return (['light', 'dark'] as const).map((theme) => {
+      const file = path.join(dir, `${id}-${theme}.png`);
+      writeFileSync(file, PNG);
+      return { state: 'filled' as const, theme, file };
+    });
+  }
+  shows = (dir: string, id: string) => this.link.shot({ screen: id, pictures: this.shots(dir, id) });
+  // Ends a step with what it is given, else with a result that found nothing.
+  handIn(text: string, more: object = {}) {
+    this.works();
+    const none = { unchecked: [] };
+    const dir = / in (\/\S+\/shots\/[\w-]+)/.exec(text)?.[1] ?? '';
+    const compared = () =>
+      [...text.matchAll(/\(id ([\w-]+),/g)].map(([, id]) => ({ id, pictures: this.shots(dir, id), differences: [] }));
+    const report = {
+      review: { ...none, checked: 'A refund pays once.', findings: [] },
+      compare: { screens: this.kind === 'compare' ? compared() : [] },
+      recap: { ...none, parts: [], left: [] },
+    }[this.kind as StepReport['kind']];
+    const said = this.link.step({ kind: this.kind, ...report, ...more } as StepReport);
+    this.ends();
+    return said;
+  }
   ends = (failed?: { text: string; passing?: string }) =>
     this.host.turnResult({
       id: crypto.randomUUID(),

@@ -67,6 +67,8 @@ export type HostRequest =
 
 export type BuildAsk =
   | { ask: 'view' | 'history' }
+  // Where the files of its design are, which the server reads itself.
+  | { ask: 'design' }
   | { ask: 'transcript'; task: number; try?: number; before?: string; limit?: number }
   | { ask: 'act'; act: BuildAct };
 

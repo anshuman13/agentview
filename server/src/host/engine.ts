@@ -5,6 +5,7 @@ import path from 'node:path';
 import { plural } from '../../../shared/util.js';
 import { readJsonSync, writeJsonSync } from '../../../shared/node/json.js';
 import { BUILD_HELPERS, burnRate, buildHelpers } from '../../../shared/build/build.js';
+import { finalCheck, specDesign } from '../../../shared/build/specTasks.js';
 import { taskList } from '../../../shared/build/taskPart.js';
 import { provider, rememberProvider } from '../agent/registry.js';
 import { noteTaskSession } from '../agent/taskSessions.js';
@@ -12,11 +13,14 @@ import type { TaskLink } from '../agent/types.js';
 import { STATE_DIR } from '../config.js';
 import { log } from '../log.js';
 import { specFile } from '../session/build/engine/brief.js';
+import { everyTask, nameOf } from '../session/build/engine/draft.js';
 import { newBuild } from '../session/build/engine/engine.js';
 import { branchOf } from '../session/build/engine/merge.js';
 import { BuildRunner, type EngineBuild, type RunnerDeps } from '../session/build/engine/runner.js';
 import { SessionLost } from '../session/build/engine/taskAgent.js';
 import { isOver } from '../session/build/engine/view.js';
+import { readState } from '../session/build/design/designFiles.js';
+import type { EngineScreen } from '../session/build/engine/types.js';
 import { headOf } from '../session/build/proof.js';
 import { AgentSession } from '../session/session.js';
 import { loadSettings } from '../settings.js';
@@ -57,6 +61,11 @@ export const sessionsOf = (build: string) =>
     return at?.build === build ? [{ s, task: at.task }] : [];
   });
 
+export function nameIn(b: EngineBuild, task: number) {
+  const t = everyTask(b.build).find((x) => x.n === task);
+  return t ? nameOf(t) : `task ${task}`;
+}
+
 // The session of one try, in the build's folder or the task's worktree. It is no chat of its own.
 async function openTask(b: EngineBuild, task: number, cwd: string, link: TaskLink, resume?: string) {
   const p = provider(b.provider, b.runtime);
@@ -67,7 +76,7 @@ async function openTask(b: EngineBuild, task: number, cwd: string, link: TaskLin
     throw new SessionLost('Its saved session is gone');
   await p.verifyLimits(cwd, resume, b.account);
   const s = new AgentSession(cwd, p.driver(cwd, resume, false, false, b.account), resume ?? null, link);
-  s.title = `${path.basename(b.spec, '.md')}: task ${task}`;
+  s.title = `${path.basename(b.spec, '.md')}: ${nameIn(b, task)}`;
   s.state.session.runtime = b.runtime;
   if (b.effort) s.state.session.effort = b.effort;
   if (resume) await s.loadHistory();
@@ -98,7 +107,7 @@ function room(b: EngineBuild) {
     const latest = key ? latestSample(key) : null;
     if (!key || !latest?.fiveHour) return 1;
     const rate = burnRate(samplesSince(key, Date.now() - 15 * 60_000));
-    const agents = Math.max(1, b.build.tasks.filter((t) => t.agent === 'on').length);
+    const agents = Math.max(1, everyTask(b.build).filter((t) => t.agent === 'on').length);
     const usage = {
       ...latest.fiveHour,
       perAgent: rate === null ? null : rate / agents,
@@ -175,15 +184,37 @@ export type NewEngineBuild = Pick<
 // chatId: the open chat it belongs to. check: the command you approved, the only one it runs without asking.
 type StartOptions = { chatId: string; check?: string; until?: number; auto?: boolean };
 
+// The screens of its design, each with the version you approved and the tasks that change it.
+function screensOf(home: string, design: string | undefined, list: ReturnType<typeof taskList>) {
+  const state = design ? readState(home, design) : null;
+  return state?.list.screens.map(({ id, name, app, change, why }): EngineScreen => {
+    const version = state.approved[id];
+    const drawn = state.versions.find((v) => v.screen === id && v.version === version)?.states;
+    return {
+      id,
+      name,
+      app,
+      change,
+      why,
+      ...(version && { version }),
+      states: drawn?.length ? drawn : ['filled'],
+      tasks: list.flatMap((t) => (t.screens.some((s) => s.toLowerCase() === name.toLowerCase()) ? [t.n] : [])),
+    };
+  });
+}
+
 // helpers: how many tasks run at once.
 export async function startEngineBuild(o: NewEngineBuild, { chatId, check, until, auto }: StartOptions) {
   if (!loadSettings().buildEngine) throw new Error('The build engine is off');
-  const list = taskList(await readFile(specFile(o), 'utf8'));
+  const text = await readFile(specFile(o), 'utf8');
+  const list = taskList(text);
   const open = list.filter((t) => t.open);
   if (!open.length) throw new Error(`${o.spec} has no open task`);
   const early = open.find((t) => t.after.some((n) => n >= t.n));
   if (early) throw new Error(`Task ${early.n} of ${o.spec} has to come after the tasks named on its "After:" line`);
   const id = randomUUID();
+  const design = o.plan ?? specDesign(text) ?? undefined;
+  const screens = screensOf(o.home, design, list);
   // Worktrees need a commit to start from.
   const git = await headOf(o.cwd);
   const build = {
@@ -195,8 +226,19 @@ export async function startEngineBuild(o: NewEngineBuild, { chatId, check, until
     status: 'waiting' as const,
     ...(until && { until }),
     ...(auto && { auto: true as const }),
+    // Only Claude has the tools of the last steps.
+    ...(!finalCheck(text).skip && o.provider === 'claude' && { final: true as const }),
+    ...(screens?.length && { screens }),
   };
-  const b = { ...o, id, ...(git && { branch: await branchOf(o.cwd) }), bases: {}, startedAt: Date.now(), build };
+  const b = {
+    ...o,
+    ...(screens && { design }),
+    id,
+    ...(git && { branch: await branchOf(o.cwd) }),
+    bases: {},
+    startedAt: Date.now(),
+    build,
+  };
   showBuild(b, { chatId, sessionId: o.chat });
   write(b);
   log('build', `started build ${id} with ${plural(open.length, 'task')}`);

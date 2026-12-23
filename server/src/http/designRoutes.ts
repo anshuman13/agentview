@@ -55,6 +55,13 @@ const GUARD = {
   'cache-control': 'no-cache',
 };
 
+// One file of a design by its `name` in the query.
+export function designReply(cwd: string, slug: string, url: URL) {
+  const got = designFile(cwd, slug, url.searchParams.get('name') ?? '');
+  if ('problem' in got) return failed(404, got.problem);
+  return new Response(new Uint8Array(got.data), { headers: { ...GUARD, 'content-type': got.type } });
+}
+
 export function designRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
   // The named chat only: another chat's design is never shown or approved in its place.
   const of = (url: URL) => {
@@ -73,11 +80,6 @@ export function designRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     const named = slug === null ? newestPlan(cwd, sessions) : readPlan(cwd, slug);
     return { chat, cwd, plan: named && sessions.includes(named.chat) ? named : null };
   };
-  const fileReply = (cwd: string, slug: string, url: URL) => {
-    const got = designFile(cwd, slug, url.searchParams.get('name') ?? '');
-    if ('problem' in got) return failed(404, got.problem);
-    return new Response(new Uint8Array(got.data), { headers: { ...GUARD, 'content-type': got.type } });
-  };
   return {
     'GET /api/build/plan': entry(({ url }) => {
       const { chat, plan, cwd } = planOf(url);
@@ -86,7 +88,7 @@ export function designRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     }),
     'GET /api/build/plan/file': entry(({ url }) => {
       const { plan, cwd } = planOf(url);
-      return plan ? fileReply(cwd, plan.plan.slug, url) : failed(404, 'This chat has no such plan');
+      return plan ? designReply(cwd, plan.plan.slug, url) : failed(404, 'This chat has no such plan');
     }),
     'POST /api/build/plan': entry(async ({ url, body }) => {
       const chat = d.chats().get(url.searchParams.get('chat') ?? '');
@@ -106,7 +108,7 @@ export function designRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     'GET /api/build/design/file': entry(({ url }) => {
       const { run, cwd } = of(url);
       if (!run?.design) return failed(404, 'This chat has no build with a design');
-      return fileReply(cwd, run.design.slug, url);
+      return designReply(cwd, run.design.slug, url);
     }),
     'POST /api/build/design': entry(async ({ url, body }) => {
       const { chat } = of(url);

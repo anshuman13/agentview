@@ -1,3 +1,4 @@
+import { STEP_FROM } from '../../../shared/build/build.js';
 import type { PendingRequest, ServerMessage } from '../../../shared/protocol.js';
 import { errText } from '../../../shared/util.js';
 import { log } from '../log.js';
@@ -43,7 +44,9 @@ export function askYou(b: EngineBuild, { task, needs }: Extract<Command, { kind:
 }
 
 const titled = (req: PendingRequest, task: number): PendingRequest =>
-  req.kind === 'permission' ? { ...req, title: `Task ${task}: ${req.title}` } : req;
+  req.kind === 'permission'
+    ? { ...req, title: `${task > STEP_FROM ? 'End of the build' : `Task ${task}`}: ${req.title}` }
+    : req;
 
 export function shareRequests(chat: AgentSession, s: AgentSession, task: number) {
   for (const req of s.state.pending) chat.approvals.share(titled(req, task), s.approvals);

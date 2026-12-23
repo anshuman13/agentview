@@ -308,6 +308,25 @@ export function takeBuilt(cwd: string, slug: string, file: string, name: string)
   return true;
 }
 
+// Copies a picture of the built screen into the design, from anywhere in these folders. False when it is no picture.
+export function keepBuilt(cwd: string, slug: string, file: string, folders: string[], name: string) {
+  try {
+    const real = realpathSync(file);
+    if (!folders.some((f) => inside(real, realpathSync(f)))) return false;
+    const got = read(real, MAX_PICTURE_BYTES);
+    if ('problem' in got || pictureType(got.data) !== 'png') return false;
+    writeIn(cwd, builtDir(slug), name, got.data);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const beforePictures = (cwd: string, slug: string, screen: string) =>
+  DESIGN_THEMES.map((theme) => ({ theme, file: beforeFile(screen, theme) })).filter((b) =>
+    hasFile(cwd, designDir(slug), b.file),
+  );
+
 function hasFile(cwd: string, rel: string, name: string) {
   const dir = folder(cwd, rel);
   return Boolean(dir && lstatSync(path.join(dir, name), { throwIfNoEntry: false })?.isFile());

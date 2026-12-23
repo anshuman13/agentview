@@ -1,0 +1,91 @@
+import type { BuildResult } from '../../../../../shared/protocol.js';
+import { stuck } from './draft.js';
+import { partsOf } from './parts.js';
+import type { EngineBuild } from './runner.js';
+import type { EngineTask } from './types.js';
+
+// What a build ended with. The recap's words are used where they still fit, and what the state knows is never left out.
+
+const lastOf = (b: EngineBuild, kind: EngineTask['kind']) =>
+  b.build.steps?.filter((s) => s.kind === kind && s.step === 'done').at(-1);
+
+// Why a task is not done, in the words the user gets.
+function whyLeft(b: EngineBuild, t: EngineTask) {
+  if (t.needs) return `It needs your answer: ${t.needs.text}`;
+  if (t.step === 'aside') return 'You set it aside';
+  if (t.held && stuck(b.build, t)) return t.held;
+  return 'The build ended before it';
+}
+
+export const leftTasks = (b: EngineBuild) =>
+  b.build.tasks
+    .filter((t) => t.step !== 'done' && !t.more)
+    .map((t) => ({ task: t.n, title: t.text, detail: whyLeft(b, t) }));
+
+function checkOf(b: EngineBuild): BuildResult['check'] {
+  const { command } = b.build.check;
+  const { result = 'none' } = lastOf(b, 'check')?.out ?? {};
+  return { result, ...(command && { command }) };
+}
+
+function notChecked(b: EngineBuild, check: BuildResult['check']) {
+  const { final, screens = [] } = b.build;
+  const review = lastOf(b, 'review')?.out;
+  const why = lastOf(b, 'check')?.out?.problem;
+  const none = check.command ? `The check command did not run${why ? `: ${why}` : ''}` : 'There is no check command';
+  const half = screens.filter((s) => s.version && s.shot && s.compared?.problem);
+  const unseen = screens.filter((s) => s.tasks.some((n) => b.build.tasks[n - 1]?.step === 'done') && !s.shot);
+  return [
+    ...(final && check.result === 'none' ? [none] : []),
+    ...(final && !review ? ['The whole change was not reviewed'] : []),
+    ...(review?.problem ? [`The whole change was not reviewed: ${review.problem}`] : []),
+    ...half.map((s) => `Not all of ${s.name} was compared with its drawing: ${s.compared?.problem}`),
+    ...unseen.map((s) => `${s.name} has no picture${s.compared?.problem ? `: ${s.compared.problem}` : ''}`),
+  ];
+}
+
+// What the state knows without the recap.
+export function factsOf(b: EngineBuild) {
+  const check = checkOf(b);
+  const done = new Set(b.build.tasks.filter((t) => t.step === 'done').map((t) => t.text));
+  const reviews = (b.build.steps ?? []).flatMap((s) => (s.kind === 'review' && s.out ? [s.out] : []));
+  const known = notChecked(b, check);
+  return {
+    check,
+    known,
+    unchecked: [...known, ...reviews.flatMap((r) => r.unchecked ?? [])],
+    checked: reviews.flatMap((r) => r.checked ?? []).join(' '),
+    findings: reviews
+      .flatMap((r) => r.findings ?? [])
+      .filter((f) => !f.task || !done.has(f.task))
+      .map(({ text, serious }) => ({ text, serious })),
+  };
+}
+
+export function resultOf(b: EngineBuild): BuildResult {
+  const recap = lastOf(b, 'recap')?.out;
+  const { check, known, unchecked, checked, findings } = factsOf(b);
+  const left = leftTasks(b);
+  // The recap may be about a task that has been done since.
+  const said = (recap?.left ?? []).filter((l) => l.task === undefined || left.some((x) => x.task === l.task));
+  const parts = partsOf(b).flatMap(({ id, name, tasks }): BuildResult['parts'] => {
+    const own = b.build.tasks.filter((t) => tasks.includes(t.n) && !t.more);
+    if (!own.length) return [];
+    const done = own.filter((t) => t.step === 'done');
+    const words = recap?.parts?.find((p) => p.id === id);
+    const now = words?.now ?? done.flatMap((t) => t.works ?? []).join(' ');
+    const state = done.length === own.length ? 'done' : done.length ? 'partly' : 'aside';
+    return [{ id, name, state, ...(now && { now }), ...(words?.try && { try: words.try }) }];
+  });
+  return {
+    parts,
+    left: [
+      ...said.map((l) => ({ title: l.title, ...(l.detail && { detail: l.detail }), ...(l.task && { task: l.task }) })),
+      ...left.filter((l) => !said.some((s) => s.task === l.task)),
+    ],
+    check,
+    ...(checked && { checked }),
+    unchecked: recap?.unchecked ? [...known, ...recap.unchecked.filter((u) => !known.includes(u))] : unchecked,
+    findings,
+  };
+}
