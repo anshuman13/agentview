@@ -56,11 +56,18 @@ actions!(
         NextEdit,
         PreviousEdit,
         GoBack,
-        GoForward
+        GoForward,
+        Reload,
+        Overwrite,
+        SaveAndClose,
+        DropAndClose,
+        KeepOpen
     ]
 );
 
 const CONTEXT: &str = "CodeEditor";
+// The question on closing a file with unsaved text, which has the keys while it asks.
+const CLOSING: &str = "SaveQuestion";
 
 // SF Mono ships with macOS under the hidden family .SF NS Mono, which only resolves once its files are added.
 fn load_code_font(cx: &mut App) {
@@ -93,6 +100,11 @@ pub fn init(cx: &mut App) {
         // Shift makes the key "_" on the layouts that have it there.
         KeyBinding::new("ctrl-shift--", GoForward, Some(CONTEXT)),
         KeyBinding::new("ctrl-_", GoForward, Some(CONTEXT)),
+        KeyBinding::new("cmd-alt-r", Reload, Some(CONTEXT)),
+        KeyBinding::new("cmd-alt-s", Overwrite, Some(CONTEXT)),
+        KeyBinding::new("enter", SaveAndClose, Some(CLOSING)),
+        KeyBinding::new("cmd-d", DropAndClose, Some(CLOSING)),
+        KeyBinding::new("escape", KeepOpen, Some(CLOSING)),
         // The editor's own find takes ⌘F; replace moves to ⌥⌘F as on web, so ⇧⌘F stays search across files.
         KeyBinding::new("cmd-alt-f", Replace, Some("Input")),
         KeyBinding::new("cmd-shift-f", FindInFiles, Some("Input")),
@@ -173,6 +185,9 @@ pub struct Editor {
     hot: HotExit,
     // The dirty files whose close asks Save, Don't Save or Cancel, one after the other.
     closing: Vec<String>,
+    // The question has the keys: it takes them when it comes and gives them back to the shown file.
+    asks: bool,
+    ask: FocusHandle,
     go_to: Entity<InputState>,
     go_to_open: bool,
     // An open hands the keys to the shown file once its view exists.
@@ -215,6 +230,8 @@ impl Editor {
             groups: vec![Tabs::default()],
             focused: 0,
             closing: vec![],
+            asks: false,
+            ask: cx.focus_handle(),
             strip: Default::default(),
             strip_shown: [None, None],
             wide: Default::default(),
@@ -908,6 +925,54 @@ impl Editor {
             return;
         };
         self.close(&path, cx);
+    }
+
+    // The shown file, when its save found it changed on disk.
+    fn conflicted(&self) -> Option<String> {
+        let path = self.shown()?;
+        self.docs.get(path)?.conflict.then(|| path.to_owned())
+    }
+
+    fn on_reload(&mut self, _: &Reload, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(path) = self.conflicted() {
+            self.reload(&path, false, window, cx);
+        }
+    }
+
+    fn on_overwrite(&mut self, _: &Overwrite, _: &mut Window, cx: &mut Context<Self>) {
+        if let Some(path) = self.conflicted() {
+            self.save(&path, true, false, cx);
+        }
+    }
+
+    fn save_and_close(&mut self, cx: &mut Context<Self>) {
+        if let Some(path) = self.closing.first().cloned() {
+            self.save(&path, false, true, cx);
+        }
+    }
+
+    fn drop_and_close(&mut self, cx: &mut Context<Self>) {
+        if let Some(path) = self.closing.first().cloned() {
+            self.drop_tab(&path, cx);
+        }
+    }
+
+    fn keep_open(&mut self, cx: &mut Context<Self>) {
+        self.closing.clear();
+        cx.notify();
+    }
+
+    // The question takes the keys, or Enter would land in the text behind it.
+    fn follow_closing(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let asks = !self.closing.is_empty();
+        if std::mem::replace(&mut self.asks, asks) == asks {
+            return;
+        }
+        if asks {
+            window.focus(&self.ask, cx);
+        } else if self.ask.is_focused(window) {
+            self.take_focus = self.shown().is_some();
+        }
     }
 
     pub fn close(&mut self, path: &str, cx: &mut Context<Self>) {

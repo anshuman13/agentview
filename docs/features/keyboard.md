@@ -44,7 +44,8 @@ An opened chat takes the keys: type to answer. An open question takes them first
 | Key | Action |
 | --- | --- |
 | ⌘S | Save |
-| ⌘W | Close the tab |
+| ⌘W | Close the tab. When it asks: Enter saves, ⌘D drops the text, Escape keeps the tab |
+| ⌥⌘R / ⌥⌘S | After "Changed on disk": read the file again, or overwrite it |
 | ⌘\ | Split the editor |
 | ⌘F, ⌥⌘F | Find, replace |
 | ⌃G | Go to line |

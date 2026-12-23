@@ -8,7 +8,8 @@ repo's instruction file; see [On the phone](#on-the-phone).
 A file opens from the Explorer, the ⌘P switcher or a ⇧⌘F search result, at the result's line.
 
 - Tabs sit in one or two groups. ⌘\ splits, both groups edit one buffer, and ⌘W closes. Closing a file with unsaved text
-  asks Save, Don't Save or Cancel. A new tab scrolls into view
+  asks Save (Enter), Don't Save (⌘D) or Cancel (Escape), and the question has the keys. A new tab scrolls into view, and
+  tabs with the same file name show the folders that differ
 - ⌘P says when the files are still loading, and why they could not be listed, with Retry; Enter tries again too. The list
   from before stays while it is read again
 - A single click in the Explorer opens a preview tab, and a double click keeps it. A preview click leaves the keys in
@@ -35,7 +36,7 @@ page before the editor.
 ## Saving
 
 ⌘S writes through `PUT /api/file` with the `mtime` the text was read at. When the file changed on disk since, the server
-answers 409 and a "Changed on disk" banner offers Reload, which drops the edits, and Overwrite. Saving works for project
+answers 409 and a "Changed on disk" banner offers Reload (⌥⌘R), which drops the edits, and Overwrite (⌥⌘S). Saving works for project
 files and for Markdown files in any work folder, never inside credential folders. A save keeps the file's encoding
 (UTF-8 with or without BOM, UTF-16, Windows 1252) and line endings.
 

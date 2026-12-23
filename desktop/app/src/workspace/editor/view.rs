@@ -11,7 +11,10 @@ use gpui_kit::component::text::{TextView, TextViewStyle};
 
 use super::blocks::BlockAction;
 use super::spec::{is_spec_path, spec_progress, spec_tasks};
-use super::{CONTEXT, Editor, Problem, code_lang, csv, grammar, is_doc};
+use super::{
+    CLOSING, CONTEXT, DropAndClose, Editor, KeepOpen, Problem, SaveAndClose, code_lang, csv, grammar, is_doc,
+    tab_folders,
+};
 use crate::diff::{DiffMode, diff_view};
 use crate::shell::swipe::watch_editor;
 use crate::theme::{Theme, file_icon, icons, kit, tokens};
@@ -23,6 +26,14 @@ fn name_of(path: &str) -> String {
 
 fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
     svg().path(icons::path(name)).size(size).flex_none().text_color(color)
+}
+
+// A small button with its key after the label.
+fn keyed(id: impl Into<ElementId>, label: &'static str, key: &'static str) -> Button {
+    Button::new(id)
+        .label(label)
+        .xsmall()
+        .child(div().opacity(0.6).child(key))
 }
 
 // A centred notice in place of the editor, as web's line EmptyState.
@@ -92,6 +103,7 @@ impl Editor {
     fn tab_strip(&self, g: usize, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let c = Theme::of(cx).c;
         let tabs = &self.groups[g];
+        let folders = tab_folders(&tabs.files);
         kit::sideways(div().id(("tabs", g)), &self.strip[g])
             .flex()
             .flex_none()
@@ -131,6 +143,12 @@ impl Editor {
                     })
                     .child(file_icon::icon(path, false, false))
                     .child(div().when(preview, |d| d.italic()).child(name_of(path)))
+                    .children(Some(&folders[i]).filter(|f| !f.is_empty()).map(|folder| {
+                        div()
+                            .text_size(tokens::TEXT_SMALL)
+                            .text_color(c.fg_muted)
+                            .child(folder.clone())
+                    }))
                     .child(
                         div()
                             .id(("tab-close", g * 10_000 + i))
@@ -505,19 +523,17 @@ impl Editor {
                     .bg(c.surf_panel)
                     .border_b_1()
                     .border_color(c.border)
-                    .child(div().flex_1().text_color(c.warn).child("Changed on disk"))
+                    .child(div().flex_1().min_w_0().text_color(c.warn).child("Changed on disk"))
                     .child(
-                        Button::new(("reload", g))
-                            .label("Reload")
+                        keyed(("reload", g), "Reload", "⌥⌘R")
+                            .tooltip("Show the file on disk and drop your edits")
                             .ghost()
-                            .xsmall()
                             .on_click(cx.listener(move |e, _, window, cx| e.reload(&a, false, window, cx))),
                     )
                     .child(
-                        Button::new(("overwrite", g))
-                            .label("Overwrite")
+                        keyed(("overwrite", g), "Overwrite", "⌥⌘S")
+                            .tooltip("Save yours over the file on disk")
                             .ghost()
-                            .xsmall()
                             .on_click(cx.listener(move |e, _, _, cx| e.save(&b, true, false, cx))),
                     )
             });
@@ -580,10 +596,14 @@ impl Editor {
 
     fn close_prompt(&self, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
         let c = Theme::of(cx).c;
-        let path = self.closing.first()?.clone();
-        let (a, b) = (path.clone(), path.clone());
+        let path = self.closing.first()?;
         Some(
             div()
+                .key_context(CLOSING)
+                .track_focus(&self.ask)
+                .on_action(cx.listener(|e, _: &SaveAndClose, _, cx| e.save_and_close(cx)))
+                .on_action(cx.listener(|e, _: &DropAndClose, _, cx| e.drop_and_close(cx)))
+                .on_action(cx.listener(|e, _: &KeepOpen, _, cx| e.keep_open(cx)))
                 .flex()
                 .items_center()
                 .gap(tokens::SPACE_8)
@@ -592,30 +612,21 @@ impl Editor {
                 .bg(c.surf_panel)
                 .border_b_1()
                 .border_color(c.border)
-                .child(div().flex_1().child(format!("Save the changes to {}?", name_of(&path))))
+                .child(div().flex_1().min_w_0().child(format!("Save the changes to {path}?")))
                 .child(
-                    Button::new("close-save")
-                        .label("Save")
+                    keyed("close-save", "Save", "↩")
                         .primary()
-                        .xsmall()
-                        .on_click(cx.listener(move |e, _, _, cx| e.save(&a, false, true, cx))),
+                        .on_click(cx.listener(|e, _, _, cx| e.save_and_close(cx))),
                 )
                 .child(
-                    Button::new("close-drop")
-                        .label("Don't Save")
+                    keyed("close-drop", "Don't Save", "⌘D")
                         .ghost()
-                        .xsmall()
-                        .on_click(cx.listener(move |e, _, _, cx| e.drop_tab(&b, cx))),
+                        .on_click(cx.listener(|e, _, _, cx| e.drop_and_close(cx))),
                 )
                 .child(
-                    Button::new("close-cancel")
-                        .label("Cancel")
+                    keyed("close-cancel", "Cancel", "Esc")
                         .ghost()
-                        .xsmall()
-                        .on_click(cx.listener(|e, _, _, cx| {
-                            e.closing.clear();
-                            cx.notify();
-                        })),
+                        .on_click(cx.listener(|e, _, _, cx| e.keep_open(cx))),
                 ),
         )
     }
@@ -624,6 +635,7 @@ impl Editor {
 impl Render for Editor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.follow_wrap(window, cx);
+        self.follow_closing(window, cx);
         self.show_views(window, cx);
         self.follow_caret(cx);
         self.show_markdown(cx);
@@ -672,6 +684,8 @@ impl Render for Editor {
             .size_full()
             .on_action(cx.listener(Self::on_save))
             .on_action(cx.listener(Self::on_close))
+            .on_action(cx.listener(Self::on_reload))
+            .on_action(cx.listener(Self::on_overwrite))
             .on_action(cx.listener(Self::on_split))
             .on_action(cx.listener(Self::on_go_to))
             .on_action(cx.listener(Self::on_format))

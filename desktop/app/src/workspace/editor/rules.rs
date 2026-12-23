@@ -207,6 +207,24 @@ impl Tabs {
     }
 }
 
+// For each tab, the folders that tell it from other tabs with the same file name; empty where the name is enough.
+pub fn tab_folders(files: &[String]) -> Vec<String> {
+    let name = |p: &str| p.rsplit('/').next().unwrap_or(p).to_owned();
+    // The path's end with `n` folders before the name.
+    let end = |p: &str, n: usize| {
+        let from = p.rmatch_indices('/').nth(n).map_or(0, |(i, _)| i + 1);
+        p[from..].to_owned()
+    };
+    let folders = |p: &String| {
+        let same: Vec<&String> = files.iter().filter(|f| *f != p && name(f) == name(p)).collect();
+        let deep = p.matches('/').count();
+        let n = (0..=deep).find(|&n| same.iter().all(|f| end(f, n) != end(p, n)));
+        let tail = end(p, n.unwrap_or(deep));
+        tail.rsplit_once('/').map_or(String::new(), |(dir, _)| dir.to_owned())
+    };
+    files.iter().map(folders).collect()
+}
+
 // The one span where two texts differ: its bytes in `old`, and what replaces them.
 pub fn changed_span<'a>(old: &str, new: &'a str) -> (std::ops::Range<usize>, &'a str) {
     let same = |(a, b): &(char, char)| a == b;

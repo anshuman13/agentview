@@ -1,5 +1,5 @@
 use super::drafts::{ChatEditor, Draft, HotExit};
-use super::{Tabs, code_lang, grammar, is_doc, parse_go_to};
+use super::{Tabs, code_lang, grammar, is_doc, parse_go_to, tab_folders};
 
 #[test]
 fn code_lang_matches_the_shared_fixture() {
@@ -50,6 +50,18 @@ fn tabs_open_after_the_shown_one_and_close_to_a_neighbour() {
     assert_eq!(t.shown(), Some("c"));
     t.close("c");
     assert_eq!(t.active, None);
+}
+
+#[test]
+fn tabs_of_one_name_show_the_folders_that_differ() {
+    let files = [
+        "a/ui/index.ts",
+        "b/ui/index.ts",
+        "index.ts",
+        "mail/index.ts",
+        "mail/reset.ts",
+    ];
+    assert_eq!(tab_folders(&files.map(String::from)), ["a/ui", "b/ui", "", "mail", ""]);
 }
 
 #[test]
