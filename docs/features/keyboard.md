@@ -70,6 +70,8 @@ An opened chat takes the keys: type to answer. An open question takes them first
 
 ## Terminal
 
+⌘T opens another terminal, ⌘W closes the shown one, ⇧⌘[ and ⇧⌘] go round the tabs, and Enter closes an ended one.
+
 | Key | Action |
 | --- | --- |
 | ⌘K | Clear |

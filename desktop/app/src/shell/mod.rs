@@ -1074,15 +1074,15 @@ impl Shell {
         let terminal = self.workspace.read(cx).terminal.clone();
         terminal.update(cx, |t, cx| {
             if !(shown && t.open) {
-                t.toggle(window, cx);
+                t.toggle(cx);
             }
         });
     }
 
-    fn run_in_terminal(&mut self, a: &RunInTerminal, window: &mut Window, cx: &mut Context<Self>) {
+    fn run_in_terminal(&mut self, a: &RunInTerminal, _: &mut Window, cx: &mut Context<Self>) {
         self.show_workspace(cx);
         let terminal = self.workspace.read(cx).terminal.clone();
-        terminal.update(cx, |t, cx| t.run(&a.cmd, window, cx));
+        terminal.update(cx, |t, cx| t.run(&a.cmd, cx));
     }
 
     fn find_in_files(&mut self, _: &FindInFiles, window: &mut Window, cx: &mut Context<Self>) {

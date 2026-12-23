@@ -73,6 +73,10 @@ reconnects after 1 to 10 s. It has 10,000 lines of scrollback, mouse selection (
 ⌘C, ⌘V as bracketed paste and ⌘K to clear, and the pty follows the panel's size. The phone has a Terminal page on the same
 terminals.
 
+⌘T opens another terminal, ⌘W closes the shown one and ⇧⌘[ and ⇧⌘] go round the tabs. A session that ends on its own
+keeps its tab, marked "ended", and its output until Enter or Close; a `!` command then goes to a running terminal or a new
+one.
+
 A composer message starting with `!` runs as a command in the chat's terminal, opening one if the chat has none, and so does
 the desktop's Run button on shell code blocks (`shared/fixtures/run-in-terminal.json`).
 

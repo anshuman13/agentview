@@ -30,13 +30,22 @@ pub struct TermPane {
     layout: Rc<Cell<Layout>>,
     dragging: bool,
     wheel: f32,
+    // Its session is over; what it wrote stays until the tab is closed.
+    pub ended: bool,
     _pump: Task<()>,
 }
 
-// The server no longer has this terminal.
-pub struct Gone;
+// What a terminal asks of the panel.
+pub enum Ask {
+    // The server no longer has this terminal.
+    Gone,
+    New,
+    Close,
+    // The tab this many places on, or back when below zero.
+    Step(isize),
+}
 
-impl EventEmitter<Gone> for TermPane {}
+impl EventEmitter<Ask> for TermPane {}
 
 impl TermPane {
     pub fn new(api: &Api, info: TermInfo, cx: &mut Context<Self>) -> Self {
@@ -56,6 +65,7 @@ impl TermPane {
             layout: Rc::default(),
             dragging: false,
             wheel: 0.,
+            ended: false,
             _pump: pump,
         }
     }
@@ -74,13 +84,21 @@ impl TermPane {
                     self.socket.send(input_frame(&reply));
                 }
             }
-            TermEvent::Gone => cx.emit(Gone),
+            TermEvent::Gone => {
+                self.ended = true;
+                self.grid
+                    .feed("\x1b[0m\r\nThe session has ended. Press Enter to close this tab.\x1b[?25l");
+                cx.emit(Ask::Gone);
+            }
         }
         cx.notify();
     }
 
     // Types into the shell, as keys and run-in-terminal do.
     pub fn input(&mut self, text: &str, cx: &mut Context<Self>) {
+        if self.ended {
+            return;
+        }
         self.grid.scroll_to_bottom();
         self.grid.clear_selection();
         self.socket.send(input_frame(text));
@@ -137,7 +155,11 @@ impl TermPane {
                         self.input(&paste_bytes(&t, bracketed), cx);
                     }
                 }
-                "k" => self.clear(cx),
+                "k" if !self.ended => self.clear(cx),
+                "t" => cx.emit(Ask::New),
+                "w" => cx.emit(Ask::Close),
+                "[" | "{" if m.shift => cx.emit(Ask::Step(-1)),
+                "]" | "}" if m.shift => cx.emit(Ask::Step(1)),
                 _ => return,
             }
             cx.stop_propagation();
@@ -149,6 +171,13 @@ impl TermPane {
             self.grid.scroll(if k.key == "pageup" { n } else { -n });
             cx.stop_propagation();
             cx.notify();
+            return;
+        }
+        if self.ended {
+            if k.key == "enter" {
+                cx.emit(Ask::Close);
+                cx.stop_propagation();
+            }
             return;
         }
         let mods = Mods {
