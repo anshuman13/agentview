@@ -159,7 +159,7 @@ private fun Segments(tasks: List<BuildTask>) {
     val done = tasks.count { it.state == "done" }
     PartBar(
         tasks.map { BarPart(segmentColor(it), 1f) },
-        Modifier.clearAndSetSemantics { contentDescription = "$done of ${tasks.size} tasks done" }
+        Modifier.height(Tokens.sp2).clearAndSetSemantics { contentDescription = "$done of ${tasks.size} tasks done" }
     )
 }
 
@@ -168,7 +168,7 @@ private fun segmentColor(t: BuildTask): Color = when {
     t.state == "done" -> av.ok
     t.state == "blocked" -> av.needsYou
     isActive(t) -> av.fg
-    else -> av.borderStrong
+    else -> av.selected
 }
 
 // The check, review and comparison after the last task.

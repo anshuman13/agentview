@@ -6,16 +6,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -123,7 +120,7 @@ private fun SideShot(page: BuildPage, build: EngineBuild, screen: BuildScreen, r
     }
     val shape = RoundedCornerShape(Tokens.radiusLg)
     Box(
-        EDGE.fillMaxWidth().border(Tokens.hairline, av.borderStrong, shape).heightIn(min = Tokens.fileError)
+        EDGE.fillMaxWidth().border(Tokens.hairline, av.borderCard, shape).heightIn(min = Tokens.fileError)
             .padding(Tokens.sp8),
         contentAlignment = Alignment.Center
     ) {
@@ -167,15 +164,7 @@ private fun Steps(page: BuildPage, build: EngineBuild, screen: BuildScreen) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconBtn("chevron-left", "Previous screen", { page.lookAt(asked[at - 1].id) }, enabled = at > 0)
-        FlowRow(
-            Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(Tokens.sp4, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
-        ) {
-            asked.forEachIndexed { i, _ ->
-                Box(Modifier.size(Tokens.dot).clip(CircleShape).background(if (i == at) av.fg else av.borderStrong))
-            }
-        }
+        Dots(at, asked.size, Modifier.weight(1f))
         IconBtn(
             "chevron-right",
             "Next screen",
@@ -232,7 +221,7 @@ private fun SendBack(
     onDismiss: () -> Unit
 ) = Sheet(onDismiss, "Send back ${screen.name}", full = false) {
     val needed = differencesOf(screen).isEmpty()
-    Column(Modifier.padding(horizontal = Tokens.sp4), verticalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
         Text(
             if (needed) "Say what to change on this screen" else "The numbered differences go along",
             style = Type.footnote,

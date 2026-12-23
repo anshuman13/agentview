@@ -1,13 +1,11 @@
 package no.pradhan.agentview.nativeapp.chat.buildpage
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -16,7 +14,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -43,9 +40,9 @@ import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.Mono
+import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -59,13 +56,14 @@ internal fun PlanBody(page: BuildPage, plan: BuildPlan, modifier: Modifier = Mod
     var choosing by remember { mutableStateOf<String?>(null) }
     Column(modifier.verticalScroll(rememberScrollState())) {
         if (plan.parts.isEmpty()) PageText(plan.goal) else Slides(page, plan)
-        if (plan.choices.isNotEmpty()) GroupHeading("Choices I made")
+        if (plan.choices.isNotEmpty()) SectionHeader("Choices I made")
         plan.choices.forEach { c ->
             PairRow(c.question, c.asked?.let { "$it, asked for" } ?: c.pick) { choosing = c.id }
         }
         if (plan.note != null) {
-            GroupHeading("Good to know")
+            SectionHeader("Good to know")
             PageText(plan.note)
+            Spacer(Modifier.padding(top = Tokens.sp4))
         }
         if (plan.untouched.isNotEmpty()) PairRow("Not touched", plan.untouched.joinToString(", "))
         plan.check?.let { PairRow("Checked with", it, style = Mono) }
@@ -82,13 +80,22 @@ private fun Slides(page: BuildPage, plan: BuildPlan) {
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { at -> parts.getOrNull(at)?.let { page.notes.slide = it.id } }
     }
-    HorizontalPager(
-        pager,
-        Modifier.fillMaxWidth().padding(top = Tokens.sp2),
-        verticalAlignment = Alignment.Top,
-        key = { parts.getOrNull(it)?.id ?: it }
-    ) { at -> parts.getOrNull(at)?.let { Slide(page, plan, it) } }
-    if (parts.size > 1) Dots(pager.currentPage, parts.size)
+    Column {
+        HorizontalPager(
+            pager,
+            Modifier.fillMaxWidth().padding(top = Tokens.sp2),
+            verticalAlignment = Alignment.Top,
+            key = { parts.getOrNull(it)?.id ?: it }
+        ) { at -> parts.getOrNull(at)?.let { Slide(page, plan, it) } }
+        if (parts.size > 1) {
+            val said = "Part ${pager.currentPage + 1} of ${parts.size}"
+            Dots(
+                pager.currentPage,
+                parts.size,
+                Modifier.fillMaxWidth().padding(top = Tokens.sp6).clearAndSetSemantics { contentDescription = said }
+            )
+        }
+    }
 }
 
 // The margin is in the slide, so nothing of the next one shows beside it.
@@ -117,22 +124,16 @@ private const val PICTURE_SHARE = 0.5f
 private fun SlidePicture(page: BuildPage, shot: Shot?) {
     val shape = RoundedCornerShape(Tokens.radiusLg)
     val most = LocalConfiguration.current.screenHeightDp.dp * PICTURE_SHARE
-    Box(Modifier.fillMaxWidth().heightIn(max = most).clip(shape).border(Tokens.hairline, av.borderStrong, shape)) {
+    Box(Modifier.fillMaxWidth().heightIn(max = most).clip(shape).border(Tokens.hairline, av.borderCard, shape)) {
         if (shot == null) {
-            EmptyState("No screen changes in this part")
+            // As tall as a drawing of the desktop, so the page does not jump at the end of a swipe.
+            Box(Modifier.fillMaxWidth().aspectRatio(DESKTOP_SHAPE), contentAlignment = Alignment.Center) {
+                EmptyState("No screen changes in this part")
+            }
         } else {
-            PageShot(page, shot, Modifier.wrapContentHeight(Alignment.Top, unbounded = true))
+            PageShot(page, shot, Modifier.wrapContentHeight(Alignment.Top, unbounded = true), edge = false)
         }
     }
-}
-
-@Composable
-private fun Dots(at: Int, of: Int) = Row(
-    Modifier.fillMaxWidth().padding(top = Tokens.sp6)
-        .clearAndSetSemantics { contentDescription = "Part ${at + 1} of $of" },
-    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4, Alignment.CenterHorizontally)
-) {
-    repeat(of) { Box(Modifier.size(Tokens.dot).clip(CircleShape).background(if (it == at) av.fg else av.borderStrong)) }
 }
 
 // The options of a choice. Another pick asks the chat to change the plan and its drawings.
@@ -174,6 +175,7 @@ private fun ChoiceFacts(plan: BuildPlan, choice: PlanChoice) = Column {
     if (choice.why.isNotEmpty()) PageText(choice.why, color = av.fgMuted)
     if (shown.isNotEmpty()) PageText("Shown in the drawing of $shown", Type.footnote, av.fgMuted)
     if (choice.asked != null) PageText("The plan does not have your pick yet", Type.footnote, av.fgMuted)
+    Spacer(Modifier.padding(top = Tokens.sp4))
 }
 
 @Composable

@@ -123,6 +123,8 @@ private class DesignWeb(context: Context) : WebView(context) {
     }
 }
 
+private const val AS_DRAWN = 100
+
 private fun DesignWeb.guard() {
     lockDesign(settings.asSketch())
     settings.useWideViewPort = true
@@ -130,6 +132,8 @@ private fun DesignWeb.guard() {
     settings.setSupportZoom(true)
     settings.builtInZoomControls = true
     settings.displayZoomControls = false
+    // As it was drawn, also with large text on the phone.
+    settings.textZoom = AS_DRAWN
     visibility = View.INVISIBLE
     // A long press would select text of the page.
     setOnLongClickListener { true }
@@ -193,7 +197,7 @@ internal fun Pins(pins: List<Pin>, look: FrameLook, modifier: Modifier = Modifie
 
 @Composable
 internal fun PinMark(n: Int, modifier: Modifier = Modifier, label: String = "$n") = Box(
-    modifier.size(Tokens.sizeRow).clip(CircleShape).background(av.accent)
+    modifier.size(Tokens.sizeRow).clip(CircleShape).background(av.needsYou)
         .clearAndSetSemantics { contentDescription = label },
     contentAlignment = Alignment.Center
 ) { Text("$n", style = Type.label, color = av.bg) }

@@ -173,7 +173,8 @@ fun InlineField(
     placeholder: String = "",
     style: TextStyle = Type.body,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    maxLines: Int = Int.MAX_VALUE
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -192,6 +193,7 @@ fun InlineField(
         onTextLayout = { layout = it },
         textStyle = style.copy(color = av.fg),
         cursorBrush = SolidColor(av.accent),
+        maxLines = maxLines,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         interactionSource = interaction,

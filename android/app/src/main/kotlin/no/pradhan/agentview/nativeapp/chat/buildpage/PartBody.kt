@@ -28,6 +28,7 @@ import no.pradhan.agentview.nativeapp.chat.design.Spot
 import no.pradhan.agentview.nativeapp.chat.design.StateMenu
 import no.pradhan.agentview.nativeapp.chat.design.isDarkApp
 import no.pradhan.agentview.nativeapp.chat.design.shownState
+import no.pradhan.agentview.nativeapp.chat.work.plainTitle
 import no.pradhan.agentview.nativeapp.chat.work.rememberMinutes
 import no.pradhan.agentview.nativeapp.codex.meetingWhen
 import no.pradhan.agentview.nativeapp.net.BuildPart
@@ -37,9 +38,9 @@ import no.pradhan.agentview.nativeapp.net.BuildTask
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.net.PlanPart
 import no.pradhan.agentview.nativeapp.net.PlanScreen
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.OneLine
+import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -80,10 +81,10 @@ private fun PlanPartPage(page: BuildPage, plan: BuildPlan, part: PlanPart) = Col
     Spacer(Modifier.padding(top = Tokens.sp2))
     part.screens.forEach { s -> key(s.id) { PlanPicture(page, plan, part, s) } }
     if (part.notice.isNotEmpty()) PageText(part.notice)
-    if (part.tasks.isNotEmpty()) GroupHeading("Tasks")
-    part.tasks.forEach { PairRow(it.name, if (it.first) "First" else "") }
+    if (part.tasks.isNotEmpty()) SectionHeader("Tasks")
+    part.tasks.forEach { PairRow(plainTitle(it.name), if (it.first) "First" else "") }
     if (part.proof.isNotEmpty()) {
-        GroupHeading("Proved by")
+        SectionHeader("Proved by")
         PageText(part.proof, Type.footnote, av.fgMuted)
     }
     Spacer(Modifier.padding(bottom = Tokens.sp8))
@@ -135,6 +136,7 @@ internal fun PlanPartBar(page: BuildPage, plan: BuildPlan, part: PlanPart) {
     val spot = notes.writingOn(part)
     val unsent = notes.unsent(part)
     Column {
+        plan.waits?.let { PageText(it, Type.footnote, av.fgMuted) }
         if (spot != null) SpotLine(spot, notes::drop)
         val hint = when {
             spot != null -> "What should change at ${spot.n}?"
@@ -165,10 +167,10 @@ internal fun BuildPartBody(page: BuildPage, build: EngineBuild, part: BuildPart,
         Spacer(Modifier.padding(top = Tokens.sp2))
         val screens = build.screens.filter { it.part == part.id }
         screens.forEach { s -> key(s.id) { BuildPicture(page, build, s, named = screens.size > 1) } }
-        if (part.works.isNotEmpty()) GroupHeading("Works now")
+        if (part.works.isNotEmpty()) SectionHeader("Works now")
         part.works.forEach { PageText(it) }
         val tasks = build.tasks.filter { it.n in part.tasks }
-        if (tasks.isNotEmpty()) GroupHeading("Tasks")
+        if (tasks.isNotEmpty()) SectionHeader("Tasks")
         tasks.forEach { TaskLine(page, it) }
         Spacer(Modifier.padding(bottom = Tokens.sp8))
     }
@@ -197,7 +199,11 @@ private fun TaskLine(page: BuildPage, task: BuildTask) {
         "blocked" -> av.needsYou
         else -> av.fgMuted
     }
-    PairRow(task.text, listOf(taskWord(task.state), time).filter { it.isNotEmpty() }.joinToString(" \u00b7 "), color) {
+    PairRow(
+        plainTitle(task.text),
+        listOf(taskWord(task.state), time).filter { it.isNotEmpty() }.joinToString(" \u00b7 "),
+        color
+    ) {
         page.open(if (asks) Body.Question else Body.Task, "${task.n}")
     }
 }

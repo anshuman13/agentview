@@ -19,9 +19,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Constraints
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import no.pradhan.agentview.nativeapp.app.hub.Hub
@@ -46,6 +49,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.workspace.SKETCH_WIDE
 import no.pradhan.agentview.nativeapp.workspace.widePage
+import kotlin.math.roundToInt
 
 private const val PICTURE_PX = 1280
 private const val KEPT_PICTURES = 12
@@ -76,7 +80,7 @@ private suspend fun Hub.loadShot(shot: Shot): ShotData {
 
 // A drawing or a real picture of a screen, as wide as it may be. pins stand on it, and onSpot gets a tapped spot of a
 // drawing. small: a thumbnail, which says nothing while it loads or when it fails. whole: a drawing that is
-// taller than a screen shows all of it.
+// taller than a screen shows all of it. edge: off where the box around it, which cuts it, has one.
 @Composable
 internal fun PageShot(
     page: BuildPage,
@@ -84,20 +88,22 @@ internal fun PageShot(
     modifier: Modifier = Modifier,
     small: Boolean = false,
     whole: Boolean = false,
+    edge: Boolean = true,
     pins: List<Pin> = emptyList(),
     onSpot: ((Spot) -> Unit)? = null
 ) {
     val (load, reload) = rememberLoad(shot.key) { page.hub.loadShot(shot) }
     val shape = RoundedCornerShape(if (small) Tokens.radius else Tokens.radiusLg)
     Box(
-        modifier.fillMaxWidth().clip(shape).border(Tokens.hairline, av.borderStrong, shape),
+        modifier.fillMaxWidth().clip(shape)
+            .then(if (edge) Modifier.border(Tokens.hairline, av.borderCard, shape) else Modifier),
         contentAlignment = Alignment.Center
     ) {
         val data = load.data
         val picture = data?.picture
         when {
             picture != null -> Picture(picture, shot.label, pins)
-            data?.html != null -> Drawing(shot, data.html, isDarkApp(page.hub), whole, pins, onSpot)
+            data?.html != null -> Drawing(shot, data.html, isDarkApp(page.hub), whole, small, pins, onSpot)
             else -> Box(Modifier.fillMaxWidth().aspectRatio(shapeOf(shot)), contentAlignment = Alignment.Center) {
                 when {
                     small -> Unit
@@ -109,8 +115,26 @@ internal fun PageShot(
     }
 }
 
-private fun shapeOf(shot: Shot) =
-    if (shot.phone) PHONE_WIDE / PHONE_TALL else SKETCH_WIDE / DESKTOP_TALL
+internal const val DESKTOP_SHAPE = SKETCH_WIDE / DESKTOP_TALL
+
+private fun shapeOf(shot: Shot) = if (shot.phone) PHONE_WIDE / PHONE_TALL else DESKTOP_SHAPE
+
+// A web view shows a page at a quarter of its size at the least, so a thumbnail is drawn this wide and then scaled.
+private val DRAWN_WIDE = Tokens.pageMax / 2
+
+private fun drawnSize(small: Boolean) = if (small) Modifier.shrunk() else Modifier.fillMaxSize()
+
+private fun Modifier.shrunk() = layout { drawing, box ->
+    val scale = box.maxWidth / DRAWN_WIDE.toPx()
+    val placed = drawing.measure(Constraints.fixed(DRAWN_WIDE.roundToPx(), (box.maxHeight / scale).roundToInt()))
+    layout(box.maxWidth, box.maxHeight) {
+        placed.placeWithLayer(0, 0) {
+            scaleX = scale
+            scaleY = scale
+            transformOrigin = TransformOrigin(0f, 0f)
+        }
+    }
+}
 
 // How many frames tall a whole drawing may be, and how much taller than its frame it is before that counts.
 private const val MOST_FRAMES = 4f
@@ -122,6 +146,7 @@ private fun Drawing(
     html: String,
     dark: Boolean,
     whole: Boolean,
+    small: Boolean,
     pins: List<Pin>,
     onSpot: ((Spot) -> Unit)?
 ) {
@@ -140,7 +165,7 @@ private fun Drawing(
         if (whole && shape == frame && tall > TALLER) shape = frame / tall.coerceAtMost(MOST_FRAMES)
     }
     Box(Modifier.fillMaxWidth().aspectRatio(shape)) {
-        WebFrame.Show(doc, look, onSpot, Modifier.fillMaxSize())
+        WebFrame.Show(doc, look, onSpot, drawnSize(small))
         PinsOver(pins, look)
     }
 }
