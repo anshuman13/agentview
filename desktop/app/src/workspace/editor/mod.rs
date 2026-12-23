@@ -1075,18 +1075,18 @@ impl Editor {
         }
     }
 
-    // F7 and ⇧F7 scroll the diff to the next or previous change block, wrapping around.
+    // F7 and ⇧F7 scroll the diff to the next or previous change block, wrapping around. A diff opens at its first one.
     pub fn step_change(&mut self, forward: bool, cx: &mut Context<Self>) {
         let blocks = self.diff_blocks(cx);
         let (Some(&first), Some(&last)) = (blocks.first(), blocks.last()) else {
             return;
         };
         let g = self.focused;
-        let row = match self.diff_at[g] {
-            None if forward => first,
-            None => last,
-            Some(at) if forward => blocks.iter().copied().find(|&b| b > at).unwrap_or(first),
-            Some(at) => blocks.iter().rev().copied().find(|&b| b < at).unwrap_or(last),
+        let at = self.diff_at[g].unwrap_or(first);
+        let row = if forward {
+            blocks.iter().copied().find(|&b| b > at).unwrap_or(first)
+        } else {
+            blocks.iter().rev().copied().find(|&b| b < at).unwrap_or(last)
         };
         self.diff_at[g] = Some(row);
         self.diff_panes[g].show(row);

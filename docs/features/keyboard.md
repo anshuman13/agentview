@@ -93,7 +93,7 @@ An opened chat takes the keys: type to answer. An open question takes them first
 | Space | Source control | Stage or unstage the file and go on to the next |
 | ← / → | Source control | Fold the list the file is in, open a folded list; Enter opens it too |
 | c | Source control | Write the commit message; ⌘Enter commits, Escape goes back to the same file |
-| F7 / ⇧F7 | Source control | Next or previous change in the shown diff |
+| F7 / ⇧F7 | Source control | Next or previous change in the shown diff, which opens at its first one |
 | Arrows | Board | Move between cards |
 | ⌥ and an arrow | Board | Move the card |
 | Escape | All pages with a detail | Close a field or sheet, then go back |
