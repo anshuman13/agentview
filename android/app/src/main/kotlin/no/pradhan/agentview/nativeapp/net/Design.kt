@@ -119,7 +119,7 @@ private fun versionAct(op: String, at: ScreenVersion, build: JsonObjectBuilder.(
     build()
 }
 
-private fun JsonObjectBuilder.putNotes(notes: List<DesignNote>) {
+internal fun JsonObjectBuilder.putNotes(notes: List<DesignNote>) {
     // Written by hand: the encoder leaves out a 0, which is the default.
     val all = notes.map {
         buildJsonObject {

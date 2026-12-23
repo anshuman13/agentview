@@ -4,12 +4,17 @@ import kotlinx.serialization.json.JsonObject
 import no.pradhan.agentview.nativeapp.app.DESIGN_ROUTE
 import no.pradhan.agentview.nativeapp.app.Place
 import no.pradhan.agentview.nativeapp.chat.work.BuildFlow
+import no.pradhan.agentview.nativeapp.net.BuildDecision
 import no.pradhan.agentview.nativeapp.net.BuildDesign
+import no.pradhan.agentview.nativeapp.net.BuildPlan
+import no.pradhan.agentview.nativeapp.net.BuildTranscript
 import no.pradhan.agentview.nativeapp.net.ChatRun
+import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.chatScoped
 import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.net.interruptCmd
+import no.pradhan.agentview.nativeapp.net.parseEarlier
 import no.pradhan.agentview.nativeapp.net.promptCmd
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.net.runCmd
@@ -41,3 +46,52 @@ fun Hub.resumeBuild(run: ChatRun) = post(runCmd(run.id, "resume"), run.chatId)
 
 // The design's page of a build's chat.
 fun Hub.showDesign(chat: String) = go(Place(DESIGN_ROUTE, chat))
+
+// The plan written last in the chat, or the one with this slug; null without one.
+suspend fun Hub.buildPlan(chat: String, slug: String? = null): BuildPlan? =
+    protocolJson.decodeFromString(api.get("/api/build/plan" + slug?.let { "?slug=${enc(it)}" }.orEmpty(), chat))
+
+// A drawing or picture the plan names.
+suspend fun Hub.planFile(chat: String, slug: String, name: String): ByteArray =
+    api.bytes(chatScoped("/api/build/plan/file?slug=${enc(slug)}&name=${enc(name)}", chat))
+
+// Your answer to a plan (PlanActs). What the server has against it is shown.
+fun Hub.planAct(chat: String, slug: String, act: JsonObject, done: (Boolean) -> Unit = {}) =
+    writes.run("The plan did not take it", {
+        api.post("/api/build/plan?slug=${enc(slug)}", act.toString(), chat)
+    }, done)
+
+private fun runRoute(rest: String, run: String?) =
+    "/api/build/run$rest" + run?.let { "?run=${enc(it)}" }.orEmpty()
+
+// A build of the chat on the engine: without `run` the one that goes on now, else the newest; null without one.
+suspend fun Hub.engineBuild(chat: String, run: String? = null): EngineBuild? =
+    protocolJson.decodeFromString(api.get(runRoute("", run), chat))
+
+// What the engine did and why, oldest first.
+suspend fun Hub.buildHistory(chat: String, run: String): List<BuildDecision> =
+    protocolJson.decodeFromString(api.get(runRoute("/history", run), chat))
+
+// What the agent of a task or step did. before: the id of the event these come before. tryN: another try than the last.
+suspend fun Hub.taskTranscript(
+    chat: String,
+    run: String,
+    task: Int,
+    tryN: Int? = null,
+    before: String = "",
+    limit: Int = TASK_EVENTS
+): BuildTranscript {
+    val which = "&task=$task&limit=$limit&before=${enc(before)}" + tryN?.let { "&try=$it" }.orEmpty()
+    val (events, earlier) = parseEarlier(api.get(runRoute("/task", run) + which, chat))
+    return BuildTranscript(events, earlier)
+}
+
+private const val TASK_EVENTS = 150
+
+// A drawing or a real picture one of the build's screens names.
+suspend fun Hub.buildFile(chat: String, run: String, name: String): ByteArray =
+    api.bytes(chatScoped(runRoute("/file", run) + "&name=${enc(name)}", chat))
+
+// What you tell a build (BuildActs). What the server has against it is shown.
+fun Hub.buildAct(chat: String, run: String, act: JsonObject, done: (Boolean) -> Unit = {}) =
+    writes.run("The build did not take it", { api.post(runRoute("", run), act.toString(), chat) }, done)

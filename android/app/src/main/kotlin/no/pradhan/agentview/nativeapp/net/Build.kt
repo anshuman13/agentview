@@ -1,0 +1,381 @@
+package no.pradhan.agentview.nativeapp.net
+
+import androidx.compose.runtime.Immutable
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+// The plan and the build of a chat on the build engine (shared/protocol.ts). Every field has a default, so a server
+// that says more or less still reads.
+
+// SessionInfo.plan: the plan written or changed last in the chat. A new `at` says to read it again.
+@Immutable
+@Serializable
+data class SessionPlan(val slug: String = "", val at: Double = 0.0)
+
+@Immutable
+@Serializable
+data class BuildPlan(
+    val slug: String = "",
+    val title: String = "",
+    val goal: String = "",
+    val at: Double = 0.0,
+    // What Build all sends back.
+    val rev: String = "",
+    // The path of the full spec.
+    val spec: String = "",
+    val story: List<PlanStep> = emptyList(),
+    val parts: List<PlanPart> = emptyList(),
+    val choices: List<PlanChoice> = emptyList(),
+    val untouched: List<String> = emptyList(),
+    val note: String? = null,
+    // The command that checks each merge.
+    val check: String? = null,
+    val tasks: Int = 0,
+    // Why Build all has to wait.
+    val waits: String? = null,
+    val approved: Boolean = false,
+    val started: Boolean = false
+)
+
+@Immutable
+@Serializable
+data class PlanStep(val title: String = "", val detail: String? = null)
+
+@Immutable
+@Serializable
+data class PlanPart(
+    val id: String = "",
+    val name: String = "",
+    // One line on what you will notice.
+    val notice: String = "",
+    val screens: List<PlanScreen> = emptyList(),
+    val tasks: List<PlanTask> = emptyList(),
+    val proof: String = ""
+)
+
+// n: its place in the spec's list. first: built before the other parts.
+@Immutable
+@Serializable
+data class PlanTask(val n: Int = 0, val id: String = "", val name: String = "", val first: Boolean = false)
+
+// The files are names for Hub.planFile.
+@Immutable
+@Serializable
+data class PlanScreen(
+    val id: String = "",
+    val name: String = "",
+    // "desktop" or "phone".
+    val app: String = "",
+    // "new", "layout" or "small".
+    val change: String = "",
+    val why: String = "",
+    // The version of the plan, none for a small change without a drawing.
+    val version: Int? = null,
+    val versions: List<DesignVersion> = emptyList(),
+    // Your notes that are not sent yet.
+    val notes: List<VersionNotes> = emptyList(),
+    val picture: String? = null,
+    // The screen as it is today.
+    val now: String? = null
+)
+
+// asked: the option you picked that the plan does not have yet.
+@Immutable
+@Serializable
+data class PlanChoice(
+    val id: String = "",
+    val question: String = "",
+    val options: List<String> = emptyList(),
+    val pick: String = "",
+    val why: String = "",
+    // Ids of the screens whose drawing shows the pick.
+    val shows: List<String> = emptyList(),
+    val asked: String? = null
+)
+
+// A build in the list of the chat's builds. state: "waiting" for another build of the chat, "running", "pausing",
+// "paused", "stopped" or "done".
+@Immutable
+@Serializable
+data class BuildSummary(
+    val id: String = "",
+    val title: String = "",
+    val state: String = "",
+    val needsYou: Boolean = false,
+    val done: Int = 0,
+    val total: Int = 0,
+    val startedAt: Long = 0,
+    val endedAt: Long? = null
+)
+
+// BuildView in shared/protocol.ts: the summary's fields and the rest of one build.
+@Immutable
+@Serializable
+data class EngineBuild(
+    val id: String = "",
+    val title: String = "",
+    val state: String = "",
+    val needsYou: Boolean = false,
+    val done: Int = 0,
+    val total: Int = 0,
+    val startedAt: Long = 0,
+    val endedAt: Long? = null,
+    // Every build of the chat, oldest first.
+    val builds: List<BuildSummary> = emptyList(),
+    val spec: String = "",
+    // The slug of its plan.
+    val plan: String? = null,
+    // One line: what runs and what comes next.
+    val now: String = "",
+    val parts: List<BuildPart> = emptyList(),
+    val tasks: List<BuildTask> = emptyList(),
+    val running: List<Int> = emptyList(),
+    val next: List<Int> = emptyList(),
+    val screens: List<BuildScreen> = emptyList(),
+    val steps: List<BuildStep> = emptyList(),
+    val result: BuildEnd? = null,
+    val ask: CheckAsk? = null,
+    val check: String? = null,
+    val until: Long? = null,
+    val auto: Boolean = false,
+    val helpers: Int = 0
+)
+
+// A build without a plan has one part without a name. works: what works now.
+@Immutable
+@Serializable
+data class BuildPart(
+    val id: String = "",
+    val name: String = "",
+    val done: Int = 0,
+    val tasks: List<Int> = emptyList(),
+    val works: List<String> = emptyList()
+)
+
+// What a task or a build asks you. Without answers you write one.
+@Immutable
+@Serializable
+data class BuildNeeds(val text: String = "", val example: String? = null, val answers: List<NeedsAnswer> = emptyList())
+
+@Immutable
+@Serializable
+data class NeedsAnswer(val text: String = "", val result: String = "")
+
+// The check command needs you: the spec names `line`, or none.
+@Immutable
+@Serializable
+data class CheckAsk(val line: String? = null, val needs: BuildNeeds = BuildNeeds())
+
+// result: "done", "lost", "replaced" or "stopped". Without `end` it is the one that works.
+@Immutable
+@Serializable
+data class BuildTry(val n: Int = 0, val start: Long = 0, val end: Long? = null, val result: String? = null)
+
+@Immutable
+@Serializable
+data class BuildTask(
+    // Its place in the spec's list, from 1.
+    val n: Int = 0,
+    val text: String = "",
+    // "waiting", "building", "ready", "merging", "checking", "blocked", "aside" or "done".
+    val state: String = "",
+    // Why it waits.
+    val why: String? = null,
+    val after: List<Int> = emptyList(),
+    val files: List<String> = emptyList(),
+    val needs: BuildNeeds? = null,
+    val summary: String? = null,
+    // What you can do now.
+    val works: String? = null,
+    val commits: List<String> = emptyList(),
+    val tries: List<BuildTry> = emptyList(),
+    // The id of a permission request of its agent in the chat's pending ones.
+    val request: String? = null
+)
+
+// A step after the last task. n is over 1000 and opens as a task does, apart from the check, which has no agent.
+@Immutable
+@Serializable
+data class BuildStep(
+    val n: Int = 0,
+    // "check", "review", "compare" or "recap".
+    val kind: String = "",
+    val name: String = "",
+    // "running", "blocked" or "done".
+    val state: String = "",
+    val problem: String? = null,
+    val needs: BuildNeeds? = null,
+    val tries: List<BuildTry> = emptyList(),
+    val request: String? = null
+)
+
+// A screen the build changes. The files are names for Hub.buildFile.
+@Immutable
+@Serializable
+data class BuildScreen(
+    val id: String = "",
+    val name: String = "",
+    val app: String = "",
+    val change: String = "",
+    val why: String = "",
+    // The id of its part.
+    val part: String? = null,
+    val tasks: List<Int> = emptyList(),
+    val drawing: ScreenDrawing? = null,
+    // From before the build, for a change without a drawing.
+    val before: List<DesignPicture> = emptyList(),
+    val real: RealScreen? = null,
+    val compared: ComparedScreen? = null,
+    // The build has ended and waits for Good or Send back.
+    val waits: Boolean = false,
+    val accepted: Boolean = false,
+    val back: ScreenBack? = null
+)
+
+@Immutable
+@Serializable
+data class ScreenDrawing(val version: Int = 0, val file: String = "", val states: List<String> = emptyList())
+
+// A new picture keeps its file name, so `at` belongs in every key of it.
+@Immutable
+@Serializable
+data class RealScreen(val at: Double = 0.0, val pictures: List<DesignPicture> = emptyList())
+
+@Immutable
+@Serializable
+data class ComparedScreen(val differences: List<DesignDifference> = emptyList(), val problem: String? = null)
+
+// It is built again with this note. task: once the build has it.
+@Immutable
+@Serializable
+data class ScreenBack(val text: String = "", val task: Int? = null)
+
+// BuildResult in shared/protocol.ts.
+@Immutable
+@Serializable
+data class BuildEnd(
+    val parts: List<EndPart> = emptyList(),
+    val left: List<LeftOver> = emptyList(),
+    val check: EndCheck = EndCheck(),
+    // What the review checked.
+    val checked: String? = null,
+    val unchecked: List<String> = emptyList(),
+    val findings: List<EndFinding> = emptyList()
+)
+
+// state: "done", "partly" or "aside". now: what you can do. tryIt: how to try it.
+@Immutable
+@Serializable
+data class EndPart(
+    val id: String = "",
+    val name: String = "",
+    val state: String = "",
+    val now: String? = null,
+    @SerialName("try") val tryIt: String? = null
+)
+
+@Immutable
+@Serializable
+data class LeftOver(val title: String = "", val detail: String? = null, val task: Int? = null)
+
+@Immutable
+@Serializable
+data class EndCheck(val result: String = "", val command: String? = null)
+
+@Immutable
+@Serializable
+data class EndFinding(val text: String = "", val serious: Boolean = false)
+
+// A line of the engine's history.
+@Immutable
+@Serializable
+data class BuildDecision(val at: Long = 0, val task: Int? = null, val did: String = "", val why: String = "")
+
+// What a task's agent did, newest last. earlier: how many events come before these.
+@Immutable
+data class BuildTranscript(val events: List<ChatEvent>, val earlier: Int)
+
+private fun act(op: String, build: JsonObjectBuilder.() -> Unit = {}): JsonObject = buildJsonObject {
+    put("op", op)
+    build()
+}
+
+// The bodies of POST /api/build/plan (PlanAct).
+object PlanActs {
+    fun choose(choice: String, option: String) = act("choose") {
+        put("choice", choice)
+        put("option", option)
+    }
+
+    // Asks for a change to the plan, a part, or the drawing of a screen. Without notes the unsent ones of that drawing
+    // go along.
+    fun change(text: String, part: String? = null, screen: String? = null, notes: List<DesignNote>? = null) =
+        act("change") {
+            if (part != null) put("part", part)
+            if (screen != null) put("screen", screen)
+            put("text", text)
+            if (notes != null) putNotes(notes)
+        }
+
+    // The unsent notes of one version, in place of those kept before.
+    fun notes(at: ScreenVersion, notes: List<DesignNote>) = act("notes") {
+        put("screen", at.screen)
+        put("version", at.version)
+        putNotes(notes)
+    }
+
+    // Build all, for the plan on show.
+    fun approve(plan: BuildPlan) = act("approve") { put("rev", plan.rev) }
+}
+
+// The bodies of POST /api/build/run (BuildAct).
+object BuildActs {
+    fun answer(task: Int, text: String) = act("answer") {
+        put("task", task)
+        put("text", text)
+    }
+
+    // To the task's agent.
+    fun message(task: Int, text: String) = act("message") {
+        put("task", task)
+        put("text", text)
+    }
+
+    // The answer to EngineBuild.ask.
+    fun check(ask: CheckAsk, run: Boolean) = act("check") {
+        if (ask.line != null) put("line", ask.line)
+        put("run", run)
+    }
+
+    fun good(screen: String) = act("good") { put("screen", screen) }
+
+    // A screen without a difference needs a note.
+    fun sendBack(screen: String, text: String) = act("send_back") {
+        put("screen", screen)
+        put("text", text)
+    }
+
+    fun setAside(task: Int) = act("set_aside") { put("task", task) }
+
+    fun startOver(task: Int) = act("start_over") { put("task", task) }
+
+    fun add(text: String) = act("add") { put("text", text) }
+
+    // now: also stops the agents that work.
+    fun pause(now: Boolean = false) = act("pause") { if (now) put("now", true) }
+
+    fun resume() = act("resume")
+
+    fun stop() = act("stop")
+
+    fun helpers(n: Int) = act("set") { put("helpers", n) }
+
+    // until: HH:MM, or null for none.
+    fun until(time: String?) = act("set") { put("until", time?.let(::JsonPrimitive) ?: JsonNull) }
+}

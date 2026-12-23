@@ -304,6 +304,8 @@ data class ChatRun(
     val progress: String? = null,
     val task: String? = null,
     val design: RunDesign? = null,
+    // It runs on the build engine, so Hub.engineBuild has all of it.
+    val engine: Boolean = false,
 )
 
 @Serializable
@@ -391,6 +393,7 @@ data class SessionInfo(
     // The waiting messages stay until Send now, or until a usage limit resets.
     val queueHeld: QueueHeld? = null,
     val tree: ChatTree? = null,
+    val plan: SessionPlan? = null,
 )
 
 // shared/protocol.ts ChatTreeInfo: the branch the chat's edits go to, in its own worktree or the shared folder.
