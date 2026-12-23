@@ -277,6 +277,9 @@ mod tests {
                     "HTTP/1.1 500 X\r\nconnection: close\r\ncontent-length: {len}\r\n\r\n{body}"
                 )
                 .unwrap();
+                // A close with part of the request unread resets the connection, and the reply is lost.
+                s.shutdown(std::net::Shutdown::Write).unwrap();
+                let _ = std::io::copy(&mut s, &mut std::io::sink());
             }
         });
         let said = [
