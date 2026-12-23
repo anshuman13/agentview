@@ -50,6 +50,12 @@ const val MUTED_ALL_KEY = "mutedAll"
 private const val MORDIN_TAG = "mordin"
 private const val ASKS = "asks"
 
+// Notification.FLAG_LIFETIME_EXTENDED_BY_DIRECT_REPLY, which the SDK hides.
+private const val REPLIED = 1 shl 16
+
+// Shorter, and the timeout can come before Android has replaced the notification.
+private const val REPLIED_MS = 500L
+
 // Every channel a kind has or had.
 private val CHANNELS = NoticeKind.entries.map { it.channel }.toSet() + RUN_CHANNELS
 
@@ -262,13 +268,25 @@ class Notifier(private val app: Application) {
     // After an action: the notification goes away, or shows why nothing was sent.
     @android.annotation.SuppressLint("MissingPermission")
     fun settle(id: Int, channel: String, link: String, result: ActionResult) {
-        if (result == ActionResult.Sent) return manager.cancel(id)
+        if (result == ActionResult.Sent) return dismiss(id)
         if (!granted()) return
         val builder = builder(channel)
             .setContentTitle(why(result))
             .setContentIntent(open(link, id))
             .setAutoCancel(true)
         manager.notify(id, builder.build())
+    }
+
+    // Since Android 15 a notification you typed a reply in ignores cancel until it is posted again. The timeout then
+    // removes it.
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun dismiss(id: Int) {
+        val replied = manager.activeNotifications.firstOrNull {
+            it.id == id && it.tag == null && it.notification.flags and REPLIED != 0
+        }
+        if (replied == null || !granted()) return manager.cancel(id)
+        val again = NotificationCompat.Builder(app, replied.notification).setSilent(true).setTimeoutAfter(REPLIED_MS)
+        manager.notify(id, again.build())
     }
 
     private fun why(result: ActionResult) = if (result is ActionResult.Failed) result.text else READ_ONLY_SENT

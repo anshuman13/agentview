@@ -96,6 +96,19 @@ class NotifierTest {
         assertEquals(listOf("Allow", "Deny"), buttons())
     }
 
+    // Android 15 ignores cancel for it, which the fake manager here does not copy.
+    @Test fun aNoticeRepliedToIsPostedAgainWithATimeout() {
+        val n = Notice(NoticeKind.Finished, "c1", "Finished", "Done")
+        val notifier = Notifier(app)
+        notifier.post(n)
+        notifier.settle(noticeId(n), n.kind.channel, "", ActionResult.Sent)
+        assertEquals(0, manager.activeNotifications.size)
+        notifier.post(n)
+        manager.activeNotifications.single().notification.flags += 1 shl 16
+        notifier.settle(noticeId(n), n.kind.channel, "", ActionResult.Sent)
+        assertEquals(500L, manager.activeNotifications.single().notification.timeoutAfter)
+    }
+
     @Test fun aRunningChatHasStopAndNothingWhileItWaits() {
         val note = RunningNote("c1", "Fix tests", "Working", 5L, 0)
         Notifier(app).running(listOf(note))
