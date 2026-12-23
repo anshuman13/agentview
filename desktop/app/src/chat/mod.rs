@@ -10,6 +10,7 @@ mod fold;
 pub(crate) mod head;
 mod history;
 mod learned;
+mod paging;
 mod pending;
 mod place;
 mod retry;
@@ -25,12 +26,16 @@ mod waiting;
 
 pub use build::{Build, Stand, names_task, plain_name};
 pub use composer::{Composer, message};
+pub use paging::{PageDown, PageUp, ToLatest, init};
 pub use pending::{Picks, answers, asked, pick, sends_on_click};
 pub use rows::{Kind, Row, line_count, plan, rows, step_label};
 pub(crate) use timeline::markdown;
 
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
+use gpui_kit::component::ElementExt;
 use gpui_kit::component::message_scroller::{MessageScroller, MessageScrollerState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -75,6 +80,8 @@ pub struct Transcript {
     // box belong to that.
     pub room: Pixels,
     wide: Pixels,
+    // How much of the list shows.
+    tall: Rc<Cell<Pixels>>,
     rows: Vec<Row>,
     // The rows drawn so far, by key.
     views: HashMap<String, Fitted<RowView>>,
@@ -152,6 +159,7 @@ impl Transcript {
             setup,
             room: px(0.),
             wide: px(0.),
+            tall: Rc::default(),
             rows: Vec::new(),
             views: HashMap::new(),
             chat: String::new(),
@@ -598,6 +606,7 @@ impl Render for Transcript {
                 .into_any_element()
         })
         .scrollbar(scrollbar)
+        .with_jump_button_label("Jump to latest (End)")
         .with_row_style(StyleRefinement::default().px_0().pb_0())
         .with_bottom_fade(c.surf_bg);
         // What is cut at the top fades out under the header. The room over the first row lies under it at the top.
@@ -635,13 +644,22 @@ impl Render for Transcript {
             .children(waiting)
             .child(self.box_.element(self.wide))
             .children(texts);
-        let chat = div().flex().flex_col().flex_1().min_w_0().h_full();
+        let chat = self.paged(div().flex().flex_col().flex_1().min_w_0().h_full(), cx);
+        let tall = self.tall.clone();
         let chat = if empty {
             chat.justify_center().child(foot)
         } else {
             chat.child(head::header(&self.store, &self.saved, &c, cx))
                 .children(self.find_bar(&c, cx))
-                .child(div().relative().flex_1().min_h_0().child(list).child(fade))
+                .child(
+                    div()
+                        .relative()
+                        .flex_1()
+                        .min_h_0()
+                        .on_prepaint(move |b, _, _| tall.set(b.size.height))
+                        .child(list)
+                        .child(fade),
+                )
                 .child(foot)
         };
         div().flex().size_full().bg(c.surf_bg).child(chat).children(beside)

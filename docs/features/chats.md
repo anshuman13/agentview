@@ -37,9 +37,10 @@ Redacted blocks arrive empty and Codex chats send none.
   line its match is in. A file Claude opened with `open_file` stays as a card in every turn; a click opens it. `set_status`, `ToolSearch` and `TodoWrite` calls, thinking, and subagents' own steps are left out.
   The rules are in `fold.rs` and `rows.rs`
 - A running turn shows "Working" with its time and tokens ("Working · 6s · 280 tokens"). The last reply
-  shows Copy and its time under it; an older one shows them on hover and while Copy has the keyboard focus. A shell block
+  shows Copy and its time under it; an older one shows them on hover and while Copy has the keyboard focus, with the date when it is not from today. A shell block
   has Run, which types it into the terminal, as `!command` in the composer does
-- Scrolled up, Jump to latest returns to the end; older messages load at the top. When a page of
+- Page Up and Page Down scroll by a screen, also while you type (`paging.rs`). Scrolled up, Jump to latest or End
+  returns to the end, and text that comes in meanwhile does not move what you read; older messages load at the top. When a page of
   them fails, a line over the first message says why; only its Retry asks again. Text cut at the top fades out under
   the header
 - **Place**: a chat opens where you left it, for as long as the app runs: the same row at the top, loading older pages
@@ -92,8 +93,8 @@ Redacted blocks arrive empty and Codex chats send none.
 - **Drafts**: each chat keeps its own unsent text, also over an app restart (`store/drafts.rs`, `gpui-drafts.json` in
   the data folder, written half a second after a change). The newest 30 are kept. The Ask bar's text is one of them
 - **Find in chat** (⌘F, `find.rs`): searches the loaded prompts and replies for every word typed, outlines the hit and
-  scrolls to it. Enter and ⇧Enter or the arrows step, Escape closes. With no hit and older messages not loaded it offers
-  Load earlier. In the editor ⌘F stays the editor's own find
+  scrolls to it. Enter and ⇧Enter or the arrows step, Escape closes. Without a hit in the messages that are
+  loaded, Enter or Search older goes on through the older ones until there is one, and so does ⇧Enter from the oldest hit. In the editor ⌘F stays the editor's own find
 - **Mic**: speech becomes text in the field with Apple's Speech framework (on the Mac itself when the language allows it)
   until the message is sent. It keeps listening through pauses and edits by hand, and new words go after the edited text.
   Clicking the mic again or opening another chat or page also turns it off. The icon is

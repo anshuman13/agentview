@@ -25,7 +25,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::json;
 
-use crate::chat::Transcript;
+use crate::chat::{self, Transcript};
 use crate::design::Design;
 use crate::finance::{self, Finance};
 use crate::held::Unsaved;
@@ -193,6 +193,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
     meetings::init(cx);
     wiki::init(cx);
     memory::init(cx);
+    chat::init(cx);
     board::init(cx);
     jobs::init(cx);
     search::init(cx);
@@ -948,6 +949,15 @@ impl Shell {
         }
     }
 
+    // Page Up, Page Down and End for the transcript, when it is what the window shows.
+    fn in_chat(&self, cx: &mut Context<Self>, act: impl FnOnce(&mut Transcript, &mut Context<Transcript>)) {
+        if self.chat_alone(cx) {
+            self.transcript.update(cx, act);
+        } else {
+            cx.propagate();
+        }
+    }
+
     // The editor's own ⌘F comes first when it has the keys.
     fn find_in_chat(&mut self, _: &FindInChat, window: &mut Window, cx: &mut Context<Self>) {
         let wide = window.viewport_size().width;
@@ -1624,6 +1634,11 @@ impl Render for Shell {
             .on_action(cx.listener(Self::go_to_file))
             .on_action(cx.listener(Self::find_in_files))
             .on_action(cx.listener(Self::find_in_chat))
+            .on_action(cx.listener(|s, _: &chat::PageUp, window, cx| s.in_chat(cx, |t, cx| t.page(true, window, cx))))
+            .on_action(
+                cx.listener(|s, _: &chat::PageDown, window, cx| s.in_chat(cx, |t, cx| t.page(false, window, cx))),
+            )
+            .on_action(cx.listener(|s, _: &chat::ToLatest, _, cx| s.in_chat(cx, |t, cx| t.to_latest(cx))))
             .on_action(cx.listener(Self::toggle_terminal))
             .on_action(cx.listener(Self::run_in_terminal))
             .on_action(cx.listener(Self::open_palette))

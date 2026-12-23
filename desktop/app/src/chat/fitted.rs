@@ -25,6 +25,11 @@ impl<V: Render> Fitted<V> {
         }
     }
 
+    // None until it was laid out as it is now.
+    pub fn height(&self) -> Option<Pixels> {
+        self.at.get().map(|(_, height)| height)
+    }
+
     pub fn element(&self, room: Pixels) -> AnyElement {
         if let Some((width, height)) = self.at.get()
             && width == room
