@@ -176,7 +176,7 @@ internal fun FollowNewest(
     }
 }
 
-// Shows the turn an outline tap asked for at the top, once the transcript has it.
+// Shows the turn a tap in the header asked for at the top, once the transcript has it.
 @Composable
 internal fun JumpToTurn(
     hub: Hub,

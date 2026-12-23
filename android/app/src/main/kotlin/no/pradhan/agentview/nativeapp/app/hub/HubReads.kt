@@ -1,7 +1,6 @@
 package no.pradhan.agentview.nativeapp.app.hub
 
 import no.pradhan.agentview.nativeapp.chat.MessageHit
-import no.pradhan.agentview.nativeapp.chat.outline.OutlineRow
 import no.pradhan.agentview.nativeapp.codex.autopilot.parseGitLog
 import no.pradhan.agentview.nativeapp.codex.autopilot.parseRunDiff
 import no.pradhan.agentview.nativeapp.net.ChatRun
@@ -26,8 +25,6 @@ suspend fun Hub.readFile(path: String, chat: String = pageChat) = parseFile(api.
 suspend fun Hub.readDir(path: String) = parseDir(read("/api/dir?path=${enc(path)}"))
 suspend fun Hub.searchFiles(q: String) = parseSearch(read("/api/search?q=${enc(q)}"))
 suspend fun Hub.chatFiles(chat: String): List<String> = protocolJson.decodeFromString(api.get("/api/files", chat))
-suspend fun Hub.chatOutline(chat: String): List<OutlineRow> =
-    protocolJson.decodeFromString(api.get("/api/chat/outline", chat))
 suspend fun Hub.gitStatus() = parseGitStatus(read("/api/git/status"))
 
 // The status, with what git has stopped in when files outside the chat's folder are staged.

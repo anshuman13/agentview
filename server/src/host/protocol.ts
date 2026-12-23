@@ -13,7 +13,6 @@ export type HostRequest =
   | { op: 'tool_call'; id: string; name: string; args: unknown }
   | { op: 'state'; id: string; limit?: number }
   | { op: 'events_before'; id: string; before: string; limit?: number }
-  | { op: 'outline'; id: string }
   | { op: 'build_flow'; id: string }
   | { op: 'design'; id: string; act: DesignAct }
   | { op: 'crons' }

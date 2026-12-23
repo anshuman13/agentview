@@ -38,7 +38,6 @@ import no.pradhan.agentview.nativeapp.chat.composer.Composer
 import no.pradhan.agentview.nativeapp.chat.composer.ComposerSheets
 import no.pradhan.agentview.nativeapp.chat.composer.PendingList
 import no.pradhan.agentview.nativeapp.chat.composer.Picker
-import no.pradhan.agentview.nativeapp.chat.outline.OutlineSheet
 import no.pradhan.agentview.nativeapp.chat.running.Running
 import no.pradhan.agentview.nativeapp.chat.running.RunningSheet
 import no.pradhan.agentview.nativeapp.chat.running.rememberRunningWork
@@ -92,7 +91,6 @@ class ChatPanels {
     var memory by mutableStateOf(false)
     var tools by mutableStateOf(false)
     var find by mutableStateOf(false)
-    var outline by mutableStateOf(false)
 
     // The prompt of the turn being read, once it is scrolled out of view.
     var prompt by mutableStateOf<Item.User?>(null)
@@ -332,9 +330,6 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
                 onOpenAgent(agent)
             }) { panels.steps = null }
         }
-    }
-    if (panels.outline) {
-        OutlineSheet(hub, live, running, view.events, earlier) { panels.outline = false }
     }
     if (panels.running) RunningSheet(hub, live, session, view.agents, work, panels, onOpenAgent)
     if (panels.askSide) AskSideSheet(hub, live.id) { panels.askSide = false }

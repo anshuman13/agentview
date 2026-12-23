@@ -9,7 +9,7 @@ private val ASK = Regex(
     RegexOption.IGNORE_CASE
 )
 
-// The desktop's is_question and shared/chat/outline.ts; shared/fixtures/question.json.
+// The desktop's is_question; shared/fixtures/question.json.
 fun isQuestion(text: String) = text.trimEnd().endsWith("?") || ASK.containsMatchIn(text.trim())
 
 enum class AskMode(val label: String) {

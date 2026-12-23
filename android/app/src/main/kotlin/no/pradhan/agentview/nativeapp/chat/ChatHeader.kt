@@ -39,7 +39,6 @@ import no.pradhan.agentview.nativeapp.chat.chats.titleSwipe
 import no.pradhan.agentview.nativeapp.chat.composer.Picker
 import no.pradhan.agentview.nativeapp.chat.composer.contextPercent
 import no.pradhan.agentview.nativeapp.chat.composer.reviewLabel
-import no.pradhan.agentview.nativeapp.chat.outline.promptText
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.work.OverLine
 import no.pradhan.agentview.nativeapp.net.LiveChat
@@ -97,8 +96,8 @@ private fun ReadingLine(hub: Hub, live: LiveChat, panels: ChatPanels, onStep: (B
     OneLine(
         prompt?.let { promptText(it.text) } ?: live.title.ifBlank { UNTITLED },
         Modifier.fillMaxWidth().titleSwipe(onStep)
-            .clickable(onClickLabel = if (prompt == null) "Outline" else TO_PROMPT) {
-                if (prompt == null) panels.outline = true else hub.toPrompt(live, prompt)
+            .clickable(onClickLabel = if (prompt == null) "Show the title" else TO_PROMPT) {
+                if (prompt == null) hub.shell.reading.value = false else hub.toPrompt(live, prompt)
             }
             .padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
         style = Type.footnote,
@@ -108,6 +107,14 @@ private fun ReadingLine(hub: Hub, live: LiveChat, panels: ChatPanels, onStep: (B
 }
 
 private const val TO_PROMPT = "Go to this prompt"
+private const val PROMPT_MAX = 200
+private val MARK = Regex("\\[(Image|File): [^\\]]+]")
+private val SPACES = Regex("\\s+")
+
+private fun promptText(text: String): String {
+    val words = text.replace(MARK, " ").replace(SPACES, " ").trim()
+    return words.ifEmpty { MARK.find(text)?.groupValues?.get(1) ?: "Message" }.take(PROMPT_MAX)
+}
 
 private fun Hub.toPrompt(live: LiveChat, prompt: Item.User) {
     shell.reading.value = false
@@ -165,17 +172,14 @@ private fun HeaderTitle(
     facts: HeaderFacts,
     modifier: Modifier = Modifier
 ) {
-    // The outline has the full title.
     Column(
         modifier.heightIn(min = Tokens.touch).titleSwipe(facts.onStep)
-            .clickable(onClickLabel = "Outline") { panels.outline = true }.padding(horizontal = Tokens.sp2),
+            .padding(horizontal = Tokens.sp2),
         verticalArrangement = Arrangement.Center
     ) {
         OneLine(
             live.title.ifBlank { UNTITLED },
-            style = Type.headline.copy(fontWeight = FontWeight.Medium),
-            inRow = true,
-            popup = false
+            style = Type.headline.copy(fontWeight = FontWeight.Medium)
         )
         val prompt = panels.prompt
         if (prompt == null) {

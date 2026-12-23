@@ -137,13 +137,6 @@ export function chatSessionRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> 
         return failed(404, errText(err));
       }
     }),
-    'ANY /api/chat/outline': entry(async ({ chat }) => {
-      try {
-        return await d.host.req({ op: 'outline', id: chat.id });
-      } catch (err) {
-        return failed(404, errText(err));
-      }
-    }),
     'ANY /api/chat/build-flow': entry(async ({ chat }) => {
       try {
         return await d.host.req({ op: 'build_flow', id: chat.id });

@@ -15,8 +15,8 @@
 // milliseconds sets how long a step takes: 600000 keeps the chat at work. A routine that is due starts after one step and
 // ends after two more (routines.ts).
 // POST /stub/send passes server messages (one or a list, as JSON) to the windows that show the open chat.
-// POST /stub/hold keeps a JSON list of events as the open chat's: it opens with the last 150, and paging and the outline
-// read the rest.
+// POST /stub/hold keeps a JSON list of events as the open chat's: it opens with the last 150, and paging
+// reads the rest.
 // POST /stub/get?path=/api/... answers that path with the body, as JSON, from then on.
 // The code folder is project.ts: saves, new files, renames and deletes stay until the stub stops. POST /stub/file with
 // `changed` adds a line to the file last read or saved, or to ?path, as another program would, so the next save gets 409.
@@ -45,7 +45,6 @@ import live from './fixtures/live.json';
 import personal from './fixtures/personal.json';
 import sessions from './fixtures/sessions.json';
 import spawned from './fixtures/spawned.json';
-import { outline } from '../../shared/chat/outline';
 import { ROW_WINDOW, type ChatEvent, type ClientMessage, type ServerState } from '../../shared/protocol';
 import { pageBefore } from '../../server/src/session/eventLog';
 import { BUILD_STATES, QUESTION, QUESTIONS, buildAfter, buildState } from './build';
@@ -1144,7 +1143,6 @@ const GET: Record<string, (u: URL) => unknown> = {
       ? pageBefore(all, u.searchParams.get('before') ?? '', Number(u.searchParams.get('limit') ?? ROW_WINDOW))
       : { ...earlier, events: shift(earlier.events, Date.now() - 60_000) };
   },
-  '/api/chat/outline': () => outline(held ?? (chat.events as ChatEvent[])),
   '/api/chat/spawned': (u) =>
     u.searchParams.get('session') === 's1'
       ? spawned.map((b, i) => ({
