@@ -2,13 +2,10 @@ package no.pradhan.agentview.nativeapp.codex.autopilot
 
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.codex.clock
-import no.pradhan.agentview.nativeapp.codex.jobs.money
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveNow
 import no.pradhan.agentview.nativeapp.net.LiveRun
 import no.pradhan.agentview.nativeapp.net.Round
-import no.pradhan.agentview.nativeapp.net.billing
-import no.pradhan.agentview.nativeapp.net.dollars
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.agoShort
@@ -98,9 +95,6 @@ fun hasDesign(run: ChatRun): Boolean {
 fun firstRoundText(at: Long?) = "First round" + (at?.let { " ${clock(it)}" } ?: "")
 
 fun nextRoundText(at: Long?) = "Next round" + (at?.let { " ${clock(it)}" } ?: "")
-
-// A run's cost as the run card shows it: its summed tokens priced, or the provider's billing word.
-fun runCost(run: ChatRun) = money(dollars(run.tokens), billing(run.provider))
 
 private fun roundOutcome(r: Round) = when {
     r.outcome == "quiet" -> "nothing to do"

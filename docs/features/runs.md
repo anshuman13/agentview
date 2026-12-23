@@ -173,9 +173,8 @@ menu has the number of helpers (None to 5), sent as `/build helpers N` at once.
 The MCP tool `approve_build` works from the calling chat on either client: every paused build it
 started resumes, or only the one its `chat` names. Agents call it when you say a waiting build looks good.
 
-On the phone a chat's run heads its Running sheet (`RunActions` and `RunRows` in `RunsUi.kt`): Stop on every run,
-and Pause on a build that works; a paused one has its button under the state line. Under the state line come the Now row (the latest status or round, whichever is newer, with the steps left) and the
-run's what text with the total cost. The chat header reads "Running · 2 agents" while agents run with no turn, as the
+On the phone a chat's run heads its Running sheet (`RunActions` and `RunNow` in `RunsUi.kt`): Stop on every run,
+and Pause on a build that works; a paused one has its button under the state line. Under the state line comes the Now row (the latest status or round, whichever is newer, with the steps left). The chat header reads "Running · 2 agents" while agents run with no turn, as the
 desktop's status bar does.
 
 A run needs you while its last round is blocked or a question, or it is paused for your approval, a choice or a look at the design or the built screens, until a later round

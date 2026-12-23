@@ -102,7 +102,6 @@ import no.pradhan.agentview.nativeapp.chat.transcript.usedClaimState
 import no.pradhan.agentview.nativeapp.chat.transcript.withLive
 import no.pradhan.agentview.nativeapp.chat.trimHeld
 import no.pradhan.agentview.nativeapp.chat.turnEnd
-import no.pradhan.agentview.nativeapp.codex.autopilot.runCost
 import no.pradhan.agentview.nativeapp.codex.jobs.RoutineForm
 import no.pradhan.agentview.nativeapp.codex.jobs.failedJobs
 import no.pradhan.agentview.nativeapp.codex.jobs.formEdits
@@ -182,7 +181,6 @@ import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.BinnedSession
 import no.pradhan.agentview.nativeapp.net.Capabilities
 import no.pradhan.agentview.nativeapp.net.ChatEvent
-import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.Connector
 import no.pradhan.agentview.nativeapp.net.Finding
 import no.pradhan.agentview.nativeapp.net.LiveAgent
@@ -2658,15 +2656,6 @@ class SharedCasesTest {
         for (c in cases(
             "bin-left"
         )) assertEquals(c.str("name"), c.str("expected"), binLeft(now - c.getValue("agoMs").jsonPrimitive.long, now))
-    }
-
-    @Test fun runCostCases() {
-        for (c in cases("run-cost")) {
-            val run = c.getValue("run").jsonObject
-            val tokens = run.nullable("tokens")?.decode<no.pradhan.agentview.nativeapp.net.TurnTokens>()
-            val provider = run.nullable("provider")?.jsonPrimitive?.content
-            assertEquals(c.str("name"), c.str("expected"), runCost(ChatRun("r", tokens = tokens, provider = provider)))
-        }
     }
 
     @Test fun moneyByBilling() {

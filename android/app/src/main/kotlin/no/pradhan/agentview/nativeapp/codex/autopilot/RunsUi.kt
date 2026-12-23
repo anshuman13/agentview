@@ -32,9 +32,9 @@ fun RunActions(hub: Hub, run: ChatRun) {
 fun asksDesign(hub: Hub, run: String?): Boolean =
     hub.store.state.select(run) { st -> st.runs.any { it.id == run && asksDesign(it) } }.value
 
-// The run's rows: what is happening now, and the what line with its cost.
+// What is happening in the run now.
 @Composable
-fun RunRows(hub: Hub, run: ChatRun, live: LiveChat) {
+fun RunNow(hub: Hub, run: ChatRun, live: LiveChat) {
     val state = loopNow(run, live.now)
     val working = live.running || live.agentList.isNotEmpty()
     Group {
@@ -48,7 +48,6 @@ fun RunRows(hub: Hub, run: ChatRun, live: LiveChat) {
                 )
             },
         )
-        ListRow(run.what, runCost(run), compact = true, stateSlot = false)
     }
 }
 

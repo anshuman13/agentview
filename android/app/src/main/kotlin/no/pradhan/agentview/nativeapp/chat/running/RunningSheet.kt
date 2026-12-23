@@ -25,7 +25,7 @@ import no.pradhan.agentview.nativeapp.chat.work.openSavedOver
 import no.pradhan.agentview.nativeapp.chat.work.openWork
 import no.pradhan.agentview.nativeapp.codex.autopilot.BUILD_APPROVE
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunActions
-import no.pradhan.agentview.nativeapp.codex.autopilot.RunRows
+import no.pradhan.agentview.nativeapp.codex.autopilot.RunNow
 import no.pradhan.agentview.nativeapp.codex.autopilot.SHOW_DESIGN
 import no.pradhan.agentview.nativeapp.codex.autopilot.activeRun
 import no.pradhan.agentview.nativeapp.codex.autopilot.asksDesign
@@ -185,7 +185,7 @@ private fun ThisRun(hub: Hub, run: ChatRun, live: LiveChat) {
         style = Type.footnote,
         color = av.fgMuted
     )
-    RunRows(hub, run, live)
+    RunNow(hub, run, live)
 }
 
 // The one thing a paused build needs from you. What a build with a design asks is answered on the design's page.
