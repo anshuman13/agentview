@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.app.hub.answer
 import no.pradhan.agentview.nativeapp.app.hub.permission
 import no.pradhan.agentview.nativeapp.app.hub.send
+import no.pradhan.agentview.nativeapp.app.push.sameAddress
 import no.pradhan.agentview.nativeapp.chat.composer.FileEdit
 import no.pradhan.agentview.nativeapp.chat.composer.editFiles
 import no.pradhan.agentview.nativeapp.chat.transcript.editPairs
@@ -27,6 +28,7 @@ object NoticeOp {
     const val REPLY = "no.pradhan.agentview.native.REPLY"
     const val STOP = "no.pradhan.agentview.native.STOP"
     const val ANSWER = "no.pradhan.agentview.native.ANSWER"
+    const val CALL = "no.pradhan.agentview.native.CALL"
 }
 
 // The server calls a notification action makes: read a chat's open requests and send it a command.
@@ -41,14 +43,11 @@ sealed interface ActionResult {
     data class Failed(val text: String) : ActionResult
 }
 
-private fun List<Pending>.permission() = filterIsInstance<Pending.Permission>().firstOrNull {
-    it.toolName != "ExitPlanMode"
-}
+private fun Pending.permission() = (this as? Pending.Permission)?.takeIf { it.toolName != "ExitPlanMode" }
 
-private fun List<Pending>.pick() = filterIsInstance<Pending.Question>().firstOrNull()?.let { q ->
-    q.questions.singleOrNull()?.takeIf {
-        !it.multiSelect && it.options.isNotEmpty()
-    }?.let { q.id to it }
+// The one single-select question of a request, which a notification can answer.
+private fun Pending.pick() = (this as? Pending.Question)?.questions?.singleOrNull()?.takeIf {
+    !it.multiSelect && it.options.isNotEmpty()
 }
 
 private const val PREVIEW_LINES = 8
@@ -185,15 +184,20 @@ private fun shortNames(edits: List<FileEdit>): List<String> {
     return perFile(edits).map { it.copy(path = short(it.path), to = short(it.to)).title }
 }
 
-suspend fun noticeAsk(remote: NoticeRemote, n: Notice): Notice {
-    val open = runCatching { remote.pending(n.chatId) }.getOrNull() ?: return n
-    val permission = open.permission()
-    val pick = open.pick()
+suspend fun noticeAsk(remote: NoticeRemote, n: Notice): Notice =
+    runCatching { remote.pending(n.chatId) }.getOrNull()?.let { asked(n, it) } ?: n
+
+// The notice with what the newest open request asks. The body of `n` is the chat's title.
+fun asked(n: Notice, open: List<Pending>): Notice {
+    val newest = open.lastOrNull() ?: return n
+    val permission = newest.permission()
+    val pick = newest.pick()
+    val told = n.copy(requestId = newest.id)
     return when {
         permission != null -> {
             val preview = askPreview(permission)
             val listed = preview.listed.isNotEmpty()
-            n.copy(
+            told.copy(
                 ask = NoticeAsk.Permission,
                 permissionId = permission.id,
                 title = preview.title,
@@ -204,17 +208,62 @@ suspend fun noticeAsk(remote: NoticeRemote, n: Notice): Notice {
             )
         }
         pick != null -> {
-            val labels = pick.second.options.map { it.label }
-            n.copy(
+            val labels = pick.options.map { it.label }
+            told.copy(
                 ask = NoticeAsk.Question,
-                questionId = pick.first,
-                body = pick.second.question,
+                questionId = newest.id,
+                body = pick.question,
                 detail = labels.withIndex().joinToString("\n") { (i, l) -> "${i + 1}. $l" },
                 options = labels
             )
         }
-        open.any { it is Pending.Question } -> n.copy(ask = NoticeAsk.Question)
-        else -> n
+        newest is Pending.Question -> told.copy(ask = NoticeAsk.Question)
+        else -> told
+    }
+}
+
+private const val ANSWERED = "Already answered"
+private const val OPEN_TO_ANSWER = "Open the chat to answer"
+
+// What a notification action sends, or why it cannot.
+private class Command(val body: String?, val why: String = "")
+
+private fun command(op: String, open: List<Pending>, text: String, requestId: String, newId: () -> String): Command {
+    val asked = open.firstOrNull { it.id == requestId }
+    return when (op) {
+        NoticeOp.STOP -> Command(interruptCmd())
+        NoticeOp.ALLOW, NoticeOp.DENY ->
+            Command(asked?.permission()?.let { permissionCmd(it.id, op == NoticeOp.ALLOW) }, ANSWERED)
+        NoticeOp.ANSWER -> {
+            val pick = asked?.pick()?.takeIf { p -> p.options.any { it.label == text } }
+            Command(pick?.let { answerCmd(requestId, mapOf(it.question to text)) }, ANSWERED)
+        }
+        NoticeOp.REPLY -> reply(open, asked, text.trim(), requestId, newId)
+        else -> Command(null, "Unknown action")
+    }
+}
+
+// The text answers the question of the notification, by its number or label too. A finished chat gets it as a prompt.
+private fun reply(
+    open: List<Pending>,
+    asked: Pending?,
+    text: String,
+    requestId: String,
+    newId: () -> String
+): Command {
+    val question = asked ?: open.firstOrNull { it is Pending.Question }
+    val only = (question as? Pending.Question)?.questions?.singleOrNull()
+    return when {
+        text.isEmpty() -> Command(null, "Nothing to send")
+        requestId.isNotEmpty() && asked == null -> Command(null, ANSWERED)
+        question != null && only != null -> {
+            val labels = question.pick()?.options?.map { it.label }.orEmpty()
+            val answer = labels.getOrNull((text.toIntOrNull() ?: 0) - 1)
+                ?: labels.firstOrNull { it.equals(text, ignoreCase = true) } ?: text
+            Command(answerCmd(question.id, mapOf(only.question to answer)))
+        }
+        open.isNotEmpty() -> Command(null, OPEN_TO_ANSWER)
+        else -> Command(promptCmd(text, false, newId()))
     }
 }
 
@@ -232,44 +281,31 @@ suspend fun runNoticeAction(
     if (readOnly) return ActionResult.ReadOnly
     return try {
         val open = if (op == NoticeOp.STOP) emptyList() else remote.pending(chat)
-        val body = when (op) {
-            NoticeOp.STOP -> interruptCmd()
-            NoticeOp.ALLOW, NoticeOp.DENY -> open.permission()?.takeIf {
-                it.id == requestId
-            }?.let { permissionCmd(it.id, op == NoticeOp.ALLOW) } ?: return ActionResult.Failed("Already answered")
-            NoticeOp.ANSWER -> {
-                val (id, ask) = open.pick()?.takeIf { (qid, a) ->
-                    qid == requestId && a.options.any {
-                        it.label == text
-                    }
-                } ?: return ActionResult.Failed("Already answered")
-                answerCmd(id, mapOf(ask.question to text))
-            }
-            NoticeOp.REPLY -> {
-                val reply = text.trim()
-                if (reply.isEmpty()) return ActionResult.Failed("Nothing to send")
-                val q = open.filterIsInstance<Pending.Question>().firstOrNull()
-                val labels = open.pick()?.second?.options?.map { it.label }.orEmpty()
-                val answer = labels.getOrNull((reply.toIntOrNull() ?: 0) - 1) ?: labels.firstOrNull {
-                    it.equals(reply, ignoreCase = true)
-                } ?: reply
-                when {
-                    q != null && q.questions.size == 1 -> answerCmd(q.id, mapOf(q.questions[0].question to answer))
-                    q != null -> return ActionResult.Failed("Open the chat to answer")
-                    open.isNotEmpty() -> return ActionResult.Failed("Open the chat to answer")
-                    else -> promptCmd(reply, false, newId())
-                }
-            }
-            else -> return ActionResult.Failed("Unknown action")
-        }
-        remote.send(chat, body)
+        val command = command(op, open, text, requestId, newId)
+        if (command.body == null) return ActionResult.Failed(command.why)
+        remote.send(chat, command.body)
         ActionResult.Sent
     } catch (e: Exception) {
         ActionResult.Failed("Not sent: ${sendFailure(e).text}")
     }
 }
 
-// Process-wide flag, so a notification action respects the read-only launch check like the Hub does.
+// A button of one of Mordin's pushes. `hub` is Mordin's own address, the only one that is called.
+suspend fun runCall(url: String, hub: String, readOnly: Boolean, post: suspend (String) -> Unit): ActionResult = when {
+    readOnly -> ActionResult.ReadOnly
+    !sameAddress(url, hub) -> ActionResult.Failed("Not sent: this is not Mordin's address")
+    else -> try {
+        post(url)
+        ActionResult.Sent
+    } catch (e: Exception) {
+        ActionResult.Failed("Not sent: ${sendFailure(e).text}")
+    }
+}
+
+// Process-wide flags: a notification action respects the read-only launch check like the Hub does, and a push knows
+// whether the app is on screen.
 object AppState {
     @Volatile var readOnly = false
+
+    @Volatile var foreground = false
 }

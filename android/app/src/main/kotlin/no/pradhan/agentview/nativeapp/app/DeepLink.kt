@@ -20,7 +20,21 @@ data class DeepLink(
     // It started the app, so there is no screen to go back to.
     val starts: Boolean = false,
     // To the transcript of a build, not its tasks. From inside the app only.
-    val transcript: Boolean = false
+    val transcript: Boolean = false,
+    // The Mac a chat is on.
+    val mac: String? = null,
+    // A task, meeting or routine as a route: "task:<key>", "meeting:<key>" or "job:<key>".
+    val row: String? = null
+)
+
+private val ROW_PARAMS = mapOf("task" to "task", "meeting" to "meeting", "routine" to "job")
+
+fun listOfRow(row: String) = DeepLink(
+    view = when (row.substringBefore(':')) {
+        "task" -> "tasks"
+        "meeting" -> "meetings"
+        else -> "routines"
+    }
 )
 
 fun sketchLink(path: String) = DeepLink(page = "sketches", sketch = path)
@@ -50,6 +64,8 @@ fun parseDeepLink(uri: String?): DeepLink? {
         get("slug"),
         symbol = get("symbol")?.takeIf { finance }?.uppercase(),
         financeView = financeView,
+        mac = get("mac"),
+        row = ROW_PARAMS.firstNotNullOfOrNull { (k, route) -> get(k)?.let { "$route:$it" } },
     )
     return link.takeIf { it != DeepLink() }
 }

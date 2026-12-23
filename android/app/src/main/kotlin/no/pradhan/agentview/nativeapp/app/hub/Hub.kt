@@ -37,6 +37,7 @@ import no.pradhan.agentview.nativeapp.app.WaitingSnapshot
 import no.pradhan.agentview.nativeapp.app.alarmFailure
 import no.pradhan.agentview.nativeapp.app.alarmIntent
 import no.pradhan.agentview.nativeapp.app.alarmPlan
+import no.pradhan.agentview.nativeapp.app.answeredChats
 import no.pradhan.agentview.nativeapp.app.appCounts
 import no.pradhan.agentview.nativeapp.app.countChat
 import no.pradhan.agentview.nativeapp.app.historyOf
@@ -208,6 +209,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     init { watchInstaller() }
 
     val link = MutableStateFlow<DeepLink?>(null)
+    internal var following: Job? = null
     val sketchSlug = MutableStateFlow<String?>(null)
 
     // finance?symbol= and finance?view=markets: the Finance page opens that stock page or that tab.
@@ -296,7 +298,10 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     var foreground: Boolean
         get() = foregroundNow.value
-        set(v) { foregroundNow.value = v }
+        set(v) {
+            foregroundNow.value = v
+            AppState.foreground = v
+        }
 
     // In the background the stream still carries the open chat's tokens; the transcript is rebuilt only while the app
     // shows.
@@ -451,10 +456,13 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     val muted = MutableStateFlow(prefs.getStringSet("muted", null)?.toSet() ?: emptySet())
 
+    init { keepMuted() }
+
     fun wantsStream() = notifyOn.value && notifier.granted()
 
     private fun handle(m: ServerMessage) {
         if (!foreground) noticesFor(m).forEach { notify(it) }
+        if (m is ServerMessage.Live) notifier.answered(answeredChats(store.state.value.live, m.chats))
         if (m is ServerMessage.Error) notify(m.text)
         if (m is ServerMessage.PhoneAlarm) setPhoneAlarm(m)
         if (m is ServerMessage.Findings) setFindings(m.review.target, m.review)

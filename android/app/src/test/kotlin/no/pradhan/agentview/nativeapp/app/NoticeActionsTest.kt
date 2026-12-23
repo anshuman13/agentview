@@ -11,6 +11,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import no.pradhan.agentview.nativeapp.codex.meetings.Pending
 import no.pradhan.agentview.nativeapp.codex.meetings.Question
+import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.Ask
 import no.pradhan.agentview.nativeapp.net.AskOption
 import no.pradhan.agentview.nativeapp.net.LiveChat
@@ -79,6 +80,35 @@ class NoticeActionsTest {
         assertTrue(f.sent.isEmpty())
     }
 
+    @Test fun theNewestOfTwoOpenRequestsIsShownAndEachIsAnsweredByItsId() {
+        val f = Fake(listOf(perm("p1"), perm("p2")))
+        assertEquals("p2", runBlocking { noticeAsk(f, notice) }.permissionId)
+        run(f, NoticeOp.ALLOW, permissionId = "p2")
+        run(f, NoticeOp.DENY, permissionId = "p1")
+        assertEquals(listOf(permissionCmd("p2", true), permissionCmd("p1", false)), f.sent.map { it.second })
+    }
+
+    @Test fun aReplyToAnAnsweredQuestionIsNotSentToTheNext() {
+        val f = Fake(listOf(pick("Red", "Blue")))
+        assertEquals(ActionResult.Failed("Already answered"), run(f, NoticeOp.REPLY, "Red", permissionId = "q0"))
+        assertTrue(f.sent.isEmpty())
+    }
+
+    @Test fun aButtonOfMordinsCallsOnlyMordin() = runBlocking {
+        val hub = "http://100.64.0.3:7790"
+        val called = mutableListOf<String>()
+        for (path in listOf("task/done", "task/snooze", "slack/reply", "slack/skip", "gmail/accept")) {
+            assertEquals(ActionResult.Sent, runCall("$hub/$path?id=1", hub, false) { called += it })
+            val gone = runCall("$hub/$path?id=1", hub, false) { throw ApiError("No such task", 404) }
+            assertEquals(ActionResult.Failed("Not sent: No such task"), gone)
+        }
+        assertEquals(5, called.size)
+        assertEquals(ActionResult.ReadOnly, runCall("$hub/a", hub, true) { called += it })
+        assertTrue(runCall("http://100.64.0.9:7790/a", hub, false) { called += it } is ActionResult.Failed)
+        assertTrue(runCall("$hub/a", "", false) { called += it } is ActionResult.Failed)
+        assertEquals(5, called.size)
+    }
+
     private fun pick(vararg labels: String, multi: Boolean = false) = Pending.Question(
         "q1",
         listOf(
@@ -102,10 +132,7 @@ class NoticeActionsTest {
 
     @Test fun aReplyThatNamesAnOptionAnswersWithItsLabel() {
         val f = Fake(listOf(pick("Red", "Blue", "Green")))
-        run(f, NoticeOp.REPLY, "2")
-        run(f, NoticeOp.REPLY, "GREEN")
-        run(f, NoticeOp.REPLY, "7")
-        run(f, NoticeOp.REPLY, "teal")
+        listOf("2", "GREEN", "7", "teal").forEach { run(f, NoticeOp.REPLY, it, permissionId = "q1") }
         assertEquals(
             listOf("Blue", "Green", "7", "teal"),
             f.sent.map {

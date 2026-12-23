@@ -41,7 +41,9 @@ class PushService : ConnectorService() {
 
     override fun onUnregistered(instance: String) = push.lost("ntfy removed Mekk. Tap to set it up again")
 
-    override fun onMessage(message: PushMessage, instance: String) = Unit
+    override fun onMessage(message: PushMessage, instance: String) {
+        if (message.decrypted) receivePush(application, message.content)
+    }
 }
 
 fun failureText(reason: FailedReason) = when (reason) {
@@ -67,6 +69,15 @@ private var current: Pair<Context, Registration>? = null
     )
     current = app to push
     return push
+}
+
+private var log: Pair<Context, NoticeLog>? = null
+
+// One per process, for the notices of the stream and the pushes.
+@Synchronized fun noticeLogOf(context: Context): NoticeLog {
+    val app = context.applicationContext
+    log?.let { (of, kept) -> if (of === app) return kept }
+    return NoticeLog(PrefsKeyValue(app.getSharedPreferences(PUSH_PREFS, Context.MODE_PRIVATE))).also { log = app to it }
 }
 
 fun savedOrigin(context: Context): String =

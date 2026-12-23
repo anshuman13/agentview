@@ -24,6 +24,9 @@ class ShellState {
     var trail = ChatTrail()
     val addTask = MutableStateFlow(false)
 
+    // The task a link opens, taken by Tasks.
+    val openTask = MutableStateFlow<String?>(null)
+
     // What the Meetings filter shows; the app starts on Coming up.
     val meetingView = MutableStateFlow(MeetingShow.Coming)
 

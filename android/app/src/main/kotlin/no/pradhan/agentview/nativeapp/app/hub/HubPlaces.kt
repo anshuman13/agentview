@@ -41,6 +41,7 @@ private fun Hub.isGone(p: Place) = when (p.route) {
 
 internal fun isGone(route: String, st: CodexState): Boolean {
     val rows = when (route.substringBefore(':', "")) {
+        "task" -> st.items
         "meeting" -> st.meetings
         "wiki" -> st.pages
         "job" -> st.jobs

@@ -195,6 +195,7 @@ private fun FollowLinks(hub: Hub) {
         if (l.page == "finance") hub.financeLink.value = l
         l.term?.let { hub.termId.value = it }
         if (l.action == Shortcut.NEW_CHAT) hub.newChat()
+        taskOf(l)?.let { hub.shell.openTask.value = it }
         if (l.action == Shortcut.ADD_TASK) hub.shell.addTask.value = true
         placeFor(l, hub.chatPlace(hub.store.wanted, l.transcript))?.let { to ->
             hub.move { if (l.starts) it.start(to) else it.go(to) }

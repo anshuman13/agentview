@@ -7,6 +7,7 @@ import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.sessions.waits
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import java.net.URLEncoder
+import java.time.LocalTime
 
 // Each kind is one Android channel and one switch in Settings, in the order they show there. Builds and routines use
 // the same three. An id never changes: Android keeps the user's sound and on or off under it.
@@ -41,10 +42,29 @@ data class Notice(
     // Whether the notification shows all of what a permission asks: without that it has no Allow.
     val allow: Boolean = false,
     // Of a build or a routine: it says it all, so nothing is looked up in the chat and there is no Reply.
-    val run: Boolean = false
+    val run: Boolean = false,
+    val runId: String = "",
+    // The newest open request, also when it cannot be answered from the notification.
+    val requestId: String = "",
+    // When it happened or was sent, 0 for now.
+    val at: Long = 0,
+    // Where a tap goes, the chat when empty.
+    val link: String = "",
+    // The Mac the buttons talk to, the one in use when empty.
+    val origin: String = "",
+    // From Mordin and not about a chat, so opening the app does not clear it.
+    val mordin: Boolean = false,
+    val calls: List<NoticeCall> = emptyList()
 )
 
-fun noticeId(n: Notice) = (n.kind.channel + n.chatId).hashCode()
+// A button Mordin gave a push: `opens` shows the address, else it is called.
+data class NoticeCall(val label: String, val url: String, val opens: Boolean)
+
+// Two questions of one chat are two notifications.
+fun noticeId(n: Notice): Int {
+    val about = if (n.chatId.isEmpty()) n.link + n.title else n.chatId + n.requestId
+    return (n.kind.channel + about).hashCode()
+}
 
 fun repoName(c: LiveChat) = c.cwd.trimEnd('/').substringAfterLast('/')
 
@@ -76,8 +96,14 @@ fun chatNotice(before: LiveChat, c: LiveChat, muted: Boolean): Notice? {
 fun notices(was: List<LiveChat>, now: List<LiveChat>, muted: Set<String> = emptySet()): List<Notice> =
     now.mapNotNull { c ->
         val before = was.firstOrNull { it.id == c.id } ?: return@mapNotNull null
-        chatNotice(before, c, c.sessionId in muted)
+        chatNotice(before, c, c.sessionId in muted)?.copy(at = c.lastActive)
     }
+
+// The chats whose last open request was answered.
+fun answeredChats(was: List<LiveChat>, now: List<LiveChat>): Set<String> {
+    val open = now.filter { it.pending > 0 }.map { it.id }.toSet()
+    return was.filter { it.pending > 0 }.map { it.id }.toSet() - open
+}
 
 private const val RUN_DONE = "done"
 
@@ -95,7 +121,7 @@ fun runNotice(before: ChatRun, r: ChatRun, chat: LiveChat?, muted: Boolean): Not
     if (!ended && !needs) return null
     val title = "${runWord(r)} ${if (needs) "needs you" else "ended"}${inRepo(chat?.cwd ?: r.cwd)}"
     val kind = if (needs) NoticeKind.Approval else NoticeKind.Finished
-    val n = Notice(kind, r.chatId, title, r.title, run = true)
+    val n = Notice(kind, r.chatId, title, r.title, run = true, runId = r.id, at = r.endedAt ?: 0)
     return if (r.why.isEmpty()) n else n.copy(body = r.why, sub = r.title)
 }
 
@@ -128,6 +154,8 @@ fun silentNotice(n: Notice, minuteOfDay: Int, window: Pair<Int, Int>?): Boolean 
     return if (start <= end) minuteOfDay in start until end else minuteOfDay >= start || minuteOfDay < end
 }
 
+fun minuteOfDay() = LocalTime.now().let { it.hour * MINUTES_PER_HOUR + it.minute }
+
 const val WAITING_MAX = 5
 
 @Serializable
@@ -148,7 +176,18 @@ fun WaitingLine.text() = if (repo.isEmpty()) title else "$title · $repo"
 
 const val SESSIONS_LINK = "agentview://open?view=sessions"
 
-fun chatLink(id: String) = "agentview://open?chat=${URLEncoder.encode(id, "UTF-8")}"
+private fun part(s: String) = URLEncoder.encode(s, "UTF-8")
+
+fun chatLink(id: String) = "agentview://open?chat=${part(id)}"
+
+// With what finds the chat on the Mac that sent the push, also when it is closed there.
+fun pushedChatLink(id: String, session: String, mac: String) = chatLink(id) +
+    (if (session.isEmpty()) "" else "&session=${part(session)}") + (if (mac.isEmpty()) "" else "&mac=${part(mac)}")
+
+// `type` is task, meeting or routine.
+fun rowLink(type: String, key: String) = "agentview://open?$type=${part(key)}"
+
+fun viewLink(view: String) = "agentview://open?view=$view"
 
 data class SharedItem(val text: String?, val subject: String?, val images: List<String>)
 

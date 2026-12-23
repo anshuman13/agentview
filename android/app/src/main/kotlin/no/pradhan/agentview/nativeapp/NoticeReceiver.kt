@@ -12,45 +12,55 @@ import no.pradhan.agentview.nativeapp.app.AppState
 import no.pradhan.agentview.nativeapp.app.EXTRA_ANSWER
 import no.pradhan.agentview.nativeapp.app.EXTRA_CHANNEL
 import no.pradhan.agentview.nativeapp.app.EXTRA_CHAT
+import no.pradhan.agentview.nativeapp.app.EXTRA_LINK
 import no.pradhan.agentview.nativeapp.app.EXTRA_NOTICE_ID
+import no.pradhan.agentview.nativeapp.app.EXTRA_ORIGIN
 import no.pradhan.agentview.nativeapp.app.EXTRA_READONLY
 import no.pradhan.agentview.nativeapp.app.EXTRA_REQUEST
+import no.pradhan.agentview.nativeapp.app.EXTRA_URL
 import no.pradhan.agentview.nativeapp.app.KEY_REPLY
 import no.pradhan.agentview.nativeapp.app.NoticeKind
+import no.pradhan.agentview.nativeapp.app.NoticeOp
 import no.pradhan.agentview.nativeapp.app.Notifier
+import no.pradhan.agentview.nativeapp.app.push.pushOf
 import no.pradhan.agentview.nativeapp.app.push.savedOrigin
+import no.pradhan.agentview.nativeapp.app.runCall
 import no.pradhan.agentview.nativeapp.app.runNoticeAction
 import no.pradhan.agentview.nativeapp.net.Api
 import no.pradhan.agentview.nativeapp.net.sharedHttp
+import java.util.concurrent.TimeUnit
 
-// Allow, Deny and Reply on a notification; they send the same commands as the buttons in the chat.
+// The buttons on a notification: Allow, Deny and Reply send the same commands as the buttons in the chat, and Mordin's
+// call Mordin.
 class NoticeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val chat = intent.getStringExtra(EXTRA_CHAT) ?: return
+        fun extra(key: String) = intent.getStringExtra(key).orEmpty()
         val id = intent.getIntExtra(EXTRA_NOTICE_ID, 0)
-        val channel = intent.getStringExtra(EXTRA_CHANNEL) ?: NoticeKind.Approval.channel
-        val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(KEY_REPLY)?.toString()
-            ?: intent.getStringExtra(EXTRA_ANSWER).orEmpty()
-        val requestId = intent.getStringExtra(EXTRA_REQUEST).orEmpty()
+        val channel = extra(EXTRA_CHANNEL).ifEmpty { NoticeKind.Approval.channel }
         val readOnly = AppState.readOnly || intent.getBooleanExtra(EXTRA_READONLY, false)
-        val origin = savedOrigin(context)
+        val op = intent.action.orEmpty()
         val app = context.applicationContext as Application
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val result =
-                    runNoticeAction(
-                        Api({ origin }, sharedHttp),
-                        readOnly,
-                        intent.action.orEmpty(),
-                        chat,
-                        text,
-                        requestId
-                    )
-                Notifier(app).settle(id, channel, chat, result)
+                if (op == NoticeOp.CALL) {
+                    val hub = pushOf(app).state.value.hub
+                    val result = runCall(extra(EXTRA_URL), hub, readOnly) { Api({ it }, quickHttp).post("", "") }
+                    Notifier(app).settleCall(id, channel, extra(EXTRA_LINK), result)
+                } else {
+                    val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(KEY_REPLY)?.toString()
+                        ?: extra(EXTRA_ANSWER)
+                    val api = Api({ extra(EXTRA_ORIGIN).ifEmpty { savedOrigin(app) } }, quickHttp)
+                    val result = runNoticeAction(api, readOnly, op, extra(EXTRA_CHAT), text, extra(EXTRA_REQUEST))
+                    Notifier(app).settle(id, channel, extra(EXTRA_LINK), result)
+                }
             } finally {
                 pending.finish()
             }
         }
     }
 }
+
+// Android ends a receiver that takes much longer.
+private const val CALL_TIMEOUT_S = 15L
+private val quickHttp by lazy { sharedHttp.newBuilder().callTimeout(CALL_TIMEOUT_S, TimeUnit.SECONDS).build() }

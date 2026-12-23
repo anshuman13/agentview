@@ -24,6 +24,7 @@ import no.pradhan.agentview.nativeapp.app.App
 import no.pradhan.agentview.nativeapp.app.SharedItem
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.checkUpdate
+import no.pradhan.agentview.nativeapp.app.hub.follow
 import no.pradhan.agentview.nativeapp.app.hub.loadFixture
 import no.pradhan.agentview.nativeapp.app.hub.refreshNotices
 import no.pradhan.agentview.nativeapp.app.hub.saveOrigin
@@ -118,7 +119,7 @@ class MainActivity : ComponentActivity() {
             "origin"
         )?.takeIf { it.isNotBlank() && it.trim().trimEnd('/') != hub.origin.value }?.let(hub::saveOrigin)
         sharedFrom(intent)?.let { hub.shared.value = it }
-        parseDeepLink(intent.dataString)?.let { hub.link.value = it.copy(starts = starts) }
+        parseDeepLink(intent.dataString)?.let { hub.follow(it.copy(starts = starts)) }
         intent.getStringExtra(
             "fixture"
         )?.let {

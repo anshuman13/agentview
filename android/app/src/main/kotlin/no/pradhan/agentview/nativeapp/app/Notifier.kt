@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
@@ -39,6 +40,15 @@ const val EXTRA_READONLY = "readonly"
 const val EXTRA_ANSWER = "answer"
 const val ANSWER_LABEL_MAX = 20
 const val KEY_REPLY = "reply"
+const val EXTRA_ORIGIN = "origin"
+const val EXTRA_LINK = "link"
+const val EXTRA_URL = "url"
+
+// The muted chats with the ones in their rows.
+const val MUTED_ALL_KEY = "mutedAll"
+
+private const val MORDIN_TAG = "mordin"
+private const val ASKS = "asks"
 
 // Every channel a kind has or had.
 private val CHANNELS = NoticeKind.entries.map { it.channel }.toSet() + RUN_CHANNELS
@@ -152,7 +162,10 @@ class Notifier(private val app: Application) {
         label: String,
         requestId: String = "",
         reply: Boolean = false,
-        answer: String = ""
+        answer: String = "",
+        origin: String = "",
+        link: String = chatLink(chat),
+        url: String = ""
     ): NotificationCompat.Action {
         val intent = Intent(op).setClass(app, NoticeReceiver::class.java)
             .putExtra(
@@ -168,15 +181,56 @@ class Notifier(private val app: Application) {
                 EXTRA_CHANNEL,
                 channel
             ).putExtra(EXTRA_REQUEST, requestId).putExtra(EXTRA_READONLY, AppState.readOnly)
+            .putExtra(EXTRA_ORIGIN, origin).putExtra(EXTRA_LINK, link).putExtra(EXTRA_URL, url)
         val mutability = if (reply) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or mutability
         val builder = NotificationCompat.Action.Builder(
             0,
             label,
-            PendingIntent.getBroadcast(app, (op + id + answer).hashCode(), intent, flags)
+            PendingIntent.getBroadcast(app, (op + id + answer + url).hashCode(), intent, flags)
         )
         if (reply) builder.addRemoteInput(RemoteInput.Builder(KEY_REPLY).setLabel("Reply").build())
         return builder.build()
+    }
+
+    private fun Notice.tap() = link.ifEmpty { chatLink(chatId) }
+
+    private fun Notice.button(op: String, label: String, request: String = "", answer: String = "", url: String = "") =
+        action(
+            op,
+            chatId,
+            noticeId(this),
+            kind.channel,
+            label,
+            request,
+            reply = op == NoticeOp.REPLY,
+            answer = answer,
+            origin = origin,
+            link = tap(),
+            url = url
+        )
+
+    private fun buttons(n: Notice): List<NotificationCompat.Action> = buildList {
+        val permission = n.ask == NoticeAsk.Permission
+        if (permission && n.allow) add(n.button(NoticeOp.ALLOW, "Allow", n.permissionId))
+        if (permission) add(n.button(NoticeOp.DENY, "Deny", n.permissionId))
+        if (n.options.size == 2) {
+            n.options.forEach { add(n.button(NoticeOp.ANSWER, it.take(ANSWER_LABEL_MAX), n.questionId, answer = it)) }
+        }
+        if (n.ask == NoticeAsk.Question || (n.kind == NoticeKind.Finished && !n.run)) {
+            add(n.button(NoticeOp.REPLY, "Reply", n.questionId))
+        }
+        addAll(n.calls.map { n.callButton(it) })
+    }
+
+    private fun Notice.callButton(call: NoticeCall) =
+        if (call.opens) opener(call) else button(NoticeOp.CALL, call.label, url = call.url)
+
+    private fun opener(call: NoticeCall): NotificationCompat.Action {
+        val view = Intent(Intent.ACTION_VIEW, Uri.parse(call.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        val tap = PendingIntent.getActivity(app, call.url.hashCode(), view, flags)
+        return NotificationCompat.Action.Builder(0, call.label, tap).build()
     }
 
     @android.annotation.SuppressLint("MissingPermission")
@@ -186,56 +240,51 @@ class Notifier(private val app: Application) {
         val builder = builder(n.kind.channel)
             .setContentTitle(n.title)
             .setContentText(n.body)
-            .setContentIntent(open(chatLink(n.chatId), id))
+            .setContentIntent(open(n.tap(), id))
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+        if (n.at > 0) builder.setWhen(n.at).setShowWhen(true)
         if (silent) builder.setSilent(true).setPriority(NotificationCompat.PRIORITY_LOW)
         if (n.sub.isNotEmpty()) builder.setSubText(n.sub)
         if (n.detail.isNotEmpty()) builder.setStyle(NotificationCompat.BigTextStyle().bigText(n.detail))
-        val replies = n.ask == NoticeAsk.Question || (n.kind == NoticeKind.Finished && !n.run)
-        if (n.ask == NoticeAsk.Permission) {
-            if (n.allow) {
-                builder.addAction(action(NoticeOp.ALLOW, n.chatId, id, n.kind.channel, "Allow", n.permissionId))
-            }
-            builder.addAction(action(NoticeOp.DENY, n.chatId, id, n.kind.channel, "Deny", n.permissionId))
-        }
-        if (n.options.size == 2) {
-            n.options.forEach {
-                builder.addAction(
-                    action(
-                        NoticeOp.ANSWER,
-                        n.chatId,
-                        id,
-                        n.kind.channel,
-                        it.take(ANSWER_LABEL_MAX),
-                        n.questionId,
-                        answer = it
-                    )
-                )
-            }
-        }
-        if (replies) builder.addAction(action(NoticeOp.REPLY, n.chatId, id, n.kind.channel, "Reply", reply = true))
-        manager.notify(id, builder.build())
+        if (n.requestId.isNotEmpty()) builder.addExtras(Bundle().apply { putString(ASKS, n.chatId) })
+        buttons(n).forEach(builder::addAction)
+        manager.notify(if (n.mordin) MORDIN_TAG else null, id, builder.build())
+    }
+
+    // The requests of these chats are answered, so their notifications go.
+    fun answered(chats: Set<String>) {
+        if (chats.isEmpty()) return
+        manager.activeNotifications.filter { it.notification.extras.getString(ASKS) in chats }
+            .forEach { manager.cancel(it.tag, it.id) }
     }
 
     // After an action: the notification goes away, or shows why nothing was sent.
     @android.annotation.SuppressLint("MissingPermission")
-    fun settle(id: Int, channel: String, chat: String, result: ActionResult) {
-        when (result) {
-            ActionResult.Sent -> manager.cancel(id)
-            else -> {
-                if (!granted()) return
-                val text = if (result is ActionResult.Failed) result.text else READ_ONLY_SENT
-                manager.notify(
-                    id,
-                    builder(channel)
-                        .setContentTitle(text)
-                        .setContentIntent(open(chatLink(chat), id))
-                        .setAutoCancel(true)
-                        .build()
-                )
-            }
-        }
+    fun settle(id: Int, channel: String, link: String, result: ActionResult) {
+        if (result == ActionResult.Sent) return manager.cancel(id)
+        if (!granted()) return
+        val builder = builder(channel)
+            .setContentTitle(why(result))
+            .setContentIntent(open(link, id))
+            .setAutoCancel(true)
+        manager.notify(id, builder.build())
+    }
+
+    private fun why(result: ActionResult) = if (result is ActionResult.Failed) result.text else READ_ONLY_SENT
+
+    // The same for a button of Mordin's. A failure keeps the title and the buttons, so it can be tried again.
+    @android.annotation.SuppressLint("MissingPermission")
+    fun settleCall(id: Int, channel: String, link: String, result: ActionResult) {
+        val shown = manager.activeNotifications.filter { it.id == id }
+        if (result == ActionResult.Sent) return shown.forEach { manager.cancel(it.tag, id) }
+        val was = shown.firstOrNull()
+        if (was == null || !granted()) return settle(id, channel, link, result)
+        val builder = NotificationCompat.Builder(app, was.notification)
+            .setContentText(why(result))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(why(result)))
+            .setOnlyAlertOnce(true)
+        manager.notify(was.tag, id, builder.build())
     }
 
     // The Set alarm notification of a phone_alarm that arrived with the app in the background; a tap fires the alarm
@@ -259,8 +308,9 @@ class Notifier(private val app: Application) {
         manager.notify(id, builder.build())
     }
 
+    // When the app opens. Mordin's stay, so a reminder keeps its buttons.
     fun clearChats() = manager.activeNotifications.filter {
-        it.id != WAITING_ID && !(it.notification.channelId == RUNNING_CHANNEL && it.isOngoing)
+        it.tag != MORDIN_TAG && it.id != WAITING_ID && !(it.notification.channelId == RUNNING_CHANNEL && it.isOngoing)
     }.forEach {
         manager.cancel(
             it.id

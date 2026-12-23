@@ -262,6 +262,13 @@ private fun OpenOnPage(hub: Hub, nav: CodexNav, filterKey: String, gone: Boolean
             hub.shell.addTask.value = false
         }
     }
+    val openTask by hub.shell.openTask.collectAsStateWithLifecycle()
+    LaunchedEffect(openTask) {
+        if (openTask != null && onTasks(nav)) {
+            nav.editKey = openTask
+            hub.shell.openTask.value = null
+        }
+    }
     LaunchedEffect(gone, nav.editKey) { if (gone) nav.editKey = null }
     LaunchedEffect(nav.searching, filterKey) { nav.picked = null }
     BackHandler(nav.picked != null || nav.searching, nav::close)

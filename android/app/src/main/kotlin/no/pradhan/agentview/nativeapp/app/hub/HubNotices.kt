@@ -13,15 +13,20 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import no.pradhan.agentview.nativeapp.app.MUTED_ALL_KEY
 import no.pradhan.agentview.nativeapp.app.Notice
 import no.pradhan.agentview.nativeapp.app.NoticeKind
 import no.pradhan.agentview.nativeapp.app.RUNNING_TIMEOUT_MS
+import no.pradhan.agentview.nativeapp.app.minuteOfDay
 import no.pradhan.agentview.nativeapp.app.noticeAsk
 import no.pradhan.agentview.nativeapp.app.notices
+import no.pradhan.agentview.nativeapp.app.push.Way
+import no.pradhan.agentview.nativeapp.app.push.noticeLogOf
 import no.pradhan.agentview.nativeapp.app.quietWindow
 import no.pradhan.agentview.nativeapp.app.runNotices
 import no.pradhan.agentview.nativeapp.app.silentNotice
@@ -30,10 +35,8 @@ import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.ServerMessage
 import no.pradhan.agentview.nativeapp.sessions.mutedIds
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
-import java.time.LocalTime
 
 private const val LINK_GRACE_MS = 60_000L
-private const val MINUTES_PER_HOUR = 60
 private const val REPOSTS_PER_TIMEOUT = 3
 
 data class RunningNote(
@@ -97,11 +100,22 @@ private fun Hub.postRunning(posts: RunningPosts, live: List<LiveChat>?) {
 }
 
 internal fun Hub.notify(n: Notice) {
-    if (n.kind != NoticeKind.Approval || n.run) {
-        val minute = LocalTime.now().let { it.hour * MINUTES_PER_HOUR + it.minute }
-        return notifier.post(n, silentNotice(n, minute, quietWindow(quietHours.value)))
+    if (n.kind != NoticeKind.Approval || n.run) return postOnce(n)
+    viewModelScope.launch { postOnce(withContext(Dispatchers.IO) { noticeAsk(api, n) }) }
+}
+
+private fun Hub.postOnce(n: Notice) {
+    if (!noticeLogOf(app).first(Way.Stream, n)) return
+    notifier.post(n, silentNotice(n, minuteOfDay(), quietWindow(quietHours.value)))
+}
+
+// The muted chats with the ones in their rows, for a push that arrives with the app closed.
+internal fun Hub.keepMuted() {
+    viewModelScope.launch {
+        combine(muted, workspace.map { it.saved }.distinctUntilChanged()) { ids, saved ->
+            mutedIds(ids, saved).takeIf { saved.isNotEmpty() }
+        }.filterNotNull().distinctUntilChanged().collect { prefs.edit().putStringSet(MUTED_ALL_KEY, it).apply() }
     }
-    viewModelScope.launch { notifier.post(withContext(Dispatchers.IO) { noticeAsk(api, n) }) }
 }
 
 // What a message from the server gives to notify about, of the kinds that are on. Reads the state before it applies.

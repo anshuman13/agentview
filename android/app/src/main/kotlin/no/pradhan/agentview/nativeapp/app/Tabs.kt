@@ -2,6 +2,8 @@
 
 package no.pradhan.agentview.nativeapp.app
 
+import no.pradhan.agentview.nativeapp.app.menu.listRoute
+
 enum class Tab(val route: String, val label: String) {
     Codex("assistant", "Mordin"),
     Tasks("tasks", "Tasks"),
@@ -32,6 +34,7 @@ fun codexPlace(route: String) =
 // Where a link goes, null for nowhere. `chat` is the open one.
 fun placeFor(link: DeepLink, chat: Place): Place? = when {
     link.codexRoute != null -> codexPlace(link.codexRoute)
+    link.row != null -> if (taskOf(link) != null) Place(Tab.Tasks.route) else Place(link.row)
     link.action == Shortcut.ADD_TASK -> HOME
     // The new chat's own link follows once it has an id. Until then an app that just started shows Sessions.
     link.action == Shortcut.NEW_CHAT -> Place(Tab.Sessions.route).takeIf { link.starts }
@@ -42,10 +45,16 @@ fun placeFor(link: DeepLink, chat: Place): Place? = when {
     else -> viewPlace(link.view, chat)
 }
 
+// The task a link opens over Tasks.
+fun taskOf(link: DeepLink) = link.row?.takeIf { it.startsWith("task:") }?.substringAfter(':')
+
 private fun viewPlace(view: String?, chat: Place): Place? = when (view) {
     "assistant" -> HOME
     "agents" -> chat
     "chats", "sessions" -> Place(Tab.Sessions.route)
+    "tasks" -> Place(Tab.Tasks.route)
+    "meetings" -> Place(Tab.Meetings.route)
+    "routines" -> Place(listRoute("jobs"))
     "explorer" -> Place("more/files")
     "changes", "github" -> Place("more/$view")
     else -> null

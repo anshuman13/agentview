@@ -239,6 +239,12 @@ goes out with an auto-reply marker, the rest get one holding note per person per
 people, other channels and anything over 10 an hour or 40 a day get nothing. Dry run, on by default, logs the reply on the
 ask instead of sending. See [autopilot.md](autopilot.md).
 
+## Pushes on the phone
+
+With the phone registered (Settings > When Mekk is closed), Mordin's pushes show as Mekk's own notifications, with the
+laptop off too. Their buttons call Mordin at `hubUrl`, the address it gave when the phone registered. See Notifications in
+[features/workspace.md](features/workspace.md#notifications).
+
 ## Devices and access
 
 There are no keys to copy. NetBird is the identity: each device has its own WireGuard key enrolled through SSO, and a

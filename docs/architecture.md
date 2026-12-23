@@ -449,7 +449,8 @@ Every caller also passes a `PushExtra` (`shared/node/pushPayload.ts`): the kind 
 switches on the phone) and the target a tap opens. Only the encrypted push carries them.
 On the phone `app/push/` holds it: `Registration` is the state and what each Mac has, one per process (`pushOf`), since
 `PushService` also gets a new endpoint with the app closed. Its file and the UnifiedPush library's database stay out of
-Android's backup and device transfer.
+Android's backup and device transfer. `receivePush` turns a decrypted push into a `Notice`, the same type the event
+stream makes, and `NoticeLog` drops what the other way already showed.
 
 One listener is loopback only: the ask endpoint (`POST /api/ask`, `server/src/ask/`) binds `127.0.0.1` on `ask.port`
 (default 7791) with its own `Bun.serve`, never `listenOn`, so NetBird peers and the LAN cannot reach it, and no setting
