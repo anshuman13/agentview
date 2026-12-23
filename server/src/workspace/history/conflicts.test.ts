@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import { post, tempRepo, write } from './testRepo.js';
@@ -53,5 +53,73 @@ describe('resolve file', () => {
     expect(s.sh(['ls-files', '-u', '--', 'b.txt'])).toBe('');
     await expect(post(s.dir, 'resolve-file', { path: 'c.txt', side: 'ours' })).rejects.toThrow('has no conflicts');
     await expect(post(s.dir, 'resolve-file', { path: 'a.txt', side: 'mine' })).rejects.toThrow('side must be');
+  });
+
+  function inFolder(name: string, content: (side: string) => string | Buffer) {
+    const r = tempRepo();
+    const sub = path.join(r.dir, 'sub');
+    const file = path.join(sub, name);
+    const commit = (side: string) => {
+      writeFileSync(file, content(side));
+      r.sh(['add', '.']);
+      r.sh(['commit', '-q', '-m', side]);
+    };
+    mkdirSync(sub);
+    commit('base');
+    r.sh(['checkout', '-q', '-b', 'side']);
+    commit('side');
+    r.sh(['checkout', '-q', 'main']);
+    commit('main');
+    expect(() => r.sh(['merge', '-q', 'side'])).toThrow();
+    const left = () => [r.dir, sub].flatMap((d) => readdirSync(d)).filter((f) => f.startsWith('.merge_file_'));
+    return { ...r, sub, file, left };
+  }
+
+  it('asks before it drops an edit when the chat works in a subfolder', async () => {
+    for (const [side, kept] of [
+      ['ours', 'main\n'],
+      ['theirs', 'side\n'],
+    ]) {
+      const e = inFolder('a.ts', (s) => `${s}\n`);
+      const edited = `${readFileSync(e.file, 'utf8')}extra\n`;
+      writeFileSync(e.file, edited);
+      await expect(post(e.sub, 'resolve-file', { path: 'a.ts', side })).rejects.toThrow(
+        'a.ts has edits beyond the conflict markers',
+      );
+      expect(readFileSync(e.file, 'utf8')).toBe(edited);
+      expect(e.left()).toEqual([]);
+      await post(e.sub, 'resolve-file', { path: 'a.ts', side, force: true });
+      expect(readFileSync(e.file, 'utf8')).toBe(kept);
+      expect(e.left()).toEqual([]);
+
+      const u = inFolder('a.ts', (s) => `${s}\n`);
+      await post(u.sub, 'resolve-file', { path: 'a.ts', side });
+      expect(readFileSync(u.file, 'utf8')).toBe(kept);
+      expect(u.left()).toEqual([]);
+    }
+  });
+
+  it('takes a binary file without a question, from the root and a subfolder', async () => {
+    const bytes = (s: string) => Buffer.from(`\0${s}`);
+    for (const folder of ['', 'sub']) {
+      const r = inFolder('a.bin', bytes);
+      const name = folder ? 'a.bin' : 'sub/a.bin';
+      await post(path.join(r.dir, folder), 'resolve-file', { path: name, side: 'theirs' });
+      expect(readFileSync(r.file)).toEqual(bytes('side'));
+      expect(r.left()).toEqual([]);
+    }
+  });
+
+  it('asks when the comparison of a text file fails', async () => {
+    const r = inFolder('a.ts', (s) => `${s}\n`);
+    chmodSync(r.dir, 0o555);
+    try {
+      await expect(post(r.sub, 'resolve-file', { path: 'a.ts', side: 'ours' })).rejects.toThrow(
+        'a.ts has edits beyond the conflict markers',
+      );
+    } finally {
+      chmodSync(r.dir, 0o755);
+    }
+    expect(r.left()).toEqual([]);
   });
 });
