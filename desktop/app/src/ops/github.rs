@@ -95,24 +95,25 @@ pub fn pr_chat<'a, C>(
     live.iter().find(|c| of(c) == (Some(pr.number), Some(repo.clone())))
 }
 
-// The groups of the list: the title, what stands there without any, and its pull requests. The last one has those that are
-// in neither group above it, and is left out when there are none.
-pub fn groups(prs: &[PullRequest]) -> Vec<(&'static str, &'static str, Vec<&PullRequest>)> {
+// The groups of the list that have any: the title and its pull requests. The last one has those that are in neither group
+// above it.
+pub fn groups(prs: &[PullRequest]) -> Vec<(&'static str, Vec<&PullRequest>)> {
+    let of = |keep: fn(&PullRequest) -> bool| prs.iter().filter(|p| keep(p)).collect::<Vec<_>>();
     let mut out = vec![
-        (
-            "Waiting for my review",
-            "No pull requests waiting for you",
-            prs.iter().filter(|p| p.review_requested).collect(),
-        ),
-        (
-            "My pull requests",
-            "No pull requests of yours",
-            prs.iter().filter(|p| p.mine).collect(),
-        ),
+        ("Waiting for my review", of(|p| p.review_requested)),
+        ("My pull requests", of(|p| p.mine)),
+        ("Other open", of(|p| !p.review_requested && !p.mine)),
     ];
-    let other: Vec<&PullRequest> = prs.iter().filter(|p| !p.review_requested && !p.mine).collect();
-    if !other.is_empty() {
-        out.push(("Other open", "", other));
-    }
+    out.retain(|(_, list)| !list.is_empty());
     out
+}
+
+// The one that shows before any is chosen: the first that waits for my review, else mine with a failed check, else mine.
+pub fn first(prs: &[PullRequest]) -> Option<&PullRequest> {
+    let failed = |p: &&PullRequest| p.mine && p.checks == CheckState::Failure;
+    let asked = prs.iter().find(|p| p.review_requested);
+    asked
+        .or_else(|| prs.iter().find(failed))
+        .or_else(|| prs.iter().find(|p| p.mine))
+        .or_else(|| prs.first())
 }

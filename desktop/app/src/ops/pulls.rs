@@ -1,5 +1,6 @@
 // The Pull requests page: `Nav` lists the open chat's repository's open ones in the sidebar, in groups (waiting for my
-// review, mine, the others). The page beside it shows the chosen one (`pull_page.rs`).
+// review, mine, the others). The page beside it shows the chosen one (`pull_page.rs`), and before that the one that needs
+// me most.
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -42,7 +43,7 @@ pub fn init(cx: &mut App) {
 pub struct Pulls {
     pub(super) api: Api,
     store: Entity<Store>,
-    // The list takes the keys; the page does once a pull request is chosen, and while the sidebar is closed.
+    // The list takes the keys; the page does while a pull request is read, and while the sidebar is closed.
     pub focus: FocusHandle,
     pub page_focus: FocusHandle,
     scroll: ScrollHandle,
@@ -53,6 +54,8 @@ pub struct Pulls {
     pub error: Option<String>,
     pub loading: bool,
     pub open: Option<u64>,
+    // The open one was chosen, not only shown beside the list.
+    reading: bool,
     pub(super) detail: Option<(u64, Result<Rc<Loaded>, String>)>,
     folded: Vec<&'static str>,
     // The parts of the open pull request that show all their rows, and the rows whose text shows.
@@ -101,6 +104,7 @@ impl Pulls {
             error: None,
             loading: false,
             open: None,
+            reading: false,
             detail: None,
             folded: vec![],
             unfolded: vec![],
@@ -134,11 +138,11 @@ impl Pulls {
                 p.loading = false;
                 match got {
                     Ok(prs) => {
-                        if p.open.is_some_and(|n| prs.iter().all(|p| p.number != n)) {
-                            p.show(None);
-                        }
                         p.prs = prs;
                         p.error = None;
+                        if p.open.is_none_or(|n| p.prs.iter().all(|p| p.number != n)) {
+                            p.show_first(cx);
+                        }
                     }
                     Err(e) => p.error = Some(e),
                 }
@@ -151,6 +155,7 @@ impl Pulls {
     // Another pull request, or none: what belonged to the last one goes, also a chat that is asked for.
     fn show(&mut self, number: Option<u64>) {
         self.open = number;
+        self.reading = false;
         self.detail = None;
         self.unfolded.clear();
         self.opened.clear();
@@ -158,9 +163,17 @@ impl Pulls {
         self.fix_failed = None;
     }
 
+    // The one that matters most, beside the list, which keeps the keys.
+    fn show_first(&mut self, cx: &mut Context<Self>) {
+        match github::first(&self.prs).map(|p| p.number) {
+            Some(n) => self.open_pr(n, cx),
+            None => self.show(None),
+        }
+    }
+
     // What has the keys, with the list in the sidebar or without.
     pub fn takes_keys(&self, listed: bool) -> FocusHandle {
-        if listed && self.open.is_none() {
+        if listed && !self.reading {
             self.focus.clone()
         } else {
             self.page_focus.clone()
@@ -169,8 +182,16 @@ impl Pulls {
 
     fn choose(&mut self, number: u64, window: &mut Window, cx: &mut Context<Self>) {
         keys::leave(CONTEXT, window, cx);
-        self.open_pr(number, cx);
+        self.read(number, window, cx);
+    }
+
+    fn read(&mut self, number: u64, window: &mut Window, cx: &mut Context<Self>) {
+        if self.open != Some(number) {
+            self.open_pr(number, cx);
+        }
+        self.reading = true;
         self.page_focus.focus(window, cx);
+        cx.notify();
     }
 
     pub(super) fn open_pr(&mut self, number: u64, cx: &mut Context<Self>) {
@@ -191,19 +212,19 @@ impl Pulls {
         .detach();
     }
 
-    // To the list, on the row it was left at.
+    // To the list, on the row it was left at; the page keeps what it shows.
     pub(super) fn back(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
-        self.show(None);
+        self.reading = false;
         self.focus.focus(window, cx);
         keys::again(CONTEXT, window, cx);
         cx.notify();
     }
 
-    // What shows, for Back and Forward.
-    pub fn place(&self) -> Spot {
+    // What shows, for Back and Forward; none while the list that decides it is on its way.
+    pub fn place(&self) -> Option<Spot> {
         match self.open.map(|n| n.to_string()) {
-            Some(n) => Spot::new(&[n.as_str()], self.page_scroll.at(&n)),
-            None => Spot::default(),
+            Some(n) => Some(Spot::new(&[n.as_str()], self.page_scroll.at(&n))),
+            None => (!self.loading).then(Spot::default),
         }
     }
 
@@ -211,8 +232,9 @@ impl Pulls {
     // repository, says so when it is here.
     pub fn go_to(&mut self, spot: &Spot, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let Some(name) = spot.parts().first().map(|n| (*n).to_owned()) else {
-            self.show(None);
-            cx.notify();
+            if self.open.is_none() {
+                self.show_first(cx);
+            }
             return true;
         };
         let Ok(number) = name.parse::<u64>() else { return false };
@@ -220,12 +242,8 @@ impl Pulls {
         if !coming && self.prs.iter().all(|p| p.number != number) {
             return false;
         }
-        if self.open != Some(number) {
-            self.open_pr(number, cx);
-        }
+        self.read(number, window, cx);
         self.page_scroll.put(&name, spot.top);
-        self.page_focus.focus(window, cx);
-        cx.notify();
         true
     }
 
@@ -314,53 +332,31 @@ impl Pulls {
 
     fn list_el(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let line = |t: SharedString| {
-            div()
-                .px(parts::INSET)
-                .py(tokens::SPACE_6)
-                .text_color(c.fg_muted)
-                .child(t)
-        };
         let mut body = div().flex().flex_col();
-        if let Some(e) = &self.error {
-            // The page beside it says what to do about it.
-            if let Some(s) = github::setup_for(e) {
-                return body.child(line(s.title.into()));
-            }
-            let retry = kit::button("gh-retry", "Retry", &c).on_click(cx.listener(|p, _, _, cx| p.load(true, cx)));
-            body = body
-                .child(kit::failed(format!("Could not load pull requests: {e}"), Some(retry), &c).mx(tokens::SPACE_8));
-            if self.prs.is_empty() {
-                return body;
-            }
-        }
         if self.prs.is_empty() {
-            return if self.loading {
-                div()
-            } else {
-                line("No pull requests".into())
-            };
+            // The page beside it says why.
+            return body;
         }
-        for (title, empty, list) in groups(&self.prs) {
+        if let Some(e) = &self.error {
+            body = body.child(self.failed_el(e, cx).mx(tokens::SPACE_8));
+        }
+        for (title, list) in groups(&self.prs) {
             let open = !self.folded.contains(&title);
             let key = title.split_whitespace().next().unwrap_or("").to_lowercase();
             body = body.child(
-                parts::section(SharedString::from(format!("gh-fold-{key}")), title, Some(open), &c)
-                    .child(parts::count_pill(list.len(), &c))
-                    .on_click(cx.listener(move |p, _, _, cx| {
+                parts::section(SharedString::from(format!("gh-fold-{key}")), title, Some(open), &c).on_click(
+                    cx.listener(move |p, _, _, cx| {
                         if let Some(i) = p.folded.iter().position(|t| *t == title) {
                             p.folded.remove(i);
                         } else {
                             p.folded.push(title);
                         }
                         cx.notify();
-                    })),
+                    }),
+                ),
             );
             if !open {
                 continue;
-            }
-            if list.is_empty() {
-                body = body.child(line(empty.into()));
             }
             let list: Vec<PullRequest> = list.into_iter().cloned().collect();
             body = body.child(rows_in_view(
@@ -401,21 +397,29 @@ impl Pulls {
             )
     }
 
-    // The page while no pull request is chosen: what to do first, when the list cannot be read.
-    fn none_el(&self, cx: &App) -> Div {
+    fn failed_el(&self, error: &str, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let retry = kit::button("gh-retry", "Retry", &c).on_click(cx.listener(|p, _, _, cx| p.load(true, cx)));
+        kit::failed(format!("Could not load pull requests: {error}"), Some(retry), &c)
+    }
+
+    // The page without a pull request: the list is on its way, could not be read or is empty.
+    fn none_el(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let page = kit::column();
-        if let Some(s) = self.error.as_deref().and_then(github::setup_for) {
-            return page
-                .child(kit::empty_state("github", s.title, s.text, &c))
-                .children(s.cmd.map(|cmd| mono(cmd, &c)));
+        if let Some(e) = &self.error {
+            return match github::setup_for(e) {
+                Some(s) => page
+                    .child(kit::empty_state("github", s.title, s.text, &c))
+                    .children(s.cmd.map(|cmd| mono(cmd, &c))),
+                None => page.child(self.failed_el(e, cx)),
+            };
         }
-        if self.prs.is_empty() {
-            // The list says why there is none.
-            return page;
+        if self.loading {
+            return page.child(kit::loading("gh-loading", 4));
         }
-        let text = "Its description, checks, reviews and files show here";
-        page.child(kit::empty_state("github", "Choose a pull request", text, &c))
+        let text = "Those of the open chat's repository show here";
+        page.child(kit::empty_state("github", "No open pull requests", text, &c))
     }
 }
 

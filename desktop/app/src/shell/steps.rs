@@ -10,7 +10,7 @@ use crate::sidebar::Page;
 use crate::theme::keys;
 
 impl Shell {
-    // What shows now; none while a chat, a file or the trips are on their way.
+    // What shows now; none while a chat, a file, the trips or the pull requests are on their way.
     fn here(&self, cx: &App) -> Option<Place> {
         let sidebar = self.sidebar.read(cx);
         let page = sidebar.page;
@@ -45,7 +45,7 @@ impl Shell {
             Page::Settings => self.settings.read(cx).place(),
             Page::Design => self.design.read(cx).place(),
             Page::Sketches => self.sketches.read(cx).place(),
-            Page::GitHub => self.pulls.read(cx).place(),
+            Page::GitHub => self.pulls.read(cx).place()?,
         };
         Some(Place { page, chat, spot })
     }

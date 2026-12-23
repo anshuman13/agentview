@@ -219,27 +219,43 @@ fn mcp_rows_say_what_is_wrong_and_what_helps() {
     assert_eq!(mcp::group_of(&web, &Value::Null), "work");
 }
 
+fn pull(number: u64, mine: bool, asked: bool, checks: &str) -> PullRequest {
+    serde_json::from_value(json!({
+        "number": number, "title": "", "author": "", "branch": "", "draft": false, "review": "", "checks": checks,
+        "updatedAt": "", "url": "", "mine": mine, "reviewRequested": asked,
+    }))
+    .unwrap()
+}
+
 #[test]
-fn other_open_leaves_out_what_stands_above_it() {
-    let pr = |number: u64, mine: bool, asked: bool| -> PullRequest {
-        serde_json::from_value(json!({
-            "number": number, "title": "", "author": "", "branch": "", "draft": false, "review": "", "checks": "none",
-            "updatedAt": "", "url": "", "mine": mine, "reviewRequested": asked,
-        }))
-        .unwrap()
-    };
+fn pull_requests_stand_in_the_groups_that_have_any() {
     let shown = |prs: &[PullRequest]| -> Vec<(&str, Vec<u64>)> {
         let groups = github::groups(prs).into_iter();
         groups
-            .map(|(title, _, list)| (title, list.iter().map(|p| p.number).collect()))
+            .map(|(title, list)| (title, list.iter().map(|p| p.number).collect()))
             .collect()
     };
-    let mut prs = vec![pr(1, true, false), pr(2, false, true)];
-    let above = [("Waiting for my review", vec![2]), ("My pull requests", vec![1])];
-    assert_eq!(shown(&prs), above);
-    prs.push(pr(3, false, false));
-    let all = [&above[..], &[("Other open", vec![3])]].concat();
+    assert!(shown(&[]).is_empty());
+    let mut prs = vec![pull(1, true, false, "none"), pull(3, false, false, "none")];
+    let below = [("My pull requests", vec![1]), ("Other open", vec![3])];
+    assert_eq!(shown(&prs), below);
+    prs.push(pull(2, false, true, "none"));
+    let all = [&[("Waiting for my review", vec![2])], &below[..]].concat();
     assert_eq!(shown(&prs), all);
+}
+
+#[test]
+fn the_pull_request_that_needs_me_most_shows_first() {
+    let first = |prs: &[PullRequest]| github::first(prs).map(|p| p.number);
+    let mut prs = vec![pull(1, false, false, "failure"), pull(2, false, false, "none")];
+    assert_eq!(first(&[]), None);
+    assert_eq!(first(&prs), Some(1));
+    prs.extend([pull(3, true, false, "success"), pull(4, true, false, "none")]);
+    assert_eq!(first(&prs), Some(3));
+    prs.extend([pull(5, true, false, "failure"), pull(6, true, false, "failure")]);
+    assert_eq!(first(&prs), Some(5));
+    prs.extend([pull(7, false, true, "none"), pull(8, false, true, "failure")]);
+    assert_eq!(first(&prs), Some(7));
 }
 
 // The address of a check comes from whoever reported it.
