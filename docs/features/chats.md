@@ -214,6 +214,27 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   then the running build or its result (`baseOf` in `PageLogic.kt`). The conversation is a sheet over the page, opened by the
   box at the foot or by a find, and closed by a swipe down or Back. Back then closes what is open on the page, and leaves
   the chat last. A build of the old loop keeps its tasks and two icons
+- **Plan on the phone** (`PlanBody.kt`, `PartBody.kt`): one part per slide with the top of its drawing, then your choices,
+  what is not touched and the check command. A choice opens its options, and another pick asks the chat to change the plan.
+  Build all is off while the plan waits for a change, with the reason above it. A tap on a slide opens the part
+- **Notes on a drawing** (`PlanNotes.kt`): in an opened part a tap on the drawing pins a note, and the box is about that
+  spot. The next tap saves it on the server, and Send sends every note of the part. What you typed stays in the box when
+  the server refuses it or the drawing is replaced
+- **Running build** (`RunningBody.kt`): the parts that got finished tasks since you last looked come first (`newSince`), then
+  a row per part with a piece per task, the steps of the final check and the engine's history. The last look is kept on the
+  phone per chat and ends when you leave the chat or the app (`LastLook.kt`). A task or step opens its agent's transcript,
+  newest at the foot, read again every 5 seconds while it works (`TaskFeed.kt`). You can write to it, pick an older try or
+  start it over
+- **Part of a build**: its real screens, else the drawing or the screen from before, what works now and its tasks. A
+  message there goes to the chat with the part's name
+- **Question of a build** (`QuestionBody.kt`): the task, the question, its example and one card per answer with its result.
+  A tap sends the answer, or you write your own. See the build opens the running build. The question about the check command
+  takes only its two answers. A step of the final check has Run it again and Skip, as on the desktop
+- **Accept** (`AcceptBody.kt`): one built screen at a time, Drawing or Real, with what differs as numbered pins and how to
+  try it. Good goes to the next screen that waits (`nextWaiting`). Send back asks what is wrong, and needs a note only when
+  the check found no difference. The note stays when the sheet closes or the build refuses it
+- **Result** (`ResultBody.kt`): what is left for you comes first, then problems nobody fixed, what you have per part with its
+  screen and how to try it, what was not checked, and what was
 - **Spec page**: Open spec shows a build's spec with Build all or Resume at the foot. A tap on a paragraph adds a comment,
   and Send comments sends them all to the build's chat as one message. Back asks before it drops comments
 - **Ask on the side**, on a reply's menu and in the + menu, sends a question to a copy of the chat (`/subtask`) and leaves
