@@ -157,7 +157,8 @@ After new work only the steps it makes out of date run again. A step that gives 
 folder on another branch, waits for you. "Final check: skip" leaves out all but Compare. After the stop time the steps still run, and add no tasks.
 
 A task that changes a screen hands in real pictures with `screen_done` when the screen works. The server copies them to `built/` in the design's folder, and they take the place of the drawing.
-A task that hands in none is asked for them once. The build does not wait for you to look: after the end each compared screen has Good and Send back. Send back also works
+A task that hands in none is asked for them once. The build does not wait for you to look: after the end each compared screen has Good and Send back. When the build goes on
+again, such as after a Send back, the other screens keep waiting for your answer. One that later work changes is asked again at the next end. Send back also works
 earlier, after the stop time and after the end, but not in a stopped build or at 95% weekly usage. It adds a task with your note and the differences in the screen's part, and the build
 goes on. `state.compare` in the design's `state.json` is only used by the build loop.
 

@@ -483,7 +483,8 @@ export type BuildScreen = Pick<DesignScreen, 'id' | 'name' | 'app' | 'change' | 
   real?: { at: number; pictures: ComparePicture[] };
   // What Compare found, with x and y in percent of the picture. problem: why pictures are missing.
   compared?: { differences: CompareDifference[]; problem?: string };
-  // The build has ended and you have not answered: Good or Send back.
+  // The build has ended and you have not answered: Good or Send back. It stays while the build goes on again, until later
+  // work changes the screen.
   waits?: true;
   accepted?: true;
   // It is built again with this note. task: once the build has it.

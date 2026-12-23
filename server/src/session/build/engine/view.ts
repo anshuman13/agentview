@@ -17,6 +17,7 @@ import { inside } from '../../../../../shared/util.js';
 import { firstSentence, STOPPED_BY_YOU } from '../runs.js';
 import { beforePictures } from '../design/designFiles.js';
 import { everyTask, nameOf, titleOf } from './draft.js';
+import { waitsForAnswer } from './end.js';
 import { partOfScreen, partsOf } from './parts.js';
 import { resultOf } from './result.js';
 import type { EngineBuild } from './runner.js';
@@ -220,7 +221,6 @@ function screenView(b: EngineBuild, s: EngineScreen): BuildScreen {
   const { id, name, app, change, why, version, states, tasks, shot, compared, accepted, back } = s;
   const part = partOfScreen(b.parts ?? [], s);
   const before = version || !b.design ? [] : beforePictures(b.home, b.design, id);
-  const waits = b.build.status === 'done' && version && (shot || compared) && !accepted && !back;
   return {
     id,
     name,
@@ -233,7 +233,7 @@ function screenView(b: EngineBuild, s: EngineScreen): BuildScreen {
     ...(before.length && { before }),
     ...(shot && { real: { at: shot.at, pictures: shot.pictures } }),
     ...(compared && { compared }),
-    ...(waits && { waits: true as const }),
+    ...(waitsForAnswer(b.build, s) && { waits: true as const }),
     ...(accepted && { accepted }),
     ...(back && { back: { text: back.note, ...(back.task && { task: back.task }) } }),
   };

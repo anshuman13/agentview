@@ -16,7 +16,7 @@ import {
   titleOf,
   type Draft,
 } from './draft.js';
-import { block, endStep, goBack, pushTask, screensChanged } from './end.js';
+import { block, endStep, goBack, lookAgain, pushTask, screensChanged, waitsForAnswer } from './end.js';
 import { schedule } from './schedule.js';
 import {
   ASKS,
@@ -130,10 +130,12 @@ function finalResult(d: Draft, t: EngineTask, e: { ok: boolean; detail: string; 
 const inLane = (d: Draft, task: number, at: 'merge' | 'check' | 'save') =>
   d.b.lane?.task === task && d.b.lane.step === at && d.b.lane.sent ? taskOf(d, task) : undefined;
 
-// An ended build goes on when you give it work, also after its stop time.
+// An ended build goes on when you give it work, also after its stop time. The screens you have not answered keep waiting.
 function reopen(d: Draft) {
-  if (d.b.status === 'done') d.b.status = 'running';
-  else if (!d.b.steps?.some((t) => t.step !== 'done')) return;
+  if (d.b.status === 'done') {
+    for (const s of d.b.screens ?? []) if (waitsForAnswer(d.b, s)) s.asks = true;
+    d.b.status = 'running';
+  } else if (!d.b.steps?.some((t) => t.step !== 'done')) return;
   if (late(d)) d.b.until = undefined;
 }
 
@@ -245,7 +247,7 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     const s = screenOf(d, e.screen);
     if (!t || !s) return;
     s.shot = { at: d.at, task: t.n, pictures: e.pictures };
-    s.compared = s.accepted = undefined;
+    lookAgain(s);
     if (!s.tasks.includes(t.n)) s.tasks.push(t.n);
     note(d, `Has real pictures of ${s.name}`, 'The screen works', t.n);
   },

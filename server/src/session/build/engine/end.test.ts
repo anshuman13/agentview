@@ -4,6 +4,7 @@ import { resultOf } from './result.js';
 import type { EngineBuild } from './runner.js';
 import { kindsOf, MIN, Play, type Sent } from './testPlay.js';
 import type { Command, EngineScreen, StepOut } from './types.js';
+import { viewOf } from './view.js';
 
 const picture = { state: 'filled', theme: 'light', file: 'list.filled.light.png' } as const;
 const wide = { state: 'filled', x: 1, y: 2, text: 'It is wider' } as const;
@@ -42,7 +43,11 @@ class End extends Play {
   // The runner put these in the spec.
   added(items = this.last('add')?.items ?? []) {
     const texts = items.map((a) => ({ id: a.id, text: 'text' in a ? a.text : `Change ${a.screen}` }));
-    const found = texts.map(({ text }) => ({ text, files: [], screens: ['List'] }));
+    const found = items.map((a, i) => ({
+      text: texts[i].text,
+      files: [],
+      screens: ['screen' in a ? a.screen : 'List'],
+    }));
     return this.send({ kind: 'added', items: texts, found });
   }
   toCompare() {
@@ -293,5 +298,103 @@ describe('a built screen', () => {
     p.compare([wide]);
     expect(p.step?.kind).toBe('recap');
     expect(p.kinds().filter((k) => k === 'add')).toHaveLength(1);
+  });
+
+  describe('beside others', () => {
+    const waiting = (p: End) => {
+      const b = { build: p.b, home: '/', spec: 'a.md', id: 'b', title: 'B', startedAt: 0 } as unknown as EngineBuild;
+      return viewOf(b, [], {}).screens.flatMap((s) => (s.waits ? [s.id] : []));
+    };
+    const same = (id: string) => ({ id, pictures: [picture], differences: [] });
+    const back = (p: End, screen: string) => p.send({ kind: 'send_back', screen, note: 'Taller' });
+    // Three built screens, and the build has ended.
+    const three = () => {
+      const ids = ['list', 'form', 'page'];
+      const p = new End(
+        [['a.ts'], ['b.ts'], ['c.ts']],
+        ids.map((id, i) => list({ id, name: id, tasks: [i + 1] })),
+      );
+      ids.forEach((screen, i) => {
+        p.send({ ...shot, task: i + 1, screen });
+        p.finish(i + 1);
+      });
+      p.checked(1001);
+      p.handIn({ findings: [] });
+      expect(waiting(p)).toEqual([]);
+      p.handIn({}, ids.map(same));
+      expect(waiting(p)).toEqual([]);
+      p.handIn();
+      expect(waiting(p)).toEqual(ids);
+      return p;
+    };
+
+    it('leaves the others waiting for you, and a second one that goes back gets its own task', () => {
+      const p = three();
+      back(p, 'list');
+      expect([p.b.status, waiting(p)]).toEqual(['running', ['form', 'page']]);
+      p.added();
+      p.send({ kind: 'accept', screen: 'form' });
+      expect(waiting(p)).toEqual(['page']);
+      expect(back(p, 'page')).toMatchObject([{ kind: 'add', items: [{ screen: 'page', files: ['c.ts'] }] }]);
+      p.added();
+      expect(waiting(p)).toEqual([]);
+      expect(p.b.screens?.map((s) => s.back?.task)).toEqual([4, undefined, 5]);
+      p.send({ ...shot, task: 4 });
+      p.finish(4);
+      // Its new picture is not asked before the end.
+      expect([waiting(p), p.ran()?.length]).toEqual([[], 4]);
+      p.send({ ...shot, task: 5, screen: 'page' });
+      p.finish(5);
+      p.checked(1005);
+      expect(p.step?.due).toEqual(['list', 'page']);
+      p.handIn({}, ['list', 'page'].map(same));
+      p.handIn();
+      expect([p.b.status, p.ran()?.slice(4)]).toEqual(['done', ['check', 'compare', 'recap']]);
+      expect(waiting(p)).toEqual(['list', 'page']);
+    });
+
+    it('finishes the last step that runs when a second one goes back during it, and runs the steps once more', () => {
+      const p = three();
+      back(p, 'list');
+      p.added();
+      p.send({ ...shot, task: 4 });
+      p.finish(4);
+      p.checked(1005);
+      expect(p.step?.kind).toBe('compare');
+      back(p, 'page');
+      p.added();
+      expect(p.task(5).step).toBe('open');
+      p.handIn({}, [same('list')]);
+      expect(p.task(5).step).toBe('build');
+      p.finish(5);
+      p.checked(1007);
+      expect(p.step?.due).toEqual(['page']);
+      p.handIn({}, [same('page')]);
+      p.handIn();
+      expect(p.ran()?.slice(4)).toEqual(['check', 'compare', 'check', 'compare', 'recap']);
+      expect([p.b.status, waiting(p)]).toEqual(['done', ['list', 'form', 'page']]);
+    });
+
+    it('asks again, at the end, for a screen that later work changed', () => {
+      const p = three();
+      back(p, 'list');
+      p.added();
+      p.send({ kind: 'accept', screen: 'form' });
+      for (const screen of ['list', 'form', 'page']) p.send({ ...shot, task: 4, screen });
+      expect(waiting(p)).toEqual([]);
+      p.finish(4);
+      p.checked(1005);
+      p.handIn({}, ['list', 'form', 'page'].map(same));
+      expect(waiting(p)).toEqual([]);
+      p.handIn();
+      expect(waiting(p)).toEqual(['list', 'form', 'page']);
+    });
+
+    it('asks for nothing once the build is stopped', () => {
+      const p = three();
+      back(p, 'list');
+      p.send({ kind: 'stop' });
+      expect(waiting(p)).toEqual([]);
+    });
   });
 });

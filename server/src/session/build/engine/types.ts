@@ -92,6 +92,8 @@ export type EngineScreen = Pick<DesignScreen, 'id' | 'name' | 'app' | 'change' |
   // What Compare found, until the screen changes again.
   compared?: { differences: CompareDifference[]; problem?: string };
   accepted?: true;
+  // The build had ended with it and goes on again, so it still waits for your answer.
+  asks?: true;
   // It is built again with this note. task: once that is in the spec.
   back?: { note: string; task?: number };
   // How often it went back.

@@ -105,6 +105,21 @@ function compared(d: Draft, t: EngineTask, { problem }: StepOut, found: Compared
   for (const s of d.b.screens ?? []) if (s.compared?.differences.length && !s.accepted) goBack(d, s, '');
 }
 
+// The build has reached its end and you have not answered: Good or Send back.
+export const waitsForAnswer = ({ status }: Build, s: EngineScreen) =>
+  Boolean(
+    (status === 'done' || (s.asks && status !== 'stopped')) &&
+      s.version &&
+      (s.shot || s.compared) &&
+      !s.accepted &&
+      !s.back,
+  );
+
+// It is not the screen anymore that Compare or you looked at.
+export function lookAgain(s: EngineScreen) {
+  s.compared = s.accepted = s.asks = undefined;
+}
+
 export function goBack(d: Draft, s: EngineScreen, text: string) {
   const files = d.b.tasks.filter((t) => s.tasks.includes(t.n)).flatMap((t) => t.files);
   s.round = (s.round ?? 0) + 1;
@@ -116,7 +131,7 @@ export function goBack(d: Draft, s: EngineScreen, text: string) {
     files: [...new Set(files)],
   });
   s.back = { note: text };
-  s.compared = s.accepted = undefined;
+  lookAgain(s);
 }
 
 // A step never waits for you, apart from a check that only you can clear: without a result the build goes on and says so.
@@ -143,7 +158,7 @@ export function pushTask(d: Draft, task: NewTask) {
 export function screensChanged(d: Draft, t: EngineTask) {
   for (const s of d.b.screens ?? []) {
     if (!s.tasks.includes(t.n) || s.shot?.task === t.n) continue;
-    s.compared = s.accepted = undefined;
+    lookAgain(s);
     // The picture you sent back never stands for the new screen.
     if (s.back?.task === t.n) s.shot = undefined;
   }
