@@ -177,7 +177,6 @@ pub fn before<'a>(pictures: &'a [BeforePicture], theme: &str) -> Option<&'a Befo
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::protocol::{BuildTask, BuildTry};
 
     fn view(state: BuildState) -> BuildView {
         let sum = BuildSummary {
