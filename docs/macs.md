@@ -237,6 +237,7 @@ A prompt in the stub is answered (`scripts/stub/prompt.ts`): in Plan mode with a
 `command`, `edit` (60 lines with `long`) and `new file` that the prompt names, until Always allow.
 `POST /stub/chat` with `waiting` makes the second chat ask a question until it is answered, and a saved chat opens with the first
 chat's messages.
+Pull requests in the stub (`scripts/stub/pulls.ts`) are #6 with a failed check and a long review, #8 that passes and #9 without checks.
 Source control in the stub is a repository in memory (`scripts/stub/git.ts`), and no git runs: a stage, a commit, an amend, a discard, a
 fetch, a pull and a push change the lists, the counts and the history. `POST /stub/git` starts it again as `first` (2 commits to
 push), `new` (a branch that was never pushed), `behind` (3 commits to pull; commit first, and the push is refused), `unfetched`

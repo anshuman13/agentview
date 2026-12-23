@@ -56,6 +56,7 @@ import { largeGet } from './large';
 import { LARGE_CHATS } from './longChat';
 import { changeOnDisk, fillProject, projectGet, projectWrite } from './project';
 import { setPace, Talk } from './prompt';
+import { pullDetail, pullFix, pulls } from './pulls';
 import { scriptTerm, termSocket, termsReply, type TermSocket } from './term';
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -1057,21 +1058,6 @@ function personalPage(months = 14, days = 21, investments = nokOf(smallPortfolio
   };
 }
 
-const pullDetail = () => ({
-  body: 'The suite waited for a fixed second after each click. It now waits for the page.\n\n- One helper for all waits\n- No fixed sleeps left',
-  checks: [
-    { name: 'lint', state: 'success' },
-    { name: 'unit tests', state: 'failure' },
-    { name: 'e2e', state: 'pending' },
-  ],
-  reviews: [{ author: 'grace', state: 'APPROVED', body: 'Much faster here too' }],
-  files: [
-    { path: 'e2e/wait.ts', additions: 9, deletions: 0 },
-    { path: 'e2e/login.spec.ts', additions: 3, deletions: 4 },
-  ],
-  commits: [{ oid: 'abc1234'.padEnd(40, '0'), message: 'Wait for the page' }],
-});
-
 const usageWindow = (pct: number, hours: number) => ({ pct, resetsAt: Date.now() + hours * 3_600_000 });
 
 // The use of a week, sampled every half hour, and 30 days of tokens.
@@ -1283,44 +1269,10 @@ const GET: Record<string, (u: URL) => unknown> = {
         ? waitingCommits()
         : [{ hash: 'def5678', subject: 'Add a test', at: Date.now() - 7_200_000 }],
   }),
-  '/api/gh/prs': () => [
-    {
-      number: 6,
-      title: 'Test PR',
-      author: 'me',
-      branch: 'fix-login',
-      draft: true,
-      review: '',
-      checks: 'failure',
-      updatedAt: new Date(Date.now() - 26 * 3_600_000).toISOString(),
-      url: 'https://github.com/o/r/pull/6',
-      sha: '',
-      additions: 3,
-      deletions: 2,
-      mine: true,
-      reviewRequested: false,
-      repo: '/repo',
-    },
-    {
-      number: 8,
-      title: 'Speed up the e2e suite',
-      author: 'me',
-      branch: 'fast-e2e',
-      draft: false,
-      review: '',
-      checks: 'success',
-      updatedAt: new Date(Date.now() - 3_600_000).toISOString(),
-      url: 'https://github.com/o/r/pull/8',
-      sha: '',
-      additions: 12,
-      deletions: 4,
-      mine: true,
-      reviewRequested: false,
-      repo: '/repo',
-    },
-  ],
-  '/api/gh/pr/6': pullDetail,
-  '/api/gh/pr/8': pullDetail,
+  '/api/gh/prs': pulls,
+  '/api/gh/pr/6': () => pullDetail(6),
+  '/api/gh/pr/8': () => pullDetail(8),
+  '/api/gh/pr/9': () => pullDetail(9),
   '/api/finance': financePage,
   '/api/finance/market': marketPage,
   '/api/finance/world': worldPage,
@@ -1540,6 +1492,8 @@ async function recorded(req: Request) {
   if (git) return git;
   const wrote = projectWrite(req.method, u, body);
   if (wrote) return json(wrote.body, wrote.status);
+  const fix = pullFix(req.method, u.pathname, body);
+  if (fix) return json(fix);
   if (u.pathname === '/api/finance/search' && searchOf(u) === 'slow') await Bun.sleep(8000);
   return (
     terminals(req, u) ?? signInReply(req, u, body) ?? financeWrite(req.method, u, body, financePages(u)) ?? answer(req)

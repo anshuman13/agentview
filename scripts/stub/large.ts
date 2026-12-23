@@ -136,12 +136,15 @@ const pull = (i: number) => ({
   reviewRequested: i % 5 === 1,
   repo: '/repo',
 });
+const pullFile = (i: number) => `src/${words(i, 4).replaceAll(' ', '/')}/${i}.ts`;
 const pullDetail = () => ({
   body: list(12, (i) => `${words(i, 30)}.`).join('\n\n'),
   checks: list(40, (i) => ({ name: `check ${i} ${words(i, 3)}`, state: CHECKS[i % 3] })),
   reviews: list(300, (i) => ({ author: `author-${i % 9}`, state: 'COMMENTED', body: `${name(i)}\n${words(i, 60)}` })),
-  files: list(200, (i) => ({ path: `src/${words(i, 4).replaceAll(' ', '/')}/${i}.ts`, additions: i, deletions: 2 })),
+  files: list(200, (i) => ({ path: pullFile(i), additions: i, deletions: 2 })),
   commits: list(80, (i) => ({ oid: `${i}`.padStart(40, 'a'), message: name(i) })),
+  // The first file has 2000 new lines, the others none.
+  diff: `diff --git a/${pullFile(0)} b/${pullFile(0)}\n@@ -0,0 +1,2000 @@\n${list(2000, (i) => `+const row${i} = '${words(i, 6)}';`).join('\n')}`,
 });
 
 const tool = (server: number) => (i: number) => ({
