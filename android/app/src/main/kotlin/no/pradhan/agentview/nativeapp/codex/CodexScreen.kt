@@ -24,7 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.ExtraContent
 import no.pradhan.agentview.nativeapp.app.LibraryMenu
@@ -68,7 +70,6 @@ import no.pradhan.agentview.nativeapp.codex.overview.GoThroughPage
 import no.pradhan.agentview.nativeapp.codex.overview.HomeLinks
 import no.pradhan.agentview.nativeapp.codex.overview.Need
 import no.pradhan.agentview.nativeapp.codex.overview.OverviewPage
-import no.pradhan.agentview.nativeapp.codex.overview.homeTitle
 import no.pradhan.agentview.nativeapp.codex.overview.peopleNeeds
 import no.pradhan.agentview.nativeapp.codex.sheets.AddSheet
 import no.pradhan.agentview.nativeapp.codex.sheets.EditorSheet
@@ -78,6 +79,12 @@ import no.pradhan.agentview.nativeapp.codex.tasks.TaskSearch
 import no.pradhan.agentview.nativeapp.codex.tasks.TasksPage
 import no.pradhan.agentview.nativeapp.codex.tasks.meetingTitles
 import no.pradhan.agentview.nativeapp.codex.tasks.split
+import no.pradhan.agentview.nativeapp.codex.thread.Opens
+import no.pradhan.agentview.nativeapp.codex.thread.ThreadDoes
+import no.pradhan.agentview.nativeapp.codex.thread.ThreadOps
+import no.pradhan.agentview.nativeapp.codex.thread.ThreadPage
+import no.pradhan.agentview.nativeapp.codex.thread.runningQuestion
+import no.pradhan.agentview.nativeapp.codex.thread.syncEvery
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
 import no.pradhan.agentview.nativeapp.sessions.groupByRepo
 import no.pradhan.agentview.nativeapp.sessions.newChatChoices
@@ -99,8 +106,7 @@ import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberShowSnack
 import no.pradhan.agentview.nativeapp.ui.select
-
-private const val SYNC_EVERY_MS = 30_000L
+import no.pradhan.agentview.nativeapp.workspace.openLink
 
 private class CodexNav(private val pageS: MutableState<CodexPage>, private val routeS: MutableState<String>, private val editS: MutableState<String?>, private val addingS: MutableState<Boolean>, private val chipS: MutableState<String>, private val searchingS: MutableState<Boolean>, private val queryS: MutableState<String>, private val pickS: MutableState<Set<String>?>) {
     var onMemory: (String) -> Unit = {}
@@ -108,6 +114,7 @@ private class CodexNav(private val pageS: MutableState<CodexPage>, private val r
     var home: CodexPage = Overview
     var open = ""
 
+    var onTab: (Tab) -> Unit = {}
     var onTasks: () -> Unit = {}
     var onRefresh: () -> Unit = {}
 
@@ -190,7 +197,7 @@ private fun rememberCodexNow(hub: Hub, st: CodexState): Long {
         while (true) {
             now = System.currentTimeMillis()
             hub.codex.sync()
-            delay(SYNC_EVERY_MS)
+            waitForSync(hub.codex)
         }
     }
     WhileStarted {
@@ -201,6 +208,12 @@ private fun rememberCodexNow(hub: Hub, st: CodexState): Long {
     }
     LaunchedEffect(st) { now = System.currentTimeMillis() }
     return now
+}
+
+// A question asked meanwhile ends a long wait.
+private suspend fun waitForSync(store: CodexStore) {
+    val every = syncEvery(store.state.value.thread)
+    withTimeoutOrNull(every) { store.state.first { syncEvery(it.thread) < every } }
 }
 
 // What a link, a shortcut or a tap on the shown tab asks of its screen.
@@ -284,10 +297,13 @@ fun CodexScreen(
         Unit
     }
     nav.onRefresh = refresh
+    nav.onTab = {
+        hub.shell.tabTop.value = it
+        onTab(it)
+    }
     nav.onTasks = {
         hub.track("list:tasks")
-        hub.shell.tabTop.value = Tab.Tasks
-        onTab(Tab.Tasks)
+        nav.onTab(Tab.Tasks)
     }
     val titles = remember(st.meetings) { meetingTitles(st.meetings) }
     CompositionLocalProvider(LocalMeetingTitles provides titles) {
@@ -318,7 +334,7 @@ fun CodexScreen(
                 ) { CodexBody(hub, st, nav, profile, now, actions, ops) }
                 if (nav.askShown && (st.loaded || nav.page == Tasks)) {
                     val hint = if (nav.page == Tasks) "Add a task" else "Add a task or ask"
-                    AskBar(hub, st, profile, now, placeholder = hint)
+                    AskBar(hub, st, profile, now, tabOf(nav.page) ?: Tab.Codex, nav.onTab, placeholder = hint)
                 }
             }
             SnackHost(snack, Modifier.align(Alignment.BottomCenter), hub.shell.snackFloor)
@@ -333,8 +349,11 @@ private val MEETINGS = Extra("meetings")
 
 private fun onMeetings(nav: CodexNav) = nav.route == null && nav.page == MEETINGS
 
-// Tasks and Meetings say on the page that they load or could not.
+private fun onThread(nav: CodexNav) = nav.route == null && nav.page == Overview
+
+// Tasks and Meetings say on the page that they load or could not, and the thread that Mordin is out of reach.
 private fun saysItself(nav: CodexNav, st: CodexState) = when {
+    onThread(nav) -> st.loaded && st.error != null
     onTasks(nav) -> !st.loaded || neverSynced(st)
     onMeetings(nav) -> !st.loaded || (neverSynced(st) && liveRows(st.meetings).isEmpty())
     else -> false
@@ -383,7 +402,7 @@ private fun CodexHeader(
     CodexTopBar(
         title = when {
             extra != null -> routeTitle(extra, st)
-            page == Overview -> homeTitle(now)
+            page == Overview -> "Mordin"
             else -> page.key.replaceFirstChar { it.uppercase() }
         },
         back = if (nav.sub || page == Search) nav::back else null,
@@ -478,17 +497,7 @@ private fun CodexBody(
             GoThroughPage(hub, st, profile, now, ops.replies, nav::openRow, nav::pop, only = only)
         }
         extra != null -> pages.SaveableStateProvider(extra) { ExtraPage(hub, st, nav, profile, now, actions, ops) }
-        page == Overview -> OverviewPage(
-            hub,
-            st,
-            profile,
-            now,
-            actions,
-            HomeLinks(nav::openRow, meeting, {
-                hub.shell.tasksAt.value = it
-                nav.onTasks()
-            }, { nav.push(GO_THROUGH) }, { hub.shell.status.value = true })
-        )
+        page == Overview -> pages.SaveableStateProvider(page.key) { MordinPage(hub, st, nav, profile, now, actions) }
         page == Tasks -> TasksPage(
             st,
             profile,
@@ -503,6 +512,38 @@ private fun CodexBody(
             }
         )
         else -> BoardScreen(hub, st, nav, profile, now)
+    }
+}
+
+// The thread, with the rows of Home under it.
+@Composable
+private fun MordinPage(hub: Hub, st: CodexState, nav: CodexNav, profile: String?, now: Long, actions: TaskActions) {
+    val browse = openLink()
+    val meeting = { r: Row -> nav.push("meeting:${r.key}") }
+    val open = { to: Opens ->
+        when (to) {
+            is Opens.Task -> nav.openRow(to.row)
+            is Opens.Meeting -> meeting(to.row)
+            is Opens.Page -> nav.push("wiki:${to.row.key}")
+            is Opens.Link -> browse(to.url)
+            Opens.Finance -> hub.link.value = DeepLink(page = "finance")
+        }
+    }
+    val does = ThreadDoes(
+        remember(hub) { ThreadOps(hub.codex) },
+        runningQuestion(st.thread, profile, st.reached) != null,
+        open,
+        { actions.done(it) },
+        { q -> hub.askCodex(askIn(st, q.text.orEmpty(), q.profile), q.profile) }
+    )
+    ThreadPage(st, profile, now, does, nav.onRefresh) {
+        val tasks = { group: String? ->
+            hub.shell.tasksAt.value = group
+            nav.onTasks()
+        }
+        val links =
+            HomeLinks(nav::openRow, meeting, tasks, { nav.push(GO_THROUGH) }, { hub.shell.status.value = true })
+        OverviewPage(hub, st, profile, now, actions, links)
     }
 }
 

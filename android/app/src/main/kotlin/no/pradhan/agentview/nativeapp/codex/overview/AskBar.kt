@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.update
+import no.pradhan.agentview.nativeapp.app.Tab
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
 import no.pradhan.agentview.nativeapp.app.hub.codexProfile
@@ -30,13 +31,19 @@ import no.pradhan.agentview.nativeapp.codex.AskMode
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.DEFAULT_RECIPES
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
+import no.pradhan.agentview.nativeapp.codex.SendTo
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.askIn
 import no.pradhan.agentview.nativeapp.codex.askMode
 import no.pradhan.agentview.nativeapp.codex.guessProfile
 import no.pradhan.agentview.nativeapp.codex.matchRecipes
 import no.pradhan.agentview.nativeapp.codex.profileLabel
+import no.pradhan.agentview.nativeapp.codex.sendTo
 import no.pradhan.agentview.nativeapp.codex.sheets.parseCapture
+import no.pradhan.agentview.nativeapp.codex.showsStop
+import no.pradhan.agentview.nativeapp.codex.tabAfter
+import no.pradhan.agentview.nativeapp.codex.thread.ThreadOps
+import no.pradhan.agentview.nativeapp.codex.thread.runningQuestion
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.ChipTone
 import no.pradhan.agentview.nativeapp.ui.Group
@@ -52,13 +59,16 @@ import no.pradhan.agentview.nativeapp.ui.av
 
 private const val MAX_LINES = 4
 
-// The box under Home and Tasks: a task, read as Add task reads it, or a question that opens a chat.
+// The box under the thread and Tasks: a task, read as Add task reads it, or a question for the thread. from is the tab
+// it stands on, and onTab goes to the one a question is answered on.
 @Composable
 fun AskBar(
     hub: Hub,
     st: CodexState,
     profile: String?,
     now: Long,
+    from: Tab,
+    onTab: (Tab) -> Unit,
     modifier: Modifier = Modifier,
     placeholder: String = "Add a task or ask"
 ) {
@@ -74,6 +84,9 @@ fun AskBar(
     }
     val target = profile ?: picked ?: remember(text, st.meetings) { guessProfile(text, st.meetings, hub.codexProfile) }
     val mode = askMode(text, pickedMode)
+    val to = sendTo(text, mode)
+    val ops = remember(hub) { ThreadOps(hub.codex) }
+    val running = remember(st.thread, profile, st.reached) { runningQuestion(st.thread, profile, st.reached) }
     // A canned question or a photo is for Claude, whatever its words are.
     val fill = { t: String ->
         pickedMode = AskMode.Ask
@@ -87,8 +100,17 @@ fun AskBar(
             }
         }
         AskRecipes(text, fill)
-        AskField(hub, text, mode, placeholder, fill) {
-            if (send(hub, st, text.trim(), mode, target)) hub.setCodexDraft("")
+        val stop = running?.takeIf { showsStop(text, to, true) }?.let { q -> { ops.stop(q) } }
+        AskField(hub, text, mode, placeholder, fill, stop) {
+            val sent = when (to) {
+                SendTo.Task -> addTask(hub, ops, text, target, from)
+                SendTo.Thread -> ops.ask(text.trim(), target)
+                SendTo.Chat -> hub.askCodex(askIn(st, text.trim(), target), target)
+            }
+            if (sent) {
+                hub.setCodexDraft("")
+                tabAfter(to, from)?.let(onTab)
+            }
         }
     }
 }
@@ -135,6 +157,7 @@ private fun AskField(
     mode: AskMode,
     placeholder: String,
     onPhoto: (String) -> Unit,
+    onStop: (() -> Unit)?,
     onSend: () -> Unit
 ) {
     val uploading by hub.codexUploads.collectAsStateWithLifecycle()
@@ -155,25 +178,31 @@ private fun AskField(
             maxLines = MAX_LINES,
             pill = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-            keyboardActions = KeyboardActions(onSend = { if (ready) onSend() })
+            keyboardActions = KeyboardActions(onSend = { if (ready && onStop == null) onSend() })
         )
         VoiceButton({ spoken, final ->
             dictation.apply(text, text.length, spoken, final)?.let { hub.setCodexDraft(it.first) }
         }, { hub.notify(it) })
-        IconBtn("send", if (mode == AskMode.Ask) "Send" else "Add task", onSend, enabled = ready, on = ready)
+        SendButton(if (mode == AskMode.Ask) "Send" else "Add task", ready, onStop, onSend)
     }
 }
+
+@Composable
+private fun SendButton(label: String, ready: Boolean, onStop: (() -> Unit)?, onSend: () -> Unit) =
+    if (onStop != null) {
+        IconBtn("debug-stop", "Stop", onStop, on = true)
+    } else {
+        IconBtn("send", label, onSend, enabled = ready, on = ready)
+    }
 
 private fun hintFor(text: String, mode: AskMode, now: Long) =
     if (mode == AskMode.Task) parseCapture(text, null, false, now).hint(now) else ""
 
-private fun send(hub: Hub, st: CodexState, q: String, mode: AskMode, profile: String) =
-    if (mode == AskMode.Ask) hub.askCodex(askIn(st, q, profile), profile) else addTask(hub, q, profile)
-
-private fun addTask(hub: Hub, typed: String, profile: String): Boolean {
+// Under the thread its card says it was added.
+private fun addTask(hub: Hub, ops: ThreadOps, typed: String, profile: String, from: Tab): Boolean {
     val now = System.currentTimeMillis()
     val c = parseCapture(typed, null, false, now)
-    val row = hub.codex.capture(c.text(), "open", profile, c.at) ?: return false
-    hub.notify("Task · ${c.line(now)}") { hub.codex.update(row, mapOf("deleted" to true)) }
+    val added = ops.addTask(c.text(), profile, c.at) ?: return false
+    if (from != Tab.Codex) hub.notify("Task · ${c.line(now)}") { ops.undo(added) }
     return true
 }

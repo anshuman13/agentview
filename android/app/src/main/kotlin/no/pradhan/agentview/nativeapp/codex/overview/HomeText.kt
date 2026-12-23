@@ -4,7 +4,6 @@ import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.checkItems
 import no.pradhan.agentview.nativeapp.codex.clock
-import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.rowProfile
@@ -18,16 +17,8 @@ import no.pradhan.agentview.nativeapp.sessions.askText
 import no.pradhan.agentview.nativeapp.sessions.folderName
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.agoShort
-import java.time.Instant
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 // The words of Home and Go through.
-
-private val DATE = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ENGLISH)
-
-// Home's title: "Tuesday 22 December".
-fun homeTitle(now: Long): String = DATE.format(Instant.ofEpochMilli(now).atZone(codexZone))
 
 fun needTitle(n: Need) = when (n) {
     is Need.Chat -> n.chat.title.ifBlank { UNTITLED }

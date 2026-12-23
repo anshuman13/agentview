@@ -1,14 +1,11 @@
 package no.pradhan.agentview.nativeapp.codex.overview
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,8 +50,8 @@ class HomeLinks(
 // The line under Today starts where the titles above it do.
 private fun moreStart(lists: HomeLists) = if (lists.today.isEmpty()) Tokens.ringText else TimeText
 
-// Home is what needs you, then the day (HomeLists.kt): the meeting that is on or about to start, the first rows of what
-// needs you, the first of today with an unread morning brief before them, and at the end what is broken.
+// The rows of Home, which stand under the thread (HomeLists.kt): the meeting that is on or about to start, the first
+// rows of what needs you, the first of today with an unread morning brief before them, and at the end what is broken.
 @Composable
 fun OverviewPage(
     hub: Hub,
@@ -83,25 +80,24 @@ fun OverviewPage(
         }
     }
     val fault = faultLine(hub.setup.rows, st.scans)
-    LazyColumn(Modifier.fillMaxSize()) {
-        lists.soon?.let { m -> item(key = "soon") { SoonMeeting(m, now) { links.onMeeting(m) } } }
-        needsSection(lists.needs, now, actions, links) { hub.link.value = DeepLink(chat = it) }
-        todaySection(lists, brief) { d ->
+    Column {
+        lists.soon?.let { m -> SoonMeeting(m, now) { links.onMeeting(m) } }
+        NeedsSection(lists.needs, now, actions, links) { hub.link.value = DeepLink(chat = it) }
+        TodaySection(lists, brief) { d ->
             TodayRow(d, now, profile == null, actions) {
                 if (d.row.table == "meetings") links.onMeeting(d.row) else links.onOpen(d.row)
             }
         }
         val left = leftLine(lists.more, lists.earlier)
-        if (left != null) item(key = "left") { MoreRow(left, { links.onTasks(null) }, start = moreStart(lists)) }
-        if (left == null && brief == null && lists.quiet) {
-            item(key = "nothing") { EmptyState("Nothing needs you", small = false) }
-        }
-        if (fault != null) item(key = "fault") { MoreRow(fault, links.onStatus, start = Tokens.listPad) }
+        if (left != null) MoreRow(left, { links.onTasks(null) }, start = moreStart(lists))
+        if (left == null && brief == null && lists.quiet) EmptyState("Nothing needs you")
+        if (fault != null) MoreRow(fault, links.onStatus, start = Tokens.listPad)
     }
     reading?.let { MorningSheet(st, it, profile, now) { reading = null } }
 }
 
-private fun LazyListScope.needsSection(
+@Composable
+private fun NeedsSection(
     needs: List<Need.Home>,
     now: Long,
     actions: TaskActions,
@@ -109,28 +105,33 @@ private fun LazyListScope.needsSection(
     onChat: (String) -> Unit
 ) {
     if (needs.isEmpty()) return
-    item(key = "needs") { GroupHeading("Needs you") }
-    items(needs.take(NEEDS_ROWS), key = { it.key }) { n ->
-        NeedRow(n, now, actions) {
-            when (n) {
-                is Need.Chat -> onChat(n.chat.id)
-                is Need.Ask -> links.onOpen(n.row)
-                is Need.Confirm -> links.onOpen(n.row)
+    Column {
+        GroupHeading("Needs you")
+        needs.take(NEEDS_ROWS).forEach { n ->
+            key(n.key) {
+                NeedRow(n, now, actions) {
+                    when (n) {
+                        is Need.Chat -> onChat(n.chat.id)
+                        is Need.Ask -> links.onOpen(n.row)
+                        is Need.Confirm -> links.onOpen(n.row)
+                    }
+                }
             }
         }
+        if (needs.size > 1) MoreRow("Go through all ${needs.size}", links.onGoThrough)
     }
-    if (needs.size > 1) item(key = "go") { MoreRow("Go through all ${needs.size}", links.onGoThrough) }
 }
 
-private fun LazyListScope.todaySection(lists: HomeLists, brief: BriefRow?, row: @Composable (DayRow) -> Unit) {
+@Composable
+private fun TodaySection(lists: HomeLists, brief: BriefRow?, row: @Composable (DayRow) -> Unit) {
     if (lists.today.isEmpty() && brief == null) return
-    item(key = "today") { GroupHeading("Today") }
-    if (brief != null) {
-        item(key = "brief") {
+    Column {
+        GroupHeading("Today")
+        if (brief != null) {
             ItemRow("Morning brief", brief.onOpen, RowLead.Time(""), line = brief.meta.ifEmpty { null })
         }
+        lists.today.forEach { key(it.row.table, it.row.key) { row(it) } }
     }
-    items(lists.today, key = { "${it.row.table}:${it.row.key}" }) { row(it) }
 }
 
 private class BriefRow(val meta: String, val onOpen: () -> Unit)

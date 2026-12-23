@@ -87,8 +87,8 @@ its newer value for a field that was not typed in, and shows the line under a fi
   code to type and asks the server when the app comes back. The code is in no saved state, log or error
 - **Desktop**: a task row opens the task on Tasks, a meeting row the meeting, and the circle marks a task done. It has no
   row menus or Undo
-- **Phone**: what needs you, then the day (`codex/overview/HomeLists.kt`). The title is the date. A part without rows
-  does not show, and with nothing at all Home shows one line
+- **Phone**: the rows of Home stand under the [thread](#thread): what needs you, then the day
+  (`codex/overview/HomeLists.kt`). A part without rows does not show, and with nothing at all Home shows one line
   - **The meeting** that is on or starts within 30 minutes is a card with Join
   - **Needs you**: chats that wait for an answer, open Slack and mail asks without a date, and tasks to confirm, in that
     order with the asks that have a drafted reply first, and the newest first in each. Three rows show, then "Go through
@@ -107,10 +107,31 @@ its newer value for a field that was not typed in, and shows the line under a fi
   every row of From people, also one that was put off before it was confirmed. The Memory page opens it with only the
   memories that wait for approval; Home does not count those
 
+### Thread
+
+The phone's Mordin tab is one thread (`codex/thread/`), the oldest message at the top. It opens at the bottom, and older
+messages come 50 at a time as you scroll up. Each day starts with its date and time. The hub's side is in
+[assistant.md](../assistant.md#thread).
+
+- **A question** gets its answer in the thread. Until then a spinner says what Mordin is doing, and Send is Stop, except
+  while a task is typed. The phone syncs every 2 seconds while a question is open, else every 30
+- **An answer** has up to three rows for what it rests on: a task, meeting or Library page opens in the app, a link in the
+  browser, and one about money opens Finance, without an amount. A long press has Copy and Open as chat, which starts a
+  chat with the question
+- **A question that failed** says why, and when a usage limit ends. It has Try again, as a stopped one has, while no other
+  question runs
+- **Without a connection** the question stays under "Not sent. Your question is kept here." and goes by itself once Mordin
+  answers, also after the app was closed. "Can't reach Mordin" over the thread has the last sync time and Try again
+- **A typed task** is a card with its title, time and profile. Its ring is green once done. Undo removes the task and the
+  card, and is there until the task is changed, done or a day old. A card goes when its task is deleted
+- **Work and personal**: a message has the profile of the filter, else of the chip, else the guessed one. With the filter
+  on only that profile shows. With both, a line under an answer says which it was asked as
+
 ### Ask bar
 
-Text that ends in ? or starts with what, how, can and the like opens a new chat; anything else becomes a task
-(`shared/fixtures/question.json`, on the phone `codex/AskModeLogic.kt`). A chat gets
+Text that ends in ? or starts with what, how, can and the like is a question; anything else becomes a task
+(`shared/fixtures/question.json`, on the phone `codex/AskModeLogic.kt`). On the desktop a question opens a new chat, on the
+phone it goes to the thread, and only one with a photo opens a chat. A chat gets
 the open items and the recent meetings' commitments (work), or the next days of personal meetings (personal), in the
 guessed profile. Typed text shows the Task or Ask the agent and Work or Personal chips, and a tap switches each; on the
 desktop an empty bar shows one recipe on Home and Tasks, none elsewhere: Prep
@@ -120,10 +141,11 @@ next or Wrap up my day.
 On the desktop a question that does not reach the server goes back in the bar with one line saying why, and the page
 stays; the chat opens once the server has it.
 
-On the phone the bar is under Home and Tasks (`codex/overview/AskBar.kt`) and grows to 4 lines. A task is read as Add task reads
-it: "call the bank tomorrow 10" is due tomorrow at 10:00, shown beside the chips while you type, and the message after it
-has Undo. A photo or a canned question from / is always for Claude unless you tap the chip. Messages show above the bar
-and above a chat's composer, also with the keyboard open. On the desktop a new task is undated.
+On the phone the bar is under the thread and Tasks (`codex/overview/AskBar.kt`) and grows to 4 lines. A task is read as
+Add task reads it: "call the bank tomorrow 10" is due tomorrow at 10:00, shown beside the chips while you type. Under
+Tasks the message after it has Undo, and a question goes to the Mordin tab. A photo or a canned question from / is
+always for Claude unless you tap the chip. Messages show above the bar and above a chat's composer, also with the
+keyboard open. On the desktop a new task is undated.
 
 The phone's bar also has a mic. Phone dictation keeps listening through pauses until tapped again, or a minute without a
 word (`Voice.kt`).

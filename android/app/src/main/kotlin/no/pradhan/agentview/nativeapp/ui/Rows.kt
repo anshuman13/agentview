@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -105,6 +106,9 @@ sealed interface RowLead {
 
     data class Time(val text: String) : RowLead
 
+    // What kind of thing the row opens, such as a source under an answer.
+    data class Icon(val name: String) : RowLead
+
     data object Blank : RowLead
 
     // The title starts at the page's edge, on a page without rings or times.
@@ -126,8 +130,8 @@ fun stateLine(state: String, color: Color, rest: String? = null): AnnotatedStrin
 
 // The row of tasks, asks, chats, routines and meetings: its lead, a title on one line, one muted line and at most one
 // short time, or the lines a file gained and lost. A tap opens it, a tap on the ring runs onRing (named by ringLabel),
-// a swipe right is start and left is end, and a long press opens the menu. The title takes two lines at large text
-// sizes.
+// a swipe right is start and left is end, and a long press opens the menu. trailing is a chevron or one text button in
+// place of the time. The title takes two lines at large text sizes.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ItemRow(
@@ -142,6 +146,7 @@ fun ItemRow(
     selected: Boolean = false,
     start: RowSwipe? = null,
     end: RowSwipe? = null,
+    trailing: (@Composable () -> Unit)? = null,
     menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? = null,
 ) {
     val actions = swipeActions(listOfNotNull(start, end))
@@ -152,14 +157,18 @@ fun ItemRow(
                     .combinedClickable(onLongClickLabel = "More", onLongClick = hold, onClick = onClick)
                     .semantics { customActions = actions }.padding(end = Tokens.listPad)
             ) {
-                Lead(lead, onRing, ringLabel, Modifier.alignByBaseline())
+                Lead(lead, onRing, ringLabel, leadPlace(lead))
                 RowText(title, line, Modifier.weight(1f).alignByBaseline())
                 if (time != null) SideTime(time, Modifier.alignByBaseline().padding(start = Tokens.sp6))
+                if (trailing != null) Box(Modifier.align(Alignment.CenterVertically)) { trailing() }
             }
         }
     }
     Box(modifier) { Swiped(start, end, body) }
 }
+
+private fun RowScope.leadPlace(lead: RowLead) =
+    if (lead is RowLead.Icon) Modifier.align(Alignment.CenterVertically) else Modifier.alignByBaseline()
 
 @Composable
 private fun Swiped(start: RowSwipe?, end: RowSwipe?, row: @Composable () -> Unit) {
@@ -242,6 +251,9 @@ private fun Lead(lead: RowLead, onRing: (() -> Unit)?, ringLabel: String, modifi
             // Grows with the text, so a time is never cut and the titles under each other stay in line.
             val wide = with(LocalDensity.current) { Tokens.timeW * (Type.meta.fontSize.toDp() / TIME_TEXT) }
             Box(modifier.padding(start = Tokens.listPad, end = Tokens.sp6).width(wide)) { SideTime(lead.text) }
+        }
+        is RowLead.Icon -> Box(modifier.padding(start = Tokens.listPad, end = Tokens.sp8)) {
+            AvIcon(lead.name, null, Tokens.iconMd, tint = av.fgMuted)
         }
         is RowLead.Ring -> RingTap(lead.state, onTap = onRing, label = ringLabel)
     }

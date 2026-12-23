@@ -48,6 +48,7 @@ data class CodexState(
     val jobs: List<Row> = emptyList(),
     val runs: List<Row> = emptyList(),
     val briefs: List<Row> = emptyList(),
+    val thread: List<Row> = emptyList(),
     val loaded: Boolean = false,
     val error: String? = null,
     val pending: Int = 0,
@@ -55,15 +56,18 @@ data class CodexState(
     val paused: List<SyncPaused> = emptyList(),
     val reconnecting: Boolean = false,
     val lastSync: Long = 0,
-)
+) {
+    // The last sync got through.
+    val reached get() = error == null && !reconnecting
+}
 
 // Nothing to show: the first sync failed, and nothing was added here since.
 fun neverSynced(st: CodexState) = st.error != null && st.lastSync == 0L && st.items.isEmpty()
 
 // When the shown data last synced: the time today, "yesterday", the weekday within a week,
 // else the date.
-fun syncedAt(last: Long, now: Long): String {
-    if (last == 0L) return "Never synced"
+fun syncedAt(last: Long, now: Long, done: String = "synced"): String {
+    if (last == 0L) return "Never $done"
     val days = -daysFrom(last, now)
     val at = when {
         days == 0L -> clock(last)
@@ -74,7 +78,7 @@ fun syncedAt(last: Long, now: Long): String {
         ).format(Instant.ofEpochMilli(last).atZone(codexZone))} ${clock(last)}"
         else -> dayLabel(last)
     }
-    return "Last synced $at"
+    return "Last $done $at"
 }
 
 // The sync status line Settings shows.
@@ -102,6 +106,7 @@ private const val RETRY_SECOND_MS = 5_000L
 private const val RETRY_THIRD_MS = 15_000L
 private val RETRY_AFTER_MS = listOf(RETRY_FIRST_MS, RETRY_SECOND_MS, RETRY_THIRD_MS)
 
+const val CANT_REACH = "Can't reach Mordin"
 private const val UNEXPECTED = "Unexpected answer from Mordin"
 
 // Gateway statuses (502, 503, 504) mean the hub could not be reached.
@@ -119,7 +124,7 @@ fun hubRetry(failures: Int, error: Throwable): Long? {
 
 private fun syncErrorText(error: Throwable) =
     if (error is IOException || (error as? ApiError)?.code in HUB_DOWN) {
-        "Can't reach Mordin"
+        CANT_REACH
     } else {
         error.message ?: "Sync failed"
     }
@@ -269,6 +274,7 @@ class CodexStore(
             rows("jobs"),
             rows("runs"),
             rows("briefs"),
+            rows("thread"),
             loaded,
             error,
             tables.values.sumOf { t -> t.values.count { it.dirty } },

@@ -183,6 +183,4 @@ class HomeListsTest {
         assertEquals("Work calendar is not syncing, 1 more", faultLine(listOf(signIn, setup), listOf(scan)))
         assertEquals("Sign in to Claude", faultLine(listOf(signIn), emptyList()))
     }
-
-    @Test fun theTitleIsTheDate() = assertEquals("Tuesday 22 December", homeTitle(now))
 }
