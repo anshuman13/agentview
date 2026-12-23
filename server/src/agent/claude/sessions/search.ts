@@ -6,7 +6,7 @@ import { CLAUDE_DIR } from './history.js';
 import { listSessions } from './sessions.js';
 import { readSummaries, type Summaries } from '../../summaryStore.js';
 import { homeRelative, profileOf } from '../../../settings.js';
-import { snippetAround } from '../../transcriptText.js';
+import { newestHits, snippetAround } from '../../transcriptText.js';
 import type { MessageHit } from '../../types.js';
 
 export type { MessageHit } from '../../types.js';
@@ -82,15 +82,7 @@ export async function searchMessages(query: string, dir = CLAUDE_DIR, max = 50):
       re.lastIndex = end;
     }
   }
-  hits.sort((a, b) => b.at.localeCompare(a.at));
-  const per = new Map<string, number>();
-  return hits
-    .filter((h) => {
-      const n = (per.get(h.sessionId) ?? 0) + 1;
-      per.set(h.sessionId, n);
-      return n <= 3;
-    })
-    .slice(0, max);
+  return newestHits(hits, max);
 }
 
 type IndexedLine = { text: string; low: string; at: string };

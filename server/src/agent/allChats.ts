@@ -3,6 +3,7 @@ import type { SavedSession } from '../../../shared/protocol.js';
 import { askCwd } from '../../../shared/workspace/mekk.js';
 import { provider, providerIds, strategyOf } from './registry.js';
 import type { OtherChat } from './claude/sessions/search.js';
+import { newestHits } from './transcriptText.js';
 import type { MessageHit, Transcripts } from './types.js';
 
 const moved = <T extends SavedSession>(s: T): T => ({ ...s, cwd: askCwd(s.cwd) });
@@ -12,15 +13,7 @@ export const transcriptStores = (): Transcripts[] => [...new Set(providerIds().m
 export async function searchAll(words: string[], max = 50, stores = transcriptStores()): Promise<MessageHit[]> {
   if (!words.length) return [];
   const hits = (await Promise.all(stores.map((t) => t.search(words, max).catch(() => [] as MessageHit[])))).flat();
-  hits.sort((a, b) => b.at.localeCompare(a.at));
-  const per = new Map<string, number>();
-  return hits
-    .filter((h) => {
-      const n = (per.get(h.sessionId) ?? 0) + 1;
-      per.set(h.sessionId, n);
-      return n <= 3;
-    })
-    .slice(0, max);
+  return newestHits(hits, max);
 }
 
 export async function listAll(stores = transcriptStores()): Promise<SavedSession[]> {
