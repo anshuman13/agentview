@@ -81,6 +81,7 @@ actions!(
         FocusComposer,
         GoToFile,
         FindInFiles,
+        ReplaceInFiles,
         ShowExplorer,
         ShowChanges,
         FindInChat,
@@ -159,6 +160,7 @@ fn bindings() -> Vec<KeyBinding> {
         KeyBinding::new("cmd-shift-space", FocusComposer, None),
         KeyBinding::new("cmd-p", GoToFile, None),
         KeyBinding::new("cmd-shift-f", FindInFiles, None),
+        KeyBinding::new("cmd-shift-h", ReplaceInFiles, None),
         KeyBinding::new("cmd-shift-e", ShowExplorer, None),
         KeyBinding::new("ctrl-shift-g", ShowChanges, None),
         KeyBinding::new("cmd-f", FindInChat, None),
@@ -1163,6 +1165,12 @@ impl Shell {
         search.update(cx, |s, cx| s.focus(window, cx));
     }
 
+    fn replace_in_files(&mut self, _: &ReplaceInFiles, window: &mut Window, cx: &mut Context<Self>) {
+        self.find_in_files(&FindInFiles, window, cx);
+        let search = self.workspace.read(cx).search.clone();
+        search.update(cx, |s, cx| s.open_replace(window, cx));
+    }
+
     // From the editor to the tree, where the arrows move and `n` makes a file.
     fn show_explorer(&mut self, _: &ShowExplorer, window: &mut Window, cx: &mut Context<Self>) {
         self.show_list(Page::Files, window, cx);
@@ -1761,6 +1769,7 @@ impl Render for Shell {
             .on_action(cx.listener(Self::new_sketch))
             .on_action(cx.listener(Self::go_to_file))
             .on_action(cx.listener(Self::find_in_files))
+            .on_action(cx.listener(Self::replace_in_files))
             .on_action(cx.listener(Self::show_explorer))
             .on_action(cx.listener(Self::show_changes))
             .on_action(cx.listener(Self::find_in_chat))

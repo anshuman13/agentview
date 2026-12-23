@@ -293,12 +293,21 @@ fn replacement(re: &Regex, m: &Captures, text: &str, by: &str, regex: bool) -> S
     out
 }
 
-// What a replace across files says when it is done.
-pub fn replaced(done: usize, failed: &[(String, String)]) -> String {
+pub const CHANGED: &str = "changed on disk";
+
+// A file a replace wrote, with its text before and after.
+pub struct Written {
+    pub path: String,
+    pub before: String,
+    pub after: String,
+}
+
+// What a replace across files, or its Undo, says when it is done.
+pub fn written(what: &str, done: usize, failed: &[(String, String)]) -> String {
     let files = if done == 1 { "file" } else { "files" };
     match failed {
-        [] => format!("Replaced in {done} {files}"),
-        _ => format!("Replaced in {done} {files}, not in {}", by_reason(failed)),
+        [] => format!("{what} in {done} {files}"),
+        _ => format!("{what} in {done} {files}, not in {}", by_reason(failed)),
     }
 }
 

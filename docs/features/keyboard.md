@@ -19,6 +19,7 @@ In the chat's box ⇧Tab and Enter also act once; a held ⇧Enter goes on adding
 | ⇧⌘N | The next chat that needs you, then failed and finished ones; after the last it starts again |
 | ⌘P | Go to File |
 | ⇧⌘F | Find in files; ↓ goes to the results, Enter opens one, Escape goes back to the field |
+| ⇧⌘H | Replace in files: Tab goes from the words to the Replace field, ⌘Enter there replaces in all files |
 | ⇧⌘E | The Explorer |
 | ⌃⇧G | Source control, with the keys on its list |
 | ⌘J | Open the terminal, or close it and go back to where you typed before |

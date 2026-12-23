@@ -1,5 +1,6 @@
 // ⇧⌘F: search across the chat folder's files with case, word and regex options and include/exclude globs, results
-// grouped by file; a result opens its file at the line. Replace writes the shown matches of one file or of all.
+// grouped by file; a result opens its file at the line. Replace writes the shown matches of one file or of all, and Undo
+// puts the files back.
 use std::collections::HashSet;
 use std::time::Duration;
 
@@ -8,15 +9,25 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::{HITS, OpenFile, SearchInput, fetch, hit_text, replace_lines, replaced, search_regex};
+use super::{CHANGED, HITS, OpenFile, SearchInput, Written, fetch, hit_text, replace_lines, search_regex, written};
 use crate::net::{Api, Saved, SearchHit, SearchQuery};
 use crate::shell::FindInChat;
 use crate::sidebar::parts;
 use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, file_icon, icons, keys, kit, tokens};
 
+#[cfg(test)]
+#[path = "search_tests.rs"]
+mod tests;
+
 // Files were written by a replace, so a shown file reads itself again.
 pub struct FilesChanged;
+
+// A line about files written, and those its Undo puts back; none left, no Undo.
+struct Outcome {
+    text: String,
+    wrote: Vec<Written>,
+}
 
 pub struct Search {
     api: Api,
@@ -36,8 +47,13 @@ pub struct Search {
     note: Option<String>,
     // Why the last search did not answer; the hits before it stay.
     failed: Option<String>,
-    // A replace's outcome, shown with the search that follows it.
-    outcome: Option<String>,
+    // What the last replace or its Undo did.
+    outcome: Option<Outcome>,
+    // The words and choices that gave the hits on screen.
+    shown: SearchQuery,
+    searching: bool,
+    // A replace or its Undo is running.
+    writing: bool,
     // A search answered for the shown query, so no hits means no results.
     searched: bool,
     // The files whose hits are folded away.
@@ -60,7 +76,7 @@ impl Search {
         let replace = input("Replace", cx);
         let include = input("files to include", cx);
         let exclude = input("files to exclude", cx);
-        let subs = [&q, &include, &exclude]
+        let mut subs: Vec<_> = [&q, &include, &exclude]
             .into_iter()
             .map(|i| {
                 cx.subscribe(i, |s, _, ev: &InputEvent, cx| match ev {
@@ -70,6 +86,11 @@ impl Search {
                 })
             })
             .collect();
+        subs.push(cx.subscribe(&replace, |s, _, ev: &InputEvent, cx| {
+            if let InputEvent::PressEnter { secondary: true, .. } = ev {
+                s.replace(None, cx);
+            }
+        }));
         Self {
             api,
             chat: String::new(),
@@ -87,6 +108,9 @@ impl Search {
             note: None,
             failed: None,
             outcome: None,
+            shown: SearchQuery::default(),
+            searching: false,
+            writing: false,
             searched: false,
             folded: HashSet::new(),
             run: 0,
@@ -99,7 +123,15 @@ impl Search {
     pub fn set_chat(&mut self, chat: &str, cx: &mut Context<Self>) {
         self.chat = chat.to_owned();
         self.folded.clear();
+        self.outcome = None;
+        self.writing = false;
         self.search(cx);
+    }
+
+    pub fn open_replace(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.show_replace = true;
+        self.focus(window, cx);
+        cx.notify();
     }
 
     pub fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
@@ -122,8 +154,10 @@ impl Search {
     }
 
     fn query(&self, cx: &App) -> SearchQuery {
+        let q = self.q.read(cx).value();
         SearchQuery {
-            q: self.q.read(cx).value().to_string(),
+            // As the server does.
+            q: if self.regex { &q[..] } else { q.trim() }.to_owned(),
             case: self.case,
             word: self.word,
             regex: self.regex,
@@ -132,7 +166,14 @@ impl Search {
         }
     }
 
+    // Other words are typed: a line with Undo stays, one without has been read.
+    fn asked(&mut self, cx: &mut Context<Self>) {
+        self.outcome.take_if(|o| o.wrote.is_empty() && !self.writing);
+        cx.notify();
+    }
+
     fn later(&mut self, cx: &mut Context<Self>) {
+        self.asked(cx);
         self.pending = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(Duration::from_millis(300)).await;
             let _ = this.update(cx, |s, cx| s.search(cx));
@@ -149,9 +190,13 @@ impl Search {
             self.note = None;
             self.failed = None;
             self.searched = false;
+            self.searching = false;
             cx.notify();
             return;
         }
+        self.searching = true;
+        cx.notify();
+        let asked = query.clone();
         let (api, chat, run) = (self.api.clone(), self.chat.clone(), self.run);
         fetch(
             cx,
@@ -160,22 +205,20 @@ impl Search {
                 if s.run != run {
                     return;
                 }
+                s.searching = false;
                 s.failed = None;
                 match r {
                     Ok(r) => {
-                        s.note = r.error.or(s.outcome.take());
+                        s.note = r.error;
+                        s.shown = asked;
                         s.searched = true;
                         s.hits = r.hits;
                         s.more = r.more;
                     }
-                    // The replace's own failures say more than the search after it.
-                    Err(e) => match s.outcome.take() {
-                        Some(outcome) => s.note = Some(outcome),
-                        None => {
-                            s.note = None;
-                            s.failed = Some(format!("Could not search the files: {e}"));
-                        }
-                    },
+                    Err(e) => {
+                        s.note = None;
+                        s.failed = Some(format!("Could not search the files: {e}"));
+                    }
                 }
                 cx.notify();
             },
@@ -189,12 +232,22 @@ impl Search {
             _ => &mut self.regex,
         };
         *flag = !*flag;
+        self.asked(cx);
         self.search(cx);
+    }
+
+    // The hits on screen are those of the words in the field, and no file is being written.
+    fn can_replace(&self) -> bool {
+        let waits = self.pending.is_some() || self.searching || self.writing;
+        !waits && self.failed.is_none() && !self.hits.is_empty()
     }
 
     // Replaces the shown matches in `only` or in every file with results; a file changed on disk since is skipped.
     fn replace(&mut self, only: Option<String>, cx: &mut Context<Self>) {
-        let q = self.query(cx);
+        if !self.can_replace() {
+            return;
+        }
+        let q = self.shown.clone();
         let by = self.replace.read(cx).value().to_string();
         let input = SearchInput {
             q: &q.q,
@@ -219,35 +272,83 @@ impl Search {
             }
         }
         let (api, chat, regex) = (self.api.clone(), self.chat.clone(), q.regex);
-        fetch(
-            cx,
-            move || {
-                let (mut done, mut failed) = (0, Vec::new());
-                for (path, lines) in targets {
-                    let wrote = api.read_file(&chat, &path).and_then(|f| {
-                        let after = replace_lines(&f.content, &re, &by, regex, Some(&lines));
-                        if after == f.content {
-                            return Ok(false);
-                        }
-                        match api.write_file(&chat, &path, &after, f.mtime, false)? {
-                            Saved::Done(_) => Ok(true),
-                            Saved::Conflict => Err("changed on disk".into()),
-                        }
-                    });
-                    match wrote {
-                        Ok(true) => done += 1,
-                        Ok(false) => {}
-                        Err(e) => failed.push((path, e.to_string())),
+        self.outcome = None;
+        self.write(cx, move || {
+            let (mut wrote, mut failed) = (vec![], vec![]);
+            for (path, lines) in targets {
+                let done = api.read_file(&chat, &path).and_then(|f| {
+                    let after = replace_lines(&f.content, &re, &by, regex, Some(&lines));
+                    if after == f.content {
+                        return Ok(None);
+                    }
+                    match api.write_file(&chat, &path, &after, f.mtime, false)? {
+                        Saved::Done(_) => Ok(Some((f.content, after))),
+                        Saved::Conflict => Err(CHANGED.into()),
+                    }
+                });
+                match done {
+                    Ok(Some((before, after))) => wrote.push(Written { path, before, after }),
+                    Ok(None) => {}
+                    Err(e) => failed.push((path, e.to_string())),
+                }
+            }
+            let text = written("Replaced", wrote.len(), &failed);
+            Outcome { text, wrote }
+        });
+    }
+
+    // Puts back each file the last replace wrote and nobody changed since.
+    pub fn undo(&mut self, cx: &mut Context<Self>) {
+        let Some(outcome) = self.outcome.as_mut().filter(|_| !self.writing) else {
+            return;
+        };
+        let files = std::mem::take(&mut outcome.wrote);
+        if files.is_empty() {
+            return;
+        }
+        let (api, chat) = (self.api.clone(), self.chat.clone());
+        self.write(cx, move || {
+            let (mut done, mut failed, mut left) = (0, vec![], vec![]);
+            for w in files {
+                let put = api.read_file(&chat, &w.path).and_then(|f| {
+                    if f.content == w.before {
+                        return Ok(true);
+                    }
+                    if f.content != w.after {
+                        return Ok(false);
+                    }
+                    let saved = api.write_file(&chat, &w.path, &w.before, f.mtime, false)?;
+                    Ok(saved != Saved::Conflict)
+                });
+                match put {
+                    Ok(true) => done += 1,
+                    Ok(false) => failed.push((w.path, CHANGED.to_owned())),
+                    // The server did not answer, so Undo can be tried again.
+                    Err(e) => {
+                        failed.push((w.path.clone(), e.to_string()));
+                        left.push(w);
                     }
                 }
-                replaced(done, &failed)
-            },
-            |s, outcome, cx| {
-                s.outcome = Some(outcome);
-                cx.emit(FilesChanged);
-                s.search(cx);
-            },
-        );
+            }
+            let text = written("Undone", done, &failed);
+            Outcome { text, wrote: left }
+        });
+    }
+
+    // Runs `work` on the files, then says what it did and searches again.
+    fn write(&mut self, cx: &mut Context<Self>, work: impl FnOnce() -> Outcome + Send + 'static) {
+        self.writing = true;
+        cx.notify();
+        let chat = self.chat.clone();
+        fetch(cx, work, move |s, outcome, cx| {
+            if s.chat != chat {
+                return;
+            }
+            s.writing = false;
+            s.outcome = Some(outcome);
+            cx.emit(FilesChanged);
+            s.search(cx);
+        });
     }
 }
 
@@ -287,6 +388,22 @@ impl Render for Search {
             .child(flag("case", "case-sensitive", "Match case", self.case, 0, cx))
             .child(flag("word", "whole-word", "Whole word", self.word, 1, cx))
             .child(flag("regex", "regex", "Regular expression", self.regex, 2, cx));
+        let ready = self.can_replace();
+        let removes = self.replace.read(cx).value().is_empty();
+        let swap = |id: &'static str, all: bool| {
+            let tip = match (removes, all) {
+                (false, true) => "Replace in all files",
+                (false, false) => "Replace in this file",
+                (true, true) => "Remove from all files",
+                (true, false) => "Remove from this file",
+            };
+            if ready {
+                tool(id, "replace-all", false).tip(tip)
+            } else {
+                let still = div().id(id).flex_none().p(px(2.)).opacity(0.4);
+                still.child(icon("replace-all", c.fg)).tip(tip)
+            }
+        };
         let mark = HighlightStyle {
             background_color: Some(c.selection),
             ..Default::default()
@@ -331,12 +448,10 @@ impl Render for Search {
                             .child(dir.to_owned()),
                     )
                     .when(self.show_replace, |d| {
-                        d.child(
-                            tool("replace-file", "replace-all", false).on_click(cx.listener(move |s, _, _, cx| {
-                                cx.stop_propagation();
-                                s.replace(Some(path.clone()), cx)
-                            })),
-                        )
+                        d.child(swap("replace-file", false).on_click(cx.listener(move |s, _, _, cx| {
+                            cx.stop_propagation();
+                            s.replace(Some(path.clone()), cx)
+                        })))
                     })
                     .child(parts::count_pill(count, &c));
                 // A folded file is a row the arrows stop at, an open one has its hits.
@@ -385,49 +500,47 @@ impl Render for Search {
                 if files == 1 { "file" } else { "files" },
             )),
         };
-        let form = div()
-            .flex()
-            .gap(px(2.))
-            .pl(tokens::SPACE_4)
-            .pr(tokens::SPACE_12)
-            .child(
-                tool(
-                    "toggle-replace",
-                    if self.show_replace {
-                        "chevron-down"
-                    } else {
-                        "chevron-right"
-                    },
-                    false,
-                )
-                .h_auto()
-                .on_click(cx.listener(|s, _, _, cx| {
-                    s.show_replace = !s.show_replace;
-                    cx.notify();
-                })),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .flex_1()
-                    .min_w_0()
-                    .gap(tokens::SPACE_4)
-                    .child(Input::new(&self.q).small().suffix(toggles))
-                    .when(self.show_replace, |d| {
-                        d.child(Input::new(&self.replace).small().suffix(if self.hits.is_empty() {
-                            div()
-                                .p(px(2.))
-                                .opacity(0.4)
-                                .child(icon("replace-all", c.fg))
-                                .into_any_element()
+        let form =
+            div()
+                .flex()
+                .gap(px(2.))
+                .pl(tokens::SPACE_4)
+                .pr(tokens::SPACE_12)
+                .child(
+                    tool(
+                        "toggle-replace",
+                        if self.show_replace {
+                            "chevron-down"
                         } else {
-                            tool("replace-all", "replace-all", false)
-                                .on_click(cx.listener(|s, _, _, cx| s.replace(None, cx)))
-                                .into_any_element()
-                        }))
-                    }),
-            );
+                            "chevron-right"
+                        },
+                        false,
+                    )
+                    .h_auto()
+                    .tip(if self.show_replace {
+                        "Hide replace"
+                    } else {
+                        "Show replace"
+                    })
+                    .on_click(cx.listener(|s, _, _, cx| {
+                        s.show_replace = !s.show_replace;
+                        cx.notify();
+                    })),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .flex_1()
+                        .min_w_0()
+                        .gap(tokens::SPACE_4)
+                        .child(Input::new(&self.q).small().suffix(toggles))
+                        .when(self.show_replace, |d| {
+                            d.child(Input::new(&self.replace).small().suffix(
+                                swap("replace-all", true).on_click(cx.listener(|s, _, _, cx| s.replace(None, cx))),
+                            ))
+                        }),
+                );
         keys::over(div(), HITS, Some(&self.scroll))
             .on_key_down(cx.listener(Self::key))
             // ⌘F and / while the keys are in this pane.
@@ -477,6 +590,19 @@ impl Render for Search {
                     .clone()
                     .map(|n| div().px(tokens::SPACE_12).text_color(c.fg_muted).child(n)),
             )
+            .children(self.outcome.as_ref().map(|o| {
+                div()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(tokens::SPACE_8)
+                    .px(tokens::SPACE_12)
+                    .text_color(c.fg_muted)
+                    .child(div().flex_1().min_w_0().child(o.text.clone()))
+                    .when(!o.wrote.is_empty(), |d| {
+                        d.child(kit::button("search-undo", "Undo", &c).on_click(cx.listener(|s, _, _, cx| s.undo(cx))))
+                    })
+            }))
             .children(self.failed.clone().map(|e| {
                 let retry = kit::button("search-retry", "Retry", &c).on_click(cx.listener(|s, _, _, cx| s.search(cx)));
                 kit::failed(e, Some(retry), &c).flex_none().mx(tokens::SPACE_8)

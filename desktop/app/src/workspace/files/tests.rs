@@ -1,8 +1,8 @@
 use std::collections::{HashMap, HashSet};
 
 use super::{
-    SearchInput, best_matches, fuzzy_match, hit_text, moved_path, parent_of, replace_lines, replaced, search_regex,
-    tree_rows,
+    SearchInput, best_matches, fuzzy_match, hit_text, moved_path, parent_of, replace_lines, search_regex, tree_rows,
+    written,
 };
 use crate::net::TreeEntry;
 
@@ -155,13 +155,13 @@ fn whole_word_and_bad_regex() {
 
 #[test]
 fn a_replace_names_the_files_it_left() {
-    assert_eq!(replaced(1, &[]), "Replaced in 1 file");
+    assert_eq!(written("Replaced", 1, &[]), "Replaced in 1 file");
     let failed = [
         ("a.ts".to_owned(), "changed on disk".to_owned()),
         ("b.ts".to_owned(), "changed on disk".to_owned()),
     ];
     assert_eq!(
-        replaced(0, &failed),
+        written("Replaced", 0, &failed),
         "Replaced in 0 files, not in a.ts, b.ts (changed on disk)"
     );
 }
