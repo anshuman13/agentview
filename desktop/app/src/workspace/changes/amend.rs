@@ -146,25 +146,34 @@ impl Changes {
         self.focus.focus(window, cx);
     }
 
-    // Empties the box after its commit went through, or gives back what an amend had put aside. Text typed while the
-    // commit ran stays.
-    pub(super) fn clear_sent(&mut self, cx: &mut Context<Self>) {
+    // Empties the message of `chat` after its commit went through, or gives back what an amend had put aside. Text typed
+    // while the commit ran stays.
+    pub(super) fn clear_sent(&mut self, chat: &str, cx: &mut Context<Self>) {
         let Some((sent, hash)) = self.sending.take() else {
             return;
         };
-        let text = self.text(cx);
-        let rest = if text == sent { String::new() } else { text };
+        let shown = self.chat == chat;
+        let before = if shown {
+            self.text(cx)
+        } else {
+            self.texts.remove(chat).unwrap_or_default()
+        };
+        let unsent = |text: String| if text == sent { String::new() } else { text };
         let text = match hash {
-            None => rest,
+            None => unsent(before.clone()),
             Some(hash) => {
-                self.edits.remove(&hash);
-                // Another chat is shown by now, and the box is no longer the amend's.
-                let Some(a) = self.amend.take_if(|a| a.hash == hash) else {
-                    return;
-                };
-                rules::together(&a.kept, &rest)
+                let edited = self.edits.remove(&hash).unwrap_or_default();
+                match self.amend.take_if(|a| shown && a.hash == hash) {
+                    Some(a) => rules::together(&a.kept, &unsent(before.clone())),
+                    // A switch to another chat ended the amend, and put its text with the edits.
+                    None => rules::together(&before, &unsent(edited)),
+                }
             }
         };
-        self.drafted = Some(Draft { text, keys: Keys::Stay });
+        if !shown {
+            self.texts.insert(chat.to_owned(), text);
+        } else if text != before {
+            self.drafted = Some(Draft { text, keys: Keys::Stay });
+        }
     }
 }

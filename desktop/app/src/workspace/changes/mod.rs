@@ -14,6 +14,10 @@ mod lanes;
 mod rules;
 mod view;
 
+#[cfg(test)]
+#[path = "chat_tests.rs"]
+mod chat_tests;
+
 use std::collections::HashMap;
 
 use gpui_kit::component::input::{InputEvent, TextareaState};
@@ -195,6 +199,10 @@ pub struct Changes {
     // The message box's placeholder, which names the branch.
     placeholder: String,
     drafted: Option<Draft>,
+    // By chat, the message that stood in the box when another chat was shown.
+    texts: HashMap<String, String>,
+    // By chat, why its write was refused while another chat was shown.
+    refusals: HashMap<String, Refusal>,
     // After the commit: None, or push (false) or pull then push (true).
     publish: Option<bool>,
     // The running commit is followed by a push.
@@ -251,6 +259,8 @@ impl Changes {
             committed: false,
             placeholder: String::new(),
             drafted: None,
+            texts: HashMap::new(),
+            refusals: HashMap::new(),
             publish: None,
             publishes: false,
             _sub: sub,
@@ -259,15 +269,21 @@ impl Changes {
 
     pub fn set_chat(&mut self, chat: &str, cx: &mut Context<Self>) {
         self.end_amend(cx);
+        let left = std::mem::replace(&mut self.chat, chat.to_owned());
+        self.texts.insert(left, self.text(cx));
+        self.drafted = Some(Draft {
+            text: self.texts.remove(chat).unwrap_or_default(),
+            keys: Keys::Stay,
+        });
         self.queued = None;
         self.last = LastCommit::default();
-        self.chat = chat.to_owned();
         self.status = None;
         self.upstream = None;
         self.unsent = 0;
         self.has_remote = false;
         self.last_fetch = None;
-        self.error = None;
+        let refusal = self.refusals.remove(chat);
+        self.refuse(refusal);
         self.done = None;
         self.unread = None;
         self.stopped = None;
@@ -330,7 +346,7 @@ impl Changes {
     }
 
     // Runs a git write, then reads the status again. `done` is what the page says once it went through. A refusal shows its
-    // text, and so does what is left after a write that went through.
+    // text, and so does what is left after a write that went through. All of that belongs to the chat it was started in.
     fn write(
         &mut self,
         what: &'static str,
@@ -359,12 +375,18 @@ impl Changes {
                 if what == "remove" && gone {
                     c.kept.entry(asked.clone()).or_default().pop();
                 }
+                if let Ok(Some(After::Clash(Clash { kept: Some(hash), .. }))) = &r {
+                    c.kept.entry(asked.clone()).or_default().push(hash.clone());
+                }
+                if c.chat != asked {
+                    return c.end_elsewhere(what, asked, r, or_ask.is_some(), cx);
+                }
                 let error = match r {
                     Ok(after) => {
                         if what == "commit" {
                             c.count_commit();
                             c.committed = true;
-                            c.clear_sent(cx);
+                            c.clear_sent(&asked, cx);
                             c.last = LastCommit::default();
                         }
                         if what == "continue" || what == "abort" {
@@ -380,13 +402,7 @@ impl Changes {
                                 done = Some(said);
                                 None
                             }
-                            Some(After::Clash(clash)) => {
-                                let note = rules::clashed(what, &clash);
-                                if let Some(hash) = clash.kept {
-                                    c.kept.entry(asked).or_default().push(hash);
-                                }
-                                Some(note)
-                            }
+                            Some(After::Clash(clash)) => Some(rules::clashed(what, &clash)),
                             Some(After::Refused(step, e)) => Some(rules::unsent(step, &e)),
                             None => None,
                         }
@@ -418,6 +434,38 @@ impl Changes {
                 c.refresh(cx);
             },
         );
+    }
+
+    // The answer to a write of a chat that is no longer shown. A question it would ask is dropped.
+    fn end_elsewhere(
+        &mut self,
+        what: &'static str,
+        chat: String,
+        r: Result<Option<After>, String>,
+        asks: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if what == "commit" && r.is_ok() {
+            self.clear_sent(&chat, cx);
+        }
+        let refusal = match r {
+            Ok(Some(After::Clash(clash))) => Some(rules::clashed(what, &clash)),
+            Ok(Some(After::Refused(step, e))) => Some(rules::unsent(step, &e)),
+            Ok(_) => None,
+            // Its files say so once they are read.
+            Err(e) if rules::hit_conflicts(&e) => None,
+            Err(e) if asks && rules::needs_yes(&e) => None,
+            Err(e) => Some(rules::refused(what, &e)),
+        };
+        if let Some(refusal) = refusal {
+            self.refusals.insert(chat, refusal);
+        }
+        cx.emit(Wrote);
+        // ⌘Enter in the chat that is shown waited for it.
+        if self.queued.is_some() {
+            return self.commit_queued(what, cx);
+        }
+        self.refresh(cx);
     }
 
     fn refuse(&mut self, error: Option<Refusal>) {
@@ -805,9 +853,12 @@ impl Changes {
             move |c, r, cx| {
                 c.busy = None;
                 cx.notify();
+                // Queued in the chat that is shown by now, whose files are not read yet.
+                if c.chat != asked && c.queued.is_some() {
+                    return c.commit_queued(what, cx);
+                }
                 // None after a switch to another chat or a cancelled amend.
-                let queued = c.queued.take().filter(|_| c.chat == asked);
-                match (queued, r) {
+                match (c.queued.take(), r) {
                     (Some(publish), Ok(s)) => {
                         c.status = Some(s);
                         c.commit_then(publish, cx);

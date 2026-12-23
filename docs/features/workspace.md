@@ -32,7 +32,8 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
   50 characters in the style of the last 10 (`history/commitMessage.ts`). ⌘Enter while files are being staged commits once
   they are, and not at all when the stage fails. Files staged outside the chat's folder go into the commit too, and a line
   under the button says so with the file's name, or with their number and the names in its tooltip. The question before
-  staging everything says it as well (`shared/fixtures/also-commits.json`)
+  staging everything says it as well (`shared/fixtures/also-commits.json`). Each chat keeps its own message until the app
+  quits
 - **Amend** (`amend.rs`): `a` or Amend Last Commit in the ··· menu puts the last commit's whole message in the box, with the
   commit named above it and Cancel. Cancel, Escape and a switch to another chat bring back what stood in the box before; a
   message you had changed returns with the next Amend of that commit. The entry is off for a pushed commit and for a merge,
@@ -50,6 +51,8 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
   line names the first one: they are solved in a chat in the repository's root
 - **How it went** stands under the files until the next write: "Committed, not pushed" with Push beside it, "Pushed 2 commits",
   "Pulled 3 commits", "Already up to date" when a pull brought nothing, or what was refused. A refused commit keeps its message.
+  A write that ends while another chat is shown changes nothing there: its commit empties its own chat's message, a refusal
+  shows when you come back, and a question it would ask is dropped.
   A push refused because others pushed first has Pull & Merge beside it; the text of a hook opens at its end, where the reason is
 - **A pull your own changes block** says so with the files' names and has Pull & keep my changes beside it, and `u` again does
   the same: git sets the changes aside, pulls and puts them back in one command. A changed file that was staged is then no
