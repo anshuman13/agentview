@@ -62,7 +62,8 @@ done
 
 free_port() { bun -e 'const s = Bun.serve({ port: 0, fetch: () => new Response() }); console.log(s.port); s.stop(true)'; }
 
-dir="$(mktemp -d -t agentview-audit)"
+# The real path: macOS links /var to /private/var, and a saved chat only reopens in a folder under the roots.
+dir="$(cd "$(mktemp -d -t agentview-audit)" && pwd -P)"
 real="$(cd ~ && pwd)"
 case "$dir" in "$real/.mekk"*) echo "temp dir $dir is inside the live state folder" >&2; exit 1 ;; esac
 port="$(free_port)"
