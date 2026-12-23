@@ -18,6 +18,7 @@ import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.FailedState
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Loading
+import no.pradhan.agentview.nativeapp.ui.MenuLabel
 import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -25,7 +26,9 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.color
 import java.text.NumberFormat
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
@@ -57,6 +60,8 @@ internal fun signedKroner(n: Double): String {
 internal fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg
     n > 0 -> av.gain
     else -> av.loss }
+
+fun localDay(now: Long): String = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate().toString()
 
 // "2 Dec", with the year when it is not this one.
 internal fun dayText(day: String, today: String): String = runCatching {
@@ -117,6 +122,12 @@ internal fun PriceRow(
     state = day?.let { { DayChange(it) } },
     onClick = onClick
 )
+
+internal fun factsMenu(vararg facts: String?): (@Composable ColumnScope.(() -> Unit) -> Unit)? {
+    val shown = facts.filterNotNull().filter { it.isNotEmpty() }
+    if (shown.isEmpty()) return null
+    return { shown.forEach { MenuLabel(it) } }
+}
 
 @Composable
 private fun DayChange(day: Double) =

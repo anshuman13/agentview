@@ -1,10 +1,9 @@
-package no.pradhan.agentview.nativeapp.finance
+package no.pradhan.agentview.nativeapp.finance.portfolio
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +23,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.finance.Account
+import no.pradhan.agentview.nativeapp.finance.FinanceData
+import no.pradhan.agentview.nativeapp.finance.FinancePage
+import no.pradhan.agentview.nativeapp.finance.HOLDING_SORTS
+import no.pradhan.agentview.nativeapp.finance.HoldingRow
+import no.pradhan.agentview.nativeapp.finance.TXN_TYPES
+import no.pradhan.agentview.nativeapp.finance.TxnFilter
+import no.pradhan.agentview.nativeapp.finance.Waiting
+import no.pradhan.agentview.nativeapp.finance.dividendsAndFees
+import no.pradhan.agentview.nativeapp.finance.factsMenu
+import no.pradhan.agentview.nativeapp.finance.filterTxns
+import no.pradhan.agentview.nativeapp.finance.holdingRows
+import no.pradhan.agentview.nativeapp.finance.nokText
+import no.pradhan.agentview.nativeapp.finance.staleness
+import no.pradhan.agentview.nativeapp.finance.summary
+import no.pradhan.agentview.nativeapp.finance.syncErrorHint
+import no.pradhan.agentview.nativeapp.finance.tone
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
@@ -35,7 +51,6 @@ import no.pradhan.agentview.nativeapp.ui.Hint
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MenuLabel
 import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.Text
@@ -64,12 +79,6 @@ private fun money(n: Double, currency: String) = "${NumberFormat.getNumberInstan
     NB
 ).apply { maximumFractionDigits = 2 }.format(n)} $currency"
 private fun plus(n: Double) = if (n > 0) "+" else ""
-
-internal fun factsMenu(vararg facts: String?): (@Composable ColumnScope.(() -> Unit) -> Unit)? {
-    val shown = facts.filterNotNull().filter { it.isNotEmpty() }
-    if (shown.isEmpty()) return null
-    return { shown.forEach { MenuLabel(it) } }
-}
 
 private fun accountName(a: Account) = if (a.name == a.id || a.name.isEmpty()) a.id else "${a.name} · ${a.id}"
 private val SHORT_DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)

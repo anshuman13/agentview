@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.finance
+package no.pradhan.agentview.nativeapp.finance.portfolio
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,6 +16,40 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.finance.BigNumber
+import no.pradhan.agentview.nativeapp.finance.FinanceData
+import no.pradhan.agentview.nativeapp.finance.FinancePage
+import no.pradhan.agentview.nativeapp.finance.HiddenNumber
+import no.pradhan.agentview.nativeapp.finance.INDEX_SYMBOLS
+import no.pradhan.agentview.nativeapp.finance.Line
+import no.pradhan.agentview.nativeapp.finance.MarketData
+import no.pradhan.agentview.nativeapp.finance.NotUpdated
+import no.pradhan.agentview.nativeapp.finance.Realised
+import no.pradhan.agentview.nativeapp.finance.SERIES_RANGES
+import no.pradhan.agentview.nativeapp.finance.Sectors
+import no.pradhan.agentview.nativeapp.finance.Waiting
+import no.pradhan.agentview.nativeapp.finance.changeSince
+import no.pradhan.agentview.nativeapp.finance.dividendsAndFees
+import no.pradhan.agentview.nativeapp.finance.drawdown
+import no.pradhan.agentview.nativeapp.finance.finance
+import no.pradhan.agentview.nativeapp.finance.gainBars
+import no.pradhan.agentview.nativeapp.finance.holdingRows
+import no.pradhan.agentview.nativeapp.finance.kroner
+import no.pradhan.agentview.nativeapp.finance.lineChange
+import no.pradhan.agentview.nativeapp.finance.localDay
+import no.pradhan.agentview.nativeapp.finance.nokText
+import no.pradhan.agentview.nativeapp.finance.portfolioLine
+import no.pradhan.agentview.nativeapp.finance.realisedGain
+import no.pradhan.agentview.nativeapp.finance.rebased
+import no.pradhan.agentview.nativeapp.finance.sectorShares
+import no.pradhan.agentview.nativeapp.finance.slices
+import no.pradhan.agentview.nativeapp.finance.statTone
+import no.pradhan.agentview.nativeapp.finance.summary
+import no.pradhan.agentview.nativeapp.finance.taxEstimate
+import no.pradhan.agentview.nativeapp.finance.tone
+import no.pradhan.agentview.nativeapp.finance.tradeGap
+import no.pradhan.agentview.nativeapp.finance.tradeGapNote
+import no.pradhan.agentview.nativeapp.finance.valueSeries
 import no.pradhan.agentview.nativeapp.ui.BarChart
 import no.pradhan.agentview.nativeapp.ui.BarRow
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -39,8 +73,6 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.chartColor
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import java.text.NumberFormat
-import java.time.Instant
-import java.time.ZoneId
 import java.util.Locale
 
 private const val REBASE_START = 100
@@ -54,8 +86,6 @@ private val SOURCE_LABEL = mapOf(
     "twr" to "Time-weighted return, deposits excluded",
     "value" to "NOK value, deposits count as gains"
 )
-
-fun localDay(now: Long): String = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate().toString()
 
 // What the Portfolio tab and its pages read. While mine is false no amount is shown.
 internal class PortfolioView(

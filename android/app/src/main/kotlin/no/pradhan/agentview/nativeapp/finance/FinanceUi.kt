@@ -23,6 +23,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
+import no.pradhan.agentview.nativeapp.finance.portfolio.PortfolioActs
+import no.pradhan.agentview.nativeapp.finance.portfolio.PortfolioList
+import no.pradhan.agentview.nativeapp.finance.portfolio.PortfolioView
+import no.pradhan.agentview.nativeapp.finance.portfolio.portfolio
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Loaded
