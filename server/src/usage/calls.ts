@@ -1,4 +1,4 @@
-import type { TurnTokens } from '../../../shared/finance/prices.js';
+import type { TurnTokens } from '../../../shared/usage/prices.js';
 import { log } from '../log.js';
 import { type CallRow, saveCall, type UsageKey } from './store.js';
 

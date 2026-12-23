@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readJsonSync, writeJsonSync } from '../../../../shared/node/json.js';
 import { roundOf } from '../../../../shared/workspace/edits.js';
-import { addTokens } from '../../../../shared/finance/prices.js';
+import { addTokens } from '../../../../shared/usage/prices.js';
 import type { ChatRun, Round, RoundOutcome } from '../../../../shared/protocol.js';
 import { ANSWERED, APPROVE, BLOCKED, FAILED, REPEATED, RETRYING } from '../../../../shared/build/build.js';
 import { CHOOSE_PATH, LOOK_AT_BUILT, LOOK_AT_DESIGN } from '../../../../shared/build/design.js';

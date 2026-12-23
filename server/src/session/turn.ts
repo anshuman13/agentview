@@ -1,4 +1,4 @@
-import type { TurnTokens } from '../../../shared/finance/prices.js';
+import type { TurnTokens } from '../../../shared/usage/prices.js';
 import { limitLabel, providerLabel } from '../../../shared/workspace/providers.js';
 import { clock } from '../../../shared/util.js';
 import type { TurnResult } from '../agent/types.js';

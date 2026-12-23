@@ -8,7 +8,7 @@ import type {
   DesignTheme,
   DrawAsk,
 } from './build/design.js';
-import type { TurnTokens } from './finance/prices.js';
+import type { TurnTokens } from './usage/prices.js';
 
 export type PendingQuestion = {
   id: string;

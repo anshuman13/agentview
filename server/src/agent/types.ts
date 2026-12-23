@@ -1,6 +1,6 @@
 import type { McpServerDef } from '../integrations/mcpClient.js';
 import type { UnattendedLimits } from '../settings.js';
-import type { TurnTokens } from '../../../shared/finance/prices.js';
+import type { TurnTokens } from '../../../shared/usage/prices.js';
 import type { RawUsage, UsageKey } from '../usage/store.js';
 import type {
   Account,

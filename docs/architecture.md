@@ -379,7 +379,7 @@ anything else.
    `transcripts` (`path`, `list`, `read`, `tail`, `search`, `firstCommit`, `info`, `rename`; cross-provider callers such
    as Sessions, chat search and summaries merge every store through `agent/allChats.ts`); `usage` (`keys`, `sample`,
    `chatKey`, `backfill`: plan samples per key, `codex` for Codex, so helper counts and limit text follow the chat's
-   provider; drivers record tokens per turn, priced only in clients through `shared/finance/prices.ts`); `connectors` (`list`,
+   provider; drivers record tokens per turn, priced only in clients through `shared/usage/prices.ts`); `connectors` (`list`,
    `toggle`, `signIn`, as generic `ConnectorGroup`s; null on OpenRouter); `mcp` (`probe`, `servers`, `config`, `def`,
    `call`; Add, toggle and Log in act on a running chat through its driver, and nothing writes the `agentview` server
    to a config file); `unattended.limits` (the driver options of a scheduled chat; Codex sends a permission profile with

@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'bun:test';
-import { dollars, type TurnTokens } from '../../../../shared/finance/prices.js';
+import { dollars, type TurnTokens } from '../../../../shared/usage/prices.js';
 import { Runs, WAITING, firstSentence, roundResult } from './runs.js';
 
 const usd = (n: number): TurnTokens => ({
