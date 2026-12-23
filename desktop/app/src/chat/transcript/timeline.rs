@@ -12,7 +12,7 @@ use regex::Regex;
 use super::fold::{Fold, denied, duration};
 use super::marked::behind;
 use super::rows::{PlanStep, reason};
-use super::{Row, Transcript};
+use crate::chat::{Row, Transcript};
 use crate::protocol::{ChatEvent, Sending};
 use crate::shell::RunInTerminal;
 use crate::store::{ShowFile, Store};
@@ -547,7 +547,7 @@ pub fn meter(ms: i64, tokens_out: u64) -> String {
 }
 
 pub fn code_block(text: &str, color: Hsla, c: &Colors) -> AnyElement {
-    let text = match text.char_indices().nth(super::DETAIL_MAX) {
+    let text = match text.char_indices().nth(crate::chat::DETAIL_MAX) {
         Some((i, _)) => format!("{}…", &text[..i]),
         None => text.to_owned(),
     };

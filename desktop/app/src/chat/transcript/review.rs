@@ -5,7 +5,7 @@ use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::Transcript;
+use crate::chat::Transcript;
 use crate::protocol::{ClientMessage, ReviewFile, ReviewHunk};
 use crate::theme::{Colors, tokens};
 

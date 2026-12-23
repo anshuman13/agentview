@@ -4,7 +4,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::Value;
 
-use super::timeline::{icon, icon_button};
+use super::transcript::timeline::{icon, icon_button};
 use crate::net::SavedSession;
 use crate::protocol::SessionInfo;
 use crate::store::Store;

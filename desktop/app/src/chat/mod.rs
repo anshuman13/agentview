@@ -5,19 +5,10 @@ mod build;
 mod composer;
 mod find;
 mod fitted;
-mod fold;
 pub(crate) mod head;
-mod learned;
-mod marked;
-mod paging;
-mod place;
-mod retry;
-mod review;
-mod row;
-mod rows;
 mod running;
 mod start;
-pub(crate) mod timeline;
+pub(crate) mod transcript;
 mod voice;
 mod waiting;
 
@@ -25,9 +16,9 @@ pub use build::{Build, Stand, names_task, plain_name};
 pub use composer::ask::{Allow, AlwaysAllow, Deny};
 pub use composer::pending::{Picks, answers, asked, pick, sends_on_click};
 pub use composer::{Composer, message};
-pub use paging::{PageDown, PageUp, ToLatest, init};
-pub use rows::{Kind, Row, line_count, plan, rows, step_label};
-pub(crate) use timeline::markdown;
+pub use transcript::paging::{PageDown, PageUp, ToLatest, init};
+pub use transcript::rows::{Kind, Row, line_count, plan, rows, step_label};
+pub(crate) use transcript::timeline::markdown;
 
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
@@ -42,11 +33,11 @@ use build::{BuildLine, Room};
 use composer::ask::{AskCard, Asks};
 use find::Find;
 use fitted::Fitted;
-use learned::LearnedLine;
-use marked::Marked;
-use place::{Place, Seek};
-use row::RowView;
 use running::Running;
+use transcript::learned::LearnedLine;
+use transcript::marked::Marked;
+use transcript::place::{Place, Seek};
+use transcript::row::RowView;
 use waiting::{Ask, TakenBack, Waiting};
 
 use crate::design::step::DesignStep;
@@ -490,7 +481,7 @@ impl Transcript {
         let opens = !fold.open;
         // A run opened while the turn was the newest holds its fold open.
         for id in &fold.hidden {
-            self.open.remove(&fold::fold_key(id));
+            self.open.remove(&transcript::fold::fold_key(id));
         }
         self.open.remove(key);
         if opens {
@@ -593,7 +584,7 @@ impl Render for Working {
         };
         let (started, out) = head::turn(session).unzip();
         let now = jiff::Timestamp::now().as_millisecond();
-        div().px(tokens::SPACE_16).child(timeline::working(
+        div().px(tokens::SPACE_16).child(transcript::timeline::working(
             what,
             started,
             out.unwrap_or(0),

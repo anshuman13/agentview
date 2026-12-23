@@ -6,8 +6,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::Transcript;
-use super::place::row_of;
-use super::rows::said;
+use super::transcript::place::row_of;
+use super::transcript::rows::said;
 use crate::protocol::ChatEvent;
 use crate::theme::{Colors, kit, tokens};
 

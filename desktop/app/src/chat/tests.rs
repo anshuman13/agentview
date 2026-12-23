@@ -282,9 +282,12 @@ fn header_and_composer_read_the_session_as_web() {
     assert_eq!(short_model("claude-opus-5-5"), "Opus 5.5");
     assert_eq!(short_model("Opus 5.5 (1M context)"), "Opus 5.5");
     assert_eq!(short_model("gpt-5"), "gpt-5");
-    assert_eq!(super::timeline::meter(59_600, 0), "1m 0s");
-    assert_eq!(super::timeline::meter(550_000, 32_400), "9m 10s · 32k tokens");
-    assert_eq!(super::timeline::meter(5_000, 1_500), "5s · 1.5k tokens");
+    assert_eq!(super::transcript::timeline::meter(59_600, 0), "1m 0s");
+    assert_eq!(
+        super::transcript::timeline::meter(550_000, 32_400),
+        "9m 10s · 32k tokens"
+    );
+    assert_eq!(super::transcript::timeline::meter(5_000, 1_500), "5s · 1.5k tokens");
 }
 
 #[test]
@@ -338,7 +341,7 @@ fn attached_files_get_the_web_marks() {
 
 #[test]
 fn a_sent_message_is_cut_at_its_attached_files() {
-    use super::timeline::{Piece::*, blocks};
+    use super::transcript::timeline::{Piece::*, blocks};
     assert_eq!(blocks("a\n\nb"), [vec![Text("a\n\nb")]]);
     assert_eq!(blocks(""), [vec![Text("")]]);
     assert_eq!(blocks("[File: /p/a b.txt] "), [vec![File("/p/a b.txt")]]);

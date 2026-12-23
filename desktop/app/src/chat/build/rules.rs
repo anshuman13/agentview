@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::chat::rows::{Kind, Row, rows, said, step_label};
+use crate::chat::transcript::rows::{Kind, Row, rows, said, step_label};
 use crate::format::plural;
 use crate::protocol::{BuildFlow, BuildRun, ChatEvent, FlowState, FlowStep, FlowTask};
 

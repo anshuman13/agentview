@@ -35,27 +35,27 @@ Redacted blocks arrive empty and Codex chats send none.
   steps. The newest turn keeps the agent's text and folds each run of steps the same way, naming the step that runs. A step
   line is the tool's name, what it did and the number of output lines; a click opens its input and output. Find opens the
   line its match is in. A file Claude opened with `open_file` stays as a card in every turn; a click opens it. `set_status`, `ToolSearch` and `TodoWrite` calls, thinking, and subagents' own steps are left out.
-  The rules are in `fold.rs` and `rows.rs`
+  The rules are in `transcript/fold.rs` and `transcript/rows.rs`
 - A running turn shows "Working" with its time and tokens ("Working · 6s · 280 tokens"), and "Stopping" from Stop until it has ended. The last reply
   shows Copy and its time under it; an older one shows them on hover and while Copy has the keyboard focus, with the date when it is not from today. A shell block
   has Run, which types it into the terminal, as `!command` in the composer does
 - A turn you stopped ends with "Stopped" in one muted line, not one that Send now or ⌘Enter ended. The server says it with
   `stopped` on the turn's `result` event. A chat read back from its transcript after a server restart does not have it
 - An attached file in a sent message shows as its icon and name, with the whole path in its tooltip; the text that was
-  sent keeps the path. A picture keeps its `[Image: path]` mark (`blocks` in `timeline.rs`)
-- **By keyboard** (`marked.rs`): ⌥↑ marks the nearest line that opens and ⌥↑ and ⌥↓ go from one to the next, Enter or Space opens
+  sent keeps the path. A picture keeps its `[Image: path]` mark (`blocks` in `transcript/timeline.rs`)
+- **By keyboard** (`transcript/marked.rs`): ⌥↑ marks the nearest line that opens and ⌥↑ and ⌥↓ go from one to the next, Enter or Space opens
   and closes it, and Escape or typing goes back to the box without stopping the turn, also when Escape is held. An open
   request gets the keys on Escape while the box is empty. The mark stays on its line while an
   answer comes in, when older messages load, and when the steps of a turn fold into one line. The list does not follow its
   end meanwhile; it does again once you leave, unless you scrolled or opened something
-- Page Up and Page Down scroll by a screen, also while you type (`paging.rs`). Scrolled up, Jump to latest under the box or End
+- Page Up and Page Down scroll by a screen, also while you type (`transcript/paging.rs`). Scrolled up, Jump to latest under the box or End
   returns to the end, and text that comes in meanwhile does not move what you read; older messages load at the top. When a page of
   them fails, a line over the first message says why; only its Retry asks again. Text cut at the top fades out under
   the header
 - **Place**: a chat opens where you left it, for as long as the app runs: the same row at the top, loading older pages
-  until it is there, and the lines you opened still open. A chat left at its end opens at its end (`place.rs`)
+  until it is there, and the lines you opened still open. A chat left at its end opens at its end (`transcript/place.rs`)
 - **A failed turn** ends with what happened ("<Provider> stopped: ...", or the text alone when it names the agent) and Retry,
-  which sends the last prompt again, not a message that waits. A build that tries again by itself has no Retry (`retry.rs`)
+  which sends the last prompt again, not a message that waits. A build that tries again by itself has no Retry (`transcript/retry.rs`)
 - **Empty chat** (`start.rs`): the box in the middle of the page, the project's name over it and three texts to start from
   under it, and nothing else. A click on a text puts it in the box; they hide once something is typed
 - **Header**: the title on one line, in full in its tooltip, and for a chat started from another one a back arrow with
@@ -71,9 +71,9 @@ Redacted blocks arrive empty and Codex chats send none.
   Enter alone never allows. ⌘Y, ⇧⌘Y and ⌘D answer the first one from anywhere on the chat's page. A key that allows does
   nothing in the first 0.4 s of a card, so one that is held does not allow the next request too. Deny and Keep planning
   open a field for the reason; Enter in it or a second click sends the answer, with or without one
-- A step you denied is muted and says "Denied" with your reason; it does not count as failed (`DENIED` in `fold.rs`)
+- A step you denied is muted and says "Denied" with your reason; it does not count as failed (`DENIED` in `transcript/fold.rs`)
 - **Plan in the chat**: "Proposed plan" with its title, then "Approved", or "Not approved" and your reason. The line stays
-  outside the folds, also in an older turn, and a click shows the plan as text (`plan_step` in `rows.rs`, `plan-step.json`)
+  outside the folds, also in an older turn, and a click shows the plan as text (`plan_step` in `transcript/rows.rs`, `plan-step.json`)
 - **Question card**: a new one takes the keyboard focus on its first choice, unless you are typing. The arrows move, 1 to 9
   choose and Enter answers. Choices with a description stand under each other with their number and the whole
   description; without one they stand side by side, with the number in the tooltip. The preview of the choice that has the
@@ -307,7 +307,7 @@ rule file, the global instructions and the memory files, from `/api/memory` (`co
 - On the desktop the files are on the Memory page ([hub.md](hub.md#memory-desktop))
 - **What a chat learned**: under the newest finished turn, "Remembered: ..." with Undo for a memory saved from
   your words, or "Wants to remember: ..." with Approve and Reject. It comes from the synced claims by the chat's session id
-  (`chat-learned.json`, `desktop/app/src/chat/learned.rs`, `codex/memory/Learned.kt`) and goes when the next turn starts.
+  (`chat-learned.json`, `desktop/app/src/chat/transcript/learned.rs`, `codex/memory/Learned.kt`) and goes when the next turn starts.
   The desktop shows it within a minute; the phone asks Mordin once when the chat opens and when a turn ends
 - The turn menu (long press on the task head) lists the claims a turn used and proposed and the memories it wrote
   (`shared/fixtures/used-claim-state.json`, `proposal-state.json`, `remembered.json`)

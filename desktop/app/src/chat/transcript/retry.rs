@@ -2,7 +2,7 @@
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::{Transcript, note};
+use crate::chat::{Transcript, note};
 use crate::protocol::{ChatEvent, ClientMessage};
 use crate::store::Changed;
 use crate::theme::{Colors, kit, tokens};
@@ -36,7 +36,7 @@ impl Transcript {
 
     // Moves Retry to the error the open chat failed on, or takes it away. A build that tries again by itself is not
     // failed on the server.
-    pub(super) fn offer_retry(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn offer_retry(&mut self, cx: &mut Context<Self>) {
         let chats = &self.store.read(cx).chats;
         let failed = chats.live.iter().any(|c| c.id == self.chat && c.failed);
         let error = last_error(&chats.events).filter(|_| failed && !self.shown.0);

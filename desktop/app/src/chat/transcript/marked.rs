@@ -4,11 +4,12 @@ use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, Div, FocusHandle, KeyBinding, KeyDownEvent, Pixels, Window, actions, div, px};
 use serde_json::{Value, json};
 
+use super::fold;
 use super::paging::{FRAMES, KEPT, end_of, moved};
 use super::place::row_of;
 use super::rows::{Kind, Row};
 use super::timeline::{LINE_H, file_of};
-use super::{Transcript, fold};
+use crate::chat::Transcript;
 use crate::store::ShowFile;
 use crate::theme::{Colors, keys, tokens};
 
@@ -92,14 +93,14 @@ fn kept(rows: &[Row], key: &str) -> Option<usize> {
 }
 
 impl Transcript {
-    pub(super) fn with_lines(&self, chat: Div, cx: &mut Context<Self>) -> Div {
+    pub(crate) fn with_lines(&self, chat: Div, cx: &mut Context<Self>) -> Div {
         chat.key_context(CHAT)
             .on_action(cx.listener(|t, _: &LineUp, window, cx| t.next_line(true, window, cx)))
             .on_action(cx.listener(|t, _: &LineDown, window, cx| t.next_line(false, window, cx)))
     }
 
     // Holds the keys of the marked line, whose row may be out of view and so not there.
-    pub(super) fn line_keys(&self, cx: &mut Context<Self>) -> Div {
+    pub(crate) fn line_keys(&self, cx: &mut Context<Self>) -> Div {
         div()
             .absolute()
             .track_focus(&self.marked.keys)
@@ -168,7 +169,7 @@ impl Transcript {
     }
 
     // The keys went elsewhere, such as to a new request.
-    pub(super) fn check_line(&self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn check_line(&self, window: &mut Window, cx: &mut Context<Self>) {
         if self.marked.key.is_some() && !self.marked.keys.is_focused(window) {
             cx.defer_in(window, |t, window, cx| {
                 if !t.marked.keys.is_focused(window) {
@@ -196,7 +197,7 @@ impl Transcript {
     }
 
     // The rows are new.
-    pub(super) fn keep_line(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn keep_line(&mut self, cx: &mut Context<Self>) {
         let Some(old) = &self.marked.key else { return };
         let now = kept(&self.rows, old).map(|ix| self.rows[ix].key.clone());
         if now.as_ref() != Some(old) {
@@ -211,7 +212,7 @@ impl Transcript {
     }
 
     // Called before the list grows: at its end it would push the marked line up and away.
-    pub(super) fn hold_line(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn hold_line(&mut self, cx: &mut Context<Self>) {
         let scroller = self.scroller.read(cx);
         if self.marked.key.is_none() || !scroller.is_following_tail() {
             return;
@@ -223,7 +224,7 @@ impl Transcript {
     }
 
     // A line you opened stays where it is.
-    pub(super) fn opened_line(&mut self) {
+    pub(crate) fn opened_line(&mut self) {
         self.marked.stopped = None;
     }
 

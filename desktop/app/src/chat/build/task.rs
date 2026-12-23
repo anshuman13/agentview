@@ -6,7 +6,8 @@ use gpui_kit::*;
 
 use super::rules::{self, Work};
 use super::{Build, Shown, agent_event};
-use crate::chat::{head, timeline};
+use crate::chat::head;
+use crate::chat::transcript::timeline;
 use crate::protocol::{ClientMessage, FlowState, FlowTask, TaskCommit};
 use crate::store::Changed;
 use crate::theme::{Colors, kit, tokens};

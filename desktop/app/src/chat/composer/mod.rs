@@ -23,7 +23,7 @@ use crate::chat::head::{
     Model, account_choices, can, context_percent, effort_choices, effort_label, mode_choices, mode_icon, mode_label,
     model_choices, model_label, model_row, newest_models, next_mode,
 };
-use crate::chat::timeline::icon;
+use crate::chat::transcript::timeline::icon;
 use crate::chat::voice::{self, Heard, Listening, Restarts, Words};
 use crate::chat::waiting::{self, Ask};
 use crate::design::step::{DesignStep, rules::asks_for_version};

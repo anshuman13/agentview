@@ -5,7 +5,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::rows::{Kind, Row, plan_step, said, step_label};
-use super::{Transcript, head, note, review, timeline};
+use super::{review, timeline};
+use crate::chat::{Transcript, head, note};
 use crate::protocol::{ChatEvent, ClientMessage};
 use crate::shell::frames;
 use crate::theme::{Theme, tokens};

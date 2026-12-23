@@ -3,7 +3,7 @@ use std::collections::HashSet;
 
 use gpui_kit::{App, Context, ListOffset, Pixels};
 
-use super::{Row, Transcript};
+use crate::chat::{Row, Transcript};
 
 #[derive(Default)]
 pub struct Place {
@@ -30,7 +30,7 @@ pub fn row_of(rows: &[Row], key: &str) -> Option<usize> {
 
 impl Transcript {
     // Keeps the place in the chat on screen and takes up the one in `next`.
-    pub(super) fn leave(&mut self, next: &str, cx: &App) {
+    pub(crate) fn leave(&mut self, next: &str, cx: &App) {
         let top = self.top(cx).or(self.seek.take().map(|s| (s.key, s.offset)));
         let open = std::mem::take(&mut self.open);
         self.marked.clear();
@@ -53,7 +53,7 @@ impl Transcript {
     }
 
     // Scrolls to the place the chat was left at, once the page that holds it is loaded.
-    pub(super) fn land(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn land(&mut self, cx: &mut Context<Self>) {
         let Some(seek) = self.seek.as_mut().filter(|s| !s.landed) else {
             return;
         };
@@ -81,7 +81,7 @@ impl Transcript {
     }
 
     // Scrolling while the older pages load ends the way back.
-    pub(super) fn scrolled(&mut self, latest: bool) {
+    pub(crate) fn scrolled(&mut self, latest: bool) {
         self.seek.take_if(|s| !latest && !s.landed);
     }
 }

@@ -4,7 +4,7 @@ use gpui_kit::component::input::{MovePageDown, MovePageUp};
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, Div, KeyBinding, ListOffset, Pixels, Window, actions, px};
 
-use super::Transcript;
+use crate::chat::Transcript;
 
 actions!(transcript, [PageUp, PageDown, ToLatest]);
 
@@ -16,7 +16,7 @@ pub(super) const KEPT: Pixels = px(48.);
 pub(super) const FRAMES: usize = 40;
 
 pub fn init(cx: &mut App) {
-    super::composer::ask::init(cx);
+    crate::chat::composer::ask::init(cx);
     super::marked::init(cx);
     cx.bind_keys([
         KeyBinding::new("pageup", PageUp, Some(CONTEXT)),
@@ -63,7 +63,7 @@ impl Transcript {
         self.views.get(&self.rows.get(ix)?.key)?.height()
     }
 
-    pub(super) fn last_on_screen(&self, cx: &App) -> usize {
+    pub(crate) fn last_on_screen(&self, cx: &App) -> usize {
         let top = self.scroller.read(cx).logical_scroll_top();
         let reaches = |ix: &usize| end_of(top, *ix, |ix| self.height(ix)).is_none_or(|end| end >= self.tall.get());
         (top.item_ix..self.rows.len())
@@ -72,7 +72,7 @@ impl Transcript {
     }
 
     // Nothing of the row is cut off or faded out.
-    pub(super) fn in_full(&self, ix: usize, cx: &App) -> bool {
+    pub(crate) fn in_full(&self, ix: usize, cx: &App) -> bool {
         let scroller = self.scroller.read(cx);
         let top = scroller.logical_scroll_top();
         let faded = if scroller.is_scrolled_up() { KEPT } else { px(0.) };
@@ -81,7 +81,7 @@ impl Transcript {
     }
 
     // The field that has the keys would take them for its caret.
-    pub(super) fn paged(&self, chat: Div, cx: &mut Context<Self>) -> Div {
+    pub(crate) fn paged(&self, chat: Div, cx: &mut Context<Self>) -> Div {
         chat.capture_action(cx.listener(|t, _: &MovePageUp, window, cx| {
             cx.stop_propagation();
             t.page(true, window, cx);

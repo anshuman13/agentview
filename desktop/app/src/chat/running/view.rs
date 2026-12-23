@@ -3,7 +3,8 @@ use gpui_kit::*;
 
 use super::Running;
 use super::rules::{self, Act, Item, Kind};
-use crate::chat::{above, timeline};
+use crate::chat::above;
+use crate::chat::transcript::timeline;
 use crate::protocol::PendingRequest;
 use crate::shell::frames;
 use crate::store::Chats;

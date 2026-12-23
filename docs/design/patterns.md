@@ -110,10 +110,10 @@ Refresh, New, Filter, Collapse, Sort, Settings
 - The phone shows an Offline and reconnecting badge after 2 s without the stream. It goes as soon as the stream is back.
 
 ## Step timeline
-A turn's tool steps, one line per step on a hairline rail with a dot (`chat/timeline.rs` on the desktop, `StepsSheet` in
+A turn's tool steps, one line per step on a hairline rail with a dot (`chat/transcript/timeline.rs` on the desktop, `StepsSheet` in
 `chat/transcript/StepsSheet.kt` on `RailRow` on the phone). A line is the tool name in muted text, then what it did, then
 the number of lines, cut with an ellipsis; it opens in place to its input and output. A command without a description
-reads as a plain sentence, "Ran the tests", in the same words on both apps (`chat/rows/command.rs` and `CommandLabel.kt`,
+reads as a plain sentence, "Ran the tests", in the same words on both apps (`chat/transcript/rows/command.rs` and `CommandLabel.kt`,
 `shared/fixtures/step-label.json`). Both apps show a run
 of steps as one muted line in words: on the desktop a click opens the steps in place, on the phone a tap opens them in a
 sheet, 40dp a line. The agent's text has one size and one left edge, between steps or as the reply.

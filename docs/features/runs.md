@@ -7,7 +7,7 @@ Every build and every coding job of Mordin ([autopilot.md](../autopilot.md)) is 
 `GET /api/runs`. A round is the outcome of one turn, its one-line summary and its cost. A build's prompt tells the agent
 to answer first in plain sentences and finish the reply with `ROUND: <done|progress|blocked|question|nothing> <one sentence>`;
 the line is read by the server and hidden from the transcript, the chat row and push bodies. The desktop's transcript also hides
-the "Task 7: <commits>" lines, and shows the words after `ROUND: done` when the reply says nothing else (`chat/rows/markers.rs`). A round without the line
+the "Task 7: <commits>" lines, and shows the words after `ROUND: done` when the reply says nothing else (`chat/transcript/rows/markers.rs`). A round without the line
 counts as progress. A run that ends pushes "Build ended in <repo>" or "Job ended in <repo>" with its reason, unless you
 stopped it or the chat is open. A pending approval marks the run paused until the answer.
 
