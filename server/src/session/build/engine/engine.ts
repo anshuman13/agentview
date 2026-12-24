@@ -17,7 +17,7 @@ import {
   titleOf,
   type Draft,
 } from './draft.js';
-import { block, endStep, goBack, lookAgain, pushTask, screensChanged } from './end.js';
+import { block, endStep, fixAgain, goBack, lookAgain, pushTask, screensChanged } from './end.js';
 import { freeId, hasStarted, isDone, LATER, turnOf } from './features.js';
 import { noteNight } from './night.js';
 import { schedule } from './schedule.js';
@@ -524,6 +524,20 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     if (late(d)) d.b.until = undefined;
     goBack(d, s, e.note);
     note(d, `${s.name} goes back`, e.note || 'It differs from its drawing');
+  },
+
+  finding(d, e) {
+    const t = d.b.steps?.find((s) => s.n === e.task);
+    const f = t?.out?.findings?.[e.place];
+    if (!t || !f || f.task || f.left || (e.again && d.b.status === 'stopped')) return;
+    if (!e.again) {
+      f.left = true;
+      return note(d, 'A problem stays as it is', f.text);
+    }
+    reopen(d);
+    if (late(d)) d.b.until = undefined;
+    fixAgain(d, t, f);
+    note(d, 'A problem goes back', f.text);
   },
 
   set_aside(d, e) {

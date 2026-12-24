@@ -36,32 +36,86 @@ private fun stepWord(s: BuildStep) = when (s.kind) {
     else -> "Running"
 }
 
-private fun taskRow(t: BuildTask, asks: Boolean) =
-    rowOf(t.n, plainTitle(t.text), t.state, asks, if (t.state == "waiting") null else taskWord(t.state))
+// The task whose row and page a fix has, else the place itself.
+fun homeOf(b: EngineBuild, n: Int): Int = b.tasks.firstOrNull { it.n == n }?.fix?.task ?: n
 
-private fun stepRow(b: EngineBuild, s: BuildStep, asks: Boolean): WorkRow {
-    val paused = b.state == "paused" && s.state == "running"
-    val state = if (paused) "paused" else s.state
-    return rowOf(s.n, s.name, state, asks, if (paused) taskWord(state) else stepWord(s))
+// The screens of a task that are built again.
+fun sentBack(b: EngineBuild, n: Int): List<BuildScreen> =
+    b.screens.filter { s -> s.back != null && s.tasks.lastOrNull { b.taskAt(it)?.fix == null } == n }
+
+private fun EngineBuild.taskAt(n: Int) = tasks.firstOrNull { it.n == n }
+
+// The fix a task waits for.
+private fun openFix(b: EngineBuild, n: Int) = b.tasks.lastOrNull { it.fix?.task == n && it.state != "done" }
+
+// Whose agent works on it: that of its fix while there is one, and the review's for its check.
+fun agentAt(b: EngineBuild, n: Int): Int {
+    val part = reviewedAt(b, n) ?: return openFix(b, homeOf(b, n))?.n ?: n
+    return stepsOf(b, part).lastOrNull { it.kind == "review" }?.n ?: n
 }
 
-// Those that go on or ask.
-private fun openSteps(b: EngineBuild, feature: String?) =
-    if (b.state in ENDED) emptyList() else b.steps.filter { it.feature == feature && it.state != "done" }
+private fun fixWord(b: EngineBuild, state: String) = when {
+    state in STILL -> taskWord(state)
+    state == "waiting" && b.state in ENDED -> null
+    else -> "Fixing"
+}
 
-// Its tasks, then the check or review that goes on or asks. asks: the places of what waits for you.
-fun workRows(b: EngineBuild, part: BuildPart, asks: Set<Int>): List<WorkRow> =
-    tasksOf(b, part).map { taskRow(it, it.n in asks) } + openSteps(b, part.id).map { stepRow(b, it, it.n in asks) }
+private val STILL = setOf("paused", "aside")
+
+private fun taskRow(b: EngineBuild, t: BuildTask, asks: Set<Int>): WorkRow {
+    val name = plainTitle(t.text)
+    val fix = openFix(b, t.n)
+    if (fix == null && sentBack(b, t.n).isEmpty()) {
+        return rowOf(t.n, name, t.state, t.n in asks, if (t.state == "waiting") null else taskWord(t.state))
+    }
+    val state = fix?.state ?: "waiting"
+    return rowOf(t.n, name, state, t.n in asks || fix?.n in asks, fixWord(b, state))
+}
+
+private fun stepRow(b: EngineBuild, s: BuildStep, asks: Boolean, name: String = s.name): WorkRow {
+    val paused = b.state == "paused" && s.state == "running"
+    val state = if (paused) "paused" else s.state
+    return rowOf(s.n, name, state, asks, if (paused) taskWord(state) else stepWord(s))
+}
+
+// The checks and reviews of a feature.
+fun stepsOf(b: EngineBuild, part: BuildPart): List<BuildStep> =
+    b.steps.filter { it.feature == part.id && it.kind in setOf("check", "review") }
+
+// The feature a check or review is of.
+fun reviewedAt(b: EngineBuild, n: Int): BuildPart? =
+    b.steps.firstOrNull { it.n == n }?.let { s -> b.parts.firstOrNull { it.id == s.feature } }
+
+// The check and the review of a feature are one row. It goes on while something is fixed, as the review looks again
+// after that.
+private fun reviewRow(b: EngineBuild, part: BuildPart, asks: Set<Int>): WorkRow? {
+    val step = stepsOf(b, part).lastOrNull() ?: return null
+    val mends = tasksOf(b, part).any { it.fix != null && it.state !in setOf("done", "aside") }
+    return when {
+        step.state != "done" -> stepRow(b, step, step.n in asks, REVIEW)
+        mends && b.state !in ENDED -> stepRow(b, step.copy(kind = "review", state = "running"), false, REVIEW)
+        else -> WorkRow(step.n, REVIEW, Mark.Done, null)
+    }
+}
+
+private const val REVIEW = "Review"
+
+// Its tasks, then its review while that goes on or asks. asks: the places of what waits for you.
+fun workRows(b: EngineBuild, part: BuildPart, asks: Set<Int>): List<WorkRow> {
+    val tasks = tasksOf(b, part).filter { it.fix?.task == null }.map { taskRow(b, it, asks) }
+    val review = if (b.state in ENDED) null else reviewRow(b, part, asks)?.takeIf { it.mark != Mark.Done }
+    return tasks + listOfNotNull(review)
+}
 
 // One of them, on its own page.
-fun workRow(b: EngineBuild, n: Int, asks: Boolean): WorkRow? =
-    b.tasks.firstOrNull { it.n == n }?.let { taskRow(it, asks) }
-        ?: b.steps.firstOrNull { it.n == n }?.let { stepRow(b, it, asks) }
+fun workRow(b: EngineBuild, n: Int, asks: Set<Int>): WorkRow? = b.taskAt(n)?.let { taskRow(b, it, asks) }
+    ?: reviewedAt(b, n)?.let { reviewRow(b, it, asks) }
+    ?: b.steps.firstOrNull { it.n == n }?.let { stepRow(b, it, it.n in asks) }
 
 // The tasks a task comes after.
 fun rowsBefore(b: EngineBuild, n: Int, asks: Set<Int>): List<WorkRow> {
     val after = b.tasks.firstOrNull { it.n == n }?.after.orEmpty()
-    return b.tasks.filter { it.n in after }.map { taskRow(it, it.n in asks) }
+    return b.tasks.filter { it.n in after }.map { taskRow(b, it, asks) }
 }
 
 fun tasksOf(b: EngineBuild, part: BuildPart): List<BuildTask> =
@@ -96,7 +150,11 @@ fun featureRows(b: EngineBuild, asks: Set<Int>): List<FeatureRow> =
 
 // The steps of no feature, such as the recap at the end.
 fun buildRows(b: EngineBuild, asks: Set<Int>): List<WorkRow> =
-    openSteps(b, null).map { stepRow(b, it, it.n in asks) }
+    if (b.state in ENDED) {
+        emptyList()
+    } else {
+        b.steps.filter { it.feature == null && it.state != "done" }.map { stepRow(b, it, it.n in asks) }
+    }
 
 // The steps have the places over 1000.
 private const val STEP_FROM = 1000

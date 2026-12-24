@@ -27,8 +27,9 @@ import no.pradhan.agentview.nativeapp.ui.av
 
 // A row of a build: a feature or a task, with how far it is at its end.
 @Composable
-internal fun WorkLine(name: String, word: String?, onOpen: () -> Unit, mark: @Composable (Modifier) -> Unit) = Row(
-    Modifier.fillMaxWidth().heightIn(min = Tokens.rowOne).clickable(onClick = onOpen)
+internal fun WorkLine(name: String, word: String?, onOpen: (() -> Unit)?, mark: @Composable (Modifier) -> Unit) = Row(
+    Modifier.fillMaxWidth().heightIn(min = Tokens.rowOne)
+        .then(if (onOpen == null) Modifier else Modifier.clickable(onClick = onOpen))
         .padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
     verticalAlignment = Alignment.CenterVertically

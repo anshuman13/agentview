@@ -45,6 +45,7 @@ internal fun FeatureBody(page: BuildPage, build: EngineBuild, part: BuildPart, m
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = Tokens.sp12)) {
         if (text.isNotEmpty()) item(key = "text") { PageText(text) }
         item(key = "asks") { QuestionPanel(page, build, asks) }
+        item(key = "problem") { ProblemPanel(page, build, problemsOf(build, part)) }
         if (screens.isNotEmpty()) item(key = "looks") { Looks(page, build, screens) }
         items(rows, key = { "row-${it.n}" }) { TaskLine(page, it) }
         if (lines.isNotEmpty()) item(key = "behaves") { SectionHeader("How it behaves") }
@@ -75,11 +76,12 @@ private fun Screens(page: BuildPage, build: EngineBuild, screens: List<Pair<Buil
     }
 }
 
-// What you write goes to the chat. A running build has no main button, only Pause.
+// What you write goes to the chat. A running build has no main button, only Pause, and a finished one Open it.
 @Composable
 internal fun FeatureBar(page: BuildPage, build: EngineBuild, part: BuildPart) {
     val asks = asksOf(build, part, rememberAsks(page, build))
     val hold = holdOf(build, part, asks.isNotEmpty())
+    val tried = remember(build, part) { triedOf(build, part) }
     // Until the next read of the build.
     var sending by remember(build) { mutableStateOf(false) }
     val talk = if (onlyFeature(build) != null) page::talk else ({ page.talkAbout("\u201c${part.name}\u201d: ") })
@@ -90,5 +92,6 @@ internal fun FeatureBar(page: BuildPage, build: EngineBuild, part: BuildPart) {
                 page.tellBuild(hold.act) { taken -> if (!taken) sending = false }
             }, enabled = !sending && !page.hub.readOnly)
         }
+        if (tried != null) OpenIt(tried)
     }
 }

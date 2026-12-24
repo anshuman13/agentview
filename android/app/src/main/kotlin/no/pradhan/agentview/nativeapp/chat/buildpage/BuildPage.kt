@@ -71,7 +71,7 @@ internal class BuildPage(val hub: Hub, val chat: String, saved: PagePlace) {
 
     // Over what is shown. Back closes it.
     fun open(body: Body, id: String = "") {
-        place = place.copy(opened = openedOn(plan, build, place) + Opened(body, id))
+        place = place.copy(opened = openedOn(plan, build, place) + Opened(body, id), note = null)
     }
 
     // In place of what was opened last, such as the next part.
@@ -80,7 +80,7 @@ internal class BuildPage(val hub: Hub, val chat: String, saved: PagePlace) {
     }
 
     fun back() {
-        place = place.copy(opened = openedOn(plan, build, place).dropLast(1))
+        place = place.copy(opened = openedOn(plan, build, place).dropLast(1), note = null)
     }
 
     // Another build of the chat, or its plan (PICK_PLAN).
@@ -96,9 +96,9 @@ internal class BuildPage(val hub: Hub, val chat: String, saved: PagePlace) {
         place = PagePlace(if (shows) place.pick else said.run, openedBy(said))
     }
 
-    // The screen to answer with Good or Send back; without an id the first that waits.
-    fun lookAt(screen: String = "") {
-        place = place.copy(screen = screen)
+    // What you write to send a screen back; null ends it.
+    fun note(text: String?) {
+        place = place.copy(note = text)
     }
 
     // The conversation, over the page.

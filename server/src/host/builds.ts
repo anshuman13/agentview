@@ -26,6 +26,7 @@ import { specFile } from '../session/build/engine/brief.js';
 import { everyTask } from '../session/build/engine/draft.js';
 import { idOf, isDone, stateOf } from '../session/build/engine/features.js';
 import { hasRest } from '../session/build/engine/notBuilt.js';
+import { answerProblem } from '../session/build/engine/problems.js';
 import type { BuildRunner, EngineBuild } from '../session/build/engine/runner.js';
 import type { EngineFeature } from '../session/build/engine/types.js';
 import { flowOf, isOver, linesOf, viewOf } from '../session/build/engine/view.js';
@@ -258,11 +259,12 @@ export async function act(chat: AgentSession, id: string | undefined, a: BuildAc
   if (!b) throw new Error('This chat has no build');
   showBuild(b, { chatId: chat.id, sessionId: b.chat });
   const runner = runnerOf(b.id) as BuildRunner;
-  // Good and Leave it out start nothing.
-  const wakes = a.op !== 'good' && a.op !== 'set_aside' && b.build.status === 'done';
+  // Good, Leave it and Leave it out start nothing.
+  const quiet = a.op === 'good' || a.op === 'set_aside' || (a.op === 'problem' && !a.again);
+  const wakes = !quiet && b.build.status === 'done';
   if (wakes && anotherRuns(b.id)) throw new Error('Another build of this chat runs now');
   const week = weekUsed(b.account ?? chat.driver.account);
-  const asksWork = a.op === 'send_back' || a.op === 'build_rest' || wakes;
+  const asksWork = a.op === 'send_back' || (a.op === 'problem' && a.again) || a.op === 'build_rest' || wakes;
   if (asksWork && week >= BUILD_CAP_PCT) throw new Error(`Weekly usage is ${week}%, so nothing more is built`);
   return apply(runner, a);
 }
@@ -318,6 +320,8 @@ function apply(runner: BuildRunner, a: BuildAct): unknown {
       return runner.send({ kind: 'accept', screen: a.screen });
     case 'send_back':
       return sendBack(runner, a);
+    case 'problem':
+      return runner.send(answerProblem(runner.state, a));
     case 'set_aside':
       return setAside(runner, a);
     case 'build_rest':

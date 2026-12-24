@@ -1,5 +1,5 @@
 import { STEP_FROM } from '../../../../../shared/build/build.js';
-import { withFixes } from '../fixes.js';
+import { fixText, withFixes } from '../fixes.js';
 import type { ComparedScreen } from '../../../../../shared/build/design.js';
 import type { StepKind } from '../../../../../shared/protocol.js';
 import { plural } from '../../../../../shared/util.js';
@@ -91,6 +91,12 @@ function fixes(d: Draft, t: EngineTask, out: StepOut, detail: string) {
   for (const text of tasks) add(d, { text, files: [], feature: t.feature, ...(detail && { detail }) });
 }
 
+// You want a problem fixed that the review left.
+export function fixAgain(d: Draft, t: EngineTask, f: NonNullable<StepOut['findings']>[number]) {
+  f.task = fixText(f.text);
+  add(d, { text: f.task, files: [], feature: t.feature });
+}
+
 function lookedAt(d: Draft, t: EngineTask, s: EngineScreen, got: ComparedScreen) {
   s.compared = { differences: got.differences, ...(got.problem && { problem: got.problem }) };
   if (got.pictures.length) s.shot = { at: d.at, task: t.n, pictures: got.pictures };
@@ -123,7 +129,7 @@ export function goBack(d: Draft, s: EngineScreen, text: string, feature = featur
     differences: s.compared?.differences ?? [],
     files: [...new Set(files)],
   });
-  s.back = { note: text };
+  s.back = { note: text, differences: s.compared?.differences ?? [] };
   lookAgain(s);
 }
 

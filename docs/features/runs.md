@@ -116,11 +116,13 @@ The routes take `chat` and, for another build than the one that goes on, `run`. 
 - `GET /api/build/run` gives a `BuildView`: the features in `parts` with their text, state, screens and what works now, the tasks, what runs and comes next, the open question about the check command, the screens, the checks and reviews with their `feature`, and every build of the chat. Once
   the build has ended, `result` has what you can do now, what is left for you, what was not checked and the open problems, with the work it found by itself in `found` apart from what you asked for in `parts`, from the recap and the state (`engine/result.ts`). Read it
   again when `specAt` of the run changes.
+- `problems` in the view has what is still wrong in the features that are done (`engine/problems.ts`), all differences of one screen together. The act `problem` leaves one as it is, or has it fixed again with `again`, also after the end.
+- A task with `fix` mends what a check, the review or you found wrong. `fix.task` is the task whose screen it is, and `back.differences` of that screen is what the review found. A done check has its `result`.
 - `questions` in the view has everything that waits for you in one shape (`engine/questions.ts`): the check command, a permission or question of a task, and a blocked task or step. `needs` has the text, the whole `command` and what each answer leads to, and no answer is
   chosen in advance. A `request` is answered with the chat's `permission` or `question` command, the check with `check`, and the rest with `answer`. The chat's agent can read them but not answer a permission or the check command.
 - `GET /api/build/run/file?name=` gives a drawing or a real picture by the name in the view.
 - `GET /api/build/run/history` gives the decisions. `GET /api/build/run/task?task=&try=` gives what a task's agent did, paged with `before` and `limit` as `/api/chat/events`.
-- `POST /api/build/run` takes one `BuildAct`: `answer`, `message`, `check`, `good`, `send_back`, `set_aside`, `build_rest`, `start_over`, `add`, `add_feature`, `pause`, `resume`, `stop` or `set`. A refusal is a 409 with the reason.
+- `POST /api/build/run` takes one `BuildAct`: `answer`, `message`, `check`, `good`, `send_back`, `problem`, `set_aside`, `build_rest`, `start_over`, `add`, `add_feature`, `pause`, `resume`, `stop` or `set`. A refusal is a 409 with the reason.
 
 `/api/runs`, the live list and `/api/chat/build-flow` give such a build as a normal run, so apps without its page still show it.
 
@@ -157,11 +159,19 @@ A build with one feature opens on that feature (`chat/buildpage/FeatureBody.kt`)
 
 - A task opens its own page (`TaskBody.kt`): its text, its built screens or drawings, Done when, which is ticked once the task is done, and Starts after. The text and Done when come from the build's spec (`what` and `done` of a task, `taskTexts` in `shared/build/taskPart.ts`).
 - While the task goes on, the line under its name says how it stands and opens the chat of its agent (`AgentBody.kt`), as the box at the foot does. There you write to it, pick an older try or start it over. Back leads to the task. The chat of a finished task is in the page's menu, and its box writes to the main chat.
-- Each task has a mark at its end: grey is not started, yellow is in progress, green is done. Only a task that runs, is paused, set aside or needs you has a word beside it. The check or review that runs stands after the tasks (`shared/fixtures/build-feature.json`).
+- Each task has a mark at its end: grey is not started, yellow is in progress, green is done. Only a task that runs, is paused, set aside or needs you has a word beside it. A task whose screen is built again says Fixing. The check and review of the feature are one row after the tasks, Review, until the feature is done (`shared/fixtures/build-feature.json`).
 - A running build has no main button. Pause beside the message box pauses the feature, and Resume goes on. Pause also works on a feature that has not started. While a question stands on the page there is no Pause, but the menu still has Pause after this task. The menu also has the history.
 - What needs you stands in a card over the drawings, one question at a time, with how many come after it (`QuestionPanel.kt`). The same card is on the page of its task. Nothing is picked in advance. A task takes one of its answers or your own words, the check command one of its two answers, and a failed check has Skip and Run it again.
 - A permission shows its whole command with Deny and Allow, and is answered in the chat's `pending`. Several questions at once, or one with several answers, stay in the chat's own card at the foot.
-- After the build has ended, an open question still stands on this page. The result shows once it is answered.
+- After the build has ended, an open question still stands on this page.
+
+## Review and result on the phone
+
+- Review opens its own page (`ReviewBody.kt`): what it does, the integration tests, then each screen: ticked, Sent back, Looking or not started. The review hands in all screens at its end, so while it runs every screen it has not seen says Looking. It takes no messages, and its chat is in the page's menu.
+- The page of a task that is fixed says what the review found or what you sent back, with the drawing beside the built screen. A fix has no page of its own, and its box writes to the agent of the fix.
+- A finished feature and a finished build keep their page. What could not be fixed stands first in a card with Leave it and Try again (`ProblemPanel.kt`), also on the page of its task. A small problem that nobody tried to fix says so.
+- Open it tells what you can do now and how to try it, since a build knows no address of the built app. For a whole build it also has what is left for you and what was not checked (`OpenIt.kt`).
+- A finished task with a built screen has Send back (`SendBack.kt`), which asks what is wrong, and with which screen when it has several. At the weekly limit and in a stopped build there is no Send back or Try again.
 
 ## A run in its chat
 

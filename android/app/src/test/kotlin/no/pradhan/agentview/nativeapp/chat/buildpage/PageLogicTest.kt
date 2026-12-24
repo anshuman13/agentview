@@ -15,7 +15,6 @@ import no.pradhan.agentview.nativeapp.net.BuildEnd
 import no.pradhan.agentview.nativeapp.net.BuildNeeds
 import no.pradhan.agentview.nativeapp.net.BuildPart
 import no.pradhan.agentview.nativeapp.net.BuildPlan
-import no.pradhan.agentview.nativeapp.net.BuildScreen
 import no.pradhan.agentview.nativeapp.net.BuildTask
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.EngineBuild
@@ -51,7 +50,6 @@ class PageLogicTest {
         needsYou = true,
         questions = listOf(BuildAsk("task", 2, needs = BuildNeeds("Which?")))
     )
-    private val two = listOf(BuildScreen("a", "A", accepted = true), BuildScreen("b", "B", waits = true))
 
     private fun shown(plan: BuildPlan?, build: EngineBuild?, vararg opened: Opened, pick: String = "") =
         shownOn(plan, build, PagePlace(pick, opened.toList()))
@@ -77,10 +75,7 @@ class PageLogicTest {
         assertEquals(Opened(Body.Plan), shown(plan, build))
         assertEquals(Opened(Body.Running), shown(plan, asks))
         assertEquals(Opened(Body.Running), shown(plan, build, pick = "b"))
-        val ended = BuildEnd()
-        assertEquals(Opened(Body.Running), shown(started, asks.copy(state = "done", result = ended)))
-        assertEquals(Opened(Body.Result), shown(started, build.copy(state = "done", result = ended)))
-        assertEquals(Opened(Body.Accept), shown(started, build.copy(state = "done", screens = two)))
+        assertEquals(Opened(Body.Running), shown(started, build.copy(state = "done", result = BuildEnd())))
     }
 
     // The desktop reads the same list. It has the question, the screens and the result on the build's one page.
@@ -116,9 +111,7 @@ class PageLogicTest {
 
     @Test fun theHeaderSaysWhereYouAre() {
         fun head(plan: BuildPlan?, build: EngineBuild?, vararg opened: Opened) =
-            pageHead(plan, build, PagePlace(opened = opened.toList()), "48m")!!.let { h ->
-                (listOfNotNull(h.title, h.status?.text) + h.rest).joinToString(" | ")
-            }
+            pageTitle(plan, build, PagePlace(opened = opened.toList()))
         assertEquals("Refunds", head(plan, null, Opened(Body.Task, "1")))
         assertEquals("List", head(plan, null, Opened(Body.Picture, "page")))
         assertEquals("Refunds", head(null, build))
@@ -126,10 +119,7 @@ class PageLogicTest {
         assertEquals("Refunds", head(null, several))
         assertEquals("List", head(null, several, Opened(Body.Part, "list"), Opened(Body.Task, "2")))
         assertEquals("Refunds", head(null, build, Opened(Body.Task, "2")))
-        val ended = build.copy(state = "done", result = BuildEnd())
-        assertEquals("Refunds | Done | 1 of 2 | 48m", head(null, ended))
         assertEquals("List", head(null, build, Opened(Body.Part, "list")))
-        assertEquals("B | Screen 2 of 2", head(null, build.copy(state = "done", screens = two)))
     }
 
     @Test fun everyDecisionStandsWithItsReason() {

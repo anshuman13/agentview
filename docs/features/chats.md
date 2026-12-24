@@ -210,24 +210,18 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   task's result and commit. The two icons in the header switch to the transcript and back, and Back from the transcript goes to the tasks only when you came from them. A round records the task it
   worked on, so results stay right when tasks are done out of order
 - **Build page** (`chat/buildpage/`): a chat with a plan, or with a build on the engine, opens on a page in place of its
-  tasks and transcript. It shows what needs you first: a question, the plan that waits for Build all, the screens to accept,
-  then the running build or its result (`baseOf` in `PageLogic.kt`). The conversation is a sheet over the page, opened by the
+  tasks and transcript. It shows what needs you first: a question or the plan that waits for Build all, then the build,
+  which keeps its page when it is finished (`baseOf` in `PageLogic.kt`). The conversation is a sheet over the page, opened by the
   box at the foot or by a find, and closed by a swipe down or Back. Back then closes what is open on the page, and leaves
   the chat last. A build of the old loop keeps its tasks and two icons
 - **What a build says** in the conversation (`Said.kt`), such as a part that is done, is a card that closes the sheet and
   opens the part, the task or the build's page (`shared/fixtures/build-lines.json`, shared with the desktop)
-- **Plan, running build and questions on the phone**: [runs.md](runs.md#plan-page-on-the-phone)
+- **Plan, running build, questions, review and result on the phone**: [runs.md](runs.md#plan-page-on-the-phone)
 - **Notes on a drawing** (`PlanNotes.kt`): in an opened part a tap on the drawing pins a note, and the box is about that
   spot. The next tap saves it on the server, and Send sends every note of the part. What you typed stays in the box when
   the server refuses it or the drawing is replaced
 - **Chat of a task's agent** (`AgentBody.kt`): opened from the task's page, newest at the foot, read again every 5 seconds
   while it works (`TaskFeed.kt`)
-- **Accept** (`AcceptBody.kt`): one built screen at a time, Drawing or Real, with what differs as numbered pins and how to
-  try it. Good goes to the next screen that waits (`nextWaiting`). Send back asks what is wrong, and needs a note only when
-  the check found no difference. The note stays when the sheet closes or the build refuses it. The engine no longer
-  asks for this, so the page opens only for a screen you answered before
-- **Result** (`ResultBody.kt`): what is left for you comes first, then problems nobody fixed, what you have per part with its
-  screen and how to try it, what was not checked, and what was
 - **Spec page**: Open spec shows a build's spec with Build all or Resume at the foot. A tap on a paragraph adds a comment,
   and Send comments sends them all to the build's chat as one message. Back asks before it drops comments
 - **Ask on the side**, on a reply's menu and in the + menu, sends a question to a copy of the chat (`/subtask`) and leaves

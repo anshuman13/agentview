@@ -21,6 +21,7 @@ import { cappedAt, everyTask, nameOf, titleOf } from './draft.js';
 import { comingUp, featureOfScreen, featuresOf, LATER, stateOf as featureState } from './features.js';
 import { nightOf, whyNight } from './night.js';
 import { featureNotBuilt, taskNotBuilt, type Limits } from './notBuilt.js';
+import { homeOf, problemsOf } from './problems.js';
 import { questionsOf } from './questions.js';
 import { resultOf } from './result.js';
 import type { EngineBuild } from './runner.js';
@@ -248,18 +249,22 @@ function screenView(b: EngineBuild, s: EngineScreen): BuildScreen {
     ...(shot && { real: { at: shot.at, pictures: shot.pictures } }),
     ...(compared && { compared }),
     ...(accepted && { accepted }),
-    ...(back && { back: { text: back.note, ...(back.task && { task: back.task }) } }),
+    ...(back && {
+      back: { text: back.note, differences: back.differences ?? [], ...(back.task && { task: back.task }) },
+    }),
   };
 }
 
 function taskView(b: EngineBuild, t: EngineTask, request: PendingRequest | undefined, limits: Limits): BuildTask {
   const notBuilt = taskNotBuilt(b.build, t, limits);
+  const home = t.back && homeOf(b.build, t);
   return {
     n: t.n,
     text: t.text,
     state: taskState(b, t),
     ...(t.held && t.step === 'open' && { why: t.held }),
     ...(notBuilt && { notBuilt }),
+    ...(t.fix && { fix: { ...(home && { task: home }) } }),
     ...(t.after && { after: t.after }),
     files: t.files,
     ...(t.step === 'blocked' && t.needs && { needs: t.needs }),
@@ -326,10 +331,12 @@ export function viewOf(
       name: titleOf(t),
       state: stepState(t),
       ...(t.out?.problem && { problem: t.out.problem }),
+      ...(t.out?.result && { result: t.out.result }),
       ...(t.step === 'blocked' && t.needs && { needs: t.needs }),
       tries: triesOf(t),
       ...(requests[t.n] && { request: requests[t.n].id }),
     })),
+    problems: problemsOf(b.build),
     ...(isOver(b) && { result: resultOf(b) }),
     ...(build.ask && { ask: { ...(build.ask.line && { line: build.ask.line }), needs: build.ask.needs } }),
     ...(build.check.command && { check: build.check.command }),

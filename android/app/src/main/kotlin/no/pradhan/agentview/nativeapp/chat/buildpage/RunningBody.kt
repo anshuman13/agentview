@@ -23,6 +23,7 @@ internal fun RunningBody(page: BuildPage, build: EngineBuild, modifier: Modifier
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = Tokens.sp12)) {
         if (goal.isNotEmpty()) item(key = "goal") { Box(Modifier.padding(bottom = Tokens.sp6)) { PageText(goal) } }
         item(key = "asks") { QuestionPanel(page, build, asks, from = true) }
+        item(key = "problem") { ProblemPanel(page, build, build.problems, from = true) }
         items(features, key = { "feature-${it.id}" }) { row ->
             WorkLine(row.name, row.word, { page.open(Body.Part, row.id) }) { FeatureMark(row.mark, it) }
         }
@@ -31,4 +32,7 @@ internal fun RunningBody(page: BuildPage, build: EngineBuild, modifier: Modifier
 }
 
 @Composable
-internal fun RunningBar(page: BuildPage) = TalkBar(page, CHANGE)
+internal fun RunningBar(page: BuildPage, build: EngineBuild) {
+    val tried = remember(build) { triedOf(build, null) }
+    TalkBar(page, CHANGE) { if (tried != null) OpenIt(tried) }
+}

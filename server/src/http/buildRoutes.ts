@@ -21,6 +21,7 @@ const act: z.ZodType<BuildAct> = z.discriminatedUnion('op', [
   z.object({ op: z.literal('check'), line: z.string().max(10_000).optional(), run: z.boolean() }),
   z.object({ op: z.literal('good'), screen }),
   z.object({ op: z.literal('send_back'), screen, text: z.string().max(10_000) }),
+  z.object({ op: z.literal('problem'), id: z.string().min(1).max(200), again: z.boolean() }),
   z.object({ op: z.literal('set_aside'), task: task.optional(), feature }),
   z.object({ op: z.literal('build_rest') }),
   z.object({ op: z.literal('start_over'), task }),

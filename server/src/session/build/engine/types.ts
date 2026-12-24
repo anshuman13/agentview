@@ -92,7 +92,8 @@ export type StepOut = {
   // check: what the command gave, none when it did not run.
   result?: FinalCheck['result'];
   // review
-  findings?: FinalCheck['findings'];
+  // left: you left it as it is.
+  findings?: (FinalCheck['findings'][number] & { left?: true })[];
   checked?: string;
   unchecked?: string[];
   // recap: by part what you can do now and how to try it, and what is left for you.
@@ -121,7 +122,7 @@ export type EngineScreen = Pick<DesignScreen, 'id' | 'name' | 'app' | 'change' |
   compared?: { differences: CompareDifference[]; problem?: string };
   accepted?: true;
   // It is built again with this note. task: once that is in the spec.
-  back?: { note: string; task?: number };
+  back?: { note: string; differences?: CompareDifference[]; task?: number };
   // How often it went back.
   round?: number;
 };
@@ -248,6 +249,8 @@ export type BuildEvent = { at: number; room?: number; week?: number } & (
   // You looked at a built screen: it is good, or it goes back with your note.
   | { kind: 'accept'; screen: string }
   | { kind: 'send_back'; screen: string; note: string }
+  // What the review `task` found, by its place there: you leave it, or it is fixed again.
+  | { kind: 'finding'; task: number; place: number; again: boolean }
   // The build goes on, and ends, without this task.
   | { kind: 'set_aside'; task: number }
   // The same for all of a feature that is not done.

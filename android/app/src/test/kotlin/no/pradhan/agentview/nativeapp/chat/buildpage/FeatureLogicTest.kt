@@ -4,18 +4,21 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import no.pradhan.agentview.nativeapp.net.Ask
 import no.pradhan.agentview.nativeapp.net.BuildAsk
+import no.pradhan.agentview.nativeapp.net.BuildFix
 import no.pradhan.agentview.nativeapp.net.BuildNeeds
 import no.pradhan.agentview.nativeapp.net.BuildPart
 import no.pradhan.agentview.nativeapp.net.BuildStep
 import no.pradhan.agentview.nativeapp.net.BuildTask
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.net.Pending
+import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
@@ -39,7 +42,8 @@ class FeatureLogicTest {
     private fun buildOf(case: JsonObject, parts: (List<BuildTask>) -> List<BuildPart>): EngineBuild {
         val tasks = case.rows("tasks").map {
             val n = it[0].jsonPrimitive.int
-            BuildTask(n, "Task $n", it.word(1)!!)
+            val fix = it.getOrNull(2)?.let { fix -> protocolJson.decodeFromJsonElement<BuildFix>(fix) }
+            BuildTask(n, "Task $n", it.word(1)!!, fix = fix)
         }
         val steps = case.rows("steps").map {
             val n = it[0].jsonPrimitive.int
@@ -61,7 +65,7 @@ class FeatureLogicTest {
             val asks = asksIn(case)
             val rows = workRows(build, part, asks)
             assertEquals(case.word("name"), rowsIn(case), rows.map { Triple(it.name, it.mark, it.word) })
-            assertEquals(case.word("name"), rows, rows.map { workRow(build, it.n, it.n in asks) })
+            assertEquals(case.word("name"), rows, rows.map { workRow(build, it.n, asks) })
             assertEquals(case.word("name"), case.word("hold"), holdOf(build, part, asks.isNotEmpty())?.label)
         }
     }

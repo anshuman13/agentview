@@ -131,7 +131,7 @@ private fun Asking.permission(): Boolean {
 }
 
 @Composable
-private fun From(title: String, onOpen: () -> Unit) = Row(
+internal fun From(title: String, onOpen: () -> Unit) = Row(
     Modifier.clickable(onClickLabel = "Open the task", onClick = onOpen).padding(bottom = Tokens.sp2),
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp2),
     verticalAlignment = Alignment.CenterVertically
@@ -171,7 +171,7 @@ private fun Command(command: String?) {
 // The foot of the card: how many come after this one, and its buttons.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CardFoot(more: Int, buttons: @Composable () -> Unit) = Row(
+internal fun CardFoot(more: Int, buttons: @Composable () -> Unit) = Row(
     Modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
     verticalAlignment = Alignment.CenterVertically
@@ -238,7 +238,11 @@ private fun Answers(ask: Asking, build: String) {
         }
     }
     if (question.n != null) {
-        OwnAnswer(reply, if (answers.isEmpty()) "Write your answer" else "Or write your own answer")
+        WriteField(
+            reply.typed,
+            reply::type,
+            if (answers.isEmpty()) "Write your answer" else "Or write your own answer"
+        )
     }
     CardFoot(ask.more) {
         Button(
@@ -267,12 +271,13 @@ private fun AnswerRow(answer: NeedsAnswer, on: Boolean, enabled: Boolean, onPick
     }
 }
 
+// The box of a card to write in.
 @Composable
-private fun OwnAnswer(reply: Reply, hint: String) {
+internal fun WriteField(text: String, onText: (String) -> Unit, hint: String) {
     val shape = RoundedCornerShape(Tokens.radiusLg)
     Box(
         Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clip(shape)
             .border(Tokens.hairline, av.border, shape).padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
         contentAlignment = Alignment.CenterStart
-    ) { InlineField(reply.typed, reply::type, Modifier.fillMaxWidth(), placeholder = hint) }
+    ) { InlineField(text, onText, Modifier.fillMaxWidth(), placeholder = hint) }
 }

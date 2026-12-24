@@ -67,7 +67,7 @@ export function factsOf(b: EngineBuild) {
     findings: [
       ...reviews
         .flatMap((r) => r.findings ?? [])
-        .filter((f) => !f.task || !done.has(f.task))
+        .filter((f) => !f.left && (!f.task || !done.has(f.task)))
         .map(({ text, serious }) => ({ text, serious })),
       ...differ,
     ],

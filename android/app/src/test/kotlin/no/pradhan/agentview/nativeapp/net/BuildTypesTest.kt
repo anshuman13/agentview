@@ -28,15 +28,18 @@ class BuildTypesTest {
                 """{"n":1,"text":"One","state":"resting","commits":["abc"],"tries":[{"n":1,"start":5,"end":6}]}],""" +
                 """"screens":[{"id":"s","tasks":[1],"drawing":{"version":1,"file":"s.v1.html","states":["filled"]},""" +
                 """"real":{"at":7,"pictures":[{"state":"filled","theme":"dark","file":"s.filled.dark.png"}]},""" +
-                """"compared":{"differences":[{"state":"filled","x":10,"y":2.5,"text":"Lower"}]},"waits":true}],""" +
+                """"compared":{"differences":[{"state":"filled","x":10,"y":2.5,"text":"Lower"}]},""" +
+                """"back":{"text":"","differences":[]}}],""" +
                 """"steps":[{"n":1001,"kind":"check","name":"The check","state":"done","tries":[]}],""" +
                 """"result":{"parts":[{"id":"p","name":"P","state":"partly","try":"Open it"}],"left":[],""" +
-                """"check":{"result":"passed"},"unchecked":["A real card"],"findings":[]}}"""
+                """"check":{"result":"passed"},"unchecked":["A real card"],"findings":[]},""" +
+                """"problems":[{"id":"screen-s","texts":["Lower"],"serious":true,"task":1}]}"""
         )!!
         assertEquals("resting", build.tasks[0].state)
         assertEquals(7.0, build.screens[0].real!!.at, 0.0)
         assertEquals(2.5, build.screens[0].compared!!.differences[0].y, 0.0)
         assertEquals("Open it", build.result!!.parts[0].tryIt)
+        assertEquals(1, build.problems[0].task)
         assertEquals(EngineBuild(), protocolJson.decodeFromString<EngineBuild?>("{}"))
     }
 
@@ -50,6 +53,7 @@ class BuildTypesTest {
         assertEquals("""{"op":"approve","rev":"r1"}""", PlanActs.approve(BuildPlan(rev = "r1")).toString())
         assertEquals("""{"op":"check","run":true}""", BuildActs.check(null, true).toString())
         assertEquals("""{"op":"pause","feature":"a"}""", BuildActs.pause("a").toString())
+        assertEquals("""{"op":"problem","id":"1002-0","again":true}""", BuildActs.problem("1002-0", true).toString())
         assertEquals("""{"op":"set","until":null}""", BuildActs.until(null).toString())
     }
 }

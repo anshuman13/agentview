@@ -488,6 +488,8 @@ export type BuildTask = {
   needs?: BuildNeeds;
   // It failed or you left it out, or the build ended before it.
   notBuilt?: BuildNotBuilt;
+  // It mends what the check, the review or you found wrong. task: the one whose screen it is, whose row says Fixing.
+  fix?: { task?: number };
   // What its agent says it did, and what you can do now.
   summary?: string;
   works?: string;
@@ -511,6 +513,8 @@ export type BuildStep = {
   state: 'running' | 'blocked' | 'done';
   // Why it gave no result.
   problem?: string;
+  // How the command of a check ended, once it is done.
+  result?: FinalCheck['result'];
   // The check waits for you: `answer` runs it again, `set_aside` goes on without it.
   needs?: BuildNeeds;
   tries: BuildTry[];
@@ -534,8 +538,20 @@ export type BuildScreen = Pick<DesignScreen, 'id' | 'name' | 'app' | 'change' | 
   compared?: { differences: CompareDifference[]; problem?: string };
   // You said Good. No build waits for it.
   accepted?: true;
-  // It is built again with this note. task: once the build has it.
-  back?: { text: string; task?: number };
+  // It is built again with this note and what the review found. task: once the build has it.
+  back?: { text: string; differences: CompareDifference[]; task?: number };
+};
+
+// What is still wrong with a feature that is done, all of one screen together. The act `problem` leaves it or tries again.
+export type BuildProblem = {
+  id: string;
+  // Each in one sentence.
+  texts: string[];
+  // The build tried to fix it. Without it, it is small and stayed as it was.
+  serious: boolean;
+  feature?: string;
+  // The task whose screen it is.
+  task?: number;
 };
 
 // What the end of a build says. A build that ended without a recap, such as one you stopped, has what the server knows.
@@ -633,6 +649,7 @@ export type BuildView = BuildSummary & {
   screens: BuildScreen[];
   // Newest last. A build whose spec skips the final check has only reviews of its drawn screens.
   steps: BuildStep[];
+  problems: BuildProblem[];
   // Once the build has ended or was stopped. It is gone while the build goes on again.
   result?: BuildResult;
   // The check command needs you: the spec names `line`, or none. The first answer runs it, the second keeps to `check`.
@@ -670,6 +687,8 @@ export type BuildAct =
   // Send back: a new task gets your note and what the review found, also after the build has ended. A screen without a
   // difference needs a note.
   | { op: 'send_back'; screen: string; text: string }
+  // Leave a problem of `problems` as it is, or have it fixed again, also after the build has ended.
+  | { op: 'problem'; id: string; again: boolean }
   // Leave it out: the build goes on and ends without this task, or without what is not done of this feature. Also after
   // the end. Name one of the two.
   | { op: 'set_aside'; task?: number; feature?: string }

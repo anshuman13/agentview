@@ -18,10 +18,8 @@ import kotlinx.serialization.json.JsonObject
 import no.pradhan.agentview.nativeapp.app.SpecLink
 import no.pradhan.agentview.nativeapp.chat.ChatMenuItems
 import no.pradhan.agentview.nativeapp.chat.NewChatFromHeader
-import no.pradhan.agentview.nativeapp.chat.StandLine
 import no.pradhan.agentview.nativeapp.chat.chats.titleSwipe
 import no.pradhan.agentview.nativeapp.chat.work.OverLine
-import no.pradhan.agentview.nativeapp.chat.work.rememberMinutes
 import no.pradhan.agentview.nativeapp.net.BuildActs
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
@@ -40,21 +38,19 @@ import no.pradhan.agentview.nativeapp.ui.av
 // Back closes what is open on the page first, then leaves the chat.
 @Composable
 internal fun PageTop(page: BuildPage, chat: PageChat, onBack: (() -> Unit)?) {
-    val build = page.build
-    val time = rememberMinutes(build?.startedAt, build?.endedAt)
-    val head = pageHead(page.plan, build, page.place, time) ?: PageHead(chat.title)
-    TopRow(page, chat, head, if (page.canGoBack) page::back else onBack)
+    val title = pageTitle(page.plan, page.build, page.place) ?: chat.title
+    TopRow(page, chat, title, if (page.canGoBack) page::back else onBack)
 }
 
 // Over the conversation: only what the page is of.
 @Composable
 internal fun TalkTop(page: BuildPage, chat: PageChat, onClose: () -> Unit) {
-    val title = pageHead(page.plan, page.build, page.place.copy(opened = emptyList()), "")?.title ?: chat.title
-    TopRow(page, chat, PageHead(title), onClose)
+    val title = pageTitle(page.plan, page.build, page.place.copy(opened = emptyList())) ?: chat.title
+    TopRow(page, chat, title, onClose)
 }
 
 @Composable
-private fun TopRow(page: BuildPage, chat: PageChat, head: PageHead, back: (() -> Unit)?) {
+private fun TopRow(page: BuildPage, chat: PageChat, title: String, back: (() -> Unit)?) {
     val over = chat.facts.over
     if (over != null) {
         OverLine(over, "chat", chat.facts.onParent, icon = "arrow-up", onOpen = chat.facts.onSibling)
@@ -74,8 +70,7 @@ private fun TopRow(page: BuildPage, chat: PageChat, head: PageHead, back: (() ->
                 .padding(horizontal = Tokens.sp2),
             verticalArrangement = Arrangement.Center
         ) {
-            OneLine(head.title, style = Type.headline.copy(fontWeight = FontWeight.Medium))
-            if (head.status != null || head.rest.isNotEmpty()) StandLine(head.status, head.rest)
+            OneLine(title, style = Type.headline.copy(fontWeight = FontWeight.Medium))
         }
         PageMenu(page, chat)
     }
@@ -117,7 +112,7 @@ private fun PageMenu(page: BuildPage, chat: PageChat) {
 // The open task whose agent takes no words any more, so its page has no other way to what it did.
 private fun agentOf(page: BuildPage): Int? {
     val build = page.build?.takeIf { !page.onPlan && page.shown?.body == Body.Task } ?: return null
-    return page.shown?.id?.toIntOrNull()?.takeIf { n ->
+    return page.shown?.id?.toIntOrNull()?.let { agentAt(build, it) }?.takeIf { n ->
         workOf(build, n)?.let { it.hasAgent && !canWrite(build, it) } == true
     }
 }

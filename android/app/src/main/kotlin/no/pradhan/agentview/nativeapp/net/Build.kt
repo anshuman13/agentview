@@ -135,7 +135,10 @@ data class EngineBuild(
     val next: List<Int> = emptyList(),
     val screens: List<BuildScreen> = emptyList(),
     val steps: List<BuildStep> = emptyList(),
+    val problems: List<BuildProblem> = emptyList(),
     val result: BuildEnd? = null,
+    // The weekly limit is reached, so nothing can be sent back.
+    val full: BuildFull? = null,
     val check: String? = null,
     val until: Long? = null,
     val auto: Boolean = false,
@@ -210,10 +213,33 @@ data class BuildTask(
     val tries: List<BuildTry> = emptyList(),
     // The id of a permission request of its agent in the chat's pending ones.
     val request: String? = null,
+    // It mends what the check, the review or you found wrong.
+    val fix: BuildFix? = null,
     // What it does and how it is checked, in markdown.
     val what: String = "",
     val done: String = ""
 )
+
+// task: the one whose screen it mends.
+@Immutable
+@Serializable
+data class BuildFix(val task: Int? = null)
+
+// What is still wrong with a feature that is done. serious: the build tried to fix it. task: the one whose screen it
+// is.
+@Immutable
+@Serializable
+data class BuildProblem(
+    val id: String = "",
+    val texts: List<String> = emptyList(),
+    val serious: Boolean = false,
+    val feature: String? = null,
+    val task: Int? = null
+)
+
+@Immutable
+@Serializable
+data class BuildFull(val from: Double? = null)
 
 // A step after the last task. n is over 1000 and opens as a task does, apart from the check, which has no agent.
 @Immutable
@@ -228,6 +254,8 @@ data class BuildStep(
     // "running", "blocked" or "done".
     val state: String = "",
     val problem: String? = null,
+    // Of a check that is done: "passed", "failed" or "none".
+    val result: String? = null,
     val needs: BuildNeeds? = null,
     val tries: List<BuildTry> = emptyList(),
     val request: String? = null
@@ -250,8 +278,6 @@ data class BuildScreen(
     val before: List<DesignPicture> = emptyList(),
     val real: RealScreen? = null,
     val compared: ComparedScreen? = null,
-    // The build has ended and waits for Good or Send back.
-    val waits: Boolean = false,
     val accepted: Boolean = false,
     val back: ScreenBack? = null
 )
@@ -269,10 +295,14 @@ data class RealScreen(val at: Double = 0.0, val pictures: List<DesignPicture> = 
 @Serializable
 data class ComparedScreen(val differences: List<DesignDifference> = emptyList(), val problem: String? = null)
 
-// It is built again with this note. task: once the build has it.
+// It is built again with this note and what the review found. task: once the build has it.
 @Immutable
 @Serializable
-data class ScreenBack(val text: String = "", val task: Int? = null)
+data class ScreenBack(
+    val text: String = "",
+    val differences: List<DesignDifference> = emptyList(),
+    val task: Int? = null
+)
 
 // BuildResult in shared/protocol.ts.
 @Immutable
@@ -280,35 +310,17 @@ data class ScreenBack(val text: String = "", val task: Int? = null)
 data class BuildEnd(
     val parts: List<EndPart> = emptyList(),
     val left: List<LeftOver> = emptyList(),
-    val check: EndCheck = EndCheck(),
-    // What the review checked.
-    val checked: String? = null,
-    val unchecked: List<String> = emptyList(),
-    val findings: List<EndFinding> = emptyList()
+    val unchecked: List<String> = emptyList()
 )
 
-// state: "done", "partly" or "aside". now: what you can do. tryIt: how to try it.
+// now: what you can do. tryIt: how to try it.
 @Immutable
 @Serializable
-data class EndPart(
-    val id: String = "",
-    val name: String = "",
-    val state: String = "",
-    val now: String? = null,
-    @SerialName("try") val tryIt: String? = null
-)
+data class EndPart(val id: String = "", val now: String? = null, @SerialName("try") val tryIt: String? = null)
 
 @Immutable
 @Serializable
 data class LeftOver(val title: String = "", val detail: String? = null, val task: Int? = null)
-
-@Immutable
-@Serializable
-data class EndCheck(val result: String = "", val command: String? = null)
-
-@Immutable
-@Serializable
-data class EndFinding(val text: String = "", val serious: Boolean = false)
 
 // A line of the engine's history.
 @Immutable
@@ -366,7 +378,11 @@ object BuildActs {
         put("run", run)
     }
 
-    fun good(screen: String) = act("good") { put("screen", screen) }
+    // Leaves one of the build's problems as it is, or has it fixed again.
+    fun problem(id: String, again: Boolean) = act("problem") {
+        put("id", id)
+        put("again", again)
+    }
 
     // A screen without a difference needs a note.
     fun sendBack(screen: String, text: String) = act("send_back") {

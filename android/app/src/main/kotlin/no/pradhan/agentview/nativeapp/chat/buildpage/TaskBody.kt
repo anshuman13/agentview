@@ -28,6 +28,7 @@ import no.pradhan.agentview.nativeapp.net.BuildScreen
 import no.pradhan.agentview.nativeapp.net.BuildTask
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.ui.AvIcon
+import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.RingState
@@ -44,8 +45,8 @@ import no.pradhan.agentview.nativeapp.ui.av
 internal fun TaskBody(page: BuildPage, build: EngineBuild, n: Int, modifier: Modifier = Modifier) {
     val work = remember(build, n) { workOf(build, n) } ?: return EmptyState("The task is gone")
     val all = rememberAsks(page, build)
-    val asks = all.filter { it.n == n }
-    val row = remember(build, n, asks) { workRow(build, n, asks.isNotEmpty()) } ?: return
+    val asks = all.filter { q -> q.n?.let { homeOf(build, it) } == n }
+    val row = remember(build, n, asks) { workRow(build, n, asks.mapNotNull { it.n }.toSet()) } ?: return
     val task = build.tasks.firstOrNull { it.n == n }
     val dark = isDarkApp(page.hub)
     val screens = remember(build, n, dark) {
@@ -55,17 +56,21 @@ internal fun TaskBody(page: BuildPage, build: EngineBuild, n: Int, modifier: Mod
     val before = remember(build, n, all) { rowsBefore(build, n, all.mapNotNull { it.n }.toSet()) }
     val text = textOf(work, task)
     // One without a card, such as in a build that asks nothing.
+    val back = remember(build, n) { sentBack(build, n) }
     val needs = work.needs?.text?.takeIf { asks.isEmpty() }
     val inset = Modifier.padding(horizontal = Tokens.listPad)
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = Tokens.sp12)) {
         item(key = "name") { PageText(row.name, Type.title, av.fgStrong) }
-        if (asks.isEmpty() && row.word != null) {
+        if (asks.isEmpty() && back.isEmpty() && row.word != null) {
             item(key = "now") { NowLine(row, { page.open(Body.Agent, "$n") }.takeIf { work.hasAgent }) }
         }
         if (text.isNotEmpty()) item(key = "text") { Markdown(text, inset.padding(vertical = Tokens.sp2)) }
         if (needs != null) item(key = "needs") { PageText(needs) }
         item(key = "asks") { QuestionPanel(page, build, asks) }
-        if (screens.isNotEmpty()) item(key = "screens") { Screens(page, screens) }
+        item(key = "problem") { ProblemPanel(page, build, build.problems.filter { it.task == n }) }
+        item(key = "back") { SendBack(page, build, returnable(build, n)) }
+        items(back, key = { "back-${it.id}" }) { SentBack(page, build, it) }
+        if (screens.isNotEmpty() && back.isEmpty()) item(key = "screens") { Screens(page, screens) }
         if (checks.isNotEmpty()) item(key = "done") { Checks(checks, row.mark == Mark.Done) }
         if (before.isNotEmpty()) item(key = "after") { SectionHeader("Starts after") }
         items(before, key = { "row-${it.n}" }) { TaskLine(page, it) }
@@ -93,6 +98,35 @@ private fun NowLine(row: WorkRow, onOpen: (() -> Unit)?) {
         WorkMark(row.mark, Modifier.clearAndSetSemantics {})
         Text(row.word.orEmpty(), Modifier.weight(1f), style = Type.body, color = av.fg)
         if (onOpen != null) AvIcon("chevron-right", null, Tokens.icon, tint = av.fgMuted)
+    }
+}
+
+// What is wrong with a screen that is built again, with its drawing beside the screen as it was built.
+@Composable
+private fun SentBack(page: BuildPage, build: EngineBuild, screen: BuildScreen) = Column {
+    val back = screen.back ?: return@Column
+    val dark = isDarkApp(page.hub)
+    val state = back.differences.firstOrNull()?.state
+    val pair = remember(build, screen, dark) {
+        listOf(
+            "Drawing" to drawingShot(page.chat, build.id, screen, state),
+            "Built" to realShot(page.chat, build.id, screen, dark, state)
+        ).mapNotNull { (side, shot) -> shot?.let { side to it } }
+    }
+    if (back.text.isNotEmpty()) {
+        SectionHeader("What you sent back")
+        PageText(back.text)
+    }
+    if (back.differences.isNotEmpty()) SectionHeader("What the review found")
+    back.differences.forEach { PageText(it.text) }
+    LazyRow(
+        Modifier.padding(top = Tokens.sp4, bottom = Tokens.sp6),
+        contentPadding = PaddingValues(horizontal = Tokens.listPad),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)
+    ) {
+        items(pair, key = { (side) -> side }) { (side, shot) ->
+            ShotFigure(page, shot, ShotSize.Large, side, muted = true, onClick = null)
+        }
     }
 }
 
@@ -131,14 +165,17 @@ private fun Checks(checks: List<String>, done: Boolean) = Column {
     }
 }
 
-// What you write goes to its agent while it takes words, else to the chat.
+// What you write goes to its agent while it takes words, else to the chat. A built screen can be sent back.
 @Composable
 internal fun TaskBar(page: BuildPage, build: EngineBuild, n: Int) {
-    val work = remember(build, n) { workOf(build, n) }
+    val agent = agentAt(build, n)
+    val work = remember(build, agent) { workOf(build, agent) }
     if (work != null && work.hasAgent && canWrite(build, work)) {
-        TalkBar(page, MESSAGE_AGENT, { page.open(Body.Agent, "$n") })
-    } else {
-        val name = build.tasks.firstOrNull { it.n == n }?.let { plainTitle(it.text) }
-        TalkBar(page, CHANGE, if (name == null) page::talk else ({ page.talkAbout("Task \u201c$name\u201d: ") }))
+        return TalkBar(page, MESSAGE_AGENT, { page.open(Body.Agent, "$agent") })
+    }
+    val name = build.tasks.firstOrNull { it.n == n }?.let { plainTitle(it.text) }
+    val canReturn = page.place.note == null && returnable(build, n).isNotEmpty()
+    TalkBar(page, CHANGE, if (name == null) page::talk else ({ page.talkAbout("Task \u201c$name\u201d: ") })) {
+        if (canReturn) Button("Send back", { page.note("") }, enabled = !page.hub.readOnly)
     }
 }

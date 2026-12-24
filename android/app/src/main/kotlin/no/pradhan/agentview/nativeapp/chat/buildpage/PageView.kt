@@ -68,24 +68,25 @@ private fun buildParts(page: BuildPage, build: EngineBuild, shown: Opened): Page
     Body.Part -> build.parts.firstOrNull { it.id == shown.id }?.let { part ->
         PageParts({ FeatureBody(page, build, part, it) }) { FeatureBar(page, build, part) }
     }
-    Body.Task -> shown.id.toIntOrNull()?.let { n ->
-        PageParts({ TaskBody(page, build, n, it) }) { TaskBar(page, build, n) }
-    }
+    Body.Task -> shown.id.toIntOrNull()?.let { n -> workParts(page, build, n) }
     Body.Agent -> shown.id.toIntOrNull()?.let { n ->
         PageParts({ AgentChat(page, build, n, it) }) { AgentBar(page, build, n) }
-    }
-    Body.Accept -> shownScreen(build, page.place)?.let { screen ->
-        PageParts({ AcceptBody(page, build, screen, it) }) { AcceptBar(page, build, screen) }
-    }
-    Body.Result -> build.result?.let { end ->
-        PageParts({ ResultBody(page, build, end, it) }) { ResultBar(page, build) }
     }
     else -> firstParts(page, build)
 }
 
+// A fix has the page of the task it mends, and the check and review of a feature have one page.
+private fun workParts(page: BuildPage, build: EngineBuild, at: Int): PageParts {
+    val n = homeOf(build, at)
+    val part = reviewedAt(build, n)
+    return PageParts({ if (part != null) ReviewBody(page, build, part, it) else TaskBody(page, build, n, it) }) {
+        TaskBar(page, build, n)
+    }
+}
+
 // A build with one feature opens on it.
 private fun firstParts(page: BuildPage, build: EngineBuild): PageParts {
-    val part = onlyFeature(build) ?: return PageParts({ RunningBody(page, build, it) }) { RunningBar(page) }
+    val part = onlyFeature(build) ?: return PageParts({ RunningBody(page, build, it) }) { RunningBar(page, build) }
     return PageParts({ FeatureBody(page, build, part, it) }) { FeatureBar(page, build, part) }
 }
 

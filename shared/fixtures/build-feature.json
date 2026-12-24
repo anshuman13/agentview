@@ -38,14 +38,14 @@
     "name": "a failed check stands after the tasks",
     "state": "running", "feature": "running", "asks": [1001],
     "tasks": [[1, "done"]], "steps": [[1001, "check", "blocked", "a"]],
-    "rows": [["Task 1", "done", null], ["Step 1001", "needs", "Needs you"]],
+    "rows": [["Task 1", "done", null], ["Review", "needs", "Needs you"]],
     "hold": null
   },
   {
     "name": "the review that runs is listed, a finished check and the steps of another feature are not",
     "state": "running", "feature": "running", "asks": [],
     "tasks": [[1, "done"]], "steps": [[1001, "check", "done", "a"], [1002, "review", "running", "a"], [1003, "check", "running", "b"]],
-    "rows": [["Task 1", "done", null], ["Step 1002", "working", "Reviewing"]],
+    "rows": [["Task 1", "done", null], ["Review", "working", "Reviewing"]],
     "hold": "Pause"
   },
   {
@@ -67,6 +67,35 @@
     "state": "stopped", "feature": "waiting", "asks": [],
     "tasks": [[1, "waiting"]], "steps": [[1001, "check", "running", "a"]],
     "rows": [["Task 1", "waiting", null]],
+    "hold": null
+  },
+  {
+    "name": "a task the review sent back says Fixing, its fix has no row, and the review goes on",
+    "state": "running", "feature": "running", "asks": [],
+    "tasks": [[1, "done"], [2, "done"], [3, "building", { "task": 2 }]],
+    "steps": [[1001, "check", "done", "a"], [1002, "review", "done", "a"]],
+    "rows": [["Task 1", "done", null], ["Task 2", "working", "Fixing"], ["Review", "working", "Reviewing"]],
+    "hold": "Pause"
+  },
+  {
+    "name": "a fix that asks needs you on the row of its task",
+    "state": "running", "feature": "running", "asks": [2],
+    "tasks": [[1, "done"], [2, "blocked", { "task": 1 }]], "steps": [[1001, "review", "done", "a"]],
+    "rows": [["Task 1", "needs", "Needs you"], ["Review", "working", "Reviewing"]],
+    "hold": null
+  },
+  {
+    "name": "a fix of no screen has its own row",
+    "state": "running", "feature": "running", "asks": [],
+    "tasks": [[1, "done"], [2, "building", {}]], "steps": [[1001, "review", "done", "a"]],
+    "rows": [["Task 1", "done", null], ["Task 2", "working", "Building"], ["Review", "working", "Reviewing"]],
+    "hold": "Pause"
+  },
+  {
+    "name": "a finished feature has no review and no fix in its list",
+    "state": "done", "feature": "done", "asks": [],
+    "tasks": [[1, "done"], [2, "done", { "task": 1 }]], "steps": [[1001, "check", "done", "a"], [1002, "review", "done", "a"]],
+    "rows": [["Task 1", "done", null]],
     "hold": null
   }
 ]

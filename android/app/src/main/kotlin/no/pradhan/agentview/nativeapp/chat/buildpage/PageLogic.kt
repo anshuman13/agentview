@@ -1,12 +1,9 @@
 package no.pradhan.agentview.nativeapp.chat.buildpage
 
 import kotlinx.serialization.Serializable
-import no.pradhan.agentview.nativeapp.chat.ChatTone
-import no.pradhan.agentview.nativeapp.chat.StatusLine
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.partOfScreen
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.planTask
 import no.pradhan.agentview.nativeapp.net.BuildPlan
-import no.pradhan.agentview.nativeapp.net.BuildScreen
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.net.SessionPlan
@@ -22,38 +19,22 @@ fun hasBuildPage(plan: SessionPlan?, run: ChatRun?): Boolean = when {
 
 // What fills the page. Each has its own file.
 // Agent: the chat of a task's agent.
-enum class Body { Plan, Picture, Part, Task, Agent, Running, Accept, Result }
+enum class Body { Plan, Picture, Part, Task, Agent, Running }
 
 // id: the part, the screen of a picture, or the place of the task that is open.
 @Serializable
 data class Opened(val body: Body, val id: String = "")
 
 // What you picked and opened on the page. pick: a build's id, PICK_PLAN, or nothing for what needs you or goes on now.
-// screen: the one to look at when the build waits for Good, nothing for the first that waits.
+// note: what you write to send the open task's screen back, null while you don't.
 @Serializable
-data class PagePlace(val pick: String = "", val opened: List<Opened> = emptyList(), val screen: String = "")
+data class PagePlace(val pick: String = "", val opened: List<Opened> = emptyList(), val note: String? = null)
 
 const val PICK_PLAN = "plan"
 
-// The screens you answer with Good or Send back, also once you did.
-fun askedScreens(b: EngineBuild): List<BuildScreen> = b.screens.filter { it.waits || it.accepted || it.back != null }
-
-fun shownScreen(b: EngineBuild, place: PagePlace): BuildScreen? {
-    val asked = askedScreens(b)
-    return asked.firstOrNull { it.id == place.screen } ?: asked.firstOrNull { it.waits } ?: asked.firstOrNull()
-}
-
-// What waits for you stands on the page of the build, also once it has ended.
-private fun buildBody(b: EngineBuild) = when {
-    b.needsYou && b.questions.isNotEmpty() -> Opened(Body.Running)
-    b.screens.any { it.waits } -> Opened(Body.Accept)
-    b.result != null -> Opened(Body.Result)
-    else -> Opened(Body.Running)
-}
-
 // The page with nothing opened on it. A build that asks you something goes before a plan that waits for Build all.
 fun baseOf(plan: BuildPlan?, build: EngineBuild?, pick: String): Opened? {
-    val own = build?.let(::buildBody)
+    val own = build?.let { Opened(Body.Running) }
     val asks = build?.needsYou == true
     val planFirst = when (pick) {
         PICK_PLAN -> true
@@ -80,8 +61,7 @@ private fun isThere(o: Opened, base: Opened, plan: BuildPlan?, build: EngineBuil
         Body.Task -> workAt(build, o.id) != null
         Body.Agent -> workAt(build, o.id)?.hasAgent == true
         Body.Running -> true
-        Body.Result -> build.result != null
-        Body.Plan, Body.Picture, Body.Accept -> false
+        Body.Plan, Body.Picture -> false
     }
 }
 
@@ -92,19 +72,6 @@ fun openedOn(plan: BuildPlan?, build: EngineBuild?, place: PagePlace): List<Open
 
 fun shownOn(plan: BuildPlan?, build: EngineBuild?, place: PagePlace): Opened? =
     openedOn(plan, build, place).lastOrNull() ?: baseOf(plan, build, place.pick)
-
-// The title and the line under it, which starts with the state.
-data class PageHead(val title: String, val status: StatusLine? = null, val rest: List<String> = emptyList())
-
-private fun quiet(text: String) = StatusLine(text, ChatTone.Idle)
-
-private fun buildStatus(b: EngineBuild): StatusLine = when {
-    b.needsYou -> StatusLine("Needs you", ChatTone.Needs)
-    b.state == "running" -> StatusLine("Running", ChatTone.Running)
-    b.state == "pausing" -> StatusLine("Pausing", ChatTone.Running)
-    b.state == "paused" -> StatusLine("Paused", ChatTone.Warn)
-    else -> quiet(b.state.replaceFirstChar { it.uppercase() })
-}
 
 private val TASK_WORDS = mapOf(
     "building" to "Building",
@@ -120,48 +87,23 @@ private val TASK_WORDS = mapOf(
 // The state of a task or step in words. One this app does not know reads as waiting.
 fun taskWord(state: String) = TASK_WORDS[state] ?: "Waiting"
 
-private fun buildHead(b: EngineBuild, time: String) =
-    PageHead(b.title, buildStatus(b), listOfNotNull("${b.done} of ${b.total}", time.ifEmpty { null }))
-
 // A picture has the name of its part, everything else the plan's own.
-private fun planHead(plan: BuildPlan, shown: Opened): PageHead {
-    val part = if (shown.body == Body.Picture) partOfScreen(plan, shown.id) else null
-    return PageHead(part?.name ?: plan.title)
-}
+private fun planTitle(plan: BuildPlan, shown: Opened) =
+    (if (shown.body == Body.Picture) partOfScreen(plan, shown.id)?.name else null) ?: plan.title
 
 // The page of a task has its own name under the feature's.
-private fun taskHead(b: EngineBuild, id: String): PageHead {
-    val part = id.toIntOrNull()?.takeIf { onlyFeature(b) == null }?.let { featureOf(b, it) }
-    return PageHead(part?.name?.ifEmpty { null } ?: b.title)
-}
+private fun featureTitle(b: EngineBuild, id: String): String? =
+    id.toIntOrNull()?.takeIf { onlyFeature(b) == null }?.let { featureOf(b, it) }?.name?.ifEmpty { null }
 
-private fun agentHead(b: EngineBuild, id: String): PageHead? =
-    id.toIntOrNull()?.let { workRow(b, it, false) }?.let { PageHead(it.name) }
-
-private fun partHead(b: EngineBuild, id: String): PageHead? = b.parts.firstOrNull { it.id == id }?.let {
-    PageHead(it.name.ifEmpty { b.title })
-}
-
-private fun screenHead(b: EngineBuild, place: PagePlace): PageHead? = shownScreen(b, place)?.let { screen ->
-    val asked = askedScreens(b)
-    PageHead(screen.name, rest = listOf("Screen ${asked.indexOf(screen) + 1} of ${asked.size}"))
-}
-
-// time: how long the build took so far, as in "48m".
-fun pageHead(plan: BuildPlan?, build: EngineBuild?, place: PagePlace, time: String): PageHead? {
+fun pageTitle(plan: BuildPlan?, build: EngineBuild?, place: PagePlace): String? {
     val shown = shownOn(plan, build, place) ?: return null
-    return if (baseOf(plan, build, place.pick)?.body == Body.Plan) {
-        plan?.let { planHead(it, shown) }
-    } else {
-        build?.let { openHead(it, shown, place) ?: buildHead(it, time) }
-    }
+    val onPlan = baseOf(plan, build, place.pick)?.body == Body.Plan
+    return if (onPlan) plan?.let { planTitle(it, shown) } else build?.let { openTitle(it, shown) ?: it.title }
 }
 
-private fun openHead(b: EngineBuild, shown: Opened, place: PagePlace): PageHead? = when (shown.body) {
-    Body.Part -> partHead(b, shown.id)
-    Body.Task -> taskHead(b, shown.id)
-    Body.Agent -> agentHead(b, shown.id)
-    Body.Accept -> screenHead(b, place)
-    Body.Running -> PageHead(b.title)
+private fun openTitle(b: EngineBuild, shown: Opened): String? = when (shown.body) {
+    Body.Part -> b.parts.firstOrNull { it.id == shown.id }?.name?.ifEmpty { null }
+    Body.Task -> featureTitle(b, shown.id)
+    Body.Agent -> shown.id.toIntOrNull()?.let { workRow(b, it, emptySet()) }?.name
     else -> null
 }

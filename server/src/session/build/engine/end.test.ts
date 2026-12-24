@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { ComparedScreen } from '../../../../../shared/build/design.js';
 import { newBuild, step } from './engine.js';
+import { answerProblem } from './problems.js';
 import { resultOf } from './result.js';
 import type { EngineBuild } from './runner.js';
 import { kindsOf, MIN, Play, type Sent } from './testPlay.js';
@@ -123,6 +124,41 @@ describe('the end of a build', () => {
     expect([p.b.status, p.b.tasks.length]).toEqual(['done', 2]);
     expect(p.ran()).toEqual(['check', 'review', 'check', 'review', 'recap']);
     expect(p.result().findings.map((f) => f.text)).toEqual(['a.ts:2 is slow', 'a.ts:1 still pays twice']);
+  });
+
+  it('says whose row a fix is on, and what the review found there', () => {
+    const p = new End([['a.ts']], [list()]);
+    p.toReview();
+    p.look([wide], [{ serious: true, text: 'a.ts:1 pays twice' }]);
+    p.added();
+    const { tasks, screens, steps, problems } = p.view();
+    expect(tasks.map((t) => t.fix)).toEqual([undefined, {}, { task: 1 }]);
+    expect(screens[0]?.back).toEqual({ text: '', differences: [wide], task: 3 });
+    expect(steps.map((s) => s.result)).toEqual(['passed', undefined]);
+    expect(problems).toEqual([]);
+  });
+
+  it('keeps what is still wrong until you leave it or have it fixed again', () => {
+    const p = new End([['a.ts']], [list()]);
+    const problems = () => p.view().problems;
+    const answer = (id: string, again: boolean) => p.send(answerProblem(p.b, { op: 'problem', id, again }));
+    p.toReview();
+    p.look([wide]);
+    p.added();
+    p.finish(2);
+    p.checked(1003);
+    p.look([wide], [{ serious: false, text: 'a.ts:2 is slow' }]);
+    p.handIn();
+    expect(p.b.status).toBe('done');
+    const slow = { id: '1004-0', texts: ['a.ts:2 is slow'], serious: false };
+    expect(problems()).toMatchObject([{ id: 'screen-list', texts: ['It is wider'], serious: true, task: 1 }, slow]);
+    answer('screen-list', false);
+    expect([p.b.status, problems().map((x) => x.id)]).toEqual(['done', ['1004-0']]);
+    expect(answer('1004-0', true)).toMatchObject([
+      { kind: 'add', items: [{ text: 'Fix from the final check: a.ts:2 is slow' }] },
+    ]);
+    expect([p.b.status, problems()]).toEqual(['running', []]);
+    expect(() => answer('1004-0', false)).toThrow('no longer open');
   });
 
   it('goes on after a restart in each step without doing one twice', () => {
