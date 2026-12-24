@@ -189,7 +189,14 @@ function reply(plan: Plan, old: SavedPlan | null, drawings: Drawing[]) {
   ].join(' ');
 }
 
-export function writePlan(o: { cwd: string; chat: string; input: Fields; at?: number; how?: SavedPlan['how'] }) {
+export function writePlan(o: {
+  cwd: string;
+  chat: string;
+  input: Fields;
+  at?: number;
+  how?: SavedPlan['how'];
+  found?: string;
+}) {
   const { cwd, chat } = o;
   const { replace_spec: replace, cut, add_to_build: add, ...input } = o.input;
   const slug = typeof input.slug === 'string' ? input.slug : '';
@@ -222,6 +229,7 @@ export function writePlan(o: { cwd: string; chat: string; input: Fields; at?: nu
     picked: {},
     ...(how && { how }),
     ...(joins && { joins }),
+    ...(o.found && { found: o.found }),
   };
   writePlanFile(cwd, saved);
   return { saved, reply: `${reply(plan, old, drawings)} Drawings are in ${designDir(slug)}.` };

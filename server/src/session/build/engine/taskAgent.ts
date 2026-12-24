@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { ServerMessage } from '../../../../../shared/protocol.js';
 import { errText } from '../../../../../shared/util.js';
+import type { Fields } from '../../../../../shared/build/fields.js';
 import { providerLabel } from '../../../../../shared/workspace/providers.js';
 import { oneLine, type ComparedScreen, type ComparePicture } from '../../../../../shared/build/design.js';
 import type { StepReport, TaskLink } from '../../../agent/types.js';
@@ -52,10 +53,13 @@ type Options = {
   // Takes in pictures, or says what is wrong with them.
   shot(r: { screen: string; pictures: ComparePicture[] }): string | { screen: string; pictures: ComparePicture[] };
   compared(r: Extract<StepReport, { kind: 'review' }>): string | ComparedScreen[];
+  // Writes the plan of what a search found, and takes in the find, or says what is wrong with it.
+  plan(input: Fields): string;
+  found(r: Extract<StepReport, { kind: 'look' }>): string | StepOut;
 };
 
 // What a step handed in, as the state keeps it.
-function outOf(r: StepReport): StepOut {
+function outOf(r: Exclude<StepReport, { kind: 'look' }>): StepOut {
   if (r.kind === 'review')
     return {
       checked: r.checked,
@@ -176,8 +180,10 @@ export class TaskAgent {
   private step(r: StepReport) {
     const screens = r.kind === 'review' ? this.o.compared(r) : undefined;
     if (typeof screens === 'string') return screens;
+    const out = r.kind === 'look' ? this.o.found(r) : outOf(r);
+    if (typeof out === 'string') return out;
     this.finished = true;
-    this.o.report({ kind: 'step_done', ...this.who, out: outOf(r), ...(screens && { screens }) });
+    this.o.report({ kind: 'step_done', ...this.who, out, ...(screens && { screens }) });
     return STEP_RECORDED;
   }
 
@@ -192,6 +198,7 @@ export class TaskAgent {
     kind: 'task',
     shot: (r) => this.shot(r),
     step: (r) => this.step(r),
+    plan: (input) => this.o.plan(input),
     done: async ({ summary, works, noCommit }) => {
       const loose = await this.o.loose();
       if (loose.length) return notCommitted(loose);

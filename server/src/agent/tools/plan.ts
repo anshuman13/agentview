@@ -126,6 +126,7 @@ export const planTool = defineTool({
       .describe('true only after this tool said that the spec was edited outside the plan and you have read it.'),
   },
   async handler(args, { host, unattended }) {
+    if (host.task) return host.task.plan(args);
     if (unattended || !host.plans) return 'This chat cannot write plans.';
     return host.plans.write(args);
   },

@@ -12,6 +12,7 @@ describe('nextStep', () => {
     auto: false,
     open: 2,
     until: null,
+    more: false,
     idle: 0,
     weekPct: 10,
     now: 1000,
@@ -24,8 +25,9 @@ describe('nextStep', () => {
   it('pauses when you asked, before anything else', () =>
     expect(nextStep({ ...base, pausing: true, asked: true })).toMatchObject({ why: 'Paused by you' }));
   it('finds more work until the stop time, then recaps', () => {
-    expect(nextStep({ ...base, open: 0, until: 5000 }).kind).toBe('more');
-    expect(nextStep({ ...base, open: 0, until: 5000, idle: 2 }).kind).toBe('recap');
+    expect(nextStep({ ...base, open: 0, until: 5000, more: true }).kind).toBe('more');
+    expect(nextStep({ ...base, open: 0, until: 5000 }).kind).toBe('recap');
+    expect(nextStep({ ...base, open: 0, until: 5000, more: true, idle: 2 }).kind).toBe('recap');
     expect(nextStep({ ...base, until: 500 })).toEqual({ kind: 'recap', why: expect.stringContaining('reached') });
     expect(nextStep({ ...base, open: 0 })).toEqual({ kind: 'recap', why: 'all tasks done' });
   });

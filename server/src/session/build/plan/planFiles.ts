@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
-import { buildOrder, decisionsOf, planScreens, type Plan } from '../../../../../shared/build/plan/plan.js';
+import { buildOrder, decisionsOf, morePrompt, planScreens, type Plan } from '../../../../../shared/build/plan/plan.js';
 import { planSpecPath, unticked } from '../../../../../shared/build/plan/spec.js';
 import { DESIGN_DIR, designDir, MAX_DESIGN_BYTES } from '../../../../../shared/build/design.js';
 import type { BuildPlan, BuildPlanScreen, ChatEvent } from '../../../../../shared/protocol.js';
@@ -43,7 +43,10 @@ export type SavedPlan = {
   // When the chat said that this plan is ready, at the end of the turn that wrote it.
   said?: number;
   // How its build runs, from the /build line that asked for the plan.
-  how?: { until?: number; auto?: boolean; helpers?: number };
+  // more: what to look for, or true for what the plan suggests.
+  how?: { until?: number; more?: string | true; auto?: boolean; helpers?: number };
+  // The build whose search wrote it. It shows there, and is no plan of the chat until you start or change it.
+  found?: string;
 };
 
 export const hashOf = (data: string | Buffer) => createHash('sha256').update(data).digest('hex').slice(0, 16);
@@ -85,7 +88,7 @@ function allPlans(cwd: string) {
 // The plans of the chat with one of these sessions, the one written last first.
 export const plansOf = (cwd: string, sessions: (string | null | undefined)[]) =>
   allPlans(cwd)
-    .filter((s) => sessions.includes(s.chat))
+    .filter((s) => sessions.includes(s.chat) && (!s.found || s.started))
     .sort((a, b) => b.at - a.at);
 export const newestPlan = (cwd: string, sessions: (string | null | undefined)[]) => plansOf(cwd, sessions)[0] ?? null;
 
@@ -163,6 +166,7 @@ export function planView(cwd: string, saved: SavedPlan): BuildPlan {
     })),
     decisions: decisionsOf(saved.plan),
     choices: choices.map((c) => ({ ...c, ...(saved.picked[c.id] && { asked: saved.picked[c.id] }) })),
+    more: morePrompt(saved.plan),
     tasks: order.length,
     ...(!saved.started && newCheck(cwd, saved.plan) && { newCheck: true }),
     ...(waits && { waits }),

@@ -7,20 +7,10 @@ import { specFile } from './brief.js';
 import type { EngineBuild } from './runner.js';
 import type { Adding, Command, NewTask } from './types.js';
 
-export const LOOK = 'Look for more work that serves the goal';
-
 // The open tasks after the ones the build knows, such as those an agent or you wrote in the spec.
 export async function unknownTasks(b: EngineBuild): Promise<NewTask[]> {
   const list = taskList(await readFile(specFile(b), 'utf8')).slice(b.build.tasks.length);
-  return list
-    .filter((t) => t.open)
-    .map(({ text, files, after, screens }) => ({
-      text,
-      files,
-      after,
-      screens,
-      ...(text === LOOK && { more: true as const }),
-    }));
+  return list.filter((t) => t.open).map(({ text, files, after, screens }) => ({ text, files, after, screens }));
 }
 
 // Puts a task at the end of the spec's list, where its place is its number in the build.
@@ -44,7 +34,8 @@ const SAID = 1500;
 function textOf(b: EngineBuild, a: Adding) {
   if ('text' in a) {
     const said = a.detail && `\n  The end of its output: ${oneLine(a.detail).slice(-SAID)}`;
-    return `${oneLine(a.text)}${said ?? ''}`;
+    const under = a.under?.map((l) => `\n  ${oneLine(l)}`).join('') ?? '';
+    return `${oneLine(a.text)}${under}${said ?? ''}`;
   }
   const s = b.build.screens?.find((x) => x.id === a.screen);
   if (!s) throw new Error(`the build has no screen ${a.screen}`);

@@ -79,11 +79,13 @@ export class Agent {
         screens: this.kind === 'review' ? compared() : [],
       },
       recap: { ...none, parts: [], left: [] },
+      look: {},
     }[this.kind as StepReport['kind']];
     const said = this.link.step({ kind: this.kind, ...report, ...more } as StepReport);
     this.ends();
     return said;
   }
+  plan = (input: Record<string, unknown>) => this.link.plan(input);
   // As /clear does: the next message starts a session without what came before.
   clear() {
     this.session = `${this.session}+`;

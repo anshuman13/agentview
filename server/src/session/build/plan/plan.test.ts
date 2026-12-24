@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { untilAt } from '../../../../../shared/build/build.js';
 import { CUT, olderRefunds, refunds, smallTask } from '../../../../../shared/build/plan/testPlan.js';
 import type { BuildPlan, ChatEvent, PlanAct } from '../../../../../shared/protocol.js';
 import { callTool, toolsFor } from '../../../agent/tools/index.js';
@@ -9,6 +10,7 @@ import type { RouteDeps } from '../../../http/routeTypes.js';
 import { createRoutes } from '../../../http/routes.js';
 import type { AgentSession } from '../../session.js';
 import { PlanActs, takeApproved } from './planActs.js';
+import { planView, readPlan, type SavedPlan } from './planFiles.js';
 
 const DIR = '.mekk/designs/refunds';
 const SPEC = '.mekk/specs/refunds.md';
@@ -311,6 +313,21 @@ describe('a changed plan', () => {
     plans = session('s1');
     expect(await approve()).toContain('is being made');
   });
+});
+
+it('starts for the night with the stop time and what to look for, and else stops when all is built', async () => {
+  const started: object[] = [];
+  const chat = { startPlan: async (_: string, how: object) => void started.push(how) };
+  Object.assign((plans as unknown as { s: object }).s, chat);
+  await write(smallTask());
+  const plan = planView(cwd, readPlan(cwd, 'grey-button') as SavedPlan);
+  expect(plan.more).toBe('Try this the way I would: Refund button. Look for bugs, rough edges and missing pieces.');
+  const night = { until: '07:00', more: 'Try the button.' };
+  await plans.act('grey-button', { op: 'approve', rev: plan.rev, night });
+  await plans.act('grey-button', { op: 'approve', rev: plan.rev, night: { until: '07:00' } });
+  await plans.act('grey-button', { op: 'approve', rev: plan.rev });
+  const until = untilAt('07:00');
+  expect(started).toEqual([{ until, more: 'Try the button.' }, { until, more: undefined }, {}]);
 });
 
 it('hands an approved plan to its build once, and then keeps it as it is', async () => {

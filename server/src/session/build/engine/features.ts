@@ -13,7 +13,7 @@ const own = (b: Build, f: EngineFeature) => b.tasks.filter((t) => f.tasks.includ
 
 // Nothing of it is left to build.
 export const isBuilt = (b: Build, f: EngineFeature) => own(b, f).every((t) => t.step === 'done' || stuck(b, t));
-// The tasks of it that this build worked on. A search for more work changes nothing itself.
+// The tasks of it that this build worked on. An older search for more work was a task too.
 export const madeOf = (b: Build, f: EngineFeature) =>
   own(b, f).filter((t) => t.step === 'done' && t.tries.length && !t.more);
 // Its checks or reviews so far. One from a build saved before each feature had its own looked at all of them.
@@ -57,6 +57,21 @@ export function dueStep(b: Build, end = false): Next | null {
   }
   return null;
 }
+
+// Each id stays the only one, since a plan does not know the features the build has.
+export function freeId(b: Build, id: string) {
+  const taken = (x: string) => b.features.some((f) => f.id === x);
+  if (!taken(id)) return id;
+  let n = 2;
+  while (taken(`${id}-${n}`)) n++;
+  return `${id}-${n}`;
+}
+
+export const idOf = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || 'feature';
 
 // Built, checked and reviewed, with nothing sent back.
 export const isDone = (b: Build, f: EngineFeature) =>

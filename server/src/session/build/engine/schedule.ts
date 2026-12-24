@@ -30,8 +30,8 @@ const RESUMED: Record<ResumeWhy, string> = {
   message: 'There is a message for it',
 };
 
-// A search for more work goes again this many times when it finds none.
-const MAX_DRY = 2;
+// After this many searches in a row that found nothing the build looks no more.
+export const MAX_DRY = 2;
 
 const held = (b: Build) => Boolean(b.hold || b.restarting);
 
@@ -116,7 +116,8 @@ function launch(d: Draft, t: EngineTask) {
   t.tries.push({ n, start: d.at });
   d.commands.push({ kind: 'start', task: t.n, try: n, say });
   const name = d.b.features.find((f) => f.id === t.feature)?.name;
-  const first = t.kind ? `${name || 'Every task'} is merged` : `${plural(d.b.atOnce, 'task')} at once`;
+  const merged = t.kind === 'look' ? 'Your features are built or wait for you' : `${name || 'Every task'} is merged`;
+  const first = t.kind ? merged : `${plural(d.b.atOnce, 'task')} at once`;
   note(d, `Started ${nameOf(t)}`, n === 1 ? first : startedAgain(t), t.n);
 }
 
@@ -147,7 +148,8 @@ function fill(d: Draft) {
 // Why the task cannot run yet: a task it comes after is not done, or it cannot run beside those that build or are not
 // merged yet. One that names no files runs alone.
 function clash(d: Draft, t: EngineTask) {
-  const step = d.b.steps?.find(underway);
+  // A search changes nothing, so work you gave an answer for goes on beside it.
+  const step = d.b.steps?.find((o) => underway(o) && o.kind !== 'look');
   if (step) return `${titleOf(step)} runs first`;
   const first = t.after?.find((n) => taskOf(d, n)?.step !== 'done');
   if (first) return `It comes after task ${first}${taskOf(d, first)?.step === 'aside' ? ', which is set aside' : ''}`;
@@ -184,8 +186,14 @@ function over(d: Draft) {
   return b.auto ? 'Nothing else can go on without you' : null;
 }
 
+// Your own features are built or wait for you, and there is time to find more. Nothing goes on past a paused one.
 const looksForMore = (d: Draft) =>
-  d.b.status === 'running' && Boolean(d.b.until) && !closing(d) && (d.b.dry ?? 0) < MAX_DRY;
+  d.b.status === 'running' &&
+  Boolean(d.b.until && d.b.more) &&
+  !closing(d) &&
+  (d.b.dry ?? 0) < MAX_DRY &&
+  !turnOf(d.b).at &&
+  !d.b.tasks.some((t) => t.step === 'open' && t.agent !== 'off');
 
 // The weekly usage, when it leaves a task undone or a feature without its check or review.
 function cutAt(b: Build) {
@@ -221,7 +229,7 @@ function comesNext(d: Draft) {
 
 // Something runs or is about to, or a check waits for you. A pause waits for a permission too.
 const busy = (b: Build) =>
-  Boolean(b.lane || b.looking || b.adding?.length) ||
+  Boolean(b.lane || b.adding?.length) ||
   everyTask(b).some((t) => underway(t) && (b.status === 'pausing' || !asking(t))) ||
   Boolean(b.steps?.some((t) => t.step === 'blocked'));
 
@@ -231,11 +239,9 @@ function settle(d: Draft) {
   const { step, why } = comesNext(d);
   // Set before the recap starts, whose agent is told why too.
   b.capped = why ? cutAt(b) : undefined;
-  const next = step ?? (why ? recapStep(b) : null);
-  if (why && !step && looksForMore(d)) {
-    b.looking = true;
-    d.commands.push({ kind: 'look' });
-  } else if (why && !next) {
+  const last = looksForMore(d) ? { kind: 'look' as const } : why ? recapStep(b) : null;
+  const next = step ?? last;
+  if (why && !next) {
     b.status = 'done';
     note(d, 'Finished', b.capped ? cappedAt(b.capped) : why);
     d.commands.push({ kind: 'finish' });

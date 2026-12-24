@@ -19,6 +19,7 @@ import {
   endsByItself,
   hhmm,
   notesPath,
+  stopWords,
   untilAt,
   type BuildArgs,
   type BuildUsage,
@@ -201,11 +202,12 @@ export class BuildLoop {
       provider: s.state.session.provider,
       spec: args.spec ?? undefined,
       until,
+      more: args.more,
       auto: args.auto,
       setHelpers: args.helpers,
       phase: args.spec ? 'task' : 'spec',
     });
-    s.system(`Build started${args.auto ? ', no approval' : ''}${until ? `, keeps going until ${hhmm(until)}` : ''}`);
+    s.system(`Build started${args.auto ? ', no approval' : ''}${until ? stopWords(hhmm(until), args.more) : ''}`);
     const run = this.run;
     if (!run) return;
     if (args.spec) void this.startSpec(run, args.spec);
@@ -217,7 +219,7 @@ export class BuildLoop {
     return this.advance(null);
   }
 
-  private change({ until: at, helpers }: BuildArgs) {
+  private change({ until: at, helpers, more }: BuildArgs) {
     const s = this.s;
     const existing = this.run;
     if (!existing) return s.system(BUILD_USAGE);
@@ -228,8 +230,8 @@ export class BuildLoop {
     }
     if (!at) return;
     const until = untilAt(at);
-    s.runs.update(existing.id, { until });
-    s.system(`Build keeps going until ${hhmm(until)}`);
+    s.runs.update(existing.id, { until, ...(more && { more }) });
+    s.system(`Build starts nothing new after ${hhmm(until)}`);
   }
 
   async record(outcome: RoundOutcome, failed: boolean, interrupted = false, passing?: string, reply = '') {
@@ -709,6 +711,7 @@ export class BuildLoop {
       auto: Boolean(run.auto),
       open,
       until: run.until ?? null,
+      more: Boolean(run.more),
       idle: run.idle ?? 0,
       weekPct: this.s.state.session.usage?.week?.pct ?? null,
       now: Date.now(),

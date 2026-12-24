@@ -44,9 +44,11 @@ export const TOOLS: Tool[] = [
 
 // Only the session of a build's task can end that task. In Claude it says by its kind which tools it gets. plans: a chat that can have a build on the engine.
 export const toolsFor = (task: boolean | TaskLink['kind'], plans = false): Tool[] => [
-  ...(plans ? TOOLS.map((t) => (t.name === buildTool.name ? (engineStartTool as Tool) : t)) : TOOLS),
-  ...(typeof task === 'string' ? taskTools(task) : task ? TASK_TOOLS : []),
-  ...(plans ? [planTool, buildStateTool as Tool] : []),
+  ...new Set([
+    ...(plans ? TOOLS.map((t) => (t.name === buildTool.name ? (engineStartTool as Tool) : t)) : TOOLS),
+    ...(typeof task === 'string' ? taskTools(task) : task ? TASK_TOOLS : []),
+    ...(plans ? [planTool, buildStateTool as Tool] : []),
+  ]),
 ];
 
 // Tools that go through the chat's permission mode like Bash, since they run code.

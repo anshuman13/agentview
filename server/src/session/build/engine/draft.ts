@@ -8,7 +8,13 @@ export type Draft = { b: Build; at: number; commands: Command[] };
 export const everyTask = (b: Pick<Build, 'tasks' | 'steps'>) => [...b.tasks, ...(b.steps ?? [])];
 export const taskOf = (d: Draft, n: number) => everyTask(d.b).find((t) => t.n === n);
 
-const STEP_NAMES = { check: 'the check', review: 'the review', compare: 'the comparison', recap: 'the recap' };
+const STEP_NAMES = {
+  check: 'the check',
+  review: 'the review',
+  compare: 'the comparison',
+  recap: 'the recap',
+  look: 'the search',
+};
 export const nameOf = (t: Pick<EngineTask, 'n' | 'kind'>) => (t.kind ? STEP_NAMES[t.kind] : `task ${t.n}`);
 export const titleOf = (t: Pick<EngineTask, 'n' | 'kind'>) => {
   const name = nameOf(t);
@@ -31,12 +37,11 @@ export const underway = (t: EngineTask) => t.step === 'build' || t.step === 'rea
 // Its agent waits for your permission, so the others go on without it.
 export const asking = (t: EngineTask) => t.step === 'build' && Boolean(t.asks);
 
-export const newTask = (n: number, { text, files, after, more, screens }: NewTask): EngineTask => ({
+export const newTask = (n: number, { text, files, after, screens }: NewTask): EngineTask => ({
   n,
   text,
   files,
   ...(after?.length && { after }),
-  ...(more && { more }),
   ...(screens?.length && { screens }),
   step: 'open',
   tries: [],

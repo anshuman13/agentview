@@ -5,11 +5,13 @@ import {
   BUILD_CAP_PCT,
   BUILD_USAGE,
   hhmm,
+  stopWords,
   untilAt,
   type BuildArgs,
   type PauseRequest,
 } from '../../../shared/build/build.js';
 import { oneLine } from '../../../shared/build/design.js';
+import { morePrompt } from '../../../shared/build/plan/plan.js';
 import { finalCheck, isSpecPath, specSlug } from '../../../shared/build/specTasks.js';
 import type { BuildAct, BuildTranscript, BuildView, RunOp } from '../../../shared/protocol.js';
 import { errText, plural } from '../../../shared/util.js';
@@ -20,13 +22,13 @@ import { linkBuild } from '../board/link.js';
 import { pageBefore } from '../session/eventLog.js';
 import { specFile } from '../session/build/engine/brief.js';
 import { everyTask } from '../session/build/engine/draft.js';
-import { isDone, stateOf } from '../session/build/engine/features.js';
+import { idOf, isDone, stateOf } from '../session/build/engine/features.js';
 import type { BuildRunner, EngineBuild } from '../session/build/engine/runner.js';
 import type { EngineFeature } from '../session/build/engine/types.js';
 import { flowOf, isOver, linesOf, viewOf } from '../session/build/engine/view.js';
 import { closeSpec, joinPlan } from '../session/build/plan/joinPlan.js';
 import { takeApproved } from '../session/build/plan/planActs.js';
-import type { SavedPlan } from '../session/build/plan/planFiles.js';
+import { readPlan, type SavedPlan } from '../session/build/plan/planFiles.js';
 import type { AgentSession } from '../session/session.js';
 import { shareRequests, showBuild } from './buildChats.js';
 import { allBuilds, anotherRuns, buildOf, runnerOf, sessionsOf, startEngineBuild, taskOf, weekUsed } from './engine.js';
@@ -40,7 +42,7 @@ import { runningAgents } from './restore/restore.js';
 export const onEngine = (chat: AgentSession) =>
   chat.driver.provider === 'claude' && !chat.driver.unattended && !chat.task && !runs.buildFor(chat.id);
 
-type Start = { until?: number; auto?: boolean; helpers?: number };
+type Start = { until?: number; more?: string; auto?: boolean; helpers?: number };
 type What = Start & {
   spec: string;
   title?: string;
@@ -60,7 +62,7 @@ function checkWeek(chat: AgentSession) {
   if (week >= BUILD_CAP_PCT) throw new Error(`weekly usage is ${week}%, and builds stop at ${BUILD_CAP_PCT}%`);
 }
 
-async function start(chat: AgentSession, { spec, title = specSlug(spec), until, ...o }: What) {
+async function start(chat: AgentSession, { spec, title = specSlug(spec), until, more, ...o }: What) {
   if (!onEngine(chat)) throw new Error('This chat cannot run a build on the engine');
   if (chat.state.session.readOnly) throw new Error('This chat is read-only');
   checkWeek(chat);
@@ -85,7 +87,7 @@ async function start(chat: AgentSession, { spec, title = specSlug(spec), until, 
       ...(effort && { effort }),
     },
     // A stop time that has passed since you set it does not count.
-    { chatId: chat.id, check, auto, features, ...(until && until > Date.now() && { until }) },
+    { chatId: chat.id, check, auto, features, ...(until && until > Date.now() && { until, more }) },
   );
   if (sessionId) void linkBuild(chat.cwd, spec, sessionId);
   return id;
@@ -94,8 +96,8 @@ async function start(chat: AgentSession, { spec, title = specSlug(spec), until, 
 const startedLine = (id: string) => {
   const b = buildOf(id);
   if (!b) return 'Build started';
-  const { until, auto, status } = b.build;
-  const how = `${auto ? ', no approval' : ''}${until ? `, keeps going until ${hhmm(until)}` : ''}`;
+  const { until, more, auto, status } = b.build;
+  const how = `${auto ? ', no approval' : ''}${until ? stopWords(hhmm(until), more) : ''}`;
   return status === 'waiting' ? `${b.title}: starts after the build before it` : `${b.title}: build started${how}`;
 };
 
@@ -111,11 +113,18 @@ async function join(chat: AgentSession, b: EngineBuild, saved: SavedPlan) {
 
 // Build all: the plan you approved, with its parts and its check command. One made for the build that goes on joins it, and
 // starts its own when that has ended meanwhile.
-export async function startPlan(chat: AgentSession, slug: string, how: Start) {
+export async function startPlan(chat: AgentSession, slug: string, asked: NonNullable<SavedPlan['how']>) {
   const { spec, check, features, title, saved, giveBack } = takeApproved(chat.cwd, slug);
   try {
     const into = saved.joins && (await buildsOf(chat)).find((b) => !isOver(b) && b.home === chat.cwd);
-    if (into) return chat.system(await join(chat, into, saved));
+    const { until, more: look } = asked;
+    const more = look === true ? morePrompt(saved.plan) : look;
+    const how = { ...asked, more };
+    if (into) {
+      chat.system(await join(chat, into, saved));
+      if (until && until > Date.now()) runnerOf(into.id)?.send({ kind: 'set', until, more: more ?? null });
+      return;
+    }
     const what = { ...how, spec, title, plan: slug, features, check: check ?? undefined };
     chat.system(startedLine(await start(chat, what)));
   } catch (err) {
@@ -132,8 +141,8 @@ const planAsk = (request: string, auto: boolean) =>
 // /build typed in a chat. A spec you name is approved as it is, its check command too.
 export async function typedBuild(chat: AgentSession, text: string, args: BuildArgs | 'usage', id: string) {
   if (args !== 'usage' && args.request) {
-    const { auto, helpers } = args;
-    chat.plans.next = { auto, helpers, until: args.until ? untilAt(args.until) : undefined };
+    const { auto, helpers, more } = args;
+    chat.plans.next = { auto, helpers, more, until: args.until ? untilAt(args.until) : undefined };
     return chat.prompt(planAsk(args.request, auto), id);
   }
   chat.pushEvent({ id, kind: 'user', text, at: Date.now() });
@@ -143,7 +152,16 @@ export async function typedBuild(chat: AgentSession, text: string, args: BuildAr
     const until = args.until ? untilAt(args.until) : undefined;
     const check = finalCheck(await readFile(specFile({ cwd: chat.cwd, spec: args.spec }), 'utf8')).command;
     chat.system(
-      startedLine(await start(chat, { spec: args.spec, until, auto: args.auto, helpers: args.helpers, check })),
+      startedLine(
+        await start(chat, {
+          spec: args.spec,
+          until,
+          ...(args.more && { more: morePrompt() }),
+          auto: args.auto,
+          helpers: args.helpers,
+          check,
+        }),
+      ),
     );
   } catch (err) {
     return chat.system(`Build not started: ${errText(err)}`, true);
@@ -157,12 +175,17 @@ export async function typedBuild(chat: AgentSession, text: string, args: BuildAr
     );
 }
 
-async function change(chat: AgentSession, { until, helpers }: BuildArgs) {
+async function change(chat: AgentSession, { until, helpers, more }: BuildArgs) {
   const b = buildOf(runs.activeFor(chat.id)?.id ?? '');
   if (!b) return chat.system(BUILD_USAGE);
-  await act(chat, b.id, { op: 'set', helpers, ...(until && { until }) });
+  await act(chat, b.id, {
+    op: 'set',
+    helpers,
+    ...(until && { until }),
+    ...(more && { more: morePrompt(readPlan(b.home, b.plan ?? '')?.plan) }),
+  });
   if (helpers !== undefined) chat.system(`${b.title}: runs up to ${plural(Math.max(1, helpers), 'task')} at once`);
-  if (until) chat.system(`${b.title}: keeps going until ${until}`);
+  if (until) chat.system(`${b.title}${stopWords(until, buildOf(b.id)?.build.more).replace(',', ':')}`);
 }
 
 // Every build of the chat, oldest first, those from before a /clear too.
@@ -297,16 +320,11 @@ function apply(runner: BuildRunner, a: BuildAct): unknown {
 function addFeature(runner: BuildRunner, { name, text, tasks }: Extract<BuildAct, { op: 'add_feature' }>) {
   const title = oneLine(name);
   const about = oneLine(text);
-  const id =
-    title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '') || 'feature';
   const lines = tasks.map((t) => {
     const files = t.files?.length ? [`  Files: ${t.files.map((f) => `\`${f}\``).join(', ')}`] : [];
     return [oneLine(t.text), ...files, `  Feature: ${title}. ${about}`].join('\n');
   });
-  return runner.addFeatures(() => ({ features: [{ id, name: title, text: about, tasks: lines }] }));
+  return runner.addFeatures(() => ({ features: [{ id: idOf(title), name: title, text: about, tasks: lines }] }));
 }
 
 function featureOf(runner: BuildRunner, id: string) {
@@ -341,10 +359,11 @@ function setAside(runner: BuildRunner, task: number) {
   return runner.send({ kind: 'set_aside', task });
 }
 
-function set(runner: BuildRunner, { helpers, until }: Extract<BuildAct, { op: 'set' }>) {
+function set(runner: BuildRunner, { helpers, until, more }: Extract<BuildAct, { op: 'set' }>) {
   open(runner);
   if (helpers !== undefined) runner.setHelpers(helpers);
-  if (until !== undefined) runner.send({ kind: 'set', until: until === null ? null : untilAt(until) });
+  if (until === undefined && more === undefined) return;
+  runner.send({ kind: 'set', until: until ? untilAt(until) : (until as null | undefined), more });
 }
 
 // The buttons today's apps have for a run. True when it is a build on the engine.
@@ -417,7 +436,13 @@ function stateText(v: BuildView) {
     const more = [t.needs?.text, t.why, t.state === 'done' && t.works].filter(Boolean).join(' ');
     return `Task ${t.n} (${t.state}): ${t.text}${more ? `. ${more}` : ''}`;
   });
-  const features = v.parts.filter((p) => p.name).map((p) => `Feature ${p.id} (${p.state}): ${p.name}`);
+  const features = v.parts
+    .filter((p) => p.name)
+    .map((p) => {
+      const { why, plan } = p.found ?? {};
+      const state = plan ? 'only a plan' : p.state;
+      return `Feature ${p.id} (${state}): ${p.name}${why ? `. The build found it by itself: ${why}` : ''}`;
+    });
   const others = v.builds.filter((b) => b.id !== v.id).map((b) => `Other build ${b.id} (${b.state}): ${b.title}`);
   const ask = v.ask
     ? [`Waits for the user: ${v.ask.needs.text} ${v.ask.needs.example ?? ''} Only they can answer that, in the app.`]
@@ -453,13 +478,13 @@ function stateText(v: BuildView) {
 
 // What the chat's agent can do with its builds.
 export const chatBuilds = (chat: AgentSession): ChatBuilds => ({
-  async start({ spec, until, auto, helpers }) {
+  async start({ spec, until, more, auto, helpers }) {
     if (!isSpecPath(spec) || path.isAbsolute(path.relative(chat.cwd, path.resolve(chat.cwd, spec))))
       throw new Error(`${spec} is no spec of this project`);
     const rel = path.relative(chat.cwd, path.resolve(chat.cwd, spec));
     if (rel.startsWith('..')) throw new Error('That spec is in another project. Its build starts in a chat there');
     // You have not seen the check command, so the build asks you before it runs one.
-    const id = await start(chat, { spec: rel, auto, helpers, until: until ? untilAt(until) : undefined });
+    const id = await start(chat, { spec: rel, auto, helpers, more, until: until ? untilAt(until) : undefined });
     return startedLine(id);
   },
   async state(build) {

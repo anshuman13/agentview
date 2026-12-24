@@ -19,6 +19,7 @@ import { firstSentence, STOPPED_BY_YOU } from '../runs.js';
 import { beforePictures } from '../design/designFiles.js';
 import { cappedAt, everyTask, nameOf, titleOf } from './draft.js';
 import { comingUp, featureOfScreen, featuresOf, LATER, stateOf as featureState } from './features.js';
+import { nightOf } from './night.js';
 import { questionsOf } from './questions.js';
 import { resultOf } from './result.js';
 import type { EngineBuild } from './runner.js';
@@ -94,6 +95,7 @@ export function runOf(b: EngineBuild) {
     task: (runs(b)[0] ?? stepNow(b) ?? build.tasks.find((t) => t.step !== 'done'))?.text,
     specAt: Math.max(build.history.at(-1)?.at ?? 0, ...(build.screens ?? []).map((s) => s.shot?.at ?? 0)) || undefined,
     until: build.until ?? null,
+    ...(build.more && { more: true }),
     auto: Boolean(build.auto),
     pausing: build.status === 'pausing',
     setHelpers: b.helpers,
@@ -141,10 +143,12 @@ export function flowOf(b: EngineBuild): BuildFlow {
   const tasks = b.build.tasks.map(flow);
   const merged = (ts: FlowTask[]) => ts.filter((t) => t.state === 'merged').length;
   return {
-    lanes: featuresOf(b).map((p) => {
-      const own = tasks.filter((t) => p.tasks.includes(t.n));
-      return { title: p.name, merged: merged(own), tasks: own };
-    }),
+    lanes: featuresOf(b)
+      .filter((p) => !p.found?.plan)
+      .map((p) => {
+        const own = tasks.filter((t) => p.tasks.includes(t.n));
+        return { title: p.name, merged: merged(own), tasks: own };
+      }),
     merged: merged(tasks),
     total: tasks.length,
     agents: everyTask(b.build).filter((t) => t.agent === 'on').length,
@@ -266,7 +270,7 @@ export function viewOf(b: EngineBuild, builds: EngineBuild[], requests: Record<n
     ...(base && { base }),
     now: nowLine(b, running, next),
     parts: featuresOf(b).map((f) => {
-      const { id, name, text, tasks } = f;
+      const { id, name, text, tasks, found } = f;
       const done = build.tasks.filter((t) => tasks.includes(t.n) && t.step === 'done');
       const screens = (build.screens ?? []).filter((s) => featureOfScreen(build, s)?.id === id).map((s) => s.id);
       return {
@@ -278,6 +282,7 @@ export function viewOf(b: EngineBuild, builds: EngineBuild[], requests: Record<n
         tasks,
         screens,
         works: done.flatMap((t) => t.works ?? []),
+        ...(found && { found }),
       };
     }),
     tasks: build.tasks.map((t) => ({
@@ -312,6 +317,8 @@ export function viewOf(b: EngineBuild, builds: EngineBuild[], requests: Record<n
     ...(build.ask && { ask: { ...(build.ask.line && { line: build.ask.line }), needs: build.ask.needs } }),
     ...(build.check.command && { check: build.check.command }),
     ...(build.until && { until: build.until }),
+    ...(build.more && { more: build.more }),
+    ...(build.night && { night: nightOf(b) }),
     ...(build.auto && { auto: true }),
     helpers: build.atOnce,
     questions,

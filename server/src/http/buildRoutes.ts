@@ -4,7 +4,7 @@ import { MAX_SET_HELPERS } from '../../../shared/build/build.js';
 import type { BuildAct } from '../../../shared/protocol.js';
 import { failed } from '../../../shared/node/json.js';
 import type { BuildAsk } from '../host/protocol.js';
-import { designReply } from './designRoutes.js';
+import { clock, designReply } from './designRoutes.js';
 import { entry, type Ctx, type Entry, type RouteDeps } from './routeTypes.js';
 
 const text = z.string().trim().min(1).max(10_000);
@@ -36,11 +36,8 @@ const act: z.ZodType<BuildAct> = z.discriminatedUnion('op', [
   z.object({
     op: z.literal('set'),
     helpers: z.number().int().min(0).max(MAX_SET_HELPERS).optional(),
-    until: z
-      .string()
-      .regex(/^([01]?\d|2[0-3]):[0-5]\d$/)
-      .nullable()
-      .optional(),
+    until: clock.nullable().optional(),
+    more: text.nullable().optional(),
   }),
 ]);
 

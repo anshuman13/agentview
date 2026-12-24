@@ -167,3 +167,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **A plan has decisions and no choices.** What only you can decide is asked in the chat before anything is drawn, so the page lists what the agent decided and why, and you change it by saying so. Older plans keep their choices, because a changed file would lose its approval (24 Dec 2026).
 
 **A permission in a build waits without a limit.** Refusing it after 30 minutes made work at night fail on a question you would have answered in the morning. Only its own task waits, and its place goes to another task (24 Dec 2026).
+
+**A build that is done before its stop time ends, unless you asked for more work.** What it finds by itself is one small thing at a time, built and reviewed as its own feature. A new feature or layout is only a plan, because you should not wake up to a layout you never saw. The search is a step of the build with its own tool, so its agent never edits the spec (24 Dec 2026).

@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { notesPath } from '../../../../../shared/build/build.js';
+import { hhmm, notesPath } from '../../../../../shared/build/build.js';
 import { APP_VIEW, DIFFERENCE_RULE, designDir, versionFile } from '../../../../../shared/build/design.js';
 import { REVIEW_RULE } from '../fixes.js';
 import { onDisk } from '../../../workspace/mekk.js';
@@ -83,12 +83,14 @@ function recapBrief(b: EngineBuild) {
   const { tasks } = b.build;
   const { findings, unchecked } = factsOf(b);
   const left = leftTasks(b);
-  const parts = featuresOf(b).map((p) => {
-    const own = tasks.filter((t) => p.tasks.includes(t.n));
-    const works = own.flatMap((t) => (t.step === 'done' && t.works ? [t.works] : []));
-    const open = own.filter((t) => left.some((l) => l.task === t.n)).map((t) => t.n);
-    return `- ${p.id}${p.name ? `, ${p.name}` : ''}: ${own.length - open.length} of ${own.length} tasks done${open.length ? `, not done: ${open.join(', ')}` : ''}. ${works.join(' ')}`;
-  });
+  const parts = featuresOf(b)
+    .filter((p) => !p.found?.plan)
+    .map((p) => {
+      const own = tasks.filter((t) => p.tasks.includes(t.n));
+      const works = own.flatMap((t) => (t.step === 'done' && t.works ? [t.works] : []));
+      const open = own.filter((t) => left.some((l) => l.task === t.n)).map((t) => t.n);
+      return `- ${p.id}${p.name ? `, ${p.name}` : ''}: ${own.length - open.length} of ${own.length} tasks done${open.length ? `, not done: ${open.join(', ')}` : ''}. ${works.join(' ')}`;
+    });
   const list = (title: string, lines: string[]) => [
     `${title}:`,
     ...(lines.length ? lines : ['None']).map((l) => `- ${l.replace(/^- /, '')}`),
@@ -110,9 +112,40 @@ function recapBrief(b: EngineBuild) {
   ].join('\n');
 }
 
+// A search for more work. It finds one thing: the build makes a small one, and a new one is only a plan.
+function lookBrief(b: EngineBuild) {
+  const { until, more, screens = [], features } = b.build;
+  const { findings } = factsOf(b);
+  const found = features.filter((f) => f.found).map((f) => f.name);
+  const list = (title: string, lines: string[]) => (lines.length ? [title, ...lines.map((l) => `- ${l}`)] : []);
+  return [
+    `The features the user asked for in a build are built or wait for the user${until ? `, and there is time until ${hhmm(until)}` : ''}. Find one more thing that is worth doing. The user said what to look for:`,
+    more ?? '',
+    '',
+    `Read ${specFile(b)} and ${notesPath(specFile(b))} for what the build is about. ${checkText(b)} Open the built app and try it as the user would. Then look at the problems below, and with data_find at the open tasks on the Board for this project. You work in ${b.cwd}. Change no code, and no spec, notes or drawing that is there already.`,
+    ...list(
+      'Problems the reviews found and nobody fixed:',
+      findings.map((f) => f.text),
+    ),
+    ...list('Found before in this build, so leave these out:', found),
+    ...list(
+      'The screens of this build:',
+      screens.map((s) => s.name),
+    ),
+    '',
+    'Pick only the most useful thing, and be sure it is real: see it go wrong or missing yourself.',
+    '- A bug or a small change, such as a label, an icon or one more row: hand it in as small. The build makes it.',
+    `- A new feature, or a layout with parts moved, added or removed: never as small. Write its plan with write_plan, without asking anyone, and hand in its slug as planned. The user decides on it later. The project folder of the plan is ${b.home}: its drawings go in there.`,
+    '- Nothing worthwhile: hand in neither. That is a good answer too.',
+    '',
+    `Then call look_done.${last('look_done')}`,
+  ].join('\n');
+}
+
 export async function stepBrief(b: EngineBuild, n: number) {
   const t = b.build.steps?.find((s) => s.n === n);
   if (t?.kind === 'review') return reviewBrief(b, t);
   if (t?.kind === 'recap') return recapBrief(b);
+  if (t?.kind === 'look') return lookBrief(b);
   throw new Error(`the build has no step ${n} with an agent`);
 }

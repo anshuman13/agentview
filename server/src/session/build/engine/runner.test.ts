@@ -3,9 +3,11 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { smallTask } from '../../../../../shared/build/plan/testPlan.js';
 import { waitFor } from '../../../../../testing.js';
 import type { AgentHost } from '../../../agent/types.js';
 import { AgentSession } from '../../session.js';
+import { plansOf, readPlan } from '../plan/planFiles.js';
 import { newBuild } from './engine.js';
 import { BuildRunner, type EngineBuild, type RunnerDeps } from './runner.js';
 import { SessionLost } from './taskAgent.js';
@@ -232,29 +234,60 @@ test('a message no turn starts for goes to the agent again', async () => {
   expect(prompts[2].text).toContain('Use blue');
 });
 
+const label = {
+  name: 'Fix the label',
+  notice: 'The button says Save.',
+  why: 'It says Svae now.',
+  what: 'Change the text of the button',
+  files: ['label.ts'],
+  screens: [],
+  done: 'The button says Save',
+};
+
 test('until its stop time it looks for more work, builds what it finds and stops after two empty searches', async () => {
-  const none = (a: Agent) => a.host.task?.done({ summary: 'Nothing left', noCommit: 'it only looks for work' });
-  const empty = async (a: Agent) => {
-    await none(a);
-    a.ends();
-  };
+  const none = (a: Agent, text: string) => a.handIn(text);
   script.push(
     (a) => a.doTask(),
-    async (a) => {
-      writeFileSync(path.join(root, SPEC), `${file(SPEC)}- [ ] Two\n  Files: \`two.ts\`\n`);
-      await empty(a);
-    },
+    (a, text) => a.handIn(text, { small: label }),
     (a) => a.doTask(),
-    empty,
-    empty,
+    none,
+    none,
   );
-  start(['One'], { until: Date.now() + 3_600_000 });
+  start(['One'], { until: Date.now() + 3_600_000, more: 'Try the buttons.' });
   await status('done');
-  const look = 'Look for more work that serves the goal';
-  expect(runner.state.tasks.map((t) => t.text)).toEqual(['One', look, 'Two', look, look]);
-  expect(prompts[1].text).toContain('find more work that serves the goal');
-  expect(prompts[2].text).toStartWith('Task 3 of 3 of a build');
-  expect(file(SPEC)).not.toContain('- [ ]');
+  expect(runner.state.tasks.map((t) => t.text)).toEqual(['One', 'Fix the label']);
+  expect(prompts[1].text).toContain('Try the buttons.');
+  expect(prompts[2].text).toStartWith('Task 2 of 2 of a build');
+  expect(prompts[3].text).toContain('leave these out:\n- Fix the label');
+  expect(file(SPEC)).toContain('- [x] Fix the label\n  Files: `label.ts`\n  What: Change the text of the button\n');
+  expect(file('.mekk/specs/demo.tasks/2.md')).toContain('Change the text of the button');
+});
+
+test('a new feature it finds is written as a plan and not built', async () => {
+  const plan = smallTask();
+  const answers: string[] = [];
+  script.push(
+    (a) => a.doTask(),
+    (a, text) => {
+      answers.push(a.handIn(text, { planned: { slug: plan.slug, why: 'You sort them by hand' } }));
+      answers.push(a.plan({ ...plan, add_to_build: true }));
+      a.handIn(text, { planned: { slug: plan.slug, why: 'You sort them by hand' } });
+    },
+    (a, text) => a.handIn(text),
+    (a, text) => a.handIn(text),
+  );
+  start(['One'], { until: Date.now() + 3_600_000, more: 'Try it.' });
+  await status('done');
+  expect(answers).toEqual([expect.stringContaining('Not taken'), expect.stringContaining('call look_done')]);
+  expect(runner.state.tasks).toHaveLength(1);
+  expect(runner.state.features.at(-1)).toMatchObject({
+    name: plan.title,
+    tasks: [],
+    found: { plan: plan.slug },
+  });
+  expect(readPlan(root, plan.slug)).toMatchObject({ chat: 'c', found: 'b' });
+  // It is not the plan the chat waits with.
+  expect(plansOf(root, ['c'])).toEqual([]);
 });
 
 test('a task you add goes in the spec after what someone else wrote there', async () => {

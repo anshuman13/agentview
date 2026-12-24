@@ -245,7 +245,10 @@ export class AgentSession implements AgentHost {
   startBuild?: (cwd: string, line: string, from?: string | null) => Promise<string>;
   approveBuild?: (from: string, chat?: string) => Promise<string>;
   // Starts the build of an approved plan in this chat.
-  startPlan?: (slug: string, how: { until?: number; auto?: boolean; helpers?: number }) => Promise<void>;
+  startPlan?: (
+    slug: string,
+    how: { until?: number; more?: string | true; auto?: boolean; helpers?: number },
+  ) => Promise<void>;
   builds?: ChatBuilds;
 
   private setResumeCommand() {

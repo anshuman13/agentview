@@ -192,7 +192,7 @@ describe('the end of a build', () => {
       expect(p.b.status).toBe('running');
       p.send({ kind: 'merge_result', task: 1, ok: true, detail: '', week: 96 });
       p.send({ kind: 'saved', task: 1, week: 96 });
-      expect([p.ran(), p.kinds(2), p.kinds().includes('look')]).toEqual([['recap'], [], false]);
+      expect([p.ran(), p.kinds(2), p.b.steps?.some((s) => s.kind === 'look')]).toEqual([['recap'], [], false]);
       // The recap is told why.
       expect(p.result().left).toMatchObject([{ task: 2, detail: 'Weekly usage reached 96%' }]);
       p.handIn({ parts: [] });

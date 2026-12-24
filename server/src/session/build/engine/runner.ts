@@ -5,13 +5,14 @@ import type { AgentSession } from '../../session.js';
 import { after } from '../../wakeups.js';
 import { looseIn } from '../../../workspace/worktrees.js';
 import { headOf } from '../commits.js';
+import { takeFound, writeFound } from '../plan/foundPlan.js';
 import { tidyTasks } from '../tidy.js';
 import { resumeBrief, taskBrief } from './brief.js';
 import { everyTask } from './draft.js';
 import { step } from './engine.js';
 import { stepBrief } from './stepBrief.js';
 import { LaneWork } from './lane.js';
-import { addItems, addToSpec, joinSpec, LOOK, saveAside, saveTask, unknownTasks } from './record.js';
+import { addItems, addToSpec, joinSpec, saveAside, saveTask, unknownTasks } from './record.js';
 import { dropShots, screensOf, takeCompared, takeShot } from './screens.js';
 import { TaskAgent, type Sent } from './taskAgent.js';
 import { commitsOf, folderOf, needsTree, newTree, setUp, treeOf, type Tree } from './trees.js';
@@ -61,6 +62,8 @@ export type RunnerDeps = {
   needsYou?(b: EngineBuild, c: Extract<Command, { kind: 'needs_you' }>): void;
   open(b: EngineBuild, task: number, cwd: string, link: TaskLink, resume?: string): Promise<AgentSession>;
   closed(s: AgentSession): void;
+  // The first session of the chat it belongs to, while that is open.
+  chatOf?(b: EngineBuild): string | undefined;
   // How many tasks the usage limits leave room for.
   room?(b: EngineBuild): number | undefined;
   // The weekly usage in percent.
@@ -102,7 +105,6 @@ export class BuildRunner {
   // A task you or the engine adds goes in the spec first, after those someone else wrote there meanwhile.
   add(text: string, files: string[] = []) {
     return this.atEnd(async () => {
-      if (text === LOOK && this.state.tasks.some((t) => t.more && t.step !== 'done')) return;
       await addToSpec(this.saved, text, files);
       await this.takeNew();
     });
@@ -232,8 +234,6 @@ export class BuildRunner {
         return void this.record(c);
       case 'needs_you':
         return this.deps.needsYou?.(this.saved, c);
-      case 'look':
-        return void this.look();
       case 'add':
         return void this.inSpec(async () => {
           const items = await addItems(this.saved, c.items);
@@ -250,7 +250,7 @@ export class BuildRunner {
   private launch(c: { task: number; try: number; say: Say[] }, text: () => Promise<string>, session?: string) {
     const kind = this.kindOf(c.task);
     const agent: TaskAgent = new TaskAgent({
-      kind: kind === 'review' || kind === 'recap' ? kind : 'task',
+      kind: kind === 'review' || kind === 'recap' || kind === 'look' ? kind : 'task',
       task: c.task,
       try: c.try,
       session,
@@ -262,9 +262,16 @@ export class BuildRunner {
       unseen: () => this.unseen(c.task),
       shot: (r) => takeShot(this.saved, c.task, r),
       compared: (r) => takeCompared(this.saved, c.task, r),
+      plan: (input) => writeFound(this.saved, this.chat, input),
+      found: (r) => takeFound(this.saved, this.chat, r),
     });
     this.agents.set(c.task, agent);
     void agent.begin(text, c.say);
+  }
+
+  // The first session of its chat, which its plans belong to.
+  private get chat() {
+    return this.deps.chatOf?.(this.saved) ?? this.saved.chat;
   }
 
   private kindOf(task: number) {
@@ -357,22 +364,12 @@ export class BuildRunner {
     }
   }
 
-  private async look() {
-    try {
-      await this.add(LOOK);
-    } catch (err) {
-      log('build', `could not add a search for more work to build ${this.saved.id}`, err);
-      if (!this.closed) setTimeout(() => void this.look(), RETRY_MS).unref?.();
-    }
-  }
-
   private async record(c: Extract<Command, { kind: 'save' }>) {
     try {
-      // In turn with other changes to the list, so what a search found gets the next places.
+      // In turn with other changes to the list.
       const saving = this.spec.then(async () => {
         await saveTask(this.saved, c);
-        const more = this.state.tasks[c.task - 1]?.more;
-        this.send({ kind: 'saved', task: c.task, ...(more && { found: await unknownTasks(this.saved) }) });
+        this.send({ kind: 'saved', task: c.task });
       });
       this.spec = saving.catch(() => undefined);
       await saving;

@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { TESTING, hhmm, notesPath } from '../../../../../shared/build/build.js';
+import { TESTING, notesPath } from '../../../../../shared/build/build.js';
 import { designDir } from '../../../../../shared/build/design.js';
 import { linkedParts, taskPart } from '../../../../../shared/build/taskPart.js';
 import { onDisk } from '../../../workspace/mekk.js';
@@ -54,15 +54,7 @@ async function pictures(b: EngineBuild, n: number) {
   return ` This task changes ${screens.map((s) => s.name).join(', ')}. As soon as such a screen works, take a picture of the real one filled with content, in light and in dark, ${TAKE_PICTURES} Save them as PNG in ${dir} and hand them in with screen_done: the user sees them in place of the drawing.`;
 }
 
-// A task that finds more work once every task is done. The build reads what it adds to the spec.
-function moreBrief(b: EngineBuild, n: number) {
-  const { until } = b.build;
-  const spec = specFile(b);
-  return `Task ${n} of a build. Every other task in ${spec} is done${until ? ` and there is time until ${hhmm(until)}` : ''}. Read the spec's goal and ${notesPath(spec)}, check what was built, and find more work that serves the goal: bugs, rough edges, missing pieces, next steps. Add 1 to 3 new "- [ ]" tasks after the last one in the spec's list, each with "Files:" and "Done when:" indented under it, and change nothing else in the spec or the code. If nothing worthwhile is left, add none. Then call task_done and say in no_commit that this task only looks for work.`;
-}
-
 export async function taskBrief(b: EngineBuild, n: number) {
-  if (b.build.tasks[n - 1]?.more) return moreBrief(b, n);
   const part = await writePart(b, n);
   const spec = treeOf(b, n) ? specFile(b) : b.spec;
   return `Task ${n} of ${b.build.tasks.length} of a build. Read ${part}, which holds what this task needs from the spec and the notes. If something is missing there, search ${spec} and ${notesPath(spec)} for it by name; do not read them whole.${await place(b, n)}${await pictures(b, n)} Do only this task: make the change, test it, and commit without pushing. ${TESTING} Give every command that can hang (network, scripts, SDK queries) a time limit of 2 minutes or less. Do not edit the spec or its notes: the build ticks the task and writes your summary there. Take as many turns as you need. When the work is committed, call task_done. If you need a decision from the user or cannot go on, call task_blocked. Only these two calls end the task, and only you make them, never a helper.`;

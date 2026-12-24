@@ -17,7 +17,8 @@ import {
   type Draft,
 } from './draft.js';
 import { block, endStep, goBack, lookAgain, pushTask, screensChanged } from './end.js';
-import { hasStarted, isDone, LATER, turnOf } from './features.js';
+import { freeId, hasStarted, isDone, LATER, turnOf } from './features.js';
+import { noteNight } from './night.js';
 import { schedule } from './schedule.js';
 import {
   ASKS,
@@ -66,6 +67,7 @@ export function step(build: Build, event: BuildEvent): { build: Build; commands:
   if (event.week !== undefined) d.b.week = event.week;
   (on[event.kind] as (d: Draft, e: BuildEvent) => void)(d, event);
   schedule(d);
+  noteNight(build, d);
   return { build: d.b, commands: d.commands };
 }
 
@@ -184,15 +186,6 @@ function tell(d: Draft, e: { task: number; text: string }) {
 
 const screenOf = (d: Draft, id: string): EngineScreen | undefined => d.b.screens?.find((s) => s.id === id);
 
-// Each id stays the only one, since a plan does not know the features the build has.
-function freeId(b: Build, id: string) {
-  const taken = (x: string) => b.features.some((f) => f.id === x);
-  if (!taken(id)) return id;
-  let n = 2;
-  while (taken(`${id}-${n}`)) n++;
-  return `${id}-${n}`;
-}
-
 // A task that is in the spec now, and what asked for it: a check or review, a screen that goes back, or someone who wrote
 // it there.
 function asked(d: Draft, task: NewTask, item?: Adding) {
@@ -202,19 +195,22 @@ function asked(d: Draft, task: NewTask, item?: Adding) {
     task,
     d.b.features.find((f) => f.id === item?.feature),
   );
-  if (item) t.fix = true;
+  const bySearch = item && 'found' in item;
+  if (item && !bySearch) t.fix = true;
   if (s?.back) {
     t.back = s.id;
     s.back.task = t.n;
     if (!s.tasks.includes(t.n)) s.tasks.push(t.n);
   }
-  const found = item ? 'The check or the review found it' : 'The spec has it';
+  const by = bySearch ? 'The search found it' : 'The check or the review found it';
+  const found = item ? by : 'The spec has it';
   note(d, `Added task ${t.n}`, s ? `${s.name} goes back` : found, t.n);
 }
 
 const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
   begin(d) {
     d.b.status = 'running';
+    if (d.b.until) d.b.night ??= [];
     note(d, 'Started the build', plural(d.b.tasks.filter((t) => t.step !== 'done').length, 'task'));
   },
 
@@ -378,10 +374,6 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     stopAgent(d, t);
     screensChanged(d, t);
     note(d, `Task ${t.n} is done`, t.summary ?? '', t.n);
-    if (!t.more) return;
-    d.b.dry = e.found?.length ? 0 : (d.b.dry ?? 0) + 1;
-    for (const f of e.found ?? []) pushTask(d, f);
-    note(d, `Found ${plural(e.found?.length ?? 0, 'more task')}`, 'There is time until the stop time', t.n);
   },
 
   restarting(d, e) {
@@ -401,7 +393,7 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     if (lane) lane.sent = false;
     for (const a of d.b.adding ?? []) a.sent = false;
     for (const t of d.b.tasks) if (t.step === 'aside') d.commands.push({ kind: 'aside', task: t.n, why: asideWhy(t) });
-    d.b.ask = d.b.wake = d.b.looking = undefined;
+    d.b.ask = d.b.wake = undefined;
     note(d, 'Went on from the saved state', 'Mekk restarted');
   },
 
@@ -474,9 +466,8 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
   add_task(d, e) {
     if (d.b.status === 'stopped') return;
     const { n } = pushTask(d, e);
-    d.b.looking = undefined;
     reopen(d);
-    note(d, `Added task ${n}`, e.more ? 'Every task is done, and there is time left' : 'You asked for it', n);
+    note(d, `Added task ${n}`, 'You asked for it', n);
   },
 
   add_features(d, e) {
@@ -541,10 +532,14 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
       d.b.atOnce = e.atOnce;
       note(d, `Runs up to ${plural(e.atOnce, 'task')} at once`, 'You asked for it');
     }
-    if (e.until === undefined) return;
-    d.b.until = e.until ?? undefined;
+    if (e.more !== undefined) d.b.more = e.more ?? undefined;
+    if (e.until !== undefined) d.b.until = e.until ?? undefined;
+    if (e.until === undefined && e.more === undefined) return;
     d.b.dry = undefined;
-    note(d, e.until ? `Keeps going until ${hhmm(e.until)}` : 'Stops when every task is done', 'You asked for it');
+    const { until, more } = d.b;
+    if (until) d.b.night ??= [];
+    const then = until && more ? 'Looks for more work when all is built' : 'Stops when all is built';
+    note(d, until ? `Starts nothing new after ${hhmm(until)}. ${then}` : then, 'You asked for it');
   },
 
   answer(d, e) {

@@ -16,6 +16,7 @@ import { bySession, hub, live, viewers } from './state.js';
 
 export const chatNow = (id: string) => runs.get(id)?.chatId;
 const openChat = (id: string) => live.get(chatNow(id) ?? '')?.chat;
+export const firstSessionOf = (id: string) => openChat(id)?.firstSession ?? undefined;
 
 // The record today's apps, the needs list and the live list read.
 export const showBuild = (

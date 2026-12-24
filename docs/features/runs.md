@@ -9,7 +9,7 @@ A Claude chat runs its builds on the engine, from a plan to a page with the resu
 [the old loop](#the-old-loop), and so does a Claude build from before the engine until it has ended. Builds that ended there stay readable.
 A Claude chat that works unattended cannot start a build.
 
-`/build [auto] [until HH:MM] [helpers N] <request or spec path>` starts a build in either (`shared/build/build.ts`).
+`/build [auto] [until HH:MM [find more work]] [helpers N] <request or spec path>` starts a build in either (`shared/build/build.ts`).
 
 ## The plan
 
@@ -58,15 +58,20 @@ feature run side by side. A feature that only waits for an answer lets the next 
 
 - Pause on a feature that has started stops the agents at once and holds the whole build. On one that has not, what comes before it is finished first, and the build stops there. Resume goes on in the same sessions. Another paused feature stays paused, and a finished one cannot be paused.
 - A feature added to a build comes after the ones there. The chat's agent adds the parts of a plan with `write_plan` and `add_to_build` once you press Build all (`plan/joinPlan.ts`), and `add_feature` adds one with only a text and its tasks. The build keeps its own check command. The added tasks point to the spec of their own plan, and their drawings are copied to the build's design. A screen the build already changes is refused.
-- Tasks you or a search add go to the feature "Added later". What a check or a review finds, and a screen you send back, goes to its own feature.
+- Tasks you add go to the feature "Added later". What a check or a review finds, and a screen you send back, goes to its own feature.
 - A build saved before it had features gets them when it is loaded.
 
-- `/build <request>` asks the chat for a plan, and Build all starts it. With `auto` the plan is approved as it is written and starts at once. `until` and `helpers` are kept with the plan.
+- `/build <request>` asks the chat for a plan, and Build all starts it. With `auto` the plan is approved as it is written and starts at once. `until`, `more` and `helpers` are kept with the plan. `approve` in `POST /api/build/plan` takes `night`, with the stop time and, for Find more work, the prompt.
 - `/build <spec>` typed by you starts that spec and approves its check command. When the agent starts a spec with `start_build`, or the command changes later, the build asks before it runs one.
 - It builds in the chat's own worktree, else in the chat's folder. `helpers N` is the number of tasks at once.
 - A chat can have several builds. One goes on at a time, and the next begins when it has ended or was stopped.
 - A task waits for those on its "After: task N" line (`schedule.ts`). They have to stand above it in the spec.
-- With `until` no task starts after that time. When every task is done earlier, a task looks for more work and adds it to the spec; after two in a row that find none the build ends.
+- With `until` no task starts after that time, and what runs is finished. When all is built earlier the build ends, unless it was started with Find more work.
+- Find more work comes with a prompt (`more`): what to try and look for. The plan suggests one from its features and what stays as it is (`morePrompt`), and you can change it. `/build until HH:MM find more work` uses the suggested one.
+- The search starts when your own features are built or wait for you, and work you answer goes on beside it. A fresh agent tries the built app, and reads what the reviews found and the open tasks on the Board. It hands in one thing with its reason (`look_done`), which becomes a feature of its own with `found`.
+  A bug or small change is built and reviewed as your features are. A new feature or layout is only written as a plan (`plan/foundPlan.ts`): `found.plan` has its slug, and the chat does not show it as its own plan until you start or change it. Started while the build still goes on, it waits as the next build of the chat.
+- The build looks no more after two searches in a row that found nothing (`MAX_DRY`), at the stop time or at the weekly limit. A search that runs at the stop time finishes: a plan it wrote is kept, and a small thing is left for you and not built.
+- A build with a stop time keeps what happened by the clock, in `night` of the `BuildView` (`engine/night.ts`).
 - At 95% weekly usage (`BUILD_CAP_PCT`) no task starts, and what runs is finished and merged. The build then ends with the recap alone and says "Weekly usage reached 95%" in the chat, the
   history and the result. It does not go on by itself: after the reset, `/build <spec>` starts the open tasks, and so does an answer, a message, a new task, Start over or Send back in the ended build. Before the reset those are refused.
 - With `auto` a blocked task waits for nobody: the build ends when nothing else can go on, and an answer opens it again. The check command always waits for you.
@@ -152,7 +157,7 @@ Before each task the server writes `<slug>.tasks/<N>.md` for it and the other op
 goal and rules, the requirements it names in brackets, also from the spec's own part files, and the notes that name them. The agent reads that
 file in place of the whole spec and notes, and searches those only for what is missing. Without
 auto the run pauses for "Build all" after the spec and for you on a blocked task or a failed spec turn; a task sent 3 times in a row with its box still unticked pauses the run for you until Resume (`MAX_SENDS`); with auto that task becomes `[~]` ("skipped: sent 3 times, not done") and the run goes on; the count follows the task's text, so tasks set aside one after another are not counted as one; with auto a blocked task becomes `[~]`
-and the run goes on. With until it asks for 1 to 3 more tasks for the goal when the list runs out, until that time or two
+and the run goes on. With until and `find more work` it asks for 1 to 3 more tasks for the goal when the list runs out, until that time or two
 searches find nothing. It ends with a final check and a recap at the stop time or when the tasks are done, at 95% weekly usage with the recap alone; Pause
 takes effect after the current task. Stop in the chat pauses the build at once, as "Paused by you" (`BuildLoop.pause`), also while it
 writes the spec, waits for a retry or a reset, or is in the final check or recap; a spec that waits for Build all keeps waiting.

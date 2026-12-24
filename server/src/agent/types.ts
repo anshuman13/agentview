@@ -156,6 +156,20 @@ export type StepReport =
       parts: { id: string; now: string; try?: string }[];
       left: { task?: number; title: string; detail: string }[];
       unchecked: string[];
+    }
+  | {
+      kind: 'look';
+      // A bug or a small change. planned: a new feature or layout, by the slug of its plan. Neither: nothing was found.
+      small?: {
+        name: string;
+        notice: string;
+        why: string;
+        what: string;
+        files: string[];
+        screens: string[];
+        done: string;
+      };
+      planned?: { slug: string; why: string };
     };
 
 // A session that works on one task of a build, or on a step of its end. Only its tools end it; the end of a turn does not.
@@ -164,6 +178,8 @@ export type TaskLink = {
   // Real pictures of a screen the task built. Returns what the agent is told, as the two below do.
   shot(r: { screen: string; pictures: ComparePicture[] }): string;
   step(r: StepReport): string;
+  // Writes a plan for the user to decide on later. Throws why it is refused.
+  plan(input: Record<string, unknown>): string;
   done(r: { summary: string; works?: string; noCommit?: string }): Promise<string>;
   blocked(q: { question: string; example?: string; answers: { text: string; result: string }[] }): string;
   // Nothing runs any more. failed: why the last turn failed, passing as in TurnResult. limit: the usage limit that
@@ -176,7 +192,7 @@ export type TaskLink = {
 
 // The builds of a chat on the engine, for the chat's own agent. Each answers what the tool says, or throws why not.
 export type ChatBuilds = {
-  start(o: { spec: string; auto?: boolean; until?: string; helpers?: number }): Promise<string>;
+  start(o: { spec: string; auto?: boolean; until?: string; more?: string; helpers?: number }): Promise<string>;
   state(build?: string): Promise<string>;
   act(build: string | undefined, act: BuildAct): Promise<string>;
 };

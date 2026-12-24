@@ -1,4 +1,5 @@
 import { APP_VIEW, noteLine, versionPath, type DesignNote } from '../../../../../shared/build/design.js';
+import { untilAt } from '../../../../../shared/build/build.js';
 import type { Fields } from '../../../../../shared/build/fields.js';
 import { buildOrder, planScreens } from '../../../../../shared/build/plan/plan.js';
 import { planSpecPath } from '../../../../../shared/build/plan/spec.js';
@@ -100,7 +101,7 @@ export class PlanActs {
     if (act.op === 'choose') return this.choose(saved, act);
     if (act.op === 'change') return this.change(saved, act);
     if (act.op === 'notes') return this.note(saved, act);
-    return this.approve(saved, act.rev);
+    return this.approve(saved, act.rev, act.night);
   }
 
   private async choose(saved: SavedPlan, act: Act<'choose'>) {
@@ -161,7 +162,8 @@ export class PlanActs {
   }
 
   // Build all: the plan as you saw it, with its drawings, decisions, spec and check command.
-  private async approve(saved: SavedPlan, rev: string) {
+  // night: Build overnight, which says itself what happens when all is built.
+  private async approve(saved: SavedPlan, rev: string, night?: Act<'approve'>['night']) {
     if (rev !== revOf(saved)) throw new Error('The plan has changed. Look at it again before Build all');
     if (saved.asked && this.s.state.session.running)
       throw new Error('The change you asked for is being made. Wait for this turn to end, or stop it');
@@ -173,7 +175,8 @@ export class PlanActs {
     writeState(this.s.cwd, saved.plan.slug, state);
     saved.approved = { rev, at: Date.now() };
     this.save(saved);
-    await this.s.startPlan?.(saved.plan.slug, saved.how ?? {});
+    const how = { ...saved.how, ...(night && { until: untilAt(night.until), more: night.more }) };
+    await this.s.startPlan?.(saved.plan.slug, how);
     const now = readPlan(this.s.cwd, saved.plan.slug);
     if (now) this.save(now);
   }

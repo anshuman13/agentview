@@ -153,6 +153,7 @@ export function nextStep(o: {
   auto: boolean;
   open: number;
   until: number | null;
+  more: boolean;
   idle: number;
   weekPct: number | null;
   now: number;
@@ -164,6 +165,6 @@ export function nextStep(o: {
     return { kind: 'recap', why: `weekly usage reached ${o.weekPct}%` };
   if (o.until !== null && o.now >= o.until) return { kind: 'recap', why: `reached ${hhmm(o.until)}` };
   if (o.open > 0) return { kind: 'task' };
-  if (o.until !== null && o.idle < 2) return { kind: 'more' };
+  if (o.until !== null && o.more && o.idle < 2) return { kind: 'more' };
   return { kind: 'recap', why: ALL_DONE };
 }

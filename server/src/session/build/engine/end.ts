@@ -4,7 +4,7 @@ import type { ComparedScreen } from '../../../../../shared/build/design.js';
 import type { StepKind } from '../../../../../shared/protocol.js';
 import { plural } from '../../../../../shared/util.js';
 import { closing, endTry, newTask, note, stopAgent, titleOf, type Draft } from './draft.js';
-import { featureOfScreen, LATER, laterOf, stepsOf, type Next } from './features.js';
+import { featureOfScreen, freeId, idOf, LATER, laterOf, stepsOf, type Next } from './features.js';
 import type { Adding, Build, EngineFeature, EngineScreen, EngineTask, Needs, NewTask, StepOut } from './types.js';
 
 // What comes after the tasks. Each feature gets a check and one review of its code and its screens by an agent that built
@@ -56,6 +56,7 @@ export function endStep(d: Draft, t: EngineTask, out: StepOut, screens: Compared
   stopAgent(d, t);
   note(d, out.problem ? `${titleOf(t)} gave no result` : `${titleOf(t)} is done`, out.problem ?? gave(t, screens), t.n);
   if (t.kind === 'recap') return;
+  if (t.kind === 'look') return foundMore(d, out);
   const back = maySendBack(d, t);
   if (back) fixes(d, t, out, detail);
   if (t.due) compared(d, t, out, screens, back);
@@ -63,10 +64,25 @@ export function endStep(d: Draft, t: EngineTask, out: StepOut, screens: Compared
 
 function gave({ kind, out }: EngineTask, screens: ComparedScreen[]) {
   if (kind === 'check') return out?.result === 'none' ? 'The command did not run' : `The command ${out?.result}`;
+  if (kind === 'look') return out?.found ? `It found ${out.found.name}: ${out.found.why}` : 'It found nothing more';
   if (kind !== 'review') return '';
   const found = plural(out?.findings?.length ?? 0, 'problem');
   if (!screens.length) return found;
   return `${found}, ${plural(screens.flatMap((s) => s.differences).length, 'difference')} on ${plural(screens.length, 'screen')}`;
+}
+
+// One thing at a time, as a feature of its own. After the stop time its task is only left for you.
+function foundMore(d: Draft, { found }: StepOut) {
+  d.b.dry = found ? 0 : (d.b.dry ?? 0) + 1;
+  if (!found) return;
+  const { name, notice, why } = found;
+  const id = freeId(d.b, idOf(name));
+  const plan = 'plan' in found ? { plan: found.plan } : {};
+  d.b.features.push({ id, name, text: notice, tasks: [], found: { why, ...plan } });
+  if ('plan' in found) return;
+  const screens = found.screens.length ? [`Screens: ${found.screens.join(', ')}`] : [];
+  const under = [...screens, `What: ${found.what}`, `Done when: ${found.done}`, `Why: ${why}`];
+  add(d, { text: name, files: found.files, feature: id, found: true, under });
 }
 
 function fixes(d: Draft, t: EngineTask, out: StepOut, detail: string) {

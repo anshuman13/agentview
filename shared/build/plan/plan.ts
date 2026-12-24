@@ -173,6 +173,17 @@ export const decisionsOf = ({ decisions = [], choices }: Pick<Plan, 'decisions' 
   ...choices.map((c) => ({ id: c.id, what: `${c.question} ${c.pick}`, why: c.why })),
 ];
 
+// What a build looks for when all is built before its stop time. You see it before you start and can change it.
+export function morePrompt(plan?: Pick<Plan, 'parts' | 'untouched'> | null) {
+  const names = plan?.parts.map((p) => p.name).join(', ');
+  const { untouched = [] } = plan ?? {};
+  return [
+    names ? `Try this the way I would: ${names}.` : 'Try what this build made the way I would.',
+    'Look for bugs, rough edges and missing pieces.',
+    ...(untouched.length ? [`Leave this as it is: ${untouched.join(', ')}.`] : []),
+  ].join(' ');
+}
+
 export const planScreens = (plan: Pick<Plan, 'parts'>) => plan.parts.flatMap((p) => p.screens);
 export const planTasks = (plan: Pick<Plan, 'parts'>) => plan.parts.flatMap((p) => p.tasks);
 

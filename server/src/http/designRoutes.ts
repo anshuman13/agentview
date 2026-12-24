@@ -36,6 +36,9 @@ const act: z.ZodType<DesignAct> = z.discriminatedUnion('op', [
   z.object({ op: z.literal('back'), screen, text: z.string().max(MAX_TEXT) }),
 ]);
 
+// HH:MM
+export const clock = z.string().regex(/^([01]?\d|2[0-3]):[0-5]\d$/);
+
 const planAct: z.ZodType<PlanAct> = z.discriminatedUnion('op', [
   z.object({ op: z.literal('choose'), choice: z.string().max(200), option: z.string().max(200) }),
   z.object({
@@ -46,7 +49,11 @@ const planAct: z.ZodType<PlanAct> = z.discriminatedUnion('op', [
     notes: notes.optional(),
   }),
   z.object({ op: z.literal('notes'), ...at, notes }),
-  z.object({ op: z.literal('approve'), rev: z.string().max(100) }),
+  z.object({
+    op: z.literal('approve'),
+    rev: z.string().max(100),
+    night: z.object({ until: clock, more: z.string().trim().min(1).max(MAX_TEXT).optional() }).optional(),
+  }),
 ]);
 
 const sketch = { card: z.string().min(1), slug: z.string().max(200), screen };

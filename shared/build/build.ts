@@ -2,11 +2,12 @@ import { isSpecPath } from './specTasks.js';
 
 export const BUILD_COMMAND = {
   name: 'build',
-  description: 'Build a request or spec task by task: [auto] [until HH:MM] [helpers N] <request or spec path>',
+  description:
+    'Build a request or spec task by task: [auto] [until HH:MM [find more work]] [helpers N] <request or spec path>',
 };
 
 export const BUILD_USAGE =
-  'Usage: /build [auto] [until HH:MM] [helpers N] <request or .mekk/specs/<slug>.md>. Without auto it waits for Build all after the spec and for you when a task is blocked; with until it finds more work for the goal until that time. /build until HH:MM alone moves the stop time of a running build, and /build helpers N alone sets how many helper agents its next tasks may use (0 to 5, 1 unless you set it).';
+  'Usage: /build [auto] [until HH:MM [find more work]] [helpers N] <request or .mekk/specs/<slug>.md>. Without auto it waits for Build all after the spec and for you when a task is blocked; with until it starts nothing new after that time, and with find more work it looks for more when all is built before then. /build until HH:MM alone moves the stop time of a running build, and /build helpers N alone sets how many helper agents its next tasks may use (0 to 5, 1 unless you set it).';
 
 export const BUILD_CAP_PCT = 95;
 // Helpers are picked so the 5-hour pct projects to this at the reset: about 95%, less a margin for swings in the rate.
@@ -20,7 +21,15 @@ export const BUILD_HELPERS = 1;
 export const STEP_FROM = 1000;
 export const MAX_SET_HELPERS = 5;
 
-export type BuildArgs = { auto: boolean; until: string | null; spec: string | null; request: string; helpers?: number };
+export type BuildArgs = {
+  auto: boolean;
+  until: string | null;
+  spec: string | null;
+  request: string;
+  helpers?: number;
+  // Look for more work when all is built before the stop time. Without it the build stops then.
+  more?: true;
+};
 
 export function parseBuild(text: string): BuildArgs | 'usage' | null {
   const m = /^\/build(?:\s+([\s\S]*))?$/.exec(text.trim());
@@ -71,6 +80,7 @@ function leadingFlags(text: string) {
   let auto = false;
   let until: string | null = null;
   let helpers: number | undefined;
+  let more = false;
   for (;;) {
     const a = /^auto\b\s*/i.exec(rest);
     const u = /^until\s+(\d{1,2}):(\d{2})\b\s*/i.exec(rest);
@@ -81,12 +91,17 @@ function leadingFlags(text: string) {
     } else if (u && +u[1] < 24 && +u[2] < 60) {
       until = `${u[1].padStart(2, '0')}:${u[2]}`;
       rest = rest.slice(u[0].length);
+      const m = /^(?:and )?find more work\b[\s:,.]*/i.exec(rest);
+      if (m) {
+        more = true;
+        rest = rest.slice(m[0].length);
+      }
     } else if (h && +h[1] <= MAX_SET_HELPERS) {
       helpers = +h[1];
       rest = rest.slice(h[0].length);
     } else break;
   }
-  return { auto, until, ...(helpers !== undefined && { helpers }), rest };
+  return { auto, until, ...(helpers !== undefined && { helpers }), ...(more && { more: true as const }), rest };
 }
 
 export function untilAt(hhmm: string, now = Date.now()) {
@@ -98,6 +113,10 @@ export function untilAt(hhmm: string, now = Date.now()) {
 }
 
 export const hhmm = (t: number) => new Date(t).toTimeString().slice(0, 5);
+
+// How a build that starts says when it ends.
+export const stopWords = (at: string, more?: boolean | string) =>
+  more ? `, looks for more work until ${at}` : `, starts nothing new after ${at}`;
 
 export const notesPath = (spec: string) => spec.replace(/\.(md|markdown|mdx)$/i, '.notes.md');
 

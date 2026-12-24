@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { DESIGN_STATES, DESIGN_THEMES } from '../../../../shared/build/design.js';
 import type { TaskLink } from '../types.js';
+import { MAX_NAME } from '../../../../shared/build/plan/plan.js';
+import { dataFindTool } from './data.js';
+import { planTool } from './plan.js';
 import { defineTool, type Tool } from './tool.js';
 
 const NO_TASK = 'This chat does not work on a task of a build.';
@@ -161,6 +164,42 @@ const recapDoneTool = defineTool({
   },
 });
 
+const why = z.string().min(1).max(200).describe('Why it is worth doing, in one sentence the user understands.');
+
+const lookDoneTool = defineTool({
+  name: 'look_done',
+  description:
+    'Hand in the one thing the search found, or nothing. Only this call finishes the search. Give small or planned, never both.',
+  schema: {
+    small: z
+      .object({
+        name: z.string().min(1).max(MAX_NAME).describe('The outcome in plain words.'),
+        notice: z.string().min(1).max(160).describe('One line on what the user will notice.'),
+        why,
+        what: z
+          .string()
+          .min(1)
+          .max(2000)
+          .describe('What to change, for an agent that knows nothing of this search. Name code by its real names.'),
+        files: z
+          .array(z.string().regex(/^[^`\r\n]{1,500}$/))
+          .max(50)
+          .describe('The files it changes.'),
+        screens: z.array(z.string().max(200)).max(10).describe('Names of screens of this build that it changes.'),
+        done: z.string().min(1).max(500).describe('The check that proves it.'),
+      })
+      .optional()
+      .describe('A bug or a small change. The build makes and reviews it now.'),
+    planned: z
+      .object({ slug: z.string().describe('The slug you gave write_plan.'), why })
+      .optional()
+      .describe('A new feature or a new layout, after write_plan has taken its plan.'),
+  },
+  async handler(r, { host }) {
+    return host.task ? host.task.step({ kind: 'look', ...r }) : NO_TASK;
+  },
+});
+
 export const TASK_TOOLS = [taskDoneTool, taskBlockedTool] as Tool[];
 
 // What the agent of a task, or of a step after the tasks of a build, hands its work in with.
@@ -169,4 +208,5 @@ export const taskTools = (kind: TaskLink['kind']) =>
     task: [...TASK_TOOLS, screenDoneTool],
     review: [reviewDoneTool],
     recap: [recapDoneTool],
+    look: [lookDoneTool, planTool, dataFindTool],
   })[kind] as Tool[];

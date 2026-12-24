@@ -380,6 +380,8 @@ export type ChatRun = {
   // When the spec file or a task's step last changed, so clients read the build flow again.
   specAt?: number;
   until?: number | null;
+  // Looks for more work when all is built before the stop time.
+  more?: boolean;
   auto?: boolean;
   phase?: 'spec' | 'design' | 'task' | 'more' | 'check' | 'compare' | 'recap';
   // The design step: its folder in .mekk/designs and the path of the build, null until one is picked.
@@ -467,8 +469,8 @@ export type BuildTask = {
 };
 
 // The steps after the tasks: for each feature the check command and a review of its code and its built screens, and at the
-// end of the build what you have now. compare: only in a build from before the review looked at the screens.
-export type StepKind = 'check' | 'review' | 'compare' | 'recap';
+// end of the build what you have now. look: a search for more work before the stop time. compare: only in a build from before the review looked at the screens.
+export type StepKind = 'check' | 'review' | 'compare' | 'recap' | 'look';
 export type BuildStep = {
   // Over 1000. It opens as a task does, with GET /api/build/run/task, apart from the check, which has no agent.
   n: number;
@@ -539,7 +541,13 @@ export type BuildFeature = {
   screens: string[];
   // What you can do now.
   works: string[];
+  // The build found it by itself, for this reason. plan: a new feature or layout, which is only written as a plan. It has
+  // no tasks, and GET /api/build/plan gives it by this slug.
+  found?: { why: string; plan?: string };
 };
+
+// What happened in a build with a stop time. feature: the one it is about.
+export type BuildNightLine = { at: number; text: string; feature?: string };
 
 export type BuildDecision = { at: number; task?: number; did: string; why: string };
 
@@ -584,6 +592,10 @@ export type BuildView = BuildSummary & {
   ask?: { line?: string; needs: BuildNeeds };
   check?: string;
   until?: number;
+  // What it looks for when all is built before the stop time. Without it the build stops then.
+  more?: string;
+  // What happened by the clock, oldest first, in a build with a stop time.
+  night?: BuildNightLine[];
   auto?: true;
   helpers: number;
   // Everything that waits for you, in the order to show it: the check command, then the tasks and steps by their place.
@@ -622,8 +634,8 @@ export type BuildAct =
   // Without a feature, where the build stopped.
   | { op: 'resume'; feature?: string }
   | { op: 'stop' }
-  // until: HH:MM, or null for none.
-  | { op: 'set'; helpers?: number; until?: string | null };
+  // until: HH:MM, or null for none. more: what to look for when all is built before then, or null to stop.
+  | { op: 'set'; helpers?: number; until?: string | null; more?: string | null };
 
 // GET /api/build/design: the design of a chat's newest build, null without one. Read again when the run's `design.at` changes.
 export type BuildDesign = {
@@ -709,6 +721,8 @@ export type BuildPlan = Omit<Plan, 'parts' | 'decisions' | 'choices' | 'details'
   decisions: PlanDecision[];
   // Only an older plan has any. asked: the option you picked that the plan, its drawings and the spec do not have yet.
   choices: (PlanChoice & { asked?: string })[];
+  // What its build would look for with Find more work, for you to change.
+  more: string;
   // How many tasks there are.
   tasks: number;
   // No build of this project was started with this check command before, so it stands whole above Build all.
@@ -741,8 +755,9 @@ export type PlanAct =
   | { op: 'change'; part?: string; screen?: string; text: string; notes?: DesignNote[] }
   // The unsent notes of one version, in place of those kept before.
   | { op: 'notes'; screen: string; version: number; notes: DesignNote[] }
-  // Build all: the drawings, the tasks, the decisions and the check command together.
-  | { op: 'approve'; rev: string };
+  // Build all: the drawings, the tasks, the decisions and the check command together. night: Build overnight, with the
+  // stop time as HH:MM. more: look for this when all is built before then, else the build stops.
+  | { op: 'approve'; rev: string; night?: { until: string; more?: string } };
 
 export type McpProp = {
   type?: string | string[];

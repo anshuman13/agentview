@@ -17,6 +17,18 @@ describe('parseBuild', () => {
       request: 'fix bugs',
     });
     expect(parseBuild('/build until 9:00')).toEqual({ auto: false, until: '09:00', spec: null, request: '' });
+    const more = { until: '09:00', more: true };
+    expect(parseBuild('/build until 9:00 find more work')).toMatchObject({ ...more, request: '' });
+    expect(parseBuild('/build until 9:00 and find more work: fix bugs')).toMatchObject({
+      ...more,
+      request: 'fix bugs',
+    });
+    expect(parseBuild('/build until 9:00 find more workers')).toEqual({
+      auto: false,
+      until: '09:00',
+      spec: null,
+      request: 'find more workers',
+    });
     expect(parseBuild('/build until 21:30 .claude/specs/scan.md')).toEqual({
       auto: false,
       until: '21:30',

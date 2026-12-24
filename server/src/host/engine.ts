@@ -27,7 +27,7 @@ import { AgentSession } from '../session/session.js';
 import { latestSample, samplesSince, type UsageKey } from '../usage/store.js';
 import { applyInitialModel } from './initialModel.js';
 import { runs } from './listing.js';
-import { askYou, chatNow, shareRequest, showBuild, tellChat } from './buildChats.js';
+import { askYou, chatNow, firstSessionOf, shareRequest, showBuild, tellChat } from './buildChats.js';
 import { broadcast, tasks } from './state.js';
 
 // The builds that run on the engine. Each is one file, written on every change.
@@ -149,6 +149,7 @@ const deps: RunnerDeps = {
     tasks.delete(s.id);
     working.delete(s.id);
   },
+  chatOf: (b) => firstSessionOf(b.id),
   room,
   week,
   changed(b, before) {
@@ -201,12 +202,17 @@ type StartOptions = {
   chatId: string;
   check?: string;
   until?: number;
+  // What to look for when all is built before the stop time.
+  more?: string;
   auto?: boolean;
   features?: EngineFeature[];
 };
 
 // helpers: how many tasks run at once.
-export async function startEngineBuild(o: NewEngineBuild, { chatId, check, until, auto, features }: StartOptions) {
+export async function startEngineBuild(
+  o: NewEngineBuild,
+  { chatId, check, until, more, auto, features }: StartOptions,
+) {
   const text = await readFile(specFile(o), 'utf8');
   const list = taskList(text);
   const open = list.filter((t) => t.open);
@@ -227,6 +233,7 @@ export async function startEngineBuild(o: NewEngineBuild, { chatId, check, until
     ),
     status: 'waiting' as const,
     ...(until && { until }),
+    ...(until && more && { more }),
     ...(auto && { auto: true as const }),
     // Only Claude has the tools of the last steps.
     ...(!finalCheck(text).skip && o.provider === 'claude' && { final: true as const }),
