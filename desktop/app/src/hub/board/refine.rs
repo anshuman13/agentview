@@ -18,6 +18,7 @@ use crate::design::pins::{Pin, Spot};
 use crate::design::step::rules::{near, written};
 use crate::held::Field;
 use crate::protocol::{CardSketch, DesignNote, DrawState, SketchAct, SketchDrawing, VersionNotes};
+use crate::shell::wake;
 use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
 use crate::theme::{kit, tokens};
@@ -269,7 +270,7 @@ impl TaskPage {
                 if known.await {
                     break;
                 }
-                cx.background_executor().timer(LOOK_AGAIN).await;
+                wake::tick(LOOK_AGAIN, cx).await;
             }
             let got = cx.background_spawn(async move { api.sketch_act(&card, &act) }).await;
             let _ = this.update_in(cx, |p, window, cx| done(p, got, window, cx));

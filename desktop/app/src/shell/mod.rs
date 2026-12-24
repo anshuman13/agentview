@@ -1516,7 +1516,7 @@ async fn settled(root: &Entity<Root>, handle: AnyWindowHandle, cx: &mut AsyncApp
         match settle.look(start.elapsed().as_millis() as u64, seen) {
             Some(Ok(said)) => return Ok((200, said)),
             Some(Err(said)) => return Ok((504, said)),
-            None => wake::tick(settle::TICK_MS, cx).await,
+            None => wake::tick(Duration::from_millis(settle::TICK_MS), cx).await,
         }
     }
 }
