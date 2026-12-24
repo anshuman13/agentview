@@ -707,7 +707,7 @@ impl Shell {
         }
         self.note.clear();
         // The mic button goes off the screen with the chat, so the microphone closes.
-        if page != Page::Chat && !page.is_workspace() {
+        if !self.chat_in_view(window, cx) {
             let composer = self.transcript.read(cx).composer.clone();
             composer.update(cx, |c, cx| c.stop_voice(cx));
         }
@@ -896,10 +896,12 @@ impl Shell {
         }
     }
 
-    // The chat's agent shows a file: a sketch on the Sketches page, any other in the editor. Only while the window is on
-    // that chat or its files, so another page is never taken away.
+    // The chat's agent shows a file: a sketch on the Sketches page, any other in the editor. Beside a page only while the
+    // message box has the keys, so a page you work on is never taken away.
     fn show_file(&mut self, file: &ShowFile, window: &mut Window, cx: &mut Context<Self>) {
-        if self.page != Page::Chat && self.page != Page::Sketches && !self.page.is_workspace() {
+        let chat = matches!(self.page, Page::Chat | Page::Sketches) || self.page.is_workspace();
+        let typing = self.transcript.read(cx).composer.read(cx).has_keys(window, cx);
+        if !chat && !(typing && self.chat_in_view(window, cx)) {
             return;
         }
         if !is_sketch_path(&file.path) {
@@ -1037,7 +1039,9 @@ impl Shell {
 
     fn focus_composer(&mut self, _: &FocusComposer, window: &mut Window, cx: &mut Context<Self>) {
         self.close_overlay(window, cx);
-        self.sidebar.update(cx, |s, cx| s.open_page(Page::Chat, cx));
+        if !self.chat_in_view(window, cx) {
+            self.sidebar.update(cx, |s, cx| s.open_page(Page::Chat, cx));
+        }
         self.transcript.update(cx, |t, cx| t.uncover(cx));
         let composer = self.transcript.read(cx).composer.clone();
         composer.update(cx, |c, cx| c.focus(window, cx));
@@ -1075,19 +1079,21 @@ impl Shell {
         }
     }
 
-    // The editor's own ⌘F comes first when it has the keys.
+    // The editor's own ⌘F comes first when it has the keys, and the chat's beside a page when they are in the chat.
     fn find_in_chat(&mut self, _: &FindInChat, window: &mut Window, cx: &mut Context<Self>) {
-        let wide = window.viewport_size().width;
-        let room = wide - self.sidebar.read(cx).width(wide);
-        let beside = self.page.is_workspace() && beside_width(f32::from(room)).is_some();
-        if !self.chat_alone(cx) && !beside {
-            self.close_overlay(window, cx);
-            if !self.find_on_page(window, cx) {
-                cx.propagate();
-            }
+        self.close_overlay(window, cx);
+        let first = self.chat_alone(cx) || self.page.is_workspace();
+        if !first && self.find_on_page(window, cx) {
             return;
         }
-        self.close_overlay(window, cx);
+        if self.chat_in_view(window, cx) {
+            self.open_chat_find(window, cx);
+        } else {
+            cx.propagate();
+        }
+    }
+
+    fn open_chat_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.transcript.update(cx, |t, cx| {
             t.uncover(cx);
             t.open_find(window, cx);
@@ -1152,6 +1158,22 @@ impl Shell {
     // The chat has the whole page: its own, or a workspace page with nothing open.
     fn chat_alone(&self, cx: &App) -> bool {
         self.page == Page::Chat || (self.page.is_workspace() && self.workspace.read(cx).is_bare())
+    }
+
+    // The chat's width at the right of the page, none when it has the page to itself or both do not fit.
+    fn chat_beside(&self, room: Pixels, cx: &App) -> Option<f32> {
+        let width = if self.page.is_workspace() {
+            beside_width
+        } else {
+            page_chat_width
+        };
+        width(f32::from(room)).filter(|_| !self.chat_alone(cx))
+    }
+
+    fn chat_in_view(&self, window: &Window, cx: &App) -> bool {
+        let wide = window.viewport_size().width;
+        let room = wide - self.sidebar.read(cx).width(wide);
+        self.chat_alone(cx) || self.chat_beside(room, cx).is_some()
     }
 
     // New sketch: the chat's composer starts the command.
@@ -1371,6 +1393,11 @@ pub fn over_h(most: Pixels, window: &Window) -> Pixels {
 // The chat's width beside the editor in `room`: 574 with at least 320 left for the editor, none when both do not fit.
 fn beside_width(room: f32) -> Option<f32> {
     (room >= 640.).then(|| (room - 320.).min(574.))
+}
+
+// The chat's width beside any other page: a good third of `room`, so the page keeps most of it.
+fn page_chat_width(room: f32) -> Option<f32> {
+    (room >= 640.).then(|| (room * 0.38).clamp(300., 480.).floor())
 }
 
 // Moves the pointer and draws a frame, so the hover is painted before what comes next: menus take the click then, and a
@@ -1752,13 +1779,16 @@ impl Render for Shell {
         let side = self.sidebar.read(cx).width(wide);
         let room = wide - side;
         let alone = self.chat_alone(cx);
+        // The chat sits at the right of every page.
+        let width = self.chat_beside(room, cx);
+        let left = room - px(width.unwrap_or(0.));
         let main = match self.page {
             _ if alone => self.transcript.clone().into_any_element(),
             Page::Sketches => self.sketches.clone().into_any_element(),
             Page::Chat => self.transcript.clone().into_any_element(),
             Page::Home => self.home.clone().into_any_element(),
             Page::Tasks => {
-                self.tasks.update(cx, |p, _| p.room = room);
+                self.tasks.update(cx, |p, _| p.room = left);
                 self.tasks.clone().into_any_element()
             }
             Page::Meetings => self.meetings.clone().into_any_element(),
@@ -1775,17 +1805,15 @@ impl Render for Shell {
             Page::Mcp => self.mcp.clone().into_any_element(),
             Page::Usage => self.usage.clone().into_any_element(),
             Page::Settings => {
-                self.settings.update(cx, |p, _| p.room = room);
+                self.settings.update(cx, |p, _| p.room = left);
                 self.settings.clone().into_any_element()
             }
             Page::Design => {
-                self.design.update(cx, |p, _| p.room = room);
+                self.design.update(cx, |p, _| p.room = left);
                 self.design.clone().into_any_element()
             }
             Page::Files | Page::Search | Page::Changes => self.workspace.clone().into_any_element(),
         };
-        // Beside the editor the chat sits as a right panel, as in the desktop app.
-        let width = beside_width(f32::from(room)).filter(|_| self.page.is_workspace() && !alone);
         let shows = alone || width.is_some();
         if self.chat_shows != shows {
             self.chat_shows = shows;
@@ -1818,6 +1846,25 @@ impl Render for Shell {
                 .h_full()
                 .border_l_1()
                 .border_color(c.border)
+                // With the keys in the chat, its shortcuts come before those of the page.
+                .on_action(cx.listener(|s, _: &FindInChat, window, cx| {
+                    s.close_overlay(window, cx);
+                    s.open_chat_find(window, cx);
+                }))
+                .on_action(cx.listener(|s, _: &chat::PageUp, window, cx| {
+                    s.transcript.update(cx, |t, cx| t.page(true, window, cx))
+                }))
+                .on_action(cx.listener(|s, _: &chat::PageDown, window, cx| {
+                    s.transcript.update(cx, |t, cx| t.page(false, window, cx))
+                }))
+                .on_action(cx.listener(|s, _: &chat::ToLatest, _, cx| s.transcript.update(cx, |t, cx| t.to_latest(cx))))
+                .on_action(cx.listener(|s, _: &chat::Allow, _, cx| s.transcript.update(cx, |t, cx| t.allow(false, cx))))
+                .on_action(
+                    cx.listener(|s, _: &chat::AlwaysAllow, _, cx| s.transcript.update(cx, |t, cx| t.allow(true, cx))),
+                )
+                .on_action(
+                    cx.listener(|s, _: &chat::Deny, window, cx| s.transcript.update(cx, |t, cx| t.refuse(window, cx))),
+                )
                 .child(self.transcript.clone())
         });
         let switcher = self.workspace.read(cx).switcher.clone();
@@ -1892,8 +1939,8 @@ impl Render for Shell {
                             .min_w_0()
                             .children(self.unsynced_el(&c, cx))
                             .child(div().flex_1().min_h_0().child(kit::noted(main, note)))
-                            // The Board has New task, and a sketch its own field.
-                            .when(self.page.is_hub() && self.page != Page::Board, |d| {
+                            // Only where the chat has no room. The Board has New task, and a sketch its own field.
+                            .when(self.page.is_hub() && self.page != Page::Board && !shows, |d| {
                                 d.child(self.ask.clone())
                             }),
                     )

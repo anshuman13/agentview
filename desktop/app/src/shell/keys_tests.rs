@@ -1,5 +1,5 @@
 // The keys and clicks that lead to a chat, a page or a search, in the window.
-use gpui_kit::{Entity, KeyContext, Keystroke, Modifiers, TestAppContext, VisualTestContext, px, size};
+use gpui_kit::{Entity, Focusable, KeyContext, Keystroke, Modifiers, TestAppContext, VisualTestContext, px, size};
 use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
@@ -202,6 +202,26 @@ fn the_side_list_closes_on_a_page_of_its_own_and_comes_back(cx: &mut TestAppCont
     assert!(width(cx) < open);
     go(&shell, Page::Tasks, cx);
     assert_eq!(width(cx), open);
+}
+
+// Beside the chat, the search key of a page went to the chat.
+#[gpui_kit::test]
+fn find_goes_to_the_side_that_has_the_keys(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| cx.bind_keys(bindings()));
+    go(&shell, Page::Settings, cx);
+    cx.simulate_keystrokes("cmd-f");
+    cx.run_until_parked();
+    let find = shell.read_with(cx, |s, cx| s.settings.read(cx).find.clone());
+    assert!(cx.update(|window, cx| find.focus_handle(cx).is_focused(window)));
+    cx.simulate_keystrokes("cmd-shift-space");
+    cx.run_until_parked();
+    assert_eq!(page(&shell, cx), "settings");
+    cx.simulate_input("Hello");
+    assert_eq!(state(&shell, cx)["composer"], "Hello");
+    cx.simulate_keystrokes("cmd-f");
+    cx.run_until_parked();
+    assert!(!cx.update(|window, cx| find.focus_handle(cx).is_focused(window)));
 }
 
 // Sessions swapped only the list: the page stayed, and its icon was selected beside the one of Sessions.

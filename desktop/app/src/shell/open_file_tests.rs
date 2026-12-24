@@ -92,6 +92,11 @@ fn a_file_opens_only_for_the_chat_that_is_shown(cx: &mut TestAppContext) {
     go(&shell, Page::Tasks, cx);
     say(&shell, &open, cx);
     assert_eq!(state(&shell, cx)["page"], "tasks");
+    // From the message box beside the page you asked for it.
+    let composer = shell.read_with(cx, |s, cx| s.transcript.read(cx).composer.clone());
+    cx.update(|window, cx| composer.update(cx, |b, cx| b.focus(window, cx)));
+    say(&shell, &open, cx);
+    assert_eq!(state(&shell, cx)["page"], "files");
     // On the way to another chat the message is still the old one's.
     go(&shell, Page::Chat, cx);
     let store = shell.read_with(cx, |s, _| s.store.clone());

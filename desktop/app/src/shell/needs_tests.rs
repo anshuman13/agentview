@@ -1,7 +1,7 @@
 // The lists of what needs you and what runs, in the window: where they show, their order and what a click opens.
 use std::time::Duration;
 
-use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext};
+use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext, px, size};
 use serde_json::{Value, json};
 
 use super::open_file_tests::{go, say, state, window};
@@ -118,6 +118,7 @@ fn home_lists_what_needs_you_and_what_runs(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn a_streamed_reply_draws_no_page_without_the_chat(cx: &mut TestAppContext) {
     let (shell, cx) = window(cx);
+    cx.simulate_resize(size(px(800.), px(600.)));
     saved(&shell, json!([]), cx);
     let reply = json!({ "kind": "assistant", "id": "a1", "text": "", "streaming": true, "at": 1 });
     let session = json!({ "id": "c1", "cwd": "/tmp/repo", "running": true });
@@ -148,8 +149,10 @@ fn a_streamed_reply_draws_no_page_without_the_chat(cx: &mut TestAppContext) {
         frames()
     };
     assert!(drawn(Page::Chat) > 50);
-    // The status bar's clock ticks once a second while the chat runs.
-    let pages = PAGES.into_iter().map(|p| p.0).filter(|p| !p.is_workspace());
+    // The status bar's clock ticks once a second while the chat runs. In a window this narrow the chat has no room beside a
+    // page with a list.
+    let pages = PAGES.into_iter().map(|p| p.0);
+    let pages = pages.filter(|p| p.is_hub() || matches!(p, Page::Memory | Page::GitHub));
     let over: Vec<_> = pages.map(|p| (p, drawn(p))).filter(|(_, n)| *n > 7).collect();
     assert_eq!(over, []);
 }

@@ -412,10 +412,11 @@ impl Composer {
     // It has the keys and nothing is typed or said yet.
     pub fn idle(&self, window: &Window, cx: &App) -> bool {
         let input = self.input.read(cx);
+        self.has_keys(window, cx) && input.value().is_empty() && !input.is_composing() && self.voice.is_none()
+    }
+
+    pub fn has_keys(&self, window: &Window, cx: &App) -> bool {
         self.input.focus_handle(cx).is_focused(window)
-            && input.value().is_empty()
-            && !input.is_composing()
-            && self.voice.is_none()
     }
 
     pub fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {

@@ -5,9 +5,12 @@ server, Mordin and the rules in `shared/fixtures`. A feature only one of them ha
 
 ## Desktop
 
-Left to right: the activity bar, the sidebar, the page (or the editor) and the chat. The status bar runs along the
+Left to right: the activity bar, the sidebar, the page (or the editor) and the chat, which stays at the right of every page. The status bar runs along the
 bottom, and the terminal opens over it.
 
+- **The chat beside a page** takes a good third of the room, 300 to 480px (`page_chat_width` in `shell/mod.rs`). With less than
+  640px of room beside the sidebar the page stands alone. ⌘F, Page Up, Page Down, End and the answer keys go to the chat while it
+  has the keys, else to the page. A file the agent opens takes the place of the page only while the message box has the keys
 - **Activity bar**: the sidebar toggle, then Mordin, Explorer, Source control, GitHub pull requests, Sessions and
   Workspace, then Memory, Sketches, Travel, Finance and Usage, with Settings at the foot. In a low window the
   icons move closer, and in a very low one the part above Settings scrolls. No page is a web view; only the Sketches preview is
@@ -53,7 +56,7 @@ bottom, and the terminal opens over it.
   estimate it read stand at its right. The action "Add task" opens Tasks with its field focused.
   Text in files has its own search (⇧⌘F)
 
-Mordin pages carry the Ask bar under them ([Mordin](hub.md)).
+Mordin pages carry the Ask bar under them only where the chat has no room ([Mordin](hub.md)).
 
 ### Menus and dialogs
 

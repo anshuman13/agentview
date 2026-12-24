@@ -153,3 +153,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **New builds of a Claude chat run on the build engine, and an open one ends where it began.** The old loop keeps its state in the chat and the engine in a file of its own, so moving a running build would risk doing a task twice. Codex and OpenRouter chats stay on the old loop until they have the tools of the engine's last steps. The loop is one folder with its own rules and tests, so it goes in one step then, and no setting leads a Claude chat back to it (23 Dec 2026).
 
 **The desktop app builds and restarts by itself.** An update signal starts one build at low priority, and the app restarts only after 2 minutes out of front, so a click is never needed and nobody loses the window they work in.
+
+**The chat stays at the right of every desktop page.** The chat is the main way to work, so no page takes its place; the page gives up the width, and the Ask bar shows only where the chat has no room (24 Dec 2026).
