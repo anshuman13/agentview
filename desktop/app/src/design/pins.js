@@ -18,15 +18,38 @@
     }
     return '';
   };
+  // What is chosen in the page: its ticked boxes and open parts, by id or place. Empty for the page as it opened.
+  const chosen = () =>
+    [...document.querySelectorAll('input[type=radio], input[type=checkbox], details')]
+      .flatMap((el, i) => (el.checked || el.open ? [el.id || `#${i + 1}`] : []))
+      .join(', ')
+      .slice(0, MAX_TEXT);
+  let first = '';
+  const view = () => {
+    const now = chosen();
+    return now === first ? '' : now;
+  };
+  // Whether a click there changes what the page shows, which works without a script. A label of the choice that is
+  // already made changes nothing.
+  const changes = (el) => {
+    const at = el.closest?.('a, button, input, summary, label');
+    const input = at?.localName === 'label' ? at.control : at;
+    if (!input || input.disabled) return false;
+    if (input.localName === 'summary') return true;
+    if (input.type !== 'radio' && input.type !== 'checkbox') return false;
+    // A radio button is ticked before its own click is heard, so only its label can tell.
+    return at === input || input.type === 'checkbox' || !input.checked;
+  };
   addEventListener(
     'click',
     (e) => {
-      // A click pins a note and does nothing else: no link opens and no field is sent.
+      if (changes(e.target)) return;
+      // Any other click pins a note and does nothing else: no link opens and no field is sent.
       e.preventDefault();
       e.stopImmediatePropagation();
       if (!e.isTrusted) return;
       const { scrollWidth, scrollHeight } = document.documentElement;
-      const spot = { x: percent(e.pageX, scrollWidth), y: percent(e.pageY, scrollHeight), under: under(e.target) };
+      const spot = { x: percent(e.pageX, scrollWidth), y: percent(e.pageY, scrollHeight), under: under(e.target), view: view() };
       webkit.messageHandlers.spot.postMessage(JSON.stringify(spot));
     },
     true,
@@ -39,7 +62,9 @@
   const draw = () => {
     host.remove();
     root.replaceChildren();
-    if (!pins.length) return;
+    const now = view();
+    const here = pins.filter((pin) => (pin.view ?? '') === now);
+    if (!here.length) return;
     // Measured without the host, and the host cuts off a pin at the edge, so pins never make the page larger.
     const { scrollWidth, scrollHeight } = document.documentElement;
     const place = { position: 'absolute', top: '0', left: '0', width: `${scrollWidth}px`, height: `${scrollHeight}px` };
@@ -47,7 +72,7 @@
     host.removeAttribute('style');
     for (const [name, value] of Object.entries({ all: 'initial', display: 'block', ...place, ...over }))
       host.style.setProperty(name, value, 'important');
-    for (const { n, x, y } of pins) {
+    for (const { n, x, y } of here) {
       const pin = document.createElement('div');
       pin.textContent = n;
       Object.assign(pin.style, {
@@ -74,5 +99,9 @@
     draw();
   };
   addEventListener('resize', draw);
-  addEventListener('load', () => webkit.messageHandlers.ready.postMessage(''));
+  for (const kind of ['change', 'toggle']) addEventListener(kind, draw, true);
+  addEventListener('load', () => {
+    first = chosen();
+    webkit.messageHandlers.ready.postMessage('');
+  });
 })();

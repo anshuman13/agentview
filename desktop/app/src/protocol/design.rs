@@ -216,7 +216,7 @@ pub struct VersionNotes {
     pub notes: Vec<DesignNote>,
 }
 
-// A note on a spot: x and y are percent of the page, `under` the text there.
+// A note on a spot: x and y are percent of the page, `under` the text there, `view` what is chosen in the page.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DesignNote {
@@ -225,6 +225,8 @@ pub struct DesignNote {
     pub y: f64,
     pub under: String,
     pub text: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub view: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

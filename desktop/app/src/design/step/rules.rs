@@ -1,5 +1,6 @@
 // What the design beside a chat says and shows. What a build does with an answer is the server's
 // (`server/src/session/build/design/designActs.ts`); nothing here changes that.
+use crate::design::pins::Spot;
 use crate::protocol::{
     BuildDesign, BuildRun, BuiltPicture, DesignNote, DesignScreen, DesignStage, DesignVersion, ScreenVersion,
 };
@@ -178,8 +179,10 @@ pub fn notes(s: &DesignScreen, version: u32) -> &[DesignNote] {
 }
 
 // The note whose pin a click on this spot means.
-pub fn near(notes: &[DesignNote], state: &str, x: f64, y: f64) -> Option<usize> {
-    let close = |n: &DesignNote| n.state == state && (n.x - x).abs() <= NEAR && (n.y - y).abs() <= NEAR;
+pub fn near(notes: &[DesignNote], state: &str, spot: &Spot) -> Option<usize> {
+    let (x, y) = (spot.x, spot.y);
+    let close =
+        |n: &DesignNote| n.state == state && n.view == spot.view && (n.x - x).abs() <= NEAR && (n.y - y).abs() <= NEAR;
     notes.iter().rposition(close)
 }
 
@@ -499,8 +502,25 @@ mod tests {
         }
         for case in cases(&all, "near") {
             let (x, y) = (case["x"].as_f64().unwrap(), case["y"].as_f64().unwrap());
-            assert_eq!(json!(near(own, text(&case["state"]), x, y)), case["want"], "{case}");
+            let spot = Spot {
+                x,
+                y,
+                under: String::new(),
+                view: case["view"].as_str().unwrap_or_default().into(),
+            };
+            assert_eq!(json!(near(own, text(&case["state"]), &spot)), case["want"], "{case}");
         }
+        let mut other = own.to_vec();
+        other[0].view = "s4".into();
+        let spot = |view: &str| Spot {
+            x: other[0].x,
+            y: other[0].y,
+            under: String::new(),
+            view: view.into(),
+        };
+        let state = &other[0].state;
+        assert_eq!(near(&other, state, &spot("s4")), Some(0));
+        assert_eq!(near(&other, state, &spot("")), None);
         for case in cases(&all, "written") {
             let note = DesignNote {
                 text: text(&case["text"]).into(),

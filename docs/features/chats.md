@@ -98,7 +98,7 @@ Redacted blocks arrive empty and Codex chats send none.
   pick stays until the next step, and an approval goes on to the next screen that waits. Approve
   works while a turn or a compact runs, except on a screen that turn draws, and the foot then says which version it waits for. A version being drawn shows "Drawing version 3" with Stop, a turn that failed its reason with
   Try again, and a version that is gone or too large says so and offers the others. The chat has a card for each version
-  - A click on the design pins a numbered note, written in the field under it, since a web view covers what the app draws on
+  - A tick box, a choice or a part that opens in the design works as drawn. Any other click pins a numbered note, written in the field under it, since a web view covers what the app draws on
     it. A click on a pin or a note edits it. The notes go along with the next message
   - While the design waits, the box ("Say what to change") is about the version on show, also empty when
     notes are pinned there. "Approve ..." and commands go as typed

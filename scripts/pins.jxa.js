@@ -50,7 +50,7 @@ function run([script, page, x, y, pins]) {
   // What a script of the page could see, once it has loaded and again after the click.
   controller.addScriptMessageHandlerContentWorldName(heard, pageWorld, 'page');
   const look = `webkit.messageHandlers.page.postMessage(JSON.stringify({
-    ran: window.ran ?? null, width: document.documentElement.scrollWidth, spot: typeof webkit.messageHandlers.spot, href: location.href }))`;
+    ran: window.ran ?? null, chosen: [...document.querySelectorAll(':checked')].map((el) => el.id).join(), width: document.documentElement.scrollWidth, spot: typeof webkit.messageHandlers.spot, href: location.href }))`;
   add(`addEventListener('load', () => ${look}); addEventListener('mouseup', () => setTimeout(() => ${look}, 100))`, pageWorld, 0);
 
   const frame = $.NSMakeRect(0, 0, SIZE.width, SIZE.height);

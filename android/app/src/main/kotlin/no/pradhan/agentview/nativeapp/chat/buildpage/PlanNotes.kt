@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonObject
 import no.pradhan.agentview.nativeapp.chat.design.Pin
 import no.pradhan.agentview.nativeapp.chat.design.Spot
 import no.pradhan.agentview.nativeapp.chat.design.nearNote
+import no.pradhan.agentview.nativeapp.chat.design.shows
 import no.pradhan.agentview.nativeapp.chat.design.writtenNotes
 import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.DesignNote
@@ -70,7 +71,7 @@ internal class PlanNotes(
 
     fun pins(s: PlanScreen, state: String): List<Pin> {
         val at = s.at() ?: return emptyList()
-        val pinned = on(at).mapIndexedNotNull { i, n -> Pin(i + 1, n.x, n.y, n.text).takeIf { n.state == state } }
+        val pinned = on(at).mapIndexedNotNull { i, n -> Pin(i + 1, n.x, n.y, n.text).takeIf { n.shows(state) } }
         val new = writing?.takeIf { it.at == at && it.old == null && it.state == state }
         return pinned + listOfNotNull(new?.pin())
     }

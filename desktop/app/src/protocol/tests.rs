@@ -13,6 +13,7 @@ fn an_answer_to_a_design_reads_as_the_server_takes_it() {
         y: 4.,
         under: "Add".into(),
         text: "One button".into(),
+        view: "s4".into(),
     };
     let (screen, version) = ("work".to_owned(), 2);
     let acts = [
@@ -36,7 +37,7 @@ fn an_answer_to_a_design_reads_as_the_server_takes_it() {
     let want = serde_json::json!([
         { "op": "path", "path": "none" },
         { "op": "notes", "screen": "work", "version": 2, "notes": [
-            { "state": "empty", "x": 52.3, "y": 4.0, "under": "Add", "text": "One button" }] },
+            { "state": "empty", "x": 52.3, "y": 4.0, "under": "Add", "text": "One button", "view": "s4" }] },
         { "op": "send", "screen": "work", "version": 2, "text": "iterate" },
         { "op": "accept", "screen": "work" },
         { "op": "back", "screen": "work", "text": "Wider" },

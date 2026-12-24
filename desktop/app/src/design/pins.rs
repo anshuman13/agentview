@@ -8,19 +8,22 @@ use serde::{Deserialize, Serialize};
 pub use mac::{magnify, run, show, watch};
 
 // x and y are percent of the whole page from its top left. under: the text of the element there, empty for none.
+// view: what is chosen in the page there, empty for the page as it opened.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Spot {
     pub x: f64,
     pub y: f64,
     pub under: String,
+    pub view: String,
 }
 
-// A note's number on its spot.
+// A note's number on its spot, which shows only in the note's view.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Pin {
     pub n: usize,
     pub x: f64,
     pub y: f64,
+    pub view: String,
 }
 
 // How pins look: the size in pixels of the page, and CSS colours.
@@ -189,15 +192,24 @@ mod tests {
             x: 25.,
             y: 8.3,
             under: "Save \"all\"".into(),
+            view: "s4".into(),
         };
-        assert_eq!(spot(r#"{"x":25,"y":8.3,"under":"Save \"all\""}"#), Some(want));
-        assert_eq!(spot(r#"{"x":null,"y":8.3,"under":""}"#), None);
+        assert_eq!(
+            spot(r#"{"x":25,"y":8.3,"under":"Save \"all\"","view":"s4"}"#),
+            Some(want)
+        );
+        assert_eq!(spot(r#"{"x":null,"y":8.3,"under":"","view":""}"#), None);
         assert_eq!(spot("hello"), None);
     }
 
     #[test]
     fn the_call_is_what_the_script_reads() {
-        let pins = [Pin { n: 1, x: 25., y: 8.5 }];
+        let pins = [Pin {
+            n: 1,
+            x: 25.,
+            y: 8.5,
+            view: "s4".into(),
+        }];
         let look = Look {
             size: 44.,
             back: "#fff".into(),
@@ -205,7 +217,7 @@ mod tests {
         };
         assert_eq!(
             call(&pins, &look),
-            r##"showPins([{"n":1,"x":25.0,"y":8.5}], {"size":44.0,"back":"#fff","text":"#000"})"##
+            r##"showPins([{"n":1,"x":25.0,"y":8.5,"view":"s4"}], {"size":44.0,"back":"#fff","text":"#000"})"##
         );
     }
 }

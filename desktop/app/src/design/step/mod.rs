@@ -389,6 +389,7 @@ impl DesignStep {
                 n: i + 1,
                 x: n.x,
                 y: n.y,
+                view: n.view.clone(),
             })
             .collect()
     }
@@ -620,7 +621,7 @@ impl DesignStep {
         let Some((s, v)) = self.version() else { return };
         let state = rules::state(v, &self.state);
         let own = rules::notes(s, v.version);
-        let at = rules::near(own, &state, spot.x, spot.y);
+        let at = rules::near(own, &state, spot);
         let note = at.map_or_else(
             || DesignNote {
                 state,
@@ -628,6 +629,7 @@ impl DesignStep {
                 y: spot.y,
                 under: spot.under.clone(),
                 text: String::new(),
+                view: spot.view.clone(),
             },
             |i| own[i].clone(),
         );

@@ -22,6 +22,7 @@ const notes = z
       y: percent,
       under: z.string().max(500),
       text: z.string().trim().min(1).max(MAX_TEXT),
+      view: z.string().max(500).optional(),
     }),
   )
   .max(MAX_NOTES);

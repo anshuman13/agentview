@@ -34,8 +34,9 @@ export type ComparedScreen = {
 };
 export type Comparison = { screens: ComparedScreen[] };
 
-// A note pinned on a version. under: the text of the element at that spot.
-export type DesignNote = { state: DesignState; x: number; y: number; under: string; text: string };
+// A note pinned on a version. under: the text of the element at that spot. view: the ids of what was chosen in the page
+// there, none for the page as it opens.
+export type DesignNote = { state: DesignState; x: number; y: number; under: string; text: string; view?: string };
 export type ScreenVersion = { screen: DesignScreen; version: number };
 
 // Why a run waits in the design step or in Compare.
@@ -150,7 +151,7 @@ export const DRAW_RULES = [
   'The file is self-contained and under 1 MB: inline CSS, no scripts, nothing loaded from outside (images as inline SVG or data URIs).',
 ];
 export const noteLine = (n: DesignNote, i: number) =>
-  `${i + 1}. In the ${n.state} state, at ${Math.round(n.x)}% from the left and ${Math.round(n.y)}% from the top${n.under ? `, on ${JSON.stringify(n.under)}` : ''}: ${n.text}`;
+  `${i + 1}. In the ${n.state} state${n.view ? ` with ${n.view} chosen` : ''}, at ${Math.round(n.x)}% from the left and ${Math.round(n.y)}% from the top${n.under ? `, on ${JSON.stringify(n.under)}` : ''}: ${n.text}`;
 
 // What you said about a version: the text of the box and the pinned notes.
 export type DrawAsk = { text: string; notes: DesignNote[] };

@@ -48,7 +48,7 @@ internal class NoteBook(
     var editing by slot
         private set
 
-    val pins = notes.mapIndexedNotNull { i, n -> Pin(i + 1, n.x, n.y, n.text).takeIf { n.state == state } }
+    val pins = notes.mapIndexedNotNull { i, n -> Pin(i + 1, n.x, n.y, n.text).takeIf { n.shows(state) } }
 
     // The note whose pin the tap hit, else a new one on that spot.
     fun tap(spot: Spot) {

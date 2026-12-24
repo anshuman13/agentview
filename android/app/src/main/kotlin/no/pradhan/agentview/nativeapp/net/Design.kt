@@ -71,7 +71,8 @@ data class DesignVersion(
 @Serializable
 data class VersionNotes(val version: Int = 0, val notes: List<DesignNote> = emptyList())
 
-// x and y are percent of the whole page; `under` is the text of the element there.
+// x and y are percent of the whole page; `under` is the text of the element there and `view` what
+// was chosen in the page, empty for the page as it opens.
 @Immutable
 @Serializable
 data class DesignNote(
@@ -79,7 +80,8 @@ data class DesignNote(
     val x: Double = 0.0,
     val y: Double = 0.0,
     val under: String = "",
-    val text: String = ""
+    val text: String = "",
+    val view: String = ""
 )
 
 @Immutable

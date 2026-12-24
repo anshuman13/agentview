@@ -371,6 +371,7 @@ impl TaskPage {
             n: i + 1,
             x: n.x,
             y: n.y,
+            view: n.view.clone(),
         })
         .collect()
     }
@@ -388,7 +389,7 @@ impl TaskPage {
             return;
         };
         let own = self.notes_on(&key);
-        if let Some(i) = near(&own, STATE, spot.x, spot.y) {
+        if let Some(i) = near(&own, STATE, spot) {
             return self.edit_note(&key, i, window, cx);
         }
         let note = DesignNote {
@@ -397,6 +398,7 @@ impl TaskPage {
             y: spot.y,
             under: spot.under.clone(),
             text: String::new(),
+            view: spot.view.clone(),
         };
         self.write_note(key, None, note, window, cx);
     }

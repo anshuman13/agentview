@@ -519,8 +519,8 @@ chat with the open tasks in its box, not sent.
   which leaves the design alone. A sketch whose design is gone says so and offers Link another
 - Larger fills the page with the sketch itself, in a web view (`larger.rs`): a pinch, ⌘ with the wheel, or plus and minus zoom
   it, a drag moves it, and Escape or Back closes it. A click on the picture opens it too
-- Under the sketch, also in Larger, stands "What should change in this sketch?" (`refine.rs`). A click on the sketch in Larger pins
-  a note there; the notes are listed over the field and go along with the next change. They belong to the version they are pinned
+- Under the sketch, also in Larger, stands "What should change in this sketch?" (`refine.rs`). In Larger a tick box,
+  a choice or a part that opens works as drawn, and any other click pins a note, which shows only on the view it was pinned on. The notes are listed over the field and go along with the next change. They belong to the version they are pinned
   on and stay until the app closes, and typed text stays until it is sent. A task that is not made yet has no field
 - The bar says "Drawing version 4" while the chat draws, and "Next: ..." over the field what was asked meanwhile. The new version
   then shows in the same place. A version that failed says why, with Retry, and its text and notes are back where they were
