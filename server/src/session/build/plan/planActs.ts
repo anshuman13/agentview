@@ -7,6 +7,7 @@ import type { PlanAct } from '../../../../../shared/protocol.js';
 import { promptOnDisk } from '../../../workspace/mekk.js';
 import { readState, writeState } from '../design/designFiles.js';
 import type { AgentSession } from '../../session.js';
+import { beforeNight, refusesCheck, settle, settledTasks } from './before.js';
 import {
   isApproved,
   isReady,
@@ -101,6 +102,10 @@ export class PlanActs {
     if (act.op === 'choose') return this.choose(saved, act);
     if (act.op === 'change') return this.change(saved, act);
     if (act.op === 'notes') return this.note(saved, act);
+    if (act.op === 'settle') {
+      settle(saved, newCheck(this.s.cwd, saved.plan), act.question, act.answer);
+      return this.save(saved);
+    }
     return this.approve(saved, act.rev, act.night);
   }
 
@@ -169,6 +174,8 @@ export class PlanActs {
       throw new Error('The change you asked for is being made. Wait for this turn to end, or stop it');
     const waits = waitsFor(this.s.cwd, saved);
     if (waits) throw new Error(`${waits}. Ask the chat to write the plan again`);
+    const [open] = night ? beforeNight(saved, newCheck(this.s.cwd, saved.plan)) : [];
+    if (open) throw new Error(`Answer this before the night: ${open.needs.text}`);
     const state = readState(this.s.cwd, saved.plan.slug);
     if (!state) throw new Error('The drawings of this plan cannot be read');
     state.approved = Object.fromEntries(Object.entries(saved.drawn).map(([id, d]) => [id, d.version]));
@@ -197,6 +204,8 @@ export function takeApproved(cwd: string, slug: string) {
     giveBack: () => writePlanFile(cwd, saved),
     spec: planSpecPath(slug),
     check: saved.plan.check,
+    refusedCheck: refusesCheck(saved),
+    settled: settledTasks(saved),
     features: saved.plan.parts.map((p) => ({
       id: p.id,
       name: p.name,

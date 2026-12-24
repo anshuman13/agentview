@@ -70,6 +70,7 @@ const { buildOp, flow, onEngine, stopBuild } = await import('./builds.js');
 const { command } = await import('./commands.js');
 const { allBuilds, runnerOf } = await import('./engine.js');
 const { liveList, runs } = await import('./listing.js');
+const { tellHeld } = await import('./night/morning.js');
 const { get, live, tasks } = await import('./state.js');
 const { restoreChats } = await import('./restore/restoreChats.js');
 const { RESTORE } = await import('./restore/persist.js');
@@ -790,6 +791,79 @@ test('a build of the old loop that is still open ends on it, over a restart', as
   // The next one there is on the engine.
   expect(onEngine(again)).toBe(true);
 });
+
+test('a plan for the night asks its check, a command and a question first, and then nothing rings', async () => {
+  const input = smallTask();
+  const [part] = input.parts;
+  const reset = 'ssh laptop reset-list';
+  const colours = [
+    { answer: 'Red', result: 'It stands out' },
+    { answer: 'Grey', result: 'It is calm' },
+  ];
+  const asking = {
+    ...part.tasks[0],
+    commands: [{ command: reset, why: 'It empties the list on the laptop.' }],
+    questions: [{ question: 'Which colour?', answers: colours }],
+  };
+  const ran: string[] = [];
+  const asks = async (a: Agent, command: string) => {
+    const { signal } = new AbortController();
+    ran.push((await a.host.canUseTool('Bash', { command }, { signal })).behavior);
+  };
+  acts[1] = [
+    async (a) => {
+      a.works();
+      await asks(a, reset);
+      await asks(a, `${reset} --all`);
+      await a.doTask('1.txt');
+    },
+  ];
+  await tool('write_plan', { ...input, check: 'true #night', parts: [{ ...part, tasks: [asking] }] });
+  const url = `/api/build/plan?chat=${chat.id}&slug=${input.slug}`;
+  const plan = async () => (await call<BuildPlan>('GET', url)).body;
+  const send = async (body: object) => (await call<{ error?: string }>('POST', url, body)).body.error ?? 'ok';
+  const { rev, before } = await plan();
+  expect(before.map((q) => [q.kind, q.task, q.part, q.needs.command])).toEqual([
+    ['check', undefined, undefined, 'true #night'],
+    ['command', 1, part.id, reset],
+    ['question', 1, part.id, undefined],
+  ]);
+  const night = { op: 'approve', rev, night: { until: untilIn(2) } };
+  expect(await send(night)).toBe(
+    'Answer this before the night: May the build run this check command after each feature?',
+  );
+  expect(await send({ op: 'settle', question: before[1].id, answer: 'Sure' })).toBe(
+    'That is not an answer to this question',
+  );
+  for (const [i, answer] of ['Run it', 'Allow', 'Blue, like the logo'].entries()) {
+    expect(await send({ op: 'settle', question: before[i].id, answer })).toBe('ok');
+    expect((await plan()).before.map((q) => q.id)).toEqual(before.slice(i + 1).map((q) => q.id));
+  }
+  pushed.mockClear();
+  expect(await send(night)).toBe('ok');
+
+  // The very same command runs, and another one still waits for you, without a sound.
+  await until(() => expect(chat.state.pending).toHaveLength(1));
+  expect(ran).toEqual(['allow']);
+  const brief = prompts.find((p) => p.task === 1)?.text;
+  expect(brief).toContain(`Run them exactly as written, each as a call of its own:\n${reset}`);
+  expect(brief).toContain('"Which colour?" The user decided: Blue, like the logo');
+  const run = runs.activeFor(chat.id) as ChatRun;
+  expect(liveList().find((c) => c.id === chat.id)).toMatchObject({ pending: 1, quiet: 1 });
+  expect(pushed).not.toHaveBeenCalled();
+  tellHeld(run, false);
+  expect(pushed.mock.calls.map(([title, , text]) => [title, text])).toEqual([
+    ['Claude needs you in shop', 'Task 1: Run a shell command'],
+  ]);
+  await cmd({ type: 'permission', id: chat.state.pending[0].id, allow: false });
+  await state('done');
+  expect(ran).toEqual(['allow', 'deny']);
+  expect((await view()).check).toBe('true #night');
+  await Bun.sleep(20);
+  expect(pushed).toHaveBeenCalledTimes(1);
+});
+
+const untilIn = (hours: number) => new Date(Date.now() + hours * 3_600_000).toTimeString().slice(0, 5);
 
 test('only a Claude chat of yours builds on the engine', () => {
   const on = (provider: string, more: object = {}) =>

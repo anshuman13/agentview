@@ -97,6 +97,17 @@ export function notifyBuildNeeds(run: ChatRun, question: NonNullable<PushExtra['
   });
 }
 
+// What a build waits for you with, without answers on the notification itself.
+export function notifyBuildWaits(run: ChatRun, text: string, chat?: LiveChat) {
+  const repo = path.basename(chat?.cwd ?? run.cwd ?? '');
+  void pushNtfy(`Build needs you${repo ? ` in ${repo}` : ''}`, run.title, text, `${APP}/?chat=${run.chatId}`, '', {
+    kind: 'needs',
+    target: { type: 'chat', id: run.chatId },
+    run: run.id,
+    ...(run.sessionId && { sessionId: run.sessionId }),
+  });
+}
+
 export const notice = (kind: PushExtra['kind'], id: 'sessions' | 'mordin' = 'sessions'): PushExtra => ({
   kind,
   target: view(id),

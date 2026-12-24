@@ -437,6 +437,18 @@ export type BuildQuestion =
   | { kind: 'task' | 'step'; task: number; needs: BuildNeeds }
   | { kind: 'request'; task: number; request: string; needs: BuildNeeds };
 
+// One thing that could stop a build at night, asked before it starts. Answered with `settle` of PlanAct.
+// check: a check command no build of this project has run. command: one a task will ask permission for. question: what the
+// plan leaves for you, which also takes an answer in your own words.
+export type BuildNightQuestion = {
+  id: string;
+  kind: 'check' | 'command' | 'question';
+  // The task that needs it, by its place, and its part.
+  task?: number;
+  part?: string;
+  needs: BuildNeeds;
+};
+
 // One agent session of a task. Without `end` it is the one that works on it, or goes on with it later.
 export type BuildTry = {
   n: number;
@@ -596,6 +608,8 @@ export type BuildView = BuildSummary & {
   more?: string;
   // What happened by the clock, oldest first, in a build with a stop time.
   night?: BuildNightLine[];
+  // It has a stop time and its Mac runs on the battery now. The Mac is kept awake, but the battery can run out.
+  battery?: true;
   auto?: true;
   helpers: number;
   // Everything that waits for you, in the order to show it: the check command, then the tasks and steps by their place.
@@ -727,6 +741,10 @@ export type BuildPlan = Omit<Plan, 'parts' | 'decisions' | 'choices' | 'details'
   tasks: number;
   // No build of this project was started with this check command before, so it stands whole above Build all.
   newCheck?: boolean;
+  // What Build overnight still has to ask, in this order and one at a time. Build all by day does not need it.
+  before: BuildNightQuestion[];
+  // This Mac runs on its battery now, which can run out during a night. Gone once the build has started.
+  battery?: true;
   // Why Build all has to wait.
   waits?: string;
   approved?: boolean;
@@ -755,8 +773,10 @@ export type PlanAct =
   | { op: 'change'; part?: string; screen?: string; text: string; notes?: DesignNote[] }
   // The unsent notes of one version, in place of those kept before.
   | { op: 'notes'; screen: string; version: number; notes: DesignNote[] }
-  // Build all: the drawings, the tasks, the decisions and the check command together. night: Build overnight, with the
-  // stop time as HH:MM. more: look for this when all is built before then, else the build stops.
+  // The answer to one of `before`: the text of one of its answers, or your own words for a question.
+  | { op: 'settle'; question: string; answer: string }
+  // Build all: the drawings, the tasks, the decisions and the check command together. night: Build overnight, which is
+  // refused while `before` has something, with the stop time as HH:MM. more: look for this when all is built before then, else the build stops.
   | { op: 'approve'; rev: string; night?: { until: string; more?: string } };
 
 export type McpProp = {
@@ -906,6 +926,10 @@ export type LiveChat = {
   now?: LiveNow;
   // How many requests are open. A plan that is ready counts as one, and has no `request`.
   pending: number;
+  // How many of those come from a build that runs for the night. They ring at its stop time, not now.
+  quiet?: number;
+  // A build for the night runs, or ran, in the chat itself, so none of its turns rings before the stop time.
+  quietTurns?: true;
   // What the first one asks: "Question", "Plan approval", "Permission: Bash" or "Build plan".
   ask?: string;
   // That first request, so the session list can answer it without opening the chat.

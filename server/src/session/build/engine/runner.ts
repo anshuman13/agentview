@@ -14,6 +14,7 @@ import { stepBrief } from './stepBrief.js';
 import { LaneWork } from './lane.js';
 import { addItems, addToSpec, joinSpec, saveAside, saveTask, unknownTasks } from './record.js';
 import { dropShots, screensOf, takeCompared, takeShot } from './screens.js';
+import { settledAnswer, type Settled } from './settled.js';
 import { TaskAgent, type Sent } from './taskAgent.js';
 import { commitsOf, folderOf, needsTree, newTree, setUp, treeOf, type Tree } from './trees.js';
 import type { Build, BuildEvent, Command, EngineScreen, NewFeature, Say } from './types.js';
@@ -46,13 +47,21 @@ export type EngineBuild = {
   bases: Record<number, string>;
   // The worktree of each task that has one. A task without one works in the build's own folder.
   trees?: Record<number, Tree>;
+  // What you answered before it started, by task.
+  settled?: Record<number, Settled>;
   // The commit the check command passed on last.
   checked?: { head: string; command: string };
   build: Build;
 };
 
 // Features to add, each task as the lines it gets in the spec. design: the slug of their drawings, for a build without.
-export type Joining = { features: NewFeature<string>[]; screens?: EngineScreen[]; design?: string };
+// settled: what you answered for them, by their place in the build.
+export type Joining = {
+  features: NewFeature<string>[];
+  screens?: EngineScreen[];
+  design?: string;
+  settled?: Record<number, Settled>;
+};
 
 export type RunnerDeps = {
   write(b: EngineBuild): void;
@@ -113,7 +122,7 @@ export class BuildRunner {
   // Features that are built after the ones there. make gets the number of tasks before them, and may refuse.
   addFeatures(make: (from: number) => Joining) {
     return this.atEnd(async () => {
-      const { features, screens, design } = make(this.state.tasks.length);
+      const { features, screens, design, settled } = make(this.state.tasks.length);
       const first = this.saved.design ? undefined : design;
       await joinSpec(
         this.saved,
@@ -121,6 +130,7 @@ export class BuildRunner {
         first,
       );
       if (first) this.save({ design: first });
+      if (settled) this.save({ settled: { ...this.saved.settled, ...settled } });
       const found = await unknownTasks(this.saved);
       const taken = features.map((f) => ({ ...f, tasks: found.splice(0, f.tasks.length) }));
       this.send({ kind: 'add_features', features: taken, ...(screens && { screens }) });
@@ -264,6 +274,7 @@ export class BuildRunner {
       compared: (r) => takeCompared(this.saved, c.task, r),
       plan: (input) => writeFound(this.saved, this.chat, input),
       found: (r) => takeFound(this.saved, this.chat, r),
+      settled: (tool, input) => settledAnswer(this.saved.settled?.[c.task], tool, input),
     });
     this.agents.set(c.task, agent);
     void agent.begin(text, c.say);

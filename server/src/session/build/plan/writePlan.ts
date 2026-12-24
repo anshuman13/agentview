@@ -229,6 +229,7 @@ export function writePlan(o: {
     picked: {},
     ...(how && { how }),
     ...(joins && { joins }),
+    ...(old?.settled && { settled: old.settled }),
     ...(o.found && { found: o.found }),
   };
   writePlanFile(cwd, saved);

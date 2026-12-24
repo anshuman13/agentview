@@ -27,6 +27,16 @@ class RunNoticeTest {
         assertNull(runNotice(build, build.done(), chat, muted = true))
     }
 
+    @Test fun aNightBuildIsSilentUntilItsStopTime() {
+        val night = build.copy(until = 1000)
+        val asks = night.copy(state = "paused", needsYou = true)
+        for (now in listOf(night.done(), asks)) {
+            fun said(at: Long) = runNotices(listOf(night), listOf(now), listOf(chat), emptySet(), at).map { it.runId }
+            assertEquals(emptyList<String>(), said(999))
+            assertEquals(listOf("r"), said(1000))
+        }
+    }
+
     @Test fun asksOnceWhenItStopsForYou() {
         val stopped = build.copy(state = "paused", why = "blocked", needsYou = true)
         assertEquals("Build needs you in shop", runNotice(build, stopped, chat, muted = true)?.title)

@@ -23,6 +23,10 @@ export type PlanTask = {
   // Requirements in `details` it covers, such as R1. Without any the task gets all of `details`.
   refs: string[];
   done: string;
+  // Commands it will run that need your permission, each exactly as it runs them.
+  commands?: { command: string; why: string }[];
+  // What only you can decide and have not yet.
+  questions?: { question: string; answers: { answer: string; result: string }[] }[];
 };
 export type PlanPart = {
   id: string;
@@ -105,10 +109,33 @@ function ref(value: unknown, at: string) {
   return id;
 }
 
+function command(value: unknown, at: string) {
+  const c = fields(value, at);
+  const text = words(c.command, `${at}.command`).trim();
+  if (/[\r\n]/.test(text)) throw new Broken(`${at}.command is not one command on one line`);
+  return { command: text, why: line(c.why, `${at}.why`, 200) };
+}
+
+function question(value: unknown, at: string) {
+  const q = fields(value, at);
+  const answers = listOf(q.answers, `${at}.answers`, (v, where) => {
+    const a = fields(v, where);
+    return { answer: line(a.answer, `${where}.answer`, 80), result: line(a.result, `${where}.result`, 200) };
+  });
+  if (answers.length < 2 || answers.length > MAX_OPTIONS) throw new Broken(`${at} needs 2 to ${MAX_OPTIONS} answers`);
+  unique(
+    answers.map((a) => a.answer),
+    `answers of ${at} are`,
+  );
+  return { question: line(q.question, `${at}.question`, 200), answers };
+}
+
 function task(value: unknown, at: string): PlanTask {
   const t = fields(value, at);
   const name = line(t.name, `${at}.name`, MAX_NAME);
   if (taskRefs(name).length) throw new Broken(`${at}.name has requirement ids in brackets: put them in refs`);
+  const commands = listOf(t.commands, `${at}.commands`, command);
+  const questions = listOf(t.questions, `${at}.questions`, question);
   if (t.first !== undefined && typeof t.first !== 'boolean') throw new Broken(`${at}.first is not true or false`);
   return {
     id: kebab(t.id, `${at}.id`),
@@ -120,6 +147,8 @@ function task(value: unknown, at: string): PlanTask {
     ...(t.first && { first: true }),
     refs: listOf(t.refs, `${at}.refs`, ref),
     done: oneLine(words(t.done, `${at}.done`)),
+    ...(commands.length && { commands }),
+    ...(questions.length && { questions }),
   };
 }
 

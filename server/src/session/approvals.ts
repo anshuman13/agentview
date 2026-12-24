@@ -93,6 +93,9 @@ export class Approvals {
     this.emit({ type: 'pending', request: req });
   }
 
+  // It is the request of a build task, not the chat's own.
+  isShared = (id: string) => this.shared.has(id);
+
   unshare(id: string) {
     if (this.shared.delete(id)) this.drop(id);
   }

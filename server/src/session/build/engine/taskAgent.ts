@@ -56,6 +56,8 @@ type Options = {
   // Writes the plan of what a search found, and takes in the find, or says what is wrong with it.
   plan(input: Fields): string;
   found(r: Extract<StepReport, { kind: 'look' }>): string | StepOut;
+  // Whether you allowed or refused this call before the build started.
+  settled(tool: string, input: Fields): boolean | undefined;
 };
 
 // What a step handed in, as the state keeps it.
@@ -199,6 +201,7 @@ export class TaskAgent {
     shot: (r) => this.shot(r),
     step: (r) => this.step(r),
     plan: (input) => this.o.plan(input),
+    settled: (tool, input) => this.o.settled(tool, input),
     done: async ({ summary, works, noCommit }) => {
       const loose = await this.o.loose();
       if (loose.length) return notCommitted(loose);

@@ -38,7 +38,7 @@ import { watchFiles } from './watchFiles.js';
 import { lastActive } from './summary.js';
 import { chatBuilds, nameChat, onEngine, startPlan, takeBuilds, typedBuild } from './builds.js';
 import { engineFolders } from './engine.js';
-import { broadcastLive, learning, runs, seenRunning, summaryOf } from './listing.js';
+import { broadcastLive, holdsMessage, learning, runs, seenRunning, summaryOf } from './listing.js';
 import { endedFailed, noteSeen, refreshMarks } from './seen.js';
 import { savedChanged, remember, saveSoon, saveWhenNew } from './restore/persist.js';
 import type { HostRequest } from './protocol.js';
@@ -48,7 +48,7 @@ import { PROJECT, broadcast, bySession, get, hub, live, push, viewers } from './
 function onChatMessage(chat: AgentSession, m: ServerMessage) {
   broadcast(m, chat);
   const away = () => (viewers(chat) ? null : summaryOf(chat));
-  notifyAway(m, away, () => desktopActive(hub.desktopAt));
+  if (!holdsMessage(chat, m)) notifyAway(m, away, () => desktopActive(hub.desktopAt));
   if (m.type === 'session' && chat.state.session.sessionId) noteSession(chat, chat.state.session.sessionId);
   if (m.type === 'session' && chat === hub.lastViewed) remember(chat);
   if (m.type === 'session') saveWhenNew(chat);

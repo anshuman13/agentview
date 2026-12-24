@@ -9,6 +9,7 @@ import { callTool, toolsFor } from '../../../agent/tools/index.js';
 import type { RouteDeps } from '../../../http/routeTypes.js';
 import { createRoutes } from '../../../http/routes.js';
 import type { AgentSession } from '../../session.js';
+import { settledTasks } from './before.js';
 import { PlanActs, takeApproved } from './planActs.js';
 import { planView, readPlan, type SavedPlan } from './planFiles.js';
 
@@ -328,6 +329,33 @@ it('starts for the night with the stop time and what to look for, and else stops
   await plans.act('grey-button', { op: 'approve', rev: plan.rev });
   const until = untilAt('07:00');
   expect(started).toEqual([{ until, more: 'Try the button.' }, { until, more: undefined }, {}]);
+});
+
+it('keeps an answer for the night until what it was about changes', async () => {
+  const input = smallTask();
+  const command = { command: 'ssh laptop reset', why: 'It empties the list.' };
+  const withCommand = (c: object) => [{ ...input.parts[0], tasks: [{ ...input.parts[0].tasks[0], commands: [c] }] }];
+  await write({ ...input, parts: withCommand(command) });
+  const saved = () => readPlan(cwd, 'grey-button') as SavedPlan;
+  const [ask] = planView(cwd, saved()).before;
+  await plans.act('grey-button', { op: 'settle', question: ask.id, answer: 'Deny' });
+  expect(settledTasks(saved())).toEqual({
+    1: { commands: [{ command: command.command, allow: false }], questions: [] },
+  });
+  await write({ slug: 'grey-button', title: 'The grey button' });
+  expect(planView(cwd, saved()).before).toEqual([]);
+  await write({ slug: 'grey-button', parts: withCommand({ ...command, command: 'ssh laptop reset --all' }) });
+  expect(planView(cwd, saved()).before.map((q) => q.needs.command)).toEqual(['ssh laptop reset --all']);
+  expect(settledTasks(saved())).toEqual({});
+});
+
+it('builds without a check when you refuse a new check command', async () => {
+  await written();
+  const [check, ...rest] = planView(cwd, readPlan(cwd, 'refunds') as SavedPlan).before;
+  expect([check.needs.command, rest]).toEqual(['bun run check', []]);
+  await plans.act('refunds', { op: 'settle', question: check.id, answer: 'Run no check' });
+  expect(await approve()).toBe('ok');
+  expect(takeApproved(cwd, 'refunds').refusedCheck).toBe(true);
 });
 
 it('hands an approved plan to its build once, and then keeps it as it is', async () => {

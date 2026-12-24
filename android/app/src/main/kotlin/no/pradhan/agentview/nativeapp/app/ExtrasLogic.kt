@@ -75,9 +75,12 @@ fun repoName(c: LiveChat) = c.cwd.trimEnd('/').substringAfterLast('/')
 // change earns.
 // A muted chat (Slack's mute) skips Finished; Needs you and Failed still come. The chat of a run stays silent: the run
 // reports.
+// Nothing of a build with a stop time comes before then: the Mac pushes what is still open at that time.
 fun chatNotice(before: LiveChat, c: LiveChat, muted: Boolean): Notice? {
+    if (c.quietTurns) return null
     val repo = repoName(c)
-    if (c.pending > before.pending) return Notice(NoticeKind.Approval, c.id, "Needs you in $repo", c.title)
+    val asked = c.pending - before.pending - (c.quiet - before.quiet).coerceAtLeast(0)
+    if (asked > 0) return Notice(NoticeKind.Approval, c.id, "Needs you in $repo", c.title)
     if (c.failed && !before.failed) return Notice(NoticeKind.Failed, c.id, "Failed in $repo", c.title)
     // The run can be gone from the list in the same change that ends the turn.
     val inRun = before.run != null || c.run != null
@@ -133,8 +136,17 @@ private fun inRepo(cwd: String?): String {
     return if (repo.isEmpty()) "" else " in $repo"
 }
 
-fun runNotices(was: List<ChatRun>, now: List<ChatRun>, live: List<LiveChat>, muted: Set<String>): List<Notice> =
-    now.mapNotNull { r ->
+// Before its stop time a build says nothing: the Mac pushes how it stands then.
+private fun isQuiet(r: ChatRun, at: Long) = r.kind == "build" && (r.until ?: 0) > at
+
+fun runNotices(
+    was: List<ChatRun>,
+    now: List<ChatRun>,
+    live: List<LiveChat>,
+    muted: Set<String>,
+    at: Long = System.currentTimeMillis()
+): List<Notice> =
+    now.filterNot { isQuiet(it, at) }.mapNotNull { r ->
         val before = was.firstOrNull { it.id == r.id } ?: return@mapNotNull null
         runNotice(before, r, live.firstOrNull { it.id == r.chatId }, r.sessionId in muted)
     }

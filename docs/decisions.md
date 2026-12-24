@@ -169,3 +169,7 @@ and each session reports its driver's capabilities, so another provider can be a
 **A permission in a build waits without a limit.** Refusing it after 30 minutes made work at night fail on a question you would have answered in the morning. Only its own task waits, and its place goes to another task (24 Dec 2026).
 
 **A build that is done before its stop time ends, unless you asked for more work.** What it finds by itself is one small thing at a time, built and reviewed as its own feature. A new feature or layout is only a plan, because you should not wake up to a layout you never saw. The search is a step of the build with its own tool, so its agent never edits the spec (24 Dec 2026).
+
+**A night build is told once, at its stop time.** The host keeps which builds had something to say and reads their state at that time, so a question you answered meanwhile does not ring. The host also keeps the Mac awake, because it holds the builds and works without the menu bar app (24 Dec 2026).
+
+**A command you allow before the night counts for one task and only word for word.** Nobody can know all permissions a task will need, so the plan names those it expects. A looser match would allow something you never saw (24 Dec 2026).

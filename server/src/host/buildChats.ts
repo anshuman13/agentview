@@ -9,6 +9,7 @@ import type { Build, Command } from '../session/build/engine/types.js';
 import { isOver, linesOf, runOf } from '../session/build/engine/view.js';
 import type { AgentSession } from '../session/session.js';
 import { runs, summaryOf } from './listing.js';
+import { night } from './night/night.js';
 import { noteEnd } from './seen.js';
 import { bySession, hub, live, viewers } from './state.js';
 
@@ -38,7 +39,7 @@ export function tellChat(b: EngineBuild, before: Build) {
 export function askYou(b: EngineBuild, { task, needs }: Extract<Command, { kind: 'needs_you' }>) {
   const chat = openChat(b.id);
   const run = runs.get(b.id);
-  if (!run || desktopActive(hub.desktopAt) || (chat && viewers(chat))) return;
+  if (!run || night.hold(run) || desktopActive(hub.desktopAt) || (chat && viewers(chat))) return;
   const { ask } = b.build;
   const check = ask && ask.task === task ? { check: true as const, ...(ask.line && { line: ask.line }) } : {};
   notifyBuildNeeds(run, { task, ...needs, ...check }, chat && summaryOf(chat));

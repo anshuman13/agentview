@@ -28,6 +28,8 @@ import { buildOp, flow, stopBuild } from './builds.js';
 import { resumeEngineBuilds } from './engine.js';
 import { cancelRestart, restart, restartStatus, sweepIdle } from './lifecycle.js';
 import { startMorningDigest } from '../integrations/morningDigest.js';
+import { tellHeld } from './night/morning.js';
+import { isQuiet, night } from './night/night.js';
 import { refreshMarks, sendMark } from './seen.js';
 import { LAST, remember, saveAndExit } from './restore/persist.js';
 import { moveProjects } from './restore/moveProjects.js';
@@ -71,7 +73,8 @@ if (await served()) process.exit(0);
 
 applyAccountLabels();
 sweepIdle();
-startMorningDigest(() => runs.list());
+// A night build tells of itself at its stop time.
+startMorningDigest(() => runs.list().filter((r) => !isQuiet(r)));
 process.on('SIGTERM', saveAndExit);
 process.on('SIGINT', saveAndExit);
 
@@ -233,4 +236,5 @@ hub.lastViewed =
 markReady();
 sketchDraws.resume();
 resumeEngineBuilds();
+night.start(() => runs.list(), tellHeld);
 void moveProjects().catch((err) => log('mekk', 'could not move the project folders', err));

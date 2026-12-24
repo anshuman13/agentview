@@ -19,6 +19,7 @@ import { strategyOf } from '../agent/registry.js';
 import { rootOf } from '../agent/subChats.js';
 import type { ChatBuilds } from '../agent/types.js';
 import { linkBuild } from '../board/link.js';
+import { onBattery } from '../integrations/battery.js';
 import { pageBefore } from '../session/eventLog.js';
 import { specFile } from '../session/build/engine/brief.js';
 import { everyTask } from '../session/build/engine/draft.js';
@@ -31,7 +32,17 @@ import { takeApproved } from '../session/build/plan/planActs.js';
 import { readPlan, type SavedPlan } from '../session/build/plan/planFiles.js';
 import type { AgentSession } from '../session/session.js';
 import { shareRequests, showBuild } from './buildChats.js';
-import { allBuilds, anotherRuns, buildOf, runnerOf, sessionsOf, startEngineBuild, taskOf, weekUsed } from './engine.js';
+import {
+  allBuilds,
+  anotherRuns,
+  buildOf,
+  requestsOf,
+  runnerOf,
+  sessionsOf,
+  startEngineBuild,
+  taskOf,
+  weekUsed,
+} from './engine.js';
 import { runs } from './listing.js';
 import type { BuildAsk } from './protocol.js';
 import { runningAgents } from './restore/restore.js';
@@ -49,6 +60,8 @@ type What = Start & {
   plan?: string;
   features?: EngineFeature[];
   check?: string;
+  refusedCheck?: boolean;
+  settled?: EngineBuild['settled'];
 };
 
 // The chat's own worktree, where it has one, so its branch gets the work.
@@ -70,7 +83,7 @@ async function start(chat: AgentSession, { spec, title = specSlug(spec), until, 
   if (!existsSync(file)) throw new Error(`No spec at ${spec}`);
   const cwd = await folderOf(chat);
   const { model, effort, runtime = 'claude-sdk', sessionId } = chat.state.session;
-  const { check, auto, features, ...rest } = o;
+  const { check, refusedCheck, auto, features, ...rest } = o;
   const id = await startEngineBuild(
     {
       ...rest,
@@ -87,7 +100,7 @@ async function start(chat: AgentSession, { spec, title = specSlug(spec), until, 
       ...(effort && { effort }),
     },
     // A stop time that has passed since you set it does not count.
-    { chatId: chat.id, check, auto, features, ...(until && until > Date.now() && { until, more }) },
+    { chatId: chat.id, check, refusedCheck, auto, features, ...(until && until > Date.now() && { until, more }) },
   );
   if (sessionId) void linkBuild(chat.cwd, spec, sessionId);
   return id;
@@ -114,7 +127,7 @@ async function join(chat: AgentSession, b: EngineBuild, saved: SavedPlan) {
 // Build all: the plan you approved, with its parts and its check command. One made for the build that goes on joins it, and
 // starts its own when that has ended meanwhile.
 export async function startPlan(chat: AgentSession, slug: string, asked: NonNullable<SavedPlan['how']>) {
-  const { spec, check, features, title, saved, giveBack } = takeApproved(chat.cwd, slug);
+  const { spec, check, refusedCheck, settled, features, title, saved, giveBack } = takeApproved(chat.cwd, slug);
   try {
     const into = saved.joins && (await buildsOf(chat)).find((b) => !isOver(b) && b.home === chat.cwd);
     const { until, more: look } = asked;
@@ -125,7 +138,8 @@ export async function startPlan(chat: AgentSession, slug: string, asked: NonNull
       if (until && until > Date.now()) runnerOf(into.id)?.send({ kind: 'set', until, more: more ?? null });
       return;
     }
-    const what = { ...how, spec, title, plan: slug, features, check: check ?? undefined };
+    const command = refusedCheck ? undefined : (check ?? undefined);
+    const what = { ...how, spec, title, plan: slug, features, check: command, refusedCheck, settled };
     chat.system(startedLine(await start(chat, what)));
   } catch (err) {
     giveBack();
@@ -211,8 +225,8 @@ async function pick(chat: AgentSession, id?: string) {
 export async function view(chat: AgentSession, id?: string): Promise<BuildView | null> {
   const { all, b } = await pick(chat, id);
   if (!b) return null;
-  const asks = sessionsOf(b.id).flatMap(({ s, task }) => s.state.pending.slice(0, 1).map((r) => [task, r]));
-  return viewOf(b, all, Object.fromEntries(asks));
+  const v = viewOf(b, all, requestsOf(b.id));
+  return v.until && !isOver(b) && (await onBattery()) ? { ...v, battery: true } : v;
 }
 
 export const history = async (chat: AgentSession, id?: string) => (await pick(chat, id)).b?.build.history ?? [];

@@ -180,6 +180,8 @@ export type TaskLink = {
   step(r: StepReport): string;
   // Writes a plan for the user to decide on later. Throws why it is refused.
   plan(input: Record<string, unknown>): string;
+  // What the user said about this tool call before the build started, undefined when they have to be asked.
+  settled(tool: string, input: Record<string, unknown>): boolean | undefined;
   done(r: { summary: string; works?: string; noCommit?: string }): Promise<string>;
   blocked(q: { question: string; example?: string; answers: { text: string; result: string }[] }): string;
   // Nothing runs any more. failed: why the last turn failed, passing as in TurnResult. limit: the usage limit that

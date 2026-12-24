@@ -1,10 +1,11 @@
-import { planScreens } from '../../../../../shared/build/plan/plan.js';
+import { buildOrder, planScreens } from '../../../../../shared/build/plan/plan.js';
 import { joinedTasks, planSpecPath, withoutBoxes } from '../../../../../shared/build/plan/spec.js';
 import { designDir, versionFile } from '../../../../../shared/build/design.js';
 import { keepVersion, readState, readVersion, writeIn, writeState } from '../design/designFiles.js';
 import { specFile } from '../engine/brief.js';
 import type { EngineBuild, Joining } from '../engine/runner.js';
 import { designScreens } from '../engine/screens.js';
+import { settledTasks } from './before.js';
 import { readSpec, type SavedPlan } from './planFiles.js';
 
 // An approved plan whose parts become features of a build that goes on. Its own spec keeps the rules and the requirements.
@@ -47,7 +48,16 @@ export function joinPlan(b: EngineBuild, saved: SavedPlan, from: number): Joinin
   const versions = Object.fromEntries(Object.entries(drawn).map(([id, d]) => [id, d.version]));
   const file = specFile({ cwd: b.home, spec: planSpecPath(plan.slug) });
   const tasks = joinedTasks(plan, versions, from, file);
+  // The places are those of the build's list, which has the parts one after the other.
+  const order = buildOrder(plan);
+  const joined = plan.parts.flatMap((p) => order.filter((t) => p.tasks.includes(t)));
+  const said = settledTasks(saved);
+  const settled = joined.flatMap((t, i) => {
+    const s = said[order.indexOf(t) + 1];
+    return s ? [[from + i + 1, s] as const] : [];
+  });
   return {
+    ...(settled.length && { settled: Object.fromEntries(settled) }),
     features: plan.parts.map((p, i) => ({ id: p.id, name: p.name, text: p.notice, tasks: tasks[i] })),
     ...(screens.length && { screens, design: plan.slug }),
   };

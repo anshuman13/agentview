@@ -404,6 +404,13 @@ export class AgentSession implements AgentHost {
 
   canUseTool(toolName: string, input: Record<string, unknown>, opts: AskOptions) {
     if (toolName.endsWith('__set_status')) return Promise.resolve({ behavior: 'allow' as const, updatedInput: input });
+    const said = this.task?.settled(toolName, input);
+    if (said) return Promise.resolve({ behavior: 'allow' as const, updatedInput: input });
+    if (said === false)
+      return Promise.resolve({
+        behavior: 'deny' as const,
+        message: 'The user refused this command before the build started. Do the task without it.',
+      });
     return this.approvals.ask(toolName, input, opts);
   }
 

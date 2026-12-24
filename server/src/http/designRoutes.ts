@@ -4,6 +4,7 @@ import { errText } from '../../../shared/util.js';
 import { DESIGN_STATES } from '../../../shared/build/design.js';
 import type { DesignAct, PlanAct } from '../../../shared/protocol.js';
 import { failed } from '../../../shared/node/json.js';
+import { onBattery } from '../integrations/battery.js';
 import { designFile, designView } from '../session/build/design/designFiles.js';
 import { newestPlan, planView, readPlan } from '../session/build/plan/planFiles.js';
 import { entry, type Ctx, type Entry, type RouteDeps } from './routeTypes.js';
@@ -49,6 +50,11 @@ const planAct: z.ZodType<PlanAct> = z.discriminatedUnion('op', [
     notes: notes.optional(),
   }),
   z.object({ op: z.literal('notes'), ...at, notes }),
+  z.object({
+    op: z.literal('settle'),
+    question: z.string().max(200),
+    answer: z.string().trim().min(1).max(MAX_TEXT),
+  }),
   z.object({
     op: z.literal('approve'),
     rev: z.string().max(100),
@@ -105,10 +111,12 @@ export function designRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     return { chat, cwd, plan: named && sessions.includes(named.chat) ? named : null };
   };
   return {
-    'GET /api/build/plan': entry(({ url }) => {
+    'GET /api/build/plan': entry(async ({ url }) => {
       const { chat, plan, cwd } = planOf(url);
       if (!chat) return failed(404, 'That chat is gone, reopen it');
-      return plan ? planView(cwd, plan) : null;
+      if (!plan) return null;
+      const battery = !plan.started && (await onBattery());
+      return { ...planView(cwd, plan), ...(battery && { battery }) };
     }),
     'GET /api/build/plan/file': entry(({ url }) => {
       const { plan, cwd } = planOf(url);

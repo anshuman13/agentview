@@ -1,4 +1,4 @@
-import { MCP_BAD, type ChatEvent, type LiveChat, type PendingRequest } from '../../../shared/protocol.js';
+import { MCP_BAD, type ChatEvent, type ChatRun, type LiveChat, type PendingRequest } from '../../../shared/protocol.js';
 import { chatTitle } from '../../../shared/util.js';
 import { replyLine } from '../../../shared/workspace/edits.js';
 import { latestTodos, todoCount } from '../../../shared/tasks/todos.js';
@@ -6,6 +6,7 @@ import { prChecks, repoKey } from '../integrations/github.js';
 import type { OpenTool } from '../integrations/notify.js';
 import type { AgentSession } from '../session/session.js';
 import { costsOf, modelField } from './summaryCache.js';
+import { isQuiet } from './night/night.js';
 import { liveAgents } from './restore/restore.js';
 import { editsOf, runField } from './liveFields.js';
 
@@ -73,23 +74,36 @@ export function firstRequest(r: PendingRequest | undefined): PendingRequest | un
   return { ...r, input: cut(r.input) as Record<string, unknown> };
 }
 
-type SummaryInputs = { stalled: boolean; unseen: boolean; run: Parameters<typeof runField>[0]; refresh: () => void };
+type SummaryInputs = {
+  stalled: boolean;
+  unseen: boolean;
+  quietTurns?: boolean;
+  run: Parameters<typeof runField>[0];
+  refresh: () => void;
+};
 
 function prChecksField(cwd: string, pr: number, refresh: () => void) {
   const checks = prChecks(cwd, pr, refresh);
   return checks && checks !== 'none' ? { prChecks: checks } : {};
 }
 
-function asksField({
-  state: { pending, session },
-  plans,
-}: AgentSession): Pick<LiveChat, 'pending' | 'ask' | 'request'> {
-  if (pending.length) return { pending: pending.length, ask: askLabel(pending[0]), request: firstRequest(pending[0]) };
+function asksField(
+  { state: { pending, session }, plans, approvals }: AgentSession,
+  run?: ChatRun,
+): Pick<LiveChat, 'pending' | 'quiet' | 'ask' | 'request'> {
+  const quiet = run?.engine && isQuiet(run) ? pending.filter((r) => approvals.isShared(r.id)).length : 0;
+  if (pending.length)
+    return {
+      pending: pending.length,
+      ...(quiet && { quiet }),
+      ask: askLabel(pending[0]),
+      request: firstRequest(pending[0]),
+    };
   // Not while it works, because the turn may change the plan.
   return plans.ready && !session.running && !session.readOnly ? { pending: 1, ask: 'Build plan' } : { pending: 0 };
 }
 
-export function summary(chat: AgentSession, { stalled, unseen, run, refresh }: SummaryInputs): LiveChat {
+export function summary(chat: AgentSession, { stalled, unseen, quietTurns, run, refresh }: SummaryInputs): LiveChat {
   const s = chat.state;
   const todos = latestTodos(s.events);
   const progress = todos && todoCount(todos);
@@ -110,7 +124,7 @@ export function summary(chat: AgentSession, { stalled, unseen, run, refresh }: S
     agents: agentList.length,
     ...(agentList.length > 0 && { agentList }),
     ...nowField(scan.status),
-    ...asksField(chat),
+    ...asksField(chat, run),
     status: s.status,
     lastActive: lastActive(chat),
     mcpFailed: s.session.mcp.filter((m) => MCP_BAD.includes(m.status)).length,
@@ -119,6 +133,7 @@ export function summary(chat: AgentSession, { stalled, unseen, run, refresh }: S
     stalled,
     ...(chat.failed && { failed: true }),
     ...(unseen && { unseen: true }),
+    ...(quietTurns && { quietTurns }),
     ...modelField(s.session.model),
     ...(s.session.provider && { provider: s.session.provider }),
     last: replyLine(s.events),

@@ -61,6 +61,10 @@ export const sessionsOf = (build: string) =>
     return at?.build === build ? [{ s, task: at.task }] : [];
   });
 
+// The first request each task's agent waits with, by the task.
+export const requestsOf = (build: string) =>
+  Object.fromEntries(sessionsOf(build).flatMap(({ s, task }) => s.state.pending.slice(0, 1).map((r) => [task, r])));
+
 export function nameIn(b: EngineBuild, task: number) {
   const t = everyTask(b.build).find((x) => x.n === task);
   return t ? nameOf(t) : `task ${task}`;
@@ -196,11 +200,14 @@ export type NewEngineBuild = Pick<
   | 'chat'
   | 'title'
   | 'plan'
+  | 'settled'
 >;
 // chatId: the open chat it belongs to. check: the command you approved, the only one it runs without asking.
 type StartOptions = {
   chatId: string;
   check?: string;
+  // The spec names a check command, and you said before the start that none may run.
+  refusedCheck?: boolean;
   until?: number;
   // What to look for when all is built before the stop time.
   more?: string;
@@ -211,7 +218,7 @@ type StartOptions = {
 // helpers: how many tasks run at once.
 export async function startEngineBuild(
   o: NewEngineBuild,
-  { chatId, check, until, more, auto, features }: StartOptions,
+  { chatId, check, refusedCheck, until, more, auto, features }: StartOptions,
 ) {
   const text = await readFile(specFile(o), 'utf8');
   const list = taskList(text);
@@ -231,6 +238,7 @@ export async function startEngineBuild(
       check,
       features,
     ),
+    ...(refusedCheck && { check: { line: finalCheck(text).command } }),
     status: 'waiting' as const,
     ...(until && { until }),
     ...(until && more && { more }),

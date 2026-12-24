@@ -1,6 +1,6 @@
 import os from 'node:os';
 import path from 'node:path';
-import type { ChatRun, LiveChat } from '../../../shared/protocol.js';
+import type { ChatRun, LiveChat, ServerMessage } from '../../../shared/protocol.js';
 import type { AgentSession } from '../session/session.js';
 import { Runs, STOPPED_BY_YOU } from '../session/build/runs.js';
 import { errText } from '../../../shared/util.js';
@@ -16,6 +16,7 @@ import {
 } from '../integrations/notify.js';
 import { sendWhenChanged } from './changed.js';
 import { LearnQueue } from './learnQueue.js';
+import { night, quietTurns } from './night/night.js';
 import { unseenChat } from './seen.js';
 import { openTool, summary } from './summary.js';
 import { broadcast, hub, live, viewers } from './state.js';
@@ -31,7 +32,7 @@ const SETTLE_MS = 2000;
 function tellNeeds(run: ChatRun) {
   const chat = live.get(run.chatId)?.chat;
   // A build on the engine tells of each question by itself.
-  if (run.engine || !run.needsYou || desktopActive(hub.desktopAt) || (chat && viewers(chat))) return;
+  if (run.engine || !run.needsYou || night.hold(run) || desktopActive(hub.desktopAt) || (chat && viewers(chat))) return;
   notifyRunNeeds(run, chat && summaryOf(chat));
 }
 
@@ -40,12 +41,14 @@ export const runs = new Runs(
   () => {
     broadcastLive();
     hub.runsChanged();
+    // Once the change is whole.
+    queueMicrotask(() => night.check());
   },
   (run, failed) => {
     const chat = live.get(run.chatId)?.chat;
     if (chat?.tree?.own && run.kind === 'build' && !run.engine && !failed && run.why === 'done')
       setTimeout(() => land(chat), 0);
-    if (run.why === STOPPED_BY_YOU || (chat && viewers(chat))) return;
+    if (run.why === STOPPED_BY_YOU || (chat && viewers(chat)) || night.hold(run, failed)) return;
     notifyRunEnded(run, chat ? path.basename(chat.cwd) : '', !desktopActive(hub.desktopAt), failed);
   },
   (run) => setTimeout(() => tellNeeds(run), SETTLE_MS),
@@ -57,18 +60,29 @@ export const learning = new LearnQueue({
   runs: () => runs.list(),
 });
 
+// Whether this message of a chat comes from a build that stays quiet until its stop time: a request of one of its tasks, or
+// anything of a build in the chat itself.
+export function holdsMessage(chat: AgentSession, m: ServerMessage) {
+  const asks = m.type === 'pending';
+  if (!asks && !(m.type === 'event' && m.event.kind === 'result')) return false;
+  if (asks && chat.approvals.isShared(m.request.id)) return night.hold(runs.activeFor(chat.id));
+  return night.hold(quietTurns(runs.list(), chat.id));
+}
+
+const holdsStall = (chat: AgentSession) => {
+  const { pending, session } = chat.state;
+  const onlyTasks = !session.running && pending.length > 0 && pending.every((r) => chat.approvals.isShared(r.id));
+  return night.hold(onlyTasks ? runs.activeFor(chat.id) : quietTurns(runs.list(), chat.id));
+};
+
 const building = (id: string) => runs.buildFor(id)?.state === 'running';
 const stalls = stallWatch(
   (id) => {
     const l = live.get(id);
     if (!l) return;
     const s = summaryOf(l.chat);
-    notifyStall(
-      s,
-      stallBody(s, openTool(l.chat), building(id) ? l.chat.build : undefined),
-      viewers(l.chat),
-      desktopActive(hub.desktopAt),
-    );
+    const body = stallBody(s, openTool(l.chat), building(id) ? l.chat.build : undefined);
+    if (!holdsStall(l.chat)) notifyStall(s, body, viewers(l.chat), desktopActive(hub.desktopAt));
     broadcastLive();
   },
   60_000,
@@ -81,6 +95,7 @@ export const summaryOf = (chat: AgentSession) =>
   summary(chat, {
     stalled: stalls.stalled(chat.id),
     unseen: unseenChat(chat),
+    quietTurns: Boolean(quietTurns(runs.list(), chat.id)),
     run: runs.activeFor(chat.id),
     refresh: broadcastLive,
   });

@@ -21,6 +21,30 @@ const task = z.object({
     'Requirement ids such as R1 that it covers, each one the start of a line in details. Without any the task gets all of details.',
   ),
   done: z.string().describe('The check that proves it.'),
+  commands: z
+    .array(
+      z.object({
+        command: z.string().describe('The whole command on one line, exactly as the task will run it.'),
+        why: z.string().describe('What it does and why the task needs it, in one sentence the user understands.'),
+      }),
+    )
+    .optional()
+    .describe(
+      'Commands of this task that need the permission of the user, such as one that reaches another machine, installs, deploys or deletes. They are asked before a build for the night. Leave out reading, editing, tests and commits. Name them in what too.',
+    ),
+  questions: z
+    .array(
+      z.object({
+        question: z.string(),
+        answers: z
+          .array(z.object({ answer: z.string(), result: z.string().describe('What the user gets with it.') }))
+          .describe('2 to 4.'),
+      }),
+    )
+    .optional()
+    .describe(
+      'Only what you asked in the chat and the user left open. They are asked again before a build for the night, else when the task gets there.',
+    ),
 });
 
 const screen = z.object({

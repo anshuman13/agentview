@@ -25,6 +25,10 @@ Then it draws the new and changed screens and calls `write_plan` (`agent/tools/p
 - The name of a feature or a task has at most 44 characters (`MAX_NAME`), so it fits one row. A longer one is refused with the limit.
 - When the turn that wrote a plan ends, the chat says "The plan is ready" (`PlanActs.turnEnded`). That line has the id `<slug>:plan:<when>`, for the apps to open the plan from, and is there again when the chat is loaded. Until Build all the chat needs you with "Build plan", except while it works.
 - `newCheck` marks a check command that no plan of this project was started with. A plan that starts by itself names such a command in the chat.
+- `before` lists what could stop the work at night, to ask one at a time (`plan/before.ts`): a check command no build of the project has run, the `commands` a task names as needing your permission, and the `questions` you left open in the chat. `settle` answers one, and `approve` with `night` is refused while one is open. By day Build all does not wait for them.
+  An allowed command runs without asking only in the task that names it and only when it is exactly the same, and a refused one is refused there (`engine/settled.ts`). Your decisions are in the task's brief. An answer stays until its command or question changes. "Run no check" builds without a check.
+- The list holds only what the plan names. A command written differently, one the agent did not foresee, one of a review or a later fix, and any other tool still asks during the night. That request holds only its own task.
+- `battery` in the plan and in the `BuildView` of a build with a stop time says that the Mac runs on its battery (`integrations/battery.ts`). It is read with each request.
 - In an older plan, another option you pick goes to the chat as a message. Build all waits until the plan has it, and `write_plan` refuses the plan while a drawing that shows the choice is unchanged.
 - `write_plan` refuses a new or changed drawing until the call says in `cut` what was taken out of it to show less.
 - Build all approves the plan, the drawings, the spec and the check command by one hash. A new `write_plan`, an edit of the spec or a drawing by itself, or a change you ask for ends the
@@ -32,7 +36,7 @@ Then it draws the new and changed screens and calls `write_plan` (`agent/tools/p
   fails the plan stays approved and says why.
 
 `GET /api/build/plan?chat=&slug=` gives a `BuildPlan`, the newest of the chat without `slug`. `GET /api/build/plan/file?chat=&slug=&name=` gives one drawing or picture. `POST /api/build/plan?chat=&slug=`
-takes one `PlanAct`: `choose`, `change`, `notes` or `approve` with the `rev` on show. `plan.at` on the session changes when there is something new to read.
+takes one `PlanAct`: `choose`, `change`, `notes`, `settle` or `approve` with the `rev` on show. `plan.at` on the session changes when there is something new to read.
 
 ## How a build runs
 
@@ -72,6 +76,9 @@ feature run side by side. A feature that only waits for an answer lets the next 
   A bug or small change is built and reviewed as your features are. A new feature or layout is only written as a plan (`plan/foundPlan.ts`): `found.plan` has its slug, and the chat does not show it as its own plan until you start or change it. Started while the build still goes on, it waits as the next build of the chat.
 - The build looks no more after two searches in a row that found nothing (`MAX_DRY`), at the stop time or at the weekly limit. A search that runs at the stop time finishes: a plan it wrote is kept, and a small thing is left for you and not built.
 - A build with a stop time keeps what happened by the clock, in `night` of the `BuildView` (`engine/night.ts`).
+- Nothing about a build with a stop time rings before that time, on the phone or the Mac, also not a question, a failure or its end (`host/night/night.ts`). At the stop time each such build sends one notification with how things stand then: how it ended, or what still waits for you. Which builds have something to say is kept in `~/.mekk/held-notifications.json`, so a restart loses nothing.
+  Taking the stop time away sends it at once. Messages you write in the chat yourself still ring, except in a build that runs in the chat itself.
+- A build with a stop time keeps its Mac awake until it ends (`host/night/awake.ts`), also when "Keep Mac awake" in the menu bar app is off. A closed lid or an empty battery still ends that.
 - At 95% weekly usage (`BUILD_CAP_PCT`) no task starts, and what runs is finished and merged. The build then ends with the recap alone and says "Weekly usage reached 95%" in the chat, the
   history and the result. It does not go on by itself: after the reset, `/build <spec>` starts the open tasks, and so does an answer, a message, a new task, Start over or Send back in the ended build. Before the reset those are refused.
 - With `auto` a blocked task waits for nobody: the build ends when nothing else can go on, and an answer opens it again. The check command always waits for you.

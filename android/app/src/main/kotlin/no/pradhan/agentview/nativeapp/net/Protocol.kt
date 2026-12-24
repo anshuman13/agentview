@@ -154,6 +154,10 @@ data class LiveChat(
     val cwd: String = "",
     val running: Boolean = false,
     val pending: Int = 0,
+    // How many of those come from a build that runs for the night: they ring at its stop time.
+    val quiet: Int = 0,
+    // Such a build runs, or ran, in the chat itself, so no turn rings before then.
+    val quietTurns: Boolean = false,
     val ask: String? = null,
     val request: JsonObject? = null,
     val status: String = "",

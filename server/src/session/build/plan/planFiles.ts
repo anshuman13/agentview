@@ -5,6 +5,7 @@ import { buildOrder, decisionsOf, morePrompt, planScreens, type Plan } from '../
 import { planSpecPath, unticked } from '../../../../../shared/build/plan/spec.js';
 import { DESIGN_DIR, designDir, MAX_DESIGN_BYTES } from '../../../../../shared/build/design.js';
 import type { BuildPlan, BuildPlanScreen, ChatEvent } from '../../../../../shared/protocol.js';
+import { beforeNight } from './before.js';
 import { onDisk } from '../../../workspace/mekk.js';
 import {
   changedVersion,
@@ -45,6 +46,8 @@ export type SavedPlan = {
   // How its build runs, from the /build line that asked for the plan.
   // more: what to look for, or true for what the plan suggests.
   how?: { until?: number; more?: string | true; auto?: boolean; helpers?: number };
+  // What you answered before the night, by the id of the question.
+  settled?: Record<string, string>;
   // The build whose search wrote it. It shows there, and is no plan of the chat until you start or change it.
   found?: string;
 };
@@ -168,6 +171,7 @@ export function planView(cwd: string, saved: SavedPlan): BuildPlan {
     choices: choices.map((c) => ({ ...c, ...(saved.picked[c.id] && { asked: saved.picked[c.id] }) })),
     more: morePrompt(saved.plan),
     tasks: order.length,
+    before: beforeNight(saved, newCheck(cwd, saved.plan)),
     ...(!saved.started && newCheck(cwd, saved.plan) && { newCheck: true }),
     ...(waits && { waits }),
     ...((saved.started || isApproved(cwd, saved)) && { approved: true }),
