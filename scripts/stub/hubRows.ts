@@ -311,7 +311,15 @@ const tasks = () => [
 ];
 
 export const REPOS = ['/work/shop-app', '/work/stock-import', '/work/handbook', '/repo'];
-type Card = { repo?: number; priority?: number; est?: number; spec?: string; chats?: string; moved?: number };
+type Card = {
+  project?: string;
+  repo?: number;
+  priority?: number;
+  est?: number;
+  spec?: string;
+  chats?: string;
+  moved?: number;
+};
 export const card = (id: string, title: string, board: string, order: number, c: Card = {}): HubRow =>
   row(
     'items',
@@ -323,6 +331,7 @@ export const card = (id: string, title: string, board: string, order: number, c:
       source: 'card',
       board,
       board_order: order,
+      group_name: c.project ?? null,
       priority: c.priority ?? 0,
       repo: c.repo === undefined ? null : (REPOS[c.repo] ?? null),
       est_tokens: c.est ?? null,
@@ -333,17 +342,24 @@ export const card = (id: string, title: string, board: string, order: number, c:
   );
 
 const cards = () => [
-  card('card-offline', 'Let the till work without a network', 'ideas', 1, { repo: 0 }),
-  card('card-voice', 'Search by voice in the shop app', 'ideas', 2, { repo: 0, est: 400_000 }),
+  card('card-offline', 'Let the till work without a network', 'ideas', 1, { project: 'Till', repo: 0 }),
+  card('card-voice', 'Search by voice in the shop app', 'ideas', 2, { project: 'Shop app', repo: 0, est: 400_000 }),
   card('card-labels', 'Print labels from the phone', 'ideas', 3),
   card('card-hours', 'Read the opening hours from the till', 'planned', 1, {
+    project: 'Opening hours',
     repo: 1,
     priority: 3,
     est: 600_000,
     spec: 'opening-hours',
   }),
-  card('card-training', 'A training page for new shops', 'planned', 2, { repo: 2, priority: 1, est: 120_000 }),
+  card('card-training', 'A training page for new shops', 'planned', 2, {
+    project: 'Handbook',
+    repo: 2,
+    priority: 1,
+    est: 120_000,
+  }),
   card('card-search', 'The new search finds words with a hyphen', 'building', 1, {
+    project: 'Shop app',
     repo: 0,
     priority: 2,
     est: 900_000,
@@ -351,17 +367,24 @@ const cards = () => [
     chats: 's1',
   }),
   card('card-import', 'Start the nightly import at 01:30', 'building', 2, {
+    project: 'Stock import',
     repo: 1,
     est: 200_000,
     chats: 's3',
   }),
   card('card-links', 'Underline the links and keep blue for buttons', 'check', 1, {
+    project: 'Shop app',
     repo: 0,
     est: 150_000,
     spec: 'links',
     chats: 's2',
   }),
-  card('card-prices', 'Warn when a shop opens with old prices', 'done', 1, { repo: 1, est: 300_000, moved: 0.05 }),
+  card('card-prices', 'Warn when a shop opens with old prices', 'done', 1, {
+    project: 'Till',
+    repo: 1,
+    est: 300_000,
+    moved: 0.05,
+  }),
   card('card-sheet', 'Read the opening hours from the sheet', 'dropped', 1, { repo: 1, moved: 5 }),
 ];
 

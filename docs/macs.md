@@ -231,7 +231,7 @@ timers (`shell/wake.rs`) also run behind the lock screen,
 `--large` adds the generated Mordin rows of a year of use (`scripts/audit/seed-large.ts`: 1,500 tasks, 1,000 meetings, 300 cards,
 300 Library pages with 3,000 claims, 60 routines, very long titles and empty fields) and makes the sandbox's demo folder a
 repository with 3,000 changed files, a folder of 5,000 files and a file of 50,000 lines (`scripts/audit/seed-repo.ts`); with `--stub`
-it fills Mordin (`scripts/stub/hubLarge.ts`: 300 meetings, 150 open tasks, 80 Library pages, 100 memories, 40 routines), the
+it fills Mordin (`scripts/stub/hubLarge.ts`: 300 meetings, 150 open tasks, 80 Library pages, 100 memories, 40 routines, 500 cards), the
 sessions list (29 chats in 4 projects, one, `c5`, with 2,000 messages; `POST /stub/chat` with `three` leaves one finished, one asking and one running) and the tool pages (`scripts/stub/large.ts`: 3,000 transactions, 150 positions, 300 watched symbols, 80 trips, 200 pull
 requests, 300 sketches, 60 MCP servers), and
 `scripts/desktop-test.sh stop <dir>` ends everything it started and deletes the folder with its logs; a start that fails keeps it. It refuses ports 7777 and 7790 and any address off this

@@ -229,8 +229,10 @@ const largeJob = (i: number) =>
 
 const CARDS = ['Rebuild %', 'Make % faster', 'Show % in dark mode', 'Let the shops change %'];
 const COLUMNS = ['ideas', 'ideas', 'planned', 'check', 'done', 'building'];
+const PROJECTS = ['Till', 'Shop app', 'Opening hours', 'Stock import', 'Handbook', 'Gift cards', 'Labels'];
 const largeCard = (i: number) =>
   card(`lcard-${i}`, titled(i, fill(CARDS, i)), pick(COLUMNS, i), 10 + i, {
+    project: i % 8 === 7 ? undefined : pick(PROJECTS, i),
     repo: i % 5 === 4 ? undefined : i % 4,
     priority: i % 4,
     est: i % 3 ? 100_000 * (1 + (i % 9)) : undefined,
@@ -249,11 +251,12 @@ const largeChat = (i: number) => {
 const OPEN = 150;
 const WAITING = 12;
 
-// 300 meetings, 150 open tasks, 80 pages, 100 memories and 40 routines with those of `base`.
+// 300 meetings, 150 open tasks, 80 pages, 100 memories, 40 routines and 500 cards with those of `base`.
 export function largeRows(base: HubRow[]): HubRow[] {
   const count = (test: (r: HubRow) => boolean) => base.filter(test).length;
   const open = count((r) => r.table === 'items' && r.fields.status === 'open');
   const table = (name: string) => count((r) => r.table === name);
+  const cards = count((r) => r.table === 'items' && r.fields.status === 'card');
   const memories = count((r) => r.table === 'facts' && r.fields.page_id === null);
   return [
     ...list(OPEN - WAITING - open, largeTask),
@@ -263,7 +266,7 @@ export function largeRows(base: HubRow[]): HubRow[] {
     ...list(240, largeClaim),
     ...list(100 - memories, largeMemory),
     ...list(40 - table('jobs'), largeJob).flat(),
-    ...list(30, largeCard),
+    ...list(500 - cards, largeCard),
     ...list(28, largeChat),
   ].map((r) => (r.updated_at > Date.now() ? { ...r, updated_at: Math.round(back(0)) } : r));
 }
