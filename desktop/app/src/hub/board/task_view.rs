@@ -111,7 +111,7 @@ impl TaskPage {
                 cx.stop_propagation();
                 p.title_done(window, cx);
             }))
-            .mb(px(20.))
+            .mb(tokens::SPACE_12)
             .child(plain(
                 Textarea::new(&self.title.input)
                     .text_size(px(24.))
@@ -313,7 +313,8 @@ impl Render for TaskPage {
                     .items_start()
                     .gap(px(56.))
                     .pt(px(48.))
-                    .px(tokens::SPACE_24 + tokens::SPACE_16)
+                    .pl(px(72.))
+                    .pr(tokens::SPACE_24 + tokens::SPACE_16)
                     .pb(px(72.))
                     .child(article)
                     .child(self.rail_el(&c, cx)),

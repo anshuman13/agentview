@@ -7,7 +7,7 @@ exist on both sides are checked by one `shared/fixtures/*.json` list. Rows belon
 ## Mordin
 
 On the desktop the pages are rows of the Mordin view in the sidebar (`desktop/app/src/hub/`), with the Ask bar under each
-page. On the phone Library, Routines and Board open from the [menu](layout.md#phone). Show (All, Work, Personal) is behind the Search page's filter icon and in Status under Settings,
+page but the Board. On the phone Library, Routines and Board open from the [menu](layout.md#phone). Show (All, Work, Personal) is behind the Search page's filter icon and in Status under Settings,
 and holds for every page.
 
 The phone's Status sheet (`codex/overview/StatusSheet.kt`) opens from Tools and from the thread's line about what is broken, over the page it was

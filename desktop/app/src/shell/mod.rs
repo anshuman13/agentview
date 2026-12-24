@@ -1848,7 +1848,10 @@ impl Render for Shell {
                             .min_w_0()
                             .children(self.unsynced_el(&c, cx))
                             .child(div().flex_1().min_h_0().child(kit::noted(main, note)))
-                            .when(self.page.is_hub(), |d| d.child(self.ask.clone())),
+                            // The Board has New task, and a sketch its own field.
+                            .when(self.page.is_hub() && self.page != Page::Board, |d| {
+                                d.child(self.ask.clone())
+                            }),
                     )
                     .children(beside),
             )
