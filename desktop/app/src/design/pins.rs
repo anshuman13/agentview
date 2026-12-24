@@ -1,11 +1,11 @@
 // A click on a design, as the spot it hits. pins.js finds it inside the preview, in a content world of its own, so a
 // page cannot call it, change it or send a spot itself. A design runs no script anyway: `sketch_doc` puts a policy
 // before it. scripts/pins.test.ts runs both in a real web view. It draws the pins of the notes too: GPUI cannot draw
-// over a web view.
+// over a web view. zoom.js moves and zooms the page of a preview that can do so; scripts/zoom.test.ts runs it.
 use serde::{Deserialize, Serialize};
 
 #[cfg(target_os = "macos")]
-pub use mac::{show, watch};
+pub use mac::{magnify, run, show, watch};
 
 // x and y are percent of the whole page from its top left. under: the text of the element there, empty for none.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -31,10 +31,13 @@ pub struct Look {
     pub text: String,
 }
 
-// What a page tells: it has loaded and shows no pins yet, or it was clicked.
+// What a page tells: it has loaded and shows no pins yet, it was clicked, it asks to be this many times larger,
+// or Escape was pressed in it.
 pub enum Heard {
     Ready,
     Spot(Spot),
+    Zoom(f64),
+    Close,
 }
 
 // The call that shows the pins. JSON is JavaScript, also inside its strings.
@@ -52,7 +55,13 @@ fn spot(message: &str) -> Option<Spot> {
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn watch(_: &wry::WebView, _: async_channel::Sender<Heard>) {}
+pub fn watch(_: &wry::WebView, _: async_channel::Sender<Heard>, _: bool) {}
+
+#[cfg(not(target_os = "macos"))]
+pub fn run(_: &wry::WebView, _: &str) {}
+
+#[cfg(not(target_os = "macos"))]
+pub fn magnify(_: &wry::WebView, _: f64) {}
 
 #[cfg(not(target_os = "macos"))]
 pub fn show(_: &wry::WebView, _: &[Pin], _: &Look) {}
@@ -73,6 +82,9 @@ mod mac {
     use super::{Heard, Look, Pin, call, spot};
 
     const SCRIPT: &str = include_str!("pins.js");
+    const ZOOM: &str = include_str!("zoom.js");
+    // How many times larger than the view a page can be.
+    const MOST: f64 = 6.;
 
     define_class!(
         // SAFETY: NSObject asks nothing of its subclasses, and `Listener` does not implement `Drop`.
@@ -87,11 +99,12 @@ mod mac {
             #[unsafe(method(userContentController:didReceiveScriptMessage:))]
             fn did_receive(&self, _controller: &WKUserContentController, message: &WKScriptMessage) {
                 let (name, body) = unsafe { (message.name(), message.body()) };
-                let heard = if name.to_string() == "ready" {
-                    Some(Heard::Ready)
-                } else {
-                    let text = body.downcast_ref::<NSString>().map(|t| t.to_string());
-                    text.and_then(|t| spot(&t)).map(Heard::Spot)
+                let text = body.downcast_ref::<NSString>().map(|t| t.to_string()).unwrap_or_default();
+                let heard = match name.to_string().as_str() {
+                    "ready" => Some(Heard::Ready),
+                    "zoom" if text == "close" => Some(Heard::Close),
+                    "zoom" => text.parse().ok().map(Heard::Zoom),
+                    _ => spot(&text).map(Heard::Spot),
                 };
                 if let Some(heard) = heard {
                     let _ = self.ivars().try_send(heard);
@@ -109,6 +122,18 @@ mod mac {
 
     // Draws the pins on the page `web` shows, in place of those it had.
     pub fn show(web: &wry::WebView, pins: &[Pin], look: &Look) {
+        run(web, &call(pins, look));
+    }
+
+    // Shows the page `by` times as large, and then the spot that zoom.js asked to keep in place.
+    pub fn magnify(web: &wry::WebView, by: f64) {
+        let view = web.webview();
+        unsafe { view.setMagnification((view.magnification() * by).clamp(1., MOST)) };
+        run(web, "zoomed()");
+    }
+
+    // Calls a function of the scripts on the page `web` shows.
+    pub fn run(web: &wry::WebView, code: &str) {
         let Some(mtm) = MainThreadMarker::new() else {
             return;
         };
@@ -116,7 +141,7 @@ mod mac {
             let world = WKContentWorld::worldWithName(ns_string!("pins"), mtm);
             web.webview()
                 .evaluateJavaScript_inFrame_inContentWorld_completionHandler(
-                    &NSString::from_str(&call(pins, look)),
+                    &NSString::from_str(code),
                     None,
                     &world,
                     None,
@@ -125,8 +150,8 @@ mod mac {
     }
 
     // Tells of every page `web` loads from now on, and of every click on it. Once for each web view, which keeps the
-    // handler as long as it lives.
-    pub fn watch(web: &wry::WebView, tx: Sender<Heard>) {
+    // handler as long as it lives. With `zooms` its pages can be zoomed and moved.
+    pub fn watch(web: &wry::WebView, tx: Sender<Heard>, zooms: bool) {
         let Some(mtm) = MainThreadMarker::new() else {
             return;
         };
@@ -134,17 +159,22 @@ mod mac {
         let manager = web.manager();
         unsafe {
             let world = WKContentWorld::worldWithName(ns_string!("pins"), mtm);
-            let script = WKUserScript::initWithSource_injectionTime_forMainFrameOnly_inContentWorld(
-                WKUserScript::alloc(mtm),
-                &NSString::from_str(SCRIPT),
-                WKUserScriptInjectionTime::AtDocumentStart,
-                true,
-                &world,
-            );
-            for name in [ns_string!("spot"), ns_string!("ready")] {
+            for name in [ns_string!("spot"), ns_string!("ready"), ns_string!("zoom")] {
                 manager.addScriptMessageHandler_contentWorld_name(ProtocolObject::from_ref(&*listener), &world, name);
             }
-            manager.addUserScript(&script);
+            web.webview().setAllowsMagnification(zooms);
+            // The first one hears a click first, and keeps the one that ends a drag from the pins.
+            for source in zooms.then_some(ZOOM).into_iter().chain([SCRIPT]) {
+                manager.addUserScript(
+                    &WKUserScript::initWithSource_injectionTime_forMainFrameOnly_inContentWorld(
+                        WKUserScript::alloc(mtm),
+                        &NSString::from_str(source),
+                        WKUserScriptInjectionTime::AtDocumentStart,
+                        true,
+                        &world,
+                    ),
+                );
+            }
         }
     }
 }

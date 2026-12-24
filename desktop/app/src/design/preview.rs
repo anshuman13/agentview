@@ -40,9 +40,15 @@ pub struct Preview {
     pins: Vec<Pin>,
     // What the page shows of the pins, none until it has loaded.
     drawn: Option<(Vec<Pin>, Look)>,
+    // Whether its pages can be zoomed and moved.
+    zooms: bool,
 }
 
+// Escape was pressed in a page that can be zoomed.
+pub struct Closing;
+
 impl EventEmitter<Spot> for Preview {}
+impl EventEmitter<Closing> for Preview {}
 
 impl Default for Preview {
     fn default() -> Self {
@@ -54,6 +60,7 @@ impl Default for Preview {
             spots: None,
             pins: Vec::new(),
             drawn: None,
+            zooms: false,
         }
     }
 }
@@ -61,14 +68,30 @@ impl Default for Preview {
 impl Preview {
     // One where a click does nothing but emit its `Spot`, and that can show pins.
     pub fn with_spots(cx: &mut Context<Self>) -> Self {
+        Self::hearing(false, cx)
+    }
+
+    // The same, whose pages are zoomed with a pinch, ⌘ and the wheel or `zoom_by`, and moved with a drag.
+    pub fn with_zoom(cx: &mut Context<Self>) -> Self {
+        Self::hearing(true, cx)
+    }
+
+    fn hearing(zooms: bool, cx: &mut Context<Self>) -> Self {
         let (tx, rx) = async_channel::unbounded();
         cx.spawn(async move |this, cx| {
             while let Ok(heard) = rx.recv().await {
                 let told = this.update(cx, |p: &mut Self, cx| match heard {
                     Heard::Spot(spot) => cx.emit(spot),
+                    Heard::Close => cx.emit(Closing),
                     Heard::Ready => {
                         p.drawn = Some(Default::default());
+                        p.tell_fit(cx);
                         p.draw_pins(cx);
+                    }
+                    Heard::Zoom(by) => {
+                        if let Some(web) = &p.web {
+                            pins::magnify(web.read(cx).raw(), by);
+                        }
                     }
                 });
                 if told.is_err() {
@@ -79,6 +102,7 @@ impl Preview {
         .detach();
         Self {
             spots: Some(tx),
+            zooms,
             ..Self::default()
         }
     }
@@ -92,7 +116,7 @@ impl Preview {
             None => {
                 let web = WebView::build(wry::WebViewBuilder::new(), window, cx)?;
                 if let Some(tx) = &self.spots {
-                    pins::watch(web.raw(), tx.clone());
+                    pins::watch(web.raw(), tx.clone(), self.zooms);
                 }
                 let web = cx.new(|_| web);
                 self.web = Some(web.clone());
@@ -104,6 +128,10 @@ impl Preview {
         } else {
             wry::Theme::Light
         };
+        if self.zooms {
+            // Back to its fitted size: a page is never smaller than that.
+            pins::magnify(web.read(cx).raw(), 0.);
+        }
         let html = sketch_doc(doc.html, doc.theme, doc.state);
         web.update(cx, |w, _| {
             let _ = w.set_theme(theme);
@@ -133,6 +161,20 @@ impl Preview {
     pub fn set_pins(&mut self, pins: Vec<Pin>, cx: &mut Context<Self>) {
         self.pins = pins;
         self.draw_pins(cx);
+    }
+
+    // Makes the page this many times larger, about the middle of the view.
+    pub fn zoom_by(&self, by: f64, cx: &App) {
+        if let Some(web) = &self.web {
+            pins::run(web.read(cx).raw(), &format!("zoomBy({by})"));
+        }
+    }
+
+    // How far the page is scaled to fit, which a drag has to know.
+    fn tell_fit(&self, cx: &App) {
+        if let Some(web) = self.web.as_ref().filter(|_| self.zooms && self.drawn.is_some()) {
+            pins::run(web.read(cx).raw(), &format!("fitted({})", self.zoom()));
+        }
     }
 
     // On a page that has loaded, when it shows other pins or shows them otherwise.
@@ -214,6 +256,7 @@ impl Render for Preview {
             && (web.read(cx).zoom() - zoom).abs() > 1e-3
         {
             let _ = web.read(cx).set_zoom(zoom);
+            self.tell_fit(cx);
         }
         self.draw_pins(cx);
         let view = cx.entity();
