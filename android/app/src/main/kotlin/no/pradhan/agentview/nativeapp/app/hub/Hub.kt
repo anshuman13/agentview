@@ -59,6 +59,7 @@ import no.pradhan.agentview.nativeapp.codex.CodexStore
 import no.pradhan.agentview.nativeapp.codex.ReplyDesk
 import no.pradhan.agentview.nativeapp.codex.SendWait
 import no.pradhan.agentview.nativeapp.codex.Unsaved
+import no.pradhan.agentview.nativeapp.codex.board.BoardPlace
 import no.pradhan.agentview.nativeapp.codex.meetings.parseResolved
 import no.pradhan.agentview.nativeapp.codex.setup.SetupApi
 import no.pradhan.agentview.nativeapp.codex.setup.SetupState
@@ -139,6 +140,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val portfolio = no.pradhan.agentview.nativeapp.finance.PortfolioPref()
     val companiesView = no.pradhan.agentview.nativeapp.finance.CompaniesPref(PrefsKeyValue(prefs))
     val priceScale = no.pradhan.agentview.nativeapp.finance.ScalePref(PrefsKeyValue(prefs))
+
+    val board = BoardPlace(PrefsKeyValue(prefs))
 
     private val titles = ChatTitles(PrefsKeyValue(prefs))
 

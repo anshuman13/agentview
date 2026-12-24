@@ -1,9 +1,13 @@
 package no.pradhan.agentview.nativeapp.codex.board
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,9 +25,11 @@ import no.pradhan.agentview.nativeapp.ui.ChoiceRow
 import no.pradhan.agentview.nativeapp.ui.FieldLabel
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
+import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
+import no.pradhan.agentview.nativeapp.ui.StageMark
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -41,20 +47,41 @@ private fun <T> Choices(label: String, options: List<T>, current: T, name: (T) -
     }
 }
 
+// A choice that a tap makes and that closes its sheet.
 @Composable
-internal fun DisplaySheet(
-    project: String?,
-    projects: List<String>,
-    readOnly: Boolean,
-    save: (BoardView) -> Unit,
+private fun <T> PickSheet(
+    title: String,
+    options: List<T>,
+    current: T?,
+    name: (T) -> String,
+    lead: @Composable (T) -> Unit,
+    pick: (T) -> Unit,
     onDismiss: () -> Unit
 ) {
-    Sheet(onDismiss, "Display", padded = false) {
-        Choices("Project", listOf<String?>(null) + projects, project, { it ?: "All projects" }) {
-            if (!readOnly) save(BoardView(it))
+    Sheet(onDismiss, title, padded = false, action = { IconBtn("close", "Close", onDismiss) }) {
+        options.forEach { o ->
+            ChoiceRow(name(o), checked = o == current, leading = { lead(o) }, onClick = {
+                onDismiss()
+                pick(o)
+            })
         }
     }
 }
+
+@Composable
+internal fun StatusSheet(current: Column?, pick: (Column) -> Unit, onDismiss: () -> Unit) =
+    PickSheet("Status", Column.entries, current, { it.label }, { StageMark(it.stage) }, pick, onDismiss)
+
+// The project to show, or all of them.
+@Composable
+internal fun ProjectSheet(
+    projects: List<String>,
+    current: String?,
+    pick: (String?) -> Unit,
+    onDismiss: () -> Unit
+) = PickSheet("Project", listOf<String?>(null) + projects, current, { it ?: "All projects" }, { project ->
+    Box(Modifier.size(Tokens.dot).background(project?.let { projectColor(it) } ?: av.fgMuted, CircleShape))
+}, pick, onDismiss)
 
 @Composable
 internal fun AddCardSheet(add: (Column, String) -> Unit, onDismiss: () -> Unit) {
@@ -66,7 +93,7 @@ internal fun AddCardSheet(add: (Column, String) -> Unit, onDismiss: () -> Unit) 
             onDismiss()
         }
     }
-    Sheet(onDismiss, "New card", padded = false, action = {
+    Sheet(onDismiss, "New task", padded = false, action = {
         Button("Add", done, variant = ButtonVariant.Filled, size = ButtonSize.Sm, enabled = title.isNotBlank())
     }) {
         TextField(
@@ -77,7 +104,7 @@ internal fun AddCardSheet(add: (Column, String) -> Unit, onDismiss: () -> Unit) 
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         )
-        Choices("Column", Column.entries, col, { it.label }) { col = it }
+        Choices("Status", Column.entries, col, { it.label }) { col = it }
     }
 }
 
@@ -179,7 +206,7 @@ internal fun CardSheet(
     } else {
         { Button("Save", done, variant = ButtonVariant.Filled, size = ButtonSize.Sm, enabled = d.ok) }
     }
-    Sheet(onDismiss, "Card", padded = false, action = action) {
+    Sheet(onDismiss, "Task", padded = false, action = action) {
         DraftField("Title", d.title, { d.title = it }, on)
         DraftField("Notes", d.text, { d.text = it }, on)
         DraftField("Repo", d.repo, { d.repo = it }, on, "Folder path")
@@ -188,11 +215,11 @@ internal fun CardSheet(
         DraftField("Estimate", d.est, { d.est = it }, on, "400k or 2M", bad)
         val missing = "Spec not found".takeIf { card.spec != null && info?.missing == true }
         DraftField("Spec", d.spec, { d.spec = it }, on, ".mekk/specs/name.md", missing)
-        Choices("Column", Column.entries, d.col, { it.label }) { if (on) d.col = it }
+        Choices("Status", Column.entries, d.col, { it.label }) { if (on) d.col = it }
         Choices("Priority", PRIORITY.indices.toList(), d.priority, { PRIORITY[it] }) { if (on) d.priority = it }
         if (info != null && info.used > 0) TokensUsed(info)
         if (onDelete != null) {
-            Button("Delete card", {
+            Button("Delete task", {
                 onDismiss()
                 onDelete()
             }, Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp8), variant = ButtonVariant.Danger)

@@ -33,7 +33,7 @@ and each session reports its driver's capabilities, so another provider can be a
 
 **The page gives up width last.** In a narrow window the chat shrinks to `--chat-min` first, then the sidebar to `--sidebar-min`, until the page beside them has `--page-fit` (440px); when the page would drop under `--page-min` (360px) the sidebar folds away (6 Dec 2026). A Mordin page at 320px read as broken; the chat and sidebar stay usable at their minimums.
 
-**Board cards are items, the board view is a brief.** A planning board card is an `items` row with status `card` and its own columns (`board`, `board_order`, `repo`, `est_tokens`, `spec`, `chats`), so it syncs and shows in Search without a new table, and every task list skips it because it lists only its own statuses. The Display choices are one `briefs` row (id and kind `board-view`, JSON in `text`), since briefs already sync to web and Android and every reader picks them by kind; a Mordin route would have needed its own store and a Mordin restart (6 Dec 2026).
+**Board cards are items, the project filter stays on the device.** A planning board card is an `items` row with status `card` and its own columns (`board`, `board_order`, `repo`, `est_tokens`, `spec`, `chats`), so it syncs and shows in Search without a new table, and every task list skips it because it lists only its own statuses. The project filter was a synced `briefs` row (`board-view`) until each device kept its own (24 Dec 2026).
 
 **The board replaces weekly goals.** Planning in Mordin lists only the Board; the Goals page, the task goal link and the goals blocks are gone from web and Android (6 Dec 2026). Goal rows stay in the database and backups with no migration, so nothing is lost and they can be read again if ever needed.
 

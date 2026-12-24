@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -136,28 +135,5 @@ fun AskCard(
             trailing?.invoke()
         }
         content()
-    }
-}
-
-// A board tile: surface fill, large radius, at least 56dp high, a tap to open and a trailing slot
-// for its More. Lifted while dragged.
-@Composable
-fun Tile(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    lifted: Boolean = false,
-    onClickLabel: String? = null,
-    trailing: (@Composable () -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Row(
-        modifier.fillMaxWidth().defaultMinSize(minHeight = Tokens.sp24 + Tokens.sp4).clip(
-            RoundedCornerShape(Tokens.radiusLg)
-        ).background(if (lifted) av.selected else av.groupCard)
-            .clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
-            .padding(start = Tokens.sp8),
-    ) {
-        Column(Modifier.weight(1f).padding(vertical = Tokens.sp8), content = content)
-        trailing?.invoke()
     }
 }

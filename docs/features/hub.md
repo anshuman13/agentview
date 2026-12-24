@@ -453,7 +453,7 @@ A planning board of tasks in Unrefined backlog, Backlog, In progress and Done th
 - The board has every card, work and personal; Show does not apply to it
 - A project is the card's `group_name` and exists while a card on the board has it. The colour of its dot follows from the name.
   The filter shows one project or all, and a new card gets the filtered project. The desktop keeps it on the Mac in
-  `gpui-board.json`, the phone in the `briefs` row `board-view`; what older versions saved is ignored
+  `gpui-board.json`, the phone in its own settings; the `briefs` row `board-view` of older versions is ignored
 - A card shows its title and project. Its tokens, in the open card, are the sum over the linked chats, their later sessions and
   the builds they started (`POST /api/board`, `server/src/board/`)
 - In a card's text a sketch is a line of its own, `![Order](sketch:refunds/order)` (design and screen), and an image is
@@ -469,9 +469,12 @@ the page. A card moves by drag, with ⌥ and an arrow, or by Status in the open 
 edge scrolls the column or the board. Arrows move the cursor and Enter opens the card in the middle, over the board, until
 Escape or a click beside it: title, status, priority, repo, spec, tokens, linked chat count and Delete with Undo.
 
-**Phone** (`codex/board/`): Display has the project filter. Columns snap one at a time. The columns without a card are named in
-one line on top. A long press picks a card up to drag it to a column or to one of those names, and a tap opens its sheet, which
-moves it, sets its priority and deletes it. The sheet has every field and the tokens used. Read-only mode only opens cards.
+**Phone** (`codex/board/`): four tabs under the title (Unrefined, Backlog, In progress, Done) and one list of the chosen one, with
+only the rows in view drawn. The filter icon opens the projects in a sheet. The chosen one stands beside the title, and rows then
+leave their project out. A tap on a row's status mark opens the four statuses; a pick moves the task to the end of that tab, with
+Undo. A tap on the row opens its sheet with every field, the tokens used and Delete. The plus makes a task in the filtered project
+and shows it in its tab. The tab is remembered on the phone, and each tab keeps its scroll place while the app runs. Read-only mode
+only opens tasks.
 
 ### Library
 

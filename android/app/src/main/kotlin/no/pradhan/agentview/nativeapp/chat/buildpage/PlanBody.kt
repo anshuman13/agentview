@@ -161,7 +161,7 @@ private fun ChoiceSheet(page: BuildPage, plan: BuildPlan, choice: PlanChoice, on
 @Composable
 private fun OptionRow(choice: PlanChoice, option: String, onPick: (() -> Unit)?) {
     val meta = if (option == choice.pick) "In the plan now" else null
-    ChoiceRow(option, meta, option == (choice.asked ?: choice.pick), onPick)
+    ChoiceRow(option, meta, option == (choice.asked ?: choice.pick), onClick = onPick)
 }
 
 // The asked one again asks once more, for an agent that did not follow it.

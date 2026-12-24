@@ -26,7 +26,6 @@ enum class Column(val key: String, val label: String) {
 }
 
 const val CARD = "card"
-const val VIEW_ID = "board-view"
 
 private const val KILO = 1e3
 private const val MEGA = 1e6

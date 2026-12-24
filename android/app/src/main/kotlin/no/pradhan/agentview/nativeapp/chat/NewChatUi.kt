@@ -185,7 +185,9 @@ internal fun ProjectSheet(
             .onSizeChanged { tallest = maxOf(tallest, it.height) }
     ) {
         if (all != null && query.isBlank()) ChoiceRow(all, checked = picked == null, onClick = { pick(null) })
-        shown.forEach { r -> ChoiceRow(boldMatches(r.name, query), r.detail, r.key == picked, { pick(r.key) }) }
+        shown.forEach { r ->
+            ChoiceRow(boldMatches(r.name, query), r.detail, r.key == picked, onClick = { pick(r.key) })
+        }
         if (shown.isEmpty()) EmptyState("No project matches")
         if (shown.size < found.size) ShowAll(found.size, { full = true })
     }

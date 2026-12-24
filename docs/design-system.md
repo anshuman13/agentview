@@ -366,7 +366,6 @@ Rules:
 ### Interaction
 - Every clickable has the default Material ripple (`indication = null` only on a scrim); IconBtn's is circular.
 - An `ItemRow` has no kebab: a long press opens its menu with a long-press haptic, and the item's own page has the same actions. A ListRow with a More menu shows the kebab, and long press opens the same menu.
-- Exception: a Board card's long press picks it up to drag, with the long-press haptic, instead of opening a menu. Its sheet picks the column, which does what the drag does, so the drag is never the only route. Cards have no swipe actions, because a swipe scrolls the columns.
 - A swipe action (`SwipeRow`: start-to-end done or pin, end-to-start snooze or archive) also sits in the menu and shows a 5 s Undo snack.
 - Menus have at most six entries; forms and pickers open in `Sheet`.
 - Back follows the one history of the app (`History.kt`), and pages change at once. A page has a `BackHandler` only for what is open on it; there is no in-app edge swipe and no swipe between tabs. A sideways swipe on the chat title (`titleSwipe`, 48dp) goes to the next or previous open chat; the Chats sheet and TalkBack actions do the same.
@@ -428,7 +427,7 @@ never import material3.
 - `ListRow`: title and meta that wrap, a leading icon and one trailing slot; with `toggle` the row is a switch, and with
   `onClick` too the row opens and only the switch at its end toggles
 - `SettingsRow`: a label, an optional hint and one trailing control, value or `Chevron`
-- `ChoiceRow`: a row of a pick-one list, a check on the current choice
+- `ChoiceRow`: a row of a pick-one list, a check on the current choice, and a mark or dot in front when the choice has one
 - `KeyValueList`: facts about one thing, one row each
 - `TimelineRow`: one step of an itinerary or log on a rail, with its time
 - `RailRow`: one line of the chat's step timeline, a status dot on a hairline rail ([Step timeline](design/patterns.md#step-timeline))
@@ -447,6 +446,7 @@ never import material3.
 - `InlineField`: text edited where it stands on a page, with no box around it
 - `FieldLabel`: a muted label over a group of controls in a sheet
 - `Tabs`: two to five views of one place; `plain` marks the open one with weight and colour only, without lines
+- `PillTabs`: the same as pills, all in sight; with large text they wrap (the statuses of the Board)
 
 **Overlays**
 - `Menu`, `MenuItem`, `MenuSeparator`, `MenuLabel`: a menu, its items, and a muted heading or fact line in it
@@ -469,6 +469,7 @@ never import material3.
 - `Badge`: a pill with the status word: waiting, sent, done, failed, late, skipped, new or running. One per row
 - `StateIcon`: the state of a chat or build as one icon (an arc in the agent colour, yellow question mark, green or red dot)
 - `PercentRing`: a 32dp ring filled to a percent with the number inside, for one share in a header (the context used)
+- `StageMark`: the status of a Board task: a dotted ring, a ring, a half disc or a green tick
 - `StatusDot`: a dot that dims every other second while running
 - `WorkArc`: an open ring that turns smoothly, for a step or chat that works for as long as it takes
 - `Tag`: a static status word on its status container (pull request review state)
@@ -480,7 +481,6 @@ never import material3.
 
 **Cards**
 - `AskCard`: the card a chat asks with: a permission, a plan, a question, a block or a review of changes
-- `Tile`: a Board card
 
 **Numbers and charts** (rules in [Charts](#charts))
 - `StatTile`: one number and the change that explains it, beside one chart (`shared/fixtures/stat-change.json`)

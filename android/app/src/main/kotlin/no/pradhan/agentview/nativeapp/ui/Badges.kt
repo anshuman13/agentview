@@ -23,8 +23,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.preferredFrameRate
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -242,3 +245,45 @@ fun PercentRing(pct: Int, color: Color, modifier: Modifier = Modifier) {
 
 private const val RING_TOP = -90f
 private const val FULL_PCT = 100
+
+// How far a task is: loose while nobody shaped it, waiting to start, half done and done.
+enum class Stage { Loose, Waiting, Half, Done }
+
+private const val MARK_BOX = 16f
+private const val MARK_RING = 6f
+private const val MARK_DISC = 6.8f
+private const val MARK_HALF = 3.5f
+private const val MARK_LINE = 1.6f
+private const val MARK_DASH = 1.4f
+private const val MARK_GAP = 1.74f
+private const val MARK_TICK = "M5 8.2l2.1 2.1L11 6.2"
+private const val QUARTER = 90f
+
+// The status of a Board task as one round mark, drawn on a 16 x 16 box: dots, a ring, a half disc and a tick.
+@Composable
+fun StageMark(stage: Stage, modifier: Modifier = Modifier, desc: String? = null) {
+    val c = av
+    val said = if (desc == null) Modifier else Modifier.semantics { contentDescription = desc }
+    Canvas(modifier.size(Tokens.icon).then(said)) {
+        val k = size.minDimension / MARK_BOX
+        val color = when (stage) {
+            Stage.Half -> c.needsYou
+            Stage.Done -> c.ok
+            else -> c.fgMuted
+        }
+        if (stage == Stage.Done) {
+            drawCircle(color, MARK_DISC * k)
+            val tick = PathParser().parsePathString(MARK_TICK).toPath()
+            tick.transform(Matrix().apply { scale(k, k) })
+            drawPath(tick, c.bg, style = Stroke(MARK_LINE * k))
+            return@Canvas
+        }
+        val dots = floatArrayOf(MARK_DASH * k, MARK_GAP * k)
+        val dash = if (stage == Stage.Loose) PathEffect.dashPathEffect(dots) else null
+        drawCircle(color, MARK_RING * k, style = Stroke(MARK_LINE * k, pathEffect = dash))
+        if (stage == Stage.Half) {
+            val r = MARK_HALF * k
+            drawArc(color, -QUARTER, QUARTER * 2, true, center - Offset(r, r), Size(r * 2, r * 2))
+        }
+    }
+}

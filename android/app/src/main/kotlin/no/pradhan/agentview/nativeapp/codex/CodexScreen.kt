@@ -52,9 +52,9 @@ import no.pradhan.agentview.nativeapp.codex.CodexPage.Tasks
 import no.pradhan.agentview.nativeapp.codex.board.BoardActions
 import no.pradhan.agentview.nativeapp.codex.board.BoardApi
 import no.pradhan.agentview.nativeapp.codex.board.BoardData
+import no.pradhan.agentview.nativeapp.codex.board.BoardHeader
 import no.pradhan.agentview.nativeapp.codex.board.BoardPage
-import no.pradhan.agentview.nativeapp.codex.board.boardCards
-import no.pradhan.agentview.nativeapp.codex.board.rememberCardInfo
+import no.pradhan.agentview.nativeapp.codex.board.BoardSheets
 import no.pradhan.agentview.nativeapp.codex.meetings.MEETING_SEARCH
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingFilter
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingStart
@@ -134,8 +134,7 @@ private class CodexNav(val page: CodexPage, val route: String?, val push: (Strin
     var query by mutableStateOf("")
     var picked by mutableStateOf<Set<String>?>(null)
 
-    // The Board page's Display sheet, opened from the header.
-    var boardDisplay by mutableStateOf(false)
+    val board = BoardSheets()
 
     val extra get() = route ?: (page as? Extra)?.root
 
@@ -303,12 +302,14 @@ private val MEETINGS = Extra("meetings")
 
 private fun onMeetings(nav: CodexNav) = nav.route == null && nav.page == MEETINGS
 
+private fun onBoard(nav: CodexNav) = nav.route == null && nav.page == Board
+
 private fun onThread(nav: CodexNav) = nav.route == null && nav.page == Overview
 
-// Tasks and Meetings say on the page that they load or could not, and the thread that Mordin is out of reach.
+// Tasks, Board and Meetings say on the page that they load or could not, and the thread that Mordin is out of reach.
 private fun saysItself(nav: CodexNav, st: CodexState) = when {
     onThread(nav) -> st.loaded && st.error != null
-    onTasks(nav) -> !st.loaded || neverSynced(st)
+    onTasks(nav) || onBoard(nav) -> !st.loaded || neverSynced(st)
     onMeetings(nav) -> !st.loaded || (neverSynced(st) && liveRows(st.meetings).isEmpty())
     else -> false
 }
@@ -352,6 +353,7 @@ private fun CodexHeader(
     now: Long
 ) {
     val page = nav.page
+    if (onBoard(nav)) return BoardHeader(st.items, hub.board, nav.board, hub.readOnly, hub::openMenu)
     val extra = nav.extra
     CodexTopBar(
         title = when {
@@ -361,9 +363,8 @@ private fun CodexHeader(
         },
         back = if (nav.searching) nav::close else nav.pop.takeIf { nav.route != null },
         onMenu = hub::openMenu,
-        profileLabel = filterKey.takeIf { it != "all" && nav.route == null && page != Board }?.let { profileLabel(it) },
+        profileLabel = filterKey.takeIf { it != "all" && nav.route == null }?.let { profileLabel(it) },
         onSearch = searchOf(nav),
-        onDisplay = if (nav.route == null && page == Board) { { nav.boardDisplay = true } } else null,
         menu = pageMenu(hub, nav),
         area = page.key.takeIf { nav.route == null },
         filter = if (onMeetings(nav)) { { MeetingFilter(hub) } } else null,
@@ -431,6 +432,7 @@ private fun CodexBody(
         hub.setSearchRecent(r)
     }
     when {
+        onBoard(nav) -> BoardScreen(hub, st, nav, profile)
         !st.loaded -> Loading(loadingText(nav))
         extra?.startsWith("search") == true -> SearchPage(
             st,
@@ -447,7 +449,7 @@ private fun CodexBody(
         }
         extra != null -> ExtraPage(hub, st, nav, profile, now, actions, ops)
         page == Overview -> MordinPage(hub, st, nav, profile, now, actions, ops.replies)
-        page == Tasks -> TasksPage(
+        else -> TasksPage(
             st,
             profile,
             now,
@@ -456,7 +458,6 @@ private fun CodexBody(
             TaskPicks(nav.picked) { nav.picked = it },
             taskLinks(nav) { nav.push("search#$it") }
         )
-        else -> BoardScreen(hub, st, nav, profile)
     }
 }
 
@@ -569,12 +570,9 @@ private fun taskLinks(nav: CodexNav, searchAll: (String) -> Unit) = TaskLinks(
 
 @Composable
 private fun BoardScreen(hub: Hub, st: CodexState, nav: CodexNav, profile: String?) {
-    val act = remember(hub) { BoardActions(hub.codex, { text, undo -> hub.notify(text, undo) }) }
-    val cards = remember(st.items) { boardCards(st.items) }
-    val info = rememberCardInfo(cards, remember(hub) { BoardApi(hub.api) })
-    BoardPage(BoardData(st.items, st.briefs, profile, hub.readOnly, info), act, nav.boardDisplay) {
-        nav.boardDisplay = it
-    }
+    val act = remember(hub) { BoardActions(hub.codex, hub::notify) }
+    val api = remember(hub) { BoardApi(hub.api) }
+    BoardPage(BoardData(st, profile, hub.readOnly), hub.board, act, api, nav.board, nav.onRefresh)
 }
 
 @Composable
@@ -636,7 +634,6 @@ private fun CodexTopBar(
     onMenu: () -> Unit,
     profileLabel: String?,
     onSearch: (() -> Unit)?,
-    onDisplay: (() -> Unit)?,
     menu: (@Composable (() -> Unit) -> Unit)?,
     area: String? = null,
     filter: (@Composable () -> Unit)? = null,
@@ -649,7 +646,6 @@ private fun CodexTopBar(
         trailing = profileLabel
     ) {
         if (onSearch != null) IconBtn("search", if (area == Tasks.key) "Search tasks" else "Search", onSearch)
-        if (onDisplay != null) IconBtn("settings", "Display", onDisplay)
         filter?.invoke()
         add?.invoke()
         if (menu != null) MoreButton { close -> menu(close) }
