@@ -27,6 +27,7 @@ use serde_json::{Value, json};
 
 use crate::net::{Binned, SavedSession};
 use crate::protocol::LiveChat;
+use crate::settings::prefs::Prefs;
 use crate::shell::frames;
 use crate::shell::wake::{self, Every, Scope};
 use crate::store::{Changed, Marked, Store};
@@ -209,6 +210,8 @@ pub struct Sidebar {
     pub page: Page,
     pub view: View,
     pub shown: bool,
+    // The Mordin list was closed. It has its own state, so an opened editor or chat list does not bring it back.
+    pub mordin_closed: bool,
     // A list was opened beside a page that stands alone, until you go to another page.
     beside: bool,
     // The workspace pane (Explorer, Search or Source Control) the shell puts in the panel for workspace pages.
@@ -403,6 +406,7 @@ impl Sidebar {
             page: Page::Chat,
             view: View::Sessions,
             shown: true,
+            mordin_closed: Prefs::of(cx).mordin_closed,
             beside: false,
             pane: None,
             pulls: None,
@@ -624,6 +628,8 @@ impl Sidebar {
     fn open(&self) -> bool {
         if self.page.stands_alone() {
             self.beside
+        } else if self.lists_mordin() {
+            !self.mordin_closed
         } else {
             self.shown
         }
@@ -633,8 +639,16 @@ impl Sidebar {
     fn set_open(&mut self, on: bool) {
         self.beside = on;
         if on || !self.page.stands_alone() {
-            self.shown = on;
+            if self.lists_mordin() {
+                self.mordin_closed = !on;
+            } else {
+                self.shown = on;
+            }
         }
+    }
+
+    fn lists_mordin(&self) -> bool {
+        self.view == View::Codex && !self.pane_shown()
     }
 
     // With the activity bar, in a window of that width.
@@ -684,12 +698,16 @@ impl Sidebar {
         if self.shows_view(view) {
             self.set_open(false);
         } else {
-            if !self.fits(view) {
+            let came = !self.fits(view);
+            if came {
                 self.walk.clear();
                 self.page = if view == View::Codex { Page::Home } else { Page::Chat };
             }
             (self.view, self.ws_panel) = (view, false);
-            self.set_open(true);
+            // Coming to Mordin leaves its list as it was; the next click opens it.
+            if !(came && view == View::Codex) {
+                self.set_open(true);
+            }
         }
         cx.notify();
     }
@@ -928,6 +946,11 @@ impl Sidebar {
                     .restrict_scroll_to_axis()
                     .child(
                         self.activity("toggle", "layout-sidebar-left", false, &c)
+                            .tip(if self.open() {
+                                "Close sidebar (⌘B)"
+                            } else {
+                                "Open sidebar (⌘B)"
+                            })
                             .on_click(cx.listener(|s, _, _, cx| s.toggle(cx))),
                     )
                     .child(Self::divider(&c))
@@ -940,11 +963,14 @@ impl Sidebar {
 
     fn codex_view(&self, focused: bool, cx: &Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let mut list = div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_2)
-            .child(parts::title("Mordin", &c));
+        let mut list = div().flex().flex_col().gap(tokens::SPACE_2).child(
+            parts::title("Mordin", &c).child(div().flex_1()).child(
+                parts::act("mordin-close", "layout-sidebar-left", &c)
+                    .debug_selector(|| "mordin-close".into())
+                    .tip("Close sidebar (⌘B)")
+                    .on_click(cx.listener(|s, _, _, cx| s.toggle(cx))),
+            ),
+        );
         for (head, rows) in CODEX {
             if !head.is_empty() {
                 list = list.child(parts::section(head, head, None, &c).mt(tokens::SPACE_8));

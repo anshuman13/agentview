@@ -12,6 +12,7 @@ use crate::hub::undo::Change;
 use crate::hub::wiki::rules::new_fact;
 use crate::hub::{meetings, memory, tasks};
 use crate::protocol::ClientMessage;
+use crate::settings::prefs::Prefs;
 use crate::sidebar::Page;
 
 fn page(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
@@ -202,6 +203,34 @@ fn the_side_list_closes_on_a_page_of_its_own_and_comes_back(cx: &mut TestAppCont
     assert!(width(cx) < open);
     go(&shell, Page::Tasks, cx);
     assert_eq!(width(cx), open);
+}
+
+#[gpui_kit::test]
+fn a_closed_mordin_list_stays_closed_until_you_open_it(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| cx.bind_keys(bindings()));
+    let click = |what: &'static str, cx: &mut VisualTestContext| {
+        let at = cx.debug_bounds(what).expect(what).center();
+        cx.simulate_click(at, Modifiers::default());
+        cx.run_until_parked();
+    };
+    let width = |cx: &mut VisualTestContext| shell.read_with(cx, |s, cx| s.sidebar.read(cx).width(px(1440.)));
+    go(&shell, Page::Home, cx);
+    let open = width(cx);
+    click("mordin-close", cx);
+    let closed = width(cx);
+    assert!(closed < open);
+    assert!(cx.update(|_, cx| Prefs::of(cx).mordin_closed));
+    // The Explorer opens its own list and leaves this one as it was.
+    go(&shell, Page::Files, cx);
+    assert_eq!(width(cx), open);
+    click("act-Mordin", cx);
+    assert_eq!((page(&shell, cx), width(cx)), ("home".into(), closed));
+    click("act-Mordin", cx);
+    assert_eq!(width(cx), open);
+    cx.simulate_keystrokes("cmd-b");
+    cx.run_until_parked();
+    assert_eq!(width(cx), closed);
 }
 
 // Beside the chat, the search key of a page went to the chat.

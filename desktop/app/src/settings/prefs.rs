@@ -21,6 +21,8 @@ pub struct Prefs {
     pub word_wrap: bool,
     // The server's address; empty is this Mac.
     pub mac: String,
+    // The Mordin list in the sidebar.
+    pub mordin_closed: bool,
 }
 
 impl Default for Prefs {
@@ -32,6 +34,7 @@ impl Default for Prefs {
             insert_spaces: true,
             word_wrap: true,
             mac: String::new(),
+            mordin_closed: false,
         }
     }
 }

@@ -89,6 +89,7 @@ actions!(
         ShowChanges,
         FindInChat,
         ToggleTerminal,
+        ToggleSidebar,
         OpenPalette,
         OpenSettings,
         NewChat,
@@ -176,6 +177,7 @@ fn bindings() -> Vec<KeyBinding> {
         // A binding for the whole window outranks an earlier one for a field, so the code editor's comes after it.
         KeyBinding::new("cmd-f", gpui_kit::component::input::Search, Some("CodeEditor > Input")),
         KeyBinding::new("cmd-j", ToggleTerminal, None),
+        KeyBinding::new("cmd-b", ToggleSidebar, None),
         KeyBinding::new("cmd-shift-p", OpenPalette, None),
         KeyBinding::new("f1", OpenPalette, None),
         // In the terminal it clears.
@@ -425,6 +427,7 @@ impl Shell {
                 }
             }),
             cx.observe_in(&sidebar, window, |s, _, window, cx| {
+                s.keep_sidebar(cx);
                 s.follow_page(window, cx);
                 s.trace(window, cx);
             }),
@@ -693,6 +696,19 @@ impl Shell {
         match restart::leave(&self.dir, &back).and_then(|()| restart::reopen_after(&app, quiet)) {
             Ok(()) => cx.quit(),
             Err(e) => log::warn!("restart for an update: {e}"),
+        }
+    }
+
+    // The Mordin list stays as you left it, also after a restart.
+    fn keep_sidebar(&self, cx: &mut Context<Self>) {
+        let closed = self.sidebar.read(cx).mordin_closed;
+        if Prefs::of(cx).mordin_closed != closed {
+            let prefs = Prefs {
+                mordin_closed: closed,
+                ..Prefs::of(cx).clone()
+            };
+            prefs.save(&self.dir);
+            prefs::apply(prefs, cx);
         }
     }
 
@@ -986,6 +1002,7 @@ impl Shell {
                 "file" => self.go_to_file(&GoToFile, window, cx),
                 "findInFiles" => self.find_in_files(&FindInFiles, window, cx),
                 "terminal" => self.toggle_terminal(&ToggleTerminal, window, cx),
+                "sidebar" => self.toggle_sidebar(&ToggleSidebar, window, cx),
                 "composer" => self.focus_composer(&FocusComposer, window, cx),
                 "settings" => self.open_settings(&OpenSettings, window, cx),
                 "newChat" => self.new_chat(&NewChat, window, cx),
@@ -1200,6 +1217,10 @@ impl Shell {
         }
         self.sidebar.update(cx, |s, cx| s.open_page(Page::Files, cx));
         true
+    }
+
+    fn toggle_sidebar(&mut self, _: &ToggleSidebar, _: &mut Window, cx: &mut Context<Self>) {
+        self.sidebar.update(cx, |s, cx| s.toggle(cx));
     }
 
     fn toggle_terminal(&mut self, _: &ToggleTerminal, window: &mut Window, cx: &mut Context<Self>) {
@@ -1912,6 +1933,7 @@ impl Render for Shell {
             .on_action(cx.listener(|s, _: &chat::AlwaysAllow, _, cx| s.in_chat(cx, |t, cx| t.allow(true, cx))))
             .on_action(cx.listener(|s, _: &chat::Deny, window, cx| s.in_chat(cx, |t, cx| t.refuse(window, cx))))
             .on_action(cx.listener(Self::toggle_terminal))
+            .on_action(cx.listener(Self::toggle_sidebar))
             .on_action(cx.listener(Self::run_in_terminal))
             .on_action(cx.listener(Self::open_palette))
             .on_action(cx.listener(Self::open_settings))

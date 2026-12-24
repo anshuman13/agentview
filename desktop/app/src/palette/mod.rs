@@ -92,6 +92,7 @@ pub fn commands(projects: Vec<(String, String)>, chats: Vec<ChatName>) -> Vec<Co
         act("file", "Go to file", "⌘P"),
         act("findInFiles", "Find in files", "⇧⌘F"),
         act("terminal", "Toggle terminal", "⌘J"),
+        act("sidebar", "Toggle sidebar", "⌘B"),
         cmd(Kind::Action, "addTask", "Add task", None),
         act("back", "Back", "⌘["),
         act("forward", "Forward", "⌘]"),

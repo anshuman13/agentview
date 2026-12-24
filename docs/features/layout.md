@@ -11,6 +11,8 @@ bottom, and the terminal opens over it.
 - **The chat beside a page** takes a good third of the room, 300 to 480px (`page_chat_width` in `shell/mod.rs`). With less than
   640px of room beside the sidebar the page stands alone. ⌘F, Page Up, Page Down, End and the answer keys go to the chat while it
   has the keys, else to the page. A file the agent opens takes the place of the page only while the message box has the keys
+- **Closing the sidebar**: ⌘B, the toggle, the icon in the Mordin list's title, or a second click on the selected icon. A closed
+  Mordin list stays closed on every Mordin page and after a restart, until you open it
 - **Activity bar**: the sidebar toggle, then Mordin, Explorer, Source control, GitHub pull requests, Sessions and
   Workspace, then Memory, Sketches, Travel, Finance and Usage, with Settings at the foot. In a low window the
   icons move closer, and in a very low one the part above Settings scrolls. No page is a web view; only the Sketches preview is

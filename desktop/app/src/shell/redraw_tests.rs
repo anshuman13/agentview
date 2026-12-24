@@ -17,6 +17,7 @@ use crate::chat::Transcript;
 use crate::net::{Api, StreamEvent};
 use crate::protocol::parse_message;
 use crate::settings::Settings;
+use crate::settings::prefs::{self, Prefs};
 use crate::sidebar::Sidebar;
 use crate::store::{Changed, Drafts, Store};
 use crate::theme::Theme;
@@ -71,6 +72,7 @@ impl<'a> Bench<'a> {
         let frames = Frames::default();
         let store = cx.update(|cx| {
             gpui_kit::init(cx);
+            prefs::apply(Prefs::default(), cx);
             Theme::follow(WindowAppearance::Dark, cx);
             cx.set_global(frames.clone());
             wake::stand(true, true, cx);

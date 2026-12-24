@@ -22,6 +22,7 @@ In the chat's box ⇧Tab and Enter also act once; a held ⇧Enter goes on adding
 | ⇧⌘H | Replace in files: Tab goes from the words to the Replace field, ⌘Enter there replaces in all files |
 | ⇧⌘E | The Explorer |
 | ⌃⇧G | Source control, with the keys on its list |
+| ⌘B | Close or open the sidebar |
 | ⌘J | Open the terminal, or close it and go back to where you typed before |
 | ⌘, | Settings |
 | ⌘Q | Quit; what was typed in a field is saved first |
