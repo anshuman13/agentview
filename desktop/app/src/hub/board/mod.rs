@@ -5,6 +5,7 @@ mod figure;
 mod larger;
 mod link;
 mod pictures;
+mod refine;
 pub mod rules;
 pub mod sketch;
 mod task;
@@ -13,6 +14,7 @@ mod task_view;
 mod tests;
 mod view;
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -28,9 +30,11 @@ use super::memory::OpenSession;
 use super::rows::deleted;
 use super::undo::{Change, Note};
 use crate::shell::history::{Spot, Top};
+use crate::store::{Changed, SketchDrawn, Store};
 use crate::theme::tokens;
 use crate::time::now_ms;
 use pictures::Pictures;
+use refine::Pinned;
 use rules::{CARD, COLUMNS, Card, Grid, drop_order, read_view, to_card, view_cards, view_json};
 use task::{Seen, TaskEvent, TaskPage};
 
@@ -110,6 +114,10 @@ pub struct Board {
     task: Option<OpenTask>,
     // Kept for the next task.
     pictures: Entity<Pictures>,
+    // The notes that were not sent, by task.
+    pinned: HashMap<String, Pinned>,
+    // A task just made of which a sketch is drawn as soon as it is read, and what that shows.
+    draws: Option<(String, String)>,
     // The page shows and nothing lies over it.
     clear: bool,
     // The columns side by side, and the cards of each.
@@ -124,20 +132,39 @@ pub struct Board {
     file: PathBuf,
     shown: Memo<(u64, Option<String>), Shown>,
     note: Note,
-    _sub: Subscription,
+    _subs: [Subscription; 3],
 }
 
 impl EventEmitter<OpenSession> for Board {}
 
 impl Board {
-    pub fn new(hub: Entity<Hub>, dir: &Path, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let sub = cx.observe_in(&hub, window, |b, _, window, cx| {
+    pub fn new(
+        hub: Entity<Hub>,
+        store: &Entity<Store>,
+        dir: &Path,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let rows = cx.observe_in(&hub, window, |b, _, window, cx| {
             b.follow_task(window, cx);
+            b.draw_made(window, cx);
             if b.moved.is_some_and(|rev| rev != b.hub.read(cx).rev) {
                 b.moved = None;
                 b.show_cursor(cx);
             }
             cx.notify();
+        });
+        let drawn = cx.subscribe(store, |b, _, ev: &SketchDrawn, cx| {
+            if let Some(open) = &b.task {
+                let key = (ev.slug.clone(), ev.screen.clone());
+                open.page.update(cx, |p, cx| p.heard(&ev.card, key, cx));
+            }
+        });
+        // What the server said while the link was down is lost.
+        let linked = cx.subscribe(store, |b, store, changed: &Changed, cx| {
+            if let Some(open) = b.task.as_ref().filter(|_| changed.link && store.read(cx).linked) {
+                open.page.update(cx, |p, cx| p.refresh(cx));
+            }
         });
         let file = dir.join(FILE);
         Self {
@@ -146,6 +173,8 @@ impl Board {
             cursor: None,
             task: None,
             pictures: cx.new(|_| Pictures::default()),
+            pinned: HashMap::new(),
+            draws: None,
             clear: false,
             scroll: ScrollHandle::new(),
             lists: COLUMNS.map(|_| LongList::with_bar(CARD_H)),
@@ -155,7 +184,7 @@ impl Board {
             file,
             shown: Memo::default(),
             note: Note::default(),
-            _sub: sub,
+            _subs: [rows, drawn, linked],
         }
     }
 
@@ -288,9 +317,13 @@ impl Board {
     fn show_task(&mut self, seen: Seen, window: &mut Window, cx: &mut Context<Self>) {
         self.leave_task(cx);
         let (hub, pictures, focus) = (self.hub.clone(), self.pictures.clone(), self.focus.clone());
+        let pinned = seen.card.as_ref().and_then(|c| self.pinned.remove(&c.id));
         let page = cx.new(|cx| TaskPage::new(hub, pictures, focus, seen, window, cx));
         let clear = self.clear;
-        page.update(cx, |p, cx| p.set_shown(clear, cx));
+        page.update(cx, |p, cx| {
+            p.set_pinned(pinned.unwrap_or_default());
+            p.set_shown(clear, cx);
+        });
         let subs = [
             cx.subscribe_in(&page, window, |b, _, ev: &TaskEvent, window, cx| b.told(ev, window, cx)),
             cx.observe(&page, |_, _, cx| cx.notify()),
@@ -347,7 +380,12 @@ impl Board {
         let seen = page.read(cx).seen.clone();
         match (ev, seen.card) {
             (TaskEvent::Close, _) => self.close_task(window, cx),
-            (TaskEvent::Create, _) => self.create(&page, window, cx),
+            (TaskEvent::Create, _) => {
+                self.create(&page, window, cx);
+            }
+            (TaskEvent::Draw(shows), _) => {
+                self.draws = self.create(&page, window, cx).map(|id| (id, shows.clone()));
+            }
             (TaskEvent::Chat(id), _) => cx.emit(OpenSession(id.clone())),
             (TaskEvent::Step(by), Some(card)) => {
                 let shown = self.shown(cx);
@@ -377,11 +415,9 @@ impl Board {
         }
     }
 
-    // A new card goes on top of its column.
-    fn create(&mut self, page: &Entity<TaskPage>, window: &mut Window, cx: &mut Context<Self>) {
-        let Some((title, body)) = page.read(cx).draft(cx) else {
-            return;
-        };
+    // A new card goes on top of its column. Answers its id, none without a title.
+    fn create(&mut self, page: &Entity<TaskPage>, window: &mut Window, cx: &mut Context<Self>) -> Option<String> {
+        let (title, body) = page.read(cx).draft(cx)?;
         let (col, project) = (page.read(cx).seen.column, page.read(cx).seen.project.clone());
         let first = self
             .cards(cx)
@@ -399,9 +435,23 @@ impl Board {
         self.hub.update(cx, |h, cx| h.capture_with(row, patch, cx));
         page.update(cx, |p, cx| p.clear(window, cx));
         // It comes into view once it is read.
-        self.cursor = Some(id);
+        self.cursor = Some(id.clone());
         self.moved = Some(self.hub.read(cx).rev);
         self.close_task(window, cx);
+        Some(id)
+    }
+
+    // Opens the task that Draw one made, once its row is read, and has its sketch drawn.
+    fn draw_made(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let made = self.draws.take_if(|(id, _)| {
+            let rows = self.hub.read(cx).rows("items");
+            rows.iter().any(|r| text(r, "id") == id.as_str())
+        });
+        let Some((id, shows)) = made else { return };
+        self.open(&id, window, cx);
+        if let Some(open) = &self.task {
+            open.page.update(cx, |p, cx| p.draw(shows, window, cx));
+        }
     }
 
     // Saves the open task's text and keeps that of a new one.
@@ -413,7 +463,13 @@ impl Board {
 
     fn leave_task(&mut self, cx: &mut Context<Self>) {
         if let Some(open) = self.task.take() {
-            open.page.update(cx, |p, cx| p.leave(cx));
+            let (id, pinned) = open.page.update(cx, |p, cx| {
+                p.leave(cx);
+                (p.id().to_owned(), p.take_pinned())
+            });
+            if !pinned.is_empty() {
+                self.pinned.insert(id, pinned);
+            }
         }
     }
 

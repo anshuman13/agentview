@@ -83,6 +83,16 @@ pub struct ShowRange {
 
 impl EventEmitter<ShowRange> for Store {}
 
+// The drawing of a task's sketch began, ended or failed, so the sketch is read again.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SketchDrawn {
+    pub card: String,
+    pub slug: String,
+    pub screen: String,
+}
+
+impl EventEmitter<SketchDrawn> for Store {}
+
 impl Store {
     // Opens the event stream for `chat` and applies its messages on the foreground thread.
     pub fn connect(api: Api, chat: &str, cx: &mut App) -> Entity<Self> {
@@ -150,6 +160,10 @@ impl Store {
                     failed,
                 } => {
                     cx.emit(Marked { row, unseen, failed });
+                    return;
+                }
+                ServerMessage::Sketch { card, slug, screen } => {
+                    cx.emit(SketchDrawn { card, slug, screen });
                     return;
                 }
                 msg => {

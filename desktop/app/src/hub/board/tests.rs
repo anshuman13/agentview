@@ -1,6 +1,7 @@
 use gpui_kit::{KeyContext, px};
 use serde_json::{Value, json};
 
+use super::refine::kept_text;
 use super::rules::{
     Card, Grid, column_of, drop_order, project_hue, project_of, projects, read_view, shown_project, sort_cards,
     view_cards, view_json,
@@ -118,6 +119,19 @@ fn board_sketch() {
     }
     for c in list(&f["imageLines"]) {
         assert_eq!(image_line(&word(c, "name"), &word(c, "path")), word(c, "line"));
+    }
+}
+
+#[test]
+fn what_a_failed_version_was_asked_is_put_back() {
+    for c in list(&fixture("sketch-kept")) {
+        let word = |key: &str| c[key].as_str().unwrap();
+        assert_eq!(
+            kept_text(word("failed"), word("typed")),
+            word("expected"),
+            "{}",
+            c["name"]
+        );
     }
 }
 

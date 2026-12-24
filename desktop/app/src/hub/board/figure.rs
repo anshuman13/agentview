@@ -7,6 +7,7 @@ use gpui_kit::*;
 
 use super::sketch::PartKind;
 use super::task::{Got, Key, TaskEvent, TaskPage};
+use crate::protocol::DrawState;
 use crate::theme::kit::Tip as _;
 use crate::theme::menu::{self, Entry};
 use crate::theme::tokens::Colors;
@@ -61,15 +62,33 @@ impl TaskPage {
             (None, Some(PartKind::Sketch { name, .. })) => name.clone(),
             _ => String::new(),
         };
+        let drawn = self.drawn_now(key);
         let versions = shown.map(|(_, on)| {
             let all = sketch.map(|s| s.versions()).unwrap_or_default();
+            let newest = all.first().copied();
             let entries = all.into_iter().map(|n| {
                 let (me, key) = (cx.entity().downgrade(), key.clone());
                 Entry::toggle(format!("Version {n}"), n == on.version, move |_, cx| {
                     let _ = me.update(cx, |p, cx| p.pick_version(&key, n, cx));
                 })
             });
-            menu::pick(("sketch-version", i), entries.collect(), c.fg_muted)
+            // While a version is drawn that one becomes the newest.
+            let older = newest != Some(on.version) && drawn.is_none() && !self.is_new();
+            let again = older.then(|| {
+                let (me, key, n) = (cx.entity().downgrade(), key.clone(), on.version);
+                Entry::new(format!("Make version {n} the newest"), "", move |window, cx| {
+                    let _ = me.update(cx, |p, cx| p.make_newest(&key, n, window, cx));
+                })
+                .apart()
+            });
+            menu::pick(("sketch-version", i), entries.chain(again).collect(), c.fg_muted)
+        });
+        // Without a version yet the place of the picture says it.
+        let drawing = drawn.filter(|_| shown.is_some()).map(|n| {
+            div()
+                .flex_none()
+                .text_color(c.fg_muted)
+                .child(format!("Drawing version {n}"))
         });
         let buttons: Vec<Stateful<Div>> = if large {
             self.zoom_el(c, cx).into()
@@ -104,6 +123,7 @@ impl TaskPage {
                     .child(name),
             )
             .children(versions)
+            .children(drawing)
             .child(div().flex_1())
             .children(buttons)
             .child(menu::more(("sketch-more", i), self.entries(i, key, cx)))
@@ -137,6 +157,7 @@ impl TaskPage {
             .debug_selector(|| "task-sketch".into())
             .child(self.bar_el(i, key, false, c, cx))
             .child(self.stage_el(i, key, c, cx))
+            .children(self.change_el(i, key, c, cx))
     }
 
     fn stage_el(&self, i: usize, key: &Key, c: &Colors, cx: &mut Context<Self>) -> Div {
@@ -149,6 +170,12 @@ impl TaskPage {
                 .child(again)
         };
         let Some((page, _, _)) = self.page_of(key) else {
+            if let Some(d) = self.drawing(key) {
+                return stage(c).child(match d.state {
+                    DrawState::Drawing => format!("Drawing version {}", d.version),
+                    DrawState::Failed => "No version yet".to_owned(),
+                });
+            }
             let of = key.clone();
             let another = kit::button(("sketch-another", i), "Link another", c)
                 .on_click(cx.listener(move |p, _, window, cx| p.choose_sketch(Some(of.clone()), window, cx)));
@@ -161,7 +188,15 @@ impl TaskPage {
         let pictures = self.pictures.read(cx);
         let shot = pictures.shot(&page, Theme::of(cx).dark);
         match (shot, pictures.page(&page)) {
-            (Some(Ok(image)), _) => stage(c).child(picture(image.clone())),
+            (Some(Ok(image)), _) => {
+                let of = key.clone();
+                let open = div()
+                    .id(("sketch-open", i))
+                    .size_full()
+                    .cursor_pointer()
+                    .on_click(cx.listener(move |p, _, window, cx| p.open_larger(&of, window, cx)));
+                stage(c).child(open.child(picture(image.clone())))
+            }
             (Some(Err(why)), _) | (None, Some(Err(why))) => failed(why),
             _ => stage(c),
         }

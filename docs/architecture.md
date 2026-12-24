@@ -211,8 +211,8 @@ and `usage.json`),
 `settings/` (Settings: Appearance, Editor, Models, Macs, Tools and About groups; `prefs.rs` keeps
 `gpui-settings.json`, and picking a Mac restarts the app on it), `design/` (the design system site: guidelines from
 `docs/design/*.md`, the token swatches in dark and light, and the shared GPUI pieces with live demos; beside it
-`preview.rs` and `pins.rs`, the guarded web view for HTML an agent drew, `camera.rs`, which takes a picture of such a page for
-the build page, and `step/`, the design of a build beside its
+`preview.rs` and `pins.rs`, the guarded web view for HTML an agent drew, `notes.rs`, the notes pinned on it, `camera.rs`, which
+takes a picture of such a page for the build page and the Board, and `step/`, the design of a build beside its
 chat: `mod.rs` holds what the server says and what you are doing, `rules.rs` decides what shows, and the choice, the
 area and the version cards draw in `choice.rs`, `view.rs` and `cards.rs`),
 `hub/summary/` (the Slack summary: the task report with `report.rs`, the latest Slack brief and the Slack chats read

@@ -1,0 +1,7 @@
+[
+  { "name": "an empty field gets the words back", "failed": "A wider button", "typed": "", "expected": "A wider button" },
+  { "name": "blank lines count as empty", "failed": "A wider button", "typed": " \n", "expected": "A wider button" },
+  { "name": "words that are back already stay as they are", "failed": "A wider button", "typed": "A wider button, in blue", "expected": "A wider button, in blue" },
+  { "name": "what was typed since stands under them", "failed": "A wider button", "typed": "And a search", "expected": "A wider button\nAnd a search" },
+  { "name": "a version that had only notes changes nothing", "failed": "", "typed": "And a search", "expected": "And a search" }
+]

@@ -15,7 +15,8 @@ pub use build::{
 pub use client::ClientMessage;
 pub use design::{
     BeforePicture, BuildDesign, BuiltPicture, CardSketch, DesignAct, DesignDifference, DesignNote, DesignScreen,
-    DesignStage, DesignVersion, LinkableSketch, RunDesign, ScreenVersion, VersionNotes,
+    DesignStage, DesignVersion, DrawState, LinkableSketch, RunDesign, ScreenVersion, SketchAct, SketchDrawing,
+    VersionNotes,
 };
 pub use events::{AgentEvent, ChatEvent, ReviewFile, ReviewHunk, Sending};
 pub use flow::{BuildFlow, BuildRun, FlowLane, FlowState, FlowStep, FlowTask, SpawnedBuild, TaskCommit};
@@ -90,6 +91,12 @@ pub enum ServerMessage {
         text: String,
     },
     AppUpdate,
+    // A version of a task's sketch is being drawn, was drawn or failed.
+    Sketch {
+        card: String,
+        slug: String,
+        screen: String,
+    },
     PhoneAlarm {},
     Error {
         text: String,

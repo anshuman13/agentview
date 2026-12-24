@@ -1,7 +1,7 @@
 // The page of one task, or of a new one: a title and a description that are saved while you type, the sketches and
 // images in the description, and Status and Project beside it. `task_view.rs` and `figure.rs` draw it, `larger.rs` shows
-// one sketch over the whole page and `link.rs` is the list a sketch is linked from. The Board opens it, says where the
-// task stands and makes a new one.
+// one sketch over the whole page, `refine.rs` has a sketch changed or drawn by the task's chat and `link.rs` is the list a
+// sketch is linked from. The Board opens it, says where the task stands and makes a new one.
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -16,6 +16,7 @@ use super::body::{Body, BodyEvent};
 use super::larger::Held;
 use super::link::{self, Linker};
 use super::pictures::{Ask, Page, Pictures, Source};
+use super::refine::Refine;
 use super::rules::Card;
 use super::sketch::{DrawnScreen, PartKind, image_line, sketch_line};
 use crate::chat::{Picked, not_attached, pasted, read_picked};
@@ -34,7 +35,7 @@ const SAVE_AFTER: Duration = Duration::from_millis(700);
 // A sketch may be drawn again while its task is open.
 const LOOK_EVERY: Duration = Duration::from_secs(45);
 // The hub gets a link a moment after it is made, and until then the server knows no such sketch in the task.
-const LOOK_AGAIN: Duration = Duration::from_millis(1500);
+pub(super) const LOOK_AGAIN: Duration = Duration::from_millis(1500);
 const SETTLES_MS: i64 = 30_000;
 const TITLE_LINES: usize = 8;
 // How many lines a new task's description has, and one that is there.
@@ -50,6 +51,8 @@ pub enum TaskEvent {
     Column(&'static str),
     Project(Option<String>),
     Create,
+    // The new task is made and a sketch of it drawn, which shows this.
+    Draw(String),
     // The chat that drew a sketch, by its session.
     Chat(String),
 }
@@ -90,7 +93,7 @@ fn newest(s: &CardSketch) -> Option<u32> {
 }
 
 impl Sketch {
-    fn here(s: CardSketch) -> Self {
+    pub(super) fn here(s: CardSketch) -> Self {
         Self {
             got: Got::Here(s),
             version: None,
@@ -113,7 +116,7 @@ impl Sketch {
     }
 
     // A version drawn since shows, also when an older one was picked.
-    fn take(&mut self, s: CardSketch) {
+    pub(super) fn take(&mut self, s: CardSketch) {
         if let Got::Here(old) = &self.got
             && newest(old) != newest(&s)
         {
@@ -136,6 +139,7 @@ fn as_sketch(l: LinkableSketch) -> CardSketch {
             ..Default::default()
         }],
         chat: None,
+        drawing: None,
     }
 }
 
@@ -171,6 +175,7 @@ pub struct TaskPage {
     pub(super) clear: bool,
     pub(super) covered: bool,
     picker: Option<Picker>,
+    pub(super) refine: Refine,
     // The images that were not added, and how many are on their way.
     pub(super) note: Option<String>,
     pub(super) adding: usize,
@@ -215,6 +220,7 @@ impl TaskPage {
             cx.observe(&pictures, |_, _, cx| cx.notify()),
         ];
         let look = wake::every(LOOK_EVERY, Scope::Page(sidebar::Page::Board), cx, Self::refresh);
+        let refine = Refine::new(window, cx);
         let mut page = Self {
             hub,
             pictures,
@@ -232,6 +238,7 @@ impl TaskPage {
             clear: true,
             covered: false,
             picker: None,
+            refine,
             note: None,
             adding: 0,
             saving: None,
@@ -307,6 +314,7 @@ impl TaskPage {
     // Writes what was typed. An empty title is not written, and a new task keeps its text on this Mac until it is made.
     pub fn save(&mut self, cx: &mut Context<Self>) {
         self.saving = None;
+        self.stash_changes(cx);
         let Some(card) = &self.seen.card else {
             self.title.stash(cx);
             self.body.stash(cx);
@@ -345,11 +353,15 @@ impl TaskPage {
     // The page goes away: the text is saved, and nothing native stays on the window.
     pub fn leave(&mut self, cx: &mut Context<Self>) {
         self.save(cx);
+        self.refine.left = true;
         self.set_shown(false, cx);
     }
 
     // Closes what lies over the page, or leaves the field. False when there is neither, so the page itself closes.
     pub fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if self.picker.is_none() && self.drop_writing(window, cx) {
+            return true;
+        }
         let over = self.picker.take().is_some() || self.larger.is_some();
         let typing = !self.focus.is_focused(window) && self.focus.contains_focused(window, cx);
         self.close_larger(window, cx);
@@ -368,7 +380,9 @@ impl TaskPage {
     }
 
     fn look(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        for key in self.keys(cx) {
+        let keys = self.keys(cx);
+        self.add_fields(&keys, window, cx);
+        for key in keys {
             if !self.sketches.contains_key(&key) {
                 self.sketches.insert(key.clone(), Sketch::default());
                 self.read(key, cx);
@@ -380,12 +394,19 @@ impl TaskPage {
         }
     }
 
-    fn refresh(&mut self, cx: &mut Context<Self>) {
+    pub fn refresh(&mut self, cx: &mut Context<Self>) {
         for key in self.keys(cx) {
             // The first read of the others is on its way.
             if self.sketches.get(&key).is_some_and(|s| !matches!(s.got, Got::Wait)) {
                 self.read(key, cx);
             }
+        }
+    }
+
+    // The server says that a chat began or ended a version of this sketch.
+    pub fn heard(&mut self, card: &str, key: Key, cx: &mut Context<Self>) {
+        if self.id() == card && self.sketches.contains_key(&key) {
+            self.read(key, cx);
         }
     }
 
@@ -401,7 +422,7 @@ impl TaskPage {
     }
 
     // The text of the task changed so lately that the hub may not have it yet.
-    fn settling(&self) -> bool {
+    pub(super) fn settling(&self) -> bool {
         let at = self.seen.card.as_ref().map(|c| num(&c.row, "updated_at"));
         at.is_some_and(|at| now_ms() - at < SETTLES_MS)
     }
@@ -440,7 +461,7 @@ impl TaskPage {
         cx.notify();
     }
 
-    fn read_later(&self, key: Key, cx: &mut Context<Self>) {
+    pub(super) fn read_later(&self, key: Key, cx: &mut Context<Self>) {
         cx.spawn(async move |this, cx| {
             cx.background_executor().timer(LOOK_AGAIN).await;
             let _ = this.update(cx, |p, cx| p.read(key, cx));
@@ -673,7 +694,8 @@ impl TaskPage {
     pub fn bridge_state(&self, cx: &App) -> Value {
         let sketches = self.keys(cx).into_iter().map(|key| {
             let shown = self.sketches.get(&key).and_then(Sketch::shown);
-            json!({ "sketch": key.1, "version": shown.map(|(_, v)| v.version) })
+            let change = self.change_state(&key, cx);
+            json!({ "sketch": key.1, "version": shown.map(|(_, v)| v.version), "change": change })
         });
         json!({
             "id": self.seen.card.as_ref().map(|c| &c.id),
@@ -686,6 +708,8 @@ impl TaskPage {
             "larger": self.larger.as_ref().map(|(_, screen)| screen),
             "page": self.preview.as_ref().and_then(|p| p.read(cx).probe(cx)),
             "linking": self.picking().map(|l| l.read(cx).bridge_state(cx)),
+            "pins": self.refine.pins.len(),
+            "drawOne": self.first_state(cx),
             "note": self.note,
         })
     }

@@ -147,6 +147,52 @@ pub struct CardSketch {
     pub versions: Vec<DesignVersion>,
     // The first session of the chat whose plan drew it.
     pub chat: Option<String>,
+    pub drawing: Option<SketchDrawing>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DrawState {
+    Drawing,
+    Failed,
+}
+
+// The next version of a sketch while a chat draws it, or after that failed. `text` and `notes` are what was asked, and
+// `waiting` what was asked since, for the version after it.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct SketchDrawing {
+    pub state: DrawState,
+    pub version: u32,
+    #[serde(default)]
+    pub text: String,
+    #[serde(default)]
+    pub notes: Vec<DesignNote>,
+    pub waiting: Option<String>,
+    pub why: Option<String>,
+}
+
+// shared/board/sketch.ts SketchAct, what POST /api/board/sketch takes beside the card. A change without text and notes
+// tries again what failed.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "op", rename_all = "lowercase")]
+pub enum SketchAct {
+    Change {
+        slug: String,
+        screen: String,
+        text: String,
+        // The one on show, which the notes are pinned on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        version: Option<u32>,
+        notes: Vec<DesignNote>,
+    },
+    Newest {
+        slug: String,
+        screen: String,
+        version: u32,
+    },
+    Draw {
+        text: String,
+    },
 }
 
 // shared/board/sketch.ts LinkableSketch: a screen that a card can link. `title` is its design's, `version` and `at` are

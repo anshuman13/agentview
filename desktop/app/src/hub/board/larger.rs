@@ -1,10 +1,12 @@
 // One sketch of a task over its whole page: the page itself in a web view that can be zoomed and moved, not a picture of
-// it. The web view is native and paints over everything, so it goes away while a menu or another page is on show.
+// it. A click pins a note there (`refine.rs`). The web view is native and paints over everything, so it goes away while
+// a menu or another page is on show, and the notes and their field stand under it.
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::pictures::Page;
 use super::task::{Key, TaskPage};
+use crate::design::pins::Spot;
 use crate::design::preview::{Closing, Doc, Preview};
 use crate::theme::kit::Tip as _;
 use crate::theme::tokens::Colors;
@@ -84,7 +86,7 @@ impl TaskPage {
         self.covered = window.context_stack().iter().any(|k| k.contains("PopupMenu"));
         let now = self.page_now(cx);
         let stale = match &now {
-            Some(_) => !self.shows || now != self.held,
+            Some(_) => !self.shows || now != self.held || self.pins_now() != self.refine.pins,
             None => self.shows,
         };
         if stale {
@@ -105,6 +107,10 @@ impl TaskPage {
                 let preview = cx.new(Preview::with_zoom);
                 cx.subscribe_in(&preview, window, |p, _, _: &Closing, window, cx| {
                     p.close_larger(window, cx);
+                })
+                .detach();
+                cx.subscribe_in(&preview, window, |p, _, spot: &Spot, window, cx| {
+                    p.pin(spot, window, cx)
                 })
                 .detach();
                 self.preview = Some(preview.clone());
@@ -133,6 +139,9 @@ impl TaskPage {
         }
         self.held = Some(now);
         self.shows = true;
+        let pins = self.pins_now();
+        self.refine.pins.clone_from(&pins);
+        preview.update(cx, |p, cx| p.set_pins(pins, cx));
         cx.notify();
     }
 
@@ -163,14 +172,20 @@ impl TaskPage {
         let key = self.larger.as_ref()?;
         let at = self.place_of(key, cx)?;
         let bar = self.bar_el(at, key, true, c, cx);
+        let page = div()
+            .flex_1()
+            .min_h_0()
+            .p(tokens::SPACE_16)
+            .children(self.preview.clone());
         Some(
-            div().flex().flex_col().size_full().bg(c.surf_bg).child(bar).child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .p(tokens::SPACE_16)
-                    .children(self.preview.clone()),
-            ),
+            div()
+                .flex()
+                .flex_col()
+                .size_full()
+                .bg(c.surf_bg)
+                .child(bar)
+                .child(page)
+                .children(self.change_el(at, key, c, cx)),
         )
     }
 }

@@ -1,6 +1,6 @@
 use crate::protocol::{
     BuildAct, BuildDecision, BuildDesign, BuildFlow, BuildPlan, BuildTranscript, BuildView, CardSketch, ClientMessage,
-    DesignAct, Earlier, LinkableSketch, PlanAct, SpawnedBuild,
+    DesignAct, Earlier, LinkableSketch, PlanAct, SketchAct, SpawnedBuild,
 };
 use std::error::Error;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -199,6 +199,15 @@ impl Api {
             return Ok(None);
         }
         Ok(Some(serde_json::from_str(&reply_text(r)?)?))
+    }
+
+    // POST /api/board/sketch: has a sketch of the card drawn or an older version made the newest, and answers with the
+    // sketch. The error is the server's line for the user.
+    pub fn sketch_act(&self, card: &str, act: &SketchAct) -> Result<CardSketch, String> {
+        let mut body = serde_json::to_value(act).map_err(|e| e.to_string())?;
+        body["card"] = card.into();
+        let got = self.json_call("POST", "/api/board/sketch", &[], &body, ACT_WAIT)?;
+        serde_json::from_value(got).map_err(|e| e.to_string())
     }
 
     // GET /api/board/sketch/file: the page of one version of a linked sketch.

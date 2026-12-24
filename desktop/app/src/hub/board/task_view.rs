@@ -175,6 +175,10 @@ impl TaskPage {
                         .on_click(cx.listener(|p, _, window, cx| p.choose_sketch(None, window, cx))),
                 )
                 .child(
+                    add_button("task-draw", "Draw one", "edit", c)
+                        .on_click(cx.listener(|p, _, window, cx| p.open_first(window, cx))),
+                )
+                .child(
                     add_button("task-image", "Add image", "file-media", c)
                         .on_click(cx.listener(|p, _, window, cx| p.choose_images(window, cx))),
                 ),
@@ -270,7 +274,10 @@ impl Render for TaskPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         self.follow_larger(window, cx);
-        cx.defer_in(window, |p, window, cx| p.want_pictures(window, cx));
+        cx.defer_in(window, |p, window, cx| {
+            p.want_pictures(window, cx);
+            p.follow_failures(window, cx);
+        });
         if let Some(larger) = self.larger_el(&c, cx) {
             return larger.into_any_element();
         }
@@ -286,6 +293,7 @@ impl Render for TaskPage {
             .children(adding)
             .children(note)
             .children(self.adds_el(&c, cx))
+            .children(self.first_el(&c, cx))
             .children(self.create_el(&c, cx));
         let page = div()
             .id("task-scroll")

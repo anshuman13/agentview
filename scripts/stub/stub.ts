@@ -52,7 +52,7 @@ import { ROW_WINDOW, type ChatEvent, type ClientMessage, type ServerState } from
 import { pageBefore } from '../../server/src/session/eventLog';
 import { BUILD_STATES, QUESTION, QUESTIONS, buildAfter, buildState } from './build';
 import { deployJob, deployStatus, STAGING, waitingCommits } from './deploy';
-import { cardSketch, linkable, sketchPage, taskImage } from './boardSketches';
+import { cardSketch, linkable, setSketch, sketchPage, sketchWrite, taskImage } from './boardSketches';
 import { DESIGN_STATES, DesignBuild } from './design';
 import { EngineChats } from './engine/chats';
 import { financeGet, financeWrite, refreshed, setFinance } from './finance';
@@ -1532,6 +1532,8 @@ const SCRIPTS: Record<string, (body: string, u: URL) => Response> = {
   build: (body) => scriptBuild(body.trim()),
   builds: listBuilds,
   engine: (body) => json({ ok: engine.play(body.trim()) }),
+  sketch: (body) =>
+    setSketch(body.trim(), send) ? json({ ok: true }) : json({ error: 'body: drawing, failed or done' }, 400),
   file: scriptFile,
   git: (body) =>
     setGit(body.trim())
@@ -1553,6 +1555,8 @@ const SCRIPTS: Record<string, (body: string, u: URL) => Response> = {
 };
 const terminals = (req: Request, u: URL) =>
   u.pathname === '/api/terms' && !isLong(req) ? json(termsReply(req.method, u)) : null;
+const fileWrite = (method: string, u: URL, body: string) =>
+  projectWrite(method, u, body) ?? sketchWrite(method, u.pathname, body, send);
 async function repoWrite(req: Request, u: URL, body: string, row?: Write) {
   const res = await gitWrite(req.method, u.pathname, body);
   if (row && res && !res.ok) row.refused = res.status;
@@ -1583,7 +1587,7 @@ async function recorded(req: Request) {
   if (u.pathname === SYNC) return json(hubSync(body));
   const git = await repoWrite(req, u, body, row);
   if (git) return git;
-  const wrote = projectWrite(req.method, u, body);
+  const wrote = fileWrite(req.method, u, body);
   if (wrote) return json(wrote.body, wrote.status);
   const fix = pullFix(req.method, u.pathname, body);
   if (fix) return json(fix);

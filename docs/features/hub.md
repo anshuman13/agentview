@@ -471,7 +471,7 @@ A planning board of tasks in Unrefined backlog, Backlog, In progress and Done th
 - `newest` copies an older version as the next number, and is refused while one is drawn. `draw` (Draw one) makes a design with one
   screen from the task and has version 1 drawn; the app puts its line in the text. It is a phone screen when the words name a phone
 - `GET /api/board/sketch` has `drawing` while a version is drawn or after it failed (`~/.mekk/board-drawings.json`), and a `sketch`
-  message tells the apps when it is being drawn, done or failed. The apps do not show this yet
+  message tells the apps when it is being drawn, done or failed. The phone does not show this yet
 - A build chat started on a card's spec in the card's repo links itself to the card (`server/src/board/link.ts`) and never
   moves it
 
@@ -492,7 +492,16 @@ this Mac until the task is made. Escape leaves a field first and then the page.
   looks for a newer one every 45 seconds. Its menu has Open in Design (the chat that drew it), Replace and Remove from the task,
   which leaves the design alone. A sketch whose design is gone says so and offers Link another
 - Larger fills the page with the sketch itself, in a web view (`larger.rs`): a pinch, ⌘ with the wheel, or plus and minus zoom
-  it, a drag moves it, and Escape or Back closes it
+  it, a drag moves it, and Escape or Back closes it. A click on the picture opens it too
+- Under the sketch, also in Larger, stands "What should change in this sketch?" (`refine.rs`). A click on the sketch in Larger pins
+  a note there; the notes are listed over the field and go along with the next change. They belong to the version they are pinned
+  on and stay until the app closes, and typed text stays until it is sent. A task that is not made yet has no field
+- The bar says "Drawing version 4" while the chat draws, and "Next: ..." over the field what was asked meanwhile. The new version
+  then shows in the same place. A version that failed says why, with Retry, and its text and notes are back where they were
+  typed (`shared/fixtures/sketch-kept.json`)
+- The version menu has "Make version 2 the newest" while an older version shows and none is being drawn
+- Draw one asks for a line of text and has version 1 drawn from it, the title and the description. In New task it makes the task
+  first and opens it
 - Link a sketch opens a list of the project's designs with small pictures and a search (`link.rs`). Images come in with Add image,
   a paste or a drop; a right click on one takes it out
 

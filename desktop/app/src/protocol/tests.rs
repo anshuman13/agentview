@@ -45,6 +45,57 @@ fn an_answer_to_a_design_reads_as_the_server_takes_it() {
 }
 
 #[test]
+fn a_change_of_a_sketch_reads_as_the_server_takes_it() {
+    let (slug, screen) = ("refunds".to_owned(), "order".to_owned());
+    let acts = [
+        SketchAct::Change {
+            slug: slug.clone(),
+            screen: screen.clone(),
+            text: "Wider".into(),
+            version: Some(2),
+            notes: Vec::new(),
+        },
+        SketchAct::Change {
+            slug: slug.clone(),
+            screen: screen.clone(),
+            text: String::new(),
+            version: None,
+            notes: Vec::new(),
+        },
+        SketchAct::Newest {
+            slug,
+            screen,
+            version: 1,
+        },
+        SketchAct::Draw { text: "A list".into() },
+    ];
+    let want = serde_json::json!([
+        { "op": "change", "slug": "refunds", "screen": "order", "text": "Wider", "version": 2, "notes": [] },
+        { "op": "change", "slug": "refunds", "screen": "order", "text": "", "notes": [] },
+        { "op": "newest", "slug": "refunds", "screen": "order", "version": 1 },
+        { "op": "draw", "text": "A list" },
+    ]);
+    assert_eq!(serde_json::to_value(acts).unwrap(), want);
+}
+
+#[test]
+fn a_sketch_says_what_happens_to_its_next_version() {
+    let sketch = |drawing: serde_json::Value| -> CardSketch {
+        let all = serde_json::json!({ "slug": "refunds", "screen": "order", "versions": [], "drawing": drawing });
+        serde_json::from_value(all).unwrap()
+    };
+    assert_eq!(sketch(serde_json::Value::Null).drawing, None);
+    let failed = sketch(serde_json::json!({
+        "state": "failed", "version": 3, "text": "Wider", "notes": [], "why": "The chat was stopped",
+    }));
+    let failed = failed.drawing.unwrap();
+    assert_eq!((failed.state, failed.version), (DrawState::Failed, 3));
+    assert_eq!(failed.why.as_deref(), Some("The chat was stopped"));
+    let said = parse(r#"{"type":"sketch","card":"c1","slug":"refunds","screen":"order","version":3,"state":"done"}"#);
+    assert!(matches!(said, ServerMessage::Sketch { card, .. } if card == "c1"));
+}
+
+#[test]
 fn init_carries_session_tail_and_pending() {
     let ServerMessage::Init { state, boot, .. } = parse(include_str!("recorded/init.json")) else {
         panic!("not init")

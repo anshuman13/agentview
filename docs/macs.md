@@ -260,6 +260,9 @@ chat's messages.
 The chats `b1` to `b4` have builds on the engine: a plan, a running build, a question and a finished one. `POST /stub/engine` with `asks`
 makes a task of `b2` ask, and `check` ends its tasks with a final check that waits for you.
 Pull requests in the stub (`scripts/stub/pulls.ts`) are #6 with a failed check and a long review, #8 that passes and #9 without checks.
+The task "The new search finds words with a hyphen" on the stub's Board has a sketch (`scripts/stub/boardSketches.ts`). `POST /stub/sketch`
+with `drawing`, `failed` or `done` sets what its next version does. A change sent from the app is drawn in three seconds, and one
+that starts with `fail` fails until Retry.
 Source control in the stub is a repository in memory (`scripts/stub/git.ts`), and no git runs: a stage, a commit, an amend, a discard, a
 fetch, a pull and a push change the lists, the counts and the history. `POST /stub/git` starts it again as `first` (2 commits to
 push), `new` (a branch that was never pushed), `behind` (3 commits to pull; commit first, and the push is refused), `unfetched`
