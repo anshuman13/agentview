@@ -1,12 +1,15 @@
 // How the design beside the chat draws: the steps on top, the screens' tabs, the bar with the versions and states, the
 // design with the notes pinned on it, and the foot. The web view covers what GPUI draws there, so the field for a note
 // stands under the design and every menu hides the page while it is open.
-use gpui_kit::component::input::{Escape, Input};
+use std::rc::Rc;
+
+use gpui_kit::component::input::Escape;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::DesignStep;
 use super::rules::{self, Body};
+use crate::design::notes::{Acts, Notes, state_name};
 use crate::protocol::{BuildDesign, DesignScreen, DesignStage, DesignVersion};
 use crate::shell::frames;
 use crate::theme::kit::Tip as _;
@@ -14,8 +17,6 @@ use crate::theme::{Colors, Theme, kit, tokens};
 
 const HEAD_H: Pixels = px(48.);
 pub(super) const PAD: Pixels = px(22.);
-// The notes under the design scroll past this height.
-pub(super) const NOTES_H: Pixels = px(132.);
 
 impl Render for DesignStep {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -96,31 +97,6 @@ pub(super) fn state_picker(states: &[String], now: &str, c: &Colors, cx: &Contex
         .on_click(cx.listener(move |s, _, _, cx| s.set_state(to.clone(), cx)))
     });
     kit::segmented(items, c)
-}
-
-// The number of a note or a difference.
-pub(super) fn number(n: usize, c: &Colors) -> Div {
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .size(px(20.))
-        .rounded_full()
-        .bg(c.accent)
-        .text_color(c.surf_bg)
-        .text_size(tokens::TEXT_META)
-        .font_weight(FontWeight::SEMIBOLD)
-        .child(n.to_string())
-}
-
-pub(super) fn state_name(state: &str) -> &'static str {
-    match state {
-        "empty" => "Empty",
-        "loading" => "Loading",
-        "failed" => "Failed",
-        _ => "Filled",
-    }
 }
 
 impl DesignStep {
@@ -367,83 +343,24 @@ impl DesignStep {
     // The notes of this version that were not sent, and the field for the one being written.
     fn notes(&self, c: &Colors, cx: &Context<Self>) -> Option<Stateful<Div>> {
         let (s, v) = self.version().filter(|(_, v)| v.problem.is_none())?;
-        let own = rules::notes(s, v.version);
-        if own.is_empty() && self.draft.is_none() {
-            return None;
-        }
-        let field = |n: usize| {
-            div()
-                .flex()
-                .flex_none()
-                .items_center()
-                .gap(tokens::SPACE_8)
-                .debug_selector(|| "design-note-field".into())
-                .child(number(n, c))
-                .child(
-                    kit::field(c)
-                        .flex_1()
-                        .h(px(30.))
-                        .child(div().flex_1().child(Input::new(&self.field).appearance(false))),
-                )
-                .child(
-                    kit::action("design-note-keep", "Pin note", "check", c)
-                        .on_click(cx.listener(|s, _, _, cx| s.keep_note(cx))),
-                )
-                .child(
-                    kit::action("design-note-cancel", "Cancel", "close", c)
-                        .on_click(cx.listener(|s, _, _, cx| s.drop_draft(cx))),
-                )
+        let notes = Notes {
+            all: rules::notes(s, v.version),
+            state: &rules::state(v, &self.state),
+            writes: self.draft.as_ref().map(|d| d.at),
+            field: &self.field,
         };
-        let writes = self.draft.as_ref();
-        let rows = own.iter().enumerate().map(|(i, note)| {
-            if writes.is_some_and(|d| d.at == Some(i)) {
-                return field(i + 1).into_any_element();
-            }
-            let other = (note.state != rules::state(v, &self.state)).then(|| state_name(&note.state));
-            let (hover, strong) = (c.card_hover, c.fg);
-            div()
-                .id(("design-note", i))
-                .debug_selector(|| format!("design-note-{i}"))
-                .flex()
-                .flex_none()
-                .items_center()
-                .gap(tokens::SPACE_8)
-                .min_h(px(30.))
-                .rounded(tokens::R_CONTROL)
-                .cursor_pointer()
-                .hover(move |d| d.bg(hover))
-                .child(number(i + 1, c))
-                .child(small(note.text.clone(), strong).flex_1().min_w_0().truncate())
-                .children(other.map(|name| small(name, c.fg_muted).flex_none()))
-                .child(
-                    kit::icon_button(("design-note-remove", i), "close", c)
-                        .tip("Remove this note")
-                        .on_click(cx.listener(move |s, _, _, cx| {
-                            cx.stop_propagation();
-                            s.remove_note(i, cx);
-                        })),
-                )
-                .on_click(cx.listener(move |s, _, window, cx| s.edit_note(i, window, cx)))
-                .into_any_element()
-        });
-        let rows: Vec<AnyElement> = rows.collect();
-        let new = writes.filter(|d| d.at.is_none()).map(|_| field(own.len() + 1));
+        let acts = Acts {
+            edit: Rc::new(cx.listener(|s, i: &usize, window, cx| s.edit_note(*i, window, cx))),
+            remove: Rc::new(cx.listener(|s, i: &usize, _, cx| s.remove_note(*i, cx))),
+            keep: Rc::new(cx.listener(|s, _: &ClickEvent, _, cx| s.keep_note(cx))),
+            cancel: Rc::new(cx.listener(|s, _: &ClickEvent, _, cx| s.drop_draft(cx))),
+        };
+        let list = notes.el("design-notes", &acts, c)?;
         Some(
-            div()
-                .id("design-notes")
-                .flex()
-                .flex_col()
-                .flex_none()
-                .max_h(NOTES_H)
-                .overflow_y_scroll()
-                .gap(tokens::SPACE_4)
-                .px(tokens::SPACE_16)
+            list.px(tokens::SPACE_16)
                 .py(tokens::SPACE_8)
                 .border_t_1()
-                .border_color(c.border)
-                // The new one first, so it is in view.
-                .children(new)
-                .children(rows),
+                .border_color(c.border),
         )
     }
 

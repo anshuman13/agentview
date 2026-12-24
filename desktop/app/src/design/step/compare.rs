@@ -7,7 +7,8 @@ use serde_json::{Value, json};
 
 use super::DesignStep;
 use super::rules;
-use super::view::{NOTES_H, PAD, number, small, stage_centre, state_name, state_picker};
+use super::view::{PAD, small, stage_centre, state_picker};
+use crate::design::notes::{NOTES_H, number, state_name};
 use crate::design::preview::frame_width;
 use crate::protocol::{BuildDesign, DesignAct, DesignDifference, DesignScreen, DesignStage, DesignVersion};
 use crate::theme::{Colors, Theme, kit, tokens};
