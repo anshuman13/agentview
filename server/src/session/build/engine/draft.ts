@@ -24,11 +24,14 @@ export const titleOf = (t: Pick<EngineTask, 'n' | 'kind'>) => {
 // The stop time is reached.
 export const late = ({ b, at }: Draft) => b.until !== undefined && b.until <= at;
 
+// What you ask for after the stop time is still built, and nothing else.
+export const askedNow = (d: Draft) => (late(d) ? { afterStop: true as const } : {});
+
 // The weekly usage is at the cap. What runs goes on, and the build ends after it.
 export const weekFull = (b: Build) => (b.week ?? 0) >= BUILD_CAP_PCT;
 export const cappedAt = (pct: number) => `Weekly usage reached ${pct}%`;
 
-// No task is started or added any more.
+// No task is started or added by itself any more.
 export const closing = (d: Draft) => late(d) || weekFull(d.b);
 
 // A task keeps its place and its files until it is merged.

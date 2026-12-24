@@ -3,7 +3,7 @@ import { fixText, withFixes } from '../fixes.js';
 import type { ComparedScreen } from '../../../../../shared/build/design.js';
 import type { StepKind } from '../../../../../shared/protocol.js';
 import { plural } from '../../../../../shared/util.js';
-import { closing, endTry, newTask, note, stopAgent, titleOf, type Draft } from './draft.js';
+import { askedNow, closing, endTry, newTask, note, stopAgent, titleOf, type Draft } from './draft.js';
 import { featureOfScreen, freeId, idOf, LATER, laterOf, stepsOf, type Next } from './features.js';
 import type { Adding, Build, EngineFeature, EngineScreen, EngineTask, Needs, NewTask, StepOut } from './types.js';
 
@@ -94,7 +94,7 @@ function fixes(d: Draft, t: EngineTask, out: StepOut, detail: string) {
 // You want a problem fixed that the review left.
 export function fixAgain(d: Draft, t: EngineTask, f: NonNullable<StepOut['findings']>[number]) {
   f.task = fixText(f.text);
-  add(d, { text: f.task, files: [], feature: t.feature });
+  add(d, { text: f.task, files: [], feature: t.feature, ...askedNow(d) });
 }
 
 function lookedAt(d: Draft, t: EngineTask, s: EngineScreen, got: ComparedScreen) {
@@ -128,6 +128,7 @@ export function goBack(d: Draft, s: EngineScreen, text: string, feature = featur
     round: s.round,
     differences: s.compared?.differences ?? [],
     files: [...new Set(files)],
+    ...askedNow(d),
   });
   s.back = { note: text, differences: s.compared?.differences ?? [] };
   lookAgain(s);

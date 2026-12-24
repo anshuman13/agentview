@@ -62,6 +62,8 @@ export type EngineTask = {
   // The check or the review asked for it, or you sent a screen back, and then `back` is that screen.
   fix?: true;
   back?: string;
+  // You asked for it after the stop time, so it still starts.
+  afterStop?: true;
   // aside: you set it aside, and the build ends without it.
   // open: waits for a free place. ready: its agent is done, and it waits to be merged or is merged now (Build.lane).
   step: 'open' | 'build' | 'ready' | 'blocked' | 'aside' | 'done';
@@ -135,6 +137,7 @@ export type Adding = {
   sent?: boolean;
   files: string[];
   feature?: string;
+  afterStop?: true;
 } & ( // found: by a search, and `under` is what stands under it in the spec.
   | { text: string; detail?: string; found?: true; under?: string[] }
   | { screen: string; note: string; round: number; differences: CompareDifference[] }
@@ -163,7 +166,7 @@ export type Build = {
   check: Check;
   // It waits for nobody: a blocked task is left, and the build ends when nothing else can go on.
   auto?: true;
-  // The stop time: no task starts after it.
+  // The stop time: no task starts after it, apart from what you ask for then (`afterStop`).
   until?: number;
   // What to look for once your own features are built or wait for you, until the stop time. Without it the build stops.
   more?: string;

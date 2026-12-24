@@ -85,12 +85,11 @@ export const isDone = (b: Build, f: EngineFeature) =>
 
 export const hasStarted = (b: Build, f: EngineFeature) => own(b, f).some((t) => t.tries.length);
 
-// The features whose tasks may start now, up to the one the build is at. at: that one, which has work that can go on, is
-// not reviewed yet or is paused. One that only waits for your answer lets the next go on.
-export function turnOf(b: Build): { may: number[]; at?: EngineFeature } {
+// Follows a task to what it comes after, also from a later feature. may: the open tasks on the way.
+function follow(b: Build) {
   const paused = new Set(b.features.flatMap((f) => (f.paused ? f.tasks : [])));
   const may = new Set<number>();
-  // With what it comes after, also from a later feature. False when that cannot go on.
+  // False when it cannot go on.
   const goesOn = (t: EngineTask, path: number[] = []): boolean => {
     if (asking(t)) return false;
     if (t.step === 'done' || underway(t)) return true;
@@ -100,6 +99,22 @@ export function turnOf(b: Build): { may: number[]; at?: EngineFeature } {
     may.add(t.n);
     return free;
   };
+  return { may, goesOn };
+}
+
+// The tasks that still start after the stop time: those you asked for since, with what they come after.
+export function mayAfterStop(b: Build) {
+  const wanted = b.tasks.flatMap((t) => {
+    const { may, goesOn } = follow(b);
+    return t.afterStop && goesOn(t) ? [...may] : [];
+  });
+  return [...new Set(wanted)];
+}
+
+// The features whose tasks may start now, up to the one the build is at. at: that one, which has work that can go on, is
+// not reviewed yet or is paused. One that only waits for your answer lets the next go on.
+export function turnOf(b: Build): { may: number[]; at?: EngineFeature } {
+  const { may, goesOn } = follow(b);
   for (const f of b.features) {
     if (f.paused && !isDone(b, f)) return { may: [...may], at: f };
     const busy = own(b, f).filter((t) => goesOn(t) && t.step !== 'done');

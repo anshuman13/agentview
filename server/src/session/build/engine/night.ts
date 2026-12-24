@@ -1,11 +1,11 @@
 import { hhmm } from '../../../../../shared/build/build.js';
 import type { BuildNightLine } from '../../../../../shared/protocol.js';
 import { asking, closing, everyTask, gaveUp, late, liveTry, underway, type Draft } from './draft.js';
-import { featuresOf, hasStarted, isDone, madeOf, stepsOf } from './features.js';
+import { featuresOf, hasStarted, isDone, madeOf, mayAfterStop, stepsOf } from './features.js';
 import type { Limits } from './notBuilt.js';
 import type { EngineBuild } from './runner.js';
 import { MAX_DRY } from './schedule.js';
-import type { Build, EngineFeature, NightEnd, NightLine } from './types.js';
+import type { Build, EngineFeature, EngineTask, NightEnd, NightLine } from './types.js';
 
 // What happened by the clock in a build with a stop time, by feature. The history has every step of every task.
 
@@ -118,17 +118,27 @@ function endedWhy(b: EngineBuild) {
   return 'Nothing was left that it could build.';
 }
 
+// The tasks that run, or go on or start after the stop time.
+function goingOn(b: Build) {
+  const next = mayAfterStop(b);
+  const goes = (t: EngineTask) => underway(t) || (t.step === 'open' && (liveTry(t) || next.includes(t.n)));
+  return b.tasks.filter(goes).map((t) => t.n);
+}
+
+// It is reviewed now, or what you sent back is a task a moment later.
+const hasMore = (b: Build, f: EngineFeature) =>
+  b.steps?.some((s) => s.feature === f.id && underway(s)) || b.adding?.some((a) => a.afterStop && a.feature === f.id);
+
 // What it still builds after the stop time. A feature of which the rest is not started any more gives its tasks instead.
 function goesOnWith(b: EngineBuild, closed: boolean) {
   const { build } = b;
-  const busy = (n: number) =>
-    everyTask(build).some((t) => t.n === n && (underway(t) || (t.step === 'open' && liveTry(t))));
+  const going = goingOn(build);
+  const busy = (n: number) => going.includes(n);
   return featuresOf(b).flatMap((f) => {
     const name = f.name || b.title;
-    const reviewed = build.steps?.some((s) => s.feature === f.id && underway(s));
     if (!closed) return isDone(build, f) || (waits(build, f) && !f.tasks.some(busy)) ? [] : [name];
     const own = build.tasks.filter((t) => f.tasks.includes(t.n) && busy(t.n) && !asking(t));
-    if (!own.length) return reviewed ? [name] : [];
+    if (!own.length) return hasMore(build, f) ? [name] : [];
     const rest = build.tasks.some((t) => f.tasks.includes(t.n) && t.step === 'open' && !busy(t.n));
     return rest ? own.map((t) => t.text) : [name];
   });

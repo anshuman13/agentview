@@ -2,6 +2,7 @@ import { hhmm, RETRY_MINUTES } from '../../../../../shared/build/build.js';
 import { plural } from '../../../../../shared/util.js';
 import {
   agentGone,
+  askedNow,
   endTry,
   everyTask,
   fresh,
@@ -146,13 +147,11 @@ function checked(d: Draft, t: EngineTask, e: { ok: boolean; detail: string; your
 const inLane = (d: Draft, task: number, at: 'merge' | 'check' | 'save') =>
   d.b.lane?.task === task && d.b.lane.step === at && d.b.lane.sent ? taskOf(d, task) : undefined;
 
-// An ended build goes on when you give it work, also after its stop time.
+// An ended build goes on when you give it work. After its stop time it builds only that.
 function reopen(d: Draft) {
-  if (d.b.status === 'done') {
-    d.b.status = 'running';
-    d.b.capped = undefined;
-  } else if (!d.b.steps?.some((t) => t.step !== 'done')) return;
-  if (late(d)) d.b.until = undefined;
+  if (d.b.status !== 'done') return;
+  d.b.status = 'running';
+  d.b.capped = undefined;
 }
 
 function leaveOut(d: Draft, t: EngineTask) {
@@ -193,8 +192,7 @@ function tell(d: Draft, e: { task: number; text: string }) {
   note(d, `Passed your message to task ${t.n}`, 'You wrote to it', t.n);
   if (waits) {
     takeBack(d, t);
-    t.step = 'open';
-    t.needs = undefined;
+    Object.assign(t, askedNow(d), { step: 'open', needs: undefined });
   } else if (d.b.queue.includes(t.n)) sendBack(d, t);
 }
 
@@ -211,6 +209,7 @@ function asked(d: Draft, task: NewTask, item?: Adding) {
   );
   const bySearch = item && 'found' in item;
   if (item && !bySearch) t.fix = true;
+  if (item?.afterStop) t.afterStop = true;
   if (s?.back) {
     t.back = s.id;
     s.back.task = t.n;
@@ -474,14 +473,16 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     fresh(t);
     t.owed = t.owed.filter((s) => s.from === 'you');
     t.resume = t.waitUntil = t.needs = undefined;
+    Object.assign(t, askedNow(d));
     note(d, `Task ${t.n} starts over`, 'You asked for it', t.n);
   },
 
   add_task(d, e) {
     if (d.b.status === 'stopped') return;
-    const { n } = pushTask(d, e);
+    const t = pushTask(d, e);
+    Object.assign(t, askedNow(d));
     reopen(d);
-    note(d, `Added task ${n}`, 'You asked for it', n);
+    note(d, `Added task ${t.n}`, 'You asked for it', t.n);
   },
 
   add_features(d, e) {
@@ -490,7 +491,7 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     for (const { tasks, ...rest } of e.features) {
       const f: EngineFeature = { ...rest, id: freeId(d.b, rest.id), tasks: [] };
       d.b.features.push(f);
-      for (const t of tasks) pushTask(d, t, f);
+      for (const t of tasks) Object.assign(pushTask(d, t, f), askedNow(d));
       note(d, `Added ${f.name}`, 'It comes after the features there');
     }
     reopen(d);
@@ -521,7 +522,6 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     const s = screenOf(d, e.screen);
     if (!s || s.back || d.b.status === 'stopped') return;
     reopen(d);
-    if (late(d)) d.b.until = undefined;
     goBack(d, s, e.note);
     note(d, `${s.name} goes back`, e.note || 'It differs from its drawing');
   },
@@ -535,7 +535,6 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
       return note(d, 'A problem stays as it is', f.text);
     }
     reopen(d);
-    if (late(d)) d.b.until = undefined;
     fixAgain(d, t, f);
     note(d, 'A problem goes back', f.text);
   },
@@ -567,12 +566,12 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
 
   build_rest(d) {
     if (d.b.status === 'stopped') return;
+    // While it still goes on, only what failed shows as not built, so only that is tried again.
+    if (d.b.status === 'done' && late(d)) d.b.until = undefined;
     reopen(d);
-    if (late(d)) d.b.until = undefined;
     note(d, 'Builds the rest', 'You asked for it');
     for (const t of d.b.tasks.filter(gaveUp)) {
-      t.step = 'open';
-      t.needs = undefined;
+      Object.assign(t, askedNow(d), { step: 'open', needs: undefined });
       fresh(t);
       owe(d, t, 'engine', AGAIN);
     }

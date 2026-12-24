@@ -194,6 +194,97 @@ describe('after the stop time', () => {
   });
 });
 
+describe('what you ask for after the stop time', () => {
+  const list = { id: 'list', name: 'List', app: 'phone', change: 'new', why: 'new', states: ['filled'], tasks: [1] };
+  // Only the first feature is built.
+  const ended = (more: Partial<Build> = {}) => {
+    const p = new Night({ screens: [list] as Build['screens'], ...more });
+    p.at = UNTIL;
+    p.build(1);
+    p.hand({});
+    expect([p.b.status, p.task(2).step]).toEqual(['done', 'open']);
+    return p;
+  };
+  // The runner has put what goes back in the spec, as task 5.
+  const added = (p: Night) => {
+    const items = p.last('add')?.items.map(({ id }) => ({ id, text: 'Again' })) ?? [];
+    p.send({ kind: 'added', items, found: [{ text: 'Again', files: ['1.ts'] }] });
+  };
+  const only = (p: Night, n: number, name: string) => {
+    expect([p.b.until, p.why(), p.task(n).step]).toEqual([UNTIL, `Goes on until ${name} is built`, 'build']);
+    p.finish(n);
+    while (p.b.status === 'running') p.hand();
+    expect([p.b.status, p.task(n).step]).toEqual(['done', 'done']);
+  };
+
+  it('builds a screen you send back, and no feature that never began', () => {
+    const p = ended();
+    p.send({ kind: 'send_back', screen: 'list', note: 'Wider' });
+    expect(p.why()).toBe('Goes on until Move a chat is built');
+    added(p);
+    only(p, 5, 'Move a chat');
+    expect([p.kinds(2), p.kinds(3)]).toEqual([[], []]);
+    expect(p.feature('mute')?.acts).toEqual(['build_rest', 'set_aside']);
+    p.send({ kind: 'build_rest' });
+    expect([p.b.until, p.task(2).step]).toEqual([undefined, 'build']);
+  });
+
+  it('builds a problem you have fixed, also when Mekk restarts meanwhile', () => {
+    const p = new Night();
+    p.at = UNTIL;
+    p.finish(1);
+    p.hand({ ...CLEAN, findings: [{ text: 'It jumps', serious: false }] as StepOut['findings'] });
+    p.hand({});
+    p.send({ kind: 'finding', task: 1001, place: 0, again: true });
+    p.send({ kind: 'restart' });
+    added(p);
+    only(p, 5, 'Move a chat');
+    expect(p.kinds(2)).toEqual([]);
+  });
+
+  it('goes on with a task you answer, and leaves the one after it', () => {
+    const p = new Night();
+    p.build(1);
+    p.build(2);
+    p.asks(3);
+    p.morning();
+    p.send({ kind: 'answer', task: 3, text: 'Yes' });
+    only(p, 3, 'Task 3');
+    expect([p.kinds(4), p.b.until]).toEqual([[], UNTIL]);
+  });
+
+  it('builds a task you add or start over, with what it comes after', () => {
+    const p = ended();
+    p.send({ kind: 'add_task', text: 'Five', files: ['5.ts'] });
+    only(p, 5, 'Added later');
+    p.send({ kind: 'start_over', task: 4 });
+    p.finish(3);
+    only(p, 4, 'Share a chat');
+    expect(p.kinds(2)).toEqual([]);
+  });
+
+  it('tries only what failed again while the build still goes on', () => {
+    const p = new Night();
+    p.fails(1);
+    p.at = UNTIL;
+    p.send({ kind: 'build_rest' });
+    expect([p.b.until, p.task(1).step, p.task(2).step]).toEqual([UNTIL, 'open', 'build']);
+    p.build(2);
+    expect(p.task(1).step).toBe('build');
+    p.finish(1);
+    while (p.b.status === 'running') p.hand();
+    expect(p.kinds(3)).toEqual([]);
+  });
+
+  it('starts nothing of it at the weekly limit', () => {
+    const p = ended();
+    p.send({ kind: 'send_back', screen: 'list', note: 'Wider' });
+    p.b.week = 95;
+    added(p);
+    expect([p.b.status, p.kinds(5)]).toEqual(['done', []]);
+  });
+});
+
 describe('what was not built', () => {
   // The first is built, the second failed, and the third waits for your answer.
   const ended = () => {

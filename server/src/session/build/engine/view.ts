@@ -18,7 +18,15 @@ import { inside } from '../../../../../shared/util.js';
 import { firstSentence, STOPPED_BY_YOU } from '../runs.js';
 import { beforePictures } from '../design/designFiles.js';
 import { cappedAt, everyTask, nameOf, titleOf } from './draft.js';
-import { comingUp, featureOfScreen, featuresOf, isRemoved, LATER, stateOf as featureState } from './features.js';
+import {
+  comingUp,
+  featureOfScreen,
+  featuresOf,
+  isRemoved,
+  LATER,
+  mayAfterStop,
+  stateOf as featureState,
+} from './features.js';
 import { nightOf, whyNight } from './night.js';
 import { featureNotBuilt, taskNotBuilt, type Limits } from './notBuilt.js';
 import { homeOf, problemsOf } from './problems.js';
@@ -276,6 +284,13 @@ function taskView(b: EngineBuild, t: EngineTask, request: PendingRequest | undef
   };
 }
 
+// The tasks that start next.
+function nextOf(b: EngineBuild, now: number) {
+  if (isOver(b)) return [];
+  const { until, atOnce } = b.build;
+  return (until && until <= now ? mayAfterStop(b.build) : comingUp(b.build)).slice(0, atOnce);
+}
+
 // requests: the request each task's agent waits with. It is not in the run record, since the chat's `pending` has it.
 export function viewOf(
   b: EngineBuild,
@@ -286,7 +301,7 @@ export function viewOf(
   const { build } = b;
   const why = whyNight(b, limits);
   const running = runs(b).map((t) => t.n);
-  const next = (isOver(b) ? [] : comingUp(build)).slice(0, build.atOnce);
+  const next = nextOf(b, limits.now);
   const base = baseOf(b);
   const questions = questionsOf(b.build, requests);
   const summary = (x: EngineBuild) => {

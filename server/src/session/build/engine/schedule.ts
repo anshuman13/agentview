@@ -7,6 +7,7 @@ import {
   closing,
   endTry,
   everyTask,
+  late,
   liveTry,
   nameOf,
   note,
@@ -18,7 +19,7 @@ import {
   type Draft,
 } from './draft.js';
 import { openStep, recapStep } from './end.js';
-import { dueStep, isBuilt, isDone, madeOf, turnOf, type Next } from './features.js';
+import { dueStep, isBuilt, isDone, madeOf, mayAfterStop, turnOf, type Next } from './features.js';
 import type { Build, EngineTask, ResumeWhy } from './types.js';
 
 const RESUMED: Record<ResumeWhy, string> = {
@@ -124,12 +125,17 @@ function launch(d: Draft, t: EngineTask) {
 const startedAgain = (t: EngineTask) =>
   t.tries.at(-2)?.result === 'replaced' ? 'You pressed Start over' : 'Its last session could not be resumed';
 
+// The tasks that may start now, in their order.
+function mayStart(d: Draft) {
+  if (d.b.status === 'pausing' || weekFull(d.b)) return [];
+  return late(d) ? mayAfterStop(d.b) : turnOf(d.b).may;
+}
+
 // Fills the free places, from the feature whose turn it is. A task that already has a session goes before a new one, and
 // still goes on before a pause.
 function fill(d: Draft) {
   const open = d.b.tasks.filter((t) => t.step === 'open' && t.agent !== 'stopping');
-  const may = d.b.status === 'pausing' || closing(d) ? [] : turnOf(d.b).may;
-  const unstarted = may.flatMap((n) => open.find((t) => t.n === n && !liveTry(t)) ?? []);
+  const unstarted = mayStart(d).flatMap((n) => open.find((t) => t.n === n && !liveTry(t)) ?? []);
   const places = Math.min(d.b.atOnce, d.b.room ?? d.b.atOnce);
   for (const t of [...open.filter(liveTry), ...unstarted]) {
     if (d.b.tasks.filter((o) => underway(o) && !asking(o)).length >= places) return;
@@ -181,7 +187,7 @@ function over(d: Draft) {
       ? `Every other task is done, and you set ${plural(aside.length, 'task')} aside`
       : 'Every task is done';
   if (held(b) || b.status !== 'running' || b.tasks.some((t) => t.agent !== 'off' && t.step === 'open')) return null;
-  if (closing(d) && !b.tasks.some((t) => t.step === 'open' && liveTry(t)))
+  if (closing(d) && !mayStart(d).length && !b.tasks.some((t) => t.step === 'open' && liveTry(t)))
     return weekFull(b) ? cappedAt(b.week as number) : `It is ${hhmm(b.until as number)}`;
   return b.auto ? 'Nothing else can go on without you' : null;
 }

@@ -70,7 +70,7 @@ feature run side by side. A feature that only waits for an answer lets the next 
 - It builds in the chat's own worktree, else in the chat's folder. `helpers N` is the number of tasks at once.
 - A chat can have several builds. One goes on at a time, and the next begins when it has ended or was stopped.
 - A task waits for those on its "After: task N" line (`schedule.ts`). They have to stand above it in the spec.
-- With `until` no task starts after that time, and what runs is finished. When all is built earlier the build ends, unless it was started with Find more work.
+- With `until` no task starts after that time, and what runs is finished. What you ask for later (Send back, a problem to fix, an answer, Start over, a new task or feature) is still built, with the tasks it comes after (`afterStop`). The rest waits for Build the rest or a new stop time. When all is built earlier the build ends, unless it was started with Find more work.
 - Find more work comes with a prompt (`more`): what to try and look for. The plan suggests one from its features and what stays as it is (`morePrompt`), and you can change it. `/build until HH:MM find more work` uses the suggested one.
 - The search starts when your own features are built or wait for you, and work you answer goes on beside it. A fresh agent tries the built app, and reads what the reviews found and the open tasks on the Board. It hands in one thing with its reason (`look_done`), which becomes a feature of its own with `found`.
   A bug or small change is built and reviewed as your features are. A new feature or layout is only written as a plan (`plan/foundPlan.ts`): `found.plan` has its slug, and the chat does not show it as its own plan until you start or change it. Started while the build still goes on, it waits as the next build of the chat.
@@ -81,7 +81,7 @@ feature run side by side. A feature that only waits for an answer lets the next 
   Taking the stop time away sends it at once. Messages you write in the chat yourself still ring, except in a build that runs in the chat itself.
 - A build with a stop time keeps its Mac awake until it ends (`host/night/awake.ts`), also when "Keep Mac awake" in the menu bar app is off. A closed lid or an empty battery still ends that.
 - At 95% weekly usage (`BUILD_CAP_PCT`) no task starts, and what runs is finished and merged. The build then ends with the recap alone and says "Weekly usage reached 95%" in the chat, the
-  history and the result. It does not go on by itself: after the reset, `/build <spec>` starts the open tasks, and so does an answer, a message, a new task, Start over or Send back in the ended build. Before the reset those are refused.
+  history and the result. It does not go on by itself: after the reset, `/build <spec>` starts the open tasks, and so does an answer, a message, a new task, Start over or Send back in the ended build. Before the reset those are refused. Past its stop time a build then goes on with only what you asked for.
 - With `auto` a blocked task waits for nobody: the build ends when nothing else can go on, and an answer opens it again. The check command always waits for you.
 - Each reviewed part, each question and the end leave one line in the chat. They are made from the build's state, so they are there again after a restart. A question also marks the
   run as "needs you" and goes to the phone with its answers (`question` in `PushExtra`).
@@ -91,7 +91,7 @@ feature run side by side. A feature that only waits for an answer lets the next 
 - "Pause" typed in the chat stops the agents at once, and "pause after this task" and the Pause button let the running tasks finish. Closing the chat leaves the build running; deleting it stops the build.
 - The branch is not pushed at the end.
 - `notBuilt` on a feature or a task says why it was not built and `from` when it can go on, with the acts you have (`engine/notBuilt.ts`). A task that failed has it while the build still runs, the others once it has ended. `out` marks what you left out.
-  - Build the rest (`build_rest`) goes on with everything that was not built, also after the end and without a stop time that has passed. What failed is tried again. A question still waits for its answer, and what you left out stays out.
+  - Build the rest (`build_rest`) goes on with everything that was not built, also after the end and without a stop time that has passed. What failed is tried again. While a build still goes on after its stop time, it tries only what failed again and keeps the stop time. A question still waits for its answer, and what you left out stays out.
   - Leave it out (`set_aside`) takes a task, a feature with all of it that is not done, or a plan the build found. It works after the end and at the weekly limit too.
   - Remove (`remove`) takes out a small change the build found and has built. One commit on the build's branch undoes its commits (`makeRemoval` in `engine/merge.ts`), and `removed` marks it. It works after the end and at the weekly limit, but is refused while an agent works, or when later work or your uncommitted changes are in the way.
   - `full` says that the weekly limit is reached and until when. Send back and Build the rest are refused then, so the page shows neither.
