@@ -1,12 +1,16 @@
 package no.pradhan.agentview.nativeapp.chat.buildpage
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.unit.Dp
 import no.pradhan.agentview.nativeapp.chat.design.DESIGN_STATES
+import no.pradhan.agentview.nativeapp.chat.design.PHONE_TALL
+import no.pradhan.agentview.nativeapp.chat.design.PHONE_WIDE
 import no.pradhan.agentview.nativeapp.chat.design.pictureOf
 import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.BuildScreen
 import no.pradhan.agentview.nativeapp.net.DesignPicture
 import no.pradhan.agentview.nativeapp.net.PlanScreen
+import no.pradhan.agentview.nativeapp.ui.Tokens
 
 // Which picture stands for a screen.
 
@@ -77,3 +81,14 @@ private fun pictureShot(
 // What a part or a row shows of a screen: the real one, else its drawing, else the screen from before the build.
 fun buildShot(chat: String, build: String, s: BuildScreen, dark: Boolean): Shot? =
     realShot(chat, build, s, dark) ?: drawingShot(chat, build, s) ?: pictureShot(chat, build, s, s.before, dark, null)
+
+// The frames a plan's pictures stand in. Beside each other they are equally tall, so a screen of the desktop shows its
+// left part; all of it is in the large picture.
+internal enum class ShotSize(val phone: Dp, val desktop: Dp, val tall: Dp) {
+    Look(Tokens.spark + Tokens.buttonMd, Tokens.spark + Tokens.buttonMd, Tokens.menuMin + Tokens.sp8),
+    Large(
+        Tokens.menuMin - Tokens.sp4,
+        Tokens.fieldW + Tokens.sp20,
+        (Tokens.menuMin - Tokens.sp4) * (PHONE_TALL / PHONE_WIDE)
+    )
+}

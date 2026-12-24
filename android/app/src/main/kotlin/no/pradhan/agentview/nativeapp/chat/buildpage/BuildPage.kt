@@ -21,6 +21,7 @@ import no.pradhan.agentview.nativeapp.app.hub.planAct
 import no.pradhan.agentview.nativeapp.app.hub.showTranscript
 import no.pradhan.agentview.nativeapp.chat.ChatPanels
 import no.pradhan.agentview.nativeapp.chat.HeaderFacts
+import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PlanNotes
 import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.EngineBuild
@@ -94,6 +95,8 @@ internal class BuildPage(val hub: Hub, val chat: String, saved: PagePlace) {
 
     // What a line of the conversation is about. The build it is of stays on show without a pick when it was.
     fun show(said: Said) {
+        // A plan that was started is no page any more, but its build is.
+        if (said.about == PLAN_READY) return pick(if (plan?.started == true) "" else PICK_PLAN)
         val shows = !onPlan && build?.id == said.run
         place = PagePlace(if (shows) place.pick else said.run, openedBy(said))
     }
@@ -105,6 +108,12 @@ internal class BuildPage(val hub: Hub, val chat: String, saved: PagePlace) {
 
     // The conversation, over the page.
     fun talk() = hub.showTranscript(chat)
+
+    // The conversation with the start of a message in its box, which is there once however often you come back.
+    fun talkAbout(start: String) {
+        if (start.trim() !in hub.draft(chat)) hub.useAgain(chat, start)
+        talk()
+    }
 
     // Sends one of PlanActs. A refusal is shown as a notice.
     fun tellPlan(act: JsonObject, done: (Boolean) -> Unit = {}) {

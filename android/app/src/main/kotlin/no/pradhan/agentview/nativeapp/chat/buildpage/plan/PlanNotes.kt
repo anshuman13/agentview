@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.chat.buildpage
+package no.pradhan.agentview.nativeapp.chat.buildpage.plan
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.serialization.json.JsonObject
+import no.pradhan.agentview.nativeapp.chat.buildpage.Typed
+import no.pradhan.agentview.nativeapp.chat.buildpage.said
 import no.pradhan.agentview.nativeapp.chat.design.Pin
 import no.pradhan.agentview.nativeapp.chat.design.Spot
 import no.pradhan.agentview.nativeapp.chat.design.nearNote
@@ -44,9 +46,6 @@ internal class PlanNotes(
 ) {
     var writing by mutableStateOf<SpotNote?>(null)
         private set
-
-    // The part that was on show, to come back to it.
-    var slide by mutableStateOf("")
 
     private val mine = mutableStateMapOf<ScreenVersion, List<DesignNote>>()
     private val said = HashMap<String, Typed>()

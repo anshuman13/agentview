@@ -7,6 +7,9 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import no.pradhan.agentview.nativeapp.chat.buildpage.plan.Behaviour
+import no.pradhan.agentview.nativeapp.chat.buildpage.plan.behaviours
+import no.pradhan.agentview.nativeapp.chat.buildpage.plan.planTasks
 import no.pradhan.agentview.nativeapp.net.BuildNeeds
 import no.pradhan.agentview.nativeapp.net.BuildPart
 import no.pradhan.agentview.nativeapp.net.BuildPlan
@@ -15,7 +18,10 @@ import no.pradhan.agentview.nativeapp.net.BuildStep
 import no.pradhan.agentview.nativeapp.net.BuildTask
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.EngineBuild
+import no.pradhan.agentview.nativeapp.net.PlanDecision
 import no.pradhan.agentview.nativeapp.net.PlanPart
+import no.pradhan.agentview.nativeapp.net.PlanScreen
+import no.pradhan.agentview.nativeapp.net.PlanTask
 import no.pradhan.agentview.nativeapp.net.SessionPlan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,7 +32,11 @@ import java.io.File
 // Which chats have the build page, and what is on it.
 class PageLogicTest {
     private val old = ChatRun("r", kind = "build", chatId = "c", spec = "a.md", startedAt = 10)
-    private val plan = BuildPlan("refunds", "Refunds", parts = listOf(PlanPart("list", "List")), tasks = 2)
+    private val screen = PlanScreen("page", "The page")
+    private val parts = listOf(
+        PlanPart("list", "List", "Oldest first", listOf(screen), listOf(PlanTask(2), PlanTask(1)))
+    )
+    private val plan = BuildPlan("refunds", "Refunds", parts = parts, tasks = 2)
     private val build = EngineBuild(
         "b",
         "Refunds",
@@ -98,8 +108,10 @@ class PageLogicTest {
     @Test fun whatWasOpenedGoesOnceItIsNotThere() {
         val part = Opened(Body.Part, "list")
         val question = Opened(Body.Question, "2")
-        assertEquals(part, shown(plan, null, part))
-        assertEquals(Opened(Body.Plan), shown(plan.copy(parts = emptyList()), null, part))
+        for (o in listOf(Opened(Body.Task, "2"), Opened(Body.Picture, "page"))) {
+            assertEquals(o, shown(plan, null, o))
+            assertEquals(Opened(Body.Plan), shown(plan.copy(parts = emptyList()), null, o))
+        }
         assertEquals(question, shown(null, asks, part, question))
         assertEquals(part, shown(null, build, part, question))
     }
@@ -109,12 +121,24 @@ class PageLogicTest {
             pageHead(plan, build, PagePlace(opened = opened.toList()), "48m")!!.let { h ->
                 (listOfNotNull(h.title, h.status?.text) + h.rest).joinToString(" | ")
             }
-        assertEquals("Refunds | Plan | 1 part, 2 tasks", head(plan, null))
-        assertEquals("List | Part | 1 of 1", head(plan, null, Opened(Body.Part, "list")))
+        assertEquals("Refunds", head(plan, null, Opened(Body.Task, "1")))
+        assertEquals("List", head(plan, null, Opened(Body.Picture, "page")))
         assertEquals("Refunds | Running | 1 of 2 | 48m", head(null, build))
         assertEquals("Refunds | Needs you | 1 of 2 | 48m", head(null, asks))
         assertEquals("List | 1 of 2 tasks done", head(null, build, Opened(Body.Part, "list")))
         assertEquals("B | Screen 2 of 2", head(null, build.copy(state = "done", screens = two)))
+    }
+
+    @Test fun everyDecisionStandsWithItsReason() {
+        val age = PlanDecision("age", "They can ask for 30 days.", "Your terms page says so")
+        val lines = behaviours(plan.copy(decisions = listOf(age), untouched = listOf("Checkout", "Login")))
+        val expected = listOf(
+            Behaviour(null, "Oldest first."),
+            Behaviour(null, "They can ask for 30 days. Your terms page says so.", age),
+            Behaviour("Not touched", "Checkout, Login")
+        )
+        assertEquals(expected, lines)
+        assertEquals(listOf(1, 2), planTasks(plan).map { it.n })
     }
 
     @Test fun aNewPictureOfTheSameNameIsReadAgain() {

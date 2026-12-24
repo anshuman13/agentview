@@ -6,18 +6,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import no.pradhan.agentview.nativeapp.chat.sheetHeight
+import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PlanBar
+import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PlanBody
+import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PlanPictureBar
+import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PlanPictureBody
+import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PlanTaskBar
+import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PlanTaskBody
+import no.pradhan.agentview.nativeapp.chat.buildpage.plan.partOfScreen
+import no.pradhan.agentview.nativeapp.chat.buildpage.plan.planTask
 import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.FailedState
 import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.PageSheet
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.keepScrollInside
 
 // The page of a chat with a plan or a build: its header, one body and the bar at the foot. asks: what the chat or an
 // agent of the build waits for, over the bar.
@@ -52,9 +55,13 @@ private fun pageParts(page: BuildPage, shown: Opened): PageParts? {
 }
 
 private fun planParts(page: BuildPage, plan: BuildPlan, shown: Opened): PageParts {
-    val part = plan.parts.firstOrNull { shown.body == Body.Part && it.id == shown.id }
-        ?: return PageParts({ PlanBody(page, plan, it) }) { PlanBar(page, plan) }
-    return PageParts({ PlanPartBody(page, plan, part, it) }) { PlanPartBar(page, plan, part) }
+    val task = if (shown.body == Body.Task) planTask(plan, shown.id) else null
+    val part = if (shown.body == Body.Picture) partOfScreen(plan, shown.id) else null
+    return when {
+        task != null -> PageParts({ PlanTaskBody(page, plan, task, it) }) { PlanTaskBar(page, plan, task) }
+        part != null -> PageParts({ PlanPictureBody(page, plan, shown.id, it) }) { PlanPictureBar(page, plan, part) }
+        else -> PageParts({ PlanBody(page, plan, it) }) { PlanBar(page, plan) }
+    }
 }
 
 private fun buildParts(page: BuildPage, build: EngineBuild, shown: Opened): PageParts? = when (shown.body) {
@@ -76,9 +83,17 @@ private fun buildParts(page: BuildPage, build: EngineBuild, shown: Opened): Page
     else -> PageParts({ RunningBody(page, build, it) }) { RunningBar(page) }
 }
 
-// The chat's conversation over the page. A swipe down on its bar, a tap beside it or Back closes it.
+// The chat's conversation in place of the page, under the page's name. Back closes it.
 @Composable
-internal fun TalkSheet(onClose: () -> Unit, conversation: @Composable ColumnScope.() -> Unit) =
-    PageSheet(onClose, handle = true, color = av.bg) {
-        Column(Modifier.fillMaxWidth().height(sheetHeight()).keepScrollInside(), content = conversation)
+internal fun TalkView(
+    page: BuildPage,
+    chat: PageChat,
+    onClose: () -> Unit,
+    conversation: @Composable ColumnScope.() -> Unit
+) {
+    BackHandler { onClose() }
+    Column(Modifier.fillMaxSize()) {
+        TalkTop(page, chat, onClose)
+        conversation()
     }
+}

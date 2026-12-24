@@ -11,13 +11,14 @@ class BuildTypesTest {
         val plan = protocolJson.decodeFromString<BuildPlan?>(
             """{"slug":"refunds","at":1766500000000.5,"rev":"r1","check":null,"new":{"a":1},"parts":[{"id":"list",""" +
                 """"screens":[{"id":"s","app":"phone","versions":[{"version":2,"file":"s.v2.html"}],"version":2,""" +
-                """"notes":[]}],"tasks":[{"n":1,"id":"t","name":"The list","what":"x","files":[],"first":true}]}],""" +
-                """"choices":[{"id":"c","options":["a","b"],"pick":"a","asked":"b"}],"tasks":1}"""
+                """"notes":[]}],"tasks":[{"n":1,"id":"t","what":"x","files":[],"done":"It opens"}]}],""" +
+                """"decisions":[{"id":"c","what":"a","why":"b"}],"choices":[],"newCheck":true,"tasks":1}"""
         )!!
         assertNull(plan.check)
         assertEquals("s.v2.html", plan.parts[0].screens[0].versions[0].file)
-        assertTrue(plan.parts[0].tasks[0].first)
-        assertEquals("b", plan.choices[0].asked)
+        assertEquals("It opens", plan.parts[0].tasks[0].done)
+        assertTrue(plan.newCheck)
+        assertEquals("b", plan.decisions[0].why)
         assertNull(protocolJson.decodeFromString<BuildPlan?>("null"))
     }
 

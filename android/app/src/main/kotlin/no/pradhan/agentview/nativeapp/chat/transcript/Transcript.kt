@@ -62,6 +62,8 @@ import no.pradhan.agentview.nativeapp.chat.build.BUILD_TOOL
 import no.pradhan.agentview.nativeapp.chat.build.BuildCard
 import no.pradhan.agentview.nativeapp.chat.build.ChangeReview
 import no.pradhan.agentview.nativeapp.chat.buildpage.LocalOpenSaid
+import no.pradhan.agentview.nativeapp.chat.buildpage.PLAN_READY
+import no.pradhan.agentview.nativeapp.chat.buildpage.PlanReady
 import no.pradhan.agentview.nativeapp.chat.buildpage.SaidByBuild
 import no.pradhan.agentview.nativeapp.chat.buildpage.said
 import no.pradhan.agentview.nativeapp.chat.composer.BlockedAsk
@@ -533,7 +535,9 @@ private fun SystemRow(hub: Hub, it: Item.System) {
     val open = LocalOpenSaid.current
     val said by hub.store.state.select(it) { st -> said(it.id, it.text, st.runs) }
     val line = said
-    if (open != null && line != null) return SaidByBuild(line) { open(line) }
+    if (open != null && line != null) {
+        return if (line.about == PLAN_READY) PlanReady(line, open) else SaidByBuild(line) { open.open(line) }
+    }
     val scope = rememberCoroutineScope()
     val from = it.from
     Text(

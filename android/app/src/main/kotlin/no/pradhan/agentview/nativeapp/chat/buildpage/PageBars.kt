@@ -67,10 +67,11 @@ private fun Modifier.messageBox(tap: Modifier.() -> Modifier = { this }): Modifi
 internal fun TalkBar(
     page: BuildPage,
     hint: String = "Message this chat",
+    onTap: () -> Unit = page::talk,
     trailing: @Composable RowScope.() -> Unit = {}
 ) = PageBar(page) {
     Box(
-        Modifier.weight(1f).messageBox { clickable(onClickLabel = "Open the conversation", onClick = page::talk) },
+        Modifier.weight(1f).messageBox { clickable(onClickLabel = "Open the conversation", onClick = onTap) },
         contentAlignment = Alignment.CenterStart
     ) { OneLine(hint, color = av.fgMuted, inRow = true, popup = false) }
     trailing()
@@ -88,7 +89,7 @@ internal class Typed(text: String = "") {
 
 // A box to write in. What you typed stays under `key` until onSend says it was taken. alone: it may be sent empty,
 // such as when notes go along. typed: what the box holds, for a body that needs it
-// too.
+// too. trailing: beside the box while there is nothing to send.
 @Composable
 internal fun WriteBar(
     page: BuildPage,
@@ -96,6 +97,7 @@ internal fun WriteBar(
     hint: String,
     alone: Boolean = false,
     typed: Typed = rememberSaveable(key, saver = Typed.saver) { Typed() },
+    trailing: @Composable () -> Unit = {},
     onSend: (text: String, done: (Boolean) -> Unit) -> Unit
 ) {
     var sending by remember(key) { mutableStateOf(false) }
@@ -110,6 +112,7 @@ internal fun WriteBar(
                 maxLines = BOX_LINES
             )
         }
+        if (!canSend && !sending) trailing()
         SendTyped(canSend, sending) {
             sending = true
             onSend(typed.text.trim()) { sent ->

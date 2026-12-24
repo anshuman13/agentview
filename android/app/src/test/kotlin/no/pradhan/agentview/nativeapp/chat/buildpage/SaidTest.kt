@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.chat.buildpage
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import no.pradhan.agentview.nativeapp.chat.buildpage.plan.name
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -28,6 +29,12 @@ class SaidTest {
             assertEquals(case.name, case.expected, got?.let { Expected(it.run, it.about, it.title) })
         }
     }
+
+    @Test fun aPlanThatIsReadyIsNamedByItsSlug() =
+        assertEquals(
+            Said("refunds", PLAN_READY, "The plan is ready", 1700),
+            said("refunds:plan:1700", "The plan is ready", emptyList())
+        )
 
     @Test fun aLineOpensItsPartOrTask() {
         fun opened(about: String) = openedBy(Said("r1", about, "", 0))

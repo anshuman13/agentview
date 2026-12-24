@@ -29,13 +29,14 @@ data class BuildPlan(
     val rev: String = "",
     // The path of the full spec.
     val spec: String = "",
-    val story: List<PlanStep> = emptyList(),
     val parts: List<PlanPart> = emptyList(),
-    val choices: List<PlanChoice> = emptyList(),
+    val decisions: List<PlanDecision> = emptyList(),
     val untouched: List<String> = emptyList(),
     val note: String? = null,
     // The command that checks each merge.
     val check: String? = null,
+    // No build of the project was started with this check command before.
+    val newCheck: Boolean = false,
     val tasks: Int = 0,
     // Why Build all has to wait.
     val waits: String? = null,
@@ -43,9 +44,10 @@ data class BuildPlan(
     val started: Boolean = false
 )
 
+// What the agent decided by itself, each in one sentence.
 @Immutable
 @Serializable
-data class PlanStep(val title: String = "", val detail: String? = null)
+data class PlanDecision(val id: String = "", val what: String = "", val why: String = "")
 
 @Immutable
 @Serializable
@@ -55,14 +57,22 @@ data class PlanPart(
     // One line on what you will notice.
     val notice: String = "",
     val screens: List<PlanScreen> = emptyList(),
-    val tasks: List<PlanTask> = emptyList(),
-    val proof: String = ""
+    val tasks: List<PlanTask> = emptyList()
 )
 
-// n: its place in the spec's list. first: built before the other parts.
+// n: its place in the spec's list, which is the order they are built in. screens and after are ids.
 @Immutable
 @Serializable
-data class PlanTask(val n: Int = 0, val id: String = "", val name: String = "", val first: Boolean = false)
+data class PlanTask(
+    val n: Int = 0,
+    val id: String = "",
+    val name: String = "",
+    // Its text, in markdown.
+    val what: String = "",
+    val screens: List<String> = emptyList(),
+    val after: List<String> = emptyList(),
+    val done: String = ""
+)
 
 // The files are names for Hub.planFile.
 @Immutable
@@ -83,20 +93,6 @@ data class PlanScreen(
     val picture: String? = null,
     // The screen as it is today.
     val now: String? = null
-)
-
-// asked: the option you picked that the plan does not have yet.
-@Immutable
-@Serializable
-data class PlanChoice(
-    val id: String = "",
-    val question: String = "",
-    val options: List<String> = emptyList(),
-    val pick: String = "",
-    val why: String = "",
-    // Ids of the screens whose drawing shows the pick.
-    val shows: List<String> = emptyList(),
-    val asked: String? = null
 )
 
 // A build in the list of the chat's builds. state: "waiting" for another build of the chat, "running", "pausing",
@@ -308,11 +304,6 @@ private fun act(op: String, build: JsonObjectBuilder.() -> Unit = {}): JsonObjec
 
 // The bodies of POST /api/build/plan (PlanAct).
 object PlanActs {
-    fun choose(choice: String, option: String) = act("choose") {
-        put("choice", choice)
-        put("option", option)
-    }
-
     // Asks for a change to the plan, a part, or the drawing of a screen. Without notes the unsent ones of that drawing
     // go along.
     fun change(text: String, part: String? = null, screen: String? = null, notes: List<DesignNote>? = null) =

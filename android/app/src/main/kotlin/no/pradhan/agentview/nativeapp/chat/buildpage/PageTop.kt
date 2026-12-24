@@ -43,7 +43,18 @@ internal fun PageTop(page: BuildPage, chat: PageChat, onBack: (() -> Unit)?) {
     val build = page.build
     val time = rememberMinutes(build?.startedAt, build?.endedAt)
     val head = pageHead(page.plan, build, page.place, time) ?: PageHead(chat.title)
-    val back = if (page.canGoBack) page::back else onBack
+    TopRow(page, chat, head, if (page.canGoBack) page::back else onBack)
+}
+
+// Over the conversation: only what the page is of.
+@Composable
+internal fun TalkTop(page: BuildPage, chat: PageChat, onClose: () -> Unit) {
+    val title = pageHead(page.plan, page.build, page.place.copy(opened = emptyList()), "")?.title ?: chat.title
+    TopRow(page, chat, PageHead(title), onClose)
+}
+
+@Composable
+private fun TopRow(page: BuildPage, chat: PageChat, head: PageHead, back: (() -> Unit)?) {
     val over = chat.facts.over
     if (over != null) {
         OverLine(over, "chat", chat.facts.onParent, icon = "arrow-up", onOpen = chat.facts.onSibling)
@@ -64,7 +75,7 @@ internal fun PageTop(page: BuildPage, chat: PageChat, onBack: (() -> Unit)?) {
             verticalArrangement = Arrangement.Center
         ) {
             OneLine(head.title, style = Type.headline.copy(fontWeight = FontWeight.Medium))
-            StandLine(head.status, head.rest)
+            if (head.status != null || head.rest.isNotEmpty()) StandLine(head.status, head.rest)
         }
         PageMenu(page, chat)
     }

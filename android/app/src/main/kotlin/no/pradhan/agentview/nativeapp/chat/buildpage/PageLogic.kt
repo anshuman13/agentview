@@ -3,6 +3,8 @@ package no.pradhan.agentview.nativeapp.chat.buildpage
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.chat.ChatTone
 import no.pradhan.agentview.nativeapp.chat.StatusLine
+import no.pradhan.agentview.nativeapp.chat.buildpage.plan.partOfScreen
+import no.pradhan.agentview.nativeapp.chat.buildpage.plan.planTask
 import no.pradhan.agentview.nativeapp.chat.work.plainTitle
 import no.pradhan.agentview.nativeapp.net.BuildNeeds
 import no.pradhan.agentview.nativeapp.net.BuildPlan
@@ -22,9 +24,10 @@ fun hasBuildPage(plan: SessionPlan?, run: ChatRun?): Boolean = when {
 }
 
 // What fills the page. Each has its own file.
-enum class Body { Plan, Part, Task, Running, Question, Accept, Result }
+enum class Body { Plan, Picture, Part, Task, Running, Question, Accept, Result }
 
-// id: the part, or the place of the task that is open or asks. A question about the check command has CHECK_ASK.
+// id: the part, the screen of a picture, or the place of the task that is open or asks. A question about
+// the check command has CHECK_ASK.
 @Serializable
 data class Opened(val body: Body, val id: String = "")
 
@@ -83,9 +86,15 @@ fun baseOf(plan: BuildPlan?, build: EngineBuild?, pick: String): Opened? {
     return if (plan != null && planFirst) Opened(Body.Plan) else own
 }
 
+private fun isOnPlan(o: Opened, plan: BuildPlan) = when (o.body) {
+    Body.Task -> planTask(plan, o.id) != null
+    Body.Picture -> partOfScreen(plan, o.id) != null
+    else -> false
+}
+
 // What is opened stays only while it is there: an answered question goes, and so does a part a new plan dropped.
 private fun isThere(o: Opened, base: Opened, plan: BuildPlan?, build: EngineBuild?): Boolean = when {
-    base.body == Body.Plan -> o.body == Body.Part && plan?.parts.orEmpty().any { it.id == o.id }
+    base.body == Body.Plan -> plan != null && isOnPlan(o, plan)
     build == null -> false
     else -> when (o.body) {
         Body.Part -> build.parts.any { it.id == o.id }
@@ -93,7 +102,7 @@ private fun isThere(o: Opened, base: Opened, plan: BuildPlan?, build: EngineBuil
         Body.Question -> questions(build).any { it.id == o.id }
         Body.Running -> true
         Body.Result -> build.result != null
-        Body.Plan, Body.Accept -> false
+        Body.Plan, Body.Picture, Body.Accept -> false
     }
 }
 
@@ -138,15 +147,10 @@ private fun taskStatus(state: String) =
 private fun buildHead(b: EngineBuild, time: String) =
     PageHead(b.title, buildStatus(b), listOfNotNull("${b.done} of ${b.total}", time.ifEmpty { null }))
 
+// A picture has the name of its part, everything else the plan's own.
 private fun planHead(plan: BuildPlan, shown: Opened): PageHead {
-    val at = plan.parts.indexOfFirst { it.id == shown.id }
-    if (shown.body != Body.Part || at < 0) {
-        val size = "${plural(plan.parts.size, "part")}, ${plural(plan.tasks, "task")}"
-        return PageHead(plan.title, quiet("Plan"), listOf(size))
-    }
-    val part = plan.parts[at]
-    val what = if (part.screens.any { it.versions.isNotEmpty() }) "Drawing" else "Part"
-    return PageHead(part.name, quiet(what), listOf("${at + 1} of ${plan.parts.size}"))
+    val part = if (shown.body == Body.Picture) partOfScreen(plan, shown.id) else null
+    return PageHead(part?.name ?: plan.title)
 }
 
 private fun taskHead(b: EngineBuild, id: String): PageHead? =

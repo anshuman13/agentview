@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -27,8 +28,8 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
 import no.pradhan.agentview.nativeapp.chat.buildpage.LocalOpenSaid
 import no.pradhan.agentview.nativeapp.chat.buildpage.PageChat
 import no.pradhan.agentview.nativeapp.chat.buildpage.PageView
-import no.pradhan.agentview.nativeapp.chat.buildpage.Said
-import no.pradhan.agentview.nativeapp.chat.buildpage.TalkSheet
+import no.pradhan.agentview.nativeapp.chat.buildpage.SaidPage
+import no.pradhan.agentview.nativeapp.chat.buildpage.TalkView
 import no.pradhan.agentview.nativeapp.chat.buildpage.rememberBuildPage
 import no.pradhan.agentview.nativeapp.chat.chats.ChatsSheet
 import no.pradhan.agentview.nativeapp.chat.chats.rememberChatStep
@@ -271,7 +272,7 @@ private fun workLabel(agents: Int, run: ChatRun?) = when {
 // Whether the keyboard was open in the chat before it got its page.
 private class TypedHere(var now: Boolean = false)
 
-// The build's page with the conversation over it. typing: you were writing when the chat got its page.
+// The build's page, or the conversation in its place. typing: you were writing when the chat got its page.
 @Composable
 private fun TalkPage(
     hub: Hub,
@@ -293,24 +294,37 @@ private fun TalkPage(
         hub.shell.reading.value = false
         talk.panels.prompt = null
     }
-    if (!talking) TranscriptUnread(hub, id)
-    PageView(page, chat, onBack) {
-        if (!connected) OfflineLine("Offline. This may be out of date.")
-        if (!talking) ChatAsks(hub, talk)
+    // Where you were on the page stays while you talk.
+    val kept = rememberSaveableStateHolder()
+    if (!talking) {
+        TranscriptUnread(hub, id)
+        return kept.SaveableStateProvider("page") {
+            PageView(page, chat, onBack) {
+                if (!connected) OfflineLine("Offline. This may be out of date.")
+                ChatAsks(hub, talk)
+            }
+        }
     }
-    if (!talking) return
+    TalkInPlace(hub, page, chat, talk, withChats = onBack != null)
+}
+
+@Composable
+private fun TalkInPlace(hub: Hub, page: BuildPage, chat: PageChat, talk: ChatTalk, withChats: Boolean) {
+    val connected by hub.connected.collectAsStateWithLifecycle()
     val close = {
         talk.panels.find = false
-        hub.closeTranscript(id)
+        hub.closeTranscript(page.chat)
     }
-    val open: (Said) -> Unit = remember(page) {
-        {
+    val slug = page.plan?.slug
+    val said = remember(page, slug) {
+        SaidPage(slug) {
             close()
             page.show(it)
         }
     }
-    TalkSheet(close) {
-        CompositionLocalProvider(LocalOpenSaid provides open) { Conversation(hub, talk, withChats = onBack != null) }
+    TalkView(page, chat, { if (talk.panels.find) talk.panels.find = false else close() }) {
+        if (!connected) OfflineLine()
+        CompositionLocalProvider(LocalOpenSaid provides said) { Conversation(hub, talk, withChats) }
     }
 }
 

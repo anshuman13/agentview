@@ -138,6 +138,17 @@ A chat with a plan or a build on the engine shows one page with the conversation
 - With two or more builds, or a build and a plan that has not started, a switch stands above the parts. A plan that waits for Build all shows first, unless the build needs you (`shared/fixtures/build-first.json`, shared with the phone).
 - What the build says in the conversation, such as a part that is done, is a card with its time that opens the part or the task (`lines.rs`).
 
+## Plan page on the phone
+
+A chat with a plan or a build on the engine shows its page (`chat/buildpage/`). The message box at the foot opens the conversation in its place, and Back returns to where you were on the page.
+
+- The plan has its goal, How it looks, How it behaves and Tasks (`plan/PlanBody.kt`). With screens of both apps a switch shows those of the Mac or the phone. A screen without a drawing shows how it is today, and says so.
+- How it behaves lists what each part does, every decision with its reason, the note and what stays as it is. A tap on a decision opens the conversation with the start of your change in the box. An older plan's choices stand there as decisions, without their options.
+- A task opens its own page (`plan/PlanTask.kt`): its text, its drawings, Done when and Starts after.
+- A press on a drawing there makes it large (`plan/PlanPicture.kt`), with a choice of screen and state. Dots beside a picture's name say that it is drawn in more than one state. A tap on the drawing pins a note, and what you type goes to the chat with the notes.
+- A new check command stands whole above Build all.
+- "The plan is ready" in the conversation has Read the plan, which opens the page. It is only there for the chat's newest plan.
+
 ## A run in its chat
 
 On the phone a coding job's run heads its chat's Running sheet with Stop, its state line and the Now row (`RunNow` in `RunsUi.kt`): the latest status

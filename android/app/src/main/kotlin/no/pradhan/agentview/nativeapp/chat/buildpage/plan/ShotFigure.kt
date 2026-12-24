@@ -1,0 +1,91 @@
+package no.pradhan.agentview.nativeapp.chat.buildpage.plan
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Dp
+import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
+import no.pradhan.agentview.nativeapp.chat.buildpage.DESKTOP_SHAPE
+import no.pradhan.agentview.nativeapp.chat.buildpage.Dots
+import no.pradhan.agentview.nativeapp.chat.buildpage.PageShot
+import no.pradhan.agentview.nativeapp.chat.buildpage.Shot
+import no.pradhan.agentview.nativeapp.chat.buildpage.ShotSize
+import no.pradhan.agentview.nativeapp.net.PlanScreen
+import no.pradhan.agentview.nativeapp.ui.Text
+import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.av
+
+// The caption of a screen's picture. One that is not drawn yet shows the screen as it is.
+internal fun Shot.name(s: PlanScreen) = if (isDrawing) s.name else "${s.name} today"
+
+// A picture with its name. The dots say that it is drawn in more than one state, which the large picture lets you pick.
+@Composable
+internal fun ShotFigure(
+    page: BuildPage,
+    drawn: Drawn,
+    size: ShotSize,
+    caption: String,
+    muted: Boolean = false,
+    onClick: () -> Unit
+) {
+    val shot = drawn.shot
+    val wide = if (shot.phone) size.phone else size.desktop
+    val states = drawn.states()
+    Column(Modifier.width(wide).clickable(onClickLabel = "Open", onClick = onClick)) {
+        Frame(page, shot, wide, size.tall, if (shot.phone) wide else size.tall * DESKTOP_SHAPE)
+        Row(
+            Modifier.padding(top = Tokens.sp4),
+            horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                caption,
+                Modifier.weight(1f, fill = false),
+                style = Type.footnote,
+                color = if (muted) av.fgMuted else av.fg
+            )
+            if (states.size > 1) {
+                Dots(0, states.size, Modifier.clearAndSetSemantics { contentDescription = "${states.size} states" })
+            }
+        }
+    }
+}
+
+// The picture at the end of a task's row.
+@Composable
+internal fun ShotMini(page: BuildPage, shot: Shot) {
+    val wide = Tokens.touch + Tokens.sp8
+    Box(Modifier.clearAndSetSemantics {}) {
+        Frame(page, shot, wide, Tokens.touch - Tokens.sp4, wide, small = true)
+    }
+}
+
+// The top left of the picture, which is drawn as wide as `drawn`.
+@Composable
+private fun Frame(page: BuildPage, shot: Shot, wide: Dp, tall: Dp, drawn: Dp, small: Boolean = false) {
+    val shape = RoundedCornerShape(if (small) Tokens.radius else Tokens.radiusLg)
+    Box(Modifier.size(wide, tall).clip(shape).border(Tokens.hairline, av.borderCard, shape)) {
+        PageShot(
+            page,
+            shot,
+            Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).width(drawn),
+            small = small,
+            edge = false
+        )
+    }
+}

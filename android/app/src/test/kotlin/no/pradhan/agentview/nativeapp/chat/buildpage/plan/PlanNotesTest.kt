@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.chat.buildpage
+package no.pradhan.agentview.nativeapp.chat.buildpage.plan
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
