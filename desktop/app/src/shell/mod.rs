@@ -348,7 +348,7 @@ impl Shell {
         let meetings = cx.new(|cx| Meetings::new(hub.clone(), &dir, window, cx));
         let wiki = cx.new(|cx| Wiki::new(hub.clone(), window, cx));
         let memory = cx.new(|cx| Memory::new(hub.clone(), window, cx));
-        let board = cx.new(|cx| Board::new(hub.clone(), window, cx));
+        let board = cx.new(|cx| Board::new(hub.clone(), &dir, window, cx));
         let jobs = cx.new(|cx| Jobs::new(hub.clone(), window, cx));
         let hub_search = cx.new(|cx| HubSearch::new(hub.clone(), recent, window, cx));
         let finance = cx.new(|cx| Finance::new(store.read(cx).api(), dir.clone(), window, cx));

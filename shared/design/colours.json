@@ -8,6 +8,8 @@
     "overlay": { "desktop": ["surf_overlay"], "phone": ["raised"], "dark": "#252424", "light": "#fefdfd" },
     "card": { "desktop": ["card"], "dark": "#1f1f1f", "light": "#ededeb" },
     "cardHover": { "desktop": ["card_hover"], "dark": "#252424", "light": "#e5e4e3" },
+    "lane": { "desktop": ["lane"], "dark": "#141414", "light": "#f7f7f5" },
+    "laneCard": { "desktop": ["lane_card"], "dark": "#202020", "light": "#fefdfd" },
     "field": { "desktop": ["field"], "phone": ["sunken"], "dark": "#252424", "light": "#ededeb" },
     "well": { "phone": ["containerLowest"], "dark": "#191919", "light": "#f7f7f5" },
     "hover": { "desktop": ["list_hover"], "phone": ["hover"], "dark": { "desktop": "#1f1f1f", "phone": "#302f2f" }, "light": "#ececeb" },
@@ -104,9 +106,9 @@
     "heatText": { "desktop": ["heat_text"], "phone": ["heatInk"], "dark": "#ffffff", "light": "#171717" }
   },
   "contrast": [
-    { "name": "text", "min": 4.5, "text": ["text", "strong", "muted", "accent", "done", "waiting", "failed", "agent", "work"], "on": ["page", "groupCard", "side", "panel", "overlay", "card", "cardHover", "field", "well", "hover", "selected", "focusSelected"] },
+    { "name": "text", "min": 4.5, "text": ["text", "strong", "muted", "accent", "done", "waiting", "failed", "agent", "work"], "on": ["page", "groupCard", "side", "panel", "overlay", "card", "cardHover", "lane", "laneCard", "field", "well", "hover", "selected", "focusSelected"] },
     { "name": "marks", "min": 3, "text": ["personal", "faint", "primary"], "on": ["page", "side", "panel", "overlay", "card", "cardHover", "field", "well", "hover", "selected", "focusSelected"] },
-    { "name": "folder and name colours", "min": 3, "text": ["violet", "amber", "teal", "blue", "magenta", "green", "red", "sky", "orange", "brown"], "on": ["page", "side", "selected"] },
+    { "name": "folder and name colours", "min": 3, "text": ["violet", "amber", "teal", "blue", "magenta", "green", "red", "sky", "orange", "brown"], "on": ["page", "side", "laneCard", "selected"] },
     { "name": "check rings and switches", "min": 3, "text": ["control"], "on": ["page", "side", "card", "overlay", "field", "well", "selected"] },
     { "name": "knob of a switch", "min": 3, "text": ["onPrimary"], "on": ["accent", "control"] },
     { "name": "pills", "min": 4.5, "text": ["accent", "done", "waiting", "failed", "agent"], "on": ["own 10% over page", "own 10% over side", "own 10% over card", "own 10% over overlay"] },

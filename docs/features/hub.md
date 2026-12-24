@@ -452,8 +452,8 @@ A planning board of tasks in Unrefined backlog, Backlog, In progress and Done th
 - A new card lands in Unrefined backlog, also when an agent makes it with `data_write`; the plus of a column makes it there
 - The board has every card, work and personal; Show does not apply to it
 - A project is the card's `group_name` and exists while a card on the board has it. The colour of its dot follows from the name.
-  The filter shows one project or all, and a new card gets the filtered project. It is saved in the `briefs` row `board-view`; what
-  older versions saved there is ignored
+  The filter shows one project or all, and a new card gets the filtered project. The desktop keeps it on the Mac in
+  `gpui-board.json`, the phone in the `briefs` row `board-view`; what older versions saved is ignored
 - A card shows its title and project. Its tokens, in the open card, are the sum over the linked chats, their later sessions and
   the builds they started (`POST /api/board`, `server/src/board/`)
 - In a card's text a sketch is a line of its own, `![Order](sketch:refunds/order)` (design and screen), and an image is
@@ -462,10 +462,12 @@ A planning board of tasks in Unrefined backlog, Backlog, In progress and Done th
 - A build chat started on a card's spec in the card's repo links itself to the card (`server/src/board/link.ts`) and never
   moves it
 
-**Desktop** (`desktop/app/src/hub/board/`): the header has the project filter and Add card. The columns share the page's width
-down to 190 px each, then the board scrolls. A column header has its count and +. Arrows move the cursor, ⌥ with an arrow moves the
-card and Enter opens it in the middle, over the board, until Escape or a click beside it: title, column, priority, repo, spec,
-tokens, linked chat count and Delete with Undo. It has no drag, card menus, tags or linked chat list.
+**Desktop** (`desktop/app/src/hub/board/`): the header has the project filter and New task. The four columns are 276 px wide and
+the board scrolls sideways when they do not fit. Each has its status mark, name, count and plus, and scrolls by itself; only the
+cards in view are drawn. A scroll bar always shows in a column with more cards than fit, and under the board when it is wider than
+the page. A card moves by drag, with ⌥ and an arrow, or by Status in the open card, and each move has Undo. A drag near an
+edge scrolls the column or the board. Arrows move the cursor and Enter opens the card in the middle, over the board, until
+Escape or a click beside it: title, status, priority, repo, spec, tokens, linked chat count and Delete with Undo.
 
 **Phone** (`codex/board/`): Display has the project filter. Columns snap one at a time. The columns without a card are named in
 one line on top. A long press picks a card up to drag it to a column or to one of those names, and a tap opens its sheet, which

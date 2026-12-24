@@ -1,4 +1,4 @@
-use gpui_kit::KeyContext;
+use gpui_kit::{KeyContext, px};
 use serde_json::{Value, json};
 
 use super::rules::{
@@ -186,4 +186,15 @@ fn the_arrows_walk_the_columns() {
     assert_eq!(at("c", 1, 0), Some(("planned", 1)));
     assert_eq!(at("d", 1, 0), Some(("building", 0)));
     assert_eq!(at("e", 1, 0), None);
+}
+
+#[test]
+fn a_column_scrolls_into_view_from_either_side() {
+    let at = |i, x: f32, view: f32| super::column_x(i, px(x), px(view));
+    // Four columns are 1166 wide with the page's sides.
+    assert_eq!(at(3, 0., 1200.), px(0.));
+    assert_eq!(at(3, 0., 800.), px(-366.));
+    assert_eq!(at(0, -366., 800.), px(0.));
+    assert_eq!(at(1, -366., 800.), px(-286.));
+    assert_eq!(at(2, -366., 800.), px(-366.));
 }

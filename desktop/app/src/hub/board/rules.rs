@@ -9,7 +9,6 @@ use crate::sidebar::hue_index;
 pub const COLUMNS: [&str; 4] = ["ideas", "planned", "building", "done"];
 pub const FIRST_COLUMN: &str = COLUMNS[0];
 pub const CARD: &str = "card";
-pub const VIEW_ID: &str = "board-view";
 
 pub fn column_label(col: &str) -> &'static str {
     match col {
@@ -118,7 +117,7 @@ pub fn project_hue(name: &str) -> &'static str {
     PROJECT_HUES[hue_index(name, PROJECT_HUES.len() as i32)]
 }
 
-// The remembered project. A view saved before the projects has other fields, which are left out.
+// The project this Mac remembers. A view saved before the projects has other fields, which are left out.
 pub fn read_view(t: Option<&str>) -> Option<String> {
     let view = serde_json::from_str::<Value>(t?).ok()?;
     project_of(view.get("project")?.as_str())
@@ -253,7 +252,7 @@ impl<'a> Grid<'a> {
     }
 
     // The card's column and its place there.
-    fn find(&self, id: &str) -> Option<(usize, usize)> {
+    pub fn find(&self, id: &str) -> Option<(usize, usize)> {
         let place = |cards: &[Card]| cards.iter().position(|c| c.id == id);
         self.columns
             .iter()

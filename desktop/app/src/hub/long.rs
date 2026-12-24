@@ -4,6 +4,7 @@ use std::cell::{Cell, RefCell};
 use std::ops::Range;
 use std::rc::Rc;
 
+use gpui_kit::base::Scrollbar;
 use gpui_kit::component::ElementExt;
 use gpui_kit::*;
 
@@ -22,6 +23,8 @@ pub struct LongList {
     keys: RefCell<Vec<String>>,
     due: Cell<bool>,
     part_due: Rc<Cell<bool>>,
+    // How high a row counts before it is drawn, for a list with a scroll bar.
+    guess: Option<Pixels>,
     // Where Back returns to, once the rows are in.
     want: Cell<Option<Top>>,
 }
@@ -33,6 +36,7 @@ impl Default for LongList {
             keys: RefCell::default(),
             due: Cell::new(false),
             part_due: Rc::default(),
+            guess: None,
             want: Cell::default(),
         }
     }
@@ -68,6 +72,23 @@ fn kept_top(old: &[String], new: &[String], top: ListOffset) -> Option<ListOffse
 }
 
 impl LongList {
+    // A list with a scroll bar: its rows are about `row` high.
+    pub fn with_bar(row: Pixels) -> Self {
+        Self {
+            guess: Some(row),
+            ..Self::default()
+        }
+    }
+
+    // The scroll bar, to stand over the list.
+    pub fn bar(&self) -> Scrollbar {
+        Scrollbar::vertical(&self.state)
+    }
+
+    pub fn scroll_by(&self, y: Pixels) {
+        self.state.scroll_by(y);
+    }
+
     // Scrolls the cursor's row into view at the next `set`.
     pub fn ask(&self) {
         self.due.set(true);
@@ -140,6 +161,10 @@ impl LongList {
             let top = self.state.logical_scroll_top();
             let new = range.start..range.start + n;
             self.state.splice_focusable(range.clone(), handles.drain(new));
+            if let Some(row) = self.guess {
+                // Drawn rows keep the height they have.
+                let _ = self.state.clone().with_uniform_item_height(row);
+            }
             let at_start = top.item_ix == 0 && top.offset_in_item == px(0.);
             if old.is_empty() || (at_start && range.contains(&0)) {
                 // The list counts a place in no rows as after the new ones, and a list at its start stays there when
@@ -247,6 +272,13 @@ mod tests {
         assert_eq!(at("abcd", "axyd"), Some((1..3, 2)));
         assert_eq!(at("aaa", "aa"), Some((2..3, 0)));
         assert_eq!(at("abc", ""), Some((0..3, 0)));
+    }
+
+    #[test]
+    fn a_list_with_a_bar_counts_the_rows_it_did_not_draw() {
+        let list = LongList::with_bar(px(84.));
+        list.set((0..100).map(|i| (i.to_string(), None)).collect(), None);
+        assert_eq!(list.state.max_offset_for_scrollbar().y, px(8400.));
     }
 
     #[test]

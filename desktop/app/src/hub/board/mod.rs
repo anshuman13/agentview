@@ -1,5 +1,5 @@
-// The planning board over the hub copy's card items: four columns, the project filter in one briefs row, a card sheet,
-// adding cards, arrow keys to move the cursor and Alt with an arrow to move the card, and the cards' tokens from
+// The planning board over the hub copy's card items: four columns, the project filter kept on this Mac, a card sheet,
+// adding cards, a drag or Alt with an arrow to move a card, arrow keys to move the cursor, and the cards' tokens from
 // `/api/board`.
 pub mod rules;
 pub mod sketch;
@@ -7,6 +7,7 @@ pub mod sketch;
 mod tests;
 mod view;
 
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -17,6 +18,7 @@ use hubstore::sync::{Row, new_capture, text};
 use serde_json::{Value, json};
 
 use super::Hub;
+use super::long::LongList;
 use super::memo::Memo;
 use super::rows::deleted;
 use super::undo::{Change, Note};
@@ -24,9 +26,9 @@ use crate::held::Field;
 use crate::shell::history::{Spot, Top};
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
-use crate::theme::reveal::Reveal;
+use crate::theme::tokens;
 use crate::time::now_ms;
-use rules::{CARD, Card, FIRST_COLUMN, Grid, VIEW_ID, drop_order, read_view, to_card, view_cards, view_json};
+use rules::{CARD, COLUMNS, Card, FIRST_COLUMN, Grid, drop_order, read_view, to_card, view_cards, view_json};
 
 actions!(
     board,
@@ -37,6 +39,31 @@ const CONTEXT: &str = "Board";
 // The add and title fields are inside the board, so every key but Escape is left to them.
 const CARDS_ONLY: &str = "Board && !Input";
 const INFO_EVERY: Duration = Duration::from_secs(60);
+const FILE: &str = "gpui-board.json";
+
+const COLUMN_W: Pixels = px(276.);
+const COLUMN_GAP: Pixels = px(10.);
+// A card with a title of one line and a project, with the gap under it.
+const CARD_H: Pixels = px(84.);
+
+// A card on its way to another place.
+pub struct CardDrag {
+    id: String,
+    title: String,
+}
+
+// How far the columns are scrolled sideways once column `i` is in view, from `x` in a page `view` wide.
+fn column_x(i: usize, x: Pixels, view: Pixels) -> Pixels {
+    let left = tokens::SPACE_16 + (COLUMN_W + COLUMN_GAP) * i as f32;
+    let right = left + COLUMN_W;
+    if left - tokens::SPACE_16 < -x {
+        tokens::SPACE_16 - left
+    } else if right + tokens::SPACE_16 > view - x {
+        view - right - tokens::SPACE_16
+    } else {
+        x
+    }
+}
 
 fn bindings() -> Vec<KeyBinding> {
     vec![
@@ -74,8 +101,17 @@ pub struct Board {
     sheet: Option<String>,
     title: Field<InputState>,
     adding: Option<&'static str>,
-    reveal: Reveal,
-    shown: Memo<(u64, i64), Shown>,
+    // The columns side by side, and the cards of each.
+    scroll: ScrollHandle,
+    lists: [LongList; COLUMNS.len()],
+    // Where a dragged card would land: the column and the place among its shown cards.
+    over: Option<(&'static str, usize)>,
+    // The hub's count of reads when the keys moved a card: it is in its new place after the next one.
+    moved: Option<u64>,
+    // The remembered project and where it is kept.
+    saved: Option<String>,
+    file: PathBuf,
+    shown: Memo<(u64, Option<String>), Shown>,
     add: Field<InputState>,
     info: Value,
     asked: bool,
@@ -85,9 +121,9 @@ pub struct Board {
 }
 
 impl Board {
-    pub fn new(hub: Entity<Hub>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let title = cx.new(|cx| InputState::new(window, cx).placeholder("Card title"));
-        let add = cx.new(|cx| InputState::new(window, cx).placeholder("Card title (Enter to add)"));
+    pub fn new(hub: Entity<Hub>, dir: &Path, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let title = cx.new(|cx| InputState::new(window, cx).placeholder("Task title"));
+        let add = cx.new(|cx| InputState::new(window, cx).placeholder("Task title (Enter to add)"));
         let subs = vec![
             cx.observe_in(&hub, window, |b, _, window, cx| {
                 // The hub copy opens after the first ask, which then had no cards to ask about.
@@ -96,6 +132,10 @@ impl Board {
                 }
                 if let Some(card) = b.sheet_card(cx) {
                     b.title.follow(&card.title, window, cx);
+                }
+                if b.moved.is_some_and(|rev| rev != b.hub.read(cx).rev) {
+                    b.moved = None;
+                    b.show_cursor(cx);
                 }
                 cx.notify();
             }),
@@ -114,6 +154,7 @@ impl Board {
                 _ => {}
             }),
         ];
+        let file = dir.join(FILE);
         let info = wake::every(INFO_EVERY, Scope::Page(Page::Board), cx, |b, cx| b.fetch_info(cx));
         Self {
             hub,
@@ -122,7 +163,12 @@ impl Board {
             sheet: None,
             title: Field::new(title),
             adding: None,
-            reveal: Reveal::default(),
+            scroll: ScrollHandle::new(),
+            lists: COLUMNS.map(|_| LongList::with_bar(CARD_H)),
+            over: None,
+            moved: None,
+            saved: read_view(std::fs::read_to_string(&file).ok().as_deref()),
+            file,
             shown: Memo::default(),
             add: Field::new(add),
             info: json!({}),
@@ -134,9 +180,9 @@ impl Board {
     }
 
     pub fn shown(&self, cx: &App) -> Rc<Shown> {
-        self.shown.get(self.hub.read(cx).stamp(), || {
+        self.shown.get((self.hub.read(cx).rev, self.saved.clone()), || {
             let cards = self.cards(cx);
-            let project = rules::shown_project(&cards, self.saved_project(cx));
+            let project = rules::shown_project(&cards, self.saved.clone());
             Shown {
                 projects: rules::projects(&cards),
                 columns: view_cards(&cards, project.as_deref()),
@@ -156,31 +202,31 @@ impl Board {
             .collect()
     }
 
-    fn view_row(&self, cx: &App) -> Option<Row> {
-        self.hub
-            .read(cx)
-            .rows("briefs")
-            .iter()
-            .find(|b| text(b, "kind") == VIEW_ID && !deleted(b))
-            .cloned()
+    fn filter_by(&mut self, project: Option<String>, cx: &mut Context<Self>) {
+        if let Err(e) = std::fs::write(&self.file, view_json(project.as_deref()).to_string()) {
+            log::warn!("{} not saved: {e}", self.file.display());
+        }
+        self.saved = project;
+        self.lists.iter().for_each(LongList::top);
+        cx.notify();
     }
 
-    fn saved_project(&self, cx: &App) -> Option<String> {
-        read_view(self.view_row(cx)?.get("text").and_then(Value::as_str))
+    // Brings the card the keys act on into view, sideways and in its column.
+    fn show_cursor(&self, cx: &App) {
+        let shown = self.shown(cx);
+        let at = self.cursor.as_deref().and_then(|id| Grid::new(&shown.columns).find(id));
+        if let Some((column, _)) = at {
+            self.lists[column].ask();
+            self.show_column(column);
+        }
     }
 
-    fn filter_by(&mut self, project: Option<&str>, cx: &mut Context<Self>) {
-        let row = self.view_row(cx).unwrap_or_else(|| {
-            json!({ "id": VIEW_ID, "profile": "work", "version": 0, "updated_at": 0, "deleted": 0,
-                "field_times": "{}", "dirty": 0, "kind": VIEW_ID, "text": null, "rows": null,
-                "from_at": null, "to_at": null })
-            .as_object()
-            .cloned()
-            .unwrap_or_default()
-        });
-        let patch = json!({ "kind": VIEW_ID, "text": view_json(project).to_string() });
-        let patch = patch.as_object().cloned().unwrap_or_default();
-        self.hub.update(cx, |h, cx| h.edit_row("briefs", row, patch, cx));
+    fn show_column(&self, i: usize) {
+        let (at, view) = (self.scroll.offset(), self.scroll.bounds().size.width);
+        // Not drawn yet: the page starts at its first column.
+        if view > px(0.) {
+            self.scroll.set_offset(point(column_x(i, at.x, view), at.y));
+        }
     }
 
     fn fetch_info(&mut self, cx: &mut Context<Self>) {
@@ -224,7 +270,7 @@ impl Board {
         self.hub.update(cx, |h, cx| h.update(row, patch, cx));
     }
 
-    // Moves a card to `index` in column `to`; a move to another column says so with an Undo.
+    // Moves a card to `index` among the other shown cards of column `to`, and says so with an Undo.
     pub fn move_card(&mut self, card: &Card, to: &'static str, index: usize, cx: &mut Context<Self>) {
         let shown = self.shown(cx);
         let column = shown.columns.iter().filter(|(col, _)| *col == to);
@@ -238,11 +284,27 @@ impl Board {
         if !moved && Some(order) == card.board_order {
             return;
         }
-        let patch = json!({ "board": to, "board_order": order });
-        if moved {
-            self.run(card, patch, rules::moved_text(to), cx);
+        let text = if moved {
+            rules::moved_text(to)
         } else {
-            self.update(&card.row, patch, cx);
+            format!("Moved within {}", rules::column_label(to))
+        };
+        self.run(card, json!({ "board": to, "board_order": order }), text, cx);
+    }
+
+    fn drop_card(&mut self, drag: &CardDrag, cx: &mut Context<Self>) {
+        let Some((to, at)) = self.over.take() else { return };
+        cx.notify();
+        let shown = self.shown(cx);
+        let Some(card) = shown.cards.iter().find(|c| c.id == drag.id) else {
+            return;
+        };
+        let column = shown.columns.iter().filter(|(col, _)| *col == to);
+        let from = column.flat_map(|(_, cards)| cards).position(|c| c.id == card.id);
+        // The places are counted with the card itself still in its old one.
+        let index = at - usize::from(from.is_some_and(|i| i < at));
+        if from != Some(index) {
+            self.move_card(card, to, index, cx);
         }
     }
 
@@ -253,7 +315,7 @@ impl Board {
 
     pub fn remove(&mut self, card: &Card, cx: &mut Context<Self>) {
         self.sheet = None;
-        self.run(card, json!({ "deleted": 1 }), "Card deleted".into(), cx);
+        self.run(card, json!({ "deleted": 1 }), "Task deleted".into(), cx);
     }
 
     fn close_note(&mut self, undo: bool, cx: &mut Context<Self>) {
@@ -270,14 +332,17 @@ impl Board {
 
     pub fn start_add(&mut self, col: &'static str, window: &mut Window, cx: &mut Context<Self>) {
         self.adding = Some(col);
-        self.reveal.ask();
+        if let Some(i) = COLUMNS.iter().position(|c| *c == col) {
+            self.lists[i].top();
+            self.show_column(i);
+        }
         self.add.stash(cx);
         self.add.fill(format!("card:new:{col}"), "", window, cx);
         self.add.input.update(cx, |i, cx| i.focus(window, cx));
         cx.notify();
     }
 
-    // Add card in the head.
+    // New task in the head.
     fn add_first(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.start_add(FIRST_COLUMN, window, cx);
     }
@@ -379,7 +444,6 @@ impl Board {
         if self.sheet.is_some() {
             return;
         }
-        self.reveal.ask();
         let shown = self.shown(cx);
         let grid = Grid::new(&shown.columns);
         let next = match self.cursor.as_deref().filter(|id| grid.has(id)) {
@@ -389,24 +453,24 @@ impl Board {
         if let Some(id) = next {
             self.cursor = Some(id.to_string());
         }
+        self.show_cursor(cx);
         cx.notify();
     }
 
     // Alt with an arrow: up and down within the column, left and right to the next column at the same place.
     fn shift(&mut self, dx: i32, dy: i32, cx: &mut Context<Self>) {
-        self.reveal.ask();
         let shown = self.shown(cx);
         let grid = Grid::new(&shown.columns);
         let Some(id) = self.cursor.as_deref() else { return };
         if let Some((card, to, index)) = grid.drop_at(id, dx, dy) {
-            let card = card.clone();
-            self.move_card(&card, to, index, cx);
+            self.moved = Some(self.hub.read(cx).rev);
+            self.move_card(card, to, index, cx);
         }
     }
 
     // What shows, for Back and Forward.
     pub fn place(&self) -> Spot {
-        let top = Top::of(&self.reveal.scroll);
+        let top = Top::of(&self.scroll);
         match &self.sheet {
             Some(id) => Spot::new(&["card", id], top),
             None => Spot::new(&[], top),
@@ -428,7 +492,7 @@ impl Board {
             }
             _ => return false,
         }
-        spot.top.put(&self.reveal.scroll);
+        spot.top.put(&self.scroll);
         cx.notify();
         true
     }

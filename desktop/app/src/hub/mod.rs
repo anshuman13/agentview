@@ -39,6 +39,8 @@ pub fn sheet_alone(room: Pixels, sheet: Pixels) -> bool {
 }
 
 const SYNC_EVERY: Duration = Duration::from_secs(60);
+// The message until the copy is open.
+const LOCKED: &str = "Locked";
 
 pub struct Hub {
     pub ready: bool,
@@ -92,7 +94,7 @@ impl Hub {
             let timer = wake::every(SYNC_EVERY, Scope::Window, cx, |hub, cx| hub.sync(cx));
             Self {
                 ready: false,
-                message: "Locked".into(),
+                message: LOCKED.into(),
                 unsynced: None,
                 kept: None,
                 tables: HashMap::new(),
@@ -113,6 +115,11 @@ impl Hub {
     // Whether nothing of the hub ever reached this Mac, as the sync fails.
     pub fn unread(&self) -> bool {
         self.unsynced.is_some() && self.tables.values().all(Vec::is_empty)
+    }
+
+    // Whether the copy on this Mac was not read yet. One that cannot be opened says why in the message.
+    pub fn reading(&self) -> bool {
+        self.rev == 0 && self.unsynced.is_none() && (self.ready || self.message == LOCKED)
     }
 
     // A page without rows. While the sync fails it may only look empty, and the shell's line above it says so.

@@ -92,33 +92,11 @@ enum Item {
     Clear,
 }
 
-// What follows the pointer while a task is dragged.
-struct Ghost(String);
-
-impl Render for Ghost {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let c = Theme::of(cx).c;
-        div()
-            .max_w(px(320.))
-            .px(tokens::SPACE_12)
-            .py(tokens::SPACE_6)
-            .rounded(tokens::R_CARD)
-            .border_1()
-            .border_color(c.border_strong)
-            .bg(c.surf_overlay)
-            .shadow_md()
-            .text_size(tokens::TEXT_SMALL)
-            .text_color(c.fg_strong)
-            .truncate()
-            .child(self.0.clone())
-    }
-}
-
 // Lets an open task be dragged to another place or day.
 pub(super) fn dragged(row: Stateful<Div>, r: &Row) -> Stateful<Div> {
     row.on_drag(TaskDrag(r.clone()), |d, _, _, cx| {
         let title = task_title(&d.0);
-        cx.new(|_| Ghost(title))
+        cx.new(|_| kit::Ghost(title))
     })
 }
 

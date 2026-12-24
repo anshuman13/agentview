@@ -2,7 +2,7 @@
 // Also the filter button beside a search field, whose items have a tick while they are on.
 use std::rc::Rc;
 
-use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants};
 use gpui_kit::component::menu::{ContextMenuExt, DropdownMenu, PopupMenu, PopupMenuItem};
 use gpui_kit::component::{Icon, Selectable, Sizable};
 use gpui_kit::prelude::*;
@@ -20,6 +20,8 @@ pub struct Entry {
     // Starts a new part of the menu, with a line above.
     apart: bool,
     on: bool,
+    // The colour of a dot before the label.
+    dot: Option<Hsla>,
     act: Act,
 }
 
@@ -35,6 +37,7 @@ impl Entry {
             danger: false,
             apart: false,
             on: false,
+            dot: None,
             act: Rc::new(act),
         }
     }
@@ -45,6 +48,11 @@ impl Entry {
             on,
             ..Self::new(label, "", act)
         }
+    }
+
+    pub fn dot(mut self, color: Hsla) -> Self {
+        self.dot = Some(color);
+        self
     }
 
     pub fn danger(mut self) -> Self {
@@ -70,7 +78,15 @@ fn fill(menu: PopupMenu, entries: &[Entry]) -> PopupMenu {
             m
         };
         let act = e.act.clone();
-        let item = PopupMenuItem::new(e.label.clone()).checked(e.on);
+        let item = match e.dot {
+            Some(color) => {
+                let label = e.label.clone();
+                PopupMenuItem::element(move |_, _| dotted(label.clone(), Some(color)))
+                    .accessibility_label(e.label.clone())
+            }
+            None => PopupMenuItem::new(e.label.clone()),
+        };
+        let item = item.checked(e.on);
         let item = if e.icon.is_empty() {
             item
         } else {
@@ -79,6 +95,16 @@ fn fill(menu: PopupMenu, entries: &[Entry]) -> PopupMenu {
         let item = if e.danger { item.danger() } else { item };
         m.item(item.on_click(move |_, window, cx| act(window, cx)))
     })
+}
+
+fn dotted(label: SharedString, color: Option<Hsla>) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_8)
+        .min_w_0()
+        .children(color.map(kit::dot))
+        .child(div().min_w_0().truncate().child(label))
 }
 
 // The last child of a `kit::row`.
@@ -111,6 +137,33 @@ pub fn select(id: &'static str, chosen: &'static str, entries: Rc<Vec<Entry>>) -
         .outline()
         .dropdown_caret(true)
         .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| fill(m, &entries))
+}
+
+// A capsule in a page's header that says what the page is narrowed to and opens the choices, of which one has the tick.
+pub fn narrow(id: &'static str, entries: Vec<Entry>, muted: Hsla) -> impl IntoElement {
+    let chosen = entries.iter().find(|e| e.on);
+    let label = chosen.map(|e| dotted(e.label.clone(), e.dot));
+    Button::new(id)
+        .outline()
+        .rounded(ButtonRounded::Size(px(14.)))
+        .h(tokens::H_CONTROL)
+        .max_w(px(260.))
+        .px(tokens::SPACE_12)
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(tokens::SPACE_6)
+                .min_w_0()
+                .text_size(tokens::TEXT_SMALL)
+                // Without a dot everything shows, which is no choice to point out.
+                .when(chosen.is_none_or(|e| e.dot.is_none()), |d| d.text_color(muted))
+                .children(label)
+                .child(kit::icon("chevron-down", px(14.), muted)),
+        )
+        .dropdown_menu_with_anchor(Anchor::TopLeft, move |m, _, _| {
+            fill(m.max_h(px(520.)).scrollable(true), &entries)
+        })
 }
 
 // Muted text in a page's header that opens what it counts, such as the names behind "3 people".

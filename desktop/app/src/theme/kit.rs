@@ -409,6 +409,33 @@ pub fn pill(text: impl Into<SharedString>, tone: Hsla) -> Div {
         .child(text.into())
 }
 
+// The coloured dot of a project.
+pub fn dot(color: Hsla) -> Div {
+    div().flex_none().size(px(8.)).rounded_full().bg(color)
+}
+
+// What follows the pointer while a row or card is dragged.
+pub struct Ghost(pub String);
+
+impl Render for Ghost {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let c = Theme::of(cx).c;
+        div()
+            .max_w(px(320.))
+            .px(tokens::SPACE_12)
+            .py(tokens::SPACE_6)
+            .rounded(tokens::R_CARD)
+            .border_1()
+            .border_color(c.border_strong)
+            .bg(c.surf_overlay)
+            .shadow_md()
+            .text_size(tokens::TEXT_SMALL)
+            .text_color(c.fg_strong)
+            .truncate()
+            .child(self.0.clone())
+    }
+}
+
 // A filter chip: muted outline, filled when chosen.
 pub fn chip(id: impl Into<ElementId>, text: impl Into<SharedString>, on: bool, c: &Colors) -> Stateful<Div> {
     div()
