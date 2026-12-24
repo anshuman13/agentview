@@ -43,6 +43,7 @@ import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.InlineField
 import no.pradhan.agentview.nativeapp.ui.StageMark
 import no.pradhan.agentview.nativeapp.ui.Text
+import no.pradhan.agentview.nativeapp.ui.TextDialog
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.aboveSnacks
@@ -96,7 +97,7 @@ private fun ValueChip(text: String, muted: Boolean, onClick: (() -> Unit)?, lead
     }
 }
 
-private enum class Picks { Status, Project }
+private enum class Picks { Status, Project, NewProject }
 
 // The status and the project of a task, each with its sheet.
 @Composable
@@ -119,7 +120,13 @@ internal fun TaskChips(
     val close = { open = null }
     when (open) {
         Picks.Status -> StatusSheet(status.now, { status.pick?.invoke(it) }, close)
-        Picks.Project -> ProjectSheet(projects, project.now, { project.pick?.invoke(it) }, close, "No project")
+        Picks.Project -> ProjectSheet(projects, project.now, { project.pick?.invoke(it) }, close, "No project") {
+            open = Picks.NewProject
+        }
+        Picks.NewProject -> TextDialog("New project", "", "Add", { name ->
+            close()
+            name.trim().ifEmpty { null }?.let { project.pick?.invoke(it) }
+        }, close)
         null -> Unit
     }
 }

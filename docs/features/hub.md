@@ -484,7 +484,9 @@ edge scrolls the column or the board. Arrows move the cursor. A right click on a
 A click or Enter opens the task as a page in place of the columns (`task.rs`): title and description, and Status and Project at
 the right. Its header has Board as the way back, the place in the column (`1 / 4`), and Next and Previous. The columns stand
 where they were on the way back. Both texts are saved while you type; when another device changed the same text, a line under the
-field asks which one stays. New task is the same page, empty, with Create task, which needs a title. What was typed there waits on
+field asks which one stays. The Project menu has New project, which asks for a name; a project
+is there as long as a task is in it. New task is the same page, empty, with Create task, which needs a title and waits while an
+image uploads. An image or a change that is on its way when you leave a task still ends up in it. What was typed there waits on
 this Mac until the task is made. Escape leaves a field first and then the page.
 
 - A sketch in the description has a bar with its name, its versions and Larger, over a picture of the page in the app's theme
@@ -512,7 +514,7 @@ leave their project out. A tap on a row's status mark opens the four statuses; a
 Undo. The tab is remembered on the phone, and each tab keeps its scroll place while the app runs. Read-only mode only opens tasks.
 
 A tap on the row opens the task as a page without the bottom bar (`TaskPage.kt`): title, Status and Project as chips that open a
-sheet, and the description. Delete is in the menu, with Undo. Both texts are saved while you type, with the same question as on the
+sheet, and the description. New project is on top of the Project sheet. Delete is in the menu, with Undo. Both texts are saved while you type, with the same question as on the
 desktop when another device changed them. The plus opens New task: the same page, empty, in the filtered project, with the chips,
 Link a sketch, Draw one, Add image and Create task above the keyboard. Create task and Draw one wait while an image uploads. What was
 typed there waits on this phone until the task is made, which then shows on top of its tab.

@@ -1,6 +1,6 @@
 // How the page of a task draws: the way back to the Board, the title and description in one column, and Status and
 // Project beside them.
-use gpui_kit::component::input::{Enter, Textarea};
+use gpui_kit::component::input::{Enter, Input, Textarea};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::text;
@@ -214,7 +214,9 @@ impl TaskPage {
             .mark(icon, color)
         });
         let chosen = self.seen.project.as_deref();
-        let projects = self.seen.projects.iter().map(|p| {
+        // One that was just named has no other task yet.
+        let named = self.seen.project.iter().filter(|p| !self.seen.projects.contains(p));
+        let projects = named.chain(&self.seen.projects).map(|p| {
             // The chosen one again takes the task out of it.
             if chosen == Some(p.as_str()) {
                 entry(p, true, |_| TaskEvent::Project(None)).dot(hue(p, c))
@@ -222,6 +224,11 @@ impl TaskPage {
                 entry(p, false, |p| TaskEvent::Project(Some(p.to_owned()))).dot(hue(p, c))
             }
         });
+        let me = cx.entity().downgrade();
+        let new = Entry::new("New project", "", move |window, cx| {
+            let _ = me.update(cx, |p, cx| p.name_project(window, cx));
+        })
+        .mark("add", c.fg_muted);
         let part = |label: &'static str, value: AnyElement| {
             div()
                 .mb(tokens::SPACE_24)
@@ -236,19 +243,21 @@ impl TaskPage {
                 .child(value)
         };
         let status = menu::value("task-status", RAIL_W, status.collect(), "", c.fg_muted);
-        let project = menu::value(
-            "task-project",
-            RAIL_W,
-            projects.collect(),
-            "Add to a project",
-            c.fg_muted,
-        );
+        let project = if let Some((input, _)) = &self.naming {
+            kit::field(c)
+                .debug_selector(|| "task-new-project".into())
+                .child(Input::new(input).appearance(false))
+                .into_any_element()
+        } else {
+            let entries = projects.chain([new.apart()]).collect();
+            menu::value("task-project", RAIL_W, entries, "Add to a project", c.fg_muted).into_any_element()
+        };
         div()
             .flex_none()
             .w(RAIL_W)
             .pt(tokens::SPACE_4)
             .child(part("Status", status.into_any_element()))
-            .child(part("Project", project.into_any_element()))
+            .child(part("Project", project))
     }
 
     // The list of designs over the page.

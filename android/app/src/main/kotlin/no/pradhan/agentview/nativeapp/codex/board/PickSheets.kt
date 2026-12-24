@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.IconBtn
@@ -24,10 +25,12 @@ private fun <T> PickSheet(
     name: (T) -> String,
     pick: (T) -> Unit,
     onDismiss: () -> Unit,
+    head: (@Composable () -> Unit)? = null,
     foot: (@Composable () -> Unit)? = null,
     lead: (@Composable (T) -> Unit)? = null
 ) {
     Sheet(onDismiss, title, padded = false, action = { IconBtn("close", "Close", onDismiss) }) {
+        head?.invoke()
         options.forEach { o ->
             ChoiceRow(name(o), checked = o == current, leading = lead?.let { { it(o) } }, onClick = {
                 onDismiss()
@@ -42,16 +45,24 @@ private fun <T> PickSheet(
 internal fun StatusSheet(current: Column?, pick: (Column) -> Unit, onDismiss: () -> Unit) =
     PickSheet("Status", Column.entries, current, { it.label }, pick, onDismiss) { StageMark(it.stage) }
 
-// One of the projects or none, which has its own name: all of them in the filter.
+// One of the projects or none, which has its own name: all of them in the filter. onNew asks for the name of a new one.
 @Composable
 internal fun ProjectSheet(
     projects: List<String>,
     current: String?,
     pick: (String?) -> Unit,
     onDismiss: () -> Unit,
-    none: String = "All projects"
-) = PickSheet("Project", listOf<String?>(null) + projects, current, { it ?: none }, pick, onDismiss) {
-    ProjectDot(it)
+    none: String = "All projects",
+    onNew: (() -> Unit)? = null
+) {
+    val new: (@Composable () -> Unit)? = onNew?.let { ask ->
+        {
+            ListRow("New project", leading = { AvIcon("add", null, Tokens.icon, tint = av.fgMuted) }, onClick = ask)
+        }
+    }
+    // One that was just named has no other task yet.
+    val all = listOf(null) + (projects + listOfNotNull(current)).distinct()
+    PickSheet("Project", all, current, { it ?: none }, pick, onDismiss, head = new) { ProjectDot(it) }
 }
 
 @Composable

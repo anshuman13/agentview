@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use gpui_kit::component::input::{InputEvent, TextareaState};
+use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, num, text};
@@ -175,6 +175,8 @@ pub struct TaskPage {
     pub(super) clear: bool,
     pub(super) covered: bool,
     picker: Option<Picker>,
+    // The name of a new project, while it is typed.
+    pub(super) naming: Option<(Entity<InputState>, Subscription)>,
     pub(super) refine: Refine,
     // The images that were not added, and how many are on their way.
     pub(super) note: Option<String>,
@@ -238,6 +240,7 @@ impl TaskPage {
             clear: true,
             covered: false,
             picker: None,
+            naming: None,
             refine,
             note: None,
             adding: 0,
@@ -371,11 +374,17 @@ impl TaskPage {
     // The page goes away: the text is saved, and nothing native stays on the window.
     pub fn leave(&mut self, cx: &mut Context<Self>) {
         self.save(cx);
+        self.naming = None;
         self.set_shown(false, cx);
     }
 
     // Closes what lies over the page, or leaves the field. False when there is neither, so the page itself closes.
     pub fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if self.naming.take().is_some() {
+            self.focus.focus(window, cx);
+            cx.notify();
+            return true;
+        }
         if self.picker.is_none() && self.drop_writing(window, cx) {
             return true;
         }
@@ -383,6 +392,31 @@ impl TaskPage {
         let typing = !self.focus.is_focused(window) && self.focus.contains_focused(window, cx);
         self.close_larger(window, cx);
         over || typing
+    }
+
+    pub(super) fn name_project(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let input = cx.new(|cx| InputState::new(window, cx).placeholder("Project name"));
+        input.update(cx, |i, cx| i.focus(window, cx));
+        let sub = cx.subscribe_in(&input, window, |p, _, ev: &InputEvent, window, cx| match ev {
+            InputEvent::PressEnter { .. } => {
+                p.named(cx);
+                p.focus.focus(window, cx);
+            }
+            InputEvent::Blur => p.named(cx),
+            _ => {}
+        });
+        self.naming = Some((input, sub));
+        cx.notify();
+    }
+
+    // Puts the task in the project of the typed name; without one it stays where it is.
+    fn named(&mut self, cx: &mut Context<Self>) {
+        let Some((input, _)) = self.naming.take() else { return };
+        let name = one_line(&input.read(cx).value());
+        if !name.is_empty() {
+            cx.emit(TaskEvent::Project(Some(name)));
+        }
+        cx.notify();
     }
 
     // The sketches in the description, read again now and then.
