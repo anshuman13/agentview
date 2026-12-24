@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -61,12 +62,13 @@ internal class TaskWork(
     val text: TaskText,
     val sketches: TaskSketches,
     val card: String?,
+    uploads: MutableIntState = mutableIntStateOf(0),
     private val keep: () -> Unit
 ) {
     val readOnly = hub.readOnly
     var linking by mutableStateOf<Linking?>(null)
     var larger by mutableStateOf<SketchKey?>(null)
-    var adding by mutableIntStateOf(0)
+    var adding by uploads
     val first = FirstSketch()
 
     // The page was closed while the server had something to answer.
@@ -213,7 +215,8 @@ private fun NewTaskPage(
 ) {
     val task = hub.board.new
     val work = remember(task) {
-        TaskWork(hub, api, TaskText({ task.text }, task::text), TaskSketches(api, { null }, { task.project }), null) {}
+        val sketches = TaskSketches(api, { null }, { task.project })
+        TaskWork(hub, api, TaskText({ task.text }, task::text), sketches, null, task.uploads) {}
     }
     val make = {
         val column = task.column
@@ -228,9 +231,8 @@ private fun NewTaskPage(
     // The task's own chat draws, so the task is made first.
     val draw: () -> Unit = {
         val asked = work.first.text.trim()
-        if (task.title.isBlank()) {
-            work.first.refused = "Give the task a title first"
-        } else {
+        work.first.refused = task.waitsFor
+        if (task.waitsFor == null) {
             make()?.let { row ->
                 hub.board.drawIn(row.id, asked)
                 onOpen(row)

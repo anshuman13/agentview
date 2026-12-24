@@ -513,8 +513,8 @@ Undo. The tab is remembered on the phone, and each tab keeps its scroll place wh
 A tap on the row opens the task as a page without the bottom bar (`TaskPage.kt`): title, Status and Project as chips that open a
 sheet, and the description. Delete is in the menu, with Undo. Both texts are saved while you type, with the same question as on the
 desktop when another device changed them. The plus opens New task: the same page, empty, in the filtered project, with the chips,
-Link a sketch, Draw one, Add image and Create task above the keyboard. What was typed there waits on this phone until the task is made, which
-then shows on top of its tab.
+Link a sketch, Draw one, Add image and Create task above the keyboard. Create task and Draw one wait while an image uploads. What was
+typed there waits on this phone until the task is made, which then shows on top of its tab.
 
 - A sketch shows its top in a square, live in the web view that a design has there (`SketchFigure.kt`), with the same versions,
   menu and gone state as on the desktop. Larger shows all of it over the page: a pinch zooms, a drag moves, and Back closes it

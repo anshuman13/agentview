@@ -4,6 +4,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.net.KeyValue
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -47,6 +48,17 @@ class BoardPlaceTest {
         val left = rows.drop(1)
         assertNull(place.rows(left).project)
         assertEquals(listOf("b"), place.ids(left))
+    }
+
+    @Test fun aNewTaskWaitsForItsImage() {
+        val task = BoardPlace(kept).new
+        assertNotNull(task.waitsFor)
+        task.title("Refund a sale")
+        assertNull(task.waitsFor)
+        task.uploads.intValue += 1
+        assertNotNull(task.waitsFor)
+        task.uploads.intValue -= 1
+        assertNull(task.waitsFor)
     }
 
     @Test fun groupsAgainOnlyWhenATaskChanged() {

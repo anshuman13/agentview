@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex.board
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.serialization.Serializable
@@ -26,6 +27,18 @@ class NewTask(private val kv: KeyValue) {
     val text get() = now.text
     val column get() = Column.of(now.board) ?: Column.Unrefined
     val project get() = now.project
+
+    // Images on their way into the text. Counted here because an upload goes on when the page closes, and the page may
+    // be opened again before it ends.
+    val uploads = mutableIntStateOf(0)
+
+    // Why the task cannot be made yet. Made during an upload, it would miss the image, and the next task would get it.
+    val waitsFor: String?
+        get() = when {
+            title.isBlank() -> "Give the task a title first"
+            uploads.intValue > 0 -> "Wait until the image is added"
+            else -> null
+        }
 
     // Goes on with what was typed before, else starts in the project that the Board shows.
     fun begin(project: String?) {

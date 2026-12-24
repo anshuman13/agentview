@@ -223,7 +223,7 @@ internal fun NewTaskFoot(work: TaskWork, task: NewTask, projects: List<String>, 
             IconBtn("edit", "Draw one", work.first::show, tint = av.fg)
             IconBtn("file-media", "Add image", images.choosePhoto, tint = av.fg)
             Box(Modifier.weight(1f))
-            Button("Create task", onCreate, variant = ButtonVariant.Filled, enabled = task.title.isNotBlank())
+            Button("Create task", onCreate, variant = ButtonVariant.Filled, enabled = task.waitsFor == null)
         }
     }
 }
