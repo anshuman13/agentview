@@ -103,6 +103,8 @@ export interface AgentDriver {
   // Folders the agent may use besides the chat folder; only drivers with the addDir capability have them.
   readonly dirs?: string[];
   setDirs?(dirs: string[]): void;
+  // Adds one folder while the agent runs, without a restart.
+  addDir?(dir: string): Promise<void>;
   // The chat's worktree was made while the agent runs.
   treeMade?(): void;
   // On for a chat with an open build run: fewer tools and settings, so each task starts with a small context.
@@ -214,6 +216,7 @@ export interface AgentHost {
   compacted(pre: number, post: number | null | undefined): void;
   compactFailed(error: string): void;
   blocked(toolUseId: string, tool: string, reason: string): void;
+  uploadRefused(toolUseId: string, text: string): void;
   adopt(toolUseId: string): void;
   exited(): void;
   restarted(why: string): void;

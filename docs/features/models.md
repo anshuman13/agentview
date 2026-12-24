@@ -2,7 +2,8 @@
 
 ## Models
 
-New chats start in Auto mode: the agent asks only before risky actions.
+New chats start in Auto mode: the agent asks only before risky actions. When a browser upload is refused because its
+folder is not part of the chat, a card offers Add folder, which adds that folder and tells the agent to retry.
 
 The model menu lists the newest version of each family, models without a version and the current model; the rest are under
 More models (desktop) or Older models (phone) (`shared/fixtures/newest-models.json`).

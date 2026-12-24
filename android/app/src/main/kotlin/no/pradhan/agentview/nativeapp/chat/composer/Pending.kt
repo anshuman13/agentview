@@ -428,16 +428,21 @@ private fun OptionRow(
     }
 }
 
+private class BlockedWords(val title: String, val action: String, val done: String)
+
+private val ruleWords = BlockedWords("Auto mode blocked this", "Allow and retry", "Allowed for this chat")
+private val folderWords = BlockedWords("Upload needs a folder", "Add folder and retry", "Added to this chat")
+
 @Composable
 fun BlockedAsk(ev: ChatEvent, hub: Hub, modifier: Modifier = Modifier) {
-    val rule = blockedRule(ev.rule)
-    AskCard("Auto mode blocked this", modifier) {
-        CodeBlock(rule, modifier = Modifier.heightIn(max = Tokens.scrollShort))
+    val words = if (ev.dir == null) ruleWords else folderWords
+    AskCard(words.title, modifier) {
+        CodeBlock(ev.dir ?: blockedRule(ev.rule), modifier = Modifier.heightIn(max = Tokens.scrollShort))
         if (ev.reason.isNotEmpty()) Desc(ev.reason)
         if (ev.allowed) {
-            Text("Allowed for this chat", style = Type.footnote, color = av.fgMuted)
+            Text(words.done, style = Type.footnote, color = av.fgMuted)
         } else {
-            Primary("Allow and retry") { hub.allowBlocked(ev.id) }
+            Primary(words.action) { hub.allowBlocked(ev.id) }
         }
     }
 }

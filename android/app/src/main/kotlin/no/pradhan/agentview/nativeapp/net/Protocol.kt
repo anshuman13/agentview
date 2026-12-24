@@ -56,6 +56,8 @@ data class ChatEvent(
     val rule: String = "",
     val reason: String = "",
     val allowed: Boolean = false,
+    // The folder a blocked tool needs.
+    val dir: String? = null,
     val next: List<String> = emptyList(),
     val status: String = "",
     val subagentType: String = "",

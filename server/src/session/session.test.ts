@@ -1245,6 +1245,28 @@ describe('blocked tools', () => {
     expect(cards()).toEqual([true, true, true]);
     expect(users()).toHaveLength(1);
   });
+
+  it('offers the folder of a refused upload and adds only that folder', async () => {
+    const { s } = fakeSession();
+    const addDir = vi.fn(async (): Promise<void> => undefined);
+    Object.assign(s.driver, { addDir });
+    const refused = (file: string) =>
+      `Cannot upload "${file}": only files this session is allowed to read can be uploaded.`;
+    const use = (id: string, name: string) =>
+      s.pushEvent({ id, kind: 'tool_use', name, summary: '', input: { paths: ['/files/in/a.pdf'] }, at: 1 });
+    const cards = () => s.state.events.filter((e) => e.kind === 'blocked');
+    use('t1', 'mcp__claude-in-chrome__file_upload');
+    use('t2', 'mcp__other__read');
+    s.uploadRefused('t1', refused('/etc/passwd'));
+    s.uploadRefused('t2', refused('/files/in/a.pdf'));
+    expect(cards()).toEqual([]);
+    s.uploadRefused('t1', refused('/files/in/a.pdf'));
+    expect(cards()).toMatchObject([{ dir: '/files/in', allowed: false }]);
+    await s.allowBlocked('t1:blocked');
+    expect(addDir.mock.calls as unknown[][]).toEqual([['/files/in']]);
+    expect(s.state.session.dirs).toEqual(['/files/in']);
+    expect(cards()).toMatchObject([{ allowed: true }]);
+  });
 });
 
 describe('streaming', () => {

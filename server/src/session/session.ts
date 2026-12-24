@@ -25,7 +25,7 @@ import type {
 import { resumePrompt, type Stopped } from './resume.js';
 import { Approvals } from './approvals.js';
 import { EventLog } from './eventLog.js';
-import { blockedRule } from './events.js';
+import { blockedRule, uploadDir } from './events.js';
 import { expandChatMentions } from './chatMentions.js';
 import { Mcp } from './mcp.js';
 import { MessageQueue } from './messageQueue.js';
@@ -430,9 +430,33 @@ export class AgentSession implements AgentHost {
       this.pushEvent({ id: `${toolUseId}:blocked`, kind: 'blocked', rule, reason, allowed: false, at: Date.now() });
   }
 
+  uploadRefused(toolUseId: string, text: string) {
+    const dir = uploadDir(this.log.get(toolUseId), text);
+    if (!dir || !this.driver.addDir || this.state.session.dirs?.includes(dir)) return;
+    const reason = `The upload needs access to the folder ${dir}`;
+    this.pushEvent({
+      id: `${toolUseId}:blocked`,
+      kind: 'blocked',
+      rule: `Folder ${dir}`,
+      reason,
+      allowed: false,
+      dir,
+      at: Date.now(),
+    });
+  }
+
   async allowBlocked(id: string) {
     const ev = this.log.get(id);
     if (ev?.kind !== 'blocked' || ev.allowed) return;
+    if (ev.dir) {
+      await this.driver.addDir?.(ev.dir);
+      // A second tap came in while the folder was added.
+      if (ev.allowed) return;
+      this.setSession({ dirs: [...new Set([...(this.state.session.dirs ?? []), ev.dir])] });
+      this.log.allow(ev.rule);
+      void this.prompts.queueNext(`I added the folder ${ev.dir} to this chat. Retry the upload.`);
+      return;
+    }
     const added = await this.driver.allow(ev.rule);
     this.log.allow(ev.rule);
     // Mid-turn the note reaches Claude at its next step, so nothing waits for Send now.

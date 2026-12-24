@@ -110,6 +110,8 @@ pub enum ChatEvent {
         rule: String,
         reason: String,
         allowed: bool,
+        #[serde(default)]
+        dir: Option<String>,
         at: i64,
     },
     Thinking {

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import path from 'node:path';
 import type { AgentEvent, ChatEvent } from '../../../shared/protocol.js';
 
 export const agentOf = (events: ChatEvent[], toolUseId: string) =>
@@ -89,6 +90,13 @@ export function trimHistory(events: ChatEvent[]) {
     },
     ...kept,
   ];
+}
+
+// The folder a refused browser upload needs. The path has to be one the agent asked to upload, not just one in the text.
+export function uploadDir(use: ChatEvent | undefined, text: string) {
+  if (use?.kind !== 'tool_use' || !use.name.endsWith('__file_upload') || !Array.isArray(use.input.paths)) return null;
+  const file = /Cannot upload "(.+?)": only files this session is allowed to read/.exec(text)?.[1];
+  return file && path.isAbsolute(file) && use.input.paths.includes(file) ? path.dirname(file) : null;
 }
 
 export function blockedRule(use: ChatEvent | undefined, tool: string) {

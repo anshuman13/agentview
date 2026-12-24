@@ -401,6 +401,17 @@ export class ClaudeDriver implements AgentDriver {
     this.host.restarted('Claude restarted to change its folders');
   }
 
+  async addDir(dir: string) {
+    this.start();
+    const dirs = [...new Set([...this.dirs, dir])];
+    await this.q?.applyFlagSettings({
+      permissions: { allow: this.allowed, additionalDirectories: [...this.workDirs, dir] },
+    });
+    this.dirs = dirs;
+    const id = this.state.session.sessionId ?? this.resume;
+    if (id) await saveAddedDirs(id, dirs);
+  }
+
   private get workDirs() {
     const dir = this.host.tree?.dir;
     return dir ? [...this.dirs, dir] : this.dirs;

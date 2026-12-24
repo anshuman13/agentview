@@ -143,9 +143,14 @@ impl Render for RowView {
             ChatEvent::Result { stopped: true, .. } => note("Stopped".into(), c.fg_muted),
             ChatEvent::Result { id, text, .. } => Transcript::failed(&this, id, text, label, &c, cx),
             ChatEvent::Blocked {
-                id, reason, allowed, ..
+                id,
+                reason,
+                allowed,
+                dir,
+                ..
             } => {
                 let id = id.clone();
+                let label = if dir.is_some() { "Add folder" } else { "Allow" };
                 let entity = this.clone();
                 div()
                     .flex()
@@ -156,7 +161,7 @@ impl Render for RowView {
                     .when(!allowed, |d| {
                         d.child(
                             Button::new(ElementId::Name(format!("allow-{id}").into()))
-                                .label("Allow")
+                                .label(label)
                                 .on_click(move |_, _, cx| {
                                     let id = id.clone();
                                     entity.update(cx, |t, cx| t.send(ClientMessage::AllowBlocked { id }, cx));

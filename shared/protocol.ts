@@ -135,7 +135,8 @@ export type ChatEvent =
     }
   | { id: string; kind: 'status'; text: string; at: number; done?: string; next?: string[] }
   | { id: string; kind: 'review'; files: ReviewFile[]; result?: string; at: number }
-  | { id: string; kind: 'blocked'; rule: string; reason: string; allowed: boolean; at: number }
+  // dir: the tool needs this folder, so allowing adds it to the chat instead of a permission rule.
+  | { id: string; kind: 'blocked'; rule: string; reason: string; allowed: boolean; dir?: string; at: number }
   // The first line of a top-level thinking block.
   | { id: string; kind: 'thinking'; text: string; at: number }
   | AgentEvent;
