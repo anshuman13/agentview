@@ -24,7 +24,7 @@ class IconsTest {
             }
         }.toList()
         assertTrue(used.size > 50)
-        val missing = used.filter { it.second !in Codicons.codepoints }
+        val missing = used.filter { it.second !in Codicons.codepoints && it.second !in Codicons.lines }
         assertTrue("not in the codicon map: $missing", missing.isEmpty())
     }
 }

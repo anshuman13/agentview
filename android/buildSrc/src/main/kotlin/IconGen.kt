@@ -8,7 +8,9 @@ object IconGen {
         it.groupValues[1] to it.groupValues[2].toInt(16)
     }.toList()
 
-    private val line = Regex("""^\s*'?([a-z0-9-]+)'?: \{ d: '([^']+)'(, fill: true)? \},$""", RegexOption.MULTILINE)
+    // The formatter puts a long entry on more lines.
+    private val line =
+        Regex("""^\s*'?([a-z0-9-]+)'?: \{\s*d: '([^']+)',?(\s*fill: true,?)?\s*\},$""", RegexOption.MULTILINE)
 
     // Name to SVG path data (20 x 20 box) and whether it is filled.
     fun parseLines(

@@ -1,5 +1,5 @@
 // Thin outline glyphs in Claude Code's style (20 x 20 box, 1.5 px stroke, round ends) that replace the codicon of the same name in the apps.
-// One entry per line: the Android generator (buildSrc IconGen) reads this file with a regex.
+// The Android generator (buildSrc IconGen) reads this file with a regex.
 export const LINE_ICONS: Record<string, { d: string; fill?: boolean }> = {
   add: { d: 'M10 4.5v11M4.5 10h11' },
   plus: { d: 'M10 4.5v11M4.5 10h11' },
@@ -43,6 +43,9 @@ export const LINE_ICONS: Record<string, { d: string; fill?: boolean }> = {
   refresh: { d: 'M16.25 10a6.25 6.25 0 1 1-1.83-4.42M16.25 3.75v3.5h-3.5' },
   'debug-restart': { d: 'M16.25 10a6.25 6.25 0 1 1-1.83-4.42M16.25 3.75v3.5h-3.5' },
   close: { d: 'M5 5l10 10M15 5L5 15' },
+  sketch: {
+    d: 'M4.25 3.5h3.5a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-3.5a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1ZM12.5 3.5h3.25a1 1 0 0 1 1 1v3.25a1 1 0 0 1-1 1h-3.25a1 1 0 0 1-1-1v-3.25a1 1 0 0 1 1-1ZM12.5 11.25h3.25a1 1 0 0 1 1 1v3.25a1 1 0 0 1-1 1h-3.25a1 1 0 0 1-1-1v-3.25a1 1 0 0 1 1-1Z',
+  },
   menu: { d: 'M3.5 7h13M3.5 13h8' },
   flag: { d: 'M4.5 17V3.5h10.5l-2.5 3.75L15 11H4.5' },
   'flag-filled': { d: 'M3.75 2.75h11.25l-2.5 4.5l2.5 4.5H5.25v5.5h-1.5Z', fill: true },
