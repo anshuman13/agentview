@@ -190,23 +190,18 @@ impl TaskPage {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        // Enter goes on to the description; a long title wraps.
+        // A long title wraps; `title_el` takes Enter before the field would add a line.
         let title = cx.new(|cx| {
             TextareaState::new(window, cx)
-                .submit_on_enter(true)
                 .auto_grow(1, TITLE_LINES)
                 .placeholder("Title")
         });
         let lines = if seen.card.is_some() { 1 } else { NEW_LINES };
         let body = cx.new(|_| Body::new(lines));
         let subs = vec![
-            cx.subscribe_in(&title, window, |p, _, ev: &InputEvent, window, cx| match ev {
+            cx.subscribe(&title, |p, _, ev: &InputEvent, cx| match ev {
                 InputEvent::Change => p.typed(cx),
                 InputEvent::Blur => p.save(cx),
-                InputEvent::PressEnter { .. } => {
-                    p.save(cx);
-                    p.body.input.update(cx, |b, cx| b.focus(window, cx));
-                }
                 _ => {}
             }),
             cx.subscribe_in(&body, window, |p, _, ev: &BodyEvent, window, cx| match ev {
@@ -266,6 +261,12 @@ impl TaskPage {
 
     pub fn focus_title(&self, window: &mut Window, cx: &mut Context<Self>) {
         self.title.input.update(cx, |i, cx| i.focus(window, cx));
+    }
+
+    // Enter in the title goes on to the description.
+    pub(super) fn title_done(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.save(cx);
+        self.body.input.update(cx, |b, cx| b.focus(window, cx));
     }
 
     // The title and description of a new task, none without a title.

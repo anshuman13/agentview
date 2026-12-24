@@ -1,6 +1,6 @@
 // How the page of a task draws: the way back to the Board, the title and description in one column, and Status and
 // Project beside them.
-use gpui_kit::component::input::Textarea;
+use gpui_kit::component::input::{Enter, Textarea};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::text;
@@ -107,6 +107,10 @@ impl TaskPage {
         );
         div()
             .debug_selector(|| "task-title".into())
+            .capture_action(cx.listener(|p, _: &Enter, window, cx| {
+                cx.stop_propagation();
+                p.title_done(window, cx);
+            }))
             .mb(px(20.))
             .child(plain(
                 Textarea::new(&self.title.input)
