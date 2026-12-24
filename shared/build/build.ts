@@ -91,7 +91,8 @@ function leadingFlags(text: string) {
     } else if (u && +u[1] < 24 && +u[2] < 60) {
       until = `${u[1].padStart(2, '0')}:${u[2]}`;
       rest = rest.slice(u[0].length);
-      const m = /^(?:and )?find more work\b[\s:,.]*/i.exec(rest);
+      // The dot of a path like .mekk/specs/x.md stays.
+      const m = /^(?:and )?find more work\b\s*[:,]*(?:\.+(?=\s|$))?\s*/i.exec(rest);
       if (m) {
         more = true;
         rest = rest.slice(m[0].length);

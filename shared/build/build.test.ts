@@ -23,6 +23,14 @@ describe('parseBuild', () => {
       ...more,
       request: 'fix bugs',
     });
+    expect(parseBuild('/build until 07:00 find more work .mekk/specs/x.md')).toMatchObject({
+      auto: false,
+      until: '07:00',
+      more: true,
+      spec: '.mekk/specs/x.md',
+      request: '',
+    });
+    expect(parseBuild('/build until 9:00 find more work. Fix bugs')).toMatchObject({ ...more, request: 'Fix bugs' });
     expect(parseBuild('/build until 9:00 find more workers')).toEqual({
       auto: false,
       until: '09:00',
