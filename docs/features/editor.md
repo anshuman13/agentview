@@ -149,5 +149,5 @@ or keys. [keyboard.md](keyboard.md) lists the keys it has.
   (`ui/FilePath.kt`, `shared/fixtures/file-path.json`). It is read through the chat whose transcript holds it, so
   relative and hidden-folder paths resolve against that chat's folder
 - A Markdown file the agent writes gets a card in the chat, and the `open_file` tool shows a file card; a tap opens
-  either in a sheet. A sketch opens in the [Sketches](tools.md#sketches) preview instead. A long press on a rendered block offers Ask the agent and Edit (`workspace/DocEdit.kt`)
+  either in a sheet. A sketch shows as [itself](tools.md#sketches) instead. A long press on a rendered block offers Ask the agent and Edit (`workspace/DocEdit.kt`)
 - The editing actions are off in read-only mode

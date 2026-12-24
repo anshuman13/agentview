@@ -11,6 +11,19 @@ fun sketchName(path: String) = path.substring(path.lastIndexOf('/') + 1)
 
 fun sketchTitle(name: String) = name.removeSuffix(".html")
 
+private val PAGE_TITLE = Regex("<title\\b[^>]*>([^<]*)</title>", RegexOption.IGNORE_CASE)
+private val PAGE_BODY = Regex("<(?:body|svg)\\b", RegexOption.IGNORE_CASE)
+private val SPACE = Regex("\\s+")
+
+// The title of the page, or the name of its file when it has none. An icon in the page can have a title too.
+fun sketchHeading(html: String, path: String): String {
+    val head = html.substring(0, PAGE_BODY.find(html)?.range?.first ?: html.length)
+    val title = PAGE_TITLE.find(head)?.groupValues?.get(1).orEmpty()
+        .replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&")
+        .replace(SPACE, " ").trim()
+    return title.ifEmpty { sketchTitle(sketchName(path)) }
+}
+
 fun sketchOpenable(name: String, listed: List<String>) = '/' !in name && name.isNotEmpty() && name in listed
 
 // The list shows a search box once it holds more than this many sketches.

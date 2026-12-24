@@ -205,11 +205,15 @@ width and Light or Dark. It runs without scripts or access to the app: each clie
 (`shared/fixtures/sketch-doc.json`; names and search in `sketch-rename.json` and `sketch-filter.json`). A file that is gone
 or over 1 MB is not shown and the page says so (`sketch-problem.json`).
 
+A sketch the chat's agent opens with `open_file` shows in the chat as itself: the title of its page, or its file name
+without one (`sketch-title.json`), over a picture of it at desktop width in the app's theme, in the frame of a sketch on
+the Board. A click opens it large. Which paths count as a sketch is in `sketch-path.json`; other files keep their card.
+
 - **Desktop** (`desktop/app/src/sketches/`): the preview is the app's only web view, hidden while another page or the
   palette shows. A sketch the chat opens with the `open_file` tool shows here. Its back arrow and Escape go to
   the place before it, such as the chat or the list
-- **Phone**: a WebView with JavaScript, network and file access off. A chat shows a card for a sketch it wrote or opened; a
-  tap on it, or on a sketch's path in a reply, opens the preview, and Back returns to the same place in the chat. The menu
+- **Phone**: a WebView with JavaScript, network and file access off. A chat shows a card for a sketch it wrote and the top of one it opened (`SketchOpened.kt`); a
+  tap on either, or on a sketch's path in a reply, opens the preview, and Back returns to the same place in the chat. The menu
   has Desktop width, light or dark, and the copy items
 
 The routes are `GET /api/sketches`, `POST /api/sketches/rename?name=&to=` and `DELETE /api/sketches?name=`

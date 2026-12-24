@@ -80,7 +80,7 @@ class SketchFromChatTest {
             listOf(open, result(open, "Opened $SKETCH in the editor"), say("There it is."))
         }
         scrollTo(hasText("Draw the login page"))
-        opensAndComesBack { rule.onNodeWithText("Open").performClick() }
+        opensAndComesBack { rule.onNodeWithText(PREVIEW).performClick() }
     }
 
     @Test fun pathInAReplyOpensTheSketch() {

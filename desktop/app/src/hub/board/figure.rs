@@ -1,4 +1,5 @@
-// A sketch or an image in the description of a task: the bar of a sketch with its versions, and its picture.
+// A sketch or an image in the description of a task: the bar of a sketch with its versions, and its picture. A sketch in
+// a chat has the same frame, bar and picture.
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -17,7 +18,7 @@ const BAR_H: Pixels = px(40.);
 // The picture of a desktop screen, as wide as the text. A phone's stands in the middle of the same frame.
 const SHAPE: f32 = 1280. / 800.;
 
-fn frame(c: &Colors) -> Div {
+pub(crate) fn frame(c: &Colors) -> Div {
     div()
         .mt(px(22.))
         .mb(px(14.))
@@ -30,7 +31,7 @@ fn frame(c: &Colors) -> Div {
 }
 
 // The place of the picture, or of the words that stand there without one.
-fn stage(c: &Colors) -> Div {
+pub(crate) fn stage(c: &Colors) -> Div {
     div()
         .flex()
         .flex_col()
@@ -43,8 +44,32 @@ fn stage(c: &Colors) -> Div {
         .text_color(c.fg_muted)
 }
 
-fn picture(image: Arc<Image>) -> Img {
+pub(crate) fn picture(image: Arc<Image>) -> Img {
     img(image).size_full().object_fit(ObjectFit::Contain)
+}
+
+// The top of the frame, with the name of the sketch.
+pub(crate) fn bar(name: String, c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(tokens::SPACE_8)
+        .h(BAR_H)
+        .pl(tokens::SPACE_12)
+        .pr(tokens::SPACE_6)
+        .border_b_1()
+        .border_color(c.border)
+        .text_size(tokens::TEXT_SMALL)
+        .child(kit::icon("sketch", px(16.), c.fg_muted))
+        .child(
+            div()
+                .min_w_0()
+                .truncate()
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(c.fg)
+                .child(name),
+        )
 }
 
 impl TaskPage {
@@ -102,26 +127,7 @@ impl TaskPage {
             });
             larger.into_iter().collect()
         };
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(tokens::SPACE_8)
-            .h(BAR_H)
-            .pl(tokens::SPACE_12)
-            .pr(tokens::SPACE_6)
-            .border_b_1()
-            .border_color(c.border)
-            .text_size(tokens::TEXT_SMALL)
-            .child(kit::icon("sketch", px(16.), c.fg_muted))
-            .child(
-                div()
-                    .min_w_0()
-                    .truncate()
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(c.fg)
-                    .child(name),
-            )
+        bar(name, c)
             .children(versions)
             .children(drawing)
             .child(div().flex_1())

@@ -1,0 +1,10 @@
+[
+  { "name": "the title of the page", "html": "<!doctype html><html><head><title>Build overnight</title></head><body></body></html>", "path": ".mekk/sketches/build-evening.html", "title": "Build overnight" },
+  { "name": "a title over two lines, with an attribute", "html": "<TITLE lang=\"en\">\n  Build\n  overnight\n</TITLE>", "path": ".mekk/sketches/build-evening.html", "title": "Build overnight" },
+  { "name": "escaped signs", "html": "<title>Night &amp; morning &lt;new&gt; &quot;a&quot; &#39;b&#39;</title>", "path": ".mekk/sketches/build-evening.html", "title": "Night & morning <new> \"a\" 'b'" },
+  { "name": "a sign that was escaped twice", "html": "<title>&amp;lt;</title>", "path": ".mekk/sketches/build-evening.html", "title": "&lt;" },
+  { "name": "no title", "html": "<p>Build</p>", "path": ".mekk/sketches/build-evening.html", "title": "build-evening" },
+  { "name": "an empty title", "html": "<title> </title>", "path": ".mekk/sketches/build-evening.html", "title": "build-evening" },
+  { "name": "only the title of an icon in the page", "html": "<body><svg><title>Close</title></svg></body>", "path": ".mekk/sketches/build-evening.html", "title": "build-evening" },
+  { "name": "a page that is not read yet", "html": "", "path": ".mekk/sketches/build-evening.html", "title": "build-evening" }
+]

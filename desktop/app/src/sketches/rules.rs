@@ -19,6 +19,9 @@ static DOCTYPE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^\s*<!doctyp
 static PATH: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(^|/)\.(mekk|agentview|claude)/sketches/[^/]+\.html$").unwrap());
 
+static TITLE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)<title\b[^>]*>([^<]*)</title>").unwrap());
+static BODY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)<(?:body|svg)\b").unwrap());
+
 pub fn is_sketch_path(path: &str) -> bool {
     PATH.is_match(path)
 }
@@ -53,6 +56,24 @@ pub fn sketch_problem(length: usize, mtime: Option<f64>, binary: bool) -> Option
 
 pub fn sketch_title(name: &str) -> &str {
     name.strip_suffix(".html").unwrap_or(name)
+}
+
+// The title of the page, or the name of its file when it has none. An icon in the page can have a title too.
+pub fn sketch_heading(html: &str, path: &str) -> String {
+    let head = &html[..BODY.find(html).map_or(html.len(), |m| m.start())];
+    let title = TITLE.captures(head).map_or("", |c| c.get(1).map_or("", |m| m.as_str()));
+    let plain = title
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&amp;", "&");
+    let words: Vec<&str> = plain.split_whitespace().collect();
+    if words.is_empty() {
+        sketch_title(path.rsplit('/').next().unwrap_or(path)).to_owned()
+    } else {
+        words.join(" ")
+    }
 }
 
 fn spaced(s: &str) -> String {
@@ -149,6 +170,18 @@ mod tests {
             assert_eq!(
                 is_sketch_path(s(&c["path"])),
                 c["sketch"].as_bool().unwrap(),
+                "{}",
+                c["name"]
+            );
+        }
+    }
+
+    #[test]
+    fn heading_cases() {
+        for c in cases("sketch-title") {
+            assert_eq!(
+                sketch_heading(s(&c["html"]), s(&c["path"])),
+                s(&c["title"]),
                 "{}",
                 c["name"]
             );

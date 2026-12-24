@@ -237,6 +237,7 @@ import no.pradhan.agentview.nativeapp.workspace.mentionOf
 import no.pradhan.agentview.nativeapp.workspace.pathCopies
 import no.pradhan.agentview.nativeapp.workspace.revertBlock
 import no.pradhan.agentview.nativeapp.workspace.sketchDoc
+import no.pradhan.agentview.nativeapp.workspace.sketchHeading
 import no.pradhan.agentview.nativeapp.workspace.sketchMatches
 import no.pradhan.agentview.nativeapp.workspace.sketchProblem
 import no.pradhan.agentview.nativeapp.workspace.sketchRename
@@ -1582,6 +1583,12 @@ class SharedCasesTest {
         for (c in cases(
             "sketch-path"
         )) assertEquals(c.str("name"), c.getValue("sketch").jsonPrimitive.booleanOrNull, isSketchPath(c.str("path")))
+    }
+
+    @Test fun sketchHeadings() {
+        for (c in cases("sketch-title")) {
+            assertEquals(c.str("name"), c.str("title"), sketchHeading(c.str("html"), c.str("path")))
+        }
     }
 
     @Test fun sketchProblems() {

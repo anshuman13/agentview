@@ -44,6 +44,7 @@ use crate::design::step::DesignStep;
 use crate::design::step::cards::card;
 use crate::design::step::rules::{Card, chat_width};
 use crate::hub::Hub;
+use crate::hub::board::pictures::Pictures;
 use crate::hub::setup::Setup;
 use crate::net::SavedSession;
 use crate::protocol::{ClientMessage, PendingRequest};
@@ -85,6 +86,8 @@ pub struct Transcript {
     rows: Vec<Row>,
     // The rows drawn so far, by key.
     views: HashMap<String, Fitted<RowView>>,
+    // Of the sketches the chats opened.
+    pictures: Entity<Pictures>,
     chat: String,
     // What the rows show of the session: whether it runs, its agent, its folder and its newest plan.
     shown: (bool, Option<String>, Option<String>, Option<String>),
@@ -188,6 +191,7 @@ impl Transcript {
             tall: Rc::default(),
             rows: Vec::new(),
             views: HashMap::new(),
+            pictures: cx.new(|_| Pictures::default()),
             chat: String::new(),
             shown: (false, None, None, None),
             open: HashSet::new(),
@@ -382,7 +386,7 @@ impl Transcript {
                 return div().into_any_element();
             };
             let list = cx.weak_entity();
-            let view = cx.new(|cx| RowView::new(list, row, &event, cx));
+            let view = cx.new(|cx| RowView::new(list, row, &event, &self.chat, &self.pictures, cx));
             self.views.insert(row.key.clone(), Fitted::new(view, cx));
         }
         let view = self.views[&row.key].element(self.wide);

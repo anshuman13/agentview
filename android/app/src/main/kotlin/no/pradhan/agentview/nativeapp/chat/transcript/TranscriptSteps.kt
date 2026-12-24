@@ -436,12 +436,12 @@ internal fun DocCard(hub: Hub, it: Item.File, cwd: String) {
     if (open) FileSheet(hub, rel, docTitle(rel)) { open = false }
 }
 
-// A file the chat opened with open_file: the phone never pops it open, a tap opens it in a sheet, or a sketch as one.
+// A file the chat opened with open_file: never popped open here, a tap opens it in a sheet. A sketch shows itself.
 @Composable
 internal fun OpenFileCard(hub: Hub, it: Item.Step, cwd: String) {
     var open by rememberSaveable(it.id) { mutableStateOf(false) }
     val path = it.use.input.s("path")
-    if (isSketchPath(path)) return SketchCard(hub, path, "Sketch")
+    if (isSketchPath(path)) return SketchOpened(hub, path)
     val rel = relPath(path, cwd)
     val cut = rel.lastIndexOf('/')
     val name = rel.substring(cut + 1)

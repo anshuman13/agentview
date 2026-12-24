@@ -2,5 +2,11 @@
   { "name": "a relative sketch", "path": ".mekk/sketches/login.html", "sketch": true },
   { "name": "a sketch from before .mekk", "path": ".agentview/sketches/login.html", "sketch": true },
   { "name": "an older Claude sketch", "path": ".claude/sketches/login.html", "sketch": true },
-  { "name": "a similar folder name", "path": "x.claude/sketches/login.html", "sketch": false }
+  { "name": "a sketch by its whole path", "path": "/repo/.mekk/sketches/login.html", "sketch": true },
+  { "name": "a sketch in a worktree", "path": "/work/.tries/shop-login/.mekk/sketches/login.html", "sketch": true },
+  { "name": "a similar folder name", "path": "x.claude/sketches/login.html", "sketch": false },
+  { "name": "a page of the project", "path": "web/index.html", "sketch": false },
+  { "name": "another file among the sketches", "path": ".mekk/sketches/notes.md", "sketch": false },
+  { "name": "a folder under the sketches", "path": ".mekk/sketches/old/login.html", "sketch": false },
+  { "name": "a design of the project", "path": ".mekk/designs/shop/login.v1.html", "sketch": false }
 ]

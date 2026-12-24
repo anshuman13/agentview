@@ -71,8 +71,9 @@ import no.pradhan.agentview.nativeapp.workspace.widePage
 private const val IMAGE_PX = 1080
 private const val PHONE_APP = "phone"
 
+// The frame around a sketch or an image, also around a sketch in a chat.
 @Composable
-private fun Modifier.figure(): Modifier {
+internal fun Modifier.figure(): Modifier {
     val shape = RoundedCornerShape(Tokens.radiusSheet)
     return padding(vertical = Tokens.sp8).fillMaxWidth().clip(shape).background(av.groupCard)
         .border(Tokens.hairline, av.borderCard, shape)

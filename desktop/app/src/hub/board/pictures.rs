@@ -1,4 +1,4 @@
-// The sketches and images that tasks show. A sketch in a text that scrolls is a picture of its page, made by the camera,
+// The sketches and images that tasks show, and the sketches a chat opened. A sketch in a text that scrolls is a picture of its page, made by the camera,
 // one at a time, in the theme of the app; Larger shows the page itself. Both are read once and kept while the app runs.
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::rc::Rc;
@@ -9,12 +9,14 @@ use gpui_kit::*;
 
 use crate::design::camera::{Camera, Drawing};
 use crate::net::Api;
+use crate::sketches::rules::sketch_problem;
 use crate::workspace::files::fetch;
 
 // A page that has not loaded by then does not hold up the others.
 const PATIENCE: Duration = Duration::from_secs(10);
 
-// One version of a sketch. A version that is drawn again keeps its number, so the time is part of it.
+// One version of a sketch, or a file a chat opened: the chat, its path, no version and when.
+// A version that is drawn again keeps its number, so the time is part of it.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Page {
     pub slug: String,
@@ -23,11 +25,13 @@ pub struct Page {
     pub at: i64,
 }
 
-// Who asks for it: the server serves a task what its text links, and any design it could link in the newest version.
+// Who asks for it: the server serves a task what its text links, and any design it could link in the newest version. A
+// chat reads the file itself.
 #[derive(Clone, Debug)]
 pub enum Source {
     Linked { card: String },
     Linkable { card: String, project: String },
+    Opened { chat: String, path: String },
 }
 
 impl Source {
@@ -35,8 +39,18 @@ impl Source {
         let got = match self {
             Self::Linked { card } => api.card_sketch_file(card, &page.slug, &page.screen, page.version),
             Self::Linkable { card, project } => api.card_design_file(card, project, &page.slug, &page.screen),
+            Self::Opened { chat, path } => return opened(chat, path, api),
         };
         got.map_err(|e| e.to_string())
+    }
+}
+
+fn opened(chat: &str, path: &str, api: &Api) -> Result<Vec<u8>, String> {
+    let file = api.read_file(chat, path).map_err(|e| e.to_string())?;
+    match sketch_problem(file.content.encode_utf16().count(), file.mtime, file.binary) {
+        Some("large") => Err("it is too large".into()),
+        Some(_) => Err("it is gone".into()),
+        None => Ok(file.content.into_bytes()),
     }
 }
 

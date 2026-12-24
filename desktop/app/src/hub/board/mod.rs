@@ -2,11 +2,11 @@
 // task or a new one, a drag or Alt with an arrow to move a card, and arrow keys to move the cursor. The Projects page is the
 // same tasks by project (`projects.rs`).
 mod body;
-mod figure;
+pub(crate) mod figure;
 mod larger;
 mod link;
 mod nav;
-mod pictures;
+pub(crate) mod pictures;
 mod projects;
 mod projects_view;
 mod refine;

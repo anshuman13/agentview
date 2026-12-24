@@ -5,9 +5,11 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::rows::{Kind, Row, plan_step, said, step_label};
+use super::sketch::Sketch;
 use super::{review, timeline};
 use crate::chat::build::lines;
 use crate::chat::{Transcript, head, note};
+use crate::hub::board::pictures::Pictures;
 use crate::protocol::{ChatEvent, ClientMessage};
 use crate::shell::frames;
 use crate::theme::{Theme, tokens};
@@ -21,11 +23,21 @@ pub struct RowView {
     grew: bool,
     // The keys of a reply's Copy.
     copy: FocusHandle,
-    _sub: Option<Subscription>,
+    // The file the chat opened, when it is a sketch.
+    sketch: Option<Sketch>,
+    _subs: Vec<Subscription>,
 }
 
 impl RowView {
-    pub fn new(list: WeakEntity<Transcript>, row: &Row, event: &ChatEvent, cx: &mut Context<Self>) -> Self {
+    // `chat` is the one the row belongs to.
+    pub fn new(
+        list: WeakEntity<Transcript>,
+        row: &Row,
+        event: &ChatEvent,
+        chat: &str,
+        pictures: &Entity<Pictures>,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let text = match event {
             ChatEvent::Assistant { text, .. } if row.fold.is_none() => {
                 Some(cx.new(|cx| TextViewState::markdown(&said(text), cx)))
@@ -39,13 +51,18 @@ impl RowView {
         let sub = text
             .as_ref()
             .map(|text| cx.observe(text, |r: &mut Self, _, cx| r.parsed(cx)));
+        let sketch = (row.kind == Kind::File)
+            .then(|| Sketch::of(event, chat, pictures))
+            .flatten();
+        let drawn = sketch.as_ref().map(|_| cx.observe(pictures, |_, _, cx| cx.notify()));
         Self {
             list,
             key: row.key.clone(),
             text,
             grew: false,
             copy: cx.focus_handle(),
-            _sub: sub,
+            sketch,
+            _subs: sub.into_iter().chain(drawn).collect(),
         }
     }
 
@@ -55,6 +72,14 @@ impl RowView {
             self.grew = true;
             state.update(cx, |s, cx| s.set_text(&said(text), cx));
         }
+    }
+
+    // Reads the sketch and takes its picture again.
+    pub fn sketch_again(&mut self, cx: &mut Context<Self>) {
+        if let Some(sketch) = &mut self.sketch {
+            sketch.again(cx);
+        }
+        cx.notify();
     }
 
     fn parsed(&mut self, cx: &mut Context<Self>) {
@@ -70,6 +95,9 @@ impl Render for RowView {
         frames::drew("row", cx);
         let c = Theme::of(cx).c;
         let Some(this) = self.list.upgrade() else { return div() };
+        if let Some(sketch) = &mut self.sketch {
+            sketch.want(this.read(cx).store.read(cx).api(), window, cx);
+        }
         let t = this.read(cx);
         let store = t.store.read(cx);
         let events = &store.chats.events;
@@ -115,6 +143,11 @@ impl Render for RowView {
                 }
                 None => div().into_any_element(),
             },
+            _ if row.kind == Kind::File
+                && let Some(sketch) = &self.sketch =>
+            {
+                sketch.element(&t.store, &row.key, mark, &c, cx)
+            }
             _ if row.kind == Kind::File => {
                 let file = timeline::file_of(event).unwrap_or_default();
                 let cwd = session.cwd.as_deref().unwrap_or_default();
