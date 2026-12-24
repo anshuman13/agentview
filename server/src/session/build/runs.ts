@@ -207,7 +207,6 @@ export class Runs {
         | 'base'
         | 'sessions'
         | 'check'
-        | 'unanswered'
       >
     >,
   ) {

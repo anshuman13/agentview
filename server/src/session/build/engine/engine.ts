@@ -111,6 +111,7 @@ function changedCheck(b: Build, line?: string): Needs {
     return {
       text: 'May the build run this check command after each feature?',
       example: `The spec names ${named(line)}, and you have not approved it.`,
+      command: line,
       answers: [
         { text: 'Run it', result: `After each feature the build runs ${named(line)}` },
         { text: 'Run no check', result: 'Features are built without a check' },
@@ -119,6 +120,7 @@ function changedCheck(b: Build, line?: string): Needs {
   return {
     text: "The build's check command has changed. Which one may it run?",
     example: `You approved ${named(b.check.command)}, and the spec now says ${named(line)}.`,
+    ...(line && { command: line }),
     answers: [
       { text: 'The new one', result: `After each feature the build runs ${named(line)}` },
       { text: 'The approved one', result: `After each feature the build still runs ${named(b.check.command)}` },
@@ -303,6 +305,15 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     t.lost++;
     note(d, `${titleOf(t)} lost its session`, e.reason, t.n);
     if (t.step === 'build' && t.lost > 1) block(d, t, { text: `Its session was lost twice: ${e.reason}` });
+  },
+
+  asking(d, e) {
+    const t = mine(d, e);
+    if (!t) return;
+    // A review holds its feature, so nothing goes on beside it.
+    t.asks = (e.what && !e.alone && !t.kind) || undefined;
+    if (e.what) note(d, `${titleOf(t)} asks you first`, e.what, t.n);
+    else note(d, `${titleOf(t)} goes on`, 'Its question is no longer open', t.n);
   },
 
   silence(d, e) {

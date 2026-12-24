@@ -37,7 +37,7 @@ import { PR_URL, createsPr } from './build/pr.js';
 import { errText } from '../../../shared/util.js';
 import { SKETCH_COMMAND, sketchPrompt } from '../../../shared/text/sketches.js';
 import { DIAGRAM_COMMAND, diagramPrompt } from '../../../shared/text/diagram.js';
-import { TASK_UNANSWERED, changesBuild } from '../../../shared/build/build.js';
+import { changesBuild } from '../../../shared/build/build.js';
 import { SPEC_REVIEW_COMMAND, SPEC_START, specReviewPrompt } from '../../../shared/build/specTasks.js';
 import { promptOnDisk } from '../workspace/mekk.js';
 import { PlanActs } from './build/plan/planActs.js';
@@ -139,11 +139,7 @@ export class AgentSession implements AgentHost {
       pending: [],
       recentFiles: [],
     };
-    this.approvals = new Approvals(
-      this.state,
-      (m) => this.emit(m),
-      (req) => (this.task ? TASK_UNANSWERED : this.build.unanswered(req)),
-    );
+    this.approvals = new Approvals(this.state, (m) => this.emit(m));
     this.log = new EventLog(
       this.state,
       (m) => this.emit(m),

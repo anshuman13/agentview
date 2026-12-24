@@ -1,15 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type { PendingRequest, ServerMessage, ServerState } from '../../../shared/protocol.js';
 import type { AskOptions, PermissionDecision } from '../agent/types.js';
-import { UNANSWERED_MINUTES } from '../../../shared/build/build.js';
-import { after } from './wakeups.js';
 
 type QuestionList = Extract<PendingRequest, { kind: 'question' }>['questions'];
 type Waiting = {
   resolve: (r: PermissionDecision) => void;
   input: Record<string, unknown>;
   suggestions?: unknown[];
-  timer: NodeJS.Timeout;
 };
 
 export function permissionTitle(toolName: string, input: Record<string, unknown>) {
@@ -52,10 +49,9 @@ export class Approvals {
   constructor(
     private state: ServerState,
     private emit: (m: ServerMessage) => void,
-    // Called when nobody answered in time: why the request is refused, or null to keep waiting.
-    private unanswered: (req: PendingRequest) => string | null = () => null,
   ) {}
 
+  // Waits for your answer without a limit, in a build too. Only you allow it.
   ask(toolName: string, input: Record<string, unknown>, opts: AskOptions): Promise<PermissionDecision> {
     // A turn stopped just before this call never fires 'abort' again, so the card would stay up.
     if (opts.signal.aborted) return Promise.resolve({ behavior: 'deny', message: 'aborted' });
@@ -78,12 +74,7 @@ export class Approvals {
     this.emit({ type: 'pending', request: req });
 
     return new Promise<PermissionDecision>((resolve) => {
-      const timer = after(Date.now() + UNANSWERED_MINUTES * 60_000, () => {
-        const message = this.waiting.has(id) && this.unanswered(req);
-        if (message) this.finish(id)?.resolve({ behavior: 'deny', message });
-      });
-      timer.unref();
-      this.waiting.set(id, { resolve, input, suggestions: opts.suggestions, timer });
+      this.waiting.set(id, { resolve, input, suggestions: opts.suggestions });
       opts.signal.addEventListener(
         'abort',
         () => {
@@ -131,7 +122,6 @@ export class Approvals {
   private finish(id: string) {
     const w = this.waiting.get(id);
     if (!w) return;
-    clearTimeout(w.timer);
     this.waiting.delete(id);
     this.drop(id);
     return w;

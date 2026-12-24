@@ -48,7 +48,7 @@ export const readScreens = (texts: string[]): FoundScreen[] =>
     change: change.toLowerCase() === 'new' ? 'new' : 'layout',
   }));
 
-export type RunEnd = Pick<ChatRun, 'proofs' | 'unanswered' | 'check' | 'startedAt'> & {
+export type RunEnd = Pick<ChatRun, 'proofs' | 'check' | 'startedAt'> & {
   why: string;
   uncommitted: string[];
   // The screens of a build without approval whose design nobody approved.
@@ -98,7 +98,7 @@ export function recapText(markdown: string, end: RunEnd) {
   const ticked = new Set(tasks.filter((t) => t.done).map((t) => t.text));
   const aside = setAside(markdown);
   const open = specTasks(markdown).filter((t) => !t.done);
-  const { proofs = [], unanswered = [], check, startedAt, now, uncommitted, unseen = [], built = [] } = end;
+  const { proofs = [], check, startedAt, now, uncommitted, unseen = [], built = [] } = end;
   const hashes = (p: (typeof proofs)[number]) =>
     p.commits.map((c) => `\`${c.hash}\``).join(', ') || `no commit: ${p.why ?? 'no reason given'}`;
   const parts: [string, string[]][] = [
@@ -106,7 +106,6 @@ export function recapText(markdown: string, end: RunEnd) {
     ['Skipped', [...aside.map((t) => `${short(t.text)}: ${t.why}`), ...open.map((t) => `${short(t.text)}: not done`)]],
     ...(unseen.length ? [['Design not seen by you', unseen] satisfies [string, string[]]] : []),
     ...(built.length ? [['Left from Compare', built] satisfies [string, string[]]] : []),
-    ['Not answered', unanswered.map((u) => `${u.what}${u.task ? ` (during: ${short(u.task)})` : ''}`)],
     ['Check', [checkLine(markdown, check)]],
     [
       'Open findings',

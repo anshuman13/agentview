@@ -152,10 +152,8 @@ describe('commits of a ticked task', () => {
     const hash = b.commit('Add one');
     b.tick('One');
     writeFileSync(path.join(b.dir, 'left.txt'), 'x');
-    b.run.unanswered = [{ what: 'Fetch a page from example.com', task: 'One', at: 0 }];
     const recap = await b.turn();
     expect(recap).toContain(`- One · \`${hash}\``);
-    expect(recap).toContain('- Fetch a page from example.com (during: One)');
     expect(recap).toContain('- `left.txt`');
     expect(recap).toContain('Not checked, the spec skips it');
   });

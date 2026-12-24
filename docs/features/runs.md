@@ -72,7 +72,7 @@ feature run side by side. A feature that only waits for an answer lets the next 
 - With `auto` a blocked task waits for nobody: the build ends when nothing else can go on, and an answer opens it again. The check command always waits for you.
 - Each reviewed part, each question and the end leave one line in the chat. They are made from the build's state, so they are there again after a restart. A question also marks the
   run as "needs you" and goes to the phone with its answers (`question` in `PushExtra`).
-- A permission a task asks for is in the chat's `pending`, titled "Task N: ...", and is answered there with the usual commands. A message typed in a task's own session goes
+- A permission a task asks for is in the chat's `pending`, titled "Task N: ...", and is answered there with the usual commands. It waits until you answer, by day and at night, also with `auto` and after the stop time. It holds its own task and that task's files (`asks` in `engine/types.ts`), and other tasks go on in its place. After your answer the task goes on at once, so for a while one task more than `helpers` can run. A review that asks holds its feature, and without git nothing runs beside it. A message typed in a task's own session goes
   through the build. Stop, a model change and the like are refused there.
 - What you write in the chat is for the chat. Its agent has the tool `build` to read the state, add a task, pause the build or a feature, or pass a message to a task (`agent/tools/build.ts`).
 - "Pause" typed in the chat stops the agents at once, and "pause after this task" and the Pause button let the running tasks finish. Closing the chat leaves the build running; deleting it stops the build.
@@ -99,6 +99,8 @@ The routes take `chat` and, for another build than the one that goes on, `run`. 
 - `GET /api/build/run` gives a `BuildView`: the features in `parts` with their text, state, screens and what works now, the tasks, what runs and comes next, the open question about the check command, the screens, the checks and reviews with their `feature`, and every build of the chat. Once
   the build has ended, `result` has what you can do now, what is left for you, what was not checked and the open problems, from the recap and the state (`engine/result.ts`). Read it
   again when `specAt` of the run changes.
+- `questions` in the view has everything that waits for you in one shape (`engine/questions.ts`): the check command, a permission or question of a task, and a blocked task or step. `needs` has the text, the whole `command` and what each answer leads to, and no answer is
+  chosen in advance. A `request` is answered with the chat's `permission` or `question` command, the check with `check`, and the rest with `answer`. The chat's agent can read them but not answer a permission or the check command.
 - `GET /api/build/run/file?name=` gives a drawing or a real picture by the name in the view.
 - `GET /api/build/run/history` gives the decisions. `GET /api/build/run/task?task=&try=` gives what a task's agent did, paged with `before` and `limit` as `/api/chat/events`.
 - `POST /api/build/run` takes one `BuildAct`: `answer`, `message`, `check`, `good`, `send_back`, `set_aside`, `start_over`, `add`, `add_feature`, `pause`, `resume`, `stop` or `set`. A refusal is a 409 with the reason.
@@ -177,9 +179,7 @@ usage limit, a restart, a stall, a process exit or an unticked box gets a brief 
 changes and helper worktrees first; only an unticked box counts towards the 3 sends. Task briefs ask for that time limit too.
 After each task and at the end the server removes the worktree and branch of every helper whose commits are on the checkout
 (`loop/tidy.ts`). It keeps one with uncommitted files or an unmerged commit, and removes none while a helper runs.
-A permission or question in a build started with auto is refused after 30 minutes without an answer (`UNANSWERED_MINUTES`,
-`BuildLoop.unanswered`), never allowed: the agent is told not to do the same thing another way and to set the task aside if it needs
-the answer, the chat says what was refused, and the recap lists it (`unanswered` on the run). A build without auto keeps waiting.
+A permission or question waits until you answer it, also in a build started with auto. Nothing is allowed without you.
 The server notes the commit a task starts from (`work` on the run). When a box is ticked, the commits made since then are saved with that
 task (`proofs`, `loop/proof.ts`); a reply line "Task 7: <commits>" says which belong to which when several were ticked. A tick with no
 new commit gets one question: name the commit, say why none was needed, or remove the tick. Then the run goes on. The recap lists the
@@ -190,7 +190,7 @@ the diff since the run's first commit (`base`), without changing code. "Final ch
 the review. The server never runs the command itself. It reads the result from the recorded call (`loop/finalCheck.ts`), also when it ran in the
 background; only the command exactly as written counts, since a pipe hides its exit code, else the result is "not checked". A failed command
 and findings the reply marks "Finding (serious): ..." become at most 3 new tasks, once per run; past the stop time they stay findings. After those tasks the
-command runs once more, without a review or new tasks. Then a build with a design has [Compare](#compare-in-the-loop). The recap always has the parts Done, Skipped, Not answered, Check, Open findings, Uncommitted files
+command runs once more, without a review or new tasks. Then a build with a design has [Compare](#compare-in-the-loop). The recap always has the parts Done, Skipped, Check, Open findings, Uncommitted files
 and Time, filled in by the server (`recapText`) and copied by the agent, which adds what was built and what is left to you. Its first line,
 "15 of 17 done, 2 skipped, checks passed", is why the run ended and so the push. A check or recap turn that fails on a lost connection goes again like a task.
  Build all on a spec's Tasks header, Start as Build on the New chat form and the

@@ -5,6 +5,7 @@ import { providerLabel } from '../../../../../shared/workspace/providers.js';
 import { oneLine, type ComparedScreen, type ComparePicture } from '../../../../../shared/build/design.js';
 import type { StepReport, TaskLink } from '../../../agent/types.js';
 import type { AgentSession } from '../../session.js';
+import { requestText } from './questions.js';
 import type { BuildEvent, Say, StepOut } from './types.js';
 
 export type Sent = BuildEvent extends infer E ? (E extends BuildEvent ? Omit<E, 'at'> : never) : never;
@@ -76,6 +77,8 @@ export class TaskAgent {
   private quiet = false;
   private lastSeen = Date.now();
   private nearSent = 0;
+  // The permission request its agent waits with.
+  private asked: string | undefined;
   // It was asked once for pictures.
   private askedShots = false;
   private timer: NodeJS.Timeout | undefined;
@@ -230,6 +233,7 @@ export class TaskAgent {
 
   private on(m: ServerMessage) {
     if (this.over) return;
+    if (m.type === 'pending' || m.type === 'resolved') return this.asks();
     if (m.type === 'session') return this.sessionChanged(m.session.sessionId);
     if (m.type === 'append') this.lastSeen = Date.now();
     if (m.type !== 'event') return m.type === 'append' ? this.taken() : undefined;
@@ -239,6 +243,16 @@ export class TaskAgent {
     if (event.kind !== 'user' || !this.says.has(event.id)) return;
     if (event.queued) this.given.delete(event.id);
     else this.given.add(event.id);
+  }
+
+  // One at a time: the next one is told of once this is answered.
+  private asks() {
+    const req = this.s?.state.pending[0];
+    if (this.stopping || req?.id === this.asked) return;
+    this.lastSeen = Date.now();
+    if (this.asked) this.o.report({ kind: 'asking', ...this.who });
+    this.asked = req?.id;
+    if (req) this.o.report({ kind: 'asking', ...this.who, what: requestText(req) });
   }
 
   private sessionChanged(id?: string | null) {

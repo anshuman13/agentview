@@ -602,6 +602,9 @@ test('a check command nobody approved runs only after your answer', async () => 
   await until(async () => expect((await view()).ask?.line).toBe('touch checked'));
   const { ask, check } = await view();
   expect([ask?.needs.answers?.map((a) => a.text), check]).toEqual([['Run it', 'Run no check'], undefined]);
+  expect((await view()).questions).toMatchObject([
+    { kind: 'check', line: 'touch checked', needs: { command: 'touch checked' } },
+  ]);
   expect(await act({ op: 'check', line: 'rm x', run: true })).toBe('409 That question is no longer open');
   expect(await act({ op: 'check', line: 'touch checked', run: false })).toBe('ok');
   await state('done');
@@ -646,6 +649,52 @@ test("a permission a task's agent asks for is answered in the chat, also after t
   closeChat(chat);
   chat = await createChat(repo, sessionId ?? '');
   expect(lines()).toEqual(['demo: the build ended, 1 of 1 tasks done']);
+});
+
+test('a permission stands with the other questions while another task goes on, also without approval', async () => {
+  spec(['One', 'Two', 'Three']);
+  const command = `npm publish ${'--tag next '.repeat(600)}`;
+  let allowed = '';
+  acts[1] = [
+    async (a) => {
+      const input = { command, description: 'Publishes the package' };
+      allowed = (await a.host.canUseTool('Bash', input, { signal: new AbortController().signal })).behavior;
+      await a.doTask('1.txt');
+    },
+  ];
+  acts[2] = [asks];
+  say(`/build auto ${SPEC}`);
+  await taskIs(3, 'done');
+  const v = await view();
+  expect([v.state, v.needsYou, v.builds[0].needsYou, allowed]).toEqual(['running', true, true, '']);
+  expect(v.questions).toEqual([
+    {
+      kind: 'request',
+      task: 1,
+      request: chat.state.pending[0].id,
+      needs: {
+        text: 'Can it run this command?',
+        example: 'Publishes the package',
+        command,
+        answers: [
+          { text: 'Allow', result: 'It runs this once' },
+          { text: 'Deny', result: 'The task goes on without it' },
+        ],
+      },
+    },
+    { kind: 'task', task: 2, needs: expect.objectContaining({ text: 'Which colour?' }) },
+  ]);
+  // The chat's agent can read it, and has no way to answer it.
+  expect(await tool('build', { do: 'state' })).toContain('Task 1 waits for the user: Can it run this command?');
+  expect(await act({ op: 'answer', task: 1, text: 'Allow' })).toBe('409 Its question is already answered');
+  await cmd({ type: 'permission', id: chat.state.pending[0].id, allow: true });
+  await state('done');
+  expect(allowed).toBe('allow');
+  expect((await view()).questions).toMatchObject([{ kind: 'task', task: 2 }]);
+  expect(await act({ op: 'answer', task: 2, text: 'Red' })).toBe('ok');
+  await taskIs(2, 'done');
+  await state('done');
+  expect((await view()).questions).toEqual([]);
 });
 
 test('/build with a request asks the chat for a plan, and without approval that starts by itself', async () => {

@@ -8,7 +8,6 @@ import {
   PAUSED_BY_YOU,
   type RetryWhy,
   TESTING,
-  UNANSWERED_MINUTES,
   buildHelpers,
   hhmm,
   minsTo,
@@ -105,8 +104,6 @@ export const moreBrief = (spec: string, until: number) =>
 // Sent once, in the context of the task, when a box was ticked and no commit was made.
 export const proofBrief = (tasks: { n: number; text: string }[]) =>
   `Build run: you ticked ${tasks.map((t) => `task ${t.n} ("${t.text}")`).join(' and ')}, but there is no new commit to show for ${tasks.length === 1 ? 'it' : 'them'}. Reply with one line per task, "Task ${tasks[0].n}: <commit hash>" when the work is committed elsewhere, or "Task ${tasks[0].n}: <why none was needed>", such as a task that only measures. If the work is done but not committed, commit it first. If a task is not done, remove its tick. Start nothing else.`;
-
-export const UNANSWERED = `Nobody answered within ${UNANSWERED_MINUTES} minutes, so this was refused. Do not do the same thing another way. Go on with the parts of the task that do not need it. If the task cannot be done without the answer, set it aside: change its box to [~] with the reason after the task, and add that to the notes.`;
 
 export const ALL_DONE = 'all tasks done';
 

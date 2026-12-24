@@ -177,10 +177,6 @@ export const TEST_RULE =
 // Builds also run in repos that have no verify script.
 export const TESTING = `${TEST_RULE} So do not run the full check in this task. In a repo without a verify script, run the checks its AGENTS.md or CLAUDE.md names for the files you changed instead.`;
 
-// How long a permission or question of a build without approval waits for you.
-export const UNANSWERED_MINUTES = 30;
-export const TASK_UNANSWERED = `Nobody answered within ${UNANSWERED_MINUTES} minutes, so this was refused. Do not do the same thing another way. Go on with the parts of the task that do not need it. If the task cannot be done without the answer, call task_blocked.`;
-
 export const PAUSED_BY_YOU = 'Paused by you';
 export const BLOCKED = 'Needs you: a task is blocked';
 export const APPROVE = 'Approve the spec: Build all';

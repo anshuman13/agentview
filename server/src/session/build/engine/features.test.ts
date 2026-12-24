@@ -61,6 +61,15 @@ describe('the features of a build', () => {
     expect(states(p)[0]).toBe('done');
   });
 
+  it('go on past a permission of one, which is reviewed after your answer', () => {
+    const p = three(1);
+    p.finish(1);
+    p.send({ kind: 'asking', ...p.live(2), what: 'Install a package' });
+    expect(started(p)).toEqual([1, 2, 3]);
+    p.finish(3);
+    expect(states(p)).toEqual(['running', 'done', 'running']);
+  });
+
   it('start a task of a later feature early when one needs it', () => {
     const p = three(3, { 1: { after: [5] } });
     expect(started(p)).toEqual([5, 2]);

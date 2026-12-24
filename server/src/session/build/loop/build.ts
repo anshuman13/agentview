@@ -11,7 +11,6 @@ import {
   PAUSED_BY_YOU,
   REPEATED,
   STALLED,
-  UNANSWERED_MINUTES,
   RETRYING,
   RETRY_MINUTES,
   WAITING_RESET,
@@ -29,7 +28,6 @@ import {
 import {
   CHECKING,
   MAX_SENDS,
-  UNANSWERED,
   helperLimit,
   continueBrief,
   moreBrief,
@@ -43,7 +41,7 @@ import { COMPARING, NO_DESIGN, recompareBrief, relistBrief } from './designBrief
 import { checkBrief, endLine, recapBrief } from './recap.js';
 import { withFixes } from '../fixes.js';
 import { buildFlow } from '../../../../../shared/build/flow.js';
-import type { ChatRun, LiveAgent, PendingRequest, RoundOutcome } from '../../../../../shared/protocol.js';
+import type { ChatRun, LiveAgent, RoundOutcome } from '../../../../../shared/protocol.js';
 import { limitLabel } from '../../../../../shared/workspace/providers.js';
 import {
   SPEC_DIRS,
@@ -677,18 +675,6 @@ export class BuildLoop {
     return this.advance(null);
   }
 
-  // Nobody is there to answer in an unattended build, so a request it leaves open is refused and the run goes on.
-  unanswered(req: PendingRequest) {
-    const run = this.run;
-    if (!run?.auto || run.state !== 'running') return null;
-    const what = req.kind === 'question' ? (req.questions[0]?.question ?? 'A question') : req.title;
-    const { task } = run;
-    const at = Date.now();
-    this.s.runs.update(run.id, { unanswered: [...(run.unanswered ?? []), { what, at, ...(task && { task }) }] });
-    this.s.system(`Refused, nobody answered for ${UNANSWERED_MINUTES} minutes: ${what}`);
-    return UNANSWERED;
-  }
-
   // Saves what the tasks ticked since the last brief have to show. True when the agent was asked for what is missing.
   private async asksProof(run: ChatRun, spec: string, reply: string) {
     const ticked = unproven(run, await readFile(this.abs(spec), 'utf8').catch(() => ''));
@@ -779,10 +765,10 @@ export class BuildLoop {
     }
     if (this.compare.waits(run)) return this.lookAtBuilt(run);
     if (run.check?.stale && finalCheck(text).command && !this.weekFull()) return this.fresh(run, 'check');
-    const { proofs, unanswered, check, startedAt } = run;
+    const { proofs, check, startedAt } = run;
     const unseen = this.design.unseen(run);
     const built = this.compare.left(run);
-    const end = { proofs, unanswered, check, startedAt, why, uncommitted: files, unseen, built, now: Date.now() };
+    const end = { proofs, check, startedAt, why, uncommitted: files, unseen, built, now: Date.now() };
     this.s.runs.update(run.id, { phase: 'recap', why: endLine(text, end) });
     this.send(recapBrief(spec, text, end));
   }

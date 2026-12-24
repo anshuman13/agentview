@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { Approvals } from './approvals.js';
 import { AgentSession } from './session.js';
 import type { AgentDriver } from '../agent/types.js';
-import type { ChatRun, ServerMessage, ServerState } from '../../../shared/protocol.js';
+import type { ServerMessage, ServerState } from '../../../shared/protocol.js';
 
 describe('Approvals', () => {
   const suggestions = [
@@ -72,53 +72,21 @@ describe('Approvals', () => {
 
 describe('a request nobody answers', () => {
   afterEach(() => vi.useRealTimers());
-  const MIN = 60_000;
-
-  function open(run: Partial<ChatRun>) {
+  it.each([{ auto: true }, {}])('stays open for hours in a build with %o, and still takes an answer', async (run) => {
     vi.useFakeTimers({ now: Date.now() });
     const chat = new AgentSession('/tmp', () => ({ capabilities: {}, accounts: () => [] }) as unknown as AgentDriver);
     chat.runs.start({ kind: 'build', sessionId: '', chatId: chat.id, title: '', what: '', ...run });
     const settled = vi.fn();
-    const ask = (tool: string, input: Record<string, unknown>) =>
-      void chat.canUseTool(tool, input, { signal: new AbortController().signal }).then(settled);
-    const pass = async (minutes: number) => {
-      vi.advanceTimersByTime(minutes * MIN);
-      await Promise.resolve();
-      await Promise.resolve();
-    };
-    return { chat, run: () => chat.runs.buildFor(chat.id), ask, pass, settled };
-  }
-
-  it('is refused after 30 minutes in a build without approval, never allowed', async () => {
-    const { chat, run, ask, pass, settled } = open({ auto: true });
-    ask('Bash', { command: 'ls', description: 'List files' });
-    ask('AskUserQuestion', { questions: [{ question: 'Which colour?', header: '', options: [], multiSelect: false }] });
-    await pass(29);
-    expect(settled).not.toHaveBeenCalled();
-    await pass(1);
-    expect(settled.mock.calls.map(([d]) => d.behavior)).toEqual(['deny', 'deny']);
-    expect(settled.mock.calls[0][0].message).toContain('Nobody answered within 30 minutes');
-    expect(settled.mock.calls[0][0].message).toContain('Do not do the same thing another way');
-    expect(chat.state.pending).toEqual([]);
-    expect(run()?.unanswered?.map((u) => u.what)).toEqual(['List files', 'Which colour?']);
-    expect(run()?.needsYou).toBe(false);
-  });
-
-  it('takes an answer at 29 minutes', async () => {
-    const { chat, run, ask, pass, settled } = open({ auto: true });
-    ask('Bash', { command: 'ls' });
-    await pass(29);
-    chat.answerPermission(chat.state.pending[0].id, true);
-    await pass(5);
-    expect(settled.mock.calls.map(([d]) => d.behavior)).toEqual(['allow']);
-    expect(run()?.unanswered).toBeUndefined();
-  });
-
-  it('waits without limit in a build with approval', async () => {
-    const { chat, ask, pass, settled } = open({});
-    ask('Bash', { command: 'ls' });
-    await pass(24 * 60);
+    const decision = chat
+      .canUseTool('Bash', { command: 'ls' }, { signal: new AbortController().signal })
+      .then((d) => settled(d.behavior));
+    vi.advanceTimersByTime(24 * 60 * 60_000);
+    await Promise.resolve();
+    await Promise.resolve();
     expect(settled).not.toHaveBeenCalled();
     expect(chat.state.pending).toHaveLength(1);
+    chat.answerPermission(chat.state.pending[0].id, true);
+    await decision;
+    expect(settled).toHaveBeenCalledWith('allow');
   });
 });

@@ -188,7 +188,7 @@ async function pick(chat: AgentSession, id?: string) {
 export async function view(chat: AgentSession, id?: string): Promise<BuildView | null> {
   const { all, b } = await pick(chat, id);
   if (!b) return null;
-  const asks = sessionsOf(b.id).flatMap(({ s, task }) => s.state.pending.slice(0, 1).map((r) => [task, r.id]));
+  const asks = sessionsOf(b.id).flatMap(({ s, task }) => s.state.pending.slice(0, 1).map((r) => [task, r]));
   return viewOf(b, all, Object.fromEntries(asks));
 }
 
@@ -422,6 +422,13 @@ function stateText(v: BuildView) {
   const ask = v.ask
     ? [`Waits for the user: ${v.ask.needs.text} ${v.ask.needs.example ?? ''} Only they can answer that, in the app.`]
     : [];
+  const requests = v.questions.flatMap((q) =>
+    q.kind === 'request'
+      ? [
+          `Task ${q.task} waits for the user: ${q.needs.text} ${q.needs.command ?? ''} Only they can answer that, in the app.`,
+        ]
+      : [],
+  );
   const screens = v.screens.map((s) => {
     const is = s.back ? 'is built again' : s.accepted ? 'the user finds it good' : s.real ? 'built' : 'not built yet';
     return `Screen ${s.id}, ${s.name}: ${[is, ...(s.compared?.differences.map((d) => d.text) ?? [])].join('. ')}`;
@@ -435,6 +442,7 @@ function stateText(v: BuildView) {
   return [
     `${v.title}, build ${v.id}, ${v.state}. ${v.now}.`,
     ...ask,
+    ...requests,
     ...features,
     ...tasks,
     ...screens,

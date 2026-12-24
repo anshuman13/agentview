@@ -76,7 +76,7 @@ describe('the recap', () => {
 
   it('has every part, also with nothing to say', () => {
     const titles = (t: string) => [...t.matchAll(/^\*\*(.+)\*\*$/gm)].map((m) => m[1]).slice(1);
-    const parts = ['Done', 'Skipped', 'Not answered', 'Check', 'Open findings', 'Uncommitted files', 'Time'];
+    const parts = ['Done', 'Skipped', 'Check', 'Open findings', 'Uncommitted files', 'Time'];
     expect(titles(recapText('', { ...end, check: undefined }))).toEqual(parts);
     const full = recapText(spec, {
       ...end,
@@ -84,7 +84,6 @@ describe('the recap', () => {
         { task: 'One', commits: [{ hash: '1a2b3c4', subject: 'Add one' }] },
         { task: 'Two', commits: [], why: 'it only measures' },
       ],
-      unanswered: [{ what: 'Fetch a page', task: 'One', at }],
       check: {
         result: 'passed',
         findings: [
@@ -101,7 +100,6 @@ describe('the recap', () => {
       '- One · `1a2b3c4`',
       '- Two · no commit: it only measures',
       '- Three: needs a key',
-      '- Fetch a page (during: One)',
       '- `bun run check` passed',
       '- Minor: left',
       '- `left.txt`',

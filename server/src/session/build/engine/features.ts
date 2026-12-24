@@ -1,5 +1,5 @@
 import type { FeatureState, StepKind } from '../../../../../shared/protocol.js';
-import { stuck, underway } from './draft.js';
+import { asking, stuck, underway } from './draft.js';
 import type { EngineBuild } from './runner.js';
 import type { Build, EngineFeature, EngineScreen, EngineTask } from './types.js';
 
@@ -74,6 +74,7 @@ export function turnOf(b: Build): { may: number[]; at?: EngineFeature } {
   const may = new Set<number>();
   // With what it comes after, also from a later feature. False when that cannot go on.
   const goesOn = (t: EngineTask, path: number[] = []): boolean => {
+    if (asking(t)) return false;
     if (t.step === 'done' || underway(t)) return true;
     if (t.step !== 'open' || paused.has(t.n) || path.includes(t.n)) return false;
     const before = t.after?.flatMap((n) => b.tasks.find((o) => o.n === n) ?? []) ?? [];

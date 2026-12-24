@@ -2,6 +2,7 @@ import { hhmm } from '../../../../../shared/build/build.js';
 import { sharedFile } from '../../../../../shared/build/specTasks.js';
 import { plural } from '../../../../../shared/util.js';
 import {
+  asking,
   cappedAt,
   closing,
   endTry,
@@ -130,7 +131,7 @@ function fill(d: Draft) {
   const unstarted = may.flatMap((n) => open.find((t) => t.n === n && !liveTry(t)) ?? []);
   const places = Math.min(d.b.atOnce, d.b.room ?? d.b.atOnce);
   for (const t of [...open.filter(liveTry), ...unstarted]) {
-    if (d.b.tasks.filter(underway).length >= places) return;
+    if (d.b.tasks.filter((o) => underway(o) && !asking(o)).length >= places) return;
     const why = clash(d, t);
     if (why) {
       if (why !== t.held) note(d, `Task ${t.n} waits`, why, t.n);
@@ -151,18 +152,27 @@ function clash(d: Draft, t: EngineTask) {
   const first = t.after?.find((n) => taskOf(d, n)?.step !== 'done');
   if (first) return `It comes after task ${first}${taskOf(d, first)?.step === 'aside' ? ', which is set aside' : ''}`;
   for (const o of d.b.tasks) {
-    if (o.n === t.n || !underway(o)) continue;
-    if (!t.files.length) return `It names no files, so it runs alone, after task ${o.n}`;
-    if (!o.files.length) return `Task ${o.n} names no files, so it runs alone`;
-    const file = sharedFile(t.files, o.files);
-    if (file) return `Shares ${file} with task ${o.n}`;
+    const why = o.n !== t.n && underway(o) && besideWhy(t, o);
+    if (why) return why;
   }
   return null;
+}
+
+// Why the task cannot run beside this one.
+function besideWhy(t: EngineTask, o: EngineTask) {
+  const file = sharedFile(t.files, o.files);
+  if (file) return `Shares ${file} with task ${o.n}`;
+  // It can wait for hours, so only a file they both name counts.
+  if (asking(o)) return null;
+  if (!t.files.length) return `It names no files, so it runs alone, after task ${o.n}`;
+  return o.files.length ? null : `Task ${o.n} names no files, so it runs alone`;
 }
 
 // Why the build has nothing left to do now that nothing runs, or null when it waits.
 function over(d: Draft) {
   const { b } = d;
+  // A permission waits for you, also after the stop time.
+  if (b.tasks.some(asking)) return null;
   const aside = b.tasks.filter((t) => t.step === 'aside');
   if (b.tasks.every((t) => t.step === 'done' || t.step === 'aside' || stuck(b, t)))
     return aside.length
@@ -193,7 +203,7 @@ function begin(d: Draft, next: Next) {
 // The build is at a feature you paused. A question of an earlier one goes first, so an answer to it still goes on.
 function stopsHere(d: Draft) {
   const { at } = turnOf(d.b);
-  if (!at?.paused || (!d.b.auto && d.b.tasks.some((t) => t.step === 'blocked'))) return false;
+  if (!at?.paused || d.b.tasks.some((t) => asking(t) || (!d.b.auto && t.step === 'blocked'))) return false;
   d.b.status = 'paused';
   note(d, 'Paused', `You paused ${at.name || 'it'}`);
   return true;
@@ -209,10 +219,10 @@ function comesNext(d: Draft) {
   return { step: why && !full ? dueStep(d.b, true) : null, why };
 }
 
-// Something runs or is about to, or a check waits for you.
+// Something runs or is about to, or a check waits for you. A pause waits for a permission too.
 const busy = (b: Build) =>
   Boolean(b.lane || b.looking || b.adding?.length) ||
-  everyTask(b).some(underway) ||
+  everyTask(b).some((t) => underway(t) && (b.status === 'pausing' || !asking(t))) ||
   Boolean(b.steps?.some((t) => t.step === 'blocked'));
 
 function settle(d: Draft) {

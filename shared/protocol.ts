@@ -404,8 +404,6 @@ export type ChatRun = {
   // Every session of the run, one per task: their helpers' worktrees go once merged.
   sessions?: string[];
   check?: FinalCheck;
-  // Requests of an unattended build nobody answered in time, so they were refused.
-  unanswered?: { what: string; task?: string; at: number }[];
   // Why the open task goes again, for its next brief.
   retry?: RetryWhy;
   // Waits for a passing failure since the last turn that went well.
@@ -419,7 +417,23 @@ export type ChatRun = {
 };
 
 // What a task or a build asks you, with what each answer leads to. Without answers you write one.
-export type BuildNeeds = { text: string; example?: string; answers?: { text: string; result: string }[] };
+// command: what it wants to run, always whole.
+export type BuildNeeds = {
+  text: string;
+  example?: string;
+  command?: string;
+  answers?: { text: string; result: string }[];
+};
+
+// One thing a build waits for you with. No answer is chosen in advance, and nothing runs without one.
+// check: the check command, answered with `check`, where the first answer runs `line`.
+// task, step: a blocked one, answered with `answer`.
+// request: a permission or question of the agent of `task`. It waits in the chat's `pending` under the id `request` and
+// is answered there, with a `permission` or `question` command.
+export type BuildQuestion =
+  | { kind: 'check'; line?: string; needs: BuildNeeds }
+  | { kind: 'task' | 'step'; task: number; needs: BuildNeeds }
+  | { kind: 'request'; task: number; request: string; needs: BuildNeeds };
 
 // One agent session of a task. Without `end` it is the one that works on it, or goes on with it later.
 export type BuildTry = {
@@ -572,6 +586,9 @@ export type BuildView = BuildSummary & {
   until?: number;
   auto?: true;
   helpers: number;
+  // Everything that waits for you, in the order to show it: the check command, then the tasks and steps by their place.
+  // Also what a build without approval left open when it ended.
+  questions: BuildQuestion[];
 };
 
 // GET /api/build/run/history?chat=&run= answers BuildDecision[], oldest first.

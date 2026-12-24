@@ -224,6 +224,73 @@ describe('when something goes wrong', () => {
   });
 });
 
+describe('a permission', () => {
+  const HOURS = 9 * 60 * MIN;
+  const asks = (files: string[][], auto = false) => {
+    const p = new Play(files);
+    if (auto) p.b.auto = true;
+    p.send({ kind: 'asking', ...p.live(), what: 'Install a package' });
+    return p;
+  };
+
+  it('holds its own task for hours, while the others go on in its place', () => {
+    const p = asks([['a.ts'], ['b.ts'], ['a.ts'], []]);
+    expect(p.b.tasks.map((t) => t.step)).toEqual(['build', 'build', 'open', 'open']);
+    p.finish(2);
+    p.finish(4);
+    p.send({ kind: 'time' }, HOURS);
+    expect(p.b.tasks.map((t) => [t.step, t.agent])).toEqual([
+      ['build', 'on'],
+      ['done', 'off'],
+      ['open', 'off'],
+      ['done', 'off'],
+    ]);
+    // Its file is still its own.
+    expect(p.whys()).toContain('Task 3 waits: Shares a.ts with task 1');
+    expect(p.b.status).toBe('running');
+    p.send({ kind: 'asking', ...p.live() });
+    p.finish(1);
+    p.finish(3);
+    expect(p.b.status).toBe('done');
+  });
+
+  it('takes its place again once you answer', () => {
+    const p = asks([['a.ts'], ['b.ts'], ['c.ts']]);
+    p.send({ kind: 'asking', ...p.live() });
+    p.finish(2);
+    expect(p.task(3).step).toBe('open');
+    p.finish(1);
+    expect(p.task(3).step).toBe('build');
+  });
+
+  it('keeps a build without approval open, also after its stop time', () => {
+    const p = asks([['a.ts'], ['b.ts']], true);
+    p.finish(2);
+    p.send({ kind: 'set', until: p.at + MIN });
+    p.send({ kind: 'time' }, HOURS);
+    expect([p.b.status, p.task(1).agent]).toEqual(['running', 'on']);
+    p.send({ kind: 'asking', ...p.live() });
+    p.finish(1);
+    expect(p.b.status).toBe('done');
+  });
+
+  it('holds a pause after the running tasks, and is asked again after a restart', () => {
+    const p = asks([['a.ts']]);
+    p.send({ kind: 'pause', afterTask: true });
+    expect(p.b.status).toBe('pausing');
+    p.send({ kind: 'resume' });
+    p.send({ kind: 'restart' });
+    expect(p.last('resume')).toMatchObject({ task: 1, why: 'restart' });
+    expect(p.task(1).asks).toBeUndefined();
+  });
+
+  it('lets no other task beside it where that has no folder of its own', () => {
+    const p = new Play([['a.ts'], ['b.ts']]);
+    p.send({ kind: 'asking', ...p.live(), what: 'Install a package', alone: true });
+    expect(p.task(2).step).toBe('open');
+  });
+});
+
 describe('a blocked task', () => {
   const blocked = () => {
     const p = new Play([['a.ts'], ['a.ts'], ['b.ts']]);

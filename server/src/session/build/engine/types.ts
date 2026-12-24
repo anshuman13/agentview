@@ -68,6 +68,8 @@ export type EngineTask = {
   owed: Say[];
   resume?: ResumeWhy;
   waitUntil?: number;
+  // Its agent waits for your permission. It keeps its files, and its place is free for another task.
+  asks?: true;
   needs?: Needs;
   summary?: string;
   // What the user can do now.
@@ -201,6 +203,8 @@ export type BuildEvent = { at: number; room?: number; week?: number } & (
   | ({ kind: 'agent_ended'; session?: string; reason: string; passes: boolean } & FromAgent)
   // The provider cannot resume this session.
   | ({ kind: 'session_lost'; reason: string } & FromAgent)
+  // The agent waits for your permission, or without `what` no longer. alone: no other task can run beside it.
+  | ({ kind: 'asking'; what?: string; alone?: boolean } & FromAgent)
   | ({ kind: 'silence' } & FromAgent)
   // With a task, its turn was cut off there and its process is gone. Without one, the limit is close.
   | ({ kind: 'limit'; until: number } & Partial<FromAgent>)

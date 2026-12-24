@@ -280,7 +280,8 @@ export class BuildRunner {
   private report(agent: TaskAgent, e: Sent) {
     const gone = e.kind === 'agent_ended' || e.kind === 'session_lost' || (e.kind === 'limit' && e.task !== undefined);
     if (gone && e.task !== undefined && this.agents.get(e.task) === agent) this.agents.delete(e.task);
-    this.send(e);
+    // Without git there are no worktrees, so no second task can work beside it.
+    this.send(e.kind === 'asking' && !this.saved.bases[e.task] ? { ...e, alone: true } : e);
   }
 
   private stop(c: Extract<Command, { kind: 'stop' }>) {

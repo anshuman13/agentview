@@ -11,6 +11,7 @@ import type {
   BuildView,
   ChatEvent,
   ChatRun,
+  PendingRequest,
   Round,
 } from '../../../../../shared/protocol.js';
 import { inside } from '../../../../../shared/util.js';
@@ -18,6 +19,7 @@ import { firstSentence, STOPPED_BY_YOU } from '../runs.js';
 import { beforePictures } from '../design/designFiles.js';
 import { cappedAt, everyTask, nameOf, titleOf } from './draft.js';
 import { comingUp, featureOfScreen, featuresOf, LATER, stateOf as featureState } from './features.js';
+import { questionsOf } from './questions.js';
 import { resultOf } from './result.js';
 import type { EngineBuild } from './runner.js';
 import { baseOf } from './trees.js';
@@ -245,15 +247,20 @@ function screenView(b: EngineBuild, s: EngineScreen): BuildScreen {
   };
 }
 
-// requests: the permission request each task's agent waits on.
-export function viewOf(b: EngineBuild, builds: EngineBuild[], requests: Record<number, string>): BuildView {
+// requests: the request each task's agent waits with. It is not in the run record, since the chat's `pending` has it.
+export function viewOf(b: EngineBuild, builds: EngineBuild[], requests: Record<number, PendingRequest>): BuildView {
   const { build } = b;
   const running = runs(b).map((t) => t.n);
   const next = (isOver(b) ? [] : comingUp(build)).slice(0, build.atOnce);
   const base = baseOf(b);
+  const questions = questionsOf(b.build, requests);
+  const summary = (x: EngineBuild) => {
+    const s = summaryOf(x);
+    return x.id === b.id && questions.some((q) => q.kind === 'request') ? { ...s, needsYou: true } : s;
+  };
   return {
-    ...summaryOf(b),
-    builds: builds.map(summaryOf),
+    ...summary(b),
+    builds: builds.map(summary),
     spec: specOf(b),
     ...(b.plan && { plan: b.plan }),
     ...(base && { base }),
@@ -285,7 +292,7 @@ export function viewOf(b: EngineBuild, builds: EngineBuild[], requests: Record<n
       ...(t.works && { works: t.works }),
       commits: t.commits,
       tries: triesOf(t),
-      ...(requests[t.n] && { request: requests[t.n] }),
+      ...(requests[t.n] && { request: requests[t.n].id }),
     })),
     running,
     next,
@@ -299,7 +306,7 @@ export function viewOf(b: EngineBuild, builds: EngineBuild[], requests: Record<n
       ...(t.out?.problem && { problem: t.out.problem }),
       ...(t.step === 'blocked' && t.needs && { needs: t.needs }),
       tries: triesOf(t),
-      ...(requests[t.n] && { request: requests[t.n] }),
+      ...(requests[t.n] && { request: requests[t.n].id }),
     })),
     ...(isOver(b) && { result: resultOf(b) }),
     ...(build.ask && { ask: { ...(build.ask.line && { line: build.ask.line }), needs: build.ask.needs } }),
@@ -307,5 +314,6 @@ export function viewOf(b: EngineBuild, builds: EngineBuild[], requests: Record<n
     ...(build.until && { until: build.until }),
     ...(build.auto && { auto: true }),
     helpers: build.atOnce,
+    questions,
   };
 }

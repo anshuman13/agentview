@@ -28,6 +28,9 @@ export const closing = (d: Draft) => late(d) || weekFull(d.b);
 // A task keeps its place and its files until it is merged.
 export const underway = (t: EngineTask) => t.step === 'build' || t.step === 'ready';
 
+// Its agent waits for your permission, so the others go on without it.
+export const asking = (t: EngineTask) => t.step === 'build' && Boolean(t.asks);
+
 export const newTask = (n: number, { text, files, after, more, screens }: NewTask): EngineTask => ({
   n,
   text,
@@ -78,6 +81,7 @@ export function stopAgent(d: Draft, t: EngineTask) {
 // The process is gone, so what it had not taken in goes to the next one.
 export function agentGone(t: EngineTask) {
   t.agent = 'off';
+  t.asks = undefined;
   for (const s of t.owed) s.sent = false;
 }
 

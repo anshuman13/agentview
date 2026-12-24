@@ -165,3 +165,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **A feature is checked and reviewed once, and a single task is not.** Compiling the full app after every merge costs time for each task, and an agent that sees the whole feature finds what the pieces hide. The merges therefore stay on the branch when the check fails, and the fix is a task of its own. The review sends its mistakes back once and never waits for a Good, so a build runs through the night (24 Dec 2026).
 
 **A plan has decisions and no choices.** What only you can decide is asked in the chat before anything is drawn, so the page lists what the agent decided and why, and you change it by saying so. Older plans keep their choices, because a changed file would lose its approval (24 Dec 2026).
+
+**A permission in a build waits without a limit.** Refusing it after 30 minutes made work at night fail on a question you would have answered in the morning. Only its own task waits, and its place goes to another task (24 Dec 2026).
