@@ -188,7 +188,7 @@ impl TaskPage {
     fn create_el(&self, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
         let button = if !self.is_new() {
             return None;
-        } else if self.draft(cx).is_none() {
+        } else if self.waits_for(cx).is_some() {
             kit::primary_off("task-create", "Create task", "", c)
         } else {
             kit::primary("task-create", "Create task", "", c)

@@ -1,4 +1,4 @@
-use gpui_kit::{KeyContext, px};
+use gpui_kit::{KeyContext, TestAppContext, WindowAppearance, px};
 use serde_json::{Value, json};
 
 use super::body::{Placed, placed};
@@ -8,6 +8,12 @@ use super::rules::{
     view_cards, view_json,
 };
 use super::sketch::{DrawnScreen, PartKind, image_line, read_parts, sketch_line, write_parts};
+use super::{Board, OpenTask};
+use crate::hub::Hub;
+use crate::net::Api;
+use crate::shell::wake;
+use crate::store::Store;
+use crate::theme::Theme;
 
 fn fixture(name: &str) -> Value {
     let path = format!("{}/../../shared/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
@@ -207,4 +213,52 @@ fn a_link_goes_under_the_line_with_the_caret() {
             c["name"]
         );
     }
+}
+
+// An upload whose task was left had no text to put its image in, and one of a new task came after it was made.
+#[gpui_kit::test]
+fn a_left_task_waits_for_its_image(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
+    let dir = std::env::temp_dir().join(format!("agentview-board-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (hub, store) = cx.update(|cx| {
+        gpui_kit::init(cx);
+        Theme::follow(WindowAppearance::Dark, cx);
+        wake::stand(true, true, cx);
+        // A port nothing listens on.
+        let api = Api::new("http://127.0.0.1:9");
+        (Hub::open(api.clone(), dir.clone(), cx), Store::connect(api, "", cx))
+    });
+    let (board, cx) = cx.add_window_view(|window, cx| Board::new(hub, &store, &dir, window, cx));
+    let page = |b: &Board| b.task.as_ref().map(|OpenTask { page, .. }| page.clone()).unwrap();
+    let first = cx.update(|window, cx| {
+        board.update(cx, |b, cx| {
+            b.new_task("ideas", window, cx);
+            let open = page(b);
+            open.update(cx, |p, cx| {
+                p.title
+                    .input
+                    .update(cx, |i, cx| i.set_value("Print labels", window, cx));
+                p.adding = 1;
+                assert!(p.draft(cx).is_none());
+            });
+            b.close_task(window, cx);
+            assert_eq!(b.waiting.len(), 1);
+            open
+        })
+    });
+    cx.update(|window, cx| {
+        board.update(cx, |b, cx| {
+            b.new_task("ideas", window, cx);
+            assert_eq!(page(b), first);
+            b.close_task(window, cx);
+        });
+        first.update(cx, |p, cx| {
+            p.adding = 0;
+            cx.notify();
+            assert_eq!(p.draft(cx).unwrap().0, "Print labels");
+        });
+    });
+    cx.run_until_parked();
+    board.read_with(cx, |b, _| assert!(b.waiting.is_empty()));
 }

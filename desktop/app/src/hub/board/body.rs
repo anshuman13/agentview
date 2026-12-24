@@ -69,7 +69,7 @@ fn joined(slots: &[Slot]) -> String {
 }
 
 // `text` with `line` under it.
-pub(super) fn with_line(text: &str, line: &str) -> String {
+fn with_line(text: &str, line: &str) -> String {
     let between = if text.is_empty() || text.ends_with('\n') {
         ""
     } else {

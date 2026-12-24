@@ -112,6 +112,8 @@ pub struct Board {
     // The card the keys act on, by id.
     cursor: Option<String>,
     task: Option<OpenTask>,
+    // Pages that were left while an image or a change was on its way. The same page shows when its task opens again.
+    waiting: Vec<OpenTask>,
     // Kept for the next task.
     pictures: Entity<Pictures>,
     // The notes that were not sent, by task.
@@ -172,6 +174,7 @@ impl Board {
             focus: cx.focus_handle(),
             cursor: None,
             task: None,
+            waiting: Vec::new(),
             pictures: cx.new(|_| Pictures::default()),
             pinned: HashMap::new(),
             draws: None,
@@ -316,21 +319,35 @@ impl Board {
 
     fn show_task(&mut self, seen: Seen, window: &mut Window, cx: &mut Context<Self>) {
         self.leave_task(cx);
+        self.over = None;
+        cx.notify();
+        let clear = self.clear;
+        let id = seen.card.as_ref().map_or("", |c| c.id.as_str());
+        if let Some(i) = self.waiting.iter().position(|open| open.page.read(cx).id() == id) {
+            let open = self.waiting.remove(i);
+            open.page.update(cx, |p, cx| {
+                p.follow(seen, window, cx);
+                p.refresh(cx);
+                p.set_shown(clear, cx);
+            });
+            self.task = Some(open);
+            return;
+        }
         let (hub, pictures, focus) = (self.hub.clone(), self.pictures.clone(), self.focus.clone());
         let pinned = seen.card.as_ref().and_then(|c| self.pinned.remove(&c.id));
         let page = cx.new(|cx| TaskPage::new(hub, pictures, focus, seen, window, cx));
-        let clear = self.clear;
         page.update(cx, |p, cx| {
             p.set_pinned(pinned.unwrap_or_default());
             p.set_shown(clear, cx);
         });
         let subs = [
             cx.subscribe_in(&page, window, |b, _, ev: &TaskEvent, window, cx| b.told(ev, window, cx)),
-            cx.observe(&page, |_, _, cx| cx.notify()),
+            cx.observe(&page, |b, _, cx| {
+                b.let_go(cx);
+                cx.notify();
+            }),
         ];
         self.task = Some(OpenTask { page, _subs: subs });
-        self.over = None;
-        cx.notify();
     }
 
     pub fn open(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
@@ -362,6 +379,16 @@ impl Board {
 
     // The rows changed under the open page. One that another device deleted closes.
     fn follow_task(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        for open in std::mem::take(&mut self.waiting) {
+            let id = open.page.read(cx).id().to_owned();
+            // One that another device deleted has nothing to wait for.
+            if let Some(seen) = self.seen(&id, cx) {
+                open.page.update(cx, |p, cx| p.follow(seen, window, cx));
+            } else if !id.is_empty() {
+                continue;
+            }
+            self.waiting.push(open);
+        }
         let Some(id) = self.task_id(cx).filter(|id| !id.is_empty()) else {
             return;
         };
@@ -463,10 +490,20 @@ impl Board {
 
     fn leave_task(&mut self, cx: &mut Context<Self>) {
         if let Some(open) = self.task.take() {
-            let (id, pinned) = open.page.update(cx, |p, cx| {
-                p.leave(cx);
-                (p.id().to_owned(), p.take_pinned())
-            });
+            open.page.update(cx, |p, cx| p.leave(cx));
+            self.waiting.push(open);
+            self.let_go(cx);
+        }
+    }
+
+    // Drops the left pages that wait for nothing any more, and keeps their notes that were not sent.
+    fn let_go(&mut self, cx: &mut Context<Self>) {
+        let done: Vec<OpenTask> = self
+            .waiting
+            .extract_if(.., |open| !open.page.read(cx).waits())
+            .collect();
+        for open in done {
+            let (id, pinned) = open.page.update(cx, |p, _| (p.id().to_owned(), p.take_pinned()));
             if !pinned.is_empty() {
                 self.pinned.insert(id, pinned);
             }

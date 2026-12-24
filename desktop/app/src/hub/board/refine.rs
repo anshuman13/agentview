@@ -7,10 +7,8 @@ use std::rc::Rc;
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
-use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
-use super::body::with_line;
 use super::sketch::sketch_line;
 use super::task::{Got, Key, LOOK_AGAIN, Sketch, TaskEvent, TaskPage};
 use crate::design::notes::{Acts, Notes};
@@ -68,8 +66,6 @@ pub struct Refine {
     // The pins that Larger shows.
     pub(super) pins: Vec<Pin>,
     first: Option<First>,
-    // The page was closed while the server had something to answer.
-    pub(super) left: bool,
     _sub: Subscription,
 }
 
@@ -88,9 +84,13 @@ impl Refine {
             note,
             pins: Vec::new(),
             first: None,
-            left: false,
             _sub: sub,
         }
+    }
+
+    // Whether the server has something to answer yet.
+    pub(super) fn waits(&self) -> bool {
+        self.changes.values().any(|c| c.busy) || self.first.as_ref().is_some_and(|f| f.busy)
     }
 }
 
@@ -256,8 +256,6 @@ impl TaskPage {
         let (api, card) = (self.hub.read(cx).api(), self.id().to_owned());
         let project = self.seen.project.clone().unwrap_or_default();
         let tries = if self.settling() { TRIES } else { 0 };
-        // The answer counts also when the task was closed meanwhile.
-        let page = cx.entity();
         cx.spawn_in(window, async move |this, cx| {
             for _ in 0..tries {
                 let (api, card, project, sketch) = (api.clone(), card.clone(), project.clone(), sketch.clone());
@@ -274,7 +272,6 @@ impl TaskPage {
             }
             let got = cx.background_spawn(async move { api.sketch_act(&card, &act) }).await;
             let _ = this.update_in(cx, |p, window, cx| done(p, got, window, cx));
-            drop(page);
         })
         .detach();
     }
@@ -606,7 +603,7 @@ impl TaskPage {
     }
 
     fn send_first(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let (new, titled) = (self.is_new(), self.draft(cx).is_some());
+        let (new, waits) = (self.is_new(), self.waits_for(cx));
         let Some(first) = self.refine.first.as_mut().filter(|f| !f.busy) else {
             return;
         };
@@ -616,8 +613,8 @@ impl TaskPage {
         }
         cx.notify();
         if new {
-            first.refused = (!titled).then(|| "Give the task a title first".to_owned());
-            if titled {
+            first.refused = waits.map(str::to_owned);
+            if waits.is_none() {
                 cx.emit(TaskEvent::Draw(text));
             }
             return;
@@ -644,29 +641,11 @@ impl TaskPage {
         };
         self.refine.first = None;
         let line = sketch_line(&sketch.name, &sketch.slug, &sketch.screen);
-        if self.refine.left {
-            return self.link_closed(&line, cx);
-        }
         let key = (sketch.slug.clone(), sketch.screen.clone());
         self.sketches.insert(key.clone(), Sketch::here(sketch));
         self.body.input.update(cx, |b, cx| b.insert(&line, window, cx));
         self.save(cx);
         self.read_later(key, cx);
-    }
-
-    // The task was closed meanwhile and may be open in another page, so the line goes under the text Mordin has now.
-    fn link_closed(&self, line: &str, cx: &mut Context<Self>) {
-        let row = self
-            .hub
-            .read(cx)
-            .rows("items")
-            .iter()
-            .find(|r| text(r, "id") == self.id());
-        let Some(row) = row.cloned() else { return };
-        let was = text(&row, "text");
-        let mut patch = Row::new();
-        patch.insert("text".into(), json!(with_line(was, line)));
-        self.hub.update(cx, |h, cx| h.update(row, patch, cx));
     }
 
     pub(super) fn first_el(&self, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {

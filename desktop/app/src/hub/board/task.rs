@@ -276,10 +276,28 @@ impl TaskPage {
         self.body.input.update(cx, |b, cx| b.focus(window, cx));
     }
 
-    // The title and description of a new task, none without a title.
+    // An image or a change is on its way, so the Board keeps the page when another one opens.
+    pub fn waits(&self) -> bool {
+        self.adding > 0 || self.refine.waits()
+    }
+
+    // Why a new task cannot be made yet.
+    pub(super) fn waits_for(&self, cx: &App) -> Option<&'static str> {
+        if one_line(&self.title.text(cx)).is_empty() {
+            Some("Give the task a title first")
+        } else if self.adding > 0 {
+            Some("Wait until the image is added")
+        } else {
+            None
+        }
+    }
+
+    // The title and description of a new task, none while it cannot be made.
     pub fn draft(&self, cx: &App) -> Option<(String, String)> {
-        let title = one_line(&self.title.text(cx));
-        (!title.is_empty()).then(|| (title, self.body.text(cx).trim_end().to_owned()))
+        let text = || self.body.text(cx).trim_end().to_owned();
+        self.waits_for(cx)
+            .is_none()
+            .then(|| (one_line(&self.title.text(cx)), text()))
     }
 
     // A new task was made of the typed text.
@@ -353,7 +371,6 @@ impl TaskPage {
     // The page goes away: the text is saved, and nothing native stays on the window.
     pub fn leave(&mut self, cx: &mut Context<Self>) {
         self.save(cx);
-        self.refine.left = true;
         self.set_shown(false, cx);
     }
 
