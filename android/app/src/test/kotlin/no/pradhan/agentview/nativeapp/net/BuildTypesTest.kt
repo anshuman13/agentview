@@ -57,6 +57,7 @@ class BuildTypesTest {
         )
         assertEquals("""{"op":"settle","question":"q","answer":"No"}""", PlanActs.settle("q", "No").toString())
         assertEquals("""{"op":"set_aside","feature":"a"}""", BuildActs.leaveOut("a").toString())
+        assertEquals("""{"op":"remove","feature":"a"}""", BuildActs.remove("a").toString())
         assertEquals("""{"op":"check","run":true}""", BuildActs.check(null, true).toString())
         assertEquals("""{"op":"pause","feature":"a"}""", BuildActs.pause("a").toString())
         assertEquals("""{"op":"problem","id":"1002-0","again":true}""", BuildActs.problem("1002-0", true).toString())

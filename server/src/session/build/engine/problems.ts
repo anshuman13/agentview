@@ -1,5 +1,5 @@
 import type { BuildAct, BuildProblem } from '../../../../../shared/protocol.js';
-import { featureOfScreen, stateOf } from './features.js';
+import { featureOfScreen, isRemoved, stateOf } from './features.js';
 import type { Build, BuildEvent, EngineScreen, EngineTask } from './types.js';
 
 // What the review could not get fixed, and which task a fix is about.
@@ -18,11 +18,14 @@ export function homeOf(b: Build, t: EngineTask) {
 
 const SCREEN = 'screen-';
 
-// Those of the features that are done, or of all once the build has ended. A review's finding that has a task is mended
+// Those of the features that are done, or of all once the build has ended, without what you removed. A review's finding that has a task is mended
 // there, or stands under what is not built.
 export function problemsOf(b: Build): BuildProblem[] {
   const over = b.status === 'done' || b.status === 'stopped';
-  const isOpen = (id?: string) => over || b.features.some((f) => f.id === id && stateOf(b, f) === 'done');
+  const isOpen = (id?: string) => {
+    const f = b.features.find((x) => x.id === id);
+    return !isRemoved(f) && (over || (f !== undefined && stateOf(b, f) === 'done'));
+  };
   const screens = (b.screens ?? []).flatMap((s): BuildProblem[] => {
     const feature = featureOfScreen(b, s)?.id;
     if (s.accepted || s.back || !s.compared?.differences.length || !isOpen(feature)) return [];

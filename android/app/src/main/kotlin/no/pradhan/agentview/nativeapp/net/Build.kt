@@ -176,13 +176,15 @@ data class EngineBuild(
 @Serializable
 data class NightEvent(val at: Long = 0, val text: String = "", val feature: String? = null, val look: Boolean = false)
 
-// Why something was not built. from: when it can go on. out: you left it out. acts: "build_rest" and "set_aside".
+// Why something was not built. from: when it can go on. out: you left it out. removed: it was built, and you had it
+// taken out again. acts: "build_rest" and "set_aside".
 @Immutable
 @Serializable
 data class NotBuilt(
     val why: String = "",
     val from: Double? = null,
     val out: Boolean = false,
+    val removed: Boolean = false,
     val acts: List<String> = emptyList()
 )
 
@@ -455,6 +457,9 @@ object BuildActs {
 
     // What is not done of a feature, or a plan the build found.
     fun leaveOut(feature: String) = act("set_aside") { put("feature", feature) }
+
+    // Takes out what the build found by itself and has built.
+    fun remove(feature: String) = act("remove") { put("feature", feature) }
 
     // Everything that was not built. What failed is tried again.
     fun buildRest() = act("build_rest")

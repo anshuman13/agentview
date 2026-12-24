@@ -98,6 +98,7 @@ fun askedBy(plan: BuildPlan, q: NightQuestion): String {
 // What the search did with a thing it found.
 fun didWith(part: BuildPart): String = when {
     part.found?.plan != null -> "A new feature, so only the plan was written."
+    part.notBuilt?.removed == true -> "A small change that you removed."
     part.state == "done" -> "A small change, so it was built."
     part.notBuilt != null -> "A small change, but it was not built."
     else -> "A small change, so it is being built."

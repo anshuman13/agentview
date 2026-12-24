@@ -558,6 +558,13 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     for (const t of d.b.tasks) if (own.includes(t.n) && t.step !== 'done' && t.step !== 'aside') leaveOut(d, t);
   },
 
+  removed(d, e) {
+    const f = d.b.features.find((x) => x.id === e.feature);
+    if (!f?.found || f.found.out) return;
+    f.found.out = true;
+    note(d, `Removed ${f.name}`, 'You asked for it');
+  },
+
   build_rest(d) {
     if (d.b.status === 'stopped') return;
     reopen(d);

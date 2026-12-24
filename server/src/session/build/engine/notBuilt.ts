@@ -1,7 +1,7 @@
 import { hhmm } from '../../../../../shared/build/build.js';
 import type { BuildNotBuilt } from '../../../../../shared/protocol.js';
 import { gaveUp, stuck } from './draft.js';
-import { dueStep } from './features.js';
+import { dueStep, isRemoved } from './features.js';
 import type { Build, EngineFeature, EngineTask } from './types.js';
 
 // What a build did not build: why, from when it can go on, and what you can do about it.
@@ -58,6 +58,7 @@ export function taskNotBuilt(b: Build, t: EngineTask, { now, full }: Limits): Bu
 
 // A feature that is partly built is not left out: the rows of its tasks say what is missing.
 export function featureNotBuilt(b: Build, f: EngineFeature, limits: Limits): BuildNotBuilt | undefined {
+  if (isRemoved(f)) return { why: 'You removed it', out: true, removed: true, acts: [] };
   const own = b.tasks.filter((t) => f.tasks.includes(t.n) && !t.more);
   if (f.found?.out || (own.length && own.every((t) => t.step === 'aside')))
     return { why: 'You left it out', out: true, acts: [] };

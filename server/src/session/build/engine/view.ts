@@ -18,7 +18,7 @@ import { inside } from '../../../../../shared/util.js';
 import { firstSentence, STOPPED_BY_YOU } from '../runs.js';
 import { beforePictures } from '../design/designFiles.js';
 import { cappedAt, everyTask, nameOf, titleOf } from './draft.js';
-import { comingUp, featureOfScreen, featuresOf, LATER, stateOf as featureState } from './features.js';
+import { comingUp, featureOfScreen, featuresOf, isRemoved, LATER, stateOf as featureState } from './features.js';
 import { nightOf, whyNight } from './night.js';
 import { featureNotBuilt, taskNotBuilt, type Limits } from './notBuilt.js';
 import { homeOf, problemsOf } from './problems.js';
@@ -315,7 +315,7 @@ export function viewOf(
         done: done.length,
         tasks,
         screens,
-        works: done.flatMap((t) => t.works ?? []),
+        works: isRemoved(f) ? [] : done.flatMap((t) => t.works ?? []),
         ...(found && { found: { why: found.why, ...(found.plan && { plan: found.plan }) } }),
         ...(notBuilt && { notBuilt }),
       };

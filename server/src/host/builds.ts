@@ -24,7 +24,7 @@ import { onBattery } from '../integrations/battery.js';
 import { pageBefore } from '../session/eventLog.js';
 import { specFile } from '../session/build/engine/brief.js';
 import { everyTask } from '../session/build/engine/draft.js';
-import { idOf, isDone, stateOf } from '../session/build/engine/features.js';
+import { featureOfScreen, idOf, isDone, isRemoved, stateOf } from '../session/build/engine/features.js';
 import { hasRest } from '../session/build/engine/notBuilt.js';
 import { answerProblem } from '../session/build/engine/problems.js';
 import type { BuildRunner, EngineBuild } from '../session/build/engine/runner.js';
@@ -259,10 +259,10 @@ export async function act(chat: AgentSession, id: string | undefined, a: BuildAc
   if (!b) throw new Error('This chat has no build');
   showBuild(b, { chatId: chat.id, sessionId: b.chat });
   const runner = runnerOf(b.id) as BuildRunner;
-  // Good, Leave it and Leave it out start nothing.
-  const quiet = a.op === 'good' || a.op === 'set_aside' || (a.op === 'problem' && !a.again);
+  // Good, Leave it, Leave it out and Remove start nothing.
+  const quiet = ['good', 'set_aside', 'remove'].includes(a.op) || (a.op === 'problem' && !a.again);
   const wakes = !quiet && b.build.status === 'done';
-  if (wakes && anotherRuns(b.id)) throw new Error('Another build of this chat runs now');
+  if ((wakes || a.op === 'remove') && anotherRuns(b.id)) throw new Error('Another build of this chat runs now');
   const week = weekUsed(b.account ?? chat.driver.account);
   const asksWork = a.op === 'send_back' || (a.op === 'problem' && a.again) || a.op === 'build_rest' || wakes;
   if (asksWork && week >= BUILD_CAP_PCT) throw new Error(`Weekly usage is ${week}%, so nothing more is built`);
@@ -273,6 +273,7 @@ export async function act(chat: AgentSession, id: string | undefined, a: BuildAc
 function builtScreen(runner: BuildRunner, id: string) {
   const s = runner.state.screens?.find((x) => x.id === id);
   if (!s) throw new Error('The build has no such screen');
+  if (isRemoved(featureOfScreen(runner.state, s))) throw new Error('You removed this feature');
   if (s.back) throw new Error(`${s.name} is being built again already`);
   if (!s.shot && !s.compared) throw new Error(`${s.name} is not built yet`);
   return s;
@@ -324,6 +325,8 @@ function apply(runner: BuildRunner, a: BuildAct): unknown {
       return runner.send(answerProblem(runner.state, a));
     case 'set_aside':
       return setAside(runner, a);
+    case 'remove':
+      return remove(runner, a.feature);
     case 'build_rest':
       if (runner.state.status === 'stopped') throw new Error('The build was stopped');
       if (!hasRest(runner.state)) throw new Error('Nothing is left that can be built');
@@ -394,6 +397,19 @@ function leaveOut(runner: BuildRunner, feature: string) {
   )
     throw new Error('Nothing of this feature is left to build');
   return runner.send({ kind: 'leave_out', feature });
+}
+
+function remove(runner: BuildRunner, feature: string) {
+  const b = runner.state;
+  const f = b.features.find((x) => x.id === feature);
+  if (!f) throw new Error('The build has no such feature');
+  if (!f.found || f.found.plan) throw new Error('Only a change the build found and made by itself can be removed');
+  if (f.found.out) throw new Error('You removed this feature already');
+  if (stateOf(b, f) !== 'done') throw new Error('This feature is not finished');
+  // Its agents have the branch as it is now.
+  if (b.lane || everyTask(b).some((t) => t.step === 'build' && t.agent !== 'off'))
+    throw new Error('The build is working. Pause it, or remove this once it has ended');
+  return runner.takeOut(feature);
 }
 
 function setAside(runner: BuildRunner, { task, feature }: Extract<BuildAct, { op: 'set_aside' }>) {

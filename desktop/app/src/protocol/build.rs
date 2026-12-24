@@ -291,13 +291,15 @@ pub enum FeatureState {
     Unknown,
 }
 
-// Why something was not built. from: when it can go on. out: you left it out. acts: "build_rest" and "set_aside".
+// Why something was not built. from: when it can go on. out: you left it out. removed: it was built, and you had it taken
+// out again. acts: "build_rest" and "set_aside".
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default)]
 pub struct NotBuilt {
     pub why: String,
     pub from: Option<f64>,
     pub out: bool,
+    pub removed: bool,
     pub acts: Vec<String>,
 }
 
@@ -562,6 +564,10 @@ pub enum BuildAct {
         task: Option<u32>,
         #[serde(skip_serializing_if = "Option::is_none")]
         feature: Option<String>,
+    },
+    // Takes out what the build found by itself and has built.
+    Remove {
+        feature: String,
     },
     // Goes on with everything that was not built, also after the end.
     BuildRest,

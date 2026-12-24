@@ -1,17 +1,20 @@
 import { readFile } from 'node:fs/promises';
 import { finalCheck } from '../../../../../shared/build/specTasks.js';
 import { errText } from '../../../../../shared/util.js';
-import { headOf } from '../commits.js';
+import { headOf, MAX_COMMITS } from '../commits.js';
 import { specFile } from './brief.js';
 import { runCheck } from './check.js';
-import { branchOf, commitOf, inTheWay, makeMerge, moveTo } from './merge.js';
+import { branchOf, commitOf, inTheWay, makeMerge, makeRemoval, moveTo } from './merge.js';
 import type { EngineBuild } from './runner.js';
 import type { Sent } from './taskAgent.js';
 import { treeOf } from './trees.js';
+import type { EngineFeature } from './types.js';
 
 export const CHECK_MS = 30 * 60_000;
 // How often a merge is made again when the branch moved meanwhile.
 const TRIES = 3;
+
+const ASK_CHAT = 'Ask in the chat to take it out';
 
 type Result = { ok: boolean; detail: string; yours?: boolean };
 const yours = (detail: string): Result => ({ ok: false, yours: true, detail });
@@ -48,6 +51,14 @@ export class LaneWork {
       } catch (err) {
         return { kind, task, ...yours(errText(err)) };
       }
+    });
+  }
+
+  // Takes the commits of a feature the search found out of the branch again, in one commit. It can run twice.
+  takeOut(feature: string): Promise<void> {
+    return this.queue(async () => {
+      const f = this.b.build.features.find((x) => x.id === feature);
+      if (f && !f.found?.out) await this.removeAll(f);
     });
   }
 
@@ -93,6 +104,21 @@ export class LaneWork {
       if (n < TRIES && (await headOf(cwd)) !== before) continue;
       return yours(`${why}. Clear that up in ${cwd}, then answer here.`);
     }
+  }
+
+  private async removeAll({ name, tasks }: EngineFeature) {
+    const { cwd, branch, build } = this.b;
+    const head = await headOf(cwd);
+    if (!head) throw new Error('This folder has no git history to take it out of');
+    if (branch !== undefined && (await branchOf(cwd)) !== branch)
+      throw new Error(`${cwd} is no longer on ${branch || 'the commit it was on'}. Switch it back first`);
+    const own = build.tasks.filter((t) => tasks.includes(t.n)).map((t) => t.commits);
+    // The list of a task stops there, so the rest of its work would stay.
+    if (own.some((c) => c.length >= MAX_COMMITS)) throw new Error(`It has too many commits. ${ASK_CHAT}`);
+    const { commit, files } = await makeRemoval(cwd, head, own.flat().reverse(), name);
+    if (!commit) throw new Error(`Later work changed the same lines in ${files?.join(', ')}. ${ASK_CHAT}`);
+    const why = commit === head ? null : await this.moveIn(commit);
+    if (why) throw new Error(`Could not take it out: ${why}`);
   }
 
   // Returns why git would not move the checkout.

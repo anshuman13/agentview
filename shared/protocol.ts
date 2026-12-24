@@ -465,6 +465,8 @@ export type BuildNotBuilt = {
   from?: number;
   // You left it out. Without it the row says "Not built".
   out?: true;
+  // With `out`: it was built, and you had it taken out again. The row says "Removed".
+  removed?: true;
   // What you can do about it, as acts of BuildAct. build_rest is not there at the weekly limit, nor for what waits for
   // your answer or comes after something you left out.
   acts: ('build_rest' | 'set_aside')[];
@@ -559,7 +561,7 @@ export type BuildResult = {
   // What you can do now, by part you asked for. aside: nothing of the part is done.
   parts: { id: string; name: string; state: 'done' | 'partly' | 'aside'; now?: string; try?: string }[];
   // What the build found by itself, apart from what you asked for, with why. plan: it is only a plan, with this slug, and
-  // `now` says what it would do.
+  // `now` says what it would do. aside: nothing of it is there, as when you left it out or removed it.
   found: {
     id: string;
     name: string;
@@ -692,6 +694,9 @@ export type BuildAct =
   // Leave it out: the build goes on and ends without this task, or without what is not done of this feature. Also after
   // the end. A plan the build found by itself is left out the same way. Name one of the two.
   | { op: 'set_aside'; task?: number; feature?: string }
+  // Take out what the build found by itself and has built: one commit without its changes, on the build's branch. Refused
+  // while an agent works or when later work changed the same lines.
+  | { op: 'remove'; feature: string }
   // The build goes on with everything it did not build, also after the end. What failed is tried again. What you left out,
   // and what waits for your answer, stays as it is.
   | { op: 'build_rest' }

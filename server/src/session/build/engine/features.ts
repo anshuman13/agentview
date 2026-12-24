@@ -11,6 +11,9 @@ export const LATER = 'more';
 
 const own = (b: Build, f: EngineFeature) => b.tasks.filter((t) => f.tasks.includes(t.n));
 
+// You had what the search found and the build made taken out again.
+export const isRemoved = (f?: EngineFeature) => Boolean(f?.found?.out && !f.found.plan);
+
 // Nothing of it is left to build.
 export const isBuilt = (b: Build, f: EngineFeature) => own(b, f).every((t) => t.step === 'done' || stuck(b, t));
 // The tasks of it that this build worked on. An older search for more work was a task too.
@@ -114,6 +117,7 @@ export function comingUp(b: Build) {
 }
 
 export function stateOf(b: Build, f: EngineFeature): FeatureState {
+  if (isRemoved(f)) return 'waiting';
   const over = b.status === 'done' || b.status === 'stopped';
   if (over ? isBuilt(b, f) : isDone(b, f)) return own(b, f).some((t) => t.step === 'done') ? 'done' : 'waiting';
   if (over) return 'waiting';

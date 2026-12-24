@@ -37,7 +37,7 @@ export type EngineFeature = {
   // You paused it: the build stops there until you press Resume.
   paused?: true;
   // The search found it, for this reason. plan: it is only written as a plan, with this slug, and has no tasks.
-  // out: you left that plan out.
+  // out: you left that plan out, or had its work taken out again.
   found?: { why: string; plan?: string; out?: true };
 };
 
@@ -256,6 +256,8 @@ export type BuildEvent = { at: number; room?: number; week?: number } & (
   | { kind: 'set_aside'; task: number }
   // The same for all of a feature that is not done.
   | { kind: 'leave_out'; feature: string }
+  // What the search found and the build made is out of the branch again.
+  | { kind: 'removed'; feature: string }
   // What is not built is tried again or started, also after the end. A question still waits for its answer.
   | { kind: 'build_rest' }
   | { kind: 'time' }

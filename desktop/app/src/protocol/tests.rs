@@ -363,6 +363,7 @@ fn what_you_do_with_a_plan_or_a_build_reads_as_the_server_takes_it() {
             task: None,
             feature: Some("form".into()),
         },
+        BuildAct::Remove { feature: "day".into() },
         BuildAct::BuildRest,
         BuildAct::StartOver { task: 4 },
         BuildAct::Pause {
@@ -383,6 +384,7 @@ fn what_you_do_with_a_plan_or_a_build_reads_as_the_server_takes_it() {
         { "op": "problem", "id": "screen-list", "again": true },
         { "op": "set_aside", "task": 4 },
         { "op": "set_aside", "feature": "form" },
+        { "op": "remove", "feature": "day" },
         { "op": "build_rest" },
         { "op": "start_over", "task": 4 },
         { "op": "pause" },

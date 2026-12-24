@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import kotlinx.serialization.json.JsonObject
 import no.pradhan.agentview.nativeapp.chat.buildpage.night.Cards
 import no.pradhan.agentview.nativeapp.chat.buildpage.night.NightLine
 import no.pradhan.agentview.nativeapp.chat.buildpage.night.Waiting
@@ -29,6 +30,7 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PHONE_APP
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.ShotFigure
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.behaviours
 import no.pradhan.agentview.nativeapp.chat.design.isDarkApp
+import no.pradhan.agentview.nativeapp.net.BuildActs
 import no.pradhan.agentview.nativeapp.net.BuildPart
 import no.pradhan.agentview.nativeapp.net.BuildScreen
 import no.pradhan.agentview.nativeapp.net.EngineBuild
@@ -89,7 +91,7 @@ private fun Screens(page: BuildPage, build: EngineBuild, screens: List<Pair<Buil
 }
 
 // What you write goes to the chat. A running build has no main button, only Pause, and a finished one Open it. What the
-// build found by itself has Remove, which its chat does.
+// build found by itself has Remove once the night is over.
 @Composable
 internal fun FeatureBar(page: BuildPage, build: EngineBuild, part: BuildPart) {
     val asks = asksOf(build, part, rememberAsks(page, build))
@@ -98,18 +100,17 @@ internal fun FeatureBar(page: BuildPage, build: EngineBuild, part: BuildPart) {
     // Until the next read of the build.
     var sending by remember(build) { mutableStateOf(false) }
     val talk = if (onlyFeature(build) != null) page::talk else ({ page.talkAbout("\u201c${part.name}\u201d: ") })
+    val tell = { act: JsonObject ->
+        sending = true
+        page.tellBuild(act) { taken -> if (!taken) sending = false }
+    }
+    val enabled = !sending && !page.hub.readOnly
     TalkBar(page, CHANGE, talk) {
-        if (hold != null) {
-            Button(hold.label, {
-                sending = true
-                page.tellBuild(hold.act) { taken -> if (!taken) sending = false }
-            }, enabled = !sending && !page.hub.readOnly)
-        }
+        if (hold != null) Button(hold.label, { tell(hold.act) }, enabled = enabled)
         when {
-            tried == null -> Unit
-            part.found == null -> OpenIt(tried)
-            !isNight(build, System.currentTimeMillis()) ->
-                Button("Remove", { page.talkAbout("Take \u201c${part.name}\u201d out again.") })
+            part.found == null -> tried?.let { OpenIt(it) }
+            part.state == "done" && !isNight(build, System.currentTimeMillis()) ->
+                Button("Remove", { tell(BuildActs.remove(part.id)) }, enabled = enabled)
         }
     }
 }

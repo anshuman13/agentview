@@ -93,6 +93,7 @@ feature run side by side. A feature that only waits for an answer lets the next 
 - `notBuilt` on a feature or a task says why it was not built and `from` when it can go on, with the acts you have (`engine/notBuilt.ts`). A task that failed has it while the build still runs, the others once it has ended. `out` marks what you left out.
   - Build the rest (`build_rest`) goes on with everything that was not built, also after the end and without a stop time that has passed. What failed is tried again. A question still waits for its answer, and what you left out stays out.
   - Leave it out (`set_aside`) takes a task, a feature with all of it that is not done, or a plan the build found. It works after the end and at the weekly limit too.
+  - Remove (`remove`) takes out a small change the build found and has built. One commit on the build's branch undoes its commits (`makeRemoval` in `engine/merge.ts`), and `removed` marks it. It works after the end and at the weekly limit, but is refused while an agent works, or when later work or your uncommitted changes are in the way.
   - `full` says that the weekly limit is reached and until when. Send back and Build the rest are refused then, so the page shows neither.
 - `set_aside` ends the wait for a task: the spec marks it `[~]` with the reason, what comes after it is not started, and the build ends without them. An answer, a message or Start over takes it back.
 
@@ -122,7 +123,7 @@ The routes take `chat` and, for another build than the one that goes on, `run`. 
   chosen in advance. A `request` is answered with the chat's `permission` or `question` command, the check with `check`, and the rest with `answer`. The chat's agent can read them but not answer a permission or the check command.
 - `GET /api/build/run/file?name=` gives a drawing or a real picture by the name in the view.
 - `GET /api/build/run/history` gives the decisions. `GET /api/build/run/task?task=&try=` gives what a task's agent did, paged with `before` and `limit` as `/api/chat/events`.
-- `POST /api/build/run` takes one `BuildAct`: `answer`, `message`, `check`, `good`, `send_back`, `problem`, `set_aside`, `build_rest`, `start_over`, `add`, `add_feature`, `pause`, `resume`, `stop` or `set`. A refusal is a 409 with the reason.
+- `POST /api/build/run` takes one `BuildAct`: `answer`, `message`, `check`, `good`, `send_back`, `problem`, `set_aside`, `remove`, `build_rest`, `start_over`, `add`, `add_feature`, `pause`, `resume`, `stop` or `set`. A refusal is a 409 with the reason.
 
 `/api/runs`, the live list and `/api/chat/build-flow` give such a build as a normal run, so apps without its page still show it.
 
@@ -197,7 +198,7 @@ A build with a stop time has the same page, with what is in `chat/buildpage/nigh
 - After that, or when nothing can go on, the cards come one at a time (`Cards.kt`): the questions, then what was not built, then what the review could not get fixed. Open it comes once the first two are gone.
 - What was not built says why, and from when it can go on. Leave it out takes the feature or the task. The other button starts everything that was not built, so it says Try again only when this is all of it, else Build the rest. At the weekly limit it is not there, and the build's page does not show the card. The row keeps Not built or Left out.
 - Found by itself lists what the build added, apart from what you asked for, and the search while it runs. A search opens a page with its prompt, where it looks and what came of it (`LookBody.kt`). It reports only at its end, so while it runs all places say Looking.
-- A feature it found says why it was added. Remove starts a message to the chat, which takes it out again. One that is only a plan says what it would do and what is not decided (`FoundPlan.kt`). Go on with it hands the plan to the chat, and Not now leaves it out.
+- A feature it found says why it was added. Remove takes one that is built out again once the night is over, and its row then says Removed. One that is only a plan says what it would do and what is not decided (`FoundPlan.kt`). Go on with it hands the plan to the chat, and Not now leaves it out.
 - The night lists what happened by the clock, newest first, and a line opens its feature or the search.
 
 ## Review and result on the phone

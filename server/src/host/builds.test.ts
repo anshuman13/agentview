@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, setDefaultTimeout, 
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { hhmm } from '../../../shared/build/build.js';
 import { smallTask } from '../../../shared/build/plan/testPlan.js';
 import * as assistant from '../integrations/assistant.js';
 import * as ntfy from '../../../shared/node/ntfy.js';
@@ -571,6 +572,42 @@ test('a chat runs its builds one at a time, and shows them all', async () => {
   await state('done', other);
   expect((await view(v.id)).state).toBe('stopped');
   expect(await act({ op: 'add', text: 'More' }, 'nope')).toBe('409 This chat has no such build');
+});
+
+test('a small change the build found is removed once nothing works on the branch', async () => {
+  spec(['One']);
+  stepActs.look = [
+    (a, text) =>
+      a.handIn(text, {
+        small: {
+          name: 'Fix the label',
+          notice: 'It says Save.',
+          why: 'A typo',
+          what: 'Fix it',
+          files: ['2.txt'],
+          screens: [],
+          done: 'It says Save',
+        },
+      }),
+    async (a, text) => {
+      await until(async () => expect((await view()).parts[1].state).toBe('done'));
+      refused = await act({ op: 'remove', feature: 'fix-the-label' });
+      a.handIn(text);
+    },
+  ];
+  let refused = '';
+  say(`/build until ${hhmm(Date.now() + 3 * 3_600_000)} find more work helpers 1 ${SPEC}`);
+  await state('done');
+  expect(refused).toBe('409 The build is working. Pause it, or remove this once it has ended');
+  expect(await act({ op: 'remove', feature: 'more' })).toBe(
+    '409 Only a change the build found and made by itself can be removed',
+  );
+  const dir = chat.tree?.dir ?? '';
+  expect(existsSync(path.join(dir, '2.txt'))).toBe(true);
+  expect(await act({ op: 'remove', feature: 'fix-the-label' })).toBe('ok');
+  expect([existsSync(path.join(dir, '1.txt')), existsSync(path.join(dir, '2.txt'))]).toEqual([true, false]);
+  expect(await view()).toMatchObject({ state: 'done', parts: [{}, { notBuilt: { out: true, removed: true } }] });
+  expect(await act({ op: 'remove', feature: 'fix-the-label' })).toBe('409 You removed this feature already');
 });
 
 test('a running build stops at 95% weekly usage, and takes work again after the reset', async () => {

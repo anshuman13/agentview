@@ -111,6 +111,32 @@ describe('when all is built before the stop time', () => {
     ]);
   });
 
+  it('says of a small thing you removed that it is gone, and of a plan that you left it out', () => {
+    const p = new Night().own();
+    p.hand({ found: small });
+    p.written();
+    p.finish(3);
+    p.hand({ findings: [{ serious: false, text: 'The day is grey' }], checked: 'The day', unchecked: [] });
+    p.hand({ found: plan });
+    p.send({ kind: 'stop' });
+    const [, , day, folders] = p.b.features;
+    const view = () => viewOf(p.saved as unknown as EngineBuild, [], {});
+    expect(view().problems).toMatchObject([{ feature: day.id }]);
+    p.send({ kind: 'removed', feature: day.id });
+    p.send({ kind: 'removed', feature: 'move' });
+    const { parts, problems, result } = view();
+    expect(problems).toEqual([]);
+    expect(parts[0].state).toBe('done');
+    const removed = { why: 'You removed it', out: true, removed: true, acts: [] };
+    expect(parts[2]).toMatchObject({ state: 'waiting', works: [], notBuilt: removed });
+    expect(parts[3].notBuilt).toBeUndefined();
+    expect(result?.found).toMatchObject([
+      { id: day.id, state: 'aside' },
+      { id: folders.id, state: 'plan' },
+    ]);
+    expect([result?.findings, result?.found[0].now]).toEqual([[], undefined]);
+  });
+
   it('sends what the review finds in it back as any other feature', () => {
     const p = new Night().own();
     p.hand({ found: small });

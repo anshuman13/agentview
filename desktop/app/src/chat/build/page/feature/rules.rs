@@ -112,7 +112,13 @@ fn task_word(state: TaskState) -> Option<&'static str> {
 }
 
 fn missing_word(it: &NotBuilt) -> &'static str {
-    if it.out { "Left out" } else { "Not built" }
+    if it.removed {
+        "Removed"
+    } else if it.out {
+        "Left out"
+    } else {
+        "Not built"
+    }
 }
 
 fn mends(t: &BuildTask) -> Option<u32> {

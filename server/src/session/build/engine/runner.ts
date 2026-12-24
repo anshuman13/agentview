@@ -137,6 +137,12 @@ export class BuildRunner {
     });
   }
 
+  // Takes work the search found out of the branch again. Saved after that, so one that fails can be tried again.
+  async takeOut(feature: string) {
+    await this.lane.takeOut(feature);
+    this.send({ kind: 'removed', feature });
+  }
+
   private async takeNew() {
     for (const t of await unknownTasks(this.saved)) this.send({ kind: 'add_task', ...t });
   }

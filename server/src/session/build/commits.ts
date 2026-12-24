@@ -1,7 +1,7 @@
 import type { TaskCommit } from '../../../../shared/protocol.js';
 import { safeGit } from '../../workspace/git.js';
 
-const MAX_COMMITS = 20;
+export const MAX_COMMITS = 20;
 
 const MAX_FILES = 20;
 

@@ -66,7 +66,11 @@ private fun fixWord(b: EngineBuild, state: String) = when {
 
 private val STILL = setOf("paused", "aside")
 
-private fun missingWord(it: NotBuilt) = if (it.out) "Left out" else "Not built"
+private fun missingWord(it: NotBuilt) = when {
+    it.removed -> "Removed"
+    it.out -> "Left out"
+    else -> "Not built"
+}
 
 private fun taskRow(b: EngineBuild, t: BuildTask, asks: Set<Int>): WorkRow {
     val name = plainTitle(t.text)

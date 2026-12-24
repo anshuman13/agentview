@@ -1,5 +1,5 @@
 // What the build found by itself. A new feature is only written as a plan: its page says why, what it would do and what
-// is left for you to decide. A small change is built, and its chat takes it out again.
+// is left for you to decide. A small change is built, and Remove takes it out again.
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -7,7 +7,7 @@ use super::super::super::BuildPage;
 use super::super::super::plan::{section, sentence};
 use super::rules::is_night;
 use crate::chat::markdown;
-use crate::protocol::{BuildAct, BuildPart, BuildState, BuildView, PlanAct};
+use crate::protocol::{BuildAct, BuildPart, BuildState, BuildView, FeatureState, PlanAct};
 use crate::theme::{Colors, kit, tokens};
 use crate::time::now_ms;
 
@@ -66,7 +66,7 @@ impl BuildPage {
         let night = is_night(view, now_ms());
         let plan = part.found.as_ref().and_then(|f| f.plan.clone());
         let Some(slug) = plan else {
-            if self.tried_on().is_none() {
+            if part.state != FeatureState::Done {
                 return self.hold_button(view, part, c, cx).into_iter().collect();
             }
             let out = (!night).then(|| Self::remove_button(part, c, cx));
@@ -96,12 +96,12 @@ impl BuildPage {
     }
 
     fn remove_button(part: &BuildPart, c: &Colors, cx: &Context<Self>) -> Stateful<Div> {
-        let name = part.name.clone();
+        let act = BuildAct::Remove {
+            feature: part.id.clone(),
+        };
         kit::button("build-found-remove", "Remove", c)
             .debug_selector(|| "build-found-remove".into())
-            .on_click(cx.listener(move |p, _, window, cx| {
-                p.talk_about(format!("Take \u{201c}{name}\u{201d} out again."), window, cx);
-            }))
+            .on_click(cx.listener(move |p, _, _, cx| p.tell(act.clone(), cx)))
     }
 
     fn go_on_with(&mut self, slug: String, cx: &mut Context<Self>) {

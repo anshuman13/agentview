@@ -440,3 +440,49 @@ test('a task for the spec that was written just before a restart is not written 
   expect(await addItems(saved(), items)).toEqual(await addItems(saved(), items));
   expect(file(SPEC).match(/- \[ \] Fix it\n {2}Files: `a.ts`/g)).toHaveLength(1);
 });
+
+test('work the build found is taken out in one commit, and stays out after a restart', async () => {
+  const found = { id: 'day', name: 'Show the day', tasks: [2, 3], found: { why: 'No day' } };
+  acts[2] = [(a) => a.doTask('shared.txt', 'two\n')];
+  acts[3] = [
+    async (a) => {
+      a.commit('3.txt');
+      await a.doTask('shared.txt', 'three\n');
+    },
+  ];
+  start('true', 3, 1, { features: [{ id: 'own', name: 'Mine', tasks: [1] }, found] });
+  await status('done');
+  const before = git('rev-parse', 'HEAD');
+
+  // Your own change to the same file is not touched.
+  put('shared.txt', 'mine\n');
+  await expect(runner.takeOut('day')).rejects.toThrow('your uncommitted changes in shared.txt are in the way');
+  expect(file('shared.txt')).toBe('mine\n');
+  git('checkout', 'shared.txt');
+  put('mine.txt', 'my change\n');
+
+  await runner.takeOut('day');
+  expect([git('rev-parse', 'HEAD^'), git('log', '-1', '--format=%s')]).toEqual([before, 'Remove Show the day']);
+  expect([file('shared.txt'), file('1.txt'), file('mine.txt')]).toEqual(['one\n', '1.txt', 'my change\n']);
+  expect(existsSync(path.join(repo, '3.txt'))).toBe(false);
+
+  const after = git('rev-parse', 'HEAD');
+  runner.close();
+  runner = new BuildRunner(saved(), deps);
+  runner.send({ kind: 'restart' });
+  expect(runner.state.features[1].found).toEqual({ why: 'No day', out: true });
+  await runner.takeOut('day');
+  expect(git('rev-parse', 'HEAD')).toBe(after);
+});
+
+test('work the build found stays when later work changed the same lines', async () => {
+  const found = { id: 'day', name: 'Show the day', tasks: [1], found: { why: 'No day' } };
+  acts[1] = [(a) => a.doTask('shared.txt', 'two\n')];
+  acts[2] = [(a) => a.doTask('shared.txt', 'three\n')];
+  start('true', 2, 1, { features: [found, { id: 'own', name: 'Mine', tasks: [2] }] });
+  await status('done');
+  const before = git('rev-parse', 'HEAD');
+  await expect(runner.takeOut('day')).rejects.toThrow('Later work changed the same lines in shared.txt');
+  expect(git('rev-parse', 'HEAD')).toBe(before);
+  expect([file('shared.txt'), runner.state.features[0].found]).toEqual(['three\n', { why: 'No day' }]);
+});

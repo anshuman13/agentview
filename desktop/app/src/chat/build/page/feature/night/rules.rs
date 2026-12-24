@@ -128,6 +128,8 @@ pub fn missing_now(view: &BuildView, asked: &[&str], now: i64) -> Vec<Missing> {
 pub fn did_with(part: &BuildPart) -> &'static str {
     if part.found.as_ref().is_some_and(|f| f.plan.is_some()) {
         "A new feature, so only the plan was written."
+    } else if part.not_built.as_ref().is_some_and(|n| n.removed) {
+        "A small change that you removed."
     } else if part.state == FeatureState::Done {
         "A small change, so it was built."
     } else if part.not_built.is_some() {

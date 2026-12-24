@@ -88,10 +88,11 @@
     "now": 1000000,
     "build": { "id": "b", "state": "running",
       "parts": [{ "id": "a", "name": "Mine" }, { "id": "b", "name": "New", "state": "waiting", "found": { "why": "x", "plan": "new" } }, { "id": "c", "name": "Built", "state": "done", "found": { "why": "x" } },
-        { "id": "d", "name": "Failed", "state": "waiting", "found": { "why": "x" }, "notBuilt": { "why": "It failed", "acts": [] } }, { "id": "e", "name": "Now", "state": "running", "found": { "why": "x" } }] },
+        { "id": "d", "name": "Failed", "state": "waiting", "found": { "why": "x" }, "notBuilt": { "why": "It failed", "acts": [] } }, { "id": "e", "name": "Now", "state": "running", "found": { "why": "x" } },
+        { "id": "f", "name": "Gone", "state": "waiting", "found": { "why": "x" }, "notBuilt": { "why": "You removed it", "out": true, "removed": true } }] },
     "night": false, "line": null,
-    "features": [null, null, null, ["This feature was not built", "It failed.", false, null], null],
+    "features": [null, null, null, ["This feature was not built", "It failed.", false, null], null, null],
     "tasks": [], "leads": [],
-    "did": ["A new feature, so only the plan was written.", "A small change, so it was built.", "A small change, but it was not built.", "A small change, so it is being built."]
+    "did": ["A new feature, so only the plan was written.", "A small change, so it was built.", "A small change, but it was not built.", "A small change, so it is being built.", "A small change that you removed."]
   }
 ]

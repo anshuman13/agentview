@@ -59,10 +59,11 @@
   {
     "name": "what the build found by itself stands apart",
     "state": "done", "asks": [], "planning": "c",
-    "tasks": [[1, "done"], [2, "done"]], "steps": [],
+    "tasks": [[1, "done"], [2, "done"], [3, "done"]], "steps": [],
     "features": [["a", "done", [1]], ["small", "done", [2], { "found": { "why": "x" } }], ["b", "waiting", [], { "found": { "why": "x", "plan": "b" } }],
-      ["c", "waiting", [], { "found": { "why": "x", "plan": "c" } }], ["d", "waiting", [], { "found": { "why": "x", "plan": "d" }, "notBuilt": { "out": true } }]],
+      ["c", "waiting", [], { "found": { "why": "x", "plan": "c" } }], ["d", "waiting", [], { "found": { "why": "x", "plan": "d" }, "notBuilt": { "out": true } }],
+      ["gone", "waiting", [3], { "found": { "why": "x" }, "notBuilt": { "out": true, "removed": true } }]],
     "rows": [["a", "done", null]],
-    "found": [["small", "done", null], ["b", "waiting", "Plan ready"], ["c", "planning", "Planning"], ["d", "out", "Left out"]]
+    "found": [["small", "done", null], ["b", "waiting", "Plan ready"], ["c", "planning", "Planning"], ["d", "out", "Left out"], ["gone", "out", "Removed"]]
   }
 ]

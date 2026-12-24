@@ -1,5 +1,5 @@
 import type { BuildResult } from '../../../../../shared/protocol.js';
-import { featuresOf, madeOf, stepsOf } from './features.js';
+import { featureOfScreen, featuresOf, isRemoved, madeOf, stepsOf } from './features.js';
 import { whyNot } from './notBuilt.js';
 import type { EngineBuild } from './runner.js';
 import type { EngineTask } from './types.js';
@@ -53,11 +53,16 @@ function notChecked(b: EngineBuild, check: BuildResult['check']) {
 export function factsOf(b: EngineBuild) {
   const check = checkOf(b);
   const done = new Set(b.build.tasks.filter((t) => t.step === 'done').map((t) => t.text));
-  const reviews = (b.build.steps ?? []).flatMap((s) => (s.kind === 'review' && s.out ? [s.out] : []));
+  const gone = new Set(b.build.features.filter(isRemoved).map((f) => f.id));
+  const reviews = (b.build.steps ?? []).flatMap((s) =>
+    s.kind === 'review' && s.out && !gone.has(s.feature ?? '') ? [s.out] : [],
+  );
   const known = notChecked(b, check);
   // What still differs from its drawing after the build had it fixed.
   const differ = (b.build.screens ?? []).flatMap((s) =>
-    s.accepted ? [] : (s.compared?.differences ?? []).map((d) => ({ text: `${s.name}: ${d.text}`, serious: false })),
+    s.accepted || isRemoved(featureOfScreen(b.build, s))
+      ? []
+      : (s.compared?.differences ?? []).map((d) => ({ text: `${s.name}: ${d.text}`, serious: false })),
   );
   return {
     check,
@@ -80,11 +85,12 @@ function outSince(b: EngineBuild, task: number) {
   return b.build.history.some((h) => h.task === task && h.did === `Set task ${task} aside` && h.at > said);
 }
 
-// Work the build found by itself.
+// Work the build found by itself. What you left out or removed has no words of what it does.
 function foundOf(b: EngineBuild, parts: BuildResult['parts']): BuildResult['found'] {
   return b.build.features.flatMap(({ id, name, text, found }): BuildResult['found'] => {
     if (!found) return [];
-    const { why, plan } = found;
+    const { why, plan, out } = found;
+    if (out) return [{ id, name, why, state: 'aside', ...(plan && { plan }) }];
     if (plan) return [{ id, name, why, state: 'plan', plan, ...(text && { now: text }) }];
     return parts.filter((p) => p.id === id).map((p) => ({ ...p, why }));
   });
