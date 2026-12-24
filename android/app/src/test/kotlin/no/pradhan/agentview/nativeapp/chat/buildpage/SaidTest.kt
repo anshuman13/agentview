@@ -30,12 +30,6 @@ class SaidTest {
         }
     }
 
-    @Test fun aPlanThatIsReadyIsNamedByItsSlug() =
-        assertEquals(
-            Said("refunds", PLAN_READY, "The plan is ready", 1700),
-            said("refunds:plan:1700", "The plan is ready", emptyList())
-        )
-
     @Test fun aLineOpensItsPartOrTask() {
         fun opened(about: String) = openedBy(Said("r1", about, "", 0))
         assertEquals(listOf(Opened(Body.Part, "staff-list")), opened("part-staff-list"))

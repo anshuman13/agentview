@@ -290,22 +290,18 @@ fn a_plan_reads_with_fields_it_does_not_know_or_misses() {
         "parts": [{ "id": "list", "name": "Refund list", "screens": [{ "id": "list", "version": 2,
             "versions": [{ "version": 2, "at": 3.5, "file": "list.v2.html" }] }],
             "tasks": [{ "n": 1, "name": "Send the money back", "first": true }] }],
-        "choices": [{ "id": "late", "options": ["30 days", "14 days"], "pick": "30 days", "asked": "14 days" }],
+        "decisions": [{ "id": "late", "what": "They can ask for 30 days." }], "newCheck": true,
     }))
     .expect("reads");
-    assert_eq!((plan.rev.as_str(), plan.tasks, plan.check), ("a1", 12, None));
+    assert_eq!((plan.rev.as_str(), plan.new_check, plan.check), ("a1", true, None));
     assert_eq!(plan.parts[0].screens[0].versions[0].file, "list.v2.html");
     assert!(plan.parts[0].tasks[0].first && !plan.approved);
-    assert_eq!(plan.choices[0].asked.as_deref(), Some("14 days"));
+    assert_eq!(plan.decisions[0].what, "They can ask for 30 days.");
 }
 
 #[test]
 fn what_you_do_with_a_plan_or_a_build_reads_as_the_server_takes_it() {
     let plan = [
-        PlanAct::Choose {
-            choice: "late".into(),
-            option: "14 days".into(),
-        },
         PlanAct::Change {
             part: Some("list".into()),
             screen: None,
@@ -314,7 +310,6 @@ fn what_you_do_with_a_plan_or_a_build_reads_as_the_server_takes_it() {
         PlanAct::Approve { rev: "a1".into() },
     ];
     let want = serde_json::json!([
-        { "op": "choose", "choice": "late", "option": "14 days" },
         { "op": "change", "part": "list", "text": "Newest first" },
         { "op": "approve", "rev": "a1" },
     ]);

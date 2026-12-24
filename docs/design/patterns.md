@@ -122,6 +122,8 @@ or a pulsing dot.
 ## Build page
 A chat with a plan or a build on the engine shows one page from the plan to the result, with the conversation at the
 right (`chat/build/page/` on the desktop). It has no tabs: a drawing gives its place to the real screen once that works.
+- A plan is one reading column: a large title, how it looks, how it behaves and its tasks. The header has only the way
+  back and Build all. A feature, a task and a large picture open in the same place.
 - What needs you stands over the parts, which go on below it. The state in the header then reads "Needs you" in the
   `needs` colour.
 - A task or the history opens in the place of the conversation. In a narrow window the page, a task and the conversation
@@ -131,6 +133,6 @@ right (`chat/build/page/` on the desktop). It has no tabs: a drawing gives its p
 - A question is a card with a `needs` border. Its answers stand side by side, or below each other in a narrow window, each
   with what it leads to and its own button.
 - What the build says in the conversation is a small card that opens what it is about.
-- The header has the title over the state, and one filled button at most, for the next step: Build all, Resume or Review
+- The header of a build has the title over the state, and one filled button at most, for the next step: Resume or Review
   changes. The full spec, tasks at once, Pause after this task and Stop are in the `···` menu, and Stop asks first.
 - What the server refuses shows over the foot in its own words.

@@ -13,15 +13,40 @@ use crate::time::{now_ms, stamp};
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct Said {
+    // The id of the build, or the slug of a plan that is ready.
     run: String,
-    // "part-list", "task-9", "check" or "end".
+    // "part-list", "task-9", "check", "end" or "plan".
     about: String,
     title: String,
     detail: String,
 }
 
+impl Said {
+    pub fn is_plan(&self) -> bool {
+        self.about == PLAN
+    }
+}
+
+const PLAN: &str = "plan";
+
+// "<slug>:plan:<when>", at the end of the turn that wrote it.
+fn plan_ready(id: &str, text: &str) -> Option<Said> {
+    let (rest, at) = id.rsplit_once(':')?;
+    let (slug, about) = rest.rsplit_once(':')?;
+    let known = about == PLAN && !slug.is_empty() && !slug.contains(':') && at.parse::<u64>().is_ok();
+    known.then(|| Said {
+        run: slug.to_owned(),
+        about: PLAN.to_owned(),
+        title: text.to_owned(),
+        detail: String::new(),
+    })
+}
+
 // The server names such a line "<build>:<what it is about>:<when>", and starts its text with the build's title.
 pub fn said(id: &str, text: &str, builds: &[BuildRun]) -> Option<Said> {
+    if let Some(plan) = plan_ready(id, text) {
+        return Some(plan);
+    }
     let of = |r: &BuildRun| id.strip_prefix(r.id.as_str())?.strip_prefix(':')?.rsplit_once(':');
     let run = builds.iter().filter(|r| r.engine).find(|r| of(r).is_some())?;
     let (about, _) = of(run)?;
@@ -82,7 +107,47 @@ pub fn card(said: Said, at: i64, page: Entity<BuildPage>, c: &Colors) -> AnyElem
         .into_any_element()
 }
 
+// The plan waits for you. An older plan of the chat is only named, because the page has the newest.
+pub fn plan_card(said: &Said, page: Entity<BuildPage>, c: &Colors, cx: &App) -> AnyElement {
+    let newest = page.read(cx).has_newest(&said.run);
+    let read = newest.then(|| {
+        kit::primary("build-plan-read", "Read the plan", "", c)
+            .debug_selector(|| "build-plan-read".into())
+            .on_click(move |_, _, cx| page.update(cx, |p, cx| p.read_plan(cx)))
+    });
+    let row = div()
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_12)
+        .min_h(px(46.))
+        .pl(tokens::SPACE_16)
+        .pr(tokens::SPACE_8)
+        .child(kit::icon("checklist", px(16.), c.fg_muted))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(c.fg_strong)
+                .child(said.title.clone()),
+        )
+        .children(read);
+    kit::card(c).my(tokens::SPACE_4).child(row).into_any_element()
+}
+
 impl BuildPage {
+    fn has_newest(&self, slug: &str) -> bool {
+        self.key.plan.as_ref().is_some_and(|(s, _)| s == slug)
+    }
+
+    // A plan that is being built is on the page of its build.
+    fn read_plan(&mut self, cx: &mut Context<Self>) {
+        self.leave_talk(cx);
+        if self.newest_plan().is_some_and(|p| !p.started) {
+            self.choose(Pick::Plan, cx);
+        }
+    }
+
     fn show_said(&mut self, said: &Said, cx: &mut Context<Self>) {
         self.leave_talk(cx);
         if !matches!(self.shown(), Some(super::Shown::Build(v)) if v.sum.id == said.run) {

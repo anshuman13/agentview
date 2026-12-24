@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.chat.buildpage
 
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
@@ -7,7 +8,6 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import no.pradhan.agentview.nativeapp.chat.buildpage.plan.Behaviour
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.behaviours
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.planTasks
 import no.pradhan.agentview.nativeapp.net.BuildAsk
@@ -18,7 +18,6 @@ import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.BuildTask
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.EngineBuild
-import no.pradhan.agentview.nativeapp.net.PlanDecision
 import no.pradhan.agentview.nativeapp.net.PlanPart
 import no.pradhan.agentview.nativeapp.net.PlanScreen
 import no.pradhan.agentview.nativeapp.net.PlanTask
@@ -125,17 +124,22 @@ class PageLogicTest {
         assertEquals("List", head(null, build, Opened(Body.Part, "list")))
     }
 
+    @Serializable
+    private data class Line(val label: String?, val text: String, val decision: String?)
+
+    @Serializable
+    private data class Behaves(val name: String, val plan: BuildPlan, val expected: List<Line>)
+
+    // The desktop reads the same list.
     @Test fun everyDecisionStandsWithItsReason() {
-        val age = PlanDecision("age", "They can ask for 30 days.", "Your terms page says so")
-        val lines = behaviours(plan.copy(decisions = listOf(age), untouched = listOf("Checkout", "Login")))
-        val expected = listOf(
-            Behaviour(null, "Oldest first."),
-            Behaviour(null, "They can ask for 30 days. Your terms page says so.", age),
-            Behaviour("Not touched", "Checkout, Login")
-        )
-        assertEquals(expected, lines)
-        assertEquals(listOf(1, 2), planTasks(plan).map { it.n })
+        val cases = File("../../shared/fixtures/plan-behaves.json").readText()
+        for (case in Json.decodeFromString<List<Behaves>>(cases)) {
+            val lines = behaviours(case.plan).map { Line(it.label, it.text, it.decision?.what) }
+            assertEquals(case.name, case.expected, lines)
+        }
     }
+
+    @Test fun tasksStandInTheOrderTheyAreBuilt() = assertEquals(listOf(1, 2), planTasks(plan).map { it.n })
 
     @Test fun aNewPictureOfTheSameNameIsReadAgain() {
         val first = Shot(ShotFrom.Build, "c", "b", "a.filled.light.png", 1.0, "A")

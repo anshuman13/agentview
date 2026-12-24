@@ -7,5 +7,7 @@
   {"name": "a build of another chat and one of the old loop do not count", "id": "r2:part-list:1700", "text": "Refunds: List is done", "builds": [{"id": "r1", "chatId": "d", "title": "Build: Terms", "engine": true}, {"id": "r2", "chatId": "c", "title": "Build: Refunds", "engine": true}, {"id": "r3", "chatId": "c", "title": "Build: Email", "engine": false}], "expected": {"run": "r2", "about": "part-list", "title": "List is done", "detail": ""}},
   {"name": "a build that is not known", "id": "r12:end:1700", "text": "Refunds: It ended", "builds": [{"id": "r1", "chatId": "c", "title": "Build: Refunds", "engine": true}], "expected": null},
   {"name": "a build of the old loop", "id": "r1:end:1700", "text": "Refunds: It ended", "builds": [{"id": "r1", "chatId": "c", "title": "Build: Refunds", "engine": false}], "expected": null},
+  {"name": "a plan that is ready is named by its slug", "id": "refunds:plan:1700", "text": "The plan is ready", "builds": [], "expected": {"run": "refunds", "about": "plan", "title": "The plan is ready", "detail": ""}},
+  {"name": "a plan without the time", "id": "refunds:plan:soon", "text": "The plan is ready", "builds": [], "expected": null},
   {"name": "any other line", "id": "e4", "text": "Compacted", "builds": [{"id": "r1", "chatId": "c", "title": "Build: Refunds", "engine": true}], "expected": null}
 ]

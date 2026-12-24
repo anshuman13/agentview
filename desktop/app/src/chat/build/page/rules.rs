@@ -1,7 +1,6 @@
 // What the build page shows by itself, how it shares the room with the conversation and what its header says.
 use crate::chat::running::rules::time;
 use crate::chat::transcript::rows::step_label;
-use crate::format::plural;
 use crate::protocol::{
     BeforePicture, BuildPlan, BuildScreen, BuildState, BuildSummary, BuildView, BuiltPicture, ChatEvent, TaskState,
 };
@@ -121,11 +120,6 @@ pub fn stand(b: &BuildSummary, now: i64) -> (&'static str, String) {
         return (word, tally);
     }
     (word, format!("{tally} · {}", took(b, now)))
-}
-
-pub fn plan_stand(p: &BuildPlan) -> String {
-    let parts = plural(p.parts.len(), "part");
-    format!("· {parts}, {}", plural(p.tasks as usize, "task"))
 }
 
 // The newest tool step in a task's log, "Editing form.tsx".

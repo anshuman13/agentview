@@ -14,7 +14,7 @@ use crate::theme::{Colors, Theme, kit, tokens};
 use crate::time::now_ms;
 
 // How wide the parts get.
-pub(super) const COLUMN: Pixels = px(860.);
+const COLUMN: Pixels = px(860.);
 // The most tasks at once the menu offers.
 const MOST: u32 = 5;
 const HEADER: Pixels = px(52.);
@@ -26,6 +26,9 @@ impl Render for BuildPage {
         let c = Theme::of(cx).c;
         let covered = self.layout() == Layout::Alone;
         let wide = rules::talk_width(f32::from(self.room));
+        if self.plan_state.wipes() {
+            cx.defer_in(window, |p, window, cx| p.wipe_field(window, cx));
+        }
         let side = self.side.map(|side| self.side_panel(side, wide, &c, cx));
         let middle = (side.is_none() || wide.is_some()).then(|| self.middle(covered, &c, cx));
         if self.pictures.wanted() {
@@ -64,7 +67,7 @@ impl BuildPage {
             kit::failed(why.clone(), Some(retry), c)
         });
         let body = match &shown {
-            Some(Shown::Plan(plan)) => self.plan(plan, c, cx),
+            Some(Shown::Plan(plan)) => vec![self.plan_body(plan, c, cx)],
             Some(Shown::Build(view)) => self.build(view, c, cx),
             None if failed.is_some() => Vec::new(),
             None => vec![kit::loading("build-page-loading", 4).into_any_element()],
@@ -75,15 +78,20 @@ impl BuildPage {
         } else {
             Vec::new()
         };
+        let planned = matches!(shown, Some(Shown::Plan(_))) && !self.enlarged();
+        let above = match shown {
+            Some(Shown::Plan(plan)) => Self::above_build(plan, c),
+            _ => None,
+        };
         let column = div()
             .flex()
             .flex_col()
             .gap(tokens::SPACE_24)
             .w_full()
-            .max_w(COLUMN)
+            .max_w(self.column())
             .mx_auto()
             .px(tokens::SPACE_24)
-            .pt(tokens::SPACE_16)
+            .pt(if planned { px(40.) } else { tokens::SPACE_16 })
             // Room for the note at the foot.
             .pb(px(72.))
             .children(failed)
@@ -96,6 +104,7 @@ impl BuildPage {
             .flex_1()
             .min_w_0()
             .h_full()
+            .children(above)
             .child(self.header(shown.as_ref(), c, cx))
             .child(
                 div()
@@ -113,18 +122,18 @@ impl BuildPage {
         (!entries.is_empty()).then(|| self.switch_body(&entries, c, cx))
     }
 
-    fn plan(&self, plan: &BuildPlan, c: &Colors, cx: &Context<Self>) -> Vec<AnyElement> {
-        let body = match self.part_on() {
-            Some((plan, part)) => self.part_body(plan, part, None, c, cx),
-            None => self.plan_body(plan, c, cx),
-        };
-        vec![body]
+    // How wide the middle gets.
+    pub(super) fn column(&self) -> Pixels {
+        match self.shown() {
+            Some(Shown::Plan(_)) => self.plan_column(),
+            _ => COLUMN,
+        }
     }
 
     // What needs you stands over the parts, which go on below it.
     fn build(&self, view: &BuildView, c: &Colors, cx: &Context<Self>) -> Vec<AnyElement> {
         let body = match (self.part_on(), &view.result) {
-            (Some((plan, part)), _) => self.part_body(plan, part, Some(view), c, cx),
+            (Some((plan, part)), _) => self.part_body(plan, part, view, c, cx),
             (None, Some(result)) => self.result_body(view, result, c, cx),
             (None, None) => self.running_body(view, c, cx),
         };
@@ -183,28 +192,48 @@ impl BuildPage {
         name.unwrap_or_else(|| format!("Task {n}")).into()
     }
 
-    // The words under the title: what the build does, and how far it is.
+    // The words under the title: what the build does, and how far it is. A plan has none.
     pub(super) fn stand(&self) -> (&'static str, String) {
         match self.shown() {
-            Some(Shown::Plan(plan)) => ("Plan", rules::plan_stand(plan)),
+            Some(Shown::Plan(_)) => ("Plan", String::new()),
             Some(Shown::Build(view)) => rules::stand(&view.sum, now_ms()),
             None => ("", String::new()),
         }
     }
 
-    fn header(&self, shown: Option<&Shown<'_>>, c: &Colors, cx: &Context<Self>) -> Div {
-        let title = match shown {
-            Some(Shown::Plan(plan)) => plan.title.clone(),
-            Some(Shown::Build(view)) => view.sum.title.clone(),
-            None => String::new(),
-        };
-        let needs = matches!(shown, Some(Shown::Build(v)) if v.sum.needs_you);
+    fn build_title(&self, view: &BuildView, c: &Colors) -> Div {
         let (word, tally) = self.stand();
         let tone = HighlightStyle {
-            color: Some(if needs { c.needs } else { c.fg_muted }),
+            color: Some(if view.sum.needs_you { c.needs } else { c.fg_muted }),
             ..Default::default()
         };
         let stand = StyledText::new(format!("{word} {tally}")).with_highlights([(0..word.len(), tone)]);
+        div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .child(
+                kit::cut(view.sum.title.clone())
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(c.fg_strong),
+            )
+            .child(
+                div()
+                    .truncate()
+                    .text_size(tokens::TEXT_SMALL)
+                    .line_height(px(18.))
+                    .text_color(c.fg_muted)
+                    .child(stand),
+            )
+    }
+
+    fn header(&self, shown: Option<&Shown<'_>>, c: &Colors, cx: &Context<Self>) -> Div {
+        let head = match shown {
+            Some(Shown::Plan(plan)) => self.plan_crumbs(plan, c, cx),
+            Some(Shown::Build(view)) => self.build_title(view, c),
+            None => div().flex_1(),
+        };
         let narrow = rules::talk_width(f32::from(self.room)).is_none();
         let chat = narrow.then(|| {
             kit::action("build-page-chat", "Chat", "comment", c)
@@ -220,22 +249,7 @@ impl BuildPage {
         bar(c)
             .px(tokens::SPACE_24)
             .gap(tokens::SPACE_8)
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .flex_1()
-                    .min_w_0()
-                    .child(kit::cut(title).font_weight(FontWeight::MEDIUM).text_color(c.fg_strong))
-                    .child(
-                        div()
-                            .truncate()
-                            .text_size(tokens::TEXT_SMALL)
-                            .line_height(px(18.))
-                            .text_color(c.fg_muted)
-                            .child(stand),
-                    ),
-            )
+            .child(head)
             .children(chat)
             .children(act)
             .children(menu)

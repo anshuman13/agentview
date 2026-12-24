@@ -1,7 +1,7 @@
 // The page of a build on the engine, from its plan to its result, with the conversation beside it. This file reads the
 // plan and the build and sends what you do. frame.rs draws the frame and its header, pictures.rs reads the pictures,
-// lines.rs draws what a build says in the conversation, and each body has its own file: plan.rs, part.rs, running.rs,
-// task.rs, history.rs, question.rs, result.rs, switch.rs.
+// lines.rs draws what a build says in the conversation, plan/ has the pages of a plan, and each body of a build has its
+// own file: part.rs, running.rs, task.rs, history.rs, question.rs, result.rs, switch.rs.
 // What a body keeps for itself, such as a field or a fold, is the `State` in its file.
 mod frame;
 mod history;
@@ -27,7 +27,7 @@ use crate::chat::running::rules::time;
 use crate::net::{Api, NetResult};
 use crate::protocol::{
     BuildAct, BuildDecision, BuildPlan, BuildRun, BuildTask, BuildTranscript, BuildTry, BuildView, ChatEvent, PlanAct,
-    PlanPart,
+    PlanPart, SessionInfo,
 };
 use crate::shell::wake::{self, Every, Scope, Ticking};
 use crate::sidebar::Page;
@@ -65,13 +65,16 @@ struct RunKey {
     pausing: bool,
 }
 
+// The plan written last in a chat.
+pub fn plan_slug(session: &SessionInfo) -> Option<String> {
+    Some(session.rest.get("plan")?.get("slug")?.as_str()?.to_owned())
+}
+
 impl Key {
     fn of(chats: &Chats) -> Self {
         let chat = &chats.session.id;
-        let plan = chats.session.rest.get("plan").and_then(|p| {
-            let slug = p.get("slug")?.as_str()?.to_owned();
-            Some((slug, p.get("at").and_then(Value::as_f64).unwrap_or_default()))
-        });
+        let at = |p: &Value| p.get("at").and_then(Value::as_f64).unwrap_or_default();
+        let plan = plan_slug(&chats.session).zip(chats.session.rest.get("plan").map(at));
         let runs = chats.builds.iter().filter(|r| r.engine && r.chat_id == *chat);
         Self {
             chat: chat.clone(),
@@ -156,7 +159,7 @@ pub struct BuildPage {
     view_failed: Option<String>,
     // Chosen in the switch, until the chat has another build.
     pick: Option<Pick>,
-    // The id of the open part.
+    // The id of the open part of the build.
     part: Option<String>,
     side: Option<Side>,
     log: Log,
@@ -253,13 +256,18 @@ impl BuildPage {
     }
 
     pub fn layout(&self) -> Layout {
-        rules::layout(f32::from(self.room), self.side.is_some(), self.talk)
+        rules::layout(f32::from(self.room), self.side.is_some() || self.enlarged(), self.talk)
     }
 
     // Brings the conversation back.
     pub fn uncover(&mut self, cx: &mut Context<Self>) {
-        if !self.shows() || (self.side.is_none() && self.talk) {
+        let enlarged = self.enlarged();
+        if !self.shows() || (self.side.is_none() && !enlarged && self.talk) {
             return;
+        }
+        // Beside a large picture there is no room for it.
+        if enlarged && rules::talk_width(f32::from(self.room)).is_some() {
+            self.back_in_plan(cx);
         }
         self.close_side(cx);
         self.talk = true;
@@ -496,6 +504,7 @@ impl BuildPage {
         let other = matches!(&pick, Pick::Build(id) if on.as_ref() != Some(id));
         self.pick = Some(pick);
         self.part = None;
+        self.plan_state.leave();
         self.close_side(cx);
         self.scroll = ScrollHandle::new();
         if other {
@@ -815,6 +824,7 @@ impl BuildPage {
                 Layout::Talk => json!("talk"),
             },
             "part": self.part_on().map(|(_, p)| &p.name),
+            "opened": self.opened_in_plan(),
             "side": side,
             "log": [self.log.events.len() as u64, self.log.earlier],
             "history": self.history.as_ref().and_then(|h| h.as_ref().ok()).map(Vec::len),

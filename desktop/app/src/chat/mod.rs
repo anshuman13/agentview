@@ -86,8 +86,8 @@ pub struct Transcript {
     // The rows drawn so far, by key.
     views: HashMap<String, Fitted<RowView>>,
     chat: String,
-    // What the rows show of the session: whether it runs, its agent and its folder.
-    shown: (bool, Option<String>, Option<String>),
+    // What the rows show of the session: whether it runs, its agent, its folder and its newest plan.
+    shown: (bool, Option<String>, Option<String>, Option<String>),
     // Steps and folds shown open.
     open: HashSet<String>,
     // The row whose opening stopped the list from following its end.
@@ -189,7 +189,7 @@ impl Transcript {
             rows: Vec::new(),
             views: HashMap::new(),
             chat: String::new(),
-            shown: (false, None, None),
+            shown: (false, None, None, None),
             open: HashSet::new(),
             held: None,
             resized: false,
@@ -406,7 +406,12 @@ impl Transcript {
         let left = (chat != self.chat).then(|| self.leave(&chat, cx));
         let session = &store.chats.session;
         let running = session.running == Some(true);
-        let shown = (running, session.provider.clone(), session.cwd.clone());
+        let shown = (
+            running,
+            session.provider.clone(),
+            session.cwd.clone(),
+            build::plan_slug(session),
+        );
         let new = rows(&store.chats.events, running, &self.open);
         let unpaged = store.unpaged().map(str::to_owned);
         let ops = if chat == self.chat {

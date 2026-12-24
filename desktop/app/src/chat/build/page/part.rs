@@ -1,7 +1,6 @@
 // An opened part: its drawings in full, its tasks, how it is proved and the other parts.
 use std::collections::HashMap;
 
-use gpui_kit::component::input::{Escape, Input, InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -9,9 +8,7 @@ use super::BuildPage;
 use super::pictures::{self, Labelled, Of, Shot};
 use super::plan::{listed, open_row, small, strong, tail};
 use crate::format::{capital, plural};
-use crate::protocol::{
-    BuildPart, BuildPlan, BuildScreen, BuildTask, BuildView, DesignNote, PlanAct, PlanPart, PlanScreen, TaskState,
-};
+use crate::protocol::{BuildPart, BuildPlan, BuildScreen, BuildTask, BuildView, PlanPart, PlanScreen, TaskState};
 use crate::theme::kit::Tip;
 use crate::theme::{Colors, Theme, kit, tokens};
 
@@ -28,14 +25,6 @@ pub(super) struct State {
     states: HashMap<String, String>,
     // The pictures take the width of the page.
     wide: bool,
-    // By part, so that what you typed is there when you come back to it.
-    asks: HashMap<String, Ask>,
-}
-
-// The field for a change to this part.
-struct Ask {
-    field: Entity<InputState>,
-    _sub: Subscription,
 }
 
 impl State {
@@ -43,7 +32,6 @@ impl State {
         Self {
             states: HashMap::new(),
             wide: false,
-            asks: HashMap::new(),
         }
     }
 
@@ -56,7 +44,6 @@ impl State {
     // For another chat.
     pub fn clear(&mut self) {
         self.leave();
-        self.asks.clear();
     }
 }
 
@@ -70,16 +57,14 @@ struct Look<'a> {
     state: String,
     // What stands under the pictures, or in place of them.
     line: Option<String>,
-    // The unsent notes on the drawing, and its version.
-    notes: Option<(u32, &'a [DesignNote])>,
 }
 
-fn part_of<'a>(view: Option<&'a BuildView>, id: &str) -> Option<&'a BuildPart> {
-    view?.parts.iter().find(|p| p.id == id)
+fn part_of<'a>(view: &'a BuildView, id: &str) -> Option<&'a BuildPart> {
+    view.parts.iter().find(|p| p.id == id)
 }
 
-// "3 tasks", or "2 of 3" once it is built.
-fn tally(part: &PlanPart, view: Option<&BuildView>) -> String {
+// "2 of 3", or "3 tasks" for one the build does not have.
+fn tally(part: &PlanPart, view: &BuildView) -> String {
     match part_of(view, &part.id) {
         Some(p) => format!("{} of {}", p.done, p.tasks.len()),
         None => plural(part.tasks.len(), "task"),
@@ -118,12 +103,11 @@ fn state_word(state: TaskState) -> &'static str {
 }
 
 impl BuildPage {
-    // view: the build, once the plan is being built.
     pub(super) fn part_body(
         &self,
         plan: &BuildPlan,
         part: &PlanPart,
-        view: Option<&BuildView>,
+        view: &BuildView,
         c: &Colors,
         cx: &Context<Self>,
     ) -> AnyElement {
@@ -132,10 +116,9 @@ impl BuildPage {
         let fits = width >= BOTH;
         let beside = fits && !self.part_state.wide && !looks.is_empty();
         let room = if beside { BESIDE } else { width };
-        let open = view.is_none() && !plan.started;
         let screens = looks
             .iter()
-            .map(|look| self.screen(look, part, looks.len() > 1, room, fits, c, cx));
+            .map(|look| self.screen(look, looks.len() > 1, room, fits, c, cx));
         let screens = (!looks.is_empty()).then(|| {
             div()
                 .flex()
@@ -145,9 +128,9 @@ impl BuildPage {
                 .gap(tokens::SPACE_16)
                 .children(screens)
         });
-        let tasks = match (view, part_of(view, &part.id)) {
-            (Some(view), Some(own)) => self.built_tasks(view, own, c, cx),
-            _ => Self::planned_tasks(plan, part, c),
+        let tasks = match part_of(view, &part.id) {
+            Some(own) => self.built_tasks(view, own, c, cx),
+            None => Self::planned_tasks(plan, part, c),
         };
         let works = part_of(view, &part.id).map(|p| &p.works).filter(|w| !w.is_empty());
         let works = works.map(|works| {
@@ -167,7 +150,6 @@ impl BuildPage {
                 .children(works)
                 .child(kit::group(kit::section("Tasks", c), tasks))
                 .children(proof)
-                .children(open.then(|| self.ask(part, c, cx)))
         };
         let head = self.part_head(part, view, c, cx);
         // Over the pictures where they take the whole width, so what the page is stands first.
@@ -196,7 +178,7 @@ impl BuildPage {
             .into_any_element()
     }
 
-    fn part_head(&self, part: &PlanPart, view: Option<&BuildView>, c: &Colors, cx: &Context<Self>) -> Div {
+    fn part_head(&self, part: &PlanPart, view: &BuildView, c: &Colors, cx: &Context<Self>) -> Div {
         let count = part_of(view, &part.id).map(|_| small(tally(part, view), c.fg_muted).flex_none());
         let close = kit::action("build-part-close", "Close", "close", c)
             .debug_selector(|| "build-part-close".into())
@@ -218,23 +200,13 @@ impl BuildPage {
     }
 
     // The screens of the build once it has them, else those of the plan.
-    fn looks<'a>(
-        &self,
-        plan: &'a BuildPlan,
-        part: &'a PlanPart,
-        view: Option<&'a BuildView>,
-        cx: &App,
-    ) -> Vec<Look<'a>> {
+    fn looks<'a>(&self, plan: &'a BuildPlan, part: &'a PlanPart, view: &'a BuildView, cx: &App) -> Vec<Look<'a>> {
         let dark = Theme::of(cx).dark;
         let own = |s: &&BuildScreen| s.part.as_deref() == Some(part.id.as_str());
-        let built: Vec<_> = view
-            .into_iter()
-            .flat_map(|v| v.screens.iter().filter(own).map(move |s| (v, s)))
-            .map(|(v, s)| self.built_look(v, s, dark))
-            .collect();
+        let built = view.screens.iter().filter(own);
+        let built: Vec<_> = built.map(|s| self.built_look(view, s, dark)).collect();
         if built.is_empty() {
-            let open = view.is_none() && !plan.started;
-            return part.screens.iter().map(|s| self.planned_look(plan, s, open)).collect();
+            return part.screens.iter().map(|s| self.planned_look(plan, s)).collect();
         }
         built
     }
@@ -246,7 +218,7 @@ impl BuildPage {
         chosen.or_else(first).cloned().unwrap_or_else(|| FILLED.to_owned())
     }
 
-    fn planned_look<'a>(&self, plan: &BuildPlan, s: &'a PlanScreen, open: bool) -> Look<'a> {
+    fn planned_look<'a>(&self, plan: &BuildPlan, s: &'a PlanScreen) -> Look<'a> {
         let version = s.versions.iter().find(|v| Some(v.version) == s.version);
         let problem = version.and_then(|v| v.problem.clone());
         let states = version.map(|v| v.states.clone()).unwrap_or_default();
@@ -256,10 +228,6 @@ impl BuildPage {
             p.shot.state.clone_from(&state);
             p
         });
-        let notes = version.filter(|_| open).and_then(|v| {
-            let own = s.notes.iter().find(|n| n.version == v.version)?;
-            (!own.notes.is_empty()).then_some((v.version, own.notes.as_slice()))
-        });
         Look {
             id: &s.id,
             name: &s.name,
@@ -268,7 +236,6 @@ impl BuildPage {
             state,
             line: problem.or_else(|| version.is_none().then(|| capital(&s.why)).filter(|w| !w.is_empty())),
             pictures: pictures::plan_now(plan, s).into_iter().chain(after).collect(),
-            notes,
         }
     }
 
@@ -310,22 +277,11 @@ impl BuildPage {
             pictures,
             states,
             state,
-            notes: None,
         }
     }
 
     // named: the part has more screens. fits: the pictures can also stand beside the tasks.
-    #[allow(clippy::too_many_arguments)]
-    fn screen(
-        &self,
-        look: &Look<'_>,
-        part: &PlanPart,
-        named: bool,
-        room: f32,
-        fits: bool,
-        c: &Colors,
-        cx: &Context<Self>,
-    ) -> Div {
+    fn screen(&self, look: &Look<'_>, named: bool, room: f32, fits: bool, c: &Colors, cx: &Context<Self>) -> Div {
         let (wide, tall) = if look.phone {
             // Two beside each other.
             let wide = ((room - f32::from(tokens::SPACE_8)) / 2.).floor().min(PHONE_MOST);
@@ -377,66 +333,6 @@ impl BuildPage {
             .children((!look.pictures.is_empty()).then_some(pictures))
             .children(look.line.clone().map(|l| small(l, c.fg_muted)))
             .children(states)
-            .children(
-                look.notes
-                    .map(|(version, notes)| self.notes(part, look.id, version, notes, c, cx)),
-            )
-    }
-
-    // What you pinned on the drawing and did not send.
-    fn notes(
-        &self,
-        part: &PlanPart,
-        screen: &str,
-        version: u32,
-        notes: &[DesignNote],
-        c: &Colors,
-        cx: &Context<Self>,
-    ) -> Div {
-        let rows = notes.iter().enumerate().map(|(i, note)| {
-            let mut left = notes.to_vec();
-            left.remove(i);
-            let screen = screen.to_owned();
-            let about = (!note.under.is_empty()).then(|| small(format!("On \"{}\"", note.under), c.fg_muted));
-            let drop = kit::icon_button(format!("build-note-{screen}-{i}"), "close", c)
-                .tip("Remove note")
-                .on_click(cx.listener(move |p, _, _, cx| {
-                    let act = PlanAct::Notes {
-                        screen: screen.clone(),
-                        version,
-                        notes: left.clone(),
-                    };
-                    p.plan_act(act, cx, |_, _, _| {});
-                }));
-            div()
-                .flex()
-                .items_start()
-                .gap(tokens::SPACE_8)
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .child(small(note.text.clone(), c.fg))
-                        .children(about),
-                )
-                .child(drop)
-        });
-        let act = PlanAct::Change {
-            part: Some(part.id.clone()),
-            screen: Some(screen.to_owned()),
-            text: String::new(),
-        };
-        let send = kit::button(format!("build-notes-send-{screen}"), "Send notes", c)
-            .debug_selector(|| format!("build-notes-send-{screen}"))
-            .when(self.busy, |b| b.opacity(0.5))
-            .on_click(cx.listener(move |p, _, _, cx| p.plan_act(act.clone(), cx, |_, _, _| {})));
-        let body = div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_4)
-            .children(rows)
-            .child(div().flex().child(send));
-        kit::group(kit::section("Notes not sent yet", c), body)
     }
 
     // In the order they are built.
@@ -481,89 +377,7 @@ impl BuildPage {
         div().flex().flex_col().children(rows)
     }
 
-    // A change to this part goes to the chat, which writes the plan again.
-    fn ask(&self, part: &PlanPart, c: &Colors, cx: &Context<Self>) -> Div {
-        let Some(ask) = self.part_state.asks.get(&part.id) else {
-            let button = kit::button("build-part-ask", "Ask for a change", c)
-                .debug_selector(|| "build-part-ask".into())
-                .on_click(cx.listener(|p, _, window, cx| p.open_ask(window, cx)));
-            return div().flex().child(button);
-        };
-        let field = kit::field(c)
-            .debug_selector(|| "build-part-field".into())
-            .w_full()
-            .child(div().flex_1().min_w_0().child(Input::new(&ask.field).appearance(false)));
-        let send = kit::button("build-part-send", "Send", c)
-            .debug_selector(|| "build-part-send".into())
-            .when(self.busy, |b| b.opacity(0.5))
-            .on_click(cx.listener(|p, _, _, cx| p.send_change(cx)));
-        let cancel = kit::button("build-part-cancel", "Cancel", c).on_click(cx.listener(|p, _, _, cx| p.drop_ask(cx)));
-        div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap(tokens::SPACE_8)
-            .on_action(cx.listener(|p, _: &Escape, _, cx| p.drop_ask(cx)))
-            .child(field)
-            .child(send)
-            .child(cancel)
-    }
-
-    fn open_ask(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(part) = self.part.clone() else { return };
-        let field = cx.new(|cx| InputState::new(window, cx).placeholder("What should change in this part?"));
-        let sub = cx.subscribe(&field, |p: &mut Self, _, ev: &InputEvent, cx| {
-            if matches!(ev, InputEvent::PressEnter { .. }) {
-                p.send_change(cx);
-            }
-        });
-        field.update(cx, |f, cx| f.focus(window, cx));
-        self.part_state.asks.insert(part, Ask { field, _sub: sub });
-        cx.notify();
-    }
-
-    fn drop_ask(&mut self, cx: &mut Context<Self>) {
-        if let Some(part) = &self.part {
-            self.part_state.asks.remove(part);
-        }
-        cx.notify();
-    }
-
-    // What is typed stays until the server has it.
-    fn send_change(&mut self, cx: &mut Context<Self>) {
-        let Some((_, part)) = self.part_on() else { return };
-        let Some(ask) = self.part_state.asks.get(&part.id) else {
-            return;
-        };
-        let (id, text) = (part.id.clone(), ask.field.read(cx).value().trim().to_owned());
-        if text.is_empty() {
-            return;
-        }
-        // About its drawing when there is one, and then the notes on it go along.
-        let screen = match part.screens.as_slice() {
-            [one] => Some(one.id.clone()),
-            _ => None,
-        };
-        let act = PlanAct::Change {
-            part: Some(part.id.clone()),
-            screen,
-            text,
-        };
-        self.plan_act(act, cx, move |p, ok, cx| {
-            if ok {
-                p.part_state.asks.remove(&id);
-                cx.notify();
-            }
-        });
-    }
-
-    fn other_parts(
-        plan: &BuildPlan,
-        part: &PlanPart,
-        view: Option<&BuildView>,
-        c: &Colors,
-        cx: &Context<Self>,
-    ) -> Option<Div> {
+    fn other_parts(plan: &BuildPlan, part: &PlanPart, view: &BuildView, c: &Colors, cx: &Context<Self>) -> Option<Div> {
         let rows: Vec<_> = plan
             .parts
             .iter()

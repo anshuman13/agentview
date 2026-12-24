@@ -13,7 +13,7 @@ use gpui_kit::*;
 use super::BuildPage;
 use super::rules;
 use crate::design::camera::{Camera, Drawing};
-use crate::protocol::{BuildPlan, BuildScreen, BuildView, PlanScreen};
+use crate::protocol::{BuildPlan, BuildScreen, BuildView, DesignVersion, PlanScreen};
 use crate::theme::{Colors, Theme, tokens};
 use crate::workspace::files::fetch;
 
@@ -92,6 +92,16 @@ impl Pictures {
         };
         (count(true), count(false))
     }
+
+    pub fn failed(&self, shot: &Shot, dark: bool) -> bool {
+        let held = self.held.get(&shot.key(dark)).filter(|h| h.at == shot.at);
+        held.is_some_and(|h| matches!(h.got, Some(Err(_))))
+    }
+
+    // It is read again with the next draw.
+    pub fn forget(&mut self, shot: &Shot, dark: bool) {
+        self.held.remove(&shot.key(dark));
+    }
 }
 
 fn is_page(file: &str) -> bool {
@@ -120,6 +130,21 @@ pub(super) fn plan_now(plan: &BuildPlan, s: &PlanScreen) -> Option<Labelled> {
             phone: s.app == "phone",
             state: FILLED.into(),
         },
+    })
+}
+
+// Its drawing, else the screen as it is today, none without either.
+pub(super) fn plan_shot(plan: &BuildPlan, s: &PlanScreen, drawn: Option<&DesignVersion>) -> Option<Shot> {
+    let (file, at, state) = match drawn {
+        Some(v) => (v.file.clone(), v.at, v.states.first().cloned()),
+        None => (s.now.clone().or_else(|| s.picture.clone())?, plan.at, None),
+    };
+    Some(Shot {
+        of: Of::Plan(plan.slug.clone()),
+        file,
+        at,
+        phone: s.app == "phone",
+        state: state.unwrap_or_else(|| FILLED.into()),
     })
 }
 
@@ -190,10 +215,6 @@ impl BuildPage {
     // The picture in its frame, which fills the box it is put in. Call it only while the page draws, never from a list
     // that draws its rows later: that is how the page knows what to read.
     pub(super) fn picture(&self, shot: &Shot, c: &Colors, cx: &App) -> Div {
-        let held = self.pictures.held.get(&shot.key(Theme::of(cx).dark));
-        if held.is_none_or(|h| h.at != shot.at) {
-            self.pictures.wants.borrow_mut().push(shot.clone());
-        }
         let frame = div()
             .flex()
             .items_center()
@@ -204,7 +225,7 @@ impl BuildPage {
             .border_1()
             .border_color(c.border)
             .bg(c.card);
-        match held.and_then(|h| h.got.as_ref()) {
+        match self.got(shot, cx) {
             Some(Ok(image)) => frame.child(img(image.clone()).size_full().object_fit(ObjectFit::Contain)),
             Some(Err(why)) => frame.child(
                 div()
@@ -216,6 +237,34 @@ impl BuildPage {
             ),
             None => frame,
         }
+    }
+
+    // What was read of a picture. One without its newest is read after this draw.
+    fn got(&self, shot: &Shot, cx: &App) -> Option<&Result<Arc<Image>, String>> {
+        let held = self.pictures.held.get(&shot.key(Theme::of(cx).dark));
+        if held.is_none_or(|h| h.at != shot.at) {
+            self.pictures.wants.borrow_mut().push(shot.clone());
+        }
+        held?.got.as_ref()
+    }
+
+    // The top left of the picture in a frame of this width and height, drawn `wide`.
+    pub(super) fn cropped(&self, shot: &Shot, frame: (Pixels, Pixels), wide: Pixels, c: &Colors, cx: &App) -> Div {
+        let image = match self.got(shot, cx) {
+            Some(Ok(image)) => Some(img(image.clone()).absolute().top_0().left_0().w(wide)),
+            _ => None,
+        };
+        div()
+            .relative()
+            .flex_none()
+            .w(frame.0)
+            .h(frame.1)
+            .overflow_hidden()
+            .rounded(tokens::R_ROW)
+            .border_1()
+            .border_color(c.border_card)
+            .bg(c.card)
+            .children(image)
     }
 
     // The same over what it is of, filling the width at the height given.

@@ -137,7 +137,11 @@ impl Render for RowView {
                 timeline::step(&this, row, open, label, result, input, mark, &c)
             }
             ChatEvent::System { id, text, at, .. } if let Some(said) = t.said_by_build(id, text, cx) => {
-                lines::card(said, *at, t.page.clone(), &c)
+                if said.is_plan() {
+                    lines::plan_card(&said, t.page.clone(), &c, cx)
+                } else {
+                    lines::card(said, *at, t.page.clone(), &c)
+                }
             }
             ChatEvent::System { text, error, .. } => note(text.clone(), if *error { c.err } else { c.fg_muted }),
             ChatEvent::Result { stopped: true, .. } => note("Stopped".into(), c.fg_muted),

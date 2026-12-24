@@ -21,7 +21,7 @@ use crate::store::{Changed, Chats, Store};
 use crate::time::now_ms;
 use helpers::Ask;
 pub use line::BuildLine;
-pub use page::{BuildPage, Layout, lines};
+pub use page::{BuildPage, Layout, lines, plan_slug};
 use rules::{Act, Work};
 pub use rules::{PANEL_W, Room, Stand, fit, names_task, plain_name};
 

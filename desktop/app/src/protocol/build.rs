@@ -17,15 +17,15 @@ pub struct BuildPlan {
     pub rev: String,
     // The path of the full spec in the project.
     pub spec: String,
-    pub story: Vec<PlanStep>,
     pub parts: Vec<PlanPart>,
-    pub choices: Vec<PlanChoice>,
+    // What the agent decided by itself, also the choices of an older plan.
+    pub decisions: Vec<PlanDecision>,
     pub untouched: Vec<String>,
     pub note: Option<String>,
     // The command that checks each merge, none for a plan of one small task.
     pub check: Option<String>,
-    // How many tasks there are.
-    pub tasks: u32,
+    // No build of the project was started with this check command before.
+    pub new_check: bool,
     // Why Build all has to wait.
     pub waits: Option<String>,
     pub approved: bool,
@@ -33,11 +33,13 @@ pub struct BuildPlan {
     pub started: bool,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+// Each in one sentence.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(default)]
-pub struct PlanStep {
-    pub title: String,
-    pub detail: Option<String>,
+pub struct PlanDecision {
+    pub id: String,
+    pub what: String,
+    pub why: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
@@ -59,9 +61,11 @@ pub struct PlanTask {
     pub n: u32,
     pub id: String,
     pub name: String,
-    // For the agent that builds it.
+    // Its text, in markdown.
     pub what: String,
     pub files: Vec<String>,
+    // Ids of the screens it changes.
+    pub screens: Vec<String>,
     // Ids of the tasks that come before it.
     pub after: Vec<String>,
     // Built before the other parts, because it is the riskiest.
@@ -81,6 +85,8 @@ pub struct PlanScreen {
     pub why: String,
     // The file of the screen as it is today, a picture or a page. A new screen has none.
     pub now: Option<String>,
+    // The picture it was drawn after.
+    pub picture: Option<String>,
     // The version of the plan, none for a small change without a drawing.
     pub version: Option<u32>,
     pub versions: Vec<DesignVersion>,
@@ -88,25 +94,9 @@ pub struct PlanScreen {
     pub notes: Vec<VersionNotes>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
-#[serde(default)]
-pub struct PlanChoice {
-    pub id: String,
-    pub question: String,
-    pub options: Vec<String>,
-    pub pick: String,
-    pub why: String,
-    // The option you picked that the plan does not have yet.
-    pub asked: Option<String>,
-}
-
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum PlanAct {
-    Choose {
-        choice: String,
-        option: String,
-    },
     // A change to a part or, with a screen, to its drawing. The unsent notes of that version go along.
     Change {
         #[serde(skip_serializing_if = "Option::is_none")]
