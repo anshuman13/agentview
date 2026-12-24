@@ -104,14 +104,14 @@ fn fill(menu: PopupMenu, entries: &[Entry]) -> PopupMenu {
             Some(lead) => {
                 let (label, note, on) = (e.label.clone(), e.note.clone(), e.on);
                 PopupMenuItem::element(move |_, cx| {
-                    let row = led(label.clone(), Some(lead));
+                    // The whole width, so that the tick stands at the end.
+                    let row = led(label.clone(), Some(lead)).flex_1();
                     if note.is_empty() {
                         return row;
                     }
                     let muted = Theme::of(cx).c.fg_muted;
                     // The room of the tick, so that the notes end in one line.
-                    row.flex_1()
-                        .when(!on, |d| d.pr(TICK))
+                    row.when(!on, |d| d.pr(TICK))
                         .child(div().flex_1())
                         .child(div().flex_none().text_color(muted).child(note.clone()))
                 })
