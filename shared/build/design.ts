@@ -63,6 +63,20 @@ export function parseVersionFile(name: string) {
   return m && { id: m[1], version: +m[2] };
 }
 
+// A folder or file name from a few words, `or` when none of them can be in one.
+export const slugOf = (text: string, or: string) =>
+  text
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .slice(0, 40)
+    .trim()
+    .replace(/ /g, '-') || or;
+
+// Whether a text is about the phone app.
+export const isPhone = (text: string) => /\b(phone|android|mobile)\b/i.test(text);
+
 const decoded = (text: string) =>
   text
     .replace(/&quot;/g, '"')

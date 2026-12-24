@@ -2,6 +2,8 @@ import { CHECK_YOURSELF, designPath, drawBrief, parseScreens, screensSlug } from
 import {
   designDir,
   designMeta,
+  isPhone,
+  slugOf,
   type DesignPath,
   type DesignScreen,
   type ScreenList,
@@ -35,18 +37,6 @@ import {
 const AUTO_ROUNDS = 2;
 
 type Act<Op extends DesignAct['op']> = Extract<DesignAct, { op: Op }>;
-
-const slugOf = (text: string, or: string) =>
-  text
-    .normalize('NFKD')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-    .slice(0, 40)
-    .trim()
-    .replace(/ /g, '-') || or;
-
-const isPhone = (text: string) => /\b(phone|android|mobile)\b/i.test(text);
 
 // Why the rules picked a path: "3 new screens, 1 new layout".
 function reasonOf(screens: DesignScreen[]) {
