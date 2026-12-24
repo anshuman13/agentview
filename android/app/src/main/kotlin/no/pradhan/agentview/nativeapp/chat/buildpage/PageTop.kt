@@ -85,6 +85,8 @@ private fun TopRow(page: BuildPage, chat: PageChat, head: PageHead, back: (() ->
 private fun PageMenu(page: BuildPage, chat: PageChat) {
     var others by remember { mutableStateOf(false) }
     var newChat by remember { mutableStateOf(false) }
+    var history by remember { mutableStateOf(false) }
+    val build = page.build?.takeIf { !page.onPlan }
     MoreButton { close ->
         val then = { step: () -> Unit ->
             {
@@ -96,13 +98,15 @@ private fun PageMenu(page: BuildPage, chat: PageChat) {
             MenuItem("Full spec", "file", then { page.hub.shell.spec.value = SpecLink(spec, page.chat) })
         }
         if (choices(page).size > 1) MenuItem("Other builds", "list-unordered", then { others = true })
+        if (build != null) MenuItem("History", "history", then { history = true })
         MenuItem("Find in conversation", "search", then { chat.panels.find = true })
         MenuItem("New chat", "edit", then { newChat = true })
         ChatMenuItems(chat.panels, chat.facts, close)
         MenuSeparator()
-        page.build?.takeIf { !page.onPlan }?.let { BuildItems(page, it, close) }
+        build?.let { BuildItems(page, it, close) }
         MenuItem("Archive", "archive", then { chat.panels.dialog = "archive" }, danger = true, enabled = chat.saved)
     }
+    if (history && build != null) HistorySheet(page, build) { history = false }
     if (others) OtherBuilds(page) { others = false }
     if (newChat) NewChatFromHeader(page.hub, chat.cwd) { newChat = false }
 }

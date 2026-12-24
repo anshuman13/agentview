@@ -48,7 +48,8 @@ class BuildTypesTest {
             PlanActs.change("Move it", screen = "s", notes = listOf(note)).toString()
         )
         assertEquals("""{"op":"approve","rev":"r1"}""", PlanActs.approve(BuildPlan(rev = "r1")).toString())
-        assertEquals("""{"op":"check","run":true}""", BuildActs.check(CheckAsk(), true).toString())
+        assertEquals("""{"op":"check","run":true}""", BuildActs.check(null, true).toString())
+        assertEquals("""{"op":"pause","feature":"a"}""", BuildActs.pause("a").toString())
         assertEquals("""{"op":"set","until":null}""", BuildActs.until(null).toString())
     }
 }

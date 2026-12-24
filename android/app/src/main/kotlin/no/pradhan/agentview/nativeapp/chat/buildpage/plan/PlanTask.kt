@@ -57,7 +57,9 @@ private fun Drawings(page: BuildPage, drawn: List<Drawn>) = LazyRow(
     items(drawn, key = { it.screen.id }) { d ->
         val app = if (d.shot.phone) "Phone" else "Mac"
         val caption = if (named) d.shot.name(d.screen) else if (d.shot.isDrawing) app else "$app today"
-        ShotFigure(page, d, ShotSize.Large, caption, muted = true) { page.open(Body.Picture, d.screen.id) }
+        ShotFigure(page, d.shot, ShotSize.Large, caption, d.states().size, muted = true) {
+            page.open(Body.Picture, d.screen.id)
+        }
     }
 }
 

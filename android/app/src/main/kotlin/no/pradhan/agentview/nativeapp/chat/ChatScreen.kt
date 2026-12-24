@@ -31,6 +31,7 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.PageView
 import no.pradhan.agentview.nativeapp.chat.buildpage.SaidPage
 import no.pradhan.agentview.nativeapp.chat.buildpage.TalkView
 import no.pradhan.agentview.nativeapp.chat.buildpage.rememberBuildPage
+import no.pradhan.agentview.nativeapp.chat.buildpage.rememberCarded
 import no.pradhan.agentview.nativeapp.chat.chats.ChatsSheet
 import no.pradhan.agentview.nativeapp.chat.chats.rememberChatStep
 import no.pradhan.agentview.nativeapp.chat.composer.ChatActions
@@ -301,7 +302,7 @@ private fun TalkPage(
         return kept.SaveableStateProvider("page") {
             PageView(page, chat, onBack) {
                 if (!connected) OfflineLine("Offline. This may be out of date.")
-                ChatAsks(hub, talk)
+                ChatAsks(hub, talk, rememberCarded(page))
             }
         }
     }

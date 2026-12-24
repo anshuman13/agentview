@@ -12,11 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -51,11 +47,10 @@ private const val DRAWN_ALPHA = 0.45f
 @Composable
 internal fun RunningBody(page: BuildPage, build: EngineBuild, modifier: Modifier = Modifier) {
     NoteLook(page)
-    var history by rememberSaveable(build.id) { mutableStateOf(false) }
     val new = remember(build, page.since) { newSince(build, page.since) }
     val groups = remember(build, new) { partGroups(build, new) }
     Column(modifier.verticalScroll(rememberScrollState())) {
-        AsksRows(page, build)
+        QuestionPanel(page, build, rememberAsks(page, build), from = true)
         if (new.isNotEmpty()) SectionHeader(newLabel(page.since, build.startedAt))
         new.forEachIndexed { i, one -> if (i == 0) Newest(page, build, one) else NewRow(page, build, one) }
         groups.forEach { (group, parts) ->
@@ -66,10 +61,7 @@ internal fun RunningBody(page: BuildPage, build: EngineBuild, modifier: Modifier
             }
         }
         StepRows(page, build)
-        SectionHeader("History")
-        ListRow(build.now.ifEmpty { "What the build did" }, trailing = { Chevron() }, onClick = { history = true })
     }
-    if (history) HistorySheet(page, build) { history = false }
 }
 
 @Composable
@@ -81,22 +73,6 @@ private fun newLabel(since: Long, start: Long): String {
         since <= start -> "Done so far"
         sameDay(since, now) -> "New since ${clock(since)}"
         else -> "New since ${dayLine(since, now)}"
-    }
-}
-
-@Composable
-private fun AsksRows(page: BuildPage, build: EngineBuild) {
-    val asks = questions(build)
-    if (asks.isEmpty()) return
-    SectionHeader("Needs you", color = av.needsYou)
-    asks.forEachIndexed { i, one ->
-        if (i > 0) Hairline()
-        ListRow(
-            one.needs.text.ifEmpty { one.title },
-            one.title.takeIf { one.needs.text.isNotEmpty() },
-            trailing = { Chevron() },
-            onClick = { page.open(Body.Question, one.id) }
-        )
     }
 }
 

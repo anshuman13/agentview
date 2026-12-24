@@ -28,7 +28,7 @@ fun newSince(b: EngineBuild, since: Long): List<NewPart> = b.parts.mapNotNull { 
 fun tasksOf(b: EngineBuild, part: BuildPart): List<BuildTask> =
     part.tasks.mapNotNull { n -> b.tasks.firstOrNull { it.n == n } }
 
-private val ACTIVE = setOf("building", "ready", "merging", "checking")
+private val ACTIVE = setOf("building", "paused", "ready", "merging")
 private val OVER = setOf("done", "aside")
 
 fun isActive(t: BuildTask) = t.state in ACTIVE

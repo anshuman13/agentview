@@ -216,22 +216,15 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   the chat last. A build of the old loop keeps its tasks and two icons
 - **What a build says** in the conversation (`Said.kt`), such as a part that is done, is a card that closes the sheet and
   opens the part, the task or the build's page (`shared/fixtures/build-lines.json`, shared with the desktop)
-- **Plan on the phone** (`PlanBody.kt`, `PartBody.kt`): one part per slide with the top of its drawing, then your choices,
-  what is not touched and the check command. A choice opens its options, and another pick asks the chat to change the plan.
-  Build all is off while the plan waits for a change, with the reason above it. A tap on a slide opens the part
+- **Plan, running build and questions on the phone**: [runs.md](runs.md#plan-page-on-the-phone)
 - **Notes on a drawing** (`PlanNotes.kt`): in an opened part a tap on the drawing pins a note, and the box is about that
   spot. The next tap saves it on the server, and Send sends every note of the part. What you typed stays in the box when
   the server refuses it or the drawing is replaced
-- **Running build** (`RunningBody.kt`): the parts that got finished tasks since you last looked come first (`newSince`), then
-  a row per part with a piece per task, the checks and reviews and the engine's history. The last look is kept on the
+- **Build with several parts** (`RunningBody.kt`): the parts that got finished tasks since you last looked come first (`newSince`), then
+  a row per part with a piece per task, and the checks and reviews. The last look is kept on the
   phone per chat and ends when you leave the chat or the app (`LastLook.kt`). A task or step opens its agent's transcript,
   newest at the foot, read again every 5 seconds while it works (`TaskFeed.kt`). You can write to it, pick an older try or
   start it over
-- **Part of a build**: its real screens, else the drawing or the screen from before, what works now and its tasks. A
-  message there goes to the chat with the part's name
-- **Question of a build** (`QuestionBody.kt`): the task, the question, its example and one card per answer with its result.
-  A tap sends the answer, or you write your own. See the build opens the running build. The question about the check command
-  takes only its two answers. A check that waits for you has Run it again and Skip, as on the desktop
 - **Accept** (`AcceptBody.kt`): one built screen at a time, Drawing or Real, with what differs as numbered pins and how to
   try it. Good goes to the next screen that waits (`nextWaiting`). Send back asks what is wrong, and needs a note only when
   the check found no difference. The note stays when the sheet closes or the build refuses it. The engine no longer

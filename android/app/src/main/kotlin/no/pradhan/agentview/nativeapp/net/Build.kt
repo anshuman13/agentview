@@ -136,37 +136,54 @@ data class EngineBuild(
     val screens: List<BuildScreen> = emptyList(),
     val steps: List<BuildStep> = emptyList(),
     val result: BuildEnd? = null,
-    val ask: CheckAsk? = null,
     val check: String? = null,
     val until: Long? = null,
     val auto: Boolean = false,
-    val helpers: Int = 0
+    val helpers: Int = 0,
+    // Everything that waits for you, in the order to show it.
+    val questions: List<BuildAsk> = emptyList()
 )
 
-// A build without a plan has one part without a name. works: what works now.
+// A feature of the build. A build without a plan has one without a name. text: what it does. state: "waiting",
+// "running", "paused" or "done". screens: the ids of its screens. works: what works now.
 @Immutable
 @Serializable
 data class BuildPart(
     val id: String = "",
     val name: String = "",
+    val text: String = "",
+    val state: String = "",
     val done: Int = 0,
     val tasks: List<Int> = emptyList(),
+    val screens: List<String> = emptyList(),
     val works: List<String> = emptyList()
 )
 
-// What a task or a build asks you. Without answers you write one.
+// What a task or a build asks you. Without answers you write one. command: what it wants to run, whole.
 @Immutable
 @Serializable
-data class BuildNeeds(val text: String = "", val example: String? = null, val answers: List<NeedsAnswer> = emptyList())
+data class BuildNeeds(
+    val text: String = "",
+    val example: String? = null,
+    val command: String? = null,
+    val answers: List<NeedsAnswer> = emptyList()
+)
 
 @Immutable
 @Serializable
 data class NeedsAnswer(val text: String = "", val result: String = "")
 
-// The check command needs you: the spec names `line`, or none.
+// BuildQuestion in shared/protocol.ts. kind: "check" for the check command, where the spec names `line` or none, "task"
+// or "step" for a blocked one, or "request" for a permission or question in the chat's pending ones.
 @Immutable
 @Serializable
-data class CheckAsk(val line: String? = null, val needs: BuildNeeds = BuildNeeds())
+data class BuildAsk(
+    val kind: String = "",
+    val task: Int? = null,
+    val line: String? = null,
+    val request: String? = null,
+    val needs: BuildNeeds = BuildNeeds()
+)
 
 // result: "done", "lost", "replaced" or "stopped". Without `end` it is the one that works.
 @Immutable
@@ -179,7 +196,7 @@ data class BuildTask(
     // Its place in the spec's list, from 1.
     val n: Int = 0,
     val text: String = "",
-    // "waiting", "building", "ready", "merging", "checking", "blocked", "aside" or "done".
+    // "waiting", "building", "paused", "ready", "merging", "blocked", "aside" or "done".
     val state: String = "",
     // Why it waits.
     val why: String? = null,
@@ -202,6 +219,8 @@ data class BuildStep(
     val n: Int = 0,
     // "check", "review", "compare" or "recap".
     val kind: String = "",
+    // The id of the feature a check or review is about.
+    val feature: String? = null,
     val name: String = "",
     // "running", "blocked" or "done".
     val state: String = "",
@@ -338,9 +357,9 @@ object BuildActs {
         put("text", text)
     }
 
-    // The answer to EngineBuild.ask.
-    fun check(ask: CheckAsk, run: Boolean) = act("check") {
-        if (ask.line != null) put("line", ask.line)
+    // The answer about the check command.
+    fun check(line: String?, run: Boolean) = act("check") {
+        if (line != null) put("line", line)
         put("run", run)
     }
 
@@ -358,10 +377,11 @@ object BuildActs {
 
     fun add(text: String) = act("add") { put("text", text) }
 
-    // now: also stops the agents that work.
-    fun pause(now: Boolean = false) = act("pause") { if (now) put("now", true) }
+    // After the tasks that run. With a feature its agents stop at once.
+    fun pause(feature: String? = null) = act("pause") { if (feature != null) put("feature", feature) }
 
-    fun resume() = act("resume")
+    // Without a feature, where the build stopped.
+    fun resume(feature: String? = null) = act("resume") { if (feature != null) put("feature", feature) }
 
     fun stop() = act("stop")
 

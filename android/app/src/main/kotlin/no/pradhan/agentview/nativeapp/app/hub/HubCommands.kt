@@ -220,18 +220,21 @@ fun Hub.runControl(run: ChatRun, op: String) {
     if (op == "stop" && !readOnly) undoable.tryEmit(Undoable(stoppedText(run), null))
 }
 
-fun Hub.answer(id: String, answers: Map<String, String>, chat: String? = null) = post(
-    answerCmd(id, answers),
-    chat ?: store.wanted
-)
+fun Hub.answer(
+    id: String,
+    answers: Map<String, String>,
+    chat: String? = null,
+    done: ((Boolean) -> Unit)? = null
+) = post(answerCmd(id, answers), chat ?: store.wanted, done = done)
 
 fun Hub.permission(
     id: String,
     allow: Boolean,
     always: Boolean = false,
     chat: String? = null,
-    note: String = ""
-) = post(permissionCmd(id, allow, always, note), chat ?: store.wanted)
+    note: String = "",
+    done: ((Boolean) -> Unit)? = null
+) = post(permissionCmd(id, allow, always, note), chat ?: store.wanted, done = done)
 
 fun Hub.allowBlocked(id: String) = post(allowBlockedCmd(id), store.wanted)
 

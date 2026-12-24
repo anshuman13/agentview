@@ -4,10 +4,9 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.BuildActs
+import no.pradhan.agentview.nativeapp.net.BuildAsk
 import no.pradhan.agentview.nativeapp.net.BuildNeeds
 import no.pradhan.agentview.nativeapp.net.BuildRemote
-import no.pradhan.agentview.nativeapp.net.BuildTask
-import no.pradhan.agentview.nativeapp.net.CheckAsk
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.net.NeedsAnswer
 import org.junit.Assert.assertEquals
@@ -18,9 +17,13 @@ private val SHIPPING = BuildNeeds(
     "Pay back shipping?",
     answers = listOf(NeedsAnswer("Items only", "80 kr"), NeedsAnswer("With shipping", "129 kr"))
 )
-private val CHECK = CheckAsk(
-    "bun test",
-    BuildNeeds("Which one?", answers = listOf(NeedsAnswer("The new one", "a"), NeedsAnswer("The approved one", "b")))
+private val CHECK = BuildAsk(
+    "check",
+    line = "bun test",
+    needs = BuildNeeds(
+        "Which one?",
+        answers = listOf(NeedsAnswer("The new one", "a"), NeedsAnswer("The approved one", "b"))
+    )
 )
 
 class BuildQuestionTest {
@@ -34,8 +37,7 @@ class BuildQuestionTest {
     }
 
     private val notice = Notice(NoticeKind.Approval, "c1", "Build needs you", "", run = true, runId = "r1")
-    private fun asking(needs: BuildNeeds) =
-        EngineBuild("r1", tasks = listOf(BuildTask(3, "Refunds", state = "blocked", needs = needs)))
+    private fun asking(needs: BuildNeeds) = EngineBuild("r1", questions = listOf(BuildAsk("task", 3, needs = needs)))
     private fun question(f: Fake) = runBlocking { buildAsk(f, notice) }.build!!
     private fun tap(f: Fake, q: BuildQuestion, answer: String) =
         runBlocking { answerBuild(f, false, "c1", q, answer) }
@@ -49,7 +51,7 @@ class BuildQuestionTest {
     @Test fun aQuestionThatIsAnsweredAlreadyGetsNoAnswer() {
         val f = Fake(asking(SHIPPING))
         val asked = question(f)
-        val building = EngineBuild("r1", tasks = listOf(BuildTask(3, "Refunds", state = "building")))
+        val building = EngineBuild("r1")
         // The task went on, asks something else with the same answers, or its build is gone.
         for (now in listOf(building, asking(SHIPPING.copy(text = "And for gifts?")), null)) {
             f.build = now
@@ -65,13 +67,20 @@ class BuildQuestionTest {
     }
 
     @Test fun onlyTheFirstAnswerRunsTheNewCheckCommand() {
-        val f = Fake(EngineBuild("r1", ask = CHECK))
+        val f = Fake(EngineBuild("r1", questions = listOf(CHECK)))
         val asked = question(f)
         tap(f, asked, "The new one")
         tap(f, asked, "The approved one")
-        assertEquals(listOf(BuildActs.check(CHECK, true), BuildActs.check(CHECK, false)), f.told)
-        f.build = EngineBuild("r1", ask = CHECK.copy(line = "rm -r x"))
+        assertEquals(listOf(BuildActs.check("bun test", true), BuildActs.check("bun test", false)), f.told)
+        f.build = EngineBuild("r1", questions = listOf(CHECK.copy(line = "rm -r x")))
         assertEquals(ActionResult.Failed("Already answered"), tap(f, asked, "The new one"))
+    }
+
+    // It has a notice of its own, with Allow and Deny.
+    @Test fun aPermissionIsNotTheBuildsQuestion() {
+        val request = BuildAsk("request", 3, request = "p", needs = BuildNeeds("Can it run this command?"))
+        val f = Fake(EngineBuild("r1", questions = listOf(request)))
+        assertEquals(null, runBlocking { buildAsk(f, notice) }.build)
     }
 
     @Test fun buttonsAreForTwoOrThreeAnswersAndTellCutOnesApart() {

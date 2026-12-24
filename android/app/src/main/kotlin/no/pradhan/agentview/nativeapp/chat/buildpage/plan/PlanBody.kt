@@ -73,7 +73,7 @@ internal fun PlanBody(page: BuildPage, plan: BuildPlan, modifier: Modifier = Mod
 }
 
 @Composable
-private fun AppTabs(app: String, onApp: (String) -> Unit) = PillTabs(
+internal fun AppTabs(app: String, onApp: (String) -> Unit) = PillTabs(
     listOf(TabItem("desktop", "Mac"), TabItem(PHONE_APP, "Phone")),
     app,
     onApp,
@@ -88,7 +88,7 @@ private fun Looks(page: BuildPage, tasks: List<PlanTask>, drawn: List<Drawn>) = 
 ) {
     items(drawn, key = { it.screen.id }) { d ->
         val task = tasks.firstOrNull { d.screen.id in it.screens }
-        ShotFigure(page, d, ShotSize.Look, d.shot.name(d.screen)) {
+        ShotFigure(page, d.shot, ShotSize.Look, d.shot.name(d.screen), d.states().size) {
             if (task == null) page.open(Body.Picture, d.screen.id) else page.open(Body.Task, task.n.toString())
         }
     }
@@ -102,7 +102,7 @@ private fun changeOf(page: BuildPage, plan: BuildPlan, line: Behaviour): (() -> 
 }
 
 @Composable
-private fun BehaviourLine(line: Behaviour, onClick: (() -> Unit)?) = Column(
+internal fun BehaviourLine(line: Behaviour, onClick: (() -> Unit)? = null) = Column(
     Modifier.fillMaxWidth()
         .then(if (onClick != null) Modifier.clickable(onClickLabel = "Change it", onClick = onClick) else Modifier)
         .padding(horizontal = Tokens.listPad, vertical = Tokens.sp4)

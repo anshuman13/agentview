@@ -39,7 +39,6 @@ import no.pradhan.agentview.nativeapp.chat.work.rememberMinutes
 import no.pradhan.agentview.nativeapp.net.BuildActs
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.ChipRow
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
@@ -81,15 +80,14 @@ internal fun TaskBody(page: BuildPage, build: EngineBuild, n: Int, modifier: Mod
     }
 }
 
-// Words for the agent of a task that is not done; the answer when it asks something.
+// Words for the agent of a task that is not done. A question is answered in its card.
 @Composable
 internal fun TaskBar(page: BuildPage, build: EngineBuild, n: Int) {
     val work = remember(build, n) { workOf(build, n) }
-    if (work == null || !canWrite(build, work)) return TalkBar(page)
-    val asks = work.state == "blocked"
-    WriteBar(page, "task:${build.id}:$n", if (asks) "Write an answer" else "Message this task") { text, done ->
-        page.tellBuild(if (asks) BuildActs.answer(n, text) else BuildActs.message(n, text)) { sent ->
-            if (sent && !asks) page.hub.notify("Sent to task $n")
+    if (work == null || work.state == "blocked" || !canWrite(build, work)) return TalkBar(page)
+    WriteBar(page, "task:${build.id}:$n", "Message this task") { text, done ->
+        page.tellBuild(BuildActs.message(n, text)) { sent ->
+            if (sent) page.hub.notify("Sent to task $n")
             done(sent)
         }
     }
@@ -214,6 +212,7 @@ private fun AgentSheet(
 @Composable
 private fun TaskStand(page: BuildPage, build: EngineBuild, work: Work) {
     var sure by rememberSaveable(build.id, work.n) { mutableStateOf(false) }
+    val asks = rememberAsks(page, build).filter { it.n == work.n }
     Column(
         Modifier.fillMaxWidth().padding(top = Tokens.sp8),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
@@ -222,11 +221,8 @@ private fun TaskStand(page: BuildPage, build: EngineBuild, work: Work) {
         work.notes.forEach { Text(it, style = Type.body, color = av.fg) }
         work.works?.let { Text("Works now: $it", style = Type.meta, color = av.metaFg) }
         if (work.commits.isNotEmpty()) Text(commitLine(work.commits), style = Type.meta, color = av.metaFg)
-        work.needs?.let { Text(it.text, style = Type.body, color = av.fg) }
-        if (work.state == "blocked") {
-            val open = { page.open(Body.Question, work.n.toString()) }
-            Button("Open the question", open, variant = ButtonVariant.Filled)
-        }
+        if (asks.isEmpty()) work.needs?.let { Text(it.text, style = Type.body, color = av.fg) }
+        QuestionPanel(page, build, asks, inset = false)
         if (canStartOver(build, work)) Button("Start over", { sure = true }, enabled = !page.hub.readOnly)
     }
     if (sure) {

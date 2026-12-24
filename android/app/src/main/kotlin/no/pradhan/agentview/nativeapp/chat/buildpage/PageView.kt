@@ -66,13 +66,10 @@ private fun planParts(page: BuildPage, plan: BuildPlan, shown: Opened): PagePart
 
 private fun buildParts(page: BuildPage, build: EngineBuild, shown: Opened): PageParts? = when (shown.body) {
     Body.Part -> build.parts.firstOrNull { it.id == shown.id }?.let { part ->
-        PageParts({ BuildPartBody(page, build, part, it) }) { BuildPartBar(page, build, part) }
+        PageParts({ FeatureBody(page, build, part, it) }) { FeatureBar(page, build, part) }
     }
     Body.Task -> shown.id.toIntOrNull()?.let { n ->
         PageParts({ TaskBody(page, build, n, it) }) { TaskBar(page, build, n) }
-    }
-    Body.Question -> questions(build).firstOrNull { it.id == shown.id }?.let { asked ->
-        PageParts({ QuestionBody(page, build, asked, it) }) { QuestionBar(page, build, asked) }
     }
     Body.Accept -> shownScreen(build, page.place)?.let { screen ->
         PageParts({ AcceptBody(page, build, screen, it) }) { AcceptBar(page, build, screen) }
@@ -80,7 +77,9 @@ private fun buildParts(page: BuildPage, build: EngineBuild, shown: Opened): Page
     Body.Result -> build.result?.let { end ->
         PageParts({ ResultBody(page, build, end, it) }) { ResultBar(page, build) }
     }
-    else -> PageParts({ RunningBody(page, build, it) }) { RunningBar(page) }
+    else -> onlyFeature(build)?.let { part ->
+        PageParts({ FeatureBody(page, build, part, it) }) { FeatureBar(page, build, part) }
+    } ?: PageParts({ RunningBody(page, build, it) }) { RunningBar(page) }
 }
 
 // The chat's conversation in place of the page, under the page's name. Back closes it.

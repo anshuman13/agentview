@@ -1,0 +1,72 @@
+[
+  {
+    "name": "a running feature: only what goes on has a word",
+    "state": "running", "feature": "running", "asks": [],
+    "tasks": [[1, "done"], [2, "building"], [3, "merging"], [4, "waiting"]], "steps": [],
+    "rows": [["Task 1", "done", null], ["Task 2", "working", "Building"], ["Task 3", "working", "Merging"], ["Task 4", "waiting", null]],
+    "hold": "Pause"
+  },
+  {
+    "name": "a paused feature and its running tasks say Paused",
+    "state": "paused", "feature": "paused", "asks": [],
+    "tasks": [[1, "done"], [2, "paused"], [3, "waiting"]], "steps": [],
+    "rows": [["Task 1", "done", null], ["Task 2", "waiting", "Paused"], ["Task 3", "waiting", null]],
+    "hold": "Resume"
+  },
+  {
+    "name": "a blocked task needs you, and Pause makes room for the answer",
+    "state": "running", "feature": "running", "asks": [2],
+    "tasks": [[1, "building"], [2, "blocked"]], "steps": [],
+    "rows": [["Task 1", "working", "Building"], ["Task 2", "needs", "Needs you"]],
+    "hold": null
+  },
+  {
+    "name": "a task that asks for a permission needs you while it is still building",
+    "state": "running", "feature": "running", "asks": [1],
+    "tasks": [[1, "building"], [2, "waiting"]], "steps": [],
+    "rows": [["Task 1", "needs", "Needs you"], ["Task 2", "waiting", null]],
+    "hold": null
+  },
+  {
+    "name": "a paused feature can go on, also while it asks",
+    "state": "paused", "feature": "paused", "asks": [1],
+    "tasks": [[1, "blocked"]], "steps": [],
+    "rows": [["Task 1", "needs", "Needs you"]],
+    "hold": "Resume"
+  },
+  {
+    "name": "a failed check stands after the tasks",
+    "state": "running", "feature": "running", "asks": [1001],
+    "tasks": [[1, "done"]], "steps": [[1001, "check", "blocked", "a"]],
+    "rows": [["Task 1", "done", null], ["Step 1001", "needs", "Needs you"]],
+    "hold": null
+  },
+  {
+    "name": "the review that runs is listed, a finished check and the steps of another feature are not",
+    "state": "running", "feature": "running", "asks": [],
+    "tasks": [[1, "done"]], "steps": [[1001, "check", "done", "a"], [1002, "review", "running", "a"], [1003, "check", "running", "b"]],
+    "rows": [["Task 1", "done", null], ["Step 1002", "working", "Reviewing"]],
+    "hold": "Pause"
+  },
+  {
+    "name": "a feature that has not started can be paused",
+    "state": "running", "feature": "waiting", "asks": [],
+    "tasks": [[1, "waiting"]], "steps": [],
+    "rows": [["Task 1", "waiting", null]],
+    "hold": "Pause"
+  },
+  {
+    "name": "a finished feature has no Pause",
+    "state": "running", "feature": "done", "asks": [],
+    "tasks": [[1, "done"], [2, "aside"]], "steps": [],
+    "rows": [["Task 1", "done", null], ["Task 2", "waiting", "Set aside"]],
+    "hold": null
+  },
+  {
+    "name": "a stopped build has neither",
+    "state": "stopped", "feature": "waiting", "asks": [],
+    "tasks": [[1, "waiting"]], "steps": [[1001, "check", "running", "a"]],
+    "rows": [["Task 1", "waiting", null]],
+    "hold": null
+  }
+]

@@ -10,11 +10,12 @@ import kotlinx.serialization.json.jsonPrimitive
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.Behaviour
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.behaviours
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.planTasks
+import no.pradhan.agentview.nativeapp.net.BuildAsk
+import no.pradhan.agentview.nativeapp.net.BuildEnd
 import no.pradhan.agentview.nativeapp.net.BuildNeeds
 import no.pradhan.agentview.nativeapp.net.BuildPart
 import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.BuildScreen
-import no.pradhan.agentview.nativeapp.net.BuildStep
 import no.pradhan.agentview.nativeapp.net.BuildTask
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.EngineBuild
@@ -43,12 +44,12 @@ class PageLogicTest {
         "running",
         done = 1,
         total = 2,
-        parts = listOf(BuildPart("list", "List", 1, listOf(1, 2))),
+        parts = listOf(BuildPart("list", "List", done = 1, tasks = listOf(1, 2))),
         tasks = listOf(BuildTask(1, "One", "done"), BuildTask(2, "Two", "building"))
     )
     private val asks = build.copy(
         needsYou = true,
-        tasks = listOf(BuildTask(1, "One", "done"), BuildTask(2, "Two", "blocked", needs = BuildNeeds("Which?")))
+        questions = listOf(BuildAsk("task", 2, needs = BuildNeeds("Which?")))
     )
     private val two = listOf(BuildScreen("a", "A", accepted = true), BuildScreen("b", "B", waits = true))
 
@@ -74,8 +75,11 @@ class PageLogicTest {
         assertEquals(Opened(Body.Plan), shown(plan, null))
         assertEquals(Opened(Body.Running), shown(started, build))
         assertEquals(Opened(Body.Plan), shown(plan, build))
-        assertEquals(Opened(Body.Question, "2"), shown(plan, asks))
+        assertEquals(Opened(Body.Running), shown(plan, asks))
         assertEquals(Opened(Body.Running), shown(plan, build, pick = "b"))
+        val ended = BuildEnd()
+        assertEquals(Opened(Body.Running), shown(started, asks.copy(state = "done", result = ended)))
+        assertEquals(Opened(Body.Result), shown(started, build.copy(state = "done", result = ended)))
         assertEquals(Opened(Body.Accept), shown(started, build.copy(state = "done", screens = two)))
     }
 
@@ -99,21 +103,13 @@ class PageLogicTest {
         }
     }
 
-    // A step takes no words of yours: any answer only runs it again.
-    @Test fun onlyAStepOfTheFinalCheckCanBeSkipped() {
-        val check = BuildStep(1001, "check", state = "blocked", needs = BuildNeeds("Clear that up"))
-        assertEquals(listOf(false, true), questions(asks.copy(steps = listOf(check))).map { it.step })
-    }
-
     @Test fun whatWasOpenedGoesOnceItIsNotThere() {
         val part = Opened(Body.Part, "list")
-        val question = Opened(Body.Question, "2")
         for (o in listOf(Opened(Body.Task, "2"), Opened(Body.Picture, "page"))) {
             assertEquals(o, shown(plan, null, o))
             assertEquals(Opened(Body.Plan), shown(plan.copy(parts = emptyList()), null, o))
         }
-        assertEquals(question, shown(null, asks, part, question))
-        assertEquals(part, shown(null, build, part, question))
+        assertEquals(part, shown(null, asks, part, Opened(Body.Task, "9")))
     }
 
     @Test fun theHeaderSaysWhereYouAre() {
@@ -123,9 +119,10 @@ class PageLogicTest {
             }
         assertEquals("Refunds", head(plan, null, Opened(Body.Task, "1")))
         assertEquals("List", head(plan, null, Opened(Body.Picture, "page")))
-        assertEquals("Refunds | Running | 1 of 2 | 48m", head(null, build))
-        assertEquals("Refunds | Needs you | 1 of 2 | 48m", head(null, asks))
-        assertEquals("List | 1 of 2 tasks done", head(null, build, Opened(Body.Part, "list")))
+        assertEquals("Refunds", head(null, build))
+        val several = asks.copy(parts = build.parts + BuildPart("b", "B"))
+        assertEquals("Refunds | Needs you | 1 of 2 | 48m", head(null, several))
+        assertEquals("List", head(null, build, Opened(Body.Part, "list")))
         assertEquals("B | Screen 2 of 2", head(null, build.copy(state = "done", screens = two)))
     }
 

@@ -24,10 +24,10 @@ class RunningLogicTest {
         "Refunds",
         "running",
         parts = listOf(
-            BuildPart("button", "Button", 2, listOf(1, 2)),
-            BuildPart("form", "Form", 1, listOf(3, 4)),
-            BuildPart("list", "List", 0, listOf(5)),
-            BuildPart("old", "Old", 1, listOf(6))
+            BuildPart("button", "Button", done = 2, tasks = listOf(1, 2)),
+            BuildPart("form", "Form", done = 1, tasks = listOf(3, 4)),
+            BuildPart("list", "List", done = 0, tasks = listOf(5)),
+            BuildPart("old", "Old", done = 1, tasks = listOf(6))
         ),
         tasks = listOf(
             done(1, 100, "Money goes back."),

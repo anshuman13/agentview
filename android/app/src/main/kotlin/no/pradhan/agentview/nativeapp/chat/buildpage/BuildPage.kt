@@ -133,7 +133,7 @@ internal class BuildPage(val hub: Hub, val chat: String, saved: PagePlace) {
         if (ready || newPlan.busy || newBuild.busy) return
         ready = true
         // You come to the page to answer what it asks, not to what was open last time.
-        if (baseOf(plan, build, place.pick)?.body == Body.Question) place = place.copy(opened = emptyList())
+        if (!onPlan && build?.needsYou == true) place = place.copy(opened = emptyList())
     }
 
     companion object {

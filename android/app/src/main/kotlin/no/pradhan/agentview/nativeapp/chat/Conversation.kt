@@ -114,10 +114,11 @@ private fun ColumnScope.OverBox(hub: Hub, talk: ChatTalk, asks: Boolean, withCha
     WaitingStrip(hub, talk.live.id, talk.session)
 }
 
-// The questions and permission requests that wait in the chat.
+// The questions and permission requests that wait in the chat. onPage: the ids of those the build's page shows itself.
 @Composable
-internal fun ChatAsks(hub: Hub, talk: ChatTalk) {
-    val pending by hub.store.state.select { it.pending }
+internal fun ChatAsks(hub: Hub, talk: ChatTalk, onPage: Set<String> = emptySet()) {
+    val all by hub.store.state.select { it.pending }
+    val pending = remember(all, onPage) { all.filter { it.id !in onPage } }
     CompositionLocalProvider(LocalRunShell provides rememberRunShell(hub)) {
         PendingList(pending, talk.mode, hub, talk.live.provider)
     }

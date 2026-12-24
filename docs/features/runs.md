@@ -149,6 +149,16 @@ A chat with a plan or a build on the engine shows its page (`chat/buildpage/`). 
 - A new check command stands whole above Build all.
 - "The plan is ready" in the conversation has Read the plan, which opens the page. It is only there for the chat's newest plan.
 
+## Running build on the phone
+
+A build with one feature opens on that feature (`chat/buildpage/FeatureBody.kt`). It is the page of its plan, with the built screens in place of the drawings as they come. Pages of a build with several features open from its list.
+
+- Each task has a mark at its end: grey is not started, yellow is in progress, green is done. Only a task that runs, is paused, set aside or needs you has a word beside it. The check or review that runs stands after the tasks (`shared/fixtures/build-feature.json`).
+- A running build has no main button. Pause beside the message box pauses the feature, and Resume goes on. Pause also works on a feature that has not started. While a question stands on the page there is no Pause, but the menu still has Pause after this task. The menu also has the history.
+- What needs you stands in a card over the drawings, one question at a time, with how many come after it (`QuestionPanel.kt`). The same card is on the page of its task. Nothing is picked in advance. A task takes one of its answers or your own words, the check command one of its two answers, and a failed check has Skip and Run it again.
+- A permission shows its whole command with Deny and Allow, and is answered in the chat's `pending`. Several questions at once, or one with several answers, stay in the chat's own card at the foot.
+- After the build has ended, an open question still stands on this page. The result shows once it is answered.
+
 ## A run in its chat
 
 On the phone a coding job's run heads its chat's Running sheet with Stop, its state line and the Now row (`RunNow` in `RunsUi.kt`): the latest status
