@@ -560,7 +560,8 @@ test('/build with a request asks the chat for a plan, and without approval that 
   // A typed request pauses it, and what comes after it is for the chat.
   say('Pause the build. What is left?');
   await state('paused');
-  expect(prompts.at(-1)).toMatchObject({ task: undefined, text: 'Pause the build. What is left?' });
+  // The chat gets it a moment after the build is paused.
+  await until(() => expect(prompts.at(-1)).toMatchObject({ task: undefined, text: 'Pause the build. What is left?' }));
 });
 
 test('a new chat whose first message starts a build gets a session, and the build knows it', async () => {
