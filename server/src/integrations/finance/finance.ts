@@ -5,7 +5,7 @@ import { jsonFile } from '../../../../shared/node/json.js';
 import { BadRequest, readBytes, type Body } from '../../../../shared/node/http.js';
 import { loadSettings } from '../../settings.js';
 import { errText, ymd } from '../../../../shared/util.js';
-import { hubBase } from '../assistant.js';
+import { hubBase, hubServer } from '../assistant.js';
 import {
   cleanRows,
   emptyFinance,
@@ -95,9 +95,8 @@ export async function recordSyncError(accountId: string, message: string, now = 
 }
 
 export function financeRemote(hub = hubBase(), financeUrl = loadSettings().financeUrl) {
-  const host = new URL(hub).hostname;
-  if (['localhost', '127.0.0.1', '[::1]'].includes(host)) return '';
-  return (financeUrl || `http://${host}:7777`).replace(/\/+$/, '');
+  const server = hubServer(hub);
+  return server && (financeUrl || server).replace(/\/+$/, '');
 }
 
 export async function readFinance(remote = financeRemote()): Promise<FinanceData> {

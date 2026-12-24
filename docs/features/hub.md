@@ -462,6 +462,11 @@ A planning board of tasks in Unrefined backlog, Backlog, In progress and Done th
   of them). `GET /api/board/designs` lists what a card can link and `/designs/file` gives the newest version of one. A client
   sends the ids of the card, the design and the screen, never a path. The designs are those of the card's repo; a card without one
   uses the repos of its project's cards, else those of the whole Board. A task that is not made yet sends its `project`
+- The designs of every Mac are on the Mac with the hub too (`server/src/board/share.ts`, `held.ts`). Each server looks for changed
+  designs every 30 seconds and sends the versions that Mac lacks to its `~/.mekk/board/<project folder name>`
+  (`POST /api/board/held`, `/held/file`). A sketch or a list of designs shows the newest of what is on this Mac and there, and
+  what is here while that Mac is away. A change first brings in the versions this Mac lacks. Images in a task stay on the Mac they
+  were added on
 - An image put in a task goes to `~/.mekk/task-images` (`POST /api/board/image`) and stays there, unlike a file attached to a
   chat. `GET /api/board/image` gives an image of that folder or one that the card's text links
 - A change to a sketch (`POST /api/board/sketch` with `change`, `server/src/board/draw.ts`) goes with its pinned notes to the task's

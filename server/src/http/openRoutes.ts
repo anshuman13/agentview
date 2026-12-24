@@ -16,16 +16,9 @@ import { listAll, markMissing, renameChat, savedChat, searchAll } from '../agent
 import { readMarks, rowMark, seenRoute } from '../agent/claude/sessions/seen.js';
 import { continuations, firstUserAfter, listSides, listSpawned, rowOf, spawnedOf } from '../agent/spawned.js';
 import { boardInfo, listSpecs } from '../board/board.js';
-import {
-  cardImage,
-  cardSketch,
-  designFileOf,
-  linkableSketches,
-  madeSketch,
-  sketchFile,
-  TASK_IMAGES,
-  type SketchAsk,
-} from '../board/sketch.js';
+import { cardImage, madeSketch, TASK_IMAGES, type SketchAsk } from '../board/sketch.js';
+import { heldBody, hold, holdFile, type Held } from '../board/held.js';
+import { bringIn, heldDesign, sharedDesigns, sharedFile, sharedPicture, sharedSketch } from '../board/share.js';
 import { fileReply, sketchBody } from './designRoutes.js';
 import { tokensByChat } from '../usage/store.js';
 import { rootOf } from '../../../shared/chat/subChats.js';
@@ -66,7 +59,8 @@ import { deleteTrees } from '../workspace/chatTree.js';
 import { branchSlug, makeWorktree } from '../workspace/makeWorktree.js';
 import { savePaste } from './body.js';
 import { failed } from '../../../shared/node/json.js';
-import { readBody } from '../../../shared/node/http.js';
+import { readBody, readBytes } from '../../../shared/node/http.js';
+import { MAX_DESIGN_BYTES } from '../../../shared/build/design.js';
 import { registerPush, removePush } from '../../../shared/node/ntfy.js';
 import { entry, objectBody, type Ctx, type Entry, type Prefix, type RouteDeps } from './routeTypes.js';
 import { exec } from '../../../shared/node/exec.js';
@@ -215,10 +209,11 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       }),
     ),
     'GET /api/board/sketch': entry(
-      async ({ url }) => (await cardSketch(sketchAsk(url))) ?? failed(404, 'This task has no such sketch'),
+      async ({ url }) => (await sharedSketch(sketchAsk(url))) ?? failed(404, 'This task has no such sketch'),
     ),
     'POST /api/board/sketch': entry(async ({ body: { card, ...act } }) => {
       try {
+        if (act.op !== 'draw') await bringIn({ card, slug: act.slug, screen: act.screen });
         const at = await d.host.req<{ slug: string; screen: string }>({ op: 'sketch', card, act });
         return (await madeSketch({ card, ...at })) ?? failed(404, 'This sketch is gone');
       } catch (err) {
@@ -226,13 +221,24 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       }
     }, sketchBody),
     'GET /api/board/sketch/file': entry(async ({ url }) =>
-      fileReply(await sketchFile(sketchAsk(url), url.searchParams.get('version'))),
+      fileReply(await sharedFile(sketchAsk(url), url.searchParams.get('version'))),
     ),
     // For Link a sketch: the designs of the card's project, and the newest version of one as its small picture.
     'GET /api/board/designs': entry(
-      async ({ url }) => (await linkableSketches(sketchAsk(url))) ?? failed(404, 'This task is gone'),
+      async ({ url }) => (await sharedDesigns(sketchAsk(url))) ?? failed(404, 'This task is gone'),
     ),
-    'GET /api/board/designs/file': entry(async ({ url }) => fileReply(await designFileOf(sketchAsk(url)))),
+    'GET /api/board/designs/file': entry(async ({ url }) => fileReply(await sharedPicture(sketchAsk(url)))),
+    // Designs from the other Macs, kept on the one with the hub (board/share.ts).
+    'GET /api/board/held': entry(
+      async ({ url }) => (await heldDesign(sketchAsk(url))) ?? failed(404, 'This task has no such sketch'),
+    ),
+    'POST /api/board/held': entry(({ body }) => ({ wants: hold(body as unknown as Held) }), heldBody),
+    'POST /api/board/held/file': entry(async ({ req, url: { searchParams: q } }) => {
+      const at = { project: q.get('project') ?? '', slug: q.get('slug') ?? '', screen: q.get('screen') ?? '' };
+      const data = await readBytes(req, MAX_DESIGN_BYTES, 'This version is over 1 MB');
+      holdFile({ ...at, version: Number(q.get('version')) }, data);
+      return { ok: true };
+    }),
     'GET /api/board/image': entry(async ({ url }) => {
       const image = await cardImage(url.searchParams.get('card') ?? '', url.searchParams.get('path') ?? '');
       return image ? fileReply({ data: image.body, type: image.type }) : failed(404, 'This image is gone');

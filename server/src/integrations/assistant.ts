@@ -24,6 +24,12 @@ export function hubBase() {
   return loadSettings().hubUrl || LOCAL_HUB;
 }
 
+// The server of the Mac with the hub, '' on that Mac.
+export function hubServer(hub = hubBase()) {
+  const host = new URL(hub).hostname;
+  return ['localhost', '127.0.0.1', '[::1]'].includes(host) ? '' : `http://${host}:7777`;
+}
+
 export function hubConfigured(plist = HUB_AGENT) {
   return Boolean(pinnedHub() || hubRunsHere(plist) || loadSettings().hubUrl);
 }

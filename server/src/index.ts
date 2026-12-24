@@ -17,6 +17,7 @@ import { phoneApp } from './integrations/appUpdate/apkBuild.js';
 import { apkShare } from './integrations/appUpdate/apkShare.js';
 import { phoneInstaller } from './integrations/appUpdate/phoneInstall.js';
 import { startSelfUpdate } from './integrations/appUpdate/selfUpdate.js';
+import { startSharing } from './board/share.js';
 import { startFinanceSync } from './integrations/finance/financeSync.js';
 import { startSampler } from './usage/sampler.js';
 import { peerMacs } from './http/macs.js';
@@ -182,6 +183,7 @@ phoneApp.onBuilt(() => {
 void phoneApp.buildIfStale().then(phoneInstall.start);
 startSelfUpdate(() => restart(false, false));
 startFinanceSync();
+startSharing();
 startSampler();
 const busySessions = () =>
   new Set([...live.chats.values()].flatMap((c) => ((c.running || c.pending > 0) && c.sessionId ? [c.sessionId] : [])));

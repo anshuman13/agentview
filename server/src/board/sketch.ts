@@ -14,6 +14,7 @@ import {
 } from '../session/build/design/designFiles.js';
 import { readPlan } from '../session/build/plan/planFiles.js';
 import { readImage } from '../workspace/files.js';
+import { heldFolders } from './held.js';
 import { BOARD_RUN, findDrawing, type Drawing } from './drawings.js';
 
 // The sketches of a card. A client names the card and the ids of a design and its screen, never a path: the folder
@@ -38,10 +39,18 @@ function reposIn(cards: CardFields[]) {
   return [...count].sort((a, b) => b[1] - a[1]).map(([repo]) => repo);
 }
 
+// The folders whose designs a card can link.
+export const projectRepos = (rows: CardFields[]) => {
+  const repos = reposIn(rows.filter((r) => r.status === CARD));
+  return [...repos, ...heldFolders(repos)];
+};
+
 export async function findCard({ card: id, project = null }: CardAsk) {
   const cards = (await hubRows('items')).filter((r) => r.status === CARD);
   const card: CardFields | undefined = id ? cards.find((c) => c.id === id) : { group_name: project };
-  return card ? { card, repos: reposOf(card, cards) } : null;
+  if (!card) return null;
+  const repos = reposOf(card, cards);
+  return { card, repos: [...repos, ...heldFolders(repos)] };
 }
 
 // Where a card's designs are: its own repo, else those of its project's cards, else those of the whole Board. Most
@@ -103,6 +112,12 @@ function sketchView({ cwd, state, drawn, versions, card }: Found): CardSketch {
     ...(chat && { chat }),
     ...(drawing && { drawing: drawingView(drawing) }),
   };
+}
+
+// Where the design of a sketch is on this Mac, also when no card links it.
+export async function designAt(ask: SketchAsk) {
+  const found = await findCard(ask);
+  return found && findDesign(found.repos, ask);
 }
 
 export async function cardSketch(ask: SketchAsk) {

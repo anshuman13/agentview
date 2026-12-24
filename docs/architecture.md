@@ -89,7 +89,7 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
 | `integrations/` | GitHub, attention inbox, notifications, Deploy, MCP client, the Mordin proxy (`/api/assistant/*`) |
 | `chrome/` | Mekk's own Chrome profile, and opening links in Chrome |
 | `usage/` | Claude usage store (`~/.mekk/usage.db`, SQLite): the 5-minute limit sampler, per-call token recording from the Claude driver, the one-time transcript backfill and the `GET /api/usage` report |
-| `board/` | The planning board's server side: `POST /api/board` sums each card's tokens from `usage.db` calls over its linked chats, their later sessions and the build chats they started, and counts its spec's task boxes; `GET /api/board/specs` lists a repo's specs; `sketch.ts` serves the design files and images a card links and lists the designs it can link; `draw.ts` runs in the agent host and has a card's chat draw the next version of a sketch |
+| `board/` | The planning board's server side: `POST /api/board` sums each card's tokens from `usage.db` calls over its linked chats, their later sessions and the build chats they started, and counts its spec's task boxes; `GET /api/board/specs` lists a repo's specs; `sketch.ts` serves the design files and images a card links and lists the designs it can link; `draw.ts` runs in the agent host and has a card's chat draw the next version of a sketch; `share.ts` sends the designs to the Mac with the hub and reads from there what this Mac lacks, and `held.ts` keeps what other Macs sent |
 
 `shared/` holds the wire protocol, Mordin's table list (`tables.ts`), the shapes Mordin returns (`hub/types.ts`) and helpers used by the server and Mordin.
 
