@@ -72,7 +72,7 @@ pub struct Seen {
 pub enum Got {
     #[default]
     Wait,
-    Here(CardSketch),
+    Here(Box<CardSketch>),
     Gone,
     Failed(String),
 }
@@ -95,7 +95,7 @@ fn newest(s: &CardSketch) -> Option<u32> {
 impl Sketch {
     pub(super) fn here(s: CardSketch) -> Self {
         Self {
-            got: Got::Here(s),
+            got: Got::Here(Box::new(s)),
             version: None,
         }
     }
@@ -122,7 +122,7 @@ impl Sketch {
         {
             self.version = None;
         }
-        self.got = Got::Here(s);
+        self.got = Got::Here(Box::new(s));
     }
 }
 

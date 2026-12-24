@@ -394,7 +394,7 @@ impl Board {
                     self.show_cursor(cx);
                 }
             }
-            (TaskEvent::Column(to), Some(card)) => self.move_card(&card, *to, usize::MAX, cx),
+            (TaskEvent::Column(to), Some(card)) => self.move_card(&card, to, usize::MAX, cx),
             (TaskEvent::Project(to), Some(card)) => {
                 let text = match to {
                     Some(p) => format!("Added to {p}"),
