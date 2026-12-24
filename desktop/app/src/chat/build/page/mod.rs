@@ -1,11 +1,14 @@
 // The page of a build on the engine, from its plan to its result, with the conversation beside it. This file reads the
 // plan and the build and sends what you do. frame.rs draws the frame and its header, pictures.rs reads the pictures,
-// lines.rs draws what a build says in the conversation, plan/ has the pages of a plan, and each body of a build has its
-// own file: part.rs, running.rs, task.rs, history.rs, question.rs, result.rs, switch.rs.
+// lines.rs draws what a build says in the conversation, plan/ has the pages of a plan, feature/ the page of a feature that
+// is built, and each other body of a build has its own file: part.rs, running.rs, task.rs, history.rs, question.rs,
+// result.rs, switch.rs.
 // What a body keeps for itself, such as a field or a fold, is the `State` in its file.
+mod feature;
 mod frame;
 mod history;
 pub mod lines;
+mod note;
 mod part;
 mod pictures;
 mod plan;
@@ -26,8 +29,8 @@ use crate::chat::Transcript;
 use crate::chat::running::rules::time;
 use crate::net::{Api, NetResult};
 use crate::protocol::{
-    BuildAct, BuildDecision, BuildPlan, BuildRun, BuildTask, BuildTranscript, BuildTry, BuildView, ChatEvent, PlanAct,
-    PlanPart, SessionInfo,
+    BuildAct, BuildDecision, BuildPlan, BuildRun, BuildTask, BuildTranscript, BuildTry, BuildView, ChatEvent,
+    ClientMessage, PlanAct, PlanPart, SessionInfo,
 };
 use crate::shell::wake::{self, Every, Scope, Ticking};
 use crate::sidebar::Page;
@@ -50,7 +53,8 @@ struct Key {
     plan: Option<(String, f64)>,
     // The builds on the engine, the newest last.
     runs: Vec<RunKey>,
-    pending: usize,
+    // The ids of what waits for you in the chat.
+    pending: Vec<String>,
     // A build of the old loop goes on, which has its own view.
     old: bool,
 }
@@ -80,7 +84,7 @@ impl Key {
             chat: chat.clone(),
             plan,
             runs: runs.map(RunKey::of).collect(),
-            pending: chats.pending.len(),
+            pending: chats.pending.iter().map(|p| p.id().to_owned()).collect(),
             old: chats.build(chat).is_some_and(|r| !r.engine && r.ended_at.is_none()),
         }
     }
@@ -773,14 +777,34 @@ impl BuildPage {
         cx: &mut Context<Self>,
         done: impl FnOnce(&mut Self, bool, &mut Context<Self>) + 'static,
     ) {
+        let (api, to) = (self.store.read(cx).api(), self.key.chat.clone());
+        self.sending(cx, |_, cx| cx.background_spawn(async move { work(&api, &to) }), done);
+    }
+
+    // The same for an answer to what waits in the chat.
+    pub(super) fn tell_chat(
+        &mut self,
+        msg: ClientMessage,
+        cx: &mut Context<Self>,
+        done: impl FnOnce(&mut Self, bool, &mut Context<Self>) + 'static,
+    ) {
+        let chat = self.key.chat.clone();
+        self.sending(cx, |p, cx| p.store.update(cx, |s, cx| s.tell_chat(chat, msg, cx)), done);
+    }
+
+    fn sending(
+        &mut self,
+        cx: &mut Context<Self>,
+        start: impl FnOnce(&mut Self, &mut Context<Self>) -> Task<Result<(), String>>,
+        done: impl FnOnce(&mut Self, bool, &mut Context<Self>) + 'static,
+    ) {
         if std::mem::replace(&mut self.busy, true) {
             return;
         }
         self.refused = None;
         cx.notify();
-        let (api, chat) = (self.store.read(cx).api(), self.key.chat.clone());
-        let to = chat.clone();
-        let sent = cx.background_spawn(async move { work(&api, &to) });
+        let chat = self.key.chat.clone();
+        let sent = start(self, cx);
         cx.spawn(async move |this, cx| {
             let got = sent.await;
             let _ = this.update(cx, |p, cx| {
@@ -814,7 +838,12 @@ impl BuildPage {
             None => Value::Null,
         };
         let (word, tally) = self.stand();
+        let asks: Vec<String> = match &shown {
+            Some(Shown::Build(v)) => self.asks_on(v, cx).iter().map(|q| q.ask.needs.text.clone()).collect(),
+            _ => Vec::new(),
+        };
         json!({
+            "asks": asks,
             "body": body,
             "title": title,
             "stand": [word, tally],

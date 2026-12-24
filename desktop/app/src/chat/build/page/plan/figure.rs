@@ -61,7 +61,7 @@ pub(super) fn drawn<'a>(plan: &BuildPlan, parts: &'a [PlanPart]) -> Vec<Drawn<'a
 
 // The frame, and how wide the picture in it is drawn. It shows the top left of a larger one.
 #[derive(Clone, Copy)]
-pub(super) struct Fit {
+pub(in super::super) struct Fit {
     pub wide: f32,
     pub tall: f32,
     pub drawn: f32,
@@ -80,7 +80,7 @@ impl Fit {
 }
 
 impl BuildPage {
-    // A press opens `to`. Dots beside the name say that it is drawn in more than one state.
+    // A press opens `to`.
     pub(super) fn figure(
         &self,
         d: &Drawn<'_>,
@@ -90,20 +90,33 @@ impl BuildPage {
         c: &Colors,
         cx: &Context<Self>,
     ) -> Stateful<Div> {
+        self.framed(&d.screen.id, &d.shot, (name, d.states().len()), fit, c, cx)
+            .on_click(cx.listener(move |p, _, _, cx| p.open_in_plan(to.clone(), cx)))
+    }
+
+    // A picture over its name, for what a press does. Dots beside the name say that it is drawn in more than one state.
+    pub(in super::super) fn framed(
+        &self,
+        id: &str,
+        shot: &Shot,
+        (name, states): (String, usize),
+        fit: Fit,
+        c: &Colors,
+        cx: &App,
+    ) -> Stateful<Div> {
         let focus = c.focus;
-        let id = SharedString::from(format!("build-figure-{}", d.screen.id));
-        let selector = id.clone();
-        let states = d.states();
-        let dots = (states.len() > 1).then(|| {
+        let dots = (states > 1).then(|| {
             let dot = || div().size(DOT).rounded_full().bg(c.fg_muted);
             div()
-                .id(SharedString::from(format!("build-states-{}", d.screen.id)))
+                .id(SharedString::from(format!("build-states-{id}")))
                 .flex()
                 .flex_none()
                 .gap(tokens::SPACE_2)
-                .children(states.iter().map(|_| dot()))
-                .tip(format!("{} states", states.len()))
+                .children((0..states).map(|_| dot()))
+                .tip(format!("{states} states"))
         });
+        let id = SharedString::from(format!("build-figure-{id}"));
+        let selector = id.clone();
         div()
             .id(id)
             .debug_selector(move || selector.to_string())
@@ -118,7 +131,7 @@ impl BuildPage {
             .cursor_pointer()
             .hover(|d| d.opacity(0.85))
             .focus_visible(move |d| d.bg(focus.opacity(0.1)))
-            .child(self.cropped(&d.shot, (px(fit.wide), px(fit.tall)), px(fit.drawn), c, cx))
+            .child(self.cropped(shot, (px(fit.wide), px(fit.tall)), px(fit.drawn), c, cx))
             .child(
                 div()
                     .flex()
@@ -128,7 +141,6 @@ impl BuildPage {
                     .child(kit::cut(name).min_w_0())
                     .children(dots),
             )
-            .on_click(cx.listener(move |p, _, _, cx| p.open_in_plan(to.clone(), cx)))
     }
 
     pub(super) fn mini(&self, d: &Drawn<'_>, c: &Colors, cx: &App) -> Div {

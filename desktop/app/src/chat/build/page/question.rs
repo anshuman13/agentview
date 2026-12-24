@@ -1,450 +1,583 @@
-// What the build needs from you: a blocked task or step, or the check command, with an example and the answers. After
-// a Send back the build goes on, and the built screens that still wait for you stand here too.
+// What the build needs from you, one question at a time: a blocked task, a permission, the check command or a failed
+// check. The phone has the same in Question.kt and QuestionPanel.kt.
 use std::collections::HashMap;
 
 use gpui_kit::component::input::{InputEvent, Textarea, TextareaState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::BuildPage;
+use super::feature::feature_steps;
+use super::note::small;
+use super::rules::{self, Layout};
+use super::{BuildPage, Shown};
 use crate::chat::build::plain_name;
-use crate::protocol::{BuildAct, BuildAnswer, BuildNeeds, BuildView};
-use crate::theme::{Colors, kit, tokens};
+use crate::protocol::{BuildAct, BuildAnswer, BuildAsk, BuildPart, BuildView, ClientMessage, PendingRequest};
+use crate::theme::{Colors, keys, kit, tokens};
 
-// The narrowest answer beside another one.
-const ANSWER_MIN: Pixels = px(200.);
+const RADIO: Pixels = px(16.);
+const AGAIN: &str = "Run it again";
 
-// A text you write to the build, under what it is about. Another one keeps what you typed here.
-pub(super) struct Note {
-    words: Words,
-    field: Entity<TextareaState>,
-    // What it is written for.
+// What you picked or typed. One takes the place of the other.
+#[derive(Default)]
+struct Reply {
+    picked: Option<String>,
+    typed: String,
+}
+
+// What this body keeps for itself: its fields and folds.
+pub(super) struct State {
+    // The question it is written for.
     on: Option<String>,
-    kept: HashMap<String, String>,
+    picked: Option<String>,
+    field: Entity<TextareaState>,
+    // For the questions that are not on show now.
+    kept: HashMap<String, Reply>,
     _sub: Subscription,
 }
 
-#[derive(Clone, Copy)]
-pub(super) struct Words {
-    pub id: &'static str,
-    pub hint: &'static str,
-    pub label: &'static str,
-    pub icon: &'static str,
-    pub send: fn(&mut BuildPage, &mut Context<BuildPage>),
-    // Where the page keeps this note.
-    pub own: fn(&mut BuildPage) -> &mut Note,
-}
-
-impl Note {
-    pub fn new(words: Words, window: &mut Window, cx: &mut Context<BuildPage>) -> Self {
-        let field = cx.new(|cx| {
-            TextareaState::new(window, cx)
-                .submit_on_enter(true)
-                .auto_grow(1, 6)
-                .placeholder(words.hint)
-        });
-        let sub = cx.subscribe(&field, move |p: &mut BuildPage, _, ev: &InputEvent, cx| match ev {
-            InputEvent::PressEnter { shift: false, .. } => (words.send)(p, cx),
-            InputEvent::Change => cx.notify(),
+impl State {
+    pub fn new(window: &mut Window, cx: &mut Context<BuildPage>) -> Self {
+        let field = cx.new(|cx| TextareaState::new(window, cx).submit_on_enter(true).auto_grow(1, 6));
+        let sub = cx.subscribe(&field, |p: &mut BuildPage, field, ev: &InputEvent, cx| match ev {
+            InputEvent::PressEnter { shift: false, .. } => p.send_answer(cx),
+            InputEvent::Change => {
+                if !field.read(cx).value().trim().is_empty() {
+                    p.question_state.picked = None;
+                }
+                cx.notify();
+            }
             _ => {}
         });
         Self {
-            words,
-            field,
             on: None,
+            picked: None,
+            field,
             kept: HashMap::new(),
             _sub: sub,
         }
     }
 
+    // For another chat.
     pub fn clear(&mut self) {
         self.on = None;
+        self.picked = None;
         self.kept.clear();
     }
 
-    pub fn is_on(&self, key: &str) -> bool {
-        self.on.as_deref() == Some(key)
-    }
-
-    pub fn on(&self) -> Option<String> {
-        self.on.clone()
-    }
-
-    pub fn text(&self, cx: &App) -> String {
-        self.field.read(cx).value().trim().to_owned()
-    }
-
-    pub fn open(&mut self, key: String, window: &mut Window, cx: &mut Context<BuildPage>) {
-        if !self.is_on(&key) {
-            let typed = self.field.read(cx).value().to_string();
-            let text = self.kept.remove(&key).unwrap_or_default();
-            if let Some(old) = self.on.replace(key) {
-                self.kept.insert(old, typed);
-            }
-            self.field.update(cx, |i, cx| i.set_value(text, window, cx));
-        }
-        self.field.update(cx, |i, cx| i.focus(window, cx));
-        cx.notify();
-    }
-
-    // It was sent. You may write another one meanwhile.
-    pub fn sent(&mut self, key: &str) {
-        self.kept.remove(key);
-        if self.is_on(key) {
-            self.on = None;
-        }
-    }
-
-    // can: there is something to send.
-    pub fn draw(&self, can: bool, c: &Colors, cx: &Context<BuildPage>) -> Div {
-        let Words {
-            id,
-            label,
-            icon,
-            send,
-            own,
-            ..
-        } = self.words;
-        let name = |what: &str| SharedString::from(format!("{id}-{what}"));
-        let cancel = kit::button(name("cancel"), "Cancel", c).on_click(cx.listener(move |p, _, _, cx| {
-            own(p).on = None;
-            cx.notify();
-        }));
-        let go = if can {
-            kit::primary(name("send"), label, icon, c).on_click(cx.listener(move |p, _, _, cx| send(p, cx)))
-        } else {
-            kit::primary_off(name("send"), label, icon, c)
-        };
-        div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_8)
-            .child(
-                div()
-                    .debug_selector(move || format!("{id}-field"))
-                    .child(Textarea::new(&self.field)),
-            )
-            .child(
-                div()
-                    .flex()
-                    .justify_end()
-                    .gap(tokens::SPACE_8)
-                    .child(cancel)
-                    .child(go.debug_selector(move || format!("{id}-send"))),
-            )
+    fn text(&self, cx: &App) -> String {
+        let typed = || self.field.read(cx).value().trim().to_owned();
+        self.picked.clone().unwrap_or_else(typed)
     }
 }
 
-// What this body keeps for itself: its fields and folds.
-pub(super) struct State {
-    note: Note,
+// Where an answer goes: to the build, or to what waits in the chat's `pending`.
+#[derive(Debug, Clone, PartialEq)]
+enum Reach {
+    Build(BuildAct),
+    Chat(ClientMessage),
 }
 
-impl State {
-    pub fn new(window: &mut Window, cx: &mut Context<BuildPage>) -> Self {
-        let words = Words {
-            id: "build-answer",
-            hint: "Your answer",
-            label: "Send",
-            icon: "send",
-            send: BuildPage::send_answer,
-            own: |p| &mut p.question_state.note,
-        };
-        Self {
-            note: Note::new(words, window, cx),
-        }
-    }
-
-    // For another chat.
-    pub fn clear(&mut self) {
-        self.note.clear();
-    }
-}
-
-struct Question<'a> {
-    // The task or step that asks, none for the check command.
-    n: Option<u32>,
-    step: bool,
-    about: &'a str,
-    needs: &'a BuildNeeds,
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Question<'a> {
+    pub title: &'a str,
+    pub ask: &'a BuildAsk,
 }
 
 impl Question<'_> {
     // A task can ask again with other words.
     fn key(&self, view: &BuildView) -> String {
-        format!("{} {:?} {}", view.sum.id, self.n, self.needs.text)
+        let BuildAsk {
+            task, request, needs, ..
+        } = self.ask;
+        format!("{} {task:?} {request:?} {}", view.sum.id, needs.text)
     }
 
     // The first answer about the check command runs the one the spec names.
-    fn act(&self, view: &BuildView, i: usize, answer: &BuildAnswer) -> BuildAct {
-        match self.n {
-            Some(task) => BuildAct::Answer {
-                task,
-                text: answer.text.clone(),
-            },
-            None => BuildAct::Check {
-                line: view.ask.as_ref().and_then(|a| a.line.clone()),
-                run: i == 0,
-            },
+    fn answer(&self, text: String) -> Reach {
+        let needs = &self.ask.needs;
+        if let Some(id) = self.ask.request.clone() {
+            let answers = [(needs.text.clone(), text)].into();
+            return Reach::Chat(ClientMessage::Answer { id, answers });
         }
+        Reach::Build(match self.ask.task {
+            Some(task) => BuildAct::Answer { task, text },
+            None => BuildAct::Check {
+                line: self.ask.line.clone(),
+                run: needs.answers.first().is_some_and(|a| a.text == text),
+            },
+        })
+    }
+
+    // The two buttons of a permission and of a failed check, which take no words. The last one is filled.
+    fn two(&self, pending: &[PendingRequest]) -> Option<[(&'static str, Reach); 2]> {
+        if let Some(id) = &self.ask.request {
+            let permission = |p: &PendingRequest| matches!(p, PendingRequest::Permission { id: own, .. } if own == id);
+            let decide = |allow| {
+                Reach::Chat(ClientMessage::Permission {
+                    id: id.clone(),
+                    allow,
+                    always: false,
+                    note: None,
+                })
+            };
+            let asked = pending.iter().any(permission);
+            return asked.then(|| [("Deny", decide(false)), ("Allow", decide(true))]);
+        }
+        let task = self.ask.task.filter(|_| self.ask.kind == "step")?;
+        let again = BuildAct::Answer {
+            task,
+            text: AGAIN.into(),
+        };
+        Some([
+            ("Skip", Reach::Build(BuildAct::SetAside { task })),
+            (AGAIN, Reach::Build(again)),
+        ])
     }
 }
 
-// The check command first: no task is merged before it has an answer.
 fn questions(view: &BuildView) -> Vec<Question<'_>> {
-    if !view.sum.needs_you {
-        return Vec::new();
-    }
-    let ask = view.ask.iter().map(|a| Question {
-        n: None,
-        step: false,
-        about: "The check command",
-        needs: &a.needs,
+    let title = |n: u32| {
+        let step = || view.steps.iter().find(|s| s.n == n).map(|s| s.name.as_str());
+        let task = view.tasks.iter().find(|t| t.n == n);
+        task.map(|t| plain_name(&t.text)).or_else(step)
+    };
+    let asks = view.questions.iter().map(|ask| Question {
+        title: ask.task.and_then(title).unwrap_or("The check command"),
+        ask,
     });
-    let tasks = view.tasks.iter().filter_map(|t| {
-        Some(Question {
-            n: Some(t.n),
-            step: false,
-            about: plain_name(&t.text),
-            needs: t.needs.as_ref()?,
-        })
-    });
-    let steps = view.steps.iter().filter_map(|s| {
-        Some(Question {
-            n: Some(s.n),
-            step: true,
-            about: &s.name,
-            needs: s.needs.as_ref()?,
-        })
-    });
-    ask.chain(tasks).chain(steps).collect()
+    asks.collect()
 }
 
-pub(super) fn small(text: impl Into<SharedString>, tone: Hsla) -> Div {
-    div()
-        .min_w_0()
-        .text_size(tokens::TEXT_SMALL)
-        .text_color(tone)
-        .child(text.into())
+// Several questions at once, or one with several answers, need the chat's own card.
+fn fits(p: &PendingRequest) -> bool {
+    match p {
+        PendingRequest::Permission { .. } => true,
+        PendingRequest::Question { questions, .. } => matches!(questions.as_slice(), [one] if !one.multi_select),
+    }
+}
+
+// Those with a card on the page. A request is there until the chat has its answer.
+fn carded<'a>(view: &'a BuildView, pending: &[PendingRequest]) -> Vec<Question<'a>> {
+    let open = |id: &String| pending.iter().any(|p| p.id() == id && fits(p));
+    let mut all = questions(view);
+    all.retain(|q| q.ask.request.as_ref().is_none_or(open));
+    all
+}
+
+// Those of one of several features. The check command is asked about on the build's own page.
+fn of_feature(view: &BuildView, part: &BuildPart, q: &Question<'_>) -> bool {
+    let step = |n: u32| feature_steps(view, part).any(|s| s.n == n);
+    q.ask.task.is_some_and(|n| part.tasks.contains(&n) || step(n))
 }
 
 impl BuildPage {
-    // None while nothing does.
-    pub(super) fn question_body(&self, view: &BuildView, c: &Colors, cx: &Context<Self>) -> Option<AnyElement> {
-        let asked = questions(view);
-        let cards = asked
-            .iter()
-            .enumerate()
-            .map(|(i, q)| self.question_card(view, q, i, c, cx));
-        // The result has them with its parts.
-        let screens = (view.result.is_none() && self.part_on().is_none())
-            .then(|| self.waiting_screens(view, c, cx))
-            .flatten();
-        let all: Vec<Div> = cards.chain(screens).collect();
-        (!all.is_empty()).then(|| {
-            div()
-                .flex()
-                .flex_col()
-                .gap(tokens::SPACE_16)
-                .children(all)
-                .into_any_element()
-        })
+    // What waits for you on the page that is open, the first one on show.
+    pub(super) fn asks_on<'a>(&self, view: &'a BuildView, cx: &App) -> Vec<Question<'a>> {
+        let mut all = carded(view, &self.store.read(cx).chats.pending);
+        if let Some(part) = self.feature_on(view).filter(|_| view.parts.len() > 1) {
+            all.retain(|q| of_feature(view, part, q));
+        }
+        all
     }
 
-    fn question_card(&self, view: &BuildView, q: &Question<'_>, i: usize, c: &Colors, cx: &Context<Self>) -> Div {
-        let key = q.key(view);
-        let writes = q.n.is_some() && self.question_state.note.is_on(&key);
-        // The card has one filled button, and only the first card.
-        let filled = i == 0 && q.n.is_some() && !writes && !self.busy;
-        let open = q.n.filter(|_| !q.step).map(|n| {
-            kit::more_link(("build-question-task", i), "Open task", c)
-                .on_click(cx.listener(move |p, _, _, cx| p.open_task(n, cx)))
+    // The ids of the requests the page shows itself, which the conversation leaves out.
+    pub fn carded(&self, cx: &App) -> Vec<String> {
+        let covered = self.side.is_some() && rules::talk_width(f32::from(self.room)).is_none();
+        if !self.shows() || covered || self.layout() == Layout::Talk {
+            return Vec::new();
+        }
+        let Some(Shown::Build(view)) = self.shown() else {
+            return Vec::new();
+        };
+        let asks = self.asks_on(view, cx);
+        asks.iter().filter_map(|q| q.ask.request.clone()).collect()
+    }
+
+    fn asked_first(&self, cx: &App) -> Option<String> {
+        let Some(Shown::Build(view)) = self.shown() else {
+            return None;
+        };
+        self.asks_on(view, cx).first().map(|q| q.key(view))
+    }
+
+    // The first question has answers to pick from.
+    fn answers_ready(&self, cx: &App) -> bool {
+        let Some(Shown::Build(view)) = self.shown() else {
+            return false;
+        };
+        let asks = self.asks_on(view, cx);
+        asks.first().is_some_and(|q| !q.ask.needs.answers.is_empty())
+    }
+
+    // Another question came on show, so the field needs its text.
+    pub(super) fn question_moved(&self, cx: &App) -> bool {
+        self.asked_first(cx)
+            .is_some_and(|key| self.question_state.on.as_ref() != Some(&key))
+    }
+
+    pub(super) fn follow_question(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(key) = self.asked_first(cx) else { return };
+        if self.question_state.on.as_ref() == Some(&key) {
+            return;
+        }
+        let hint = if self.answers_ready(cx) {
+            "Or write your own answer"
+        } else {
+            "Write your answer"
+        };
+        let state = &mut self.question_state;
+        let was = Reply {
+            picked: state.picked.take(),
+            typed: state.field.read(cx).value().to_string(),
+        };
+        let reply = state.kept.remove(&key).unwrap_or_default();
+        if let Some(old) = state.on.replace(key) {
+            state.kept.insert(old, was);
+        }
+        state.picked = reply.picked;
+        state.field.update(cx, |f, cx| {
+            f.set_placeholder(hint, window, cx);
+            f.set_value(reply.typed, window, cx);
         });
-        let head = div()
-            .flex()
-            .items_start()
-            .gap(tokens::SPACE_8)
-            .child(small("Needs you", c.needs).flex_none())
-            .child(small(q.about.to_owned(), c.fg_muted).flex_1())
-            .children(open);
-        let text = div()
+        cx.notify();
+    }
+
+    // The first of what waits for you, and how many come after it. from: it names its task, which opens.
+    pub(super) fn question_panel(&self, view: &BuildView, from: bool, c: &Colors, cx: &Context<Self>) -> Option<Div> {
+        let asks = self.asks_on(view, cx);
+        let q = asks.first()?;
+        let needs = &q.ask.needs;
+        let from = q.ask.task.filter(|_| from).map(|n| self.asked_by(view, q, n, c, cx));
+        let title = div()
+            .text_size(tokens::TEXT_TITLE)
+            .line_height(px(24.))
             .font_weight(FontWeight::MEDIUM)
             .text_color(c.fg_strong)
-            .child(q.needs.text.clone());
-        let example = q.needs.example.clone().filter(|e| !e.is_empty());
-        let answers = q.needs.answers.iter().enumerate().map(|(k, answer)| {
-            let act = q.act(view, k, answer);
-            let id = SharedString::from(format!("build-question-{i}-{k}"));
-            let button = if filled && k == 0 {
-                kit::primary(id, "Choose", "check", c)
-            } else {
-                kit::button(id, "Choose", c)
-            };
-            let button = button
-                .debug_selector(move || format!("build-question-{i}-{k}"))
-                .on_click(cx.listener(move |p, _, _, cx| p.tell(act.clone(), cx)));
-            answer_box(answer, button, c)
+            .child(needs.text.clone());
+        let example = needs.example.clone().filter(|e| !e.is_empty());
+        // Whole, however long it is.
+        let command = needs.command.clone().filter(|x| !x.is_empty()).map(|command| {
+            div()
+                .debug_selector(|| "build-question-command".into())
+                .w_full()
+                .px(tokens::SPACE_12)
+                .py(tokens::SPACE_8)
+                .rounded(tokens::R_CONTROL)
+                .bg(c.card_hover)
+                .font_family(tokens::FONT_CODE)
+                .text_size(tokens::TEXT_SMALL)
+                .text_color(c.fg_strong)
+                .child(command)
         });
-        let answers: Vec<Div> = answers.collect();
-        let foot = q.n.map(|n| {
-            if writes {
-                let can = !self.busy && !self.question_state.note.text(cx).is_empty();
-                self.question_state.note.draw(can, c, cx)
-            } else {
-                self.question_foot(q, n, (i, key, filled), c, cx)
-            }
-        });
-        kit::card(c)
-            .debug_selector(move || format!("build-question-{i}"))
-            .gap(tokens::SPACE_8)
-            .p(tokens::SPACE_16)
-            .border_color(c.needs)
-            .bg(c.card)
-            .child(head)
-            .child(text)
-            .children(example.map(|e| small(e, c.fg_muted)))
-            .children((!answers.is_empty()).then(|| {
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .gap(tokens::SPACE_12)
-                    .py(tokens::SPACE_4)
-                    .children(answers)
-            }))
-            .children(foot)
-    }
-
-    // An answer of your own. A step only runs again on any answer, or is skipped.
-    fn question_foot(
-        &self,
-        q: &Question<'_>,
-        n: u32,
-        (i, key, filled): (usize, String, bool),
-        c: &Colors,
-        cx: &Context<Self>,
-    ) -> Div {
-        let row = div().flex().flex_wrap().gap(tokens::SPACE_8);
-        if q.step {
-            let again = if filled {
-                kit::primary(("build-question-again", i), "Run it again", "refresh", c)
-            } else {
-                kit::button(("build-question-again", i), "Run it again", c)
-            };
-            let again = again
-                .debug_selector(move || format!("build-question-again-{i}"))
-                .on_click(cx.listener(move |p, _, _, cx| {
-                    let text = "Run it again".into();
-                    p.tell(BuildAct::Answer { task: n, text }, cx);
-                }));
-            let skip = kit::button(("build-question-skip", i), "Skip", c)
-                .debug_selector(move || format!("build-question-skip-{i}"))
-                .on_click(cx.listener(move |p, _, _, cx| p.tell(BuildAct::SetAside { task: n }, cx)));
-            return row.child(again).child(skip);
-        }
-        let write = ("build-question-write", i);
-        let button = if !q.needs.answers.is_empty() {
-            kit::button(write, "Write another answer", c)
-        } else if filled {
-            kit::primary(write, "Write an answer", "edit", c)
+        let two = q.two(&self.store.read(cx).chats.pending);
+        let answers = two.is_none().then(|| self.answers(q, c, cx));
+        let buttons = match two {
+            Some(two) => self.two_buttons(two, c, cx),
+            None => vec![self.answer_button(c, cx)],
+        };
+        let more = asks.len() - 1;
+        let after = if more > 0 {
+            format!("{more} more after this")
         } else {
-            kit::button(write, "Write an answer", c)
+            String::new()
         };
-        row.child(
-            button
-                .debug_selector(move || format!("build-question-write-{i}"))
-                .on_click(cx.listener(move |p, _, window, cx| {
-                    p.question_state.note.open(key.clone(), window, cx);
-                })),
-        )
+        let head = div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_4)
+            .children(from)
+            .child(title)
+            .children(example.map(|e| div().child(e)));
+        let foot = div()
+            .flex()
+            .items_center()
+            .gap(tokens::SPACE_8)
+            .pt(tokens::SPACE_4)
+            .child(small(after, c.fg_muted).flex_1())
+            .children(buttons);
+        let panel = kit::card(c)
+            .debug_selector(|| "build-question".into())
+            .flex_none()
+            .p(tokens::SPACE_16)
+            .gap(tokens::SPACE_12)
+            .child(head)
+            .children(command)
+            .children(answers)
+            .child(foot);
+        Some(panel)
     }
 
-    // What you typed stays until the server has it.
+    // The check has no agent, so it opens nothing.
+    fn asked_by(&self, view: &BuildView, q: &Question<'_>, n: u32, c: &Colors, cx: &Context<Self>) -> AnyElement {
+        if view.steps.iter().any(|s| s.n == n && s.kind == "check") {
+            return small(q.title.to_owned(), c.fg_muted).into_any_element();
+        }
+        let link = kit::more_link("build-question-task", q.title.to_owned(), c)
+            .debug_selector(|| "build-question-task".into())
+            .px_0()
+            .on_click(cx.listener(move |p, _, _, cx| p.open_task(n, cx)));
+        div().flex().child(link).into_any_element()
+    }
+
+    // Nothing is picked in advance. The check command is one of two, so it takes no words of your own.
+    fn answers(&self, q: &Question<'_>, c: &Colors, cx: &Context<Self>) -> Div {
+        let answers = &q.ask.needs.answers;
+        let picked = self.question_state.picked.as_ref();
+        let rows = answers.iter().enumerate().map(|(i, a)| {
+            let text = a.text.clone();
+            answer_row(i, a, picked == Some(&a.text), c)
+                .on_click(cx.listener(move |p, _, window, cx| p.pick_answer(text.clone(), window, cx)))
+        });
+        let rows = (!answers.is_empty()).then(|| div().flex().flex_col().mx(-tokens::SPACE_4).children(rows));
+        let own = q.ask.task.is_some().then(|| {
+            div()
+                .debug_selector(|| "build-question-field".into())
+                .child(Textarea::new(&self.question_state.field))
+        });
+        div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_8)
+            .children(rows)
+            .children(own)
+    }
+
+    fn answer_button(&self, c: &Colors, cx: &Context<Self>) -> Stateful<Div> {
+        let id = "build-question-answer";
+        let button = if self.busy || self.question_state.text(cx).is_empty() {
+            kit::primary_off(id, "Answer", "", c)
+        } else {
+            kit::primary(id, "Answer", "", c).on_click(cx.listener(|p, _, _, cx| p.send_answer(cx)))
+        };
+        button.debug_selector(move || id.into())
+    }
+
+    fn two_buttons(&self, two: [(&'static str, Reach); 2], c: &Colors, cx: &Context<Self>) -> Vec<Stateful<Div>> {
+        let buttons = two.into_iter().enumerate().map(|(i, (label, reach))| {
+            let id = if i == 0 {
+                "build-question-no"
+            } else {
+                "build-question-yes"
+            };
+            let button = match i {
+                0 => kit::button(id, label, c),
+                _ if self.busy => kit::primary_off(id, label, "", c),
+                _ => kit::primary(id, label, "", c),
+            };
+            button
+                .debug_selector(move || id.into())
+                .on_click(cx.listener(move |p, _, _, cx| p.reply(reach.clone(), cx)))
+        });
+        buttons.collect()
+    }
+
+    fn pick_answer(&mut self, text: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.question_state
+            .field
+            .update(cx, |f, cx| f.set_value("", window, cx));
+        self.question_state.picked = Some(text);
+        cx.notify();
+    }
+
+    // What you wrote goes only to the question it was written for.
+    fn written(&self, cx: &App) -> Option<Reach> {
+        let Some(Shown::Build(view)) = self.shown() else {
+            return None;
+        };
+        let asks = self.asks_on(view, cx);
+        let q = asks.first()?;
+        let text = self.question_state.text(cx);
+        let own = self.question_state.on.as_ref() == Some(&q.key(view));
+        (own && !text.is_empty()).then(|| q.answer(text))
+    }
+
     fn send_answer(&mut self, cx: &mut Context<Self>) {
-        let Some(key) = self.question_state.note.on().filter(|_| !self.busy) else {
-            return;
-        };
-        let text = self.question_state.note.text(cx);
-        let task = self.view.as_ref().and_then(|v| {
-            let asked = questions(v);
-            asked.iter().find(|q| q.key(v) == key)?.n
-        });
-        let Some(task) = task.filter(|_| !text.is_empty()) else {
-            return;
-        };
-        self.act(BuildAct::Answer { task, text }, cx, move |p, ok, _| {
-            if ok {
-                p.question_state.note.sent(&key);
+        if let Some(reach) = self.written(cx) {
+            self.reply(reach, cx);
+        }
+    }
+
+    // What you wrote stays until it has arrived.
+    fn reply(&mut self, reach: Reach, cx: &mut Context<Self>) {
+        let on = self.question_state.on.clone();
+        let done = move |p: &mut Self, ok: bool, _: &mut Context<Self>| {
+            let state = &mut p.question_state;
+            if ok && state.on == on {
+                // The next draw empties the field.
+                (state.on, state.picked) = (None, None);
             }
-        });
+        };
+        match reach {
+            Reach::Build(act) => self.act(act, cx, done),
+            Reach::Chat(msg) => self.tell_chat(msg, cx, done),
+        }
     }
 }
 
-// The answer, what it leads to, and its button at the foot, so the buttons of a row line up.
-fn answer_box(answer: &BuildAnswer, button: Stateful<Div>, c: &Colors) -> Div {
+fn answer_row(i: usize, answer: &BuildAnswer, on: bool, c: &Colors) -> Stateful<Div> {
+    let (focus, hover) = (c.focus, c.card_hover);
+    let ring = div()
+        .flex_none()
+        .size(RADIO)
+        .mt(px(2.))
+        .rounded_full()
+        .border(px(if on { 5. } else { 1.5 }))
+        .border_color(if on { c.fg_strong } else { c.fg_muted });
     let said = div()
         .flex()
         .flex_col()
-        .gap(tokens::SPACE_2)
+        .flex_1()
+        .min_w_0()
         .child(
             div()
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(c.fg_strong)
                 .child(answer.text.clone()),
         )
-        .child(small(answer.result.clone(), c.fg_muted));
+        .children((!answer.result.is_empty()).then(|| small(answer.result.clone(), c.fg_muted)));
     div()
+        .id(("build-question-pick", i))
+        .debug_selector(move || format!("build-question-pick-{i}"))
         .flex()
-        .flex_col()
-        .justify_between()
-        .flex_1()
-        .min_w(ANSWER_MIN)
+        .items_start()
         .gap(tokens::SPACE_12)
-        .p(tokens::SPACE_12)
-        .rounded(tokens::R_CARD)
+        .px(tokens::SPACE_12)
+        .py(tokens::SPACE_8)
+        .rounded(tokens::R_CONTROL)
+        .tab_index(0)
+        .key_context(keys::CONTROL)
         .border_1()
-        .border_color(c.border_strong)
+        .border_color(transparent_black())
+        .focus_visible(move |d| d.border_color(focus))
+        .cursor_pointer()
+        .hover(move |d| d.bg(hover))
+        .child(ring)
         .child(said)
-        .child(div().flex().child(button))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::questions;
-    use crate::protocol::{BuildAct, BuildAnswer, BuildNeeds, BuildStep, BuildTask, BuildView, CheckAsk};
+    use super::*;
+    use crate::protocol::{BuildNeeds, BuildStep, BuildTask, PendingQuestion};
+    use core::prelude::v1::test;
+
+    fn ask(kind: &str, task: Option<u32>, request: Option<&str>) -> BuildAsk {
+        BuildAsk {
+            kind: kind.into(),
+            task,
+            request: request.map(str::to_owned),
+            ..Default::default()
+        }
+    }
+
+    fn asking() -> BuildView {
+        let task = |n, text: &str| BuildTask {
+            n,
+            text: text.into(),
+            ..Default::default()
+        };
+        let part = |id: &str, n| BuildPart {
+            id: id.into(),
+            tasks: vec![n],
+            ..Default::default()
+        };
+        BuildView {
+            parts: vec![part("a", 1), part("c", 2)],
+            tasks: vec![task(1, "One (R1)"), task(2, "Two")],
+            steps: vec![BuildStep {
+                n: 1001,
+                kind: "check".into(),
+                name: "The check".into(),
+                feature: Some("a".into()),
+                ..Default::default()
+            }],
+            questions: vec![
+                ask("check", None, None),
+                ask("request", Some(1), Some("p")),
+                ask("task", Some(2), None),
+                ask("step", Some(1001), None),
+            ],
+            ..Default::default()
+        }
+    }
+
+    fn question(count: usize, multi_select: bool) -> PendingRequest {
+        let one = PendingQuestion {
+            question: "Which?".into(),
+            header: String::new(),
+            multi_select,
+            options: Vec::new(),
+        };
+        PendingRequest::Question {
+            id: "p".into(),
+            questions: vec![one; count],
+        }
+    }
+
+    // A request the chat has an answer to has no card any more, and one that needs the chat's own card has none.
+    #[test]
+    fn a_request_has_a_card_while_the_chat_waits_for_it() {
+        let view = asking();
+        let titles =
+            |pending: &[PendingRequest]| -> Vec<&str> { carded(&view, pending).iter().map(|q| q.title).collect() };
+        let rest = ["The check command", "Two", "The check"];
+        assert_eq!(titles(&[]), rest);
+        assert_eq!(
+            titles(&[question(1, false)]),
+            ["The check command", "One", "Two", "The check"]
+        );
+        assert_eq!(titles(&[question(2, false)]), rest);
+        assert_eq!(titles(&[question(1, true)]), rest);
+    }
+
+    #[test]
+    fn a_feature_has_only_its_own_questions() {
+        let view = asking();
+        let mut own = questions(&view);
+        own.retain(|q| of_feature(&view, &view.parts[0], q));
+        assert_eq!(
+            own.iter().map(|q| q.ask.task).collect::<Vec<_>>(),
+            [Some(1), Some(1001)]
+        );
+    }
 
     #[test]
     fn only_the_first_answer_runs_the_new_check_command() {
-        let line = Some("bun test".to_owned());
-        let mut view = BuildView {
-            ask: Some(CheckAsk {
-                line: line.clone(),
-                ..Default::default()
-            }),
-            tasks: vec![BuildTask {
-                n: 2,
-                needs: Some(BuildNeeds::default()),
-                ..Default::default()
-            }],
-            steps: vec![BuildStep {
-                n: 1001,
-                needs: Some(BuildNeeds::default()),
-                ..Default::default()
-            }],
+        let answer = |text: &str| BuildAnswer {
+            text: text.into(),
             ..Default::default()
         };
-        // A build that waits for nobody, such as an unattended one.
-        assert!(questions(&view).is_empty());
-        view.sum.needs_you = true;
-        let asked = questions(&view);
-        assert_eq!(
-            asked.iter().map(|q| q.n).collect::<Vec<_>>(),
-            [None, Some(2), Some(1001)]
-        );
-        let act = |i| asked[0].act(&view, i, &BuildAnswer::default());
-        let run = |run| BuildAct::Check {
+        let line = Some("bun test".to_owned());
+        let ask = BuildAsk {
             line: line.clone(),
-            run,
+            needs: BuildNeeds {
+                answers: vec![answer("Run it"), answer("Keep the old one")],
+                ..Default::default()
+            },
+            ..ask("check", None, None)
         };
-        assert_eq!([act(0), act(1)], [run(true), run(false)]);
+        let q = Question { title: "", ask: &ask };
+        let run = |run| {
+            Reach::Build(BuildAct::Check {
+                line: line.clone(),
+                run,
+            })
+        };
+        assert_eq!(q.answer("Run it".into()), run(true));
+        assert_eq!(q.answer("Keep the old one".into()), run(false));
+    }
+
+    #[test]
+    fn a_question_of_the_chat_is_answered_there() {
+        let mut ask = ask("request", Some(1), Some("p"));
+        ask.needs.text = "Which?".into();
+        let q = Question { title: "", ask: &ask };
+        let answers = [("Which?".to_owned(), "This".to_owned())].into();
+        let id = "p".to_owned();
+        assert_eq!(
+            q.answer("This".into()),
+            Reach::Chat(ClientMessage::Answer { id, answers })
+        );
+        assert!(q.two(&[question(1, false)]).is_none());
     }
 }

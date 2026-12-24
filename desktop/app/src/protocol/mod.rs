@@ -7,10 +7,10 @@ mod flow;
 mod session;
 
 pub use build::{
-    BuildAct, BuildAnswer, BuildDecision, BuildFinding, BuildNeeds, BuildPart, BuildPlan, BuildResult, BuildScreen,
-    BuildState, BuildStep, BuildSummary, BuildTask, BuildTranscript, BuildTry, BuildView, CheckAsk, PlanAct,
-    PlanDecision, PlanPart, PlanScreen, PlanTask, RealScreen, ResultCheck, ResultLeft, ResultPart, ScreenBack,
-    ScreenCompared, ScreenDrawing, TaskState,
+    BuildAct, BuildAnswer, BuildAsk, BuildDecision, BuildFinding, BuildFix, BuildNeeds, BuildPart, BuildPlan,
+    BuildResult, BuildScreen, BuildState, BuildStep, BuildSummary, BuildTask, BuildTranscript, BuildTry, BuildView,
+    FeatureState, NotBuilt, PlanAct, PlanDecision, PlanPart, PlanScreen, PlanTask, RealScreen, ResultCheck, ResultLeft,
+    ResultPart, ScreenBack, ScreenCompared, ScreenDrawing, TaskState,
 };
 pub use client::ClientMessage;
 pub use design::{

@@ -93,6 +93,7 @@ fn state_word(state: TaskState) -> &'static str {
     match state {
         TaskState::Waiting | TaskState::Unknown => "Waiting",
         TaskState::Building => "Building",
+        TaskState::Paused => "Paused",
         TaskState::Ready => "Ready to merge",
         TaskState::Merging => "Merging",
         TaskState::Checking => "Checking",

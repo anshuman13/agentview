@@ -9,6 +9,7 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use super::pictures::Shot;
 use super::{BuildPage, Shown};
 use crate::protocol::{BuildPlan, PlanPart, PlanTask};
 use crate::theme::kit::Tip;
@@ -17,9 +18,9 @@ use figure::{Drawn, Fit, drawn};
 use rules::{At, Behaviour, Opened};
 
 // How wide a page of the plan gets, and one picture of it.
-const COLUMN: Pixels = px(688.);
+pub(super) const COLUMN: Pixels = px(688.);
 const LARGE: Pixels = px(1100.);
-// The pictures under How it looks: as many in a line as fit, up to four.
+// The pictures under How it looks.
 const LOOK_MIN: f32 = 140.;
 const LOOK_TALL: f32 = 196.;
 const LOOK_GAP: f32 = 16.;
@@ -135,7 +136,7 @@ fn title(text: &str, c: &Colors) -> Div {
 }
 
 // A heading with what stands at its end, over what is added to it.
-fn section(label: &'static str, end: Option<Div>, c: &Colors) -> Div {
+pub(super) fn section(label: &'static str, end: Option<Div>, c: &Colors) -> Div {
     let head = div()
         .flex()
         .items_center()
@@ -148,6 +149,11 @@ fn section(label: &'static str, end: Option<Div>, c: &Colors) -> Div {
         .gap(tokens::SPACE_8)
         .pt(tokens::SPACE_16)
         .child(head)
+}
+
+// The pictures under How it looks, beside each other.
+pub(super) fn looks(pictures: impl IntoIterator<Item = Stateful<Div>>) -> Div {
+    div().flex().flex_wrap().gap(px(LOOK_GAP)).children(pictures)
 }
 
 impl BuildPage {
@@ -289,7 +295,7 @@ impl BuildPage {
         (page - 2. * f32::from(tokens::SPACE_24)).max(200.)
     }
 
-    fn page_top(name: &str, text: String, c: &Colors) -> Div {
+    pub(super) fn page_top(name: &str, text: String, c: &Colors) -> Div {
         div()
             .flex()
             .flex_col()
@@ -346,7 +352,7 @@ impl BuildPage {
         let tasks = rules::tasks_of(std::slice::from_ref(part));
         // With screens of both apps you pick whose are shown.
         let phones = all.iter().filter(|d| d.shot.phone).count();
-        let app = (phones > 0 && phones < all.len()).then_some(self.plan_state.phone);
+        let app = self.look_app(all.len(), phones);
         let looks = (!all.is_empty()).then(|| {
             let shown: Vec<_> = all
                 .iter()
@@ -365,7 +371,8 @@ impl BuildPage {
             .child(section("Tasks", None, c).child(self.task_rows(&tasks, &all, app, c, cx)))
     }
 
-    fn app_tabs(phone: bool, c: &Colors, cx: &Context<Self>) -> Div {
+    // Those of the Mac or of the phone, where there are some of both.
+    pub(super) fn app_tabs(phone: bool, c: &Colors, cx: &Context<Self>) -> Div {
         let tab = |id: &'static str, label: &'static str, to: bool| {
             kit::seg_item(id, label, phone == to, c)
                 .debug_selector(move || id.into())
@@ -385,18 +392,28 @@ impl BuildPage {
 
     // A picture opens the first task that changes the screen.
     fn looks_of(&self, shown: &[&Drawn<'_>], tasks: &[&PlanTask], c: &Colors, cx: &Context<Self>) -> Div {
-        let width = self.body_width();
-        let fits = ((width + LOOK_GAP) / (LOOK_MIN + LOOK_GAP)).floor().clamp(1., 4.);
-        let wide = ((width - LOOK_GAP * (fits - 1.)) / fits).floor();
         let pictures = shown.iter().map(|d| {
             let task = tasks.iter().find(|t| t.screens.contains(&d.screen.id));
             let to = task.map_or_else(|| Opened::Picture(d.screen.id.clone()), |t| Opened::Task(t.n));
-            self.figure(d, d.name(), Fit::tall(&d.shot, wide, LOOK_TALL), to, c, cx)
+            self.figure(d, d.name(), self.look_fit(&d.shot), to, c, cx)
         });
-        div().flex().flex_wrap().gap(px(LOOK_GAP)).children(pictures)
+        looks(pictures)
     }
 
-    fn behaviour(&self, plan: &BuildPlan, c: &Colors, cx: &Context<Self>) -> Option<Div> {
+    // As many in a line as fit, up to four.
+    pub(super) fn look_fit(&self, shot: &Shot) -> Fit {
+        let width = self.body_width();
+        let fits = ((width + LOOK_GAP) / (LOOK_MIN + LOOK_GAP)).floor().clamp(1., 4.);
+        let wide = ((width - LOOK_GAP * (fits - 1.)) / fits).floor();
+        Fit::tall(shot, wide, LOOK_TALL)
+    }
+
+    // Whose screens show where there are some of both apps, None where all are of one.
+    pub(super) fn look_app(&self, all: usize, phones: usize) -> Option<bool> {
+        (phones > 0 && phones < all).then_some(self.plan_state.phone)
+    }
+
+    pub(super) fn behaviour(&self, plan: &BuildPlan, c: &Colors, cx: &Context<Self>) -> Option<Div> {
         let lines = rules::behaviours(plan);
         let open = !plan.started;
         let rows = lines

@@ -3,8 +3,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::BuildPage;
+use super::note::{Note, Words, small};
 use super::pictures::{self, Labelled};
-use super::question::{Note, Words, small};
 use crate::format::{capital, plural};
 use crate::protocol::{
     BuildAct, BuildResult, BuildScreen, BuildState, BuildView, DesignDifference, ResultCheck, ResultLeft, ResultPart,
@@ -141,13 +141,6 @@ impl BuildPage {
             .children(lines("Checked", checked.collect(), c))
             .children(lines("Not checked", result.unchecked.clone(), c))
             .into_any_element()
-    }
-
-    // The screens you have not answered while the build goes on again, none when there are none.
-    pub(super) fn waiting_screens(&self, view: &BuildView, c: &Colors, cx: &Context<Self>) -> Option<Div> {
-        let waits = view.screens.iter().filter(|s| s.waits);
-        let waits: Vec<Div> = waits.map(|s| self.result_screen(view, s, None, c, cx)).collect();
-        rows("Screens that wait for your answer", waits, c)
     }
 
     // The first screen stands beside what the part says.

@@ -4,7 +4,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::rules::{self, Layout};
-use super::{BuildPage, Shown, Side};
+use super::{BuildPage, Shown, Side, feature, plan};
 use crate::chat::build::plain_name;
 use crate::protocol::{BuildAct, BuildPlan, BuildState, BuildView, PlanAct};
 use crate::shell::frames;
@@ -28,6 +28,9 @@ impl Render for BuildPage {
         let wide = rules::talk_width(f32::from(self.room));
         if self.plan_state.wipes() {
             cx.defer_in(window, |p, window, cx| p.wipe_field(window, cx));
+        }
+        if self.question_moved(cx) {
+            cx.defer_in(window, |p, window, cx| p.follow_question(window, cx));
         }
         let side = self.side.map(|side| self.side_panel(side, wide, &c, cx));
         let middle = (side.is_none() || wide.is_some()).then(|| self.middle(covered, &c, cx));
@@ -78,7 +81,12 @@ impl BuildPage {
         } else {
             Vec::new()
         };
-        let planned = matches!(shown, Some(Shown::Plan(_))) && !self.enlarged();
+        // Its title stands on the page.
+        let titled = match shown {
+            Some(Shown::Plan(_)) => !self.enlarged(),
+            Some(Shown::Build(view)) => feature::alone(view).is_some(),
+            None => false,
+        };
         let above = match shown {
             Some(Shown::Plan(plan)) => Self::above_build(plan, c),
             _ => None,
@@ -91,7 +99,7 @@ impl BuildPage {
             .max_w(self.column())
             .mx_auto()
             .px(tokens::SPACE_24)
-            .pt(if planned { px(40.) } else { tokens::SPACE_16 })
+            .pt(if titled { px(40.) } else { tokens::SPACE_16 })
             // Room for the note at the foot.
             .pb(px(72.))
             .children(failed)
@@ -126,18 +134,27 @@ impl BuildPage {
     pub(super) fn column(&self) -> Pixels {
         match self.shown() {
             Some(Shown::Plan(_)) => self.plan_column(),
+            Some(Shown::Build(view)) if feature::alone(view).is_some() => plan::COLUMN,
             _ => COLUMN,
         }
     }
 
     // What needs you stands over the parts, which go on below it.
     fn build(&self, view: &BuildView, c: &Colors, cx: &Context<Self>) -> Vec<AnyElement> {
+        if let Some(part) = feature::alone(view) {
+            return vec![self.feature_body(view, part, c, cx)];
+        }
+        // The page of a feature shows only its own questions.
+        let from = self.part_on().is_none();
         let body = match (self.part_on(), &view.result) {
             (Some((plan, part)), _) => self.part_body(plan, part, view, c, cx),
             (None, Some(result)) => self.result_body(view, result, c, cx),
             (None, None) => self.running_body(view, c, cx),
         };
-        self.question_body(view, c, cx).into_iter().chain([body]).collect()
+        let asks = self
+            .question_panel(view, from, c, cx)
+            .map(IntoElement::into_any_element);
+        asks.into_iter().chain([body]).collect()
     }
 
     fn asks(&self, cx: &App) -> Vec<Div> {
@@ -231,8 +248,8 @@ impl BuildPage {
     fn header(&self, shown: Option<&Shown<'_>>, c: &Colors, cx: &Context<Self>) -> Div {
         let head = match shown {
             Some(Shown::Plan(plan)) => self.plan_crumbs(plan, c, cx),
-            Some(Shown::Build(view)) => self.build_title(view, c),
-            None => div().flex_1(),
+            Some(Shown::Build(view)) if feature::alone(view).is_none() => self.build_title(view, c),
+            _ => div().flex_1(),
         };
         let narrow = rules::talk_width(f32::from(self.room)).is_none();
         let chat = narrow.then(|| {
@@ -273,18 +290,24 @@ impl BuildPage {
         button.debug_selector(|| "build-page-build-all".into())
     }
 
-    // Pause while the build runs, Resume once it does not, and Review changes at its end.
+    // Pause or Resume of the feature on show, else of the build, and Review changes at its end.
     fn build_button(&self, view: &BuildView, c: &Colors, cx: &Context<Self>) -> Option<Stateful<Div>> {
+        if let Some(part) = self.feature_on(view).filter(|_| !rules::over(view.sum.state)) {
+            return self.hold_button(view, part, c, cx);
+        }
         match view.sum.state {
             BuildState::Running => Some(
                 kit::button("build-page-pause", "Pause", c)
                     .debug_selector(|| "build-page-pause".into())
-                    .on_click(cx.listener(|p, _, _, cx| p.tell(BuildAct::Pause { now: true }, cx))),
+                    .on_click(cx.listener(|p, _, _, cx| {
+                        let feature = None;
+                        p.tell(BuildAct::Pause { now: true, feature }, cx);
+                    })),
             ),
             BuildState::Pausing | BuildState::Paused => Some(
                 kit::primary("build-page-resume", "Resume", "play", c)
                     .debug_selector(|| "build-page-resume".into())
-                    .on_click(cx.listener(|p, _, _, cx| p.tell(BuildAct::Resume, cx))),
+                    .on_click(cx.listener(|p, _, _, cx| p.tell(BuildAct::Resume { feature: None }, cx))),
             ),
             BuildState::Done | BuildState::Stopped => {
                 let changed = view.tasks.iter().any(|t| !t.commits.is_empty());
@@ -321,10 +344,11 @@ impl BuildPage {
         let spec = Entry::new("Full spec", "file", on(|p, _, cx| p.open_spec(cx), 0));
         let Shown::Build(view) = shown else { return vec![spec] };
         let state = view.sum.state;
+        let history = Entry::new("History", "history", on(|p, _, cx| p.open_history(cx), 0));
+        let mut all = vec![spec, history];
         if rules::over(state) {
-            return vec![spec];
+            return all;
         }
-        let mut all = vec![spec];
         all.extend((1..=MOST.max(view.helpers)).map(|n| {
             let label = if n == 1 {
                 "One task at once".into()
@@ -336,7 +360,13 @@ impl BuildPage {
             if n == 1 { entry.apart() } else { entry }
         }));
         if state == BuildState::Running {
-            let pause = on(|p, _, cx| p.tell(BuildAct::Pause { now: false }, cx), 0);
+            let pause = on(
+                |p, _, cx| {
+                    let feature = None;
+                    p.tell(BuildAct::Pause { now: false, feature }, cx);
+                },
+                0,
+            );
             all.push(Entry::new("Pause after this task", "debug-pause", pause).apart());
         }
         let stop = on(

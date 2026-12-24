@@ -172,22 +172,72 @@ pub struct BuildView {
     pub steps: Vec<BuildStep>,
     // Once the build has ended or was stopped.
     pub result: Option<BuildResult>,
-    // The check command needs you.
-    pub ask: Option<CheckAsk>,
     pub check: Option<String>,
     // How many tasks run at once.
     pub helpers: u32,
+    // Everything that waits for you, in the order to show it, also what was left open when the build ended.
+    pub questions: Vec<BuildAsk>,
 }
 
+// kind: "check" for the check command, where the spec names `line` or none, "task" or "step" for a blocked one, or
+// "request" for a permission or question in the chat's `pending`, under the id `request`.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default)]
+pub struct BuildAsk {
+    pub kind: String,
+    // The place of the task or step that asks.
+    pub task: Option<u32>,
+    pub line: Option<String>,
+    pub request: Option<String>,
+    pub needs: BuildNeeds,
+}
+
+// A feature. They are built one after the other.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct BuildPart {
     pub id: String,
     pub name: String,
+    // What it does.
+    pub text: String,
+    pub state: FeatureState,
     pub done: u32,
     pub tasks: Vec<u32>,
+    // The ids of its screens.
+    pub screens: Vec<String>,
     // What works now, as its tasks said.
     pub works: Vec<String>,
+    // Part of it is not built.
+    pub not_built: Option<NotBuilt>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FeatureState {
+    // Not started, or left when the build ended.
+    Waiting,
+    Running,
+    // The build stops there until you press Resume.
+    Paused,
+    Done,
+    #[default]
+    #[serde(other)]
+    Unknown,
+}
+
+// Why something was not built. out: you left it out.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct NotBuilt {
+    pub why: String,
+    pub out: bool,
+}
+
+// It mends what the check, the review or you found wrong. task: the one whose screen it mends.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct BuildFix {
+    pub task: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -195,6 +245,8 @@ pub struct BuildPart {
 pub enum TaskState {
     Waiting,
     Building,
+    // Its agent goes on after Resume.
+    Paused,
     // Its agent is done, and it waits for its merge.
     Ready,
     Merging,
@@ -209,7 +261,7 @@ pub enum TaskState {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct BuildTask {
     // Its place in the spec's list, from 1.
     pub n: u32,
@@ -228,6 +280,8 @@ pub struct BuildTask {
     pub tries: Vec<BuildTry>,
     // The id in the chat's `pending` of what its agent asks.
     pub request: Option<String>,
+    pub fix: Option<BuildFix>,
+    pub not_built: Option<NotBuilt>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
@@ -235,6 +289,8 @@ pub struct BuildTask {
 pub struct BuildNeeds {
     pub text: String,
     pub example: Option<String>,
+    // What it wants to run, whole.
+    pub command: Option<String>,
     // Without any you write one.
     pub answers: Vec<BuildAnswer>,
 }
@@ -264,6 +320,8 @@ pub struct BuildStep {
     pub n: u32,
     // check, review, compare or recap.
     pub kind: String,
+    // The id of the feature a check or review is about.
+    pub feature: Option<String>,
     // Such as "The review".
     pub name: String,
     // running, blocked or done.
@@ -380,14 +438,6 @@ pub struct BuildFinding {
     pub serious: bool,
 }
 
-// The spec names another check command than the approved one. The first answer runs it, the second keeps to `check`.
-#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
-#[serde(default)]
-pub struct CheckAsk {
-    pub line: Option<String>,
-    pub needs: BuildNeeds,
-}
-
 // One line of the engine's history.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(default)]
@@ -419,7 +469,7 @@ pub enum BuildAct {
         task: u32,
         text: String,
     },
-    // The answer to `ask`. line: the one you were asked about.
+    // The answer about the check command. line: the one you were asked about.
     Check {
         #[serde(skip_serializing_if = "Option::is_none")]
         line: Option<String>,
@@ -440,11 +490,19 @@ pub enum BuildAct {
     StartOver {
         task: u32,
     },
-    // now: stop the agents that work. Without it the build pauses after the tasks that run.
+    // now: stop the agents that work. Without it the build pauses after the tasks that run. With a feature its agents
+    // always stop.
     Pause {
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
         now: bool,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        feature: Option<String>,
     },
-    Resume,
+    // Without a feature, where the build stopped.
+    Resume {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        feature: Option<String>,
+    },
     Stop,
     // How many tasks run at once.
     Set {

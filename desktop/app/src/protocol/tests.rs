@@ -268,7 +268,10 @@ fn a_build_reads_with_fields_it_does_not_know_or_misses() {
         "id": "b1", "title": "Refunds", "state": "running", "needsYou": true, "done": 7, "total": 12, "startedAt": 5,
         "builds": [{ "id": "b1", "state": "resting" }], "now": "Task 8 runs", "helpers": 3, "colour": "blue",
         "tasks": [{ "n": 8, "text": "Error messages", "state": "building", "tries": [{ "n": 1, "start": 6 }] },
-            { "n": 9, "state": "dreaming", "needs": { "text": "Which?", "answers": [{ "text": "This" }] } }],
+            { "n": 9, "state": "dreaming", "needs": { "text": "Which?", "answers": [{ "text": "This" }] } },
+            { "n": 10, "state": "paused", "fix": { "task": 8 }, "notBuilt": { "why": "It failed", "acts": [] } }],
+        "parts": [{ "id": "form", "state": "running", "notBuilt": { "why": "It failed", "out": true } }],
+        "questions": [{ "kind": "request", "task": 8, "request": "p1", "needs": { "text": "Can it?", "command": "ls" } }],
         "screens": [{ "id": "form", "real": { "at": 12.5, "pictures": [{ "state": "filled", "file": "form.png" }] } }],
         "result": { "parts": [{ "id": "form", "try": "Open an order" }] },
     }))
@@ -279,6 +282,10 @@ fn a_build_reads_with_fields_it_does_not_know_or_misses() {
     assert_eq!(view.tasks[0].state, TaskState::Building);
     assert_eq!(view.tasks[1].state, TaskState::Unknown);
     assert_eq!(view.tasks[1].needs.as_ref().unwrap().answers[0].text, "This");
+    assert_eq!(view.tasks[2].fix.as_ref().unwrap().task, Some(8));
+    assert!(view.tasks[2].not_built.is_some() && view.parts[0].not_built.as_ref().unwrap().out);
+    assert_eq!(view.parts[0].state, FeatureState::Running);
+    assert_eq!(view.questions[0].needs.command.as_deref(), Some("ls"));
     assert_eq!(view.screens[0].real.as_ref().unwrap().at, 12.5);
     assert_eq!(view.result.unwrap().parts[0].how.as_deref(), Some("Open an order"));
 }
@@ -322,7 +329,15 @@ fn what_you_do_with_a_plan_or_a_build_reads_as_the_server_takes_it() {
         },
         BuildAct::SetAside { task: 4 },
         BuildAct::StartOver { task: 4 },
-        BuildAct::Pause { now: false },
+        BuildAct::Pause {
+            now: false,
+            feature: None,
+        },
+        BuildAct::Pause {
+            now: false,
+            feature: Some("list".into()),
+        },
+        BuildAct::Resume { feature: None },
         BuildAct::Stop,
         BuildAct::Set { helpers: 2 },
     ];
@@ -331,7 +346,9 @@ fn what_you_do_with_a_plan_or_a_build_reads_as_the_server_takes_it() {
         { "op": "send_back", "screen": "list", "text": "Wider" },
         { "op": "set_aside", "task": 4 },
         { "op": "start_over", "task": 4 },
-        { "op": "pause", "now": false },
+        { "op": "pause" },
+        { "op": "pause", "feature": "list" },
+        { "op": "resume" },
         { "op": "stop" },
         { "op": "set", "helpers": 2 },
     ]);

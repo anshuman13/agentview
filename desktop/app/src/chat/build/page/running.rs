@@ -325,6 +325,7 @@ impl BuildPage {
             TaskState::Building if view.sum.state == BuildState::Paused => "Paused".into(),
             TaskState::Building if t.tries.last().is_some_and(|x| x.end.is_some()) => "Goes on soon".into(),
             TaskState::Building => self.latest(t.n).unwrap_or("Working").to_owned(),
+            TaskState::Paused => "Paused".into(),
             TaskState::Ready => "Waits to be merged".into(),
             TaskState::Merging => "Merging".into(),
             TaskState::Checking => "Running the check".into(),

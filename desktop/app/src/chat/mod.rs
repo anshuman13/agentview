@@ -649,10 +649,18 @@ impl Render for Transcript {
         }
         self.check_line(window, cx);
         let c = Theme::of(cx).c;
+        let room = self.room;
+        let paged = self.has_page(cx).then(|| {
+            self.page.update(cx, |p, _| p.room = room);
+            self.page.read(cx).layout()
+        });
+        // The page of a build shows some of them itself.
+        let carded = self.page.read(cx).carded(cx);
         let chats = &self.store.read(cx).chats;
         let asked = chats
             .pending
             .iter()
+            .filter(|p| !carded.iter().any(|id| id == p.id()))
             .map(|p| (chats.session.id.clone(), p.clone()))
             .collect();
         let store = self.store.clone();
@@ -661,11 +669,6 @@ impl Render for Transcript {
         if went || choice.is_some() {
             cx.defer_in(window, move |t, window, cx| t.hand_keys(went, choice, window, cx));
         }
-        let room = self.room;
-        let paged = self.has_page(cx).then(|| {
-            self.page.update(cx, |p, _| p.room = room);
-            self.page.read(cx).layout()
-        });
         self.composer.update(cx, |b, cx| b.beside_page(paged.is_some(), cx));
         // Drawn again only when it changes itself.
         let page = |w: DefiniteLength| {

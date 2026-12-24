@@ -124,15 +124,18 @@ A chat with a plan or a build on the engine shows one page from the plan to the 
 right (`chat/build/page/` on the desktop). It has no tabs: a drawing gives its place to the real screen once that works.
 - A plan is one reading column: a large title, how it looks, how it behaves and its tasks. The header has only the way
   back and Build all. A feature, a task and a large picture open in the same place.
-- What needs you stands over the parts, which go on below it. The state in the header then reads "Needs you" in the
-  `needs` colour.
+- A build with one feature opens on it: the page of its plan, with the real screens as they come and a table of its tasks.
+  A row has the mark and the word of its state. While it runs, the header has only Pause or Resume and the menu.
+- What needs you stands in one card over the work, which goes on below it. The title over the features of a build then
+  reads "Needs you" in the `needs` colour.
 - A task or the history opens in the place of the conversation. In a narrow window the page, a task and the conversation
   take turns, each with a way back.
 - Under each picture stands what it is of: Now, After, New, Drawing, Real screen so far, Real screen or Before. While the
   build runs, a drawing is dimmed.
-- A question is a card with a `needs` border. Its answers stand side by side, or below each other in a narrow window, each
-  with what it leads to and its own button.
+- A question shows alone, with how many come after it. Its answers stand under each other with a ring, each with what it
+  leads to, and none is picked in advance. Answer is the only filled button. A permission has its whole command with Deny
+  and Allow.
 - What the build says in the conversation is a small card that opens what it is about.
-- The header of a build has the title over the state, and one filled button at most, for the next step: Resume or Review
-  changes. The full spec, tasks at once, Pause after this task and Stop are in the `···` menu, and Stop asks first.
+- The header of a build with several features has the title over the state, and one filled button at most, for the next step: Resume or Review
+  changes. The full spec, the history, tasks at once, Pause after this task and Stop are in the `···` menu, and Stop asks first.
 - What the server refuses shows over the foot in its own words.
