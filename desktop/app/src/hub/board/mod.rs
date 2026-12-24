@@ -4,6 +4,7 @@ mod body;
 mod figure;
 mod larger;
 mod link;
+mod nav;
 mod pictures;
 mod refine;
 pub mod rules;
@@ -33,6 +34,7 @@ use crate::shell::history::{Spot, Top};
 use crate::store::{Changed, SketchDrawn, Store};
 use crate::theme::tokens;
 use crate::time::now_ms;
+pub use nav::Nav;
 use pictures::Pictures;
 use refine::Pinned;
 use rules::{CARD, COLUMNS, Card, Grid, drop_order, read_view, to_card, view_cards, view_json};
@@ -134,6 +136,11 @@ pub struct Board {
     file: PathBuf,
     shown: Memo<(u64, Option<String>), Shown>,
     note: Note,
+    // The list of tasks in the side column, and its unfolded column.
+    nav: UniformListScrollHandle,
+    unfolded: Option<&'static str>,
+    // The page's width, set by the window.
+    pub room: Pixels,
     _subs: [Subscription; 3],
 }
 
@@ -187,6 +194,9 @@ impl Board {
             file,
             shown: Memo::default(),
             note: Note::default(),
+            nav: UniformListScrollHandle::new(),
+            unfolded: None,
+            room: px(0.),
             _subs: [rows, drawn, linked],
         }
     }
@@ -353,6 +363,7 @@ impl Board {
     pub fn open(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
         let Some(seen) = self.seen(id, cx) else { return };
         self.cursor = Some(id.to_string());
+        self.follow_nav(id, cx);
         self.show_task(seen, window, cx);
         self.focus.focus(window, cx);
     }
@@ -367,10 +378,15 @@ impl Board {
             projects: shown.projects.clone(),
             place: None,
         };
+        self.unfolded = Some(col);
         self.show_task(seen, window, cx);
         if let Some(open) = &self.task {
             open.page.update(cx, |p, cx| p.focus_title(window, cx));
         }
+    }
+
+    pub fn has_task(&self) -> bool {
+        self.task.is_some()
     }
 
     fn task_id(&self, cx: &App) -> Option<String> {
@@ -535,8 +551,11 @@ impl Board {
     }
 
     fn step(&mut self, dx: i32, dy: i32, cx: &mut Context<Self>) {
-        // The open task has the place of the columns.
-        if self.task.is_some() {
+        // With a task open, up and down go through the list beside it.
+        if let Some(open) = &self.task {
+            if dy != 0 {
+                open.page.update(cx, |_, cx| cx.emit(TaskEvent::Step(dy)));
+            }
             return;
         }
         let shown = self.shown(cx);

@@ -178,6 +178,8 @@ pub struct TaskPage {
     // The name of a new project, while it is typed.
     pub(super) naming: Option<(Entity<InputState>, Subscription)>,
     pub(super) refine: Refine,
+    // Status and Project stand under the title.
+    pub narrow: bool,
     // The images that were not added, and how many are on their way.
     pub(super) note: Option<String>,
     pub(super) adding: usize,
@@ -242,6 +244,7 @@ impl TaskPage {
             picker: None,
             naming: None,
             refine,
+            narrow: false,
             note: None,
             adding: 0,
             saving: None,

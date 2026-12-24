@@ -380,6 +380,7 @@ impl Shell {
         let deploy = cx.new(|cx| Deploy::new(store.read(cx).api(), store.clone(), window, cx));
         let pulls = cx.new(|cx| Pulls::new(store.read(cx).api(), store.clone(), cx));
         let memory_nav = cx.new(|cx| memory::Nav::new(memory.clone(), cx));
+        let board_nav = cx.new(|cx| board::Nav::new(board.clone(), cx));
         let pulls_nav = cx.new(|cx| pulls::Nav::new(pulls.clone(), cx));
         sidebar.update(cx, |s, _| {
             s.pulls = Some(pulls_nav.into());
@@ -430,6 +431,13 @@ impl Shell {
                 s.keep_sidebar(cx);
                 s.follow_page(window, cx);
                 s.trace(window, cx);
+            }),
+            cx.observe(&board, move |s, board, cx| {
+                let on = board.read(cx).has_task();
+                if s.sidebar.read(cx).board.is_some() != on {
+                    let list = on.then(|| board_nav.clone().into());
+                    s.sidebar.update(cx, |b, cx| b.list_board(list, cx));
+                }
             }),
             cx.subscribe_in(&sidebar, window, |_, _, _: &Started, window, cx| {
                 // After the page took the focus.
@@ -490,6 +498,10 @@ impl Shell {
                 }
             }),
             cx.subscribe_in(&sidebar, window, |s, _, _: &ClickedAgain, window, cx| {
+                // Its tasks are listed again, for the arrow keys too.
+                if s.page == Page::Board {
+                    s.board.read(cx).focus.clone().focus(window, cx);
+                }
                 if s.page == Page::Sketches {
                     s.sketches.update(cx, |k, cx| k.close(window, cx));
                 }
@@ -1815,7 +1827,10 @@ impl Render for Shell {
             Page::Meetings => self.meetings.clone().into_any_element(),
             Page::Wiki => self.wiki.clone().into_any_element(),
             Page::Memory => self.memory.clone().into_any_element(),
-            Page::Board => self.board.clone().into_any_element(),
+            Page::Board => {
+                self.board.update(cx, |p, _| p.room = left);
+                self.board.clone().into_any_element()
+            }
             Page::Jobs => self.jobs.clone().into_any_element(),
             Page::HubSearch => self.hub_search.clone().into_any_element(),
             Page::Summary => self.summary.clone().into_any_element(),

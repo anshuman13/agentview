@@ -13,6 +13,8 @@ use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
 const HEAD_H: Pixels = px(44.);
+// In a page narrower than this a task has its status and project under the title.
+const NARROW: Pixels = px(820.);
 // A card dragged this near an edge scrolls what is behind it, by this much for each move of the pointer.
 const EDGE: Pixels = px(40.);
 const STEP: Pixels = px(12.);
@@ -89,12 +91,15 @@ fn lane(c: &Colors) -> Div {
 }
 
 impl Board {
-    fn filter_el(&self, shown: &Shown, cx: &Context<Self>) -> impl IntoElement + use<> {
+    pub(super) fn filter_el(&self, shown: &Shown, cx: &Context<Self>) -> impl IntoElement + use<> {
         let c = Theme::of(cx).c;
         let choice = |label: &str, project: Option<String>| {
             let me = cx.entity().downgrade();
-            Entry::toggle(label.to_string(), shown.project == project, move |_, cx| {
-                let _ = me.update(cx, |b, cx| b.filter_by(project.clone(), cx));
+            Entry::toggle(label.to_string(), shown.project == project, move |window, cx| {
+                let _ = me.update(cx, |b, cx| {
+                    b.filter_by(project.clone(), cx);
+                    b.keep_shown(window, cx);
+                });
             })
         };
         let mut entries = vec![choice("All projects", None)];
@@ -401,6 +406,8 @@ impl Render for Board {
         let c = Theme::of(cx).c;
         let shown = self.shown(cx);
         let page = if let Some(open) = &self.task {
+            let narrow = self.room < NARROW;
+            open.page.update(cx, |p, _| p.narrow = narrow);
             div().size_full().child(open.page.clone())
         } else {
             let empty = shown.cards.is_empty() && !self.hub.read(cx).reading();

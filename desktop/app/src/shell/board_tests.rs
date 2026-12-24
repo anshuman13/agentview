@@ -133,3 +133,24 @@ fn next_and_previous_walk_the_column(cx: &mut TestAppContext) {
     click("task-previous", cx);
     assert_eq!(task(&shell, cx)["title"], "First");
 }
+
+#[gpui_kit::test]
+fn the_tasks_are_listed_beside_an_open_one(cx: &mut TestAppContext) {
+    let (shell, cx) = on_board(&["Second", "First"], cx);
+    assert!(cx.debug_bounds("board-nav-Second").is_none());
+    open(&shell, "First", cx);
+    click("board-nav-Second", cx);
+    assert_eq!(task(&shell, cx)["title"], "Second");
+    press("up", cx);
+    assert_eq!(task(&shell, cx)["title"], "First");
+    // Mordin's pages come back for the asking, and the tasks with the Board.
+    let sidebar = shell.read_with(cx, |s, _| s.sidebar.clone());
+    click("act-Mordin", cx);
+    assert!(cx.debug_bounds("board-nav-Second").is_none());
+    click("page-board", cx);
+    assert!(cx.debug_bounds("board-nav-Second").is_some());
+    // The columns have no list beside them.
+    press("escape", cx);
+    assert!(cx.debug_bounds("board-nav-Second").is_none());
+    assert!(sidebar.read_with(cx, |s, _| s.panel()).is_some());
+}

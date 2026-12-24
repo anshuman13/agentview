@@ -494,6 +494,10 @@ is there as long as a task is in it. New task is the same page, empty, with Crea
 image uploads. An image or a change that is on its way when you leave a task still ends up in it. What was typed there waits on
 this Mac until the task is made. Escape leaves a field first and then the page.
 
+While a task is open the sidebar lists the tasks (`nav.rs`): the project filter, then the four columns with their counts, one of
+them unfolded. A click opens a task, and up and down go to the next one. A filter that hides the open task opens the
+first it shows. The Mordin icon brings Mordin's pages back. In a page under 820px wide Status and Project stand under the title.
+
 - A sketch in the description has a bar with its name, its versions and Larger, over a picture of the page in the app's theme
   (`pictures.rs`, made as the pictures of a build's drawings are). It shows the newest version until you pick another, and
   looks for a newer one every 45 seconds. Its menu has Open in Design (the chat that drew it), Replace and Remove from the task,

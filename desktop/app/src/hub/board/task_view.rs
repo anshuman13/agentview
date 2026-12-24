@@ -252,6 +252,15 @@ impl TaskPage {
             let entries = projects.chain([new.apart()]).collect();
             menu::value("task-project", RAIL_W, entries, "Add to a project", c.fg_muted).into_any_element()
         };
+        if self.narrow {
+            return div()
+                .flex()
+                .flex_wrap()
+                .ml(-tokens::SPACE_8)
+                .mb(tokens::SPACE_16)
+                .child(status)
+                .child(project);
+        }
         div()
             .flex_none()
             .w(RAIL_W)
@@ -293,11 +302,13 @@ impl Render for TaskPage {
         let note = self.note.clone().map(|text| kit::error_line(text, &c).px_0());
         let adding = (self.adding > 0).then(|| kit::note_line("Adding…", &c).px_0());
         let over = c.list_hover;
+        let narrow = self.narrow;
         let article = div()
             .flex_1()
             .min_w_0()
             .max_w(TEXT_W)
             .child(self.title_el(&c, cx))
+            .children(narrow.then(|| self.rail_el(&c, cx)))
             .child(self.body_el(&c, cx))
             .children(adding)
             .children(note)
@@ -321,12 +332,16 @@ impl Render for TaskPage {
                     .flex()
                     .items_start()
                     .gap(px(56.))
-                    .pt(px(48.))
-                    .pl(px(72.))
-                    .pr(tokens::SPACE_24 + tokens::SPACE_16)
+                    .pt(if narrow { tokens::SPACE_24 } else { px(48.) })
+                    .pl(if narrow { tokens::SPACE_24 } else { px(72.) })
+                    .pr(if narrow {
+                        tokens::SPACE_24
+                    } else {
+                        tokens::SPACE_24 + tokens::SPACE_16
+                    })
                     .pb(px(72.))
                     .child(article)
-                    .child(self.rail_el(&c, cx)),
+                    .children((!narrow).then(|| self.rail_el(&c, cx))),
             );
         div()
             .relative()
