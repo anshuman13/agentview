@@ -1,8 +1,13 @@
-// How far each task of a feature is, and whether it can be paused. The phone has the same in FeatureLogic.kt.
+// How far each feature of a build and each of its tasks is, and whether it can be paused. The phone has the same in
+// FeatureLogic.kt.
 use crate::chat::build::plain_name;
 use crate::protocol::{BuildPart, BuildState, BuildStep, BuildTask, BuildView, FeatureState, NotBuilt, TaskState};
 
 const REVIEW: &str = "Review";
+// The kind of a search for more work.
+const LOOK: &str = "look";
+// The checks and reviews have the places over it.
+const STEP_FROM: u32 = 1000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mark {
@@ -22,17 +27,25 @@ pub struct WorkRow {
     pub word: Option<&'static str>,
 }
 
-impl WorkRow {
-    // Its mark in words, where it has no word of its own.
-    pub fn status(&self) -> &'static str {
-        self.word.unwrap_or(match self.mark {
-            Mark::Waiting => "Waiting",
-            Mark::Working => "Building",
-            Mark::NeedsYou => "Needs you",
-            Mark::NotBuilt => "Not built",
-            Mark::Done => "Done",
-        })
-    }
+// A row of the build's list. tasks: how many it has, without the fixes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FeatureRow {
+    pub id: String,
+    pub name: String,
+    pub tasks: usize,
+    pub mark: Mark,
+    pub word: Option<&'static str>,
+}
+
+// The mark of a row in words, where it has no word of its own.
+pub fn status(mark: Mark, word: Option<&'static str>) -> &'static str {
+    word.unwrap_or(match mark {
+        Mark::Waiting => "Waiting",
+        Mark::Working => "Building",
+        Mark::NeedsYou => "Needs you",
+        Mark::NotBuilt => "Not built",
+        Mark::Done => "Done",
+    })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,6 +63,15 @@ pub fn only_feature(view: &BuildView) -> Option<&BuildPart> {
     match view.parts.as_slice() {
         [one] => Some(one),
         _ => None,
+    }
+}
+
+// The only feature has the name of the build.
+pub fn feature_name<'a>(view: &'a BuildView, part: &'a BuildPart) -> &'a str {
+    if view.parts.len() == 1 || part.name.is_empty() {
+        &view.sum.title
+    } else {
+        &part.name
     }
 }
 
@@ -95,6 +117,33 @@ fn mends(t: &BuildTask) -> Option<u32> {
 fn open_fix(view: &BuildView, n: u32) -> Option<&BuildTask> {
     let mut fixes = view.tasks.iter().rev();
     fixes.find(|t| mends(t) == Some(n) && t.state != TaskState::Done)
+}
+
+// The task whose row and page a fix has, else the place itself.
+pub fn home_of(view: &BuildView, n: u32) -> u32 {
+    let task = view.tasks.iter().find(|t| t.n == n);
+    task.and_then(mends).unwrap_or(n)
+}
+
+// The feature a check or review is of.
+fn reviewed_at(view: &BuildView, n: u32) -> Option<&BuildPart> {
+    let step = view.steps.iter().find(|s| s.n == n)?;
+    view.parts.iter().find(|p| step.feature.as_ref() == Some(&p.id))
+}
+
+// The feature a task or step is of. The recap is of none.
+pub fn feature_of(view: &BuildView, n: u32) -> Option<&BuildPart> {
+    let own = view.parts.iter().find(|p| p.tasks.contains(&n));
+    own.or_else(|| reviewed_at(view, n))
+}
+
+// Whose agent works on it: that of its fix while there is one, and the review's for its check.
+pub fn agent_at(view: &BuildView, n: u32) -> u32 {
+    if let Some(part) = reviewed_at(view, n) {
+        let review = feature_steps(view, part).rev().find(|s| s.kind == "review");
+        return review.map_or(n, |s| s.n);
+    }
+    open_fix(view, home_of(view, n)).map_or(n, |t| t.n)
 }
 
 // One of the task's screens is built again.
@@ -148,44 +197,120 @@ pub fn feature_steps<'a>(view: &'a BuildView, part: &'a BuildPart) -> impl Doubl
     view.steps.iter().filter(own)
 }
 
-// The check and the review of a feature are one row, while they go on or ask. It goes on while something is fixed, as
-// the review looks again after that.
-fn review_row(view: &BuildView, part: &BuildPart, asks: &[u32]) -> Option<WorkRow> {
-    let step = feature_steps(view, part).next_back()?;
-    let at = |state, asks, word| Some(row(step.n, REVIEW, state, asks, Some(word)));
-    if step.state == "done" {
-        let ended = |t: &BuildTask| matches!(t.state, TaskState::Done | TaskState::Aside);
-        if tasks_of(view, part).iter().all(|t| t.fix.is_none() || ended(t)) {
-            return None;
-        }
-        return match view.sum.state {
-            BuildState::Paused => at(TaskState::Paused, false, "Paused"),
-            _ => at(TaskState::Building, false, "Reviewing"),
-        };
-    }
-    let asks = asks.contains(&step.n);
-    match step.state.as_str() {
-        "blocked" => at(TaskState::Blocked, asks, "Needs you"),
-        _ if view.sum.state == BuildState::Paused => at(TaskState::Paused, asks, "Paused"),
-        _ if step.kind == "check" => at(TaskState::Building, asks, "Testing"),
-        _ => at(TaskState::Building, asks, "Reviewing"),
+fn step_row(view: &BuildView, s: &BuildStep, asks: bool, name: &str) -> WorkRow {
+    let (state, word) = match s.state.as_str() {
+        "done" => (TaskState::Done, "Done"),
+        "blocked" => (TaskState::Blocked, "Needs you"),
+        _ if view.sum.state == BuildState::Paused => (TaskState::Paused, "Paused"),
+        _ => (TaskState::Building, step_word(&s.kind)),
+    };
+    row(s.n, name, state, asks, Some(word))
+}
+
+fn step_word(kind: &str) -> &'static str {
+    match kind {
+        "check" => "Testing",
+        "review" => "Reviewing",
+        LOOK => "Looking",
+        _ => "Running",
     }
 }
 
-// Its tasks, then its review. asks: the places of what waits for you.
+// The check and the review of a feature are one row. It goes on while something is fixed, as the review looks again
+// after that.
+fn review_row(view: &BuildView, part: &BuildPart, asks: &[u32]) -> Option<WorkRow> {
+    let step = feature_steps(view, part).next_back()?;
+    let ended = |t: &BuildTask| matches!(t.state, TaskState::Done | TaskState::Aside);
+    let fixing = || tasks_of(view, part).iter().any(|t| t.fix.is_some() && !ended(t));
+    if step.state == "done" && !over(view) && fixing() {
+        let again = BuildStep {
+            kind: "review".into(),
+            state: "running".into(),
+            ..step.clone()
+        };
+        return Some(step_row(view, &again, false, REVIEW));
+    }
+    Some(step_row(view, step, asks.contains(&step.n), REVIEW))
+}
+
+// Its tasks, then its review while that goes on or asks. asks: the places of what waits for you.
 pub fn work_rows(view: &BuildView, part: &BuildPart, asks: &[u32]) -> Vec<WorkRow> {
     let tasks = tasks_of(view, part).into_iter().filter(|t| mends(t).is_none());
     let review = if over(view) { None } else { review_row(view, part, asks) };
+    let review = review.filter(|r| r.mark != Mark::Done);
     tasks.map(|t| task_row(view, t, asks)).chain(review).collect()
+}
+
+// One of them, on its own page.
+pub fn work_row(view: &BuildView, n: u32, asks: &[u32]) -> Option<WorkRow> {
+    if let Some(t) = view.tasks.iter().find(|t| t.n == n) {
+        return Some(task_row(view, t, asks));
+    }
+    if let Some(part) = reviewed_at(view, n) {
+        return review_row(view, part, asks);
+    }
+    let step = view.steps.iter().find(|s| s.n == n)?;
+    Some(step_row(view, step, asks.contains(&n), &step.name))
+}
+
+// The tasks a task comes after.
+pub fn rows_before(view: &BuildView, n: u32, asks: &[u32]) -> Vec<WorkRow> {
+    let Some(task) = view.tasks.iter().find(|t| t.n == n) else {
+        return Vec::new();
+    };
+    let before = view.tasks.iter().filter(|t| task.after.contains(&t.n));
+    before.map(|t| task_row(view, t, asks)).collect()
+}
+
+// Why nothing goes on with a feature that is not all built.
+fn stuck_on<'a>(part: &'a BuildPart, rows: &[WorkRow]) -> Option<&'a NotBuilt> {
+    let works = rows.iter().any(|r| r.mark == Mark::Working);
+    part.not_built.as_ref().filter(|_| !works)
+}
+
+fn feature_row(view: &BuildView, part: &BuildPart, asks: &[u32]) -> FeatureRow {
+    let rows = work_rows(view, part, asks);
+    // Its check or review stands last, once its tasks are over.
+    let step = rows.iter().rfind(|r| r.mark == Mark::Working && r.n > STEP_FROM);
+    let (mark, word) = if rows.iter().any(|r| r.mark == Mark::NeedsYou) {
+        (Mark::NeedsYou, Some("Needs you"))
+    } else {
+        match (part.state, stuck_on(part, &rows)) {
+            (FeatureState::Done, _) => (Mark::Done, None),
+            (FeatureState::Paused, _) => (Mark::Waiting, Some("Paused")),
+            (_, Some(missing)) => (Mark::NotBuilt, Some(missing_word(missing))),
+            (FeatureState::Running, None) => (Mark::Working, step.and_then(|r| r.word).or(Some("Building"))),
+            _ => (Mark::Waiting, None),
+        }
+    };
+    FeatureRow {
+        id: part.id.clone(),
+        name: feature_name(view, part).to_owned(),
+        tasks: tasks_of(view, part).iter().filter(|t| mends(t).is_none()).count(),
+        mark,
+        word,
+    }
+}
+
+// Every feature you asked for.
+pub fn feature_rows(view: &BuildView, asks: &[u32]) -> Vec<FeatureRow> {
+    let own = view.parts.iter().filter(|p| !p.tasks.is_empty() && p.found.is_none());
+    own.map(|p| feature_row(view, p, asks)).collect()
+}
+
+// The steps of no feature, such as the recap at the end.
+pub fn build_rows(view: &BuildView, asks: &[u32]) -> Vec<WorkRow> {
+    if over(view) {
+        return Vec::new();
+    }
+    let open = |s: &&BuildStep| s.feature.is_none() && s.kind != LOOK && s.state != "done";
+    let steps = view.steps.iter().filter(open);
+    steps.map(|s| step_row(view, s, asks.contains(&s.n), &s.name)).collect()
 }
 
 // Pause or Resume on the feature's page. asks: a question stands there, and only its answer goes on with it.
 pub fn hold(view: &BuildView, part: &BuildPart, asks: bool) -> Option<Hold> {
-    // Nothing goes on with a feature that is not all built.
-    let stuck = || {
-        let works = |r: &WorkRow| r.mark == Mark::Working;
-        part.not_built.is_some() && !work_rows(view, part, &[]).iter().any(works)
-    };
+    let stuck = || stuck_on(part, &work_rows(view, part, &[])).is_some();
     match part.state {
         _ if over(view) => None,
         FeatureState::Done => None,
@@ -209,23 +334,18 @@ mod tests {
         #[serde(default)] Option<NotBuilt>,
     );
 
-    #[derive(serde::Deserialize)]
-    #[serde(rename_all = "camelCase")]
-    struct Case {
-        name: String,
-        state: BuildState,
-        feature: FeatureState,
-        asks: Vec<u32>,
-        not_built: Option<NotBuilt>,
-        tasks: Vec<Task>,
-        // The place, kind, state and feature of each.
-        steps: Vec<(u32, String, String, Option<String>)>,
-        rows: Vec<(String, String, Option<String>)>,
-        hold: Option<String>,
+    // The place, kind, state and feature of a step.
+    type Step = (u32, String, String, Option<String>);
+    // The name, mark and word of a row.
+    type Line = (String, String, Option<String>);
+
+    fn cases<T: serde::de::DeserializeOwned>(file: &str) -> Vec<T> {
+        let path = format!("{}/../../shared/fixtures/{file}", env!("CARGO_MANIFEST_DIR"));
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
     }
 
-    fn view(case: &Case) -> BuildView {
-        let tasks = case.tasks.iter().map(|Task(n, state, fix, not_built)| BuildTask {
+    fn view(state: BuildState, tasks: &[Task], steps: &[Step], parts: Vec<BuildPart>) -> BuildView {
+        let tasks = tasks.iter().map(|Task(n, state, fix, not_built)| BuildTask {
             n: *n,
             text: format!("Task {n}"),
             state: *state,
@@ -233,52 +353,129 @@ mod tests {
             not_built: not_built.clone(),
             ..Default::default()
         });
-        let steps = case.steps.iter().map(|(n, kind, state, feature)| BuildStep {
+        let steps = steps.iter().map(|(n, kind, state, feature)| BuildStep {
             n: *n,
             kind: kind.clone(),
             state: state.clone(),
             feature: feature.clone(),
             ..Default::default()
         });
-        let part = BuildPart {
-            id: "a".into(),
-            state: case.feature,
-            tasks: case.tasks.iter().map(|t| t.0).collect(),
-            not_built: case.not_built.clone(),
-            ..Default::default()
-        };
         BuildView {
             sum: BuildSummary {
-                state: case.state,
+                state,
                 ..Default::default()
             },
-            parts: vec![part],
+            parts,
             tasks: tasks.collect(),
             steps: steps.collect(),
             ..Default::default()
         }
     }
 
+    fn line(name: String, mark: Mark, word: Option<&str>) -> Line {
+        let mark = match mark {
+            Mark::Waiting => "waiting",
+            Mark::Working => "working",
+            Mark::NeedsYou => "needs",
+            Mark::NotBuilt => "out",
+            Mark::Done => "done",
+        };
+        (name, mark.to_owned(), word.map(str::to_owned))
+    }
+
     // The phone reads the same list.
     #[test]
     fn the_rows_and_pause_of_a_feature() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/build-feature.json");
-        let cases: Vec<Case> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-        for case in cases {
-            let view = view(&case);
-            let got = work_rows(&view, &view.parts[0], &case.asks).into_iter().map(|r| {
-                let mark = match r.mark {
-                    Mark::Waiting => "waiting",
-                    Mark::Working => "working",
-                    Mark::NeedsYou => "needs",
-                    Mark::NotBuilt => "out",
-                    Mark::Done => "done",
-                };
-                (r.name, mark.to_owned(), r.word.map(str::to_owned))
-            });
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Case {
+            name: String,
+            state: BuildState,
+            feature: FeatureState,
+            asks: Vec<u32>,
+            not_built: Option<NotBuilt>,
+            tasks: Vec<Task>,
+            steps: Vec<Step>,
+            rows: Vec<Line>,
+            hold: Option<String>,
+        }
+        for case in cases::<Case>("build-feature.json") {
+            let part = BuildPart {
+                id: "a".into(),
+                state: case.feature,
+                tasks: case.tasks.iter().map(|t| t.0).collect(),
+                not_built: case.not_built,
+                ..Default::default()
+            };
+            let view = view(case.state, &case.tasks, &case.steps, vec![part]);
+            let rows = work_rows(&view, &view.parts[0], &case.asks);
+            let own: Vec<_> = rows.iter().filter_map(|r| work_row(&view, r.n, &case.asks)).collect();
+            assert_eq!(own, rows, "{}", case.name);
+            let got = rows.into_iter().map(|r| line(r.name, r.mark, r.word));
             assert_eq!(got.collect::<Vec<_>>(), case.rows, "{}", case.name);
             let hold = hold(&view, &view.parts[0], !case.asks.is_empty()).map(|h| format!("{h:?}"));
             assert_eq!(hold, case.hold, "{}", case.name);
         }
+    }
+
+    // The phone reads the same list.
+    #[test]
+    fn the_features_of_a_build() {
+        // Its id, state and tasks, and what else it has.
+        #[derive(serde::Deserialize)]
+        struct Feature(String, FeatureState, Vec<u32>, #[serde(default)] BuildPart);
+        #[derive(serde::Deserialize)]
+        struct Case {
+            name: String,
+            state: BuildState,
+            asks: Vec<u32>,
+            tasks: Vec<Task>,
+            steps: Vec<Step>,
+            features: Vec<Feature>,
+            rows: Vec<Line>,
+        }
+        for case in cases::<Case>("build-features.json") {
+            let parts = case
+                .features
+                .into_iter()
+                .map(|Feature(id, state, tasks, more)| BuildPart {
+                    name: id.clone(),
+                    id,
+                    state,
+                    tasks,
+                    ..more
+                });
+            let view = view(case.state, &case.tasks, &case.steps, parts.collect());
+            let mut want = case.rows;
+            // The only one has the name of the build.
+            if let ([_], [row]) = (view.parts.as_slice(), want.as_mut_slice()) {
+                row.0.clear();
+            }
+            let got = feature_rows(&view, &case.asks).into_iter();
+            let got: Vec<_> = got.map(|r| line(r.name, r.mark, r.word)).collect();
+            assert_eq!(got, want, "{}", case.name);
+        }
+    }
+
+    #[test]
+    fn a_fix_has_the_page_of_the_task_it_mends() {
+        let fix = Some(BuildFix { task: Some(1) });
+        let tasks = [
+            Task(1, TaskState::Done, None, None),
+            Task(2, TaskState::Building, fix, None),
+        ];
+        let step = |n, kind: &str| (n, kind.to_owned(), "done".to_owned(), Some("a".to_owned()));
+        let part = BuildPart {
+            id: "a".into(),
+            tasks: vec![1, 2],
+            ..Default::default()
+        };
+        let steps = [step(1001, "check"), step(1002, "review"), step(1003, "check")];
+        let mut view = view(BuildState::Running, &tasks, &steps, vec![part]);
+        assert_eq!((home_of(&view, 2), agent_at(&view, 1)), (1, 2));
+        // A check has no agent of its own.
+        assert_eq!(agent_at(&view, 1003), 1002);
+        view.tasks[1].state = TaskState::Done;
+        assert_eq!(agent_at(&view, 1), 1);
     }
 }

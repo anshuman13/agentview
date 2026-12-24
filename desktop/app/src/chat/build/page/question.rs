@@ -6,7 +6,7 @@ use gpui_kit::component::input::{InputEvent, Textarea, TextareaState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::feature::feature_steps;
+use super::feature::{feature_steps, home_of};
 use super::note::small;
 use super::rules::{self, Layout};
 use super::{BuildPage, Shown};
@@ -174,10 +174,18 @@ impl BuildPage {
     // What waits for you on the page that is open, the first one on show.
     pub(super) fn asks_on<'a>(&self, view: &'a BuildView, cx: &App) -> Vec<Question<'a>> {
         let mut all = carded(view, &self.store.read(cx).chats.pending);
-        if let Some(part) = self.feature_on(view).filter(|_| view.parts.len() > 1) {
+        if let Some(n) = self.task_on() {
+            all.retain(|q| q.ask.task.is_some_and(|at| home_of(view, at) == n));
+        } else if let Some(part) = self.feature_on(view).filter(|_| view.parts.len() > 1) {
             all.retain(|q| of_feature(view, part, q));
         }
         all
+    }
+
+    // The places of all that waits for you, also on another page.
+    pub(super) fn asked_at(&self, view: &BuildView, cx: &App) -> Vec<u32> {
+        let all = carded(view, &self.store.read(cx).chats.pending);
+        all.iter().filter_map(|q| q.ask.task).collect()
     }
 
     // The ids of the requests the page shows itself, which the conversation leaves out.

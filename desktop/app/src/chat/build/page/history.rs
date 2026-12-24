@@ -3,7 +3,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::BuildPage;
-use super::running::small;
+use super::note::small;
 use crate::protocol::BuildDecision;
 use crate::theme::{Colors, kit, tokens};
 use crate::time::{now_ms, stamp};
@@ -83,14 +83,14 @@ fn decision(d: &BuildDecision, now: i64, c: &Colors) -> Div {
         .flex_1()
         .min_w_0()
         .child(div().text_color(c.fg_strong).child(d.did.clone()))
-        .children((!d.why.is_empty()).then(|| small(d.why.clone(), c)));
+        .children((!d.why.is_empty()).then(|| small(d.why.clone(), c.fg_muted)));
     div()
         .flex()
         .flex_none()
         .items_start()
         .gap(tokens::SPACE_12)
         .child(
-            small(stamp(d.at, now), c)
+            small(stamp(d.at, now), c.fg_muted)
                 .flex_none()
                 // The same for each time of the day.
                 .min_w(px(36.))

@@ -1,23 +1,21 @@
 // The page of a build on the engine, from its plan to its result, with the conversation beside it. This file reads the
 // plan and the build and sends what you do. frame.rs draws the frame and its header, pictures.rs reads the pictures,
-// lines.rs draws what a build says in the conversation, plan/ has the pages of a plan, feature/ the page of a feature that
-// is built, and each other body of a build has its own file: part.rs, running.rs, task.rs, history.rs, question.rs,
-// result.rs, switch.rs.
+// lines.rs draws what a build says in the conversation, plan/ has the pages of a plan and feature/ those of a build: its
+// features, one of them and a task. agent.rs is the chat of the open task, and each other body has its own file:
+// history.rs, question.rs, result.rs, switch.rs.
 // What a body keeps for itself, such as a field or a fold, is the `State` in its file.
+mod agent;
 mod feature;
 mod frame;
 mod history;
 pub mod lines;
 mod note;
-mod part;
 mod pictures;
 mod plan;
 mod question;
 mod result;
 mod rules;
-mod running;
 mod switch;
-mod task;
 
 use std::collections::HashMap;
 use std::time::Duration;
@@ -30,7 +28,7 @@ use crate::chat::running::rules::time;
 use crate::net::{Api, NetResult};
 use crate::protocol::{
     BuildAct, BuildDecision, BuildPlan, BuildRun, BuildTask, BuildTranscript, BuildTry, BuildView, ChatEvent,
-    ClientMessage, PlanAct, PlanPart, SessionInfo,
+    ClientMessage, PlanAct, SessionInfo,
 };
 use crate::shell::wake::{self, Every, Scope, Ticking};
 use crate::sidebar::Page;
@@ -40,10 +38,11 @@ use pictures::Pictures;
 pub use rules::Layout;
 use rules::{Entry, Pick};
 
-// How often what the agents do is read while they work, and how much of it.
+// How often the open chat of an agent is read while it works, and how much of it.
 const POLL: Duration = Duration::from_secs(8);
-const DOING: usize = 20;
 const LOG_PAGE: usize = 100;
+// A chat this close to its end stays there when more comes.
+const NEAR_END: Pixels = px(24.);
 
 // What the plan and the build are read from: they are read again when it changes.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -110,7 +109,7 @@ impl RunKey {
 // What stands in the place of the conversation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Side {
-    // A task by its place, or a step over 1000.
+    // The chat of an agent, by the place of its task or, over 1000, its step.
     Task(u32),
     History,
 }
@@ -121,7 +120,7 @@ pub(super) enum Shown<'a> {
     Build(&'a BuildView),
 }
 
-// What the agent of the open task did.
+// What the agent did whose chat is open.
 #[derive(Default)]
 pub(super) struct Log {
     // The agent session on show, the last one when none was chosen.
@@ -143,7 +142,6 @@ struct Reads {
     view: Option<Task<()>>,
     log: Option<Task<()>>,
     history: Option<Task<()>>,
-    doing: Option<Task<()>>,
 }
 
 pub struct BuildPage {
@@ -163,13 +161,13 @@ pub struct BuildPage {
     view_failed: Option<String>,
     // Chosen in the switch, until the chat has another build.
     pick: Option<Pick>,
-    // The id of the open part of the build.
+    // The id of the open feature of the build.
     part: Option<String>,
+    // The place of the open task or step, over the page of its feature.
+    task: Option<u32>,
     side: Option<Side>,
     log: Log,
     history: Option<Result<Vec<BuildDecision>, String>>,
-    // The latest step of each task that runs, by its place.
-    doing: HashMap<u32, String>,
     // Why the server did not take the last thing you did.
     refused: Option<String>,
     // It is being sent.
@@ -187,9 +185,7 @@ pub struct BuildPage {
     scroll: ScrollHandle,
     side_scroll: ScrollHandle,
     plan_state: plan::State,
-    part_state: part::State,
-    running_state: running::State,
-    task_state: task::State,
+    agent_state: agent::State,
     history_state: history::State,
     question_state: question::State,
     result_state: result::State,
@@ -225,10 +221,10 @@ impl BuildPage {
             view_failed: None,
             pick: None,
             part: None,
+            task: None,
             side: None,
             log: Log::default(),
             history: None,
-            doing: HashMap::new(),
             refused: None,
             busy: false,
             stops: false,
@@ -241,9 +237,7 @@ impl BuildPage {
             scroll: ScrollHandle::new(),
             side_scroll: ScrollHandle::new(),
             plan_state: plan::State::new(window, cx),
-            part_state: part::State::new(window, cx),
-            running_state: running::State::new(window, cx),
-            task_state: task::State::new(window, cx),
+            agent_state: agent::State::new(window, cx),
             history_state: history::State::new(window, cx),
             question_state: question::State::new(window, cx),
             result_state: result::State::new(window, cx),
@@ -320,11 +314,9 @@ impl BuildPage {
         (self.plan_failed, self.view_failed) = (None, None);
         self.view = None;
         self.pick = None;
-        self.part = None;
-        self.side = None;
+        (self.part, self.task, self.side) = (None, None, None);
         self.log = Log::default();
         self.history = None;
-        self.doing.clear();
         self.refused = None;
         (self.busy, self.stops, self.talk) = (false, false, false);
         self.pictures.clear();
@@ -332,9 +324,7 @@ impl BuildPage {
         (self.tick, self.poll) = (None, None);
         self.scroll = ScrollHandle::new();
         self.plan_state.clear();
-        self.part_state.clear();
-        self.running_state.clear();
-        self.task_state.clear();
+        self.agent_state.clear();
         self.history_state.clear();
         self.question_state.clear();
         self.result_state.clear();
@@ -404,12 +394,12 @@ impl BuildPage {
 
     pub fn took_view(&mut self, got: Result<Option<BuildView>, String>, cx: &mut Context<Self>) {
         self.reads.view = None;
+        let first = self.view.is_none();
         match got {
             Ok(view) => {
                 let id = |v: &Option<BuildView>| v.as_ref().map(|v| v.sum.id.clone());
-                if id(&view) != id(&self.view) {
-                    self.doing.clear();
-                    self.side = None;
+                if !first && id(&view) != id(&self.view) {
+                    (self.part, self.task, self.side) = (None, None, None);
                     self.stops = false;
                 }
                 self.view_gone = view.is_none();
@@ -421,10 +411,28 @@ impl BuildPage {
         if self.log_task().is_some_and(|n| !self.has_task(n)) {
             self.side = None;
         }
+        if self.view.is_some() {
+            self.follow_task(first, cx);
+        }
         self.load_own_plan(cx);
         self.load_side(cx);
         self.follow_clock(cx);
         cx.notify();
+    }
+
+    // first: the open task was picked before its build was read.
+    fn follow_task(&mut self, first: bool, cx: &mut Context<Self>) {
+        self.task = self.task.filter(|n| self.has_task(*n));
+        let Some(n) = self.task else { return };
+        if first {
+            return self.open_task(n, cx);
+        }
+        // A fix has an agent of its own. What you typed stays, and goes to the one that works on it now.
+        let agent = self.agent_of(n).filter(|_| self.log_task().is_some());
+        if agent.is_some() && agent != self.log_task() {
+            self.side = agent.map(Side::Task);
+            self.log = Log::default();
+        }
     }
 
     fn load_own_plan(&mut self, cx: &mut Context<Self>) {
@@ -441,7 +449,7 @@ impl BuildPage {
             move |api| api.build_plan(&chat, &name),
             move |p, got, cx| {
                 p.reads.own_plan = None;
-                // Without it the parts still show, only their tasks and drawings do not open.
+                // Without it the features still show, only not what the plan tells of them.
                 if let Ok(Some(plan)) = got {
                     p.plans.insert(slug, plan);
                     cx.notify();
@@ -491,23 +499,67 @@ impl BuildPage {
         }
     }
 
-    pub(super) fn part_on(&self) -> Option<(&BuildPlan, &PlanPart)> {
-        let (id, plan) = (self.part.as_ref()?, self.plan_on()?);
-        Some((plan, plan.parts.iter().find(|p| p.id == *id)?))
-    }
-
     pub(super) fn open_part(&mut self, id: Option<String>, cx: &mut Context<Self>) {
         self.part = id;
-        self.part_state.leave();
+        self.leave_task(cx);
+    }
+
+    // The open task or step, by its place.
+    pub(super) fn task_on(&self) -> Option<u32> {
+        self.task.filter(|n| self.has_task(*n))
+    }
+
+    // The page of a task or a step, with the chat of its agent in the place of the conversation where both fit.
+    pub(super) fn open_task(&mut self, n: u32, cx: &mut Context<Self>) {
+        self.leave_task(cx);
+        self.talk = false;
+        self.task = Some(n);
+        // Without its build the rest follows once that is read.
+        let Some(view) = &self.view else { return };
+        let n = feature::home_of(view, n);
+        let feature = feature::feature_of(view, n).filter(|_| view.parts.len() > 1);
+        self.part = feature.map(|p| p.id.clone());
+        self.task = Some(n);
+        let wide = rules::talk_width(f32::from(self.room)).is_some();
+        if let Some(agent) = self.agent_of(n).filter(|_| wide) {
+            self.open_side(Side::Task(agent), cx);
+        }
+    }
+
+    // Back to the page under the task, and to the conversation.
+    fn leave_task(&mut self, cx: &mut Context<Self>) {
+        self.task = None;
+        if self.log_task().is_some() {
+            self.close_side(cx);
+        }
         self.scroll = ScrollHandle::new();
         cx.notify();
+    }
+
+    pub(super) fn back_in_build(&mut self, cx: &mut Context<Self>) {
+        if self.task_on().is_none() {
+            self.part = None;
+        }
+        self.leave_task(cx);
+    }
+
+    // The place of the agent that works on a task or did, which can be that of its fix. The check has none.
+    pub(super) fn agent_of(&self, n: u32) -> Option<u32> {
+        let view = self.view.as_ref()?;
+        let check = |n: u32| view.steps.iter().any(|s| s.n == n && s.kind == "check");
+        let mut at = [feature::agent_at(view, n), n].into_iter();
+        at.find(|n| !check(*n) && !self.tries(*n).is_empty())
+    }
+
+    pub(super) fn open_chat(&mut self, agent: u32, cx: &mut Context<Self>) {
+        self.open_side(Side::Task(agent), cx);
     }
 
     pub(super) fn choose(&mut self, pick: Pick, cx: &mut Context<Self>) {
         let on = self.view.as_ref().map(|v| v.sum.id.clone());
         let other = matches!(&pick, Pick::Build(id) if on.as_ref() != Some(id));
         self.pick = Some(pick);
-        self.part = None;
+        (self.part, self.task) = (None, None);
         self.plan_state.leave();
         self.close_side(cx);
         self.scroll = ScrollHandle::new();
@@ -547,21 +599,12 @@ impl BuildPage {
         last.map_or_else(String::new, |t| time(now_ms() - t.start))
     }
 
-    // What the agent of a task does now, "Editing form.tsx".
-    pub(super) fn latest(&self, n: u32) -> Option<&str> {
-        self.doing.get(&n).map(String::as_str)
-    }
-
-    // The place of the task whose log is open.
+    // The place of the agent whose chat is open.
     pub(super) fn log_task(&self) -> Option<u32> {
         match self.side {
             Some(Side::Task(n)) => Some(n),
             _ => None,
         }
-    }
-
-    pub(super) fn open_task(&mut self, n: u32, cx: &mut Context<Self>) {
-        self.open_side(Side::Task(n), cx);
     }
 
     pub(super) fn open_history(&mut self, cx: &mut Context<Self>) {
@@ -573,7 +616,7 @@ impl BuildPage {
         self.talk = false;
         self.log = Log::default();
         self.history = None;
-        self.task_state.clear();
+        self.agent_state.clear();
         self.history_state.clear();
         self.side_scroll = ScrollHandle::new();
         self.load_side(cx);
@@ -595,7 +638,7 @@ impl BuildPage {
         }
     }
 
-    // Shows another agent session of the open task.
+    // Shows another session of the agent.
     pub(super) fn show_attempt(&mut self, attempt: Option<u32>, cx: &mut Context<Self>) {
         self.log = Log {
             attempt,
@@ -605,7 +648,7 @@ impl BuildPage {
         cx.notify();
     }
 
-    // Reads the end of the open task's log, and keeps the older events that are held.
+    // Reads the end of the agent's log, and keeps the older events that are held.
     pub(super) fn load_log(&mut self, cx: &mut Context<Self>) {
         self.read_log(String::new(), cx, |log, got| {
             let held = std::mem::take(&mut log.events);
@@ -635,11 +678,16 @@ impl BuildPage {
             return;
         };
         let (chat, attempt) = (self.key.chat.clone(), self.log.attempt);
+        let newest = before.is_empty();
         let read = self.read(
             cx,
             move |api| api.build_transcript(&chat, &run, (n, attempt), &before, LOG_PAGE),
             move |p, got, cx| {
                 p.reads.log = None;
+                let left = p.side_scroll.max_offset().y + p.side_scroll.offset().y;
+                if newest && (!p.log.read || left <= NEAR_END) {
+                    p.side_scroll.scroll_to_bottom();
+                }
                 p.log.read = true;
                 match got {
                     Ok(got) => {
@@ -673,7 +721,7 @@ impl BuildPage {
         self.view.as_ref().map(|v| v.sum.id.clone())
     }
 
-    // The clock and the reading of what the agents do go on only while the build does.
+    // The clock and the reading of the open chat go on only while the build does.
     fn follow_clock(&mut self, cx: &mut Context<Self>) {
         let on = self.view.as_ref().is_some_and(|v| rules::runs(v.sum.state));
         if on != self.tick.is_some() {
@@ -693,48 +741,17 @@ impl BuildPage {
 
     fn times_now(&self) -> Vec<String> {
         let Some(v) = &self.view else { return Vec::new() };
-        let tasks = v.running.iter().map(|n| self.worked(*n));
-        std::iter::once(rules::took(&v.sum, now_ms())).chain(tasks).collect()
+        let chat = self.log_task().map(|n| self.worked(n));
+        std::iter::once(rules::took(&v.sum, now_ms())).chain(chat).collect()
     }
 
-    // Reads the latest step of each task that runs, and the end of the log on show.
+    // Reads the end of the chat on show while its agent works.
     fn look(&mut self, cx: &mut Context<Self>) {
-        if !self.shows() {
-            return;
-        }
         let live = |n: u32| self.tries(n).last().is_some_and(|t| t.end.is_none());
-        if self.reads.log.is_none() && self.log.attempt.is_none() && self.log_task().is_some_and(live) {
+        let idle = self.reads.log.is_none() && self.log.attempt.is_none();
+        if self.shows() && idle && self.log_task().is_some_and(live) {
             self.load_log(cx);
         }
-        let Some(view) = &self.view else { return };
-        if self.reads.doing.is_some() || view.running.is_empty() {
-            return;
-        }
-        let (chat, run, tasks) = (self.key.chat.clone(), view.sum.id.clone(), view.running.clone());
-        let cwd = self.cwd(cx);
-        let read = self.read(
-            cx,
-            move |api| {
-                // One that cannot be read keeps what it said.
-                let step = |n: u32| {
-                    let got = api.build_transcript(&chat, &run, (n, None), "", DOING).ok()?;
-                    Some((n, rules::last_step(&got.events, &cwd)?))
-                };
-                Ok(tasks.into_iter().filter_map(step).collect::<Vec<_>>())
-            },
-            |p, got, cx| {
-                p.reads.doing = None;
-                let mut doing = p.doing.clone();
-                doing.extend(got.unwrap_or_default());
-                let runs = p.view.as_ref().map(|v| v.running.clone()).unwrap_or_default();
-                doing.retain(|n, _| runs.contains(n));
-                if doing != p.doing {
-                    p.doing = doing;
-                    cx.notify();
-                }
-            },
-        );
-        self.reads.doing = Some(read);
     }
 
     // The folder of the build on show, which its paths are relative to.
@@ -838,6 +855,10 @@ impl BuildPage {
             None => Value::Null,
         };
         let (word, tally) = self.stand();
+        let feature = match &shown {
+            Some(Shown::Build(v)) => self.feature_on(v),
+            _ => None,
+        };
         let asks: Vec<String> = match &shown {
             Some(Shown::Build(v)) => self.asks_on(v, cx).iter().map(|q| q.ask.needs.text.clone()).collect(),
             _ => Vec::new(),
@@ -852,13 +873,13 @@ impl BuildPage {
                 Layout::Beside(w) => json!(w),
                 Layout::Talk => json!("talk"),
             },
-            "part": self.part_on().map(|(_, p)| &p.name),
+            "part": feature.map(|p| &p.name),
+            "task": self.task_on(),
             "opened": self.opened_in_plan(),
             "side": side,
             "log": [self.log.events.len() as u64, self.log.earlier],
             "history": self.history.as_ref().and_then(|h| h.as_ref().ok()).map(Vec::len),
             "switch": self.entries().iter().map(|e| json!([e.title, e.word, e.on])).collect::<Vec<_>>(),
-            "doing": self.doing.values().collect::<Vec<_>>(),
             "pictures": self.pictures.counts(),
             "cwd": !self.cwd(cx).is_empty(),
             "stops": self.stops,

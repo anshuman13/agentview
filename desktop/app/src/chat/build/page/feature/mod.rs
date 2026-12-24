@@ -1,17 +1,21 @@
 // The page of a feature that is built: the page of its plan, with what it asks you first and how far each task is.
-// rules.rs says what each row reads and when it can be paused.
+// rules.rs says what each row reads and when it can be paused, list.rs has the features of a build and task.rs the page
+// of a task.
+mod list;
 mod rules;
+mod task;
 
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use super::BuildPage;
 use super::pictures::{self, Labelled};
 use super::plan::{looks, open_row, section, small};
-use super::{BuildPage, Side};
 use crate::protocol::{BuildAct, BuildPart, BuildScreen, BuildView};
-use crate::theme::{Colors, Theme, kit, tokens};
-pub(super) use rules::feature_steps;
+use crate::theme::kit::Tip;
+use crate::theme::{Colors, Theme, keys, kit, tokens};
 use rules::{Hold, Mark, WorkRow};
+pub(super) use rules::{agent_at, feature_of, feature_steps, home_of};
 
 const ROW: Pixels = px(44.);
 const MARK: Pixels = px(16.);
@@ -33,12 +37,33 @@ fn mark(mark: Mark, c: &Colors) -> Svg {
     kit::icon(name, MARK, tone)
 }
 
+// The mark of a row and its word.
+fn status(mark: Svg, word: &'static str) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(tokens::SPACE_8)
+        .w(STATUS_W)
+        .whitespace_nowrap()
+        .child(mark)
+        .child(word)
+}
+
+fn row_name(name: &str, c: &Colors) -> Stateful<Div> {
+    kit::cut(name.to_owned())
+        .flex_1()
+        .min_w_0()
+        .font_weight(FontWeight::MEDIUM)
+        .text_color(c.fg_strong)
+}
+
 // One that is not built or drawn yet shows the screen as it was.
-fn screen_name(s: &BuildScreen) -> String {
+fn or_today(s: &BuildScreen, name: &str) -> String {
     if s.real.is_none() && s.drawing.is_none() {
-        format!("{} today", s.name)
+        format!("{name} today")
     } else {
-        s.name.clone()
+        name.to_owned()
     }
 }
 
@@ -49,12 +74,64 @@ fn states(s: &BuildScreen, picture: &Labelled) -> usize {
 }
 
 impl BuildPage {
-    // The feature whose page is open: the only one, or the part you opened.
+    // The feature whose page is open, or that of the open task: the only one, or the one you opened.
     pub(super) fn feature_on<'a>(&self, view: &'a BuildView) -> Option<&'a BuildPart> {
-        alone(view).or_else(|| {
-            let (_, open) = self.part_on()?;
-            view.parts.iter().find(|p| p.id == open.id)
-        })
+        alone(view).or_else(|| view.parts.iter().find(|p| Some(&p.id) == self.part.as_ref()))
+    }
+
+    // Nothing is open over the result.
+    pub(super) fn on_result(&self, view: &BuildView) -> bool {
+        view.result.is_some() && self.task_on().is_none() && self.feature_on(view).is_none()
+    }
+
+    // The page under the one that is open, and the open one. The first page has neither, because its title stands on it.
+    fn crumbs(&self, view: &BuildView) -> Option<(String, String)> {
+        let title = &view.sum.title;
+        let feature = self.feature_on(view).map(|p| rules::feature_name(view, p));
+        if let Some(n) = self.task_on() {
+            let name = rules::work_row(view, n, &[])?.name;
+            return Some((feature.unwrap_or(title).to_owned(), name));
+        }
+        let name = feature.filter(|_| alone(view).is_none())?;
+        Some((title.clone(), name.to_owned()))
+    }
+
+    pub(super) fn build_crumbs(&self, view: &BuildView, c: &Colors, cx: &Context<Self>) -> Div {
+        let head = div()
+            .flex()
+            .flex_1()
+            .min_w_0()
+            .items_center()
+            .gap(tokens::SPACE_4)
+            .text_size(tokens::TEXT_SMALL);
+        let Some((under, name)) = self.crumbs(view) else {
+            return head;
+        };
+        let (focus, hover, strong) = (c.focus, c.card_hover, c.fg_strong);
+        let back = div()
+            .id("build-page-back")
+            .debug_selector(|| "build-page-back".into())
+            .min_w(px(20.))
+            .ml(-tokens::SPACE_8)
+            .px(tokens::SPACE_8)
+            .py(tokens::SPACE_4)
+            .rounded(tokens::R_CONTROL)
+            .truncate()
+            .tab_index(0)
+            .key_context(keys::CONTROL)
+            .focus_visible(move |d| d.bg(focus.opacity(0.1)))
+            .text_color(c.fg_muted)
+            .cursor_pointer()
+            .hover(move |d| d.bg(hover).text_color(strong))
+            .child(under.clone())
+            .tip("Back")
+            .on_click(cx.listener(|p, _, _, cx| p.back_in_build(cx)));
+        // The only feature of a build that ended has the build's name.
+        let own = (name != under).then(|| kit::cut(name).flex_1().min_w_0().text_color(c.fg_strong));
+        let arrow = own
+            .is_some()
+            .then(|| kit::icon("chevron-right", px(12.), c.fg_muted).flex_none());
+        head.child(back).children(arrow).children(own)
     }
 
     pub(super) fn feature_body(
@@ -64,14 +141,14 @@ impl BuildPage {
         c: &Colors,
         cx: &Context<Self>,
     ) -> AnyElement {
-        // The plan tells more of it than the build.
-        let plan = self.plan_on();
+        // The plan tells more of a build with one feature.
+        let plan = self.plan_on().filter(|_| rules::only_feature(view).is_some());
         let text = plan.map_or_else(|| part.text.clone(), |p| p.goal.clone());
         div()
             .flex()
             .flex_col()
             .gap(tokens::SPACE_24)
-            .child(Self::page_top(&view.sum.title, text, c))
+            .child(Self::page_top(rules::feature_name(view, part), text, c))
             .children(self.question_panel(view, false, c, cx))
             .children(self.built_looks(view, part, c, cx))
             .child(self.work_table(view, part, c, cx))
@@ -97,7 +174,7 @@ impl BuildPage {
             .filter(|(_, p)| app.is_none_or(|phone| p.shot.phone == phone));
         let shown = shown.map(|(s, p)| {
             let fit = self.look_fit(&p.shot);
-            let picture = self.framed(&s.id, &p.shot, (screen_name(s), states(s, p)), fit, c, cx);
+            let picture = self.framed(&s.id, &p.shot, (or_today(s, &s.name), states(s, p)), fit, c, cx);
             match s.tasks.first().copied() {
                 Some(n) => picture.on_click(cx.listener(move |p, _, _, cx| p.open_task(n, cx))),
                 None => picture.cursor_default(),
@@ -108,7 +185,7 @@ impl BuildPage {
     }
 
     fn work_table(&self, view: &BuildView, part: &BuildPart, c: &Colors, cx: &Context<Self>) -> Div {
-        let asks: Vec<u32> = self.asks_on(view, cx).iter().filter_map(|q| q.ask.task).collect();
+        let asks = self.asked_at(view, cx);
         let head = div()
             .flex()
             .gap(tokens::SPACE_12)
@@ -124,40 +201,19 @@ impl BuildPage {
             .child(div().flex().flex_col().children(rows))
     }
 
-    // It opens what its agent does. The check has no agent.
+    // It opens the page of the task. The check has no agent.
     fn work_row(&self, view: &BuildView, row: &WorkRow, c: &Colors, cx: &Context<Self>) -> Stateful<Div> {
         let n = row.n;
         let check = view.steps.iter().any(|s| s.n == n && s.kind == "check");
-        let status = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(tokens::SPACE_8)
-            .w(STATUS_W)
-            .whitespace_nowrap()
-            .child(mark(row.mark, c))
-            .child(row.status());
-        let name = kit::cut(row.name.clone())
-            .flex_1()
-            .min_w_0()
-            .font_weight(FontWeight::MEDIUM)
-            .text_color(c.fg_strong);
         let el = if check {
             kit::still_row(("build-row", n)).mx(-kit::ROW_PAD)
         } else {
-            open_row(("build-row", n), c).on_click(cx.listener(move |p, _, _, cx| {
-                if p.log_task() == Some(n) {
-                    p.close_side(cx);
-                } else {
-                    p.open_task(n, cx);
-                }
-            }))
+            open_row(("build-row", n), c).on_click(cx.listener(move |p, _, _, cx| p.open_task(n, cx)))
         };
         el.debug_selector(move || format!("build-row-{n}"))
             .h(ROW)
-            .when(self.side == Some(Side::Task(n)), |d| d.bg(c.list_selected))
-            .child(name)
-            .child(status)
+            .child(row_name(&row.name, c))
+            .child(status(mark(row.mark, c), rules::status(row.mark, row.word)))
     }
 
     // Pause and Resume of the feature. No button while a question stands on its page.

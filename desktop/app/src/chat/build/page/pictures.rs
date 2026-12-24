@@ -41,7 +41,7 @@ pub(super) struct Shot {
     pub state: String,
 }
 
-// What a picture is of, under it: "Now", "After", "New", "Drawing", "Real screen so far", "Real screen" or "Before".
+// What a picture is of, under it: "Drawing", "Real screen so far", "Real screen" or "Before".
 pub(super) struct Labelled {
     pub label: &'static str,
     pub shot: Shot,
@@ -118,21 +118,6 @@ impl Shot {
     }
 }
 
-// The screen as it is today, none for a new one.
-pub(super) fn plan_now(plan: &BuildPlan, s: &PlanScreen) -> Option<Labelled> {
-    let file = s.now.clone()?;
-    Some(Labelled {
-        label: "Now",
-        shot: Shot {
-            of: Of::Plan(plan.slug.clone()),
-            file,
-            at: plan.at,
-            phone: s.app == "phone",
-            state: FILLED.into(),
-        },
-    })
-}
-
 // Its drawing, else the screen as it is today, none without either.
 pub(super) fn plan_shot(plan: &BuildPlan, s: &PlanScreen, drawn: Option<&DesignVersion>) -> Option<Shot> {
     let (file, at, state) = match drawn {
@@ -145,21 +130,6 @@ pub(super) fn plan_shot(plan: &BuildPlan, s: &PlanScreen, drawn: Option<&DesignV
         at,
         phone: s.app == "phone",
         state: state.unwrap_or_else(|| FILLED.into()),
-    })
-}
-
-// Its drawing in the plan, none for a small change without one.
-pub(super) fn plan_after(plan: &BuildPlan, s: &PlanScreen) -> Option<Labelled> {
-    let v = s.versions.iter().find(|v| Some(v.version) == s.version)?;
-    Some(Labelled {
-        label: if s.now.is_some() { "After" } else { "New" },
-        shot: Shot {
-            of: Of::Plan(plan.slug.clone()),
-            file: v.file.clone(),
-            at: v.at,
-            phone: s.app == "phone",
-            state: FILLED.into(),
-        },
     })
 }
 

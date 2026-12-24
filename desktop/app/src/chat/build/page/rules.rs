@@ -1,8 +1,7 @@
 // What the build page shows by itself, how it shares the room with the conversation and what its header says.
 use crate::chat::running::rules::time;
-use crate::chat::transcript::rows::step_label;
 use crate::protocol::{
-    BeforePicture, BuildPlan, BuildScreen, BuildState, BuildSummary, BuildView, BuiltPicture, ChatEvent, TaskState,
+    BeforePicture, BuildPlan, BuildScreen, BuildState, BuildSummary, BuildView, BuiltPicture, TaskState,
 };
 
 // The narrowest page beside the conversation, and the conversation's own widths.
@@ -120,30 +119,6 @@ pub fn stand(b: &BuildSummary, now: i64) -> (&'static str, String) {
         return (word, tally);
     }
     (word, format!("{tally} · {}", took(b, now)))
-}
-
-// The newest tool step in a task's log, "Editing form.tsx".
-pub fn last_step(events: &[ChatEvent], cwd: &str) -> Option<String> {
-    events.iter().rev().find_map(|e| match e {
-        // Its report to the build shows as the task's state.
-        ChatEvent::ToolUse { name, .. } if name.starts_with("mcp__agentview__") => None,
-        ChatEvent::ToolUse {
-            name, input, summary, ..
-        } => {
-            let (tool, object) = step_label(name, input, summary, cwd);
-            let does = match tool.as_str() {
-                // Its description says it, "Run the tests".
-                "Bash" if !object.is_empty() => return Some(object),
-                "Read" => "Reading",
-                "Edit" | "MultiEdit" | "NotebookEdit" => "Editing",
-                "Write" => "Writing",
-                "Grep" | "Glob" => "Searching for",
-                other => other,
-            };
-            Some(format!("{does} {object}").trim_end().to_owned())
-        }
-        _ => None,
-    })
 }
 
 // Every task that changes the screen is done, or its pictures were compared.

@@ -3,6 +3,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::super::BuildPage;
+use super::super::pictures::Shot;
 use super::figure::{DESKTOP_SHAPE, Drawn, Fit, PHONE_SHAPE, drawn};
 use super::rules::{Opened, tasks_of};
 use super::{section, title};
@@ -11,9 +12,23 @@ use crate::protocol::{BuildPlan, PlanTask};
 use crate::theme::Colors;
 
 const PHONE_WIDE: f32 = 200.;
-const GAP: f32 = 24.;
+pub(in super::super) const TASK_GAP: f32 = 24.;
 // The narrowest picture of the Mac beside one of the phone.
 const BESIDE_MIN: f32 = 280.;
+
+// How large a picture stands on the page of a task that is this wide. phones: some are of the phone, and then all are
+// equally tall.
+pub(in super::super) fn task_fit(shot: &Shot, width: f32, phones: bool) -> Fit {
+    let tall = (PHONE_WIDE / PHONE_SHAPE).floor();
+    let left = width - PHONE_WIDE - TASK_GAP;
+    if shot.phone {
+        Fit::tall(shot, PHONE_WIDE, tall)
+    } else if phones && left >= BESIDE_MIN {
+        Fit::tall(shot, left, tall)
+    } else {
+        Fit::tall(shot, width, (width / DESKTOP_SHAPE).floor())
+    }
+}
 
 impl BuildPage {
     pub(super) fn plan_task(&self, plan: &BuildPlan, task: &PlanTask, c: &Colors, cx: &Context<Self>) -> Div {
@@ -31,7 +46,7 @@ impl BuildPage {
         div()
             .flex()
             .flex_col()
-            .gap(px(GAP))
+            .gap(px(TASK_GAP))
             .child(top)
             .children((!own.is_empty()).then(|| self.task_pictures(&own, c, cx)))
             .children(
@@ -44,24 +59,17 @@ impl BuildPage {
             )
     }
 
-    // Named by the app they are of, or by the screen when an app has several. All are equally tall beside a phone.
+    // Named by the app they are of, or by the screen when an app has several.
     fn task_pictures(&self, own: &[&Drawn<'_>], c: &Colors, cx: &Context<Self>) -> Div {
         let width = self.body_width();
         let phones = own.iter().filter(|d| d.shot.phone).count();
         let named = phones > 1 || own.len() - phones > 1;
-        let left = width - PHONE_WIDE - GAP;
         let pictures = own.iter().map(|d| {
-            let fit = if d.shot.phone {
-                Fit::tall(&d.shot, PHONE_WIDE, (PHONE_WIDE / PHONE_SHAPE).floor())
-            } else if phones > 0 && left >= BESIDE_MIN {
-                Fit::tall(&d.shot, left, (PHONE_WIDE / PHONE_SHAPE).floor())
-            } else {
-                Fit::tall(&d.shot, width, (width / DESKTOP_SHAPE).floor())
-            };
+            let fit = task_fit(&d.shot, width, phones > 0);
             let name = if named { d.name() } else { d.app() };
             let to = Opened::Picture(d.screen.id.clone());
             self.figure(d, name, fit, to, c, cx).text_color(c.fg_muted)
         });
-        div().flex().flex_wrap().gap(px(GAP)).children(pictures)
+        div().flex().flex_wrap().gap(px(TASK_GAP)).children(pictures)
     }
 }

@@ -3,8 +3,8 @@
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use super::BuildPage;
 use super::rules::Pick;
-use super::{BuildPage, Side};
 use crate::format::capital;
 use crate::protocol::BuildRun;
 use crate::theme::{Colors, kit, tokens};
@@ -158,7 +158,7 @@ impl BuildPage {
         }
         self.open_part(None, cx);
         if let Some(n) = said.about.strip_prefix("task-").and_then(|n| n.parse().ok()) {
-            self.open_side(Side::Task(n), cx);
+            self.open_task(n, cx);
         }
     }
 }

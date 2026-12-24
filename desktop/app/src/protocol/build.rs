@@ -207,8 +207,18 @@ pub struct BuildPart {
     pub screens: Vec<String>,
     // What works now, as its tasks said.
     pub works: Vec<String>,
+    // The build found it by itself, apart from what you asked for.
+    pub found: Option<FoundWork>,
     // Part of it is not built.
     pub not_built: Option<NotBuilt>,
+}
+
+// plan: it is only written as a plan, with this slug, and has no tasks.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct FoundWork {
+    pub why: String,
+    pub plan: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -266,6 +276,9 @@ pub struct BuildTask {
     // Its place in the spec's list, from 1.
     pub n: u32,
     pub text: String,
+    // What it does and how it is checked, in markdown, empty when the spec does not say.
+    pub what: String,
+    pub done: String,
     pub state: TaskState,
     // Why it waits, such as "It comes after task 2".
     pub why: Option<String>,

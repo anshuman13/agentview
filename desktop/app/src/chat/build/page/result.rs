@@ -173,9 +173,7 @@ impl BuildPage {
             "aside" => Some(("Not built".to_owned(), c.fg_muted)),
             _ => None,
         };
-        let opens = self
-            .plan_on()
-            .is_some_and(|plan| plan.parts.iter().any(|p| p.id == part.id));
+        let opens = own.is_some();
         let id = part.id.clone();
         let title = div()
             .id(SharedString::from(format!("build-result-{id}")))

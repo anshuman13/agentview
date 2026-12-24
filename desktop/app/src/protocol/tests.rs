@@ -267,7 +267,7 @@ fn a_build_reads_with_fields_it_does_not_know_or_misses() {
     let view: BuildView = serde_json::from_value(serde_json::json!({
         "id": "b1", "title": "Refunds", "state": "running", "needsYou": true, "done": 7, "total": 12, "startedAt": 5,
         "builds": [{ "id": "b1", "state": "resting" }], "now": "Task 8 runs", "helpers": 3, "colour": "blue",
-        "tasks": [{ "n": 8, "text": "Error messages", "state": "building", "tries": [{ "n": 1, "start": 6 }] },
+        "tasks": [{ "n": 8, "text": "Error messages", "what": "Say why", "state": "building", "tries": [{ "n": 1, "start": 6 }] },
             { "n": 9, "state": "dreaming", "needs": { "text": "Which?", "answers": [{ "text": "This" }] } },
             { "n": 10, "state": "paused", "fix": { "task": 8 }, "notBuilt": { "why": "It failed", "acts": [] } }],
         "parts": [{ "id": "form", "state": "running", "notBuilt": { "why": "It failed", "out": true } }],
@@ -280,6 +280,10 @@ fn a_build_reads_with_fields_it_does_not_know_or_misses() {
     assert!(view.sum.needs_you && view.sum.ended_at.is_none());
     assert_eq!(view.builds[0].state, BuildState::Unknown);
     assert_eq!(view.tasks[0].state, TaskState::Building);
+    assert_eq!(
+        (view.tasks[0].what.as_str(), view.tasks[0].done.as_str()),
+        ("Say why", "")
+    );
     assert_eq!(view.tasks[1].state, TaskState::Unknown);
     assert_eq!(view.tasks[1].needs.as_ref().unwrap().answers[0].text, "This");
     assert_eq!(view.tasks[2].fix.as_ref().unwrap().task, Some(8));

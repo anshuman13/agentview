@@ -16,6 +16,7 @@ use crate::theme::kit::Tip;
 use crate::theme::{Colors, keys, kit, tokens};
 use figure::{Drawn, Fit, drawn};
 use rules::{At, Behaviour, Opened};
+pub(super) use task::{TASK_GAP, task_fit};
 
 // How wide a page of the plan gets, and one picture of it.
 pub(super) const COLUMN: Pixels = px(688.);
@@ -84,7 +85,7 @@ pub(super) fn small(text: impl Into<SharedString>, tone: Hsla) -> Div {
         .child(text.into())
 }
 
-pub(super) fn strong(text: impl Into<SharedString>, c: &Colors) -> Div {
+fn strong(text: impl Into<SharedString>, c: &Colors) -> Div {
     div()
         .min_w_0()
         .font_weight(FontWeight::MEDIUM)
@@ -104,26 +105,6 @@ pub(super) fn open_row(id: impl Into<ElementId>, c: &Colors) -> Stateful<Div> {
         .border_1()
         .border_color(transparent_black())
         .focus_visible(move |d| d.border_color(focus))
-}
-
-// What stands at the end of a row that opens.
-pub(super) fn tail(text: impl Into<SharedString>, tone: Hsla, c: &Colors) -> Div {
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(tokens::SPACE_4)
-        .child(small(text, tone).whitespace_nowrap())
-        .child(kit::icon("chevron-right", px(12.), c.fg_muted))
-}
-
-// "Checkout", "Checkout and Login" or "Checkout, Login and Search".
-pub(super) fn listed(names: &[String]) -> String {
-    match names {
-        [] => String::new(),
-        [one] => one.clone(),
-        [first @ .., last] => format!("{} and {last}", first.join(", ")),
-    }
 }
 
 fn title(text: &str, c: &Colors) -> Div {
