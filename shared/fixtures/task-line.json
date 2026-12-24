@@ -1,0 +1,14 @@
+[
+  { "name": "an empty text is only the image, with the caret under it", "text": "", "field": 0, "at": 0, "line": "![till](/tmp/till.png)", "expected": "![till](/tmp/till.png)", "caret": [2, 0] },
+  { "name": "typing goes on in the middle of a line", "text": "One\nTwo", "field": 0, "at": 1, "line": "![till](/tmp/till.png)", "expected": "One\n![till](/tmp/till.png)\nTwo", "caret": [0, 1] },
+  { "name": "typing goes on at the end of the text", "text": "One\nTwo", "field": 0, "at": 7, "line": "![till](/tmp/till.png)", "expected": "One\nTwo\n![till](/tmp/till.png)", "caret": [0, 7] },
+  { "name": "a second image goes under the first one", "text": "One\n![a](/tmp/a.png)\nTwo", "field": 0, "at": 3, "line": "![b](/tmp/b.png)", "expected": "One\n![a](/tmp/a.png)\n![b](/tmp/b.png)\nTwo", "caret": [0, 3] },
+  { "name": "an image goes under the line above another image", "text": "One\nTwo\n![a](/tmp/a.png)", "field": 0, "at": 1, "line": "![b](/tmp/b.png)", "expected": "One\n![b](/tmp/b.png)\nTwo\n![a](/tmp/a.png)", "caret": [0, 1] },
+  { "name": "an empty line between lines stays for the caret", "text": "One\n\nTwo", "field": 0, "at": 4, "line": "![till](/tmp/till.png)", "expected": "One\n![till](/tmp/till.png)\n\nTwo", "caret": [2, 0] },
+  { "name": "an empty last line becomes the image", "text": "One\n", "field": 0, "at": 4, "line": "![till](/tmp/till.png)", "expected": "One\n![till](/tmp/till.png)", "caret": [2, 0] },
+  { "name": "an empty first line stays above the text", "text": "\nTwo", "field": 0, "at": 0, "line": "![till](/tmp/till.png)", "expected": "![till](/tmp/till.png)\n\nTwo", "caret": [2, 0] },
+  { "name": "a place between two images is kept", "text": "![a](/tmp/a.png)\n![b](/tmp/b.png)", "field": 2, "at": 0, "line": "![c](/tmp/c.png)", "expected": "![a](/tmp/a.png)\n![c](/tmp/c.png)\n![b](/tmp/b.png)", "caret": [4, 0] },
+  { "name": "the place under the last image is kept", "text": "![a](/tmp/a.png)", "field": 2, "at": 0, "line": "![b](/tmp/b.png)", "expected": "![a](/tmp/a.png)\n![b](/tmp/b.png)", "caret": [4, 0] },
+  { "name": "two images at once stay together", "text": "One\n", "field": 0, "at": 4, "line": "![a](/tmp/a.png)\n![b](/tmp/b.png)", "expected": "One\n![a](/tmp/a.png)\n![b](/tmp/b.png)", "caret": [4, 0] },
+  { "name": "a later field counts the links before it", "text": "Above\n![a](/tmp/a.png)\nBelow\nLast", "field": 2, "at": 3, "line": "![b](/tmp/b.png)", "expected": "Above\n![a](/tmp/a.png)\nBelow\n![b](/tmp/b.png)\nLast", "caret": [2, 3] }
+]

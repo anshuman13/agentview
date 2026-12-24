@@ -122,7 +122,7 @@ internal class TaskSketches(
     fun linkClosed(store: CodexStore, line: String) {
         val row = card() ?: return
         val text = row.str("text").orEmpty()
-        store.update(row, mapOf("text" to withLine(text, text.length, line)))
+        store.update(row, mapOf("text" to withLine(text, line)))
     }
 
     suspend fun designs() = api.designs(owner)

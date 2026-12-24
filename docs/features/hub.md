@@ -503,7 +503,8 @@ this Mac until the task is made. Escape leaves a field first and then the page.
 - Draw one asks for a line of text and has version 1 drawn from it, the title and the description. In New task it makes the task
   first and opens it
 - Link a sketch opens a list of the project's designs with small pictures and a search (`link.rs`). Images come in with Add image,
-  a paste or a drop; a right click on one takes it out
+  a paste or a drop; a right click on one takes it out. Each goes under the line with the caret and the links already there, and
+  typing goes on where it was (`shared/fixtures/task-line.json`)
 
 **Phone** (`codex/board/`): four tabs under the title (Unrefined, Backlog, In progress, Done) and one list of the chosen one, with
 only the rows in view drawn. The filter icon opens the projects in a sheet. The chosen one stands beside the title, and rows then

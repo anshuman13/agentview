@@ -1,6 +1,7 @@
 use gpui_kit::{KeyContext, px};
 use serde_json::{Value, json};
 
+use super::body::{Placed, placed};
 use super::refine::kept_text;
 use super::rules::{
     Card, Grid, column_of, drop_order, project_hue, project_of, projects, read_view, shown_project, sort_cards,
@@ -187,4 +188,23 @@ fn a_column_scrolls_into_view_from_either_side() {
     assert_eq!(at(0, -366., 800.), px(0.));
     assert_eq!(at(1, -366., 800.), px(-286.));
     assert_eq!(at(2, -366., 800.), px(-366.));
+}
+
+#[test]
+fn a_link_goes_under_the_line_with_the_caret() {
+    for c in list(&fixture("task-line")) {
+        let word = |key: &str| c[key].as_str().unwrap();
+        let place = |v: &Value| v.as_u64().unwrap() as usize;
+        let caret = (place(&c["field"]), place(&c["at"]));
+        let expected = Placed {
+            text: word("expected").to_owned(),
+            caret: (place(&c["caret"][0]), place(&c["caret"][1])),
+        };
+        assert_eq!(
+            placed(word("text"), caret, word("line")),
+            Some(expected),
+            "{}",
+            c["name"]
+        );
+    }
 }

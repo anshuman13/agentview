@@ -53,24 +53,77 @@ fn slots(parts: Vec<TextPart>) -> Vec<Slot> {
     slots
 }
 
-fn joined<'a>(lines: impl Iterator<Item = (&'a str, bool)>) -> String {
-    let lines: Vec<&str> = lines
-        .filter(|(text, own)| *own || !text.is_empty())
-        .map(|(text, _)| text)
-        .collect();
+impl Slot {
+    // What it adds to the text, none for a field without a line.
+    fn line(&self) -> Option<&str> {
+        match self {
+            Self::Text { text, own } => (*own || !text.is_empty()).then_some(text),
+            Self::Link(part) => Some(&part.text),
+        }
+    }
+}
+
+fn joined(slots: &[Slot]) -> String {
+    let lines: Vec<&str> = slots.iter().filter_map(Slot::line).collect();
     lines.join("\n")
 }
 
-// `text` with `line` under the line that `at` is in, or in its place when that is empty.
-pub(super) fn with_line(text: &str, at: usize, line: &str) -> String {
-    let end = text[at..].find('\n').map_or(text.len(), |i| at + i);
-    let (head, tail) = text.split_at(end);
-    let between = if head.is_empty() || head.ends_with('\n') {
+// `text` with `line` under it.
+pub(super) fn with_line(text: &str, line: &str) -> String {
+    let between = if text.is_empty() || text.ends_with('\n') {
         ""
     } else {
         "\n"
     };
-    format!("{head}{between}{line}{tail}")
+    format!("{text}{between}{line}")
+}
+
+#[derive(Debug, PartialEq)]
+pub(super) struct Placed {
+    pub text: String,
+    // The field that has the caret then, and its place there.
+    pub caret: (usize, usize),
+}
+
+// Puts `line`, one link or more, under the line with the caret and the links that are under it already. The caret stays
+// where it is, and on an empty line it goes under the links. Cases in shared/fixtures/task-line.json.
+fn place_line(mut slots: Vec<Slot>, (field, at): (usize, usize), line: &str) -> Option<Placed> {
+    let Some(Slot::Text { text, own }) = slots.get_mut(field) else {
+        return None;
+    };
+    let start = text[..at].rfind('\n').map_or(0, |i| i + 1);
+    let end = text[at..].find('\n').map_or(text.len(), |i| at + i);
+    let rest = text.split_off(end);
+    let empty = start == end;
+    let mut to = field + 1;
+    let (caret, below) = if empty {
+        text.truncate(start.saturating_sub(1));
+        *own = start > 0;
+        let under = field + 2 * line.split('\n').count();
+        ((under, 0), (!rest.is_empty()).then_some(rest))
+    } else {
+        ((field, at), rest.strip_prefix('\n').map(str::to_owned))
+    };
+    if let Some(text) = below {
+        slots.insert(to, Slot::Text { text, own: true });
+    } else if !empty {
+        while slots
+            .get(to)
+            .is_some_and(|s| matches!(s, Slot::Link(_)) || s.line().is_none())
+        {
+            to += 1;
+        }
+    }
+    let text = line.to_owned();
+    slots.insert(to, Slot::Text { text, own: true });
+    let text = joined(&slots);
+    Some(Placed { text, caret })
+}
+
+// The same for a text that is read first.
+#[cfg(test)]
+pub(super) fn placed(text: &str, caret: (usize, usize), line: &str) -> Option<Placed> {
+    place_line(slots(read_parts(text, &[])), caret, line)
 }
 
 pub enum BodyEvent {
@@ -147,32 +200,47 @@ impl Body {
     }
 
     fn read(&self, cx: &App) -> String {
-        let lines: Vec<(String, bool)> = self.lines_now(self.pieces.len(), cx);
-        joined(lines.iter().map(|(text, own)| (text.as_str(), *own)))
+        joined(&self.now(cx))
     }
 
-    // The text of the first `n` pieces.
-    fn lines_now(&self, n: usize, cx: &App) -> Vec<(String, bool)> {
-        let line = |piece: &Piece| match piece {
-            Piece::Text { input, own, .. } => (input.read(cx).value().to_string(), *own),
-            Piece::Link(part) => (part.text.clone(), true),
+    // The pieces as they are typed now.
+    fn now(&self, cx: &App) -> Vec<Slot> {
+        let slot = |piece: &Piece| match piece {
+            Piece::Text { input, own, .. } => Slot::Text {
+                text: input.read(cx).value().to_string(),
+                own: *own,
+            },
+            Piece::Link(part) => Slot::Link(part.clone()),
         };
-        self.pieces[..n].iter().map(line).collect()
+        self.pieces.iter().map(slot).collect()
     }
 
-    // The place of the caret in the whole text, its end when it was in no field yet.
-    fn caret(&self, cx: &App) -> usize {
-        let field = self.pieces.iter().enumerate().find_map(|(i, piece)| match piece {
-            Piece::Text { input, .. } if Some(input.entity_id()) == self.at => Some((i, input)),
+    // The field that had the caret last and its place there, none when it was in no field yet.
+    fn caret(&self, cx: &App) -> Option<(usize, usize)> {
+        self.pieces.iter().enumerate().find_map(|(i, piece)| match piece {
+            Piece::Text { input, .. } if Some(input.entity_id()) == self.at => Some((i, input.read(cx).cursor())),
             _ => None,
-        });
-        let Some((i, input)) = field else {
-            return self.text.len();
+        })
+    }
+
+    fn set_caret(&mut self, (i, at): (usize, usize), typing: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(Piece::Text { input, .. }) = self.pieces.get(i) else {
+            return;
         };
-        let before = self.lines_now(i, cx);
-        let kept = before.iter().filter(|(text, own)| *own || !text.is_empty());
-        let start: usize = kept.map(|(text, _)| text.len() + 1).sum();
-        (start + input.read(cx).cursor()).min(self.text.len())
+        self.at = Some(input.entity_id());
+        input.update(cx, |input, cx| {
+            input.set_selected_range(at..at, cx);
+            if typing {
+                input.focus(window, cx);
+            }
+        });
+    }
+
+    fn typing(&self, window: &Window, cx: &App) -> bool {
+        self.pieces.iter().any(|piece| match piece {
+            Piece::Text { input, .. } => input.focus_handle(cx).is_focused(window),
+            Piece::Link(_) => false,
+        })
     }
 
     // The links in the text, by their place among the pieces.
@@ -194,10 +262,16 @@ impl Body {
         self.links().find(|(at, _)| *at == i).map(|(_, kind)| kind)
     }
 
-    // Puts a sketch or image under the line with the caret.
+    // Puts a sketch or image under the line with the caret, or under the text when no field had it yet. Typing goes on
+    // in the new fields.
     pub fn insert(&mut self, line: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let text = with_line(&self.text, self.caret(cx), line);
+        let typing = self.typing(window, cx);
+        let placed = self.caret(cx).and_then(|caret| place_line(self.now(cx), caret, line));
+        let Some(Placed { text, caret }) = placed else {
+            return self.edit(with_line(&self.text, line), window, cx);
+        };
         self.edit(text, window, cx);
+        self.set_caret(caret, typing, window, cx);
     }
 
     // Another line in the place of link `i`, or none.
@@ -205,15 +279,13 @@ impl Body {
         if !matches!(self.pieces.get(i), Some(Piece::Link(_))) {
             return;
         }
-        let mut lines = self.lines_now(self.pieces.len(), cx);
-        match line {
-            Some(line) => lines[i].0 = line.to_owned(),
-            None => {
-                lines.remove(i);
-            }
+        let mut slots = self.now(cx);
+        slots.remove(i);
+        if let Some(line) = line {
+            let text = line.to_owned();
+            slots.insert(i, Slot::Text { text, own: true });
         }
-        let text = joined(lines.iter().map(|(text, own)| (text.as_str(), *own)));
-        self.edit(text, window, cx);
+        self.edit(joined(&slots), window, cx);
     }
 
     fn edit(&mut self, text: String, window: &mut Window, cx: &mut Context<Self>) {
@@ -229,11 +301,7 @@ impl Body {
     pub fn know(&mut self, screens: Vec<DrawnScreen>, window: &mut Window, cx: &mut Context<Self>) {
         self.screens = screens;
         // The field that is being typed in keeps its caret; the lines are read the next time the task opens.
-        let typing = self.pieces.iter().any(|piece| match piece {
-            Piece::Text { input, .. } => input.focus_handle(cx).is_focused(window),
-            Piece::Link(_) => false,
-        });
-        if !typing {
+        if !self.typing(window, cx) {
             self.fill(self.text.clone(), window, cx);
         }
     }
@@ -259,13 +327,6 @@ mod tests {
         slots(read_parts(text, &[]))
     }
 
-    fn back(slots: &[Slot]) -> String {
-        joined(slots.iter().map(|s| match s {
-            Slot::Text { text, own } => (text.as_str(), *own),
-            Slot::Link(part) => (part.text.as_str(), true),
-        }))
-    }
-
     #[test]
     fn a_text_comes_back_as_it_was() {
         let texts = [
@@ -277,7 +338,7 @@ mod tests {
             format!("{LINK}\n{OTHER}"),
         ];
         for text in texts {
-            assert_eq!(back(&shape(&text)), text);
+            assert_eq!(joined(&shape(&text)), text);
         }
     }
 
@@ -299,11 +360,30 @@ mod tests {
     }
 
     #[test]
-    fn a_link_goes_under_the_line_with_the_caret() {
-        assert_eq!(with_line("", 0, LINK), LINK);
-        assert_eq!(with_line("One\nTwo", 1, LINK), format!("One\n{LINK}\nTwo"));
-        assert_eq!(with_line("One\nTwo", 7, LINK), format!("One\nTwo\n{LINK}"));
-        assert_eq!(with_line("One\n\nTwo", 4, LINK), format!("One\n{LINK}\nTwo"));
-        assert_eq!(with_line("Blå", "Blå".len(), LINK), format!("Blå\n{LINK}"));
+    fn a_link_goes_under_the_text() {
+        assert_eq!(with_line("", LINK), LINK);
+        assert_eq!(with_line("One\nTwo", LINK), format!("One\nTwo\n{LINK}"));
+        assert_eq!(with_line("One\n", LINK), format!("One\n{LINK}"));
+    }
+
+    // An upload ends while the description is typed in.
+    #[gpui_kit::test]
+    fn typing_goes_on_when_an_image_comes_in(cx: &mut TestAppContext) {
+        cx.update(gpui_kit::init);
+        let cx = cx.add_empty_window();
+        let body = cx.new(|_| Body::new(1));
+        cx.update(|window, cx| {
+            body.update(cx, |b, cx| {
+                b.fill("One\nTwo".into(), window, cx);
+                b.set_caret((0, 2), true, window, cx);
+                b.insert(OTHER, window, cx);
+                assert_eq!(b.text, format!("One\n{OTHER}\nTwo"));
+                assert_eq!(b.caret(cx), Some((0, 2)));
+                assert!(b.typing(window, cx));
+                b.insert(LINK, window, cx);
+                assert_eq!(b.text, format!("One\n{OTHER}\n{LINK}\nTwo"));
+                assert!(b.typing(window, cx));
+            });
+        });
     }
 }

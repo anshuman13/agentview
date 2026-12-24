@@ -39,12 +39,42 @@ private fun lineOf(slot: Slot): String? = when (slot) {
 
 fun textOf(slots: List<Slot>): String = slots.mapNotNull(::lineOf).joinToString("\n")
 
-// text with line under the line that at is in, or in its place when that is empty.
-fun withLine(text: String, at: Int, line: String): String {
-    val end = text.indexOf('\n', at).let { if (it < 0) text.length else it }
-    val head = text.substring(0, end)
-    val between = if (head.isEmpty() || head.endsWith('\n')) "" else "\n"
-    return "$head$between$line${text.substring(end)}"
+// text with line under it.
+fun withLine(text: String, line: String) = if (text.isEmpty() || text.endsWith('\n')) text + line else "$text\n$line"
+
+// at is the place in the field that has the caret.
+data class Caret(val field: Int, val at: Int)
+
+data class Placed(val text: String, val caret: Caret)
+
+// How many of the slots come before the next text.
+private fun linksFirst(slots: List<Slot>) = slots.takeWhile { it is Slot.Link || lineOf(it) == null }.size
+
+private fun onEmptyLine(head: String, rest: String) =
+    head.substringAfterLast('\n').isEmpty() && rest.substringBefore('\n').isEmpty()
+
+// Puts line, one link or more, under the line with the caret and the links that are under it already. The caret stays
+// where it is, and on an empty line it goes under the links. Cases in shared/fixtures/task-line.json.
+fun placeLine(slots: List<Slot>, caret: Caret, line: String): Placed? {
+    val text = (slots.getOrNull(caret.field) as? Slot.Field)?.text ?: return null
+    val head = text.take(caret.at)
+    val rest = text.drop(caret.at)
+    val new = Slot.Field(line, own = true)
+    val after = slots.drop(caret.field + 1)
+    val empty = onEmptyLine(head, rest)
+    val now = if (empty) {
+        Slot.Field(head.dropLast(1), own = head.isNotEmpty())
+    } else {
+        Slot.Field(head + rest.substringBefore('\n'), own = true)
+    }
+    val under = if ('\n' in rest) {
+        listOf(new, Slot.Field(if (empty) rest else rest.substringAfter('\n'), own = true)) + after
+    } else {
+        val links = if (empty) 0 else linksFirst(after)
+        after.take(links) + new + after.drop(links)
+    }
+    val at = if (empty) Caret(caret.field + 2 * line.split('\n').size, 0) else caret
+    return Placed(textOf(slots.take(caret.field) + now + under), at)
 }
 
 // A sketch by its design and its screen there.
@@ -69,27 +99,21 @@ class TaskText(private val read: () -> String, private val write: (String) -> Un
     }
 
     // The field that had the caret last and where it was, which a picked sketch or image goes under.
-    private var caret: Pair<Int, Int>? = null
+    private var caret: Caret? = null
 
     fun caretAt(field: Int, at: Int) {
-        caret = field to at
+        caret = Caret(field, at)
     }
 
     fun type(field: Int, text: String) = write(textOf(slots.mapIndexed { i, s -> if (i == field) typed(text) else s }))
 
     private fun typed(text: String) = Slot.Field(text, own = true)
 
-    // The place of the caret in the whole text, its end when it was in no field yet.
-    private fun place(): Int {
-        val (field, at) = caret ?: return read().length
-        val before = slots.take(field).mapNotNull(::lineOf).sumOf { it.length + 1 }
-        return (before + at).coerceAtMost(read().length)
-    }
-
-    // Puts a sketch or image under the line with the caret.
+    // Puts a sketch or image under the line with the caret, or under the text when no field had it yet.
     fun insert(line: String) {
-        write(withLine(read(), place(), line))
-        caret = null
+        val placed = caret?.let { placeLine(slots, it, line) }
+        write(placed?.text ?: withLine(read(), line))
+        caret = placed?.caret
     }
 
     // Another sketch in the place of one. A place that is gone meanwhile gets it as a new one.

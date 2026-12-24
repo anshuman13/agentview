@@ -665,7 +665,7 @@ impl TaskPage {
         let Some(row) = row.cloned() else { return };
         let was = text(&row, "text");
         let mut patch = Row::new();
-        patch.insert("text".into(), json!(with_line(was, was.len(), line)));
+        patch.insert("text".into(), json!(with_line(was, line)));
         self.hub.update(cx, |h, cx| h.update(row, patch, cx));
     }
 

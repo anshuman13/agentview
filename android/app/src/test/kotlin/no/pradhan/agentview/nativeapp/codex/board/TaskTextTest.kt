@@ -1,5 +1,13 @@
 package no.pradhan.agentview.nativeapp.codex.board
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import no.pradhan.agentview.nativeapp.net.DesignVersion
 import no.pradhan.agentview.nativeapp.net.KeyValue
 import org.junit.Assert.assertEquals
@@ -7,12 +15,14 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 private const val LINK = "![Order](sketch:refunds/order)"
 private const val OTHER = "![till](/tmp/till.png)"
 
 class TaskTextTest {
-    private class Typed(var text: String) {
+    private class Typed(first: String) {
+        var text by mutableStateOf(first)
         val task = TaskText({ text }) { text = it }
     }
 
@@ -36,11 +46,24 @@ class TaskTextTest {
         assertEquals(listOf(false, null, false, null, true), kinds("$LINK\n$OTHER\nAfter"))
     }
 
+    // The cases of shared/fixtures/task-line.json, which hub/board/tests.rs runs too.
     @Test fun aLinkGoesUnderTheLineWithTheCaret() {
-        assertEquals(LINK, withLine("", 0, LINK))
-        assertEquals("One\n$LINK\nTwo", withLine("One\nTwo", 1, LINK))
-        assertEquals("One\nTwo\n$LINK", withLine("One\nTwo", 7, LINK))
-        assertEquals("One\n$LINK\nTwo", withLine("One\n\nTwo", 4, LINK))
+        for (case in Json.parseToJsonElement(File("../../shared/fixtures/task-line.json").readText()).jsonArray) {
+            val c = case.jsonObject
+            fun word(key: String) = c.getValue(key).jsonPrimitive.content
+            fun place(key: String) = c.getValue(key).jsonPrimitive.int
+            val (field, at) = c.getValue("caret").jsonArray.map { it.jsonPrimitive.int }
+            val got = placeLine(slotsOf(word("text"), emptyList()), Caret(place("field"), place("at")), word("line"))
+            assertEquals(word("name"), Placed(word("expected"), Caret(field, at)), got)
+        }
+    }
+
+    @Test fun aSecondImageGoesUnderTheFirst() {
+        val typed = Typed("One\nTwo")
+        typed.task.caretAt(0, 2)
+        typed.task.insert(LINK)
+        typed.task.insert(OTHER)
+        assertEquals("One\n$LINK\n$OTHER\nTwo", typed.text)
     }
 
     // The caret stands in a field, and the fields before it and their links count too.
