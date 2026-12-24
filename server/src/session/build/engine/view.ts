@@ -17,7 +17,7 @@ import type {
 import { inside } from '../../../../../shared/util.js';
 import { firstSentence, STOPPED_BY_YOU } from '../runs.js';
 import { beforePictures } from '../design/designFiles.js';
-import { cappedAt, everyTask, nameOf, titleOf } from './draft.js';
+import { asking, cappedAt, everyTask, nameOf, titleOf, underway } from './draft.js';
 import {
   comingUp,
   featureOfScreen,
@@ -47,8 +47,12 @@ const doneOf = (b: EngineBuild) => b.build.tasks.filter((t) => t.step === 'done'
 const tally = (b: EngineBuild) => `${doneOf(b)} of ${b.build.tasks.length}`;
 const runs = (b: EngineBuild) =>
   isOver(b) ? [] : b.build.tasks.filter((t) => t.step === 'build' || t.step === 'ready');
+// One that waits for your permission comes after one that works.
+const stepNow = ({ build }: EngineBuild) => {
+  const now = build.steps?.filter(underway) ?? [];
+  return now.find((t) => !asking(t)) ?? now[0];
+};
 // Without approval a blocked task waits for nobody, but the check command always does.
-const stepNow = (b: EngineBuild) => b.build.steps?.find((t) => t.step === 'build' || t.step === 'ready');
 const waitsForYou = (b: EngineBuild) =>
   !isOver(b) && (Boolean(b.build.ask) || (!b.build.auto && everyTask(b.build).some((t) => t.step === 'blocked')));
 

@@ -73,7 +73,8 @@ export type EngineTask = {
   owed: Say[];
   resume?: ResumeWhy;
   waitUntil?: number;
-  // Its agent waits for your permission. It keeps its files, and its place is free for another task.
+  // Its agent waits for your permission. A task keeps its files, and its place is free for another one. A review, search
+  // or recap lets the rest of the build go on.
   asks?: true;
   needs?: Needs;
   summary?: string;

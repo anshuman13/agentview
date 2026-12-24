@@ -72,6 +72,22 @@ class Night extends Play {
 }
 
 describe('when all is built before the stop time', () => {
+  it('lets your task go on beside a search that asks for a permission, and starts no second one', () => {
+    const p = new Night().own();
+    const n = p.step?.n ?? 0;
+    p.send({ kind: 'asking', ...p.live(n), what: 'Search the web' });
+    p.send({ kind: 'time' });
+    expect([p.step?.kind, p.looks()]).toEqual(['look', 1]);
+    p.send({ kind: 'add_task', text: 'Task 3', files: [] });
+    p.finish(3);
+    p.review();
+    p.send({ kind: 'time' }, 10 * HOUR);
+    expect([p.b.status, p.task(3).step, p.looks()]).toEqual(['running', 'done', 1]);
+    p.send({ kind: 'asking', ...p.live(n) });
+    p.send({ kind: 'step_done', ...p.live(n), out: {} });
+    expect(p.step?.kind).toBe('recap');
+  });
+
   it('stops, unless you asked for more work', () => {
     const p = new Night({ more: undefined }).own();
     expect([p.step?.kind, p.looks()]).toEqual(['recap', 0]);

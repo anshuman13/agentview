@@ -304,8 +304,13 @@ export class BuildRunner {
   private report(agent: TaskAgent, e: Sent) {
     const gone = e.kind === 'agent_ended' || e.kind === 'session_lost' || (e.kind === 'limit' && e.task !== undefined);
     if (gone && e.task !== undefined && this.agents.get(e.task) === agent) this.agents.delete(e.task);
-    // Without git there are no worktrees, so no second task can work beside it.
-    this.send(e.kind === 'asking' && !this.saved.bases[e.task] ? { ...e, alone: true } : e);
+    this.send(e.kind === 'asking' && !this.hasGit(e.task) ? { ...e, alone: true } : e);
+  }
+
+  // Without git there are no worktrees, so nothing can work beside it. A review has no base of its own.
+  private hasGit(task: number) {
+    const { bases } = this.saved;
+    return this.kindOf(task) ? Object.values(bases).some(Boolean) : Boolean(bases[task]);
   }
 
   private stop(c: Extract<Command, { kind: 'stop' }>) {

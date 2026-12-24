@@ -127,7 +127,8 @@ function goingOn(b: Build) {
 
 // It is reviewed now, or what you sent back is a task a moment later.
 const hasMore = (b: Build, f: EngineFeature) =>
-  b.steps?.some((s) => s.feature === f.id && underway(s)) || b.adding?.some((a) => a.afterStop && a.feature === f.id);
+  b.steps?.some((s) => s.feature === f.id && underway(s) && !asking(s)) ||
+  b.adding?.some((a) => a.afterStop && a.feature === f.id);
 
 // What it still builds after the stop time. A feature of which the rest is not started any more gives its tasks instead.
 function goesOnWith(b: EngineBuild, closed: boolean) {

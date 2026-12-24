@@ -52,9 +52,14 @@ function stepFor(b: Build, f: EngineFeature, end = false): Next | null {
   return { kind: 'review', ...next, ...(due.length && { due }) };
 }
 
+const openSteps = (b: Build, f: EngineFeature) =>
+  (b.steps ?? []).filter((s) => s.feature === f.id && s.step !== 'done');
+
 // The next check or review of the features that are built, or with `end` of all as far as they got.
 export function dueStep(b: Build, end = false): Next | null {
   for (const f of b.features) {
+    // One that waits for your permission is not started twice.
+    if (openSteps(b, f).length) continue;
     const next = end || isBuilt(b, f) ? stepFor(b, f, end) : null;
     if (next) return next;
   }
@@ -78,10 +83,7 @@ export const idOf = (name: string) =>
 
 // Built, checked and reviewed, with nothing sent back.
 export const isDone = (b: Build, f: EngineFeature) =>
-  isBuilt(b, f) &&
-  !b.steps?.some((s) => s.feature === f.id && s.step !== 'done') &&
-  !b.adding?.some((a) => a.feature === f.id) &&
-  !stepFor(b, f);
+  isBuilt(b, f) && !openSteps(b, f).length && !b.adding?.some((a) => a.feature === f.id) && !stepFor(b, f);
 
 export const hasStarted = (b: Build, f: EngineFeature) => own(b, f).some((t) => t.tries.length);
 
@@ -118,7 +120,8 @@ export function turnOf(b: Build): { may: number[]; at?: EngineFeature } {
   for (const f of b.features) {
     if (f.paused && !isDone(b, f)) return { may: [...may], at: f };
     const busy = own(b, f).filter((t) => goesOn(t) && t.step !== 'done');
-    if (busy.length || (isBuilt(b, f) && !isDone(b, f))) return { may: [...may], at: f };
+    const inReview = isBuilt(b, f) && !isDone(b, f) && !openSteps(b, f).some(asking);
+    if (busy.length || inReview) return { may: [...may], at: f };
   }
   return { may: [...may] };
 }

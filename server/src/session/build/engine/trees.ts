@@ -7,6 +7,7 @@ import { mainCheckout, safeGit } from '../../../workspace/git.js';
 import { readyTree } from '../../../workspace/readyTree.js';
 import { addTaskTree, taskTree, type TaskTree } from '../../../workspace/worktrees.js';
 import { since } from '../commits.js';
+import { underway } from './draft.js';
 import { commitOf, contains } from './merge.js';
 import type { EngineBuild } from './runner.js';
 
@@ -23,10 +24,11 @@ const nameOf = (b: EngineBuild, task: number) => {
   return `${slug}-${b.id.slice(0, 4)}-task-${task}`;
 };
 
-// Whether a task that starts now needs a worktree: with several at once, or while another one's work is still open in the
-// build's own folder. One without a base has no git to make one with.
+// Whether a task that starts now needs a worktree: with several at once, or while another one's work or a review is still
+// open in the build's own folder. One without a base has no git to make one with.
 export const needsTree = (b: EngineBuild, task: number) =>
   b.build.atOnce > 1 ||
+  Boolean(b.build.steps?.some(underway)) ||
   b.build.tasks.some((t) => t.n !== task && t.step !== 'done' && b.bases[t.n] !== undefined && !treeOf(b, t.n));
 
 export const newTree = (b: EngineBuild, task: number): Promise<Tree> => taskTree(b.cwd, nameOf(b, task));

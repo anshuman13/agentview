@@ -68,9 +68,12 @@ function firstLaneStep(t?: EngineTask) {
   return t?.commits.length ? 'merge' : 'save';
 }
 
+// A review or recap reads the build's own folder, so nothing is merged there meanwhile. One that asks you lets it go on.
+const reads = (b: Build) => b.steps?.some((t) => t.step === 'build' && t.kind !== 'look' && !asking(t));
+
 function runLane(d: Draft) {
   const { b } = d;
-  if (!b.lane && b.queue.length) {
+  if (!b.lane && b.queue.length && !reads(b)) {
     const n = b.queue.shift() as number;
     b.lane = { task: n, step: firstLaneStep(taskOf(d, n)), sent: false };
   }
@@ -155,7 +158,7 @@ function fill(d: Draft) {
 // merged yet. One that names no files runs alone.
 function clash(d: Draft, t: EngineTask) {
   // A search changes nothing, so work you gave an answer for goes on beside it.
-  const step = d.b.steps?.find((o) => underway(o) && o.kind !== 'look');
+  const step = d.b.steps?.find((o) => underway(o) && !asking(o) && o.kind !== 'look');
   if (step) return `${titleOf(step)} runs first`;
   const first = t.after?.find((n) => taskOf(d, n)?.step !== 'done');
   if (first) return `It comes after task ${first}${taskOf(d, first)?.step === 'aside' ? ', which is set aside' : ''}`;
@@ -180,7 +183,7 @@ function besideWhy(t: EngineTask, o: EngineTask) {
 function over(d: Draft) {
   const { b } = d;
   // A permission waits for you, also after the stop time.
-  if (b.tasks.some(asking)) return null;
+  if (everyTask(b).some(asking)) return null;
   const aside = b.tasks.filter((t) => t.step === 'aside');
   if (b.tasks.every((t) => t.step === 'done' || t.step === 'aside' || stuck(b, t)))
     return aside.length
@@ -199,6 +202,7 @@ const looksForMore = (d: Draft) =>
   !closing(d) &&
   (d.b.dry ?? 0) < MAX_DRY &&
   !turnOf(d.b).at &&
+  !d.b.steps?.some((t) => t.kind === 'look' && t.step !== 'done') &&
   !d.b.tasks.some((t) => t.step === 'open' && t.agent !== 'off');
 
 // The weekly usage, when it leaves a task undone or a feature without its check or review.
@@ -217,7 +221,7 @@ function begin(d: Draft, next: Next) {
 // The build is at a feature you paused. A question of an earlier one goes first, so an answer to it still goes on.
 function stopsHere(d: Draft) {
   const { at } = turnOf(d.b);
-  if (!at?.paused || d.b.tasks.some((t) => asking(t) || (!d.b.auto && t.step === 'blocked'))) return false;
+  if (!at?.paused || everyTask(d.b).some((t) => asking(t) || (!d.b.auto && t.step === 'blocked'))) return false;
   d.b.status = 'paused';
   note(d, 'Paused', `You paused ${at.name || 'it'}`);
   return true;

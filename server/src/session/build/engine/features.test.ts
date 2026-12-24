@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { newBuild } from './engine.js';
 import { featuresOf, stateOf, withFeatures, type SavedBuild } from './features.js';
+import { nightOf } from './night.js';
 import { kindsOf, Play } from './testPlay.js';
 import { resultOf } from './result.js';
 import type { EngineScreen, NewTask, StepOut } from './types.js';
@@ -255,6 +256,87 @@ describe('the check and the review of a feature', () => {
     p.send({ kind: 'answer', task: 2, text: 'This' });
     for (const n of [2, 4, 5]) p.finish(n);
     expect(ran(p)?.slice(2)).toEqual(['check a']);
+  });
+
+  describe('with a permission open', () => {
+    const asks = (n: number, what?: string) => ({ kind: 'asking' as const, task: n, try: 1, ...(what && { what }) });
+    const asking = (more: object = {}) => {
+      const p = reviewed([screen('list', [1, 2])]);
+      Object.assign(p.b, more);
+      p.finish(1);
+      p.finish(2);
+      p.checked(1001);
+      p.send(asks(1002, 'Open the app'));
+      return p;
+    };
+
+    it('hold only their feature: the next is built and reviewed, and the build ends after your answer', () => {
+      const p = asking();
+      expect([started(p), states(p)]).toEqual([
+        [1, 2, 1002, 3],
+        ['running', 'running', 'waiting'],
+      ]);
+      p.finish(3);
+      look(p);
+      p.finish(4);
+      p.finish(5);
+      look(p);
+      expect(ran(p)).toEqual(['check a', 'review a', 'check b', 'review b', 'check c', 'review c']);
+      p.send({ kind: 'time' }, 600 * 60_000);
+      expect([p.b.status, ...states(p)]).toEqual(['running', 'running', 'done', 'done']);
+      p.send(asks(1002));
+      p.send({ kind: 'step_done', ...p.live(1002), out: { findings: [] } });
+      expect([ran(p)?.at(-1), states(p)[0]]).toEqual(['recap', 'done']);
+    });
+
+    it('let nothing start or merge once you answered, until they are done', () => {
+      const p = asking();
+      p.send(asks(1002));
+      p.done(3);
+      expect([p.task(3).step, p.b.lane, p.last('merge')?.task]).toEqual(['ready', undefined, 2]);
+      p.send({ kind: 'step_done', ...p.live(1002), out: { findings: [] } });
+      expect(p.last('merge')?.task).toBe(3);
+    });
+
+    it('say so in the night, and what goes on', () => {
+      const p = asking({ night: [], until: 600 * 60_000 });
+      expect(nightOf(saved(p)).at(-1)?.text).toBe('First has a question for you. Went on with Second');
+      p.send({ kind: 'time' }, 600 * 60_000);
+      const why = () => viewOf(saved(p), [], {}, { now: p.at }).why;
+      expect(why()).toBe('Goes on until Second is built');
+      p.finish(3);
+      look(p);
+      expect([p.b.status, why(), started(p).includes(4)]).toEqual(['running', 'Waits for your answer.', false]);
+      p.send(asks(1002));
+      p.send({ kind: 'step_done', ...p.live(1002), out: { findings: [] } });
+      handIn(p, { parts: [] });
+      expect(p.b.status).toBe('done');
+    });
+
+    it('wait before a paused feature, which stops the build after your answer', () => {
+      const p = reviewed();
+      p.send({ kind: 'pause', afterTask: false, feature: 'b' });
+      p.finish(1);
+      p.finish(2);
+      p.checked(1001);
+      p.send(asks(1002, 'Open the app'));
+      expect([p.b.status, started(p)]).toEqual(['running', [1, 2, 1002]]);
+      p.send(asks(1002));
+      p.send({ kind: 'step_done', ...p.live(1002), out: { findings: [] } });
+      expect(p.b.status).toBe('paused');
+    });
+
+    it('let a task you add go on beside the recap', () => {
+      const p = reviewed();
+      for (const n of [1, 2, 3, 4, 5]) {
+        p.finish(n);
+        if (n !== 1 && n !== 4) look(p);
+      }
+      const n = step(p)?.n ?? 0;
+      p.send(asks(n, 'Read a file'));
+      p.send({ kind: 'add_task', text: 'Task 6', files: ['6.ts'] });
+      expect([step(p)?.kind, p.task(6).step]).toEqual(['recap', 'build']);
+    });
   });
 
   it('can be paused and goes on in the same session', () => {

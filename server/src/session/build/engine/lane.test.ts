@@ -423,6 +423,25 @@ test('each feature is checked once and reviewed by a fresh agent, and a commit t
   expect(review).not.toContain('Task 2');
 });
 
+test('the next feature is built in a worktree while a review waits for a permission', async () => {
+  const answered = new AbortController();
+  steps.push(async (a, text) => {
+    await a.host.canUseTool('Bash', { command: 'open the app' }, { signal: answered.signal });
+    a.handIn(text);
+  });
+  const features = [
+    { id: 'a', name: 'First', tasks: [1] },
+    { id: 'b', name: 'Second', tasks: [2] },
+  ];
+  start('true', 2, 1, { final: true, features });
+  await step(2, 'done');
+  expect(runner.state.steps?.[1]).toMatchObject({ kind: 'review', feature: 'a', step: 'build', asks: true });
+  expect(prompts.find((p) => p.task === 2)?.cwd).toContain('.tries');
+  expect(git('ls-files')).toContain('2.txt');
+  answered.abort();
+  await status('done');
+});
+
 test('the review after a fix is told what was sent back', async () => {
   steps.push((a, text) => a.handIn(text, { findings: [{ serious: true, text: '1.txt:1 pays twice' }] }));
   start('true', 1, 2, { final: true });

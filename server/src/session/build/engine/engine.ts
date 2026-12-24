@@ -319,8 +319,7 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
   asking(d, e) {
     const t = mine(d, e);
     if (!t) return;
-    // A review holds its feature, so nothing goes on beside it.
-    t.asks = (e.what && !e.alone && !t.kind) || undefined;
+    t.asks = (e.what && !e.alone) || undefined;
     if (e.what) note(d, `${titleOf(t)} asks you first`, e.what, t.n);
     else note(d, `${titleOf(t)} goes on`, 'Its question is no longer open', t.n);
   },
