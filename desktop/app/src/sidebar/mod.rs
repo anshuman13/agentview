@@ -123,6 +123,10 @@ impl Page {
         }
     }
 
+    pub fn named(name: &str) -> Option<Self> {
+        PAGES.iter().map(|(p, _)| *p).find(|p| p.name() == name)
+    }
+
     // A page with nothing in the side lists: they close while it shows, and come back after it.
     fn stands_alone(self) -> bool {
         matches!(

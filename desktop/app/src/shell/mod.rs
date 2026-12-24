@@ -74,6 +74,8 @@ use root::Root;
 use settle::{Seen, Settle};
 use statusbar::StatusBar;
 use titlebar::TitleBar;
+use update::Restart;
+use update::restart::{self, Return};
 use words::Hit;
 
 actions!(
@@ -228,6 +230,11 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
     cx.set_menus(menus());
     cx.on_action(|_: &Quit, cx| cx.quit());
     cx.set_global(Unsaved::open(&dir));
+    let back = restart::take(&dir);
+    let show = !system::hidden() && !back.as_ref().is_some_and(|b| b.quiet);
+    if let Some(back) = &back {
+        cx.set_global(back.clone());
+    }
     let prefs = Prefs::load(&dir);
     prefs::apply(prefs, cx);
     Theme::follow(cx.window_appearance(), cx);
@@ -249,7 +256,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
             appears_transparent: true,
             traffic_light_position: Some(titlebar::LIGHTS),
         }),
-        focus: !system::hidden(),
+        focus: show,
         show: !system::hidden(),
         ..Default::default()
     };
@@ -267,7 +274,7 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
         let Ok((handle, root)) = opened.await else {
             return;
         };
-        if !system::hidden() {
+        if show {
             cx.update(|cx| cx.activate(true));
         }
         // Holds the shell, since a closed window drops its views before the app quits.
@@ -280,6 +287,20 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
             })
             .detach();
         });
+        // After a restart for an update the app shows what it showed before.
+        if let Some(back) = back {
+            cx.update(|cx| {
+                let sidebar = root.read(cx).shell.read(cx).sidebar.clone();
+                sidebar.update(cx, |b, cx| {
+                    if !back.chat.is_empty() {
+                        b.open_chat(&back.chat, cx);
+                    }
+                    if let Some(page) = Page::named(&back.page) {
+                        b.open_page(page, cx);
+                    }
+                });
+            });
+        }
         // Links that arrive before the window is open wait in the channel.
         let linked = root.clone();
         cx.spawn(async move |cx| {
@@ -367,6 +388,7 @@ impl Shell {
         let settings = cx.new(|cx| Settings::new(store.read(cx).api(), setup.clone(), dir.clone(), window, cx));
         let parts = (sidebar.clone(), build, settings.clone());
         let statusbar = cx.new(|cx| StatusBar::new(store.clone(), parts, window, cx));
+        let update = statusbar.read(cx).update.clone();
         let design = cx.new(|cx| Design::new(window, cx));
         let sketches = cx.new(|cx| Sketches::new(store.read(cx).api(), store.clone(), window, cx));
         let ask = cx.new(|cx| AskBar::new(hub.clone(), drafts.clone(), window, cx));
@@ -443,6 +465,7 @@ impl Shell {
             cx.subscribe_in(&statusbar, window, |s, _, show: &ShowSettings, window, cx| {
                 s.show_settings(show.0, window, cx)
             }),
+            cx.subscribe(&update, |s, _, ask: &Restart, cx| s.restart(ask.quiet, cx)),
             cx.subscribe_in(&home, window, |s, _, open: &OpenMeeting, window, cx| {
                 s.sidebar.update(cx, |b, cx| b.open_page(Page::Meetings, cx));
                 let view = meetings::View::Meeting(open.0.clone());
@@ -650,6 +673,27 @@ impl Shell {
         self.jobs.update(cx, |p, cx| p.save(cx));
         self.travel.update(cx, |p, cx| p.hold_typed(cx));
         self.settings.update(cx, |p, cx| p.hold_label(cx));
+    }
+
+    // By itself only while another app is in front and nobody speaks a message. Quitting saves what was typed.
+    fn restart(&mut self, quiet: bool, cx: &mut Context<Self>) {
+        let speaking = self.transcript.read(cx).composer.read(cx).listening();
+        if quiet && (speaking || system::in_front()) {
+            return;
+        }
+        let Some(app) = restart::bundle() else {
+            return;
+        };
+        let back = Return {
+            built: self.statusbar.read(cx).update.read(cx).built.clone(),
+            page: self.page.name().into(),
+            chat: self.store.read(cx).chat_id().to_owned(),
+            quiet,
+        };
+        match restart::leave(&self.dir, &back).and_then(|()| restart::reopen_after(&app, quiet)) {
+            Ok(()) => cx.quit(),
+            Err(e) => log::warn!("restart for an update: {e}"),
+        }
     }
 
     fn follow_page(&mut self, window: &mut Window, cx: &mut Context<Self>) {

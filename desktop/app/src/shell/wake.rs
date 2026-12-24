@@ -134,6 +134,11 @@ pub fn watching(cx: &mut App) -> bool {
     place(cx).read(cx).watches()
 }
 
+pub fn in_front(cx: &mut App) -> bool {
+    let p = place(cx).read(cx);
+    p.visible && p.active
+}
+
 pub fn visible(cx: &mut App) -> bool {
     place(cx).read(cx).visible
 }

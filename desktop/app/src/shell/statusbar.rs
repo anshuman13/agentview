@@ -266,10 +266,10 @@ impl Render for StatusBar {
                 .child(item.text);
             if item.click {
                 Self::press(d, &c)
-                    .tip("Build and install it")
-                    .on_click(move |_, _, cx| entity.update(cx, |u, cx| u.build(cx)))
+                    .tip("What you typed and what is open stay")
+                    .on_click(move |_, _, cx| entity.update(cx, |u, cx| u.click(cx)))
             } else {
-                d.tip("The new version starts when you open Mekk again")
+                d.tip("Mekk restarts by itself when you are not using it")
             }
         });
         let needs = (waiting > 0).then(|| {

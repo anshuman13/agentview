@@ -138,27 +138,50 @@ describe('appUpdater', () => {
       notify: (t: string) => notes.push(t),
       app,
       stamp: path.join(dir, 'built'),
-      notified: path.join(dir, 'notified'),
+      tried: path.join(dir, 'tried'),
       log: path.join(dir, 'log'),
       off: () => false,
       now: () => 0,
       limit: 30 * 60_000,
+      again: 60_000,
     };
     return { deps, notes, spawns, finish: (c: number) => finish(c) };
   };
 
-  it('notifies once per installed app, across restarts and new commits, and never builds', async () => {
+  it('builds a stale app by itself once per commit, across restarts', async () => {
     const t = setup('desktop/a.rs\n');
     writeFileSync(t.deps.stamp, 'built1');
-    await appUpdater(t.deps).notifyReady();
-    await appUpdater(t.deps).notifyReady();
-    const later = { ...t.deps, run: git({ 'rev-parse HEAD': 'head2\n', 'diff --name-only': 'desktop/a.rs\n' }) };
-    await appUpdater(later).notifyReady();
-    expect(t.notes).toEqual(['Desktop app update ready']);
-    writeFileSync(t.deps.stamp, 'built2');
-    await appUpdater(later).notifyReady();
-    expect(t.notes).toHaveLength(2);
-    expect(t.spawns).toEqual([]);
+    await appUpdater(t.deps).follow();
+    t.finish(1);
+    await Bun.sleep(1);
+    expect(t.notes).toEqual(['Desktop app build failed, see ~/.mekk/app-update.log.']);
+    await appUpdater(t.deps).follow();
+    expect(t.spawns).toHaveLength(1);
+    await appUpdater({
+      ...t.deps,
+      run: git({ 'rev-parse HEAD': 'head2\n', 'diff --name-only': 'desktop/a.rs\n' }),
+    }).follow();
+    expect(t.spawns).toHaveLength(2);
+    expect(t.spawns[1].cmd.slice(-3)).toEqual([t.deps.app, 'head2', t.deps.stamp]);
+  });
+
+  it('builds a commit that came in during a build once that has ended', async () => {
+    const t = setup('desktop/a.rs\n');
+    let head = 'head1';
+    const app = appUpdater({
+      ...t.deps,
+      again: 5,
+      run: async (cmd) => (cmd[1] === 'rev-parse' ? head : 'desktop/a.rs\n'),
+    });
+    await app.follow();
+    await Bun.sleep(1);
+    head = 'head2';
+    await app.follow();
+    expect(t.spawns).toHaveLength(1);
+    t.finish(0);
+    await Bun.sleep(20);
+    expect(t.spawns).toHaveLength(2);
+    expect(t.notes).toEqual([]);
   });
 
   it('finds the installed app under its new or its old name', async () => {

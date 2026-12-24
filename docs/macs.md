@@ -324,19 +324,23 @@ No Mac checks `origin/main` on a timer. `curl -X POST 'http://127.0.0.1:7777/api
 signals every other Mac on NetBird; the answer lists which ones got it. `POST /api/update` without `all` updates one Mac. Each Mac also
 checks once, 2 minutes after its server starts. The Mac that runs Mordin restarts it when `assistant/`, `shared/` or the
 dependencies changed. The update fast-forwards a clean `main`. When `/Applications/Mekk.app` (or `AgentView.app`, its name before the rename) exists and is older than its code (desktop or shared
-changed since the commit in `~/.mekk/app-built.sha`, or no build yet), it shows one macOS notification "Desktop app
-update ready" per installed app build, not per commit (kept in `~/.mekk/app-notified.sha`), then restarts the server when
+changed since the commit in `~/.mekk/app-built.sha`, or no build yet), it builds the app in the background, once per commit
+(the last one tried is in `~/.mekk/app-tried.sha`), and restarts the server when
 `server/`, `shared/` or the dependencies changed. Local commits or edits stop the update. Before it fetches, an `origin` that ends in `agentview` moves to `mekk` once that address answers. `AGENTVIEW_NO_SELF_UPDATE=1` turns it off.
 
-The desktop app is rebuilt only when you ask. `GET /api/update` answers `{ app: 'ready' | 'building' | 'current' | 'none', built }`
+The desktop app updates itself. `GET /api/update` answers `{ app: 'ready' | 'building' | 'current' | 'none', built }`
 (`built` is the commit in `app-built.sha`; 'none' without the app or with self-update off). The
-GPUI app asks localhost when its window comes into view, every 5 minutes and every 30 s during a build, and shows "Desktop update ready" at the foot of its sidebar; clicking it sends `POST /api/update?app=1`, which starts one build
+GPUI app asks localhost when its window comes into view, every 5 minutes and every 30 s during a build, and shows "Desktop update ready" in its status bar when a build failed; clicking it sends `POST /api/update?app=1`, which tries again
 (`nice -n 15`, `CARGO_BUILD_JOBS=2`, log in `~/.mekk/app-update.log`), and the item reads "Building desktop app"
 until it finishes, or for at most 30 minutes, after which the build is stopped. Its pid is kept in
 `~/.mekk/app-build.pid`, so a server restarted mid build still reads "building" and starts no second one. The build (`desktop/install.sh`, which stamps the binary with its commit) puts the new bundle
-beside the installed one as `Mekk.app.new`, then swaps it in, deletes an `AgentView.app` beside it, writes `app-built.sha` and notifies you to reopen
-Mekk. Until you do, the sidebar of the running window reads "Reopen to finish the update", since its own commit
-differs from `built`.
+beside the installed one as `Mekk.app.new`, then swaps it in, deletes an `AgentView.app` beside it and writes `app-built.sha`. A commit that comes in during a build is built after it.
+
+The running app then reads "Restart to finish the update", since its own commit differs from `built`; a click restarts it.
+By itself it restarts once the window has been out of front (another app, hidden, a locked screen) for 2 minutes, and
+asks every 5 minutes after that. It waits while Mekk is the app in front or you dictate. Text you typed is saved as on
+any quit, the page and chat come back (`gpui-return.json`), and the window opens behind the others. A new copy that still
+is another build does not restart by itself again (`desktop/app/src/shell/update/restart.rs`).
 
 `scripts/start.sh` replaces an older (web view) build in `/Applications` with the GPUI app once: it runs
 `desktop/install.sh`, writes `app-built.sha`, quits the old app and opens the new one. The GPUI bundle carries

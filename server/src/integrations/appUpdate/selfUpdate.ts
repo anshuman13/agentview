@@ -69,11 +69,12 @@ type AppDeps = {
   notify: (text: string) => unknown;
   app: string;
   stamp: string;
-  notified: string;
+  tried: string;
   log: string;
   off: () => boolean;
   now: () => number;
   limit: number;
+  again: number;
 };
 
 export function appUpdater(over: Partial<AppDeps> = {}) {
@@ -83,15 +84,17 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
     notify: notifyMac,
     app: APP,
     stamp: STAMP,
-    notified: path.join(os.homedir(), '.mekk/app-notified.sha'),
+    tried: path.join(os.homedir(), '.mekk/app-tried.sha'),
     log: path.join(os.homedir(), '.mekk/app-update.log'),
     off,
     now: Date.now,
     limit: 30 * 60_000,
+    again: 5 * 60_000,
     ...over,
   };
   let cached: { at: number; stale: boolean } | null = null;
   let building: Promise<boolean> | null = null;
+  let later: ReturnType<typeof setTimeout> | undefined;
   const job = pidGuard(path.join(path.dirname(d.stamp), 'app-build.pid'), d.limit, d.now);
 
   async function state(): Promise<AppState> {
@@ -102,22 +105,32 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
     return cached.stale ? 'ready' : 'current';
   }
 
-  async function notifyReady() {
-    if ((await state()) !== 'ready') return;
-    const was = built() || 'none';
-    if (existsSync(d.notified) && readFileSync(d.notified, 'utf8').trim() === was) return;
-    writeFileSync(d.notified, was);
-    await d.notify('Desktop app update ready');
+  // Builds an app older than its code, once per commit: a build that failed waits for the next commit or a click. While
+  // one runs, also one from before a server restart, it looks again later, since that one may miss the newest commit.
+  async function follow() {
+    clearTimeout(later);
+    cached = null;
+    const s = await state();
+    if (s === 'building') {
+      later = setTimeout(() => void follow().catch((err) => log('update', 'app build failed', err)), d.again);
+      later.unref();
+    }
+    if (s !== 'ready') return;
+    const head = (await d.run(['git', 'rev-parse', 'HEAD'])).trim();
+    if (existsSync(d.tried) && readFileSync(d.tried, 'utf8').trim() === head) return;
+    writeFileSync(d.tried, head);
+    void build();
   }
 
   function build() {
     if (!building && job.running()) return Promise.resolve(false);
     building ??= (async () => {
       // install.sh moves the new app beside the installed one first, so a failed move leaves the old app in place.
-      const script = `sh desktop/install.sh "${d.app}"`;
+      // The stamp is part of the script, as the server may restart before the build ends.
+      const script = 'sh desktop/install.sh "$1" && printf %s "$2" > "$3"';
       const head = (await d.run(['git', 'rev-parse', 'HEAD'])).trim();
       // A build that hangs is stopped, or the status bar would say "Building desktop app" for good.
-      const end = await runJob(d.spawn, job, ['nice', '-n', '15', 'sh', '-c', script], {
+      const end = await runJob(d.spawn, job, ['nice', '-n', '15', 'sh', '-c', script, 'sh', d.app, head, d.stamp], {
         cwd: REPO,
         // biome-ignore lint/style/noProcessEnv: cargo inherits the server's environment
         env: { ...process.env, CARGO_BUILD_JOBS: '2' },
@@ -125,14 +138,13 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
         limit: d.limit,
       });
       const ok = end === 'ok';
-      if (ok) writeFileSync(d.stamp, head);
-      await d.notify(
-        ok
-          ? 'New desktop app installed: reopen Mekk.'
-          : end === 'stopped'
+      // The app restarts by itself, so only a build without a result is news.
+      if (!ok)
+        await d.notify(
+          end === 'stopped'
             ? 'Desktop app build took too long and was stopped, see ~/.mekk/app-update.log.'
             : 'Desktop app build failed, see ~/.mekk/app-update.log.',
-      );
+        );
       return ok;
     })()
       .catch((err) => {
@@ -154,10 +166,10 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
     return 'building';
   }
 
-  // The commit the installed app was built from, so a window still running an older build can ask to be reopened.
+  // The commit the installed app was built from, so a window still running an older build can restart.
   const built = () => (existsSync(d.stamp) ? readFileSync(d.stamp, 'utf8').trim() : '');
 
-  return { state, notifyReady, build, request, built };
+  return { state, follow, build, request, built };
 }
 
 export const desktopApp = appUpdater();
@@ -166,15 +178,15 @@ let updating: Promise<void> | null = null;
 
 export function selfUpdate(
   restart: () => unknown,
-  app: Pick<ReturnType<typeof appUpdater>, 'notifyReady'> = desktopApp,
+  app: Pick<ReturnType<typeof appUpdater>, 'follow'> = desktopApp,
   phone: Pick<ReturnType<typeof apkBuilder>, 'afterPull'> = phoneApp,
 ) {
   if (off()) return Promise.resolve();
   updating ??= (async () => {
     await renameOrigin().catch((err) => log('update', 'origin rename failed', err));
     const files = await pullMain();
-    await app.notifyReady();
-    // The phone build is detached, so the restart below does not stop it.
+    // Both app builds are detached, so the restart below does not stop them.
+    await app.follow();
     void phone.afterPull(files);
     if (hubRunsHere() && hubNeedsRestart(files))
       await restartHub(files).catch((err) => log('update', 'hub restart failed', err));

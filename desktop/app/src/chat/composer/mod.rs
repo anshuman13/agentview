@@ -530,7 +530,7 @@ impl Composer {
         self.past = None;
     }
 
-    fn listening(&self) -> bool {
+    pub fn listening(&self) -> bool {
         self.voice
             .as_ref()
             .and_then(|v| v.listening.as_ref())

@@ -47,6 +47,17 @@ pub fn hidden() -> bool {
     std::env::var_os("AGENTVIEW_BRIDGE_PORT").is_some() && std::env::var_os("AGENTVIEW_HIDDEN").is_some()
 }
 
+// Whether Mekk is the app in front, also when one of its file panels has the keys.
+#[cfg(target_os = "macos")]
+pub fn in_front() -> bool {
+    objc2::MainThreadMarker::new().is_some_and(|mtm| objc2_app_kit::NSApplication::sharedApplication(mtm).isActive())
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn in_front() -> bool {
+    false
+}
+
 // None on a normal start, which then runs on the real platform with nothing in between.
 fn desk_for(bridge: Option<OsString>) -> Option<Rc<Desk>> {
     bridge.map(|_| Rc::default())
