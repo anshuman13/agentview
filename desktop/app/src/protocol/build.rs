@@ -31,6 +31,24 @@ pub struct BuildPlan {
     pub approved: bool,
     // Its build has started, so it no longer changes.
     pub started: bool,
+    // What its build would look for with Find more work, for you to change.
+    pub more: String,
+    // What Build overnight still has to ask, one at a time.
+    pub before: Vec<NightQuestion>,
+    // The Mac runs on its battery now.
+    pub battery: bool,
+}
+
+// kind: "check", "command" or "question", which also takes your own words. task: the place of the task that needs it,
+// and part the id of its part.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct NightQuestion {
+    pub id: String,
+    pub kind: String,
+    pub task: Option<u32>,
+    pub part: Option<String>,
+    pub needs: BuildNeeds,
 }
 
 // Each in one sentence.
@@ -111,9 +129,25 @@ pub enum PlanAct {
         version: u32,
         notes: Vec<DesignNote>,
     },
+    // The answer to one of `before`.
+    Settle {
+        question: String,
+        answer: String,
+    },
+    // night: Build overnight, else Build all.
     Approve {
         rev: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        night: Option<PlanNight>,
     },
+}
+
+// until: the stop time as HH:MM. more: what to look for when all is built before then, none to stop.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PlanNight {
+    pub until: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub more: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -181,6 +215,24 @@ pub struct BuildView {
     pub helpers: u32,
     // Everything that waits for you, in the order to show it, also what was left open when the build ended.
     pub questions: Vec<BuildAsk>,
+    // The stop time.
+    pub until: Option<i64>,
+    // Why one with a stop time ended or does not go on, or what it still builds after that time.
+    pub why: Option<String>,
+    // What it looks for when all is built before the stop time.
+    pub more: Option<String>,
+    // What happened by the clock, oldest first.
+    pub night: Vec<NightEvent>,
+}
+
+// feature: the one it is about. look: it is about the search for more work.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct NightEvent {
+    pub at: i64,
+    pub text: String,
+    pub feature: Option<String>,
+    pub look: bool,
 }
 
 // kind: "check" for the check command, where the spec names `line` or none, "task" or "step" for a blocked one, or
@@ -239,12 +291,14 @@ pub enum FeatureState {
     Unknown,
 }
 
-// Why something was not built. out: you left it out.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+// Why something was not built. from: when it can go on. out: you left it out. acts: "build_rest" and "set_aside".
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default)]
 pub struct NotBuilt {
     pub why: String,
+    pub from: Option<f64>,
     pub out: bool,
+    pub acts: Vec<String>,
 }
 
 // It mends what the check, the review or you found wrong. task: the one whose screen it mends.
@@ -335,7 +389,7 @@ pub struct BuildTry {
 pub struct BuildStep {
     // Over 1000. It opens as a task does, apart from the check, which has no agent.
     pub n: u32,
-    // check, review, compare or recap.
+    // check, review, compare, recap or look, a search for more work.
     pub kind: String,
     // The id of the feature a check or review is about.
     pub feature: Option<String>,
@@ -502,9 +556,15 @@ pub enum BuildAct {
         id: String,
         again: bool,
     },
+    // Leave a task or a feature out. Names one of the two.
     SetAside {
-        task: u32,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        task: Option<u32>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        feature: Option<String>,
     },
+    // Goes on with everything that was not built, also after the end.
+    BuildRest,
     // A new agent for the task.
     StartOver {
         task: u32,

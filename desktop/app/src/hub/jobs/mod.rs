@@ -25,7 +25,7 @@ use crate::shell::history::{PageScroll, Spot, Top};
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
 use crate::theme::keys;
-use crate::time::now_ms;
+use crate::time::{clock_text, now_ms};
 use rules::{job_edits, job_name, parse_schedule, schedule_of};
 
 actions!(jobs, [Back, New, RunNow, Switch, Remove, EditPrompt]);
@@ -111,13 +111,6 @@ fn time_of(schedule: &str) -> String {
 
 fn obj(v: Value) -> Map<String, Value> {
     v.as_object().cloned().unwrap_or_default()
-}
-
-// "8:30" or "08:30" as "08:30"; anything else is not a time.
-fn clock_text(t: &str) -> Option<String> {
-    let (h, m) = t.trim().split_once(':')?;
-    let (h, m): (u32, u32) = (h.parse().ok()?, m.parse().ok()?);
-    (h < 24 && m < 60 && t.trim().len() <= 5).then(|| format!("{h:02}:{m:02}"))
 }
 
 impl Jobs {

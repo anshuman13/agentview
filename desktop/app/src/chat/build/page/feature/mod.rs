@@ -1,8 +1,10 @@
 // The page of a feature that is built: the page of its plan, with what it asks you first and how far each task is.
 // rules.rs says what each row reads and when it can be paused, list.rs has the features of a build, task.rs the page of
 // a task and review.rs that of the review. review_rules.rs says how far the review is and what it leaves, problem.rs has
-// the card of what it could not get fixed, and send_back.rs and open_it.rs what you can do with finished work.
+// the card of what it could not get fixed, and send_back.rs and open_it.rs what you can do with finished work. night/ has
+// what a build with a stop time shows besides.
 mod list;
+mod night;
 mod open_it;
 mod problem;
 mod review;
@@ -20,6 +22,9 @@ use super::plan::{looks, open_row, section, small};
 use crate::protocol::{BuildAct, BuildPart, BuildScreen, BuildView};
 use crate::theme::kit::Tip;
 use crate::theme::{Colors, Theme, keys, kit, tokens};
+use crate::time::now_ms;
+use night::{Waiting, missing_feature};
+pub(super) use night::{is_night, night_line};
 use rules::{Hold, Mark, WorkRow};
 pub(super) use rules::{agent_at, feature_of, feature_steps, home_of, reviewed_at};
 pub(super) use send_back::State as BackState;
@@ -31,7 +36,7 @@ const STATUS_W: Pixels = px(160.);
 fn mark(mark: Mark, c: &Colors) -> Svg {
     let (name, tone) = match mark {
         Mark::Waiting => ("status-backlog", c.fg_muted),
-        Mark::Working => ("status-progress", c.needs),
+        Mark::Working | Mark::Planning => ("status-progress", c.needs),
         Mark::NeedsYou => ("question", c.needs),
         Mark::NotBuilt => ("circle-slash", c.fg_muted),
         Mark::Done => ("pass-filled", c.ok),
@@ -147,17 +152,36 @@ impl BuildPage {
         c: &Colors,
         cx: &Context<Self>,
     ) -> AnyElement {
+        if let Some(slug) = part.found.as_ref().and_then(|f| f.plan.as_deref()) {
+            return self.found_plan_body(part, slug, c, cx);
+        }
         // The plan tells more of a build with one feature.
-        let plan = self.plan_on().filter(|_| rules::only_feature(view).is_some());
+        let alone = rules::only_feature(view).is_some();
+        let plan = self.plan_on().filter(|_| alone);
         let text = plan.map_or_else(|| part.text.clone(), |p| p.goal.clone());
+        // A question goes before the reason it was not built.
+        let asked = !self.asks_on(view, cx).is_empty();
+        let missing = missing_feature(view, part, now_ms()).filter(|_| !asked);
+        let waits = Waiting {
+            missing: missing.into_iter().collect(),
+            problems: review_rules::problems_of(view, part),
+        };
+        let line = if alone { Self::night_says(view, c) } else { None };
+        let night = if alone {
+            self.night_rows(view, c, cx)
+        } else {
+            Vec::new()
+        };
         div()
             .flex()
             .flex_col()
             .gap(tokens::SPACE_24)
-            .child(Self::page_top(rules::feature_name(view, part), text, c))
-            .children(self.waits_panel(view, &review_rules::problems_of(view, part), false, c, cx))
+            .child(Self::page_top(rules::feature_name(view, part), text, c).children(line))
+            .children(Self::why_added(part, c))
+            .children(self.waits_panel(view, &waits, false, c, cx))
             .children(self.built_looks(view, part, c, cx))
             .child(self.work_table(view, part, c, cx))
+            .children(night)
             .children(plan.and_then(|p| self.behaviour(p, c, cx)))
             .into_any_element()
     }

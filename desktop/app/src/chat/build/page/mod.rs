@@ -139,6 +139,8 @@ struct Reads {
     plan: Option<Task<()>>,
     // The plan of the build on show, when a newer one was written since.
     own_plan: Option<Task<()>>,
+    // The plan of the open feature, which the build found by itself.
+    found_plan: Option<Task<()>>,
     view: Option<Task<()>>,
     log: Option<Task<()>>,
     history: Option<Task<()>>,
@@ -157,6 +159,8 @@ pub struct BuildPage {
     plan_gone: bool,
     view_gone: bool,
     plan_failed: Option<String>,
+    // The same for the plan of the open feature.
+    found_failed: Option<String>,
     view: Option<BuildView>,
     view_failed: Option<String>,
     // Chosen in the switch, until the chat has another build.
@@ -217,6 +221,7 @@ impl BuildPage {
             plan_gone: false,
             view_gone: false,
             plan_failed: None,
+            found_failed: None,
             view: None,
             view_failed: None,
             pick: None,
@@ -311,7 +316,7 @@ impl BuildPage {
     fn clear(&mut self) {
         self.plans.clear();
         (self.plan_gone, self.view_gone) = (false, false);
-        (self.plan_failed, self.view_failed) = (None, None);
+        (self.plan_failed, self.view_failed, self.found_failed) = (None, None, None);
         self.view = None;
         self.pick = None;
         (self.part, self.task, self.side) = (None, None, None);
@@ -419,6 +424,7 @@ impl BuildPage {
             self.follow_task(first, cx);
         }
         self.load_own_plan(cx);
+        self.load_found_plan(cx);
         self.load_side(cx);
         self.follow_clock(cx);
         cx.notify();
@@ -463,6 +469,34 @@ impl BuildPage {
         self.reads.own_plan = Some(read);
     }
 
+    // What the build wrote for the open feature, where that is only a plan.
+    fn load_found_plan(&mut self, cx: &mut Context<Self>) {
+        let part = self.view.as_ref().and_then(|v| self.feature_on(v));
+        let slug = part.and_then(|p| p.found.as_ref()?.plan.clone());
+        let Some(slug) = slug.filter(|s| !self.plans.contains_key(s)) else {
+            return;
+        };
+        self.found_failed = None;
+        let (chat, name) = (self.key.chat.clone(), slug.clone());
+        let read = self.read(
+            cx,
+            move |api| api.build_plan(&chat, &name),
+            move |p, got, cx| {
+                p.reads.found_plan = None;
+                match got {
+                    Ok(Some(plan)) => {
+                        p.plans.insert(slug, plan);
+                    }
+                    Ok(None) => p.found_failed = Some("The plan is gone".into()),
+                    Err(e) => p.found_failed = Some(format!("Plan not loaded: {e}")),
+                }
+                cx.notify();
+            },
+        );
+        self.reads.found_plan = Some(read);
+        cx.notify();
+    }
+
     // After the connection was lost.
     fn read_failed(&mut self, cx: &mut Context<Self>) {
         if self.plan_failed.is_some() {
@@ -470,6 +504,9 @@ impl BuildPage {
         }
         if self.view_failed.is_some() {
             self.load_view(cx);
+        }
+        if self.found_failed.is_some() {
+            self.load_found_plan(cx);
         }
     }
 
@@ -505,6 +542,7 @@ impl BuildPage {
 
     pub(super) fn open_part(&mut self, id: Option<String>, cx: &mut Context<Self>) {
         self.part = id;
+        self.load_found_plan(cx);
         self.leave_task(cx);
     }
 
@@ -744,7 +782,10 @@ impl BuildPage {
     }
 
     fn times_now(&self) -> Vec<String> {
-        self.log_task().map(|n| self.worked(n)).into_iter().collect()
+        let work = self.log_task().map(|n| self.worked(n));
+        // It changes at the stop time.
+        let night = self.view.as_ref().and_then(|v| feature::night_line(v, now_ms()));
+        work.into_iter().chain(night).collect()
     }
 
     // Reads the end of the chat on show while its agent works.
@@ -866,8 +907,21 @@ impl BuildPage {
             Some(Shown::Build(v)) => self.asks_on(v, cx).iter().map(|q| q.ask.needs.text.clone()).collect(),
             _ => Vec::new(),
         };
+        let night = match &shown {
+            Some(Shown::Build(v)) => feature::night_line(v, now_ms()),
+            _ => None,
+        };
+        // What Build overnight asks, or "set" once it asks for the stop time.
+        let evening = match &shown {
+            Some(Shown::Plan(p)) if self.evening_on(p) => {
+                Some(self.evening_question(p).map_or("set", |q| q.needs.text.as_str()))
+            }
+            _ => None,
+        };
         json!({
             "asks": asks,
+            "night": night,
+            "evening": evening,
             "body": body,
             "title": title,
             "stand": [word, tally],

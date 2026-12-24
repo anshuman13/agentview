@@ -271,6 +271,7 @@ fn a_build_reads_with_fields_it_does_not_know_or_misses() {
             { "n": 9, "state": "dreaming", "needs": { "text": "Which?", "answers": [{ "text": "This" }] } },
             { "n": 10, "state": "paused", "fix": { "task": 8 }, "notBuilt": { "why": "It failed", "acts": [] } }],
         "parts": [{ "id": "form", "state": "running", "notBuilt": { "why": "It failed", "out": true } }],
+        "until": 9, "night": [{ "at": 7, "text": "Started", "feature": "form" }, { "at": 8, "text": "Looks", "look": true }],
         "questions": [{ "kind": "request", "task": 8, "request": "p1", "needs": { "text": "Can it?", "command": "ls" } }],
         "screens": [{ "id": "form", "real": { "at": 12.5, "pictures": [{ "state": "filled", "file": "form.png" }] } }],
         "result": { "parts": [{ "id": "form", "try": "Open an order" }] },
@@ -290,6 +291,7 @@ fn a_build_reads_with_fields_it_does_not_know_or_misses() {
     assert!(view.tasks[2].not_built.is_some() && view.parts[0].not_built.as_ref().unwrap().out);
     assert_eq!(view.parts[0].state, FeatureState::Running);
     assert_eq!(view.questions[0].needs.command.as_deref(), Some("ls"));
+    assert_eq!((view.until, view.night[1].look, view.night[0].at), (Some(9), true, 7));
     assert_eq!(view.screens[0].real.as_ref().unwrap().at, 12.5);
     assert_eq!(view.result.unwrap().parts[0].how.as_deref(), Some("Open an order"));
 }
@@ -302,12 +304,14 @@ fn a_plan_reads_with_fields_it_does_not_know_or_misses() {
             "versions": [{ "version": 2, "at": 3.5, "file": "list.v2.html" }] }],
             "tasks": [{ "n": 1, "name": "Send the money back", "first": true }] }],
         "decisions": [{ "id": "late", "what": "They can ask for 30 days." }], "newCheck": true,
+        "before": [{ "id": "check-1", "kind": "check", "needs": { "text": "May it?", "command": "bun test" } }], "battery": true,
     }))
     .expect("reads");
     assert_eq!((plan.rev.as_str(), plan.new_check, plan.check), ("a1", true, None));
     assert_eq!(plan.parts[0].screens[0].versions[0].file, "list.v2.html");
     assert!(plan.parts[0].tasks[0].first && !plan.approved);
     assert_eq!(plan.decisions[0].what, "They can ask for 30 days.");
+    assert!(plan.battery && plan.before[0].needs.command.is_some());
 }
 
 #[test]
@@ -318,11 +322,27 @@ fn what_you_do_with_a_plan_or_a_build_reads_as_the_server_takes_it() {
             screen: None,
             text: "Newest first".into(),
         },
-        PlanAct::Approve { rev: "a1".into() },
+        PlanAct::Settle {
+            question: "check-1".into(),
+            answer: "Run it".into(),
+        },
+        PlanAct::Approve {
+            rev: "a1".into(),
+            night: None,
+        },
+        PlanAct::Approve {
+            rev: "a1".into(),
+            night: Some(PlanNight {
+                until: "07:00".into(),
+                more: Some("Look for bugs".into()),
+            }),
+        },
     ];
     let want = serde_json::json!([
         { "op": "change", "part": "list", "text": "Newest first" },
+        { "op": "settle", "question": "check-1", "answer": "Run it" },
         { "op": "approve", "rev": "a1" },
+        { "op": "approve", "rev": "a1", "night": { "until": "07:00", "more": "Look for bugs" } },
     ]);
     assert_eq!(serde_json::to_value(plan).unwrap(), want);
     let build = [
@@ -335,7 +355,15 @@ fn what_you_do_with_a_plan_or_a_build_reads_as_the_server_takes_it() {
             id: "screen-list".into(),
             again: true,
         },
-        BuildAct::SetAside { task: 4 },
+        BuildAct::SetAside {
+            task: Some(4),
+            feature: None,
+        },
+        BuildAct::SetAside {
+            task: None,
+            feature: Some("form".into()),
+        },
+        BuildAct::BuildRest,
         BuildAct::StartOver { task: 4 },
         BuildAct::Pause {
             now: false,
@@ -354,6 +382,8 @@ fn what_you_do_with_a_plan_or_a_build_reads_as_the_server_takes_it() {
         { "op": "send_back", "screen": "list", "text": "Wider" },
         { "op": "problem", "id": "screen-list", "again": true },
         { "op": "set_aside", "task": 4 },
+        { "op": "set_aside", "feature": "form" },
+        { "op": "build_rest" },
         { "op": "start_over", "task": 4 },
         { "op": "pause" },
         { "op": "pause", "feature": "list" },

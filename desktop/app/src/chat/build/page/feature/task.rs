@@ -6,11 +6,13 @@ use gpui_kit::*;
 use super::super::BuildPage;
 use super::super::pictures;
 use super::super::plan::{TASK_GAP, section, task_fit};
+use super::night::{Waiting, missing_task};
 use super::rules::{self, Mark};
 use super::{MARK, mark, or_today, states};
 use crate::chat::markdown;
-use crate::protocol::{BuildProblem, BuildScreen, BuildTask, BuildView};
+use crate::protocol::{BuildScreen, BuildTask, BuildView};
 use crate::theme::{Colors, Theme, tokens};
+use crate::time::now_ms;
 
 // The lines of its Done when.
 fn checks_of(done: &str) -> Vec<&str> {
@@ -32,12 +34,14 @@ impl BuildPage {
         if let Some(part) = rules::reviewed_at(view, n) {
             return Some(self.review_body(view, part, c, cx));
         }
+        if view.steps.iter().any(|s| s.n == n && s.kind == rules::LOOK) {
+            return Some(self.look_body(view, c, cx));
+        }
         let asks = self.asked_at(view, cx);
         let row = rules::work_row(view, n, &asks)?;
         let task = self.task_of(n);
         let text = |what: &str, text: &str| markdown(&format!("build-task-{n}-{what}"), text);
-        let problems: Vec<&BuildProblem> = view.problems.iter().filter(|p| p.task == Some(n)).collect();
-        let waits = self.waits_panel(view, &problems, false, c, cx);
+        let waits = self.waits_panel(view, &self.waits_at(view, n, cx), false, c, cx);
         // One without a card, such as in a build that asks nothing.
         let needs = self.needs_of(n).filter(|_| waits.is_none());
         let what = task.map(|t| t.what.as_str()).filter(|t| !t.is_empty());
@@ -71,6 +75,17 @@ impl BuildPage {
             .children(checks)
             .children(before);
         Some(page.into_any_element())
+    }
+
+    // What waits for you on the page of a task, after its questions. That its fix failed stands here too.
+    fn waits_at<'a>(&self, view: &'a BuildView, n: u32, cx: &App) -> Waiting<'a> {
+        let at = rules::agent_at(view, n);
+        let own = view.tasks.iter().find(|t| t.n == at);
+        let own = own.filter(|_| self.asks_on(view, cx).is_empty());
+        Waiting {
+            missing: own.and_then(|t| missing_task(view, t, now_ms())).into_iter().collect(),
+            problems: view.problems.iter().filter(|p| p.task == Some(n)).collect(),
+        }
     }
 
     // What is wrong with a screen that is built again, with its drawing beside the screen as it was built.

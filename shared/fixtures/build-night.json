@@ -1,0 +1,97 @@
+[
+  {
+    "name": "a build with a stop time runs by itself until then",
+    "now": 1000000, "build": { "id": "b", "state": "running", "until": 1000001 },
+    "night": true, "line": "Runs until {until}",
+    "features": [], "tasks": [], "leads": []
+  },
+  {
+    "name": "the night is over at the stop time",
+    "now": 1000000, "build": { "id": "b", "state": "running", "until": 1000000 },
+    "night": false, "line": null,
+    "features": [], "tasks": [], "leads": []
+  },
+  {
+    "name": "a build that says why it does not go on needs you",
+    "now": 1000000, "build": { "id": "b", "state": "running", "until": 1000001, "why": "Waits for your answer." },
+    "night": false, "line": "Waits for your answer.",
+    "features": [], "tasks": [], "leads": []
+  },
+  {
+    "name": "a build without a stop time has no night",
+    "now": 1000000, "build": { "id": "b", "state": "running" },
+    "night": false, "line": null,
+    "features": [], "tasks": [], "leads": []
+  },
+  {
+    "name": "only the one thing that failed can be tried again",
+    "now": 1000000,
+    "build": { "id": "b", "state": "done",
+      "parts": [{ "id": "a", "name": "Mute a chat", "tasks": [1], "notBuilt": { "why": "Connection lost", "acts": ["build_rest", "set_aside"] } }, { "id": "b", "name": "Share a chat", "tasks": [2] }],
+      "tasks": [{ "n": 1, "text": "One", "state": "blocked", "tries": [{ "n": 1 }], "notBuilt": { "why": "Connection lost", "acts": ["build_rest", "set_aside"] } }, { "n": 2, "text": "Two", "state": "done" }] },
+    "night": false, "line": null,
+    "features": [["This feature was not built", "Connection lost.", true, "Try again"], null],
+    "tasks": [["This task was not built", "Connection lost.", true, "Try again"], null],
+    "leads": ["a"]
+  },
+  {
+    "name": "with more to build, or before a first try, it builds the rest",
+    "now": 1000000,
+    "build": { "id": "b", "state": "done",
+      "parts": [{ "id": "a", "name": "Mute a chat", "tasks": [1], "notBuilt": { "why": "Connection lost", "acts": ["build_rest"] } }, { "id": "b", "name": "Share a chat", "tasks": [2], "notBuilt": { "why": "It was not started", "acts": ["build_rest", "set_aside"] } }],
+      "tasks": [{ "n": 1, "text": "One", "state": "blocked", "tries": [{ "n": 1 }], "notBuilt": { "why": "Connection lost", "acts": ["build_rest"] } }] },
+    "night": false, "line": null,
+    "features": [["This feature was not built", "Connection lost.", false, "Build the rest"], ["This feature was not built", "It was not started.", true, "Build the rest"]],
+    "tasks": [["This task was not built", "Connection lost.", false, "Build the rest"]],
+    "leads": ["a", "b"]
+  },
+  {
+    "name": "the question of a feature comes first",
+    "now": 1000000, "asked": ["a"],
+    "build": { "id": "b", "state": "done",
+      "parts": [{ "id": "a", "name": "Mute a chat", "tasks": [], "notBuilt": { "why": "It waits", "acts": ["build_rest"] } }] },
+    "night": false, "line": null,
+    "features": [["This feature was not built", "It waits.", false, "Build the rest"]],
+    "tasks": [], "leads": []
+  },
+  {
+    "name": "at the weekly limit it says from when and offers no try",
+    "now": 1000000,
+    "build": { "id": "b", "state": "done",
+      "parts": [{ "id": "a", "name": "Mute a chat", "tasks": [], "notBuilt": { "why": "It was not started", "from": 173800000, "acts": ["set_aside"] } }] },
+    "night": false, "line": null,
+    "features": [["This feature was not built", "It was not started. It can go on from Saturday {from}.", true, null]],
+    "tasks": [], "leads": []
+  },
+  {
+    "name": "within a day it says only the time",
+    "now": 1000000,
+    "build": { "id": "b", "state": "done",
+      "parts": [{ "id": "a", "name": "Mute a chat", "tasks": [], "notBuilt": { "why": "It was not started", "from": 4000000, "acts": [] } }] },
+    "night": false, "line": null,
+    "features": [["This feature was not built", "It was not started. It can go on from {from}.", false, null]],
+    "tasks": [], "leads": []
+  },
+  {
+    "name": "what you left out has no card, and a fix that failed was not fixed",
+    "now": 1000000,
+    "build": { "id": "b", "state": "done",
+      "parts": [{ "id": "a", "name": "Mute a chat", "tasks": [1], "notBuilt": { "why": "You left it out", "out": true } }, { "id": "b", "name": "Share a chat", "tasks": [2, 3], "notBuilt": { "why": "It failed", "acts": ["build_rest"] } }],
+      "tasks": [{ "n": 1, "text": "One", "state": "aside", "notBuilt": { "why": "You left it out", "out": true } }, { "n": 2, "text": "Two", "state": "done" }, { "n": 3, "text": "Three", "state": "blocked", "fix": { "task": 2 }, "tries": [{ "n": 1 }], "notBuilt": { "why": "It failed", "acts": ["build_rest"] } }] },
+    "night": false, "line": null,
+    "features": [null, ["This feature was not fixed", "It failed.", false, "Try again"]],
+    "tasks": [null, null, ["This was not fixed", "It failed.", false, "Try again"]],
+    "leads": ["b"]
+  },
+  {
+    "name": "what the search did with each thing it found",
+    "now": 1000000,
+    "build": { "id": "b", "state": "running",
+      "parts": [{ "id": "a", "name": "Mine" }, { "id": "b", "name": "New", "state": "waiting", "found": { "why": "x", "plan": "new" } }, { "id": "c", "name": "Built", "state": "done", "found": { "why": "x" } },
+        { "id": "d", "name": "Failed", "state": "waiting", "found": { "why": "x" }, "notBuilt": { "why": "It failed", "acts": [] } }, { "id": "e", "name": "Now", "state": "running", "found": { "why": "x" } }] },
+    "night": false, "line": null,
+    "features": [null, null, null, ["This feature was not built", "It failed.", false, null], null],
+    "tasks": [], "leads": [],
+    "did": ["A new feature, so only the plan was written.", "A small change, so it was built.", "A small change, but it was not built.", "A small change, so it is being built."]
+  }
+]

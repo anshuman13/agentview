@@ -135,6 +135,7 @@ A chat with a plan or a build on the engine shows one page with the conversation
 - A task of the plan opens its own page (`plan/task.rs`): its text, its drawings, Done when and Starts after.
 - A click on a drawing there makes it large (`plan/picture.rs`), with a choice of screen and state in the header. It covers the conversation, and the field under it sends your change to the chat. Dots beside a picture's name say that it is drawn in more than one state. Notes pinned on the phone can be removed or sent there, but not added.
 - A new check command, and why Build all has to wait, stand whole above the header with Build all.
+- Build overnight stands beside Build all (`plan/evening.rs`). Its card first asks what `before` holds, one question at a time, and then for the stop time and whether to stop or find more work when all is built, as on the phone. The header has no buttons while the card is open.
 - "The plan is ready" in the conversation has Read the plan, which opens the page. It is only there for the chat's newest plan.
 - A build with one feature opens on that feature (`feature/mod.rs`): its title and goal, How it looks with the real screens in place of the drawings as they come, a row per task, and How it behaves. Each row has a mark and a word: grey is not started, yellow is in progress, green is done. The rules are those of the phone (`shared/fixtures/build-feature.json`), but a row without a word there says Waiting or Done here. A click on a row opens the task.
 - A build with several features opens on their list (`feature/list.rs`): its title and goal, then a row per feature with its number of tasks and its status. The rules are those of the phone (`shared/fixtures/build-features.json`). A click opens the page of the feature, and the header leads back. The recap at the end has a row of its own while it runs.
@@ -152,6 +153,13 @@ A chat with a plan or a build on the engine shows one page with the conversation
 - Review changes in the menu of a build that ended shows everything since the commit before the first task.
 - With two or more builds, or a build and a plan that has not started, a switch stands above the parts. A plan that waits for Build all shows first, unless the build needs you (`shared/fixtures/build-first.json`, shared with the phone).
 - What the build says in the conversation, such as a part that is done, is a card with its time that opens the feature or the task (`lines.rs`).
+
+A build with a stop time has the same page, with what is in `feature/night/`. The rules are those of the phone, in The night and the morning on the phone (`shared/fixtures/build-night.json`). On the desktop:
+
+- While the night runs, a permission is not in a card on the list, so it stays in the conversation.
+- What was not built has a card after the questions (`missing.rs`), on the list, on its feature and on its task.
+- Found by itself and The night stand under the features. The search opens a page with its agent's chat at the right (`look.rs`).
+- A plan the build found has Not now and Go on with it in the header, and a small change that is built has Remove there once the night is over (`found.rs`). Both wait for the morning.
 
 ## Plan page on the phone
 
@@ -182,7 +190,7 @@ A build with one feature opens on that feature (`chat/buildpage/FeatureBody.kt`)
 
 ## The night and the morning on the phone
 
-A build with a stop time has the same page, with what is in `chat/buildpage/night/`.
+A build with a stop time has the same page, with what is in `chat/buildpage/night/`. What it says of what was not built is checked with `shared/fixtures/build-night.json`, which the desktop reads too.
 
 - One line under its goal says until when it runs, or `why` it ended, waits or still goes on.
 - While it runs by itself until the stop time, its page shows no card. A question stands on the page of its feature and its task, and the row says Needs you.

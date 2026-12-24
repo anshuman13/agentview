@@ -176,6 +176,7 @@ mod tests {
         let mark = match row.mark {
             Mark::Waiting => "waiting",
             Mark::Working => "working",
+            Mark::Planning => "planning",
             Mark::NeedsYou => "needs",
             Mark::NotBuilt => "out",
             Mark::Done => "done",

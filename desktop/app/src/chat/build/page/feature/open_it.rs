@@ -18,7 +18,7 @@ impl BuildPage {
         tried_of(view, self.feature_on(view))
     }
 
-    // On the page of a whole build it comes after what the build asks you.
+    // On the page of a whole build it comes after what the build asks you and what was not built.
     pub(in super::super) fn open_button(
         &self,
         view: &BuildView,
@@ -26,7 +26,8 @@ impl BuildPage {
         cx: &Context<Self>,
     ) -> Option<Stateful<Div>> {
         self.tried_on()?;
-        if self.feature_on(view).is_none() && !self.asks_on(view, cx).is_empty() {
+        let waits = || !self.asks_on(view, cx).is_empty() || !self.waits_in(view, cx).missing.is_empty();
+        if self.feature_on(view).is_none() && waits() {
             return None;
         }
         let button = kit::primary("build-page-open-it", "Open it", "", c)

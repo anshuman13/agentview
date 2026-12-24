@@ -7,7 +7,8 @@ use crate::protocol::{
 
 const REVIEW: &str = "Review";
 // The kind of a search for more work.
-const LOOK: &str = "look";
+pub const LOOK: &str = "look";
+pub const LOOKING: &str = "Looking for more work";
 // The checks and reviews have the places over it.
 const STEP_FROM: u32 = 1000;
 
@@ -15,6 +16,8 @@ const STEP_FROM: u32 = 1000;
 pub enum Mark {
     Waiting,
     Working,
+    // A plan the build found is made ready.
+    Planning,
     NeedsYou,
     NotBuilt,
     Done,
@@ -44,6 +47,7 @@ pub fn status(mark: Mark, word: Option<&'static str>) -> &'static str {
     word.unwrap_or(match mark {
         Mark::Waiting => "Waiting",
         Mark::Working => "Building",
+        Mark::Planning => "Planning",
         Mark::NeedsYou => "Needs you",
         Mark::NotBuilt => "Not built",
         Mark::Done => "Done",
@@ -252,7 +256,8 @@ pub fn work_row(view: &BuildView, n: u32, asks: &[u32]) -> Option<WorkRow> {
         return review_row(view, part, asks);
     }
     let step = view.steps.iter().find(|s| s.n == n)?;
-    Some(step_row(view, step, asks.contains(&n), &step.name))
+    let name = if step.kind == LOOK { LOOKING } else { &step.name };
+    Some(step_row(view, step, asks.contains(&n), name))
 }
 
 // The tasks a task comes after.
@@ -298,6 +303,35 @@ fn feature_row(view: &BuildView, part: &BuildPart, asks: &[u32]) -> FeatureRow {
 pub fn feature_rows(view: &BuildView, asks: &[u32]) -> Vec<FeatureRow> {
     let own = view.parts.iter().filter(|p| !p.tasks.is_empty() && p.found.is_none());
     own.map(|p| feature_row(view, p, asks)).collect()
+}
+
+// What the build found by itself. planning: the slug of the chat's plan that is made ready now.
+pub fn found_rows(view: &BuildView, asks: &[u32], planning: Option<&str>) -> Vec<FeatureRow> {
+    let found = view.parts.iter().filter_map(|p| Some((p, p.found.as_ref()?)));
+    let rows = found.map(|(part, found)| {
+        let Some(plan) = found.plan.as_deref() else {
+            return feature_row(view, part, asks);
+        };
+        let (mark, word) = match &part.not_built {
+            Some(missing) => (Mark::NotBuilt, missing_word(missing)),
+            None if planning == Some(plan) => (Mark::Planning, "Planning"),
+            None => (Mark::Waiting, "Plan ready"),
+        };
+        FeatureRow {
+            id: part.id.clone(),
+            name: part.name.clone(),
+            tasks: 0,
+            mark,
+            word: Some(word),
+        }
+    });
+    rows.collect()
+}
+
+// The search for more work, while it goes on.
+pub fn look_row(view: &BuildView, asks: &[u32]) -> Option<WorkRow> {
+    let step = view.steps.iter().rfind(|s| s.kind == LOOK && s.state != "done")?;
+    (!over(view)).then(|| step_row(view, step, asks.contains(&step.n), LOOKING))
 }
 
 // The steps of no feature, such as the recap at the end.
@@ -378,6 +412,7 @@ mod tests {
         let mark = match mark {
             Mark::Waiting => "waiting",
             Mark::Working => "working",
+            Mark::Planning => "planning",
             Mark::NeedsYou => "needs",
             Mark::NotBuilt => "out",
             Mark::Done => "done",
@@ -435,6 +470,10 @@ mod tests {
             steps: Vec<Step>,
             features: Vec<Feature>,
             rows: Vec<Line>,
+            // The slug of the plan that is made ready, and the rows of what the build found.
+            planning: Option<String>,
+            #[serde(default)]
+            found: Vec<Line>,
         }
         for case in cases::<Case>("build-features.json") {
             let parts = case
@@ -456,6 +495,9 @@ mod tests {
             let got = feature_rows(&view, &case.asks).into_iter();
             let got: Vec<_> = got.map(|r| line(r.name, r.mark, r.word)).collect();
             assert_eq!(got, want, "{}", case.name);
+            let found = found_rows(&view, &case.asks, case.planning.as_deref()).into_iter();
+            let found: Vec<_> = found.map(|r| line(r.name, r.mark, r.word)).collect();
+            assert_eq!(found, case.found, "{}", case.name);
         }
     }
 

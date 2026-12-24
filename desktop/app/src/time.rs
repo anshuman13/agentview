@@ -68,6 +68,13 @@ pub fn clock(t: i64) -> String {
     local(t).strftime("%H:%M").to_string()
 }
 
+// "8:30" or "08:30" as "08:30"; anything else is not a time.
+pub fn clock_text(t: &str) -> Option<String> {
+    let (h, m) = t.trim().split_once(':')?;
+    let (h, m): (u32, u32) = (h.parse().ok()?, m.parse().ok()?);
+    (h < 24 && m < 60 && t.trim().len() <= 5).then(|| format!("{h:02}:{m:02}"))
+}
+
 fn written(d: Date, form: &str, now: i64) -> String {
     let year = if d.year() == local(now).year() { "" } else { " %Y" };
     d.strftime(&format!("{form}{year}")).to_string()

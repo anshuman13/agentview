@@ -1,59 +1,61 @@
 package no.pradhan.agentview.nativeapp.chat.buildpage.night
 
-import no.pradhan.agentview.nativeapp.net.BuildPart
-import no.pradhan.agentview.nativeapp.net.BuildTask
-import no.pradhan.agentview.nativeapp.net.BuildTry
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.net.EngineBuild
-import no.pradhan.agentview.nativeapp.net.NotBuilt
+import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
-private const val NOW = 1_000_000L
-private const val DAY = 86_400_000L
-
-// When the page asks you nothing, and what it offers for what was not built.
+// When the page asks you nothing, and what it offers for what was not built. The desktop app reads the same list, where
+// {until} and {from} stand for those times on the clock here.
 class NightLogicTest {
-    private val both = listOf("build_rest", "set_aside")
-    private val failed = NotBuilt("Connection lost", acts = both)
-    private val mute = BuildPart("a", "Mute a chat", tasks = listOf(1), notBuilt = failed)
-    private val share = BuildPart("b", "Share a chat", tasks = listOf(2))
-    private val tried = BuildTask(1, "One", "blocked", tries = listOf(BuildTry(1)), notBuilt = failed)
-    private val build = EngineBuild("b", state = "running", parts = listOf(mute, share), tasks = listOf(tried))
+    // The title, the text, whether it can be left out, and the button that goes on with it.
+    private data class Card(val title: String, val text: String, val out: Boolean, val again: String?)
 
-    @Test fun aNightAsksNothingUntilItsStopTimeOrAReason() {
-        assertTrue(isNight(build.copy(until = NOW + 1), NOW))
-        assertFalse(isNight(build.copy(until = NOW), NOW))
-        assertFalse(isNight(build.copy(until = NOW + 1, why = "Waits for your answer."), NOW))
-        assertFalse(isNight(build, NOW))
-        assertEquals("Paused.", nightLine(build.copy(until = NOW + 1, why = "Paused."), NOW))
-        assertNull(nightLine(build.copy(until = NOW), NOW))
+    private val fixture = File("../../shared/fixtures/build-night.json")
+    private val cases = Json.parseToJsonElement(fixture.readText()).jsonArray.map { it.jsonObject }
+
+    private fun JsonObject.words(key: String) =
+        (get(key) as? JsonArray).orEmpty().map { it.jsonPrimitive.content }
+
+    private fun cardOf(json: JsonElement, told: (String) -> String): Card? = (json as? JsonArray)?.let {
+        val own = it.map(JsonElement::jsonPrimitive)
+        Card(own[0].content, told(own[1].content), own[2].boolean, own[3].contentOrNull)
     }
 
-    // Build the rest starts everything, so one of several cannot say Try again.
-    @Test fun tryAgainIsOnlyForTheOneThatFailed() {
-        assertEquals("Try again", missingFeature(build, mute, NOW)?.again)
-        val two = build.copy(parts = listOf(mute, share.copy(notBuilt = failed)))
-        assertEquals("Build the rest", missingFeature(two, mute, NOW)?.again)
-        val fresh = build.copy(tasks = listOf(tried.copy(tries = emptyList())))
-        assertEquals("Build the rest", missingFeature(fresh, mute, NOW)?.again)
-    }
+    private fun cardOf(it: Missing) = Card(it.title, it.text, it.out, it.again)
 
-    @Test fun atTheWeeklyLimitItSaysFromWhen() {
-        val full = NotBuilt("It was not started", from = (NOW + 2 * DAY).toDouble(), acts = listOf("set_aside"))
-        val part = mute.copy(notBuilt = full)
-        val missing = missingFeature(build.copy(parts = listOf(part)), part, NOW)!!
-        assertNull(missing.again)
-        assertTrue(missing.text, missing.text.startsWith("It was not started. It can go on from Saturday "))
-        assertEquals(emptyList<Missing>(), missingNow(build.copy(parts = listOf(part)), emptySet(), NOW))
-    }
-
-    @Test fun theQuestionOfAFeatureComesFirst() {
-        assertEquals(listOf("a"), missingNow(build, emptySet(), NOW).map { it.feature })
-        assertEquals(emptyList<Missing>(), missingNow(build, setOf("a"), NOW))
-        val out = mute.copy(notBuilt = NotBuilt("You left it out", out = true))
-        assertNull(missingFeature(build, out, NOW))
+    @Test fun whatANightSaysAndWhatWasNotBuilt() {
+        for (case in cases) {
+            val name = case.getValue("name").jsonPrimitive.content
+            val now = case.getValue("now").jsonPrimitive.long
+            val b = protocolJson.decodeFromJsonElement<EngineBuild>(case.getValue("build"))
+            val from = b.parts.firstNotNullOfOrNull { it.notBuilt?.from }?.toLong() ?: 0
+            val told = { text: String ->
+                text.replace("{until}", clock(b.until ?: 0)).replace("{from}", clock(from))
+            }
+            val cards = { key: String -> case.getValue(key).jsonArray.map { cardOf(it, told) } }
+            val line = case.getValue("line").takeIf { it !is JsonNull }?.jsonPrimitive?.content
+            assertEquals(name, case.getValue("night").jsonPrimitive.boolean, isNight(b, now))
+            assertEquals(name, line?.let(told), nightLine(b, now))
+            assertEquals(name, cards("features"), b.parts.map { missingFeature(b, it, now)?.let(::cardOf) })
+            assertEquals(name, cards("tasks"), b.tasks.map { missingTask(b, it, now)?.let(::cardOf) })
+            val leads = missingNow(b, case.words("asked").toSet(), now).map { it.feature }
+            assertEquals(name, case.words("leads"), leads)
+            assertEquals(name, case.words("did"), b.parts.filter { it.found != null }.map(::didWith))
+        }
     }
 }

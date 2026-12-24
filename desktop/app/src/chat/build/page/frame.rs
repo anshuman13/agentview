@@ -87,7 +87,7 @@ impl BuildPage {
             None => false,
         };
         let above = match shown {
-            Some(Shown::Plan(plan)) => Self::above_build(plan, c),
+            Some(Shown::Plan(plan)) => self.above_build(plan, c),
             _ => None,
         };
         let column = div()
@@ -232,9 +232,9 @@ impl BuildPage {
                 .on_click(cx.listener(|p, _, _, cx| p.to_chat(cx)))
         });
         let act = match shown {
-            Some(Shown::Plan(plan)) => Some(self.build_all(plan, c, cx)),
-            Some(Shown::Build(view)) => self.build_button(view, c, cx),
-            None => None,
+            Some(Shown::Plan(plan)) => self.plan_buttons(plan, c, cx),
+            Some(Shown::Build(view)) => self.build_buttons(view, c, cx),
+            None => Vec::new(),
         };
         let menu = shown.map(|s| menu::more("build-page-more", self.entries_of(s, cx)));
         bar(c)
@@ -244,6 +244,16 @@ impl BuildPage {
             .children(chat)
             .children(act)
             .children(menu)
+    }
+
+    // None while Build overnight asks, which has its own.
+    fn plan_buttons(&self, plan: &BuildPlan, c: &Colors, cx: &Context<Self>) -> Vec<Stateful<Div>> {
+        if self.evening_on(plan) {
+            return Vec::new();
+        }
+        let open = !plan.approved && !plan.started;
+        let overnight = open.then(|| self.overnight_button(plan, c, cx));
+        overnight.into_iter().chain([self.build_all(plan, c, cx)]).collect()
     }
 
     // Approves the plan on show, with its drawings, and starts the build.
@@ -258,20 +268,26 @@ impl BuildPage {
         } else {
             let rev = plan.rev.clone();
             kit::primary(id, "Build all", icon, c).on_click(cx.listener(move |p, _, _, cx| {
-                p.plan_act(PlanAct::Approve { rev: rev.clone() }, cx, |_, _, _| {});
+                let (rev, night) = (rev.clone(), None);
+                p.plan_act(PlanAct::Approve { rev, night }, cx, |_, _, _| {});
             }))
         };
         button.debug_selector(|| "build-page-build-all".into())
     }
 
     // Send back on a finished task. On the page of a feature or the build Open it once that is done, and until then
-    // Pause or Resume of the feature.
-    fn build_button(&self, view: &BuildView, c: &Colors, cx: &Context<Self>) -> Option<Stateful<Div>> {
+    // Pause or Resume of the feature. One the build found by itself has its own.
+    fn build_buttons(&self, view: &BuildView, c: &Colors, cx: &Context<Self>) -> Vec<Stateful<Div>> {
         if let Some(n) = self.task_on() {
-            return self.back_button(view, n, c, cx);
+            return self.back_button(view, n, c, cx).into_iter().collect();
+        }
+        let part = self.feature_on(view);
+        if let Some(part) = part.filter(|p| p.found.is_some()) {
+            return self.found_buttons(view, part, c, cx);
         }
         let open = self.open_button(view, c, cx);
-        open.or_else(|| self.hold_button(view, self.feature_on(view)?, c, cx))
+        let button = open.or_else(|| self.hold_button(view, part?, c, cx));
+        button.into_iter().collect()
     }
 
     // The commit before the first task, once the build on show has ended with changes.
@@ -340,7 +356,13 @@ impl BuildPage {
                 Entry::new("Start this task over", "refresh", ask)
             });
             let aside = aside.then(|| {
-                let set = on(|p, task, cx| p.tell(BuildAct::SetAside { task }, cx), at);
+                let set = on(
+                    |p, n, cx| {
+                        let (task, feature) = (Some(n), None);
+                        p.tell(BuildAct::SetAside { task, feature }, cx);
+                    },
+                    at,
+                );
                 Entry::new("Set this task aside", "circle-slash", set)
             });
             let own = chat.into_iter().chain(over).chain(aside).enumerate();

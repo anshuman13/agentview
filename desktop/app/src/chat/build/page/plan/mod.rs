@@ -1,5 +1,7 @@
 // The plan of a build: each feature with how it looks, how it behaves and its tasks. rules.rs says what stands where,
-// figure.rs draws the small pictures, task.rs a task and picture.rs one picture, large.
+// figure.rs draws the small pictures, task.rs a task and picture.rs one picture, large. evening.rs starts it for the
+// night.
+mod evening;
 mod figure;
 mod picture;
 mod rules;
@@ -14,7 +16,9 @@ use super::{BuildPage, Shown};
 use crate::protocol::{BuildPlan, PlanPart, PlanTask};
 use crate::theme::kit::Tip;
 use crate::theme::{Colors, keys, kit, tokens};
+pub(super) use evening::settle;
 use figure::{Drawn, Fit, drawn};
+pub(super) use rules::sentence;
 use rules::{At, Behaviour, Opened};
 pub(super) use task::{TASK_GAP, task_fit};
 
@@ -38,6 +42,7 @@ pub(super) struct State {
     field: Entity<InputState>,
     // The field empties with the next draw, which has the window for it.
     wipe: bool,
+    evening: evening::State,
     _sub: Subscription,
 }
 
@@ -55,6 +60,7 @@ impl State {
             state: None,
             field,
             wipe: false,
+            evening: evening::State::new(window, cx),
             _sub: sub,
         }
     }
@@ -70,6 +76,7 @@ impl State {
         self.leave();
         self.phone = false;
         self.wipe = true;
+        self.evening.clear();
     }
 
     pub fn wipes(&self) -> bool {
@@ -225,8 +232,8 @@ impl BuildPage {
     }
 
     // What you have to know before you press Build all, over the header that has the button.
-    pub(super) fn above_build(plan: &BuildPlan, c: &Colors) -> Option<Div> {
-        let open = !plan.started && !plan.approved;
+    pub(super) fn above_build(&self, plan: &BuildPlan, c: &Colors) -> Option<Div> {
+        let open = !plan.started && !plan.approved && !self.evening_on(plan);
         let check = plan.check.clone().filter(|_| open && plan.new_check).map(|command| {
             div()
                 .flex()
@@ -318,6 +325,7 @@ impl BuildPage {
             .flex_col()
             .gap(tokens::SPACE_24)
             .child(Self::page_top(&plan.title, plan.goal.clone(), c))
+            .children(self.evening_panel(plan, c, cx))
             .child(div().flex().flex_col().gap(tokens::SPACE_4).child(head).child(list))
             .children(self.behaviour(plan, c, cx))
     }
@@ -347,6 +355,7 @@ impl BuildPage {
             .flex_col()
             .gap(tokens::SPACE_24)
             .child(Self::page_top(rules::feature_name(plan, part), text, c))
+            .children(if alone { self.evening_panel(plan, c, cx) } else { None })
             .children(looks)
             .children(if alone { self.behaviour(plan, c, cx) } else { None })
             .child(section("Tasks", None, c).child(self.task_rows(&tasks, &all, app, c, cx)))
@@ -428,7 +437,7 @@ impl BuildPage {
     }
 
     // Starts a message in the box of the conversation.
-    fn talk_about(&mut self, start: String, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn talk_about(&mut self, start: String, window: &mut Window, cx: &mut Context<Self>) {
         self.uncover(cx);
         let _ = self.host.update(cx, |t, cx| {
             t.composer.update(cx, |b, cx| b.type_in(start, window, cx));

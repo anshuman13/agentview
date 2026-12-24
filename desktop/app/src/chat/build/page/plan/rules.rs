@@ -1,5 +1,5 @@
 // What stands on the page of a plan, and where you are on it. The phone has the same in PlanLogic.kt.
-use crate::protocol::{BuildPlan, DesignVersion, PlanPart, PlanScreen, PlanTask};
+use crate::protocol::{BuildPlan, DesignVersion, NightQuestion, PlanPart, PlanScreen, PlanTask};
 
 // What you opened over the page, the last one on top.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,6 +74,15 @@ pub fn version_of(s: &PlanScreen) -> Option<&DesignVersion> {
     s.versions
         .iter()
         .find(|v| Some(v.version) == s.version && v.problem.is_none())
+}
+
+// What a question before the night is about: a question names its feature where there are several, the rest its task.
+pub fn asked_by<'a>(plan: &'a BuildPlan, q: &NightQuestion) -> &'a str {
+    let part = plan.parts.iter().find(|p| Some(&p.id) == q.part.as_ref());
+    let part = part.filter(|_| q.kind == "question" && plan.parts.len() > 1);
+    let task = || plan.parts.iter().flat_map(|p| &p.tasks).find(|t| Some(t.n) == q.task);
+    let name = part.map(|p| p.name.as_str());
+    name.or_else(|| Some(task()?.name.as_str())).unwrap_or_default()
 }
 
 // A line under How it behaves.
@@ -162,6 +171,22 @@ mod tests {
         let two = plan(vec![part("list", &[], &[]), part("form", &[], &[])]);
         assert_eq!(at(&two, &[]), At::Features);
         assert_eq!(at(&two, &[Opened::Feature("form".into())]), At::Feature(&two.parts[1]));
+    }
+
+    #[test]
+    fn a_question_before_the_night_names_its_feature_and_a_command_its_task() {
+        let two = plan(vec![part("list", &[], &[1]), part("form", &[], &[2])]);
+        let q = |kind: &str, task| NightQuestion {
+            kind: kind.into(),
+            task,
+            part: task.map(|_| "form".into()),
+            ..Default::default()
+        };
+        assert_eq!(asked_by(&two, &q("question", Some(2))), "Part form");
+        assert_eq!(asked_by(&two, &q("command", Some(2))), "Task 2");
+        assert_eq!(asked_by(&two, &q("check", None)), "");
+        let one = plan(vec![part("form", &[], &[2])]);
+        assert_eq!(asked_by(&one, &q("question", Some(2))), "Task 2");
     }
 
     #[test]
