@@ -17,10 +17,13 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.PlatformTextInputInterceptor
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.core.content.FileProvider
 import androidx.core.view.inputmethod.EditorInfoCompat
@@ -114,7 +117,14 @@ class Attach(
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun KeyboardImages(onImage: (Uri, String) -> Unit, content: @Composable () -> Unit) {
-    InterceptPlatformTextInput({ request, next ->
+    val image by rememberUpdatedState(onImage)
+    InterceptPlatformTextInput(remember { imagesToo { uri, mime -> image(uri, mime) } }, content)
+}
+
+// One for the life of the field: a new one starts the keyboard again, and letters typed meanwhile are lost.
+@OptIn(ExperimentalComposeUiApi::class)
+private fun imagesToo(onImage: (Uri, String) -> Unit) =
+    PlatformTextInputInterceptor { request, next ->
         next.startInputMethod(object : PlatformTextInputMethodRequest {
             override fun createInputConnection(outAttributes: EditorInfo): InputConnection {
                 val conn = request.createInputConnection(outAttributes)
@@ -131,8 +141,7 @@ fun KeyboardImages(onImage: (Uri, String) -> Unit, content: @Composable () -> Un
                 }
             }
         })
-    }, content)
-}
+    }
 
 private tailrec fun Context.activity(): Activity? =
     this as? Activity ?: (this as? ContextWrapper)?.baseContext?.activity()
