@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.newChat
@@ -36,6 +35,7 @@ import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.InlineField
 import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.OneLine
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
 import no.pradhan.agentview.nativeapp.ui.StageMark
@@ -89,12 +89,11 @@ private fun ProjectTask(card: ItemRow, under: List<ItemRow>, onMove: (() -> Unit
             .padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
         contentAlignment = Alignment.CenterStart
     ) {
-        Text(
+        OneLine(
             card.title?.ifBlank { null } ?: "Untitled",
-            style = Type.body,
-            color = av.fg,
-            maxLines = ROW_TITLE_LINES,
-            overflow = TextOverflow.Ellipsis
+            inRow = true,
+            popup = false,
+            lines = ROW_TITLE_LINES
         )
     }
     val column = card.column ?: Column.Unrefined

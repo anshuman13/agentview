@@ -19,6 +19,7 @@ object TokenGen {
         "leadWidth" to "24",
         "ringText" to "50",
         "timeW" to "44",
+        "statusW" to "70",
         "dot" to "8",
         "stateIcon" to "16",
         "arc" to "12",

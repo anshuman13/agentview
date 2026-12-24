@@ -83,6 +83,7 @@ object Tokens {
     val leadWidth = 24.dp
     val ringText = 50.dp
     val timeW = 44.dp
+    val statusW = 70.dp
     val dot = 8.dp
     val stateIcon = 16.dp
     val arc = 12.dp

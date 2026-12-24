@@ -14,7 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.neverSynced
@@ -34,18 +33,16 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.codex.Row as ItemRow
 
-// The mark and the percent at the end of a row stand under each other in this width.
-private val STATUS_W = 70.dp
-
 private val ProgressState.stage get() = when (this) {
     ProgressState.Todo -> Stage.Waiting
     ProgressState.Going -> Stage.Half
     ProgressState.Done -> Stage.Done
 }
 
+// The mark and the percent at the end of a row, in one width so they stand under each other.
 @Composable
 internal fun StatusCell(percent: Int?, modifier: Modifier = Modifier, mark: @Composable () -> Unit) = Row(
-    modifier.width(STATUS_W),
+    modifier.width(Tokens.statusW),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
 ) {
