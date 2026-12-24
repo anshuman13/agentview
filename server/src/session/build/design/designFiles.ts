@@ -221,14 +221,17 @@ export function versionFiles(cwd: string, slug: string) {
   return dir ? readdirSync(dir).flatMap((name) => parseVersionFile(name) ?? []) : [];
 }
 
-// The screens.json files written since then, newest first.
-export function newLists(cwd: string, since: number) {
+export function designSlugs(cwd: string) {
   const slugs = [DESIGN_DIR, `${OLD_DIR}/designs`].flatMap((rel) => {
     const root = folder(cwd, rel);
     return root ? readdirSync(root) : [];
   });
-  return [...new Set(slugs)]
-    .filter((slug) => SLUG.test(slug))
+  return [...new Set(slugs)].filter((slug) => SLUG.test(slug));
+}
+
+// The screens.json files written since then, newest first.
+export function newLists(cwd: string, since: number) {
+  return designSlugs(cwd)
     .flatMap((slug) => {
       const got = readIn(cwd, designDir(slug), 'screens.json', MAX_DESIGN_BYTES);
       // Clocks of some file systems count in whole seconds.

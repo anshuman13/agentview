@@ -16,6 +16,8 @@ import { listAll, markMissing, renameChat, savedChat, searchAll } from '../agent
 import { readMarks, rowMark, seenRoute } from '../agent/claude/sessions/seen.js';
 import { continuations, firstUserAfter, listSides, listSpawned, rowOf, spawnedOf } from '../agent/spawned.js';
 import { boardInfo, listSpecs } from '../board/board.js';
+import { cardSketch, designFileOf, linkableSketches, sketchFile, type SketchAsk } from '../board/sketch.js';
+import { fileReply } from './designRoutes.js';
 import { tokensByChat } from '../usage/store.js';
 import { rootOf } from '../../../shared/chat/subChats.js';
 import { groupOf, listLinks, roundOf } from '../agent/subChats.js';
@@ -61,6 +63,13 @@ import { entry, objectBody, type Ctx, type Entry, type Prefix, type RouteDeps } 
 import { exec } from '../../../shared/node/exec.js';
 import { log } from '../log.js';
 import { helperReport, usageKey, usageReport } from '../usage/report.js';
+
+// The card and the sketch a request names, by their ids.
+const sketchAsk = ({ searchParams: q }: URL): SketchAsk => ({
+  card: q.get('card') ?? '',
+  slug: q.get('slug') ?? '',
+  screen: q.get('screen') ?? '',
+});
 
 export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
   return {
@@ -195,6 +204,17 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
           .max(1000),
       }),
     ),
+    'GET /api/board/sketch': entry(
+      async ({ url }) => (await cardSketch(sketchAsk(url))) ?? failed(404, 'This task has no such sketch'),
+    ),
+    'GET /api/board/sketch/file': entry(async ({ url }) =>
+      fileReply(await sketchFile(sketchAsk(url), url.searchParams.get('version'))),
+    ),
+    // For Link a sketch: the designs of the card's project, and the newest version of one as its small picture.
+    'GET /api/board/designs': entry(
+      async ({ url }) => (await linkableSketches(sketchAsk(url).card)) ?? failed(404, 'This task is gone'),
+    ),
+    'GET /api/board/designs/file': entry(async ({ url }) => fileReply(await designFileOf(sketchAsk(url)))),
     'GET /api/board/specs': entry(({ url }) => listSpecs(url.searchParams.get('cwd') ?? '')),
     // The builds a chat started, for the build card: each with its run state, ticked tasks of its spec and last round.
     'ANY /api/chat/spawned': entry(async ({ url }) => {

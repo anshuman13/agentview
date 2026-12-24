@@ -1,6 +1,6 @@
 use crate::protocol::{
-    BuildAct, BuildDecision, BuildDesign, BuildFlow, BuildPlan, BuildTranscript, BuildView, ClientMessage, DesignAct,
-    Earlier, PlanAct, SpawnedBuild,
+    BuildAct, BuildDecision, BuildDesign, BuildFlow, BuildPlan, BuildTranscript, BuildView, CardSketch, ClientMessage,
+    DesignAct, Earlier, LinkableSketch, PlanAct, SpawnedBuild,
 };
 use std::error::Error;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -184,6 +184,45 @@ impl Api {
         let query = [("chat", chat), ("slug", slug)];
         self.json_call("POST", "/api/build/plan", &query, &body, ACT_WAIT)
             .map(drop)
+    }
+
+    // GET /api/board/sketch: a sketch the card links and its versions, None when the card has no such link or the design
+    // is gone. The server reads the link itself, so a new one must have reached Mordin first.
+    pub fn card_sketch(&self, card: &str, slug: &str, screen: &str) -> NetResult<Option<CardSketch>> {
+        let url = self.url(
+            "/api/board/sketch",
+            &[("card", card), ("slug", slug), ("screen", screen)],
+        );
+        let sent = self.agent.get(&url).config().http_status_as_error(false).build();
+        let r = read(sent.call())?;
+        if r.status().as_u16() == 404 {
+            return Ok(None);
+        }
+        Ok(Some(serde_json::from_str(&reply_text(r)?)?))
+    }
+
+    // GET /api/board/sketch/file: the page of one version of a linked sketch.
+    pub fn card_sketch_file(&self, card: &str, slug: &str, screen: &str, version: u32) -> NetResult<Vec<u8>> {
+        let version = version.to_string();
+        let query = [
+            ("card", card),
+            ("slug", slug),
+            ("screen", screen),
+            ("version", version.as_str()),
+        ];
+        self.build_file("/api/board/sketch/file", &query)
+    }
+
+    // GET /api/board/designs: the screens the card can link, newest first.
+    pub fn card_designs(&self, card: &str) -> NetResult<Vec<LinkableSketch>> {
+        let url = self.url("/api/board/designs", &[("card", card)]);
+        Ok(serde_json::from_str(&self.get_text(&url)?)?)
+    }
+
+    // GET /api/board/designs/file: the newest version of a screen the card can link.
+    pub fn card_design_file(&self, card: &str, slug: &str, screen: &str) -> NetResult<Vec<u8>> {
+        let query = [("card", card), ("slug", slug), ("screen", screen)];
+        self.build_file("/api/board/designs/file", &query)
     }
 
     // GET /api/build/run: a build of the chat on the engine; an empty `run` is the one that goes on now, else the

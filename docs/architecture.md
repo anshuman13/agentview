@@ -89,7 +89,7 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
 | `integrations/` | GitHub, attention inbox, notifications, Deploy, MCP client, the Mordin proxy (`/api/assistant/*`) |
 | `chrome/` | Mekk's own Chrome profile, and opening links in Chrome |
 | `usage/` | Claude usage store (`~/.mekk/usage.db`, SQLite): the 5-minute limit sampler, per-call token recording from the Claude driver, the one-time transcript backfill and the `GET /api/usage` report |
-| `board/` | The planning board's server side: `POST /api/board` sums each card's tokens from `usage.db` calls over its linked chats, their later sessions and the build chats they started, and counts its spec's task boxes; `GET /api/board/specs` lists a repo's specs |
+| `board/` | The planning board's server side: `POST /api/board` sums each card's tokens from `usage.db` calls over its linked chats, their later sessions and the build chats they started, and counts its spec's task boxes; `GET /api/board/specs` lists a repo's specs; `sketch.ts` serves the design files a card links and lists those it can link |
 
 `shared/` holds the wire protocol, Mordin's table list (`tables.ts`), the shapes Mordin returns (`hub/types.ts`) and helpers used by the server and Mordin.
 

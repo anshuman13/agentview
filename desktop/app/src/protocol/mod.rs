@@ -14,8 +14,8 @@ pub use build::{
 };
 pub use client::ClientMessage;
 pub use design::{
-    BeforePicture, BuildDesign, BuiltPicture, DesignAct, DesignDifference, DesignNote, DesignScreen, DesignStage,
-    DesignVersion, RunDesign, ScreenVersion, VersionNotes,
+    BeforePicture, BuildDesign, BuiltPicture, CardSketch, DesignAct, DesignDifference, DesignNote, DesignScreen,
+    DesignStage, DesignVersion, LinkableSketch, RunDesign, ScreenVersion, VersionNotes,
 };
 pub use events::{AgentEvent, ChatEvent, ReviewFile, ReviewHunk, Sending};
 pub use flow::{BuildFlow, BuildRun, FlowLane, FlowState, FlowStep, FlowTask, SpawnedBuild, TaskCommit};

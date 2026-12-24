@@ -56,8 +56,10 @@ const GUARD = {
 };
 
 // One file of a design by its `name` in the query.
-export function designReply(cwd: string, slug: string, url: URL) {
-  const got = designFile(cwd, slug, url.searchParams.get('name') ?? '');
+export const designReply = (cwd: string, slug: string, url: URL) =>
+  fileReply(designFile(cwd, slug, url.searchParams.get('name') ?? ''));
+
+export function fileReply(got: ReturnType<typeof designFile>) {
   if ('problem' in got) return failed(404, got.problem);
   return new Response(new Uint8Array(got.data), { headers: { ...GUARD, 'content-type': got.type } });
 }

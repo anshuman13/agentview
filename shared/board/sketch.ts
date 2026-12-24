@@ -1,4 +1,6 @@
+import type { DesignApp } from '../build/design.js';
 import { KEBAB } from '../build/fields.js';
+import type { BuildDesignVersion } from '../protocol.js';
 
 // The sketches and images in a card's text, each on a line of its own, also in Android (codex/board/BoardSketch.kt) and
 // the desktop app (hub/board/sketch.rs). Cases in shared/fixtures/board-sketch.json run on all sides.
@@ -11,6 +13,12 @@ export type TextPart =
 
 // A screen that has a drawing in .mekk/designs/<slug>.
 export type DrawnScreen = { slug: string; screen: string; name: string };
+
+// GET /api/board/designs: a screen a card can link. title: its design's; version and at: its newest version.
+export type LinkableSketch = DrawnScreen & { title: string; app: DesignApp; version: number; at: number };
+
+// GET /api/board/sketch: a sketch the card links, with its versions, oldest first.
+export type CardSketch = DrawnScreen & { app: DesignApp; versions: BuildDesignVersion[] };
 
 const SKETCH = new RegExp(`^!\\[([^\\[\\]]*)\\]\\(sketch:(${KEBAB})/(${KEBAB})\\)$`);
 const IMAGE = /^!\[([^[\]]*)\]\((.+)\)$/;

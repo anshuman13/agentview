@@ -459,6 +459,10 @@ A planning board of tasks in Unrefined backlog, Backlog, In progress and Done th
 - In a card's text a sketch is a line of its own, `![Order](sketch:refunds/order)` (design and screen), and an image is
   `![till](/path/till.png)`. The old line `Drawing: Order in .mekk/designs/refunds` reads as a sketch when it names exactly one
   screen of that design. Every other line is text and comes back as it was. No page draws them yet
+- The server serves a sketch only while the card's text links it (`GET /api/board/sketch` with its versions, `/sketch/file` for one
+  of them). `GET /api/board/designs` lists what a card can link and `/designs/file` gives the newest version of one. A client
+  sends the ids of the card, the design and the screen, never a path. The designs are those of the card's repo; a card without one
+  uses the repos of its project's cards, else those of the whole Board
 - A build chat started on a card's spec in the card's repo links itself to the card (`server/src/board/link.ts`) and never
   moves it
 

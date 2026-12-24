@@ -135,6 +135,32 @@ pub struct DesignVersion {
     pub problem: Option<String>,
 }
 
+// shared/board/sketch.ts CardSketch: a sketch that a card links, with its versions, oldest first.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct CardSketch {
+    pub slug: String,
+    pub screen: String,
+    pub name: String,
+    // "desktop" or "phone".
+    pub app: String,
+    pub versions: Vec<DesignVersion>,
+}
+
+// shared/board/sketch.ts LinkableSketch: a screen that a card can link. `title` is its design's, `version` and `at` are
+// its newest version's.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct LinkableSketch {
+    pub slug: String,
+    pub screen: String,
+    pub name: String,
+    pub title: String,
+    pub app: String,
+    pub version: u32,
+    pub at: f64,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default)]
 pub struct VersionNotes {
