@@ -9,9 +9,29 @@ import {
 } from '../../../../../shared/build/design.js';
 import type { StepReport } from '../../../agent/types.js';
 import { onDisk } from '../../../workspace/mekk.js';
-import { keepBuilt } from '../design/designFiles.js';
+import { keepBuilt, readState } from '../design/designFiles.js';
 import type { EngineBuild } from './runner.js';
+import type { EngineScreen } from './types.js';
 import { folderOf, treeOf } from './trees.js';
+
+// The screens of a design, each with the version you approved and the tasks that change it.
+export function designScreens(home: string, design?: string, tasks: { n: number; screens: string[] }[] = []) {
+  const state = design ? readState(home, design) : null;
+  return state?.list.screens.map(({ id, name, app, change, why }): EngineScreen => {
+    const version = state.approved[id];
+    const drawn = state.versions.find((v) => v.screen === id && v.version === version)?.states;
+    return {
+      id,
+      name,
+      app,
+      change,
+      why,
+      ...(version && { version }),
+      states: drawn?.length ? drawn : ['filled'],
+      tasks: tasks.flatMap((t) => (t.screens.some((s) => s.toLowerCase() === name.toLowerCase()) ? [t.n] : [])),
+    };
+  });
+}
 
 // The real pictures an agent hands in. They are copied into the design's `built` folder, where the apps read them, so an
 // agent's own file can change or go.

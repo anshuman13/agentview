@@ -159,3 +159,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **The desktop app builds and restarts by itself.** An update signal starts one build at low priority, and the app restarts only after 2 minutes out of front, so a click is never needed and nobody loses the window they work in.
 
 **The chat stays at the right of every desktop page.** The chat is the main way to work, so no page takes its place; the page gives up the width, and the Ask bar shows only where the chat has no room (24 Dec 2026).
+
+**A build makes its features one after the other.** Each can then be paused, reviewed and seen as finished by itself, which tasks of all parts side by side do not allow. The riskiest task therefore goes first in its part and no longer before the whole build (24 Dec 2026).

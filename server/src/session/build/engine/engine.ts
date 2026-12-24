@@ -17,6 +17,7 @@ import {
   type Draft,
 } from './draft.js';
 import { block, endStep, goBack, lookAgain, pushTask, screensChanged, waitsForAnswer } from './end.js';
+import { featureOfScreen, hasStarted, isBuilt, LATER, turnOf } from './features.js';
 import { schedule } from './schedule.js';
 import {
   ASKS,
@@ -24,6 +25,7 @@ import {
   type Build,
   type BuildEvent,
   type Command,
+  type EngineFeature,
   type EngineScreen,
   type EngineTask,
   type Needs,
@@ -39,11 +41,18 @@ type Kind = BuildEvent['kind'];
 type Of<K extends Kind> = Extract<BuildEvent, { kind: K }>;
 
 // A task keeps its place in the spec, so one that is already ticked or set aside there is passed as over.
-export const newBuild = (tasks: (NewTask & { over?: boolean })[], atOnce: number, check?: string): Build => ({
+// Without features the tasks are one without a name.
+export const newBuild = (
+  tasks: (NewTask & { over?: boolean })[],
+  atOnce: number,
+  check?: string,
+  features: EngineFeature[] = [{ id: LATER, name: '', tasks: tasks.map((_, i) => i + 1) }],
+): Build => ({
   status: 'running',
   atOnce,
   check: { command: check, line: check },
   tasks: tasks.map((t, i) => ({ ...newTask(i + 1, t), ...(t.over && { step: 'done' as const }) })),
+  features,
   queue: [],
   says: 0,
   history: [],
@@ -174,11 +183,21 @@ function tell(d: Draft, e: { task: number; text: string }) {
 
 const screenOf = (d: Draft, id: string): EngineScreen | undefined => d.b.screens?.find((s) => s.id === id);
 
+// Each id stays the only one, since a plan does not know the features the build has.
+function freeId(b: Build, id: string) {
+  const taken = (x: string) => b.features.some((f) => f.id === x);
+  if (!taken(id)) return id;
+  let n = 2;
+  while (taken(`${id}-${n}`)) n++;
+  return `${id}-${n}`;
+}
+
 // A task that is in the spec now, and what asked for it: the end of the build, a screen that goes back, or someone who
 // wrote it there.
-function asked(d: Draft, t: EngineTask, item?: Adding) {
-  if (item) t.fix = true;
+function asked(d: Draft, task: NewTask, item?: Adding) {
   const s = item && 'screen' in item ? screenOf(d, item.screen) : undefined;
+  const t = pushTask(d, task, s && featureOfScreen(d.b, s));
+  if (item) t.fix = true;
   if (s?.back) {
     t.back = s.id;
     s.back.task = t.n;
@@ -377,6 +396,12 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
   },
 
   pause(d, e) {
+    const f = d.b.features.find((x) => x.id === e.feature);
+    if (e.feature && (!f || isBuilt(d.b, f))) return;
+    if (f) {
+      f.paused = true;
+      if (!hasStarted(d.b, f)) return note(d, `Paused ${f.name || 'the build'}`, 'The build stops when it gets there');
+    }
     if (d.b.status !== 'running' && d.b.status !== 'pausing') return;
     if (e.afterTask) {
       d.b.status = 'pausing';
@@ -392,8 +417,17 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     note(d, 'Paused', 'You asked for it');
   },
 
-  resume(d) {
+  resume(d, e) {
+    const { at } = turnOf(d.b);
+    const f = d.b.features.find((x) => x.id === e.feature);
+    if (e.feature && !f) return;
+    if (f && (d.b.status === 'waiting' || (f !== at && !hasStarted(d.b, f)))) {
+      f.paused = undefined;
+      return note(d, `${f.name || 'The build'} is no longer paused`, 'You asked for it');
+    }
     if (d.b.status !== 'pausing' && d.b.status !== 'paused' && d.b.status !== 'running') return;
+    // One that has not started stays paused, apart from the one the build stopped at.
+    for (const x of d.b.features) if (x === at || hasStarted(d.b, x)) x.paused = undefined;
     d.b.status = 'running';
     for (const t of everyTask(d.b)) t.waitUntil = undefined;
     note(d, 'Resumed', 'You asked for it');
@@ -435,6 +469,18 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     note(d, `Added task ${n}`, e.more ? 'Every task is done, and there is time left' : 'You asked for it', n);
   },
 
+  add_features(d, e) {
+    if (d.b.status === 'stopped') return;
+    if (e.screens?.length) d.b.screens = [...(d.b.screens ?? []), ...e.screens];
+    for (const { tasks, ...rest } of e.features) {
+      const f: EngineFeature = { ...rest, id: freeId(d.b, rest.id), tasks: [] };
+      d.b.features.push(f);
+      for (const t of tasks) pushTask(d, t, f);
+      note(d, `Added ${f.name}`, 'It comes after the features there');
+    }
+    reopen(d);
+  },
+
   added(d, e) {
     const items = d.b.adding?.filter((a) => e.items.some((i) => i.id === a.id)) ?? [];
     d.b.adding = d.b.adding?.filter((a) => !items.includes(a));
@@ -443,7 +489,7 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
       const id = e.items.find((i) => i.text === f.text)?.id;
       asked(
         d,
-        pushTask(d, f),
+        f,
         items.find((a) => a.id === id),
       );
     }

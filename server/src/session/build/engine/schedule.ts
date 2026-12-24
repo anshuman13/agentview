@@ -17,6 +17,7 @@ import {
   type Draft,
 } from './draft.js';
 import { nextStep, openStep } from './end.js';
+import { turnOf } from './features.js';
 import type { Build, EngineTask, ResumeWhy } from './types.js';
 
 const RESUMED: Record<ResumeWhy, string> = {
@@ -114,10 +115,12 @@ function launch(d: Draft, t: EngineTask) {
 const startedAgain = (t: EngineTask) =>
   t.tries.at(-2)?.result === 'replaced' ? 'You pressed Start over' : 'Its last session could not be resumed';
 
-// Fills the free places. A task that already has a session goes before a new one, and still goes on before a pause.
+// Fills the free places, from the feature whose turn it is. A task that already has a session goes before a new one, and
+// still goes on before a pause.
 function fill(d: Draft) {
   const open = d.b.tasks.filter((t) => t.step === 'open' && t.agent !== 'stopping');
-  const unstarted = d.b.status === 'pausing' || closing(d) ? [] : open.filter((t) => !liveTry(t));
+  const may = d.b.status === 'pausing' || closing(d) ? [] : turnOf(d.b).may;
+  const unstarted = may.flatMap((n) => open.find((t) => t.n === n && !liveTry(t)) ?? []);
   const places = Math.min(d.b.atOnce, d.b.room ?? d.b.atOnce);
   for (const t of [...open.filter(liveTry), ...unstarted]) {
     if (d.b.tasks.filter(underway).length >= places) return;
@@ -180,11 +183,21 @@ function begin(d: Draft, next: NonNullable<ReturnType<typeof nextStep>>) {
   else launch(d, t);
 }
 
+// The build is at a feature you paused. A question of an earlier one goes first, so an answer to it still goes on.
+function stopsHere(d: Draft) {
+  const { at } = turnOf(d.b);
+  if (!at?.paused || (!d.b.auto && d.b.tasks.some((t) => t.step === 'blocked'))) return false;
+  d.b.status = 'paused';
+  note(d, 'Paused', `You paused ${at.name || 'it'}`);
+  return true;
+}
+
 function settle(d: Draft) {
   const { b } = d;
   if (b.lane || b.looking || b.adding?.length || everyTask(b).some(underway)) return;
   // The final check waits for you.
   if (b.steps?.some((t) => t.step === 'blocked')) return;
+  if (stopsHere(d)) return;
   const why = over(d);
   const next = why ? nextStep(b, weekFull(b)) : null;
   // Set before the recap starts, whose agent is told why too.

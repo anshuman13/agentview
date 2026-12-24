@@ -68,45 +68,45 @@ type Chat = {
   plan: { slug: string; at: number };
 };
 
-// The build up to 7 of 12, as in the drawings: it started 48 minutes before `late`.
-function untilSeven(p: PlayedBuild, at: (ago: number) => void, late: number) {
+// The build up to 8 of 12, at its third feature: it started 48 minutes before `late`.
+function untilEight(p: PlayedBuild, at: (ago: number) => void, late: number) {
   const then = (ago: number) => at(ago + late);
   then(48);
   p.send({ kind: 'begin' });
   then(43);
-  p.shot(2, 'order');
-  p.done(2);
+  p.shot(1, 'order');
+  p.done(1);
   then(38);
-  p.done(3);
+  p.done(2);
   then(33);
-  p.shot(4, 'order');
-  p.done(4);
+  p.shot(3, 'order');
+  p.done(3);
   then(30);
-  p.lost(5);
+  p.lost(4);
   then(25);
+  p.shot(4, 'form', true);
+  p.done(4);
+  then(22);
   p.shot(5, 'form', true);
   p.done(5);
   then(19);
-  p.done(1);
-  then(12);
+  p.shot(6, 'form');
+  p.done(6);
+  then(14);
+  p.done(7);
+  then(10);
   p.fails = 8;
   p.done(8);
-  then(10);
-  p.done(8);
   then(5);
-  p.shot(6, 'form', true);
-  p.done(6);
+  p.done(8);
   then(1);
   p.send({ kind: 'set', atOnce: 3 });
 }
 
 function untilDone(p: PlayedBuild, at: (ago: number) => void) {
-  untilSeven(p, at, 154);
+  untilEight(p, at, 154);
   at(150);
   p.blocked(9, SHIPPING);
-  at(140);
-  p.shot(7, 'form');
-  p.done(7);
   at(131);
   p.send({ kind: 'answer', task: 9, text: 'Items only' });
   at(120);
@@ -152,10 +152,10 @@ export class EngineChats {
     for (const [id, [talk, title]] of Object.entries(TITLES)) this.open(id, title, talk, now);
     const running = this.at('b2');
     this.terms(running, now);
-    this.build(running, now - 48 * MIN).script(now, (at) => untilSeven(running.builds[1], at, 0));
+    this.build(running, now - 48 * MIN).script(now, (at) => untilEight(running.builds[1], at, 0));
     const asks = this.at('b3');
     this.build(asks, now - 52 * MIN).script(now, (at) => {
-      untilSeven(asks.builds[0], at, 4);
+      untilEight(asks.builds[0], at, 4);
       at(2);
       asks.builds[0].blocked(9, SHIPPING);
     });
@@ -240,7 +240,7 @@ export class EngineChats {
     if (what === 'asks') p.blocked(9, SHIPPING);
     else if (what === 'check') {
       p.stuck = true;
-      for (const n of [7, 9, 11, 10, 12]) p.done(n);
+      for (const n of [9, 10, 11, 12]) p.done(n);
     } else throw new Error('Send asks or check');
     return 'ok';
   }
@@ -264,8 +264,8 @@ export class EngineChats {
   // The approved plan as a build that has not begun.
   private build(chat: Chat, startedAt?: number) {
     this.approved(chat);
-    const { spec, parts, title } = takeApproved(chat.cwd, SLUG);
-    const o = { home: chat.cwd, chat: chat.sessionId, spec, parts, title, plan: SLUG, helpers: 2 };
+    const { spec, features, title } = takeApproved(chat.cwd, SLUG);
+    const o = { home: chat.cwd, chat: chat.sessionId, spec, features, title, plan: SLUG, helpers: 2 };
     return this.add(chat, new PlayedBuild({ ...o, id: this.id(chat) }, DID, startedAt));
   }
 

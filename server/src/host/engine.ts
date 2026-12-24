@@ -19,8 +19,9 @@ import { branchOf } from '../session/build/engine/merge.js';
 import { BuildRunner, type EngineBuild, type RunnerDeps } from '../session/build/engine/runner.js';
 import { SessionLost } from '../session/build/engine/taskAgent.js';
 import { isOver } from '../session/build/engine/view.js';
-import { readState } from '../session/build/design/designFiles.js';
-import type { EngineScreen } from '../session/build/engine/types.js';
+import { withFeatures, type SavedBuild } from '../session/build/engine/features.js';
+import { designScreens } from '../session/build/engine/screens.js';
+import type { EngineFeature } from '../session/build/engine/types.js';
 import { headOf } from '../session/build/commits.js';
 import { AgentSession } from '../session/session.js';
 import { latestSample, samplesSince, type UsageKey } from '../usage/store.js';
@@ -41,8 +42,8 @@ function builds() {
   known = new Map();
   mkdirSync(DIR, { recursive: true });
   for (const name of readdirSync(DIR).filter((n) => n.endsWith('.json'))) {
-    const b = readJsonSync<EngineBuild | null>(path.join(DIR, name), null);
-    if (b?.build) known.set(b.id, b);
+    const b = readJsonSync<SavedBuild | null>(path.join(DIR, name), null);
+    if (b?.build) known.set(b.id, withFeatures(b));
     else log('build', `could not read ${name}`);
   }
   return known;
@@ -194,32 +195,18 @@ export type NewEngineBuild = Pick<
   | 'chat'
   | 'title'
   | 'plan'
-  | 'parts'
 >;
 // chatId: the open chat it belongs to. check: the command you approved, the only one it runs without asking.
-type StartOptions = { chatId: string; check?: string; until?: number; auto?: boolean };
-
-// The screens of its design, each with the version you approved and the tasks that change it.
-function screensOf(home: string, design: string | undefined, list: ReturnType<typeof taskList>) {
-  const state = design ? readState(home, design) : null;
-  return state?.list.screens.map(({ id, name, app, change, why }): EngineScreen => {
-    const version = state.approved[id];
-    const drawn = state.versions.find((v) => v.screen === id && v.version === version)?.states;
-    return {
-      id,
-      name,
-      app,
-      change,
-      why,
-      ...(version && { version }),
-      states: drawn?.length ? drawn : ['filled'],
-      tasks: list.flatMap((t) => (t.screens.some((s) => s.toLowerCase() === name.toLowerCase()) ? [t.n] : [])),
-    };
-  });
-}
+type StartOptions = {
+  chatId: string;
+  check?: string;
+  until?: number;
+  auto?: boolean;
+  features?: EngineFeature[];
+};
 
 // helpers: how many tasks run at once.
-export async function startEngineBuild(o: NewEngineBuild, { chatId, check, until, auto }: StartOptions) {
+export async function startEngineBuild(o: NewEngineBuild, { chatId, check, until, auto, features }: StartOptions) {
   const text = await readFile(specFile(o), 'utf8');
   const list = taskList(text);
   const open = list.filter((t) => t.open);
@@ -228,7 +215,7 @@ export async function startEngineBuild(o: NewEngineBuild, { chatId, check, until
   if (early) throw new Error(`Task ${early.n} of ${o.spec} has to come after the tasks named on its "After:" line`);
   const id = randomUUID();
   const design = o.plan ?? specDesign(text) ?? undefined;
-  const screens = screensOf(o.home, design, list);
+  const screens = designScreens(o.home, design, list);
   // Worktrees need a commit to start from.
   const git = await headOf(o.cwd);
   const build = {
@@ -236,6 +223,7 @@ export async function startEngineBuild(o: NewEngineBuild, { chatId, check, until
       list.map((t) => ({ ...t, over: !t.open })),
       git ? Math.max(1, o.helpers ?? BUILD_HELPERS) : 1,
       check,
+      features,
     ),
     status: 'waiting' as const,
     ...(until && { until }),

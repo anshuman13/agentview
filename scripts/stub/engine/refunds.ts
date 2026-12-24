@@ -193,18 +193,18 @@ export const PLAN = {
 
 // What each task's agent said when it was done, by its place in the spec.
 export const DID: Record<number, { summary: string; works?: string }> = {
-  1: {
-    summary: 'A refund goes back to the same card in test mode. A second try with the same key pays nothing.',
-    works: 'Money goes back in test mode.',
-  },
-  2: { summary: 'Paid orders show the button under the items.' },
-  3: { summary: 'The button is gone after 30 days. The tests cover day 30 and day 31.' },
-  4: { summary: 'The button opens the form of its order.', works: 'Shows on paid orders up to 30 days old.' },
-  5: { summary: 'Items can be ticked one by one or all at once.', works: 'Pick items.' },
-  6: { summary: 'The form takes a reason and sends the refund to staff.', works: 'Pick a reason and send.' },
-  7: {
+  1: { summary: 'Paid orders show the button under the items.' },
+  2: { summary: 'The button is gone after 30 days. The tests cover day 30 and day 31.' },
+  3: { summary: 'The button opens the form of its order.', works: 'Shows on paid orders up to 30 days old.' },
+  4: { summary: 'Items can be ticked one by one or all at once.', works: 'Pick items.' },
+  5: { summary: 'The form takes a reason and sends the refund to staff.', works: 'Pick a reason and send.' },
+  6: {
     summary: 'The form says what is missing, and keeps the text when sending fails.',
     works: 'See what is wrong next to the field.',
+  },
+  7: {
+    summary: 'A refund goes back to the same card in test mode. A second try with the same key pays nothing.',
+    works: 'Money goes back in test mode.',
   },
   8: { summary: 'The page lists the refunds that wait, oldest first.' },
   9: {
@@ -290,7 +290,7 @@ Final check: \`bun run check\`
 type Line = [ago: number, who: 'me' | 'agent', text: string];
 const ASKED = 'Customers should be able to ask for a refund themselves';
 const READY =
-  'The plan is ready: 4 parts, 12 tasks. Two choices are yours, and I filled in what I would pick.\n\nThe riskiest part is sending the money. That task is built first and tested alone.';
+  'The plan is ready: 4 parts, 12 tasks. Two choices are yours, and I filled in what I would pick.\n\nThe riskiest part is sending the money. That task is built first in its part and tested alone.';
 const PHONE: [string, string] = [
   'Is the form usable on a phone?',
   'Yes. I opened it at phone width: the item list scrolls and Send stays visible. Long item names are cut after two lines.',

@@ -1,7 +1,7 @@
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { notesPath } from '../../../../../shared/build/build.js';
-import { oneLine, sentBackTask } from '../../../../../shared/build/design.js';
-import { addTasks, boxes, markAside, tickTask } from '../../../../../shared/build/specTasks.js';
+import { designDir, oneLine, sentBackTask } from '../../../../../shared/build/design.js';
+import { addTasks, boxes, markAside, tickTask, withDesign } from '../../../../../shared/build/specTasks.js';
 import { taskList } from '../../../../../shared/build/taskPart.js';
 import { specFile } from './brief.js';
 import type { EngineBuild } from './runner.js';
@@ -29,6 +29,13 @@ export async function addToSpec(b: EngineBuild, text: string, files: string[]) {
   const line = text.replace(/\s+/g, ' ').trim();
   const under = files.length ? `\n  Files: ${files.map((f) => `\`${f}\``).join(', ')}` : '';
   await writeFile(file, addTasks(await readFile(file, 'utf8'), [`${line}${under}`]));
+}
+
+// Puts the tasks of added features at the end of the spec's list, and the folder of their drawings when it names none.
+export async function joinSpec(b: EngineBuild, tasks: string[], design?: string) {
+  const file = specFile(b);
+  const spec = await readFile(file, 'utf8');
+  await writeFile(file, addTasks(design ? withDesign(spec, designDir(design)) : spec, tasks));
 }
 
 function textOf(b: EngineBuild, a: Adding) {

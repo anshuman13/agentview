@@ -5,7 +5,14 @@ import path from 'node:path';
 import type { EngineBuild } from '../../../server/src/session/build/engine/runner';
 import { newBuild, step } from '../../../server/src/session/build/engine/engine';
 import { everyTask } from '../../../server/src/session/build/engine/draft';
-import type { Adding, BuildEvent, Command, Needs, StepOut } from '../../../server/src/session/build/engine/types';
+import type {
+  Adding,
+  BuildEvent,
+  Command,
+  EngineFeature,
+  Needs,
+  StepOut,
+} from '../../../server/src/session/build/engine/types';
 import { isOver } from '../../../server/src/session/build/engine/view';
 import { readState } from '../../../server/src/session/build/design/designFiles';
 import { builtDir, sentBackTask } from '../../../shared/build/design';
@@ -20,7 +27,10 @@ const FIXTURES = path.join(import.meta.dir, '../fixtures/refunds');
 // How long the server's part of a task takes in a script.
 const SECONDS: Partial<Record<Command['kind'], number>> = { merge: 4, check: 48, save: 1 };
 
-type New = Pick<EngineBuild, 'id' | 'home' | 'spec' | 'chat' | 'title' | 'plan' | 'parts'> & { helpers: number };
+type New = Pick<EngineBuild, 'id' | 'home' | 'spec' | 'chat' | 'title' | 'plan'> & {
+  helpers: number;
+  features?: EngineFeature[];
+};
 
 export class PlayedBuild {
   b: EngineBuild;
@@ -38,7 +48,7 @@ export class PlayedBuild {
   private stepping = false;
 
   constructor(
-    o: New,
+    { features, helpers, ...o }: New,
     private did: typeof DID,
     startedAt = Date.now(),
   ) {
@@ -51,7 +61,7 @@ export class PlayedBuild {
       const tasks = list.filter((t) => t.screens.includes(name)).map((t) => t.n);
       return { id, name, app, change, why, version, states, tasks };
     });
-    const build = newBuild(list, o.helpers, finalCheck(text).command);
+    const build = newBuild(list, helpers, finalCheck(text).command, features);
     this.b = {
       ...o,
       ...(design && { design: o.plan }),

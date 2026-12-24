@@ -11,11 +11,11 @@ import { step } from './engine.js';
 import { stepBrief } from './stepBrief.js';
 import { LaneWork } from './lane.js';
 import type { Merged } from './merge.js';
-import { addItems, addToSpec, LOOK, saveAside, saveTask, unknownTasks } from './record.js';
+import { addItems, addToSpec, joinSpec, LOOK, saveAside, saveTask, unknownTasks } from './record.js';
 import { dropShots, screensOf, takeCompared, takeShot } from './screens.js';
 import { TaskAgent, type Sent } from './taskAgent.js';
 import { checkedHead, commitsOf, folderOf, needsTree, newTree, setUp, treeOf, type Tree } from './trees.js';
-import type { Build, BuildEvent, Command, Say } from './types.js';
+import type { Build, BuildEvent, Command, EngineScreen, NewFeature, Say } from './types.js';
 
 export type EngineBuild = {
   id: string;
@@ -28,9 +28,8 @@ export type EngineBuild = {
   title: string;
   // The slug of its design, in the chat's folder. The real pictures of its screens go there too.
   design?: string;
-  // Its plan, by slug, and the plan's parts with the places of their tasks.
+  // Its plan, by slug.
   plan?: string;
-  parts?: BuildPart[];
   startedAt: number;
   endedAt?: number;
   provider: Provider;
@@ -53,7 +52,8 @@ export type EngineBuild = {
   build: Build;
 };
 
-export type BuildPart = { id: string; name: string; tasks: number[] };
+// Features to add, each task as the lines it gets in the spec. design: the slug of their drawings, for a build without.
+export type Joining = { features: NewFeature<string>[]; screens?: EngineScreen[]; design?: string };
 
 export type RunnerDeps = {
   write(b: EngineBuild): void;
@@ -103,12 +103,40 @@ export class BuildRunner {
 
   // A task you or the engine adds goes in the spec first, after those someone else wrote there meanwhile.
   add(text: string, files: string[] = []) {
-    const next = this.spec.then(async () => {
-      if (this.closed || this.state.status === 'stopped') throw new Error('The build has stopped');
-      for (const t of await unknownTasks(this.saved)) this.send({ kind: 'add_task', ...t });
+    return this.atEnd(async () => {
       if (text === LOOK && this.state.tasks.some((t) => t.more && t.step !== 'done')) return;
       await addToSpec(this.saved, text, files);
-      for (const t of await unknownTasks(this.saved)) this.send({ kind: 'add_task', ...t });
+      await this.takeNew();
+    });
+  }
+
+  // Features that are built after the ones there. make gets the number of tasks before them, and may refuse.
+  addFeatures(make: (from: number) => Joining) {
+    return this.atEnd(async () => {
+      const { features, screens, design } = make(this.state.tasks.length);
+      const first = this.saved.design ? undefined : design;
+      await joinSpec(
+        this.saved,
+        features.flatMap((f) => f.tasks),
+        first,
+      );
+      if (first) this.save({ design: first });
+      const found = await unknownTasks(this.saved);
+      const taken = features.map((f) => ({ ...f, tasks: found.splice(0, f.tasks.length) }));
+      this.send({ kind: 'add_features', features: taken, ...(screens && { screens }) });
+    });
+  }
+
+  private async takeNew() {
+    for (const t of await unknownTasks(this.saved)) this.send({ kind: 'add_task', ...t });
+  }
+
+  // Changes the end of the spec's list, in turn with the others and after what is new there.
+  private atEnd(work: () => Promise<void>) {
+    const next = this.spec.then(async () => {
+      if (this.closed || this.state.status === 'stopped') throw new Error('The build has stopped');
+      await this.takeNew();
+      await work();
     });
     this.spec = next.catch(() => undefined);
     return next;

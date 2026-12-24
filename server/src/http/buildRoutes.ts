@@ -10,6 +10,11 @@ import { entry, type Ctx, type Entry, type RouteDeps } from './routeTypes.js';
 const text = z.string().trim().min(1).max(10_000);
 const task = z.number().int().min(1);
 const screen = z.string().min(1).max(200);
+const files = z
+  .array(z.string().regex(/^[^`\r\n]{1,500}$/))
+  .max(50)
+  .optional();
+const feature = z.string().min(1).max(200).optional();
 const act: z.ZodType<BuildAct> = z.discriminatedUnion('op', [
   z.object({ op: z.literal('answer'), task, text }),
   z.object({ op: z.literal('message'), task, text }),
@@ -18,9 +23,15 @@ const act: z.ZodType<BuildAct> = z.discriminatedUnion('op', [
   z.object({ op: z.literal('send_back'), screen, text: z.string().max(10_000) }),
   z.object({ op: z.literal('set_aside'), task }),
   z.object({ op: z.literal('start_over'), task }),
-  z.object({ op: z.literal('add'), text, files: z.array(z.string().min(1).max(500)).max(50).optional() }),
-  z.object({ op: z.literal('pause'), now: z.boolean().optional() }),
-  z.object({ op: z.literal('resume') }),
+  z.object({ op: z.literal('add'), text, files }),
+  z.object({
+    op: z.literal('add_feature'),
+    name: z.string().trim().min(1).max(80),
+    text,
+    tasks: z.array(z.object({ text, files })).min(1).max(50),
+  }),
+  z.object({ op: z.literal('pause'), now: z.boolean().optional(), feature }),
+  z.object({ op: z.literal('resume'), feature }),
   z.object({ op: z.literal('stop') }),
   z.object({
     op: z.literal('set'),

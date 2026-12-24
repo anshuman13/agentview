@@ -28,16 +28,33 @@ function screensLine(plan: Plan, t: PlanTask, drawn: Drawn) {
   return refs.join(', ') || 'none';
 }
 
-function taskBlock(plan: Plan, t: PlanTask, order: PlanTask[], drawn: Drawn) {
-  const after = order.flatMap((o, i) => (t.after.includes(o.id) ? [`task ${i + 1}`] : []));
+// from: how many tasks stand before the plan's own in the spec.
+function taskBlock(plan: Plan, t: PlanTask, order: PlanTask[], drawn: Drawn, from = 0) {
+  const after = order.flatMap((o, i) => (t.after.includes(o.id) ? [`task ${from + i + 1}`] : []));
   return [
-    `- [ ] ${taskText(t)}`,
     ...(t.files.length ? [`  Files: ${t.files.map((f) => `\`${f}\``).join(', ')}`] : []),
     `  Screens: ${screensLine(plan, t, drawn)}`,
     ...(after.length ? [`  After: ${after.join(', ')}`] : []),
     ...under(`What: ${t.what}`),
     `  Done when: ${t.done}`,
   ];
+}
+
+// The tasks of each part for the end of another spec, after `from` tasks. file: this plan's own spec, which keeps the rules
+// and the requirements, since both plans can have an R1.
+export function joinedTasks(plan: Plan, drawn: Drawn, from: number, file: string) {
+  const order = plan.parts.flatMap((p) => buildOrder(plan).filter((t) => p.tasks.includes(t)));
+  return plan.parts.map((p) =>
+    order
+      .filter((t) => p.tasks.includes(t))
+      .map((t) =>
+        [
+          t.name,
+          `  Spec: \`${file}\` has the rules and the design of this task${t.refs.length ? `, which covers ${t.refs.join(', ')} there` : ''}. Read it first. It goes before what the rest of this spec says.`,
+          ...taskBlock(plan, t, order, drawn, from),
+        ].join('\n'),
+      ),
+  );
 }
 
 // The headings with "Rules" and "checks" are the ones taskPart gives to every task.
@@ -75,7 +92,7 @@ function render(plan: Plan, drawn: Drawn) {
     plan.details,
     '',
     '## Tasks',
-    ...order.flatMap((t) => taskBlock(plan, t, order, drawn)),
+    ...order.flatMap((t) => [`- [ ] ${taskText(t)}`, ...taskBlock(plan, t, order, drawn)]),
   ].join('\n')}\n`;
 }
 
@@ -111,6 +128,9 @@ export function planSpec(plan: Plan, drawn: Drawn): { text: string } | { problem
   const problem = misread(text, plan, drawn);
   return problem ? { problem: `the spec of this plan is wrong: ${problem}` } : { text };
 }
+
+// The spec of a plan another build took over: its tasks are ticked there, so here they are a plain list.
+export const withoutBoxes = (text: string) => text.replace(/^- \[ \] /gm, '- ');
 
 // The spec without what a running build writes in its boxes.
 export const unticked = (text: string) =>

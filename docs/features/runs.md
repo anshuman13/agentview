@@ -13,8 +13,8 @@ A Claude chat that works unattended cannot start a build.
 
 ## The plan
 
-The chat's agent lists and draws the new and changed screens and calls `write_plan` (`agent/tools/plan.ts`) with the plan: the story in 2 to 5 steps, 2 to 6 parts with their screens, tasks and proof, the choices with the pick
-and why, what stays as it is, the check command and the details for the agents. One small task is a plan of one part. A later call sends only the parts and choices that change.
+The chat's agent lists and draws the new and changed screens and calls `write_plan` (`agent/tools/plan.ts`) with the plan: the story in 2 to 5 steps, 1 to 6 parts with their screens, tasks and proof, the choices with the pick
+and why, what stays as it is, the check command and the details for the agents. Each part becomes a feature of the build, and a task marked `first` is built first in its part. A later call sends only the parts and choices that change.
 
 - `shared/build/plan/plan.ts` reads the plan. `spec.ts` makes the spec from it and reads it back with the parsers of a spec. A plan that fails either is refused with the place that is
   wrong, and no file changes (`session/build/plan/writePlan.ts`).
@@ -45,6 +45,15 @@ summary, or `task_blocked` with a question. The engine then merges the commits, 
 
 A blocked task stops no other task.
 
+A build has features (`engine/features.ts`): the parts of its plan, or one without a name for a spec without a plan. They are built one after the other, in order, and only tasks of the same
+feature run side by side. A feature that only waits for an answer lets the next one start, and a task that a feature needs from a later one is built early. Each feature is `waiting`, `running`,
+`paused` or `done`, which follows from its tasks.
+
+- Pause on a feature that has started stops the agents at once and holds the whole build. On one that has not, what comes before it is finished first, and the build stops there. Resume goes on in the same sessions. Another paused feature stays paused, and a finished one cannot be paused.
+- A feature added to a build comes after the ones there. The chat's agent adds the parts of a plan with `write_plan` and `add_to_build` once you press Build all (`plan/joinPlan.ts`), and `add_feature` adds one with only a text and its tasks. The build keeps its own check command. The added tasks point to the spec of their own plan, and their drawings are copied to the build's design. A screen the build already changes is refused.
+- Tasks you, a review or a search add go to the feature "Added later", and a screen you send back to its own.
+- A build saved before it had features gets them when it is loaded.
+
 - `/build <request>` asks the chat for a plan, and Build all starts it. With `auto` the plan is approved as it is written and starts at once. `until` and `helpers` are kept with the plan.
 - `/build <spec>` typed by you starts that spec and approves its check command. When the agent starts a spec with `start_build`, or the command changes later, the build asks before it runs one.
 - It builds in the chat's own worktree, else in the chat's folder. `helpers N` is the number of tasks at once.
@@ -58,7 +67,7 @@ A blocked task stops no other task.
   run as "needs you" and goes to the phone with its answers (`question` in `PushExtra`).
 - A permission a task asks for is in the chat's `pending`, titled "Task N: ...", and is answered there with the usual commands. A message typed in a task's own session goes
   through the build. Stop, a model change and the like are refused there.
-- What you write in the chat is for the chat. Its agent has the tool `build` to read the state, add a task, pause, or pass a message to a task (`agent/tools/build.ts`).
+- What you write in the chat is for the chat. Its agent has the tool `build` to read the state, add a task, pause the build or a feature, or pass a message to a task (`agent/tools/build.ts`).
 - "Pause" typed in the chat stops the agents at once, and "pause after this task" and the Pause button let the running tasks finish. Closing the chat leaves the build running; deleting it stops the build.
 - The branch is not pushed at the end.
 - `set_aside` ends the wait for a task: the spec marks it `[~]` with the reason, what comes after it is not started, and the build ends without them. An answer, a message or Start over takes it back.
@@ -81,12 +90,12 @@ goes on.
 
 The routes take `chat` and, for another build than the one that goes on, `run`. The types are in `shared/protocol.ts`.
 
-- `GET /api/build/run` gives a `BuildView`: the parts with what works now, the tasks, what runs and comes next, the open question about the check command, the screens, the last steps, and every build of the chat. Once
+- `GET /api/build/run` gives a `BuildView`: the features in `parts` with their text, state, screens and what works now, the tasks, what runs and comes next, the open question about the check command, the screens, the last steps, and every build of the chat. Once
   the build has ended, `result` has what you can do now, what is left for you, what was not checked and the open problems, from the recap and the state (`engine/result.ts`). Read it
   again when `specAt` of the run changes.
 - `GET /api/build/run/file?name=` gives a drawing or a real picture by the name in the view.
 - `GET /api/build/run/history` gives the decisions. `GET /api/build/run/task?task=&try=` gives what a task's agent did, paged with `before` and `limit` as `/api/chat/events`.
-- `POST /api/build/run` takes one `BuildAct`: `answer`, `message`, `check`, `good`, `send_back`, `set_aside`, `start_over`, `add`, `pause`, `resume`, `stop` or `set`. A refusal is a 409 with the reason.
+- `POST /api/build/run` takes one `BuildAct`: `answer`, `message`, `check`, `good`, `send_back`, `set_aside`, `start_over`, `add`, `add_feature`, `pause`, `resume`, `stop` or `set`. A refusal is a 409 with the reason.
 
 `/api/runs`, the live list and `/api/chat/build-flow` give such a build as a normal run, so apps without its page still show it.
 

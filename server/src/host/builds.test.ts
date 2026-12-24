@@ -254,8 +254,26 @@ test('Build all starts the plan with its parts, and a finished part leaves one l
   expect(v).toMatchObject({ plan: plan.slug, check: 'true', title: plan.title, needsYou: true, running: [], next: [] });
   expect(v.base).toBe(sh(repo, 'rev-parse', 'HEAD').trim());
   expect(v.parts).toEqual([
-    { id: part.id, name: part.name, tasks: [1], done: 1, works: ['You can see it'] },
-    { id: 'second', name: 'A second part', tasks: [2], done: 0, works: [] },
+    {
+      id: part.id,
+      name: part.name,
+      text: part.notice,
+      state: 'done',
+      tasks: [1],
+      done: 1,
+      screens: ['order'],
+      works: ['You can see it'],
+    },
+    {
+      id: 'second',
+      name: 'A second part',
+      text: part.notice,
+      state: 'running',
+      tasks: [2],
+      done: 0,
+      screens: [],
+      works: [],
+    },
   ]);
   expect(v.tasks[1]).toMatchObject({ after: [1], needs: { text: 'Which colour?' } });
   expect(lines()).toContain(`${plan.title}: ${part.name} is done. You can see it`);
@@ -284,6 +302,83 @@ async function drawnPlan(check: string) {
   const plan = (await call<BuildPlan>('GET', `/api/build/plan?chat=${chat.id}`)).body;
   await call('POST', `/api/build/plan?chat=${chat.id}&slug=${plan.slug}`, { op: 'approve', rev: plan.rev });
 }
+test('a plan and an act add features to the build that goes on, and a waiting one can be paused', async () => {
+  acts[1] = [waits, buildsScreen('1.txt')];
+  await drawnPlan('true');
+  await taskIs(1, 'building');
+  const input = smallTask();
+  const [part] = input.parts;
+  const design = path.join(repo, '.mekk/designs/list');
+  mkdirSync(design, { recursive: true });
+  writeFileSync(path.join(design, 'list.v1.html'), '<html data-state="filled">The list</html>');
+  const attach = {
+    ...input,
+    slug: 'list',
+    title: 'The list',
+    add_to_build: true,
+    check: 'false',
+    details: 'R1. Oldest first.',
+    story: [{ title: 'You open it' }, { title: 'You see it' }],
+    cut: [{ screen: 'list', out: 'The older ones' }],
+    parts: [
+      {
+        ...part,
+        id: 'button',
+        name: 'The list page',
+        screens: [{ ...part.screens[0], id: 'list', name: 'List', change: 'new' }],
+        tasks: [
+          { ...part.tasks[0], id: 'rows', name: 'Show the rows', files: ['rows.ts'], screens: ['list'], refs: ['R1'] },
+          { ...part.tasks[0], id: 'sort', name: 'Sort them', files: ['sort.ts'], screens: [], after: ['rows'] },
+        ],
+      },
+    ],
+  };
+  await tool('write_plan', attach);
+  const plan = (await call<BuildPlan>('GET', `/api/build/plan?chat=${chat.id}&slug=list`)).body;
+  const approved = await call<{ error?: string }>('POST', `/api/build/plan?chat=${chat.id}&slug=list`, {
+    op: 'approve',
+    rev: plan.rev,
+  });
+  expect([approved.status, approved.body.error]).toEqual([200, undefined]);
+  expect(lines().at(-1)).toBe('Grey button: The list page comes after what is there');
+  const tasks = [{ text: 'Write the text', files: ['text.md'] }];
+  expect(await act({ op: 'add_feature', name: 'Help page', text: 'It says how.', tasks })).toBe('ok');
+
+  const v = await view();
+  expect([v.builds.length, v.check]).toEqual([1, 'true']);
+  expect(v.parts.map((p) => [p.id, p.name, p.state, p.tasks, p.screens])).toEqual([
+    ['button', 'Refund button', 'running', [1], ['order']],
+    ['mail', 'The email', 'waiting', [2], []],
+    ['button-2', 'The list page', 'waiting', [3, 4], ['list']],
+    ['help-page', 'Help page', 'waiting', [5], []],
+  ]);
+  expect(v.tasks[3]).toMatchObject({ text: 'Sort them', after: [3], files: ['sort.ts'] });
+  expect(v.screens[1]).toMatchObject({ id: 'list', tasks: [3], drawing: { version: 1, file: 'list.v1.html' } });
+  expect((await request(`${q('/file')}&name=list.v1.html`)).status).toBe(200);
+  // Its own spec no longer looks open.
+  expect(readFileSync(path.join(repo, '.mekk/specs/list.md'), 'utf8')).not.toContain('- [ ]');
+
+  expect(await act({ op: 'pause', feature: 'nope' })).toBe('409 The build has no such feature');
+  expect(await act({ op: 'resume', feature: 'mail' })).toBe('409 This feature is not paused');
+  expect(await act({ op: 'pause', feature: 'mail' })).toBe('ok');
+  expect(await act({ op: 'pause', feature: 'mail' })).toBe('409 This feature is paused already');
+  acts[3] = [buildsList];
+  await act({ op: 'message', task: 1, text: `as PNG in ${shotsIn(prompts.filter((p) => p.task === 1)[0].text)} and` });
+  await state('paused');
+  expect((await view()).parts.map((p) => p.state)).toEqual(['done', 'paused', 'waiting', 'waiting']);
+  expect(await act({ op: 'pause', feature: 'button' })).toBe('409 This feature is finished');
+  expect(prompts.some((p) => p.task === 2)).toBe(false);
+  expect(await act({ op: 'resume', feature: 'mail' })).toBe('ok');
+  await state('done');
+  expect((await view()).done).toBe(5);
+  const part3 = readFileSync(path.join(repo, '.mekk/specs/grey-button.tasks/3.md'), 'utf8');
+  expect(part3).toContain('/.mekk/specs/list.md` has the rules and the design of this task, which covers R1 there');
+  expect(part3).toContain('.mekk/designs/grey-button/list.v1.html');
+  expect(readFileSync(path.join(repo, '.mekk/specs/grey-button.tasks/5.md'), 'utf8')).toContain(
+    'Feature: Help page. It says how.',
+  );
+});
+
 const shotsIn = (text: string) => /as PNG in (\S+) and/.exec(text)?.[1] ?? '';
 const buildsScreen =
   (file: string): Act =>
@@ -291,6 +386,11 @@ const buildsScreen =
     a.shows(shotsIn(text), 'order');
     return a.doTask(file);
   };
+
+const buildsList: Act = (a, text) => {
+  a.shows(shotsIn(text), 'list');
+  return a.doTask('3.txt');
+};
 
 test('a screen is seen as built, sent back after the end and built again, with a task set aside', async () => {
   const wide = { state: 'filled', x: 10, y: 20, text: 'The button is wider' };

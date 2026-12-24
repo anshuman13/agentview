@@ -30,13 +30,13 @@ describe('reading a plan', () => {
     const plan = good(refunds());
     expect(plan.parts.map((p) => p.tasks.length)).toEqual([3, 3, 4, 2]);
     expect(buildOrder(plan).map((t) => t.id)).toEqual([
-      'money',
       'show',
       'age',
       'open',
       'items',
       'reason',
       'errors',
+      'money',
       'page',
       'approve',
       'notes',
@@ -56,14 +56,6 @@ describe('reading a plan', () => {
         for (const n of [1, 2, 3])
           p.parts.push({ ...p.parts[3], id: `e${n}`, tasks: [{ ...p.parts[3].tasks[0], id: `t${n}` }] });
       },
-    ],
-    [
-      'one part with several tasks',
-      'one part with 2 tasks',
-      (p) =>
-        void Object.assign(p, {
-          parts: [{ ...p.parts[3], tasks: p.parts[3].tasks.map((t) => ({ ...t, after: [] })) }],
-        }),
     ],
     ['a part without a task', 'parts[0] has no task', (p) => void Object.assign(p.parts[0], { tasks: [] })],
     [
@@ -106,7 +98,7 @@ describe('reading a plan', () => {
 describe('the spec of a plan', () => {
   it('reads back with the parsers of a spec', () => {
     const text = specOf(refunds(), DRAWN);
-    expect(specTasks(text).map((t) => t.text)[0]).toBe('Send the money back');
+    expect(specTasks(text).map((t) => t.text)[0]).toBe('Show the button');
     expect(finalCheck(text)).toEqual({ command: 'bun run check' });
     expect(specDesign(text)).toBe('refunds');
     expect(specScreens(text)).toEqual([
@@ -114,17 +106,17 @@ describe('the spec of a plan', () => {
       { name: 'Refund form', version: 1 },
       { name: 'Refund list', version: 2 },
     ]);
-    expect(taskList(text)[1]).toEqual({
-      n: 2,
+    expect(taskList(text)[0]).toEqual({
+      n: 1,
       text: 'Show the button',
       open: true,
       files: ['src/show.ts'],
       after: [],
       screens: ['Order page'],
     });
-    expect(taskList(text)[11].after).toEqual([1, 11]);
+    expect(taskList(text)[11].after).toEqual([7, 11]);
     expect(buildFlow(text, { state: 'running', why: '' }, []).total).toBe(12);
-    expect(text).toContain('  After: task 1\n');
+    expect(text).toContain('  After: task 7\n');
   });
 
   it('gives a task the rules, and of the details only the requirements it covers', () => {
@@ -133,7 +125,7 @@ describe('the spec of a plan', () => {
       Object.assign(p.parts[2].tasks[1], { refs: ['R1'] });
     });
     const text = specOf(input, DRAWN);
-    const part = taskPart({ path: 's', text }, { path: 'n', text: '' }, [], 1);
+    const part = taskPart({ path: 's', text }, { path: 'n', text: '' }, [], 7);
     expect(part).toContain('How late can they ask? **30 days**');
     expect(part).toContain('Do not touch: Checkout');
     expect(part).toContain('Money is in cents');

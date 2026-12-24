@@ -15,7 +15,7 @@ const task = z.object({
   ),
   screens: ids('Ids of the screens it changes. Each screen of the plan needs a task.'),
   after: ids('Ids of the tasks that have to be done first.'),
-  first: z.boolean().optional().describe('true for the riskiest task, which is then built before the others.'),
+  first: z.boolean().optional().describe('true for the riskiest task of its part, which is then built first there.'),
   refs: ids(
     'Requirement ids such as R1 that it covers, each one the start of a line in details. Without any the task gets all of details.',
   ),
@@ -66,7 +66,7 @@ export const planTool = defineTool({
     'Write or change the plan of a build in this chat. The user sees it as pictures with Build all, which approves its drawings, tasks, choices and check command together. The full spec for the task agents is made from it, so write no spec yourself.',
     `First draw each screen that is new or gets another layout, as ${DESIGN_DIR}/<slug>/<screen id>.v1.html (${APP_VIEW.desktop}; ${APP_VIEW.phone}). Then call this once with everything. Change no code.`,
     'When the user picks another option, asks for a change or sends notes on a drawing: change the drawing in its own file (a complete redesign gets the next version number), then call this with the slug and only the parts and choices that change, each one whole. What you leave out stays. A question you only answer.',
-    'Use 2 to 6 parts, or one part with one task for a small change. List as choices only what the user would want to decide.',
+    'Each part is one feature. They are built one after the other in this order, so a part comes after the ones it needs. Use 1 to 6. List as choices only what the user would want to decide.',
     'Rules for a drawing:',
     ...DRAW_RULES,
   ].join(' '),
@@ -97,6 +97,12 @@ export const planTool = defineTool({
       .optional()
       .describe(
         'For each new or changed drawing: what you took out when you went over it once more to show less, or why nothing could go. Needed for each of them.',
+      ),
+    add_to_build: z
+      .boolean()
+      .optional()
+      .describe(
+        'true when the parts belong in the build that goes on in this chat. They are then built after the ones there. Give their screens ids and names that build does not have.',
       ),
     remove: ids('Ids of parts and choices to take out.'),
     replace_spec: z

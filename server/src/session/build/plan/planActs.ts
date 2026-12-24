@@ -139,8 +139,8 @@ export class PlanActs {
   }
 }
 
-// Hands an approved plan to the build once: its spec, the check command you approved and the parts with their tasks'
-// places in the spec. The plan no longer changes after it.
+// Hands an approved plan to the build once: its spec, the check command you approved and its parts as
+// features, with their tasks' places in the spec. The plan no longer changes after it.
 export function takeApproved(cwd: string, slug: string) {
   const saved = readPlan(cwd, slug);
   if (!saved || saved.started || !isApproved(cwd, saved)) throw new Error('This plan is not approved as it is now');
@@ -148,11 +148,17 @@ export function takeApproved(cwd: string, slug: string) {
   const order = buildOrder(saved.plan);
   const place = (id: string) => order.findIndex((t) => t.id === id) + 1;
   return {
+    saved,
     title: saved.plan.title,
     // For a build that could not start.
     giveBack: () => writePlanFile(cwd, saved),
     spec: planSpecPath(slug),
     check: saved.plan.check,
-    parts: saved.plan.parts.map((p) => ({ id: p.id, name: p.name, tasks: p.tasks.map((t) => place(t.id)) })),
+    features: saved.plan.parts.map((p) => ({
+      id: p.id,
+      name: p.name,
+      text: p.notice,
+      tasks: p.tasks.map((t) => place(t.id)),
+    })),
   };
 }

@@ -6,7 +6,7 @@ import { REVIEW_RULE } from '../fixes.js';
 import { onDisk } from '../../../workspace/mekk.js';
 import { specFile, TAKE_PICTURES } from './brief.js';
 import { factsOf, leftTasks } from './result.js';
-import { partsOf } from './parts.js';
+import { featuresOf } from './features.js';
 import type { EngineBuild } from './runner.js';
 import { shotsDir } from './screens.js';
 import { baseOf } from './trees.js';
@@ -61,7 +61,7 @@ function recapBrief(b: EngineBuild) {
   const { tasks, screens = [] } = b.build;
   const { findings, unchecked } = factsOf(b);
   const left = leftTasks(b);
-  const parts = partsOf(b).map((p) => {
+  const parts = featuresOf(b).map((p) => {
     const own = tasks.filter((t) => p.tasks.includes(t.n));
     const works = own.flatMap((t) => (t.step === 'done' && t.works ? [t.works] : []));
     const open = own.filter((t) => left.some((l) => l.task === t.n)).map((t) => t.n);

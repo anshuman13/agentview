@@ -18,7 +18,7 @@ import { firstSentence, STOPPED_BY_YOU } from '../runs.js';
 import { beforePictures } from '../design/designFiles.js';
 import { cappedAt, everyTask, nameOf, titleOf } from './draft.js';
 import { waitsForAnswer } from './end.js';
-import { partOfScreen, partsOf } from './parts.js';
+import { comingUp, featureOfScreen, featuresOf, LATER, stateOf as featureState } from './features.js';
 import { resultOf } from './result.js';
 import type { EngineBuild } from './runner.js';
 import { baseOf } from './trees.js';
@@ -106,7 +106,7 @@ const taskState = (b: EngineBuild, t: EngineTask): BuildTask['state'] => {
   // A stop leaves the step of a task it cut off as it was.
   const cut = isOver(b) && (t.step === 'build' || t.step === 'ready');
   if (t.step === 'open' || cut) return 'waiting';
-  if (t.step === 'build') return 'building';
+  if (t.step === 'build') return b.build.status === 'paused' ? 'paused' : 'building';
   if (t.step !== 'ready') return t.step;
   if (b.build.lane?.task !== t.n) return 'ready';
   return b.build.lane.step === 'merge' ? 'merging' : 'checking';
@@ -115,6 +115,7 @@ const taskState = (b: EngineBuild, t: EngineTask): BuildTask['state'] => {
 const FLOW: Record<BuildTask['state'], Pick<FlowTask, 'state' | 'step'>> = {
   waiting: { state: 'waiting' },
   building: { state: 'working', step: 'build' },
+  paused: { state: 'working', step: 'build' },
   ready: { state: 'built' },
   merging: { state: 'working', step: 'merge' },
   checking: { state: 'working', step: 'test' },
@@ -141,7 +142,7 @@ export function flowOf(b: EngineBuild): BuildFlow {
   const tasks = b.build.tasks.map(flow);
   const merged = (ts: FlowTask[]) => ts.filter((t) => t.state === 'merged').length;
   return {
-    lanes: partsOf(b).map((p) => {
+    lanes: featuresOf(b).map((p) => {
       const own = tasks.filter((t) => p.tasks.includes(t.n));
       return { title: p.name, merged: merged(own), tasks: own };
     }),
@@ -173,8 +174,8 @@ function ending(b: EngineBuild) {
   return `${capped ? `. ${cappedAt(capped)}` : ''}${check.result === 'failed' ? '. The final check failed' : ''}${titles.length ? `. Left for you: ${titles.join('; ')}` : ''}`;
 }
 
-// The lines a build leaves in its chat, made from its state so they are there again when the chat is loaded: each part that
-// is done, each task that waits for you, and the end.
+// The lines a build leaves in its chat, made from its state so they are there again when the chat is loaded: each
+// feature that is done, each task that waits for you, and the end.
 export function linesOf(b: EngineBuild): Extract<ChatEvent, { kind: 'system' }>[] {
   const { tasks, history, status, ask } = b.build;
   const last = (n: number, did: string) => history.filter((h) => h.task === n && h.did === did).at(-1)?.at;
@@ -184,8 +185,10 @@ export function linesOf(b: EngineBuild): Extract<ChatEvent, { kind: 'system' }>[
     text,
     at,
   });
-  const parts = (b.parts ?? []).flatMap((p) => {
-    const own = tasks.filter((t) => p.tasks.includes(t.n));
+  const named = b.build.features.filter((f) => f.name && f.id !== LATER);
+  const parts = named.flatMap((p) => {
+    // A screen you sent back does not end it a second time.
+    const own = tasks.filter((t) => p.tasks.includes(t.n) && !t.back);
     if (!own.length || own.some((t) => t.step !== 'done')) return [];
     const at = Math.max(...own.map((t) => last(t.n, `Task ${t.n} is done`) ?? b.startedAt));
     const works = own.flatMap((t) => t.works ?? []).at(-1);
@@ -215,6 +218,7 @@ function nowLine(b: EngineBuild, running: number[], next: number[]) {
   if (state === 'done' && b.build.capped) return why;
   if (state === 'done') return why === STOPPED_BY_YOU ? `Stopped, ${tally(b)} done` : `Finished, ${tally(b)} done`;
   const step = stepNow(b);
+  if (b.build.status === 'paused') return why;
   const tasks = running.length ? `${names(running)} ${running.length === 1 ? 'runs' : 'run'}` : '';
   const does = tasks || (!why && step ? `${titleOf(step)} runs` : why || 'Nothing runs yet');
   return next.length ? `${does}. Next: ${names(next).toLowerCase()}` : does;
@@ -228,7 +232,7 @@ const stepState = ({ step }: EngineTask): BuildStep['state'] =>
 
 function screenView(b: EngineBuild, s: EngineScreen): BuildScreen {
   const { id, name, app, change, why, version, states, tasks, shot, compared, accepted, back } = s;
-  const part = partOfScreen(b.parts ?? [], s);
+  const part = featureOfScreen(b.build, s)?.id;
   const before = version || !b.design ? [] : beforePictures(b.home, b.design, id);
   return {
     id,
@@ -252,8 +256,7 @@ function screenView(b: EngineBuild, s: EngineScreen): BuildScreen {
 export function viewOf(b: EngineBuild, builds: EngineBuild[], requests: Record<number, string>): BuildView {
   const { build } = b;
   const running = runs(b).map((t) => t.n);
-  const open = isOver(b) ? [] : build.tasks.filter((t) => t.step === 'open').map((t) => t.n);
-  const next = open.slice(0, build.atOnce);
+  const next = (isOver(b) ? [] : comingUp(build)).slice(0, build.atOnce);
   const base = baseOf(b);
   return {
     ...summaryOf(b),
@@ -262,10 +265,20 @@ export function viewOf(b: EngineBuild, builds: EngineBuild[], requests: Record<n
     ...(b.plan && { plan: b.plan }),
     ...(base && { base }),
     now: nowLine(b, running, next),
-    parts: partsOf(b).map((p) => {
-      const own = build.tasks.filter((t) => p.tasks.includes(t.n));
-      const done = own.filter((t) => t.step === 'done');
-      return { ...p, done: done.length, works: done.flatMap((t) => t.works ?? []) };
+    parts: featuresOf(b).map((f) => {
+      const { id, name, text, tasks } = f;
+      const done = build.tasks.filter((t) => tasks.includes(t.n) && t.step === 'done');
+      const screens = (build.screens ?? []).filter((s) => featureOfScreen(build, s)?.id === id).map((s) => s.id);
+      return {
+        id,
+        name,
+        ...(text && { text }),
+        state: featureState(build, build.features.find((x) => x.id === id) ?? f),
+        done: done.length,
+        tasks,
+        screens,
+        works: done.flatMap((t) => t.works ?? []),
+      };
     }),
     tasks: build.tasks.map((t) => ({
       n: t.n,

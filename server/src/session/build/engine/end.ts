@@ -4,7 +4,8 @@ import type { ComparedScreen } from '../../../../../shared/build/design.js';
 import type { StepKind } from '../../../../../shared/protocol.js';
 import { plural } from '../../../../../shared/util.js';
 import { closing, endTry, newTask, note, stopAgent, titleOf, type Draft } from './draft.js';
-import type { Adding, Build, EngineScreen, EngineTask, Needs, NewTask, StepOut } from './types.js';
+import { laterOf } from './features.js';
+import type { Adding, Build, EngineFeature, EngineScreen, EngineTask, Needs, NewTask, StepOut } from './types.js';
 
 // The end of a build, once its tasks are over: the check command, a review of the whole change, Compare for the built
 // screens and a recap. Each is one step with an agent session of its own, apart from the check. What a step finds becomes
@@ -148,10 +149,11 @@ export function block(d: Draft, t: EngineTask, needs: Needs) {
   if (!d.b.auto) d.commands.push({ kind: 'needs_you', task: t.n, needs });
 }
 
-// Adds a task at the end of the list, and to the screens it changes.
-export function pushTask(d: Draft, task: NewTask) {
+// Adds a task at the end of the list, to its feature and to the screens it changes.
+export function pushTask(d: Draft, task: NewTask, feature: EngineFeature = laterOf(d.b)) {
   const t = newTask(d.b.tasks.length + 1, task);
   d.b.tasks.push(t);
+  feature.tasks.push(t.n);
   const names = task.screens?.map((s) => s.toLowerCase()) ?? [];
   for (const s of d.b.screens ?? []) if (names.includes(s.name.toLowerCase())) s.tasks.push(t.n);
   return t;

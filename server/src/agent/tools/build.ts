@@ -17,6 +17,7 @@ export const BUILD_RULES = [
 export const ENGINE_BUILD_RULES = [
   'When the user asks to build something task by task, overnight or until a time, write its plan with mcp__agentview__write_plan. They look at it here and start it with Build all, so do not tell them to type /build.',
   'The build then runs beside this chat: each task has an agent of its own, and the build merges and checks their work, commits without pushing and leaves a line here when a part is done. Do none of its tasks yourself, and do not wait for it.',
+  'When a build goes on and the user wants one more feature in it, write its plan with add_to_build.',
   'mcp__agentview__build says how it stands, adds a task, pauses it or passes a message to a task. Look there before you say anything about a build, and pass on what the user says about a task as they said it.',
   'mcp__agentview__start_build is only for a spec that exists already. mcp__agentview__approve_build is only for older builds that run in a chat of their own.',
 ].join(' ');
@@ -57,7 +58,15 @@ export const engineStartTool = defineTool({
   },
 });
 
-type Steer = { do: string; task?: number; screen?: string; text?: string; files?: string[]; now?: boolean };
+type Steer = {
+  do: string;
+  task?: number;
+  screen?: string;
+  text?: string;
+  files?: string[];
+  now?: boolean;
+  feature?: string;
+};
 
 // What is missing in the call, if anything.
 function missing({ do: what, task, screen, text }: Steer): string | undefined {
@@ -68,7 +77,7 @@ function missing({ do: what, task, screen, text }: Steer): string | undefined {
 
 // What the call asks of the build, or what is missing in it.
 function actOf(steer: Steer): BuildAct | string {
-  const { task = 0, screen = '', text = '', files, now } = steer;
+  const { task = 0, screen = '', text = '', files, now, feature } = steer;
   const words = text.trim();
   const lack = missing(steer);
   if (lack) return lack;
@@ -82,9 +91,9 @@ function actOf(steer: Steer): BuildAct | string {
     case 'add':
       return { op: 'add', text: words, files };
     case 'pause':
-      return { op: 'pause', now };
+      return { op: 'pause', now, feature };
     case 'resume':
-      return { op: 'resume' };
+      return { op: 'resume', feature };
     default:
       return { op: 'stop' };
   }
@@ -93,7 +102,7 @@ function actOf(steer: Steer): BuildAct | string {
 export const buildStateTool = defineTool({
   name: 'build',
   description:
-    'Read or steer a build of this chat. state: what runs, what comes next, what waits for the user and, at the end, the result. message: pass words to the agent of a task, which also answers its question. add: a new task at the end. set_aside: the build goes on and ends without a task, only when the user says so. send_back: a built screen is wrong; give its id and what the user said, also after the build has ended. pause: after the tasks that run, or with now at once. stop ends the build for good, so only when the user asks for that.',
+    'Read or steer a build of this chat. state: what runs, what comes next, what waits for the user and, at the end, the result. message: pass words to the agent of a task, which also answers its question. add: a new task at the end. set_aside: the build goes on and ends without a task, only when the user says so. send_back: a built screen is wrong; give its id and what the user said, also after the build has ended. pause: after the tasks that run, or with now at once. With a feature that has started, the whole build pauses at once; one that has not is not started before the user resumes it. resume: goes on. stop ends the build for good, so only when the user asks for that.',
   schema: {
     do: z.enum(['state', 'message', 'add', 'set_aside', 'send_back', 'pause', 'resume', 'stop']),
     task: z.number().int().min(1).optional().describe('For message and set_aside: the number of the task.'),
@@ -107,6 +116,7 @@ export const buildStateTool = defineTool({
       .optional()
       .describe('For add: the files it changes. Without any it runs alone, after the others.'),
     now: z.boolean().optional().describe('For pause: stop the agents that work.'),
+    feature: z.string().optional().describe('For pause and resume: the id of a feature, from state.'),
     build: z.string().optional().describe('The id of another build of this chat than the one that goes on now.'),
   },
   async handler({ build, ...args }, { host, unattended }) {

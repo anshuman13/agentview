@@ -37,6 +37,8 @@ export type SavedPlan = {
   // You asked for a change and the plan was not written since.
   asked?: boolean;
   approved?: { rev: string; at: number };
+  // Its parts become features of the build that goes on in the chat then.
+  joins?: boolean;
   started?: number;
   // How its build runs, from the /build line that asked for the plan.
   how?: { until?: number; auto?: boolean; helpers?: number };

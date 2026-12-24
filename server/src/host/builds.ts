@@ -9,6 +9,7 @@ import {
   type BuildArgs,
   type PauseRequest,
 } from '../../../shared/build/build.js';
+import { oneLine } from '../../../shared/build/design.js';
 import { finalCheck, isSpecPath, specSlug } from '../../../shared/build/specTasks.js';
 import type { BuildAct, BuildTranscript, BuildView, RunOp } from '../../../shared/protocol.js';
 import { errText, plural } from '../../../shared/util.js';
@@ -19,9 +20,13 @@ import { linkBuild } from '../board/link.js';
 import { pageBefore } from '../session/eventLog.js';
 import { specFile } from '../session/build/engine/brief.js';
 import { everyTask } from '../session/build/engine/draft.js';
+import { isBuilt, stateOf } from '../session/build/engine/features.js';
 import type { BuildRunner, EngineBuild } from '../session/build/engine/runner.js';
+import type { EngineFeature } from '../session/build/engine/types.js';
 import { flowOf, isOver, linesOf, viewOf } from '../session/build/engine/view.js';
+import { closeSpec, joinPlan } from '../session/build/plan/joinPlan.js';
 import { takeApproved } from '../session/build/plan/planActs.js';
+import type { SavedPlan } from '../session/build/plan/planFiles.js';
 import type { AgentSession } from '../session/session.js';
 import { shareRequests, showBuild } from './buildChats.js';
 import { allBuilds, anotherRuns, buildOf, runnerOf, sessionsOf, startEngineBuild, taskOf, weekUsed } from './engine.js';
@@ -36,7 +41,13 @@ export const onEngine = (chat: AgentSession) =>
   chat.driver.provider === 'claude' && !chat.driver.unattended && !chat.task && !runs.buildFor(chat.id);
 
 type Start = { until?: number; auto?: boolean; helpers?: number };
-type What = Start & { spec: string; title?: string; plan?: string; parts?: EngineBuild['parts']; check?: string };
+type What = Start & {
+  spec: string;
+  title?: string;
+  plan?: string;
+  features?: EngineFeature[];
+  check?: string;
+};
 
 // The chat's own worktree, where it has one, so its branch gets the work.
 async function folderOf(chat: AgentSession) {
@@ -44,16 +55,20 @@ async function folderOf(chat: AgentSession) {
   return chat.tree?.folder ?? chat.cwd;
 }
 
+function checkWeek(chat: AgentSession) {
+  const week = weekUsed(chat.driver.account);
+  if (week >= BUILD_CAP_PCT) throw new Error(`weekly usage is ${week}%, and builds stop at ${BUILD_CAP_PCT}%`);
+}
+
 async function start(chat: AgentSession, { spec, title = specSlug(spec), until, ...o }: What) {
   if (!onEngine(chat)) throw new Error('This chat cannot run a build on the engine');
   if (chat.state.session.readOnly) throw new Error('This chat is read-only');
-  const week = weekUsed(chat.driver.account);
-  if (week >= BUILD_CAP_PCT) throw new Error(`weekly usage is ${week}%, and builds stop at ${BUILD_CAP_PCT}%`);
+  checkWeek(chat);
   const file = specFile({ cwd: chat.cwd, spec });
   if (!existsSync(file)) throw new Error(`No spec at ${spec}`);
   const cwd = await folderOf(chat);
   const { model, effort, runtime = 'claude-sdk', sessionId } = chat.state.session;
-  const { check, auto, ...rest } = o;
+  const { check, auto, features, ...rest } = o;
   const id = await startEngineBuild(
     {
       ...rest,
@@ -70,7 +85,7 @@ async function start(chat: AgentSession, { spec, title = specSlug(spec), until, 
       ...(effort && { effort }),
     },
     // A stop time that has passed since you set it does not count.
-    { chatId: chat.id, check, auto, ...(until && until > Date.now() && { until }) },
+    { chatId: chat.id, check, auto, features, ...(until && until > Date.now() && { until }) },
   );
   if (sessionId) void linkBuild(chat.cwd, spec, sessionId);
   return id;
@@ -84,11 +99,25 @@ const startedLine = (id: string) => {
   return status === 'waiting' ? `${b.title}: starts after the build before it` : `${b.title}: build started${how}`;
 };
 
-// Build all: the plan you approved, with its parts and its check command.
+// The parts of an approved plan come after the features of a build that goes on. That one keeps its own check command.
+async function join(chat: AgentSession, b: EngineBuild, saved: SavedPlan) {
+  if (chat.state.session.readOnly) throw new Error('This chat is read-only');
+  checkWeek(chat);
+  await (runnerOf(b.id) as BuildRunner).addFeatures((from) => joinPlan(buildOf(b.id) ?? b, saved, from));
+  closeSpec(b.home, saved.plan.slug);
+  const names = saved.plan.parts.map((p) => p.name);
+  return `${b.title}: ${names.join(', ')} ${names.length > 1 ? 'come' : 'comes'} after what is there`;
+}
+
+// Build all: the plan you approved, with its parts and its check command. One made for the build that goes on joins it, and
+// starts its own when that has ended meanwhile.
 export async function startPlan(chat: AgentSession, slug: string, how: Start) {
-  const { spec, check, parts, title, giveBack } = takeApproved(chat.cwd, slug);
+  const { spec, check, features, title, saved, giveBack } = takeApproved(chat.cwd, slug);
   try {
-    chat.system(startedLine(await start(chat, { ...how, spec, title, plan: slug, parts, check: check ?? undefined })));
+    const into = saved.joins && (await buildsOf(chat)).find((b) => !isOver(b) && b.home === chat.cwd);
+    if (into) return chat.system(await join(chat, into, saved));
+    const what = { ...how, spec, title, plan: slug, features, check: check ?? undefined };
+    chat.system(startedLine(await start(chat, what)));
   } catch (err) {
     giveBack();
     throw err;
@@ -250,17 +279,58 @@ function apply(runner: BuildRunner, a: BuildAct): unknown {
       return runner.send({ kind: 'start_over', task: a.task });
     case 'add':
       return runner.add(a.text, a.files);
+    case 'add_feature':
+      return addFeature(runner, a);
     case 'pause':
-      if (!['running', 'pausing'].includes(open(runner))) throw new Error('The build does not run now');
-      return runner.send({ kind: 'pause', afterTask: !a.now });
+      return pause(runner, a);
     case 'resume':
-      if (open(runner) === 'waiting') throw new Error('The build before it goes first');
-      return runner.send({ kind: 'resume' });
+      return resume(runner, a.feature);
     case 'stop':
       return runner.send({ kind: 'stop' });
     case 'set':
       return set(runner, a);
   }
+}
+
+function addFeature(runner: BuildRunner, { name, text, tasks }: Extract<BuildAct, { op: 'add_feature' }>) {
+  const title = oneLine(name);
+  const about = oneLine(text);
+  const id =
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'feature';
+  const lines = tasks.map((t) => {
+    const files = t.files?.length ? [`  Files: ${t.files.map((f) => `\`${f}\``).join(', ')}`] : [];
+    return [oneLine(t.text), ...files, `  Feature: ${title}. ${about}`].join('\n');
+  });
+  return runner.addFeatures(() => ({ features: [{ id, name: title, text: about, tasks: lines }] }));
+}
+
+function featureOf(runner: BuildRunner, id: string) {
+  open(runner);
+  const f = runner.state.features.find((x) => x.id === id);
+  if (!f) throw new Error('The build has no such feature');
+  if (isBuilt(runner.state, f)) throw new Error('This feature is finished');
+  return { paused: stateOf(runner.state, f) === 'paused' };
+}
+
+function pause(runner: BuildRunner, { now, feature }: Extract<BuildAct, { op: 'pause' }>) {
+  if (!feature) {
+    if (!['running', 'pausing'].includes(open(runner))) throw new Error('The build does not run now');
+    return runner.send({ kind: 'pause', afterTask: !now });
+  }
+  if (featureOf(runner, feature).paused) throw new Error('This feature is paused already');
+  return runner.send({ kind: 'pause', afterTask: false, feature });
+}
+
+function resume(runner: BuildRunner, feature?: string) {
+  if (!feature) {
+    if (open(runner) === 'waiting') throw new Error('The build before it goes first');
+    return runner.send({ kind: 'resume' });
+  }
+  if (!featureOf(runner, feature).paused) throw new Error('This feature is not paused');
+  return runner.send({ kind: 'resume', feature });
 }
 
 function setAside(runner: BuildRunner, task: number) {
@@ -345,6 +415,7 @@ function stateText(v: BuildView) {
     const more = [t.needs?.text, t.why, t.state === 'done' && t.works].filter(Boolean).join(' ');
     return `Task ${t.n} (${t.state}): ${t.text}${more ? `. ${more}` : ''}`;
   });
+  const features = v.parts.filter((p) => p.name).map((p) => `Feature ${p.id} (${p.state}): ${p.name}`);
   const others = v.builds.filter((b) => b.id !== v.id).map((b) => `Other build ${b.id} (${b.state}): ${b.title}`);
   const ask = v.ask
     ? [`Waits for the user: ${v.ask.needs.text} ${v.ask.needs.example ?? ''} Only they can answer that, in the app.`]
@@ -367,9 +438,15 @@ function stateText(v: BuildView) {
     ...unchecked.map((u) => `Not checked: ${u}`),
     ...findings.map((f) => `Open problem: ${f.text}`),
   ];
-  return [`${v.title}, build ${v.id}, ${v.state}. ${v.now}.`, ...ask, ...tasks, ...screens, ...end, ...others].join(
-    '\n',
-  );
+  return [
+    `${v.title}, build ${v.id}, ${v.state}. ${v.now}.`,
+    ...ask,
+    ...features,
+    ...tasks,
+    ...screens,
+    ...end,
+    ...others,
+  ].join('\n');
 }
 
 // What the chat's agent can do with its builds.

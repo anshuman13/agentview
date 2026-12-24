@@ -87,7 +87,7 @@ describe('writing a plan', () => {
     });
     expect(v.parts[2].tasks.map((t) => [t.name, t.n])).toEqual([
       ['The list page', 8],
-      ['Send the money back', 1],
+      ['Send the money back', 7],
       ['Approve and refuse', 9],
       ['Notes on a refund', 10],
     ]);
@@ -164,7 +164,7 @@ describe('writing a plan', () => {
     await plans.act('grey-button', { op: 'approve', rev: v.rev });
     expect(takeApproved(cwd, 'grey-button')).toMatchObject({
       check: null,
-      parts: [{ id: 'button', tasks: [1] }],
+      features: [{ id: 'button', text: 'It is grey.', tasks: [1] }],
     });
   });
 });
@@ -252,7 +252,12 @@ it('hands an approved plan to its build once, and then keeps it as it is', async
   expect(await approve()).toBe('ok');
   const got = takeApproved(cwd, 'refunds');
   expect(got).toMatchObject({ spec: SPEC, check: 'bun run check' });
-  expect(got.parts[2]).toEqual({ id: 'list', name: 'Refund list for staff', tasks: [8, 1, 9, 10] });
+  expect(got.features[2]).toEqual({
+    id: 'list',
+    name: 'Refund list for staff',
+    text: 'Oldest first. Approve or refuse, with a note.',
+    tasks: [8, 7, 9, 10],
+  });
   expect(() => takeApproved(cwd, 'refunds')).toThrow('not approved');
   await expect(write({ slug: 'refunds', title: 'New' })).rejects.toThrow('has started');
   expect(await view()).toMatchObject({ started: true, approved: true });

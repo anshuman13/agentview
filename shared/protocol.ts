@@ -435,7 +435,8 @@ export type BuildTask = {
   n: number;
   text: string;
   // ready: its agent is done, and it waits for its merge. aside: you set it aside, and an answer or Start over takes it back.
-  state: 'waiting' | 'building' | 'ready' | 'merging' | 'checking' | 'blocked' | 'aside' | 'done';
+  // paused: its agent goes on after Resume.
+  state: 'waiting' | 'building' | 'paused' | 'ready' | 'merging' | 'checking' | 'blocked' | 'aside' | 'done';
   // Why it waits, such as "It comes after task 2".
   why?: string;
   after?: number[];
@@ -506,6 +507,26 @@ export type BuildResult = {
   findings: { text: string; serious: boolean }[];
 };
 
+// waiting: not started, or left when the build ended. paused: the build stops there until you press Resume.
+export type FeatureState = 'waiting' | 'running' | 'paused' | 'done';
+
+// One feature of a build, which comes from a part of its plan. They are built one after the other, in this order.
+export type BuildFeature = {
+  id: string;
+  // Empty for the only one of a build from a spec without a plan.
+  name: string;
+  // What it does.
+  text?: string;
+  state: FeatureState;
+  // How many of its tasks are done, and the places of all.
+  done: number;
+  tasks: number[];
+  // The ids of its screens, whose drawings are in the build's `screens`.
+  screens: string[];
+  // What you can do now.
+  works: string[];
+};
+
 export type BuildDecision = { at: number; task?: number; did: string; why: string };
 
 // A build in the switch above the parts.
@@ -533,8 +554,8 @@ export type BuildView = BuildSummary & {
   base?: string;
   // One line: what runs and what comes next.
   now: string;
-  // A build from a spec without a plan has one part without a name.
-  parts: { id: string; name: string; done: number; tasks: number[]; works: string[] }[];
+  // Its features.
+  parts: BuildFeature[];
   tasks: BuildTask[];
   // The places of the tasks that run, and of those that start next.
   running: number[];
@@ -576,9 +597,13 @@ export type BuildAct =
   // A new agent for the task.
   | { op: 'start_over'; task: number }
   | { op: 'add'; text: string; files?: string[] }
-  // now: stop the agents that work. Without it the build pauses after the tasks that run.
-  | { op: 'pause'; now?: boolean }
-  | { op: 'resume' }
+  // A feature that comes after the ones there, with its tasks in the order they are built.
+  | { op: 'add_feature'; name: string; text: string; tasks: { text: string; files?: string[] }[] }
+  // now: stop the agents that work. Without it the build pauses after the tasks that run. With a feature that has started
+  // the agents always stop, and one that has not stops the build when it gets there.
+  | { op: 'pause'; now?: boolean; feature?: string }
+  // Without a feature, where the build stopped.
+  | { op: 'resume'; feature?: string }
   | { op: 'stop' }
   // until: HH:MM, or null for none.
   | { op: 'set'; helpers?: number; until?: string | null };

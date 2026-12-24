@@ -18,7 +18,7 @@ export type PlanTask = {
   screens: string[];
   // Ids of tasks that come before it.
   after: string[];
-  // Built before the other parts, because it is the riskiest.
+  // Built first in its part, because it is the riskiest.
   first?: boolean;
   // Requirements in `details` it covers, such as R1. Without any the task gets all of `details`.
   refs: string[];
@@ -158,7 +158,7 @@ function checkCommand(value: unknown) {
 export const planScreens = (plan: Pick<Plan, 'parts'>) => plan.parts.flatMap((p) => p.screens);
 export const planTasks = (plan: Pick<Plan, 'parts'>) => plan.parts.flatMap((p) => p.tasks);
 
-// The tasks in the order of the spec: those to build first, then part by part, each behind the tasks it comes after.
+// The tasks in the order of the spec: part by part, in each the ones to build first, and each behind those it comes after.
 export function buildOrder(plan: Pick<Plan, 'parts'>): PlanTask[] {
   const all = planTasks(plan);
   const out: PlanTask[] = [];
@@ -171,7 +171,7 @@ export function buildOrder(plan: Pick<Plan, 'parts'>): PlanTask[] {
     }
     out.push(t);
   };
-  for (const t of [...all.filter((x) => x.first), ...all]) visit(t, []);
+  for (const p of plan.parts) for (const t of [...p.tasks.filter((x) => x.first), ...p.tasks]) visit(t, []);
   return out;
 }
 
@@ -202,9 +202,8 @@ function checkWhole(plan: Plan) {
     plan.choices.map((c) => c.id),
     'choices have the id',
   );
-  if (plan.parts.length > MAX_PARTS) throw new Broken(`${plan.parts.length} parts are too many: use 2 to ${MAX_PARTS}`);
-  if (plan.parts.length < 2 && tasks.length > 1)
-    throw new Broken(`one part with ${tasks.length} tasks: use 2 to ${MAX_PARTS} parts, or make it one small task`);
+  if (plan.parts.length > MAX_PARTS)
+    throw new Broken(`${plan.parts.length} parts are too many: use at most ${MAX_PARTS}`);
   if (tasks.length > 1 && plan.story.length < 2) throw new Broken(`story needs 2 to ${MAX_STEPS} steps`);
   if (plan.story.length > MAX_STEPS) throw new Broken(`story has more than ${MAX_STEPS} steps`);
   if (tasks.length > 1 && !plan.check)

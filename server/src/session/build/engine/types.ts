@@ -24,6 +24,18 @@ export type Say = { id: number; from: 'you' | 'engine'; text: string; sent?: boo
 // A question with what each answer leads to, or only a text when the engine itself needs you.
 export type Needs = BuildNeeds;
 
+// One feature of the build, with the places of its tasks. Whether it runs or is done follows from those.
+export type EngineFeature = {
+  id: string;
+  // Empty in a build without a plan.
+  name: string;
+  // What it does, as you approved it.
+  text?: string;
+  tasks: number[];
+  // You paused it: the build stops there until you press Resume.
+  paused?: true;
+};
+
 export type EngineTask = {
   n: number;
   text: string;
@@ -137,6 +149,8 @@ export type Build = {
   // The spec names another check command than the one you approved, and the lane waits for your answer.
   ask?: { task: number; line?: string; needs: Needs };
   tasks: EngineTask[];
+  // In the order they are built. Every task is in one of them.
+  features: EngineFeature[];
   // The spec has a final check: the build ends with that, a review and a recap.
   final?: true;
   // The steps of the end, in the order they ran, with numbers from STEP_FROM on.
@@ -160,6 +174,9 @@ export type Build = {
 };
 
 export type NewTask = Pick<EngineTask, 'text' | 'files' | 'after' | 'more' | 'screens'>;
+
+// A feature that comes after the others, with its tasks in the order of the spec.
+export type NewFeature<T = NewTask> = Pick<EngineFeature, 'id' | 'name' | 'text'> & { tasks: T[] };
 
 type FromAgent = { task: number; try: number };
 
@@ -209,12 +226,16 @@ export type BuildEvent = { at: number; room?: number; week?: number } & (
   | { kind: 'restart' }
   // Mekk waits for the running turns before it restarts, or no longer does.
   | { kind: 'restarting'; on: boolean }
-  | { kind: 'pause'; afterTask: boolean }
-  | { kind: 'resume' }
+  // With a feature that has started everything stops now, and with one that has not, the build stops when it gets there.
+  | { kind: 'pause'; afterTask: boolean; feature?: string }
+  // Without a feature, the one the build stopped at.
+  | { kind: 'resume'; feature?: string }
   | { kind: 'stop' }
   | { kind: 'start_over'; task: number }
   // The runner has put it at the end of the spec's list.
   | ({ kind: 'add_task' } & NewTask)
+  // Their tasks are at the end of the spec's list, in this order. screens: those they change that are new to the build.
+  | { kind: 'add_features'; features: NewFeature[]; screens?: EngineScreen[] }
   // null takes the stop time away.
   | { kind: 'set'; atOnce?: number; until?: number | null }
   | { kind: 'answer'; task: number; text: string }

@@ -1,6 +1,6 @@
 import type { BuildResult } from '../../../../../shared/protocol.js';
 import { cappedAt, stuck } from './draft.js';
-import { partsOf } from './parts.js';
+import { featuresOf } from './features.js';
 import type { EngineBuild } from './runner.js';
 import type { EngineTask } from './types.js';
 
@@ -72,7 +72,7 @@ export function resultOf(b: EngineBuild): BuildResult {
   const left = leftTasks(b);
   // The recap may be about a task that has been done since.
   const said = (recap?.left ?? []).filter((l) => l.task === undefined || left.some((x) => x.task === l.task));
-  const parts = partsOf(b).flatMap(({ id, name, tasks }): BuildResult['parts'] => {
+  const parts = featuresOf(b).flatMap(({ id, name, tasks }): BuildResult['parts'] => {
     const own = b.build.tasks.filter((t) => tasks.includes(t.n) && !t.more);
     if (!own.length) return [];
     const done = own.filter((t) => t.step === 'done');
