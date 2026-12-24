@@ -5,6 +5,7 @@ import {
   endTry,
   everyTask,
   fresh,
+  gaveUp,
   late,
   liveTry,
   nameOf,
@@ -36,6 +37,7 @@ import {
 // A task whose merge or check failed this many times needs you.
 const MAX_FAILS = 3;
 const FINISH = 'You stopped without calling task_done or task_blocked. Finish the task, or say what blocks you.';
+const AGAIN = 'The user wants you to try this task again. Find out why it failed before you go on.';
 const FINISH_STEP = (kind: string) => `You stopped without calling ${kind}_done. Finish the work and call it.`;
 
 type Kind = BuildEvent['kind'];
@@ -151,6 +153,18 @@ function reopen(d: Draft) {
     d.b.capped = undefined;
   } else if (!d.b.steps?.some((t) => t.step !== 'done')) return;
   if (late(d)) d.b.until = undefined;
+}
+
+function leaveOut(d: Draft, t: EngineTask) {
+  if (d.b.lane?.task === t.n) return note(d, `Did not set task ${t.n} aside`, 'Its work is merged right now', t.n);
+  const why = asideWhy(t);
+  stopAgent(d, t);
+  sendBack(d, t);
+  t.step = 'aside';
+  t.resume = t.waitUntil = undefined;
+  for (const s of d.b.screens ?? []) if (s.back?.task === t.n) s.back = undefined;
+  note(d, `Set task ${t.n} aside`, 'You asked for it', t.n);
+  d.commands.push({ kind: 'aside', task: t.n, why });
 }
 
 // A task you set aside is open again in the spec too.
@@ -516,15 +530,26 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     const t = taskOf(d, e.task);
     if (!t || t.step === 'done' || t.step === 'aside' || d.b.status === 'stopped') return;
     if (t.kind) return t.step === 'blocked' ? endStep(d, t, { result: 'none', problem: 'You left it out' }) : undefined;
-    if (d.b.lane?.task === t.n) return note(d, `Did not set task ${t.n} aside`, 'Its work is merged right now', t.n);
-    const why = asideWhy(t);
-    stopAgent(d, t);
-    sendBack(d, t);
-    t.step = 'aside';
-    t.resume = t.waitUntil = undefined;
-    for (const s of d.b.screens ?? []) if (s.back?.task === t.n) s.back = undefined;
-    note(d, `Set task ${t.n} aside`, 'You asked for it', t.n);
-    d.commands.push({ kind: 'aside', task: t.n, why });
+    leaveOut(d, t);
+  },
+
+  leave_out(d, e) {
+    const own = d.b.features.find((f) => f.id === e.feature)?.tasks ?? [];
+    if (d.b.status === 'stopped') return;
+    for (const t of d.b.tasks) if (own.includes(t.n) && t.step !== 'done' && t.step !== 'aside') leaveOut(d, t);
+  },
+
+  build_rest(d) {
+    if (d.b.status === 'stopped') return;
+    reopen(d);
+    if (late(d)) d.b.until = undefined;
+    note(d, 'Builds the rest', 'You asked for it');
+    for (const t of d.b.tasks.filter(gaveUp)) {
+      t.step = 'open';
+      t.needs = undefined;
+      fresh(t);
+      owe(d, t, 'engine', AGAIN);
+    }
   },
 
   set(d, e) {

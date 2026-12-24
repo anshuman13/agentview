@@ -453,6 +453,7 @@ test('a screen goes back by itself after the review and by you after the end, wi
       { id: 'button', name: 'Refund button', state: 'done', now: 'The button is grey.', try: 'Open any order.' },
       { id: 'mail', name: 'The email', state: 'aside' },
     ],
+    found: [],
     left: [{ task: 2, title: 'Say which colour', detail: 'Then the email is sent.' }],
     check: { result: 'passed', command: 'true' },
     checked: 'A refund pays once.',
@@ -587,11 +588,17 @@ test('a running build stops at 95% weekly usage, and takes work again after the 
     expect((await view()).tasks.map((t) => t.state)).toEqual(['done', 'waiting']);
     expect(lines().at(-1)).toContain('Weekly usage reached 96%');
     expect(await act({ op: 'add', text: 'Three' })).toBe('409 Weekly usage is 96%, so nothing more is built');
+    expect(await act({ op: 'build_rest' })).toBe('409 Weekly usage is 96%, so nothing more is built');
+    expect(await view()).toMatchObject({ full: {}, tasks: [{}, { notBuilt: { acts: ['set_aside'] } }] });
     // The last sample is from before the reset.
     week(96, new Date(Date.now() - 1000).toISOString());
-    expect(await act({ op: 'start_over', task: 2 })).toBe('ok');
+    expect((await view()).full).toBeUndefined();
+    expect(await act({ op: 'build_rest' })).toBe('ok');
     await until(async () => expect((await view()).tasks[1].state).toBe('done'));
     await state('done');
+    expect(await act({ op: 'build_rest' })).toBe('409 Nothing is left that can be built');
+    expect(await act({ op: 'set_aside', feature: 'more' })).toBe('409 Nothing of this feature is left to build');
+    expect(await act({ op: 'set_aside' })).toBe('409 Name a task or a feature');
   } finally {
     saveSample(chat.driver.account as UsageKey, {}, ++sampled);
   }

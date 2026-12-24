@@ -37,6 +37,9 @@ export const underway = (t: EngineTask) => t.step === 'build' || t.step === 'rea
 // Its agent waits for your permission, so the others go on without it.
 export const asking = (t: EngineTask) => t.step === 'build' && Boolean(t.asks);
 
+// It failed, so you can have it tried again. Another blocked task has a question with answers.
+export const gaveUp = (t: EngineTask) => t.step === 'blocked' && !t.kind && !t.needs?.answers?.length;
+
 export const newTask = (n: number, { text, files, after, screens }: NewTask): EngineTask => ({
   n,
   text,

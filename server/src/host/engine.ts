@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { plural } from '../../../shared/util.js';
 import { readJsonSync, writeJsonSync } from '../../../shared/node/json.js';
-import { BUILD_HELPERS, burnRate, buildHelpers } from '../../../shared/build/build.js';
+import { BUILD_CAP_PCT, BUILD_HELPERS, burnRate, buildHelpers } from '../../../shared/build/build.js';
 import { finalCheck, specDesign } from '../../../shared/build/specTasks.js';
 import { taskList } from '../../../shared/build/taskPart.js';
 import { provider, rememberProvider } from '../agent/registry.js';
@@ -125,10 +125,20 @@ function room(b: EngineBuild) {
   }
 }
 
-// The weekly usage in percent, 0 when it is not known. A sample from before the reset says nothing about this week.
-export function weekUsed(key?: UsageKey) {
+// A sample from before the reset says nothing about this week.
+function weekOf(key?: UsageKey) {
   const week = key && latestSample(key)?.week;
-  return !week || (week.resetsAt && week.resetsAt <= Date.now()) ? 0 : week.pct;
+  return !week || (week.resetsAt && week.resetsAt <= Date.now()) ? undefined : week;
+}
+
+// The weekly usage in percent, 0 when it is not known.
+export const weekUsed = (key?: UsageKey) => weekOf(key)?.pct ?? 0;
+
+// The weekly limit stops builds now, until `from` when that is known.
+export function weekFull(key?: UsageKey) {
+  const week = weekOf(key);
+  if (!week || week.pct < BUILD_CAP_PCT) return undefined;
+  return week.resetsAt ? { from: week.resetsAt } : {};
 }
 
 function week(b: EngineBuild) {

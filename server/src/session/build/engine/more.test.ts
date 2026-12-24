@@ -98,6 +98,12 @@ describe('when all is built before the stop time', () => {
     expect(p.step).toMatchObject({ kind: 'review', feature: f.id });
     p.review();
     expect([stateOf(p.b, f), p.step?.kind, p.looks()]).toEqual(['done', 'look', 2]);
+    // Apart from what you asked for.
+    const { parts, found } = resultOf(p.saved as unknown as EngineBuild);
+    expect([parts.map((x) => x.id), found]).toMatchObject([
+      ['move', 'mute'],
+      [{ id: f.id, state: 'done', why: small.why }],
+    ]);
     expect(p.lines().slice(3)).toEqual([
       'Started looking for more work',
       `Found something small and is building it: ${small.name}`,
@@ -128,6 +134,9 @@ describe('when all is built before the stop time', () => {
       found: { why: plan.why, plan: 'chat-folders' },
     });
     expect(resultOf(saved).parts.map((x) => x.id)).toEqual(['move', 'mute']);
+    expect(resultOf(saved).found).toMatchObject([
+      { name: plan.name, state: 'plan', plan: 'chat-folders', why: plan.why },
+    ]);
   });
 
   it('stops after two searches in a row that find nothing, one that failed too', () => {

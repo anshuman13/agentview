@@ -250,6 +250,10 @@ export type BuildEvent = { at: number; room?: number; week?: number } & (
   | { kind: 'send_back'; screen: string; note: string }
   // The build goes on, and ends, without this task.
   | { kind: 'set_aside'; task: number }
+  // The same for all of a feature that is not done.
+  | { kind: 'leave_out'; feature: string }
+  // What is not built is tried again or started, also after the end. A question still waits for its answer.
+  | { kind: 'build_rest' }
   | { kind: 'time' }
   // The server started again, so no agent process is left.
   | { kind: 'restart' }

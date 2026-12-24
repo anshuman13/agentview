@@ -24,6 +24,7 @@ import { pageBefore } from '../session/eventLog.js';
 import { specFile } from '../session/build/engine/brief.js';
 import { everyTask } from '../session/build/engine/draft.js';
 import { idOf, isDone, stateOf } from '../session/build/engine/features.js';
+import { hasRest } from '../session/build/engine/notBuilt.js';
 import type { BuildRunner, EngineBuild } from '../session/build/engine/runner.js';
 import type { EngineFeature } from '../session/build/engine/types.js';
 import { flowOf, isOver, linesOf, viewOf } from '../session/build/engine/view.js';
@@ -41,6 +42,7 @@ import {
   sessionsOf,
   startEngineBuild,
   taskOf,
+  weekFull,
   weekUsed,
 } from './engine.js';
 import { runs } from './listing.js';
@@ -225,7 +227,8 @@ async function pick(chat: AgentSession, id?: string) {
 export async function view(chat: AgentSession, id?: string): Promise<BuildView | null> {
   const { all, b } = await pick(chat, id);
   if (!b) return null;
-  const v = viewOf(b, all, requestsOf(b.id));
+  const full = weekFull(b.account ?? chat.driver.account);
+  const v = viewOf(b, all, requestsOf(b.id), { now: Date.now(), full });
   return v.until && !isOver(b) && (await onBattery()) ? { ...v, battery: true } : v;
 }
 
@@ -252,10 +255,11 @@ export async function act(chat: AgentSession, id: string | undefined, a: BuildAc
   if (!b) throw new Error('This chat has no build');
   showBuild(b, { chatId: chat.id, sessionId: b.chat });
   const runner = runnerOf(b.id) as BuildRunner;
-  if (a.op !== 'good' && b.build.status === 'done' && anotherRuns(b.id))
-    throw new Error('Another build of this chat runs now');
+  // Good and Leave it out start nothing.
+  const wakes = a.op !== 'good' && a.op !== 'set_aside' && b.build.status === 'done';
+  if (wakes && anotherRuns(b.id)) throw new Error('Another build of this chat runs now');
   const week = weekUsed(b.account ?? chat.driver.account);
-  const asksWork = a.op === 'send_back' || (a.op !== 'good' && b.build.status === 'done');
+  const asksWork = a.op === 'send_back' || a.op === 'build_rest' || wakes;
   if (asksWork && week >= BUILD_CAP_PCT) throw new Error(`Weekly usage is ${week}%, so nothing more is built`);
   return apply(runner, a);
 }
@@ -312,7 +316,11 @@ function apply(runner: BuildRunner, a: BuildAct): unknown {
     case 'send_back':
       return sendBack(runner, a);
     case 'set_aside':
-      return setAside(runner, a.task);
+      return setAside(runner, a);
+    case 'build_rest':
+      if (runner.state.status === 'stopped') throw new Error('The build was stopped');
+      if (!hasRest(runner.state)) throw new Error('Nothing is left that can be built');
+      return runner.send({ kind: 'build_rest' });
     case 'start_over':
       if (openTask(runner, a.task).kind) throw new Error('The build runs this step by itself');
       return runner.send({ kind: 'start_over', task: a.task });
@@ -367,7 +375,19 @@ function resume(runner: BuildRunner, feature?: string) {
   return runner.send({ kind: 'resume', feature });
 }
 
-function setAside(runner: BuildRunner, task: number) {
+function leaveOut(runner: BuildRunner, feature: string) {
+  const { status, features, tasks } = runner.state;
+  const own = features.find((f) => f.id === feature)?.tasks;
+  if (!own) throw new Error('The build has no such feature');
+  if (status === 'stopped') throw new Error('The build was stopped');
+  if (!tasks.some((t) => own.includes(t.n) && t.step !== 'done' && t.step !== 'aside'))
+    throw new Error('Nothing of this feature is left to build');
+  return runner.send({ kind: 'leave_out', feature });
+}
+
+function setAside(runner: BuildRunner, { task, feature }: Extract<BuildAct, { op: 'set_aside' }>) {
+  if (feature) return leaveOut(runner, feature);
+  if (!task) throw new Error('Name a task or a feature');
   if (openTask(runner, task).step === 'aside') throw new Error(`Task ${task} is set aside already`);
   if (runner.state.lane?.task === task) throw new Error(`Task ${task} is being merged right now`);
   return runner.send({ kind: 'set_aside', task });
@@ -447,7 +467,7 @@ export function nameChat(chat: AgentSession, sessionId: string) {
 
 function stateText(v: BuildView) {
   const tasks = v.tasks.map((t) => {
-    const more = [t.needs?.text, t.why, t.state === 'done' && t.works].filter(Boolean).join(' ');
+    const more = [t.needs?.text ?? t.notBuilt?.why, t.why, t.state === 'done' && t.works].filter(Boolean).join(' ');
     return `Task ${t.n} (${t.state}): ${t.text}${more ? `. ${more}` : ''}`;
   });
   const features = v.parts
@@ -480,6 +500,7 @@ function stateText(v: BuildView) {
   ];
   return [
     `${v.title}, build ${v.id}, ${v.state}. ${v.now}.`,
+    ...(v.why ? [v.why] : []),
     ...ask,
     ...requests,
     ...features,

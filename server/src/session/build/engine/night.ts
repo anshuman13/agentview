@@ -1,7 +1,8 @@
 import { hhmm } from '../../../../../shared/build/build.js';
 import type { BuildNightLine } from '../../../../../shared/protocol.js';
-import { asking, closing, late, type Draft } from './draft.js';
-import { featuresOf, hasStarted, stepsOf } from './features.js';
+import { asking, closing, everyTask, gaveUp, late, liveTry, underway, type Draft } from './draft.js';
+import { featuresOf, hasStarted, isDone, madeOf, stepsOf } from './features.js';
+import type { Limits } from './notBuilt.js';
 import type { EngineBuild } from './runner.js';
 import { MAX_DRY } from './schedule.js';
 import type { Build, EngineFeature, NightEnd, NightLine } from './types.js';
@@ -15,8 +16,7 @@ function waits(b: Build, f: EngineFeature) {
     ...(b.steps ?? []).filter((s) => s.feature === f.id && s.step !== 'done'),
   ];
   const blocked = mine.filter((t) => t.step === 'blocked');
-  if (mine.some((t) => asking(t) || t.n === b.ask?.task) || blocked.some((t) => t.kind || t.needs?.answers?.length))
-    return 'asks';
+  if (mine.some((t) => asking(t) || t.n === b.ask?.task) || blocked.some((t) => !gaveUp(t))) return 'asks';
   return blocked.length ? 'failed' : undefined;
 }
 
@@ -95,4 +95,79 @@ export function nightOf(b: EngineBuild): BuildNightLine[] {
     };
     return { at, text: text[did], ...(feature && { feature }) };
   });
+}
+
+const DAY = 24 * 3_600_000;
+const FIVE_HOURS = 5 * 3_600_000 + 2 * 60_000;
+const listed = (names: string[]) => [names.slice(0, -1).join(', '), ...names.slice(-1)].filter(Boolean).join(' and ');
+const clock = (at: number, now: number) =>
+  at - now < DAY ? hhmm(at) : `${new Date(at).toLocaleDateString('en-GB', { weekday: 'long' })} ${hhmm(at)}`;
+
+// Why it ended: first what went wrong, then what was left to do.
+function endedWhy(b: EngineBuild) {
+  const { build } = b;
+  const did = build.night?.at(-1)?.did;
+  if (build.capped) return 'The weekly limit was reached.';
+  if (!build.features.some((f) => madeOf(build, f).length)) return 'Nothing was finished.';
+  const failed = featuresOf(b).filter((f) => stepsOf(build, f.id, 'check').at(-1)?.out?.result === 'failed');
+  if (failed.length) return `The check of ${listed(failed.map((f) => f.name || b.title))} failed.`;
+  if (did === 'found nothing') return 'It looked twice and found nothing more.';
+  if (build.tasks.every((t) => t.step === 'done')) return 'Everything was built.';
+  if (did === 'stop time') return 'Nothing new started after the stop time.';
+  return 'Nothing was left that it could build.';
+}
+
+// What it still builds after the stop time. A feature of which the rest is not started any more gives its tasks instead.
+function goesOnWith(b: EngineBuild, closed: boolean) {
+  const { build } = b;
+  const busy = (n: number) =>
+    everyTask(build).some((t) => t.n === n && (underway(t) || (t.step === 'open' && liveTry(t))));
+  return featuresOf(b).flatMap((f) => {
+    const name = f.name || b.title;
+    const reviewed = build.steps?.some((s) => s.feature === f.id && underway(s));
+    if (!closed) return isDone(build, f) || (waits(build, f) && !f.tasks.some(busy)) ? [] : [name];
+    const own = build.tasks.filter((t) => f.tasks.includes(t.n) && busy(t.n) && !asking(t));
+    if (!own.length) return reviewed ? [name] : [];
+    const rest = build.tasks.some((t) => f.tasks.includes(t.n) && t.step === 'open' && !busy(t.n));
+    return rest ? own.map((t) => t.text) : [name];
+  });
+}
+
+function pausedWhy(b: EngineBuild) {
+  const at = featuresOf(b).find((f) => f.paused);
+  return at?.name ? `Paused. You paused ${at.name}.` : 'Paused. You asked for it.';
+}
+
+// Why nothing goes on now. A build without approval waits only for a permission or the check command.
+function waitsWhy({ build }: EngineBuild, { now, full }: Limits) {
+  const { hold, ask, auto, restarting } = build;
+  const all = everyTask(build);
+  if (ask) return 'Waits for your answer.';
+  if (all.some((t) => t.step === 'ready' || (t.step === 'build' && t.agent === 'on' && !asking(t)))) return undefined;
+  if (restarting) return 'Waits while Mekk restarts.';
+  if (hold && hold > now) {
+    const limit = full || hold - now > FIVE_HOURS ? 'weekly' : '5-hour';
+    return `Waits until ${clock(hold, now)}. The ${limit} limit was reached.`;
+  }
+  if (all.some((t) => underway(t) && !asking(t))) return undefined;
+  const check = all.find((t) => t.kind === 'check' && t.step === 'blocked');
+  if (check) return `Waits for you. The check failed: ${check.needs?.text}`;
+  const open = all.filter((t) => asking(t) || (!auto && t.step === 'blocked'));
+  if (!open.length) return undefined;
+  return open.every(gaveUp) ? 'Waits for you. Nothing else can be built.' : 'Waits for your answer.';
+}
+
+// Why a build with a stop time ended or does not go on, or what it still builds after that time. Undefined while it simply
+// runs until then, and in a build without a stop time.
+export function whyNight(b: EngineBuild, limits: Limits): string | undefined {
+  const { status, until, night } = b.build;
+  if (!night || status === 'waiting') return undefined;
+  const at = hhmm(b.endedAt ?? limits.now);
+  if (status === 'stopped') return `You stopped it at ${at}.`;
+  if (status === 'done') return `Stopped at ${at}. ${endedWhy(b)}`;
+  if (status === 'paused') return pausedWhy(b);
+  const why = waitsWhy(b, limits);
+  if (why || (until && until > limits.now)) return why;
+  const names = goesOnWith(b, Boolean(until));
+  return names.length ? `Goes on until ${listed(names)} ${names.length > 1 ? 'are' : 'is'} built` : undefined;
 }

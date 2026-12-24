@@ -79,23 +79,26 @@ type Steer = {
 };
 
 // What is missing in the call, if anything.
-function missing({ do: what, task, screen, text }: Steer): string | undefined {
+function missing({ do: what, task, screen, text, feature }: Steer): string | undefined {
   if ((what === 'message' || what === 'add') && !text?.trim()) return `Give the text to ${what}.`;
-  if ((what === 'message' || what === 'set_aside') && !task) return 'Give the number of the task.';
+  if (what === 'message' && !task) return 'Give the number of the task.';
+  if (what === 'set_aside' && !task && !feature) return 'Give the number of the task or the id of the feature.';
   if (what === 'send_back' && !screen) return 'Give the id of the screen.';
 }
 
 // What the call asks of the build, or what is missing in it.
 function actOf(steer: Steer): BuildAct | string {
-  const { task = 0, screen = '', text = '', files, now, feature } = steer;
+  const { task, screen = '', text = '', files, now, feature } = steer;
   const words = text.trim();
   const lack = missing(steer);
   if (lack) return lack;
   switch (steer.do) {
     case 'message':
-      return { op: 'message', task, text: words };
+      return { op: 'message', task: task ?? 0, text: words };
     case 'set_aside':
-      return { op: 'set_aside', task };
+      return { op: 'set_aside', ...(task ? { task } : { feature }) };
+    case 'build_rest':
+      return { op: 'build_rest' };
     case 'send_back':
       return { op: 'send_back', screen, text: words };
     case 'add':
@@ -112,9 +115,9 @@ function actOf(steer: Steer): BuildAct | string {
 export const buildStateTool = defineTool({
   name: 'build',
   description:
-    'Read or steer a build of this chat. state: what runs, what comes next, what waits for the user and, at the end, the result. message: pass words to the agent of a task, which also answers its question. add: a new task at the end. set_aside: the build goes on and ends without a task, only when the user says so. send_back: a built screen is wrong; give its id and what the user said, also after the build has ended. pause: after the tasks that run, or with now at once. With a feature that has started, the whole build pauses at once; one that has not is not started before the user resumes it. resume: goes on. stop ends the build for good, so only when the user asks for that.',
+    'Read or steer a build of this chat. state: what runs, what comes next, what waits for the user and, at the end, the result. message: pass words to the agent of a task, which also answers its question. add: a new task at the end. set_aside: the build goes on and ends without a task, or without what is not done of a feature, only when the user says so. build_rest: go on with everything that is not built, also after the end, and try again what failed. send_back: a built screen is wrong; give its id and what the user said, also after the build has ended. pause: after the tasks that run, or with now at once. With a feature that has started, the whole build pauses at once; one that has not is not started before the user resumes it. resume: goes on. stop ends the build for good, so only when the user asks for that.',
   schema: {
-    do: z.enum(['state', 'message', 'add', 'set_aside', 'send_back', 'pause', 'resume', 'stop']),
+    do: z.enum(['state', 'message', 'add', 'set_aside', 'build_rest', 'send_back', 'pause', 'resume', 'stop']),
     task: z.number().int().min(1).optional().describe('For message and set_aside: the number of the task.'),
     screen: z.string().optional().describe('For send_back: the id of the screen.'),
     text: z
@@ -126,7 +129,7 @@ export const buildStateTool = defineTool({
       .optional()
       .describe('For add: the files it changes. Without any it runs alone, after the others.'),
     now: z.boolean().optional().describe('For pause: stop the agents that work.'),
-    feature: z.string().optional().describe('For pause and resume: the id of a feature, from state.'),
+    feature: z.string().optional().describe('For pause, resume and set_aside: the id of a feature, from state.'),
     build: z.string().optional().describe('The id of another build of this chat than the one that goes on now.'),
   },
   async handler({ build, ...args }, { host, unattended }) {

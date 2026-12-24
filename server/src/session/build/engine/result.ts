@@ -1,6 +1,6 @@
 import type { BuildResult } from '../../../../../shared/protocol.js';
-import { cappedAt, stuck } from './draft.js';
 import { featuresOf, madeOf, stepsOf } from './features.js';
+import { whyNot } from './notBuilt.js';
 import type { EngineBuild } from './runner.js';
 import type { EngineTask } from './types.js';
 
@@ -9,18 +9,10 @@ import type { EngineTask } from './types.js';
 const lastOf = (b: EngineBuild, kind: EngineTask['kind']) =>
   b.build.steps?.filter((s) => s.kind === kind && s.step === 'done').at(-1);
 
-// Why a task is not done, in the words the user gets.
-function whyLeft(b: EngineBuild, t: EngineTask) {
-  if (t.needs) return `It needs your answer: ${t.needs.text}`;
-  if (t.step === 'aside') return 'You set it aside';
-  if (t.held && stuck(b.build, t)) return t.held;
-  return b.build.capped ? cappedAt(b.build.capped) : 'The build ended before it';
-}
-
 export const leftTasks = (b: EngineBuild) =>
   b.build.tasks
     .filter((t) => t.step !== 'done' && !t.more)
-    .map((t) => ({ task: t.n, title: t.text, detail: whyLeft(b, t) }));
+    .map((t) => ({ task: t.n, title: t.text, detail: whyNot(b.build, t) }));
 
 function checkOf(b: EngineBuild): BuildResult['check'] {
   const { command } = b.build.check;
@@ -82,12 +74,30 @@ export function factsOf(b: EngineBuild) {
   };
 }
 
+// You left it out after the recap was written.
+function outSince(b: EngineBuild, task: number) {
+  const said = lastOf(b, 'recap')?.tries.at(-1)?.start ?? 0;
+  return b.build.history.some((h) => h.task === task && h.did === `Set task ${task} aside` && h.at > said);
+}
+
+// Work the build found by itself.
+function foundOf(b: EngineBuild, parts: BuildResult['parts']): BuildResult['found'] {
+  return b.build.features.flatMap(({ id, name, text, found }): BuildResult['found'] => {
+    if (!found) return [];
+    const { why, plan } = found;
+    if (plan) return [{ id, name, why, state: 'plan', plan, ...(text && { now: text }) }];
+    return parts.filter((p) => p.id === id).map((p) => ({ ...p, why }));
+  });
+}
+
 export function resultOf(b: EngineBuild): BuildResult {
   const recap = lastOf(b, 'recap')?.out;
   const { check, known, unchecked, checked, findings } = factsOf(b);
   const left = leftTasks(b);
   // The recap may be about a task that has been done since.
-  const said = (recap?.left ?? []).filter((l) => l.task === undefined || left.some((x) => x.task === l.task));
+  const said = (recap?.left ?? []).filter(
+    (l) => l.task === undefined || (left.some((x) => x.task === l.task) && !outSince(b, l.task)),
+  );
   const parts = featuresOf(b).flatMap(({ id, name, tasks }): BuildResult['parts'] => {
     const own = b.build.tasks.filter((t) => tasks.includes(t.n) && !t.more);
     if (!own.length) return [];
@@ -97,8 +107,10 @@ export function resultOf(b: EngineBuild): BuildResult {
     const state = done.length === own.length ? 'done' : done.length ? 'partly' : 'aside';
     return [{ id, name, state, ...(now && { now }), ...(words?.try && { try: words.try }) }];
   });
+  const byItself = new Set(b.build.features.flatMap((f) => (f.found ? [f.id] : [])));
   return {
-    parts,
+    parts: parts.filter((p) => !byItself.has(p.id)),
+    found: foundOf(b, parts),
     left: [
       ...said.map((l) => ({ title: l.title, ...(l.detail && { detail: l.detail }), ...(l.task && { task: l.task }) })),
       ...left.filter((l) => !said.some((s) => s.task === l.task)),

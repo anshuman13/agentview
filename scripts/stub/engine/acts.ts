@@ -1,5 +1,6 @@
 // What a press on the build page does on the stub, with the refusals of server/src/host/builds.ts.
 import { untilAt } from '../../../shared/build/build';
+import { hasRest } from '../../../server/src/session/build/engine/notBuilt';
 import { isOver } from '../../../server/src/session/build/engine/view';
 import type { BuildAct } from '../../../shared/protocol';
 import type { PlayedBuild } from './play';
@@ -64,8 +65,13 @@ export function act(p: PlayedBuild, a: BuildAct) {
     case 'send_back':
       return sendBack(p, a.screen, a.text);
     case 'set_aside':
+      if (a.feature) return p.send({ kind: 'leave_out', feature: a.feature });
+      if (!a.task) return refuse('Name a task or a feature');
       if (openTask(p, a.task).step === 'aside') refuse(`Task ${a.task} is set aside already`);
       return p.send({ kind: 'set_aside', task: a.task });
+    case 'build_rest':
+      if (!hasRest(p.b.build)) refuse('Nothing is left that can be built');
+      return p.send({ kind: 'build_rest' });
     case 'start_over':
       if (openTask(p, a.task).kind) refuse('The build runs this step by itself');
       return p.send({ kind: 'start_over', task: a.task });

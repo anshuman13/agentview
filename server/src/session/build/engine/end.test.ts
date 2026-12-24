@@ -194,11 +194,15 @@ describe('the end of a build', () => {
       p.send({ kind: 'saved', task: 1, week: 96 });
       expect([p.ran(), p.kinds(2), p.b.steps?.some((s) => s.kind === 'look')]).toEqual([['recap'], [], false]);
       // The recap is told why.
-      expect(p.result().left).toMatchObject([{ task: 2, detail: 'Weekly usage reached 96%' }]);
+      expect(p.result().left).toMatchObject([
+        { task: 2, detail: 'It was not started before the weekly limit was reached' },
+      ]);
       p.handIn({ parts: [] });
       expect(p.whys()).toContain('Finished: Weekly usage reached 96%');
       expect(p.view()).toMatchObject({ state: 'done', now: 'Weekly usage reached 96%: 1 of 2 done' });
-      expect(p.result().left).toMatchObject([{ task: 2, detail: 'Weekly usage reached 96%' }]);
+      expect(p.result().left).toMatchObject([
+        { task: 2, detail: 'It was not started before the weekly limit was reached' },
+      ]);
       expect(p.result().unchecked).toContain('The whole change was not reviewed');
       expect(linesOf(p.build()).at(-1)?.text).toContain('the build ended, 1 of 2 tasks done. Weekly usage reached 96%');
     });

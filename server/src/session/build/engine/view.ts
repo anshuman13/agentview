@@ -19,7 +19,8 @@ import { firstSentence, STOPPED_BY_YOU } from '../runs.js';
 import { beforePictures } from '../design/designFiles.js';
 import { cappedAt, everyTask, nameOf, titleOf } from './draft.js';
 import { comingUp, featureOfScreen, featuresOf, LATER, stateOf as featureState } from './features.js';
-import { nightOf } from './night.js';
+import { nightOf, whyNight } from './night.js';
+import { featureNotBuilt, taskNotBuilt, type Limits } from './notBuilt.js';
 import { questionsOf } from './questions.js';
 import { resultOf } from './result.js';
 import type { EngineBuild } from './runner.js';
@@ -251,9 +252,34 @@ function screenView(b: EngineBuild, s: EngineScreen): BuildScreen {
   };
 }
 
+function taskView(b: EngineBuild, t: EngineTask, request: PendingRequest | undefined, limits: Limits): BuildTask {
+  const notBuilt = taskNotBuilt(b.build, t, limits);
+  return {
+    n: t.n,
+    text: t.text,
+    state: taskState(b, t),
+    ...(t.held && t.step === 'open' && { why: t.held }),
+    ...(notBuilt && { notBuilt }),
+    ...(t.after && { after: t.after }),
+    files: t.files,
+    ...(t.step === 'blocked' && t.needs && { needs: t.needs }),
+    ...(t.summary && { summary: t.summary }),
+    ...(t.works && { works: t.works }),
+    commits: t.commits,
+    tries: triesOf(t),
+    ...(request && { request: request.id }),
+  };
+}
+
 // requests: the request each task's agent waits with. It is not in the run record, since the chat's `pending` has it.
-export function viewOf(b: EngineBuild, builds: EngineBuild[], requests: Record<number, PendingRequest>): BuildView {
+export function viewOf(
+  b: EngineBuild,
+  builds: EngineBuild[],
+  requests: Record<number, PendingRequest>,
+  limits: Limits = { now: Date.now() },
+): BuildView {
   const { build } = b;
+  const why = whyNight(b, limits);
   const running = runs(b).map((t) => t.n);
   const next = (isOver(b) ? [] : comingUp(build)).slice(0, build.atOnce);
   const base = baseOf(b);
@@ -269,8 +295,11 @@ export function viewOf(b: EngineBuild, builds: EngineBuild[], requests: Record<n
     ...(b.plan && { plan: b.plan }),
     ...(base && { base }),
     now: nowLine(b, running, next),
+    ...(why && { why }),
+    ...(limits.full && { full: limits.full }),
     parts: featuresOf(b).map((f) => {
       const { id, name, text, tasks, found } = f;
+      const notBuilt = featureNotBuilt(build, f, limits);
       const done = build.tasks.filter((t) => tasks.includes(t.n) && t.step === 'done');
       const screens = (build.screens ?? []).filter((s) => featureOfScreen(build, s)?.id === id).map((s) => s.id);
       return {
@@ -283,22 +312,10 @@ export function viewOf(b: EngineBuild, builds: EngineBuild[], requests: Record<n
         screens,
         works: done.flatMap((t) => t.works ?? []),
         ...(found && { found }),
+        ...(notBuilt && { notBuilt }),
       };
     }),
-    tasks: build.tasks.map((t) => ({
-      n: t.n,
-      text: t.text,
-      state: taskState(b, t),
-      ...(t.held && t.step === 'open' && { why: t.held }),
-      ...(t.after && { after: t.after }),
-      files: t.files,
-      ...(t.step === 'blocked' && t.needs && { needs: t.needs }),
-      ...(t.summary && { summary: t.summary }),
-      ...(t.works && { works: t.works }),
-      commits: t.commits,
-      tries: triesOf(t),
-      ...(requests[t.n] && { request: requests[t.n].id }),
-    })),
+    tasks: build.tasks.map((t) => taskView(b, t, requests[t.n], limits)),
     running,
     next,
     screens: (build.screens ?? []).map((s) => screenView(b, s)),

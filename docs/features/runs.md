@@ -76,6 +76,7 @@ feature run side by side. A feature that only waits for an answer lets the next 
   A bug or small change is built and reviewed as your features are. A new feature or layout is only written as a plan (`plan/foundPlan.ts`): `found.plan` has its slug, and the chat does not show it as its own plan until you start or change it. Started while the build still goes on, it waits as the next build of the chat.
 - The build looks no more after two searches in a row that found nothing (`MAX_DRY`), at the stop time or at the weekly limit. A search that runs at the stop time finishes: a plan it wrote is kept, and a small thing is left for you and not built.
 - A build with a stop time keeps what happened by the clock, in `night` of the `BuildView` (`engine/night.ts`).
+- `why` in the `BuildView` says in one line why such a build ended, is paused or waits: everything was built, nothing more was found, the 5-hour or weekly limit, a restart, a failed check, nothing was finished, your pause or your answer. After the stop time it names what is still built, such as "Goes on until Mute a chat is built". Without `why` the build simply runs until its stop time.
 - Nothing about a build with a stop time rings before that time, on the phone or the Mac, also not a question, a failure or its end (`host/night/night.ts`). At the stop time each such build sends one notification with how things stand then: how it ended, or what still waits for you. Which builds have something to say is kept in `~/.mekk/held-notifications.json`, so a restart loses nothing.
   Taking the stop time away sends it at once. Messages you write in the chat yourself still ring, except in a build that runs in the chat itself.
 - A build with a stop time keeps its Mac awake until it ends (`host/night/awake.ts`), also when "Keep Mac awake" in the menu bar app is off. A closed lid or an empty battery still ends that.
@@ -89,6 +90,10 @@ feature run side by side. A feature that only waits for an answer lets the next 
 - What you write in the chat is for the chat. Its agent has the tool `build` to read the state, add a task, pause the build or a feature, or pass a message to a task (`agent/tools/build.ts`).
 - "Pause" typed in the chat stops the agents at once, and "pause after this task" and the Pause button let the running tasks finish. Closing the chat leaves the build running; deleting it stops the build.
 - The branch is not pushed at the end.
+- `notBuilt` on a feature or a task says why it was not built and `from` when it can go on, with the acts you have (`engine/notBuilt.ts`). A task that failed has it while the build still runs, the others once it has ended. `out` marks what you left out.
+  - Build the rest (`build_rest`) goes on with everything that was not built, also after the end and without a stop time that has passed. What failed is tried again. A question still waits for its answer, and what you left out stays out.
+  - Leave it out (`set_aside`) takes a task, or a feature with all of it that is not done. It works after the end and at the weekly limit too.
+  - `full` says that the weekly limit is reached and until when. Send back and Build the rest are refused then, so the page shows neither.
 - `set_aside` ends the wait for a task: the spec marks it `[~]` with the reason, what comes after it is not started, and the build ends without them. An answer, a message or Start over takes it back.
 
 When the tasks of a feature are merged, two steps run before the next feature starts (`engine/features.ts` says when, `engine/end.ts` what follows). They have numbers over 1000 (`STEP_FROM`):
@@ -109,13 +114,13 @@ goes on.
 The routes take `chat` and, for another build than the one that goes on, `run`. The types are in `shared/protocol.ts`.
 
 - `GET /api/build/run` gives a `BuildView`: the features in `parts` with their text, state, screens and what works now, the tasks, what runs and comes next, the open question about the check command, the screens, the checks and reviews with their `feature`, and every build of the chat. Once
-  the build has ended, `result` has what you can do now, what is left for you, what was not checked and the open problems, from the recap and the state (`engine/result.ts`). Read it
+  the build has ended, `result` has what you can do now, what is left for you, what was not checked and the open problems, with the work it found by itself in `found` apart from what you asked for in `parts`, from the recap and the state (`engine/result.ts`). Read it
   again when `specAt` of the run changes.
 - `questions` in the view has everything that waits for you in one shape (`engine/questions.ts`): the check command, a permission or question of a task, and a blocked task or step. `needs` has the text, the whole `command` and what each answer leads to, and no answer is
   chosen in advance. A `request` is answered with the chat's `permission` or `question` command, the check with `check`, and the rest with `answer`. The chat's agent can read them but not answer a permission or the check command.
 - `GET /api/build/run/file?name=` gives a drawing or a real picture by the name in the view.
 - `GET /api/build/run/history` gives the decisions. `GET /api/build/run/task?task=&try=` gives what a task's agent did, paged with `before` and `limit` as `/api/chat/events`.
-- `POST /api/build/run` takes one `BuildAct`: `answer`, `message`, `check`, `good`, `send_back`, `set_aside`, `start_over`, `add`, `add_feature`, `pause`, `resume`, `stop` or `set`. A refusal is a 409 with the reason.
+- `POST /api/build/run` takes one `BuildAct`: `answer`, `message`, `check`, `good`, `send_back`, `set_aside`, `build_rest`, `start_over`, `add`, `add_feature`, `pause`, `resume`, `stop` or `set`. A refusal is a 409 with the reason.
 
 `/api/runs`, the live list and `/api/chat/build-flow` give such a build as a normal run, so apps without its page still show it.
 

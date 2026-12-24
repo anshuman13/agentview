@@ -458,6 +458,18 @@ export type BuildTry = {
   result?: 'done' | 'lost' | 'replaced' | 'stopped';
 };
 
+// Why something was not built, and what can be done about it.
+export type BuildNotBuilt = {
+  why: string;
+  // When it can go on: the usage limit resets then. Without it that can be now, or the time is not known.
+  from?: number;
+  // You left it out. Without it the row says "Not built".
+  out?: true;
+  // What you can do about it, as acts of BuildAct. build_rest is not there at the weekly limit, nor for what waits for
+  // your answer or comes after something you left out.
+  acts: ('build_rest' | 'set_aside')[];
+};
+
 export type BuildTask = {
   // Its place in the spec's list, from 1.
   n: number;
@@ -471,6 +483,8 @@ export type BuildTask = {
   files: string[];
   // Why it is blocked.
   needs?: BuildNeeds;
+  // It failed or you left it out, or the build ended before it.
+  notBuilt?: BuildNotBuilt;
   // What its agent says it did, and what you can do now.
   summary?: string;
   works?: string;
@@ -523,8 +537,19 @@ export type BuildScreen = Pick<DesignScreen, 'id' | 'name' | 'app' | 'change' | 
 
 // What the end of a build says. A build that ended without a recap, such as one you stopped, has what the server knows.
 export type BuildResult = {
-  // What you can do now, by part. aside: nothing of the part is done.
+  // What you can do now, by part you asked for. aside: nothing of the part is done.
   parts: { id: string; name: string; state: 'done' | 'partly' | 'aside'; now?: string; try?: string }[];
+  // What the build found by itself, apart from what you asked for, with why. plan: it is only a plan, with this slug, and
+  // `now` says what it would do.
+  found: {
+    id: string;
+    name: string;
+    why: string;
+    state: 'done' | 'partly' | 'aside' | 'plan';
+    plan?: string;
+    now?: string;
+    try?: string;
+  }[];
   // Left for you. task: one that is not done.
   left: { title: string; detail?: string; task?: number }[];
   check: { result: FinalCheck['result']; command?: string };
@@ -556,6 +581,8 @@ export type BuildFeature = {
   // The build found it by itself, for this reason. plan: a new feature or layout, which is only written as a plan. It has
   // no tasks, and GET /api/build/plan gives it by this slug.
   found?: { why: string; plan?: string };
+  // Part of it is not built. The reason is that of its first task that failed, else of the first that is left.
+  notBuilt?: BuildNotBuilt;
 };
 
 // What happened in a build with a stop time. feature: the one it is about.
@@ -588,6 +615,11 @@ export type BuildView = BuildSummary & {
   base?: string;
   // One line: what runs and what comes next.
   now: string;
+  // In a build with a stop time: why it ended, paused or waits, or what it still builds after that time. Without it the
+  // build runs until `until`.
+  why?: string;
+  // The weekly limit is reached, until `from` when that is known. `send_back` and `build_rest` are refused, so show neither.
+  full?: { from?: number };
   // Its features.
   parts: BuildFeature[];
   tasks: BuildTask[];
@@ -613,7 +645,7 @@ export type BuildView = BuildSummary & {
   auto?: true;
   helpers: number;
   // Everything that waits for you, in the order to show it: the check command, then the tasks and steps by their place.
-  // Also what a build without approval left open when it ended.
+  // Also what was left open when the build ended. One of kind `task` without answers failed, and has `notBuilt` too.
   questions: BuildQuestion[];
 };
 
@@ -635,8 +667,12 @@ export type BuildAct =
   // Send back: a new task gets your note and what the review found, also after the build has ended. A screen without a
   // difference needs a note.
   | { op: 'send_back'; screen: string; text: string }
-  // The build goes on and ends without this task, which stays open in the result.
-  | { op: 'set_aside'; task: number }
+  // Leave it out: the build goes on and ends without this task, or without what is not done of this feature. Also after
+  // the end. Name one of the two.
+  | { op: 'set_aside'; task?: number; feature?: string }
+  // The build goes on with everything it did not build, also after the end. What failed is tried again. What you left out,
+  // and what waits for your answer, stays as it is.
+  | { op: 'build_rest' }
   // A new agent for the task.
   | { op: 'start_over'; task: number }
   | { op: 'add'; text: string; files?: string[] }
