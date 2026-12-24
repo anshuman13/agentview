@@ -247,6 +247,9 @@ impl Body {
 
 #[cfg(test)]
 mod tests {
+    // Over the test macro that gpui_kit exports.
+    use core::prelude::v1::test;
+
     use super::*;
 
     const LINK: &str = "![Order](sketch:refunds/order)";
