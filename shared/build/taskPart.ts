@@ -135,6 +135,38 @@ export const taskList = (markdown: string) =>
     screens: taskScreens(lines).map((s) => s.name),
   }));
 
+const LABEL = /^\s*\**(Files|Screens|After|Spec|What|Done when):\**\s*/i;
+const PLAIN = /^(?!\s|[-*+|>#]|\d+[.)]\s|`{3}|~{3})/;
+
+// A spec keeps no blank line inside a task, so a line after a finished sentence starts a new paragraph.
+function prose(lines: string[]) {
+  let fence = false;
+  let out = '';
+  lines.forEach((l, i) => {
+    const last = lines[i - 1];
+    const apart = !fence && last && PLAIN.test(last) && PLAIN.test(l) && /[.!?:]$/.test(last);
+    if (/^\s*(`{3}|~{3})/.test(l)) fence = !fence;
+    out += `${i ? (apart ? '\n\n' : '\n') : ''}${l}`;
+  });
+  return out.trim();
+}
+
+// What each task does and how it is checked, by its place in the spec's list.
+export const taskTexts = (markdown: string) =>
+  splitTasks(markdown).tasks.map(({ lines }) => {
+    const said: Record<string, string[]> = {};
+    let label = '';
+    for (const l of lines) {
+      const m = LABEL.exec(l);
+      if (m) label = m[1].toLowerCase();
+      const text = m ? l.slice(m[0].length) : l.replace(/^ {1,2}/, '');
+      said[label] = [...(said[label] ?? []), text.trimEnd()];
+    }
+    const what = prose(said.what ?? []);
+    const done = prose(said['done when'] ?? []);
+    return { ...(what && { what }), ...(done && { done }) };
+  });
+
 // An open task by its place, whether it names its files, and the open tasks it shares one with.
 export type OpenTask = { n: number; named: boolean; clashes: { n: number; file: string }[] };
 

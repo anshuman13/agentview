@@ -254,6 +254,8 @@ test('Build all starts the plan with its parts, and a finished part leaves one l
   const v = await view();
   expect(v).toMatchObject({ plan: plan.slug, check: 'true', title: plan.title, needsYou: true, running: [], next: [] });
   expect(v.base).toBe(sh(repo, 'rev-parse', 'HEAD').trim());
+  const [first] = part.tasks;
+  expect(v.tasks[0]).toMatchObject({ what: first.what, done: first.done });
   expect(v.parts).toEqual([
     {
       id: part.id,

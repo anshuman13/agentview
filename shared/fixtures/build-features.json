@@ -1,0 +1,45 @@
+[
+  {
+    "name": "one is built, the next ones wait, and a finished one is done",
+    "state": "running", "asks": [],
+    "tasks": [[1, "done"], [2, "building"], [3, "waiting"], [4, "done"]], "steps": [],
+    "features": [["a", "running", [1, 2]], ["b", "waiting", [3]], ["c", "done", [4]]],
+    "rows": [["a", "working", "Building"], ["b", "waiting", null], ["c", "done", null]]
+  },
+  {
+    "name": "a paused feature says so, also one that has not started",
+    "state": "paused", "asks": [],
+    "tasks": [[1, "paused"], [2, "waiting"]], "steps": [],
+    "features": [["a", "paused", [1]], ["b", "paused", [2]]],
+    "rows": [["a", "waiting", "Paused"], ["b", "waiting", "Paused"]]
+  },
+  {
+    "name": "one with a question needs you while the next is built",
+    "state": "running", "asks": [1],
+    "tasks": [[1, "blocked"], [2, "building"]], "steps": [],
+    "features": [["a", "running", [1]], ["b", "running", [2]]],
+    "rows": [["a", "needs", "Needs you"], ["b", "working", "Building"]]
+  },
+  {
+    "name": "its check and review have their own word",
+    "state": "running", "asks": [],
+    "tasks": [[1, "done"], [2, "done"]],
+    "steps": [[1001, "check", "done", "a"], [1002, "review", "running", "a"], [1003, "check", "running", "b"]],
+    "features": [["a", "running", [1]], ["b", "running", [2]]],
+    "rows": [["a", "working", "Reviewing"], ["b", "working", "Testing"]]
+  },
+  {
+    "name": "a failed check needs you",
+    "state": "running", "asks": [1001],
+    "tasks": [[1, "done"]], "steps": [[1001, "check", "blocked", "a"]],
+    "features": [["a", "running", [1]]],
+    "rows": [["a", "needs", "Needs you"]]
+  },
+  {
+    "name": "one that is only written as a plan has nothing to build",
+    "state": "running", "asks": [],
+    "tasks": [[1, "building"]], "steps": [],
+    "features": [["a", "running", [1]], ["found", "waiting", []]],
+    "rows": [["a", "working", "Building"]]
+  }
+]

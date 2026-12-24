@@ -209,7 +209,10 @@ data class BuildTask(
     val commits: List<String> = emptyList(),
     val tries: List<BuildTry> = emptyList(),
     // The id of a permission request of its agent in the chat's pending ones.
-    val request: String? = null
+    val request: String? = null,
+    // What it does and how it is checked, in markdown.
+    val what: String = "",
+    val done: String = ""
 )
 
 // A step after the last task. n is over 1000 and opens as a task does, apart from the check, which has no agent.

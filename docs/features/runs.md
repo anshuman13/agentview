@@ -151,8 +151,12 @@ A chat with a plan or a build on the engine shows its page (`chat/buildpage/`). 
 
 ## Running build on the phone
 
-A build with one feature opens on that feature (`chat/buildpage/FeatureBody.kt`). It is the page of its plan, with the built screens in place of the drawings as they come. Pages of a build with several features open from its list.
+A build with one feature opens on that feature (`chat/buildpage/FeatureBody.kt`). It is the page of its plan, with the built screens in place of the drawings as they come.
 
+- A build with several features opens on their list (`RunningBody.kt`): what the build is for, then a row per feature that opens its page. Its hexagon and word follow the same rules as a task's (`shared/fixtures/build-features.json`), and the word is Building until its check or review runs.
+
+- A task opens its own page (`TaskBody.kt`): its text, its built screens or drawings, Done when, which is ticked once the task is done, and Starts after. The text and Done when come from the build's spec (`what` and `done` of a task, `taskTexts` in `shared/build/taskPart.ts`).
+- While the task goes on, the line under its name says how it stands and opens the chat of its agent (`AgentBody.kt`), as the box at the foot does. There you write to it, pick an older try or start it over. Back leads to the task. The chat of a finished task is in the page's menu, and its box writes to the main chat.
 - Each task has a mark at its end: grey is not started, yellow is in progress, green is done. Only a task that runs, is paused, set aside or needs you has a word beside it. The check or review that runs stands after the tasks (`shared/fixtures/build-feature.json`).
 - A running build has no main button. Pause beside the message box pauses the feature, and Resume goes on. Pause also works on a feature that has not started. While a question stands on the page there is no Pause, but the menu still has Pause after this task. The menu also has the history.
 - What needs you stands in a card over the drawings, one question at a time, with how many come after it (`QuestionPanel.kt`). The same card is on the page of its task. Nothing is picked in advance. A task takes one of its answers or your own words, the check command one of its two answers, and a failed check has Skip and Run it again.

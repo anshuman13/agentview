@@ -26,30 +26,56 @@ class FeatureLogicTest {
     private fun JsonObject.word(key: String) = getValue(key).jsonPrimitive.contentOrNull
     private fun JsonObject.rows(key: String) = getValue(key).jsonArray.map { it.jsonArray }
 
+    private val marks = mapOf(
+        "done" to Mark.Done,
+        "working" to Mark.Working,
+        "waiting" to Mark.Waiting,
+        "needs" to Mark.NeedsYou
+    )
+
+    private fun cases(file: String) =
+        Json.parseToJsonElement(File("../../shared/fixtures/$file").readText()).jsonArray.map { it.jsonObject }
+
+    private fun buildOf(case: JsonObject, parts: (List<BuildTask>) -> List<BuildPart>): EngineBuild {
+        val tasks = case.rows("tasks").map {
+            val n = it[0].jsonPrimitive.int
+            BuildTask(n, "Task $n", it.word(1)!!)
+        }
+        val steps = case.rows("steps").map {
+            val n = it[0].jsonPrimitive.int
+            BuildStep(n, it.word(1)!!, it.word(3), "Step $n", it.word(2)!!)
+        }
+        return EngineBuild("b", state = case.word("state")!!, parts = parts(tasks), tasks = tasks, steps = steps)
+    }
+
+    private fun asksIn(case: JsonObject) = case.getValue("asks").jsonArray.map { it.jsonPrimitive.int }.toSet()
+
+    private fun rowsIn(case: JsonObject) = case.rows("rows").map { Triple(it.word(0), marks[it.word(1)], it.word(2)) }
+
     @Test fun theRowsAndPauseOfAFeature() {
-        val marks = mapOf(
-            "done" to Mark.Done,
-            "working" to Mark.Working,
-            "waiting" to Mark.Waiting,
-            "needs" to Mark.NeedsYou
-        )
-        val cases = Json.parseToJsonElement(File("../../shared/fixtures/build-feature.json").readText()).jsonArray
-        for (case in cases.map { it.jsonObject }) {
-            val tasks = case.rows("tasks").map {
-                val n = it[0].jsonPrimitive.int
-                BuildTask(n, "Task $n", it.word(1)!!)
+        for (case in cases("build-feature.json")) {
+            val build = buildOf(case) { tasks ->
+                listOf(BuildPart("a", "A", state = case.word("feature")!!, tasks = tasks.map { it.n }))
             }
-            val steps = case.rows("steps").map {
-                val n = it[0].jsonPrimitive.int
-                BuildStep(n, it.word(1)!!, it.word(3), "Step $n", it.word(2)!!)
-            }
-            val part = BuildPart("a", "A", state = case.word("feature")!!, tasks = tasks.map { it.n })
-            val state = case.word("state")!!
-            val build = EngineBuild("b", state = state, parts = listOf(part), tasks = tasks, steps = steps)
-            val asks = case.getValue("asks").jsonArray.map { it.jsonPrimitive.int }.toSet()
-            val rows = case.rows("rows").map { Triple(it.word(0), marks[it.word(1)], it.word(2)) }
-            assertEquals(case.word("name"), rows, workRows(build, part, asks).map { Triple(it.name, it.mark, it.word) })
+            val part = build.parts[0]
+            val asks = asksIn(case)
+            val rows = workRows(build, part, asks)
+            assertEquals(case.word("name"), rowsIn(case), rows.map { Triple(it.name, it.mark, it.word) })
+            assertEquals(case.word("name"), rows, rows.map { workRow(build, it.n, it.n in asks) })
             assertEquals(case.word("name"), case.word("hold"), holdOf(build, part, asks.isNotEmpty())?.label)
+        }
+    }
+
+    @Test fun theFeaturesOfABuild() {
+        for (case in cases("build-features.json")) {
+            val build = buildOf(case) {
+                case.rows("features").map { f ->
+                    val own = f[2].jsonArray.map { it.jsonPrimitive.int }
+                    BuildPart(f.word(0)!!, f.word(0)!!, state = f.word(1)!!, tasks = own)
+                }
+            }
+            val rows = featureRows(build, asksIn(case)).map { Triple(it.name, it.mark, it.word) }
+            assertEquals(case.word("name"), rowsIn(case), rows)
         }
     }
 

@@ -110,6 +110,8 @@ class PageLogicTest {
             assertEquals(Opened(Body.Plan), shown(plan.copy(parts = emptyList()), null, o))
         }
         assertEquals(part, shown(null, asks, part, Opened(Body.Task, "9")))
+        // Task 2 has no agent yet.
+        assertEquals(part, shown(null, asks, part, Opened(Body.Agent, "2")))
     }
 
     @Test fun theHeaderSaysWhereYouAre() {
@@ -121,7 +123,11 @@ class PageLogicTest {
         assertEquals("List", head(plan, null, Opened(Body.Picture, "page")))
         assertEquals("Refunds", head(null, build))
         val several = asks.copy(parts = build.parts + BuildPart("b", "B"))
-        assertEquals("Refunds | Needs you | 1 of 2 | 48m", head(null, several))
+        assertEquals("Refunds", head(null, several))
+        assertEquals("List", head(null, several, Opened(Body.Part, "list"), Opened(Body.Task, "2")))
+        assertEquals("Refunds", head(null, build, Opened(Body.Task, "2")))
+        val ended = build.copy(state = "done", result = BuildEnd())
+        assertEquals("Refunds | Done | 1 of 2 | 48m", head(null, ended))
         assertEquals("List", head(null, build, Opened(Body.Part, "list")))
         assertEquals("B | Screen 2 of 2", head(null, build.copy(state = "done", screens = two)))
     }

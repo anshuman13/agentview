@@ -474,6 +474,9 @@ export type BuildTask = {
   // Its place in the spec's list, from 1.
   n: number;
   text: string;
+  // What it does and how it is checked, in markdown, when the spec says so.
+  what?: string;
+  done?: string;
   // ready: its agent is done, and it waits for its merge. aside: you set it aside, and an answer or Start over takes it back.
   // paused: its agent goes on after Resume.
   state: 'waiting' | 'building' | 'paused' | 'ready' | 'merging' | 'blocked' | 'aside' | 'done';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { markAside } from './specTasks.js';
-import { openTasks, startNow, taskPart, taskRefs } from './taskPart.js';
+import { openTasks, startNow, taskPart, taskRefs, taskTexts } from './taskPart.js';
 
 const spec = `# Shop
 
@@ -89,6 +89,28 @@ describe("a task's own part of the spec", () => {
     );
     expect(plain).toContain('A story.');
   });
+});
+
+it('gives what each task does and how it is checked, for its page', () => {
+  const text = `- [x] Menu
+  Files: \`a.ts\`
+  Screens: none
+  What: Hold a chat to see it.
+  It is left out with one Mac.
+  - A list stays
+  together
+  Done when: both menus match
+- [~] Skipped
+- [ ] By hand
+  Detail`;
+  expect(taskTexts(text)).toEqual([
+    {
+      what: 'Hold a chat to see it.\n\nIt is left out with one Mac.\n- A list stays\ntogether',
+      done: 'both menus match',
+    },
+    {},
+    {},
+  ]);
 });
 
 describe('tasks that share a file', () => {

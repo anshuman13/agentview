@@ -5,7 +5,6 @@ import no.pradhan.agentview.nativeapp.chat.ChatTone
 import no.pradhan.agentview.nativeapp.chat.StatusLine
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.partOfScreen
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.planTask
-import no.pradhan.agentview.nativeapp.chat.work.plainTitle
 import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.BuildScreen
 import no.pradhan.agentview.nativeapp.net.ChatRun
@@ -22,7 +21,8 @@ fun hasBuildPage(plan: SessionPlan?, run: ChatRun?): Boolean = when {
 }
 
 // What fills the page. Each has its own file.
-enum class Body { Plan, Picture, Part, Task, Running, Accept, Result }
+// Agent: the chat of a task's agent.
+enum class Body { Plan, Picture, Part, Task, Agent, Running, Accept, Result }
 
 // id: the part, the screen of a picture, or the place of the task that is open.
 @Serializable
@@ -69,13 +69,16 @@ private fun isOnPlan(o: Opened, plan: BuildPlan) = when (o.body) {
     else -> false
 }
 
+private fun workAt(b: EngineBuild, id: String) = id.toIntOrNull()?.let { workOf(b, it) }
+
 // What is opened stays only while it is there: a part a new plan dropped goes.
 private fun isThere(o: Opened, base: Opened, plan: BuildPlan?, build: EngineBuild?): Boolean = when {
     base.body == Body.Plan -> plan != null && isOnPlan(o, plan)
     build == null -> false
     else -> when (o.body) {
         Body.Part -> build.parts.any { it.id == o.id }
-        Body.Task -> (build.tasks.map { it.n } + build.steps.map { it.n }).any { it.toString() == o.id }
+        Body.Task -> workAt(build, o.id) != null
+        Body.Agent -> workAt(build, o.id)?.hasAgent == true
         Body.Running -> true
         Body.Result -> build.result != null
         Body.Plan, Body.Picture, Body.Accept -> false
@@ -117,9 +120,6 @@ private val TASK_WORDS = mapOf(
 // The state of a task or step in words. One this app does not know reads as waiting.
 fun taskWord(state: String) = TASK_WORDS[state] ?: "Waiting"
 
-private fun taskStatus(state: String) =
-    StatusLine(taskWord(state), if (state == "blocked") ChatTone.Needs else ChatTone.Idle)
-
 private fun buildHead(b: EngineBuild, time: String) =
     PageHead(b.title, buildStatus(b), listOfNotNull("${b.done} of ${b.total}", time.ifEmpty { null }))
 
@@ -129,10 +129,14 @@ private fun planHead(plan: BuildPlan, shown: Opened): PageHead {
     return PageHead(part?.name ?: plan.title)
 }
 
-private fun taskHead(b: EngineBuild, id: String): PageHead? =
-    b.tasks.firstOrNull { it.n.toString() == id }
-        ?.let { PageHead(plainTitle(it.text), taskStatus(it.state), listOf("Task $id")) }
-        ?: b.steps.firstOrNull { it.n.toString() == id }?.let { PageHead(it.name, taskStatus(it.state)) }
+// The page of a task has its own name under the feature's.
+private fun taskHead(b: EngineBuild, id: String): PageHead {
+    val part = id.toIntOrNull()?.takeIf { onlyFeature(b) == null }?.let { featureOf(b, it) }
+    return PageHead(part?.name?.ifEmpty { null } ?: b.title)
+}
+
+private fun agentHead(b: EngineBuild, id: String): PageHead? =
+    id.toIntOrNull()?.let { workRow(b, it, false) }?.let { PageHead(it.name) }
 
 private fun partHead(b: EngineBuild, id: String): PageHead? = b.parts.firstOrNull { it.id == id }?.let {
     PageHead(it.name.ifEmpty { b.title })
@@ -156,7 +160,8 @@ fun pageHead(plan: BuildPlan?, build: EngineBuild?, place: PagePlace, time: Stri
 private fun openHead(b: EngineBuild, shown: Opened, place: PagePlace): PageHead? = when (shown.body) {
     Body.Part -> partHead(b, shown.id)
     Body.Task -> taskHead(b, shown.id)
+    Body.Agent -> agentHead(b, shown.id)
     Body.Accept -> screenHead(b, place)
-    Body.Running -> onlyFeature(b)?.let { PageHead(b.title) }
+    Body.Running -> PageHead(b.title)
     else -> null
 }

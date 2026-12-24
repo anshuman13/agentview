@@ -34,12 +34,17 @@ fun workOf(b: EngineBuild, n: Int): Work? =
         Work(n, true, s.state, s.needs, notes = listOfNotNull(s.problem), tries = s.tries, hasAgent = agent)
     }
 
-// The server takes words for a task until it is done. A step takes none: its question has Run it again and Skip.
+// The server takes words for a task until it is done, also as the answer to its question. A step takes none: its
+// question has Run it again and Skip.
 fun canWrite(b: EngineBuild, w: Work) = b.state != "stopped" && w.state != "done" && !w.step
 
 // Not while its work is merged, and only when an agent has been at it.
 fun canStartOver(b: EngineBuild, w: Work) =
     b.state != "stopped" && !w.step && w.tries.isNotEmpty() && w.state !in setOf("done", "merging", "checking")
+
+// The lines of its Done when.
+fun checksOf(done: String): List<String> =
+    done.lines().map { it.trim().removePrefix("- ") }.filter { it.isNotEmpty() }
 
 fun commitLine(commits: List<String>) =
     "${plural(commits.size, "commit")}: ${commits.joinToString(", ") { it.take(SHORT_HASH) }}"

@@ -13,6 +13,7 @@ import {
 import { oneLine } from '../../../shared/build/design.js';
 import { morePrompt } from '../../../shared/build/plan/plan.js';
 import { finalCheck, isSpecPath, specSlug } from '../../../shared/build/specTasks.js';
+import { taskTexts } from '../../../shared/build/taskPart.js';
 import type { BuildAct, BuildTranscript, BuildView, RunOp } from '../../../shared/protocol.js';
 import { errText, plural } from '../../../shared/util.js';
 import { strategyOf } from '../agent/registry.js';
@@ -228,7 +229,9 @@ export async function view(chat: AgentSession, id?: string): Promise<BuildView |
   const { all, b } = await pick(chat, id);
   if (!b) return null;
   const full = weekFull(b.account ?? chat.driver.account);
-  const v = viewOf(b, all, requestsOf(b.id), { now: Date.now(), full });
+  const seen = viewOf(b, all, requestsOf(b.id), { now: Date.now(), full });
+  const texts = taskTexts(await readFile(specFile(b), 'utf8').catch(() => ''));
+  const v = { ...seen, tasks: seen.tasks.map((t) => ({ ...t, ...texts[t.n - 1] })) };
   return v.until && !isOver(b) && (await onBattery()) ? { ...v, battery: true } : v;
 }
 

@@ -220,11 +220,8 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 - **Notes on a drawing** (`PlanNotes.kt`): in an opened part a tap on the drawing pins a note, and the box is about that
   spot. The next tap saves it on the server, and Send sends every note of the part. What you typed stays in the box when
   the server refuses it or the drawing is replaced
-- **Build with several parts** (`RunningBody.kt`): the parts that got finished tasks since you last looked come first (`newSince`), then
-  a row per part with a piece per task, and the checks and reviews. The last look is kept on the
-  phone per chat and ends when you leave the chat or the app (`LastLook.kt`). A task or step opens its agent's transcript,
-  newest at the foot, read again every 5 seconds while it works (`TaskFeed.kt`). You can write to it, pick an older try or
-  start it over
+- **Chat of a task's agent** (`AgentBody.kt`): opened from the task's page, newest at the foot, read again every 5 seconds
+  while it works (`TaskFeed.kt`)
 - **Accept** (`AcceptBody.kt`): one built screen at a time, Drawing or Real, with what differs as numbered pins and how to
   try it. Good goes to the next screen that waits (`nextWaiting`). Send back asks what is wrong, and needs a note only when
   the check found no difference. The note stays when the sheet closes or the build refuses it. The engine no longer

@@ -98,6 +98,9 @@ private fun PageMenu(page: BuildPage, chat: PageChat) {
             MenuItem("Full spec", "file", then { page.hub.shell.spec.value = SpecLink(spec, page.chat) })
         }
         if (choices(page).size > 1) MenuItem("Other builds", "list-unordered", then { others = true })
+        agentOf(page)?.let { n ->
+            MenuItem("Chat of this task", "comment-discussion", then { page.open(Body.Agent, "$n") })
+        }
         if (build != null) MenuItem("History", "history", then { history = true })
         MenuItem("Find in conversation", "search", then { chat.panels.find = true })
         MenuItem("New chat", "edit", then { newChat = true })
@@ -109,6 +112,14 @@ private fun PageMenu(page: BuildPage, chat: PageChat) {
     if (history && build != null) HistorySheet(page, build) { history = false }
     if (others) OtherBuilds(page) { others = false }
     if (newChat) NewChatFromHeader(page.hub, chat.cwd) { newChat = false }
+}
+
+// The open task whose agent takes no words any more, so its page has no other way to what it did.
+private fun agentOf(page: BuildPage): Int? {
+    val build = page.build?.takeIf { !page.onPlan && page.shown?.body == Body.Task } ?: return null
+    return page.shown?.id?.toIntOrNull()?.takeIf { n ->
+        workOf(build, n)?.let { it.hasAgent && !canWrite(build, it) } == true
+    }
 }
 
 private fun specOf(page: BuildPage) =

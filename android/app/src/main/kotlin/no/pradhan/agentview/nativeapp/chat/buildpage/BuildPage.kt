@@ -5,7 +5,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -62,10 +61,6 @@ internal class BuildPage(val hub: Hub, val chat: String, saved: PagePlace) {
         private set
     var reload: () -> Unit = {}
         private set
-
-    // When you last looked at the running build, and whether you do in this visit (LastLook.kt).
-    var since by mutableLongStateOf(0L)
-    var looked = false
 
     val shown: Opened? by derivedStateOf { shownOn(plan, build, place) }
 
@@ -152,7 +147,6 @@ internal fun rememberBuildPage(hub: Hub, chat: String, plan: SessionPlan?, run: 
     if (!hasBuildPage(plan, run)) return null
     val page = rememberSaveable(chat, saver = BuildPage.saver(hub, chat)) { BuildPage(hub, chat, PagePlace()) }
     LoadPage(page, plan)
-    KeepLook(page)
     return page
 }
 

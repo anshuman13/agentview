@@ -128,10 +128,10 @@ class ChatBackScreenTest {
         val run = ChatRun("r", kind = "build", chatId = CHAT, spec = "a.md", phase = "task", engine = true)
         fx.hub.store.handle(ServerMessage.Runs(listOf(run)))
         fx.hub.link.value = DeepLink(chat = CHAT, starts = true)
-        rule.waitUntilAtLeastOneExists(hasText("Message this chat"), WAIT_MS)
+        rule.waitUntilAtLeastOneExists(hasText("Change something"), WAIT_MS)
         rule.waitUntilAtLeastOneExists(hasText("Refunds"), WAIT_MS)
         rule.waitUntilDoesNotExist(hasSetTextAction(), WAIT_MS)
-        rule.onNode(hasText("Message this chat")).performClick()
+        rule.onNode(hasText("Change something")).performClick()
         rule.waitUntilAtLeastOneExists(hasSetTextAction(), WAIT_MS)
         rule.runOnUiThread { fx.hub.closeTranscript(CHAT) }
         rule.waitUntilDoesNotExist(hasSetTextAction(), WAIT_MS)

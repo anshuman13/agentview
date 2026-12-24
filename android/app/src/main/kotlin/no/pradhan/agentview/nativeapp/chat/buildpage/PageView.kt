@@ -71,15 +71,22 @@ private fun buildParts(page: BuildPage, build: EngineBuild, shown: Opened): Page
     Body.Task -> shown.id.toIntOrNull()?.let { n ->
         PageParts({ TaskBody(page, build, n, it) }) { TaskBar(page, build, n) }
     }
+    Body.Agent -> shown.id.toIntOrNull()?.let { n ->
+        PageParts({ AgentChat(page, build, n, it) }) { AgentBar(page, build, n) }
+    }
     Body.Accept -> shownScreen(build, page.place)?.let { screen ->
         PageParts({ AcceptBody(page, build, screen, it) }) { AcceptBar(page, build, screen) }
     }
     Body.Result -> build.result?.let { end ->
         PageParts({ ResultBody(page, build, end, it) }) { ResultBar(page, build) }
     }
-    else -> onlyFeature(build)?.let { part ->
-        PageParts({ FeatureBody(page, build, part, it) }) { FeatureBar(page, build, part) }
-    } ?: PageParts({ RunningBody(page, build, it) }) { RunningBar(page) }
+    else -> firstParts(page, build)
+}
+
+// A build with one feature opens on it.
+private fun firstParts(page: BuildPage, build: EngineBuild): PageParts {
+    val part = onlyFeature(build) ?: return PageParts({ RunningBody(page, build, it) }) { RunningBar(page) }
+    return PageParts({ FeatureBody(page, build, part, it) }) { FeatureBar(page, build, part) }
 }
 
 // The chat's conversation in place of the page, under the page's name. Back closes it.
