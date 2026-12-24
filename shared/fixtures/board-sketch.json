@@ -1,0 +1,260 @@
+{
+  "screens": [
+    {
+      "slug": "refunds",
+      "screen": "order",
+      "name": "Order"
+    },
+    {
+      "slug": "refunds",
+      "screen": "list",
+      "name": "Order list"
+    },
+    {
+      "slug": "refunds",
+      "screen": "receipt",
+      "name": "Receipt"
+    },
+    {
+      "slug": "refunds",
+      "screen": "receipt-phone",
+      "name": "Receipt"
+    }
+  ],
+  "read": [
+    {
+      "name": "no text",
+      "text": "",
+      "parts": [
+        {
+          "kind": "text",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "text only",
+      "text": "Show the prices.\n\n- [ ] in the till",
+      "parts": [
+        {
+          "kind": "text",
+          "text": "Show the prices.\n\n- [ ] in the till"
+        }
+      ]
+    },
+    {
+      "name": "a sketch between two texts",
+      "text": "Show it here:\n\n![Order list](sketch:refunds/list)\n\nThen the rest.",
+      "parts": [
+        {
+          "kind": "text",
+          "text": "Show it here:\n"
+        },
+        {
+          "kind": "sketch",
+          "text": "![Order list](sketch:refunds/list)",
+          "name": "Order list",
+          "slug": "refunds",
+          "screen": "list"
+        },
+        {
+          "kind": "text",
+          "text": "\nThen the rest."
+        }
+      ]
+    },
+    {
+      "name": "a sketch, an image and a last line break",
+      "text": "![Order](sketch:refunds/order)\n![till](/tmp/av/till.png)\n",
+      "parts": [
+        {
+          "kind": "sketch",
+          "text": "![Order](sketch:refunds/order)",
+          "name": "Order",
+          "slug": "refunds",
+          "screen": "order"
+        },
+        {
+          "kind": "image",
+          "text": "![till](/tmp/av/till.png)",
+          "name": "till",
+          "path": "/tmp/av/till.png"
+        },
+        {
+          "kind": "text",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "spaces around a line and a Windows line end stay",
+      "text": "a  \r\n  ![Order](sketch:refunds/order) \r\nb",
+      "parts": [
+        {
+          "kind": "text",
+          "text": "a  \r"
+        },
+        {
+          "kind": "sketch",
+          "text": "  ![Order](sketch:refunds/order) \r",
+          "name": "Order",
+          "slug": "refunds",
+          "screen": "order"
+        },
+        {
+          "kind": "text",
+          "text": "b"
+        }
+      ]
+    },
+    {
+      "name": "a path with spaces and paired brackets",
+      "text": "![](/tmp/my till (1).png)",
+      "parts": [
+        {
+          "kind": "image",
+          "text": "![](/tmp/my till (1).png)",
+          "name": "",
+          "path": "/tmp/my till (1).png"
+        }
+      ]
+    },
+    {
+      "name": "a sketch in a sentence",
+      "text": "See ![Order](sketch:refunds/order) first",
+      "parts": [
+        {
+          "kind": "text",
+          "text": "See ![Order](sketch:refunds/order) first"
+        }
+      ]
+    },
+    {
+      "name": "two images on one line",
+      "text": "![a](/a.png) and ![b](/b.png)",
+      "parts": [
+        {
+          "kind": "text",
+          "text": "![a](/a.png) and ![b](/b.png)"
+        }
+      ]
+    },
+    {
+      "name": "two links after one name",
+      "text": "![a](/a.png) (/b.png)",
+      "parts": [
+        {
+          "kind": "text",
+          "text": "![a](/a.png) (/b.png)"
+        }
+      ]
+    },
+    {
+      "name": "an image on the web",
+      "text": "![a](https://example.com/a.png)",
+      "parts": [
+        {
+          "kind": "text",
+          "text": "![a](https://example.com/a.png)"
+        }
+      ]
+    },
+    {
+      "name": "a sketch without a screen",
+      "text": "![Order](sketch:refunds)",
+      "parts": [
+        {
+          "kind": "text",
+          "text": "![Order](sketch:refunds)"
+        }
+      ]
+    },
+    {
+      "name": "a sketch outside its folder",
+      "text": "![Order](sketch:../order)",
+      "parts": [
+        {
+          "kind": "text",
+          "text": "![Order](sketch:../order)"
+        }
+      ]
+    },
+    {
+      "name": "an old line by the screen's name",
+      "text": "Drawing: order LIST in .mekk/designs/refunds",
+      "parts": [
+        {
+          "kind": "sketch",
+          "text": "Drawing: order LIST in .mekk/designs/refunds",
+          "name": "Order list",
+          "slug": "refunds",
+          "screen": "list"
+        }
+      ]
+    },
+    {
+      "name": "an old line by the screen's id",
+      "text": "Drawing: order in .mekk/designs/refunds/",
+      "parts": [
+        {
+          "kind": "sketch",
+          "text": "Drawing: order in .mekk/designs/refunds/",
+          "name": "Order",
+          "slug": "refunds",
+          "screen": "order"
+        }
+      ]
+    },
+    {
+      "name": "an old line that names two screens",
+      "text": "Drawing: Receipt in .mekk/designs/refunds",
+      "parts": [
+        {
+          "kind": "text",
+          "text": "Drawing: Receipt in .mekk/designs/refunds"
+        }
+      ]
+    },
+    {
+      "name": "an old line that names no screen",
+      "text": "Drawing: Order and Order list in .mekk/designs/refunds",
+      "parts": [
+        {
+          "kind": "text",
+          "text": "Drawing: Order and Order list in .mekk/designs/refunds"
+        }
+      ]
+    },
+    {
+      "name": "an old line of another design",
+      "text": "Drawing: Order in .mekk/designs/labels",
+      "parts": [
+        {
+          "kind": "text",
+          "text": "Drawing: Order in .mekk/designs/labels"
+        }
+      ]
+    }
+  ],
+  "sketchLines": [
+    {
+      "name": "Order",
+      "slug": "refunds",
+      "screen": "order",
+      "line": "![Order](sketch:refunds/order)"
+    },
+    {
+      "name": " Order [new]\nlist",
+      "slug": "refunds",
+      "screen": "list",
+      "line": "![Order (new) list](sketch:refunds/list)"
+    }
+  ],
+  "imageLines": [
+    {
+      "name": "till.png",
+      "path": "/tmp/av/till.png",
+      "line": "![till.png](/tmp/av/till.png)"
+    }
+  ]
+}

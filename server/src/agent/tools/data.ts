@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { profileOf } from '../../settings.js';
 import { hubPush, hubRows } from '../../integrations/assistant.js';
 import { HUB_ONLY, TABLES } from '../../../../shared/tables.js';
+import { CARD, FIRST_COLUMN } from '../../../../shared/board/board.js';
 import { sameAsk } from '../../../../shared/chat/sameAsk.js';
 import { shownTitle } from '../../../../shared/util.js';
 import { nextRun, SCHEDULE_HELP } from '../../../../shared/tasks/schedule.js';
@@ -72,7 +73,7 @@ export const dataFindTool = defineTool({
     .map(([t, cs]) => `${t} (${cs.join(', ')})`)
     .join(
       '; ',
-    )}. items are tasks and notes: status open, suggested, note or done; at is a due time. Status goal rows are weekly goals (at is their Monday), not tasks; a task links to one by goal. A job runs its prompt on schedule, which is ${SCHEDULE_HELP}; it only reads, adds tasks to Mordin, can push a notification and turn itself off with stop_job, plus the tools it lists in tools (MCP tool names, * matching a prefix). A job works through MCP connectors: put "browser" (Mekk's own Chrome) in tools only when the user said outright that this job may use the browser, and otherwise tell them which connector is missing. Every query word must match. Pass id for one full row.`,
+    )}. items are tasks and notes: status open, suggested, note or done; at is a due time. Status goal rows are weekly goals (at is their Monday), not tasks; a task links to one by goal. Status card rows are the tasks of the Board, made only when the user wants one there: group_name is the project, and a new one always lands in Unrefined backlog. A job runs its prompt on schedule, which is ${SCHEDULE_HELP}; it only reads, adds tasks to Mordin, can push a notification and turn itself off with stop_job, plus the tools it lists in tools (MCP tool names, * matching a prefix). A job works through MCP connectors: put "browser" (Mekk's own Chrome) in tools only when the user said outright that this job may use the browser, and otherwise tell them which connector is missing. Every query word must match. Pass id for one full row.`,
   schema: { table: z.enum(TABLE_NAMES), query: z.string().optional(), id: z.string().optional() },
   async handler({ table, query, id }, { cwd }) {
     const rows = await own(cwd, table);
@@ -129,6 +130,7 @@ export const dataWriteTool = defineTool({
     // A task a chat creates names that chat as its source, which the task opens.
     if (table === 'items' && !id && chatId && !fields.source && !fields.source_url)
       Object.assign(fields, { source: 'chat', source_url: `/?session=${encodeURIComponent(chatId)}` });
+    if (table === 'items' && fields.status === CARD && row?.status !== CARD) fields.board = FIRST_COLUMN;
     const rowId = id ?? crypto.randomUUID();
     await hubPush([{ table, id: rowId, profile: profileOf(cwd), updated_at: Date.now(), fields }]);
     return `${id ? 'Updated' : 'Created'} ${table} [${rowId}].`;

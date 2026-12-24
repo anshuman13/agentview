@@ -456,7 +456,7 @@ private fun CodexBody(
             TaskPicks(nav.picked) { nav.picked = it },
             taskLinks(nav) { nav.push("search#$it") }
         )
-        else -> BoardScreen(hub, st, nav, profile, now)
+        else -> BoardScreen(hub, st, nav, profile)
     }
 }
 
@@ -568,11 +568,11 @@ private fun taskLinks(nav: CodexNav, searchAll: (String) -> Unit) = TaskLinks(
 )
 
 @Composable
-private fun BoardScreen(hub: Hub, st: CodexState, nav: CodexNav, profile: String?, now: Long) {
+private fun BoardScreen(hub: Hub, st: CodexState, nav: CodexNav, profile: String?) {
     val act = remember(hub) { BoardActions(hub.codex, { text, undo -> hub.notify(text, undo) }) }
     val cards = remember(st.items) { boardCards(st.items) }
     val info = rememberCardInfo(cards, remember(hub) { BoardApi(hub.api) })
-    BoardPage(BoardData(st.items, st.briefs, profile, now, hub.readOnly, info), act, nav.boardDisplay) {
+    BoardPage(BoardData(st.items, st.briefs, profile, hub.readOnly, info), act, nav.boardDisplay) {
         nav.boardDisplay = it
     }
 }

@@ -32,17 +32,12 @@ class BoardCasesTest {
     private fun JsonObject.chip() = Chip(str("text"), str("over") == "true")
 
     private fun card(o: JsonObject) = BoardCard(
-        id = o.str("id"),
+        id = o.optStr("id").orEmpty(),
         board = o.optStr("board"),
         order = o.opt("board_order")?.jsonPrimitive?.double,
-        priority = o.opt("priority")?.jsonPrimitive?.int,
-        repo = o.optStr("repo"),
+        project = o.optStr("group_name"),
         made = o.optLong("made") ?: 0,
-        entered = o.optLong("entered") ?: 0,
-        updated = o.optLong("updated") ?: 0,
     )
-
-    private fun order(k: String) = Order.entries.first { it.key == k }
 
     @Test fun parse() {
         for (c in fixture("board-tokens").list("parse")) {
@@ -67,59 +62,65 @@ class BoardCasesTest {
 
     @Test fun sort() {
         for (c in fixture("board-moves").list("sort")) {
-            val got = sortCards(c.list("cards").map(::card), order(c.str("order"))).map { it.id }
-            assertEquals(c.str("name"), c.strings("expected"), got)
+            assertEquals(c.str("name"), c.strings("expected"), sortCards(c.list("cards").map(::card)).map { it.id })
         }
     }
 
     @Test fun drop() {
         for (c in fixture("board-moves").list("drop")) {
-            val moving = card(c.getValue("moving").jsonObject)
-            val others = c.list("others").map(::card)
-            val got = dropOrder(others, c.int("index"), order(c.str("order")), moving, Column.of(c.str("to")))
+            val got = dropOrder(c.list("others").map(::card), c.int("index"))
             assertEquals(c.str("name"), c.getValue("expected").jsonPrimitive.double, got, 0.0)
+        }
+    }
+
+    @Test fun columns() {
+        for (c in fixture("board-view").list("columns")) {
+            assertEquals(c.str("name"), c.optStr("column"), Column.of(c.optStr("board"))?.key)
         }
     }
 
     @Test fun read() {
         for (c in fixture("board-view").list("read")) {
-            val e = c.getValue("expected").jsonObject
             val v = readView(c.optStr("text"))
-            val name = c.str("name")
-            assertEquals(name, e.str("layout"), v.layout.key)
-            assertEquals(name, e.str("rows"), v.rows.key)
-            assertEquals(name, e.str("order"), v.order.key)
-            assertEquals(name, e.str("period"), v.period.key)
-            assertEquals(name, e.strings("fields"), v.fields.map { it.key })
-            assertEquals(name, e.strings("hidden"), v.hidden.map { it.key })
-            val limits = e.getValue("limits").jsonObject.mapValues { it.value.jsonPrimitive.int }
-            assertEquals(name, limits, v.limits.mapKeys { it.key.key })
-            assertEquals(name, e.optStr("repo"), v.repo)
-            assertEquals("$name round trip", v, readView(viewJson(v)))
+            assertEquals(c.str("name"), c.getValue("expected").jsonObject.optStr("project"), v.project)
+            assertEquals("${c.str("name")} round trip", v, readView(viewJson(v)))
         }
+    }
+
+    @Test fun projectsAndHues() {
+        val f = fixture("board-view")
+        for (c in f.list("projects")) {
+            assertEquals(c.str("name"), c.strings("expected"), projects(c.list("cards").map(::card)))
+        }
+        for (c in f.list("hues")) assertEquals(c.str("name"), c.str("hue"), projectHue(c.str("project")).key)
     }
 
     @Test fun cards() {
         for (c in fixture("board-view").list("cards")) {
-            val cards = c.list("cards").map(::card)
-            val r = viewCards(cards, order(c.str("order")), c.optStr("repo"), c.getValue("since").jsonPrimitive.long)
-            val want = c.getValue(
-                "columns"
-            ).jsonObject.keys.associateWith { c.getValue("columns").jsonObject.strings(it) }
-            assertEquals(c.str("name"), want, r.columns.entries.associate { it.key.key to it.value.map { x -> x.id } })
-            assertEquals(c.str("name"), c.int("hidden"), r.hidden)
+            val got = viewCards(c.list("cards").map(::card), BoardView(c.optStr("project")))
+            val columns = c.getValue("columns").jsonObject
+            val want = columns.keys.associateWith { columns.strings(it) }
+            assertEquals(c.str("name"), want, got.entries.associate { it.key.key to it.value.map { x -> x.id } })
         }
     }
 
-    @Test fun lanesAndLimits() {
-        val f = fixture("board-view")
-        for (c in f.list("lanes")) {
-            val want = c.getValue("expected").jsonArray.map { it.jsonPrimitive.contentOrNull }
-            assertEquals(c.str("name"), want, lanes(c.list("cards").map(::card)))
+    private fun part(o: JsonObject): TextPart = when (o.str("kind")) {
+        "sketch" -> TextPart.Sketch(o.str("text"), o.str("name"), o.str("slug"), o.str("screen"))
+        "image" -> TextPart.Image(o.str("text"), o.str("name"), o.str("path"))
+        else -> TextPart.Plain(o.str("text"))
+    }
+
+    @Test fun sketches() {
+        val f = fixture("board-sketch")
+        val screens = f.list("screens").map { DrawnScreen(it.str("slug"), it.str("screen"), it.str("name")) }
+        for (c in f.list("read")) {
+            val parts = readParts(c.str("text"), screens)
+            assertEquals(c.str("name"), c.list("parts").map(::part), parts)
+            assertEquals(c.str("name"), c.str("text"), writeParts(parts))
         }
-        for (c in f.list("wip")) {
-            val want = c.opt("expected")?.jsonObject?.chip()
-            assertEquals(want, wip(c.int("count"), c.opt("limit")?.jsonPrimitive?.int))
+        for (c in f.list("sketchLines")) {
+            assertEquals(c.str("line"), sketchLine(c.str("name"), c.str("slug"), c.str("screen")))
         }
+        for (c in f.list("imageLines")) assertEquals(c.str("line"), imageLine(c.str("name"), c.str("path")))
     }
 }

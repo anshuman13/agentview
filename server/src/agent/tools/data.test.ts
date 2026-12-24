@@ -89,6 +89,22 @@ describe('data_write', () => {
     expect(await write({ title: 'Review the quarterly budget draft', status: 'note' })).toMatch(/^Created items/);
     expect(hub.push).toHaveBeenCalledTimes(2);
   });
+  test('puts a new card in Unrefined backlog and leaves a moved one where it goes', async () => {
+    const cwd = '/tmp';
+    hub.rows.mockResolvedValue([
+      { id: 'c', profile: profileOf(cwd), status: 'card', title: 'Print labels', board: 'planned', updated_at: 1 },
+    ]);
+    hub.push.mockClear();
+    const write = (fields: Record<string, string>, id?: string) =>
+      dataWriteTool.handler({ table: 'items', id, fields }, { cwd } as never);
+    await write({ title: 'Search by voice', status: 'card', board: 'building' });
+    await write({ title: 'Read opening hours', status: 'card' });
+    await write({ status: 'card', board: 'building' }, 'c');
+    const boards = hub.push.mock.calls.map(
+      (c) => (c as unknown as [{ fields: { board: string } }[]])[0][0].fields.board,
+    );
+    expect(boards).toEqual(['ideas', 'ideas', 'building']);
+  });
   test('refuses job writes from an unattended chat', async () => {
     expect(
       await dataWriteTool.handler({ table: 'jobs', fields: { prompt: 'x', tools: 'browser' } }, {

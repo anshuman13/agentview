@@ -1,7 +1,8 @@
-// The planning board over the hub copy's card items: columns or a list, lanes by repo, the saved view (layout, rows,
-// order, period, hidden columns, limits, repo filter) in one briefs row, a card sheet, adding cards, arrow keys to
-// move the cursor and Alt with an arrow to move the card, and the cards' tokens and spec boxes from `/api/board`.
+// The planning board over the hub copy's card items: four columns, the project filter in one briefs row, a card sheet,
+// adding cards, arrow keys to move the cursor and Alt with an arrow to move the card, and the cards' tokens from
+// `/api/board`.
 pub mod rules;
+pub mod sketch;
 #[cfg(test)]
 mod tests;
 mod view;
@@ -25,7 +26,7 @@ use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
 use crate::theme::reveal::Reveal;
 use crate::time::now_ms;
-use rules::{BoardView, CARD, COLUMNS, Card, Grid, VIEW_ID, column_label, drop_order, read_view, to_card, view_cards};
+use rules::{CARD, Card, FIRST_COLUMN, Grid, VIEW_ID, drop_order, read_view, to_card, view_cards, view_json};
 
 actions!(
     board,
@@ -58,11 +59,11 @@ pub fn init(cx: &mut App) {
 
 // What the board shows, computed once per change of the rows.
 pub struct Shown {
-    pub view: BoardView,
+    // The project the board is filtered by, and all it can be filtered by.
+    pub project: Option<String>,
+    pub projects: Vec<String>,
     pub cards: Vec<Card>,
     pub columns: Vec<(&'static str, Vec<Card>)>,
-    // How many cards the period and repo filter leave out.
-    pub hidden: usize,
 }
 
 pub struct Board {
@@ -73,8 +74,6 @@ pub struct Board {
     sheet: Option<String>,
     title: Field<InputState>,
     adding: Option<&'static str>,
-    // The repo a new card gets: the lane it is added in, or the repo filter.
-    add_repo: Option<String>,
     reveal: Reveal,
     shown: Memo<(u64, i64), Shown>,
     add: Field<InputState>,
@@ -123,7 +122,6 @@ impl Board {
             sheet: None,
             title: Field::new(title),
             adding: None,
-            add_repo: None,
             reveal: Reveal::default(),
             shown: Memo::default(),
             add: Field::new(add),
@@ -137,20 +135,13 @@ impl Board {
 
     pub fn shown(&self, cx: &App) -> Rc<Shown> {
         self.shown.get(self.hub.read(cx).stamp(), || {
-            let view = self.view(cx);
             let cards = self.cards(cx);
-            let since = rules::period_start(&view.period, now_ms());
-            let mut out = view_cards(&cards, &view.order, view.repo.as_deref(), since);
-            let columns = COLUMNS
-                .iter()
-                .filter(|c| !view.hidden.iter().any(|h| h == *c))
-                .map(|c| (*c, out.columns.remove(c).unwrap_or_default()))
-                .collect();
+            let project = rules::shown_project(&cards, self.saved_project(cx));
             Shown {
-                view,
+                projects: rules::projects(&cards),
+                columns: view_cards(&cards, project.as_deref()),
+                project,
                 cards,
-                columns,
-                hidden: out.hidden,
             }
         })
     }
@@ -161,7 +152,7 @@ impl Board {
             .rows("items")
             .iter()
             .filter(|r| text(r, "status") == CARD && !deleted(r))
-            .map(to_card)
+            .filter_map(to_card)
             .collect()
     }
 
@@ -174,15 +165,11 @@ impl Board {
             .cloned()
     }
 
-    pub fn view(&self, cx: &App) -> BoardView {
-        self.view_row(cx)
-            .map_or_else(BoardView::default, |r| read_view(r.get("text").and_then(Value::as_str)))
+    fn saved_project(&self, cx: &App) -> Option<String> {
+        read_view(self.view_row(cx)?.get("text").and_then(Value::as_str))
     }
 
-    // The view lives in one briefs row, so every device and the phone share it.
-    fn save_view(&mut self, f: impl FnOnce(&mut BoardView), cx: &mut Context<Self>) {
-        let mut v = self.view(cx);
-        f(&mut v);
+    fn filter_by(&mut self, project: Option<&str>, cx: &mut Context<Self>) {
         let row = self.view_row(cx).unwrap_or_else(|| {
             json!({ "id": VIEW_ID, "profile": "work", "version": 0, "updated_at": 0, "deleted": 0,
                 "field_times": "{}", "dirty": 0, "kind": VIEW_ID, "text": null, "rows": null,
@@ -191,7 +178,7 @@ impl Board {
             .cloned()
             .unwrap_or_default()
         });
-        let patch = json!({ "kind": VIEW_ID, "text": v.to_json().to_string() });
+        let patch = json!({ "kind": VIEW_ID, "text": view_json(project).to_string() });
         let patch = patch.as_object().cloned().unwrap_or_default();
         self.hub.update(cx, |h, cx| h.edit_row("briefs", row, patch, cx));
     }
@@ -237,24 +224,23 @@ impl Board {
         self.hub.update(cx, |h, cx| h.update(row, patch, cx));
     }
 
-    // Moves a card to `index` in column `to`; a move to another column says so with its limit and an Undo.
+    // Moves a card to `index` in column `to`; a move to another column says so with an Undo.
     pub fn move_card(&mut self, card: &Card, to: &'static str, index: usize, cx: &mut Context<Self>) {
-        let v = self.view(cx);
-        let cards = self.cards(cx);
-        let others: Vec<Card> = cards
-            .iter()
-            .filter(|c| c.column == to && c.id != card.id && v.repo.as_ref().is_none_or(|r| c.repo.as_ref() == Some(r)))
+        let shown = self.shown(cx);
+        let column = shown.columns.iter().filter(|(col, _)| *col == to);
+        let others: Vec<Card> = column
+            .flat_map(|(_, cards)| cards)
+            .filter(|c| c.id != card.id)
             .cloned()
             .collect();
-        let order = drop_order(&others, index, &v.order, card, to);
+        let order = drop_order(&others, index);
         let moved = to != card.column;
         if !moved && Some(order) == card.board_order {
             return;
         }
         let patch = json!({ "board": to, "board_order": order });
         if moved {
-            let n = cards.iter().filter(|c| c.column == to).count() + 1;
-            self.run(card, patch, rules::moved_text(to, n, v.limit(to)), cx);
+            self.run(card, patch, rules::moved_text(to), cx);
         } else {
             self.update(&card.row, patch, cx);
         }
@@ -263,11 +249,6 @@ impl Board {
     pub fn set_priority(&mut self, card: &Card, p: i64, cx: &mut Context<Self>) {
         let v = if p == 0 { Value::Null } else { json!(p) };
         self.update(&card.row, json!({ "priority": v }), cx);
-    }
-
-    pub fn drop_card(&mut self, card: &Card, cx: &mut Context<Self>) {
-        let said = format!("Moved to {}", column_label("dropped"));
-        self.run(card, json!({ "board": "dropped" }), said, cx);
     }
 
     pub fn remove(&mut self, card: &Card, cx: &mut Context<Self>) {
@@ -287,33 +268,21 @@ impl Board {
         }
     }
 
-    pub fn start_add(&mut self, col: &'static str, repo: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn start_add(&mut self, col: &'static str, window: &mut Window, cx: &mut Context<Self>) {
         self.adding = Some(col);
-        self.add_repo = repo;
         self.reveal.ask();
-        if self.view(cx).hidden.iter().any(|h| h == col) {
-            self.save_view(|v| v.hidden.retain(|h| h != col), cx);
-        }
         self.add.stash(cx);
-        let lane = self.add_repo.as_deref().unwrap_or_default();
-        self.add.fill(format!("card:new:{col}:{lane}"), "", window, cx);
+        self.add.fill(format!("card:new:{col}"), "", window, cx);
         self.add.input.update(cx, |i, cx| i.focus(window, cx));
         cx.notify();
     }
 
-    // Add card in the head: an idea in the filtered repo, or in the first lane.
-    fn add_idea(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let v = self.view(cx);
-        let repo = if v.repo.is_none() && v.has_lanes() {
-            let shown: Vec<Card> = self.shown(cx).columns.iter().flat_map(|c| c.1.clone()).collect();
-            rules::lanes(&shown).into_iter().next().flatten()
-        } else {
-            v.repo
-        };
-        self.start_add("ideas", repo, window, cx);
+    // Add card in the head.
+    fn add_first(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.start_add(FIRST_COLUMN, window, cx);
     }
 
-    // A new card goes on top of its column.
+    // A new card goes on top of its column, in the project the board is filtered by.
     fn add_card(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(col) = self.adding else { return };
         let title = self.add.text(cx).trim().to_string();
@@ -326,7 +295,7 @@ impl Board {
             .filter(|c| c.column == col)
             .map(|c| c.board_order.unwrap_or(0.0) - 1.0)
             .fold(0.0, f64::min);
-        let repo = self.add_repo.clone();
+        let project = self.shown(cx).project.clone();
         let row = new_capture(
             uuid::Uuid::new_v4().to_string(),
             &title,
@@ -336,7 +305,7 @@ impl Board {
             None,
             None,
         );
-        let patch = json!({ "board": col, "board_order": first, "repo": repo });
+        let patch = json!({ "board": col, "board_order": first, "group_name": project });
         let patch = patch.as_object().cloned().unwrap_or_default();
         self.hub.update(cx, |h, cx| h.capture_with(row, patch, cx));
         self.add.clear(window, cx);
@@ -412,7 +381,7 @@ impl Board {
         }
         self.reveal.ask();
         let shown = self.shown(cx);
-        let grid = Grid::new(&shown.columns, shown.view.has_lanes());
+        let grid = Grid::new(&shown.columns);
         let next = match self.cursor.as_deref().filter(|id| grid.has(id)) {
             Some(id) => grid.next(id, dx, dy),
             None => grid.first(),
@@ -423,11 +392,11 @@ impl Board {
         cx.notify();
     }
 
-    // Alt with an arrow: up and down within the column, left and right to the next shown column at the same place.
+    // Alt with an arrow: up and down within the column, left and right to the next column at the same place.
     fn shift(&mut self, dx: i32, dy: i32, cx: &mut Context<Self>) {
         self.reveal.ask();
         let shown = self.shown(cx);
-        let grid = Grid::new(&shown.columns, shown.view.has_lanes());
+        let grid = Grid::new(&shown.columns);
         let Some(id) = self.cursor.as_deref() else { return };
         if let Some((card, to, index)) = grid.drop_at(id, dx, dy) {
             let card = card.clone();
@@ -466,13 +435,11 @@ impl Board {
 
     pub fn bridge_state(&self, cx: &App) -> Value {
         let shown = self.shown(cx);
-        let (v, cols, hidden) = (&shown.view, &shown.columns, shown.hidden);
         json!({
-            "view": v.to_json(),
-            "columns": cols.iter().map(|(c, cs)| json!({
+            "project": shown.project,
+            "columns": shown.columns.iter().map(|(c, cs)| json!({
                 "column": c, "cards": cs.iter().map(|x| x.title.clone()).collect::<Vec<_>>(),
             })).collect::<Vec<_>>(),
-            "hidden": hidden,
             "cursor": self.cursor,
             "sheet": self.sheet,
             "title": self.sheet.as_ref().map(|_| self.title.text(cx)),

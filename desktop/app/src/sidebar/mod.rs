@@ -9,6 +9,7 @@ mod workspace;
 
 use crate::theme::kit::Tip as _;
 pub use folders::chat_place;
+pub use folders::hue_index;
 use rules::Mark;
 pub use rules::{NeedsRow, RowState, row_state, step};
 

@@ -2,9 +2,10 @@ use gpui_kit::KeyContext;
 use serde_json::{Value, json};
 
 use super::rules::{
-    Card, Grid, column_of, drop_order, format_tokens, hidden_line, lanes, parse_tokens, read_view, sort_cards,
-    token_chip, view_cards, wip,
+    Card, Grid, column_of, drop_order, format_tokens, parse_tokens, project_hue, project_of, projects, read_view,
+    shown_project, sort_cards, token_chip, view_cards, view_json,
 };
+use super::sketch::{DrawnScreen, PartKind, image_line, read_parts, sketch_line, write_parts};
 
 fn fixture(name: &str) -> Value {
     let path = format!("{}/../../shared/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
@@ -15,29 +16,28 @@ fn list(v: &Value) -> &Vec<Value> {
     v.as_array().unwrap()
 }
 
-// A fixture card over the web test's defaults.
-fn card(v: &Value) -> Card {
+// A fixture card, None when the Board does not show it.
+fn card(v: &Value) -> Option<Card> {
     let board = v["board"].as_str().map(str::to_string);
-    Card {
-        id: v["id"].as_str().unwrap().to_string(),
+    Some(Card {
+        id: v["id"].as_str().unwrap_or_default().to_string(),
         row: Default::default(),
         title: String::new(),
-        column: column_of(board.as_deref()),
+        column: column_of(board.as_deref())?,
         board,
         board_order: v["board_order"].as_f64(),
-        priority: v["priority"].as_f64(),
-        repo: v["repo"].as_str().map(str::to_string),
+        priority: None,
+        project: project_of(v["group_name"].as_str()),
+        repo: None,
         est: None,
         spec: None,
         chats: Vec::new(),
         made: v["made"].as_i64().unwrap_or(0),
-        entered: v["entered"].as_i64().unwrap_or(0),
-        updated: v["updated"].as_i64().unwrap_or(0),
-    }
+    })
 }
 
 fn cards(v: &Value) -> Vec<Card> {
-    list(v).iter().map(card).collect()
+    list(v).iter().filter_map(card).collect()
 }
 
 fn ids(cards: &[Card]) -> Value {
@@ -68,17 +68,11 @@ fn board_moves() {
     let f = fixture("board-moves");
     for c in list(&f["sort"]) {
         let mut cs = cards(&c["cards"]);
-        sort_cards(&mut cs, c["order"].as_str().unwrap());
+        sort_cards(&mut cs);
         assert_eq!(ids(&cs), c["expected"], "{}", c["name"]);
     }
     for c in list(&f["drop"]) {
-        let got = drop_order(
-            &cards(&c["others"]),
-            c["index"].as_u64().unwrap() as usize,
-            c["order"].as_str().unwrap(),
-            &card(&c["moving"]),
-            c["to"].as_str().unwrap(),
-        );
+        let got = drop_order(&cards(&c["others"]), c["index"].as_u64().unwrap() as usize);
         assert_eq!(got, c["expected"].as_f64().unwrap(), "{}", c["name"]);
     }
 }
@@ -86,28 +80,68 @@ fn board_moves() {
 #[test]
 fn board_view() {
     let f = fixture("board-view");
+    for c in list(&f["columns"]) {
+        assert_eq!(json!(column_of(c["board"].as_str())), c["column"], "{}", c["name"]);
+    }
     for c in list(&f["read"]) {
-        assert_eq!(read_view(c["text"].as_str()).to_json(), c["expected"], "{}", c["name"]);
+        let got = read_view(c["text"].as_str());
+        assert_eq!(view_json(got.as_deref()), c["expected"], "{}", c["name"]);
+    }
+    for c in list(&f["projects"]) {
+        assert_eq!(json!(projects(&cards(&c["cards"]))), c["expected"], "{}", c["name"]);
+    }
+    for c in list(&f["hues"]) {
+        assert_eq!(
+            json!(project_hue(c["project"].as_str().unwrap())),
+            c["hue"],
+            "{}",
+            c["name"]
+        );
     }
     for c in list(&f["cards"]) {
-        let v = view_cards(
-            &cards(&c["cards"]),
-            c["order"].as_str().unwrap(),
-            c["repo"].as_str(),
-            c["since"].as_i64().unwrap(),
-        );
-        for (col, want) in c["columns"].as_object().unwrap() {
-            assert_eq!(ids(&v.columns[col.as_str()]), *want, "{} {col}", c["name"]);
+        let cs = cards(&c["cards"]);
+        let project = shown_project(&cs, c["project"].as_str().map(str::to_string));
+        for (col, got) in view_cards(&cs, project.as_deref()) {
+            assert_eq!(ids(&got), c["columns"][col], "{} {col}", c["name"]);
         }
-        assert_eq!(json!(v.hidden), c["hidden"], "{}", c["name"]);
     }
-    for c in list(&f["lanes"]) {
-        assert_eq!(json!(lanes(&cards(&c["cards"]))), c["expected"], "{}", c["name"]);
+}
+
+#[test]
+fn board_sketch() {
+    let f = fixture("board-sketch");
+    let word = |v: &Value, key: &str| v[key].as_str().unwrap().to_string();
+    let screens: Vec<DrawnScreen> = list(&f["screens"])
+        .iter()
+        .map(|s| DrawnScreen {
+            slug: word(s, "slug"),
+            screen: word(s, "screen"),
+            name: word(s, "name"),
+        })
+        .collect();
+    for c in list(&f["read"]) {
+        let parts = read_parts(&word(c, "text"), &screens);
+        let got: Vec<Value> = parts
+            .iter()
+            .map(|p| match &p.kind {
+                PartKind::Text => json!({ "kind": "text", "text": p.text }),
+                PartKind::Sketch { name, slug, screen } => {
+                    json!({ "kind": "sketch", "text": p.text, "name": name, "slug": slug, "screen": screen })
+                }
+                PartKind::Image { name, path } => {
+                    json!({ "kind": "image", "text": p.text, "name": name, "path": path })
+                }
+            })
+            .collect();
+        assert_eq!(json!(got), c["parts"], "{}", c["name"]);
+        assert_eq!(write_parts(&parts), word(c, "text"), "{}", c["name"]);
     }
-    for c in list(&f["wip"]) {
-        let got = wip(c["count"].as_u64().unwrap() as usize, c["limit"].as_i64())
-            .map(|x| json!({ "text": x.text, "over": x.over }));
-        assert_eq!(got.unwrap_or(Value::Null), c["expected"]);
+    for c in list(&f["sketchLines"]) {
+        let line = sketch_line(&word(c, "name"), &word(c, "slug"), &word(c, "screen"));
+        assert_eq!(line, word(c, "line"));
+    }
+    for c in list(&f["imageLines"]) {
+        assert_eq!(image_line(&word(c, "name"), &word(c, "path")), word(c, "line"));
     }
 }
 
@@ -126,53 +160,30 @@ fn a_field_keeps_every_key_but_escape() {
 }
 
 #[test]
-fn the_arrows_stay_in_a_lane() {
-    let col = |name: &'static str, cs: &[(&str, &str)]| {
-        let cs = cs
-            .iter()
-            .map(|(id, repo)| card(&json!({ "id": id, "repo": repo, "board": name })));
+fn the_arrows_walk_the_columns() {
+    let col = |name: &'static str, ids: &[&str]| {
+        let cs = ids.iter().filter_map(|id| card(&json!({ "id": id, "board": name })));
         (name, cs.collect::<Vec<_>>())
     };
     let cols = [
-        col("ideas", &[("a1", "a"), ("b1", "b"), ("a2", "a"), ("b2", "b")]),
-        col("planned", &[("b3", "b")]),
-        col("building", &[("b4", "b"), ("a3", "a"), ("b5", "b")]),
+        col("ideas", &["a", "b", "c"]),
+        col("planned", &["d"]),
+        col("building", &[]),
+        col("done", &["e", "f"]),
     ];
-    let lanes = Grid::new(&cols, true);
-    assert_eq!(lanes.first(), Some("a1"));
-    assert_eq!(lanes.next("a1", 0, 1), Some("a2"));
-    assert_eq!(lanes.next("a2", 0, 1), Some("b1"));
-    assert_eq!(lanes.next("a1", 0, -1), None);
-    assert_eq!(lanes.next("a2", 1, 0), Some("a3"));
-    assert_eq!(lanes.next("b2", 1, 0), Some("b3"));
-    let at = |g: &Grid, id: &str, dx, dy| g.drop_at(id, dx, dy).map(|(_, to, i)| (to, i));
-    assert_eq!(at(&lanes, "a1", 0, 1), Some(("ideas", 2)));
-    assert_eq!(at(&lanes, "b2", 0, -1), Some(("ideas", 1)));
-    assert_eq!(at(&lanes, "a2", 0, 1), None);
-    assert_eq!(at(&lanes, "a1", 1, 0), Some(("planned", 1)));
-    assert_eq!(at(&lanes, "b3", 1, 0), Some(("building", 0)));
-
-    let plain = Grid::new(&cols, false);
-    assert_eq!(plain.next("a1", 0, 1), Some("b1"));
-    assert_eq!(plain.next("b2", 1, 0), Some("b3"));
-    assert_eq!(at(&plain, "a1", 0, 1), Some(("ideas", 1)));
-    assert_eq!(at(&plain, "a2", 0, -1), Some(("ideas", 1)));
-    assert_eq!(at(&plain, "b2", 1, 0), Some(("planned", 1)));
-}
-
-#[test]
-fn a_hidden_column_can_always_be_brought_back() {
-    let dropped = [card(&json!({ "id": "a", "board": "dropped" }))];
-    let line = |cols: &[&str], cards: &[Card], n| {
-        let cols: Vec<String> = cols.iter().map(|c| c.to_string()).collect();
-        hidden_line(&cols, cards, n)
-    };
-    assert_eq!(line(&["dropped"], &[], 0), None);
-    assert_eq!(line(&["dropped"], &dropped, 0).as_deref(), Some("Dropped hidden"));
-    assert_eq!(line(&["check", "dropped"], &[], 0).as_deref(), Some("Check hidden"));
-    assert_eq!(line(&[], &dropped, 1).as_deref(), Some("1 card hidden"));
-    assert_eq!(
-        line(&["check", "dropped"], &dropped, 2).as_deref(),
-        Some("Check, Dropped and 2 cards hidden")
-    );
+    let grid = Grid::new(&cols);
+    assert_eq!(grid.first(), Some("a"));
+    assert_eq!(grid.next("a", 0, 1), Some("b"));
+    assert_eq!(grid.next("a", 0, -1), None);
+    assert_eq!(grid.next("c", 1, 0), Some("d"));
+    assert_eq!(grid.next("d", 1, 0), Some("e"));
+    assert_eq!(grid.next("f", 1, 0), None);
+    let at = |id: &str, dx, dy| grid.drop_at(id, dx, dy).map(|(_, to, i)| (to, i));
+    assert_eq!(at("a", 0, 1), Some(("ideas", 1)));
+    assert_eq!(at("c", 0, -1), Some(("ideas", 1)));
+    assert_eq!(at("c", 0, 1), None);
+    assert_eq!(at("a", 0, -1), None);
+    assert_eq!(at("c", 1, 0), Some(("planned", 1)));
+    assert_eq!(at("d", 1, 0), Some(("building", 0)));
+    assert_eq!(at("e", 1, 0), None);
 }

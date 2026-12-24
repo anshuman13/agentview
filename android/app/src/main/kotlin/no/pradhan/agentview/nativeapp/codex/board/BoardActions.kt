@@ -17,29 +17,18 @@ val Row.spec get() = str("spec")?.takeIf { it.isNotEmpty() }
 val Row.chatIds get() = cardChats(str("chats"))
 val Row.column get() = Column.of(board)
 
-fun Row.toCard(): BoardCard {
-    val made = times["source"] ?: updatedAt
-    return BoardCard(
-        id = id,
-        board = board,
-        order = boardOrder,
-        priority = priority.takeIf { it > 0 },
-        repo = repo,
-        made = made,
-        entered = times["board"] ?: made,
-        updated = updatedAt,
-    )
-}
+fun Row.toCard() = BoardCard(
+    id = id,
+    board = board,
+    order = boardOrder,
+    project = groupName,
+    made = times["source"] ?: updatedAt,
+)
 
-fun boardCards(items: List<Row>): List<Row> = items.filter { it.status == CARD && !it.deleted }
+fun boardCards(items: List<Row>): List<Row> =
+    items.filter { it.status == CARD && !it.deleted && it.column != null }
 
 fun viewRow(briefs: List<Row>): Row? = briefs.firstOrNull { it.str("kind") == VIEW_ID && !it.deleted }
-
-// A lane drop names the repo; Keep leaves the card's repo as it is.
-sealed interface Lane {
-    data object Keep : Lane
-    data class To(val repo: String?) : Lane
-}
 
 // Add, move, edit and delete cards, and save the view; each with the snack the design asks for.
 class BoardActions(
@@ -49,7 +38,7 @@ class BoardActions(
 ) {
     private fun cards() = boardCards(store.state.value.items)
 
-    fun add(col: Column, title: String, profile: String, repo: String?): Row? {
+    fun add(col: Column, title: String, profile: String, project: String?): Row? {
         val t = title.trim()
         if (t.isEmpty()) return null
         val first = cards().filter { it.column == col }.mapNotNull { it.boardOrder }.minOrNull()
@@ -58,24 +47,21 @@ class BoardActions(
             t,
             CARD,
             profile,
-            extra = mapOf("board" to col.key, "board_order" to order, "repo" to repo)
+            extra = mapOf("board" to col.key, "board_order" to order, "group_name" to project)
         )
     }
 
-    fun move(card: Row, to: Column, index: Int, view: BoardView, lane: Lane = Lane.Keep, announce: Boolean = true) {
-        val repo = if (lane is Lane.To) lane.repo else card.repo
-        val filter = if (lane is Lane.To) lane.repo else view.repo
+    // project: the one the Board is filtered by, since index counts the shown cards.
+    fun move(card: Row, to: Column, index: Int, project: String?) {
         val others = cards().filter {
-            it.column == to && it.key != card.key && (filter == null || it.repo == filter)
+            it.column == to && it.key != card.key && (project == null || projectOf(it.groupName) == project)
         }
-        val order = dropOrder(others.map { it.toCard() }, index, view.order, card.toCard(), to)
-        val moved = to != card.column || repo != card.repo
+        val order = dropOrder(others.map { it.toCard() }, index)
+        val moved = to != card.column
         if (!moved && order == card.boardOrder) return
-        val before = mapOf("board" to card.board, "board_order" to card.boardOrder, "repo" to card.repo)
-        val saved = store.update(card, mapOf("board" to to.key, "board_order" to order, "repo" to repo))
-        if (!saved || !announce || !moved) return
-        val count = cards().count { it.column == to }
-        say(movedText(to, count, view.limits[to])) { store.update(card, before) }
+        val before = mapOf("board" to card.board, "board_order" to card.boardOrder)
+        val saved = store.update(card, mapOf("board" to to.key, "board_order" to order))
+        if (saved && moved) say(movedText(to)) { store.update(card, before) }
     }
 
     fun edit(card: Row, patch: Map<String, Any?>) {

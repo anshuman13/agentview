@@ -35,7 +35,7 @@ A field with its own Save or Enter is never written by itself. What was typed in
 field is left and when the app quits, and is back when the same field of the same row opens again; Save, an emptied field,
 and Escape in the field drop it. This holds for the Library's new page, new claim, claim edit, Contest note and Ask (each
 page has its own), for Memory's new memory, edit and file edit, and for a new task, a task's new step
-and a new card's title (one per column and lane). Enter on a claim that another device changed meanwhile shows the same line instead of saving; after
+and a new card's title (one per column). Enter on a claim that another device changed meanwhile shows the same line instead of saving; after
 Keep mine, Enter saves. Travel's trip and home address forms do the same: Save first reads the trip from the server, sends
 its newer value for a field that was not typed in, and shows the line under a field that changed on both sides.
 
@@ -443,32 +443,33 @@ It has no Unassigned and Not mine lists, and a person's page has no pinned texts
 
 ### Board
 
-A planning board of cards in Ideas, Planned, Building, Check, Done and Dropped that only move by hand. The rules are in
-`shared/board/board.ts` with `shared/fixtures/board-*.json`.
+A planning board of tasks in Unrefined backlog, Backlog, In progress and Done that only move by hand. The rules are in
+`shared/board/board.ts` and `shared/board/sketch.ts` with `shared/fixtures/board-*.json`.
 
 - A card is an `items` row with status `card`, so it syncs and shows in Search but not in Tasks or Today
+- The stored columns are `ideas`, `planned`, `building` and `done`. A missing or unknown value is Unrefined backlog, `check` from
+  before is In progress, and a card stored as `dropped` is not on the board
+- A new card lands in Unrefined backlog, also when an agent makes it with `data_write`; the plus of a column makes it there
 - The board has every card, work and personal; Show does not apply to it
-- The view (layout, lanes, order, Done period, card fields, hidden columns, limits, repo filter) is one `briefs` row
-  `board-view`, so every device shows the same board. Defaults: limits Building 2 and Check 5, Dropped hidden
-- A card shows its repo, title, priority, the spec's ticked and total boxes and its tokens. Tokens are the sum over the
-  linked chats, their later sessions and the builds they started (`POST /api/board`, `server/src/board/`)
+- A project is the card's `group_name` and exists while a card on the board has it. The colour of its dot follows from the name.
+  The filter shows one project or all, and a new card gets the filtered project. It is saved in the `briefs` row `board-view`; what
+  older versions saved there is ignored
+- A card shows its title and project. Its tokens, in the open card, are the sum over the linked chats, their later sessions and
+  the builds they started (`POST /api/board`, `server/src/board/`)
+- In a card's text a sketch is a line of its own, `![Order](sketch:refunds/order)` (design and screen), and an image is
+  `![till](/path/till.png)`. The old line `Drawing: Order in .mekk/designs/refunds` reads as a sketch when it names exactly one
+  screen of that design. Every other line is text and comes back as it was. No page draws them yet
 - A build chat started on a card's spec in the card's repo links itself to the card (`server/src/board/link.ts`) and never
   moves it
 
-**Desktop** (`desktop/app/src/hub/board/`): the header has Board or List, the filter menu and Add card. The menu has the
-repo, the order, Lanes by repo and the Done period. The columns share the page's width down to 190 px each, then the board
-scrolls. One line at the foot names what is hidden, "Dropped and 2 cards hidden", with Show all, which also ends the repo
-filter and the Done period; an empty hidden Dropped column does not count. A card shows tokens once some are used. A column
-header has its count or limit, + and Hide, and only Building has a dot. Arrows move the cursor, ⌥ with an arrow moves the
-card and Enter opens it in the middle, over the board, until Escape or a click beside it: title, column, priority, repo, spec, tokens, linked chat count, Drop and Delete with Undo.
-It has no drag, card menus, tags, linked chat list, and no way to set limits or card fields.
+**Desktop** (`desktop/app/src/hub/board/`): the header has the project filter and Add card. The columns share the page's width
+down to 190 px each, then the board scrolls. A column header has its count and +. Arrows move the cursor, ⌥ with an arrow moves the
+card and Enter opens it in the middle, over the board, until Escape or a click beside it: title, column, priority, repo, spec,
+tokens, linked chat count and Delete with Undo. It has no drag, card menus, tags or linked chat list.
 
-**Phone** (`codex/board/`): Display has the same choices plus the card fields and column toggles. Columns snap one at a
-time. The columns without a card are named in one line on top. A long press picks a card up to drag it to a column or to
-one of those names, and a tap opens its sheet, which moves it, sets its priority and deletes it. A long press on a
-column's name has Set limit and Hide column; the name shows its count once it is at its limit, and tokens once some were
-spent. The sheet has every field, the specs of the repo (`GET /api/board/specs`), the pull request and the linked chats. Read-only mode only
-opens cards.
+**Phone** (`codex/board/`): Display has the project filter. Columns snap one at a time. The columns without a card are named in
+one line on top. A long press picks a card up to drag it to a column or to one of those names, and a tap opens its sheet, which
+moves it, sets its priority and deletes it. The sheet has every field and the tokens used. Read-only mode only opens cards.
 
 ### Library
 

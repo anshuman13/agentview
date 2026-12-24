@@ -1,34 +1,32 @@
 import { each } from '../testEach';
 import { describe, expect, it } from 'bun:test';
 import moves from '../fixtures/board-moves.json';
+import sketches from '../fixtures/board-sketch.json';
 import tokens from '../fixtures/board-tokens.json';
 import view from '../fixtures/board-view.json';
 import {
   type BoardCard,
-  type Column,
-  type Order,
+  columnOf,
   dropOrder,
   formatTokens,
-  lanes,
   linkBuildToCard,
   linkChat,
   parseTokens,
+  projectHue,
+  projects,
   readView,
   sortCards,
   tokenChip,
   viewCards,
-  wip,
 } from './board';
+import { imageLine, readParts, sketchLine, writeParts } from './sketch';
 
-// Android runs the same fixtures in BoardCasesTest.kt.
+// Android runs the same fixtures in BoardCasesTest.kt, the desktop app in hub/board/tests.rs.
 const card = (o: Partial<BoardCard> & { id: string }): BoardCard => ({
   board: null,
   board_order: null,
-  priority: null,
-  repo: null,
+  group_name: null,
   made: 0,
-  entered: 0,
-  updated: 0,
   ...o,
 });
 
@@ -41,23 +39,35 @@ describe('board tokens', () => {
 });
 
 describe('board moves', () => {
-  each('sort', moves.sort, (c) =>
-    expect(sortCards(c.cards.map(card), c.order as Order).map((x) => x.id)).toEqual(c.expected),
-  );
-  each('drop', moves.drop, (c) =>
-    expect(dropOrder(c.others.map(card), c.index, c.order as Order, card(c.moving), c.to as Column)).toBe(c.expected),
-  );
+  each('sort', moves.sort, (c) => expect(sortCards(c.cards.map(card)).map((x) => x.id)).toEqual(c.expected));
+  each('drop', moves.drop, (c) => expect(dropOrder(c.others.map(card), c.index)).toBe(c.expected));
 });
 
 describe('board view', () => {
-  each('read', view.read, (c) => expect(readView(c.text)).toEqual(c.expected as never));
+  each('column', view.columns, (c) => expect(columnOf(c.board)).toBe(c.column as never));
+  each('read', view.read, (c) => expect(readView(c.text)).toEqual(c.expected));
+  each('projects', view.projects, (c) => expect(projects(c.cards)).toEqual(c.expected));
+  each('hue', view.hues, (c) => expect(projectHue(c.project)).toBe(c.hue as never));
   each('cards', view.cards, (c) => {
-    const r = viewCards(c.cards.map(card), { order: c.order as Order, repo: c.repo }, c.since);
-    expect(Object.fromEntries(Object.entries(r.columns).map(([k, v]) => [k, v.map((x) => x.id)]))).toEqual(c.columns);
-    expect(r.hidden).toBe(c.hidden);
+    const columns = Object.entries(viewCards(c.cards.map(card), { project: c.project }));
+    expect(Object.fromEntries(columns.map(([k, v]) => [k, v.map((x) => x.id)]))).toEqual(c.columns);
   });
-  each('lanes', view.lanes, (c) => expect(lanes(c.cards.map(card))).toEqual(c.expected));
-  each('wip  of', view.wip, (c) => expect(wip(c.count, c.limit)).toEqual(c.expected));
+});
+
+describe('sketches in a card', () => {
+  each('read', sketches.read, (c) => {
+    const parts = readParts(c.text, sketches.screens);
+    expect(parts).toEqual(c.parts as never);
+    expect(writeParts(parts)).toBe(c.text);
+  });
+  each('sketch line', sketches.sketchLines, (c) => {
+    expect(sketchLine(c.name, c.slug, c.screen)).toBe(c.line);
+    expect(readParts(c.line, [])[0].kind).toBe('sketch');
+  });
+  each('image line', sketches.imageLines, (c) => {
+    expect(imageLine(c.name, c.path)).toBe(c.line);
+    expect(readParts(c.line, [])[0].kind).toBe('image');
+  });
 });
 
 describe('linkBuildToCard', () => {

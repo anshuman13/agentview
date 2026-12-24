@@ -26,7 +26,6 @@ import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
-import no.pradhan.agentview.nativeapp.ui.Toggle
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
@@ -43,46 +42,16 @@ private fun <T> Choices(label: String, options: List<T>, current: T, name: (T) -
 }
 
 @Composable
-private fun <T> Toggles(
-    label: String,
-    entries: List<T>,
-    name: (T) -> String,
-    on: (T) -> Boolean,
-    enabled: Boolean,
-    flip: (T) -> Unit
-) {
-    SectionHeader(label)
-    Group {
-        entries.forEachIndexed { i, e ->
-            if (i > 0) Hairline()
-            ListRow(name(e), toggle = Toggle(on(e), enabled) { flip(e) })
-        }
-    }
-}
-
-@Composable
 internal fun DisplaySheet(
-    view: BoardView,
-    repos: List<String>,
+    project: String?,
+    projects: List<String>,
     readOnly: Boolean,
     save: (BoardView) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val set = { v: BoardView -> if (!readOnly) save(v) }
     Sheet(onDismiss, "Display", padded = false) {
-        Choices("Layout", Layout.entries, view.layout, { it.label }) { set(view.copy(layout = it)) }
-        Choices("Rows", Rows.entries, view.rows, { it.label }) { set(view.copy(rows = it)) }
-        Choices("Ordering", Order.entries, view.order, { it.label }) { set(view.copy(order = it)) }
-        Choices("Completed", Period.entries, view.period, { it.label }) { set(view.copy(period = it)) }
-        Choices("Repo", listOf<String?>(null) + repos, view.repo, { it?.let(::repoName) ?: "All repos" }) {
-            set(view.copy(repo = it))
-        }
-        Toggles("Card fields", Field.entries, { it.label }, { it in view.fields }, !readOnly) { f ->
-            val on = f in view.fields
-            set(view.copy(fields = if (on) view.fields - f else Field.entries.filter { it in view.fields || it == f }))
-        }
-        Toggles("Columns", Column.entries, { it.label }, { it !in view.hidden }, !readOnly) { c ->
-            set(view.copy(hidden = if (c in view.hidden) view.hidden - c else view.hidden + c))
+        Choices("Project", listOf<String?>(null) + projects, project, { it ?: "All projects" }) {
+            if (!readOnly) save(BoardView(it))
         }
     }
 }
@@ -90,7 +59,7 @@ internal fun DisplaySheet(
 @Composable
 internal fun AddCardSheet(add: (Column, String) -> Unit, onDismiss: () -> Unit) {
     var title by rememberSaveable { mutableStateOf("") }
-    var col by rememberSaveable { mutableStateOf(Column.Ideas) }
+    var col by rememberSaveable { mutableStateOf(Column.Unrefined) }
     val done = {
         if (title.isNotBlank()) {
             add(col, title)
@@ -108,7 +77,7 @@ internal fun AddCardSheet(add: (Column, String) -> Unit, onDismiss: () -> Unit) 
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         )
-        Choices("Column", Column.entries.filter { it != Column.Dropped }, col, { it.label }) { col = it }
+        Choices("Column", Column.entries, col, { it.label }) { col = it }
     }
 }
 
@@ -131,7 +100,7 @@ private class CardDraft(card: Row) {
     var tags by mutableStateOf(card.tags.orEmpty())
     var spec by mutableStateOf(card.spec.orEmpty())
     var est by mutableStateOf(card.estTokens?.let(::formatTokens).orEmpty())
-    var col by mutableStateOf(card.column)
+    var col by mutableStateOf(card.column ?: Column.Unrefined)
     var priority by mutableStateOf(card.priority)
 
     val parsed get() = parseTokens(est)

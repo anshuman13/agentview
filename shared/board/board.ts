@@ -1,13 +1,21 @@
 // The planning board's rules, also in Android (codex/board/BoardLogic.kt) and the desktop app (hub/board/rules.rs).
-// Cases in shared/fixtures/board-tokens.json, board-moves.json and board-view.json run on both sides.
+// Cases in shared/fixtures/board-tokens.json, board-moves.json and board-view.json run on all sides.
 
-export const COLUMNS = ['ideas', 'planned', 'building', 'check', 'done', 'dropped'] as const;
+// The stored values, in order: Unrefined backlog, Backlog, In progress, Done.
+export const COLUMNS = ['ideas', 'planned', 'building', 'done'] as const;
 export type Column = (typeof COLUMNS)[number];
+
+// Where every new card lands.
+export const FIRST_COLUMN: Column = 'ideas';
 
 export const CARD = 'card';
 
-export const columnOf = (board: string | null | undefined): Column =>
-  (COLUMNS as readonly string[]).includes(board ?? '') ? (board as Column) : 'ideas';
+// Null for a card dropped before Delete replaced that column: the Board does not show it.
+export function columnOf(board: string | null | undefined): Column | null {
+  if (board === 'dropped') return null;
+  if (board === 'check') return 'building';
+  return COLUMNS.find((c) => c === board) ?? FIRST_COLUMN;
+}
 
 export function parseTokens(text: string): number | null | undefined {
   const t = text.trim();
@@ -32,128 +40,74 @@ export function tokenChip(used: number | null, est: number | null): { text: stri
   return est ? { text: `${u} / ${formatTokens(est)}`, over: (used ?? 0) > est } : { text: u, over: false };
 }
 
-export function wip(count: number, limit: number | null | undefined) {
-  return limit ? { text: `${count} of ${limit}`, over: count > limit } : null;
-}
-
-export type Order = 'manual' | 'priority' | 'newest';
-export type Period = 'week' | 'month' | 'all';
-export type Layout = 'board' | 'list';
-export type Rows = 'none' | 'repo';
-export const FIELDS = ['repo', 'priority', 'spec', 'tokens', 'pr', 'tags', 'created'] as const;
-export type Field = (typeof FIELDS)[number];
-
-export type BoardView = {
-  layout: Layout;
-  rows: Rows;
-  order: Order;
-  period: Period;
-  fields: Field[];
-  hidden: Column[];
-  limits: Partial<Record<Column, number>>;
-  repo: string | null;
-};
-
-export const DEFAULT_VIEW: BoardView = {
-  layout: 'board',
-  rows: 'none',
-  order: 'manual',
-  period: 'week',
-  fields: ['repo', 'spec', 'tokens', 'pr'],
-  hidden: ['dropped'],
-  limits: { building: 2, check: 5 },
-  repo: null,
-};
-
-const pick = <T extends string>(v: unknown, all: readonly T[], or: T): T => (all.includes(v as T) ? (v as T) : or);
-const list = <T extends string>(v: unknown, all: readonly T[], or: T[]): T[] =>
-  Array.isArray(v) ? all.filter((x) => v.includes(x)) : or;
-
-export function readView(text: string | null | undefined): BoardView {
-  let o: Record<string, unknown> = {};
-  try {
-    const v = JSON.parse(text ?? '{}');
-    if (v && typeof v === 'object' && !Array.isArray(v)) o = v;
-  } catch {
-    o = {};
-  }
-  const d = DEFAULT_VIEW;
-  const limits: Partial<Record<Column, number>> = {};
-  const raw = o.limits && typeof o.limits === 'object' ? (o.limits as Record<string, unknown>) : d.limits;
-  for (const c of COLUMNS) {
-    const n = raw[c];
-    if (typeof n === 'number' && Number.isInteger(n) && n > 0) limits[c] = n;
-  }
-  return {
-    layout: pick(o.layout, ['board', 'list'], d.layout),
-    rows: pick(o.rows, ['none', 'repo'], d.rows),
-    order: pick(o.order, ['manual', 'priority', 'newest'], d.order),
-    period: pick(o.period, ['week', 'month', 'all'], d.period),
-    fields: list(o.fields, FIELDS, d.fields),
-    hidden: list(o.hidden, COLUMNS, d.hidden),
-    limits,
-    repo: typeof o.repo === 'string' && o.repo ? o.repo : null,
-  };
-}
-
-// What a card needs for ordering and filtering: made is its creation time, entered when it came into its column.
+// What a card needs for its place: made is its creation time, group_name its project.
 export type BoardCard = {
   id: string;
   board: string | null;
   board_order: number | null;
-  priority: number | null;
-  repo: string | null;
+  group_name: string | null;
   made: number;
-  entered: number;
-  updated: number;
 };
 
-export function sortCards<C extends BoardCard>(cards: C[], order: Order): C[] {
-  const manual = (a: C, b: C) => (a.board_order ?? 0) - (b.board_order ?? 0) || a.made - b.made;
-  const by =
-    order === 'priority'
-      ? (a: C, b: C) => (b.priority ?? 0) - (a.priority ?? 0) || manual(a, b)
-      : order === 'newest'
-        ? (a: C, b: C) => b.made - a.made
-        : manual;
-  return [...cards].sort(by);
+export const projectOf = (group: string | null | undefined) => group?.trim() || null;
+
+// A project exists while a card on the Board has it.
+export function projects(cards: Pick<BoardCard, 'board' | 'group_name'>[]): string[] {
+  const names = cards.filter((c) => columnOf(c.board)).flatMap((c) => projectOf(c.group_name) ?? []);
+  const key = (name: string) => name.toLowerCase();
+  const less = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  return [...new Set(names)].sort((a, b) => less(key(a), key(b)) || less(a, b));
 }
 
-export function dropOrder<C extends BoardCard>(others: C[], index: number, order: Order, moving: C, to: Column) {
-  const manual = sortCards(others, 'manual').map((c) => c.board_order ?? 0);
-  const last = manual.length ? manual[manual.length - 1] : 0;
-  if (order !== 'manual')
-    return columnOf(moving.board) === to && moving.board_order != null ? moving.board_order : last + 1;
-  const at = Math.max(0, Math.min(index, manual.length));
-  if (!manual.length) return 0;
-  if (at === 0) return manual[0] - 1;
-  if (at === manual.length) return last + 1;
-  return (manual[at - 1] + manual[at]) / 2;
+// The hues that both apps have.
+export const PROJECT_HUES = ['blue', 'violet', 'teal', 'amber', 'magenta', 'green', 'orange'] as const;
+
+// The colour of a project's dot, from Java's String.hashCode of its name.
+export function projectHue(name: string): (typeof PROJECT_HUES)[number] {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (Math.imul(h, 31) + name.charCodeAt(i)) | 0;
+  const n = PROJECT_HUES.length;
+  return PROJECT_HUES[((h % n) + n) % n];
 }
 
-// Each column's shown cards in order, and how many the view leaves out: Done cards that entered before since, and
-// cards of another repo than the filter.
-export function viewCards<C extends BoardCard>(cards: C[], view: Pick<BoardView, 'order' | 'repo'>, since: number) {
-  const columns = Object.fromEntries(COLUMNS.map((c) => [c, [] as C[]])) as Record<Column, C[]>;
-  let hidden = 0;
-  for (const c of cards) {
+// What a device remembers of the Board. A view saved before the projects has other fields, which are left out.
+export type BoardView = { project: string | null };
+
+export function readView(text: string | null | undefined): BoardView {
+  try {
+    const project = JSON.parse(text ?? '{}')?.project;
+    return { project: typeof project === 'string' ? projectOf(project) : null };
+  } catch {
+    return { project: null };
+  }
+}
+
+// The project to filter by: a remembered one that no card has any more shows all.
+export const shownProject = (cards: BoardCard[], view: BoardView) =>
+  view.project && projects(cards).includes(view.project) ? view.project : null;
+
+export const sortCards = <C extends BoardCard>(cards: C[]): C[] =>
+  [...cards].sort((a, b) => (a.board_order ?? 0) - (b.board_order ?? 0) || a.made - b.made);
+
+// The board_order of a card dropped at index among the others of its new column.
+export function dropOrder(others: BoardCard[], index: number): number {
+  const orders = sortCards(others).map((c) => c.board_order ?? 0);
+  if (!orders.length) return 0;
+  const at = Math.max(0, Math.min(index, orders.length));
+  if (at === 0) return orders[0] - 1;
+  if (at === orders.length) return orders[at - 1] + 1;
+  return (orders[at - 1] + orders[at]) / 2;
+}
+
+// Each column's shown cards in order.
+export function viewCards<C extends BoardCard>(cards: C[], view: BoardView): Record<Column, C[]> {
+  const project = shownProject(cards, view);
+  const columns: Record<Column, C[]> = { ideas: [], planned: [], building: [], done: [] };
+  for (const c of sortCards(cards)) {
     const col = columnOf(c.board);
-    if ((view.repo && c.repo !== view.repo) || (col === 'done' && c.entered < since)) hidden++;
-    else columns[col].push(c);
+    if (col && (!project || projectOf(c.group_name) === project)) columns[col].push(c);
   }
-  for (const col of COLUMNS) columns[col] = sortCards(columns[col], view.order);
-  return { columns, hidden };
-}
-
-export function lanes<C extends BoardCard>(cards: C[]): (string | null)[] {
-  const newest = new Map<string, number>();
-  let none = false;
-  for (const c of cards) {
-    if (!c.repo) none = true;
-    else newest.set(c.repo, Math.max(newest.get(c.repo) ?? 0, c.updated));
-  }
-  const repos = [...newest.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([r]) => r);
-  return none ? [...repos, null] : repos;
+  return columns;
 }
 
 export const cardChats = (chats: string | null | undefined) => (chats ?? '').split(/\s+/).filter(Boolean);

@@ -1,92 +1,297 @@
 {
+  "columns": [
+    {
+      "name": "Unrefined backlog",
+      "board": "ideas",
+      "column": "ideas"
+    },
+    {
+      "name": "Backlog",
+      "board": "planned",
+      "column": "planned"
+    },
+    {
+      "name": "In progress",
+      "board": "building",
+      "column": "building"
+    },
+    {
+      "name": "Done",
+      "board": "done",
+      "column": "done"
+    },
+    {
+      "name": "Check from before is In progress",
+      "board": "check",
+      "column": "building"
+    },
+    {
+      "name": "Dropped is not on the Board",
+      "board": "dropped",
+      "column": null
+    },
+    {
+      "name": "nothing stored",
+      "board": "",
+      "column": "ideas"
+    },
+    {
+      "name": "no value",
+      "board": null,
+      "column": "ideas"
+    },
+    {
+      "name": "an unknown value",
+      "board": "someday",
+      "column": "ideas"
+    }
+  ],
   "read": [
     {
-      "name": "nothing saved gives the defaults",
+      "name": "nothing saved shows all",
       "text": null,
       "expected": {
-        "layout": "board",
-        "rows": "none",
-        "order": "manual",
-        "period": "week",
-        "fields": ["repo", "spec", "tokens", "pr"],
-        "hidden": ["dropped"],
-        "limits": { "building": 2, "check": 5 },
-        "repo": null
+        "project": null
       }
     },
     {
-      "name": "saved choices, unknown values dropped, bad limits left out",
-      "text": "{\"layout\":\"list\",\"rows\":\"repo\",\"order\":\"sideways\",\"period\":\"all\",\"fields\":[\"tags\",\"repo\",\"colour\"],\"hidden\":[],\"limits\":{\"ideas\":3,\"check\":0,\"done\":1.5},\"repo\":\"/src/app\"}",
+      "name": "a remembered project",
+      "text": "{\"project\":\"Checkout\"}",
       "expected": {
-        "layout": "list",
-        "rows": "repo",
-        "order": "manual",
-        "period": "all",
-        "fields": ["repo", "tags"],
-        "hidden": [],
-        "limits": { "ideas": 3 },
-        "repo": "/src/app"
+        "project": "Checkout"
       }
     },
     {
-      "name": "unreadable text gives the defaults",
+      "name": "a view from before the projects",
+      "text": "{\"layout\":\"list\",\"rows\":\"repo\",\"order\":\"priority\",\"period\":\"all\",\"fields\":[\"tags\"],\"hidden\":[\"check\"],\"limits\":{\"ideas\":3},\"repo\":\"/src/app\"}",
+      "expected": {
+        "project": null
+      }
+    },
+    {
+      "name": "a blank project",
+      "text": "{\"project\":\" \"}",
+      "expected": {
+        "project": null
+      }
+    },
+    {
+      "name": "a project that is not text",
+      "text": "{\"project\":4}",
+      "expected": {
+        "project": null
+      }
+    },
+    {
+      "name": "a list",
+      "text": "[1]",
+      "expected": {
+        "project": null
+      }
+    },
+    {
+      "name": "null",
+      "text": "null",
+      "expected": {
+        "project": null
+      }
+    },
+    {
+      "name": "unreadable text",
       "text": "{not json",
       "expected": {
-        "layout": "board",
-        "rows": "none",
-        "order": "manual",
-        "period": "week",
-        "fields": ["repo", "spec", "tokens", "pr"],
-        "hidden": ["dropped"],
-        "limits": { "building": 2, "check": 5 },
-        "repo": null
+        "project": null
       }
+    }
+  ],
+  "projects": [
+    {
+      "name": "each once, by name, without blank ones and those of dropped cards",
+      "cards": [
+        {
+          "board": "ideas",
+          "group_name": "search"
+        },
+        {
+          "board": "done",
+          "group_name": "Checkout"
+        },
+        {
+          "board": "ideas",
+          "group_name": " Checkout "
+        },
+        {
+          "board": "ideas",
+          "group_name": ""
+        },
+        {
+          "board": "ideas",
+          "group_name": null
+        },
+        {
+          "board": "dropped",
+          "group_name": "Labels"
+        },
+        {
+          "board": "check",
+          "group_name": "Prices"
+        }
+      ],
+      "expected": [
+        "Checkout",
+        "Prices",
+        "search"
+      ]
+    }
+  ],
+  "hues": [
+    {
+      "name": "Checkout",
+      "project": "Checkout",
+      "hue": "green"
+    },
+    {
+      "name": "Search",
+      "project": "Search",
+      "hue": "amber"
+    },
+    {
+      "name": "Opening hours",
+      "project": "Opening hours",
+      "hue": "amber"
+    },
+    {
+      "name": "Kjøp på nett",
+      "project": "Kjøp på nett",
+      "hue": "orange"
+    },
+    {
+      "name": "Labels 🏷",
+      "project": "Labels 🏷",
+      "hue": "green"
     }
   ],
   "cards": [
     {
-      "name": "Done before the period start and other repos are hidden and counted",
-      "since": 1000,
-      "order": "manual",
-      "repo": "/src/app",
+      "name": "all projects, with Check in In progress and without Dropped",
+      "project": null,
       "cards": [
-        { "id": "a", "board": "done", "repo": "/src/app", "entered": 999 },
-        { "id": "b", "board": "done", "repo": "/src/app", "entered": 1000 },
-        { "id": "c", "board": "building", "repo": "/src/site", "entered": 0 },
-        { "id": "d", "board": "nonsense", "repo": "/src/app", "entered": 0 },
-        { "id": "e", "board": "dropped", "repo": "/src/app", "entered": 0 }
+        {
+          "id": "a",
+          "board": "done",
+          "group_name": "Checkout",
+          "board_order": 2
+        },
+        {
+          "id": "b",
+          "board": "done",
+          "group_name": null,
+          "board_order": 1
+        },
+        {
+          "id": "c",
+          "board": "check",
+          "group_name": "Search",
+          "board_order": 1
+        },
+        {
+          "id": "d",
+          "board": "building",
+          "group_name": "Search",
+          "board_order": 2
+        },
+        {
+          "id": "e",
+          "board": "nonsense",
+          "group_name": null
+        },
+        {
+          "id": "f",
+          "board": "dropped",
+          "group_name": "Search"
+        },
+        {
+          "id": "g",
+          "board": "planned",
+          "group_name": null
+        }
       ],
-      "columns": { "ideas": ["d"], "planned": [], "building": [], "check": [], "done": ["b"], "dropped": ["e"] },
-      "hidden": 2
+      "columns": {
+        "ideas": [
+          "e"
+        ],
+        "planned": [
+          "g"
+        ],
+        "building": [
+          "c",
+          "d"
+        ],
+        "done": [
+          "b",
+          "a"
+        ]
+      }
     },
     {
-      "name": "no filter and All show every card",
-      "since": 0,
-      "order": "manual",
-      "repo": null,
+      "name": "one project",
+      "project": "Checkout",
       "cards": [
-        { "id": "a", "board": "done", "repo": null, "entered": 5 },
-        { "id": "b", "board": "building", "repo": "/src/site", "entered": 0 }
+        {
+          "id": "a",
+          "board": "ideas",
+          "group_name": "Checkout"
+        },
+        {
+          "id": "b",
+          "board": "ideas",
+          "group_name": "Search"
+        },
+        {
+          "id": "c",
+          "board": "planned",
+          "group_name": " Checkout"
+        },
+        {
+          "id": "d",
+          "board": "done",
+          "group_name": null
+        }
       ],
-      "columns": { "ideas": [], "planned": [], "building": ["b"], "check": [], "done": ["a"], "dropped": [] },
-      "hidden": 0
-    }
-  ],
-  "lanes": [
+      "columns": {
+        "ideas": [
+          "a"
+        ],
+        "planned": [
+          "c"
+        ],
+        "building": [],
+        "done": []
+      }
+    },
     {
-      "name": "repos by their newest change, no repo last",
+      "name": "a remembered project that no card has shows all",
+      "project": "Labels",
       "cards": [
-        { "id": "a", "repo": "/src/app", "updated": 5 },
-        { "id": "b", "repo": null, "updated": 9 },
-        { "id": "c", "repo": "/src/site", "updated": 7 },
-        { "id": "d", "repo": "/src/app", "updated": 3 }
+        {
+          "id": "a",
+          "board": "ideas",
+          "group_name": "Checkout"
+        },
+        {
+          "id": "b",
+          "board": "dropped",
+          "group_name": "Labels"
+        }
       ],
-      "expected": ["/src/site", "/src/app", null]
+      "columns": {
+        "ideas": [
+          "a"
+        ],
+        "planned": [],
+        "building": [],
+        "done": []
+      }
     }
-  ],
-  "wip": [
-    { "count": 2, "limit": 2, "expected": { "text": "2 of 2", "over": false } },
-    { "count": 3, "limit": 2, "expected": { "text": "3 of 2", "over": true } },
-    { "count": 3, "limit": null, "expected": null }
   ]
 }
