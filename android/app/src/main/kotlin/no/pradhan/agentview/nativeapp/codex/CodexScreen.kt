@@ -28,9 +28,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import no.pradhan.agentview.nativeapp.app.CARD_ROUTE
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.ExtraContent
 import no.pradhan.agentview.nativeapp.app.LibraryMenu
+import no.pradhan.agentview.nativeapp.app.NEW_CARD
 import no.pradhan.agentview.nativeapp.app.Place
 import no.pradhan.agentview.nativeapp.app.Tab
 import no.pradhan.agentview.nativeapp.app.codexPlace
@@ -50,11 +52,11 @@ import no.pradhan.agentview.nativeapp.codex.CodexPage.Extra
 import no.pradhan.agentview.nativeapp.codex.CodexPage.Overview
 import no.pradhan.agentview.nativeapp.codex.CodexPage.Tasks
 import no.pradhan.agentview.nativeapp.codex.board.BoardActions
-import no.pradhan.agentview.nativeapp.codex.board.BoardApi
-import no.pradhan.agentview.nativeapp.codex.board.BoardData
 import no.pradhan.agentview.nativeapp.codex.board.BoardHeader
+import no.pradhan.agentview.nativeapp.codex.board.BoardLinks
 import no.pradhan.agentview.nativeapp.codex.board.BoardPage
 import no.pradhan.agentview.nativeapp.codex.board.BoardSheets
+import no.pradhan.agentview.nativeapp.codex.board.CardScreen
 import no.pradhan.agentview.nativeapp.codex.meetings.MEETING_SEARCH
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingFilter
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingStart
@@ -140,6 +142,9 @@ private class CodexNav(val page: CodexPage, val route: String?, val push: (Strin
 
     // The box is under the thread and under Tasks, not while you search or pick there.
     val askShown get() = route == null && (page == Overview || (page == Tasks && !searching && picked == null))
+
+    // A task you type in has no pull: the scroll to the cursor as the keyboard opens counts as one.
+    val typed get() = route?.startsWith(CARD_ROUTE) == true
 
     fun toggleChip(c: String) { chips = if (c in chips) chips - c else chips + c }
     fun openRow(r: Row) { editKey = r.key }
@@ -233,11 +238,9 @@ fun CodexScreen(hub: Hub, page: CodexPage = Overview, route: String? = null, onB
                     CodexHeader(hub, st, nav, profile, filterKey, now)
                 }
                 if (!saysItself(nav, st)) SyncLine(st, now, refresh)
-                PullToRefresh(
-                    refreshing,
-                    { refresh() },
-                    Modifier.weight(1f)
-                ) { CodexBody(hub, st, nav, profile, now, actions, ops) }
+                PullToRefresh(refreshing, refresh, Modifier.weight(1f), enabled = !nav.typed) {
+                    CodexBody(hub, st, nav, profile, now, actions, ops)
+                }
                 PageBox(hub, st, nav, profile, now)
             }
             SnackHost(snack, Modifier.align(Alignment.BottomCenter), hub.shell.snackFloor)
@@ -321,7 +324,7 @@ private fun loadingText(nav: CodexNav) = when {
 }
 
 // Go through and the pages that have a name of their own.
-private val OWN_HEADER = listOf("meeting:", "series:", "person:", "wiki:")
+private val OWN_HEADER = listOf("meeting:", "series:", "person:", "wiki:", CARD_ROUTE)
 
 private fun goesThrough(route: String?) = route == GO_THROUGH || route == GO_PEOPLE
 
@@ -353,7 +356,10 @@ private fun CodexHeader(
     now: Long
 ) {
     val page = nav.page
-    if (onBoard(nav)) return BoardHeader(st.items, hub.board, nav.board, hub.readOnly, hub::openMenu)
+    if (onBoard(nav)) {
+        val add = { newTask(hub, st, nav) }
+        return BoardHeader(st.items, hub.board, nav.board, add.takeUnless { hub.readOnly }, hub::openMenu)
+    }
     val extra = nav.extra
     CodexTopBar(
         title = when {
@@ -432,8 +438,9 @@ private fun CodexBody(
         hub.setSearchRecent(r)
     }
     when {
-        onBoard(nav) -> BoardScreen(hub, st, nav, profile)
+        onBoard(nav) -> BoardScreen(hub, st, nav)
         !st.loaded -> Loading(loadingText(nav))
+        extra?.startsWith(CARD_ROUTE) == true -> CardScreen(hub, st, extra, nav.pop)
         extra?.startsWith("search") == true -> SearchPage(
             st,
             SearchShow(profile ?: "all", hub::setCodexFilter),
@@ -569,10 +576,15 @@ private fun taskLinks(nav: CodexNav, searchAll: (String) -> Unit) = TaskLinks(
 )
 
 @Composable
-private fun BoardScreen(hub: Hub, st: CodexState, nav: CodexNav, profile: String?) {
+private fun BoardScreen(hub: Hub, st: CodexState, nav: CodexNav) {
     val act = remember(hub) { BoardActions(hub.codex, hub::notify) }
-    val api = remember(hub) { BoardApi(hub.api) }
-    BoardPage(BoardData(st, profile, hub.readOnly), hub.board, act, api, nav.board, nav.onRefresh)
+    val links = BoardLinks({ nav.push(CARD_ROUTE + it.key) }, { newTask(hub, st, nav) }, nav.onRefresh)
+    BoardPage(st, hub.readOnly, hub.board, act, nav.board, links)
+}
+
+private fun newTask(hub: Hub, st: CodexState, nav: CodexNav) {
+    hub.board.new.begin(hub.board.rows(st.items).project)
+    nav.push(NEW_CARD)
 }
 
 @Composable

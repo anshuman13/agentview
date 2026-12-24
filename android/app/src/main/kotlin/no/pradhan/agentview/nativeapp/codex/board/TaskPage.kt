@@ -1,0 +1,241 @@
+package no.pradhan.agentview.nativeapp.codex.board
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import no.pradhan.agentview.nativeapp.app.CARD_ROUTE
+import no.pradhan.agentview.nativeapp.app.NEW_CARD
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.codex.ChangedElsewhere
+import no.pradhan.agentview.nativeapp.codex.CodexState
+import no.pradhan.agentview.nativeapp.codex.HeldField
+import no.pradhan.agentview.nativeapp.codex.rememberHeld
+import no.pradhan.agentview.nativeapp.ui.CloseHeader
+import no.pradhan.agentview.nativeapp.ui.EmptyState
+import no.pradhan.agentview.nativeapp.ui.IconBtn
+import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.PageHeader
+import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.WhileStarted
+import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.codex.Row as ItemRow
+
+// How long typed text waits for the next key before it is saved.
+private const val SAVE_AFTER_MS = 700L
+
+// What a sketch from the list does: it goes under the caret, or takes the place of another.
+internal class Linking(val instead: SketchKey? = null)
+
+// The description of a task with what is open over it. card is null for a new one.
+internal class TaskWork(
+    val hub: Hub,
+    val api: BoardApi,
+    val text: TaskText,
+    val sketches: TaskSketches,
+    val card: String?,
+    private val keep: () -> Unit
+) {
+    val readOnly = hub.readOnly
+    var linking by mutableStateOf<Linking?>(null)
+    var larger by mutableStateOf<SketchKey?>(null)
+    var adding by mutableIntStateOf(0)
+
+    fun link(l: LinkableSketch) {
+        val instead = linking?.instead
+        linking = null
+        larger = null
+        sketches.link(l)
+        val line = sketchLine(l.name, l.slug, l.screen)
+        if (instead == null) text.insert(line) else text.swap(instead, line)
+        keep()
+    }
+
+    fun addImage(line: String) {
+        text.insert(line)
+        keep()
+    }
+
+    fun remove(link: Int) {
+        larger = null
+        text.remove(link)
+        keep()
+    }
+}
+
+// A task of the Board, or the one that is being written, on a page of its own.
+@Composable
+internal fun CardScreen(hub: Hub, st: CodexState, route: String, onBack: () -> Unit) {
+    val api = remember(hub) { BoardApi(hub.api) }
+    val act = remember(hub) { BoardActions(hub.codex, hub::notify) }
+    val rows = hub.board.rows(st.items)
+    if (route == NEW_CARD) return NewTaskPage(hub, api, act, rows.projects, onBack)
+    val key = route.removePrefix(CARD_ROUTE)
+    val card = rows.all.firstOrNull { it.key == key }
+    if (card != null) return TaskPage(hub, api, act, card, rows.projects, onBack)
+    Column(Modifier.fillMaxSize()) {
+        PageHeader("Task", onBack)
+        EmptyState("This task is gone", small = false)
+    }
+}
+
+@Composable
+private fun SaveWhileTyping(field: HeldField) = LaunchedEffect(field) {
+    snapshotFlow { field.typed }.drop(1).collectLatest {
+        delay(SAVE_AFTER_MS)
+        field.save()
+    }
+}
+
+@Composable
+private fun TaskPage(
+    hub: Hub,
+    api: BoardApi,
+    act: BoardActions,
+    card: ItemRow,
+    projects: List<String>,
+    onBack: () -> Unit
+) {
+    val title = rememberHeld(hub, card, "title")
+    val text = rememberHeld(hub, card, "text")
+    SaveWhileTyping(title)
+    SaveWhileTyping(text)
+    val latest by rememberUpdatedState(card)
+    val work = remember(card.key) {
+        val sketches = TaskSketches(api, { hub.codex.current(latest) }, { projectOf(latest.groupName) })
+        TaskWork(hub, api, TaskText({ text.typed }, text::type), sketches, card.id, text::save)
+    }
+    TaskOver(work) {
+        val delete = {
+            act.remove(card)
+            onBack()
+        }
+        TaskHeader(onBack, delete.takeUnless { hub.readOnly })
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState())
+                .padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp20)
+        ) {
+            val body = remember { FocusRequester() }
+            TitleField(title.typed, title::type, hub.readOnly, onNext = { body.requestFocus() })
+            ChangedElsewhere(title)
+            val column = card.column ?: Column.Unrefined
+            val onMove = { to: Column -> act.move(card, to) }
+            val onProject = { to: String? -> act.toProject(card, to) }
+            TaskChips(
+                Choice(column, onMove.takeUnless { hub.readOnly }),
+                Choice(projectOf(card.groupName), onProject.takeUnless { hub.readOnly }),
+                projects,
+                Modifier.padding(top = Tokens.sp2, bottom = Tokens.sp6)
+            )
+            TaskBody(work, body)
+            ChangedElsewhere(text)
+            // A task with a sketch has the rest in the sketch's own menu.
+            if (!hub.readOnly && work.text.sketches.isEmpty()) AddRow(work)
+        }
+    }
+}
+
+@Composable
+private fun TaskHeader(onBack: () -> Unit, onDelete: (() -> Unit)?) = Row(
+    Modifier.fillMaxWidth().heightIn(min = Tokens.tabbarH).padding(horizontal = Tokens.sp2),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    IconBtn("arrow-left", "Back", onBack, tint = av.fg)
+    Box(Modifier.weight(1f))
+    if (onDelete != null) {
+        MoreButton(icon = "ellipsis") { close ->
+            MenuItem("Delete", "trash", {
+                close()
+                onDelete()
+            }, danger = true)
+        }
+    }
+}
+
+// The same page, empty. What sets the task and Create task stay at the bottom, also over the keyboard.
+@Composable
+private fun NewTaskPage(
+    hub: Hub,
+    api: BoardApi,
+    act: BoardActions,
+    projects: List<String>,
+    onBack: () -> Unit
+) {
+    val task = hub.board.new
+    val work = remember(task) {
+        TaskWork(hub, api, TaskText({ task.text }, task::text), TaskSketches(api, { null }, { task.project }), null) {}
+    }
+    val create = {
+        val column = task.column
+        val profile = hub.codexFilter.value.takeIf { it != "all" } ?: "work"
+        if (act.add(task, profile) != null) {
+            task.clear()
+            hub.board.open(column)
+            hub.board.lists.getValue(column).requestScrollToItem(0)
+            onBack()
+        }
+    }
+    TaskOver(work) {
+        CloseHeader("New task", onBack, title = true)
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState())
+                .padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp8),
+            verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
+        ) {
+            val body = remember { FocusRequester() }
+            TitleField(task.title, task::title, readOnly = false, onNext = { body.requestFocus() }, focus = true)
+            TaskBody(work, body)
+        }
+        NewTaskFoot(work, task, projects, create)
+    }
+}
+
+// The page with what opens over it: one sketch at its full size, or the list a sketch is linked from.
+@Composable
+private fun TaskOver(work: TaskWork, page: @Composable ColumnScope.() -> Unit) {
+    work.text.sketches.forEach { key ->
+        val tries = work.sketches[key].tries
+        WhileStarted(work, key, tries) { work.sketches.follow(key) }
+    }
+    if (work.text.asksScreens) {
+        LaunchedEffect(work) {
+            work.sketches.designs().onSuccess { all ->
+                work.text.screens = all.map { DrawnScreen(it.slug, it.screen, it.name) }
+            }
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize(), content = page)
+        // It may have been taken out of the text on another device.
+        val larger = work.larger?.takeIf { it in work.text.sketches }
+        if (larger != null) {
+            BackHandler { work.larger = null }
+            LargerSketch(work, larger)
+        }
+    }
+    if (work.linking != null) LinkSheet(work) { work.linking = null }
+}

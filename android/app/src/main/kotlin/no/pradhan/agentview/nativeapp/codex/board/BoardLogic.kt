@@ -4,7 +4,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
-import kotlin.math.roundToLong
 
 // shared/board/board.ts: the planning board's rules. Cases in shared/fixtures/board-*.json run in BoardCasesTest.
 
@@ -26,56 +25,6 @@ enum class Column(val key: String, val label: String) {
 }
 
 const val CARD = "card"
-
-private const val KILO = 1e3
-private const val MEGA = 1e6
-private const val TENTHS = 10
-private const val KILO_CUT = 1000
-private const val MEGA_CUT = 999_500
-
-private val TOKENS = Regex("""^(\d+(?:\.\d+)?)\s*([kKmM]?)$""")
-
-sealed interface Parsed {
-    data class Value(val n: Long?) : Parsed
-    data object Invalid : Parsed
-}
-
-fun parseTokens(text: String): Parsed {
-    val t = text.trim()
-    val m = TOKENS.matchEntire(t)
-    return when {
-        t.isEmpty() -> Parsed.Value(null)
-        m == null -> Parsed.Invalid
-        else -> {
-            val scale = when (m.groupValues[2].lowercase()) {
-                "k" -> KILO
-                "m" -> MEGA
-                else -> 1.0
-            }
-            Parsed.Value((m.groupValues[1].toDouble() * scale).roundToLong())
-        }
-    }
-}
-
-private fun short(n: Double): String {
-    if (n >= TENTHS) return n.roundToLong().toString()
-    val r = (n * TENTHS).roundToLong()
-    return if (r % TENTHS == 0L) (r / TENTHS).toString() else "${r / TENTHS}.${r % TENTHS}"
-}
-
-fun formatTokens(n: Long): String = when {
-    n < KILO_CUT -> n.toString()
-    n < MEGA_CUT -> "${short(n / KILO)}k"
-    else -> "${short(n / MEGA)}M"
-}
-
-data class Chip(val text: String, val over: Boolean)
-
-fun tokenChip(used: Long?, est: Long?): Chip? {
-    if ((used ?: 0) == 0L && (est ?: 0) == 0L) return null
-    val u = formatTokens(used ?: 0)
-    return if (est != null && est > 0) Chip("$u / ${formatTokens(est)}", (used ?: 0) > est) else Chip(u, false)
-}
 
 // What a card needs for its place: made is its creation time, project its group_name.
 data class BoardCard(
@@ -143,9 +92,5 @@ fun viewCards(cards: List<BoardCard>, view: BoardView): Map<Column, List<BoardCa
         .groupBy { Column.of(it.board) }
     return Column.entries.associateWith { shown[it].orEmpty() }
 }
-
-fun cardChats(chats: String?): List<String> = chats.orEmpty().split(Regex("\\s+")).filter { it.isNotEmpty() }
-
-fun repoName(repo: String): String = repo.trimEnd('/').substringAfterLast('/').ifEmpty { repo }
 
 fun movedText(col: Column) = "Moved to ${col.label}"

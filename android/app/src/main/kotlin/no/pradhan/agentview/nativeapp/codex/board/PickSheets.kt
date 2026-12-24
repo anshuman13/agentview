@@ -1,0 +1,60 @@
+package no.pradhan.agentview.nativeapp.codex.board
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import no.pradhan.agentview.nativeapp.ui.ChoiceRow
+import no.pradhan.agentview.nativeapp.ui.IconBtn
+import no.pradhan.agentview.nativeapp.ui.Sheet
+import no.pradhan.agentview.nativeapp.ui.StageMark
+import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.av
+
+// A choice that a tap makes and that closes its sheet.
+@Composable
+private fun <T> PickSheet(
+    title: String,
+    options: List<T>,
+    current: T?,
+    name: (T) -> String,
+    pick: (T) -> Unit,
+    onDismiss: () -> Unit,
+    lead: (@Composable (T) -> Unit)? = null
+) {
+    Sheet(onDismiss, title, padded = false, action = { IconBtn("close", "Close", onDismiss) }) {
+        options.forEach { o ->
+            ChoiceRow(name(o), checked = o == current, leading = lead?.let { { it(o) } }, onClick = {
+                onDismiss()
+                pick(o)
+            })
+        }
+    }
+}
+
+@Composable
+internal fun StatusSheet(current: Column?, pick: (Column) -> Unit, onDismiss: () -> Unit) =
+    PickSheet("Status", Column.entries, current, { it.label }, pick, onDismiss) { StageMark(it.stage) }
+
+// One of the projects or none, which has its own name: all of them in the filter.
+@Composable
+internal fun ProjectSheet(
+    projects: List<String>,
+    current: String?,
+    pick: (String?) -> Unit,
+    onDismiss: () -> Unit,
+    none: String = "All projects"
+) = PickSheet("Project", listOf<String?>(null) + projects, current, { it ?: none }, pick, onDismiss) {
+    ProjectDot(it)
+}
+
+@Composable
+internal fun ProjectDot(project: String?) =
+    Box(Modifier.size(Tokens.dot).background(project?.let { projectColor(it) } ?: av.fgMuted, CircleShape))
+
+// The versions of a sketch, newest first.
+@Composable
+internal fun VersionSheet(versions: List<Int>, current: Int, pick: (Int) -> Unit, onDismiss: () -> Unit) =
+    PickSheet("Version", versions, current, { "Version $it" }, pick, onDismiss)

@@ -46,7 +46,7 @@ example: settings-prose
 ## Sheet or dialog
 - A title, the body (rows or one form) and one primary action at the end.
 - On the desktop a sheet sits on the right of its list and takes the whole page when that is narrow; Escape closes it. A
-  Board task is a page of its own, since the board needs the width. On the phone it is a bottom sheet, closed by Back, a drag or the scrim. A long form is a `FormSheet`: full height, no
+  Board task is a page of its own in both apps, since the board needs the width. On the phone a sheet is a bottom sheet, closed by Back, a drag or the scrim. A long form is a `FormSheet`: full height, no
   drag, its one button fixed above the keyboard, and it asks before it drops changes.
 
 ```do

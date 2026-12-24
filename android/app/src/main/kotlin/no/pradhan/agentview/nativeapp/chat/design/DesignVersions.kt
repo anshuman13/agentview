@@ -50,6 +50,7 @@ import no.pradhan.agentview.nativeapp.workspace.SKETCH_WIDE
 import no.pradhan.agentview.nativeapp.workspace.widePage
 
 internal const val PHONE_WIDE = 390
+internal const val PHONE_TALL = 844f
 
 internal fun pageWidth(s: DesignScreen) = if (s.app == "phone") PHONE_WIDE else SKETCH_WIDE
 

@@ -2,39 +2,14 @@ package no.pradhan.agentview.nativeapp.codex.board
 
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import no.pradhan.agentview.nativeapp.net.Api
 import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.DesignVersion
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.codex.Row as ItemRow
-
-internal fun infoAsk(cards: List<ItemRow>): String = JsonObject(
-    mapOf(
-        "cards" to JsonArray(
-            cards.map { c ->
-                JsonObject(
-                    mapOf(
-                        "id" to JsonPrimitive(c.id),
-                        "chats" to JsonArray(c.chatIds.map(::JsonPrimitive)),
-                        "repo" to (c.repo?.let(::JsonPrimitive) ?: JsonNull),
-                        "spec" to (c.spec?.let(::JsonPrimitive) ?: JsonNull),
-                    )
-                )
-            }
-        )
-    )
-).toString()
 
 // shared/board/sketch.ts CardSketch: a sketch that a card links, with its versions, oldest first.
 @Immutable
@@ -46,6 +21,8 @@ data class CardSketch(
     // "desktop" or "phone".
     val app: String = "",
     val versions: List<DesignVersion> = emptyList(),
+    // The session that drew it.
+    val chat: String? = null,
 )
 
 // shared/board/sketch.ts LinkableSketch: a screen that a card can link. title is its design's, version and at are its
@@ -67,11 +44,14 @@ private const val NOT_FOUND = 404
 private fun sketchQuery(card: String, slug: String, screen: String) =
     "card=${enc(card)}&slug=${enc(slug)}&screen=${enc(screen)}"
 
-/** The board routes of the server: each card's tokens and its spec's task boxes, and the sketches in its text. */
-internal class BoardApi(private val api: Api) {
-    suspend fun info(ask: String): Result<Map<String, CardInfo>> =
-        attempt { parseCardInfo(api.post("/api/board", ask)) }
+// The task whose text links a sketch. A new one has no id yet, so the server finds the designs by its project.
+@Immutable
+data class SketchOwner(val card: String, val project: String?) {
+    val query get() = "card=${enc(card)}&project=${enc(project.orEmpty())}"
+}
 
+/** The board routes of the server: the sketches and images in a card's text, and the designs it can link. */
+internal class BoardApi(private val api: Api) {
     // Null when the card has no such link or the design is gone. The server reads the link itself, so a new one must
     // have reached Mordin first.
     suspend fun sketch(card: String, slug: String, screen: String): Result<CardSketch?> = attempt {
@@ -87,42 +67,20 @@ internal class BoardApi(private val api: Api) {
         attempt { api.bytes("/api/board/sketch/file?${sketchQuery(card, slug, screen)}&version=$version") }
 
     // The screens the card can link, newest first.
-    suspend fun designs(card: String): Result<List<LinkableSketch>> =
-        attempt { protocolJson.decodeFromString(api.get("/api/board/designs?card=${enc(card)}")) }
+    suspend fun designs(owner: SketchOwner): Result<List<LinkableSketch>> =
+        attempt { protocolJson.decodeFromString(api.get("/api/board/designs?${owner.query}")) }
 
-    // The newest version of a screen the card can link, for its small picture.
-    suspend fun designFile(card: String, slug: String, screen: String): Result<ByteArray> =
-        attempt { api.bytes("/api/board/designs/file?${sketchQuery(card, slug, screen)}") }
-}
-
-// What the server answers for a card (POST /api/board): its linked chats' tokens and its spec's task boxes.
-data class CardInfo(
-    val input: Long = 0,
-    val output: Long = 0,
-    val cacheWrite: Long = 0,
-    val cacheRead: Long = 0,
-    val done: Int? = null,
-    val total: Int? = null,
-    val missing: Boolean = false,
-) {
-    val used get() = input + output + cacheWrite + cacheRead
-}
-
-private fun JsonObject.n(k: String) = (this[k] as? JsonPrimitive)?.longOrNull ?: 0L
-
-fun parseCardInfo(body: String): Map<String, CardInfo> = runCatching {
-    Json.parseToJsonElement(body).jsonObject.mapValues { (_, v) ->
-        val o = v.jsonObject
-        val t = o["tokens"] as? JsonObject ?: JsonObject(emptyMap())
-        val s = o["spec"] as? JsonObject
-        CardInfo(
-            t.n("input"),
-            t.n("output"),
-            t.n("cacheWrite"),
-            t.n("cacheRead"),
-            (s?.get("done") as? JsonPrimitive)?.intOrNull,
-            (s?.get("total") as? JsonPrimitive)?.intOrNull,
-            (s?.get("missing") as? JsonPrimitive)?.booleanOrNull == true,
-        )
+    // The newest version of a screen the card can link.
+    suspend fun designFile(owner: SketchOwner, slug: String, screen: String): Result<ByteArray> = attempt {
+        api.bytes("/api/board/designs/file?${owner.query}&slug=${enc(slug)}&screen=${enc(screen)}")
     }
-}.getOrDefault(emptyMap())
+
+    suspend fun image(card: String, path: String): Result<ByteArray> =
+        attempt { api.bytes("/api/board/image?card=${enc(card)}&path=${enc(path)}") }
+
+    // Keeps an image for a task and gives its path.
+    suspend fun addImage(name: String, mime: String, bytes: ByteArray): Result<String> = attempt {
+        val said = api.postBytes("/api/board/image?name=${enc(name)}", mime, bytes)
+        protocolJson.parseToJsonElement(said).jsonObject.getValue("path").jsonPrimitive.content
+    }
+}

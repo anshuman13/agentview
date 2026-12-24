@@ -30,8 +30,6 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.codex.Row as ItemRow
 
-val PRIORITY = listOf("None", "Low", "Medium", "High")
-
 // The mark and the title of a row start here.
 private val MARK_W = Tokens.touch + Tokens.sp2
 

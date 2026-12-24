@@ -1,5 +1,7 @@
 package no.pradhan.agentview.nativeapp.app.hub
 
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import no.pradhan.agentview.nativeapp.app.DESIGN_ROUTE
 import no.pradhan.agentview.nativeapp.app.Place
@@ -46,6 +48,15 @@ fun Hub.resumeBuild(run: ChatRun) = post(runCmd(run.id, "resume"), run.chatId)
 
 // The design's page of a build's chat.
 fun Hub.showDesign(chat: String) = go(Place(DESIGN_ROUTE, chat))
+
+// The design that a session drew, over its chat.
+fun Hub.showDesignOf(session: String) {
+    viewModelScope.launch {
+        if (!openSaved(session)) return@launch
+        go(chatPlace(store.wanted))
+        showDesign(store.wanted)
+    }
+}
 
 // The plan written last in the chat, or the one with this slug; null without one.
 suspend fun Hub.buildPlan(chat: String, slug: String? = null): BuildPlan? =

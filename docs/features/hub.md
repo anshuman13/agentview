@@ -454,11 +454,10 @@ A planning board of tasks in Unrefined backlog, Backlog, In progress and Done th
 - A project is the card's `group_name` and exists while a card on the board has it. The colour of its dot follows from the name.
   The filter shows one project or all, and a new card gets the filtered project. The desktop keeps it on the Mac in
   `gpui-board.json`, the phone in its own settings; the `briefs` row `board-view` of older versions is ignored
-- A card shows its title and project. Its tokens, in the open card on the phone, are the sum over the linked chats, their later
-  sessions and the builds they started (`POST /api/board`, `server/src/board/`)
+- A card shows its title and project
 - In a card's text a sketch is a line of its own, `![Order](sketch:refunds/order)` (design and screen), and an image is
   `![till](/path/till.png)`. The old line `Drawing: Order in .mekk/designs/refunds` reads as a sketch when it names exactly one
-  screen of that design. Every other line is text and comes back as it was. The phone does not draw them yet
+  screen of that design. Every other line is text and comes back as it was
 - The server serves a sketch only while the card's text links it (`GET /api/board/sketch` with its versions, `/sketch/file` for one
   of them). `GET /api/board/designs` lists what a card can link and `/designs/file` gives the newest version of one. A client
   sends the ids of the card, the design and the screen, never a path. The designs are those of the card's repo; a card without one
@@ -492,9 +491,18 @@ this Mac until the task is made. Escape leaves a field first and then the page.
 **Phone** (`codex/board/`): four tabs under the title (Unrefined, Backlog, In progress, Done) and one list of the chosen one, with
 only the rows in view drawn. The filter icon opens the projects in a sheet. The chosen one stands beside the title, and rows then
 leave their project out. A tap on a row's status mark opens the four statuses; a pick moves the task to the end of that tab, with
-Undo. A tap on the row opens its sheet with every field, the tokens used and Delete. The plus makes a task in the filtered project
-and shows it in its tab. The tab is remembered on the phone, and each tab keeps its scroll place while the app runs. Read-only mode
-only opens tasks.
+Undo. The tab is remembered on the phone, and each tab keeps its scroll place while the app runs. Read-only mode only opens tasks.
+
+A tap on the row opens the task as a page without the bottom bar (`TaskPage.kt`): title, Status and Project as chips that open a
+sheet, and the description. Delete is in the menu, with Undo. Both texts are saved while you type, with the same question as on the
+desktop when another device changed them. The plus opens New task: the same page, empty, in the filtered project, with the chips,
+Link a sketch, Add image and Create task above the keyboard. What was typed there waits on this phone until the task is made, which
+then shows on top of its tab.
+
+- A sketch shows its top in a square, live in the web view that a design has there (`SketchFigure.kt`), with the same versions,
+  menu and gone state as on the desktop. Larger shows all of it over the page: a pinch zooms, a drag moves, and Back closes it
+- Link a sketch is a list as high as the window, with small pictures and a search (`LinkSheet.kt`). Images come from Add image or the
+  keyboard; a long press on one takes it out
 
 ### Library
 

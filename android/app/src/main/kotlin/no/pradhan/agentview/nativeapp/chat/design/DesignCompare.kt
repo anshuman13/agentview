@@ -57,7 +57,6 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 
 private const val PICTURE_PX = 1280
-private const val PHONE_TALL = 844f
 private const val DESKTOP_TALL = 800f
 
 private fun shapeOf(s: DesignScreen) =

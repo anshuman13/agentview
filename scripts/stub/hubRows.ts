@@ -362,6 +362,10 @@ const cards = () => [
     priority: 1,
     est: 120_000,
   }),
+  card('card-memories', 'See what Mordin remembers on the phone', 'planned', 3, {
+    text: 'A page with the memories, the newest first, and a search on top.\n\nToday: the phone shows them only one by one, under Settings.\n![Memory](sketch:memory-page/memory-phone)',
+    project: 'Handbook',
+  }),
   card('card-search', 'The new search finds words with a hyphen', 'building', 1, {
     text: 'A search for "re-order" shows every page with the word, also when it is written as one.\n\nToday: the hyphen splits the word, so the shop app finds nothing.\n![Search](sketch:new-search/search)',
     project: 'Shop app',

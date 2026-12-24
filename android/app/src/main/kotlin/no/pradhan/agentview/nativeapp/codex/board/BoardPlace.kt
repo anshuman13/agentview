@@ -26,6 +26,8 @@ class BoardPlace(private val kv: KeyValue) {
     var tab by mutableStateOf(Column.of(kv.get(BOARD_TAB_PREF)) ?: Column.Unrefined)
         private set
 
+    val new = NewTask(kv)
+
     val lists = Column.entries.associateWith { LazyListState() }
 
     private var last: Pair<BoardView, BoardRows>? = null
@@ -55,7 +57,5 @@ class BoardPlace(private val kv: KeyValue) {
 // The open sheets of the Board. Tasks are named by their key.
 class BoardSheets {
     var filter by mutableStateOf(false)
-    var adding by mutableStateOf(false)
     var moving by mutableStateOf<String?>(null)
-    var card by mutableStateOf<String?>(null)
 }

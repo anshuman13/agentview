@@ -55,6 +55,7 @@ fun routeTitle(route: String, st: CodexState): String = when {
     route == "review" -> "Review"
     route == "wiki" || route.startsWith("wiki:") -> "Library"
     route == "jobs" -> "Routines"
+    route.startsWith(CARD_ROUTE) -> "Task"
     route.startsWith("search") -> "Search"
     else -> jobTitle(route, st)
 }

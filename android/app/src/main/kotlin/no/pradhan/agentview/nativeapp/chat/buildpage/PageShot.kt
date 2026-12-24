@@ -33,6 +33,7 @@ import no.pradhan.agentview.nativeapp.app.hub.planFile
 import no.pradhan.agentview.nativeapp.chat.design.DesignDoc
 import no.pradhan.agentview.nativeapp.chat.design.FrameBox
 import no.pradhan.agentview.nativeapp.chat.design.FrameLook
+import no.pradhan.agentview.nativeapp.chat.design.PHONE_TALL
 import no.pradhan.agentview.nativeapp.chat.design.PHONE_WIDE
 import no.pradhan.agentview.nativeapp.chat.design.Pin
 import no.pradhan.agentview.nativeapp.chat.design.Pins
@@ -53,7 +54,6 @@ import kotlin.math.roundToInt
 
 private const val PICTURE_PX = 1280
 private const val KEPT_PICTURES = 12
-private const val PHONE_TALL = 844f
 private const val DESKTOP_TALL = 800f
 
 // What a shot has loaded: the HTML of a drawing, or a picture.
@@ -124,7 +124,7 @@ private val DRAWN_WIDE = Tokens.pageMax / 2
 
 private fun drawnSize(small: Boolean) = if (small) Modifier.shrunk() else Modifier.fillMaxSize()
 
-private fun Modifier.shrunk() = layout { drawing, box ->
+internal fun Modifier.shrunk() = layout { drawing, box ->
     val scale = box.maxWidth / DRAWN_WIDE.toPx()
     val placed = drawing.measure(Constraints.fixed(DRAWN_WIDE.roundToPx(), (box.maxHeight / scale).roundToInt()))
     layout(box.maxWidth, box.maxHeight) {

@@ -1,4 +1,4 @@
-// The sketches of the Board on the stub: the designs a task can link, and the one that `SKETCHED` links in hubRows.ts.
+// The sketches of the Board on the stub: the designs a task can link, and those that the cards of hubRows.ts link.
 import type { CardSketch, LinkableSketch } from '../../shared/board/sketch';
 import { designPage } from './designPages';
 
@@ -39,5 +39,8 @@ export function sketchPage(u: URL) {
   return d ? designPage(d.screen, Number(u.searchParams.get('version')) || d.versions) : null;
 }
 
-// Any image of a task.
-export const taskImage = () => new Response(Bun.file(`${import.meta.dir}/fixtures/design/hub.png`));
+// Any image of a task. One that is added comes with its name, and gets a path.
+export const taskImage = (u: URL) =>
+  u.searchParams.has('name')
+    ? Response.json({ path: '/tasks/till.png' })
+    : new Response(Bun.file(`${import.meta.dir}/fixtures/design/hub.png`));

@@ -8,10 +8,6 @@ import no.pradhan.agentview.nativeapp.codex.Row
 // The card columns of an items row.
 val Row.board get() = str("board")
 val Row.boardOrder get() = (f["board_order"] as? JsonPrimitive)?.doubleOrNull
-val Row.repo get() = str("repo")?.takeIf { it.isNotEmpty() }
-val Row.estTokens get() = long("est_tokens")
-val Row.spec get() = str("spec")?.takeIf { it.isNotEmpty() }
-val Row.chatIds get() = cardChats(str("chats"))
 val Row.column get() = Column.of(board)
 
 fun Row.toCard() = BoardCard(
@@ -32,16 +28,23 @@ class BoardActions(
 ) {
     private fun cards() = boardCards(store.state.value.items)
 
-    fun add(col: Column, title: String, profile: String, project: String?): Row? {
-        val t = title.trim()
-        if (t.isEmpty()) return null
-        val first = cards().filter { it.column == col }.mapNotNull { it.boardOrder }.minOrNull()
+    // A new card lands on top of its column.
+    fun add(task: NewTask, profile: String): Row? {
+        val title = task.title.trim()
+        if (title.isEmpty()) return null
+        val first = cards().filter { it.column == task.column }.mapNotNull { it.boardOrder }.minOrNull()
         val order = first?.let { it - 1 } ?: 0.0
         return store.capture(
-            t,
+            title,
             CARD,
             profile,
-            extra = mapOf("board" to col.key, "board_order" to order, "group_name" to project)
+            extra = mapOf(
+                "title" to title,
+                "text" to task.text.trimEnd().ifEmpty { null },
+                "board" to task.column.key,
+                "board_order" to order,
+                "group_name" to task.project
+            )
         )
     }
 
@@ -54,8 +57,8 @@ class BoardActions(
         if (saved) say(movedText(to)) { store.update(card, before) }
     }
 
-    fun edit(card: Row, patch: Map<String, Any?>) {
-        if (patch.isNotEmpty()) store.update(card, patch)
+    fun toProject(card: Row, project: String?) {
+        if (project != projectOf(card.groupName)) store.update(card, mapOf("group_name" to project))
     }
 
     fun remove(card: Row) {

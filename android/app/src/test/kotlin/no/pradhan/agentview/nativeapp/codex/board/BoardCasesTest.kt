@@ -29,7 +29,6 @@ class BoardCasesTest {
     private fun JsonObject.optLong(k: String) = opt(k)?.jsonPrimitive?.long
     private fun JsonObject.int(k: String) = getValue(k).jsonPrimitive.int
     private fun JsonObject.strings(k: String) = getValue(k).jsonArray.map { it.jsonPrimitive.content }
-    private fun JsonObject.chip() = Chip(str("text"), str("over") == "true")
 
     private fun card(o: JsonObject) = BoardCard(
         id = o.optStr("id").orEmpty(),
@@ -38,27 +37,6 @@ class BoardCasesTest {
         project = o.optStr("group_name"),
         made = o.optLong("made") ?: 0,
     )
-
-    @Test fun parse() {
-        for (c in fixture("board-tokens").list("parse")) {
-            val v = c.getValue("value")
-            val want = when {
-                v is JsonNull -> Parsed.Value(null)
-                v.jsonPrimitive.contentOrNull == "invalid" -> Parsed.Invalid
-                else -> Parsed.Value(v.jsonPrimitive.long)
-            }
-            assertEquals(c.str("text"), want, parseTokens(c.str("text")))
-        }
-    }
-
-    @Test fun format() {
-        val f = fixture("board-tokens")
-        for (c in f.list("format")) assertEquals(c.str("text"), formatTokens(c.getValue("n").jsonPrimitive.long))
-        for (c in f.list("chip")) {
-            val want = c.opt("chip")?.jsonObject?.chip()
-            assertEquals(c.str("name"), want, tokenChip(c.optLong("used"), c.optLong("est")))
-        }
-    }
 
     @Test fun sort() {
         for (c in fixture("board-moves").list("sort")) {

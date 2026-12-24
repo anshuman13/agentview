@@ -174,7 +174,8 @@ fun InlineField(
     style: TextStyle = Type.body,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
-    maxLines: Int = Int.MAX_VALUE
+    maxLines: Int = Int.MAX_VALUE,
+    onCaret: ((Int) -> Unit)? = null
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -188,6 +189,7 @@ fun InlineField(
         {
             held = it
             if (it.text != value) onValueChange(it.text)
+            onCaret?.invoke(it.selection.end)
         },
         modifier.bringIntoViewRequester(bring),
         onTextLayout = { layout = it },
