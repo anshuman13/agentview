@@ -337,7 +337,6 @@ impl Shell {
         let needs = cx.new(|cx| Needs::new(store.clone(), sidebar.clone(), cx));
         let transcript = cx.new(|cx| Transcript::new(store.clone(), drafts.clone(), window, cx));
         let build = transcript.read(cx).build();
-        let statusbar = cx.new(|cx| StatusBar::new(store.clone(), sidebar.clone(), build, cx));
         let workspace = cx.new(|cx| Workspace::new(store.clone(), dir.clone(), window, cx));
         let hub = Hub::open(store.read(cx).api(), dir.clone(), cx);
         let setup = transcript.read(cx).setup.clone();
@@ -366,6 +365,8 @@ impl Shell {
         let mcp = cx.new(|cx| McpPage::new(store.read(cx).api(), store.clone(), window, cx));
         let usage = cx.new(|cx| UsagePage::new(store.read(cx).api(), cx));
         let settings = cx.new(|cx| Settings::new(store.read(cx).api(), setup.clone(), dir.clone(), window, cx));
+        let parts = (sidebar.clone(), build, settings.clone());
+        let statusbar = cx.new(|cx| StatusBar::new(store.clone(), parts, window, cx));
         let design = cx.new(|cx| Design::new(window, cx));
         let sketches = cx.new(|cx| Sketches::new(store.read(cx).api(), store.clone(), window, cx));
         let ask = cx.new(|cx| AskBar::new(hub.clone(), drafts.clone(), window, cx));

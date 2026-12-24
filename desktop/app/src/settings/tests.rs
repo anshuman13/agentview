@@ -1,8 +1,8 @@
 use super::GROUPS;
 use super::accounts::looks;
-use super::data::{ClaudeAccount, Mac, ProviderOption, RouterCatalog, RouterModel, RouterView};
+use super::data::{ClaudeAccount, Connect, Mac, ProviderOption, RouterCatalog, RouterModel, RouterView};
 use super::prefs::Prefs;
-use super::rules::{choice, current_provider, found, mac_rows, router_detail, saved_mac, suggestions};
+use super::rules::{choice, current_provider, found, mac_lines, mac_rows, router_detail, saved_mac, suggestions};
 
 fn model(id: &str, billing: &str) -> RouterModel {
     RouterModel {
@@ -133,4 +133,43 @@ fn this_computer_row() {
     assert_eq!(rows[1].url, "http://localhost:7777");
     assert_eq!(saved_mac(&rows[1]), "");
     assert_eq!(saved_mac(&other), "http://100.1.2.3:7777");
+}
+
+#[test]
+fn the_menu_of_macs_has_the_one_in_use_first() {
+    let mac = |name: &str, running, here| Mac {
+        name: name.into(),
+        url: format!("http://{name}.example:7777"),
+        running,
+        here,
+    };
+    let lines = |base: &str, connect: Option<&Connect>| -> Vec<(String, String, bool)> {
+        let all = mac_lines(base, connect).into_iter();
+        all.map(|l| (l.mac.name, l.note, l.on)).collect()
+    };
+    let line = |name: &str, note: &str, on| (name.to_owned(), note.to_owned(), on);
+    let studio = Connect {
+        hostname: "Studio".into(),
+        running: 2,
+        macs: vec![mac("Laptop", 0, true), mac("Mini", 0, false)],
+        netbird: None,
+    };
+    assert_eq!(
+        lines("http://studio.example:7777", Some(&studio)),
+        [
+            line("Studio", "2 running", true),
+            line("Laptop", "This computer", false),
+            line("Mini", "", false),
+        ]
+    );
+    assert_eq!(
+        lines("http://127.0.0.1:7777", Some(&Connect { macs: vec![], ..studio })),
+        [line("Studio", "This computer", true)]
+    );
+    // A Mac that never answered leaves the way back.
+    assert_eq!(
+        lines("http://studio.example:7777", None),
+        [line("studio.example", "", true), line("This computer", "", false)]
+    );
+    assert_eq!(lines("http://localhost:7777", None), [line("This computer", "", true)]);
 }

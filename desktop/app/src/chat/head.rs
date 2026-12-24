@@ -268,23 +268,29 @@ pub fn started_from(
     Some((id.to_owned(), format!("Started from {title}")))
 }
 
-// Where the chat's edits go: its worktree's branch with what is left to do there, or the shared folder's branch.
-pub fn branch_text(s: &SessionInfo) -> Option<String> {
+// The branch of the folder the chat's edits go to, and what follows its name: what is left to do in the chat's own
+// worktree, or that the folder is shared.
+pub fn branch(s: &SessionInfo) -> Option<(&str, String)> {
     let tree = s.rest.get("tree")?;
-    let branch = match tree.get("branch")?.as_str()? {
+    let name = match tree.get("branch")?.as_str()? {
         "HEAD" => "no branch",
         b => b,
     };
     let count = |key: &str| tree.get(key).and_then(Value::as_u64).filter(|n| *n > 0);
-    Some(if tree.get("shared") == Some(&Value::Bool(true)) {
-        format!("{branch}, shared folder")
+    let after = if tree.get("shared") == Some(&Value::Bool(true)) {
+        ", shared folder".into()
     } else if let Some(n) = count("dirty") {
-        format!("{branch} · {n} uncommitted")
+        format!(" · {n} uncommitted")
     } else if let Some(n) = count("ahead") {
-        format!("{branch} · {n} not merged")
+        format!(" · {n} not merged")
     } else {
-        branch.to_owned()
-    })
+        String::new()
+    };
+    Some((name, after))
+}
+
+pub fn branch_text(s: &SessionInfo) -> Option<String> {
+    branch(s).map(|(name, after)| format!("{name}{after}"))
 }
 
 pub fn header(store: &Entity<Store>, saved: &[SavedSession], c: &Colors, cx: &App) -> AnyElement {

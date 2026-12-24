@@ -6,9 +6,12 @@ use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants};
 use gpui_kit::component::menu::{ContextMenuExt, DropdownMenu, PopupMenu, PopupMenuItem};
 use gpui_kit::component::{Icon, Selectable, Side, Sizable};
 use gpui_kit::prelude::*;
-use gpui_kit::{Anchor, AnyElement, App, Div, ElementId, Hsla, Pixels, SharedString, Window, div, px};
+use gpui_kit::{Anchor, AnyElement, App, Context, Div, ElementId, Entity, Hsla, Pixels, SharedString, Window, div, px};
 
-use crate::theme::{icons, kit, tokens};
+use crate::theme::{Theme, icons, kit, tokens};
+
+// What a tick at an item's end takes with its gap.
+const TICK: Pixels = px(28.);
 
 type Act = Rc<dyn Fn(&mut Window, &mut App)>;
 
@@ -28,6 +31,8 @@ pub struct Entry {
     apart: bool,
     on: bool,
     lead: Option<Lead>,
+    // Muted text at the end, for an item with a `lead`.
+    note: SharedString,
     act: Act,
 }
 
@@ -44,6 +49,7 @@ impl Entry {
             apart: false,
             on: false,
             lead: None,
+            note: SharedString::default(),
             act: Rc::new(act),
         }
     }
@@ -63,6 +69,11 @@ impl Entry {
 
     pub fn mark(mut self, icon: &'static str, color: Hsla) -> Self {
         self.lead = Some(Lead::Mark(icon, color));
+        self
+    }
+
+    pub fn note(mut self, note: impl Into<SharedString>) -> Self {
+        self.note = note.into();
         self
     }
 
@@ -91,8 +102,20 @@ fn fill(menu: PopupMenu, entries: &[Entry]) -> PopupMenu {
         let act = e.act.clone();
         let item = match e.lead {
             Some(lead) => {
-                let label = e.label.clone();
-                PopupMenuItem::element(move |_, _| led(label.clone(), Some(lead))).accessibility_label(e.label.clone())
+                let (label, note, on) = (e.label.clone(), e.note.clone(), e.on);
+                PopupMenuItem::element(move |_, cx| {
+                    let row = led(label.clone(), Some(lead));
+                    if note.is_empty() {
+                        return row;
+                    }
+                    let muted = Theme::of(cx).c.fg_muted;
+                    // The room of the tick, so that the notes end in one line.
+                    row.flex_1()
+                        .when(!on, |d| d.pr(TICK))
+                        .child(div().flex_1())
+                        .child(div().flex_none().text_color(muted).child(note.clone()))
+                })
+                .accessibility_label(e.label.clone())
             }
             None => PopupMenuItem::new(e.label.clone()),
         };
@@ -234,6 +257,57 @@ pub fn count(id: &'static str, label: String, tip: String, entries: Vec<Entry>, 
         .dropdown_menu_with_anchor(Anchor::TopLeft, move |m, _, _| {
             fill(m.max_h(px(420.)).scrollable(true), &entries)
         })
+}
+
+// An icon of the status bar with a menu above it. `opened` asks for news, and the open menu follows `of`.
+pub fn status<T: 'static>(
+    id: &'static str,
+    icon_name: &'static str,
+    (title, tip): (&'static str, String),
+    of: Entity<T>,
+    entries: impl Fn(&Entity<T>, &App) -> Vec<Entry> + 'static,
+    opened: impl Fn(&mut T, &mut Window, &mut Context<T>) + 'static,
+    muted: Hsla,
+) -> impl IntoElement {
+    let asked = of.clone();
+    let entries = Rc::new(entries);
+    Button::new(id)
+        .ghost()
+        .xsmall()
+        .rounded(ButtonRounded::None)
+        .h(px(21.))
+        .mx(px(3.))
+        .px(px(5.))
+        .child(kit::icon(icon_name, px(14.), muted))
+        .accessibility_label(tip.clone())
+        .tooltip(tip)
+        .debug_selector(|| id.into())
+        .dropdown_menu_with_anchor(Anchor::BottomRight, move |m, window, cx| {
+            let first = entries(&of, cx);
+            let mut shown = looks(&first);
+            let entries = entries.clone();
+            cx.observe_in(&of, window, move |m, of, window, cx| {
+                let now = entries(&of, cx);
+                // A menu filled again loses the item the keys are on.
+                if std::mem::replace(&mut shown, looks(&now)) != shown {
+                    m.rebuild(window, cx, |m, _, _| fill(m.label(title), &now));
+                }
+            })
+            .detach();
+            fill(ticked(m, px(240.)).label(title), &first)
+        })
+        .on_open_change(move |open, window, cx| {
+            if *open {
+                asked.update(cx, |t, cx| opened(t, window, cx));
+            }
+        })
+}
+
+fn looks(entries: &[Entry]) -> Vec<(SharedString, SharedString, bool)> {
+    entries
+        .iter()
+        .map(|e| (e.label.clone(), e.note.clone(), e.on))
+        .collect()
 }
 
 // The rest of a page's actions, in its header.

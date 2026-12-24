@@ -3,7 +3,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use super::data::{Mac, ProviderOption, RouterModel, RouterView};
+use super::data::{Connect, Mac, ProviderOption, RouterModel, RouterView};
 
 static MODEL_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[\w~.-]+/[\w.-]+(?::[\w.-]+)*$").unwrap());
 
@@ -143,6 +143,44 @@ pub fn mac_rows(base: &str, macs: &[Mac]) -> Vec<Mac> {
         });
     }
     rows
+}
+
+// A line of the status bar's menu of Macs.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MacLine {
+    pub mac: Mac,
+    pub note: String,
+    // The Mac in use.
+    pub on: bool,
+}
+
+// The Mac in use, which the server leaves out of its list, and then those of `mac_rows`. `connect` is None until the
+// server answered; the Mac then goes by its address.
+pub fn mac_lines(base: &str, connect: Option<&Connect>) -> Vec<MacLine> {
+    let here = is_local(base);
+    let host = base.split("://").nth(1).unwrap_or(base);
+    let mine = Mac {
+        name: match connect {
+            Some(c) => c.hostname.clone(),
+            None if here => "This computer".into(),
+            None => host.rsplit_once(':').map_or(host, |(h, _)| h).into(),
+        },
+        url: base.into(),
+        running: connect.map_or(0, |c| c.running),
+        here,
+    };
+    let others = mac_rows(base, connect.map_or(&[][..], |c| &c.macs[..]));
+    std::iter::once((mine, true))
+        .chain(others.into_iter().map(|m| (m, false)))
+        .map(|(mac, on)| {
+            let note = match mac.running {
+                _ if mac.here && mac.name != "This computer" => "This computer".into(),
+                0 => String::new(),
+                n => format!("{n} running"),
+            };
+            MacLine { mac, note, on }
+        })
+        .collect()
 }
 
 // The address to save for a picked Mac: this Mac is the empty default.

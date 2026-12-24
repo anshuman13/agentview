@@ -16,6 +16,7 @@ use super::wake;
 use crate::chat::Transcript;
 use crate::net::{Api, StreamEvent};
 use crate::protocol::parse_message;
+use crate::settings::Settings;
 use crate::sidebar::Sidebar;
 use crate::store::{Changed, Drafts, Store};
 use crate::theme::Theme;
@@ -81,12 +82,14 @@ impl<'a> Bench<'a> {
             let sidebar = cx.new(|cx| Sidebar::new(s.clone(), window, cx));
             let drafts = cx.new(|_| Drafts::open(&dir));
             let transcript = cx.new(|cx| Transcript::new(s.clone(), drafts, window, cx));
-            let build = transcript.read(cx).build();
+            let (build, setup) = (transcript.read(cx).build(), transcript.read(cx).setup.clone());
+            let settings = cx.new(|cx| Settings::new(s.read(cx).api(), setup, dir.clone(), window, cx));
+            let parts = (sidebar.clone(), build, settings);
             Root {
                 words: 0,
                 _sub: cx.subscribe(&s, |r: &mut Root, _, _: &Changed, _| r.words += 1),
                 titlebar: cx.new(|cx| TitleBar::new(&s, cx)),
-                statusbar: cx.new(|cx| StatusBar::new(s.clone(), sidebar.clone(), build, cx)),
+                statusbar: cx.new(|cx| StatusBar::new(s.clone(), parts, window, cx)),
                 transcript,
                 sidebar,
                 frames: f,
@@ -105,7 +108,6 @@ impl<'a> Bench<'a> {
         bench.say(&json!({ "type": "init", "state": {
             "session": {
                 "id": "c1", "cwd": "/tmp/repo", "running": true, "turn": { "startedAt": now, "tokens": 0 },
-                "cache": { "at": now, "ttlMs": 3_600_000 },
             },
             "events": events, "earlier": 0,
         } }));

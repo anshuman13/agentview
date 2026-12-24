@@ -108,7 +108,7 @@ const hostile = {
     diagram.events[2],
   ],
 };
-chat.session.tree = { branch: 'fix-login', dirty: 2 };
+chat.session.tree = { branch: 'chat/fix-login-12231622', dirty: 2 };
 const empty = {
   ...chat,
   status: 'Idle',
@@ -1341,6 +1341,15 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/finance/personal': () => personalPage(),
   '/api/feature-use': featureUse,
   '/api/build/design': () => null,
+  '/api/connect': () => ({
+    hostname: 'Studio',
+    urls: [],
+    running: 1,
+    macs: [
+      { name: 'Laptop', url: 'http://laptop.example:7777', running: 2, self: false },
+      { name: 'Mini', url: 'http://mini.example:7777', running: 0, self: false },
+    ],
+  }),
   '/api/settings': () => ({
     deploy: false,
     featureUse: true,

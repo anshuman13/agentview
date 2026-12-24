@@ -9,6 +9,7 @@ use super::quick::QuickEntry;
 use crate::net::{Api, server_of};
 use crate::settings::UseMac;
 use crate::settings::prefs::Prefs;
+use crate::sidebar::Page;
 use crate::store::Store;
 
 pub struct Root {
@@ -38,16 +39,20 @@ impl Root {
     }
 
     fn switch(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let (quick, side) = self.shell.update(cx, |s, cx| {
+        let (quick, side, page) = self.shell.update(cx, |s, cx| {
             s.close_overlay(window, cx);
             s.save_typed(cx);
-            (std::mem::take(&mut s.quick), s.sidebar.read(cx).shown)
+            let side = s.sidebar.read(cx);
+            (std::mem::take(&mut s.quick), side.shown, side.page)
         });
         self.shell = Self::open(quick, self.dir.clone(), window, cx);
         self._picked = Self::follow(&self.shell, window, cx);
         self.shell.update(cx, |s, cx| {
             s.sidebar.update(cx, |b, _| b.shown = side);
-            s.show_settings("Macs", window, cx);
+            // Picked in the status bar, the new Mac opens on its chats.
+            if page == Page::Settings {
+                s.show_settings("Macs", window, cx);
+            }
         });
         cx.notify();
     }
@@ -65,10 +70,9 @@ mod tests {
     use serde_json::json;
 
     use super::super::open_file_tests::go;
-    use super::{Prefs, QuickEntry, Root};
+    use super::{Page, Prefs, QuickEntry, Root};
     use crate::settings::prefs;
     use crate::shell::{FocusComposer, wake};
-    use crate::sidebar::Page;
     use crate::theme::Theme;
 
     #[gpui_kit::test]

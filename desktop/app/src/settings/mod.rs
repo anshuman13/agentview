@@ -190,7 +190,7 @@ impl Settings {
         }
     }
 
-    fn load_macs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn load_macs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.fetch(
             |api| Ok(api.connect()),
             |s, got, _, _| match got {
@@ -394,6 +394,15 @@ impl Settings {
             json!({ "key": key })
         };
         self.router_load(Some(patch), false, window, cx);
+    }
+
+    // The Macs for the status bar's menu, the one in use first.
+    pub fn mac_lines(&self) -> Vec<rules::MacLine> {
+        rules::mac_lines(self.api.base(), self.connect.as_ref())
+    }
+
+    pub fn mac_name(&self) -> String {
+        self.mac_lines().swap_remove(0).mac.name
     }
 
     // Saves the Mac; `shell::root` then puts it in the window.

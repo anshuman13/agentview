@@ -39,10 +39,12 @@ bottom, and the terminal opens over it.
   for the editor and the chat, the chat beside the editor is hidden
 - **Terminal** (⌘J): a panel in the open chat's folder. Its bar has the tabs, New and Close, which closes the shown
   terminal and with the last one the panel. A click on the bar folds it
-- **Status bar**: the chat's folder and branch (shows Sessions) and turn state on the left, with the turn's time while it works. The
-  state opens the chat, or Settings, Macs while there is no connection. On the right the update item, running chats (shows
-  Sessions), how many need you (opens the next one, as ⇧⌘N) and the usage of the chat's account, which opens Usage. Usage
-  is the fuller of the 5 hour and week limits; its tip has both, when they reset and when the prompt cache runs out
+- **Status bar**: the chat's folder, its branch with what is uncommitted or not merged (both show Sessions) and the turn state
+  on the left, with the turn's time while it works. The branch is named without a leading `chat/` and the number at its end
+  (`short_branch` in `shell/statusbar.rs`); its tip has the full name. The state opens the chat, or Settings, Macs while
+  there is no connection. On the right the update item, how many chats need you (opens the next one, as ⇧⌘N) and the Mac
+  icon. Its menu lists the Macs of Settings > Macs with the one in use ticked, also without a connection. A pick changes the
+  window over to that Mac, which opens on its chats
 - **Command palette** (⌘K, ⇧⌘P or F1), the one search. Before you type it lists the 5 rows used last and then the pages. A
   text finds pages first, then actions, open and saved chats, open tasks, meetings, Library pages and routines by title, at
   most 4 of a kind and 12 rows. "New chat in <name>" starts a chat in another project. What a row is and its key stand muted at the right. Under them "Search everything for
