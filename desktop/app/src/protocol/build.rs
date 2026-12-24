@@ -170,6 +170,10 @@ pub struct BuildView {
     pub screens: Vec<BuildScreen>,
     // What comes after the last task, newest last.
     pub steps: Vec<BuildStep>,
+    // What is still wrong in the features that are done.
+    pub problems: Vec<BuildProblem>,
+    // The weekly limit is reached, so nothing can be sent back.
+    pub full: Option<BuildFull>,
     // Once the build has ended or was stopped.
     pub result: Option<BuildResult>,
     pub check: Option<String>,
@@ -341,9 +345,32 @@ pub struct BuildStep {
     pub state: String,
     // Why it gave no result.
     pub problem: Option<String>,
+    // Of a check that is done: passed, failed or none.
+    pub result: Option<String>,
     pub needs: Option<BuildNeeds>,
     pub tries: Vec<BuildTry>,
     pub request: Option<String>,
+}
+
+// What the review could not get fixed, all of one screen together.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct BuildProblem {
+    pub id: String,
+    // Each in one sentence.
+    pub texts: Vec<String>,
+    // The build tried to fix it. Without it, it is small and stayed as it was.
+    pub serious: bool,
+    pub feature: Option<String>,
+    // The task whose screen it is.
+    pub task: Option<u32>,
+}
+
+// from: when there is room again.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct BuildFull {
+    pub from: Option<f64>,
 }
 
 // A screen the build changes, from its drawing to the real one.
@@ -363,8 +390,7 @@ pub struct BuildScreen {
     pub before: Vec<BeforePicture>,
     pub real: Option<RealScreen>,
     pub compared: Option<ScreenCompared>,
-    // You have not answered Good or Send back. It stays so while the build goes on after another screen went back.
-    pub waits: bool,
+    // You left it as it is.
     pub accepted: bool,
     pub back: Option<ScreenBack>,
 }
@@ -393,11 +419,12 @@ pub struct ScreenCompared {
     pub problem: Option<String>,
 }
 
-// It is built again with this note. task: once the build has it.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+// It is built again with this note and what the review found. task: once the build has it.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default)]
 pub struct ScreenBack {
     pub text: String,
+    pub differences: Vec<DesignDifference>,
     pub task: Option<u32>,
 }
 
@@ -406,21 +433,13 @@ pub struct ScreenBack {
 pub struct BuildResult {
     pub parts: Vec<ResultPart>,
     pub left: Vec<ResultLeft>,
-    pub check: ResultCheck,
-    // What the review checked.
-    pub checked: Option<String>,
     pub unchecked: Vec<String>,
-    // Problems the review found that nobody fixed.
-    pub findings: Vec<BuildFinding>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub struct ResultPart {
     pub id: String,
-    pub name: String,
-    // done, partly or aside.
-    pub state: String,
     pub now: Option<String>,
     // How to try it.
     #[serde(rename = "try")]
@@ -434,21 +453,6 @@ pub struct ResultLeft {
     pub title: String,
     pub detail: Option<String>,
     pub task: Option<u32>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
-#[serde(default)]
-pub struct ResultCheck {
-    // passed, failed or none.
-    pub result: String,
-    pub command: Option<String>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
-#[serde(default)]
-pub struct BuildFinding {
-    pub text: String,
-    pub serious: bool,
 }
 
 // One line of the engine's history.
@@ -488,13 +492,15 @@ pub enum BuildAct {
         line: Option<String>,
         run: bool,
     },
-    Good {
-        screen: String,
-    },
     // A screen without a difference needs a note.
     SendBack {
         screen: String,
         text: String,
+    },
+    // Leave a problem as it is, or have it fixed again.
+    Problem {
+        id: String,
+        again: bool,
     },
     SetAside {
         task: u32,

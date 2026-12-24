@@ -1,8 +1,6 @@
 // What the build page shows by itself, how it shares the room with the conversation and what its header says.
 use crate::chat::running::rules::time;
-use crate::protocol::{
-    BeforePicture, BuildPlan, BuildScreen, BuildState, BuildSummary, BuildView, BuiltPicture, TaskState,
-};
+use crate::protocol::{BeforePicture, BuildPlan, BuildState, BuildSummary, BuildView, BuiltPicture};
 
 // The narrowest page beside the conversation, and the conversation's own widths.
 const PAGE_MIN: f32 = 480.;
@@ -111,7 +109,7 @@ pub fn took(b: &BuildSummary, now: i64) -> String {
     time(b.ended_at.unwrap_or(now) - b.started_at)
 }
 
-// Beside the title: "Running" and "· 7 of 12 · 48m".
+// How it stands: "Running" and "· 7 of 12 · 48m".
 pub fn stand(b: &BuildSummary, now: i64) -> (&'static str, String) {
     let word = if b.needs_you { "Needs you" } else { state_word(b.state) };
     let tally = format!("· {} of {}", b.done, b.total);
@@ -119,12 +117,6 @@ pub fn stand(b: &BuildSummary, now: i64) -> (&'static str, String) {
         return (word, tally);
     }
     (word, format!("{tally} · {}", took(b, now)))
-}
-
-// Every task that changes the screen is done, or its pictures were compared.
-pub fn is_finished(view: &BuildView, s: &BuildScreen) -> bool {
-    let done = |n: &u32| view.tasks.iter().any(|t| t.n == *n && t.state == TaskState::Done);
-    s.compared.is_some() || s.tasks.iter().all(done)
 }
 
 // The built picture of a state in the window's theme, else in the other one, else of another state.

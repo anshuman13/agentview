@@ -1,19 +1,17 @@
 // The page of a build on the engine, from its plan to its result, with the conversation beside it. This file reads the
 // plan and the build and sends what you do. frame.rs draws the frame and its header, pictures.rs reads the pictures,
 // lines.rs draws what a build says in the conversation, plan/ has the pages of a plan and feature/ those of a build: its
-// features, one of them and a task. agent.rs is the chat of the open task, and each other body has its own file:
-// history.rs, question.rs, result.rs, switch.rs.
+// features, one of them, a task and a review. agent.rs is the chat of the open task, and each other body has its own
+// file: history.rs, question.rs, switch.rs.
 // What a body keeps for itself, such as a field or a fold, is the `State` in its file.
 mod agent;
 mod feature;
 mod frame;
 mod history;
 pub mod lines;
-mod note;
 mod pictures;
 mod plan;
 mod question;
-mod result;
 mod rules;
 mod switch;
 
@@ -112,6 +110,8 @@ pub(super) enum Side {
     // The chat of an agent, by the place of its task or, over 1000, its step.
     Task(u32),
     History,
+    // How to try what is finished.
+    Tried,
 }
 
 // What the page shows in the middle.
@@ -188,7 +188,7 @@ pub struct BuildPage {
     agent_state: agent::State,
     history_state: history::State,
     question_state: question::State,
-    result_state: result::State,
+    back_state: feature::BackState,
     switch_state: switch::State,
     _sub: Subscription,
 }
@@ -240,7 +240,7 @@ impl BuildPage {
             agent_state: agent::State::new(window, cx),
             history_state: history::State::new(window, cx),
             question_state: question::State::new(window, cx),
-            result_state: result::State::new(window, cx),
+            back_state: feature::BackState::new(window, cx),
             switch_state: switch::State::new(window, cx),
             _sub: sub,
         }
@@ -327,7 +327,7 @@ impl BuildPage {
         self.agent_state.clear();
         self.history_state.clear();
         self.question_state.clear();
-        self.result_state.clear();
+        self.back_state.clear();
         self.switch_state.clear();
     }
 
@@ -409,6 +409,10 @@ impl BuildPage {
             Err(e) => self.view_failed = Some(format!("Build not loaded: {e}")),
         }
         if self.log_task().is_some_and(|n| !self.has_task(n)) {
+            self.side = None;
+        }
+        // The build goes on again.
+        if self.side == Some(Side::Tried) && self.tried_on().is_none() {
             self.side = None;
         }
         if self.view.is_some() {
@@ -529,7 +533,7 @@ impl BuildPage {
     // Back to the page under the task, and to the conversation.
     fn leave_task(&mut self, cx: &mut Context<Self>) {
         self.task = None;
-        if self.log_task().is_some() {
+        if matches!(self.side, Some(Side::Task(_) | Side::Tried)) {
             self.close_side(cx);
         }
         self.scroll = ScrollHandle::new();
@@ -634,7 +638,7 @@ impl BuildPage {
         match self.side {
             Some(Side::Task(_)) => self.load_log(cx),
             Some(Side::History) => self.load_history(cx),
-            None => {}
+            Some(Side::Tried) | None => {}
         }
     }
 
@@ -740,9 +744,7 @@ impl BuildPage {
     }
 
     fn times_now(&self) -> Vec<String> {
-        let Some(v) = &self.view else { return Vec::new() };
-        let chat = self.log_task().map(|n| self.worked(n));
-        std::iter::once(rules::took(&v.sum, now_ms())).chain(chat).collect()
+        self.log_task().map(|n| self.worked(n)).into_iter().collect()
     }
 
     // Reads the end of the chat on show while its agent works.
@@ -852,6 +854,7 @@ impl BuildPage {
         let side = match self.side {
             Some(Side::Task(n)) => json!(n),
             Some(Side::History) => json!("history"),
+            Some(Side::Tried) => json!("tried"),
             None => Value::Null,
         };
         let (word, tally) = self.stand();

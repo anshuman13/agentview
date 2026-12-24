@@ -331,6 +331,10 @@ fn what_you_do_with_a_plan_or_a_build_reads_as_the_server_takes_it() {
             screen: "list".into(),
             text: "Wider".into(),
         },
+        BuildAct::Problem {
+            id: "screen-list".into(),
+            again: true,
+        },
         BuildAct::SetAside { task: 4 },
         BuildAct::StartOver { task: 4 },
         BuildAct::Pause {
@@ -348,6 +352,7 @@ fn what_you_do_with_a_plan_or_a_build_reads_as_the_server_takes_it() {
     let want = serde_json::json!([
         { "op": "check", "run": true },
         { "op": "send_back", "screen": "list", "text": "Wider" },
+        { "op": "problem", "id": "screen-list", "again": true },
         { "op": "set_aside", "task": 4 },
         { "op": "start_over", "task": 4 },
         { "op": "pause" },

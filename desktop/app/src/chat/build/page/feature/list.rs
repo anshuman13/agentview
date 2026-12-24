@@ -47,13 +47,14 @@ impl BuildPage {
             .map(|row| Self::feature_row(row, c, cx));
         let rest = rules::build_rows(view, &asks);
         let rest = rest.iter().map(|row| self.work_row(view, row, c, cx));
+        let problems: Vec<_> = view.problems.iter().collect();
         let rows = div().flex().flex_col().children(features).children(rest);
         div()
             .flex()
             .flex_col()
             .gap(tokens::SPACE_24)
             .child(Self::page_top(&view.sum.title, goal, c))
-            .children(self.question_panel(view, true, c, cx))
+            .children(self.waits_panel(view, &problems, true, c, cx))
             .child(div().flex().flex_col().gap(tokens::SPACE_4).child(head).child(rows))
             .into_any_element()
     }

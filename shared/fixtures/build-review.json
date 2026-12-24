@@ -1,0 +1,146 @@
+[
+  {
+    "name": "while the review runs it looks at every screen it has not handed in",
+    "build": {"id": "b", "state": "running", "check": "test", "parts": [{"id": "a", "name": "A", "state": "running", "tasks": [1, 2], "screens": ["s", "t"]}, {"id": "c", "name": "C"}], "tasks": [{"n": 1, "text": "One", "state": "done"}, {"n": 2, "text": "Fix", "state": "done", "fix": {"task": 1}}], "screens": [{"id": "s", "name": "S", "app": "desktop", "tasks": [1], "compared": {"differences": []}}, {"id": "t", "name": "T", "app": "phone", "tasks": [1]}], "steps": [{"n": 1001, "kind": "check", "feature": "a", "state": "done", "result": "passed"}, {"n": 1002, "kind": "review", "feature": "a", "state": "running"}]},
+    "text": "All tasks are built and merged. The full app is compiled once and the integration tests run. Then an agent that didn’t build this uses the app on the Mac and the phone, in light and dark, and compares each screen with its drawing.",
+    "tests": ["done", null],
+    "screens": [["done", null], ["working", "Looking"]],
+    "returns": ["s"],
+    "problems": [],
+    "tried": null,
+    "whole": null
+  },
+  {
+    "name": "before the review the tests run and the screens wait",
+    "build": {"id": "b", "state": "running", "check": "test", "parts": [{"id": "a", "name": "A", "state": "running", "tasks": [1, 2], "screens": ["s"]}, {"id": "c", "name": "C"}], "tasks": [{"n": 1, "text": "One", "state": "done"}, {"n": 2, "text": "Fix", "state": "done", "fix": {"task": 1}}], "screens": [{"id": "s", "name": "S", "app": "desktop", "tasks": [1]}], "steps": [{"n": 1001, "kind": "check", "feature": "a", "state": "running"}]},
+    "text": "All tasks are built and merged. The full app is compiled once and the integration tests run. Then an agent that didn’t build this uses the app on the Mac, in light and dark, and compares each screen with its drawing.",
+    "tests": ["working", "Testing"],
+    "screens": [["waiting", null]],
+    "returns": [],
+    "problems": [],
+    "tried": null,
+    "whole": null
+  },
+  {
+    "name": "a build that is paused holds the tests",
+    "build": {"id": "b", "state": "paused", "check": "test", "parts": [{"id": "a", "name": "A", "state": "paused", "tasks": [1, 2], "screens": ["s"]}, {"id": "c", "name": "C"}], "tasks": [{"n": 1, "text": "One", "state": "done"}, {"n": 2, "text": "Fix", "state": "done", "fix": {"task": 1}}], "screens": [{"id": "s", "name": "S", "app": "desktop", "tasks": [1]}], "steps": [{"n": 1001, "kind": "check", "feature": "a", "state": "running"}]},
+    "text": "All tasks are built and merged. The full app is compiled once and the integration tests run. Then an agent that didn’t build this uses the app on the Mac, in light and dark, and compares each screen with its drawing.",
+    "tests": ["waiting", "Paused"],
+    "screens": [["waiting", null]],
+    "returns": [],
+    "problems": [],
+    "tried": null,
+    "whole": null
+  },
+  {
+    "name": "a failed check needs you",
+    "build": {"id": "b", "state": "running", "check": "test", "parts": [{"id": "a", "name": "A", "state": "running", "tasks": [1, 2], "screens": ["s"]}, {"id": "c", "name": "C"}], "tasks": [{"n": 1, "text": "One", "state": "done"}, {"n": 2, "text": "Fix", "state": "done", "fix": {"task": 1}}], "screens": [{"id": "s", "name": "S", "app": "desktop", "tasks": [1]}], "steps": [{"n": 1001, "kind": "check", "feature": "a", "state": "blocked"}]},
+    "asks": [1001],
+    "text": "All tasks are built and merged. The full app is compiled once and the integration tests run. Then an agent that didn’t build this uses the app on the Mac, in light and dark, and compares each screen with its drawing.",
+    "tests": ["needs", "Needs you"],
+    "screens": [["waiting", null]],
+    "returns": [],
+    "problems": [],
+    "tried": null,
+    "whole": null
+  },
+  {
+    "name": "a check that failed is not done",
+    "build": {"id": "b", "state": "running", "check": "test", "parts": [{"id": "a", "name": "A", "state": "running", "tasks": [1, 2], "screens": ["s"]}, {"id": "c", "name": "C"}], "tasks": [{"n": 1, "text": "One", "state": "done"}, {"n": 2, "text": "Fix", "state": "done", "fix": {"task": 1}}], "screens": [{"id": "s", "name": "S", "app": "desktop", "tasks": [1]}], "steps": [{"n": 1001, "kind": "check", "feature": "a", "state": "done", "result": "failed"}]},
+    "text": "All tasks are built and merged. The full app is compiled once and the integration tests run. Then an agent that didn’t build this uses the app on the Mac, in light and dark, and compares each screen with its drawing.",
+    "tests": ["waiting", "Failed"],
+    "screens": [["waiting", null]],
+    "returns": [],
+    "problems": [],
+    "tried": null,
+    "whole": null
+  },
+  {
+    "name": "a check that did not run says so",
+    "build": {"id": "b", "state": "running", "check": "test", "parts": [{"id": "a", "name": "A", "state": "running", "tasks": [1, 2], "screens": ["s"]}, {"id": "c", "name": "C"}], "tasks": [{"n": 1, "text": "One", "state": "done"}, {"n": 2, "text": "Fix", "state": "done", "fix": {"task": 1}}], "screens": [{"id": "s", "name": "S", "app": "desktop", "tasks": [1]}], "steps": [{"n": 1001, "kind": "check", "feature": "a", "state": "done", "result": "none"}]},
+    "text": "All tasks are built and merged. The full app is compiled once and the integration tests run. Then an agent that didn’t build this uses the app on the Mac, in light and dark, and compares each screen with its drawing.",
+    "tests": ["waiting", "Not run"],
+    "screens": [["waiting", null]],
+    "returns": [],
+    "problems": [],
+    "tried": null,
+    "whole": null
+  },
+  {
+    "name": "a feature without a screen or a check command is only read",
+    "build": {"id": "b", "state": "running", "parts": [{"id": "a", "name": "A", "state": "running", "tasks": [1, 2], "screens": []}, {"id": "c", "name": "C"}], "tasks": [{"n": 1, "text": "One", "state": "done"}, {"n": 2, "text": "Fix", "state": "done", "fix": {"task": 1}}], "screens": [], "steps": [{"n": 1002, "kind": "review", "feature": "a", "state": "running"}]},
+    "text": "All tasks are built and merged. Then an agent that didn’t build this reads the changes and tries them.",
+    "tests": null,
+    "screens": [],
+    "returns": [],
+    "problems": [],
+    "tried": null,
+    "whole": null
+  },
+  {
+    "name": "a screen that went back is not sent back twice",
+    "build": {"id": "b", "state": "running", "check": "test", "parts": [{"id": "a", "name": "A", "state": "running", "tasks": [1, 2], "screens": ["s", "t"]}, {"id": "c", "name": "C"}], "tasks": [{"n": 1, "text": "One", "state": "done"}, {"n": 2, "text": "Fix", "state": "done", "fix": {"task": 1}}], "screens": [{"id": "s", "name": "S", "app": "desktop", "tasks": [1], "real": {"at": 1, "pictures": []}, "back": {"text": "", "differences": [{"state": "filled", "text": "Lower"}]}}, {"id": "t", "name": "T", "app": "desktop", "tasks": [1], "compared": {"differences": [{"state": "filled", "text": "Lower"}]}, "accepted": true}], "steps": [{"n": 1001, "kind": "check", "feature": "a", "state": "done", "result": "passed"}, {"n": 1002, "kind": "review", "feature": "a", "state": "done"}]},
+    "text": "All tasks are built and merged. The full app is compiled once and the integration tests run. Then an agent that didn’t build this uses the app on the Mac, in light and dark, and compares each screen with its drawing.",
+    "tests": ["done", null],
+    "screens": [["working", "Sent back"], ["done", null]],
+    "returns": [],
+    "problems": [],
+    "tried": null,
+    "whole": null
+  },
+  {
+    "name": "what could not be fixed stands on the page of its task, which has no Send back",
+    "build": {"id": "b", "state": "running", "check": "test", "parts": [{"id": "a", "name": "A", "state": "done", "tasks": [1, 2], "screens": ["s"]}, {"id": "c", "name": "C"}], "tasks": [{"n": 1, "text": "One", "state": "done"}, {"n": 2, "text": "Fix", "state": "done", "fix": {"task": 1}}], "screens": [{"id": "s", "name": "S", "app": "desktop", "tasks": [1], "compared": {"differences": [{"state": "filled", "text": "Lower"}]}, "real": {"at": 1, "pictures": []}}], "steps": [{"n": 1001, "kind": "check", "feature": "a", "state": "done", "result": "passed"}, {"n": 1002, "kind": "review", "feature": "a", "state": "done"}], "problems": [{"id": "screen-s", "texts": ["Lower"], "serious": true, "feature": "a", "task": 1}, {"id": "1002-0", "texts": ["Lower"], "serious": false, "feature": "a"}, {"id": "1002-1", "texts": ["One", "Two"], "serious": true, "feature": "a"}, {"id": "1003-0", "texts": ["Lower"], "serious": true, "feature": "c"}]},
+    "text": "All tasks are built and merged. The full app is compiled once and the integration tests run. Then an agent that didn’t build this uses the app on the Mac, in light and dark, and compares each screen with its drawing.",
+    "tests": ["done", null],
+    "screens": [["waiting", "Not fixed"]],
+    "returns": [],
+    "problems": ["One thing could not be fixed", "One small thing is not fixed", "2 things could not be fixed"],
+    "tried": null,
+    "whole": null
+  },
+  {
+    "name": "a finished feature tells what works while the build goes on",
+    "build": {"id": "b", "state": "running", "check": "test", "parts": [{"id": "a", "name": "A", "state": "done", "tasks": [1, 2], "screens": ["s"], "works": ["You can move it"]}, {"id": "c", "name": "C"}], "tasks": [{"n": 1, "text": "One", "state": "done"}, {"n": 2, "text": "Fix", "state": "done", "fix": {"task": 1}}], "screens": [{"id": "s", "name": "S", "app": "desktop", "tasks": [1], "compared": {"differences": []}, "real": {"at": 1, "pictures": []}}], "steps": [{"n": 1001, "kind": "check", "feature": "a", "state": "done", "result": "passed"}, {"n": 1002, "kind": "review", "feature": "a", "state": "done"}]},
+    "text": "All tasks are built and merged. The full app is compiled once and the integration tests run. Then an agent that didn’t build this uses the app on the Mac, in light and dark, and compares each screen with its drawing.",
+    "tests": ["done", null],
+    "screens": [["done", null]],
+    "returns": ["s"],
+    "problems": [],
+    "tried": {"features": [["A", "You can move it"]], "left": [], "unchecked": []},
+    "whole": null
+  },
+  {
+    "name": "a finished build also tells what is left for you",
+    "build": {"id": "b", "state": "done", "check": "test", "parts": [{"id": "a", "name": "A", "state": "done", "tasks": [1, 2], "screens": ["s"]}, {"id": "c", "name": "C"}], "tasks": [{"n": 1, "text": "One", "state": "done"}, {"n": 2, "text": "Fix", "state": "done", "fix": {"task": 1}}], "screens": [{"id": "s", "name": "S", "app": "desktop", "tasks": [1], "compared": {"differences": []}, "real": {"at": 1, "pictures": []}}], "steps": [{"n": 1001, "kind": "check", "feature": "a", "state": "done", "result": "passed"}, {"n": 1002, "kind": "review", "feature": "a", "state": "done"}], "result": {"parts": [{"id": "a", "now": "It moves", "try": "Open a chat"}], "left": [{"title": "Install it"}, {"title": "Restart it", "detail": "On both Macs"}, {"title": "One", "task": 1}], "unchecked": ["The phone"]}},
+    "text": "All tasks are built and merged. The full app is compiled once and the integration tests run. Then an agent that didn’t build this uses the app on the Mac, in light and dark, and compares each screen with its drawing.",
+    "tests": ["done", null],
+    "screens": [["done", null]],
+    "returns": ["s"],
+    "problems": [],
+    "tried": {"features": [["A", "It moves\n\nOpen a chat"]], "left": [], "unchecked": []},
+    "whole": {"features": [["A", "It moves\n\nOpen a chat"]], "left": ["Install it", "Restart it: On both Macs"], "unchecked": ["The phone"]}
+  },
+  {
+    "name": "at the weekly limit nothing goes back",
+    "build": {"id": "b", "state": "done", "check": "test", "parts": [{"id": "a", "name": "A", "state": "done", "tasks": [1, 2], "screens": ["s"]}, {"id": "c", "name": "C"}], "tasks": [{"n": 1, "text": "One", "state": "done"}, {"n": 2, "text": "Fix", "state": "done", "fix": {"task": 1}}], "screens": [{"id": "s", "name": "S", "app": "desktop", "tasks": [1], "compared": {"differences": []}, "real": {"at": 1, "pictures": []}}], "steps": [{"n": 1001, "kind": "check", "feature": "a", "state": "done", "result": "passed"}, {"n": 1002, "kind": "review", "feature": "a", "state": "done"}], "full": {}},
+    "text": "All tasks are built and merged. The full app is compiled once and the integration tests run. Then an agent that didn’t build this uses the app on the Mac, in light and dark, and compares each screen with its drawing.",
+    "tests": ["done", null],
+    "screens": [["done", null]],
+    "returns": [],
+    "problems": [],
+    "tried": null,
+    "whole": null
+  },
+  {
+    "name": "a stopped build takes nothing back",
+    "build": {"id": "b", "state": "stopped", "check": "test", "parts": [{"id": "a", "name": "A", "state": "waiting", "tasks": [1, 2], "screens": ["s"]}, {"id": "c", "name": "C"}], "tasks": [{"n": 1, "text": "One", "state": "done"}, {"n": 2, "text": "Fix", "state": "done", "fix": {"task": 1}}], "screens": [{"id": "s", "name": "S", "app": "desktop", "tasks": [1], "compared": {"differences": []}, "real": {"at": 1, "pictures": []}}], "steps": [{"n": 1001, "kind": "check", "feature": "a", "state": "done", "result": "passed"}, {"n": 1002, "kind": "review", "feature": "a", "state": "done"}]},
+    "text": "All tasks are built and merged. The full app is compiled once and the integration tests run. Then an agent that didn’t build this uses the app on the Mac, in light and dark, and compares each screen with its drawing.",
+    "tests": ["done", null],
+    "screens": [["done", null]],
+    "returns": [],
+    "problems": [],
+    "tried": null,
+    "whole": null
+  }
+]

@@ -9,7 +9,7 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::note::small;
+use super::plan::small;
 use super::{BuildPage, Log};
 use crate::chat::transcript::rows::{Row, rows, said, step_label};
 use crate::chat::transcript::timeline;

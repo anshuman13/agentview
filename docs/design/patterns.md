@@ -131,12 +131,14 @@ right (`chat/build/page/` on the desktop). It has no tabs: a drawing gives its p
 - The conversation becomes the chat of the open task's agent, with Main chat as the way back. The history takes its place
   too. In a narrow window the page and a chat take turns, each with a way back.
 - What needs you stands in one card over the work, which goes on below it.
-- Under each picture stands what it is of: Drawing, Real screen so far, Real screen or Before on the result, else
-  the name of the screen.
+- Under each picture stands the name of the screen or its app. A screen that is built again shows as Drawing and Built.
+- What the review could not get fixed has the same card after the questions, with Leave it and Try again. Neither is
+  filled.
 - A question shows alone, with how many come after it. Its answers stand under each other with a ring, each with what it
   leads to, and none is picked in advance. Answer is the only filled button. A permission has its whole command with Deny
   and Allow.
 - What the build says in the conversation is a small card that opens what it is about.
-- The header of a build that ended has the title over the state, and Review changes. The full spec, the history, tasks at
-  once, Pause after this task, Resume and Stop are in the `···` menu, and Stop asks first.
+- What is finished keeps its page, with Open it as the only filled button. A finished task has Send back in its place.
+  The full spec, the history, Review changes, tasks at once, Pause after this task, Resume and Stop are in the `···`
+  menu, and Stop asks first.
 - What the server refuses shows over the foot in its own words.

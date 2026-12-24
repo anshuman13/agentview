@@ -1,30 +1,32 @@
 // The page of a feature that is built: the page of its plan, with what it asks you first and how far each task is.
-// rules.rs says what each row reads and when it can be paused, list.rs has the features of a build and task.rs the page
-// of a task.
+// rules.rs says what each row reads and when it can be paused, list.rs has the features of a build, task.rs the page of
+// a task and review.rs that of the review. review_rules.rs says how far the review is and what it leaves, problem.rs has
+// the card of what it could not get fixed, and send_back.rs and open_it.rs what you can do with finished work.
 mod list;
+mod open_it;
+mod problem;
+mod review;
+mod review_rules;
 mod rules;
+mod send_back;
 mod task;
 
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::BuildPage;
-use super::pictures::{self, Labelled};
+use super::pictures::{self, Shot};
 use super::plan::{looks, open_row, section, small};
 use crate::protocol::{BuildAct, BuildPart, BuildScreen, BuildView};
 use crate::theme::kit::Tip;
 use crate::theme::{Colors, Theme, keys, kit, tokens};
 use rules::{Hold, Mark, WorkRow};
-pub(super) use rules::{agent_at, feature_of, feature_steps, home_of};
+pub(super) use rules::{agent_at, feature_of, feature_steps, home_of, reviewed_at};
+pub(super) use send_back::State as BackState;
 
 const ROW: Pixels = px(44.);
 const MARK: Pixels = px(16.);
 const STATUS_W: Pixels = px(160.);
-
-// The feature of a build that has only one, whose page the build opens on. A build that ended has its result.
-pub(super) fn alone(view: &BuildView) -> Option<&BuildPart> {
-    rules::only_feature(view).filter(|_| view.result.is_none())
-}
 
 fn mark(mark: Mark, c: &Colors) -> Svg {
     let (name, tone) = match mark {
@@ -50,6 +52,15 @@ fn status(mark: Svg, word: &'static str) -> Div {
         .child(word)
 }
 
+// Over the rows with a name and a status.
+fn table_head(name: &'static str, c: &Colors) -> Div {
+    div()
+        .flex()
+        .gap(tokens::SPACE_12)
+        .child(small(name, c.fg_muted).flex_1())
+        .child(small("Status", c.fg_muted).flex_none().w(STATUS_W))
+}
+
 fn row_name(name: &str, c: &Colors) -> Stateful<Div> {
     kit::cut(name.to_owned())
         .flex_1()
@@ -68,20 +79,15 @@ fn or_today(s: &BuildScreen, name: &str) -> String {
 }
 
 // How many states its picture is drawn in. A real one shows a single state.
-fn states(s: &BuildScreen, picture: &Labelled) -> usize {
-    let drawn = s.drawing.as_ref().filter(|_| picture.label == "Drawing");
+fn states(s: &BuildScreen, picture: &Shot) -> usize {
+    let drawn = s.drawing.as_ref().filter(|d| d.file == picture.file);
     drawn.map_or(1, |d| d.states.len())
 }
 
 impl BuildPage {
     // The feature whose page is open, or that of the open task: the only one, or the one you opened.
     pub(super) fn feature_on<'a>(&self, view: &'a BuildView) -> Option<&'a BuildPart> {
-        alone(view).or_else(|| view.parts.iter().find(|p| Some(&p.id) == self.part.as_ref()))
-    }
-
-    // Nothing is open over the result.
-    pub(super) fn on_result(&self, view: &BuildView) -> bool {
-        view.result.is_some() && self.task_on().is_none() && self.feature_on(view).is_none()
+        rules::only_feature(view).or_else(|| view.parts.iter().find(|p| Some(&p.id) == self.part.as_ref()))
     }
 
     // The page under the one that is open, and the open one. The first page has neither, because its title stands on it.
@@ -92,7 +98,7 @@ impl BuildPage {
             let name = rules::work_row(view, n, &[])?.name;
             return Some((feature.unwrap_or(title).to_owned(), name));
         }
-        let name = feature.filter(|_| alone(view).is_none())?;
+        let name = feature.filter(|_| rules::only_feature(view).is_none())?;
         Some((title.clone(), name.to_owned()))
     }
 
@@ -126,7 +132,7 @@ impl BuildPage {
             .child(under.clone())
             .tip("Back")
             .on_click(cx.listener(|p, _, _, cx| p.back_in_build(cx)));
-        // The only feature of a build that ended has the build's name.
+        // A task can have the name of its feature.
         let own = (name != under).then(|| kit::cut(name).flex_1().min_w_0().text_color(c.fg_strong));
         let arrow = own
             .is_some()
@@ -149,7 +155,7 @@ impl BuildPage {
             .flex_col()
             .gap(tokens::SPACE_24)
             .child(Self::page_top(rules::feature_name(view, part), text, c))
-            .children(self.question_panel(view, false, c, cx))
+            .children(self.waits_panel(view, &review_rules::problems_of(view, part), false, c, cx))
             .children(self.built_looks(view, part, c, cx))
             .child(self.work_table(view, part, c, cx))
             .children(plan.and_then(|p| self.behaviour(p, c, cx)))
@@ -163,18 +169,16 @@ impl BuildPage {
         let mut all: Vec<_> = own
             .filter_map(|s| Some((s, pictures::latest(view, s, "filled", dark)?)))
             .collect();
-        all.sort_by_key(|(_, p)| p.shot.phone);
+        all.sort_by_key(|(_, p)| p.phone);
         if all.is_empty() {
             return None;
         }
-        let phones = all.iter().filter(|(_, p)| p.shot.phone).count();
+        let phones = all.iter().filter(|(_, p)| p.phone).count();
         let app = self.look_app(all.len(), phones);
-        let shown = all
-            .iter()
-            .filter(|(_, p)| app.is_none_or(|phone| p.shot.phone == phone));
+        let shown = all.iter().filter(|(_, p)| app.is_none_or(|phone| p.phone == phone));
         let shown = shown.map(|(s, p)| {
-            let fit = self.look_fit(&p.shot);
-            let picture = self.framed(&s.id, &p.shot, (or_today(s, &s.name), states(s, p)), fit, c, cx);
+            let fit = self.look_fit(p);
+            let picture = self.framed(&s.id, p, (or_today(s, &s.name), states(s, p)), fit, c, cx);
             match s.tasks.first().copied() {
                 Some(n) => picture.on_click(cx.listener(move |p, _, _, cx| p.open_task(n, cx))),
                 None => picture.cursor_default(),
@@ -186,25 +190,20 @@ impl BuildPage {
 
     fn work_table(&self, view: &BuildView, part: &BuildPart, c: &Colors, cx: &Context<Self>) -> Div {
         let asks = self.asked_at(view, cx);
-        let head = div()
-            .flex()
-            .gap(tokens::SPACE_12)
-            .child(small("Name", c.fg_muted).flex_1())
-            .child(small("Status", c.fg_muted).flex_none().w(STATUS_W));
         let rows = rules::work_rows(view, part, &asks);
         let rows = rows.iter().map(|row| self.work_row(view, row, c, cx));
         div()
             .flex()
             .flex_col()
             .gap(tokens::SPACE_4)
-            .child(head)
+            .child(table_head("Name", c))
             .child(div().flex().flex_col().children(rows))
     }
 
-    // It opens the page of the task. The check has no agent.
+    // It opens the page of the task. A check of no feature has none.
     fn work_row(&self, view: &BuildView, row: &WorkRow, c: &Colors, cx: &Context<Self>) -> Stateful<Div> {
         let n = row.n;
-        let check = view.steps.iter().any(|s| s.n == n && s.kind == "check");
+        let check = reviewed_at(view, n).is_none() && view.steps.iter().any(|s| s.n == n && s.kind == "check");
         let el = if check {
             kit::still_row(("build-row", n)).mx(-kit::ROW_PAD)
         } else {

@@ -13,8 +13,6 @@ use crate::theme::menu::{self, Entry};
 use crate::theme::{Colors, Theme, kit, tokens};
 use crate::time::now_ms;
 
-// How wide the result gets.
-const COLUMN: Pixels = px(860.);
 // The most tasks at once the menu offers.
 const MOST: u32 = 5;
 const HEADER: Pixels = px(52.);
@@ -85,7 +83,7 @@ impl BuildPage {
         // Its title stands on the page.
         let titled = match shown {
             Some(Shown::Plan(_)) => !self.enlarged(),
-            Some(Shown::Build(view)) => !self.on_result(view),
+            Some(Shown::Build(_)) => true,
             None => false,
         };
         let above = match shown {
@@ -135,7 +133,6 @@ impl BuildPage {
     pub(super) fn column(&self) -> Pixels {
         match self.shown() {
             Some(Shown::Plan(_)) => self.plan_column(),
-            Some(Shown::Build(view)) if self.on_result(view) => COLUMN,
             _ => plan::COLUMN,
         }
     }
@@ -147,14 +144,7 @@ impl BuildPage {
         if let Some(part) = self.feature_on(view) {
             return vec![self.feature_body(view, part, c, cx)];
         }
-        let Some(result) = &view.result else {
-            return vec![self.features_body(view, c, cx)];
-        };
-        let asks = self.question_panel(view, true, c, cx);
-        let asks = asks.map(IntoElement::into_any_element);
-        asks.into_iter()
-            .chain([self.result_body(view, result, c, cx)])
-            .collect()
+        vec![self.features_body(view, c, cx)]
     }
 
     fn asks(&self, cx: &App) -> Vec<Div> {
@@ -169,6 +159,7 @@ impl BuildPage {
                 "What the engine did".into(),
                 self.history_body(self.history.as_ref(), c, cx),
             ),
+            Side::Tried => ("Open it".into(), self.tried_body(c)),
         };
         let name = "build-side-close";
         let title = kit::cut(title)
@@ -191,7 +182,7 @@ impl BuildPage {
                 let back = kit::action(name, "Main chat", "chevron-left", c);
                 bar.child(close(back).ml(-tokens::SPACE_8).text_color(c.fg_muted))
             }
-            Side::History => bar
+            Side::History | Side::Tried => bar
                 .child(title)
                 .child(close(kit::icon_button(name, "close", c).tip("Close"))),
         };
@@ -219,7 +210,7 @@ impl BuildPage {
         name.unwrap_or_else(|| format!("Task {n}")).into()
     }
 
-    // The words under the title: what the build does, and how far it is. A plan has none.
+    // What the test bridge says of the build: what it does, and how far it is. A plan has none.
     pub(super) fn stand(&self) -> (&'static str, String) {
         match self.shown() {
             Some(Shown::Plan(_)) => ("Plan", String::new()),
@@ -228,37 +219,9 @@ impl BuildPage {
         }
     }
 
-    fn build_title(&self, view: &BuildView, c: &Colors) -> Div {
-        let (word, tally) = self.stand();
-        let tone = HighlightStyle {
-            color: Some(if view.sum.needs_you { c.needs } else { c.fg_muted }),
-            ..Default::default()
-        };
-        let stand = StyledText::new(format!("{word} {tally}")).with_highlights([(0..word.len(), tone)]);
-        div()
-            .flex()
-            .flex_col()
-            .flex_1()
-            .min_w_0()
-            .child(
-                kit::cut(view.sum.title.clone())
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(c.fg_strong),
-            )
-            .child(
-                div()
-                    .truncate()
-                    .text_size(tokens::TEXT_SMALL)
-                    .line_height(px(18.))
-                    .text_color(c.fg_muted)
-                    .child(stand),
-            )
-    }
-
     fn header(&self, shown: Option<&Shown<'_>>, c: &Colors, cx: &Context<Self>) -> Div {
         let head = match shown {
             Some(Shown::Plan(plan)) => self.plan_crumbs(plan, c, cx),
-            Some(Shown::Build(view)) if self.on_result(view) => self.build_title(view, c),
             Some(Shown::Build(view)) => self.build_crumbs(view, c, cx),
             None => div().flex_1(),
         };
@@ -301,25 +264,27 @@ impl BuildPage {
         button.debug_selector(|| "build-page-build-all".into())
     }
 
-    // Pause or Resume on the page of a feature, and Review changes once the build has ended.
+    // Send back on a finished task. On the page of a feature or the build Open it once that is done, and until then
+    // Pause or Resume of the feature.
     fn build_button(&self, view: &BuildView, c: &Colors, cx: &Context<Self>) -> Option<Stateful<Div>> {
-        if !rules::over(view.sum.state) {
-            let part = self.feature_on(view).filter(|_| self.task_on().is_none())?;
-            return self.hold_button(view, part, c, cx);
+        if let Some(n) = self.task_on() {
+            return self.back_button(view, n, c, cx);
         }
+        let open = self.open_button(view, c, cx);
+        open.or_else(|| self.hold_button(view, self.feature_on(view)?, c, cx))
+    }
+
+    // The commit before the first task, once the build on show has ended with changes.
+    fn changed_from(&self) -> Option<String> {
+        let view = self.view.as_ref().filter(|v| rules::over(v.sum.state))?;
         let changed = view.tasks.iter().any(|t| !t.commits.is_empty());
-        let base = view.base.clone().filter(|_| changed)?;
-        // Beside Chat the whole label would cut the state under the title.
-        let narrow = rules::talk_width(f32::from(self.room)).is_none();
-        let label = if narrow { "Review" } else { "Review changes" };
-        let review = kit::primary("build-page-review", label, "source-control", c)
-            .tip("Review changes")
-            .debug_selector(|| "build-page-review".into())
-            .on_click(cx.listener(move |p, _, _, cx| {
-                let base = base.clone();
-                p.store.update(cx, |s, cx| s.show_range(base, "HEAD".into(), cx));
-            }));
-        Some(review)
+        view.base.clone().filter(|_| changed)
+    }
+
+    fn show_changes(&self, cx: &mut Context<Self>) {
+        if let Some(base) = self.changed_from() {
+            self.store.update(cx, |s, cx| s.show_range(base, "HEAD".into(), cx));
+        }
     }
 
     // In a narrow window: the chat of the open task's agent, else the conversation.
@@ -348,6 +313,10 @@ impl BuildPage {
         let state = view.sum.state;
         let history = Entry::new("History", "history", on(|p, _, cx| p.open_history(cx), 0));
         let mut all = vec![spec, history];
+        if self.changed_from().is_some() {
+            let show = on(|p, _, cx| p.show_changes(cx), 0);
+            all.push(Entry::new("Review changes", "source-control", show));
+        }
         if let Some(n) = self.task_on() {
             // That of its fix, while there is one.
             let at = self.agent_of(n).unwrap_or(n);

@@ -6,8 +6,8 @@ use gpui_kit::component::input::{InputEvent, Textarea, TextareaState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::feature::{feature_steps, home_of};
-use super::note::small;
+use super::feature::{feature_of, feature_steps, home_of, reviewed_at};
+use super::plan::small;
 use super::rules::{self, Layout};
 use super::{BuildPage, Shown};
 use crate::chat::build::plain_name;
@@ -175,7 +175,10 @@ impl BuildPage {
     pub(super) fn asks_on<'a>(&self, view: &'a BuildView, cx: &App) -> Vec<Question<'a>> {
         let mut all = carded(view, &self.store.read(cx).chats.pending);
         if let Some(n) = self.task_on() {
-            all.retain(|q| q.ask.task.is_some_and(|at| home_of(view, at) == n));
+            // The check and the review of a feature have one page.
+            let part = reviewed_at(view, n);
+            let step = |at: u32| part.is_some_and(|p| feature_steps(view, p).any(|s| s.n == at));
+            all.retain(|q| q.ask.task.is_some_and(|at| home_of(view, at) == n || step(at)));
         } else if let Some(part) = self.feature_on(view).filter(|_| view.parts.len() > 1) {
             all.retain(|q| of_feature(view, part, q));
         }
@@ -250,18 +253,20 @@ impl BuildPage {
         cx.notify();
     }
 
-    // The first of what waits for you, and how many come after it. from: it names its task, which opens.
-    pub(super) fn question_panel(&self, view: &BuildView, from: bool, c: &Colors, cx: &Context<Self>) -> Option<Div> {
+    // The first of what waits for you, and how many come after it. from: it names its task, which opens. problems: how
+    // many cards follow the questions.
+    pub(super) fn question_panel(
+        &self,
+        view: &BuildView,
+        from: bool,
+        problems: usize,
+        c: &Colors,
+        cx: &Context<Self>,
+    ) -> Option<Div> {
         let asks = self.asks_on(view, cx);
         let q = asks.first()?;
         let needs = &q.ask.needs;
         let from = q.ask.task.filter(|_| from).map(|n| self.asked_by(view, q, n, c, cx));
-        let title = div()
-            .text_size(tokens::TEXT_TITLE)
-            .line_height(px(24.))
-            .font_weight(FontWeight::MEDIUM)
-            .text_color(c.fg_strong)
-            .child(needs.text.clone());
         let example = needs.example.clone().filter(|e| !e.is_empty());
         // Whole, however long it is.
         let command = needs.command.clone().filter(|x| !x.is_empty()).map(|command| {
@@ -283,25 +288,19 @@ impl BuildPage {
             Some(two) => self.two_buttons(two, c, cx),
             None => vec![self.answer_button(c, cx)],
         };
-        let more = asks.len() - 1;
-        let after = if more > 0 {
-            format!("{more} more after this")
-        } else {
-            String::new()
-        };
         let head = div()
             .flex()
             .flex_col()
             .gap(tokens::SPACE_4)
             .children(from)
-            .child(title)
+            .child(card_title(needs.text.clone(), c))
             .children(example.map(|e| div().child(e)));
         let foot = div()
             .flex()
             .items_center()
             .gap(tokens::SPACE_8)
             .pt(tokens::SPACE_4)
-            .child(small(after, c.fg_muted).flex_1())
+            .child(small(more_after(asks.len() - 1 + problems), c.fg_muted).flex_1())
             .children(buttons);
         let panel = kit::card(c)
             .debug_selector(|| "build-question".into())
@@ -315,9 +314,9 @@ impl BuildPage {
         Some(panel)
     }
 
-    // The check has no agent, so it opens nothing.
+    // A check of no feature has no page.
     fn asked_by(&self, view: &BuildView, q: &Question<'_>, n: u32, c: &Colors, cx: &Context<Self>) -> AnyElement {
-        if view.steps.iter().any(|s| s.n == n && s.kind == "check") {
+        if feature_of(view, n).is_none() && view.steps.iter().any(|s| s.n == n && s.kind == "check") {
             return small(q.title.to_owned(), c.fg_muted).into_any_element();
         }
         let link = kit::more_link("build-question-task", q.title.to_owned(), c)
@@ -419,6 +418,24 @@ impl BuildPage {
             Reach::Build(act) => self.act(act, cx, done),
             Reach::Chat(msg) => self.tell_chat(msg, cx, done),
         }
+    }
+}
+
+// The title of a card that waits for you.
+pub(super) fn card_title(text: impl Into<SharedString>, c: &Colors) -> Div {
+    div()
+        .text_size(tokens::TEXT_TITLE)
+        .line_height(px(24.))
+        .font_weight(FontWeight::MEDIUM)
+        .text_color(c.fg_strong)
+        .child(text.into())
+}
+
+pub(super) fn more_after(more: usize) -> String {
+    if more > 0 {
+        format!("{more} more after this")
+    } else {
+        String::new()
     }
 }
 

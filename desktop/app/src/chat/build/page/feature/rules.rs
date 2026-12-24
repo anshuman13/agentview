@@ -1,7 +1,9 @@
 // How far each feature of a build and each of its tasks is, and whether it can be paused. The phone has the same in
 // FeatureLogic.kt.
 use crate::chat::build::plain_name;
-use crate::protocol::{BuildPart, BuildState, BuildStep, BuildTask, BuildView, FeatureState, NotBuilt, TaskState};
+use crate::protocol::{
+    BuildPart, BuildScreen, BuildState, BuildStep, BuildTask, BuildView, FeatureState, NotBuilt, TaskState,
+};
 
 const REVIEW: &str = "Review";
 // The kind of a search for more work.
@@ -126,7 +128,7 @@ pub fn home_of(view: &BuildView, n: u32) -> u32 {
 }
 
 // The feature a check or review is of.
-fn reviewed_at(view: &BuildView, n: u32) -> Option<&BuildPart> {
+pub fn reviewed_at(view: &BuildView, n: u32) -> Option<&BuildPart> {
     let step = view.steps.iter().find(|s| s.n == n)?;
     view.parts.iter().find(|p| step.feature.as_ref() == Some(&p.id))
 }
@@ -146,11 +148,11 @@ pub fn agent_at(view: &BuildView, n: u32) -> u32 {
     open_fix(view, home_of(view, n)).map_or(n, |t| t.n)
 }
 
-// One of the task's screens is built again.
-fn sent_back(view: &BuildView, n: u32) -> bool {
+// The screens of a task that are built again.
+pub fn sent_back(view: &BuildView, n: u32) -> Vec<&BuildScreen> {
     let fixes = |n: &u32| view.tasks.iter().any(|t| t.n == *n && t.fix.is_some());
-    let mut back = view.screens.iter().filter(|s| s.back.is_some());
-    back.any(|s| s.tasks.iter().rev().find(|n| !fixes(n)) == Some(&n))
+    let own = |s: &&BuildScreen| s.back.is_some() && s.tasks.iter().rfind(|n| !fixes(n)) == Some(&n);
+    view.screens.iter().filter(own).collect()
 }
 
 fn fix_word(view: &BuildView, state: TaskState) -> Option<&'static str> {
@@ -178,7 +180,7 @@ fn task_row(view: &BuildView, t: &BuildTask, asks: &[u32]) -> WorkRow {
             word: Some(word),
         };
     }
-    if fix.is_none() && !sent_back(view, t.n) {
+    if fix.is_none() && sent_back(view, t.n).is_empty() {
         return row(t.n, name, t.state, asked, task_word(t.state));
     }
     let state = fix.map_or(TaskState::Waiting, |f| f.state);

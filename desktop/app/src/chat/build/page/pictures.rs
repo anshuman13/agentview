@@ -41,12 +41,6 @@ pub(super) struct Shot {
     pub state: String,
 }
 
-// What a picture is of, under it: "Drawing", "Real screen so far", "Real screen" or "Before".
-pub(super) struct Labelled {
-    pub label: &'static str,
-    pub shot: Shot,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct Key {
     of: Of,
@@ -133,48 +127,34 @@ pub(super) fn plan_shot(plan: &BuildPlan, s: &PlanScreen, drawn: Option<&DesignV
     })
 }
 
-// The screen as far as it is built: the real one, else its drawing, else the one from before the build.
-pub(super) fn latest(view: &BuildView, s: &BuildScreen, state: &str, dark: bool) -> Option<Labelled> {
-    let shot = |file: &str, at: f64| Shot {
+fn shot(view: &BuildView, s: &BuildScreen, state: &str, file: &str, at: f64) -> Shot {
+    Shot {
         of: Of::Build(view.sum.id.clone()),
         file: file.to_owned(),
         at,
         phone: s.app == "phone",
         state: state.to_owned(),
-    };
-    let real = s
-        .real
-        .as_ref()
-        .and_then(|r| Some((r.at, rules::built(&r.pictures, state, theme(dark))?)));
-    if let Some((at, p)) = real {
-        let done = rules::is_finished(view, s);
-        return Some(Labelled {
-            label: if done { "Real screen" } else { "Real screen so far" },
-            shot: shot(&p.file, at),
-        });
     }
-    if let Some(d) = &s.drawing {
-        return Some(Labelled {
-            label: "Drawing",
-            shot: shot(&d.file, f64::from(d.version)),
-        });
-    }
-    was(view, s, dark)
 }
 
-// The screen from before the build.
-pub(super) fn was(view: &BuildView, s: &BuildScreen, dark: bool) -> Option<Labelled> {
+// The screen as far as it is built: the real one, else as it was meant.
+pub(super) fn latest(view: &BuildView, s: &BuildScreen, state: &str, dark: bool) -> Option<Shot> {
+    real(view, s, state, dark).or_else(|| meant(view, s, state, dark))
+}
+
+pub(super) fn real(view: &BuildView, s: &BuildScreen, state: &str, dark: bool) -> Option<Shot> {
+    let real = s.real.as_ref()?;
+    let p = rules::built(&real.pictures, state, theme(dark))?;
+    Some(shot(view, s, state, &p.file, real.at))
+}
+
+// Its drawing, else the screen from before the build.
+pub(super) fn meant(view: &BuildView, s: &BuildScreen, state: &str, dark: bool) -> Option<Shot> {
+    if let Some(d) = &s.drawing {
+        return Some(shot(view, s, state, &d.file, f64::from(d.version)));
+    }
     let p = rules::before(&s.before, theme(dark))?;
-    Some(Labelled {
-        label: "Before",
-        shot: Shot {
-            of: Of::Build(view.sum.id.clone()),
-            file: p.file.clone(),
-            at: 0.,
-            phone: s.app == "phone",
-            state: FILLED.into(),
-        },
-    })
+    Some(shot(view, s, FILLED, &p.file, 0.))
 }
 
 fn theme(dark: bool) -> &'static str {
@@ -235,23 +215,6 @@ impl BuildPage {
             .border_color(c.border_card)
             .bg(c.card)
             .children(image)
-    }
-
-    // The same over what it is of, filling the width at the height given.
-    pub(super) fn labelled(&self, p: &Labelled, tall: Pixels, c: &Colors, cx: &App) -> Div {
-        div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_4)
-            .min_w_0()
-            .child(div().flex_none().h(tall).child(self.picture(&p.shot, c, cx)))
-            .child(
-                div()
-                    .flex_none()
-                    .text_size(tokens::TEXT_META)
-                    .text_color(c.fg_muted)
-                    .child(p.label),
-            )
     }
 
     // Reads the pictures the last draw had no newest one of.
