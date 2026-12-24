@@ -78,8 +78,7 @@ class FakeClaude extends ScriptedClaude {
     try {
       const names = await this.tools();
       if (names.includes('task_done')) return await this.task(text, first);
-      if (names.includes('review_done')) return await this.review();
-      if (names.includes('compare_done')) return await this.compare(text);
+      if (names.includes('review_done')) return await this.review(text);
       if (names.includes('recap_done')) return await this.recap(text);
       return await this.chat(text);
     } catch (err) {
@@ -195,13 +194,8 @@ class FakeClaude extends ScriptedClaude {
     );
   }
 
-  private async review() {
-    await this.use('review_done', { checked: 'A refund pays once.', unchecked: [], findings: [] }, 'Recorded');
-    return 'Reviewed.';
-  }
-
-  // The first look at the order page finds a difference, and the one after it was built again finds none.
-  private async compare(text: string) {
+  // The first review of the order page finds a difference, and the one after it was built again finds none.
+  private async review(text: string) {
     const dir = /Save each as a PNG in (\S+)\.$/m.exec(text)?.[1];
     const first = !existsSync(path.join(this.cwd, 'src/task-13.ts'));
     const screens = [...text.matchAll(/^- .+ \(id ([\w-]+), .+, states (.+)$/gm)].map(([, id, states]) => ({
@@ -209,8 +203,9 @@ class FakeClaude extends ScriptedClaude {
       pictures: this.pictures(`${dir}/${id}`, states.split(', ')),
       differences: first && id === 'order' ? [{ state: 'filled', x: 10, y: 20, text: DIFFERENCE }] : [],
     }));
-    await this.use('compare_done', { screens }, 'Recorded');
-    return 'Compared.';
+    const report = { checked: 'A refund pays once.', unchecked: [], findings: [], screens };
+    await this.use('review_done', report, 'Recorded');
+    return 'Reviewed.';
   }
 
   private async recap(text: string) {

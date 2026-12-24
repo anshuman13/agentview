@@ -4,51 +4,23 @@ import type { ComparedScreen } from '../../../../../shared/build/design.js';
 import type { StepKind } from '../../../../../shared/protocol.js';
 import { plural } from '../../../../../shared/util.js';
 import { closing, endTry, newTask, note, stopAgent, titleOf, type Draft } from './draft.js';
-import { laterOf } from './features.js';
+import { featureOfScreen, LATER, laterOf, stepsOf, type Next } from './features.js';
 import type { Adding, Build, EngineFeature, EngineScreen, EngineTask, Needs, NewTask, StepOut } from './types.js';
 
-// The end of a build, once its tasks are over: the check command, a review of the whole change, Compare for the built
-// screens and a recap. Each is one step with an agent session of its own, apart from the check. What a step finds becomes
-// tasks, and after those only the steps that are no longer up to date run again.
+// What comes after the tasks. Each feature gets a check and one review of its code and its screens by an agent that built
+// none of it, and the build ends with a recap. What a review or a check finds becomes tasks of its feature, once by itself.
 
-type Next = Pick<EngineTask, 'seen'> & { kind: StepKind; due?: string[] };
-
-// The tasks this build worked on itself.
-const made = (b: Build) => b.tasks.filter((t) => t.step === 'done' && t.tries.length);
-
-// The screens that were built and still have to be looked at. One without a drawing only needs a picture.
-const dueScreens = (b: Build) =>
-  (b.screens ?? []).filter(
-    (s) =>
-      !s.compared &&
-      !s.accepted &&
-      !s.back &&
-      (s.version || (b.final && !s.shot)) &&
-      made(b).some((t) => s.tasks.includes(t.n)),
-  );
-
-// full: the weekly usage is at the cap, which leaves only the recap.
-export function nextStep(b: Build, full = false): Next | null {
-  const done = made(b);
-  if (!done.length) return null;
-  const seen = done.map((t) => t.n);
-  const old = (kind: StepKind, t: EngineTask) => b.steps?.some((s) => s.kind === kind && s.seen?.includes(t.n));
-  const last = (kind: StepKind) => b.steps?.filter((s) => s.kind === kind).at(-1)?.seen;
-  const stale = (kind: StepKind) => seen.some((n) => !last(kind)?.includes(n));
-  const recap = b.final && stale('recap') ? { kind: 'recap' as const, seen } : null;
-  if (full) return recap;
-  if (b.final && b.check.command && stale('check')) return { kind: 'check', seen };
-  // What the review itself asked for, and a screen that went back, has been looked at already.
-  if (b.final && done.some((t) => t.commits.length && !t.fix && !old('review', t))) return { kind: 'review', seen };
-  const due = dueScreens(b).map((s) => s.id);
-  if (due.length) return { kind: 'compare', seen, due };
-  return recap;
+// What the user has now, once everything is over.
+export function recapStep(b: Build): Next | null {
+  const seen = b.tasks.filter((t) => t.step === 'done' && t.tries.length).map((t) => t.n);
+  const last = b.steps?.filter((s) => s.kind === 'recap').at(-1)?.seen;
+  return b.final && seen.some((n) => !last?.includes(n)) ? { kind: 'recap', seen } : null;
 }
 
-export function openStep(d: Draft, { kind, seen, due }: Next) {
+export function openStep(d: Draft, { kind, ...next }: Next) {
   d.b.steps ??= [];
   const n = STEP_FROM + d.b.steps.length + 1;
-  const t: EngineTask = { ...newTask(n, { text: titleOf({ n, kind }), files: [] }), kind, seen, ...(due && { due }) };
+  const t: EngineTask = { ...newTask(n, { text: titleOf({ n, kind }), files: [] }), kind, ...next };
   d.b.steps.push(t);
   if (kind === 'check') {
     t.step = 'ready';
@@ -65,32 +37,42 @@ function add(
   d.b.adding.push({ ...item, id: ++d.b.says });
 }
 
-// Takes in what a step gave, and asks for the tasks that follow from it. Past the stop time or the weekly cap there are none.
-export function endStep(d: Draft, t: EngineTask, out: StepOut, screens: ComparedScreen[] = []) {
+// Whether a step may send its feature back by itself: once for the tasks it was made of, and not past the stop time or
+// the weekly cap. After that, what is still wrong is in the result.
+function maySendBack(d: Draft, t: EngineTask) {
+  const first = t.seen?.filter((n) => !d.b.tasks.find((x) => x.n === n)?.fix) ?? [];
+  const before = stepsOf(d.b, t.feature, t.kind as StepKind).filter(
+    (s) => s !== t && !s.out?.problem && (t.kind === 'review' || s.out?.result === 'failed'),
+  );
+  return !closing(d) && !before.some((s) => first.every((n) => s.seen?.includes(n)));
+}
+
+// Takes in what a step gave, and asks for the tasks that follow from it. detail: what the check command said.
+export function endStep(d: Draft, t: EngineTask, out: StepOut, screens: ComparedScreen[] = [], detail = '') {
   Object.assign(t, { step: 'done', out });
   t.needs = t.resume = t.waitUntil = undefined;
   t.owed = [];
   endTry(d, t, 'done');
   stopAgent(d, t);
   note(d, out.problem ? `${titleOf(t)} gave no result` : `${titleOf(t)} is done`, out.problem ?? gave(t, screens), t.n);
-  if (t.kind === 'check' || t.kind === 'review') fixes(d, t, out);
-  if (t.kind === 'compare') compared(d, t, out, screens);
+  if (t.kind === 'recap') return;
+  const back = maySendBack(d, t);
+  if (back) fixes(d, t, out, detail);
+  if (t.due) compared(d, t, out, screens, back);
 }
 
 function gave({ kind, out }: EngineTask, screens: ComparedScreen[]) {
   if (kind === 'check') return out?.result === 'none' ? 'The command did not run' : `The command ${out?.result}`;
-  if (kind === 'review') return plural(out?.findings?.length ?? 0, 'problem');
-  if (kind !== 'compare') return '';
-  return `${plural(screens.flatMap((s) => s.differences).length, 'difference')} on ${plural(screens.length, 'screen')}`;
+  if (kind !== 'review') return '';
+  const found = plural(out?.findings?.length ?? 0, 'problem');
+  if (!screens.length) return found;
+  return `${found}, ${plural(screens.flatMap((s) => s.differences).length, 'difference')} on ${plural(screens.length, 'screen')}`;
 }
 
-function fixes(d: Draft, t: EngineTask, out: StepOut) {
-  // A check that fails again after its task is for you to look at.
-  const again = d.b.steps?.some((s) => s !== t && s.kind === t.kind && s.out?.result === 'failed');
-  if (closing(d) || again) return;
+function fixes(d: Draft, t: EngineTask, out: StepOut, detail: string) {
   const { check, tasks } = withFixes(out.result ?? 'none', out.findings ?? [], d.b.check.command);
   if (out.findings) out.findings = check.findings;
-  for (const text of tasks) add(d, { text, files: [] });
+  for (const text of tasks) add(d, { text, files: [], feature: t.feature, ...(detail && { detail }) });
 }
 
 function lookedAt(d: Draft, t: EngineTask, s: EngineScreen, got: ComparedScreen) {
@@ -98,36 +80,27 @@ function lookedAt(d: Draft, t: EngineTask, s: EngineScreen, got: ComparedScreen)
   if (got.pictures.length) s.shot = { at: d.at, task: t.n, pictures: got.pictures };
 }
 
-function compared(d: Draft, t: EngineTask, { problem }: StepOut, found: ComparedScreen[]) {
+function compared(d: Draft, t: EngineTask, { problem }: StepOut, found: ComparedScreen[], back: boolean) {
   for (const s of d.b.screens ?? []) {
     // You may have answered it meanwhile.
     if (!t.due?.includes(s.id) || s.back) continue;
     lookedAt(d, t, s, found.find((f) => f.id === s.id) ?? { id: s.id, pictures: [], differences: [], problem });
   }
-  if (!d.b.auto || d.b.selfBack || closing(d)) return;
-  d.b.selfBack = true;
-  for (const s of d.b.screens ?? []) if (s.compared?.differences.length && !s.accepted) goBack(d, s, '');
+  if (!back) return;
+  for (const s of d.b.screens ?? [])
+    if (t.due?.includes(s.id) && s.compared?.differences.length && !s.accepted) goBack(d, s, '', t.feature);
 }
 
-// The build has reached its end and you have not answered: Good or Send back.
-export const waitsForAnswer = ({ status }: Build, s: EngineScreen) =>
-  Boolean(
-    (status === 'done' || (s.asks && status !== 'stopped')) &&
-      s.version &&
-      (s.shot || s.compared) &&
-      !s.accepted &&
-      !s.back,
-  );
-
-// It is not the screen anymore that Compare or you looked at.
+// It is not the screen anymore that the review or you looked at.
 export function lookAgain(s: EngineScreen) {
-  s.compared = s.accepted = s.asks = undefined;
+  s.compared = s.accepted = undefined;
 }
 
-export function goBack(d: Draft, s: EngineScreen, text: string) {
+export function goBack(d: Draft, s: EngineScreen, text: string, feature = featureOfScreen(d.b, s)?.id ?? LATER) {
   const files = d.b.tasks.filter((t) => s.tasks.includes(t.n)).flatMap((t) => t.files);
   s.round = (s.round ?? 0) + 1;
   add(d, {
+    feature,
     screen: s.id,
     note: text,
     round: s.round,
@@ -159,7 +132,7 @@ export function pushTask(d: Draft, task: NewTask, feature: EngineFeature = later
   return t;
 }
 
-// The task is merged, so its screen is no longer what you or Compare looked at, unless it handed in the new one.
+// The task is merged, so its screen is no longer what you or the review looked at, unless it handed in the new one.
 export function screensChanged(d: Draft, t: EngineTask) {
   for (const s of d.b.screens ?? []) {
     if (!s.tasks.includes(t.n) || s.shot?.task === t.n) continue;

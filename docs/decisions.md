@@ -152,7 +152,7 @@ and each session reports its driver's capabilities, so another provider can be a
 
 **Only you approve a check command.** Build all, `/build <spec>` and `/build auto` are typed or pressed by you. A build the agent starts from a spec asks first, because the agent may have written that line itself (23 Dec 2026).
 
-**A build on the engine ends without waiting for you to look at its screens.** The result is there when you come back, and Good or Send back work after the end, because a build that waits holds up the next one of the chat. The end is made of steps that run as tasks do, so a restart, a usage limit or a lost connection is handled in one place (23 Dec 2026).
+**A build on the engine ends without waiting for you to look at its screens.** The result is there when you come back, and Send back works after the end, because a build that waits holds up the next one of the chat. The end is made of steps that run as tasks do, so a restart, a usage limit or a lost connection is handled in one place (23 Dec 2026).
 
 **New builds of a Claude chat run on the build engine, and an open one ends where it began.** The old loop keeps its state in the chat and the engine in a file of its own, so moving a running build would risk doing a task twice. Codex and OpenRouter chats stay on the old loop until they have the tools of the engine's last steps. The loop is one folder with its own rules and tests, so it goes in one step then, and no setting leads a Claude chat back to it (23 Dec 2026).
 
@@ -161,3 +161,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **The chat stays at the right of every desktop page.** The chat is the main way to work, so no page takes its place; the page gives up the width, and the Ask bar shows only where the chat has no room (24 Dec 2026).
 
 **A build makes its features one after the other.** Each can then be paused, reviewed and seen as finished by itself, which tasks of all parts side by side do not allow. The riskiest task therefore goes first in its part and no longer before the whole build (24 Dec 2026).
+
+**A feature is checked and reviewed once, and a single task is not.** Compiling the full app after every merge costs time for each task, and an agent that sees the whole feature finds what the pieces hide. The merges therefore stay on the branch when the check fails, and the fix is a task of its own. The review sends its mistakes back once and never waits for a Good, so a build runs through the night (24 Dec 2026).

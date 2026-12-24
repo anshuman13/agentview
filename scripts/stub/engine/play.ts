@@ -36,9 +36,7 @@ export class PlayedBuild {
   b: EngineBuild;
   // Your messages to each task's agent.
   readonly said: Record<number, { at: number; text: string }[]> = {};
-  // The task whose next check fails.
-  fails = 0;
-  // The next final check waits for you.
+  // The next check waits for you.
   stuck = false;
   // Told after each event of now, with the build from before it.
   changed: (before: EngineBuild) => void = () => undefined;
@@ -142,14 +140,12 @@ export class PlayedBuild {
   }
 
   private check(task: number) {
-    if (this.stuck && task > 1000) {
+    if (this.stuck) {
       this.stuck = false;
       const detail = 'src/shop.ts has changes of your own. Clear that up in /demo-shop, then answer here.';
       return this.send({ kind: 'check_result', task, ok: false, yours: true, detail });
     }
-    const ok = this.fails !== task;
-    if (!ok) this.fails = 0;
-    this.send({ kind: 'check_result', task, ok, detail: ok ? 'Check passed in 48s' : '1 test failed' });
+    this.send({ kind: 'check_result', task, ok: true, detail: 'Check passed in 48s' });
   }
 
   private spec(change: (text: string) => string) {
@@ -205,13 +201,13 @@ export class PlayedBuild {
     const pictures = this.pictures(screen).filter((p) => !filled || p.state === 'filled');
     this.send({ kind: 'shot', ...this.live(task), screen, pictures });
   }
-  // The step of the end that runs now.
+  // The review or the recap that runs now.
   ends(
     out: StepOut,
     differences: Record<string, { state: 'filled' | 'failed'; x: number; y: number; text: string }[]> = {},
   ) {
     const t = this.b.build.steps?.find((s) => s.step === 'build');
-    if (!t) throw new Error('No step of the end runs');
+    if (!t) throw new Error('No review or recap runs');
     const screens = (t.due ?? []).map((id) => ({
       id,
       pictures: this.pictures(id),

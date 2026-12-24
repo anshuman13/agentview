@@ -34,7 +34,7 @@
 // The states of design.ts (design-choose to design-done) put a build with a design there.
 // The chats b1 to b4 have builds on the engine (engine/chats.ts): a plan, a running build, a question and a finished one. With
 // STUB_IDLE=1 they still open by id, and are not in the list until POST /stub/builds. POST /stub/engine with `asks` makes a
-// task of the running build ask, and `check` ends its tasks with a final check that waits for you.
+// task of the running build ask, and `check` ends its feature with a check that waits for you.
 // Requests that are not a GET are recorded, a sync only when it sends an edit: GET /stub/writes lists them, with the status of
 // a refused one, and DELETE /stub/writes empties the list.
 import chat from './fixtures/chat.json';

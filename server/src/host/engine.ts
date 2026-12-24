@@ -248,9 +248,8 @@ export async function startEngineBuild(o: NewEngineBuild, { chatId, check, until
   return id;
 }
 
-// An ended build can still have a worktree to remove, or a merge to take out that a stop did not get to.
-const settled = (b: EngineBuild) =>
-  isOver(b) && !Object.keys(b.trees ?? {}).length && (!b.merged || Boolean(b.merged.passed));
+// An ended build can still have a worktree to remove.
+const settled = (b: EngineBuild) => isOver(b) && !Object.keys(b.trees ?? {}).length;
 
 // After a start of the host: each open build goes on from its saved state.
 export function resumeEngineBuilds() {

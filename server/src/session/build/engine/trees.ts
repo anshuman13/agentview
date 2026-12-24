@@ -10,8 +10,8 @@ import { since } from '../commits.js';
 import { commitOf, contains } from './merge.js';
 import type { EngineBuild } from './runner.js';
 
-// ready: it is set up, so an agent may have worked in it. undone: the commit that took its merge out of the branch.
-export type Tree = TaskTree & { ready?: true; undone?: string };
+// ready: it is set up, so an agent may have worked in it.
+export type Tree = TaskTree & { ready?: true };
 
 export const treeOf = (b: EngineBuild, task: number) => b.trees?.[task];
 export const folderOf = (b: EngineBuild, task: number) => treeOf(b, task)?.cwd ?? b.cwd;
@@ -41,13 +41,6 @@ export async function setUp(b: EngineBuild, tree: Tree, base: string) {
   await readyTree(await mainCheckout(b.cwd), tree.dir).catch((err) =>
     log('build', `could not set up ${path.basename(tree.dir)}`, err),
   );
-}
-
-// The commit the build's branch had before a merge that is not checked yet, or else has now.
-export async function checkedHead(b: () => EngineBuild) {
-  const head = await commitOf(b().cwd, 'HEAD').catch(() => '');
-  const { merged } = b();
-  return merged && !merged.passed && head && (await contains(b().cwd, head, merged.after)) ? merged.before : head;
 }
 
 // The commit the build started from: what its first task was given.

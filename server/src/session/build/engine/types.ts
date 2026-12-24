@@ -32,6 +32,8 @@ export type EngineFeature = {
   // What it does, as you approved it.
   text?: string;
   tasks: number[];
+  // When it was built and reviewed for the first time.
+  doneAt?: number;
   // You paused it: the build stops there until you press Resume.
   paused?: true;
 };
@@ -46,13 +48,15 @@ export type EngineTask = {
   screens?: string[];
   // It looks for more work for the goal and adds tasks to the spec, while a stop time is not reached.
   more?: true;
-  // A step of the end of the build, in `Build.steps`. seen: the tasks that were done when it began.
+  // A step after the tasks, in `Build.steps`: the check or review of `feature`, or the recap of the build. seen: the tasks
+  // that were done when it began.
   kind?: StepKind;
+  feature?: string;
   seen?: number[];
-  // The screens a step looks at.
+  // The screens a review looks at.
   due?: string[];
   out?: StepOut;
-  // The final check asked for it, or you sent a screen back, and then `back` is that screen.
+  // The check or the review asked for it, or you sent a screen back, and then `back` is that screen.
   fix?: true;
   back?: string;
   // aside: you set it aside, and the build ends without it.
@@ -101,23 +105,23 @@ export type EngineScreen = Pick<DesignScreen, 'id' | 'name' | 'app' | 'change' |
   tasks: number[];
   // The real screen, handed in by this task or step. The files are in the design's `built` folder.
   shot?: { at: number; task: number; pictures: ComparePicture[] };
-  // What Compare found, until the screen changes again.
+  // What the review found beside the drawing, until the screen changes again.
   compared?: { differences: CompareDifference[]; problem?: string };
   accepted?: true;
-  // The build had ended with it and goes on again, so it still waits for your answer.
-  asks?: true;
   // It is built again with this note. task: once that is in the spec.
   back?: { note: string; task?: number };
   // How often it went back.
   round?: number;
 };
 
-// A task the runner still has to put in the spec. For a screen that goes back it makes the text itself.
-export type Adding = { id: number; sent?: boolean; files: string[] } & (
-  | { text: string }
+// A task the runner still has to put in the spec, for this feature. For a screen that goes back it makes the text itself.
+// detail: what the failed check said.
+export type Adding = { id: number; sent?: boolean; files: string[]; feature?: string } & (
+  | { text: string; detail?: string }
   | { screen: string; note: string; round: number; differences: CompareDifference[] }
 );
 
+// check: only for the check of a feature. A task is merged and saved.
 export type Lane = { task: number; step: 'merge' | 'check' | 'save'; sent: boolean };
 
 // The spec's check command. command: the one you approved, the only one that runs. line: what the spec said when you did,
@@ -151,14 +155,12 @@ export type Build = {
   tasks: EngineTask[];
   // In the order they are built. Every task is in one of them.
   features: EngineFeature[];
-  // The spec has a final check: the build ends with that, a review and a recap.
+  // The spec does not skip the final check: each feature is reviewed, and the build ends with a recap.
   final?: true;
-  // The steps of the end, in the order they ran, with numbers from STEP_FROM on.
+  // The steps after the tasks, in the order they ran, with numbers from STEP_FROM on.
   steps?: EngineTask[];
   screens?: EngineScreen[];
   adding?: Adding[];
-  // A build that waits for nobody has sent the differences back, which it does once.
-  selfBack?: true;
   // Tasks that are ready, in the order they are merged.
   queue: number[];
   // The one task that is merged, checked or saved now.
@@ -193,7 +195,7 @@ export type BuildEvent = { at: number; room?: number; week?: number } & (
   | ({ kind: 'task_blocked'; needs: Needs } & FromAgent)
   // Real pictures of a screen, already copied into the design.
   | ({ kind: 'shot'; screen: string; pictures: ComparePicture[] } & FromAgent)
-  // The agent of a step handed in its result. screens: what Compare found.
+  // The agent of a step handed in its result. screens: what a review found on them.
   | ({ kind: 'step_done'; out: StepOut; screens?: ComparedScreen[] } & FromAgent)
   // The process is gone: after a stop command, or by a crash or lost connection. passes: trying again can help.
   | ({ kind: 'agent_ended'; session?: string; reason: string; passes: boolean } & FromAgent)
@@ -204,14 +206,12 @@ export type BuildEvent = { at: number; room?: number; week?: number } & (
   | ({ kind: 'limit'; until: number } & Partial<FromAgent>)
   // yours: only you can solve it, such as your own uncommitted changes that are in the way.
   | { kind: 'merge_result'; task: number; ok: boolean; detail: string; yours?: boolean }
-  // A failed check has been taken out of the build's branch again before this is sent.
+  // Of the check of a feature. The first line of `detail` says why it failed, and the rest is the end of its output.
   | { kind: 'check_result'; task: number; ok: boolean; detail: string; yours?: boolean }
   // The spec's check command is not the approved one any more, so nothing was merged or checked.
   | { kind: 'check_changed'; task: number; line?: string }
   // Your answer to that. line: the command you were asked about. run: use it, or else keep the approved one.
   | { kind: 'check_answer'; line?: string; run: boolean }
-  // A stopped build could not take an unchecked merge out of its branch.
-  | { kind: 'left_in'; task: number; why: string }
   // found: the open tasks the spec has after the ones known here, once a search for more work is over.
   | { kind: 'saved'; task: number; found?: NewTask[] }
   // These are in the spec now, each under its text. found: the open tasks the spec has after the ones known here.

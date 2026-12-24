@@ -1,6 +1,6 @@
 // A whole build on the engine with a scripted Claude (engine/fakeClaude.ts), on a real server in a temp home with a temp
-// repo: the plan, another choice, Build all, three tasks at once, a question, a new server in the middle, a screen that
-// goes back and the result. Prints which agent got which brief, and fails when a task got none or more than one, or when
+// repo: the plan, another choice, Build all, three tasks at once, a question, a new server in the middle, a screen
+// the review sends back, one you send back and the result. Prints which agent got which brief, and fails when a task got none or more than one, or when
 // the build did not follow the rules.
 //   bun scripts/stub/engineRun.ts
 import {
@@ -218,28 +218,29 @@ async function toTheEnd(session: string, before: BuildView) {
   });
   const tries = (v: BuildView) => JSON.stringify(AT_ONCE.map((n) => v.tasks[n - 1].tries.map((t) => t.n)));
   check(ended.id === before.id && tries(ended) === tries(before), 'the same agents went on after the restart');
-  check(ended.done === 12, `${ended.done} of ${ended.total} tasks done`);
+  check(ended.done === 13, `${ended.done} of ${ended.total} tasks done, the last for what the review found`);
   check(
-    ended.screens.every((s) => s.real && s.waits),
-    'every screen has its real picture and waits for a look',
+    readFileSync(path.join(shop, ended.spec), 'utf8').includes(DIFFERENCE),
+    'the review sent the order page back by itself',
   );
-  const order = ended.screens.find((s) => s.id === 'order');
-  check(order?.compared?.differences[0]?.text === DIFFERENCE, 'Compare shows what differs on the order page');
+  check(
+    ended.screens.every((s) => s.real && !s.compared?.differences.length),
+    'every screen has its real picture and is as drawn, without a Good',
+  );
+  for (const { id, name } of ended.parts) {
+    const count = (kind: string) => ended.steps.filter((s) => s.feature === id && s.kind === kind).length;
+    const want = id === 'button' ? 2 : 1;
+    check(count('check') === want && count('review') === want, `${name}: ${want} check and ${want} review`);
+  }
 
   await act(session, { op: 'send_back', screen: 'order', text: 'Make it smaller' });
   const again = await until('the end after the screen went back', async () => {
     const v = await viewOf(session);
-    return v.state === 'done' && v.total === 13 && v;
+    return v.state === 'done' && v.total === 14 && v;
   });
   const built = again.screens.find((s) => s.id === 'order');
-  check(again.done === 13 && !built?.compared?.differences.length, 'the screen that went back is built again');
-  for (const s of again.screens) await act(session, { op: 'good', screen: s.id });
-  const last = await viewOf(session);
-  check(
-    last.screens.every((s) => s.accepted),
-    'every screen is good',
-  );
-  return last;
+  check(again.done === 14 && !built?.compared?.differences.length, 'the screen that went back is built again');
+  return again;
 }
 
 async function result(session: string, v: BuildView, base: string) {
@@ -257,7 +258,7 @@ async function result(session: string, v: BuildView, base: string) {
   const files = git(dir, 'ls-tree', '-r', '--name-only', 'HEAD')
     .split('\n')
     .filter((f) => f.startsWith('src/'));
-  check(files.length === 13 && !git(dir, 'status', '--porcelain'), `${files.length} files are on the chat's branch`);
+  check(files.length === 14 && !git(dir, 'status', '--porcelain'), `${files.length} files are on the chat's branch`);
   const trees = await until('the worktrees of the tasks to go', () => {
     const now = git(shop, 'worktree', 'list').split('\n');
     return !now.some((t) => t.includes('-task-')) && now;

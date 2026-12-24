@@ -223,7 +223,7 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   spot. The next tap saves it on the server, and Send sends every note of the part. What you typed stays in the box when
   the server refuses it or the drawing is replaced
 - **Running build** (`RunningBody.kt`): the parts that got finished tasks since you last looked come first (`newSince`), then
-  a row per part with a piece per task, the steps of the final check and the engine's history. The last look is kept on the
+  a row per part with a piece per task, the checks and reviews and the engine's history. The last look is kept on the
   phone per chat and ends when you leave the chat or the app (`LastLook.kt`). A task or step opens its agent's transcript,
   newest at the foot, read again every 5 seconds while it works (`TaskFeed.kt`). You can write to it, pick an older try or
   start it over
@@ -231,10 +231,11 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   message there goes to the chat with the part's name
 - **Question of a build** (`QuestionBody.kt`): the task, the question, its example and one card per answer with its result.
   A tap sends the answer, or you write your own. See the build opens the running build. The question about the check command
-  takes only its two answers. A step of the final check has Run it again and Skip, as on the desktop
+  takes only its two answers. A check that waits for you has Run it again and Skip, as on the desktop
 - **Accept** (`AcceptBody.kt`): one built screen at a time, Drawing or Real, with what differs as numbered pins and how to
   try it. Good goes to the next screen that waits (`nextWaiting`). Send back asks what is wrong, and needs a note only when
-  the check found no difference. The note stays when the sheet closes or the build refuses it
+  the check found no difference. The note stays when the sheet closes or the build refuses it. The engine no longer
+  asks for this, so the page opens only for a screen you answered before
 - **Result** (`ResultBody.kt`): what is left for you comes first, then problems nobody fixed, what you have per part with its
   screen and how to try it, what was not checked, and what was
 - **Spec page**: Open spec shows a build's spec with Build all or Resume at the foot. A tap on a paragraph adds a comment,

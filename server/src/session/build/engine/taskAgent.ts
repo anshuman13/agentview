@@ -50,7 +50,7 @@ type Options = {
   unseen(): string[];
   // Takes in pictures, or says what is wrong with them.
   shot(r: { screen: string; pictures: ComparePicture[] }): string | { screen: string; pictures: ComparePicture[] };
-  compared(r: Extract<StepReport, { kind: 'compare' }>): string | ComparedScreen[];
+  compared(r: Extract<StepReport, { kind: 'review' }>): string | ComparedScreen[];
 };
 
 // What a step handed in, as the state keeps it.
@@ -61,7 +61,6 @@ function outOf(r: StepReport): StepOut {
       unchecked: r.unchecked,
       findings: r.findings.map((f) => ({ serious: f.serious, text: oneLine(f.text) })),
     };
-  if (r.kind === 'compare') return {};
   return { parts: r.parts, left: r.left, unchecked: r.unchecked };
 }
 
@@ -172,7 +171,7 @@ export class TaskAgent {
   }
 
   private step(r: StepReport) {
-    const screens = r.kind === 'compare' ? this.o.compared(r) : undefined;
+    const screens = r.kind === 'review' ? this.o.compared(r) : undefined;
     if (typeof screens === 'string') return screens;
     this.finished = true;
     this.o.report({ kind: 'step_done', ...this.who, out: outOf(r), ...(screens && { screens }) });

@@ -16,8 +16,8 @@ import {
   weekFull,
   type Draft,
 } from './draft.js';
-import { nextStep, openStep } from './end.js';
-import { turnOf } from './features.js';
+import { openStep, recapStep } from './end.js';
+import { dueStep, isBuilt, isDone, madeOf, turnOf, type Next } from './features.js';
 import type { Build, EngineTask, ResumeWhy } from './types.js';
 
 const RESUMED: Record<ResumeWhy, string> = {
@@ -44,7 +44,14 @@ export function schedule(d: Draft) {
   for (const t of everyTask(b)) if (t.step === 'build') keepGoing(d, t);
   if (!held(b)) fill(d);
   settle(d);
+  markDone(d);
   askToWake(d);
+}
+
+// A build at the weekly cap ends without the reviews.
+function markDone({ b, at }: Draft) {
+  for (const f of b.features)
+    if (!f.doneAt && madeOf(b, f).length && (isDone(b, f) || (b.status === 'done' && isBuilt(b, f)))) f.doneAt = at;
 }
 
 function addToSpec(d: Draft) {
@@ -75,8 +82,7 @@ function runLane(d: Draft) {
   }
   d.commands.push({ kind: lane.step, task: t.n });
   if (lane.step === 'merge') note(d, `Merging task ${t.n}`, 'Its agent reported it done', t.n);
-  else if (t.kind) note(d, 'Running the final check', b.check.command ?? '', t.n);
-  else note(d, `Checking task ${t.n}`, 'It is merged, and the check runs now', t.n);
+  else note(d, 'Running the check', b.check.command ?? '', t.n);
 }
 
 function keepGoing(d: Draft, t: EngineTask) {
@@ -108,7 +114,8 @@ function launch(d: Draft, t: EngineTask) {
   const n = t.tries.length + 1;
   t.tries.push({ n, start: d.at });
   d.commands.push({ kind: 'start', task: t.n, try: n, say });
-  const first = t.kind ? 'The tasks are over' : `${plural(d.b.atOnce, 'task')} at once`;
+  const name = d.b.features.find((f) => f.id === t.feature)?.name;
+  const first = t.kind ? `${name || 'Every task'} is merged` : `${plural(d.b.atOnce, 'task')} at once`;
   note(d, `Started ${nameOf(t)}`, n === 1 ? first : startedAgain(t), t.n);
 }
 
@@ -170,14 +177,14 @@ function over(d: Draft) {
 const looksForMore = (d: Draft) =>
   d.b.status === 'running' && Boolean(d.b.until) && !closing(d) && (d.b.dry ?? 0) < MAX_DRY;
 
-// The weekly usage, when it leaves a task undone or a step of the end other than the recap.
+// The weekly usage, when it leaves a task undone or a feature without its check or review.
 function cutAt(b: Build) {
   if (!weekFull(b)) return undefined;
   const task = b.tasks.some((t) => t.step !== 'done' && !stuck(b, t));
-  return task || !['recap', undefined].includes(nextStep(b)?.kind) ? b.week : undefined;
+  return task || dueStep(b, true) ? b.week : undefined;
 }
 
-function begin(d: Draft, next: NonNullable<ReturnType<typeof nextStep>>) {
+function begin(d: Draft, next: Next) {
   const t = openStep(d, next);
   if (t.kind === 'check') runLane(d);
   else launch(d, t);
@@ -192,17 +199,30 @@ function stopsHere(d: Draft) {
   return true;
 }
 
+// The check or review to start now, and why the build is over when no feature waits for one. What a build that ends could
+// not finish is looked at too. At the weekly cap there is none.
+function comesNext(d: Draft) {
+  const full = weekFull(d.b);
+  const built = full ? null : dueStep(d.b);
+  if (built) return { step: built, why: null };
+  const why = over(d);
+  return { step: why && !full ? dueStep(d.b, true) : null, why };
+}
+
+// Something runs or is about to, or a check waits for you.
+const busy = (b: Build) =>
+  Boolean(b.lane || b.looking || b.adding?.length) ||
+  everyTask(b).some(underway) ||
+  Boolean(b.steps?.some((t) => t.step === 'blocked'));
+
 function settle(d: Draft) {
   const { b } = d;
-  if (b.lane || b.looking || b.adding?.length || everyTask(b).some(underway)) return;
-  // The final check waits for you.
-  if (b.steps?.some((t) => t.step === 'blocked')) return;
-  if (stopsHere(d)) return;
-  const why = over(d);
-  const next = why ? nextStep(b, weekFull(b)) : null;
+  if (busy(b) || stopsHere(d)) return;
+  const { step, why } = comesNext(d);
   // Set before the recap starts, whose agent is told why too.
   b.capped = why ? cutAt(b) : undefined;
-  if (why && looksForMore(d)) {
+  const next = step ?? (why ? recapStep(b) : null);
+  if (why && !step && looksForMore(d)) {
     b.looking = true;
     d.commands.push({ kind: 'look' });
   } else if (why && !next) {

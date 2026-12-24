@@ -20,7 +20,7 @@ import { linkBuild } from '../board/link.js';
 import { pageBefore } from '../session/eventLog.js';
 import { specFile } from '../session/build/engine/brief.js';
 import { everyTask } from '../session/build/engine/draft.js';
-import { isBuilt, stateOf } from '../session/build/engine/features.js';
+import { isDone, stateOf } from '../session/build/engine/features.js';
 import type { BuildRunner, EngineBuild } from '../session/build/engine/runner.js';
 import type { EngineFeature } from '../session/build/engine/types.js';
 import { flowOf, isOver, linesOf, viewOf } from '../session/build/engine/view.js';
@@ -311,7 +311,7 @@ function featureOf(runner: BuildRunner, id: string) {
   open(runner);
   const f = runner.state.features.find((x) => x.id === id);
   if (!f) throw new Error('The build has no such feature');
-  if (isBuilt(runner.state, f)) throw new Error('This feature is finished');
+  if (isDone(runner.state, f)) throw new Error('This feature is finished');
   return { paused: stateOf(runner.state, f) === 'paused' };
 }
 
@@ -421,15 +421,7 @@ function stateText(v: BuildView) {
     ? [`Waits for the user: ${v.ask.needs.text} ${v.ask.needs.example ?? ''} Only they can answer that, in the app.`]
     : [];
   const screens = v.screens.map((s) => {
-    const is = s.back
-      ? 'is built again'
-      : s.accepted
-        ? 'the user finds it good'
-        : s.waits
-          ? 'waits for the user to look'
-          : s.real
-            ? 'built'
-            : 'not built yet';
+    const is = s.back ? 'is built again' : s.accepted ? 'the user finds it good' : s.real ? 'built' : 'not built yet';
     return `Screen ${s.id}, ${s.name}: ${[is, ...(s.compared?.differences.map((d) => d.text) ?? [])].join('. ')}`;
   });
   const { left = [], unchecked = [], findings = [] } = v.result ?? {};

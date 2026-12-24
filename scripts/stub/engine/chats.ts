@@ -68,8 +68,9 @@ type Chat = {
   plan: { slug: string; at: number };
 };
 
-// The build up to 8 of 12, at its third feature: it started 48 minutes before `late`.
-function untilEight(p: PlayedBuild, at: (ago: number) => void, late: number) {
+// The build up to 8 of 12, at its third feature: it started 48 minutes before `late`. back: the review sent the form back,
+// which is one task more.
+function untilEight(p: PlayedBuild, at: (ago: number) => void, late: number, back = false) {
   const then = (ago: number) => at(ago + late);
   then(48);
   p.send({ kind: 'begin' });
@@ -81,6 +82,8 @@ function untilEight(p: PlayedBuild, at: (ago: number) => void, late: number) {
   then(33);
   p.shot(3, 'order');
   p.done(3);
+  then(31);
+  p.ends(REVIEW);
   then(30);
   p.lost(4);
   then(25);
@@ -92,19 +95,24 @@ function untilEight(p: PlayedBuild, at: (ago: number) => void, late: number) {
   then(19);
   p.shot(6, 'form');
   p.done(6);
+  then(17);
+  p.ends(REVIEW, back ? { form: DIFFERENCES } : {});
+  if (back) {
+    then(16);
+    p.shot(13, 'form');
+    p.done(13);
+    p.ends(REVIEW, { form: DIFFERENCES.slice(1, 2) });
+  }
   then(14);
   p.done(7);
   then(10);
-  p.fails = 8;
-  p.done(8);
-  then(5);
   p.done(8);
   then(1);
   p.send({ kind: 'set', atOnce: 3 });
 }
 
 function untilDone(p: PlayedBuild, at: (ago: number) => void) {
-  untilEight(p, at, 154);
+  untilEight(p, at, 154, true);
   at(150);
   p.blocked(9, SHIPPING);
   at(131);
@@ -119,16 +127,14 @@ function untilDone(p: PlayedBuild, at: (ago: number) => void) {
   at(60);
   p.shot(10, 'list');
   p.done(10);
+  at(52);
+  p.ends(REVIEW);
   at(50);
   p.send({ kind: 'set_aside', task: 12 });
   at(35);
   p.ends(REVIEW);
-  at(14);
-  p.ends({}, { form: DIFFERENCES });
   at(6);
   p.ends(RECAP);
-  at(4);
-  p.send({ kind: 'accept', screen: 'order' });
 }
 
 export class EngineChats {
@@ -233,14 +239,14 @@ export class EngineChats {
     }
   }
 
-  // Brings the running build of b2 on: `asks` makes one of its tasks ask, `check` ends its tasks with a final check that
-  // waits for you.
+  // Brings the running build of b2 on: `asks` makes one of its tasks ask, `check` ends its feature with a check that waits
+  // for you.
   play(what: string) {
     const p = this.at('b2').builds[1];
     if (what === 'asks') p.blocked(9, SHIPPING);
     else if (what === 'check') {
       p.stuck = true;
-      for (const n of [9, 10, 11, 12]) p.done(n);
+      for (const n of [9, 10]) p.done(n);
     } else throw new Error('Send asks or check');
     return 'ok';
   }

@@ -72,7 +72,7 @@ export function takeShot(b: EngineBuild, n: number, r: { screen: string; picture
   return bad.length ? NO_PICTURE(bad) : { screen: s.id, pictures: kept };
 }
 
-export function takeCompared(b: EngineBuild, n: number, r: Extract<StepReport, { kind: 'compare' }>) {
+export function takeCompared(b: EngineBuild, n: number, r: Extract<StepReport, { kind: 'review' }>) {
   const due = b.build.steps?.find((t) => t.n === n)?.due ?? [];
   const wrong: string[] = [];
   const screens = due.flatMap((id): ComparedScreen[] => {
@@ -101,6 +101,6 @@ export function takeCompared(b: EngineBuild, n: number, r: Extract<StepReport, {
     ];
   });
   return wrong.length
-    ? `Not finished yet. ${wrong.join('. ')}. Then call compare_done again with every screen.`
+    ? `Not finished yet. ${wrong.join('. ')}. Then call review_done again with every screen.`
     : screens;
 }

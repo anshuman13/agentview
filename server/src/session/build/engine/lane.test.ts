@@ -29,6 +29,8 @@ let runner: BuildRunner;
 type Act = (a: Agent, text: string) => unknown;
 // What each task's agent does with its prompts, in order. Without one left it does its task.
 let acts: Record<number, Act[]>;
+// The same for the reviews and the recap, whichever comes next.
+let steps: Act[];
 let prompts: { task: number; text: string; cwd: string }[];
 let sessions: number;
 let checkMs: number;
@@ -61,7 +63,7 @@ const deps: RunnerDeps = {
       prompts.push({ task, text, cwd });
       const act = acts[task]?.shift();
       return () => {
-        if (a.kind !== 'task') return a.handIn(text);
+        if (a.kind !== 'task') return (steps.shift() ?? ((x, t) => x.handIn(t)))(a, text);
         if (act) return act(a, text);
         return existsSync(path.join(cwd, `${task}.txt`)) ? a.finish() : a.doTask(`${task}.txt`);
       };
@@ -120,6 +122,7 @@ beforeEach(() => {
   git('add', '-A');
   git('commit', '-q', '-m', 'Start');
   acts = {};
+  steps = [];
   prompts = [];
   sessions = 0;
   checkMs = 20_000;
@@ -129,15 +132,15 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-test('two tasks at once are merged and checked in turn, and their worktrees and branches go', async () => {
-  // Each check writes down which tasks it saw, and that no other one ran beside it.
-  start(`mkdir ../lock && ls [0-9].txt | tr '\\n' ' ' >> ../seen && echo >> ../seen && sleep 0.2 && rmdir ../lock`);
+test('two tasks at once are merged in turn and checked once together, and their worktrees and branches go', async () => {
+  // The check writes down which tasks it saw, and where.
+  start(`ls [0-9].txt | tr '\\n' ' ' >> ../seen && pwd >> ../seen`);
   await until(() => expect(prompts).toHaveLength(2));
   expect(new Set(prompts.map((p) => p.cwd)).size).toBe(2);
   expect(prompts.map((p) => p.cwd)).not.toContain(repo);
   expect(prompts[0].text).toContain('git worktree of your own');
   await status('done');
-  expect(lines('seen')).toEqual([expect.stringMatching(/^[12]\.txt ?$/), expect.stringMatching(/^1\.txt 2\.txt ?$/)]);
+  expect(lines('seen')).toEqual([`1.txt 2.txt ${repo}`]);
   expect([file('1.txt'), file('2.txt'), git('status', '--porcelain')]).toEqual(['1.txt', '2.txt', '']);
   expect(file(SPEC)).toContain('- [x] Part 1\n- [x] Part 2');
   // The notes name commits that are on the branch.
@@ -173,62 +176,26 @@ test('a conflict goes back to the same agent, which solves it', async () => {
   expect(runner.state.tasks[1].commits).toHaveLength(1);
 });
 
-test('a failed check goes back to the same agent, with the merge taken out of the branch', async () => {
-  let head = '';
-  acts[1] = [
-    (a) => a.doTask('1.txt', 'bad'),
-    (a) => {
-      head = git('log', '--format=%s');
-      return a.doTask('1.txt', 'good');
-    },
-  ];
-  acts[2] = [() => undefined];
+test('a failed check becomes a task that gets its output, and the check runs again after it', async () => {
+  acts[1] = [(a) => a.doTask('1.txt', 'bad')];
+  acts[3] = [(a) => a.doTask('1.txt', 'good')];
   start('echo looked; ! grep bad 1.txt');
-  await step(1, 'done');
-  expect(head).toBe('Start');
-  expect(told(1)[1]).toContain('The check failed: `echo looked; ! grep bad 1.txt` failed with code 1');
-  expect(told(1)[1]).toContain('looked\nbad');
-  expect(file('1.txt')).toBe('good');
-  expect(runner.state.tasks[0].commits).toHaveLength(2);
-});
-
-test('a commit made during a failing check stays, and the task still comes in after its fix', async () => {
-  acts[1] = [
-    (a) => a.doTask('1.txt', 'bad'),
-    (a) => {
-      expect(existsSync(path.join(repo, '1.txt'))).toBe(false);
-      a.commit('shared.txt', 'theirs\n');
-      return a.doTask('fix.txt', 'fixed');
-    },
-    // Your commit and its own change the same file by now. What it is told to merge still holds its first commit.
-    (a, text) => {
-      expect(() => a.git('merge', /`git merge (\w+)`/.exec(text)?.[1] ?? '')).toThrow();
-      expect(existsSync(path.join(a.cwd, '1.txt'))).toBe(true);
-      a.commit('shared.txt', 'both\n');
-      return a.finish();
-    },
-  ];
-  acts[2] = [() => undefined];
-  start('touch ../running; while [ ! -f ../go ]; do sleep 0.05; done; test -f fix.txt');
-  await until(() => expect(existsSync(path.join(root, 'running'))).toBe(true));
-  put('mine.txt', 'committed\n');
-  put('shared.txt', 'mine\n');
-  git('commit', '-qam', 'Mine');
-  writeFileSync(path.join(root, 'go'), '');
-  await step(1, 'done');
-  expect(['1.txt', 'fix.txt', 'mine.txt', 'shared.txt'].map(file)).toEqual(['bad', 'fixed', 'committed\n', 'both\n']);
+  await status('done');
+  expect(runner.state.steps?.map((s) => s.out?.result)).toEqual(['failed', 'passed']);
+  expect(file(SPEC)).toContain('- [x] Fix from the final check: `echo looked; ! grep bad 1.txt` fails\n');
+  expect(file('.mekk/specs/demo.tasks/3.md')).toContain('The end of its output: looked bad');
+  // The tasks themselves are over.
+  expect([told(1).length, told(2).length, file('1.txt')]).toEqual([1, 1, 'good']);
 });
 
 test('a check that hangs is stopped with everything it started', async () => {
   checkMs = 1500;
-  acts[1] = [(a) => a.doTask('1.txt'), () => undefined];
+  acts[2] = [() => undefined];
   // One child stays in the group and ignores the signal, one leaves for a session of its own.
   const own = `perl -e 'use POSIX; setsid(); open F, ">>", "../pids"; print F "$$\\n"; close F; sleep 60'`;
   start(`sh -c 'trap "" TERM; echo $$ >> ../pids; while :; do sleep 1; done' & ${own} & echo waiting; wait`, 1, 2);
-  await until(() => expect(told(1)).toHaveLength(2));
-  expect(told(1)[1]).toContain('ran longer than 1.5 seconds and was stopped');
-  expect(told(1)[1]).toContain('waiting');
-  expect(git('log', '--format=%s')).toBe('Start');
+  await until(() => expect(told(2)).toHaveLength(1));
+  expect(file(SPEC)).toContain('The end of its output: waiting');
   expect(lines('pids')).toHaveLength(2);
   await until(() => expect(lines('pids').map(Number).filter(alive)).toEqual([]));
 });
@@ -253,13 +220,12 @@ test('a changed check command asks again, and only the approved one runs', async
   expect(lines('ran')).toEqual([]);
   runner.send({ kind: 'check_answer', line: changed, run: false });
   await step(1, 'done');
-  expect(lines('ran')).toEqual(['old']);
   writeSpec(changed.replace('new', 'newer'), 2);
   runner.send({ kind: 'message', task: 2, text: 'Go' });
   await until(() => expect(runner.state.ask?.line).toContain('newer'));
   runner.send({ kind: 'check_answer', line: runner.state.ask?.line, run: true });
   await status('done');
-  expect(lines('ran')).toEqual(['old', 'newer']);
+  expect(lines('ran')).toEqual(['newer']);
 });
 
 test('your uncommitted changes in the checkout stay as they are', async () => {
@@ -269,20 +235,12 @@ test('your uncommitted changes in the checkout stay as they are', async () => {
   put('mine.txt', 'staged\nand not staged\n');
   put('loose.txt', 'untracked');
   const before = mine();
-  const seen: string[][] = [];
-  acts[1] = [
-    (a) => a.doTask('1.txt', 'bad'),
-    (a) => {
-      seen.push(mine());
-      return a.doTask('1.txt', 'good');
-    },
-  ];
   // This one changes the file you are working on.
   acts[2] = [(a) => a.doTask('mine.txt', 'theirs\n')];
-  start('! grep -s bad 1.txt');
+  start('true');
   await step(1, 'done');
   await step(2, 'blocked');
-  expect([...seen, mine()]).toEqual([before, before]);
+  expect(mine()).toEqual(before);
   expect(runner.state.tasks[1].needs?.text).toContain('your uncommitted changes in mine.txt are in the way');
   expect(told(2)).toHaveLength(1);
   git('commit', '-qam', 'Mine');
@@ -310,54 +268,49 @@ test('nothing is merged while the folder is on another branch', async () => {
   expect(git('log', '--format=%s', 'other')).toBe('Start');
 });
 
-test('switching branches during a failing check still takes the merge out of the first one', async () => {
-  acts[1] = [(a) => a.doTask('1.txt'), () => undefined];
-  acts[2] = [() => undefined];
-  start('touch ../running; while [ ! -f ../go ]; do sleep 0.05; done; false');
-  await until(() => expect(existsSync(path.join(root, 'running'))).toBe(true));
-  git('switch', '-q', '-c', 'other');
-  writeFileSync(path.join(root, 'go'), '');
-  await until(() => expect(told(1)).toHaveLength(2));
-  expect(git('log', '--format=%s', 'main')).toBe('Start');
-});
-
-test('a restart during a check runs it again on the same merge, and ends the old one', async () => {
-  acts[2] = [() => undefined, () => undefined];
-  start('echo $$ >> ../pids; [ -f ../go ] || sleep 60');
+test('a restart during a check runs it again on the same commit, and ends the old one', async () => {
+  start('echo $$ >> ../pids; [ -f ../go ] || sleep 60', 1, 2);
   await until(() => expect(lines('pids')).toHaveLength(1));
   const head = git('rev-parse', 'HEAD');
   runner.close();
   writeFileSync(path.join(root, 'go'), '');
   runner = new BuildRunner(saved(), deps);
   runner.send({ kind: 'restart' });
-  await step(1, 'done');
+  await status('done');
   expect(git('rev-parse', 'HEAD')).toBe(head);
   expect(lines('pids')).toHaveLength(2);
   await until(() => expect(alive(Number(lines('pids')[0]))).toBe(false));
 });
 
-test('a stop during a check takes the merge out, and unmerged work stays', async () => {
+test('a stop ends a running check', async () => {
+  start('echo $$ >> ../pids; sleep 60', 1, 2);
+  await until(() => expect(lines('pids')).toHaveLength(1));
+  runner.send({ kind: 'stop' });
+  await until(() => expect(alive(Number(lines('pids')[0]))).toBe(false));
+  await until(() => expect(trees()).toEqual([]));
+  expect(file('1.txt')).toBe('1.txt');
+});
+
+test('a stop keeps work that is not merged', async () => {
   acts[2] = [
     (a) => {
       a.commit('2.txt');
       a.works();
     },
   ];
-  acts[3] = [() => undefined];
-  start('echo $$ >> ../pids; sleep 60', 3);
-  await until(() => expect(lines('pids')).toHaveLength(1));
-  expect(existsSync(path.join(repo, '1.txt'))).toBe(true);
+  start('true');
+  await step(1, 'done');
+  await until(() => expect(trees()).toEqual(['repo-demo-abcd-task-2']));
   runner.send({ kind: 'stop' });
-  await until(() => expect(trees()).toEqual(['repo-demo-abcd-task-1', 'repo-demo-abcd-task-2']));
-  expect(git('log', '--format=%s')).toBe('Start');
-  expect(alive(Number(lines('pids')[0]))).toBe(false);
-  await until(() => expect(branches()).toBe('mekk/demo-abcd-task-1\nmekk/demo-abcd-task-2'));
-  // Once you merge one yourself, the next start of the host removes it.
+  await until(() => expect(runner.state.tasks[1].agent).toBe('off'));
+  await Bun.sleep(100);
+  expect(branches()).toBe('mekk/demo-abcd-task-2');
+  // Once you merge it yourself, the next start of the host removes it.
   git('merge', '-q', 'mekk/demo-abcd-task-2');
   runner.close();
   runner = new BuildRunner(saved(), deps);
   runner.send({ kind: 'restart' });
-  await until(() => expect(trees()).toEqual(['repo-demo-abcd-task-1']));
+  await until(() => expect(trees()).toEqual([]));
 });
 
 test('a stop after the end changes nothing, and work added later is still merged', async () => {
@@ -368,19 +321,6 @@ test('a stop after the end changes nothing, and work added later is still merged
   await step(2, 'done');
   await status('done');
   expect(file('2.txt')).toBe('2.txt');
-});
-
-test('a stop that the host did not get to finish is finished after its restart', async () => {
-  acts[2] = [() => undefined];
-  start('echo $$ >> ../pids; sleep 60');
-  await until(() => expect(lines('pids')).toHaveLength(1));
-  runner.send({ kind: 'stop' });
-  runner.close();
-  expect(git('log', '--format=%s')).not.toBe('Start');
-  runner = new BuildRunner(saved(), deps);
-  runner.send({ kind: 'restart' });
-  await until(() => expect(git('log', '--format=%s')).toBe('Start'));
-  expect(trees()).toContain('repo-demo-abcd-task-1');
 });
 
 test('task_done is refused while the worktree has uncommitted files', async () => {
@@ -453,31 +393,44 @@ test('with one at a time, a task goes to a worktree only while another waits in 
   expect(runner.state.tasks.map((t) => t.commits.length)).toEqual([1, 1]);
 });
 
-test('a failed final check becomes one task, and a commit that was checked is not checked twice', async () => {
+test('each feature is checked once and reviewed by a fresh agent, and a commit that was checked is not checked twice', async () => {
   acts[2] = [
     async (a) => {
-      await step(1, 'done');
-      put('mine.txt', 'bad\n');
-      git('commit', '-qam', 'Mine');
       await a.host.task?.done({ summary: 'Looked', noCommit: 'nothing to change' });
       a.ends();
     },
   ];
-  acts[3] = [(a) => a.doTask('mine.txt', 'good\n')];
-  start('echo x >> ../ran; ! grep bad mine.txt', 2, 2, { final: true });
+  const features = [
+    { id: 'a', name: 'First', text: 'It pays back.', tasks: [1] },
+    { id: 'b', name: 'Second', tasks: [2] },
+  ];
+  start('echo x >> ../ran', 2, 2, { final: true, features });
   await status('done');
-  // After task 1, the one that failed, and after the fix.
-  expect(lines('ran')).toHaveLength(3);
-  expect(runner.state.steps?.map((s) => [s.kind, s.out?.result])).toEqual([
-    ['check', 'failed'],
-    ['check', 'passed'],
-    ['review', undefined],
-    ['recap', undefined],
+  // The second feature left the commit as it was.
+  expect(lines('ran')).toHaveLength(1);
+  expect(runner.state.steps?.map((s) => [s.kind, s.feature, s.out?.result])).toEqual([
+    ['check', 'a', 'passed'],
+    ['review', 'a', undefined],
+    ['check', 'b', 'passed'],
+    ['recap', undefined, undefined],
   ]);
-  expect(file(SPEC)).toContain('- [x] Fix from the final check: `echo x >> ../ran; ! grep bad mine.txt` fails');
-  const [review] = told(1003);
-  expect(review).toContain('- Task 1, Part 1: ');
-  expect(review).toContain('- Task 3, Fix from the final check');
+  const [review] = told(1002);
+  expect(review).toStartWith(
+    'Every task of the feature "First" is merged. Review it as a whole. What it does: It pays back.',
+  );
+  expect(review).toContain('passed on this commit');
+  expect(review).toContain(`- Task 1, Part 1: ${runner.state.tasks[0].commits[0]}`);
+  expect(review).not.toContain('Task 2');
+});
+
+test('the review after a fix is told what was sent back', async () => {
+  steps.push((a, text) => a.handIn(text, { findings: [{ serious: true, text: '1.txt:1 pays twice' }] }));
+  start('true', 1, 2, { final: true });
+  await status('done');
+  const second = told(1004)[0];
+  expect(second).toContain('- Task 2, Fix from the final check: 1.txt:1 pays twice');
+  expect(second).not.toContain('- Task 1,');
+  expect(second).toContain('Hand in again only what is still wrong:\n- 1.txt:1 pays twice');
 });
 
 test('a task for the spec that was written just before a restart is not written twice', async () => {

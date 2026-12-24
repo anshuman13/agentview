@@ -4,23 +4,11 @@ import { kindsOf, MIN, Play } from './testPlay.js';
 import type { Build, BuildEvent } from './types.js';
 
 describe('a build without trouble', () => {
-  it('starts, merges, checks and saves each task, and finishes', () => {
+  it('starts, merges and saves each task, and finishes', () => {
     const p = new Play([['a.ts'], ['b.ts']]);
     p.finish(1);
     p.finish(2);
-    expect(p.kinds()).toEqual([
-      'start',
-      'merge',
-      'check',
-      'save',
-      'stop',
-      'start',
-      'merge',
-      'check',
-      'save',
-      'stop',
-      'finish',
-    ]);
+    expect(p.kinds()).toEqual(['start', 'merge', 'save', 'stop', 'start', 'merge', 'save', 'stop', 'finish']);
     expect(p.b.status).toBe('done');
     expect(p.b.tasks.map((t) => [t.step, t.agent, t.tries[0].result])).toEqual([
       ['done', 'off', 'done'],
@@ -35,7 +23,7 @@ describe('a build without trouble', () => {
     expect(JSON.stringify(b)).toBe(before);
   });
 
-  it('saves a task without commits without a merge or check', () => {
+  it('saves a task without commits without a merge', () => {
     const p = new Play([['a.ts']]);
     expect(kindsOf(p.done(1, []))).toEqual(['save']);
   });
@@ -66,7 +54,6 @@ describe('picking tasks', () => {
     p.done(2);
     expect(p.done(1)).toEqual([]);
     p.merged(2);
-    p.checked(2);
     expect(p.last('merge')?.task).toBe(2);
     p.send({ kind: 'saved', task: 2 });
     expect(p.last('merge')?.task).toBe(1);
@@ -163,6 +150,13 @@ describe('when something goes wrong', () => {
     expect([p.briefs(1), p.briefs(2)]).toEqual([1, 1]);
   });
 
+  it('a restart merges a task again that an older server was still checking', () => {
+    const p = new Play([['a.ts']]);
+    p.done(1);
+    p.b.lane = { task: 1, step: 'check', sent: true };
+    expect(p.send({ kind: 'restart' })).toMatchObject([{ kind: 'merge', task: 1 }]);
+  });
+
   it('a restart keeps the wait for a reset', () => {
     const p = new Play([['a.ts']]);
     const until = p.at + 60 * MIN;
@@ -184,9 +178,8 @@ describe('when something goes wrong', () => {
     expect(p.send({ kind: 'add_task', text: 'More', files: ['b.ts'] })).toEqual([]);
     expect(p.send({ kind: 'pause', afterTask: true })).toEqual([]);
     p.done();
-    p.merged();
-    p.checked(1, false);
-    expect(p.last('say')?.say[0].text).toContain('The check failed: 1 test');
+    p.send({ kind: 'merge_result', task: 1, ok: false, detail: 'a.ts' });
+    expect(p.last('say')?.say[0].text).toContain('The merge failed: a.ts');
     p.finish();
     expect(p.b.status).toBe('paused');
     expect(p.briefs(2)).toBe(0);
@@ -220,16 +213,13 @@ describe('when something goes wrong', () => {
     expect(kindsOf(lost())).toEqual(['needs_you']);
   });
 
-  it('a failed merge or check goes back to the same agent, and the third time the task needs you', () => {
+  it('a failed merge goes back to the same agent, and the third time the task needs you', () => {
     const p = new Play([['a.ts'], ['b.ts']]);
-    p.done();
-    expect(kindsOf(p.send({ kind: 'merge_result', task: 1, ok: false, detail: 'a.ts' }))).toEqual(['say']);
-    p.done();
-    p.merged();
-    expect(kindsOf(p.checked(1, false))).toEqual(['say']);
-    p.done();
-    p.merged();
-    expect(kindsOf(p.checked(1, false))).toEqual(['needs_you', 'start']);
+    const fails = () => {
+      p.done();
+      return kindsOf(p.send({ kind: 'merge_result', task: 1, ok: false, detail: 'a.ts' }));
+    };
+    expect([fails(), fails(), fails()]).toEqual([['say'], ['say'], ['needs_you', 'start']]);
     expect(p.briefs()).toBe(1);
   });
 });
@@ -291,12 +281,12 @@ describe('what you do', () => {
     ]);
   });
 
-  it('a pause during a merge keeps its result and checks after resume', () => {
+  it('a pause during a merge keeps its result and saves after resume', () => {
     const p = new Play([['a.ts']]);
     p.done();
     p.send({ kind: 'pause', afterTask: false });
     expect(p.merged()).toEqual([]);
-    expect(kindsOf(p.send({ kind: 'resume' }))).toEqual(['check']);
+    expect(kindsOf(p.send({ kind: 'resume' }))).toEqual(['save']);
   });
 
   it('stop ends every try and nothing starts after it', () => {
@@ -310,8 +300,7 @@ describe('what you do', () => {
     const p = new Play([['a.ts']]);
     p.done();
     p.send({ kind: 'message', task: 1, text: 'Also the title' });
-    p.merged();
-    expect(p.checked()).toMatchObject([{ kind: 'say', say: [{ text: 'Also the title' }] }]);
+    expect(p.merged()).toMatchObject([{ kind: 'say', say: [{ text: 'Also the title' }] }]);
     p.finish();
     expect(p.b.status).toBe('done');
   });

@@ -436,7 +436,7 @@ export type BuildTask = {
   text: string;
   // ready: its agent is done, and it waits for its merge. aside: you set it aside, and an answer or Start over takes it back.
   // paused: its agent goes on after Resume.
-  state: 'waiting' | 'building' | 'paused' | 'ready' | 'merging' | 'checking' | 'blocked' | 'aside' | 'done';
+  state: 'waiting' | 'building' | 'paused' | 'ready' | 'merging' | 'blocked' | 'aside' | 'done';
   // Why it waits, such as "It comes after task 2".
   why?: string;
   after?: number[];
@@ -452,13 +452,15 @@ export type BuildTask = {
   request?: string;
 };
 
-// The steps after the last task: the check command, a review of the whole change, the built screens beside their
-// drawings, and what you have now.
+// The steps after the tasks: for each feature the check command and a review of its code and its built screens, and at the
+// end of the build what you have now. compare: only in a build from before the review looked at the screens.
 export type StepKind = 'check' | 'review' | 'compare' | 'recap';
 export type BuildStep = {
   // Over 1000. It opens as a task does, with GET /api/build/run/task, apart from the check, which has no agent.
   n: number;
   kind: StepKind;
+  // The id of the feature a check or review is about.
+  feature?: string;
   // Such as "The review".
   name: string;
   state: 'running' | 'blocked' | 'done';
@@ -483,11 +485,9 @@ export type BuildScreen = Pick<DesignScreen, 'id' | 'name' | 'app' | 'change' | 
   // The real screen, which takes the place of the drawing. A new picture keeps its file name, so read it again when `at`
   // changes. It is the finished one when `compared` is there, or when every task in `tasks` is done.
   real?: { at: number; pictures: ComparePicture[] };
-  // What Compare found, with x and y in percent of the picture. problem: why pictures are missing.
+  // What the review found beside the drawing, with x and y in percent of the picture. problem: why pictures are missing.
   compared?: { differences: CompareDifference[]; problem?: string };
-  // The build has ended and you have not answered: Good or Send back. It stays while the build goes on again, until later
-  // work changes the screen.
-  waits?: true;
+  // You said Good. No build waits for it.
   accepted?: true;
   // It is built again with this note. task: once the build has it.
   back?: { text: string; task?: number };
@@ -503,11 +503,11 @@ export type BuildResult = {
   // What the review checked, in one or two sentences.
   checked?: string;
   unchecked: string[];
-  // Problems the review found that nobody fixed.
+  // Problems nobody fixed: what the reviews found, and where a screen still differs from its drawing.
   findings: { text: string; serious: boolean }[];
 };
 
-// waiting: not started, or left when the build ended. paused: the build stops there until you press Resume.
+// done: built, checked and reviewed. waiting: not started, or left when the build ended. paused: the build stops there until you press Resume.
 export type FeatureState = 'waiting' | 'running' | 'paused' | 'done';
 
 // One feature of a build, which comes from a part of its plan. They are built one after the other, in this order.
@@ -562,7 +562,7 @@ export type BuildView = BuildSummary & {
   next: number[];
   // Only a build with a design has screens.
   screens: BuildScreen[];
-  // Newest last. A build whose spec skips the final check has none, or only a comparison.
+  // Newest last. A build whose spec skips the final check has only reviews of its drawn screens.
   steps: BuildStep[];
   // Once the build has ended or was stopped. It is gone while the build goes on again.
   result?: BuildResult;
@@ -589,7 +589,7 @@ export type BuildAct =
   | { op: 'check'; line?: string; run: boolean }
   // Good: the built screen is right.
   | { op: 'good'; screen: string }
-  // Send back: a new task gets your note and what Compare found, also after the build has ended. A screen without a
+  // Send back: a new task gets your note and what the review found, also after the build has ended. A screen without a
   // difference needs a note.
   | { op: 'send_back'; screen: string; text: string }
   // The build goes on and ends without this task, which stays open in the result.

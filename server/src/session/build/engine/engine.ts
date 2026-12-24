@@ -16,8 +16,8 @@ import {
   titleOf,
   type Draft,
 } from './draft.js';
-import { block, endStep, goBack, lookAgain, pushTask, screensChanged, waitsForAnswer } from './end.js';
-import { featureOfScreen, hasStarted, isBuilt, LATER, turnOf } from './features.js';
+import { block, endStep, goBack, lookAgain, pushTask, screensChanged } from './end.js';
+import { hasStarted, isDone, LATER, turnOf } from './features.js';
 import { schedule } from './schedule.js';
 import {
   ASKS,
@@ -84,8 +84,8 @@ function sendBack(d: Draft, t: EngineTask) {
 }
 
 // Only the first line goes in the history; the agent also gets the output below it.
-function failed(d: Draft, t: EngineTask, what: string, e: { detail: string; yours?: boolean }) {
-  const text = `${what}: ${e.detail}`;
+function failed(d: Draft, t: EngineTask, e: { detail: string; yours?: boolean }) {
+  const text = `The merge failed: ${e.detail}`;
   const [first] = text.split('\n');
   sendBack(d, t);
   if (e.yours) {
@@ -109,41 +109,40 @@ const named = (command?: string) => (command ? `\`${command}\`` : 'no check');
 function changedCheck(b: Build, line?: string): Needs {
   if (!b.check.command && line)
     return {
-      text: 'May the build run this check command after each merge?',
+      text: 'May the build run this check command after each feature?',
       example: `The spec names ${named(line)}, and you have not approved it.`,
       answers: [
-        { text: 'Run it', result: `After each merge the build runs ${named(line)}` },
-        { text: 'Run no check', result: 'Tasks are merged without a check' },
+        { text: 'Run it', result: `After each feature the build runs ${named(line)}` },
+        { text: 'Run no check', result: 'Features are built without a check' },
       ],
     };
   return {
     text: "The build's check command has changed. Which one may it run?",
     example: `You approved ${named(b.check.command)}, and the spec now says ${named(line)}.`,
     answers: [
-      { text: 'The new one', result: `After each merge the build runs ${named(line)}` },
-      { text: 'The approved one', result: `After each merge the build still runs ${named(b.check.command)}` },
+      { text: 'The new one', result: `After each feature the build runs ${named(line)}` },
+      { text: 'The approved one', result: `After each feature the build still runs ${named(b.check.command)}` },
     ],
   };
 }
 
 const asideWhy = (t: EngineTask) => (t.needs ? `waits for an answer: ${t.needs.text}` : 'set aside');
 
-function finalResult(d: Draft, t: EngineTask, e: { ok: boolean; detail: string; yours?: boolean }) {
-  const [detail] = e.detail.split('\n');
+function checked(d: Draft, t: EngineTask, e: { ok: boolean; detail: string; yours?: boolean }) {
+  const [detail, ...output] = e.detail.split('\n');
   d.b.lane = undefined;
   if (e.yours) return block(d, t, { text: detail });
   if (!d.b.check.command) return endStep(d, t, { result: 'none', problem: 'There is no check command' });
-  endStep(d, t, { result: e.ok ? 'passed' : 'failed' });
+  endStep(d, t, { result: e.ok ? 'passed' : 'failed' }, [], output.join('\n'));
 }
 
 // The result the lane waits for. Anything else is late or doubled.
 const inLane = (d: Draft, task: number, at: 'merge' | 'check' | 'save') =>
   d.b.lane?.task === task && d.b.lane.step === at && d.b.lane.sent ? taskOf(d, task) : undefined;
 
-// An ended build goes on when you give it work, also after its stop time. The screens you have not answered keep waiting.
+// An ended build goes on when you give it work, also after its stop time.
 function reopen(d: Draft) {
   if (d.b.status === 'done') {
-    for (const s of d.b.screens ?? []) if (waitsForAnswer(d.b, s)) s.asks = true;
     d.b.status = 'running';
     d.b.capped = undefined;
   } else if (!d.b.steps?.some((t) => t.step !== 'done')) return;
@@ -155,12 +154,12 @@ function takeBack(d: Draft, t: EngineTask) {
   if (t.step === 'aside') d.commands.push({ kind: 'aside', task: t.n });
 }
 
-// The final check waited for you to clear something, and runs again.
+// The check waited for you to clear something, and runs again.
 function checkAgain(d: Draft, t: EngineTask) {
   t.step = 'ready';
   t.needs = undefined;
   d.b.queue.push(t.n);
-  note(d, 'Runs the final check again', 'You answered it', t.n);
+  note(d, 'Runs the check again', 'You answered it', t.n);
 }
 
 function tell(d: Draft, e: { task: number; text: string }) {
@@ -192,18 +191,22 @@ function freeId(b: Build, id: string) {
   return `${id}-${n}`;
 }
 
-// A task that is in the spec now, and what asked for it: the end of the build, a screen that goes back, or someone who
-// wrote it there.
+// A task that is in the spec now, and what asked for it: a check or review, a screen that goes back, or someone who wrote
+// it there.
 function asked(d: Draft, task: NewTask, item?: Adding) {
   const s = item && 'screen' in item ? screenOf(d, item.screen) : undefined;
-  const t = pushTask(d, task, s && featureOfScreen(d.b, s));
+  const t = pushTask(
+    d,
+    task,
+    d.b.features.find((f) => f.id === item?.feature),
+  );
   if (item) t.fix = true;
   if (s?.back) {
     t.back = s.id;
     s.back.task = t.n;
     if (!s.tasks.includes(t.n)) s.tasks.push(t.n);
   }
-  const found = item ? 'The final check found it' : 'The spec has it';
+  const found = item ? 'The check or the review found it' : 'The spec has it';
   note(d, `Added task ${t.n}`, s ? `${s.name} goes back` : found, t.n);
 }
 
@@ -325,18 +328,15 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
   merge_result(d, e) {
     const t = inLane(d, e.task, 'merge');
     if (!t) return;
-    if (!e.ok) return failed(d, t, 'The merge failed', e);
-    d.b.lane = { task: t.n, step: 'check', sent: false };
+    if (!e.ok) return failed(d, t, e);
+    note(d, `Merged task ${t.n}`, e.detail, t.n);
+    if (t.owed.length) return sendBack(d, t);
+    d.b.lane = { task: t.n, step: 'save', sent: false };
   },
 
   check_result(d, e) {
     const t = inLane(d, e.task, 'check');
-    if (!t) return;
-    if (t.kind) return finalResult(d, t, e);
-    if (!e.ok) return failed(d, t, 'The check failed', e);
-    note(d, `Merged task ${t.n}`, e.detail, t.n);
-    if (t.owed.length) return sendBack(d, t);
-    d.b.lane = { task: t.n, step: 'save', sent: false };
+    if (t) checked(d, t, e);
   },
 
   check_changed(d, e) {
@@ -356,10 +356,6 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     d.b.ask = undefined;
     lane.sent = false;
     note(d, `Approved ${named(d.b.check.command)}`, 'You answered it');
-  },
-
-  left_in(d, e) {
-    note(d, `Task ${e.task} is still on the build's branch, unchecked`, e.why, e.task);
   },
 
   saved(d, e) {
@@ -388,7 +384,10 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
       agentGone(t);
     }
     if (d.b.status === 'stopped' || d.b.status === 'done') return;
-    if (d.b.lane) d.b.lane.sent = false;
+    const { lane } = d.b;
+    // A server from before checked each task after its merge.
+    if (lane?.step === 'check' && !taskOf(d, lane.task)?.kind) lane.step = 'merge';
+    if (lane) lane.sent = false;
     for (const a of d.b.adding ?? []) a.sent = false;
     for (const t of d.b.tasks) if (t.step === 'aside') d.commands.push({ kind: 'aside', task: t.n, why: asideWhy(t) });
     d.b.ask = d.b.wake = d.b.looking = undefined;
@@ -397,7 +396,7 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
 
   pause(d, e) {
     const f = d.b.features.find((x) => x.id === e.feature);
-    if (e.feature && (!f || isBuilt(d.b, f))) return;
+    if (e.feature && (!f || isDone(d.b, f))) return;
     if (f) {
       f.paused = true;
       if (!hasStarted(d.b, f)) return note(d, `Paused ${f.name || 'the build'}`, 'The build stops when it gets there');

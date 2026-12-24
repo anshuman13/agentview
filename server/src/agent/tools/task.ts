@@ -83,7 +83,7 @@ const unchecked = z
 
 const reviewDoneTool = defineTool({
   name: 'review_done',
-  description: 'Hand in the review. Only this call finishes it.',
+  description: 'Hand in the review, with an entry for every screen you were given. Only this call finishes it.',
   schema: {
     checked: z
       .string()
@@ -99,34 +99,26 @@ const reviewDoneTool = defineTool({
         }),
       )
       .max(30),
+    screens: z
+      .array(
+        z.object({
+          id: z.string(),
+          pictures,
+          differences: z.array(
+            z.object({
+              state: z.enum(DESIGN_STATES),
+              x: z.number().min(0).max(100).describe('Where it is in the picture, in percent from its left.'),
+              y: z.number().min(0).max(100).describe('In percent from its top.'),
+              text: z.string().min(1).max(500).describe('What differs, in one sentence.'),
+            }),
+          ),
+          problem: z.string().max(500).optional().describe('Why pictures are missing. Only then.'),
+        }),
+      )
+      .describe('An entry for every screen you were given. Empty without one.'),
   },
   async handler(r, { host }) {
     return host.task ? host.task.step({ kind: 'review', ...r }) : NO_TASK;
-  },
-});
-
-const compareDoneTool = defineTool({
-  name: 'compare_done',
-  description: 'Hand in the comparison, with an entry for every screen you were given. Only this call finishes it.',
-  schema: {
-    screens: z.array(
-      z.object({
-        id: z.string(),
-        pictures,
-        differences: z.array(
-          z.object({
-            state: z.enum(DESIGN_STATES),
-            x: z.number().min(0).max(100).describe('Where it is in the picture, in percent from its left.'),
-            y: z.number().min(0).max(100).describe('In percent from its top.'),
-            text: z.string().min(1).max(500).describe('What differs, in one sentence.'),
-          }),
-        ),
-        problem: z.string().max(500).optional().describe('Why pictures are missing. Only then.'),
-      }),
-    ),
-  },
-  async handler({ screens }, { host }) {
-    return host.task ? host.task.step({ kind: 'compare', screens }) : NO_TASK;
   },
 });
 
@@ -171,11 +163,10 @@ const recapDoneTool = defineTool({
 
 export const TASK_TOOLS = [taskDoneTool, taskBlockedTool] as Tool[];
 
-// What the agent of a task, or of a step at the end of a build, hands its work in with.
+// What the agent of a task, or of a step after the tasks of a build, hands its work in with.
 export const taskTools = (kind: TaskLink['kind']) =>
   ({
     task: [...TASK_TOOLS, screenDoneTool],
     review: [reviewDoneTool],
-    compare: [compareDoneTool],
     recap: [recapDoneTool],
   })[kind] as Tool[];

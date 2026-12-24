@@ -1,6 +1,6 @@
 import type { BuildResult } from '../../../../../shared/protocol.js';
 import { cappedAt, stuck } from './draft.js';
-import { featuresOf } from './features.js';
+import { featuresOf, madeOf, stepsOf } from './features.js';
 import type { EngineBuild } from './runner.js';
 import type { EngineTask } from './types.js';
 
@@ -28,9 +28,19 @@ function checkOf(b: EngineBuild): BuildResult['check'] {
   return { result, ...(command && { command }) };
 }
 
+// The features that were built and not reviewed, with why.
+function notReviewed(b: EngineBuild) {
+  if (!b.build.final) return [];
+  return featuresOf(b).flatMap((f) => {
+    const reviews = stepsOf(b.build, f.id, 'review').filter((s) => s.step === 'done');
+    const why = reviews.at(-1)?.out?.problem;
+    if (!madeOf(b.build, f).length || (reviews.length && !why)) return [];
+    return [`${f.name || 'The whole change'} was not reviewed${why ? `: ${why}` : ''}`];
+  });
+}
+
 function notChecked(b: EngineBuild, check: BuildResult['check']) {
   const { final, screens = [] } = b.build;
-  const review = lastOf(b, 'review')?.out;
   const why = lastOf(b, 'check')?.out?.problem;
   const none = check.command ? `The check command did not run${why ? `: ${why}` : ''}` : 'There is no check command';
   const half = screens.filter((s) => s.version && s.shot && s.compared?.problem);
@@ -40,8 +50,7 @@ function notChecked(b: EngineBuild, check: BuildResult['check']) {
   const unseen = screens.filter((s) => s.tasks.some((n) => b.build.tasks[n - 1]?.step === 'done') && !s.shot);
   return [
     ...(final && check.result === 'none' ? [none] : []),
-    ...(final && !review ? ['The whole change was not reviewed'] : []),
-    ...(review?.problem ? [`The whole change was not reviewed: ${review.problem}`] : []),
+    ...notReviewed(b),
     ...half.map((s) => `Not all of ${s.name} was compared with its drawing: ${s.compared?.problem}`),
     ...skipped.map((s) => `${s.name} was not compared with its drawing`),
     ...unseen.map((s) => `${s.name} has no picture${s.compared?.problem ? `: ${s.compared.problem}` : ''}`),
@@ -54,15 +63,22 @@ export function factsOf(b: EngineBuild) {
   const done = new Set(b.build.tasks.filter((t) => t.step === 'done').map((t) => t.text));
   const reviews = (b.build.steps ?? []).flatMap((s) => (s.kind === 'review' && s.out ? [s.out] : []));
   const known = notChecked(b, check);
+  // What still differs from its drawing after the build had it fixed.
+  const differ = (b.build.screens ?? []).flatMap((s) =>
+    s.accepted ? [] : (s.compared?.differences ?? []).map((d) => ({ text: `${s.name}: ${d.text}`, serious: false })),
+  );
   return {
     check,
     known,
     unchecked: [...known, ...reviews.flatMap((r) => r.unchecked ?? [])],
-    checked: reviews.flatMap((r) => r.checked ?? []).join(' '),
-    findings: reviews
-      .flatMap((r) => r.findings ?? [])
-      .filter((f) => !f.task || !done.has(f.task))
-      .map(({ text, serious }) => ({ text, serious })),
+    checked: [...new Set(reviews.flatMap((r) => r.checked ?? []))].join(' '),
+    findings: [
+      ...reviews
+        .flatMap((r) => r.findings ?? [])
+        .filter((f) => !f.task || !done.has(f.task))
+        .map(({ text, serious }) => ({ text, serious })),
+      ...differ,
+    ],
   };
 }
 

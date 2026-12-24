@@ -213,6 +213,7 @@ export const DID: Record<number, { summary: string; works?: string }> = {
   },
   10: { summary: 'Staff can write a note with each answer.', works: 'Add a note for the customer.' },
   11: { summary: 'The email says the amount and when it arrives.', works: 'The text is ready.' },
+  13: { summary: 'The button says Send, and the error says that what you wrote is still here.' },
 };
 
 export const SHIPPING: BuildNeeds = {

@@ -52,11 +52,11 @@ export class Play {
   crash = (n = 1, passes = true) =>
     this.send({ kind: 'agent_ended', ...this.live(n), reason: 'Connection lost', passes });
   merged = (n = 1) => this.send({ kind: 'merge_result', task: n, ok: true, detail: '' });
-  checked = (n = 1, ok = true) => this.send({ kind: 'check_result', task: n, ok, detail: ok ? 'Passed' : '1 test' });
+  // The result of the check of a feature, by the number of the step.
+  checked = (n = 1001, ok = true) => this.send({ kind: 'check_result', task: n, ok, detail: ok ? 'Passed' : '1 test' });
   finish(n = 1) {
     this.done(n);
     this.merged(n);
-    this.checked(n);
     this.send({ kind: 'saved', task: n });
   }
 }

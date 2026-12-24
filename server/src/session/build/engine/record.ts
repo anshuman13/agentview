@@ -38,15 +38,21 @@ export async function joinSpec(b: EngineBuild, tasks: string[], design?: string)
   await writeFile(file, addTasks(design ? withDesign(spec, designDir(design)) : spec, tasks));
 }
 
+// How much of a failed check's output its task gets.
+const SAID = 1500;
+
 function textOf(b: EngineBuild, a: Adding) {
-  if ('text' in a) return oneLine(a.text);
+  if ('text' in a) {
+    const said = a.detail && `\n  The end of its output: ${oneLine(a.detail).slice(-SAID)}`;
+    return `${oneLine(a.text)}${said ?? ''}`;
+  }
   const s = b.build.screens?.find((x) => x.id === a.screen);
   if (!s) throw new Error(`the build has no screen ${a.screen}`);
   const { version, ...screen } = s;
   return sentBackTask('', { ...a, slug: b.design ?? '', screen, version });
 }
 
-// Puts what the end of the build, or you, ask for at the end of the spec's list. It can run twice, so it looks first.
+// Puts what a check or review, or you, ask for at the end of the spec's list. It can run twice, so it looks first.
 // Returns each one's text there.
 export async function addItems(b: EngineBuild, items: Adding[]) {
   const file = specFile(b);

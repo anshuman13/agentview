@@ -17,7 +17,6 @@ import { inside } from '../../../../../shared/util.js';
 import { firstSentence, STOPPED_BY_YOU } from '../runs.js';
 import { beforePictures } from '../design/designFiles.js';
 import { cappedAt, everyTask, nameOf, titleOf } from './draft.js';
-import { waitsForAnswer } from './end.js';
 import { comingUp, featureOfScreen, featuresOf, LATER, stateOf as featureState } from './features.js';
 import { resultOf } from './result.js';
 import type { EngineBuild } from './runner.js';
@@ -108,8 +107,7 @@ const taskState = (b: EngineBuild, t: EngineTask): BuildTask['state'] => {
   if (t.step === 'open' || cut) return 'waiting';
   if (t.step === 'build') return b.build.status === 'paused' ? 'paused' : 'building';
   if (t.step !== 'ready') return t.step;
-  if (b.build.lane?.task !== t.n) return 'ready';
-  return b.build.lane.step === 'merge' ? 'merging' : 'checking';
+  return b.build.lane?.task === t.n ? 'merging' : 'ready';
 };
 
 const FLOW: Record<BuildTask['state'], Pick<FlowTask, 'state' | 'step'>> = {
@@ -118,7 +116,6 @@ const FLOW: Record<BuildTask['state'], Pick<FlowTask, 'state' | 'step'>> = {
   paused: { state: 'working', step: 'build' },
   ready: { state: 'built' },
   merging: { state: 'working', step: 'merge' },
-  checking: { state: 'working', step: 'test' },
   blocked: { state: 'blocked' },
   aside: { state: 'blocked' },
   done: { state: 'merged' },
@@ -149,7 +146,8 @@ export function flowOf(b: EngineBuild): BuildFlow {
     merged: merged(tasks),
     total: tasks.length,
     agents: everyTask(b.build).filter((t) => t.agent === 'on').length,
-    testing: tasks.filter((t) => t.step === 'test').map((t) => t.text),
+    // The check runs for a whole feature.
+    testing: [],
     next: tasks.filter((t) => t.state === 'built').map((t) => t.text),
   };
 }
@@ -171,7 +169,7 @@ function ending(b: EngineBuild) {
   const { check, left } = resultOf(b);
   const titles = left.map((l) => l.title);
   const { capped } = b.build;
-  return `${capped ? `. ${cappedAt(capped)}` : ''}${check.result === 'failed' ? '. The final check failed' : ''}${titles.length ? `. Left for you: ${titles.join('; ')}` : ''}`;
+  return `${capped ? `. ${cappedAt(capped)}` : ''}${check.result === 'failed' ? '. The check failed' : ''}${titles.length ? `. Left for you: ${titles.join('; ')}` : ''}`;
 }
 
 // The lines a build leaves in its chat, made from its state so they are there again when the chat is loaded: each
@@ -185,14 +183,10 @@ export function linesOf(b: EngineBuild): Extract<ChatEvent, { kind: 'system' }>[
     text,
     at,
   });
-  const named = b.build.features.filter((f) => f.name && f.id !== LATER);
-  const parts = named.flatMap((p) => {
-    // A screen you sent back does not end it a second time.
-    const own = tasks.filter((t) => p.tasks.includes(t.n) && !t.back);
-    if (!own.length || own.some((t) => t.step !== 'done')) return [];
-    const at = Math.max(...own.map((t) => last(t.n, `Task ${t.n} is done`) ?? b.startedAt));
-    const works = own.flatMap((t) => t.works ?? []).at(-1);
-    return [line(`part-${p.id}`, at, `${b.title}: ${p.name} is done${works ? `. ${works}` : ''}`)];
+  const parts = b.build.features.flatMap((p) => {
+    if (!p.name || p.id === LATER || !p.doneAt) return [];
+    const works = tasks.flatMap((t) => (p.tasks.includes(t.n) && !t.fix && t.works) || []).at(-1);
+    return [line(`part-${p.id}`, p.doneAt, `${b.title}: ${p.name} is done${works ? `. ${works}` : ''}`)];
   });
   const asks = everyTask(b.build).flatMap((t) => {
     const at = t.step === 'blocked' && waitsForYou(b) && last(t.n, `${titleOf(t)} needs you`);
@@ -246,7 +240,6 @@ function screenView(b: EngineBuild, s: EngineScreen): BuildScreen {
     ...(before.length && { before }),
     ...(shot && { real: { at: shot.at, pictures: shot.pictures } }),
     ...(compared && { compared }),
-    ...(waitsForAnswer(b.build, s) && { waits: true as const }),
     ...(accepted && { accepted }),
     ...(back && { back: { text: back.note, ...(back.task && { task: back.task }) } }),
   };
@@ -300,6 +293,7 @@ export function viewOf(b: EngineBuild, builds: EngineBuild[], requests: Record<n
     steps: (build.steps ?? []).map((t) => ({
       n: t.n,
       kind: t.kind as BuildStep['kind'],
+      ...(t.feature && { feature: t.feature }),
       name: titleOf(t),
       state: stepState(t),
       ...(t.out?.problem && { problem: t.out.problem }),

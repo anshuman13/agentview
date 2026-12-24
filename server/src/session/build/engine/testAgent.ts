@@ -72,8 +72,12 @@ export class Agent {
     const compared = () =>
       [...text.matchAll(/\(id ([\w-]+),/g)].map(([, id]) => ({ id, pictures: this.shots(dir, id), differences: [] }));
     const report = {
-      review: { ...none, checked: 'A refund pays once.', findings: [] },
-      compare: { screens: this.kind === 'compare' ? compared() : [] },
+      review: {
+        ...none,
+        checked: 'A refund pays once.',
+        findings: [],
+        screens: this.kind === 'review' ? compared() : [],
+      },
       recap: { ...none, parts: [], left: [] },
     }[this.kind as StepReport['kind']];
     const said = this.link.step({ kind: this.kind, ...report, ...more } as StepReport);

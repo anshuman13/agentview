@@ -2,8 +2,9 @@ import { describe, expect, it } from 'bun:test';
 import { newBuild } from './engine.js';
 import { featuresOf, stateOf, withFeatures, type SavedBuild } from './features.js';
 import { kindsOf, Play } from './testPlay.js';
-import type { NewTask } from './types.js';
-import { viewOf } from './view.js';
+import { resultOf } from './result.js';
+import type { EngineScreen, NewTask, StepOut } from './types.js';
+import { linesOf, viewOf } from './view.js';
 
 // Three features: the first and the last with two tasks, no file shared.
 const three = (atOnce = 3, more: Record<number, Partial<NewTask>> = {}) => {
@@ -141,6 +142,140 @@ describe('a paused feature', () => {
     const p = three();
     p.send({ kind: 'pause', afterTask: false });
     expect(states(p)).toEqual(['paused', 'waiting', 'waiting']);
+  });
+});
+
+describe('the check and the review of a feature', () => {
+  const wide = { state: 'filled', x: 1, y: 2, text: 'It is wider' } as const;
+  const picture = { state: 'filled', theme: 'light', file: 'l.png' } as const;
+  const screen = (id: string, tasks: number[]): EngineScreen => ({
+    id,
+    name: id,
+    app: 'phone',
+    change: 'new',
+    why: '',
+    version: 1,
+    states: ['filled'],
+    tasks,
+  });
+  const reviewed = (screens: EngineScreen[] = []) => {
+    const p = three();
+    Object.assign(p.b, { final: true, check: { command: 'test', line: 'test' }, screens });
+    return p;
+  };
+  const step = (p: Play) => p.b.steps?.at(-1);
+  const ran = (p: Play) => p.b.steps?.map((s) => [s.kind, s.feature].filter(Boolean).join(' '));
+  // Hands in the review or the recap that runs.
+  const handIn = (p: Play, out: StepOut = { findings: [] }, differs: string[] = []) => {
+    const { n = 0, due = [] } = step(p) ?? {};
+    const screens = due.map((id) => ({ id, pictures: [picture], differences: differs.includes(id) ? [wide] : [] }));
+    return p.send({ kind: 'step_done', ...p.live(n), out, ...(due.length && { screens }) });
+  };
+  const look = (p: Play, differs: string[] = []) => {
+    p.checked(step(p)?.n);
+    handIn(p, { findings: [] }, differs);
+  };
+  const added = (p: Play) => {
+    const { items = [] } = p.last('add') ?? {};
+    const texts = items.map((a) => ({ id: a.id, text: `Fix ${a.id}` }));
+    p.send({ kind: 'added', items: texts, found: texts.map(({ text }) => ({ text, files: [] })) });
+  };
+
+  it('come once after all its tasks and before the next one, and the build ends without a Good', () => {
+    const p = reviewed([screen('list', [1, 2])]);
+    p.finish(1);
+    expect([p.b.steps, p.kinds().includes('check')]).toEqual([undefined, false]);
+    p.finish(2);
+    expect([ran(p), started(p)]).toEqual([['check a'], [1, 2]]);
+    p.checked(1001);
+    expect([ran(p), step(p)?.seen, step(p)?.due]).toEqual([['check a', 'review a'], [1, 2], ['list']]);
+    expect(states(p)).toEqual(['running', 'waiting', 'waiting']);
+    handIn(p);
+    expect([started(p).at(-1), ...states(p)]).toEqual([3, 'done', 'running', 'waiting']);
+    p.finish(3);
+    look(p);
+    p.finish(4);
+    p.finish(5);
+    look(p);
+    handIn(p, { parts: [] });
+    expect(ran(p)).toEqual(['check a', 'review a', 'check b', 'review b', 'check c', 'review c', 'recap']);
+    expect([p.b.status, p.kinds().filter((k) => k === 'check').length]).toEqual(['done', 3]);
+    expect(p.b.screens?.[0].accepted).toBeUndefined();
+  });
+
+  it('come a second time only after a fix, which is a task of the same feature', () => {
+    const p = reviewed([screen('list', [1])]);
+    p.finish(1);
+    p.finish(2);
+    look(p, ['list']);
+    expect([started(p), states(p)[0]]).toEqual([[1, 2, 1002], 'running']);
+    added(p);
+    expect([p.b.features[0].tasks, started(p).at(-1)]).toEqual([[1, 2, 6], 6]);
+    p.finish(6);
+    look(p, ['list']);
+    expect(ran(p)).toEqual(['check a', 'review a', 'check a', 'review a']);
+    expect([p.b.tasks.length, ...states(p)]).toEqual([6, 'done', 'running', 'waiting']);
+    // Another feature may send its own mistakes back.
+    p.finish(3);
+    p.checked(step(p)?.n, false);
+    expect(p.last('add')?.items).toMatchObject([{ feature: 'b', text: 'Fix from the final check: `test` fails' }]);
+  });
+
+  it('look at a screen of two features once, after the last that changes it', () => {
+    const p = reviewed([screen('list', [1, 3])]);
+    p.finish(1);
+    p.finish(2);
+    p.checked(1001);
+    expect(step(p)?.due).toBeUndefined();
+    handIn(p);
+    p.finish(3);
+    p.checked(1003);
+    expect([ran(p)?.at(-1), step(p)?.due]).toEqual(['review b', ['list']]);
+    handIn(p, { findings: [] }, ['list']);
+    added(p);
+    expect(p.b.features[1].tasks).toEqual([3, 6]);
+  });
+
+  it('wait for a task that waits for you, while the next feature goes on', () => {
+    const p = reviewed();
+    p.finish(1);
+    p.send({ kind: 'task_blocked', ...p.live(2), needs: { text: 'Which?' } });
+    p.finish(3);
+    expect(ran(p)).toEqual(['check b']);
+    look(p);
+    p.send({ kind: 'answer', task: 2, text: 'This' });
+    for (const n of [2, 4, 5]) p.finish(n);
+    expect(ran(p)?.slice(2)).toEqual(['check a']);
+  });
+
+  it('can be paused and goes on in the same session', () => {
+    const p = reviewed();
+    p.finish(1);
+    p.finish(2);
+    p.checked(1001);
+    expect(kindsOf(p.send({ kind: 'pause', afterTask: false, feature: 'a' }))).toEqual(['stop']);
+    expect(states(p)[0]).toBe('paused');
+    expect(p.send({ kind: 'resume', feature: 'a' })).toMatchObject([{ kind: 'resume', session: 's1002.1' }]);
+  });
+
+  it('leave one line in the chat once they are over', () => {
+    const p = reviewed();
+    const told = () => linesOf(saved(p)).map((l) => l.text);
+    p.finish(1);
+    p.finish(2);
+    p.checked(1001);
+    expect(told()).toEqual([]);
+    handIn(p);
+    expect(told()).toEqual(['Demo: First is done']);
+  });
+
+  it('name a feature nobody reviewed', () => {
+    const p = reviewed();
+    p.finish(1);
+    p.finish(2);
+    p.checked(1001);
+    p.crash(1002, false);
+    expect(resultOf(saved(p)).unchecked).toEqual(['First was not reviewed: Connection lost']);
   });
 });
 

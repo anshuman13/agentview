@@ -4,11 +4,11 @@ import type { Build, Command, EngineTask, NewTask, Say, Try } from './types.js';
 // The copy of the state one event works on, with the commands it leads to.
 export type Draft = { b: Build; at: number; commands: Command[] };
 
-// The spec's tasks and the steps of the end: each has an agent, tries and messages in the same way.
+// The spec's tasks and the steps after them: each has an agent, tries and messages in the same way.
 export const everyTask = (b: Pick<Build, 'tasks' | 'steps'>) => [...b.tasks, ...(b.steps ?? [])];
 export const taskOf = (d: Draft, n: number) => everyTask(d.b).find((t) => t.n === n);
 
-const STEP_NAMES = { check: 'the final check', review: 'the review', compare: 'the comparison', recap: 'the recap' };
+const STEP_NAMES = { check: 'the check', review: 'the review', compare: 'the comparison', recap: 'the recap' };
 export const nameOf = (t: Pick<EngineTask, 'n' | 'kind'>) => (t.kind ? STEP_NAMES[t.kind] : `task ${t.n}`);
 export const titleOf = (t: Pick<EngineTask, 'n' | 'kind'>) => {
   const name = nameOf(t);

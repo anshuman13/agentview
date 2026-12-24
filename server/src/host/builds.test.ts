@@ -392,12 +392,13 @@ const buildsList: Act = (a, text) => {
   return a.doTask('3.txt');
 };
 
-test('a screen is seen as built, sent back after the end and built again, with a task set aside', async () => {
+test('a screen goes back by itself after the review and by you after the end, with a task set aside', async () => {
   const wide = { state: 'filled', x: 10, y: 20, text: 'The button is wider' };
   acts[1] = [buildsScreen('1.txt')];
   acts[2] = [asks];
-  acts[3] = [waits, buildsScreen('3.txt')];
-  stepActs.compare = [
+  acts[3] = [buildsScreen('3.txt')];
+  acts[4] = [waits, buildsScreen('4.txt')];
+  stepActs.review = [
     (a, text) => {
       const pictures = a.shots(/in (\S+\/shots\/\S+)\.$/m.exec(text)?.[1] ?? '', 'order');
       a.handIn(text, { screens: [{ id: 'order', pictures, differences: [wide] }] });
@@ -413,13 +414,16 @@ test('a screen is seen as built, sent back after the end and built again, with a
   ];
   await drawnPlan('true');
   await taskIs(2, 'blocked');
+  // The first feature was checked, reviewed, fixed and reviewed again before the next one began.
+  const spec3 = readFileSync(path.join(repo, '.mekk/specs/grey-button.tasks/3.md'), 'utf8');
+  expect(spec3).toContain('at 10% from the left and 20% from the top of the built picture: The button is wider');
   const during = await view();
   expect(during.result).toBeUndefined();
   expect(during.screens).toMatchObject([
     {
       id: 'order',
       part: 'button',
-      tasks: [1],
+      tasks: [1, 3],
       drawing: { version: 1, file: 'order.v1.html' },
       real: { pictures: [{ theme: 'light', file: 'order.filled.light.png' }, { theme: 'dark' }] },
     },
@@ -436,11 +440,12 @@ test('a screen is seen as built, sent back after the end and built again, with a
     /- \[~\] Send it \(waits for an answer: Which colour\?\)/,
   );
   const v = await view();
-  expect(v.steps.map((s) => [s.kind, s.state])).toEqual([
-    ['check', 'done'],
-    ['review', 'done'],
-    ['compare', 'done'],
-    ['recap', 'done'],
+  expect(v.steps.map((s) => [s.kind, s.feature, s.state])).toEqual([
+    ['check', 'button', 'done'],
+    ['review', 'button', 'done'],
+    ['check', 'button', 'done'],
+    ['review', 'button', 'done'],
+    ['recap', undefined, 'done'],
   ]);
   expect(v.result).toEqual({
     parts: [
@@ -453,33 +458,30 @@ test('a screen is seen as built, sent back after the end and built again, with a
     unchecked: ['A real order'],
     findings: [],
   });
-  expect(v.screens[0]).toMatchObject({ waits: true, compared: { differences: [wide] } });
-  expect(lines().at(-1)).toBe('Grey button: the build ended, 1 of 2 tasks done. Left for you: Say which colour');
+  expect(v.screens[0]).toMatchObject({ compared: { differences: [] } });
+  expect(lines().at(-1)).toBe('Grey button: the build ended, 2 of 3 tasks done. Left for you: Say which colour');
 
   const sent = { op: 'send_back', screen: 'order', text: 'Also\n- [ ] taller' } as const;
   expect(await act({ op: 'good', screen: 'nope' })).toBe('409 The build has no such screen');
   expect(await act(sent)).toBe('ok');
   expect(await act(sent)).toBe('409 Order page is being built again already');
-  await until(() => expect(prompts.some((p) => p.task === 3)).toBe(true));
+  await until(() => expect(prompts.some((p) => p.task === 4)).toBe(true));
   const again = await view();
   expect(again.result).toBeUndefined();
-  expect(again.parts[0].tasks).toEqual([1, 3]);
-  expect(again.screens[0]).toMatchObject({ back: { text: 'Also\n- [ ] taller', task: 3 } });
-  const spec3 = readFileSync(path.join(repo, '.mekk/specs/grey-button.tasks/3.md'), 'utf8');
-  expect(spec3).toContain('at 10% from the left and 20% from the top of the built picture: The button is wider');
-  expect(spec3).toContain('which goes before the design: Also - [ ] taller');
+  expect(again.parts[0].tasks).toEqual([1, 3, 4]);
+  expect(again.screens[0]).toMatchObject({ back: { text: 'Also\n- [ ] taller', task: 4 } });
+  const spec4 = readFileSync(path.join(repo, '.mekk/specs/grey-button.tasks/4.md'), 'utf8');
+  expect(spec4).toContain('which goes before the design: Also - [ ] taller');
   const before = again.screens[0].real?.at ?? 0;
-  await act({ op: 'message', task: 3, text: `as PNG in ${shotsIn(prompts.filter((p) => p.task === 3)[0].text)} and` });
+  await act({ op: 'message', task: 4, text: `as PNG in ${shotsIn(prompts.filter((p) => p.task === 4)[0].text)} and` });
   await state('done');
   const last = await view();
   expect(last.screens[0].real?.at).toBeGreaterThan(before);
-  expect(last.screens[0]).toMatchObject({ waits: true, compared: { differences: [] } });
+  expect(last.screens[0]).toMatchObject({ compared: { differences: [] } });
   expect(last.screens[0].back).toBeUndefined();
-  // The work that went back is not reviewed again, but it is checked, compared and part of the recap.
-  expect(last.steps.slice(4).map((s) => s.kind)).toEqual(['check', 'compare', 'recap']);
+  expect(last.steps.slice(5).map((s) => s.kind)).toEqual(['check', 'review', 'recap']);
   expect(await act({ op: 'good', screen: 'order' })).toBe('ok');
   expect((await view()).screens[0]).toMatchObject({ accepted: true });
-  expect((await view()).screens[0].waits).toBeUndefined();
   expect((await view()).state).toBe('done');
 });
 

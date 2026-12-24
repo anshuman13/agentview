@@ -142,10 +142,15 @@ export interface AgentDriver {
   close(): void;
 }
 
-// What the agent of a step at the end of a build hands in.
+// What the agent of a step after the tasks of a build hands in.
 export type StepReport =
-  | { kind: 'review'; checked: string; unchecked: string[]; findings: { serious: boolean; text: string }[] }
-  | { kind: 'compare'; screens: ComparedScreen[] }
+  | {
+      kind: 'review';
+      checked: string;
+      unchecked: string[];
+      findings: { serious: boolean; text: string }[];
+      screens: ComparedScreen[];
+    }
   | {
       kind: 'recap';
       parts: { id: string; now: string; try?: string }[];

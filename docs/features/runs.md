@@ -32,7 +32,7 @@ takes one `PlanAct`: `choose`, `change`, `notes` or `approve` with the `rev` on 
 
 The engine (`server/src/session/build/engine/`, [architecture.md](../architecture.md)) runs a build beside its chat: no row of its own, and no turn of the chat's agent.
 Each task is a new agent session with that task's part of the spec. The agent works for as many turns as it needs, and only its calls end the work: `task_done` with a
-summary, or `task_blocked` with a question. The engine then merges the commits, runs the check command, ticks the box, writes the notes and starts the next task.
+summary, or `task_blocked` with a question. The engine then merges the commits, ticks the box, writes the notes and starts the next task. The check command waits for the whole feature.
 
 | Event | What happens |
 | --- | --- |
@@ -40,18 +40,19 @@ summary, or `task_blocked` with a question. The engine then merges the commits, 
 | The turn ends with nothing running and no call | One line asks the same agent to finish or say what blocks it. The second time the task needs you. |
 | Lost connection, usage limit, crash or restart | The same session goes on where it was. |
 | No activity for 8 minutes | The agent is stopped and resumed once. The second time the task needs you. A helper's work and new output of a background command count as activity. |
-| A merge conflict or a failed check | It goes back to the same agent. |
+| A merge conflict | It goes back to the same agent. |
+| A failed check | It becomes one task of the feature, with the end of the output. |
 | Start over | A new agent gets the task. |
 
 A blocked task stops no other task.
 
 A build has features (`engine/features.ts`): the parts of its plan, or one without a name for a spec without a plan. They are built one after the other, in order, and only tasks of the same
 feature run side by side. A feature that only waits for an answer lets the next one start, and a task that a feature needs from a later one is built early. Each feature is `waiting`, `running`,
-`paused` or `done`, which follows from its tasks.
+`paused` or `done`, which follows from its tasks and its review.
 
 - Pause on a feature that has started stops the agents at once and holds the whole build. On one that has not, what comes before it is finished first, and the build stops there. Resume goes on in the same sessions. Another paused feature stays paused, and a finished one cannot be paused.
 - A feature added to a build comes after the ones there. The chat's agent adds the parts of a plan with `write_plan` and `add_to_build` once you press Build all (`plan/joinPlan.ts`), and `add_feature` adds one with only a text and its tasks. The build keeps its own check command. The added tasks point to the spec of their own plan, and their drawings are copied to the build's design. A screen the build already changes is refused.
-- Tasks you, a review or a search add go to the feature "Added later", and a screen you send back to its own.
+- Tasks you or a search add go to the feature "Added later". What a check or a review finds, and a screen you send back, goes to its own feature.
 - A build saved before it had features gets them when it is loaded.
 
 - `/build <request>` asks the chat for a plan, and Build all starts it. With `auto` the plan is approved as it is written and starts at once. `until` and `helpers` are kept with the plan.
@@ -63,7 +64,7 @@ feature run side by side. A feature that only waits for an answer lets the next 
 - At 95% weekly usage (`BUILD_CAP_PCT`) no task starts, and what runs is finished and merged. The build then ends with the recap alone and says "Weekly usage reached 95%" in the chat, the
   history and the result. It does not go on by itself: after the reset, `/build <spec>` starts the open tasks, and so does an answer, a message, a new task, Start over or Send back in the ended build. Before the reset those are refused.
 - With `auto` a blocked task waits for nobody: the build ends when nothing else can go on, and an answer opens it again. The check command always waits for you.
-- Each finished part, each question and the end leave one line in the chat. They are made from the build's state, so they are there again after a restart. A question also marks the
+- Each reviewed part, each question and the end leave one line in the chat. They are made from the build's state, so they are there again after a restart. A question also marks the
   run as "needs you" and goes to the phone with its answers (`question` in `PushExtra`).
 - A permission a task asks for is in the chat's `pending`, titled "Task N: ...", and is answered there with the usual commands. A message typed in a task's own session goes
   through the build. Stop, a model change and the like are refused there.
@@ -72,25 +73,24 @@ feature run side by side. A feature that only waits for an answer lets the next 
 - The branch is not pushed at the end.
 - `set_aside` ends the wait for a task: the spec marks it `[~]` with the reason, what comes after it is not started, and the build ends without them. An answer, a message or Start over takes it back.
 
-Once the tasks are over, the last steps run (`engine/end.ts`), each with a session of its own that starts, waits and is resumed as a task's. They have numbers over 1000 (`STEP_FROM`):
+When the tasks of a feature are merged, two steps run before the next feature starts (`engine/features.ts` says when, `engine/end.ts` what follows). They have numbers over 1000 (`STEP_FROM`):
 
-1. Check: the server runs the approved command, and takes over the result when it passed on the same commit after the last merge. A failure becomes one task, once per build.
-2. Review: a fresh agent reads the whole change since the build began and hands in problems, what it checked and what it could not. At most 3 serious ones become tasks. A later review reads only what you added after it.
-3. Compare: a fresh agent takes pictures of each built screen that has a drawing and hands in the differences. A screen you found good is left out. With `auto` the differences go back once.
-4. Recap: an agent says per part what works now and how to try it, what is left for you and what was not checked.
+1. Check: the server runs the approved command once in the build's folder. The command is what compiles the full app and runs the integration tests. A commit that passed already is not checked again.
+2. Review: a fresh agent that built none of it reads the feature's commits, opens the built app, uses each screen and compares it with its drawing in light and dark. It hands in problems, pictures, differences, what it checked and what it could not. A screen of several features is looked at after the last one that changes it. Single tasks are not reviewed.
 
-After new work only the steps it makes out of date run again. A step that gives no result does not hold the build: the result says so. Only a check that you have to clear, such as a
-folder on another branch, waits for you. "Final check: skip" leaves out all but Compare. After the stop time the steps still run, and add no tasks.
+A failed check, at most 3 serious problems and each screen that differs go back by themselves, as tasks of the feature. After those the check and the review run once more, and the review reads only what is new.
+What is still wrong then goes in the result, and the build goes on. A screen you send back gets the same two steps, and nothing goes back by itself after them. A feature with an open question is reviewed when its last task is merged, or when the build ends.
+
+At the end of the build a recap says per feature what works now and how to try it, what is left for you and what was not checked. A step that gives no result does not hold the build: the result says so. Only a check that you have to clear, such as a
+folder on another branch, waits for you. "Final check: skip" leaves out all but the review of the drawn screens. After the stop time the steps still run, and add no tasks.
 
 A task that changes a screen hands in real pictures with `screen_done` when the screen works. The server copies them to `built/` in the design's folder, and they take the place of the drawing.
-A task that hands in none is asked for them once. The build does not wait for you to look: after the end each compared screen has Good and Send back. When the build goes on
-again, such as after a Send back, the other screens keep waiting for your answer. One that later work changes is asked again at the next end. Send back also works
-earlier, after the stop time and after the end, but not in a stopped build or at 95% weekly usage. It adds a task with your note and the differences in the screen's part, and the build
+A task that hands in none is asked for them once. No screen waits for you to say Good. Send back works once a screen is built, also after the stop time and after the end, but not in a stopped build or at 95% weekly usage. It adds a task with your note and the differences in the screen's part, and the build
 goes on.
 
 The routes take `chat` and, for another build than the one that goes on, `run`. The types are in `shared/protocol.ts`.
 
-- `GET /api/build/run` gives a `BuildView`: the features in `parts` with their text, state, screens and what works now, the tasks, what runs and comes next, the open question about the check command, the screens, the last steps, and every build of the chat. Once
+- `GET /api/build/run` gives a `BuildView`: the features in `parts` with their text, state, screens and what works now, the tasks, what runs and comes next, the open question about the check command, the screens, the checks and reviews with their `feature`, and every build of the chat. Once
   the build has ended, `result` has what you can do now, what is left for you, what was not checked and the open problems, from the recap and the state (`engine/result.ts`). Read it
   again when `specAt` of the run changes.
 - `GET /api/build/run/file?name=` gives a drawing or a real picture by the name in the view.
@@ -109,7 +109,7 @@ A chat with a plan or a build on the engine shows one page with the conversation
 - A task shows its goal, what is done and left (from the agent's last to-do list, else its status reports), what it does now, its summary and its commits. "Everything the agent did" unfolds the log, with a choice between agents when it had more than one. The field at the foot sends a message to the agent, or the answer when it is blocked. Start over asks first, and Set aside acts at once.
 - What needs you stands in a card over the parts, one per question: the check command first, then blocked tasks, then a blocked final check. It shows the example and what each answer leads to. A task also takes an answer of your own, and a blocked final check can be run again or skipped.
 - The result lists each part with what you can do now, how to try it and its screens, each beside its drawing or the picture from before the build. Look closer, or a click on the pictures, makes them large and lets you pick the state. Below that stand what is left for you, problems nobody fixed, what was checked and what was not. Review changes shows everything since the commit before the first task.
-- Good or Send back answers one screen at a time. Send back needs a note when Compare found no differences. While the build goes on again, the other screens stand over the parts and can still be answered.
+- Good or Send back answers one screen at a time. The engine asks for neither any more, so this shows only for a screen you answered before. Send back needs a note when Compare found no differences. While the build goes on again, the other screens stand over the parts and can still be answered.
 - With two or more builds, or a build and a plan that has not started, a switch stands above the parts. A plan that waits for Build all shows first, unless the build needs you (`shared/fixtures/build-first.json`, shared with the phone).
 - What the build says in the conversation, such as a part that is done, is a card with its time that opens the part or the task (`lines.rs`).
 
