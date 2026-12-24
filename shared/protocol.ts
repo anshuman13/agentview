@@ -805,6 +805,15 @@ export type ServerMessage =
   | { type: 'restart_cancelled'; text: string }
   // A new phone APK is ready at /api/app.apk (server/src/integrations/appUpdate/apkShare.ts); the phone app installs it.
   | { type: 'app_update' }
+  // A version of a sketch on the Board is being drawn, was drawn or failed: read GET /api/board/sketch again.
+  | {
+      type: 'sketch';
+      card: string;
+      slug: string;
+      screen: string;
+      version: number;
+      state: 'drawing' | 'done' | 'failed';
+    }
   // To one phone app: set this alarm. The phone answers with phone_alarm_result.
   | { type: 'phone_alarm'; id: string; time: string; day?: string; label?: string }
   | { type: 'error'; text: string };

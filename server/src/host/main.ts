@@ -23,6 +23,7 @@ import {
   reviseRun,
 } from './chats.js';
 import { liveList, broadcastLive, runs } from './listing.js';
+import { sketchDraws } from './cardSketches.js';
 import { buildOp, flow, stopBuild } from './builds.js';
 import { resumeEngineBuilds } from './engine.js';
 import { cancelRestart, restart, restartStatus, sweepIdle } from './lifecycle.js';
@@ -136,6 +137,8 @@ async function handle(req: HostRequest): Promise<unknown> {
     case 'plan':
       await get(req.id).plans.act(req.slug, req.act);
       return null;
+    case 'sketch':
+      return sketchDraws.act(req.card, req.act);
     case 'crons':
       return chatCrons(
         [...live.values()].map(({ chat }) => chat),
@@ -228,5 +231,6 @@ hub.lastViewed =
     return live.values().next().value?.chat;
   }));
 markReady();
+sketchDraws.resume();
 resumeEngineBuilds();
 void moveProjects().catch((err) => log('mekk', 'could not move the project folders', err));

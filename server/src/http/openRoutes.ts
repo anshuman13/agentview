@@ -21,11 +21,12 @@ import {
   cardSketch,
   designFileOf,
   linkableSketches,
+  madeSketch,
   sketchFile,
   TASK_IMAGES,
   type SketchAsk,
 } from '../board/sketch.js';
-import { fileReply } from './designRoutes.js';
+import { fileReply, sketchBody } from './designRoutes.js';
 import { tokensByChat } from '../usage/store.js';
 import { rootOf } from '../../../shared/chat/subChats.js';
 import { groupOf, listLinks, roundOf } from '../agent/subChats.js';
@@ -216,6 +217,14 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     'GET /api/board/sketch': entry(
       async ({ url }) => (await cardSketch(sketchAsk(url))) ?? failed(404, 'This task has no such sketch'),
     ),
+    'POST /api/board/sketch': entry(async ({ body: { card, ...act } }) => {
+      try {
+        const at = await d.host.req<{ slug: string; screen: string }>({ op: 'sketch', card, act });
+        return (await madeSketch({ card, ...at })) ?? failed(404, 'This sketch is gone');
+      } catch (err) {
+        return failed(409, errText(err));
+      }
+    }, sketchBody),
     'GET /api/board/sketch/file': entry(async ({ url }) =>
       fileReply(await sketchFile(sketchAsk(url), url.searchParams.get('version'))),
     ),

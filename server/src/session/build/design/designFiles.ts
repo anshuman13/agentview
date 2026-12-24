@@ -194,6 +194,13 @@ export const keepVersion = (cwd: string, slug: string, screen: string, version: 
 const readKept = (cwd: string, slug: string, screen: string, version: number) =>
   readIn(cwd, keptDir(slug), keptName(screen, version), MAX_DESIGN_BYTES);
 
+// Keeps a version that has no copy yet, as it is now.
+export function keepAsIs(cwd: string, slug: string, screen: string, version: number) {
+  if ('data' in readKept(cwd, slug, screen, version)) return;
+  const now = readVersion(cwd, slug, screen, version);
+  if ('data' in now) keepVersion(cwd, slug, screen, version, now.data);
+}
+
 // The version when it is no longer as it was kept, and null when it is.
 export function changedVersion(cwd: string, slug: string, screen: string, version: number) {
   const kept = readKept(cwd, slug, screen, version);

@@ -464,6 +464,14 @@ A planning board of tasks in Unrefined backlog, Backlog, In progress and Done th
   uses the repos of its project's cards, else those of the whole Board. A task that is not made yet sends its `project`
 - An image put in a task goes to `~/.mekk/task-images` (`POST /api/board/image`) and stays there, unlike a file attached to a
   chat. `GET /api/board/image` gives an image of that folder or one that the card's text links
+- A change to a sketch (`POST /api/board/sketch` with `change`, `server/src/board/draw.ts`) goes with its pinned notes to the task's
+  own chat: the last of the card's `chats` that is in the design's project, can write and runs no build, else a new one that is
+  saved in `chats`. The chat writes the next version, earlier ones are put back if it touched them, and what is asked meanwhile is
+  for the version after it. A turn that fails or draws nothing keeps the text and notes, and a `change` without any sends them again
+- `newest` copies an older version as the next number, and is refused while one is drawn. `draw` (Draw one) makes a design with one
+  screen from the task and has version 1 drawn; the app puts its line in the text. It is a phone screen when the words name a phone
+- `GET /api/board/sketch` has `drawing` while a version is drawn or after it failed (`~/.mekk/board-drawings.json`), and a `sketch`
+  message tells the apps when it is being drawn, done or failed. The apps do not show this yet
 - A build chat started on a card's spec in the card's repo links itself to the card (`server/src/board/link.ts`) and never
   moves it
 

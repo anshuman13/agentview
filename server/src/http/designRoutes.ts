@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { SketchAct } from '../../../shared/board/sketch.js';
 import { errText } from '../../../shared/util.js';
 import { DESIGN_STATES } from '../../../shared/build/design.js';
 import type { DesignAct, PlanAct } from '../../../shared/protocol.js';
@@ -45,6 +46,19 @@ const planAct: z.ZodType<PlanAct> = z.discriminatedUnion('op', [
   }),
   z.object({ op: z.literal('notes'), ...at, notes }),
   z.object({ op: z.literal('approve'), rev: z.string().max(100) }),
+]);
+
+const sketch = { card: z.string().min(1), slug: z.string().max(200), screen };
+export const sketchBody: z.ZodType<{ card: string } & SketchAct> = z.discriminatedUnion('op', [
+  z.object({
+    op: z.literal('change'),
+    ...sketch,
+    text: z.string().max(MAX_TEXT),
+    version: z.number().int().min(1).optional(),
+    notes: notes.optional(),
+  }),
+  z.object({ op: z.literal('newest'), ...sketch, version: z.number().int().min(1) }),
+  z.object({ op: z.literal('draw'), card: z.string().min(1), text: z.string().trim().min(1).max(MAX_TEXT) }),
 ]);
 
 // The file comes from an agent, so it runs no script and loads nothing, also when it is opened by itself.

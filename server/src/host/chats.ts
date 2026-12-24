@@ -204,6 +204,7 @@ export function closeChat(chat: AgentSession) {
   seenRunning(chat, false);
   live.get(chat.id)?.watcher.close();
   live.delete(chat.id);
+  hub.chatClosed(chat);
   saveSoon();
   push({ closed: chat.id });
   broadcastLive();

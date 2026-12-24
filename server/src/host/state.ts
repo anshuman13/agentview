@@ -30,6 +30,8 @@ export const hub = {
   runsChanged: (): void => undefined,
   // Set by chats.ts, for a build whose chat was closed.
   openSaved: (_sessionId: string): Promise<AgentSession> => Promise.reject(new Error('No chat can open yet')),
+  // Set by cardSketches.ts, for a sketch that the chat was drawing.
+  chatClosed: (_chat: AgentSession): void => undefined,
 };
 
 export const viewers = (chat: AgentSession) => hub.counts[chat.id] ?? 0;

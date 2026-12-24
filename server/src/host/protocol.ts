@@ -1,3 +1,4 @@
+import type { SketchAct } from '../../../shared/board/sketch.js';
 import type {
   Account,
   BuildAct,
@@ -18,6 +19,8 @@ export type HostRequest =
   | { op: 'build_flow'; id: string }
   | { op: 'design'; id: string; act: DesignAct }
   | { op: 'plan'; id: string; slug: string; act: PlanAct }
+  // A sketch of a card on the Board. Answers which one it is, also for a new one.
+  | { op: 'sketch'; card: string; act: SketchAct }
   // The builds of a chat on the engine; without run the one that goes on now.
   | ({ op: 'build'; id: string; run?: string } & BuildAsk)
   | { op: 'build_stop'; run: string }

@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
-import { CARD, projectOf } from '../../../shared/board/board.js';
-import { readParts, type CardSketch, type LinkableSketch } from '../../../shared/board/sketch.js';
+import { CARD, cardChats, projectOf } from '../../../shared/board/board.js';
+import { readParts, type CardSketch, type LinkableSketch, type SketchDrawing } from '../../../shared/board/sketch.js';
 import { versionFile } from '../../../shared/build/design.js';
 import { hubRows, type HubRow } from '../integrations/assistant.js';
 import {
@@ -14,6 +14,7 @@ import {
 } from '../session/build/design/designFiles.js';
 import { readPlan } from '../session/build/plan/planFiles.js';
 import { readImage } from '../workspace/files.js';
+import { BOARD_RUN, findDrawing, type Drawing } from './drawings.js';
 
 // The sketches of a card. A client names the card and the ids of a design and its screen, never a path: the folder
 // comes from the Board's own rows and the file from the design's state.
@@ -29,13 +30,17 @@ const text = (value: unknown) => (typeof value === 'string' ? value : null);
 
 type CardFields = Record<string, unknown>;
 
-const reposIn = (cards: CardFields[]) => [
-  ...new Set(cards.flatMap((c) => text(c.repo) ?? []).filter((repo) => path.isAbsolute(repo))),
-];
+// The one that most of the cards have comes first.
+function reposIn(cards: CardFields[]) {
+  const count = new Map<string, number>();
+  for (const repo of cards.flatMap((c) => text(c.repo) ?? []))
+    if (path.isAbsolute(repo)) count.set(repo, (count.get(repo) ?? 0) + 1);
+  return [...count].sort((a, b) => b[1] - a[1]).map(([repo]) => repo);
+}
 
-async function findCard({ card: id, project = null }: CardAsk) {
+export async function findCard({ card: id, project = null }: CardAsk) {
   const cards = (await hubRows('items')).filter((r) => r.status === CARD);
-  const card = id ? cards.find((c) => c.id === id) : { repo: null, text: null, group_name: project };
+  const card: CardFields | undefined = id ? cards.find((c) => c.id === id) : { group_name: project };
   return card ? { card, repos: reposOf(card, cards) } : null;
 }
 
@@ -53,32 +58,63 @@ const screensOf = (slug: string, s: SavedDesign) =>
 const versionsOf = (s: SavedDesign, screen: string) =>
   s.versions.filter((v) => v.screen === screen).sort((a, b) => a.version - b.version);
 
-// The first of the repos whose design has a version of this screen.
+// The first of the repos whose design has a version of this screen, or has its first one drawn.
 function findDesign(repos: string[], { slug, screen }: SketchAsk) {
   for (const cwd of repos) {
     const state = readState(cwd, slug);
     const drawn = state && screensOf(slug, state).find((s) => s.screen === screen);
     const versions = drawn ? versionsOf(state, screen) : [];
-    if (drawn && versions.length) return { cwd, state, drawn, versions };
+    if (drawn && (versions.length || findDrawing({ cwd, slug, screen }))) return { cwd, state, drawn, versions };
   }
   return null;
 }
 
 // The design of a sketch, only when the card's text links it.
-async function linked(ask: SketchAsk) {
+export async function linked(ask: SketchAsk) {
   const found = await findCard(ask);
   const design = found && findDesign(found.repos, ask);
   if (!design) return null;
   const parts = readParts(text(found.card.text), screensOf(ask.slug, design.state));
-  return parts.some((p) => p.kind === 'sketch' && p.slug === ask.slug && p.screen === ask.screen) ? design : null;
+  const links = parts.some((p) => p.kind === 'sketch' && p.slug === ask.slug && p.screen === ask.screen);
+  return links ? { ...design, card: found.card } : null;
 }
 
-export async function cardSketch(ask: SketchAsk): Promise<CardSketch | null> {
+const drawingView = ({ state, version, ask, waiting, why, session }: Drawing): SketchDrawing => ({
+  state,
+  version,
+  text: ask.text,
+  notes: ask.notes,
+  ...(waiting && { waiting: waiting.text }),
+  ...(why && { why }),
+  ...(session && { chat: session }),
+});
+
+type Found = NonNullable<ReturnType<typeof findDesign>> & { card: CardFields };
+
+function sketchView({ cwd, state, drawn, versions, card }: Found): CardSketch {
+  const { slug, screen } = drawn;
+  // A design that Draw one made has no plan: the task's chat drew it.
+  const own = state.run === BOARD_RUN ? cardChats(text(card.chats)).at(-1) : undefined;
+  const chat = readPlan(cwd, slug)?.chat ?? own;
+  const drawing = findDrawing({ cwd, slug, screen });
+  return {
+    ...drawn,
+    versions: versions.map((v) => versionView(cwd, slug, v)),
+    ...(chat && { chat }),
+    ...(drawing && { drawing: drawingView(drawing) }),
+  };
+}
+
+export async function cardSketch(ask: SketchAsk) {
   const design = await linked(ask);
-  if (!design) return null;
-  const { cwd, drawn, versions } = design;
-  const chat = readPlan(cwd, ask.slug)?.chat;
-  return { ...drawn, versions: versions.map((v) => versionView(cwd, ask.slug, v)), ...(chat && { chat }) };
+  return design && sketchView(design);
+}
+
+// The same for a sketch that Draw one just made, which the card's text does not link yet.
+export async function madeSketch(ask: SketchAsk) {
+  const found = await findCard(ask);
+  const design = found && findDesign(found.repos, ask);
+  return design && sketchView({ ...design, card: found.card });
 }
 
 const NONE = { problem: 'This task has no such sketch' };

@@ -1,4 +1,4 @@
-import type { DesignApp } from '../build/design.js';
+import type { DesignApp, DesignNote } from '../build/design.js';
 import { KEBAB } from '../build/fields.js';
 import type { BuildDesignVersion } from '../protocol.js';
 
@@ -18,8 +18,35 @@ export type DrawnScreen = { slug: string; screen: string; name: string };
 export type LinkableSketch = DrawnScreen & { title: string; app: DesignApp; version: number; at: number };
 
 // GET /api/board/sketch: a sketch the card links, with its versions, oldest first. chat: the first session of the chat
-// whose plan drew it.
-export type CardSketch = DrawnScreen & { app: DesignApp; versions: BuildDesignVersion[]; chat?: string };
+// that drew it. A sketch that is drawn for the first time has no versions yet.
+export type CardSketch = DrawnScreen & {
+  app: DesignApp;
+  versions: BuildDesignVersion[];
+  chat?: string;
+  drawing?: SketchDrawing;
+};
+
+// The next version of a sketch while a chat draws it, or after that failed. text and notes: what you asked, which a
+// failed one keeps for Retry. waiting: what you asked since, for the version after it. chat: the session that draws.
+export type SketchDrawing = {
+  state: 'drawing' | 'failed';
+  version: number;
+  text: string;
+  notes: DesignNote[];
+  waiting?: string;
+  why?: string;
+  chat?: string;
+};
+
+// POST /api/board/sketch with the id of the card. All answer with the CardSketch.
+// change: draws the next version. version: the one on show, which the notes are pinned on. Without a text and notes it
+// tries again what failed.
+// newest: copies an older version as the next one.
+// draw: a new design with version 1. The app puts its sketch line in the card's text.
+export type SketchAct =
+  | { op: 'change'; slug: string; screen: string; text: string; version?: number; notes?: DesignNote[] }
+  | { op: 'newest'; slug: string; screen: string; version: number }
+  | { op: 'draw'; text: string };
 
 const SKETCH = new RegExp(`^!\\[([^\\[\\]]*)\\]\\(sketch:(${KEBAB})/(${KEBAB})\\)$`);
 const IMAGE = /^!\[([^[\]]*)\]\((.+)\)$/;
