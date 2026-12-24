@@ -137,6 +137,10 @@ describe('when all is built before the stop time', () => {
     expect(resultOf(saved).found).toMatchObject([
       { name: plan.name, state: 'plan', plan: 'chat-folders', why: plan.why },
     ]);
+    p.send({ kind: 'leave_out', feature: p.b.features[2].id });
+    const left = viewOf(p.saved as unknown as EngineBuild, [], {}).parts[2];
+    expect(left.notBuilt).toEqual({ why: 'You left it out', out: true, acts: [] });
+    expect([left.found, p.step?.kind]).toEqual([{ why: plan.why, plan: 'chat-folders' }, 'look']);
   });
 
   it('stops after two searches in a row that find nothing, one that failed too', () => {

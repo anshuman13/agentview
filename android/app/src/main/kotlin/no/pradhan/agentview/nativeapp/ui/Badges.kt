@@ -25,6 +25,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
@@ -247,7 +249,7 @@ private const val RING_TOP = -90f
 private const val FULL_PCT = 100
 
 // How far a task is: loose while nobody shaped it, waiting to start, half done and done.
-enum class Stage { Loose, Waiting, Half, Done }
+enum class Stage { Loose, Waiting, Half, Asks, Out, Done }
 
 private const val MARK_BOX = 16f
 private const val MARK_RING = 6f
@@ -257,6 +259,8 @@ private const val MARK_LINE = 1.6f
 private const val MARK_DASH = 1.4f
 private const val MARK_GAP = 1.74f
 private const val MARK_TICK = "M5 8.2l2.1 2.1L11 6.2"
+private const val MARK_MINUS = "M5.8 8h4.4"
+private const val MARK_ASKS = "M6.3 6.3a1.75 1.75 0 1 1 2.5 1.6c-.5.25-.8.6-.8 1.1M8 10.9h.01"
 private const val QUARTER = 90f
 
 // The status of a Board task as one round mark, drawn on a 16 x 16 box: dots, a ring, a half disc and a tick.
@@ -267,7 +271,7 @@ fun StageMark(stage: Stage, modifier: Modifier = Modifier, desc: String? = null)
     Canvas(modifier.size(Tokens.icon).then(said)) {
         val k = size.minDimension / MARK_BOX
         val color = when (stage) {
-            Stage.Half -> c.needsYou
+            Stage.Half, Stage.Asks -> c.needsYou
             Stage.Done -> c.ok
             else -> c.fgMuted
         }
@@ -281,11 +285,24 @@ fun StageMark(stage: Stage, modifier: Modifier = Modifier, desc: String? = null)
         val dots = floatArrayOf(MARK_DASH * k, MARK_GAP * k)
         val dash = if (stage == Stage.Loose) PathEffect.dashPathEffect(dots) else null
         drawCircle(color, MARK_RING * k, style = Stroke(MARK_LINE * k, pathEffect = dash))
+        sign(stage, color)
         if (stage == Stage.Half) {
             val r = MARK_HALF * k
             drawArc(color, -QUARTER, QUARTER * 2, true, center - Offset(r, r), Size(r * 2, r * 2))
         }
     }
+}
+
+// The sign inside a mark: a question for what asks, a line for what was not built.
+private fun DrawScope.sign(stage: Stage, color: Color) {
+    val d = when (stage) {
+        Stage.Asks -> MARK_ASKS
+        Stage.Out -> MARK_MINUS
+        else -> return
+    }
+    val k = size.minDimension / MARK_BOX
+    val path = PathParser().parsePathString(d).toPath().apply { transform(Matrix().apply { scale(k, k) }) }
+    drawPath(path, color, style = Stroke(MARK_DASH * k, cap = StrokeCap.Round))
 }
 
 private const val HEX_LINE = "M8 1.8l5.4 3.1v6.2L8 14.2l-5.4-3.1V4.9z"
@@ -319,8 +336,9 @@ fun ProjectMark(stage: Stage, modifier: Modifier = Modifier, percent: Int = 0) {
             drawPath(path(MARK_TICK), c.bg, style = Stroke(MARK_LINE * k))
             return@Canvas
         }
-        val color = if (stage == Stage.Half) c.needsYou else c.fgMuted
+        val color = if (stage == Stage.Half || stage == Stage.Asks) c.needsYou else c.fgMuted
         drawPath(path(HEX_LINE), color, style = Stroke(HEX_STROKE * k))
+        sign(stage, color)
         val r = HEX_PIE * k
         drawArc(color, -QUARTER, QUARTER * pieOf(percent), true, center - Offset(r, r), Size(r * 2, r * 2))
     }

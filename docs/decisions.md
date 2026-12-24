@@ -175,3 +175,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **A command you allow before the night counts for one task and only word for word.** Nobody can know all permissions a task will need, so the plan names those it expects. A looser match would allow something you never saw (24 Dec 2026).
 
 **Build the rest goes on with the whole build.** An ended build that goes on starts every open task, also after Send back, so a button for one feature would promise less than it does. What you don't want you leave out first (24 Dec 2026).
+
+**At night the page of a build asks nothing.** The night goes on around a question, so its card stands only on the page of its feature and task until the stop time, or until nothing else can go on (24 Dec 2026).

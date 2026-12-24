@@ -37,7 +37,8 @@ export type EngineFeature = {
   // You paused it: the build stops there until you press Resume.
   paused?: true;
   // The search found it, for this reason. plan: it is only written as a plan, with this slug, and has no tasks.
-  found?: { why: string; plan?: string };
+  // out: you left that plan out.
+  found?: { why: string; plan?: string; out?: true };
 };
 
 export type EngineTask = {

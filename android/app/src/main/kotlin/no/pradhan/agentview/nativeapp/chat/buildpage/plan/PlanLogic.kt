@@ -20,6 +20,10 @@ fun planTask(plan: BuildPlan, n: String): PlanTask? = planTasks(plan).firstOrNul
 fun partOfScreen(plan: BuildPlan, screen: String): PlanPart? =
     plan.parts.firstOrNull { p -> p.screens.any { it.id == screen } }
 
+// The part of the task at this place.
+fun partOfTask(plan: BuildPlan, n: String): PlanPart? =
+    plan.parts.firstOrNull { p -> p.tasks.any { it.n.toString() == n } }
+
 class Drawn(val screen: PlanScreen, val shot: Shot)
 
 // The screens there is a picture of, those of the phone first.
@@ -30,11 +34,12 @@ fun drawnScreens(chat: String, plan: BuildPlan): List<Drawn> = plan.parts.flatMa
 // A line under How it behaves. decision: the agent made it by itself, so you may want another.
 data class Behaviour(val label: String?, val text: String, val decision: PlanDecision? = null)
 
-private fun sentence(text: String) = text.trim().let { if (it.isEmpty() || it.last() in ".!?") it else "$it." }
+fun sentence(text: String) = text.trim().let { if (it.isEmpty() || it.last() in ".!?") it else "$it." }
 
 fun behaviours(plan: BuildPlan): List<Behaviour> {
-    val parts = plan.parts.filter { it.notice.isNotBlank() }
-        .map { Behaviour(it.name.takeIf { plan.parts.size > 1 }, sentence(it.notice)) }
+    // Each of several parts says it on its own page.
+    val parts = listOfNotNull(plan.parts.singleOrNull()).filter { it.notice.isNotBlank() }
+        .map { Behaviour(null, sentence(it.notice)) }
     val decisions = plan.decisions.map { d ->
         Behaviour(null, listOf(d.what, d.why).map(::sentence).filter { it.isNotEmpty() }.joinToString(" "), d)
     }

@@ -101,6 +101,11 @@ internal class BuildPage(val hub: Hub, val chat: String, saved: PagePlace) {
         place = place.copy(note = text)
     }
 
+    // Build overnight asks what would stop the night, then when it ends.
+    fun night(on: Boolean) {
+        place = place.copy(night = on)
+    }
+
     // The conversation, over the page.
     fun talk() = hub.showTranscript(chat)
 

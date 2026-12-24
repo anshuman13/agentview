@@ -15,6 +15,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import no.pradhan.agentview.nativeapp.chat.buildpage.night.Cards
+import no.pradhan.agentview.nativeapp.chat.buildpage.night.NightLine
+import no.pradhan.agentview.nativeapp.chat.buildpage.night.Waiting
+import no.pradhan.agentview.nativeapp.chat.buildpage.night.Why
+import no.pradhan.agentview.nativeapp.chat.buildpage.night.isNight
+import no.pradhan.agentview.nativeapp.chat.buildpage.night.missingFeature
+import no.pradhan.agentview.nativeapp.chat.buildpage.night.nightRows
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.AppTabs
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.BehaviourLine
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.CHANGE
@@ -34,20 +41,25 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 internal fun FeatureBody(page: BuildPage, build: EngineBuild, part: BuildPart, modifier: Modifier = Modifier) {
     val dark = isDarkApp(page.hub)
     val asks = asksOf(build, part, rememberAsks(page, build))
+    val now = System.currentTimeMillis()
+    val missing = if (asks.isEmpty()) missingFeature(build, part, now) else null
+    val alone = onlyFeature(build) != null
     val rows = remember(build, part, asks) { workRows(build, part, asks.mapNotNull { it.n }.toSet()) }
     val screens = remember(build, part, dark) {
         builtScreens(page.chat, build, build.screens.filter { it.id in part.screens }, dark)
     }
     // The plan tells more of a build with one feature.
-    val plan = page.plan?.takeIf { it.slug == build.plan && onlyFeature(build) != null }
+    val plan = page.plan?.takeIf { it.slug == build.plan && alone }
     val lines = remember(plan) { plan?.let(::behaviours).orEmpty() }
     val text = plan?.goal ?: part.text
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = Tokens.sp12)) {
         if (text.isNotEmpty()) item(key = "text") { PageText(text) }
-        item(key = "asks") { QuestionPanel(page, build, asks) }
-        item(key = "problem") { ProblemPanel(page, build, problemsOf(build, part)) }
+        if (alone) item(key = "line") { NightLine(build, now) }
+        item(key = "why") { Why(part) }
+        item(key = "cards") { Cards(page, build, Waiting(asks, listOfNotNull(missing), problemsOf(build, part))) }
         if (screens.isNotEmpty()) item(key = "looks") { Looks(page, build, screens) }
         items(rows, key = { "row-${it.n}" }) { TaskLine(page, it) }
+        if (alone) nightRows(page, build, asks.mapNotNull { it.n }.toSet())
         if (lines.isNotEmpty()) item(key = "behaves") { SectionHeader("How it behaves") }
         items(lines) { BehaviourLine(it) }
     }
@@ -76,7 +88,8 @@ private fun Screens(page: BuildPage, build: EngineBuild, screens: List<Pair<Buil
     }
 }
 
-// What you write goes to the chat. A running build has no main button, only Pause, and a finished one Open it.
+// What you write goes to the chat. A running build has no main button, only Pause, and a finished one Open it. What the
+// build found by itself has Remove, which its chat does.
 @Composable
 internal fun FeatureBar(page: BuildPage, build: EngineBuild, part: BuildPart) {
     val asks = asksOf(build, part, rememberAsks(page, build))
@@ -92,6 +105,11 @@ internal fun FeatureBar(page: BuildPage, build: EngineBuild, part: BuildPart) {
                 page.tellBuild(hold.act) { taken -> if (!taken) sending = false }
             }, enabled = !sending && !page.hub.readOnly)
         }
-        if (tried != null) OpenIt(tried)
+        when {
+            tried == null -> Unit
+            part.found == null -> OpenIt(tried)
+            !isNight(build, System.currentTimeMillis()) ->
+                Button("Remove", { page.talkAbout("Take \u201c${part.name}\u201d out again.") })
+        }
     }
 }

@@ -548,8 +548,13 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
   },
 
   leave_out(d, e) {
-    const own = d.b.features.find((f) => f.id === e.feature)?.tasks ?? [];
-    if (d.b.status === 'stopped') return;
+    const f = d.b.features.find((x) => x.id === e.feature);
+    if (!f || d.b.status === 'stopped') return;
+    if (f.found?.plan && !f.found.out) {
+      f.found.out = true;
+      return note(d, `Left out ${f.name}`, 'You asked for it');
+    }
+    const own = f.tasks;
     for (const t of d.b.tasks) if (own.includes(t.n) && t.step !== 'done' && t.step !== 'aside') leaveOut(d, t);
   },
 

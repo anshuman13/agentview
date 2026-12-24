@@ -47,8 +47,9 @@ internal fun TaskLine(page: BuildPage, row: WorkRow) =
 @Composable
 internal fun WorkMark(mark: Mark, modifier: Modifier = Modifier) = when (mark) {
     Mark.Waiting -> StateRing(RingState.Task, modifier)
-    Mark.Working -> StageMark(Stage.Half, modifier)
+    Mark.Working, Mark.Planning -> StageMark(Stage.Half, modifier)
     Mark.NeedsYou -> AvIcon("question", null, Tokens.icon, modifier.size(Tokens.icon), tint = av.needsYou)
+    Mark.NotBuilt -> StageMark(Stage.Out, modifier)
     Mark.Done -> StateRing(RingState.Done, modifier)
 }
 
@@ -59,6 +60,8 @@ private const val HALF = 50
 internal fun FeatureMark(mark: Mark, modifier: Modifier = Modifier) = when (mark) {
     Mark.Waiting -> ProjectMark(Stage.Waiting, modifier)
     Mark.Working -> ProjectMark(Stage.Half, modifier, HALF)
-    Mark.NeedsYou -> WorkMark(mark, modifier)
+    Mark.Planning -> ProjectMark(Stage.Half, modifier)
+    Mark.NeedsYou -> ProjectMark(Stage.Asks, modifier)
+    Mark.NotBuilt -> ProjectMark(Stage.Out, modifier)
     Mark.Done -> ProjectMark(Stage.Done, modifier.semantics { contentDescription = "Done" })
 }

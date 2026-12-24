@@ -75,7 +75,7 @@ feature run side by side. A feature that only waits for an answer lets the next 
 - The search starts when your own features are built or wait for you, and work you answer goes on beside it. A fresh agent tries the built app, and reads what the reviews found and the open tasks on the Board. It hands in one thing with its reason (`look_done`), which becomes a feature of its own with `found`.
   A bug or small change is built and reviewed as your features are. A new feature or layout is only written as a plan (`plan/foundPlan.ts`): `found.plan` has its slug, and the chat does not show it as its own plan until you start or change it. Started while the build still goes on, it waits as the next build of the chat.
 - The build looks no more after two searches in a row that found nothing (`MAX_DRY`), at the stop time or at the weekly limit. A search that runs at the stop time finishes: a plan it wrote is kept, and a small thing is left for you and not built.
-- A build with a stop time keeps what happened by the clock, in `night` of the `BuildView` (`engine/night.ts`).
+- A build with a stop time keeps what happened by the clock, in `night` of the `BuildView` (`engine/night.ts`). `look` marks the lines about the search.
 - `why` in the `BuildView` says in one line why such a build ended, is paused or waits: everything was built, nothing more was found, the 5-hour or weekly limit, a restart, a failed check, nothing was finished, your pause or your answer. After the stop time it names what is still built, such as "Goes on until Mute a chat is built". Without `why` the build simply runs until its stop time.
 - Nothing about a build with a stop time rings before that time, on the phone or the Mac, also not a question, a failure or its end (`host/night/night.ts`). At the stop time each such build sends one notification with how things stand then: how it ended, or what still waits for you. Which builds have something to say is kept in `~/.mekk/held-notifications.json`, so a restart loses nothing.
   Taking the stop time away sends it at once. Messages you write in the chat yourself still ring, except in a build that runs in the chat itself.
@@ -92,7 +92,7 @@ feature run side by side. A feature that only waits for an answer lets the next 
 - The branch is not pushed at the end.
 - `notBuilt` on a feature or a task says why it was not built and `from` when it can go on, with the acts you have (`engine/notBuilt.ts`). A task that failed has it while the build still runs, the others once it has ended. `out` marks what you left out.
   - Build the rest (`build_rest`) goes on with everything that was not built, also after the end and without a stop time that has passed. What failed is tried again. A question still waits for its answer, and what you left out stays out.
-  - Leave it out (`set_aside`) takes a task, or a feature with all of it that is not done. It works after the end and at the weekly limit too.
+  - Leave it out (`set_aside`) takes a task, a feature with all of it that is not done, or a plan the build found. It works after the end and at the weekly limit too.
   - `full` says that the weekly limit is reached and until when. Send back and Build the rest are refused then, so the page shows neither.
 - `set_aside` ends the wait for a task: the spec marks it `[~]` with the reason, what comes after it is not started, and the build ends without them. An answer, a message or Start over takes it back.
 
@@ -144,7 +144,9 @@ A chat with a plan or a build on the engine shows one page with the conversation
 
 A chat with a plan or a build on the engine shows its page (`chat/buildpage/`). The message box at the foot opens the conversation in its place, and Back returns to where you were on the page.
 
-- The plan has its goal, How it looks, How it behaves and Tasks (`plan/PlanBody.kt`). With screens of both apps a switch shows those of the Mac or the phone. A screen without a drawing shows how it is today, and says so.
+- A plan with several features opens on their list, and each opens its own page (`PlanPartBody`). What was decided stands under the list.
+- Build overnight stands beside Build all (`night/NightPanel.kt`). It first asks what `before` holds, one question at a time, and then for the stop time and whether to stop or find more work when all is built. Find more work shows its prompt, which you can change, and what a search always does. The card says when the Mac runs on its battery.
+- The plan of a feature has its goal, How it looks, How it behaves and Tasks (`plan/PlanBody.kt`). With screens of both apps a switch shows those of the Mac or the phone. A screen without a drawing shows how it is today, and says so.
 - How it behaves lists what each part does, every decision with its reason, the note and what stays as it is. A tap on a decision opens the conversation with the start of your change in the box. An older plan's choices stand there as decisions, without their options.
 - A task opens its own page (`plan/PlanTask.kt`): its text, its drawings, Done when and Starts after.
 - A press on a drawing there makes it large (`plan/PlanPicture.kt`), with a choice of screen and state. Dots beside a picture's name say that it is drawn in more than one state. A tap on the drawing pins a note, and what you type goes to the chat with the notes.
@@ -159,11 +161,23 @@ A build with one feature opens on that feature (`chat/buildpage/FeatureBody.kt`)
 
 - A task opens its own page (`TaskBody.kt`): its text, its built screens or drawings, Done when, which is ticked once the task is done, and Starts after. The text and Done when come from the build's spec (`what` and `done` of a task, `taskTexts` in `shared/build/taskPart.ts`).
 - While the task goes on, the line under its name says how it stands and opens the chat of its agent (`AgentBody.kt`), as the box at the foot does. There you write to it, pick an older try or start it over. Back leads to the task. The chat of a finished task is in the page's menu, and its box writes to the main chat.
-- Each task has a mark at its end: grey is not started, yellow is in progress, green is done. Only a task that runs, is paused, set aside or needs you has a word beside it. A task whose screen is built again says Fixing. The check and review of the feature are one row after the tasks, Review, until the feature is done (`shared/fixtures/build-feature.json`).
+- Each task has a mark at its end: grey is not started, yellow is in progress, green is done. Only a task that runs, is paused, needs you, was not built or was left out has a word beside it. A task whose screen is built again says Fixing. The check and review of the feature are one row after the tasks, Review, until the feature is done (`shared/fixtures/build-feature.json`).
 - A running build has no main button. Pause beside the message box pauses the feature, and Resume goes on. Pause also works on a feature that has not started. While a question stands on the page there is no Pause, but the menu still has Pause after this task. The menu also has the history.
 - What needs you stands in a card over the drawings, one question at a time, with how many come after it (`QuestionPanel.kt`). The same card is on the page of its task. Nothing is picked in advance. A task takes one of its answers or your own words, the check command one of its two answers, and a failed check has Skip and Run it again.
 - A permission shows its whole command with Deny and Allow, and is answered in the chat's `pending`. Several questions at once, or one with several answers, stay in the chat's own card at the foot.
 - After the build has ended, an open question still stands on this page.
+
+## The night and the morning on the phone
+
+A build with a stop time has the same page, with what is in `chat/buildpage/night/`.
+
+- One line under its goal says until when it runs, or `why` it ended, waits or still goes on.
+- While it runs by itself until the stop time, its page shows no card. A question stands on the page of its feature and its task, and the row says Needs you.
+- After that, or when nothing can go on, the cards come one at a time (`Cards.kt`): the questions, then what was not built, then what the review could not get fixed. Open it comes once the first two are gone.
+- What was not built says why, and from when it can go on. Leave it out takes the feature or the task. The other button starts everything that was not built, so it says Try again only when this is all of it, else Build the rest. At the weekly limit it is not there, and the build's page does not show the card. The row keeps Not built or Left out.
+- Found by itself lists what the build added, apart from what you asked for, and the search while it runs. A search opens a page with its prompt, where it looks and what came of it (`LookBody.kt`). It reports only at its end, so while it runs all places say Looking.
+- A feature it found says why it was added. Remove starts a message to the chat, which takes it out again. One that is only a plan says what it would do and what is not decided (`FoundPlan.kt`). Go on with it hands the plan to the chat, and Not now leaves it out.
+- The night lists what happened by the clock, newest first, and a line opens its feature or the search.
 
 ## Review and result on the phone
 

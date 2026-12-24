@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.chat.buildpage.plan
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,11 +24,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import no.pradhan.agentview.nativeapp.chat.buildpage.Body
 import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
+import no.pradhan.agentview.nativeapp.chat.buildpage.FeatureMark
+import no.pradhan.agentview.nativeapp.chat.buildpage.Mark
+import no.pradhan.agentview.nativeapp.chat.buildpage.PageBar
 import no.pradhan.agentview.nativeapp.chat.buildpage.PageText
 import no.pradhan.agentview.nativeapp.chat.buildpage.ShotSize
 import no.pradhan.agentview.nativeapp.chat.buildpage.TalkBar
+import no.pradhan.agentview.nativeapp.chat.buildpage.WorkLine
+import no.pradhan.agentview.nativeapp.chat.buildpage.night.NightPanel
 import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.PlanActs
+import no.pradhan.agentview.nativeapp.net.PlanPart
 import no.pradhan.agentview.nativeapp.net.PlanTask
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
@@ -44,26 +51,47 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 
-// The page of a feature that is planned: what it does, how it looks and behaves, and its tasks.
+// A plan with several features opens on their list.
 @Composable
 internal fun PlanBody(page: BuildPage, plan: BuildPlan, modifier: Modifier = Modifier) {
+    val part = plan.parts.singleOrNull() ?: return PlanFeatures(page, plan, modifier)
+    PlanPartBody(page, plan, part, modifier)
+}
+
+@Composable
+private fun PlanFeatures(page: BuildPage, plan: BuildPlan, modifier: Modifier = Modifier) {
+    val lines = remember(plan) { behaviours(plan) }
+    LazyColumn(modifier, contentPadding = PaddingValues(bottom = Tokens.sp12)) {
+        item(key = "goal") { Box(Modifier.padding(bottom = Tokens.sp6)) { PageText(plan.goal) } }
+        item(key = "night") { NightPanel(page, plan) }
+        items(plan.parts, key = { "part-${it.id}" }) { p ->
+            WorkLine(p.name, null, { page.open(Body.Part, p.id) }) { FeatureMark(Mark.Waiting, it) }
+        }
+        behaviour(page, plan, lines)
+    }
+}
+
+private fun LazyListScope.behaviour(page: BuildPage, plan: BuildPlan, lines: List<Behaviour>) {
+    if (lines.isNotEmpty()) item(key = "behaves") { SectionHeader("How it behaves") }
+    items(lines) { BehaviourLine(it, changeOf(page, plan, it)) }
+}
+
+// The page of a feature that is planned: what it does, how it looks and behaves, and its tasks.
+@Composable
+internal fun PlanPartBody(page: BuildPage, whole: BuildPlan, part: PlanPart, modifier: Modifier = Modifier) {
+    val alone = whole.parts.size == 1
+    val plan = remember(whole, part) { whole.copy(parts = listOf(part)) }
     val drawn = remember(page.chat, plan) { drawnScreens(page.chat, plan) }
     val tasks = remember(plan) { planTasks(plan) }
     val lines = remember(plan) { behaviours(plan) }
-    val both = drawn.distinctBy { it.screen.app }.size > 1
-    var app by rememberSaveable(plan.slug) { mutableStateOf(PHONE_APP) }
+    var app by rememberSaveable(plan.slug, part.id) { mutableStateOf(PHONE_APP) }
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = Tokens.sp12)) {
-        item(key = "goal") { PageText(plan.goal) }
+        item(key = "goal") { PageText(if (alone) plan.goal else sentence(part.notice)) }
+        if (alone) item(key = "night") { NightPanel(page, plan) }
         if (drawn.isNotEmpty()) {
-            item(key = "looks") {
-                SectionHeader("How it looks", action = if (both) ({ AppTabs(app) { app = it } }) else null)
-                Looks(page, tasks, if (both) drawn.filter { it.screen.app == app } else drawn)
-            }
+            item(key = "looks") { PlanLooks(page, tasks, drawn, app) { app = it } }
         }
-        if (lines.isNotEmpty()) item(key = "behaves") { SectionHeader("How it behaves") }
-        items(lines) { line ->
-            BehaviourLine(line, changeOf(page, plan, line))
-        }
+        if (alone) behaviour(page, plan, lines)
         item(key = "tasks") { SectionHeader("Tasks") }
         taskRows(page, tasks) { t ->
             val own = drawn.filter { it.screen.id in t.screens }
@@ -79,6 +107,20 @@ internal fun AppTabs(app: String, onApp: (String) -> Unit) = PillTabs(
     onApp,
     Modifier.width(IntrinsicSize.Max)
 )
+
+// With screens of both apps you pick whose are shown.
+@Composable
+private fun PlanLooks(
+    page: BuildPage,
+    tasks: List<PlanTask>,
+    drawn: List<Drawn>,
+    app: String,
+    onApp: (String) -> Unit
+) = Column {
+    val both = drawn.distinctBy { it.screen.app }.size > 1
+    SectionHeader("How it looks", action = if (both) ({ AppTabs(app, onApp) }) else null)
+    Looks(page, tasks, if (both) drawn.filter { it.screen.app == app } else drawn)
+}
 
 // The screens beside each other. One opens the first task that changes it.
 @Composable
@@ -130,11 +172,21 @@ internal fun LazyListScope.taskRows(page: BuildPage, tasks: List<PlanTask>, draw
 @Composable
 internal fun PlanBar(page: BuildPage, plan: BuildPlan) {
     if (plan.started) return TalkBar(page)
+    if (page.place.night) return TalkBar(page, CHANGE)
     Column {
         AboveBuild(page, plan)
-        TalkBar(page, CHANGE) { BuildAll(page, plan) }
+        PageBar(page) {
+            val free = plan.waits == null && !page.hub.readOnly
+            Button("Build overnight", { page.night(true) }, Modifier.weight(1f), enabled = free, fill = true)
+            BuildAll(page, plan, Modifier.weight(1f), fill = true)
+        }
+        TalkBar(page, CHANGE)
     }
 }
+
+@Composable
+internal fun PlanPartBar(page: BuildPage, plan: BuildPlan, part: PlanPart) =
+    if (plan.started) TalkBar(page) else TalkBar(page, CHANGE, { page.talkAbout("\u201c${part.name}\u201d: ") })
 
 internal const val CHANGE = "Change something"
 
@@ -158,7 +210,7 @@ internal fun AboveBuild(page: BuildPage, plan: BuildPlan) {
 }
 
 @Composable
-internal fun BuildAll(page: BuildPage, plan: BuildPlan) {
+internal fun BuildAll(page: BuildPage, plan: BuildPlan, modifier: Modifier = Modifier, fill: Boolean = false) {
     var sending by remember { mutableStateOf(false) }
     Button(
         "Build all",
@@ -170,7 +222,9 @@ internal fun BuildAll(page: BuildPage, plan: BuildPlan) {
                 if (ok) page.pick("")
             }
         },
+        modifier,
         variant = ButtonVariant.Filled,
-        enabled = plan.waits == null && !sending && !page.hub.readOnly
+        enabled = plan.waits == null && !sending && !page.hub.readOnly,
+        fill = fill
     )
 }

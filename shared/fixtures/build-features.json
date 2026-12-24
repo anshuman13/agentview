@@ -41,5 +41,28 @@
     "tasks": [[1, "building"]], "steps": [],
     "features": [["a", "running", [1]], ["found", "waiting", []]],
     "rows": [["a", "working", "Building"]]
+  },
+  {
+    "name": "one that failed was not built, and one you left out says so",
+    "state": "running", "asks": [3],
+    "tasks": [[1, "blocked", null, { "why": "It failed" }], [2, "aside", null, { "why": "You left it out", "out": true }], [3, "blocked"]], "steps": [],
+    "features": [["a", "running", [1], { "notBuilt": { "why": "It failed" } }], ["b", "waiting", [2], { "notBuilt": { "out": true } }], ["c", "running", [3]]],
+    "rows": [["a", "out", "Not built"], ["b", "out", "Left out"], ["c", "needs", "Needs you"]]
+  },
+  {
+    "name": "while the rest of a feature is built it says Building",
+    "state": "running", "asks": [],
+    "tasks": [[1, "blocked", null, { "why": "It failed" }], [2, "building"]], "steps": [],
+    "features": [["a", "running", [1, 2], { "notBuilt": { "why": "It failed" } }]],
+    "rows": [["a", "working", "Building"]]
+  },
+  {
+    "name": "what the build found by itself stands apart",
+    "state": "done", "asks": [], "planning": "c",
+    "tasks": [[1, "done"], [2, "done"]], "steps": [],
+    "features": [["a", "done", [1]], ["small", "done", [2], { "found": { "why": "x" } }], ["b", "waiting", [], { "found": { "why": "x", "plan": "b" } }],
+      ["c", "waiting", [], { "found": { "why": "x", "plan": "c" } }], ["d", "waiting", [], { "found": { "why": "x", "plan": "d" }, "notBuilt": { "out": true } }]],
+    "rows": [["a", "done", null]],
+    "found": [["small", "done", null], ["b", "waiting", "Plan ready"], ["c", "planning", "Planning"], ["d", "out", "Left out"]]
   }
 ]

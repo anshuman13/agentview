@@ -316,7 +316,7 @@ export function viewOf(
         tasks,
         screens,
         works: done.flatMap((t) => t.works ?? []),
-        ...(found && { found }),
+        ...(found && { found: { why: found.why, ...(found.plan && { plan: found.plan }) } }),
         ...(notBuilt && { notBuilt }),
       };
     }),

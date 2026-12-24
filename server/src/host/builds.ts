@@ -384,10 +384,14 @@ function resume(runner: BuildRunner, feature?: string) {
 
 function leaveOut(runner: BuildRunner, feature: string) {
   const { status, features, tasks } = runner.state;
-  const own = features.find((f) => f.id === feature)?.tasks;
-  if (!own) throw new Error('The build has no such feature');
+  const f = features.find((x) => x.id === feature);
+  if (!f) throw new Error('The build has no such feature');
   if (status === 'stopped') throw new Error('The build was stopped');
-  if (!tasks.some((t) => own.includes(t.n) && t.step !== 'done' && t.step !== 'aside'))
+  const own = f.tasks;
+  if (
+    !(f.found?.plan && !f.found.out) &&
+    !tasks.some((t) => own.includes(t.n) && t.step !== 'done' && t.step !== 'aside')
+  )
     throw new Error('Nothing of this feature is left to build');
   return runner.send({ kind: 'leave_out', feature });
 }

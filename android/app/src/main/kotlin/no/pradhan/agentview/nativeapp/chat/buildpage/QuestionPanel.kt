@@ -71,63 +71,102 @@ internal fun rememberCarded(page: BuildPage): Set<String> {
     return remember(asks) { asks.mapNotNull { it.request }.toSet() }
 }
 
-// The first of what waits for you. from: names its task, which opens. inset: off where the page has its own edges.
+// The first of what waits for you. from: names its task, which opens. more: how many cards come after it. inset: off
+// where the page has its own edges.
 @Composable
 internal fun QuestionPanel(
     page: BuildPage,
     build: EngineBuild,
     asks: List<Question>,
+    more: Int = asks.size - 1,
     from: Boolean = false,
     inset: Boolean = true
 ) {
     val question = asks.firstOrNull() ?: return
     // A task can ask again with other words.
     key(build.id, question.n, question.request, question.needs.text) {
-        // Stays set once it is sent, until the next read of the build.
-        val sending = remember(build) { mutableStateOf(false) }
-        val ask = Asking(page, question, asks.size - 1, sending.value) { sending.value = it }
-        val edge = if (inset) Modifier.padding(horizontal = Tokens.listPad) else Modifier
-        Panel(edge.padding(vertical = Tokens.sp6)) {
-            Asked(question, if (from && question.n != null) ({ page.open(Body.Task, "${question.n}") }) else null)
-            Command(question.needs.command)
-            when {
-                question.step -> StepAnswers(ask, question.n)
-                ask.permission() -> PermissionAnswers(ask)
-                else -> Answers(ask, build.id)
-            }
-        }
+        val open = question.n?.takeIf { from }?.let { n -> { page.open(Body.Task, "$n") } }
+        AskPanel(page, build, question, rememberAnswering(page, question), moreAfter(more), open, inset)
     }
 }
 
-// One question on show, and how its answer is sent. more: how many come after it.
-private class Asking(
-    val page: BuildPage,
-    val question: Question,
-    val more: Int,
-    val sending: Boolean,
-    val onSending: (Boolean) -> Unit
-) {
-    val enabled get() = !sending && !page.hub.readOnly
+// A button that answers a question.
+internal class Choice(val label: String, val run: (done: (Boolean) -> Unit) -> Unit)
 
-    fun send(how: (done: (Boolean) -> Unit) -> Unit) {
-        onSending(true)
-        how { taken -> if (!taken) onSending(false) }
-    }
+// How a question is answered. two: with one of two buttons, the last one filled. Without them you pick one of its
+// answers or, with `own`, write one.
+internal class Answering(
+    val two: List<Choice> = emptyList(),
+    val own: Boolean = false,
+    val send: (text: String, done: (Boolean) -> Unit) -> Unit
+)
 
-    fun answer(text: String) = send { done ->
-        val request = question.request
+@Composable
+private fun rememberAnswering(page: BuildPage, question: Question): Answering {
+    val pending by page.hub.store.state.select { it.pending }
+    val request = question.request
+    val send = { text: String, done: (Boolean) -> Unit ->
         if (request == null) {
             page.tellBuild(answerAct(question, text), done)
         } else {
             page.hub.answer(request, mapOf(question.needs.text to text), page.chat, done)
         }
     }
+    val permission = request != null && pending.any { it.id == request && it is Pending.Permission }
+    val n = question.n
+    val two = when {
+        question.step && n != null -> listOf(
+            Choice("Skip") { page.tellBuild(BuildActs.setAside(n), it) },
+            Choice(AGAIN) { send(AGAIN, it) }
+        )
+        permission -> listOf(false, true).map { allow ->
+            Choice(if (allow) "Allow" else "Deny") { done ->
+                page.hub.permission(request.orEmpty(), allow, chat = page.chat, done = done)
+            }
+        }
+        else -> emptyList()
+    }
+    // The check command is one of two, so it takes no words of your own.
+    return Answering(two, own = n != null, send)
+}
+
+private const val AGAIN = "Run it again"
+
+// One question. read: what the page last read, until which the buttons rest once an answer is sent.
+@Composable
+internal fun AskPanel(
+    page: BuildPage,
+    read: Any,
+    question: Question,
+    how: Answering,
+    after: String?,
+    onFrom: (() -> Unit)?,
+    inset: Boolean = true
+) {
+    var sending by remember(read) { mutableStateOf(false) }
+    val enabled = !sending && !page.hub.readOnly
+    val send = { run: (done: (Boolean) -> Unit) -> Unit ->
+        sending = true
+        run { taken -> if (!taken) sending = false }
+    }
+    val edge = if (inset) Modifier.padding(horizontal = Tokens.listPad) else Modifier
+    Panel(edge.padding(vertical = Tokens.sp6)) {
+        Asked(question, onFrom)
+        Command(question.needs.command)
+        if (how.two.isEmpty()) {
+            Answers(question, how.own, after, enabled) { text -> send { done -> how.send(text, done) } }
+        } else {
+            Choices(how.two, after, enabled) { send(it.run) }
+        }
+    }
 }
 
 @Composable
-private fun Asking.permission(): Boolean {
-    val pending by page.hub.store.state.select { it.pending }
-    return question.request != null && pending.any { it.id == question.request && it is Pending.Permission }
+private fun Choices(two: List<Choice>, after: String?, enabled: Boolean, onPick: (Choice) -> Unit) = CardFoot(after) {
+    two.forEachIndexed { i, choice ->
+        val variant = if (i == two.lastIndex) ButtonVariant.Filled else ButtonVariant.Outlined
+        Button(choice.label, { onPick(choice) }, variant = variant, enabled = enabled)
+    }
 }
 
 @Composable
@@ -168,39 +207,22 @@ private fun Command(command: String?) {
     )
 }
 
+internal fun moreAfter(more: Int) = if (more > 0) "$more more after this" else null
+
 // The foot of the card: how many come after this one, and its buttons.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CardFoot(more: Int, buttons: @Composable () -> Unit) = Row(
+internal fun CardFoot(after: String? = null, buttons: @Composable () -> Unit) = Row(
     Modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
     verticalAlignment = Alignment.CenterVertically
 ) {
-    if (more > 0) Text("$more more after this", Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
+    if (after != null) Text(after, Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
     FlowRow(
-        if (more > 0) Modifier else Modifier.weight(1f),
+        if (after != null) Modifier else Modifier.weight(1f),
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4, Alignment.End)
     ) { buttons() }
 }
-
-@Composable
-private fun PermissionAnswers(ask: Asking) = CardFoot(ask.more) {
-    val tell = { allow: Boolean ->
-        val id = ask.question.request.orEmpty()
-        ask.send { done -> ask.page.hub.permission(id, allow, chat = ask.page.chat, done = done) }
-    }
-    Button("Deny", { tell(false) }, enabled = ask.enabled)
-    Button("Allow", { tell(true) }, variant = ButtonVariant.Filled, enabled = ask.enabled)
-}
-
-@Composable
-private fun StepAnswers(ask: Asking, n: Int?) = CardFoot(ask.more) {
-    if (n == null) return@CardFoot
-    Button("Skip", { ask.send { ask.page.tellBuild(BuildActs.setAside(n), it) } }, enabled = ask.enabled)
-    Button(AGAIN, { ask.answer(AGAIN) }, variant = ButtonVariant.Filled, enabled = ask.enabled)
-}
-
-private const val AGAIN = "Run it again"
 
 // What you picked or typed. One takes the place of the other.
 @Stable
@@ -226,31 +248,23 @@ private class Reply(picked: String? = null, typed: String = "") {
     }
 }
 
-// Nothing is picked in advance. The check command is one of two, so it takes no words of your own.
+// Nothing is picked in advance.
 @Composable
-private fun Answers(ask: Asking, build: String) {
-    val question = ask.question
+private fun Answers(question: Question, own: Boolean, after: String?, enabled: Boolean, onSend: (String) -> Unit) {
     val answers = question.needs.answers
-    val reply = rememberSaveable(build, question.n, question.needs.text, saver = Reply.saver) { Reply() }
+    val reply = rememberSaveable(saver = Reply.saver) { Reply() }
     if (answers.isNotEmpty()) {
         Column(Modifier.selectableGroup()) {
-            answers.forEach { a -> AnswerRow(a, reply.picked == a.text, ask.enabled) { reply.pick(a.text) } }
+            answers.forEach { a -> AnswerRow(a, reply.picked == a.text, enabled) { reply.pick(a.text) } }
         }
     }
-    if (question.n != null) {
-        WriteField(
-            reply.typed,
-            reply::type,
-            if (answers.isEmpty()) "Write your answer" else "Or write your own answer"
-        )
+    if (own) {
+        val hint = if (answers.isEmpty()) "Write your answer" else "Or write your own answer"
+        WriteField(reply.typed, reply::type, hint)
     }
-    CardFoot(ask.more) {
-        Button(
-            "Answer",
-            { ask.answer(reply.text) },
-            variant = ButtonVariant.Filled,
-            enabled = ask.enabled && reply.text.isNotEmpty()
-        )
+    CardFoot(after) {
+        val ready = enabled && reply.text.isNotEmpty()
+        Button("Answer", { onSend(reply.text) }, variant = ButtonVariant.Filled, enabled = ready)
     }
 }
 

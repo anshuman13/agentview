@@ -59,7 +59,7 @@
     "name": "a finished feature has no Pause",
     "state": "running", "feature": "done", "asks": [],
     "tasks": [[1, "done"], [2, "aside"]], "steps": [],
-    "rows": [["Task 1", "done", null], ["Task 2", "waiting", "Set aside"]],
+    "rows": [["Task 1", "done", null], ["Task 2", "out", "Left out"]],
     "hold": null
   },
   {
@@ -96,6 +96,34 @@
     "state": "done", "feature": "done", "asks": [],
     "tasks": [[1, "done"], [2, "done", { "task": 1 }]], "steps": [[1001, "check", "done", "a"], [1002, "review", "done", "a"]],
     "rows": [["Task 1", "done", null]],
+    "hold": null
+  },
+  {
+    "name": "a task that failed was not built, and nothing is left to pause",
+    "state": "running", "feature": "running", "asks": [], "notBuilt": { "why": "It failed" },
+    "tasks": [[1, "done"], [2, "blocked", null, { "why": "It failed" }], [3, "waiting"]], "steps": [],
+    "rows": [["Task 1", "done", null], ["Task 2", "out", "Not built"], ["Task 3", "waiting", null]],
+    "hold": null
+  },
+  {
+    "name": "while another task goes on the feature can be paused",
+    "state": "running", "feature": "running", "asks": [], "notBuilt": { "why": "It failed" },
+    "tasks": [[1, "building"], [2, "blocked", null, { "why": "It failed" }]], "steps": [],
+    "rows": [["Task 1", "working", "Building"], ["Task 2", "out", "Not built"]],
+    "hold": "Pause"
+  },
+  {
+    "name": "after the end a question goes before the reason it was not built",
+    "state": "done", "feature": "waiting", "asks": [1], "notBuilt": { "why": "It waits" },
+    "tasks": [[1, "blocked", null, { "why": "It waits" }], [2, "aside", null, { "why": "You left it out", "out": true }]], "steps": [],
+    "rows": [["Task 1", "needs", "Needs you"], ["Task 2", "out", "Left out"]],
+    "hold": null
+  },
+  {
+    "name": "a fix that failed is not fixed",
+    "state": "done", "feature": "waiting", "asks": [], "notBuilt": { "why": "It failed" },
+    "tasks": [[1, "done"], [2, "blocked", { "task": 1 }, { "why": "It failed" }]], "steps": [],
+    "rows": [["Task 1", "out", "Not fixed"]],
     "hold": null
   }
 ]

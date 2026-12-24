@@ -9,13 +9,15 @@ import no.pradhan.agentview.nativeapp.net.BuildScreen
 import no.pradhan.agentview.nativeapp.net.BuildStep
 import no.pradhan.agentview.nativeapp.net.BuildTask
 import no.pradhan.agentview.nativeapp.net.EngineBuild
+import no.pradhan.agentview.nativeapp.net.NotBuilt
 
 // What stands on the page of a feature while it is built.
 
 // A build with one feature opens on it.
 fun onlyFeature(b: EngineBuild): BuildPart? = b.parts.singleOrNull()
 
-enum class Mark { Waiting, Working, NeedsYou, Done }
+// Planning: a plan the build found is made ready.
+enum class Mark { Waiting, Working, Planning, NeedsYou, NotBuilt, Done }
 
 // A row of the feature's list. word: only for what goes on, is paused, set aside or needs you.
 data class WorkRow(val n: Int, val name: String, val mark: Mark, val word: String?)
@@ -25,7 +27,8 @@ private val ENDED = setOf("done", "stopped")
 private fun rowOf(n: Int, name: String, state: String, asks: Boolean, word: String?) = when {
     asks || state == "blocked" -> WorkRow(n, name, Mark.NeedsYou, "Needs you")
     state == "done" -> WorkRow(n, name, Mark.Done, null)
-    state == "paused" || state == "aside" -> WorkRow(n, name, Mark.Waiting, word)
+    state == "aside" -> WorkRow(n, name, Mark.NotBuilt, word)
+    state == "paused" -> WorkRow(n, name, Mark.Waiting, word)
     word != null -> WorkRow(n, name, Mark.Working, word)
     else -> WorkRow(n, name, Mark.Waiting, null)
 }
@@ -33,6 +36,7 @@ private fun rowOf(n: Int, name: String, state: String, asks: Boolean, word: Stri
 private fun stepWord(s: BuildStep) = when (s.kind) {
     "check" -> "Testing"
     "review" -> "Reviewing"
+    LOOK -> "Looking"
     else -> "Running"
 }
 
@@ -62,14 +66,21 @@ private fun fixWord(b: EngineBuild, state: String) = when {
 
 private val STILL = setOf("paused", "aside")
 
+private fun missingWord(it: NotBuilt) = if (it.out) "Left out" else "Not built"
+
 private fun taskRow(b: EngineBuild, t: BuildTask, asks: Set<Int>): WorkRow {
     val name = plainTitle(t.text)
     val fix = openFix(b, t.n)
-    if (fix == null && sentBack(b, t.n).isEmpty()) {
-        return rowOf(t.n, name, t.state, t.n in asks, if (t.state == "waiting") null else taskWord(t.state))
-    }
+    val missing = (fix ?: t).notBuilt
+    val asked = t.n in asks || fix?.n in asks
     val state = fix?.state ?: "waiting"
-    return rowOf(t.n, name, state, t.n in asks || fix?.n in asks, fixWord(b, state))
+    return when {
+        missing != null && !asked ->
+            WorkRow(t.n, name, Mark.NotBuilt, if (fix != null && !missing.out) "Not fixed" else missingWord(missing))
+        fix == null && sentBack(b, t.n).isEmpty() ->
+            rowOf(t.n, name, t.state, asked, if (t.state == "waiting") null else taskWord(t.state))
+        else -> rowOf(t.n, name, state, asked, fixWord(b, state))
+    }
 }
 
 private fun stepRow(b: EngineBuild, s: BuildStep, asks: Boolean, name: String = s.name): WorkRow {
@@ -133,28 +144,57 @@ data class FeatureRow(val id: String, val name: String, val mark: Mark, val word
 private fun featureRow(b: EngineBuild, part: BuildPart, asks: Set<Int>): FeatureRow {
     val rows = workRows(b, part, asks)
     val name = part.name.ifEmpty { b.title }
+    val missing = stuckOn(part, rows)
     // Its check or review stands last, once its tasks are over.
     val at = rows.lastOrNull { it.mark == Mark.Working && it.n >= STEP_FROM }?.word ?: "Building"
     return when {
         rows.any { it.mark == Mark.NeedsYou } -> FeatureRow(part.id, name, Mark.NeedsYou, "Needs you")
         part.state == "done" -> FeatureRow(part.id, name, Mark.Done, null)
         part.state == "paused" -> FeatureRow(part.id, name, Mark.Waiting, "Paused")
+        missing != null -> FeatureRow(part.id, name, Mark.NotBuilt, missingWord(missing))
         part.state == "running" -> FeatureRow(part.id, name, Mark.Working, at)
         else -> FeatureRow(part.id, name, Mark.Waiting, null)
     }
 }
 
-// Every feature with something to build. One the build only wrote a plan for has no tasks.
+// Why nothing goes on with a feature that is not all built.
+private fun stuckOn(part: BuildPart, rows: List<WorkRow>) =
+    part.notBuilt?.takeIf { rows.none { it.mark == Mark.Working } }
+
+// Every feature you asked for.
 fun featureRows(b: EngineBuild, asks: Set<Int>): List<FeatureRow> =
-    b.parts.filter { it.tasks.isNotEmpty() }.map { featureRow(b, it, asks) }
+    b.parts.filter { it.tasks.isNotEmpty() && it.found == null }.map { featureRow(b, it, asks) }
+
+// What the build found by itself. planning: the plan of the chat that is made ready now.
+fun foundRows(b: EngineBuild, asks: Set<Int>, planning: String? = null): List<FeatureRow> =
+    b.parts.filter { it.found != null }.map { part ->
+        val plan = part.found?.plan
+        when {
+            plan == null -> featureRow(b, part, asks)
+            part.notBuilt != null -> FeatureRow(part.id, part.name, Mark.NotBuilt, missingWord(part.notBuilt))
+            plan == planning -> FeatureRow(part.id, part.name, Mark.Planning, "Planning")
+            else -> FeatureRow(part.id, part.name, Mark.Waiting, "Plan ready")
+        }
+    }
+
+// The kind of a search for more work.
+const val LOOK = "look"
 
 // The steps of no feature, such as the recap at the end.
 fun buildRows(b: EngineBuild, asks: Set<Int>): List<WorkRow> =
     if (b.state in ENDED) {
         emptyList()
     } else {
-        b.steps.filter { it.feature == null && it.state != "done" }.map { stepRow(b, it, it.n in asks) }
+        b.steps.filter { it.feature == null && it.kind != LOOK && it.state != "done" }
+            .map { stepRow(b, it, it.n in asks) }
     }
+
+// The search for more work, while it goes on.
+fun lookRow(b: EngineBuild, asks: Set<Int>): WorkRow? =
+    b.steps.lastOrNull { it.kind == LOOK && it.state != "done" }?.takeIf { b.state !in ENDED }
+        ?.let { stepRow(b, it, it.n in asks, LOOKING) }
+
+const val LOOKING = "Looking for more work"
 
 // The steps have the places over 1000.
 private const val STEP_FROM = 1000
@@ -173,6 +213,6 @@ class Hold(val label: String, val act: JsonObject)
 fun holdOf(b: EngineBuild, part: BuildPart, asks: Boolean): Hold? = when {
     b.state in ENDED || part.state == "done" -> null
     part.state == "paused" -> Hold("Resume", BuildActs.resume(part.id))
-    asks -> null
+    asks || stuckOn(part, workRows(b, part, emptySet())) != null -> null
     else -> Hold("Pause", BuildActs.pause(part.id))
 }

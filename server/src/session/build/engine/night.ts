@@ -93,7 +93,8 @@ export function nightOf(b: EngineBuild): BuildNightLine[] {
       'nothing left': 'Nothing was left to build, so it stopped',
       stopped: 'You stopped it',
     };
-    return { at, text: text[did], ...(feature && { feature }) };
+    const look = did === 'looks' || did === 'found nothing';
+    return { at, text: text[did], ...(feature && { feature }), ...(look && { look }) };
   });
 }
 

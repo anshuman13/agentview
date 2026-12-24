@@ -41,7 +41,25 @@ data class BuildPlan(
     // Why Build all has to wait.
     val waits: String? = null,
     val approved: Boolean = false,
-    val started: Boolean = false
+    val started: Boolean = false,
+    // What its build would look for with Find more work, for you to change.
+    val more: String = "",
+    // What Build overnight still has to ask, one at a time.
+    val before: List<NightQuestion> = emptyList(),
+    // The Mac runs on its battery now.
+    val battery: Boolean = false
+)
+
+// BuildNightQuestion in shared/protocol.ts. kind: "check", "command" or "question", which also takes your own words.
+// task: the place of the task that needs it, and part the id of its part.
+@Immutable
+@Serializable
+data class NightQuestion(
+    val id: String = "",
+    val kind: String = "",
+    val task: Int? = null,
+    val part: String? = null,
+    val needs: BuildNeeds = BuildNeeds()
 )
 
 // What the agent decided by itself, each in one sentence.
@@ -144,8 +162,34 @@ data class EngineBuild(
     val auto: Boolean = false,
     val helpers: Int = 0,
     // Everything that waits for you, in the order to show it.
-    val questions: List<BuildAsk> = emptyList()
+    val questions: List<BuildAsk> = emptyList(),
+    // Why one with a stop time ended or does not go on, or what it still builds after that time.
+    val why: String? = null,
+    // What it looks for when all is built before the stop time.
+    val more: String? = null,
+    // What happened by the clock, oldest first.
+    val night: List<NightEvent> = emptyList()
 )
+
+// feature: the one it is about. look: it is about the search for more work.
+@Immutable
+@Serializable
+data class NightEvent(val at: Long = 0, val text: String = "", val feature: String? = null, val look: Boolean = false)
+
+// Why something was not built. from: when it can go on. out: you left it out. acts: "build_rest" and "set_aside".
+@Immutable
+@Serializable
+data class NotBuilt(
+    val why: String = "",
+    val from: Double? = null,
+    val out: Boolean = false,
+    val acts: List<String> = emptyList()
+)
+
+// The build found the feature by itself, for this reason. plan: it is only written as a plan, with this slug.
+@Immutable
+@Serializable
+data class FoundWork(val why: String = "", val plan: String? = null)
 
 // A feature of the build. A build without a plan has one without a name. text: what it does. state: "waiting",
 // "running", "paused" or "done". screens: the ids of its screens. works: what works now.
@@ -159,7 +203,9 @@ data class BuildPart(
     val done: Int = 0,
     val tasks: List<Int> = emptyList(),
     val screens: List<String> = emptyList(),
-    val works: List<String> = emptyList()
+    val works: List<String> = emptyList(),
+    val found: FoundWork? = null,
+    val notBuilt: NotBuilt? = null
 )
 
 // What a task or a build asks you. Without answers you write one. command: what it wants to run, whole.
@@ -217,7 +263,8 @@ data class BuildTask(
     val fix: BuildFix? = null,
     // What it does and how it is checked, in markdown.
     val what: String = "",
-    val done: String = ""
+    val done: String = "",
+    val notBuilt: NotBuilt? = null
 )
 
 // task: the one whose screen it mends.
@@ -246,7 +293,7 @@ data class BuildFull(val from: Double? = null)
 @Serializable
 data class BuildStep(
     val n: Int = 0,
-    // "check", "review", "compare" or "recap".
+    // "check", "review", "compare", "look" for more work or "recap".
     val kind: String = "",
     // The id of the feature a check or review is about.
     val feature: String? = null,
@@ -355,8 +402,22 @@ object PlanActs {
         putNotes(notes)
     }
 
-    // Build all, for the plan on show.
-    fun approve(plan: BuildPlan) = act("approve") { put("rev", plan.rev) }
+    // Build all, for the plan on show. until: HH:MM for Build overnight, and more what to look for once all is built.
+    fun approve(plan: BuildPlan, until: String? = null, more: String? = null) = act("approve") {
+        put("rev", plan.rev)
+        if (until == null) return@act
+        val night = buildJsonObject {
+            put("until", until)
+            if (more != null) put("more", more)
+        }
+        put("night", night)
+    }
+
+    // The answer to one of `before`.
+    fun settle(question: String, answer: String) = act("settle") {
+        put("question", question)
+        put("answer", answer)
+    }
 }
 
 // The bodies of POST /api/build/run (BuildAct).
@@ -391,6 +452,12 @@ object BuildActs {
     }
 
     fun setAside(task: Int) = act("set_aside") { put("task", task) }
+
+    // What is not done of a feature, or a plan the build found.
+    fun leaveOut(feature: String) = act("set_aside") { put("feature", feature) }
+
+    // Everything that was not built. What failed is tried again.
+    fun buildRest() = act("build_rest")
 
     fun startOver(task: Int) = act("start_over") { put("task", task) }
 

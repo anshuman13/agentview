@@ -604,8 +604,8 @@ export type BuildFeature = {
   notBuilt?: BuildNotBuilt;
 };
 
-// What happened in a build with a stop time. feature: the one it is about.
-export type BuildNightLine = { at: number; text: string; feature?: string };
+// What happened in a build with a stop time. feature: the one it is about. look: it is about the search for more work.
+export type BuildNightLine = { at: number; text: string; feature?: string; look?: true };
 
 export type BuildDecision = { at: number; task?: number; did: string; why: string };
 
@@ -690,7 +690,7 @@ export type BuildAct =
   // Leave a problem of `problems` as it is, or have it fixed again, also after the build has ended.
   | { op: 'problem'; id: string; again: boolean }
   // Leave it out: the build goes on and ends without this task, or without what is not done of this feature. Also after
-  // the end. Name one of the two.
+  // the end. A plan the build found by itself is left out the same way. Name one of the two.
   | { op: 'set_aside'; task?: number; feature?: string }
   // The build goes on with everything it did not build, also after the end. What failed is tried again. What you left out,
   // and what waits for your answer, stays as it is.

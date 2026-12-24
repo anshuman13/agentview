@@ -50,7 +50,7 @@ internal fun SendBack(page: BuildPage, build: EngineBuild, screens: List<BuildSc
             }
         }
         WriteField(note, page::note, "Write what should change")
-        CardFoot(0) {
+        CardFoot {
             Button("Cancel", { page.note(null) })
             Button(
                 "Send",

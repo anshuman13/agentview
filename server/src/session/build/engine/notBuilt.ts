@@ -59,7 +59,8 @@ export function taskNotBuilt(b: Build, t: EngineTask, { now, full }: Limits): Bu
 // A feature that is partly built is not left out: the rows of its tasks say what is missing.
 export function featureNotBuilt(b: Build, f: EngineFeature, limits: Limits): BuildNotBuilt | undefined {
   const own = b.tasks.filter((t) => f.tasks.includes(t.n) && !t.more);
-  if (own.length && own.every((t) => t.step === 'aside')) return { why: 'You left it out', out: true, acts: [] };
+  if (f.found?.out || (own.length && own.every((t) => t.step === 'aside')))
+    return { why: 'You left it out', out: true, acts: [] };
   const left = own.flatMap((t) => {
     const it = taskNotBuilt(b, t, limits);
     return it && !it.out ? [{ t, it }] : [];

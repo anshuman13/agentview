@@ -8,8 +8,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import no.pradhan.agentview.nativeapp.chat.buildpage.night.FoundPlanBar
+import no.pradhan.agentview.nativeapp.chat.buildpage.night.FoundPlanBody
+import no.pradhan.agentview.nativeapp.chat.buildpage.night.LookBody
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PlanBar
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PlanBody
+import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PlanPartBar
+import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PlanPartBody
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PlanPictureBar
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PlanPictureBody
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PlanTaskBar
@@ -57,7 +62,10 @@ private fun pageParts(page: BuildPage, shown: Opened): PageParts? {
 private fun planParts(page: BuildPage, plan: BuildPlan, shown: Opened): PageParts {
     val task = if (shown.body == Body.Task) planTask(plan, shown.id) else null
     val part = if (shown.body == Body.Picture) partOfScreen(plan, shown.id) else null
+    val feature = if (shown.body == Body.Part) plan.parts.firstOrNull { it.id == shown.id } else null
     return when {
+        feature != null ->
+            PageParts({ PlanPartBody(page, plan, feature, it) }) { PlanPartBar(page, plan, feature) }
         task != null -> PageParts({ PlanTaskBody(page, plan, task, it) }) { PlanTaskBar(page, plan, task) }
         part != null -> PageParts({ PlanPictureBody(page, plan, shown.id, it) }) { PlanPictureBar(page, plan, part) }
         else -> PageParts({ PlanBody(page, plan, it) }) { PlanBar(page, plan) }
@@ -66,7 +74,12 @@ private fun planParts(page: BuildPage, plan: BuildPlan, shown: Opened): PagePart
 
 private fun buildParts(page: BuildPage, build: EngineBuild, shown: Opened): PageParts? = when (shown.body) {
     Body.Part -> build.parts.firstOrNull { it.id == shown.id }?.let { part ->
-        PageParts({ FeatureBody(page, build, part, it) }) { FeatureBar(page, build, part) }
+        val plan = part.found?.plan
+        if (plan != null) {
+            PageParts({ FoundPlanBody(page, part, plan, it) }) { FoundPlanBar(page, build, part, plan) }
+        } else {
+            PageParts({ FeatureBody(page, build, part, it) }) { FeatureBar(page, build, part) }
+        }
     }
     Body.Task -> shown.id.toIntOrNull()?.let { n -> workParts(page, build, n) }
     Body.Agent -> shown.id.toIntOrNull()?.let { n ->
@@ -75,13 +88,19 @@ private fun buildParts(page: BuildPage, build: EngineBuild, shown: Opened): Page
     else -> firstParts(page, build)
 }
 
-// A fix has the page of the task it mends, and the check and review of a feature have one page.
+// A fix has the page of the task it mends. The check and review of a feature have one page, and so have the searches
+// for more work.
 private fun workParts(page: BuildPage, build: EngineBuild, at: Int): PageParts {
     val n = homeOf(build, at)
     val part = reviewedAt(build, n)
-    return PageParts({ if (part != null) ReviewBody(page, build, part, it) else TaskBody(page, build, n, it) }) {
-        TaskBar(page, build, n)
+    val body: @Composable (Modifier) -> Unit = {
+        when {
+            part != null -> ReviewBody(page, build, part, it)
+            build.steps.any { s -> s.n == n && s.kind == LOOK } -> LookBody(page, build, it)
+            else -> TaskBody(page, build, n, it)
+        }
     }
+    return PageParts(body) { TaskBar(page, build, n) }
 }
 
 // A build with one feature opens on it.

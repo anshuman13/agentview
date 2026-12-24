@@ -31,10 +31,14 @@ fun fitsCard(p: Pending) = when (p) {
     is Pending.Question -> p.questions.size == 1 && !p.questions[0].multiSelect
 }
 
+// A task that failed. It has the card of what was not built.
+private fun failed(b: EngineBuild, q: Question) =
+    q.request == null && q.needs.answers.isEmpty() && b.tasks.any { it.n == q.n && it.notBuilt != null }
+
 // Those with a card on the page. A request is there until the chat has its answer.
 fun carded(b: EngineBuild, pending: List<Pending>): List<Question> {
     val open = pending.filter(::fitsCard).map { it.id }.toSet()
-    return questions(b).filter { it.request == null || it.request in open }
+    return questions(b).filter { (it.request == null || it.request in open) && !failed(b, it) }
 }
 
 // The check command is asked about on the build's own page.

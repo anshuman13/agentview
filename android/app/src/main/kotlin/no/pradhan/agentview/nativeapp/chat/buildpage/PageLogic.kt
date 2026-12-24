@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.chat.buildpage
 
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.partOfScreen
+import no.pradhan.agentview.nativeapp.chat.buildpage.plan.partOfTask
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.planTask
 import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.ChatRun
@@ -26,9 +27,14 @@ enum class Body { Plan, Picture, Part, Task, Agent, Running }
 data class Opened(val body: Body, val id: String = "")
 
 // What you picked and opened on the page. pick: a build's id, PICK_PLAN, or nothing for what needs you or goes on now.
-// note: what you write to send the open task's screen back, null while you don't.
+// note: what you write to send the open task's screen back, null while you don't. night: you pressed Build overnight.
 @Serializable
-data class PagePlace(val pick: String = "", val opened: List<Opened> = emptyList(), val note: String? = null)
+data class PagePlace(
+    val pick: String = "",
+    val opened: List<Opened> = emptyList(),
+    val note: String? = null,
+    val night: Boolean = false
+)
 
 const val PICK_PLAN = "plan"
 
@@ -45,6 +51,7 @@ fun baseOf(plan: BuildPlan?, build: EngineBuild?, pick: String): Opened? {
 }
 
 private fun isOnPlan(o: Opened, plan: BuildPlan) = when (o.body) {
+    Body.Part -> plan.parts.any { it.id == o.id }
     Body.Task -> planTask(plan, o.id) != null
     Body.Picture -> partOfScreen(plan, o.id) != null
     else -> false
@@ -79,7 +86,7 @@ private val TASK_WORDS = mapOf(
     "merging" to "Merging",
     "paused" to "Paused",
     "blocked" to "Needs you",
-    "aside" to "Set aside",
+    "aside" to "Left out",
     "done" to "Done",
     "running" to "Running"
 )
@@ -87,9 +94,13 @@ private val TASK_WORDS = mapOf(
 // The state of a task or step in words. One this app does not know reads as waiting.
 fun taskWord(state: String) = TASK_WORDS[state] ?: "Waiting"
 
-// A picture has the name of its part, everything else the plan's own.
-private fun planTitle(plan: BuildPlan, shown: Opened) =
-    (if (shown.body == Body.Picture) partOfScreen(plan, shown.id)?.name else null) ?: plan.title
+// A picture has the name of its part, and so does a task of a plan with several.
+private fun planTitle(plan: BuildPlan, shown: Opened) = when (shown.body) {
+    Body.Picture -> partOfScreen(plan, shown.id)
+    Body.Part -> plan.parts.firstOrNull { it.id == shown.id }
+    Body.Task -> partOfTask(plan, shown.id).takeIf { plan.parts.size > 1 }
+    else -> null
+}?.name ?: plan.title
 
 // The page of a task has its own name under the feature's.
 private fun featureTitle(b: EngineBuild, id: String): String? =

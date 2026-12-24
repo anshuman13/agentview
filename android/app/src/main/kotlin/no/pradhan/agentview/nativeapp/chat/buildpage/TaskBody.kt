@@ -20,6 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import no.pradhan.agentview.nativeapp.chat.buildpage.night.Cards
+import no.pradhan.agentview.nativeapp.chat.buildpage.night.Waiting
+import no.pradhan.agentview.nativeapp.chat.buildpage.night.missingTask
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.CHANGE
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.ShotFigure
 import no.pradhan.agentview.nativeapp.chat.design.isDarkApp
@@ -57,17 +60,16 @@ internal fun TaskBody(page: BuildPage, build: EngineBuild, n: Int, modifier: Mod
     val text = textOf(work, task)
     // One without a card, such as in a build that asks nothing.
     val back = remember(build, n) { sentBack(build, n) }
-    val needs = work.needs?.text?.takeIf { asks.isEmpty() }
+    val waits = waitingAt(build, n, asks)
+    val free = waits.asks.size + waits.missing.size == 0
+    val needs = work.needs?.text?.takeIf { free }
     val inset = Modifier.padding(horizontal = Tokens.listPad)
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = Tokens.sp12)) {
         item(key = "name") { PageText(row.name, Type.title, av.fgStrong) }
-        if (asks.isEmpty() && back.isEmpty() && row.word != null) {
-            item(key = "now") { NowLine(row, { page.open(Body.Agent, "$n") }.takeIf { work.hasAgent }) }
-        }
+        if (free && back.isEmpty()) item(key = "now") { Now(page, row, work) }
         if (text.isNotEmpty()) item(key = "text") { Markdown(text, inset.padding(vertical = Tokens.sp2)) }
         if (needs != null) item(key = "needs") { PageText(needs) }
-        item(key = "asks") { QuestionPanel(page, build, asks) }
-        item(key = "problem") { ProblemPanel(page, build, build.problems.filter { it.task == n }) }
+        item(key = "cards") { Cards(page, build, waits) }
         item(key = "back") { SendBack(page, build, returnable(build, n)) }
         items(back, key = { "back-${it.id}" }) { SentBack(page, build, it) }
         if (screens.isNotEmpty() && back.isEmpty()) item(key = "screens") { Screens(page, screens) }
@@ -77,9 +79,23 @@ internal fun TaskBody(page: BuildPage, build: EngineBuild, n: Int, modifier: Mod
     }
 }
 
+// What the task waits for you with. That its fix failed stands here too.
+private fun waitingAt(build: EngineBuild, n: Int, asks: List<Question>): Waiting {
+    val at = agentAt(build, n)
+    val failed = build.tasks.firstOrNull { it.n == at }?.takeIf { asks.isEmpty() }
+    val missing = failed?.let { missingTask(build, it, System.currentTimeMillis()) }
+    return Waiting(asks, listOfNotNull(missing), build.problems.filter { it.task == n })
+}
+
 // A step has no text in the plan, so it shows what it found.
 private fun textOf(work: Work, task: BuildTask?): String =
     task?.what.orEmpty().ifEmpty { if (work.step) work.notes.joinToString("\n\n") else "" }
+
+// Only while it has a word.
+@Composable
+private fun Now(page: BuildPage, row: WorkRow, work: Work) {
+    if (row.word != null) NowLine(row, { page.open(Body.Agent, "${work.n}") }.takeIf { work.hasAgent })
+}
 
 // How it stands. It opens the chat of its agent.
 @Composable

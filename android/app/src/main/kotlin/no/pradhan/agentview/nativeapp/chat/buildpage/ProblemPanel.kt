@@ -23,10 +23,9 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 
-// The first thing the review could not get fixed. from: names its task or feature, which opens.
+// What the review could not get fixed. from: names its task or feature, which opens.
 @Composable
-internal fun ProblemPanel(page: BuildPage, build: EngineBuild, problems: List<BuildProblem>, from: Boolean = false) {
-    val problem = problems.firstOrNull() ?: return
+internal fun ProblemPanel(page: BuildPage, build: EngineBuild, problem: BuildProblem, more: Int, from: Boolean) {
     // Until the next read of the build.
     var sending by remember(build) { mutableStateOf(false) }
     val answer = { again: Boolean ->
@@ -45,7 +44,7 @@ internal fun ProblemPanel(page: BuildPage, build: EngineBuild, problems: List<Bu
             )
             problem.texts.forEach { Text(it, style = Type.body, color = av.fg) }
         }
-        CardFoot(problems.size - 1) {
+        CardFoot(moreAfter(more)) {
             Button("Leave it", { answer(false) }, enabled = enabled)
             if (takesWork(build)) Button("Try again", { answer(true) }, enabled = enabled)
         }
