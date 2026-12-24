@@ -16,7 +16,15 @@ import { listAll, markMissing, renameChat, savedChat, searchAll } from '../agent
 import { readMarks, rowMark, seenRoute } from '../agent/claude/sessions/seen.js';
 import { continuations, firstUserAfter, listSides, listSpawned, rowOf, spawnedOf } from '../agent/spawned.js';
 import { boardInfo, listSpecs } from '../board/board.js';
-import { cardSketch, designFileOf, linkableSketches, sketchFile, type SketchAsk } from '../board/sketch.js';
+import {
+  cardImage,
+  cardSketch,
+  designFileOf,
+  linkableSketches,
+  sketchFile,
+  TASK_IMAGES,
+  type SketchAsk,
+} from '../board/sketch.js';
 import { fileReply } from './designRoutes.js';
 import { tokensByChat } from '../usage/store.js';
 import { rootOf } from '../../../shared/chat/subChats.js';
@@ -67,6 +75,7 @@ import { helperReport, usageKey, usageReport } from '../usage/report.js';
 // The card and the sketch a request names, by their ids.
 const sketchAsk = ({ searchParams: q }: URL): SketchAsk => ({
   card: q.get('card') ?? '',
+  project: q.get('project'),
   slug: q.get('slug') ?? '',
   screen: q.get('screen') ?? '',
 });
@@ -212,9 +221,17 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     ),
     // For Link a sketch: the designs of the card's project, and the newest version of one as its small picture.
     'GET /api/board/designs': entry(
-      async ({ url }) => (await linkableSketches(sketchAsk(url).card)) ?? failed(404, 'This task is gone'),
+      async ({ url }) => (await linkableSketches(sketchAsk(url))) ?? failed(404, 'This task is gone'),
     ),
     'GET /api/board/designs/file': entry(async ({ url }) => fileReply(await designFileOf(sketchAsk(url)))),
+    'GET /api/board/image': entry(async ({ url }) => {
+      const image = await cardImage(url.searchParams.get('card') ?? '', url.searchParams.get('path') ?? '');
+      return image ? fileReply({ data: image.body, type: image.type }) : failed(404, 'This image is gone');
+    }),
+    // The upload of a chat, for an image in a task.
+    'POST /api/board/image': entry(async ({ req, url }) => ({
+      path: await savePaste(req, url.searchParams.get('name') ?? '', TASK_IMAGES, true),
+    })),
     'GET /api/board/specs': entry(({ url }) => listSpecs(url.searchParams.get('cwd') ?? '')),
     // The builds a chat started, for the build card: each with its run state, ticked tasks of its spec and last round.
     'ANY /api/chat/spawned': entry(async ({ url }) => {

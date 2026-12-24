@@ -24,4 +24,13 @@ describe('savePaste', () => {
     expect(left).toContain('fresh.txt');
     expect(left).toContain(path.basename(saved));
   });
+
+  it('keeps every image of a task', async () => {
+    const old = path.join(dir, 'old.png');
+    await writeFile(old, 'x');
+    await utimes(old, new Date(0), new Date(0));
+    await savePaste(new Request('http://x', { method: 'POST', body: 'hi' }), 'a.png', dir, true);
+    await Bun.sleep(50);
+    expect(await readdir(dir)).toContain('old.png');
+  });
 });

@@ -7,6 +7,7 @@ import type { RouteDeps } from '../http/routeTypes.js';
 import { createRoutes } from '../http/routes.js';
 import * as assistant from '../integrations/assistant.js';
 import { writeState } from '../session/build/design/designFiles.js';
+import { cardImage } from './sketch.js';
 
 let root = '';
 let repo = '';
@@ -140,9 +141,31 @@ describe('the designs a card can link', () => {
       card('new', '', { ...none, group_name: 'Garden' }),
       card('loose', '', none),
     ] as never);
+    const forNew = async (project: string) =>
+      ((await (await get('designs', { project })).json()) as LinkableSketch[]).map((s) => s.slug).sort();
     const slugs = async (id: string) =>
       ((await (await get('designs', { card: id })).json()) as LinkableSketch[]).map((s) => s.slug).sort();
     expect(await slugs('new')).toEqual(['beds']);
     expect(await slugs('loose')).toEqual(['beds', 'refunds', 'stock']);
+    // A task that is not made yet has only the project it will get.
+    expect(await forNew('Garden')).toEqual(['beds']);
+    expect(await forNew('')).toEqual(['beds', 'refunds', 'stock']);
+  });
+});
+
+describe('an image in a task', () => {
+  it('is served when it was put in a task or the card links it, and no other file is', async () => {
+    const images = path.join(root, 'images');
+    mkdirSync(images);
+    const [put, linked, other] = [path.join(images, 'till.png'), path.join(root, 'a.png'), path.join(root, 'b.png')];
+    for (const file of [put, linked, other]) writeFileSync(file, file);
+    rows.mockResolvedValue([card('k1', `![a](${linked})`)] as never);
+    const read = async (id: string, file: string) => (await cardImage(id, file, images))?.body.toString() ?? null;
+    expect(await read('', put)).toBe(put);
+    expect(await read('k1', linked)).toBe(linked);
+    expect(await read('k1', other)).toBeNull();
+    expect(await read('', linked)).toBeNull();
+    expect(await read('k1', `${images}/../b.png`)).toBeNull();
+    expect(await read('', path.join(images, 'gone.png'))).toBeNull();
   });
 });

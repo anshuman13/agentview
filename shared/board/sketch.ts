@@ -17,8 +17,9 @@ export type DrawnScreen = { slug: string; screen: string; name: string };
 // GET /api/board/designs: a screen a card can link. title: its design's; version and at: its newest version.
 export type LinkableSketch = DrawnScreen & { title: string; app: DesignApp; version: number; at: number };
 
-// GET /api/board/sketch: a sketch the card links, with its versions, oldest first.
-export type CardSketch = DrawnScreen & { app: DesignApp; versions: BuildDesignVersion[] };
+// GET /api/board/sketch: a sketch the card links, with its versions, oldest first. chat: the first session of the chat
+// whose plan drew it.
+export type CardSketch = DrawnScreen & { app: DesignApp; versions: BuildDesignVersion[]; chat?: string };
 
 const SKETCH = new RegExp(`^!\\[([^\\[\\]]*)\\]\\(sketch:(${KEBAB})/(${KEBAB})\\)$`);
 const IMAGE = /^!\[([^[\]]*)\]\((.+)\)$/;
