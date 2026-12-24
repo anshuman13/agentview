@@ -52,6 +52,7 @@ import { ROW_WINDOW, type ChatEvent, type ClientMessage, type ServerState } from
 import { pageBefore } from '../../server/src/session/eventLog';
 import { BUILD_STATES, QUESTION, QUESTIONS, buildAfter, buildState } from './build';
 import { deployJob, deployStatus, STAGING, waitingCommits } from './deploy';
+import { cardSketch, linkable, sketchPage, taskImage } from './boardSketches';
 import { DESIGN_STATES, DesignBuild } from './design';
 import { EngineChats } from './engine/chats';
 import { financeGet, financeWrite, refreshed, setFinance } from './finance';
@@ -1154,6 +1155,7 @@ const mcpServers = () => [
   mcpServer('browser', 'disabled'),
 ];
 
+const html = { headers: { 'content-type': 'text/html; charset=utf-8' } };
 const GET: Record<string, (u: URL) => unknown> = {
   '/api/mcp/probe': mcpServers,
   '/api/mcp/groups': () => ({}),
@@ -1196,6 +1198,11 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/assistant/transcripts/search': searchTranscripts,
   '/api/assistant/transcript': (u) => transcript(u) ?? json({ error: 'No transcript' }, 404),
   '/api/board': boardInfo,
+  '/api/board/sketch': (u) => cardSketch(u) ?? json({ error: 'This task has no such sketch' }, 404),
+  '/api/board/sketch/file': (u) => new Response(sketchPage(u), html),
+  '/api/board/designs': linkable,
+  '/api/board/designs/file': (u) => new Response(sketchPage(u), html),
+  '/api/board/image': taskImage,
   '/api/deploy/status': deployStatus,
   '/api/deploy/run': deployJob,
   '/api/deploy/rollback': deployJob,

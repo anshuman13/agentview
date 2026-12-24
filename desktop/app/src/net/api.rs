@@ -213,15 +213,16 @@ impl Api {
         self.build_file("/api/board/sketch/file", &query)
     }
 
-    // GET /api/board/designs: the screens the card can link, newest first.
-    pub fn card_designs(&self, card: &str) -> NetResult<Vec<LinkableSketch>> {
-        let url = self.url("/api/board/designs", &[("card", card)]);
+    // GET /api/board/designs: the screens the card can link, newest first. A task that is not made yet has no card and
+    // names its project.
+    pub fn card_designs(&self, card: &str, project: &str) -> NetResult<Vec<LinkableSketch>> {
+        let url = self.url("/api/board/designs", &[("card", card), ("project", project)]);
         Ok(serde_json::from_str(&self.get_text(&url)?)?)
     }
 
     // GET /api/board/designs/file: the newest version of a screen the card can link.
-    pub fn card_design_file(&self, card: &str, slug: &str, screen: &str) -> NetResult<Vec<u8>> {
-        let query = [("card", card), ("slug", slug), ("screen", screen)];
+    pub fn card_design_file(&self, card: &str, project: &str, slug: &str, screen: &str) -> NetResult<Vec<u8>> {
+        let query = [("card", card), ("project", project), ("slug", slug), ("screen", screen)];
         self.build_file("/api/board/designs/file", &query)
     }
 

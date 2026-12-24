@@ -11,7 +11,7 @@ use crate::sketches::rules::sketch_doc;
 // Far enough left of the window that no part of it shows.
 const AWAY: f64 = -20_000.;
 // How wide a picture is made, in points: sharp at the largest size a page shows it.
-const WIDTH: f64 = 640.;
+const WIDTH: f64 = 680.;
 const FAILED: &str = "The drawing cannot be shown on this Mac";
 
 #[derive(Debug, Clone, PartialEq)]

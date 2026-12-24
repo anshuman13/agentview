@@ -312,6 +312,7 @@ const tasks = () => [
 
 export const REPOS = ['/work/shop-app', '/work/stock-import', '/work/handbook', '/repo'];
 type Card = {
+  text?: string;
   project?: string;
   repo?: number;
   priority?: number;
@@ -329,6 +330,7 @@ export const card = (id: string, title: string, board: string, order: number, c:
       title,
       status: 'card',
       source: 'card',
+      text: c.text ?? null,
       board,
       board_order: order,
       group_name: c.project ?? null,
@@ -344,7 +346,9 @@ export const card = (id: string, title: string, board: string, order: number, c:
 const cards = () => [
   card('card-offline', 'Let the till work without a network', 'ideas', 1, { project: 'Till', repo: 0 }),
   card('card-voice', 'Search by voice in the shop app', 'ideas', 2, { project: 'Shop app', repo: 0, est: 400_000 }),
-  card('card-labels', 'Print labels from the phone', 'ideas', 3),
+  card('card-labels', 'Print labels from the phone', 'ideas', 3, {
+    text: 'Pick the products on the shelf and print their prices on the label printer.',
+  }),
   card('card-hours', 'Read the opening hours from the till', 'planned', 1, {
     project: 'Opening hours',
     repo: 1,
@@ -359,6 +363,7 @@ const cards = () => [
     est: 120_000,
   }),
   card('card-search', 'The new search finds words with a hyphen', 'building', 1, {
+    text: 'A search for "re-order" shows every page with the word, also when it is written as one.\n\nToday: the hyphen splits the word, so the shop app finds nothing.\n![Search](sketch:new-search/search)',
     project: 'Shop app',
     repo: 0,
     priority: 2,

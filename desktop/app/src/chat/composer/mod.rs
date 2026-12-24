@@ -8,6 +8,7 @@ mod history;
 pub(super) mod pending;
 mod suggest;
 
+use std::path::PathBuf;
 use std::time::Instant;
 
 use gpui_kit::component::button::{Button, ButtonVariants};
@@ -56,7 +57,21 @@ pub fn message(text: &str, running: bool, stop: bool, id: String) -> Option<Clie
 }
 
 // A picked or pasted file: its name, mime type, and bytes or why it could not be read.
-type Picked = (String, String, Result<Vec<u8>, String>);
+pub type Picked = (String, String, Result<Vec<u8>, String>);
+
+pub fn read_picked(paths: &[PathBuf]) -> Vec<Picked> {
+    let read = |p: &PathBuf| {
+        let name = p.file_name().unwrap_or(p.as_os_str()).to_string_lossy().into_owned();
+        let bytes = std::fs::read(p).map_err(|e| e.kind().to_string());
+        (name.clone(), mime_for(&name).to_owned(), bytes)
+    };
+    paths.iter().map(read).collect()
+}
+
+pub fn pasted(image: &Image) -> Picked {
+    let (mime, ext) = (image.format().mime_type(), image.format().extension());
+    (format!("pasted.{ext}"), mime.to_owned(), Ok(image.bytes().to_vec()))
+}
 
 // The button at the end stops a turn while the box is empty; with text it sends or queues it.
 pub fn stops(running: bool, text: &str) -> bool {
@@ -440,12 +455,7 @@ impl Composer {
         });
         let Some(image) = image else { return };
         cx.stop_propagation();
-        let (mime, ext) = (image.format().mime_type(), image.format().extension());
-        self.upload(
-            vec![(format!("pasted.{ext}"), mime.to_owned(), Ok(image.bytes().to_vec()))],
-            window,
-            cx,
-        );
+        self.upload(vec![pasted(&image)], window, cx);
     }
 
     // The attach button: picks files, uploads each and adds its mark.
@@ -459,18 +469,7 @@ impl Composer {
         });
         cx.spawn_in(window, async move |this, cx| {
             let Ok(Ok(Some(paths))) = pick.await else { return };
-            let files = cx
-                .background_spawn(async move {
-                    paths
-                        .iter()
-                        .map(|p| {
-                            let name = p.file_name().unwrap_or(p.as_os_str()).to_string_lossy().into_owned();
-                            let bytes = std::fs::read(p).map_err(|e| e.kind().to_string());
-                            (name.clone(), mime_for(&name).to_owned(), bytes)
-                        })
-                        .collect::<Vec<_>>()
-                })
-                .await;
+            let files = cx.background_spawn(async move { read_picked(&paths) }).await;
             let _ = this.update_in(cx, |c, window, cx| c.upload(files, window, cx));
         })
         .detach();

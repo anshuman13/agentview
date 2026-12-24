@@ -145,6 +145,8 @@ pub struct CardSketch {
     // "desktop" or "phone".
     pub app: String,
     pub versions: Vec<DesignVersion>,
+    // The first session of the chat whose plan drew it.
+    pub chat: Option<String>,
 }
 
 // shared/board/sketch.ts LinkableSketch: a screen that a card can link. `title` is its design's, `version` and `at` are

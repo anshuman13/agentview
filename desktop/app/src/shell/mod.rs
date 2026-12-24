@@ -143,6 +143,8 @@ pub struct Shell {
     chat_shows: bool,
     // The chat's page shows, and nothing lies over it, as the design beside the chat was told.
     design_shows: (bool, bool),
+    // The same for the Board.
+    board_shows: bool,
     focus: FocusHandle,
     drafts: Entity<Drafts>,
     quick: QuickEntry,
@@ -491,6 +493,9 @@ impl Shell {
             cx.subscribe(&memory, |s, _, open: &OpenSession, cx| {
                 s.sidebar.update(cx, |b, cx| b.open_saved(&open.0, cx));
             }),
+            cx.subscribe(&board, |s, _, open: &OpenSession, cx| {
+                s.sidebar.update(cx, |b, cx| b.open_saved(&open.0, cx));
+            }),
             cx.subscribe_in(&ask, window, |s, _, ask: &AskChat, window, cx| {
                 s.ask_chat(ask, window, cx, |s, sent, window, cx| {
                     s.ask.update(cx, |p, cx| p.asked(sent, window, cx));
@@ -618,6 +623,7 @@ impl Shell {
             page: Page::Chat,
             chat_shows: false,
             design_shows: (false, false),
+            board_shows: false,
             focus: cx.focus_handle(),
             drafts,
             quick,
@@ -1749,6 +1755,12 @@ impl Render for Shell {
             let design = self.transcript.read(cx).design.clone();
             cx.defer(move |cx| design.update(cx, |d, cx| d.set_shown(design_shows.0, clear, cx)));
         }
+        let board_shows = self.page == Page::Board && clear;
+        if self.board_shows != board_shows {
+            self.board_shows = board_shows;
+            let board = self.board.clone();
+            cx.defer(move |cx| board.update(cx, |b, cx| b.set_shown(board_shows, cx)));
+        }
         let chat = width.map_or(room, px);
         // Only where it shows: a view touched here redraws the window whenever it changes.
         if shows {
@@ -1862,6 +1874,8 @@ fn bounds(f: Rect) -> Bounds<Pixels> {
     }
 }
 
+#[cfg(test)]
+mod board_tests;
 #[cfg(test)]
 mod design_tests;
 #[cfg(test)]

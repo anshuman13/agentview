@@ -454,24 +454,40 @@ A planning board of tasks in Unrefined backlog, Backlog, In progress and Done th
 - A project is the card's `group_name` and exists while a card on the board has it. The colour of its dot follows from the name.
   The filter shows one project or all, and a new card gets the filtered project. The desktop keeps it on the Mac in
   `gpui-board.json`, the phone in its own settings; the `briefs` row `board-view` of older versions is ignored
-- A card shows its title and project. Its tokens, in the open card, are the sum over the linked chats, their later sessions and
-  the builds they started (`POST /api/board`, `server/src/board/`)
+- A card shows its title and project. Its tokens, in the open card on the phone, are the sum over the linked chats, their later
+  sessions and the builds they started (`POST /api/board`, `server/src/board/`)
 - In a card's text a sketch is a line of its own, `![Order](sketch:refunds/order)` (design and screen), and an image is
   `![till](/path/till.png)`. The old line `Drawing: Order in .mekk/designs/refunds` reads as a sketch when it names exactly one
-  screen of that design. Every other line is text and comes back as it was. No page draws them yet
+  screen of that design. Every other line is text and comes back as it was. The phone does not draw them yet
 - The server serves a sketch only while the card's text links it (`GET /api/board/sketch` with its versions, `/sketch/file` for one
   of them). `GET /api/board/designs` lists what a card can link and `/designs/file` gives the newest version of one. A client
   sends the ids of the card, the design and the screen, never a path. The designs are those of the card's repo; a card without one
-  uses the repos of its project's cards, else those of the whole Board
+  uses the repos of its project's cards, else those of the whole Board. A task that is not made yet sends its `project`
+- An image put in a task goes to `~/.mekk/task-images` (`POST /api/board/image`) and stays there, unlike a file attached to a
+  chat. `GET /api/board/image` gives an image of that folder or one that the card's text links
 - A build chat started on a card's spec in the card's repo links itself to the card (`server/src/board/link.ts`) and never
   moves it
 
 **Desktop** (`desktop/app/src/hub/board/`): the header has the project filter and New task. The four columns are 276 px wide and
 the board scrolls sideways when they do not fit. Each has its status mark, name, count and plus, and scrolls by itself; only the
 cards in view are drawn. A scroll bar always shows in a column with more cards than fit, and under the board when it is wider than
-the page. A card moves by drag, with ⌥ and an arrow, or by Status in the open card, and each move has Undo. A drag near an
-edge scrolls the column or the board. Arrows move the cursor and Enter opens the card in the middle, over the board, until
-Escape or a click beside it: title, status, priority, repo, spec, tokens, linked chat count and Delete with Undo.
+the page. A card moves by drag, with ⌥ and an arrow, or by Status on its page, and each move has Undo. A drag near an
+edge scrolls the column or the board. Arrows move the cursor. A right click on a card has Delete, with Undo.
+
+A click or Enter opens the task as a page in place of the columns (`task.rs`): title and description, and Status and Project at
+the right. Its header has Board as the way back, the place in the column (`1 / 4`), and Next and Previous. The columns stand
+where they were on the way back. Both texts are saved while you type; when another device changed the same text, a line under the
+field asks which one stays. New task is the same page, empty, with Create task, which needs a title. What was typed there waits on
+this Mac until the task is made. Escape leaves a field first and then the page.
+
+- A sketch in the description has a bar with its name, its versions and Larger, over a picture of the page in the app's theme
+  (`pictures.rs`, made as the pictures of a build's drawings are). It shows the newest version until you pick another, and
+  looks for a newer one every 45 seconds. Its menu has Open in Design (the chat that drew it), Replace and Remove from the task,
+  which leaves the design alone. A sketch whose design is gone says so and offers Link another
+- Larger fills the page with the sketch itself, in a web view (`larger.rs`): a pinch, ⌘ with the wheel, or plus and minus zoom
+  it, a drag moves it, and Escape or Back closes it
+- Link a sketch opens a list of the project's designs with small pictures and a search (`link.rs`). Images come in with Add image,
+  a paste or a drop; a right click on one takes it out
 
 **Phone** (`codex/board/`): four tabs under the title (Unrefined, Backlog, In progress, Done) and one list of the chosen one, with
 only the rows in view drawn. The filter icon opens the projects in a sheet. The chosen one stands beside the title, and rows then

@@ -1,25 +1,23 @@
-// How the Board draws: the head with the project filter, the columns of cards and the open card over them.
+// How the Board draws: the head with the project filter and the columns of cards, or the open task in their place.
 use std::rc::Rc;
 
 use gpui_kit::base::{Scrollbar, ScrollbarMode};
-use gpui_kit::component::input::Input;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::rules::{COLUMNS, Card, column_label, project_hue, repo_name, token_chip, token_total};
+use super::rules::{COLUMNS, Card, FIRST_COLUMN, column_label, project_hue};
 use super::{Board, COLUMN_GAP, COLUMN_W, CONTEXT, CardDrag, Shown};
 use crate::theme::kit::Tip as _;
 use crate::theme::menu::{self, Entry};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
-const SHEET_W: Pixels = px(480.);
 const HEAD_H: Pixels = px(44.);
 // A card dragged this near an edge scrolls what is behind it, by this much for each move of the pointer.
 const EDGE: Pixels = px(40.);
 const STEP: Pixels = px(12.);
 
-fn hue(name: &str, c: &Colors) -> Hsla {
+pub(super) fn hue(name: &str, c: &Colors) -> Hsla {
     match project_hue(name) {
         "violet" => c.hue_violet,
         "teal" => c.hue_teal,
@@ -31,13 +29,18 @@ fn hue(name: &str, c: &Colors) -> Hsla {
     }
 }
 
-fn status_mark(col: &str, c: &Colors) -> Svg {
-    let (name, color) = match col {
+// The icon of a column and its colour.
+pub(super) fn mark_of(col: &str, c: &Colors) -> (&'static str, Hsla) {
+    match col {
         "planned" => ("status-backlog", c.fg_muted),
         "building" => ("status-progress", c.needs),
         "done" => ("pass-filled", c.ok),
         _ => ("status-unrefined", c.fg_muted),
-    };
+    }
+}
+
+fn status_mark(col: &str, c: &Colors) -> Svg {
+    let (name, color) = mark_of(col, c);
     kit::icon(name, px(16.), color)
 }
 
@@ -113,7 +116,7 @@ impl Board {
             .border_1()
             .border_color(c.border_strong)
             .font_weight(FontWeight::MEDIUM)
-            .on_click(cx.listener(|b, _, window, cx| b.add_first(window, cx)));
+            .on_click(cx.listener(|b, _, window, cx| b.new_task(FIRST_COLUMN, window, cx)));
         div()
             .flex()
             .flex_none()
@@ -134,7 +137,7 @@ impl Board {
             .child(new)
     }
 
-    fn card_el(&self, card: &Card, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn card_el(&self, card: &Card, cx: &mut Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
         let picked = self.cursor.as_deref() == Some(card.id.as_str());
         let id = card.id.clone();
@@ -148,7 +151,11 @@ impl Board {
             title: title.clone(),
         };
         let edge = c.border_strong;
-        div()
+        let (me, gone) = (cx.entity().downgrade(), card.clone());
+        let delete = Entry::new("Delete", "trash", move |_, cx| {
+            let _ = me.update(cx, |b, cx| b.remove(&gone, cx));
+        });
+        let el = div()
             .id(SharedString::from(format!("card-{}", card.id)))
             .px(tokens::SPACE_12)
             .py(px(10.))
@@ -196,27 +203,14 @@ impl Board {
                 let title = d.title.clone();
                 cx.new(|_| kit::Ghost(title))
             })
-            .on_click(cx.listener(move |b, _, window, cx| b.open(&id, window, cx)))
+            .on_click(cx.listener(move |b, _, window, cx| b.open(&id, window, cx)));
+        menu::on_right_click(&card.id, el, Rc::new(vec![delete.danger()]))
     }
 
-    fn add_el(&self, c: &Colors) -> Div {
-        div()
-            .px(tokens::SPACE_12)
-            .py(tokens::SPACE_6)
-            .rounded(px(10.))
-            .border_1()
-            .border_color(c.accent)
-            .bg(c.lane_card)
-            .child(Input::new(&self.add.input).appearance(false))
-    }
-
-    // Row `i` of a column's list: the field of a new task while it is open, the cards, then the plus.
-    fn row_el(&self, col: &'static str, cards: &[Card], i: usize, cx: &mut Context<Self>) -> Div {
+    // Row `at` of a column's list: the cards, then the plus.
+    fn row_el(&self, col: &'static str, cards: &[Card], at: usize, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let row = div().relative().px(tokens::SPACE_8).pb(tokens::SPACE_8);
-        let Some(at) = i.checked_sub(usize::from(self.adding == Some(col))) else {
-            return row.child(self.add_el(&c));
-        };
         let here = cx.has_active_drag() && self.over == Some((col, at));
         let row = row.when(here, |d| {
             let line = div().absolute().top_0().h(px(2.)).bg(c.accent);
@@ -236,7 +230,7 @@ impl Board {
                 .hover(|d| d.bg(c.list_hover))
                 .tip("New task")
                 .child(kit::icon("add", px(16.), c.fg_muted))
-                .on_click(cx.listener(move |b, _, window, cx| b.start_add(col, window, cx)));
+                .on_click(cx.listener(move |b, _, window, cx| b.new_task(col, window, cx)));
             return row.child(plus);
         };
         row.child(self.card_el(card, cx))
@@ -250,18 +244,11 @@ impl Board {
     }
 
     // The keys of a column's rows, for its list, and the row of the card the keys act on.
-    fn set_rows(&self, i: usize, col: &str, cards: &[Card], cx: &App) {
-        let adding = self.adding == Some(col);
-        let field = adding.then(|| ("add".to_string(), Some(self.add.input.focus_handle(cx))));
+    fn set_rows(&self, i: usize, cards: &[Card]) {
         let rows = cards.iter().map(|card| (format!("card:{}", card.id), None));
-        let cursor = cards.iter().position(|card| self.cursor.as_ref() == Some(&card.id));
         self.lists[i].set(
-            field
-                .into_iter()
-                .chain(rows)
-                .chain([("plus".to_string(), None)])
-                .collect(),
-            cursor.map(|at| at + usize::from(adding)),
+            rows.chain([("plus".to_string(), None)]).collect(),
+            cards.iter().position(|card| self.cursor.as_ref() == Some(&card.id)),
         );
     }
 
@@ -287,7 +274,7 @@ impl Board {
             .children(n.map(|_| {
                 kit::icon_button(SharedString::from(format!("board-add-{col}")), "add", &c)
                     .tip("New task")
-                    .on_click(cx.listener(move |b, _, window, cx| b.start_add(col, window, cx)))
+                    .on_click(cx.listener(move |b, _, window, cx| b.new_task(col, window, cx)))
             }))
     }
 
@@ -295,7 +282,7 @@ impl Board {
         let c = Theme::of(cx).c;
         let (col, cards) = &shown.columns[i];
         let (col, n) = (*col, cards.len());
-        self.set_rows(i, col, cards, cx);
+        self.set_rows(i, cards);
         let rows = shown.clone();
         let list = self.lists[i].view(cx.processor(move |b: &mut Self, at: usize, _, cx| {
             b.row_el(col, &rows.columns[i].1, at, cx).into_any_element()
@@ -402,159 +389,10 @@ impl Board {
             d.child(
                 div().pt(tokens::SPACE_8).child(
                     kit::primary("board-first", "New task", "add", &c)
-                        .on_click(cx.listener(|b, _, window, cx| b.add_first(window, cx))),
+                        .on_click(cx.listener(|b, _, window, cx| b.new_task(FIRST_COLUMN, window, cx))),
                 ),
             )
         }))
-    }
-
-    // The open card in the middle of the page; a click beside it closes it.
-    fn sheet_el(&self, card: &Card, cx: &mut Context<Self>) -> Stateful<Div> {
-        let c = Theme::of(cx).c;
-        let moves = COLUMNS.iter().map(|col| {
-            let card = card.clone();
-            kit::chip(
-                SharedString::from(format!("sheet-col-{col}")),
-                column_label(col),
-                *col == card.column,
-                &c,
-            )
-            .on_click(cx.listener(move |b, _, _, cx| b.move_card(&card, col, usize::MAX, cx)))
-        });
-        let prio = (0..=3).map(|p| {
-            let on = card.priority.unwrap_or(0.0) as i64 == p;
-            let card = card.clone();
-            kit::seg_item(
-                SharedString::from(format!("sheet-p-{p}")),
-                if p == 0 { "None".to_string() } else { format!("P{p}") },
-                on,
-                &c,
-            )
-            .on_click(cx.listener(move |b, _, _, cx| b.set_priority(&card, p, cx)))
-        });
-        let info = self.info.get(&card.id);
-        let tokens_line = token_chip(Some(token_total(info.and_then(|i| i.get("tokens")))), card.est).map(|ch| ch.text);
-        let mut facts: Vec<(&str, &str, String)> = Vec::new();
-        if let Some(r) = card.repo.as_deref() {
-            facts.push(("repo", "Repo", repo_name(r)));
-        }
-        if let Some(s) = card.spec.as_deref() {
-            facts.push(("file", "Spec", s.to_string()));
-        }
-        if let Some(t) = tokens_line {
-            facts.push(("zap", "Tokens", t));
-        }
-        if !card.chats.is_empty() {
-            facts.push(("comment-discussion", "Chats", card.chats.len().to_string()));
-        }
-        let fact_rows: Vec<AnyElement> = facts
-            .into_iter()
-            .map(|(icon, label, value)| {
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_8)
-                    .h(px(36.))
-                    .px(tokens::SPACE_12)
-                    .child(kit::icon(icon, px(14.), c.fg_muted))
-                    .child(div().flex_1().text_color(c.fg).child(label))
-                    .child(kit::meta(value, c.fg_muted))
-                    .into_any_element()
-            })
-            .collect();
-        let remove = card.clone();
-        let title_line = self.title.line(
-            "card-title-line",
-            &card.title,
-            cx.listener(|b, mine, window, cx| b.settle_title(*mine, window, cx)),
-            &c,
-            cx,
-        );
-        let sheet = div()
-            .id("sheet")
-            .debug_selector(|| "board-sheet".into())
-            .occlude()
-            .flex()
-            .flex_col()
-            .w(SHEET_W)
-            .max_w_full()
-            .max_h_full()
-            .gap(tokens::SPACE_16)
-            .p(tokens::SPACE_16)
-            .rounded(tokens::R_DIALOG)
-            .border_1()
-            .border_color(c.border_strong)
-            .bg(c.surf_overlay)
-            .shadow_lg()
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .child(
-                        div()
-                            .flex_1()
-                            .text_size(tokens::TEXT_SMALL)
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(c.fg_muted)
-                            .child("Task"),
-                    )
-                    .child(
-                        kit::icon_button("sheet-close", "close", &c)
-                            .on_click(cx.listener(|b, _, window, cx| b.close_sheet(window, cx))),
-                    ),
-            )
-            // In a low window the card scrolls, and Delete stays in reach.
-            .child(
-                div()
-                    .id("sheet-body")
-                    .flex_initial()
-                    .min_h_0()
-                    .overflow_y_scroll()
-                    .restrict_scroll_to_axis()
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .gap(tokens::SPACE_16)
-                            .child(
-                                div()
-                                    .text_size(tokens::TEXT_HEADLINE)
-                                    .font_weight(FontWeight::MEDIUM)
-                                    .child(Input::new(&self.title.input).appearance(false)),
-                            )
-                            .children(title_line)
-                            .child(kit::group(
-                                kit::section("Status", &c),
-                                div().flex().flex_wrap().gap(tokens::SPACE_6).children(moves),
-                            ))
-                            .child(kit::group(
-                                kit::section("Priority", &c),
-                                div().flex().child(kit::segmented(prio, &c)),
-                            ))
-                            .when(!fact_rows.is_empty(), |d| {
-                                d.child(kit::list(fact_rows, tokens::SPACE_12, &c).bg(c.surf_overlay))
-                            }),
-                    ),
-            )
-            .child(
-                div().flex().gap(tokens::SPACE_4).child(div().flex_1()).child(
-                    kit::action("sheet-delete", "Delete", "trash", &c)
-                        .text_color(c.err)
-                        .on_click(cx.listener(move |b, _, _, cx| b.remove(&remove, cx))),
-                ),
-            );
-        div()
-            .id("sheet-layer")
-            .occlude()
-            .absolute()
-            .inset_0()
-            .flex()
-            .items_center()
-            .justify_center()
-            .p(tokens::SPACE_24)
-            .bg(c.surf_bg.opacity(0.6))
-            .on_click(cx.listener(|b, _, window, cx| b.close_sheet(window, cx)))
-            .child(sheet)
     }
 }
 
@@ -562,23 +400,20 @@ impl Render for Board {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let shown = self.shown(cx);
-        let empty = shown.cards.is_empty() && self.adding.is_none() && !self.hub.read(cx).reading();
-        let body = if empty {
-            self.empty_el(cx)
+        let page = if let Some(open) = &self.task {
+            div().size_full().child(open.page.clone())
         } else {
-            self.columns_el(&shown, cx)
+            let empty = shown.cards.is_empty() && !self.hub.read(cx).reading();
+            let body = if empty {
+                self.empty_el(cx)
+            } else {
+                self.columns_el(&shown, cx)
+            };
+            let head = self.head(&shown, cx);
+            div().flex().flex_col().size_full().child(head).child(body)
         };
-        let sheet = self.sheet_card(cx).map(|card| self.sheet_el(&card, cx));
         let close = cx.listener(|b, undo: &bool, _, cx| b.close_note(*undo, cx));
         let note = self.note.el("board-note", close, &c);
-        let page = div()
-            .relative()
-            .flex()
-            .flex_col()
-            .size_full()
-            .child(self.head(&shown, cx))
-            .child(body)
-            .children(sheet);
         div()
             .id("board")
             .key_context(CONTEXT)
@@ -592,7 +427,7 @@ impl Render for Board {
             .on_action(cx.listener(|b, _: &super::MoveLeft, _, cx| b.shift(-1, 0, cx)))
             .on_action(cx.listener(|b, _: &super::MoveRight, _, cx| b.shift(1, 0, cx)))
             .on_action(cx.listener(|b, _: &super::Open, window, cx| {
-                if let Some(id) = b.cursor.clone() {
+                if let Some(id) = b.cursor.clone().filter(|_| b.task.is_none()) {
                     b.open(&id, window, cx);
                 }
             }))

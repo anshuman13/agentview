@@ -4,13 +4,20 @@ use std::rc::Rc;
 
 use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants};
 use gpui_kit::component::menu::{ContextMenuExt, DropdownMenu, PopupMenu, PopupMenuItem};
-use gpui_kit::component::{Icon, Selectable, Sizable};
+use gpui_kit::component::{Icon, Selectable, Side, Sizable};
 use gpui_kit::prelude::*;
-use gpui_kit::{Anchor, AnyElement, App, Div, Hsla, SharedString, Window, div, px};
+use gpui_kit::{Anchor, AnyElement, App, Div, ElementId, Hsla, Pixels, SharedString, Window, div, px};
 
 use crate::theme::{icons, kit, tokens};
 
 type Act = Rc<dyn Fn(&mut Window, &mut App)>;
+
+// What stands before a label in its own colour, also while the item is chosen.
+#[derive(Clone, Copy)]
+enum Lead {
+    Dot(Hsla),
+    Mark(&'static str, Hsla),
+}
 
 #[derive(Clone)]
 pub struct Entry {
@@ -20,8 +27,7 @@ pub struct Entry {
     // Starts a new part of the menu, with a line above.
     apart: bool,
     on: bool,
-    // The colour of a dot before the label.
-    dot: Option<Hsla>,
+    lead: Option<Lead>,
     act: Act,
 }
 
@@ -37,7 +43,7 @@ impl Entry {
             danger: false,
             apart: false,
             on: false,
-            dot: None,
+            lead: None,
             act: Rc::new(act),
         }
     }
@@ -51,7 +57,12 @@ impl Entry {
     }
 
     pub fn dot(mut self, color: Hsla) -> Self {
-        self.dot = Some(color);
+        self.lead = Some(Lead::Dot(color));
+        self
+    }
+
+    pub fn mark(mut self, icon: &'static str, color: Hsla) -> Self {
+        self.lead = Some(Lead::Mark(icon, color));
         self
     }
 
@@ -78,11 +89,10 @@ fn fill(menu: PopupMenu, entries: &[Entry]) -> PopupMenu {
             m
         };
         let act = e.act.clone();
-        let item = match e.dot {
-            Some(color) => {
+        let item = match e.lead {
+            Some(lead) => {
                 let label = e.label.clone();
-                PopupMenuItem::element(move |_, _| dotted(label.clone(), Some(color)))
-                    .accessibility_label(e.label.clone())
+                PopupMenuItem::element(move |_, _| led(label.clone(), Some(lead))).accessibility_label(e.label.clone())
             }
             None => PopupMenuItem::new(e.label.clone()),
         };
@@ -97,13 +107,16 @@ fn fill(menu: PopupMenu, entries: &[Entry]) -> PopupMenu {
     })
 }
 
-fn dotted(label: SharedString, color: Option<Hsla>) -> Div {
+fn led(label: SharedString, lead: Option<Lead>) -> Div {
     div()
         .flex()
         .items_center()
         .gap(tokens::SPACE_8)
         .min_w_0()
-        .children(color.map(kit::dot))
+        .children(lead.map(|lead| match lead {
+            Lead::Dot(color) => kit::dot(color).into_any_element(),
+            Lead::Mark(name, color) => kit::icon(name, px(16.), color).into_any_element(),
+        }))
         .child(div().min_w_0().truncate().child(label))
 }
 
@@ -142,7 +155,7 @@ pub fn select(id: &'static str, chosen: &'static str, entries: Rc<Vec<Entry>>) -
 // A capsule in a page's header that says what the page is narrowed to and opens the choices, of which one has the tick.
 pub fn narrow(id: &'static str, entries: Vec<Entry>, muted: Hsla) -> impl IntoElement {
     let chosen = entries.iter().find(|e| e.on);
-    let label = chosen.map(|e| dotted(e.label.clone(), e.dot));
+    let label = chosen.map(|e| led(e.label.clone(), e.lead));
     Button::new(id)
         .outline()
         .rounded(ButtonRounded::Size(px(14.)))
@@ -157,13 +170,56 @@ pub fn narrow(id: &'static str, entries: Vec<Entry>, muted: Hsla) -> impl IntoEl
                 .min_w_0()
                 .text_size(tokens::TEXT_SMALL)
                 // Without a dot everything shows, which is no choice to point out.
-                .when(chosen.is_none_or(|e| e.dot.is_none()), |d| d.text_color(muted))
+                .when(chosen.is_none_or(|e| e.lead.is_none()), |d| d.text_color(muted))
                 .children(label)
                 .child(kit::icon("chevron-down", px(14.), muted)),
         )
         .dropdown_menu_with_anchor(Anchor::TopLeft, move |m, _, _| {
             fill(m.max_h(px(520.)).scrollable(true), &entries)
         })
+}
+
+// The value of a field across its column, which opens the choices. `none` stands there while none is chosen.
+pub fn value(id: &'static str, w: Pixels, entries: Vec<Entry>, none: &'static str, muted: Hsla) -> impl IntoElement {
+    let label = match entries.iter().find(|e| e.on) {
+        Some(e) => led(e.label.clone(), e.lead),
+        None => led(none.into(), Some(Lead::Mark("add", muted))).text_color(muted),
+    };
+    Button::new(id)
+        .ghost()
+        .w(w)
+        .h(px(32.))
+        .px(tokens::SPACE_8)
+        .rounded(ButtonRounded::Size(tokens::R_CONTROL))
+        .child(label.w(w - tokens::SPACE_16))
+        .dropdown_menu_with_anchor(Anchor::TopLeft, move |m, _, _| {
+            fill(ticked(m, w).max_h(px(520.)).scrollable(true), &entries)
+        })
+}
+
+// The chosen one of a few, as muted text with an arrow.
+pub fn pick(id: impl Into<ElementId>, entries: Vec<Entry>, muted: Hsla) -> impl IntoElement {
+    let label = entries.iter().find(|e| e.on).map(|e| e.label.clone());
+    Button::new(id)
+        .ghost()
+        .small()
+        .px(tokens::SPACE_6)
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(tokens::SPACE_4)
+                .text_size(tokens::TEXT_SMALL)
+                .text_color(muted)
+                .children(label)
+                .child(kit::icon("chevron-down", px(14.), muted)),
+        )
+        .dropdown_menu_with_anchor(Anchor::TopLeft, move |m, _, _| fill(ticked(m, px(160.)), &entries))
+}
+
+// The tick of the chosen item stands at its end.
+fn ticked(menu: PopupMenu, w: Pixels) -> PopupMenu {
+    menu.min_w(w).check_side(Side::Right)
 }
 
 // Muted text in a page's header that opens what it counts, such as the names behind "3 people".
@@ -181,7 +237,7 @@ pub fn count(id: &'static str, label: String, tip: String, entries: Vec<Entry>, 
 }
 
 // The rest of a page's actions, in its header.
-pub fn more(id: &'static str, entries: Vec<Entry>) -> impl IntoElement {
+pub fn more(id: impl Into<ElementId>, entries: Vec<Entry>) -> impl IntoElement {
     Button::new(id)
         .icon(icon("ellipsis"))
         .ghost()

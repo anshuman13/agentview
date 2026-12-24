@@ -33,7 +33,7 @@ impl Shell {
             Page::Meetings => self.meetings.read(cx).place(),
             Page::Wiki => self.wiki.read(cx).place(),
             Page::Memory => self.memory.read(cx).place(cx),
-            Page::Board => self.board.read(cx).place(),
+            Page::Board => self.board.read(cx).place(cx),
             Page::Jobs => self.jobs.read(cx).place(),
             Page::HubSearch => self.hub_search.read(cx).place(),
             Page::Summary => self.summary.read(cx).place(),

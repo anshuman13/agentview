@@ -2,8 +2,8 @@ use gpui_kit::{KeyContext, px};
 use serde_json::{Value, json};
 
 use super::rules::{
-    Card, Grid, column_of, drop_order, format_tokens, parse_tokens, project_hue, project_of, projects, read_view,
-    shown_project, sort_cards, token_chip, view_cards, view_json,
+    Card, Grid, column_of, drop_order, project_hue, project_of, projects, read_view, shown_project, sort_cards,
+    view_cards, view_json,
 };
 use super::sketch::{DrawnScreen, PartKind, image_line, read_parts, sketch_line, write_parts};
 
@@ -26,12 +26,7 @@ fn card(v: &Value) -> Option<Card> {
         column: column_of(board.as_deref())?,
         board,
         board_order: v["board_order"].as_f64(),
-        priority: None,
         project: project_of(v["group_name"].as_str()),
-        repo: None,
-        est: None,
-        spec: None,
-        chats: Vec::new(),
         made: v["made"].as_i64().unwrap_or(0),
     })
 }
@@ -42,25 +37,6 @@ fn cards(v: &Value) -> Vec<Card> {
 
 fn ids(cards: &[Card]) -> Value {
     json!(cards.iter().map(|c| c.id.clone()).collect::<Vec<_>>())
-}
-
-#[test]
-fn board_tokens() {
-    let f = fixture("board-tokens");
-    for c in list(&f["parse"]) {
-        let want = match &c["value"] {
-            Value::String(_) => None,
-            v => Some(v.as_i64()),
-        };
-        assert_eq!(parse_tokens(c["text"].as_str().unwrap()), want, "{}", c["text"]);
-    }
-    for c in list(&f["format"]) {
-        assert_eq!(format_tokens(c["n"].as_f64().unwrap()), c["text"].as_str().unwrap());
-    }
-    for c in list(&f["chip"]) {
-        let got = token_chip(c["used"].as_f64(), c["est"].as_f64()).map(|x| json!({ "text": x.text, "over": x.over }));
-        assert_eq!(got.unwrap_or(Value::Null), c["chip"], "{}", c["name"]);
-    }
 }
 
 #[test]

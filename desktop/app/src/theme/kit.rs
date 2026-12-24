@@ -771,7 +771,7 @@ pub fn noted(page: impl IntoElement, note: Option<Div>) -> Div {
         .children(note)
 }
 
-// The page's one primary action: a filled capsule.
+// The page's one primary action: a filled capsule. Without an icon when its name is empty.
 pub fn primary(id: impl Into<ElementId>, label: impl Into<SharedString>, icon_name: &str, c: &Colors) -> Stateful<Div> {
     primary_still(id, label, icon_name, c)
         .cursor_pointer()
@@ -807,7 +807,9 @@ fn primary_still(
         .text_color(c.on_primary)
         .text_size(tokens::TEXT_SMALL)
         .font_weight(FontWeight::MEDIUM)
-        .child(icon(icon_name, px(14.), c.on_primary))
+        .when(!icon_name.is_empty(), |d| {
+            d.child(icon(icon_name, px(14.), c.on_primary))
+        })
         .child(label.into())
 }
 

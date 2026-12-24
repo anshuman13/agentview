@@ -1,5 +1,5 @@
-// Port of `shared/board/board.ts` and the reading of cards from hub rows: columns, tokens, projects,
-// card order and drops.
+// Port of `shared/board/board.ts` and the reading of cards from hub rows: columns, projects, card order
+// and drops.
 use hubstore::sync::{Row, num, parse_times, text};
 use serde_json::{Value, json};
 
@@ -26,75 +26,6 @@ pub fn column_of(board: Option<&str>) -> Option<&'static str> {
         Some("check") => Some("building"),
         _ => Some(COLUMNS.into_iter().find(|c| Some(*c) == board).unwrap_or(FIRST_COLUMN)),
     }
-}
-
-// `None` for text that is not a count, `Some(None)` for blank.
-pub fn parse_tokens(t: &str) -> Option<Option<i64>> {
-    let t = t.trim();
-    if t.is_empty() {
-        return Some(None);
-    }
-    let (n, scale) = match t.chars().last()? {
-        'k' | 'K' => (&t[..t.len() - 1], 1e3),
-        'm' | 'M' => (&t[..t.len() - 1], 1e6),
-        _ => (t, 1.0),
-    };
-    let n = n.trim_end();
-    let ok = !n.is_empty()
-        && n.chars().all(|c| c.is_ascii_digit() || c == '.')
-        && n.matches('.').count() <= 1
-        && !n.starts_with('.')
-        && !n.ends_with('.');
-    if !ok {
-        return None;
-    }
-    Some(Some((n.parse::<f64>().ok()? * scale).round() as i64))
-}
-
-fn short(n: f64) -> String {
-    if n < 10.0 {
-        let r = (n * 10.0).round() / 10.0;
-        if r.fract() == 0.0 {
-            format!("{}", r as i64)
-        } else {
-            format!("{r}")
-        }
-    } else {
-        format!("{}", n.round() as i64)
-    }
-}
-
-pub fn format_tokens(n: f64) -> String {
-    if n < 1000.0 {
-        format!("{}", n.round() as i64)
-    } else if n < 999_500.0 {
-        format!("{}k", short(n / 1e3))
-    } else {
-        format!("{}M", short(n / 1e6))
-    }
-}
-
-pub struct Chip {
-    pub text: String,
-    pub over: bool,
-}
-
-pub fn token_chip(used: Option<f64>, est: Option<f64>) -> Option<Chip> {
-    let (u, e) = (used.unwrap_or(0.0), est.unwrap_or(0.0));
-    if u == 0.0 && e == 0.0 {
-        return None;
-    }
-    Some(if e != 0.0 {
-        Chip {
-            text: format!("{} / {}", format_tokens(u), format_tokens(e)),
-            over: u > e,
-        }
-    } else {
-        Chip {
-            text: format_tokens(u),
-            over: false,
-        }
-    })
 }
 
 pub fn project_of(group: Option<&str>) -> Option<String> {
@@ -141,12 +72,7 @@ pub struct Card {
     pub board: Option<String>,
     pub column: &'static str,
     pub board_order: Option<f64>,
-    pub priority: Option<f64>,
     pub project: Option<String>,
-    pub repo: Option<String>,
-    pub est: Option<f64>,
-    pub spec: Option<String>,
-    pub chats: Vec<String>,
     pub made: i64,
 }
 
@@ -156,10 +82,6 @@ fn float(r: &Row, k: &str) -> Option<f64> {
 
 fn opt_text(r: &Row, k: &str) -> Option<String> {
     r.get(k).and_then(Value::as_str).map(str::to_string)
-}
-
-pub fn card_chats(chats: &str) -> Vec<String> {
-    chats.split_whitespace().map(str::to_string).collect()
 }
 
 pub fn to_card(r: &Row) -> Option<Card> {
@@ -172,12 +94,7 @@ pub fn to_card(r: &Row) -> Option<Card> {
         column: column_of(board.as_deref())?,
         board,
         board_order: float(r, "board_order"),
-        priority: float(r, "priority"),
         project: project_of(r.get("group_name").and_then(Value::as_str)),
-        repo: opt_text(r, "repo"),
-        est: float(r, "est_tokens"),
-        spec: opt_text(r, "spec"),
-        chats: card_chats(text(r, "chats")),
         made: made.unwrap_or_else(|| num(r, "updated_at")),
     })
 }
@@ -230,15 +147,6 @@ pub fn repo_name(repo: &str) -> String {
 
 pub fn moved_text(col: &str) -> String {
     format!("Moved to {}", column_label(col))
-}
-
-// A card's used tokens from the server's `/api/board` answer.
-pub fn token_total(t: Option<&Value>) -> f64 {
-    let Some(t) = t else { return 0.0 };
-    ["input", "output", "cacheWrite", "cacheRead"]
-        .iter()
-        .map(|k| t.get(*k).and_then(Value::as_f64).unwrap_or(0.0))
-        .sum()
 }
 
 // How the arrows walk the shown cards.

@@ -35,6 +35,8 @@ and each session reports its driver's capabilities, so another provider can be a
 
 **Board cards are items, the project filter stays on the device.** A planning board card is an `items` row with status `card` and its own columns (`board`, `board_order`, `repo`, `est_tokens`, `spec`, `chats`), so it syncs and shows in Search without a new table, and every task list skips it because it lists only its own statuses. The project filter was a synced `briefs` row (`board-view`) until each device kept its own (24 Dec 2026).
 
+**A sketch in a task is a picture, and Larger is the page itself.** A web view is native and paints over everything in its bounds, so it cannot scroll with a description or stand under a menu. The picture is taken of the same page, and Larger, which has the page to itself, shows it live (24 Dec 2026).
+
 **The board replaces weekly goals.** Planning in Mordin lists only the Board; the Goals page, the task goal link and the goals blocks are gone from web and Android (6 Dec 2026). Goal rows stay in the database and backups with no migration, so nothing is lost and they can be read again if ever needed.
 
 **Charts are design system parts.** Every chart and chart part lives in `web/src/ui/charts/` (exported from `ui`) and Android `nativeapp/ui/Charts.kt`, with one series colour order with its colours in `shared/design/colours.json`; an area chart is the `area` prop on LineChart, a share of a whole is a ShareBar, never a donut (6 Dec 2026).

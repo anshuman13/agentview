@@ -1,34 +1,38 @@
-// The planning board over the hub copy's card items: four columns, the project filter kept on this Mac, a card sheet,
-// adding cards, a drag or Alt with an arrow to move a card, arrow keys to move the cursor, and the cards' tokens from
-// `/api/board`.
+// The planning board over the hub copy's card items: four columns, the project filter kept on this Mac, a page for one
+// task or a new one, a drag or Alt with an arrow to move a card, and arrow keys to move the cursor.
+mod body;
+mod figure;
+mod larger;
+mod link;
+mod pictures;
 pub mod rules;
 pub mod sketch;
+mod task;
+mod task_view;
 #[cfg(test)]
 mod tests;
 mod view;
 
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::time::Duration;
 
-use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
-use hubstore::sync::{Row, new_capture, text};
+use hubstore::sync::{new_capture, text};
 use serde_json::{Value, json};
 
 use super::Hub;
 use super::long::LongList;
 use super::memo::Memo;
+use super::memory::OpenSession;
 use super::rows::deleted;
 use super::undo::{Change, Note};
-use crate::held::Field;
 use crate::shell::history::{Spot, Top};
-use crate::shell::wake::{self, Every, Scope};
-use crate::sidebar::Page;
 use crate::theme::tokens;
 use crate::time::now_ms;
-use rules::{CARD, COLUMNS, Card, FIRST_COLUMN, Grid, drop_order, read_view, to_card, view_cards, view_json};
+use pictures::Pictures;
+use rules::{CARD, COLUMNS, Card, Grid, drop_order, read_view, to_card, view_cards, view_json};
+use task::{Seen, TaskEvent, TaskPage};
 
 actions!(
     board,
@@ -36,9 +40,8 @@ actions!(
 );
 
 const CONTEXT: &str = "Board";
-// The add and title fields are inside the board, so every key but Escape is left to them.
+// The fields of a task are inside the board, so every key but Escape is left to them.
 const CARDS_ONLY: &str = "Board && !Input";
-const INFO_EVERY: Duration = Duration::from_secs(60);
 const FILE: &str = "gpui-board.json";
 
 const COLUMN_W: Pixels = px(276.);
@@ -93,14 +96,22 @@ pub struct Shown {
     pub columns: Vec<(&'static str, Vec<Card>)>,
 }
 
+// The task whose page is open.
+struct OpenTask {
+    page: Entity<TaskPage>,
+    _subs: [Subscription; 2],
+}
+
 pub struct Board {
     hub: Entity<Hub>,
     pub focus: FocusHandle,
-    // The card the keys act on and the one whose sheet is open, by id.
+    // The card the keys act on, by id.
     cursor: Option<String>,
-    sheet: Option<String>,
-    title: Field<InputState>,
-    adding: Option<&'static str>,
+    task: Option<OpenTask>,
+    // Kept for the next task.
+    pictures: Entity<Pictures>,
+    // The page shows and nothing lies over it.
+    clear: bool,
     // The columns side by side, and the cards of each.
     scroll: ScrollHandle,
     lists: [LongList; COLUMNS.len()],
@@ -112,57 +123,30 @@ pub struct Board {
     saved: Option<String>,
     file: PathBuf,
     shown: Memo<(u64, Option<String>), Shown>,
-    add: Field<InputState>,
-    info: Value,
-    asked: bool,
     note: Note,
-    _info: Entity<Every>,
-    _subs: Vec<Subscription>,
+    _sub: Subscription,
 }
+
+impl EventEmitter<OpenSession> for Board {}
 
 impl Board {
     pub fn new(hub: Entity<Hub>, dir: &Path, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let title = cx.new(|cx| InputState::new(window, cx).placeholder("Task title"));
-        let add = cx.new(|cx| InputState::new(window, cx).placeholder("Task title (Enter to add)"));
-        let subs = vec![
-            cx.observe_in(&hub, window, |b, _, window, cx| {
-                // The hub copy opens after the first ask, which then had no cards to ask about.
-                if !b.asked {
-                    b.fetch_info(cx);
-                }
-                if let Some(card) = b.sheet_card(cx) {
-                    b.title.follow(&card.title, window, cx);
-                }
-                if b.moved.is_some_and(|rev| rev != b.hub.read(cx).rev) {
-                    b.moved = None;
-                    b.show_cursor(cx);
-                }
-                cx.notify();
-            }),
-            cx.subscribe(&title, |b, _, ev: &InputEvent, cx| {
-                if matches!(ev, InputEvent::Blur | InputEvent::PressEnter { .. }) {
-                    b.save_title(cx);
-                }
-            }),
-            cx.subscribe_in(&add, window, |b, _, ev: &InputEvent, window, cx| match ev {
-                InputEvent::PressEnter { .. } => b.add_card(window, cx),
-                InputEvent::Blur => {
-                    b.add.stash(cx);
-                    b.adding = None;
-                    cx.notify();
-                }
-                _ => {}
-            }),
-        ];
+        let sub = cx.observe_in(&hub, window, |b, _, window, cx| {
+            b.follow_task(window, cx);
+            if b.moved.is_some_and(|rev| rev != b.hub.read(cx).rev) {
+                b.moved = None;
+                b.show_cursor(cx);
+            }
+            cx.notify();
+        });
         let file = dir.join(FILE);
-        let info = wake::every(INFO_EVERY, Scope::Page(Page::Board), cx, |b, cx| b.fetch_info(cx));
         Self {
             hub,
             focus: cx.focus_handle(),
             cursor: None,
-            sheet: None,
-            title: Field::new(title),
-            adding: None,
+            task: None,
+            pictures: cx.new(|_| Pictures::default()),
+            clear: false,
             scroll: ScrollHandle::new(),
             lists: COLUMNS.map(|_| LongList::with_bar(CARD_H)),
             over: None,
@@ -170,12 +154,8 @@ impl Board {
             saved: read_view(std::fs::read_to_string(&file).ok().as_deref()),
             file,
             shown: Memo::default(),
-            add: Field::new(add),
-            info: json!({}),
-            asked: false,
             note: Note::default(),
-            _info: info,
-            _subs: subs,
+            _sub: sub,
         }
     }
 
@@ -229,45 +209,12 @@ impl Board {
         }
     }
 
-    fn fetch_info(&mut self, cx: &mut Context<Self>) {
-        let asks: Vec<Value> = self
-            .cards(cx)
-            .iter()
-            .map(|c| json!({ "id": c.id, "chats": c.chats, "repo": c.repo, "spec": c.spec }))
-            .collect();
-        if asks.is_empty() {
-            return;
-        }
-        self.asked = true;
-        let api = self.hub.read(cx).api();
-        cx.spawn(async move |this, cx| {
-            let got = cx
-                .background_spawn(async move { api.board_info(Value::Array(asks)) })
-                .await;
-            match got {
-                Ok(info) => {
-                    let _ = this.update(cx, |b, cx| {
-                        b.info = info;
-                        cx.notify();
-                    });
-                }
-                Err(e) => log::warn!("board info failed: {e}"),
-            }
-        })
-        .detach();
-    }
-
     // Edits a card and says so, with an Undo.
     fn run(&mut self, card: &Card, patch: Value, text: String, cx: &mut Context<Self>) {
         let changes = vec![Change::new("items", &card.row, patch)];
         self.hub.update(cx, |h, cx| h.apply(&changes, cx));
         self.note.say(text, changes);
         cx.notify();
-    }
-
-    fn update(&mut self, row: &Row, patch: Value, cx: &mut Context<Self>) {
-        let (row, patch) = (row.clone(), patch.as_object().cloned().unwrap_or_default());
-        self.hub.update(cx, |h, cx| h.update(row, patch, cx));
     }
 
     // Moves a card to `index` among the other shown cards of column `to`, and says so with an Undo.
@@ -308,13 +255,7 @@ impl Board {
         }
     }
 
-    pub fn set_priority(&mut self, card: &Card, p: i64, cx: &mut Context<Self>) {
-        let v = if p == 0 { Value::Null } else { json!(p) };
-        self.update(&card.row, json!({ "priority": v }), cx);
-    }
-
     pub fn remove(&mut self, card: &Card, cx: &mut Context<Self>) {
-        self.sheet = None;
         self.run(card, json!({ "deleted": 1 }), "Task deleted".into(), cx);
     }
 
@@ -330,118 +271,179 @@ impl Board {
         }
     }
 
-    pub fn start_add(&mut self, col: &'static str, window: &mut Window, cx: &mut Context<Self>) {
-        self.adding = Some(col);
-        if let Some(i) = COLUMNS.iter().position(|c| *c == col) {
-            self.lists[i].top();
-            self.show_column(i);
-        }
-        self.add.stash(cx);
-        self.add.fill(format!("card:new:{col}"), "", window, cx);
-        self.add.input.update(cx, |i, cx| i.focus(window, cx));
+    // What an open page knows of its task; none when the card is gone.
+    fn seen(&self, id: &str, cx: &App) -> Option<Seen> {
+        let shown = self.shown(cx);
+        let card = shown.cards.iter().find(|c| c.id == id)?.clone();
+        let place = Grid::new(&shown.columns).find(id);
+        Some(Seen {
+            column: card.column,
+            project: card.project.clone(),
+            projects: shown.projects.clone(),
+            place: place.map(|(column, at)| (at + 1, shown.columns[column].1.len())),
+            card: Some(card),
+        })
+    }
+
+    fn show_task(&mut self, seen: Seen, window: &mut Window, cx: &mut Context<Self>) {
+        self.leave_task(cx);
+        let (hub, pictures, focus) = (self.hub.clone(), self.pictures.clone(), self.focus.clone());
+        let page = cx.new(|cx| TaskPage::new(hub, pictures, focus, seen, window, cx));
+        let clear = self.clear;
+        page.update(cx, |p, cx| p.set_shown(clear, cx));
+        let subs = [
+            cx.subscribe_in(&page, window, |b, _, ev: &TaskEvent, window, cx| b.told(ev, window, cx)),
+            cx.observe(&page, |_, _, cx| cx.notify()),
+        ];
+        self.task = Some(OpenTask { page, _subs: subs });
+        self.over = None;
         cx.notify();
     }
 
-    // New task in the head.
-    fn add_first(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.start_add(FIRST_COLUMN, window, cx);
+    pub fn open(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(seen) = self.seen(id, cx) else { return };
+        self.cursor = Some(id.to_string());
+        self.show_task(seen, window, cx);
+        self.focus.focus(window, cx);
     }
 
-    // A new card goes on top of its column, in the project the board is filtered by.
-    fn add_card(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(col) = self.adding else { return };
-        let title = self.add.text(cx).trim().to_string();
-        if title.is_empty() {
-            return;
+    // The page of a new task, for column `col` and the project the board is filtered by.
+    pub fn new_task(&mut self, col: &'static str, window: &mut Window, cx: &mut Context<Self>) {
+        let shown = self.shown(cx);
+        let seen = Seen {
+            card: None,
+            column: col,
+            project: shown.project.clone(),
+            projects: shown.projects.clone(),
+            place: None,
+        };
+        self.show_task(seen, window, cx);
+        if let Some(open) = &self.task {
+            open.page.update(cx, |p, cx| p.focus_title(window, cx));
         }
+    }
+
+    fn task_id(&self, cx: &App) -> Option<String> {
+        self.task.as_ref().map(|open| open.page.read(cx).id().to_string())
+    }
+
+    // The rows changed under the open page. One that another device deleted closes.
+    fn follow_task(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(id) = self.task_id(cx).filter(|id| !id.is_empty()) else {
+            return;
+        };
+        let Some(seen) = self.seen(&id, cx) else {
+            return self.close_task(window, cx);
+        };
+        if let Some(open) = &self.task {
+            open.page.update(cx, |p, cx| p.follow(seen, window, cx));
+        }
+    }
+
+    fn told(&mut self, ev: &TaskEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(page) = self.task.as_ref().map(|open| open.page.clone()) else {
+            return;
+        };
+        let seen = page.read(cx).seen.clone();
+        match (ev, seen.card) {
+            (TaskEvent::Close, _) => self.close_task(window, cx),
+            (TaskEvent::Create, _) => self.create(&page, window, cx),
+            (TaskEvent::Chat(id), _) => cx.emit(OpenSession(id.clone())),
+            (TaskEvent::Step(by), Some(card)) => {
+                let shown = self.shown(cx);
+                if let Some(id) = Grid::new(&shown.columns).next(&card.id, 0, *by) {
+                    self.open(id, window, cx);
+                    self.show_cursor(cx);
+                }
+            }
+            (TaskEvent::Column(to), Some(card)) => self.move_card(&card, *to, usize::MAX, cx),
+            (TaskEvent::Project(to), Some(card)) => {
+                let text = match to {
+                    Some(p) => format!("Added to {p}"),
+                    None => "Taken out of its project".to_string(),
+                };
+                self.run(&card, json!({ "group_name": to }), text, cx);
+            }
+            // A new task has no row yet.
+            (TaskEvent::Column(to), None) => page.update(cx, |p, cx| {
+                p.seen.column = *to;
+                cx.notify();
+            }),
+            (TaskEvent::Project(to), None) => page.update(cx, |p, cx| {
+                p.seen.project.clone_from(to);
+                cx.notify();
+            }),
+            (TaskEvent::Step(_), None) => {}
+        }
+    }
+
+    // A new card goes on top of its column.
+    fn create(&mut self, page: &Entity<TaskPage>, window: &mut Window, cx: &mut Context<Self>) {
+        let Some((title, body)) = page.read(cx).draft(cx) else {
+            return;
+        };
+        let (col, project) = (page.read(cx).seen.column, page.read(cx).seen.project.clone());
         let first = self
             .cards(cx)
             .iter()
             .filter(|c| c.column == col)
             .map(|c| c.board_order.unwrap_or(0.0) - 1.0)
             .fold(0.0, f64::min);
-        let project = self.shown(cx).project.clone();
-        let row = new_capture(
-            uuid::Uuid::new_v4().to_string(),
-            &title,
-            CARD,
-            "work",
-            now_ms(),
-            None,
-            None,
-        );
-        let patch = json!({ "board": col, "board_order": first, "group_name": project });
+        let id = uuid::Uuid::new_v4().to_string();
+        let row = new_capture(id.clone(), &title, CARD, "work", now_ms(), None, None);
+        let mut patch = json!({ "board": col, "board_order": first, "group_name": project });
+        if !body.is_empty() {
+            patch["text"] = json!(body);
+        }
         let patch = patch.as_object().cloned().unwrap_or_default();
         self.hub.update(cx, |h, cx| h.capture_with(row, patch, cx));
-        self.add.clear(window, cx);
-        cx.notify();
+        page.update(cx, |p, cx| p.clear(window, cx));
+        // It comes into view once it is read.
+        self.cursor = Some(id);
+        self.moved = Some(self.hub.read(cx).rev);
+        self.close_task(window, cx);
     }
 
-    pub fn open(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(card) = self.cards(cx).into_iter().find(|c| c.id == id) else {
-            return;
-        };
-        // The title field is shared, so a typed title is saved before it shows another card's.
-        self.save_typed(cx);
-        self.adding = None;
-        self.cursor = Some(id.to_string());
-        self.sheet = Some(id.to_string());
-        self.title.fill(format!("card:{id}:title"), &card.title, window, cx);
-        cx.notify();
-    }
-
-    fn settle_title(&mut self, mine: bool, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(card) = self.sheet_card(cx) {
-            self.title.settle(&card.title, mine, window, cx);
-            self.save_title(cx);
-            cx.notify();
-        }
-    }
-
-    // Saves the open card's title and keeps a new card's title that was not added yet.
+    // Saves the open task's text and keeps that of a new one.
     pub fn save_typed(&mut self, cx: &mut Context<Self>) {
-        self.add.stash(cx);
-        self.save_title(cx);
-    }
-
-    fn save_title(&mut self, cx: &mut Context<Self>) {
-        let Some(card) = self.sheet_card(cx) else { return };
-        if self.title.text(cx).trim().is_empty() {
-            return;
-        }
-        if let Some(t) = self.title.take(&card.title, |t| t.trim().to_string(), cx) {
-            self.update(&card.row, json!({ "title": t }), cx);
+        if let Some(open) = &self.task {
+            open.page.update(cx, |p, cx| p.save(cx));
         }
     }
 
-    pub fn sheet_card(&self, cx: &App) -> Option<Card> {
-        let id = self.sheet.as_ref()?;
-        self.shown(cx).cards.iter().find(|c| &c.id == id).cloned()
+    fn leave_task(&mut self, cx: &mut Context<Self>) {
+        if let Some(open) = self.task.take() {
+            open.page.update(cx, |p, cx| p.leave(cx));
+        }
     }
 
-    pub fn close_sheet(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.save_title(cx);
-        self.sheet = None;
+    pub fn close_task(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.leave_task(cx);
         self.focus.focus(window, cx);
         cx.notify();
     }
 
+    // From the window: the Board shows and nothing lies over it, so a sketch in a web view may.
+    pub fn set_shown(&mut self, clear: bool, cx: &mut Context<Self>) {
+        self.clear = clear;
+        if let Some(open) = &self.task {
+            open.page.update(cx, |p, cx| p.set_shown(clear, cx));
+        }
+    }
+
     fn back(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
-        if self.adding.is_some() {
-            self.add.escape(window, cx);
-            self.adding = None;
-            self.focus.focus(window, cx);
-            cx.notify();
-        } else if self.sheet.is_some() {
-            self.close_sheet(window, cx);
+        if let Some(open) = &self.task {
+            if !open.page.update(cx, |p, cx| p.escape(window, cx)) {
+                self.close_task(window, cx);
+            }
         } else if self.cursor.take().is_some() {
             cx.notify();
         }
     }
 
     fn step(&mut self, dx: i32, dy: i32, cx: &mut Context<Self>) {
-        // The open card covers the board.
-        if self.sheet.is_some() {
+        // The open task has the place of the columns.
+        if self.task.is_some() {
             return;
         }
         let shown = self.shown(cx);
@@ -459,6 +461,9 @@ impl Board {
 
     // Alt with an arrow: up and down within the column, left and right to the next column at the same place.
     fn shift(&mut self, dx: i32, dy: i32, cx: &mut Context<Self>) {
+        if self.task.is_some() {
+            return;
+        }
         let shown = self.shown(cx);
         let grid = Grid::new(&shown.columns);
         let Some(id) = self.cursor.as_deref() else { return };
@@ -469,31 +474,58 @@ impl Board {
     }
 
     // What shows, for Back and Forward.
-    pub fn place(&self) -> Spot {
-        let top = Top::of(&self.scroll);
-        match &self.sheet {
-            Some(id) => Spot::new(&["card", id], top),
-            None => Spot::new(&[], top),
+    pub fn place(&self, cx: &App) -> Spot {
+        let Some(open) = &self.task else {
+            return Spot::new(&[], Top::of(&self.scroll));
+        };
+        let page = open.page.read(cx);
+        let mut item = if page.is_new() {
+            vec!["new"]
+        } else {
+            vec!["card", page.id()]
+        };
+        if let Some((slug, screen)) = page.larger() {
+            item.extend(["sketch", slug.as_str(), screen.as_str()]);
         }
+        Spot::new(&item, Top::of(&page.scroll))
     }
 
     // Shows that again; false when it is gone.
     pub fn go_to(&mut self, spot: &Spot, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        match spot.parts().as_slice() {
-            [] if self.sheet.is_some() => self.close_sheet(window, cx),
-            [] => {}
+        let parts = spot.parts();
+        let (task, larger) = match parts.as_slice() {
+            [task @ .., "sketch", slug, screen] => (task, Some(((*slug).to_string(), (*screen).to_string()))),
+            task => (task, None),
+        };
+        let at = self.task_id(cx);
+        match task {
+            [] => {
+                if at.is_some() {
+                    self.close_task(window, cx);
+                }
+                spot.top.put(&self.scroll);
+                cx.notify();
+                return true;
+            }
+            ["new"] if at.as_deref() == Some("") => {}
+            ["new"] => self.new_task(COLUMNS[0], window, cx),
             ["card", id] => {
-                if self.sheet.as_deref() != Some(*id) {
+                if at.as_deref() != Some(*id) {
                     self.open(id, window, cx);
                 }
-                if self.sheet.as_deref() != Some(*id) {
+                if self.task_id(cx).as_deref() != Some(*id) {
                     return false;
                 }
             }
             _ => return false,
         }
-        spot.top.put(&self.scroll);
-        cx.notify();
+        if let Some(open) = &self.task {
+            open.page.update(cx, |p, cx| {
+                p.set_larger(larger, window, cx);
+                spot.top.put(&p.scroll);
+                cx.notify();
+            });
+        }
         true
     }
 
@@ -505,10 +537,7 @@ impl Board {
                 "column": c, "cards": cs.iter().map(|x| x.title.clone()).collect::<Vec<_>>(),
             })).collect::<Vec<_>>(),
             "cursor": self.cursor,
-            "sheet": self.sheet,
-            "title": self.sheet.as_ref().map(|_| self.title.text(cx)),
-            "adding": self.adding,
-            "typed": self.add.text(cx),
+            "task": self.task.as_ref().map(|open| open.page.read(cx).bridge_state(cx)),
             "note": self.note.text,
         })
     }

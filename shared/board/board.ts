@@ -1,5 +1,5 @@
 // The planning board's rules, also in Android (codex/board/BoardLogic.kt) and the desktop app (hub/board/rules.rs).
-// Cases in shared/fixtures/board-tokens.json, board-moves.json and board-view.json run on all sides.
+// Cases in shared/fixtures/board-moves.json and board-view.json run on all sides, board-tokens.json here and on Android.
 
 // The stored values, in order: Unrefined backlog, Backlog, In progress, Done.
 export const COLUMNS = ['ideas', 'planned', 'building', 'done'] as const;

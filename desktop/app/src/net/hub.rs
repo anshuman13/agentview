@@ -73,28 +73,6 @@ impl Api {
 }
 
 impl Api {
-    // POST /api/board: per card id, its linked chats' tokens and its spec's task boxes.
-    pub fn board_info(&self, cards: Value) -> Result<Value, String> {
-        let sent = self
-            .agent
-            .post(&self.url("/api/board", &[]))
-            .config()
-            .http_status_as_error(false)
-            .timeout_global(Some(Duration::from_secs(15)))
-            .build()
-            .header("content-type", "application/json")
-            .send(json!({ "cards": cards }).to_string());
-        let mut r = read(sent).map_err(|e| e.to_string())?;
-        let status = r.status().as_u16();
-        let text = r.body_mut().read_to_string().map_err(|e| e.to_string())?;
-        if status >= 400 {
-            return Err(error_text(status, &text));
-        }
-        serde_json::from_str(&text).map_err(|e| e.to_string())
-    }
-}
-
-impl Api {
     // GET /api/assistant/transcripts/search: meeting key ("profile:id") and the said text, in the hub's order.
     pub fn hub_transcript_search(&self, q: &str, profile: Option<&str>) -> Result<Vec<(String, String)>, String> {
         let mut query = vec![("q", q)];

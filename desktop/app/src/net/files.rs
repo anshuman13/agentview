@@ -66,7 +66,16 @@ pub struct SearchQuery {
 impl Api {
     // GET /api/image: the file's bytes and its mime type.
     pub fn image_bytes(&self, chat: &str, path: &str) -> NetResult<(Vec<u8>, String)> {
-        let url = self.url("/api/image", &[("chat", chat), ("path", path)]);
+        self.typed_bytes("/api/image", &[("chat", chat), ("path", path)])
+    }
+
+    // GET /api/board/image: the same for an image in a task.
+    pub fn card_image(&self, card: &str, path: &str) -> NetResult<(Vec<u8>, String)> {
+        self.typed_bytes("/api/board/image", &[("card", card), ("path", path)])
+    }
+
+    fn typed_bytes(&self, route: &str, query: &[(&str, &str)]) -> NetResult<(Vec<u8>, String)> {
+        let url = self.url(route, query);
         let mut r = read(self.agent.get(&url).config().http_status_as_error(false).build().call())?;
         if r.status().as_u16() >= 400 {
             return reply_text(r).map(|_| Default::default());
@@ -82,7 +91,16 @@ impl Api {
 
     // POST /api/paste: the server saves the pasted bytes and answers with their path.
     pub fn paste(&self, name: &str, mime: &str, bytes: &[u8]) -> NetResult<String> {
-        let url = self.url("/api/paste", &[("name", name)]);
+        self.upload("/api/paste", name, mime, bytes)
+    }
+
+    // POST /api/board/image: the same for an image in a task, which the server keeps.
+    pub fn paste_in_card(&self, name: &str, mime: &str, bytes: &[u8]) -> NetResult<String> {
+        self.upload("/api/board/image", name, mime, bytes)
+    }
+
+    fn upload(&self, route: &str, name: &str, mime: &str, bytes: &[u8]) -> NetResult<String> {
+        let url = self.url(route, &[("name", name)]);
         let sent = self
             .agent
             .post(&url)
