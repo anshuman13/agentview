@@ -33,7 +33,7 @@ impl Shell {
             Page::Meetings => self.meetings.read(cx).place(),
             Page::Wiki => self.wiki.read(cx).place(),
             Page::Memory => self.memory.read(cx).place(cx),
-            Page::Board => self.board.read(cx).place(cx),
+            Page::Board | Page::Projects => self.board.read(cx).place(cx),
             Page::Jobs => self.jobs.read(cx).place(),
             Page::HubSearch => self.hub_search.read(cx).place(),
             Page::Summary => self.summary.read(cx).place(),
@@ -67,7 +67,10 @@ impl Shell {
             Page::Meetings => self.meetings.update(cx, |p, cx| p.go_to(spot, window, cx)),
             Page::Wiki => self.wiki.update(cx, |p, cx| p.go_to(spot, window, cx)),
             Page::Memory => self.memory.update(cx, |p, cx| p.go_to(spot, window, cx)),
-            Page::Board => self.board.update(cx, |p, cx| p.go_to(spot, window, cx)),
+            Page::Board | Page::Projects => self.board.update(cx, |p, cx| {
+                p.show_projects(place.page == Page::Projects, window, cx);
+                p.go_to(spot, window, cx)
+            }),
             Page::Jobs => self.jobs.update(cx, |p, cx| p.go_to(spot, window, cx)),
             Page::HubSearch => self.hub_search.update(cx, |p, cx| p.go_to(spot, window, cx)),
             Page::Summary => self.summary.update(cx, |p, cx| p.go_to(spot, window, cx)),

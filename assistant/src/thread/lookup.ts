@@ -12,7 +12,7 @@ const FOUND = 10;
 const LISTED = 60;
 const READ_CHARS = 30_000;
 const OPEN = ['open', 'suggested', 'unassigned'];
-const HIDDEN = ['card', 'goal'];
+const HIDDEN = ['card', 'goal', 'project'];
 
 type Task = {
   id: string;

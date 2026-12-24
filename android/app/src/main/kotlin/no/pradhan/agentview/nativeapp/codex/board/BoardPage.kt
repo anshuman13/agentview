@@ -44,6 +44,14 @@ private val TABS = Column.entries.map { TabItem(it.key, if (it == Column.Unrefin
 // Where the Board leads: a task, and a new one.
 class BoardLinks(val open: (ItemRow) -> Unit, val add: () -> Unit, val retry: () -> Unit)
 
+// Where a project leads: back, itself under a new name, a task, and a new task in it.
+class ProjectLinks(
+    val back: () -> Unit,
+    val renamed: (String) -> Unit,
+    val open: (ItemRow) -> Unit,
+    val add: (String) -> Unit
+)
+
 @Composable
 internal fun BoardHeader(
     items: List<ItemRow>,
@@ -53,7 +61,7 @@ internal fun BoardHeader(
     onMenu: () -> Unit
 ) {
     val project = place.rows(items).project
-    PageHeader("Board", onMenu = onMenu, trailing = project, trailingDot = project?.let { projectColor(it) }) {
+    PageHeader("Board", onMenu = onMenu, trailing = project, cutTrailing = true) {
         IconBtn("filter", "Filter by project", { sheets.filter = true }, on = project != null)
         if (onAdd != null) IconBtn("add", "New task", onAdd)
     }
@@ -64,8 +72,8 @@ private fun Bone(part: Float, modifier: Modifier = Modifier) =
     Box(modifier.fillMaxWidth(part).height(Tokens.sp6).background(av.sunken, CircleShape))
 
 @Composable
-private fun LoadingRows() = Column(
-    Modifier.fillMaxSize().clearAndSetSemantics { contentDescription = "Loading tasks" }
+internal fun LoadingRows(what: String) = Column(
+    Modifier.fillMaxSize().clearAndSetSemantics { contentDescription = what }
 ) {
     repeat(BONE_PAIRS * 2) { i ->
         Row(
@@ -106,7 +114,11 @@ private fun BoardList(
         }
         items(cards, key = { it.key }) { card ->
             val move = { onMove(card) }
-            BoardRow(card, tab, rows.project == null, move.takeUnless { readOnly }, { onOpen(card) })
+            val project = if (rows.project == null) rows.projectOf(card) else null
+            val under = rows.subtasks(card)
+            val done = if (under.isEmpty()) null else progressOf(under).let { "${it.done}/${it.total}" }
+            val note = listOfNotNull(project, done).joinToString(" · ").ifEmpty { null }
+            BoardRow(card, tab, note, move.takeUnless { readOnly }, { onOpen(card) })
         }
     }
 }
@@ -125,7 +137,7 @@ internal fun BoardPage(
     Column(Modifier.fillMaxSize()) {
         PillTabs(TABS, place.tab.key, { key -> Column.of(key)?.let(place::open) })
         when {
-            !st.loaded -> LoadingRows()
+            !st.loaded -> LoadingRows("Loading tasks")
             neverSynced(st) -> EmptyState("The Board could not be loaded", "Your tasks are safe.", small = false) {
                 Button("Retry", links.retry)
             }

@@ -3,6 +3,8 @@
 export const LINE_ICONS: Record<string, { d: string; fill?: boolean }> = {
   add: { d: 'M10 4.5v11M4.5 10h11' },
   plus: { d: 'M10 4.5v11M4.5 10h11' },
+  // A project, as the desktop's project-empty.svg.
+  'project-empty': { d: 'M10 2.75l6.25 3.6v7.3l-6.25 3.6l-6.25-3.6v-7.3Z' },
   search: { d: 'M8.75 3.5a5.25 5.25 0 1 0 0 10.5a5.25 5.25 0 1 0 0-10.5ZM12.5 12.5l4 4' },
   'layout-sidebar-left': {
     d: 'M4.5 3.75h11a1.75 1.75 0 0 1 1.75 1.75v9a1.75 1.75 0 0 1-1.75 1.75h-11a1.75 1.75 0 0 1-1.75-1.75v-9a1.75 1.75 0 0 1 1.75-1.75ZM7.75 3.75v12.5',

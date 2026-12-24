@@ -28,6 +28,7 @@ export const TABLES: Record<string, string[]> = {
     'chats',
     'solutions',
     'group_name',
+    'parent',
   ],
   facts: [
     'text',

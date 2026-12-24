@@ -208,7 +208,7 @@ pub struct Data<'a> {
 }
 
 pub fn is_task(r: &Row) -> bool {
-    !deleted(r) && !["dismissed", "point", "raised", "goal"].contains(&text(r, "status"))
+    !deleted(r) && !["dismissed", "point", "raised", "goal", "project"].contains(&text(r, "status"))
 }
 
 fn task_hit(r: &Row, query: &str, now: i64) -> Hit {

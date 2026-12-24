@@ -1,14 +1,16 @@
 // Port of `shared/board/board.ts` and the reading of cards from hub rows: columns, projects, card order
 // and drops.
+use std::collections::HashMap;
+
 use hubstore::sync::{Row, num, parse_times, text};
 use serde_json::{Value, json};
-
-use crate::sidebar::hue_index;
 
 // The stored values, in order. A new card lands in the first.
 pub const COLUMNS: [&str; 4] = ["ideas", "planned", "building", "done"];
 pub const FIRST_COLUMN: &str = COLUMNS[0];
 pub const CARD: &str = "card";
+// The row of a project: title is its name, text its summary, board_order its place in the list.
+pub const PROJECT: &str = "project";
 
 pub fn column_label(col: &str) -> &'static str {
     match col {
@@ -32,20 +34,116 @@ pub fn project_of(group: Option<&str>) -> Option<String> {
     group.map(str::trim).filter(|g| !g.is_empty()).map(str::to_string)
 }
 
-// A project exists while a card on the Board has it.
-pub fn projects(cards: &[Card]) -> Vec<String> {
-    let mut names: Vec<String> = cards.iter().filter_map(|c| c.project.clone()).collect();
+// The names that cards on the Board have, and those of the projects' own rows.
+pub fn projects(cards: &[Card], rows: &[Row]) -> Vec<String> {
+    let used = cards.iter().filter_map(|c| c.project.clone());
+    let mut names: Vec<String> = used.chain(rows.iter().filter_map(name_of)).collect();
     names.sort_by_cached_key(|n| (n.to_lowercase(), n.clone()));
     names.dedup();
     names
 }
 
-// The hues that both apps have.
-const PROJECT_HUES: [&str; 7] = ["blue", "violet", "teal", "amber", "magenta", "green", "orange"];
+// The name of a project's row.
+pub fn name_of(row: &Row) -> Option<String> {
+    project_of(row.get("title").and_then(Value::as_str))
+}
 
-// The colour of a project's dot.
-pub fn project_hue(name: &str) -> &'static str {
-    PROJECT_HUES[hue_index(name, PROJECT_HUES.len() as i32)]
+// Keeps the parents that count. There is one level: a card under a subtask, or whose parent is not on the Board, stands
+// by itself. A subtask is in the project of its task.
+pub fn link_parents(mut cards: Vec<Card>) -> Vec<Card> {
+    let known: HashMap<String, (Option<String>, Option<String>)> = cards
+        .iter()
+        .map(|c| (c.id.clone(), (c.parent.clone(), c.project.clone())))
+        .collect();
+    let on = |id: &str, parent: &Option<String>| parent.clone().filter(|p| p != id && known.contains_key(p));
+    for c in &mut cards {
+        let parent = on(&c.id, &c.parent).filter(|p| on(p, &known[p].0).is_none());
+        if let Some(p) = &parent {
+            c.project.clone_from(&known[p].1);
+        }
+        c.parent = parent;
+    }
+    cards
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum State {
+    Todo,
+    Going,
+    Done,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Progress {
+    pub done: usize,
+    pub total: usize,
+    pub state: State,
+}
+
+impl Progress {
+    // How far a project is by its tasks, or a task by its subtasks.
+    pub fn of<'a>(cards: impl IntoIterator<Item = &'a Card>) -> Self {
+        let columns: Vec<&str> = cards.into_iter().map(|c| c.column).collect();
+        let (done, total) = (columns.iter().filter(|c| **c == "done").count(), columns.len());
+        let state = if total > 0 && done == total {
+            State::Done
+        } else if done > 0 || columns.contains(&"building") {
+            State::Going
+        } else {
+            State::Todo
+        };
+        Self { done, total, state }
+    }
+
+    // Rounded down, so that 100 means all of them.
+    pub fn percent(&self) -> usize {
+        (100 * self.done).checked_div(self.total).unwrap_or(0)
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Project {
+    pub name: String,
+    // None for one that only its cards name.
+    pub row: Option<Row>,
+    pub progress: Progress,
+}
+
+// When a row was made, or was last changed when nothing says so.
+fn made(r: &Row) -> i64 {
+    let made = parse_times(r.get("field_times")).get("source").copied();
+    made.unwrap_or_else(|| num(r, "updated_at"))
+}
+
+// The list of projects: those with a row in their order, then the others by name. Subtasks do not count.
+pub fn project_list(rows: &[Row], cards: &[Card]) -> Vec<Project> {
+    let mut rows: Vec<&Row> = rows.iter().collect();
+    rows.sort_by(|a, b| {
+        let at = |r: &Row| float(r, "board_order").unwrap_or(0.0);
+        at(a).total_cmp(&at(b)).then(made(a).cmp(&made(b)))
+    });
+    let mut own: Vec<(String, Option<Row>)> = Vec::new();
+    for r in rows {
+        if let Some(name) = name_of(r).filter(|n| own.iter().all(|(o, _)| o != n)) {
+            own.push((name, Some(r.clone())));
+        }
+    }
+    let others = projects(cards, &[])
+        .into_iter()
+        .filter(|n| own.iter().all(|(o, _)| o != n));
+    let others: Vec<(String, Option<Row>)> = others.map(|n| (n, None)).collect();
+    let tasks = |name: &str| {
+        let own = |c: &&Card| c.parent.is_none() && c.project.as_deref() == Some(name);
+        Progress::of(cards.iter().filter(own))
+    };
+    own.into_iter()
+        .chain(others)
+        .map(|(name, row)| Project {
+            progress: tasks(&name),
+            name,
+            row,
+        })
+        .collect()
 }
 
 // The project this Mac remembers. A view saved before the projects has other fields, which are left out.
@@ -58,9 +156,9 @@ pub fn view_json(project: Option<&str>) -> Value {
     json!({ "project": project })
 }
 
-// The project to filter by: a remembered one that no card has any more shows all.
-pub fn shown_project(cards: &[Card], saved: Option<String>) -> Option<String> {
-    saved.filter(|p| cards.iter().any(|c| c.project.as_ref() == Some(p)))
+// The project to filter by: a remembered one that is gone shows all.
+pub fn shown_project(projects: &[String], saved: Option<String>) -> Option<String> {
+    saved.filter(|p| projects.contains(p))
 }
 
 // A card as the board reads it.
@@ -73,6 +171,8 @@ pub struct Card {
     pub column: &'static str,
     pub board_order: Option<f64>,
     pub project: Option<String>,
+    // The task it is a subtask of.
+    pub parent: Option<String>,
     pub made: i64,
 }
 
@@ -86,7 +186,6 @@ fn opt_text(r: &Row, k: &str) -> Option<String> {
 
 pub fn to_card(r: &Row) -> Option<Card> {
     let board = opt_text(r, "board");
-    let made = parse_times(r.get("field_times")).get("source").copied();
     Some(Card {
         id: text(r, "id").to_string(),
         row: r.clone(),
@@ -95,7 +194,8 @@ pub fn to_card(r: &Row) -> Option<Card> {
         board,
         board_order: float(r, "board_order"),
         project: project_of(r.get("group_name").and_then(Value::as_str)),
-        made: made.unwrap_or_else(|| num(r, "updated_at")),
+        parent: opt_text(r, "parent"),
+        made: made(r),
     })
 }
 
@@ -120,13 +220,13 @@ pub fn drop_order(others: &[Card], index: usize) -> f64 {
     }
 }
 
-// Each column's shown cards in order.
+// Each column's shown cards in order. Subtasks are on the page of their task.
 pub fn view_cards(cards: &[Card], project: Option<&str>) -> Vec<(&'static str, Vec<Card>)> {
     let shown = |c: &&Card| project.is_none() || c.project.as_deref() == project;
     let column = |col: &'static str| {
         let mut cards: Vec<Card> = cards
             .iter()
-            .filter(|c| c.column == col)
+            .filter(|c| c.column == col && c.parent.is_none())
             .filter(shown)
             .cloned()
             .collect();

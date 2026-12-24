@@ -154,3 +154,103 @@ fn the_tasks_are_listed_beside_an_open_one(cx: &mut TestAppContext) {
     assert!(cx.debug_bounds("board-nav-Second").is_none());
     assert!(sidebar.read_with(cx, |s, _| s.panel()).is_some());
 }
+
+fn on_projects(cx: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext) {
+    let (shell, cx) = on_board(&[], cx);
+    go(&shell, Page::Projects, cx);
+    (shell, cx)
+}
+
+fn names(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<String> {
+    let list = state(shell, cx)["board"]["projects"]["list"].clone();
+    let name = |p: &Value| p["name"].as_str().unwrap().to_owned();
+    list.as_array().unwrap().iter().map(name).collect()
+}
+
+fn new_project(name: &str, cx: &mut VisualTestContext) {
+    let first = cx.debug_bounds("projects-first").is_some();
+    click(if first { "projects-first" } else { "projects-new" }, cx);
+    cx.simulate_input(name);
+    press("enter", cx);
+}
+
+#[gpui_kit::test]
+fn a_task_made_in_a_project_is_in_it(cx: &mut TestAppContext) {
+    let (shell, cx) = on_projects(cx);
+    new_project("Till", cx);
+    assert_eq!(state(&shell, cx)["board"]["projects"]["open"], "Till");
+    click("project-new-task", cx);
+    cx.simulate_input("Work without a network");
+    click("task-create", cx);
+    let list = state(&shell, cx)["board"]["projects"]["list"].clone();
+    assert_eq!(list, json!([{ "name": "Till", "tasks": 1, "percent": 0 }]));
+    // The way back from the task is its project, and from there the table.
+    click("project-task-Work without a network", cx);
+    assert_eq!(task(&shell, cx)["project"], "Till");
+    press("escape", cx);
+    assert_eq!(state(&shell, cx)["board"]["projects"]["open"], "Till");
+    press("escape", cx);
+    assert_eq!(state(&shell, cx)["board"]["projects"]["open"], Value::Null);
+}
+
+#[gpui_kit::test]
+fn projects_move_and_a_new_name_goes_to_the_tasks(cx: &mut TestAppContext) {
+    let (shell, cx) = on_projects(cx);
+    for name in ["Till", "Labels"] {
+        new_project(name, cx);
+        press("escape", cx);
+    }
+    assert_eq!(names(&shell, cx), ["Till", "Labels"]);
+    // Labels was opened last, so the keys act on it.
+    press("alt-up", cx);
+    assert_eq!(names(&shell, cx), ["Labels", "Till"]);
+    press("enter", cx);
+    click("project-new-task", cx);
+    cx.simulate_input("Print them");
+    click("task-create", cx);
+    click("project-title", cx);
+    press("end", cx);
+    cx.simulate_input(" and prices");
+    press("enter", cx);
+    assert_eq!(names(&shell, cx), ["Labels and prices", "Till"]);
+    let rows = cards(&shell, cx);
+    let card = rows.iter().find(|r| text(r, "status") == "card").unwrap();
+    assert_eq!(text(card, "group_name"), "Labels and prices");
+    // A name that is taken is not.
+    click("project-title", cx);
+    press("cmd-a", cx);
+    cx.simulate_input("Till");
+    press("enter", cx);
+    assert_eq!(names(&shell, cx), ["Labels and prices", "Till"]);
+}
+
+#[gpui_kit::test]
+fn a_subtask_is_under_its_task_and_not_on_the_board(cx: &mut TestAppContext) {
+    let (shell, cx) = on_board(&["Print labels"], cx);
+    open(&shell, "Print labels", cx);
+    click("subtask-add", cx);
+    cx.simulate_input("Pick the products");
+    press("enter", cx);
+    cx.simulate_input("Choose the printer");
+    press("enter", cx);
+    press("escape", cx);
+    assert_eq!(
+        task(&shell, cx)["subtasks"],
+        json!(["Pick the products", "Choose the printer"])
+    );
+    assert_eq!(
+        state(&shell, cx)["board"]["columns"][0]["cards"],
+        json!(["Print labels"])
+    );
+    click("subtask-Pick the products", cx);
+    let now = task(&shell, cx);
+    assert_eq!(
+        (&now["parent"], &now["place"]),
+        (&json!("Print labels"), &json!([1, 2]))
+    );
+    // Escape goes to its task first.
+    press("escape", cx);
+    assert_eq!(task(&shell, cx)["title"], "Print labels");
+    press("escape", cx);
+    assert_eq!(task(&shell, cx), Value::Null);
+}

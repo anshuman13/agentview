@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex.board
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,9 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,33 +37,13 @@ internal val Column.stage get() = when (this) {
     Column.Done -> Stage.Done
 }
 
-@Composable
-internal fun projectColor(project: String) = when (projectHue(project)) {
-    ProjectHue.Blue -> av.hueBlue
-    ProjectHue.Violet -> av.hueViolet
-    ProjectHue.Teal -> av.hueTeal
-    ProjectHue.Amber -> av.hueAmber
-    ProjectHue.Magenta -> av.hueMagenta
-    ProjectHue.Green -> av.hueGreen
-    ProjectHue.Orange -> av.hueOrange
-}
-
-@Composable
-private fun ProjectLine(project: String) = Row(
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-) {
-    Box(Modifier.size(Tokens.dot).background(projectColor(project), CircleShape))
-    Text(project, style = Type.meta, color = av.fgMuted)
-}
-
-// A task on the Board: its status mark, title and project. The mark opens the statuses, the rest the task. onMove is
-// null when nothing may change.
+// A task in a list: its status mark, title, and in note its project and how many of its subtasks are done. The mark
+// opens the statuses, the rest the task. onMove is null when nothing may change.
 @Composable
 internal fun BoardRow(
     card: ItemRow,
     column: Column,
-    showProject: Boolean,
+    note: String?,
     onMove: (() -> Unit)?,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
@@ -96,7 +73,7 @@ internal fun BoardRow(
                 maxLines = ROW_TITLE_LINES,
                 overflow = TextOverflow.Ellipsis
             )
-            if (showProject) projectOf(card.groupName)?.let { ProjectLine(it) }
+            if (note != null) Text(note, style = Type.meta, color = av.fgMuted)
         }
     }
 }

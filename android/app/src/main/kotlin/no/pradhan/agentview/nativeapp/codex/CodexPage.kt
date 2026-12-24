@@ -7,6 +7,7 @@ sealed class CodexPage(val key: String) {
     data object Overview : CodexPage("overview")
     data object Tasks : CodexPage("tasks")
     data object Board : CodexPage("board")
+    data object Projects : CodexPage("projects")
 
     // Meetings, Jobs or Wiki.
     data class Extra(val root: String) : CodexPage(root)

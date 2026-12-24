@@ -5,7 +5,7 @@ use gpui_kit::base::{Scrollbar, ScrollbarMode};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::rules::{COLUMNS, Card, FIRST_COLUMN, column_label, project_hue};
+use super::rules::{COLUMNS, Card, FIRST_COLUMN, Progress, column_label};
 use super::{Board, COLUMN_GAP, COLUMN_W, CONTEXT, CardDrag, Shown};
 use crate::theme::kit::Tip as _;
 use crate::theme::menu::{self, Entry};
@@ -19,16 +19,31 @@ const NARROW: Pixels = px(820.);
 const EDGE: Pixels = px(40.);
 const STEP: Pixels = px(12.);
 
-pub(super) fn hue(name: &str, c: &Colors) -> Hsla {
-    match project_hue(name) {
-        "violet" => c.hue_violet,
-        "teal" => c.hue_teal,
-        "amber" => c.hue_amber,
-        "magenta" => c.hue_magenta,
-        "green" => c.hue_green,
-        "orange" => c.hue_orange,
-        _ => c.hue_blue,
+// A step of the way back in a page's header.
+pub(super) fn crumb(id: &'static str, label: impl Into<SharedString>, c: &Colors) -> Stateful<Div> {
+    let strong = c.fg_strong;
+    div()
+        .id(id)
+        .debug_selector(move || id.into())
+        .min_w(px(20.))
+        .truncate()
+        .text_color(c.fg_muted)
+        .cursor_pointer()
+        .hover(move |d| d.text_color(strong))
+        .child(label.into())
+}
+
+pub(super) fn titled(card: &Card) -> String {
+    if card.title.is_empty() {
+        "Untitled".to_owned()
+    } else {
+        card.title.clone()
     }
+}
+
+// How many of a task's subtasks are done.
+pub(super) fn count_el(p: Progress, c: &Colors) -> Option<Div> {
+    (p.total > 0).then(|| kit::meta(format!("{}/{}", p.done, p.total), c.fg_muted).flex_none())
 }
 
 // The icon of a column and its colour.
@@ -41,13 +56,13 @@ pub(super) fn mark_of(col: &str, c: &Colors) -> (&'static str, Hsla) {
     }
 }
 
-fn status_mark(col: &str, c: &Colors) -> Svg {
+pub(super) fn status_mark(col: &str, c: &Colors) -> Svg {
     let (name, color) = mark_of(col, c);
     kit::icon(name, px(16.), color)
 }
 
 // A scroll bar that always shows while there is more than fits.
-fn thin(id: impl Into<ElementId>, bar: Scrollbar, c: &Colors) -> Scrollbar {
+pub(super) fn thin(id: impl Into<ElementId>, bar: Scrollbar, c: &Colors) -> Scrollbar {
     let (thumb, held) = (c.scroll_thumb, c.control.opacity(0.6));
     bar.id(id).mode(ScrollbarMode::Always).styles(move |s| {
         s.track(|t| {
@@ -67,7 +82,7 @@ fn thin(id: impl Into<ElementId>, bar: Scrollbar, c: &Colors) -> Scrollbar {
 }
 
 // How far to scroll for a pointer at `p` between `lo` and `hi`: negative near the start.
-fn nudge(p: Pixels, lo: Pixels, hi: Pixels) -> Pixels {
+pub(super) fn nudge(p: Pixels, lo: Pixels, hi: Pixels) -> Pixels {
     if p < lo + EDGE {
         -STEP
     } else if p > hi - EDGE {
@@ -97,17 +112,19 @@ impl Board {
             let me = cx.entity().downgrade();
             Entry::toggle(label.to_string(), shown.project == project, move |window, cx| {
                 let _ = me.update(cx, |b, cx| {
-                    b.filter_by(project.clone(), cx);
+                    b.filter_by(project.clone(), window, cx);
                     b.keep_shown(window, cx);
                 });
             })
         };
-        let mut entries = vec![choice("All projects", None)];
+        // On Projects the tasks are those of one.
+        let all = (!self.projects.on).then(|| choice("All projects", None));
+        let mut entries: Vec<Entry> = all.into_iter().collect();
         entries.extend(
             shown
                 .projects
                 .iter()
-                .map(|p| choice(p, Some(p.clone())).dot(hue(p, &c))),
+                .map(|p| choice(p, Some(p.clone())).mark("project-empty", c.fg_muted)),
         );
         menu::narrow("board-filter", entries, c.fg_muted)
     }
@@ -146,20 +163,13 @@ impl Board {
         let c = Theme::of(cx).c;
         let picked = self.cursor.as_deref() == Some(card.id.as_str());
         let id = card.id.clone();
-        let title = if card.title.is_empty() {
-            "Untitled".to_string()
-        } else {
-            card.title.clone()
-        };
+        let title = titled(card);
         let drag = CardDrag {
             id: card.id.clone(),
             title: title.clone(),
         };
         let edge = c.border_strong;
-        let (me, gone) = (cx.entity().downgrade(), card.clone());
-        let delete = Entry::new("Delete", "trash", move |_, cx| {
-            let _ = me.update(cx, |b, cx| b.remove(&gone, cx));
-        });
+        let under = self.shown(cx).under(&card.id);
         let el = div()
             .id(SharedString::from(format!("card-{}", card.id)))
             .px(tokens::SPACE_12)
@@ -187,29 +197,36 @@ impl Board {
                             .child(title),
                     ),
             )
-            .children(card.project.as_ref().map(|p| {
-                let project = div()
+            .children((card.project.is_some() || under.total > 0).then(|| {
+                let project = card.project.as_ref().map(|p| {
+                    div()
+                        .flex()
+                        .items_center()
+                        .min_w_0()
+                        .h(px(24.))
+                        .px(px(10.))
+                        .rounded_full()
+                        .border_1()
+                        .border_color(c.border_card)
+                        .text_size(tokens::TEXT_META)
+                        .text_color(c.fg_muted)
+                        .child(div().min_w_0().truncate().child(p.clone()))
+                });
+                div()
                     .flex()
                     .items_center()
-                    .gap(tokens::SPACE_6)
-                    .min_w_0()
-                    .h(px(24.))
-                    .px(px(10.))
-                    .rounded_full()
-                    .border_1()
-                    .border_color(c.border_card)
-                    .text_size(tokens::TEXT_META)
-                    .text_color(c.fg_muted)
-                    .child(kit::dot(hue(p, &c)))
-                    .child(div().min_w_0().truncate().child(p.clone()));
-                div().flex().mt(tokens::SPACE_8).child(project)
+                    .gap(tokens::SPACE_8)
+                    .mt(tokens::SPACE_8)
+                    .children(project)
+                    .child(div().flex_1())
+                    .children(count_el(under, &c))
             }))
             .on_drag(drag, |d, _, _, cx| {
                 let title = d.title.clone();
                 cx.new(|_| kit::Ghost(title))
             })
             .on_click(cx.listener(move |b, _, window, cx| b.open(&id, window, cx)));
-        menu::on_right_click(&card.id, el, Rc::new(vec![delete.danger()]))
+        menu::on_right_click(&card.id, el, Rc::new(self.card_menu(card, &c, cx)))
     }
 
     // Row `at` of a column's list: the cards, then the plus.
@@ -409,6 +426,8 @@ impl Render for Board {
             let narrow = self.room < NARROW;
             open.page.update(cx, |p, _| p.narrow = narrow);
             div().size_full().child(open.page.clone())
+        } else if self.projects.on {
+            self.projects_el(&shown, cx)
         } else {
             let empty = shown.cards.is_empty() && !self.hub.read(cx).reading();
             let body = if empty {
@@ -434,8 +453,8 @@ impl Render for Board {
             .on_action(cx.listener(|b, _: &super::MoveLeft, _, cx| b.shift(-1, 0, cx)))
             .on_action(cx.listener(|b, _: &super::MoveRight, _, cx| b.shift(1, 0, cx)))
             .on_action(cx.listener(|b, _: &super::Open, window, cx| {
-                if let Some(id) = b.cursor.clone().filter(|_| b.task.is_none()) {
-                    b.open(&id, window, cx);
+                if b.task.is_none() {
+                    b.enter(window, cx);
                 }
             }))
             .on_action(cx.listener(Self::back))

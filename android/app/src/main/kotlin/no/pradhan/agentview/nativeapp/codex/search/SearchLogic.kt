@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.DAYS_PER_WEEK
 import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.board.PROJECT
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.dayEnd
 import no.pradhan.agentview.nativeapp.codex.dayLabel
@@ -191,7 +192,7 @@ fun searchTasks(rows: List<Row>, query: String, now: Long = System.currentTimeMi
 
 // The rows Tasks search and Search rank: every live task and note of the shown profile (web isTask), not only those on
 // screen.
-private fun isTask(r: Row) = !r.deleted && r.status !in listOf("dismissed", "point", "raised", GOAL)
+private fun isTask(r: Row) = !r.deleted && r.status !in listOf("dismissed", "point", "raised", GOAL, PROJECT)
 
 fun taskSearchRows(
     items: List<Row>,

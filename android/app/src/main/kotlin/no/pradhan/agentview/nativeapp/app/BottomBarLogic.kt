@@ -8,11 +8,15 @@ const val DESIGN_ROUTE = "design"
 const val CARD_ROUTE = "card:"
 const val NEW_CARD = CARD_ROUTE + "new"
 
+// A project by its name.
+const val PROJECT_ROUTE = "project:"
+
 // A chat and the pages over it.
 private val CHAT_ROUTES = setOf(CHAT_ROUTE, AGENT_ROUTE, SPEC_ROUTE, DESIGN_ROUTE)
 
 fun overChat(route: String) = route in CHAT_ROUTES
 
 // `hidden` is a page that covers the bar itself, such as Go through. A chat with the pages over it and
-// a task of the Board have no bar.
-fun barShown(route: String, hidden: Boolean) = !hidden && !overChat(route) && !route.startsWith(CARD_ROUTE)
+// a task or a project of the Board have no bar.
+fun barShown(route: String, hidden: Boolean) =
+    !hidden && !overChat(route) && !route.startsWith(CARD_ROUTE) && !route.startsWith(PROJECT_ROUTE)

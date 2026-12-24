@@ -22,12 +22,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.HorizontalDivider
@@ -108,7 +106,7 @@ private fun Modifier.firstLineIn(band: Dp) = layout { measurable, constraints ->
 private fun TitleLines(
     title: String,
     trailing: String?,
-    dot: Color?,
+    cutTrailing: Boolean,
     subtitle: (@Composable () -> Unit)?,
     first: Dp,
     modifier: Modifier = Modifier
@@ -117,12 +115,13 @@ private fun TitleLines(
         Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
             OneLine(
                 title,
-                (if (dot == null) Modifier.weight(1f, fill = false) else Modifier).firstLineIn(first),
+                (if (cutTrailing) Modifier else Modifier.weight(1f, fill = false)).firstLineIn(first),
                 style = Type.title,
                 lines = TITLE_LINES
             )
-            if (trailing != null && dot != null) {
-                DotLabel(trailing, dot, Modifier.weight(1f, fill = false).height(first))
+            if (trailing != null && cutTrailing) {
+                val place = Modifier.weight(1f, fill = false).firstLineIn(first)
+                OneLine(trailing, place, style = Type.subheadline, color = av.fgMuted)
             } else if (trailing != null) {
                 Text(trailing, Modifier.firstLineIn(first), style = Type.subheadline, color = av.fgMuted)
             }
@@ -133,16 +132,6 @@ private fun TitleLines(
             }
         }
     }
-}
-
-@Composable
-private fun DotLabel(text: String, color: Color, modifier: Modifier = Modifier) = Row(
-    modifier,
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-) {
-    Box(Modifier.size(Tokens.dot).background(color, CircleShape))
-    OneLine(text, style = Type.subheadline, color = av.fgMuted)
 }
 
 // What waits behind the menu, shown as a dot on every page's menu button; null when nothing does.
@@ -158,8 +147,7 @@ private fun MenuBtn(onClick: () -> Unit) = Box {
 }
 
 // The buttons and the title's first line share a centre, so a title of two lines grows downwards and starts where every
-// other title does. With trailingDot, trailing is what the page is filtered by: it follows a short title and
-// is cut when it does not fit.
+// other title does. With cutTrailing, trailing is cut when both do not fit, instead of the title.
 @Composable
 fun PageHeader(
     title: String,
@@ -167,7 +155,7 @@ fun PageHeader(
     subtitle: (@Composable () -> Unit)? = null,
     onMenu: (() -> Unit)? = null,
     trailing: String? = null,
-    trailingDot: Color? = null,
+    cutTrailing: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {
     }
 ) {
@@ -192,7 +180,7 @@ fun PageHeader(
         TitleLines(
             title,
             trailing,
-            trailingDot,
+            cutTrailing,
             subtitle,
             first,
             Modifier.weight(1f).padding(start = if (lead) Tokens.sp2 else 0.dp, end = Tokens.sp2)

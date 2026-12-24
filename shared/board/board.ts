@@ -9,6 +9,8 @@ export type Column = (typeof COLUMNS)[number];
 export const FIRST_COLUMN: Column = 'ideas';
 
 export const CARD = 'card';
+// The row of a project: title is its name, text its summary, board_order its place in the list.
+export const PROJECT = 'project';
 
 // Null for a card dropped before Delete replaced that column: the Board does not show it.
 export function columnOf(board: string | null | undefined): Column | null {
@@ -46,28 +48,61 @@ export type BoardCard = {
   board: string | null;
   board_order: number | null;
   group_name: string | null;
+  // The task it is a subtask of.
+  parent?: string | null;
   made: number;
 };
 
 export const projectOf = (group: string | null | undefined) => group?.trim() || null;
 
-// A project exists while a card on the Board has it.
-export function projects(cards: Pick<BoardCard, 'board' | 'group_name'>[]): string[] {
-  const names = cards.filter((c) => columnOf(c.board)).flatMap((c) => projectOf(c.group_name) ?? []);
+// The names that cards on the Board have, and those of the projects' own rows.
+export function projects(cards: Pick<BoardCard, 'board' | 'group_name'>[], rows: string[] = []): string[] {
+  const used = cards.filter((c) => columnOf(c.board)).flatMap((c) => projectOf(c.group_name) ?? []);
+  const names = [...used, ...rows.flatMap((n) => projectOf(n) ?? [])];
   const key = (name: string) => name.toLowerCase();
   const less = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
   return [...new Set(names)].sort((a, b) => less(key(a), key(b)) || less(a, b));
 }
 
-// The hues that both apps have.
-export const PROJECT_HUES = ['blue', 'violet', 'teal', 'amber', 'magenta', 'green', 'orange'] as const;
+// The task a card is a subtask of. There is one level: a card under a subtask, or whose parent is not on the Board,
+// stands by itself.
+export function parentOf<C extends BoardCard>(cards: C[], card: C): C | null {
+  const on = (id: string | null | undefined) => cards.find((c) => c.id === id && columnOf(c.board)) ?? null;
+  const parent = card.parent && card.parent !== card.id ? on(card.parent) : null;
+  return parent && !(parent.parent && parent.parent !== parent.id && on(parent.parent)) ? parent : null;
+}
 
-// The colour of a project's dot, from Java's String.hashCode of its name.
-export function projectHue(name: string): (typeof PROJECT_HUES)[number] {
-  let h = 0;
-  for (let i = 0; i < name.length; i++) h = (Math.imul(h, 31) + name.charCodeAt(i)) | 0;
-  const n = PROJECT_HUES.length;
-  return PROJECT_HUES[((h % n) + n) % n];
+export type Progress = { done: number; total: number; state: 'todo' | 'going' | 'done' };
+
+// How far a project is by its tasks, or a task by its subtasks.
+export function progressOf(cards: BoardCard[]): Progress {
+  const columns = cards.map((c) => columnOf(c.board));
+  const [done, total] = [columns.filter((c) => c === 'done').length, cards.length];
+  const state = total && done === total ? 'done' : done || columns.includes('building') ? 'going' : 'todo';
+  return { done, total, state };
+}
+
+// Rounded down, so that 100 means all of them.
+export const percentOf = (p: Progress) => (p.total ? Math.floor((100 * p.done) / p.total) : 0);
+
+export type ProjectRow = { id: string; title: string | null; board_order: number | null; made: number };
+export type Project = { name: string; row: string | null; progress: Progress };
+
+// The list of projects: those with a row in their order, then the others by name. Subtasks do not count.
+export function projectList(rows: ProjectRow[], cards: BoardCard[]): Project[] {
+  const tasks = cards.filter((c) => columnOf(c.board) && !parentOf(cards, c));
+  const at = (r: ProjectRow) => r.board_order ?? 0;
+  const own = new Map<string, string>();
+  for (const r of [...rows].sort((a, b) => at(a) - at(b) || a.made - b.made)) {
+    const name = projectOf(r.title);
+    if (name && !own.has(name)) own.set(name, r.id);
+  }
+  const names = [...own.keys(), ...projects(tasks).filter((n) => !own.has(n))];
+  return names.map((name) => ({
+    name,
+    row: own.get(name) ?? null,
+    progress: progressOf(tasks.filter((c) => projectOf(c.group_name) === name)),
+  }));
 }
 
 // What a device remembers of the Board. A view saved before the projects has other fields, which are left out.
@@ -82,9 +117,9 @@ export function readView(text: string | null | undefined): BoardView {
   }
 }
 
-// The project to filter by: a remembered one that no card has any more shows all.
-export const shownProject = (cards: BoardCard[], view: BoardView) =>
-  view.project && projects(cards).includes(view.project) ? view.project : null;
+// The project to filter by: a remembered one that is gone shows all.
+export const shownProject = (cards: BoardCard[], view: BoardView, rows: string[] = []) =>
+  view.project && projects(cards, rows).includes(view.project) ? view.project : null;
 
 export const sortCards = <C extends BoardCard>(cards: C[]): C[] =>
   [...cards].sort((a, b) => (a.board_order ?? 0) - (b.board_order ?? 0) || a.made - b.made);
@@ -99,13 +134,13 @@ export function dropOrder(others: BoardCard[], index: number): number {
   return (orders[at - 1] + orders[at]) / 2;
 }
 
-// Each column's shown cards in order.
-export function viewCards<C extends BoardCard>(cards: C[], view: BoardView): Record<Column, C[]> {
-  const project = shownProject(cards, view);
+// Each column's shown cards in order. Subtasks are on the page of their task.
+export function viewCards<C extends BoardCard>(cards: C[], view: BoardView, rows: string[] = []): Record<Column, C[]> {
+  const project = shownProject(cards, view, rows);
   const columns: Record<Column, C[]> = { ideas: [], planned: [], building: [], done: [] };
   for (const c of sortCards(cards)) {
     const col = columnOf(c.board);
-    if (col && (!project || projectOf(c.group_name) === project)) columns[col].push(c);
+    if (col && !parentOf(cards, c) && (!project || projectOf(c.group_name) === project)) columns[col].push(c);
   }
   return columns;
 }

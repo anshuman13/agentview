@@ -50,7 +50,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.codex.Row as ItemRow
 
 // How long typed text waits for the next key before it is saved.
-private const val SAVE_AFTER_MS = 700L
+internal const val SAVE_AFTER_MS = 700L
 
 // What a sketch from the list does: it goes under the caret, or takes the place of another.
 internal class Linking(val instead: SketchKey? = null)
@@ -99,14 +99,15 @@ internal class TaskWork(
 }
 
 // A task of the Board, or the one that is being written, on a page of its own. onOpen opens the task
-// that Draw one made in its place.
+// that Draw one made in its place, onSubtask one over it.
 @Composable
 internal fun CardScreen(
     hub: Hub,
     st: CodexState,
     route: String,
     onBack: () -> Unit,
-    onOpen: (ItemRow) -> Unit
+    onOpen: (ItemRow) -> Unit,
+    onSubtask: (ItemRow) -> Unit
 ) {
     val api = remember(hub) { BoardApi(hub.api) }
     val act = remember(hub) { BoardActions(hub.codex, hub::notify) }
@@ -114,7 +115,7 @@ internal fun CardScreen(
     if (route == NEW_CARD) return NewTaskPage(hub, api, act, rows.projects, onBack, onOpen)
     val key = route.removePrefix(CARD_ROUTE)
     val card = rows.all.firstOrNull { it.key == key }
-    if (card != null) return TaskPage(hub, api, act, card, rows.projects, onBack)
+    if (card != null) return TaskPage(hub, api, act, card, rows, onBack, onSubtask)
     Column(Modifier.fillMaxSize()) {
         PageHeader("Task", onBack)
         EmptyState("This task is gone", small = false)
@@ -135,16 +136,18 @@ private fun TaskPage(
     api: BoardApi,
     act: BoardActions,
     card: ItemRow,
-    projects: List<String>,
-    onBack: () -> Unit
+    rows: BoardRows,
+    onBack: () -> Unit,
+    onSubtask: (ItemRow) -> Unit
 ) {
     val title = rememberHeld(hub, card, "title")
     val text = rememberHeld(hub, card, "text")
     SaveWhileTyping(title)
     SaveWhileTyping(text)
     val latest by rememberUpdatedState(card)
+    val project by rememberUpdatedState(rows.projectOf(card))
     val work = remember(card.key) {
-        val sketches = TaskSketches(api, { hub.codex.current(latest) }, { projectOf(latest.groupName) })
+        val sketches = TaskSketches(api, { hub.codex.current(latest) }, { project })
         TaskWork(hub, api, TaskText({ text.typed }, text::type), sketches, card.id) {
             title.save()
             text.save()
@@ -156,52 +159,60 @@ private fun TaskPage(
         work.first.text = asked
         work.drawFirst()
     }
+    val parent = rows.parentOf(card)
     TaskOver(work, work::drawFirst) {
         val delete = {
             act.remove(card)
             onBack()
         }
-        TaskHeader(onBack, delete.takeUnless { hub.readOnly })
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState())
-                .padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp20)
-        ) {
-            val body = remember { FocusRequester() }
-            TitleField(title.typed, title::type, hub.readOnly, onNext = { body.requestFocus() })
-            ChangedElsewhere(title)
-            val column = card.column ?: Column.Unrefined
-            val onMove = { to: Column -> act.move(card, to) }
-            val onProject = { to: String? -> act.toProject(card, to) }
-            TaskChips(
-                Choice(column, onMove.takeUnless { hub.readOnly }),
-                Choice(projectOf(card.groupName), onProject.takeUnless { hub.readOnly }),
-                projects,
-                Modifier.padding(top = Tokens.sp2, bottom = Tokens.sp6)
-            )
-            TaskBody(work, body)
-            ChangedElsewhere(text)
-            // A task with a sketch has the rest in the sketch's own menu.
-            if (!hub.readOnly && work.text.sketches.isEmpty()) AddRow(work)
+        val menu: @Composable (() -> Unit) -> Unit = { close -> DeleteItem(close, delete) }
+        ItemHeader(onBack, menu.takeUnless { hub.readOnly })
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = Tokens.sp20)) {
+            Column(Modifier.padding(horizontal = Tokens.listPad)) {
+                val body = remember { FocusRequester() }
+                TitleField(title.typed, title::type, hub.readOnly, onNext = { body.requestFocus() })
+                ChangedElsewhere(title)
+                val column = card.column ?: Column.Unrefined
+                val onMove = { to: Column -> act.move(card, to) }
+                val onProject = { to: String? -> act.toProject(card, to) }
+                // A subtask goes with the project of its task.
+                val own = if (parent == null) {
+                    Choice(project, onProject.takeUnless { hub.readOnly })
+                } else {
+                    Choice<String?>(null, null)
+                }
+                TaskChips(
+                    Choice(column, onMove.takeUnless { hub.readOnly }),
+                    own,
+                    rows.projects,
+                    Modifier.padding(top = Tokens.sp2, bottom = Tokens.sp6)
+                )
+                TaskBody(work, body)
+                ChangedElsewhere(text)
+                // A task with a sketch has the rest in the sketch's own menu.
+                if (!hub.readOnly && work.text.sketches.isEmpty()) AddRow(work)
+            }
+            if (parent == null) Subtasks(hub, card, rows, act, onSubtask)
         }
     }
 }
 
+// The row of buttons over a task or a project, whose title is on the page itself.
 @Composable
-private fun TaskHeader(onBack: () -> Unit, onDelete: (() -> Unit)?) = Row(
+internal fun ItemHeader(onBack: () -> Unit, menu: (@Composable (close: () -> Unit) -> Unit)?) = Row(
     Modifier.fillMaxWidth().heightIn(min = Tokens.tabbarH).padding(horizontal = Tokens.sp2),
     verticalAlignment = Alignment.CenterVertically
 ) {
     IconBtn("arrow-left", "Back", onBack, tint = av.fg)
     Box(Modifier.weight(1f))
-    if (onDelete != null) {
-        MoreButton(icon = "ellipsis") { close ->
-            MenuItem("Delete", "trash", {
-                close()
-                onDelete()
-            }, danger = true)
-        }
-    }
+    if (menu != null) MoreButton(icon = "ellipsis") { close -> menu(close) }
 }
+
+@Composable
+internal fun DeleteItem(close: () -> Unit, onDelete: () -> Unit) = MenuItem("Delete", "trash", {
+    close()
+    onDelete()
+}, danger = true)
 
 // The same page, empty. What sets the task and Create task stay at the bottom, also over the keyboard.
 @Composable

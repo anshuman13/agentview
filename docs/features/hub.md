@@ -451,10 +451,16 @@ A planning board of tasks in Unrefined backlog, Backlog, In progress and Done th
   before is In progress, and a card stored as `dropped` is not on the board
 - A new card lands in Unrefined backlog, also when an agent makes it with `data_write`; the plus of a column makes it there
 - The board has every card, work and personal; Show does not apply to it
-- A project is the card's `group_name` and exists while a card on the board has it. The colour of its dot follows from the name.
-  The filter shows one project or all, and a new card gets the filtered project. The desktop keeps it on the Mac in
+- A project is the card's `group_name`. It can have a row of its own, an `items` row with status `project`: `title` is its name,
+  `text` what it is for and `board_order` its place. One that only cards name comes after those, by name, and gets its row when its
+  summary or place is changed. A rename writes the new name to all its cards, and Delete leaves them on the board without a project
+- A card with `parent` is a subtask of that card and has its project. There is one level: a card whose parent is gone or is a
+  subtask itself stands alone. Subtasks are on the page of their task and not on the board. They start in Unrefined backlog
+- A project is as far as its tasks, and a task as its subtasks: the share that is done, rounded down. Its mark is grey before
+  anything started, then yellow, and green when all are done. Nothing moves a task to Done by itself
+- The filter shows one project or all, and a new card gets the filtered project. The desktop keeps it on the Mac in
   `gpui-board.json`, the phone in its own settings; the `briefs` row `board-view` of older versions is ignored
-- A card shows its title and project
+- A card shows its title, its project and how many of its subtasks are done
 - In a card's text a sketch is a line of its own, `![Order](sketch:refunds/order)` (design and screen), and an image is
   `![till](/path/till.png)`. The old line `Drawing: Order in .mekk/designs/refunds` reads as a sketch when it names exactly one
   screen of that design. Every other line is text and comes back as it was
@@ -484,7 +490,8 @@ A planning board of tasks in Unrefined backlog, Backlog, In progress and Done th
 the board scrolls sideways when they do not fit. Each has its status mark, name, count and plus, and scrolls by itself; only the
 cards in view are drawn. A scroll bar always shows in a column with more cards than fit, and under the board when it is wider than
 the page. A card moves by drag, with ⌥ and an arrow, or by Status on its page, and each move has Undo. A drag near an
-edge scrolls the column or the board. Arrows move the cursor. A right click on a card has Delete, with Undo.
+edge scrolls the column or the board. Arrows move the cursor. A right click on a card has the four
+statuses and Delete, with Undo.
 
 A click or Enter opens the task as a page in place of the columns (`task.rs`): title and description, and Status and Project at
 the right. Its header has Board as the way back, the place in the column (`1 / 4`), and Next and Previous. The columns stand
@@ -497,6 +504,14 @@ this Mac until the task is made. Escape leaves a field first and then the page.
 While a task is open the sidebar lists the tasks (`nav.rs`): the project filter, then the four columns with their counts, one of
 them unfolded. A click opens a task, and up and down go to the next one. A filter that hides the open task opens the
 first it shows. The Mordin icon brings Mordin's pages back. In a page under 820px wide Status and Project stand under the title.
+
+Under the description are the subtasks, which fold away: a click opens one, a right click has the statuses and Delete, and the
+plus opens a field that makes one with each Enter. A subtask has the way back to its task in the header and no Project.
+
+Projects (`projects.rs`, `projects_view.rs`) is a page under Board in the sidebar: a table with the name, the number of tasks and
+the status of each. A drag or ⌥ with an arrow moves one, and a right click has Rename and Delete, all with Undo. A click opens
+the project: its name and what it is for, both to type in, and a table of its tasks, those in progress first. Build starts a new
+chat with the open tasks in its box, not sent.
 
 - A sketch in the description has a bar with its name, its versions and Larger, over a picture of the page in the app's theme
   (`pictures.rs`, made as the pictures of a build's drawings are). It shows the newest version until you pick another, and
@@ -527,6 +542,13 @@ sheet, and the description. New project is on top of the Project sheet. Delete i
 desktop when another device changed them. The plus opens New task: the same page, empty, in the filtered project, with the chips,
 Link a sketch, Draw one, Add image and Create task above the keyboard. Create task and Draw one wait while an image uploads. What was
 typed there waits on this phone until the task is made, which then shows on top of its tab.
+
+Under the description are the subtasks (`Subtasks.kt`): a tap opens one, a tap on its mark has the statuses, and the plus asks for
+a name.
+
+Projects (`ProjectsPage.kt`) is in the menu under Board: a list with the mark and percent of each. A long press has Move up, Move
+down, Rename and Delete. A tap opens the project (`ProjectPage.kt`): its name, what it is for, its tasks with a plus, and Build,
+which opens a new chat with the open tasks in its box, not sent. Rename and Delete are in its menu.
 
 - A sketch shows its top in a square, live in the web view that a design has there (`SketchFigure.kt`), with the same versions,
   menu and gone state as on the desktop. Larger shows all of it over the page: a pinch zooms, a drag moves, and Back closes it

@@ -320,6 +320,7 @@ type Card = {
   spec?: string;
   chats?: string;
   moved?: number;
+  parent?: string;
 };
 export const card = (id: string, title: string, board: string, order: number, c: Card = {}): HubRow =>
   row(
@@ -334,6 +335,7 @@ export const card = (id: string, title: string, board: string, order: number, c:
       board,
       board_order: order,
       group_name: c.project ?? null,
+      parent: c.parent ?? null,
       priority: c.priority ?? 0,
       repo: c.repo === undefined ? null : (REPOS[c.repo] ?? null),
       est_tokens: c.est ?? null,
@@ -341,6 +343,15 @@ export const card = (id: string, title: string, board: string, order: number, c:
       chats: c.chats ?? null,
     },
     { made: back((c.moved ?? 1) + 6), times: { board: Math.round(back(c.moved ?? 1)) } },
+  );
+
+const project = (id: string, title: string, order: number, text: string | null = null) =>
+  row(
+    'items',
+    id,
+    back(2),
+    { title, status: 'project', source: 'project', text, board_order: order },
+    { made: back(9) },
   );
 
 const cards = () => [
@@ -394,6 +405,15 @@ const cards = () => [
     est: 300_000,
     moved: 0.05,
   }),
+  card('card-queue', 'Keep the sales of an offline day', 'done', 1, { parent: 'card-offline', project: 'Till' }),
+  card('card-stock', 'Show the stock as of the last sync', 'building', 2, { parent: 'card-offline', project: 'Till' }),
+  card('card-send', 'Send the sales when the network is back', 'planned', 3, {
+    parent: 'card-offline',
+    project: 'Till',
+  }),
+  project('project-till', 'Till', 1, 'The till keeps working when the shop has no network.'),
+  project('project-app', 'Shop app', 2),
+  project('project-hours', 'Opening hours', 3),
   card('card-sheet', 'Read the opening hours from the sheet', 'dropped', 1, { repo: 1, moved: 5 }),
 ];
 

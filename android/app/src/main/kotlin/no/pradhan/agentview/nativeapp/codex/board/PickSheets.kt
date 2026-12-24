@@ -1,17 +1,14 @@
 package no.pradhan.agentview.nativeapp.codex.board
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.ProjectMark
 import no.pradhan.agentview.nativeapp.ui.Sheet
+import no.pradhan.agentview.nativeapp.ui.Stage
 import no.pradhan.agentview.nativeapp.ui.StageMark
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
@@ -62,12 +59,8 @@ internal fun ProjectSheet(
     }
     // One that was just named has no other task yet.
     val all = listOf(null) + (projects + listOfNotNull(current)).distinct()
-    PickSheet("Project", all, current, { it ?: none }, pick, onDismiss, head = new) { ProjectDot(it) }
+    PickSheet("Project", all, current, { it ?: none }, pick, onDismiss, head = new) { ProjectMark(Stage.Waiting) }
 }
-
-@Composable
-internal fun ProjectDot(project: String?) =
-    Box(Modifier.size(Tokens.dot).background(project?.let { projectColor(it) } ?: av.fgMuted, CircleShape))
 
 // The versions of a sketch, newest first. onNewest makes the one on show the newest again, where that can be done.
 @Composable

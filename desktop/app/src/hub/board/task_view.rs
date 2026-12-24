@@ -9,7 +9,7 @@ use super::body::Piece;
 use super::rules::{COLUMNS, column_label};
 use super::sketch::PartKind;
 use super::task::{TaskEvent, TaskPage};
-use super::view::{hue, mark_of};
+use super::view::{crumb, mark_of, titled};
 use crate::theme::kit::Tip as _;
 use crate::theme::menu::{self, Entry};
 use crate::theme::tokens::Colors;
@@ -20,7 +20,7 @@ const RAIL_W: Pixels = px(216.);
 const READING: Pixels = px(15.);
 
 // A field without a frame, whose text starts where the rest of the column does.
-fn plain(field: Textarea) -> Div {
+pub(super) fn plain(field: Textarea) -> Div {
     div().mx(px(-10.)).my(px(-8.)).child(field.appearance(false))
 }
 
@@ -64,29 +64,34 @@ impl TaskPage {
             step("task-next", "arrow-down", "Next", 1, at < n),
             step("task-previous", "arrow-up", "Previous", -1, at > 1),
         ];
-        let strong = c.fg_strong;
+        let root = if self.seen.on_projects { "Projects" } else { "Board" };
+        let root = crumb("task-board", root, c).on_click(cx.listener(|_, _, _, cx| cx.emit(TaskEvent::Root)));
+        let next = || kit::icon("chevron-right", px(14.), c.fg_muted).flex_none();
+        let project = self.seen.from.as_ref().map(|name| {
+            crumb("task-from", name.clone(), c)
+                .on_click(cx.listener(|_, _, _, cx| cx.emit(TaskEvent::Close)))
+                .into_any_element()
+        });
+        let parent = self.seen.parent.as_ref().map(|card| {
+            let id = card.id.clone();
+            crumb("task-parent", titled(card), c)
+                .on_click(cx.listener(move |_, _, _, cx| cx.emit(TaskEvent::Open(id.clone()))))
+                .into_any_element()
+        });
+        let above = project.into_iter().chain(parent);
         div()
             .flex()
             .flex_none()
             .items_center()
-            .gap(tokens::SPACE_12)
+            .gap(tokens::SPACE_8)
             .h(px(52.))
             .pl(px(20.))
             .pr(tokens::SPACE_16)
             .border_b_1()
             .border_color(c.border)
-            .child(
-                div()
-                    .id("task-board")
-                    .debug_selector(|| "task-board".into())
-                    .flex_none()
-                    .text_color(c.fg_muted)
-                    .cursor_pointer()
-                    .hover(move |d| d.text_color(strong))
-                    .child("Board")
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(TaskEvent::Close))),
-            )
-            .child(kit::icon("chevron-right", px(14.), c.fg_muted))
+            .child(root)
+            .children(above.flat_map(|el| [next().into_any_element(), el]))
+            .child(next())
             .child(div().flex_1().min_w_0().truncate().child(title.to_owned()))
             .children(
                 self.seen
@@ -219,9 +224,9 @@ impl TaskPage {
         let projects = named.chain(&self.seen.projects).map(|p| {
             // The chosen one again takes the task out of it.
             if chosen == Some(p.as_str()) {
-                entry(p, true, |_| TaskEvent::Project(None)).dot(hue(p, c))
+                entry(p, true, |_| TaskEvent::Project(None)).mark("project-empty", c.fg_muted)
             } else {
-                entry(p, false, |p| TaskEvent::Project(Some(p.to_owned()))).dot(hue(p, c))
+                entry(p, false, |p| TaskEvent::Project(Some(p.to_owned()))).mark("project-empty", c.fg_muted)
             }
         });
         let me = cx.entity().downgrade();
@@ -252,6 +257,8 @@ impl TaskPage {
             let entries = projects.chain([new.apart()]).collect();
             menu::value("task-project", RAIL_W, entries, "Add to a project", c.fg_muted).into_any_element()
         };
+        // A subtask is in the project of its task.
+        let own = self.seen.parent.is_none();
         if self.narrow {
             return div()
                 .flex()
@@ -259,14 +266,14 @@ impl TaskPage {
                 .ml(-tokens::SPACE_8)
                 .mb(tokens::SPACE_16)
                 .child(status)
-                .child(project);
+                .children(own.then_some(project));
         }
         div()
             .flex_none()
             .w(RAIL_W)
             .pt(tokens::SPACE_4)
             .child(part("Status", status.into_any_element()))
-            .child(part("Project", project))
+            .children(own.then(|| part("Project", project)))
     }
 
     // The list of designs over the page.
@@ -314,6 +321,7 @@ impl Render for TaskPage {
             .children(note)
             .children(self.adds_el(&c, cx))
             .children(self.first_el(&c, cx))
+            .children(self.subtasks_el(&c, cx))
             .children(self.create_el(&c, cx));
         let page = div()
             .id("task-scroll")

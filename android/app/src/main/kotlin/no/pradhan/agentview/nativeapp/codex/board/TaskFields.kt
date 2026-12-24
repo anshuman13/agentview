@@ -41,6 +41,8 @@ import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.InlineField
+import no.pradhan.agentview.nativeapp.ui.ProjectMark
+import no.pradhan.agentview.nativeapp.ui.Stage
 import no.pradhan.agentview.nativeapp.ui.StageMark
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextDialog
@@ -113,7 +115,7 @@ internal fun TaskChips(
         val named = project.now
         if (named != null || project.pick != null) {
             ValueChip(named ?: "Project", named == null, project.pick?.let { { open = Picks.Project } }) {
-                if (named == null) AvIcon("add", null, Tokens.icon, tint = av.fgMuted) else ProjectDot(named)
+                if (named == null) AvIcon("add", null, Tokens.icon, tint = av.fgMuted) else ProjectMark(Stage.Waiting)
             }
         }
     }

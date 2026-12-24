@@ -15,11 +15,14 @@ fun Row.toCard() = BoardCard(
     board = board,
     order = boardOrder,
     project = groupName,
-    made = times["source"] ?: updatedAt,
+    parent = parent,
+    made = madeAt,
 )
 
 fun boardCards(items: List<Row>): List<Row> =
     items.filter { it.status == CARD && !it.deleted && it.column != null }
+
+fun projectRows(items: List<Row>): List<Row> = items.filter { it.status == PROJECT && !it.deleted }
 
 // Add, move, edit and delete cards; each with the snack the design asks for.
 class BoardActions(
@@ -46,6 +49,22 @@ class BoardActions(
                 "group_name" to task.project
             )
         )
+    }
+
+    // A subtask goes last under its task.
+    fun addSubtask(card: Row, name: String, rows: BoardRows) {
+        val title = name.trim()
+        if (title.isEmpty()) return
+        val others = rows.subtasks(card).map { it.toCard() }
+        val values = mapOf(
+            "title" to title,
+            "text" to null,
+            "board" to Column.Unrefined.key,
+            "board_order" to dropOrder(others, others.size),
+            "group_name" to rows.projectOf(card),
+            "parent" to card.id
+        )
+        store.capture(title, CARD, card.profile, extra = values)
     }
 
     // A card lands at the end of its new column.

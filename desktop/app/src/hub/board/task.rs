@@ -1,6 +1,6 @@
 // The page of one task, or of a new one: a title and a description that are saved while you type, the sketches and
 // images in the description, and Status and Project beside it. `task_view.rs` and `figure.rs` draw it, `larger.rs` shows
-// one sketch over the whole page, `refine.rs` has a sketch changed or drawn by the task's chat and `link.rs` is the list a
+// one sketch over the whole page, `subtasks.rs` the tasks under it, `refine.rs` has a sketch changed or drawn by the task's chat and `link.rs` is the list a
 // sketch is linked from. The Board opens it, says where the task stands and makes a new one.
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -16,6 +16,7 @@ use super::body::{Body, BodyEvent};
 use super::larger::Held;
 use super::link::{self, Linker};
 use super::pictures::{Ask, Page, Pictures, Source};
+use super::projects::Deed;
 use super::refine::Refine;
 use super::rules::Card;
 use super::sketch::{DrawnScreen, PartKind, image_line, sketch_line};
@@ -25,7 +26,6 @@ use crate::held::Field;
 use crate::hub::Hub;
 use crate::protocol::{CardSketch, DesignVersion, LinkableSketch};
 use crate::shell::wake::{self, Every, Scope};
-use crate::sidebar;
 use crate::theme::Theme;
 use crate::time::now_ms;
 use crate::workspace::files::fetch;
@@ -46,6 +46,13 @@ pub type Key = (String, String);
 
 pub enum TaskEvent {
     Close,
+    // Back to all tasks, or to all projects.
+    Root,
+    // Its task, or one of its subtasks.
+    Open(String),
+    Subtask(String),
+    // What the menu of a subtask was asked.
+    Row(Box<Card>, Deed),
     // The next or the previous task of the column.
     Step(i32),
     Column(&'static str),
@@ -64,7 +71,13 @@ pub struct Seen {
     pub column: &'static str,
     pub project: Option<String>,
     pub projects: Vec<String>,
-    // Its place in the column and how many are there, none when the filter leaves it out.
+    // The task it is under, and those under it.
+    pub parent: Option<Card>,
+    pub subtasks: Vec<Card>,
+    // Opened from Projects, there from this one.
+    pub on_projects: bool,
+    pub from: Option<String>,
+    // Its place in the column or among the subtasks and how many are there, none when the filter leaves it out.
     pub place: Option<(usize, usize)>,
 }
 
@@ -143,7 +156,7 @@ fn as_sketch(l: LinkableSketch) -> CardSketch {
     }
 }
 
-fn one_line(t: &str) -> String {
+pub(super) fn one_line(t: &str) -> String {
     t.replace('\n', " ").trim().to_owned()
 }
 
@@ -177,6 +190,9 @@ pub struct TaskPage {
     picker: Option<Picker>,
     // The name of a new project, while it is typed.
     pub(super) naming: Option<(Entity<InputState>, Subscription)>,
+    // The title of a new subtask, while it is typed, and whether the list is folded.
+    pub(super) subtask: Option<(Entity<InputState>, Subscription)>,
+    pub(super) folded: bool,
     pub(super) refine: Refine,
     // Status and Project stand under the title.
     pub narrow: bool,
@@ -223,7 +239,7 @@ impl TaskPage {
             cx.observe(&body, |_, _, cx| cx.notify()),
             cx.observe(&pictures, |_, _, cx| cx.notify()),
         ];
-        let look = wake::every(LOOK_EVERY, Scope::Page(sidebar::Page::Board), cx, Self::refresh);
+        let look = wake::every(LOOK_EVERY, Scope::Tasks, cx, Self::refresh);
         let refine = Refine::new(window, cx);
         let mut page = Self {
             hub,
@@ -243,6 +259,8 @@ impl TaskPage {
             covered: false,
             picker: None,
             naming: None,
+            subtask: None,
+            folded: false,
             refine,
             narrow: false,
             note: None,
@@ -378,12 +396,13 @@ impl TaskPage {
     pub fn leave(&mut self, cx: &mut Context<Self>) {
         self.save(cx);
         self.naming = None;
+        self.subtask = None;
         self.set_shown(false, cx);
     }
 
     // Closes what lies over the page, or leaves the field. False when there is neither, so the page itself closes.
     pub fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        if self.naming.take().is_some() {
+        if self.naming.take().is_some() | self.subtask.take().is_some() {
             self.focus.focus(window, cx);
             cx.notify();
             return true;
@@ -756,6 +775,8 @@ impl TaskPage {
             "column": self.seen.column,
             "project": self.seen.project,
             "place": self.seen.place,
+            "parent": self.seen.parent.as_ref().map(|c| &c.title),
+            "subtasks": self.seen.subtasks.iter().map(|c| &c.title).collect::<Vec<_>>(),
             "title": self.title.text(cx),
             "text": self.body.text(cx),
             "sketches": sketches.collect::<Vec<_>>(),

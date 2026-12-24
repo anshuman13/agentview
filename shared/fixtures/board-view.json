@@ -142,33 +142,24 @@
         "Prices",
         "search"
       ]
-    }
-  ],
-  "hues": [
-    {
-      "name": "Checkout",
-      "project": "Checkout",
-      "hue": "green"
     },
     {
-      "name": "Search",
-      "project": "Search",
-      "hue": "amber"
-    },
-    {
-      "name": "Opening hours",
-      "project": "Opening hours",
-      "hue": "amber"
-    },
-    {
-      "name": "Kjøp på nett",
-      "project": "Kjøp på nett",
-      "hue": "orange"
-    },
-    {
-      "name": "Labels 🏷",
-      "project": "Labels 🏷",
-      "hue": "green"
+      "name": "also those with only a row",
+      "cards": [
+        {
+          "board": "ideas",
+          "group_name": "Prices"
+        }
+      ],
+      "rows": [
+        "Labels",
+        " Prices ",
+        ""
+      ],
+      "expected": [
+        "Labels",
+        "Prices"
+      ]
     }
   ],
   "cards": [
@@ -292,6 +283,230 @@
         "building": [],
         "done": []
       }
+    },
+    {
+      "name": "subtasks are not in the columns, but one whose task is gone is",
+      "project": null,
+      "cards": [
+        {
+          "id": "a",
+          "board": "planned",
+          "group_name": "Till"
+        },
+        {
+          "id": "b",
+          "board": "ideas",
+          "group_name": "Till",
+          "parent": "a"
+        },
+        {
+          "id": "c",
+          "board": "ideas",
+          "group_name": "Till",
+          "parent": "b"
+        },
+        {
+          "id": "d",
+          "board": "ideas",
+          "group_name": null,
+          "parent": "gone"
+        },
+        {
+          "id": "e",
+          "board": "ideas",
+          "group_name": null,
+          "parent": "f"
+        },
+        {
+          "id": "f",
+          "board": "dropped",
+          "group_name": null
+        },
+        {
+          "id": "g",
+          "board": "ideas",
+          "group_name": null,
+          "parent": "g"
+        }
+      ],
+      "columns": {
+        "ideas": [
+          "c",
+          "d",
+          "e",
+          "g"
+        ],
+        "planned": [
+          "a"
+        ],
+        "building": [],
+        "done": []
+      }
+    },
+    {
+      "name": "a project with only a row",
+      "project": "Till",
+      "rows": [
+        "Till"
+      ],
+      "cards": [
+        {
+          "id": "a",
+          "board": "ideas",
+          "group_name": "Prices"
+        }
+      ],
+      "columns": {
+        "ideas": [],
+        "planned": [],
+        "building": [],
+        "done": []
+      }
+    }
+  ],
+  "overview": [
+    {
+      "name": "rows in their order, then names without a row",
+      "rows": [
+        {
+          "id": "r1",
+          "title": "Till",
+          "board_order": 2
+        },
+        {
+          "id": "r2",
+          "title": " Prices ",
+          "board_order": 1
+        },
+        {
+          "id": "r3",
+          "title": "Till",
+          "board_order": 3
+        },
+        {
+          "id": "r4",
+          "title": "",
+          "board_order": 0
+        },
+        {
+          "id": "r5",
+          "title": "New",
+          "board_order": 2,
+          "made": 5
+        }
+      ],
+      "cards": [
+        {
+          "id": "a",
+          "board": "done",
+          "group_name": "Till"
+        },
+        {
+          "id": "b",
+          "board": "done",
+          "group_name": "Till"
+        },
+        {
+          "id": "c",
+          "board": "planned",
+          "group_name": "Till"
+        },
+        {
+          "id": "d",
+          "board": "done",
+          "group_name": "Prices"
+        },
+        {
+          "id": "e",
+          "board": "ideas",
+          "group_name": "search"
+        },
+        {
+          "id": "f",
+          "board": "building",
+          "group_name": "Checkout"
+        },
+        {
+          "id": "g",
+          "board": "dropped",
+          "group_name": "Labels"
+        }
+      ],
+      "expected": [
+        {
+          "name": "Prices",
+          "row": "r2",
+          "done": 1,
+          "total": 1,
+          "state": "done",
+          "percent": 100
+        },
+        {
+          "name": "Till",
+          "row": "r1",
+          "done": 2,
+          "total": 3,
+          "state": "going",
+          "percent": 66
+        },
+        {
+          "name": "New",
+          "row": "r5",
+          "done": 0,
+          "total": 0,
+          "state": "todo",
+          "percent": 0
+        },
+        {
+          "name": "Checkout",
+          "row": null,
+          "done": 0,
+          "total": 1,
+          "state": "going",
+          "percent": 0
+        },
+        {
+          "name": "search",
+          "row": null,
+          "done": 0,
+          "total": 1,
+          "state": "todo",
+          "percent": 0
+        }
+      ]
+    },
+    {
+      "name": "subtasks do not count",
+      "rows": [],
+      "cards": [
+        {
+          "id": "a",
+          "board": "planned",
+          "group_name": "Till"
+        },
+        {
+          "id": "b",
+          "board": "done",
+          "group_name": "Till",
+          "parent": "a"
+        }
+      ],
+      "expected": [
+        {
+          "name": "Till",
+          "row": null,
+          "done": 0,
+          "total": 1,
+          "state": "todo",
+          "percent": 0
+        }
+      ]
+    },
+    {
+      "name": "nothing yet",
+      "rows": [],
+      "cards": [],
+      "expected": []
     }
   ]
 }

@@ -33,7 +33,7 @@ use crate::finance::{self, Finance};
 use crate::held::Unsaved;
 use crate::hub::Hub;
 use crate::hub::ask::AskBar;
-use crate::hub::board::{self, Board};
+use crate::hub::board::{self, Board, BuildProject};
 use crate::hub::home::{self, Go, Home, OpenMeeting, OpenTask, Ticked};
 use crate::hub::jobs::{self, Jobs};
 use crate::hub::meetings::{self, Meetings};
@@ -499,8 +499,8 @@ impl Shell {
             }),
             cx.subscribe_in(&sidebar, window, |s, _, _: &ClickedAgain, window, cx| {
                 // Its tasks are listed again, for the arrow keys too.
-                if s.page == Page::Board {
-                    s.board.read(cx).focus.clone().focus(window, cx);
+                if s.page.has_board() {
+                    s.board.update(cx, |b, cx| b.to_top(window, cx));
                 }
                 if s.page == Page::Sketches {
                     s.sketches.update(cx, |k, cx| k.close(window, cx));
@@ -531,6 +531,12 @@ impl Shell {
             }),
             cx.subscribe(&memory, |s, _, open: &OpenSession, cx| {
                 s.sidebar.update(cx, |b, cx| b.open_saved(&open.0, cx));
+            }),
+            cx.subscribe_in(&board, window, |s, _, build: &BuildProject, window, cx| {
+                let composer = s.transcript.read(cx).composer.clone();
+                composer.update(cx, |c, cx| c.start_with(build.0.clone(), cx));
+                s.sidebar.update(cx, |b, cx| b.new_beside(cx));
+                s.focus_composer(&FocusComposer, window, cx);
             }),
             cx.subscribe(&board, |s, _, open: &OpenSession, cx| {
                 s.sidebar.update(cx, |b, cx| b.open_saved(&open.0, cx));
@@ -781,8 +787,11 @@ impl Shell {
         if page == Page::Memory {
             self.memory.update(cx, |m, cx| m.show(window, cx));
         }
-        if page == Page::Board {
-            self.board.read(cx).focus.clone().focus(window, cx);
+        if page.has_board() {
+            self.board.update(cx, |b, cx| {
+                b.show_projects(page == Page::Projects, window, cx);
+                b.focus.focus(window, cx);
+            });
         }
         if page == Page::Jobs {
             self.jobs.read(cx).focus.clone().focus(window, cx);
@@ -1059,7 +1068,7 @@ impl Shell {
             Page::Meetings => self.meetings.update(cx, |p, cx| p.undo_last(cx)),
             Page::Wiki => self.wiki.update(cx, |p, cx| p.undo_last(cx)),
             Page::Memory => self.memory.update(cx, |p, cx| p.undo_last(cx)),
-            Page::Board => self.board.update(cx, |p, cx| p.undo_last(cx)),
+            Page::Board | Page::Projects => self.board.update(cx, |p, cx| p.undo_last(cx)),
             Page::Jobs => self.jobs.update(cx, |p, cx| p.undo_last(cx)),
             _ if self.chat_shows => self.transcript.update(cx, |t, cx| t.undo_learned(cx)),
             _ => {}
@@ -1163,7 +1172,7 @@ impl Shell {
             Page::Meetings => &self.meetings.read(cx).focus,
             Page::Wiki => &self.wiki.read(cx).focus,
             Page::Memory => return Some(self.memory.read(cx).takes_keys(cx)),
-            Page::Board => &self.board.read(cx).focus,
+            Page::Board | Page::Projects => &self.board.read(cx).focus,
             Page::Jobs => &self.jobs.read(cx).focus,
             Page::HubSearch => &self.hub_search.read(cx).focus,
             Page::Summary => &self.summary.read(cx).focus,
@@ -1778,6 +1787,7 @@ impl Shell {
             Page::Wiki => "the Library",
             Page::Memory => "the memories",
             Page::Board => "the board",
+            Page::Projects => "the projects",
             Page::Jobs => "the routines",
             Page::HubSearch => "anything to search",
             Page::Summary => "the Slack summary",
@@ -1795,7 +1805,7 @@ impl Shell {
                 .flex_none()
                 .w_full()
                 // The board is as wide as the window.
-                .when(self.page != Page::Board, |d| d.max_w(kit::COLUMN_W))
+                .when(!self.page.has_board(), |d| d.max_w(kit::COLUMN_W))
                 .mx_auto()
                 .px(px(32.))
                 .pt(tokens::SPACE_16)
@@ -1827,7 +1837,7 @@ impl Render for Shell {
             Page::Meetings => self.meetings.clone().into_any_element(),
             Page::Wiki => self.wiki.clone().into_any_element(),
             Page::Memory => self.memory.clone().into_any_element(),
-            Page::Board => {
+            Page::Board | Page::Projects => {
                 self.board.update(cx, |p, _| p.room = left);
                 self.board.clone().into_any_element()
             }
@@ -1864,7 +1874,7 @@ impl Render for Shell {
             let design = self.transcript.read(cx).design.clone();
             cx.defer(move |cx| design.update(cx, |d, cx| d.set_shown(design_shows.0, clear, cx)));
         }
-        let board_shows = self.page == Page::Board && clear;
+        let board_shows = self.page.has_board() && clear;
         if self.board_shows != board_shows {
             self.board_shows = board_shows;
             let board = self.board.clone();
@@ -1977,7 +1987,7 @@ impl Render for Shell {
                             .children(self.unsynced_el(&c, cx))
                             .child(div().flex_1().min_h_0().child(kit::noted(main, note)))
                             // Only where the chat has no room. The Board has New task, and a sketch its own field.
-                            .when(self.page.is_hub() && self.page != Page::Board && !shows, |d| {
+                            .when(self.page.is_hub() && !self.page.has_board() && !shows, |d| {
                                 d.child(self.ask.clone())
                             }),
                     )

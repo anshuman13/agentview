@@ -409,11 +409,6 @@ pub fn pill(text: impl Into<SharedString>, tone: Hsla) -> Div {
         .child(text.into())
 }
 
-// The coloured dot of a project.
-pub fn dot(color: Hsla) -> Div {
-    div().flex_none().size(px(8.)).rounded_full().bg(color)
-}
-
 // What follows the pointer while a row or card is dragged.
 pub struct Ghost(pub String);
 

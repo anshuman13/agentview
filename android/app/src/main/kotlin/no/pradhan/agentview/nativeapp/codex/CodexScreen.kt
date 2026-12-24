@@ -33,6 +33,7 @@ import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.ExtraContent
 import no.pradhan.agentview.nativeapp.app.LibraryMenu
 import no.pradhan.agentview.nativeapp.app.NEW_CARD
+import no.pradhan.agentview.nativeapp.app.PROJECT_ROUTE
 import no.pradhan.agentview.nativeapp.app.Place
 import no.pradhan.agentview.nativeapp.app.Tab
 import no.pradhan.agentview.nativeapp.app.codexPlace
@@ -50,6 +51,7 @@ import no.pradhan.agentview.nativeapp.chat.NewChatSheet
 import no.pradhan.agentview.nativeapp.codex.CodexPage.Board
 import no.pradhan.agentview.nativeapp.codex.CodexPage.Extra
 import no.pradhan.agentview.nativeapp.codex.CodexPage.Overview
+import no.pradhan.agentview.nativeapp.codex.CodexPage.Projects
 import no.pradhan.agentview.nativeapp.codex.CodexPage.Tasks
 import no.pradhan.agentview.nativeapp.codex.board.BoardActions
 import no.pradhan.agentview.nativeapp.codex.board.BoardHeader
@@ -57,6 +59,11 @@ import no.pradhan.agentview.nativeapp.codex.board.BoardLinks
 import no.pradhan.agentview.nativeapp.codex.board.BoardPage
 import no.pradhan.agentview.nativeapp.codex.board.BoardSheets
 import no.pradhan.agentview.nativeapp.codex.board.CardScreen
+import no.pradhan.agentview.nativeapp.codex.board.ProjectActions
+import no.pradhan.agentview.nativeapp.codex.board.ProjectLinks
+import no.pradhan.agentview.nativeapp.codex.board.ProjectPage
+import no.pradhan.agentview.nativeapp.codex.board.ProjectsHeader
+import no.pradhan.agentview.nativeapp.codex.board.ProjectsPage
 import no.pradhan.agentview.nativeapp.codex.meetings.MEETING_SEARCH
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingFilter
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingStart
@@ -143,8 +150,8 @@ private class CodexNav(val page: CodexPage, val route: String?, val push: (Strin
     // The box is under the thread and under Tasks, not while you search or pick there.
     val askShown get() = route == null && (page == Overview || (page == Tasks && !searching && picked == null))
 
-    // A task you type in has no pull: the scroll to the cursor as the keyboard opens counts as one.
-    val typed get() = route?.startsWith(CARD_ROUTE) == true
+    // A task or a project you type in has no pull: the scroll to the cursor as the keyboard opens counts as one.
+    val typed get() = route?.startsWith(CARD_ROUTE) == true || route?.startsWith(PROJECT_ROUTE) == true
 
     fun toggleChip(c: String) { chips = if (c in chips) chips - c else chips + c }
     fun openRow(r: Row) { editKey = r.key }
@@ -307,12 +314,15 @@ private fun onMeetings(nav: CodexNav) = nav.route == null && nav.page == MEETING
 
 private fun onBoard(nav: CodexNav) = nav.route == null && nav.page == Board
 
+private fun onProjects(nav: CodexNav) = nav.route == null && nav.page == Projects
+
 private fun onThread(nav: CodexNav) = nav.route == null && nav.page == Overview
 
-// Tasks, Board and Meetings say on the page that they load or could not, and the thread that Mordin is out of reach.
+// Tasks, Board, Projects and Meetings say on the page that they load or could not, and the thread that Mordin is out of
+// reach.
 private fun saysItself(nav: CodexNav, st: CodexState) = when {
     onThread(nav) -> st.loaded && st.error != null
-    onTasks(nav) || onBoard(nav) -> !st.loaded || neverSynced(st)
+    onTasks(nav) || onBoard(nav) || onProjects(nav) -> !st.loaded || neverSynced(st)
     onMeetings(nav) -> !st.loaded || (neverSynced(st) && liveRows(st.meetings).isEmpty())
     else -> false
 }
@@ -324,7 +334,7 @@ private fun loadingText(nav: CodexNav) = when {
 }
 
 // Go through and the pages that have a name of their own.
-private val OWN_HEADER = listOf("meeting:", "series:", "person:", "wiki:", CARD_ROUTE)
+private val OWN_HEADER = listOf("meeting:", "series:", "person:", "wiki:", CARD_ROUTE, PROJECT_ROUTE)
 
 private fun goesThrough(route: String?) = route == GO_THROUGH || route == GO_PEOPLE
 
@@ -360,6 +370,7 @@ private fun CodexHeader(
         val add = { newTask(hub, st, nav) }
         return BoardHeader(st.items, hub.board, nav.board, add.takeUnless { hub.readOnly }, hub::openMenu)
     }
+    if (onProjects(nav)) return ProjectsHeader(st.items, hub, nav.board, hub::openMenu)
     val extra = nav.extra
     CodexTopBar(
         title = when {
@@ -439,11 +450,13 @@ private fun CodexBody(
     }
     when {
         onBoard(nav) -> BoardScreen(hub, st, nav)
+        onProjects(nav) -> ProjectsScreen(hub, st, nav)
         !st.loaded -> Loading(loadingText(nav))
-        extra?.startsWith(CARD_ROUTE) == true -> CardScreen(hub, st, extra, nav.pop) { row ->
+        extra?.startsWith(CARD_ROUTE) == true -> CardScreen(hub, st, extra, nav.pop, { row ->
             nav.pop()
             nav.push(CARD_ROUTE + row.key)
-        }
+        }) { nav.push(CARD_ROUTE + it.key) }
+        extra?.startsWith(PROJECT_ROUTE) == true -> ProjectScreen(hub, st, extra.removePrefix(PROJECT_ROUTE), nav)
         extra?.startsWith("search") == true -> SearchPage(
             st,
             SearchShow(profile ?: "all", hub::setCodexFilter),
@@ -583,6 +596,30 @@ private fun BoardScreen(hub: Hub, st: CodexState, nav: CodexNav) {
     val act = remember(hub) { BoardActions(hub.codex, hub::notify) }
     val links = BoardLinks({ nav.push(CARD_ROUTE + it.key) }, { newTask(hub, st, nav) }, nav.onRefresh)
     BoardPage(st, hub.readOnly, hub.board, act, nav.board, links)
+}
+
+@Composable
+private fun ProjectsScreen(hub: Hub, st: CodexState, nav: CodexNav) {
+    val act = remember(hub) { ProjectActions(hub.codex, hub::notify) }
+    ProjectsPage(hub, st, act, nav.board, { nav.push(PROJECT_ROUTE + it) }, nav.onRefresh)
+}
+
+@Composable
+private fun ProjectScreen(hub: Hub, st: CodexState, name: String, nav: CodexNav) {
+    val links = ProjectLinks(
+        nav.pop,
+        renamed = {
+            nav.pop()
+            nav.push(PROJECT_ROUTE + it)
+        },
+        open = { nav.push(CARD_ROUTE + it.key) },
+        add = {
+            hub.board.new.begin(it)
+            hub.board.new.project(it)
+            nav.push(NEW_CARD)
+        }
+    )
+    ProjectPage(hub, st, name, links)
 }
 
 private fun newTask(hub: Hub, st: CodexState, nav: CodexNav) {

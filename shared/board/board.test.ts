@@ -6,13 +6,15 @@ import tokens from '../fixtures/board-tokens.json';
 import view from '../fixtures/board-view.json';
 import {
   type BoardCard,
+  type ProjectRow,
   columnOf,
   dropOrder,
   formatTokens,
   linkBuildToCard,
   linkChat,
   parseTokens,
-  projectHue,
+  percentOf,
+  projectList,
   projects,
   readView,
   sortCards,
@@ -46,10 +48,16 @@ describe('board moves', () => {
 describe('board view', () => {
   each('column', view.columns, (c) => expect(columnOf(c.board)).toBe(c.column as never));
   each('read', view.read, (c) => expect(readView(c.text)).toEqual(c.expected));
-  each('projects', view.projects, (c) => expect(projects(c.cards)).toEqual(c.expected));
-  each('hue', view.hues, (c) => expect(projectHue(c.project)).toBe(c.hue as never));
+  each('projects', view.projects, (c) => expect(projects(c.cards, c.rows)).toEqual(c.expected));
+  each('overview', view.overview, (c) => {
+    const rows = (c.rows as Omit<ProjectRow, 'made'>[]).map((r) => ({ made: 0, ...r }));
+    const got = projectList(rows, c.cards.map(card));
+    expect(got.map(({ progress, ...p }) => ({ ...p, ...progress, percent: percentOf(progress) }))).toEqual(
+      c.expected as never,
+    );
+  });
   each('cards', view.cards, (c) => {
-    const columns = Object.entries(viewCards(c.cards.map(card), { project: c.project }));
+    const columns = Object.entries(viewCards(c.cards.map(card), { project: c.project }, c.rows));
     expect(Object.fromEntries(columns.map(([k, v]) => [k, v.map((x) => x.id)]))).toEqual(c.columns);
   });
 });

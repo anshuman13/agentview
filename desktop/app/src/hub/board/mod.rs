@@ -1,14 +1,18 @@
 // The planning board over the hub copy's card items: four columns, the project filter kept on this Mac, a page for one
-// task or a new one, a drag or Alt with an arrow to move a card, and arrow keys to move the cursor.
+// task or a new one, a drag or Alt with an arrow to move a card, and arrow keys to move the cursor. The Projects page is the
+// same tasks by project (`projects.rs`).
 mod body;
 mod figure;
 mod larger;
 mod link;
 mod nav;
 mod pictures;
+mod projects;
+mod projects_view;
 mod refine;
 pub mod rules;
 pub mod sketch;
+mod subtasks;
 mod task;
 mod task_view;
 #[cfg(test)]
@@ -21,7 +25,7 @@ use std::rc::Rc;
 
 use gpui_kit::prelude::*;
 use gpui_kit::*;
-use hubstore::sync::{new_capture, text};
+use hubstore::sync::{Row, new_capture, text};
 use serde_json::{Value, json};
 
 use super::Hub;
@@ -36,8 +40,13 @@ use crate::theme::tokens;
 use crate::time::now_ms;
 pub use nav::Nav;
 use pictures::Pictures;
+pub use projects::BuildProject;
+use projects::Projects;
 use refine::Pinned;
-use rules::{CARD, COLUMNS, Card, Grid, drop_order, read_view, to_card, view_cards, view_json};
+use rules::{
+    CARD, COLUMNS, Card, FIRST_COLUMN, Grid, PROJECT, Progress, Project, drop_order, read_view, to_card, view_cards,
+    view_json,
+};
 use task::{Seen, TaskEvent, TaskPage};
 
 actions!(
@@ -95,11 +104,35 @@ pub fn init(cx: &mut App) {
 
 // What the board shows, computed once per change of the rows.
 pub struct Shown {
-    // The project the board is filtered by, and all it can be filtered by.
+    // The project the board is filtered by, or the open one on Projects, and all of them by name.
     pub project: Option<String>,
     pub projects: Vec<String>,
+    // The table of projects, in its order.
+    list: Vec<Project>,
     pub cards: Vec<Card>,
     pub columns: Vec<(&'static str, Vec<Card>)>,
+    // The subtasks of each task that has any.
+    subtasks: HashMap<String, Vec<Card>>,
+}
+
+impl Shown {
+    fn card(&self, id: &str) -> Option<&Card> {
+        self.cards.iter().find(|c| c.id == id)
+    }
+
+    fn subtasks_of(&self, id: &str) -> &[Card] {
+        self.subtasks.get(id).map_or(&[], Vec::as_slice)
+    }
+
+    // How far a task is by its subtasks.
+    fn under(&self, id: &str) -> Progress {
+        Progress::of(self.subtasks_of(id))
+    }
+
+    // The task itself, or the one it is under.
+    fn top_of<'a>(&'a self, id: &'a str) -> &'a str {
+        self.card(id).and_then(|c| c.parent.as_deref()).unwrap_or(id)
+    }
 }
 
 // The task whose page is open.
@@ -134,7 +167,8 @@ pub struct Board {
     // The remembered project and where it is kept.
     saved: Option<String>,
     file: PathBuf,
-    shown: Memo<(u64, Option<String>), Shown>,
+    projects: Projects,
+    shown: Memo<(u64, bool, Option<String>), Shown>,
     note: Note,
     // The list of tasks in the side column, and its unfolded column.
     nav: UniformListScrollHandle,
@@ -155,6 +189,7 @@ impl Board {
         cx: &mut Context<Self>,
     ) -> Self {
         let rows = cx.observe_in(&hub, window, |b, _, window, cx| {
+            b.follow_project(window, cx);
             b.follow_task(window, cx);
             b.draw_made(window, cx);
             if b.moved.is_some_and(|rev| rev != b.hub.read(cx).rev) {
@@ -192,6 +227,7 @@ impl Board {
             moved: None,
             saved: read_view(std::fs::read_to_string(&file).ok().as_deref()),
             file,
+            projects: Projects::new(window, cx),
             shown: Memo::default(),
             note: Note::default(),
             nav: UniformListScrollHandle::new(),
@@ -202,29 +238,52 @@ impl Board {
     }
 
     pub fn shown(&self, cx: &App) -> Rc<Shown> {
-        self.shown.get((self.hub.read(cx).rev, self.saved.clone()), || {
+        let on = self.projects.on;
+        let picked = if on { &self.projects.open } else { &self.saved };
+        self.shown.get((self.hub.read(cx).rev, on, picked.clone()), || {
             let cards = self.cards(cx);
-            let project = rules::shown_project(&cards, self.saved.clone());
+            let rows: Vec<Row> = self.live(PROJECT, cx).cloned().collect();
+            let projects = rules::projects(&cards, &rows);
+            let project = if on {
+                picked.clone()
+            } else {
+                rules::shown_project(&projects, picked.clone())
+            };
+            let mut subtasks: HashMap<String, Vec<Card>> = HashMap::new();
+            for card in &cards {
+                if let Some(parent) = &card.parent {
+                    subtasks.entry(parent.clone()).or_default().push(card.clone());
+                }
+            }
+            subtasks.values_mut().for_each(|cards| rules::sort_cards(cards));
             Shown {
-                projects: rules::projects(&cards),
+                list: rules::project_list(&rows, &cards),
+                projects,
                 columns: view_cards(&cards, project.as_deref()),
                 project,
                 cards,
+                subtasks,
             }
         })
     }
 
-    fn cards(&self, cx: &App) -> Vec<Card> {
-        self.hub
-            .read(cx)
-            .rows("items")
-            .iter()
-            .filter(|r| text(r, "status") == CARD && !deleted(r))
-            .filter_map(to_card)
-            .collect()
+    // The rows of a kind that are not deleted.
+    fn live<'a>(&self, status: &'static str, cx: &'a App) -> impl Iterator<Item = &'a Row> + use<'a> {
+        let rows = self.hub.read(cx).rows("items").iter();
+        rows.filter(move |r| text(r, "status") == status && !deleted(r))
     }
 
-    fn filter_by(&mut self, project: Option<String>, cx: &mut Context<Self>) {
+    fn cards(&self, cx: &App) -> Vec<Card> {
+        rules::link_parents(self.live(CARD, cx).filter_map(to_card).collect())
+    }
+
+    fn filter_by(&mut self, project: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
+        if self.projects.on {
+            if let Some(name) = project {
+                self.set_project(name, window, cx);
+            }
+            return;
+        }
         if let Err(e) = std::fs::write(&self.file, view_json(project.as_deref()).to_string()) {
             log::warn!("{} not saved: {e}", self.file.display());
         }
@@ -235,6 +294,9 @@ impl Board {
 
     // Brings the card the keys act on into view, sideways and in its column.
     fn show_cursor(&self, cx: &App) {
+        if self.projects.on {
+            return self.projects.ask();
+        }
         let shown = self.shown(cx);
         let at = self.cursor.as_deref().and_then(|id| Grid::new(&shown.columns).find(id));
         if let Some((column, _)) = at {
@@ -297,6 +359,18 @@ impl Board {
         }
     }
 
+    // Puts a task at the end of another column. A subtask keeps its place under its task.
+    fn move_to(&mut self, card: &Card, to: &'static str, cx: &mut Context<Self>) {
+        if to == card.column {
+            return;
+        }
+        if card.parent.is_some() {
+            self.run(card, json!({ "board": to }), rules::moved_text(to), cx);
+        } else {
+            self.move_card(card, to, usize::MAX, cx);
+        }
+    }
+
     pub fn remove(&mut self, card: &Card, cx: &mut Context<Self>) {
         self.run(card, json!({ "deleted": 1 }), "Task deleted".into(), cx);
     }
@@ -316,13 +390,24 @@ impl Board {
     // What an open page knows of its task; none when the card is gone.
     fn seen(&self, id: &str, cx: &App) -> Option<Seen> {
         let shown = self.shown(cx);
-        let card = shown.cards.iter().find(|c| c.id == id)?.clone();
-        let place = Grid::new(&shown.columns).find(id);
+        let card = shown.card(id)?.clone();
+        let parent = card.parent.as_deref().and_then(|p| shown.card(p)).cloned();
+        let place = if let Some(parent) = &parent {
+            let all = shown.subtasks_of(&parent.id);
+            all.iter().position(|c| c.id == id).map(|at| (at + 1, all.len()))
+        } else {
+            let place = Grid::new(&shown.columns).find(id);
+            place.map(|(column, at)| (at + 1, shown.columns[column].1.len()))
+        };
         Some(Seen {
+            subtasks: shown.subtasks_of(id).to_vec(),
+            on_projects: self.projects.on,
+            from: self.projects.shown_name(),
             column: card.column,
             project: card.project.clone(),
             projects: shown.projects.clone(),
-            place: place.map(|(column, at)| (at + 1, shown.columns[column].1.len())),
+            parent,
+            place,
             card: Some(card),
         })
     }
@@ -376,6 +461,10 @@ impl Board {
             column: col,
             project: shown.project.clone(),
             projects: shown.projects.clone(),
+            parent: None,
+            subtasks: Vec::new(),
+            on_projects: self.projects.on,
+            from: self.projects.shown_name(),
             place: None,
         };
         self.unfolded = Some(col);
@@ -423,6 +512,13 @@ impl Board {
         let seen = page.read(cx).seen.clone();
         match (ev, seen.card) {
             (TaskEvent::Close, _) => self.close_task(window, cx),
+            (TaskEvent::Root, _) => {
+                self.close_task(window, cx);
+                self.close_project(window, cx);
+            }
+            (TaskEvent::Open(id), _) => self.open(id, window, cx),
+            (TaskEvent::Subtask(title), Some(card)) => self.add_subtask(&card, title, cx),
+            (TaskEvent::Row(card, deed), _) => self.do_deed(card, *deed, cx),
             (TaskEvent::Create, _) => {
                 self.create(&page, window, cx);
             }
@@ -432,18 +528,31 @@ impl Board {
             (TaskEvent::Chat(id), _) => cx.emit(OpenSession(id.clone())),
             (TaskEvent::Step(by), Some(card)) => {
                 let shown = self.shown(cx);
-                if let Some(id) = Grid::new(&shown.columns).next(&card.id, 0, *by) {
+                if let Some(parent) = &card.parent {
+                    let all = shown.subtasks_of(parent);
+                    let at = all.iter().position(|c| c.id == card.id);
+                    let next = at.and_then(|at| all.get(at.checked_add_signed(*by as isize)?));
+                    if let Some(next) = next {
+                        self.open(&next.id, window, cx);
+                    }
+                } else if let Some(id) = Grid::new(&shown.columns).next(&card.id, 0, *by) {
                     self.open(id, window, cx);
                     self.show_cursor(cx);
                 }
             }
-            (TaskEvent::Column(to), Some(card)) => self.move_card(&card, to, usize::MAX, cx),
+            (TaskEvent::Column(to), Some(card)) => self.move_to(&card, to, cx),
             (TaskEvent::Project(to), Some(card)) => {
                 let text = match to {
                     Some(p) => format!("Added to {p}"),
                     None => "Taken out of its project".to_string(),
                 };
                 self.run(&card, json!({ "group_name": to }), text, cx);
+                // The way back goes with it.
+                if self.projects.on
+                    && let Some(name) = to
+                {
+                    self.set_project(name.clone(), window, cx);
+                }
             }
             // A new task has no row yet.
             (TaskEvent::Column(to), None) => page.update(cx, |p, cx| {
@@ -454,7 +563,7 @@ impl Board {
                 p.seen.project.clone_from(to);
                 cx.notify();
             }),
-            (TaskEvent::Step(_), None) => {}
+            (TaskEvent::Step(_) | TaskEvent::Subtask(_), None) => {}
         }
     }
 
@@ -484,6 +593,29 @@ impl Board {
         Some(id)
     }
 
+    // A subtask goes last under its task.
+    fn add_subtask(&mut self, card: &Card, title: &str, cx: &mut Context<Self>) {
+        let shown = self.shown(cx);
+        let under = shown.subtasks_of(&card.id);
+        let row = new_capture(
+            uuid::Uuid::new_v4().to_string(),
+            title,
+            CARD,
+            "work",
+            now_ms(),
+            None,
+            None,
+        );
+        let patch = json!({
+            "board": FIRST_COLUMN,
+            "board_order": drop_order(under, usize::MAX),
+            "group_name": card.project,
+            "parent": card.id,
+        });
+        let patch = patch.as_object().cloned().unwrap_or_default();
+        self.hub.update(cx, |h, cx| h.capture_with(row, patch, cx));
+    }
+
     // Opens the task that Draw one made, once its row is read, and has its sketch drawn.
     fn draw_made(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let made = self.draws.take_if(|(id, _)| {
@@ -502,6 +634,7 @@ impl Board {
         if let Some(open) = &self.task {
             open.page.update(cx, |p, cx| p.save(cx));
         }
+        self.save_project(cx);
     }
 
     fn leave_task(&mut self, cx: &mut Context<Self>) {
@@ -543,8 +676,14 @@ impl Board {
     fn back(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(open) = &self.task {
             if !open.page.update(cx, |p, cx| p.escape(window, cx)) {
-                self.close_task(window, cx);
+                // A subtask goes back to its task.
+                let parent = open.page.read(cx).seen.parent.as_ref().map(|c| c.id.clone());
+                match parent {
+                    Some(parent) => self.open(&parent, window, cx),
+                    None => self.close_task(window, cx),
+                }
             }
+        } else if self.projects.on && self.leave_project(window, cx) {
         } else if self.cursor.take().is_some() {
             cx.notify();
         }
@@ -557,6 +696,9 @@ impl Board {
                 open.page.update(cx, |_, cx| cx.emit(TaskEvent::Step(dy)));
             }
             return;
+        }
+        if self.projects.on {
+            return self.step_table(dy, cx);
         }
         let shown = self.shown(cx);
         let grid = Grid::new(&shown.columns);
@@ -576,6 +718,9 @@ impl Board {
         if self.task.is_some() {
             return;
         }
+        if self.projects.on {
+            return self.shift_project(dy, cx);
+        }
         let shown = self.shown(cx);
         let grid = Grid::new(&shown.columns);
         let Some(id) = self.cursor.as_deref() else { return };
@@ -587,15 +732,24 @@ impl Board {
 
     // What shows, for Back and Forward.
     pub fn place(&self, cx: &App) -> Spot {
+        let mut item = match &self.projects.open {
+            Some(name) if self.projects.on => vec!["project", name.as_str()],
+            _ => Vec::new(),
+        };
         let Some(open) = &self.task else {
-            return Spot::new(&[], Top::of(&self.scroll));
+            let top = if self.projects.on {
+                self.projects.at()
+            } else {
+                Top::of(&self.scroll)
+            };
+            return Spot::new(&item, top);
         };
         let page = open.page.read(cx);
-        let mut item = if page.is_new() {
-            vec!["new"]
+        if page.is_new() {
+            item.push("new");
         } else {
-            vec!["card", page.id()]
-        };
+            item.extend(["card", page.id()]);
+        }
         if let Some((slug, screen)) = page.larger() {
             item.extend(["sketch", slug.as_str(), screen.as_str()]);
         }
@@ -609,13 +763,35 @@ impl Board {
             [task @ .., "sketch", slug, screen] => (task, Some(((*slug).to_string(), (*screen).to_string()))),
             task => (task, None),
         };
+        let (project, task) = match task {
+            ["project", name, task @ ..] => (Some(*name), task),
+            task => (None, task),
+        };
+        if self.projects.on && self.projects.open.as_deref() != project {
+            let shown = self.shown(cx);
+            match project {
+                Some(name) if shown.list.iter().any(|p| p.name == name) => {
+                    self.close_task(window, cx);
+                    self.set_project(name.to_owned(), window, cx);
+                }
+                Some(_) => return false,
+                None => {
+                    self.close_task(window, cx);
+                    self.close_project(window, cx);
+                }
+            }
+        }
         let at = self.task_id(cx);
         match task {
             [] => {
                 if at.is_some() {
                     self.close_task(window, cx);
                 }
-                spot.top.put(&self.scroll);
+                if self.projects.on {
+                    self.projects.put(spot.top);
+                } else {
+                    spot.top.put(&self.scroll);
+                }
                 cx.notify();
                 return true;
             }
@@ -649,6 +825,7 @@ impl Board {
                 "column": c, "cards": cs.iter().map(|x| x.title.clone()).collect::<Vec<_>>(),
             })).collect::<Vec<_>>(),
             "cursor": self.cursor,
+            "projects": self.projects_state(&shown),
             "task": self.task.as_ref().map(|open| open.page.read(cx).bridge_state(cx)),
             "note": self.note.text,
         })

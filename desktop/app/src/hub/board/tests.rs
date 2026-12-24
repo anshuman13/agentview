@@ -1,11 +1,12 @@
 use gpui_kit::{KeyContext, TestAppContext, WindowAppearance, px};
+use hubstore::sync::Row;
 use serde_json::{Value, json};
 
 use super::body::{Placed, placed};
 use super::refine::kept_text;
 use super::rules::{
-    Card, Grid, column_of, drop_order, project_hue, project_of, projects, read_view, shown_project, sort_cards,
-    view_cards, view_json,
+    Card, Grid, State, column_of, drop_order, link_parents, project_list, project_of, projects, read_view,
+    shown_project, sort_cards, view_cards, view_json,
 };
 use super::sketch::{DrawnScreen, PartKind, image_line, read_parts, sketch_line, write_parts};
 use super::{Board, OpenTask};
@@ -35,12 +36,25 @@ fn card(v: &Value) -> Option<Card> {
         board,
         board_order: v["board_order"].as_f64(),
         project: project_of(v["group_name"].as_str()),
+        parent: v["parent"].as_str().map(str::to_string),
         made: v["made"].as_i64().unwrap_or(0),
     })
 }
 
 fn cards(v: &Value) -> Vec<Card> {
-    list(v).iter().filter_map(card).collect()
+    link_parents(list(v).iter().filter_map(card).collect())
+}
+
+// The rows of projects: their names, or the fields that place them.
+fn rows(v: &Value) -> Vec<Row> {
+    let all = v.as_array().into_iter().flatten();
+    all.map(|r| {
+        let made = r["made"].as_i64().unwrap_or(0);
+        let title = r.as_str().or(r["title"].as_str());
+        let row = json!({ "id": r["id"], "title": title, "board_order": r["board_order"], "updated_at": made });
+        row.as_object().cloned().unwrap()
+    })
+    .collect()
 }
 
 fn ids(cards: &[Card]) -> Value {
@@ -72,19 +86,30 @@ fn board_view() {
         assert_eq!(view_json(got.as_deref()), c["expected"], "{}", c["name"]);
     }
     for c in list(&f["projects"]) {
-        assert_eq!(json!(projects(&cards(&c["cards"]))), c["expected"], "{}", c["name"]);
+        let got = projects(&cards(&c["cards"]), &rows(&c["rows"]));
+        assert_eq!(json!(got), c["expected"], "{}", c["name"]);
     }
-    for c in list(&f["hues"]) {
-        assert_eq!(
-            json!(project_hue(c["project"].as_str().unwrap())),
-            c["hue"],
-            "{}",
-            c["name"]
-        );
+    for c in list(&f["overview"]) {
+        let got: Vec<Value> = project_list(&rows(&c["rows"]), &cards(&c["cards"]))
+            .iter()
+            .map(|p| {
+                let state = match p.progress.state {
+                    State::Todo => "todo",
+                    State::Going => "going",
+                    State::Done => "done",
+                };
+                json!({
+                    "name": p.name, "row": p.row.as_ref().map(|r| r["id"].clone()), "done": p.progress.done,
+                    "total": p.progress.total, "state": state, "percent": p.progress.percent(),
+                })
+            })
+            .collect();
+        assert_eq!(json!(got), c["expected"], "{}", c["name"]);
     }
     for c in list(&f["cards"]) {
         let cs = cards(&c["cards"]);
-        let project = shown_project(&cs, c["project"].as_str().map(str::to_string));
+        let names = projects(&cs, &rows(&c["rows"]));
+        let project = shown_project(&names, c["project"].as_str().map(str::to_string));
         for (col, got) in view_cards(&cs, project.as_deref()) {
             assert_eq!(ids(&got), c["columns"][col], "{} {col}", c["name"]);
         }

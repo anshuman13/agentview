@@ -287,3 +287,41 @@ fun StageMark(stage: Stage, modifier: Modifier = Modifier, desc: String? = null)
         }
     }
 }
+
+private const val HEX_LINE = "M8 1.8l5.4 3.1v6.2L8 14.2l-5.4-3.1V4.9z"
+private const val HEX_FULL = "M8 1.2l5.9 3.4v6.8L8 14.8l-5.9-3.4V4.6z"
+private const val HEX_STROKE = 1.5f
+private const val HEX_PIE = 3.4f
+
+// A pie of a quarter, a half or three quarters: a mark this small shows no more steps.
+private const val TO_QUARTER = 37
+private const val TO_HALF = 62
+private const val MOST = 3
+
+private fun pieOf(percent: Int) = when {
+    percent == 0 -> 0
+    percent <= TO_QUARTER -> 1
+    percent <= TO_HALF -> 2
+    else -> MOST
+}
+
+// How far a project is, as a hexagon that fills. Grey before it starts, then the colours of a task's mark.
+@Composable
+fun ProjectMark(stage: Stage, modifier: Modifier = Modifier, percent: Int = 0) {
+    val c = av
+    Canvas(modifier.size(Tokens.icon).clearAndSetSemantics {}) {
+        val k = size.minDimension / MARK_BOX
+        fun path(d: String) = PathParser().parsePathString(d).toPath().apply {
+            transform(Matrix().apply { scale(k, k) })
+        }
+        if (stage == Stage.Done) {
+            drawPath(path(HEX_FULL), c.ok)
+            drawPath(path(MARK_TICK), c.bg, style = Stroke(MARK_LINE * k))
+            return@Canvas
+        }
+        val color = if (stage == Stage.Half) c.needsYou else c.fgMuted
+        drawPath(path(HEX_LINE), color, style = Stroke(HEX_STROKE * k))
+        val r = HEX_PIE * k
+        drawArc(color, -QUARTER, QUARTER * pieOf(percent), true, center - Offset(r, r), Size(r * 2, r * 2))
+    }
+}

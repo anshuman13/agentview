@@ -15,12 +15,9 @@ const TICK: Pixels = px(28.);
 
 type Act = Rc<dyn Fn(&mut Window, &mut App)>;
 
-// What stands before a label in its own colour, also while the item is chosen.
+// The icon before a label in its own colour, also while the item is chosen.
 #[derive(Clone, Copy)]
-enum Lead {
-    Dot(Hsla),
-    Mark(&'static str, Hsla),
-}
+struct Lead(&'static str, Hsla);
 
 #[derive(Clone)]
 pub struct Entry {
@@ -62,13 +59,8 @@ impl Entry {
         }
     }
 
-    pub fn dot(mut self, color: Hsla) -> Self {
-        self.lead = Some(Lead::Dot(color));
-        self
-    }
-
     pub fn mark(mut self, icon: &'static str, color: Hsla) -> Self {
-        self.lead = Some(Lead::Mark(icon, color));
+        self.lead = Some(Lead(icon, color));
         self
     }
 
@@ -136,10 +128,7 @@ fn led(label: SharedString, lead: Option<Lead>) -> Div {
         .items_center()
         .gap(tokens::SPACE_8)
         .min_w_0()
-        .children(lead.map(|lead| match lead {
-            Lead::Dot(color) => kit::dot(color).into_any_element(),
-            Lead::Mark(name, color) => kit::icon(name, px(16.), color).into_any_element(),
-        }))
+        .children(lead.map(|Lead(name, color)| kit::icon(name, px(16.), color)))
         .child(div().min_w_0().truncate().child(label))
 }
 
@@ -192,7 +181,7 @@ pub fn narrow(id: &'static str, entries: Vec<Entry>, muted: Hsla) -> impl IntoEl
                 .gap(tokens::SPACE_6)
                 .min_w_0()
                 .text_size(tokens::TEXT_SMALL)
-                // Without a dot everything shows, which is no choice to point out.
+                // Without an icon everything shows, which is no choice to point out.
                 .when(chosen.is_none_or(|e| e.lead.is_none()), |d| d.text_color(muted))
                 .children(label)
                 .child(kit::icon("chevron-down", px(14.), muted)),
@@ -206,7 +195,7 @@ pub fn narrow(id: &'static str, entries: Vec<Entry>, muted: Hsla) -> impl IntoEl
 pub fn value(id: &'static str, w: Pixels, entries: Vec<Entry>, none: &'static str, muted: Hsla) -> impl IntoElement {
     let label = match entries.iter().find(|e| e.on) {
         Some(e) => led(e.label.clone(), e.lead),
-        None => led(none.into(), Some(Lead::Mark("add", muted))).text_color(muted),
+        None => led(none.into(), Some(Lead("add", muted))).text_color(muted),
     };
     Button::new(id)
         .ghost()

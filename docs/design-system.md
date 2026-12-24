@@ -470,6 +470,7 @@ never import material3.
 - `StateIcon`: the state of a chat or build as one icon (an arc in the agent colour, yellow question mark, green or red dot)
 - `PercentRing`: a 32dp ring filled to a percent with the number inside, for one share in a header (the context used)
 - `StageMark`: the status of a Board task: a dotted ring, a ring, a half disc or a green tick
+- `ProjectMark`: how far a project is: a hexagon that fills in quarters, grey, then yellow, then green with a tick
 - `StatusDot`: a dot that dims every other second while running
 - `WorkArc`: an open ring that turns smoothly, for a step or chat that works for as long as it takes
 - `Tag`: a static status word on its status container (pull request review state)

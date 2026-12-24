@@ -19,8 +19,9 @@ const val STATUS = "status"
 private const val LISTS = "list/"
 
 // The pages of Mordin the menu opens over the page it was opened on, by their route.
-val LIST_PAGES: Map<String, CodexPage> = listOf(CodexPage.Extra("wiki"), CodexPage.Extra("jobs"), CodexPage.Board)
-    .associateBy { listRoute(it.key) }
+val LIST_PAGES: Map<String, CodexPage> =
+    listOf(CodexPage.Extra("wiki"), CodexPage.Extra("jobs"), CodexPage.Board, CodexPage.Projects)
+        .associateBy { listRoute(it.key) }
 
 fun listRoute(key: String) = LISTS + key
 
@@ -33,6 +34,7 @@ val MENU = listOf(
             MenuPage(listRoute("wiki"), "Library", "book"),
             MenuPage(listRoute("jobs"), "Routines", "history"),
             MenuPage(listRoute("board"), "Board", "project"),
+            MenuPage(listRoute("projects"), "Projects", "project-empty"),
             MenuPage("more/memory", "Memory", "lightbulb"),
         )
     ),

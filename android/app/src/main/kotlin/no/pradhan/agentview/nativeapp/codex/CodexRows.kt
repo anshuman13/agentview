@@ -46,6 +46,7 @@ val ITEM_FIELDS = listOf(
     "chats",
     "solutions",
     "group_name",
+    "parent",
 )
 val SYNCED_FIELDS = mapOf(
     "items" to ITEM_FIELDS,
@@ -96,6 +97,7 @@ data class Row(
     val rank get() = long("rank")
     val draft get() = str("draft")
     val groupName get() = str("group_name")
+    val parent get() = str("parent")
     val goal get() = str("goal")
     val priority get() = long("priority")?.toInt() ?: 0
     val tags get() = str("tags")

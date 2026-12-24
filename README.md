@@ -38,7 +38,7 @@ you can start work at your desk and answer the agent from anywhere. Mordin, the 
 - **Your tools.** Your own Chrome, MCP servers, deploys, usage, sketches, finance and travel.
 
 ### Mordin
-- **Your day.** Home, Tasks, Meetings, Library, Board and Routines, filled from Slack, Gmail, the calendar and meeting transcripts.
+- **Your day.** Home, Tasks, Meetings, Library, Board, Projects and Routines, filled from Slack, Gmail, the calendar and meeting transcripts.
 - **In context.** Person pages, and related notes and meetings while you write.
 - **Quiet.** Urgent pushes wait during a meeting and arrive as one when it ends.
 

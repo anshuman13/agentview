@@ -7,7 +7,7 @@ use gpui_kit::*;
 
 use super::Board;
 use super::rules::{Card, Grid, column_label};
-use super::view::mark_of;
+use super::view::{count_el, mark_of, titled};
 use crate::sidebar::parts;
 use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, kit, tokens};
@@ -34,13 +34,14 @@ impl Render for Nav {
 
 enum Line {
     Column(&'static str, usize),
-    Task(Card),
+    Task(Box<Card>),
 }
 
 impl Board {
     // The column of the open task unfolds, and its row comes into view.
     pub(super) fn follow_nav(&mut self, id: &str, cx: &App) {
         let shown = self.shown(cx);
+        let id = shown.top_of(id);
         if let Some((column, at)) = Grid::new(&shown.columns).find(id) {
             self.unfolded = Some(shown.columns[column].0);
             self.nav.scroll_to_item(column + 1 + at, ScrollStrategy::Nearest);
@@ -54,9 +55,12 @@ impl Board {
         };
         let shown = self.shown(cx);
         let grid = Grid::new(&shown.columns);
-        let next = if grid.has(&id) { Some(id.as_str()) } else { grid.first() };
-        if let Some(next) = next {
+        if grid.has(shown.top_of(&id)) {
+            self.open(&id, window, cx);
+        } else if let Some(next) = grid.first() {
             self.open(next, window, cx);
+        } else if self.projects.on {
+            self.close_task(window, cx);
         }
     }
 
@@ -67,7 +71,7 @@ impl Board {
         for (col, cards) in &shown.columns {
             lines.push(Line::Column(col, cards.len()));
             if self.unfolded == Some(*col) {
-                lines.extend(cards.iter().cloned().map(Line::Task));
+                lines.extend(cards.iter().map(|card| Line::Task(Box::new(card.clone()))));
             }
         }
         let lines = Rc::new(lines);
@@ -121,12 +125,9 @@ impl Board {
                 .into_any_element()
             }
             Line::Task(card) => {
-                let on = self.task_id(cx).is_some_and(|id| id == card.id);
-                let title = if card.title.is_empty() {
-                    "Untitled".to_owned()
-                } else {
-                    card.title.clone()
-                };
+                let shown = self.shown(cx);
+                let on = self.task_id(cx).is_some_and(|id| shown.top_of(&id) == card.id);
+                let title = titled(card);
                 let (id, whole) = (card.id.clone(), title.clone());
                 let (icon, color) = mark_of(card.column, &c);
                 let hover = c.list_hover;
@@ -145,6 +146,7 @@ impl Board {
                     .when(!on, |d| d.text_color(c.fg).hover(move |d| d.bg(hover)))
                     .child(kit::icon(icon, px(16.), color))
                     .child(div().flex_1().min_w_0().truncate().child(title))
+                    .children(count_el(shown.under(&card.id), &c))
                     .tip(whole)
                     .on_click(cx.listener(move |b, _, window, cx| b.open(&id, window, cx)));
                 div().w_full().px(parts::ROW_INSET).child(row).into_any_element()

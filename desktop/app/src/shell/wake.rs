@@ -25,6 +25,8 @@ pub enum Scope {
     Clock,
     Window,
     Page(Page),
+    // The Board or Projects, which both open tasks.
+    Tasks,
     // A view of the side panel.
     Panel(View),
 }
@@ -54,6 +56,7 @@ impl Place {
         let shows = match scope {
             Scope::Clock | Scope::Window => true,
             Scope::Page(p) => self.page == p,
+            Scope::Tasks => self.page.has_board(),
             Scope::Panel(v) => self.panel == Some(v),
         };
         if !self.visible || !shows {

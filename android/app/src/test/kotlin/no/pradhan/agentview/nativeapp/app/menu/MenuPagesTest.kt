@@ -8,7 +8,7 @@ class MenuPagesTest {
     private val before = setOf(
         "more/finance", "more/travel", "more/memory", "more/usage", "more/files", "more/terminal", "more/changes",
         "more/github", "more/sketches", "more/mcp", "more/deploy", "more/settings", "list/wiki", "list/jobs",
-        "list/board", STATUS
+        "list/board", "list/projects", STATUS
     )
 
     private fun shown(deploy: Boolean, vararg hidden: String) =

@@ -35,6 +35,10 @@ and each session reports its driver's capabilities, so another provider can be a
 
 **Board cards are items, the project filter stays on the device.** A planning board card is an `items` row with status `card` and its own columns (`board`, `board_order`, `repo`, `est_tokens`, `spec`, `chats`), so it syncs and shows in Search without a new table, and every task list skips it because it lists only its own statuses. The project filter was a synced `briefs` row (`board-view`) until each device kept its own (24 Dec 2026).
 
+**A project is a name on its cards, with a row only when it needs one.** The row (status `project`) holds the summary and the place in the list. The cards keep the name in `group_name`, so projects from before needed no migration. Subtasks have one level (`parent`), because a page shows a task with its subtasks and nothing deeper (24 Dec 2026).
+
+**Colour on the Board only shows state.** Grey is not started, yellow is in progress and green is done. The coloured project dots are gone, since their colour meant nothing (24 Dec 2026).
+
 **A sketch in a task is a picture, and Larger is the page itself.** A web view is native and paints over everything in its bounds, so it cannot scroll with a description or stand under a menu. The picture is taken of the same page, and Larger, which has the page to itself, shows it live (24 Dec 2026).
 
 **The Mac with the hub has a copy of every design.** Tasks are on that Mac, and it is always on, so a task shows its sketch on every device. Each project keeps its own files, because the chat that draws works there (24 Dec 2026).
