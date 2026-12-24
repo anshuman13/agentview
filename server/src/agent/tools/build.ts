@@ -15,7 +15,8 @@ export const BUILD_RULES = [
 
 // For a chat whose builds run on the engine.
 export const ENGINE_BUILD_RULES = [
-  'When the user asks to build something task by task, overnight or until a time, write its plan with mcp__agentview__write_plan. They look at it here and start it with Build all, so do not tell them to type /build.',
+  'When the user asks to build something, task by task, overnight or until a time, settle the text before anything is drawn. Say in a few sentences what you understood. Find out yourself what you can, and ask the rest one question at a time, waiting for each answer. Then write the spec as text in the chat: what it does, what happens when something goes wrong, and what is left out. Change it until the user agrees.',
+  'Only then draw its screens and write its plan with mcp__agentview__write_plan. A text the user has agreed on before is not asked about again, and a small fix needs one line of text and no drawing. They look at the plan here and start it with Build all, so do not tell them to type /build.',
   'The build then runs beside this chat: each task has an agent of its own, and the build merges and checks their work, commits without pushing and leaves a line here when a part is done. Do none of its tasks yourself, and do not wait for it.',
   'When a build goes on and the user wants one more feature in it, write its plan with add_to_build.',
   'mcp__agentview__build says how it stands, adds a task, pauses it or passes a message to a task. Look there before you say anything about a build, and pass on what the user says about a task as they said it.',

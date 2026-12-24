@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import { APP_VIEW, DESIGN_DIR, DRAW_RULES } from '../../../../shared/build/design.js';
+import { MAX_NAME } from '../../../../shared/build/plan/plan.js';
 import { defineTool, type Tool } from './tool.js';
 
 const ids = (what: string) => z.array(z.string()).optional().describe(what);
 
 const task = z.object({
   id: z.string().describe('kebab-case, unique in the plan.'),
-  name: z.string().describe('One outcome in plain words.'),
+  name: z.string().describe(`One outcome in plain words, at most ${MAX_NAME} characters.`),
   what: z
     .string()
     .describe('What to build, for an agent that knows nothing of this chat. Name code by its real names.'),
@@ -42,11 +43,17 @@ const screen = z.object({
 
 const part = z.object({
   id: z.string().describe('kebab-case. It stays the same when the part changes.'),
-  name: z.string(),
+  name: z.string().describe(`At most ${MAX_NAME} characters.`),
   notice: z.string().describe('One line on what the user will notice.'),
   screens: z.array(screen).optional().describe('Leave out for a part that changes no screen.'),
   tasks: z.array(task),
   proof: z.string().describe('How it is proved, in words the user knows.'),
+});
+
+const decision = z.object({
+  id: z.string().describe('kebab-case'),
+  what: z.string().describe('What you decided, in one sentence the user understands.'),
+  why: z.string().describe('Why, in one sentence.'),
 });
 
 const choice = z.object({
@@ -63,10 +70,11 @@ const first = 'Needed the first time.';
 export const planTool = defineTool({
   name: 'write_plan',
   description: [
-    'Write or change the plan of a build in this chat. The user sees it as pictures with Build all, which approves its drawings, tasks, choices and check command together. The full spec for the task agents is made from it, so write no spec yourself.',
-    `First draw each screen that is new or gets another layout, as ${DESIGN_DIR}/<slug>/<screen id>.v1.html (${APP_VIEW.desktop}; ${APP_VIEW.phone}). Then call this once with everything. Change no code.`,
-    'When the user picks another option, asks for a change or sends notes on a drawing: change the drawing in its own file (a complete redesign gets the next version number), then call this with the slug and only the parts and choices that change, each one whole. What you leave out stays. A question you only answer.',
-    'Each part is one feature. They are built one after the other in this order, so a part comes after the ones it needs. Use 1 to 6. List as choices only what the user would want to decide.',
+    'Write or change the plan of a build in this chat. The user sees it as pictures with Build all, which approves its drawings, tasks, decisions and check command together. The spec file for the task agents is made from it, so write no such file yourself.',
+    'Call it and draw only once the user has agreed on the text of the spec in this chat. Skip that when the plan starts by itself: then ask nothing and decide yourself.',
+    `Then draw each screen that is new or gets another layout, as ${DESIGN_DIR}/<slug>/<screen id>.v1.html (${APP_VIEW.desktop}; ${APP_VIEW.phone}). After that call this once with everything. Change no code. A small change needs no drawing.`,
+    'When the user asks for a change, wants another decision or sends notes on a drawing: change the drawing in its own file (a complete redesign gets the next version number), then call this with the slug and only the parts and decisions that change, each one whole. What you leave out stays. A question you only answer.',
+    'Each part is one feature. They are built one after the other in this order, so a part comes after the ones it needs. Use 1 to 6. Ask the user what only they can decide before you write the plan. Save everything you decided by yourself in decisions, also when there was no other option.',
     'Rules for a drawing:',
     ...DRAW_RULES,
   ].join(' '),
@@ -79,7 +87,14 @@ export const planTool = defineTool({
       .optional()
       .describe('How it goes in 2 to 5 short steps, such as "Customer asks" with detail "on the order page".'),
     parts: z.array(part).optional().describe(first),
-    choices: z.array(choice).optional().describe('What you decided for the user, who can pick another option.'),
+    decisions: z
+      .array(decision)
+      .optional()
+      .describe(`Everything you decided by yourself. An empty list when there is nothing. ${first}`),
+    choices: z
+      .array(choice)
+      .optional()
+      .describe('Only to change a choice that an older plan already has. A new one is refused.'),
     untouched: ids(`What stays as it is, such as "Checkout". An empty list when there is nothing to say. ${first}`),
     note: z.string().optional().describe('What else is good to know, in one or two sentences.'),
     check: z
@@ -104,7 +119,7 @@ export const planTool = defineTool({
       .describe(
         'true when the parts belong in the build that goes on in this chat. They are then built after the ones there. Give their screens ids and names that build does not have.',
       ),
-    remove: ids('Ids of parts and choices to take out.'),
+    remove: ids('Ids of parts, decisions and choices to take out.'),
     replace_spec: z
       .boolean()
       .optional()

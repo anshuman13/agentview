@@ -1,4 +1,4 @@
-// The plan of the approved drawings, as an agent sends it: 4 parts, 12 tasks, two choices.
+// The plan of the approved drawings, as an agent sends it: 4 parts, 12 tasks, two decisions.
 const task = (id: string, name: string, more: object = {}) => ({
   id,
   name,
@@ -72,28 +72,40 @@ export const refunds = () => ({
       proof: 'A test email arrives.',
     },
   ],
-  choices: [
-    {
-      id: 'age',
-      question: 'How late can they ask?',
-      options: ['30 days', '14 days'],
-      pick: '30 days',
-      why: 'Your terms page says 30 days',
-      shows: ['order'],
-    },
-    {
-      id: 'who',
-      question: 'Who approves?',
-      options: ['Staff, always', 'Automatic under 500 kr'],
-      pick: 'Staff, always',
-      why: 'A wrong refund cannot be taken back',
-    },
+  decisions: [
+    { id: 'age', what: 'They can ask for 30 days.', why: 'Your terms page says 30 days' },
+    { id: 'who', what: 'Staff approves each refund.', why: 'A wrong refund cannot be taken back' },
   ],
   untouched: ['Checkout', 'Login'],
   note: 'Tested with the test mode of the payment provider, so no real money moves.',
   check: 'bun run check',
   details: 'The refund goes through `payments.ts`.\n\n- Money is in cents.',
 });
+
+// The same plan as chats wrote it before decisions: each one is a choice with options.
+export const olderRefunds = () => {
+  const { decisions: _, ...plan } = refunds();
+  return {
+    ...plan,
+    choices: [
+      {
+        id: 'age',
+        question: 'How late can they ask?',
+        options: ['30 days', '14 days'],
+        pick: '30 days',
+        why: 'Your terms page says 30 days',
+        shows: ['order'],
+      },
+      {
+        id: 'who',
+        question: 'Who approves?',
+        options: ['Staff, always', 'Automatic under 500 kr'],
+        pick: 'Staff, always',
+        why: 'A wrong refund cannot be taken back',
+      },
+    ],
+  };
+};
 
 export const smallTask = () => ({
   slug: 'grey-button',
@@ -109,6 +121,7 @@ export const smallTask = () => ({
       proof: 'A picture of it.',
     },
   ],
+  decisions: [],
   untouched: [],
   check: 'skip',
   details: 'Use the quiet colour.',

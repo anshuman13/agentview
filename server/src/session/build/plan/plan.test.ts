@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { CUT, refunds, smallTask } from '../../../../../shared/build/plan/testPlan.js';
-import type { BuildPlan, PlanAct } from '../../../../../shared/protocol.js';
+import { CUT, olderRefunds, refunds, smallTask } from '../../../../../shared/build/plan/testPlan.js';
+import type { BuildPlan, ChatEvent, PlanAct } from '../../../../../shared/protocol.js';
 import { callTool, toolsFor } from '../../../agent/tools/index.js';
 import type { RouteDeps } from '../../../http/routeTypes.js';
 import { createRoutes } from '../../../http/routes.js';
@@ -15,6 +15,7 @@ const SPEC = '.mekk/specs/refunds.md';
 let cwd = '';
 let running = false;
 let sent: string[] = [];
+let said: ChatEvent[] = [];
 let plans: PlanActs;
 
 const at = (rel: string) => path.join(cwd, rel);
@@ -30,12 +31,15 @@ const session = (id: string) =>
     state: { session: { sessionId: id, running } },
     setSession: () => undefined,
     queueNext: async (text: string) => void sent.push(text),
+    pushEvent: (e: ChatEvent) => void said.push(e),
+    log: { weave: (list: ChatEvent[]) => void said.push(...list) },
   } as unknown as AgentSession);
 
 beforeEach(() => {
   cwd = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'plan-')));
   running = false;
   sent = [];
+  said = [];
   plans = session('s1');
 });
 afterEach(() => rmSync(cwd, { recursive: true, force: true }));
@@ -56,6 +60,18 @@ const write = (input: object) =>
 async function written() {
   for (const id of ['order', 'form', 'list']) draw(`${id}.v1`);
   return write(refunds());
+}
+// The plan as an older chat left it on disk, with choices in place of decisions.
+async function writtenBefore() {
+  await written();
+  const file = `${DIR}/plan.json`;
+  const saved = JSON.parse(read(file)) as { plan: object };
+  const plan = {
+    ...saved.plan,
+    decisions: undefined,
+    choices: olderRefunds().choices.map((c) => ({ shows: [], ...c })),
+  };
+  writeFileSync(at(file), JSON.stringify({ ...saved, plan }));
 }
 async function call(method: string, query: string, body?: PlanAct) {
   const { dispatch } = createRoutes({
@@ -104,8 +120,10 @@ describe('writing a plan', () => {
     );
     for (const id of ['order', 'form', 'list']) draw(`${id}.v1`);
     const input = refunds();
-    input.choices[0].pick = '60 days';
-    await expect(write(input)).rejects.toThrow('choices[0].pick "60 days" is not one of its options');
+    input.parts[0].name = 'The refund button on the page of a paid order';
+    await expect(write(input)).rejects.toThrow('parts[0].name has 45 characters, over 44: say it shorter');
+    await expect(write({ ...refunds(), decisions: undefined })).rejects.toThrow('decisions is missing');
+    await expect(write({ ...olderRefunds(), decisions: [] })).rejects.toThrow('"age" is a new choice');
     expect(existsSync(at(SPEC))).toBe(false);
     expect(existsSync(at(`${DIR}/plan.json`))).toBe(false);
   });
@@ -149,7 +167,6 @@ describe('writing a plan', () => {
 
   it('takes a plan without screens', async () => {
     const input = refunds();
-    input.choices[0].shows = [];
     const parts = input.parts.map((p) => ({ ...p, screens: [], tasks: p.tasks.map((t) => ({ ...t, screens: [] })) }));
     await write({ ...input, parts });
     expect(read(SPEC)).not.toContain('Design:');
@@ -169,15 +186,64 @@ describe('writing a plan', () => {
   });
 });
 
-describe('a changed plan', () => {
-  it('takes your pick into the plan, the drawing and the spec in one step', async () => {
+describe('a plan that is ready', () => {
+  const ready = () => said.map((e) => [e.id.replace(/\d+$/, 'N'), e.kind === 'system' && e.text]);
+  const line = ['refunds:plan:N', 'The plan is ready'];
+
+  it('says so once, when the turn ends, and waits for you until Build all', async () => {
     await written();
+    await write({ slug: 'refunds', title: 'Money back' });
+    expect([ready(), plans.ready]).toEqual([[], false]);
+    plans.turnEnded();
+    plans.turnEnded();
+    expect([ready(), plans.ready]).toEqual([[line], true]);
+
+    // The chat is opened again.
+    const { id } = said[0];
+    said = [];
+    plans = session('s1');
+    plans.load();
+    expect([said.map((e) => e.id), plans.ready]).toEqual([[id], true]);
+
+    expect(await approve()).toBe('ok');
+    takeApproved(cwd, 'refunds');
+    plans.load();
+    expect(plans.ready).toBe(false);
+  });
+
+  it('leaves an older plan quiet and readable, and shows its choices as decisions', async () => {
+    await writtenBefore();
+    plans = session('s1');
+    plans.load();
+    expect([ready(), plans.ready]).toEqual([[], false]);
+    const v = await view();
+    expect(v.choices.map((c) => c.pick)).toEqual(['30 days', 'Staff, always']);
+    expect(v.decisions.map((d) => d.what)).toEqual(['How late can they ask? 30 days', 'Who approves? Staff, always']);
+    expect(await approve()).toBe('ok');
+  });
+
+  it('marks a check command no build was started with', async () => {
+    await written();
+    expect((await view()).newCheck).toBe(true);
+    await approve();
+    takeApproved(cwd, 'refunds');
+    await write({ ...smallTask(), check: 'bun run check' });
+    expect(await view()).toMatchObject({ slug: 'grey-button', check: 'bun run check' });
+    expect((await view()).newCheck).toBeUndefined();
+    await write({ slug: 'grey-button', check: 'bun run other' });
+    expect((await view()).newCheck).toBe(true);
+  });
+});
+
+describe('a changed plan', () => {
+  it('takes your pick into an older plan, the drawing and the spec in one step', async () => {
+    await writtenBefore();
     expect(await act({ op: 'choose', choice: 'age', option: '14 days' })).toBe('ok');
     expect(sent[0]).toContain('I pick "14 days" instead of "30 days"');
     expect((await view()).choices[0]).toMatchObject({ pick: '30 days', asked: '14 days' });
     expect(await approve()).toContain('"14 days" is not in the plan yet');
 
-    const age = { ...refunds().choices[0], pick: '14 days' };
+    const age = { ...olderRefunds().choices[0], pick: '14 days' };
     await expect(write({ slug: 'refunds', title: 'Refunds' })).rejects.toThrow('the user picked "14 days"');
     await expect(write({ slug: 'refunds', choices: [age] })).rejects.toThrow('still has the old pick');
     draw('order.v1', '14 days');

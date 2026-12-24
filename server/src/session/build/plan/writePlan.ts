@@ -73,6 +73,19 @@ function checkCut(cut: unknown, old: SavedPlan | null, drawings: Drawing[]) {
     );
 }
 
+// You are asked before the plan is written, so a new one has decisions and no choices.
+function checkDecisions(input: Fields, plan: Plan, old: SavedPlan | null) {
+  if (!old && input.decisions === undefined)
+    refuse(
+      'decisions is missing. Send each thing you decided by yourself, or an empty list, and call write_plan again.',
+    );
+  const added = plan.choices.find((c) => !old?.plan.choices.some((o) => o.id === c.id));
+  if (added)
+    refuse(
+      `"${added.id}" is a new choice. Ask the user in the chat, or send it in decisions when you decided it yourself.`,
+    );
+}
+
 // What you picked in the app has to be in the plan, and in each drawing that shows it.
 function checkChoices(plan: Plan, old: SavedPlan | null, drawings: Drawing[]) {
   for (const [id, option] of Object.entries(old?.picked ?? {})) {
@@ -172,7 +185,7 @@ function reply(plan: Plan, old: SavedPlan | null, drawings: Drawing[]) {
     `Plan written: ${plural(plan.parts.length, 'part')}, ${plural(planTasks(plan).length, 'task')}. The spec ${planSpecPath(plan.slug)} is made from it: change it only with write_plan.`,
     ...(same.length ? [`Drawings that did not change: ${same.join(', ')}.`] : []),
     ...(stale.length ? [...stale, 'If that is wrong, call write_plan again with those pieces.'] : []),
-    'The user now sees the plan and starts it with Build all. Do not start it yourself. Tell them in one or two sentences what is theirs to decide.',
+    'When your turn ends the chat shows a line that opens the plan, and the user starts it with Build all. Do not start it yourself. End your turn with one sentence on what it builds.',
   ].join(' ');
 }
 
@@ -189,6 +202,7 @@ export function writePlan(o: { cwd: string; chat: string; input: Fields; at?: nu
   const { plan } = parsed;
   const before = readState(cwd, slug);
   const drawings = readDrawings(cwd, plan, before);
+  checkDecisions(input, plan, old);
   checkChoices(plan, old, drawings);
   checkCut(cut, old, drawings);
   const spec = planSpec(plan, Object.fromEntries(drawings.map((d) => [d.screen.id, d.version])));

@@ -33,6 +33,9 @@ export type PlanPart = {
   tasks: PlanTask[];
   proof: string;
 };
+// What the agent decided by itself, each in one sentence.
+export type PlanDecision = { id: string; what: string; why: string };
+// How older plans keep a decision. A new one has none.
 export type PlanChoice = {
   id: string;
   question: string;
@@ -48,6 +51,8 @@ export type Plan = {
   goal: string;
   story: PlanStep[];
   parts: PlanPart[];
+  // None in an older plan.
+  decisions?: PlanDecision[];
   choices: PlanChoice[];
   untouched: string[];
   note?: string;
@@ -60,6 +65,8 @@ export type Plan = {
 const MAX_PARTS = 6;
 const MAX_STEPS = 5;
 const MAX_OPTIONS = 4;
+// The name of a feature or a task fits one row on the phone.
+export const MAX_NAME = 44;
 export const SKIP_CHECK = 'skip';
 
 function line(value: unknown, where: string, max: number) {
@@ -100,7 +107,7 @@ function ref(value: unknown, at: string) {
 
 function task(value: unknown, at: string): PlanTask {
   const t = fields(value, at);
-  const name = line(t.name, `${at}.name`, 100);
+  const name = line(t.name, `${at}.name`, MAX_NAME);
   if (taskRefs(name).length) throw new Broken(`${at}.name has requirement ids in brackets: put them in refs`);
   if (t.first !== undefined && typeof t.first !== 'boolean') throw new Broken(`${at}.first is not true or false`);
   return {
@@ -122,12 +129,17 @@ function part(value: unknown, at: string): PlanPart {
   if (!tasks.length) throw new Broken(`${at} has no task`);
   return {
     id: kebab(p.id, `${at}.id`),
-    name: line(p.name, `${at}.name`, 80),
+    name: line(p.name, `${at}.name`, MAX_NAME),
     notice: line(p.notice, `${at}.notice`, 160),
     screens: listOf(p.screens, `${at}.screens`, planScreen),
     tasks,
     proof: line(p.proof, `${at}.proof`, 300),
   };
+}
+
+function decision(value: unknown, at: string): PlanDecision {
+  const d = fields(value, at);
+  return { id: kebab(d.id, `${at}.id`), what: line(d.what, `${at}.what`, 200), why: line(d.why, `${at}.why`, 200) };
 }
 
 function choice(value: unknown, at: string): PlanChoice {
@@ -154,6 +166,12 @@ function checkCommand(value: unknown) {
   if (/[`\r\n]/.test(command)) throw new Broken('check is not one command on one line without backticks');
   return command;
 }
+
+// Every decision of a plan, also those an older one keeps as choices.
+export const decisionsOf = ({ decisions = [], choices }: Pick<Plan, 'decisions' | 'choices'>): PlanDecision[] => [
+  ...decisions,
+  ...choices.map((c) => ({ id: c.id, what: `${c.question} ${c.pick}`, why: c.why })),
+];
 
 export const planScreens = (plan: Pick<Plan, 'parts'>) => plan.parts.flatMap((p) => p.screens);
 export const planTasks = (plan: Pick<Plan, 'parts'>) => plan.parts.flatMap((p) => p.tasks);
@@ -199,8 +217,8 @@ function checkWhole(plan: Plan) {
     'screens have the name',
   );
   unique(
-    plan.choices.map((c) => c.id),
-    'choices have the id',
+    decisionsOf(plan).map((d) => d.id),
+    'decisions have the id',
   );
   if (plan.parts.length > MAX_PARTS)
     throw new Broken(`${plan.parts.length} parts are too many: use at most ${MAX_PARTS}`);
@@ -226,6 +244,7 @@ function checkWhole(plan: Plan) {
 function plan(top: Fields): Plan {
   const note = optional(top.note, (v) => line(v, 'note', 400));
   const parts = listOf(top.parts, 'parts', part);
+  const decisions = listOf(top.decisions, 'decisions', decision);
   if (!parts.length) throw new Broken('parts is empty');
   const whole: Plan = {
     slug: kebab(top.slug, 'slug'),
@@ -233,6 +252,7 @@ function plan(top: Fields): Plan {
     goal: line(top.goal, 'goal', 300),
     story: listOf(top.story, 'story', step),
     parts,
+    ...(decisions.length > 0 && { decisions }),
     choices: listOf(top.choices, 'choices', choice),
     untouched: items(top.untouched, 'untouched').map((v, i) => line(v, `untouched[${i}]`, 80)),
     ...(note && { note }),
@@ -261,7 +281,7 @@ function patched(old: { id: string }[], sent: unknown, removed: unknown[]) {
   return [...kept, ...added].filter((x) => !removed.includes(idOf(x)));
 }
 
-// A change to a plan: what the call leaves out stays, and parts and choices are replaced one by one.
+// A change to a plan: what the call leaves out stays, and parts, decisions and choices are replaced one by one.
 export function patchPlan(old: Plan, input: Fields): Fields {
   const { remove, ...sent } = Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined));
   const gone = Array.isArray(remove) ? remove : [];
@@ -269,6 +289,7 @@ export function patchPlan(old: Plan, input: Fields): Fields {
     ...old,
     ...sent,
     parts: patched(old.parts, sent.parts, gone),
+    decisions: patched(old.decisions ?? [], sent.decisions, gone),
     choices: patched(old.choices, sent.choices, gone),
   };
 }

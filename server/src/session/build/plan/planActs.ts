@@ -6,7 +6,18 @@ import type { PlanAct } from '../../../../../shared/protocol.js';
 import { promptOnDisk } from '../../../workspace/mekk.js';
 import { readState, writeState } from '../design/designFiles.js';
 import type { AgentSession } from '../../session.js';
-import { isApproved, readPlan, revOf, waitsFor, writePlanFile, type SavedPlan } from './planFiles.js';
+import {
+  isApproved,
+  isReady,
+  newCheck,
+  plansOf,
+  readPlan,
+  readyLine,
+  revOf,
+  waitsFor,
+  writePlanFile,
+  type SavedPlan,
+} from './planFiles.js';
 import { writePlan } from './writePlan.js';
 
 const END_TURN = 'Tell the user in one sentence what it builds, and end your turn.';
@@ -19,6 +30,11 @@ export class PlanActs {
   // How the build of the next plan runs, from the /build line that asked for it.
   next: NonNullable<SavedPlan['how']> | undefined;
 
+  // The newest plan waits for Build all, so the chat needs you.
+  ready = false;
+  // The plan this turn wrote.
+  private wrote: string | undefined;
+
   constructor(private s: AgentSession) {}
 
   private get chat() {
@@ -28,15 +44,39 @@ export class PlanActs {
   async write(input: Fields) {
     const { saved, reply } = writePlan({ cwd: this.s.cwd, chat: this.chat, input, how: this.next });
     this.next = undefined;
+    this.wrote = saved.plan.slug;
     this.show(saved);
     if (!saved.how?.auto) return promptOnDisk(this.s.cwd, reply);
+    if (newCheck(this.s.cwd, saved.plan)) this.s.system(`The build runs a new check command: ${saved.plan.check}`);
     // You asked for no approval, so the plan is approved as it was written.
     await this.approve(saved, revOf(saved));
     return `Plan written, and its build has started by itself. ${END_TURN}`;
   }
 
+  // Only the last plan of a turn is told, once the agent has nothing more to change.
+  turnEnded() {
+    const saved = this.wrote ? readPlan(this.s.cwd, this.wrote) : null;
+    this.wrote = undefined;
+    if (!saved || saved.started) return;
+    saved.said = Date.now();
+    writePlanFile(this.s.cwd, saved);
+    for (const line of readyLine(saved)) this.s.pushEvent(line);
+    this.show(saved);
+  }
+
+  // A chat that opens has the lines of its plans again, which are in no transcript.
+  load() {
+    const { sessionId } = this.s.state.session;
+    if (!sessionId) return;
+    const plans = plansOf(this.s.cwd, [this.s.firstSession, sessionId]);
+    this.s.log.weave(plans.flatMap(readyLine));
+    this.ready = plans.length > 0 && isReady(plans[0]);
+  }
+
   // Clients read the plan again.
-  private show({ plan, at }: SavedPlan) {
+  private show(saved: SavedPlan) {
+    const { plan, at } = saved;
+    this.ready = isReady(saved);
     this.s.setSession({ plan: { slug: plan.slug, at } });
   }
 
@@ -120,7 +160,7 @@ export class PlanActs {
     this.save(saved);
   }
 
-  // Build all: the plan as you saw it, with its drawings, choices, spec and check command.
+  // Build all: the plan as you saw it, with its drawings, decisions, spec and check command.
   private async approve(saved: SavedPlan, rev: string) {
     if (rev !== revOf(saved)) throw new Error('The plan has changed. Look at it again before Build all');
     if (saved.asked && this.s.state.session.running)

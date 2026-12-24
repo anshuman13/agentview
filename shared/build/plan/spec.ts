@@ -3,7 +3,7 @@ import { finalCheck, specDesign, specScreens, specTasks, taskScreens } from '../
 import { taskPart } from '../taskPart.js';
 import { buildOrder, planScreens, SKIP_CHECK, type Plan, type PlanTask } from './plan.js';
 
-// The spec the task agents read, made from the plan, so a change to a part or a choice always reaches it.
+// The spec the task agents read, made from the plan, so a change to a part or a decision always reaches it.
 
 export const planSpecPath = (slug: string) => `.mekk/specs/${slug}.md`;
 
@@ -57,6 +57,8 @@ export function joinedTasks(plan: Plan, drawn: Drawn, from: number, file: string
   );
 }
 
+const sentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
+
 // The headings with "Rules" and "checks" are the ones taskPart gives to every task.
 function render(plan: Plan, drawn: Drawn) {
   const order = buildOrder(plan);
@@ -70,6 +72,7 @@ function render(plan: Plan, drawn: Drawn) {
     ...plan.story.map((s, i) => `${i + 1}. ${s.title}${s.detail ? `: ${s.detail}` : ''}`),
     '',
     '## Rules from the plan',
+    ...(plan.decisions ?? []).map((d) => `- ${sentence(d.what)} Why: ${sentence(d.why)}`),
     ...plan.choices.map(
       (c) =>
         `- ${c.question} **${c.pick}**. Why: ${c.why.replace(/[.\s]+$/, '')}. Not picked: ${c.options.filter((o) => o !== c.pick).join(', ')}.`,

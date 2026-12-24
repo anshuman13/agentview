@@ -159,7 +159,7 @@ The rules both clients or the server apply:
   window: when the chat opens, when you come back to it with a mark on it, and when a turn ends while you watch
   (`desktop/app/src/store/seen.rs`). Marking the chat on screen as unread lasts until you leave it and come back, or click it
 - **What needs you**, in order: needs you (longest wait first), failed and unseen, finished and unseen (newest first),
-  running (by title). A failed chat you have seen keeps its label but leaves the list. The rule is `needsYou` in
+  running (by title). A chat whose plan waits for Build all needs you with "Build plan". A failed chat you have seen keeps its label but leaves the list. The rule is `needsYou` in
   `shared/chat/needsYou.ts`, with its cases in `shared/fixtures/needs-you.json`. The phone's thread, Chats sheet and row states
   run it (`sessions/NeedsYou.kt`), the desktop runs it in `desktop/app/src/sidebar/rules.rs`,
   for Sessions and for the lists on Home (`desktop/app/src/needs/`)

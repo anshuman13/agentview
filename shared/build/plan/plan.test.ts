@@ -2,9 +2,9 @@ import { describe, expect, it } from 'bun:test';
 import { buildFlow } from '../flow.js';
 import { finalCheck, specDesign, specScreens, specTasks } from '../specTasks.js';
 import { taskList, taskPart } from '../taskPart.js';
-import { buildOrder, parsePlan, patchPlan } from './plan.js';
+import { buildOrder, decisionsOf, MAX_NAME, parsePlan, patchPlan } from './plan.js';
 import { planSpec, unticked } from './spec.js';
-import { refunds, smallTask } from './testPlan.js';
+import { olderRefunds, refunds, smallTask } from './testPlan.js';
 
 const parse = (input: object) => parsePlan(JSON.stringify(input));
 function good(input: object) {
@@ -59,9 +59,19 @@ describe('reading a plan', () => {
     ],
     ['a part without a task', 'parts[0] has no task', (p) => void Object.assign(p.parts[0], { tasks: [] })],
     [
-      'a pick that is no option',
-      'choices[0].pick "60 days" is not one of its options: 30 days, 14 days',
-      (p) => void Object.assign(p.choices[0], { pick: '60 days' }),
+      'a feature name over one row',
+      `parts[0].name has 45 characters, over ${MAX_NAME}`,
+      (p) => void Object.assign(p.parts[0], { name: 'x'.repeat(45) }),
+    ],
+    [
+      'a task name over one row',
+      `parts[1].tasks[2].name has 45 characters, over ${MAX_NAME}`,
+      (p) => void Object.assign(p.parts[1].tasks[2], { name: 'x'.repeat(45) }),
+    ],
+    [
+      'a decision without a reason',
+      'decisions[1].why is missing',
+      (p) => void Object.assign(p.decisions[1], { why: '' }),
     ],
     [
       'a task behind one that does not exist',
@@ -95,6 +105,36 @@ describe('reading a plan', () => {
     });
 });
 
+describe('the decisions of a plan', () => {
+  it('keeps one that had no options, with its reason', () => {
+    const plan = good(refunds());
+    expect(decisionsOf(plan)[0]).toEqual({
+      id: 'age',
+      what: 'They can ask for 30 days.',
+      why: 'Your terms page says 30 days',
+    });
+    expect(plan.choices).toEqual([]);
+    expect(specOf(refunds())).toContain('- They can ask for 30 days. Why: Your terms page says 30 days.');
+  });
+
+  it('reads an older plan, whose choices are its decisions', () => {
+    const plan = good(olderRefunds());
+    expect(plan.choices.map((c) => c.pick)).toEqual(['30 days', 'Staff, always']);
+    expect(decisionsOf(plan)[1]).toEqual({
+      id: 'who',
+      what: 'Who approves? Staff, always',
+      why: 'A wrong refund cannot be taken back',
+    });
+    expect(good(plan)).toEqual(plan);
+    expect(specOf(olderRefunds())).toContain('How late can they ask? **30 days**');
+    const wrong = olderRefunds();
+    wrong.choices[0].pick = '60 days';
+    expect(parse(wrong)).toEqual({
+      problem: expect.stringContaining('choices[0].pick "60 days" is not one of its options: 30 days, 14 days'),
+    });
+  });
+});
+
 describe('the spec of a plan', () => {
   it('reads back with the parsers of a spec', () => {
     const text = specOf(refunds(), DRAWN);
@@ -126,7 +166,7 @@ describe('the spec of a plan', () => {
     });
     const text = specOf(input, DRAWN);
     const part = taskPart({ path: 's', text }, { path: 'n', text: '' }, [], 7);
-    expect(part).toContain('How late can they ask? **30 days**');
+    expect(part).toContain('They can ask for 30 days.');
     expect(part).toContain('Do not touch: Checkout');
     expect(part).toContain('Money is in cents');
     expect(part).not.toContain('The list is sorted');
@@ -162,7 +202,6 @@ describe('the spec of a plan', () => {
           Object.assign(part, { screens: undefined });
           for (const t of part.tasks) Object.assign(t, { screens: undefined });
         }
-        Object.assign(p.choices[0], { shows: [] });
       }),
     );
     expect(specDesign(text)).toBeNull();
@@ -186,12 +225,12 @@ describe('the spec of a plan', () => {
   });
 });
 
-it('changes only the sent parts and choices of a plan', () => {
+it('changes only the sent parts and decisions of a plan', () => {
   const old = good(refunds());
   const email = { ...refunds().parts[3], notice: 'With the shop logo.' };
   const next = good(patchPlan(old, { parts: [email], remove: ['who'], check: undefined }));
   expect(next.parts.slice(0, 3)).toEqual(old.parts.slice(0, 3));
   expect(next.parts[3].notice).toBe('With the shop logo.');
-  expect(next.choices.map((c) => c.id)).toEqual(['age']);
+  expect(next.decisions?.map((d) => d.id)).toEqual(['age']);
   expect(next.check).toBe('bun run check');
 });

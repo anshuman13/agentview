@@ -13,13 +13,19 @@ A Claude chat that works unattended cannot start a build.
 
 ## The plan
 
-The chat's agent lists and draws the new and changed screens and calls `write_plan` (`agent/tools/plan.ts`) with the plan: the story in 2 to 5 steps, 1 to 6 parts with their screens, tasks and proof, the choices with the pick
-and why, what stays as it is, the check command and the details for the agents. Each part becomes a feature of the build, and a task marked `first` is built first in its part. A later call sends only the parts and choices that change.
+The text comes first (`ENGINE_BUILD_RULES` in `agent/tools/build.ts`): the chat's agent says what it understood, asks one question at a time and writes the spec as text in the chat. It draws only when you agree. With `/build auto` it asks nothing.
+
+Then it draws the new and changed screens and calls `write_plan` (`agent/tools/plan.ts`) with the plan: the story in 2 to 5 steps, 1 to 6 parts with their screens, tasks and proof, its decisions
+(what and why, one sentence each), what stays as it is, the check command and the details for the agents. Each part becomes a feature of the build, and a task marked `first` is built first in its part. A later call sends only the parts and decisions that change.
 
 - `shared/build/plan/plan.ts` reads the plan. `spec.ts` makes the spec from it and reads it back with the parsers of a spec. A plan that fails either is refused with the place that is
   wrong, and no file changes (`session/build/plan/writePlan.ts`).
 - The server keeps `plan.json` beside `state.json` in `.mekk/designs/<slug>/`. The drawings are `<screen>.v<N>.html` in the same folder.
-- Another option you pick goes to the chat as a message. Build all waits until the plan has it, and `write_plan` refuses the plan while a drawing that shows the choice is unchanged.
+- Every decision the agent made by itself is saved in `decisions`, also one without options, and a new plan without the list is refused. An older plan has `choices` with options instead: it still opens, its choices are also in the `decisions` of `BuildPlan`, and a new choice is refused.
+- The name of a feature or a task has at most 44 characters (`MAX_NAME`), so it fits one row. A longer one is refused with the limit.
+- When the turn that wrote a plan ends, the chat says "The plan is ready" (`PlanActs.turnEnded`). That line has the id `<slug>:plan:<when>`, for the apps to open the plan from, and is there again when the chat is loaded. Until Build all the chat needs you with "Build plan", except while it works.
+- `newCheck` marks a check command that no plan of this project was started with. A plan that starts by itself names such a command in the chat.
+- In an older plan, another option you pick goes to the chat as a message. Build all waits until the plan has it, and `write_plan` refuses the plan while a drawing that shows the choice is unchanged.
 - `write_plan` refuses a new or changed drawing until the call says in `cut` what was taken out of it to show less.
 - Build all approves the plan, the drawings, the spec and the check command by one hash. A new `write_plan`, an edit of the spec or a drawing by itself, or a change you ask for ends the
   approval. `takeApproved` hands an approved plan to its build once; after that it no longer changes. Build all then starts the build in the chat; when that

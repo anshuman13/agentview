@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { needsState } from '../../../shared/chat/needsYou.js';
 import type { AgentSession } from '../session/session.js';
 import { openTool, summary } from './summary.js';
 
@@ -9,6 +10,7 @@ const chat = (text: string, title = '') =>
     title,
     titleFrom: 0,
     created: 1,
+    plans: { ready: false },
     state: {
       events: [{ kind: 'user', text, at: 2 }],
       pending: [],
@@ -33,6 +35,18 @@ describe('summary title', () => {
     expect(title(c)).toBe('what does this flag do');
     expect(title(chat('the parent question'))).toBe('the parent question');
   });
+});
+
+it('needs you for a plan that is ready, but not while it works', () => {
+  const says = (running: boolean) => {
+    const c = chat('x');
+    Object.assign(c, { plans: { ready: true } });
+    c.state.session.running = running;
+    const s = summary(c, { stalled: false, unseen: false, run: undefined, refresh: () => undefined });
+    return [s.pending, s.ask, needsState(s)];
+  };
+  expect(says(false)).toEqual([1, 'Build plan', 'needs']);
+  expect(says(true)).toEqual([0, undefined, 'running']);
 });
 
 describe('openTool', () => {

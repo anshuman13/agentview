@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
-import { buildOrder, planScreens, type Plan } from '../../../../../shared/build/plan/plan.js';
+import { buildOrder, decisionsOf, planScreens, type Plan } from '../../../../../shared/build/plan/plan.js';
 import { planSpecPath, unticked } from '../../../../../shared/build/plan/spec.js';
 import { DESIGN_DIR, designDir, MAX_DESIGN_BYTES } from '../../../../../shared/build/design.js';
-import type { BuildPlan, BuildPlanScreen } from '../../../../../shared/protocol.js';
+import type { BuildPlan, BuildPlanScreen, ChatEvent } from '../../../../../shared/protocol.js';
 import { onDisk } from '../../../workspace/mekk.js';
 import {
   changedVersion,
@@ -40,6 +40,8 @@ export type SavedPlan = {
   // Its parts become features of the build that goes on in the chat then.
   joins?: boolean;
   started?: number;
+  // When the chat said that this plan is ready, at the end of the turn that wrote it.
+  said?: number;
   // How its build runs, from the /build line that asked for the plan.
   how?: { until?: number; auto?: boolean; helpers?: number };
 };
@@ -70,17 +72,34 @@ export function readSpec(cwd: string, slug: string) {
   return 'data' in got ? got.data.toString('utf8') : null;
 }
 
-// The plan written last by the chat with one of these sessions.
-export function newestPlan(cwd: string, sessions: (string | null | undefined)[]) {
+function allPlans(cwd: string) {
   let slugs: string[] = [];
   try {
     slugs = readdirSync(onDisk(path.join(cwd, DESIGN_DIR)));
   } catch {
     // The project has no designs.
   }
-  const own = slugs.flatMap((slug) => readPlan(cwd, slug) ?? []).filter((s) => sessions.includes(s.chat));
-  return own.sort((a, b) => b.at - a.at)[0] ?? null;
+  return slugs.flatMap((slug) => readPlan(cwd, slug) ?? []);
 }
+
+// The plans of the chat with one of these sessions, the one written last first.
+export const plansOf = (cwd: string, sessions: (string | null | undefined)[]) =>
+  allPlans(cwd)
+    .filter((s) => sessions.includes(s.chat))
+    .sort((a, b) => b.at - a.at);
+export const newestPlan = (cwd: string, sessions: (string | null | undefined)[]) => plansOf(cwd, sessions)[0] ?? null;
+
+// Whether you never started a build with this check command in this project.
+export const newCheck = (cwd: string, { check }: Plan) =>
+  check !== null && !allPlans(cwd).some((s) => s.started && s.plan.check === check);
+
+// The line of the chat that opens the plan. Its id is made like those of a build: "<slug>:plan:<when>".
+export const readyLine = ({ plan, said }: SavedPlan): Extract<ChatEvent, { kind: 'system' }>[] =>
+  said ? [{ id: `${plan.slug}:plan:${said}`, kind: 'system', text: 'The plan is ready', at: said }] : [];
+
+// It waits for you to press Build all.
+export const isReady = ({ said, started, picked }: SavedPlan) =>
+  Boolean(said) && !started && !Object.keys(picked).length;
 
 // What no longer is as the plan was written: a file someone changed by itself is not what you saw.
 export function outside(cwd: string, { plan, spec, drawn }: SavedPlan) {
@@ -127,7 +146,7 @@ function screenView(
 }
 
 export function planView(cwd: string, saved: SavedPlan): BuildPlan {
-  const { details: _, parts, choices, ...plan } = saved.plan;
+  const { details: _, parts, decisions: _own, choices, ...plan } = saved.plan;
   const order = buildOrder(saved.plan);
   const state = readState(cwd, plan.slug);
   // A build that runs changes the spec itself.
@@ -142,8 +161,10 @@ export function planView(cwd: string, saved: SavedPlan): BuildPlan {
       screens: p.screens.map((s) => screenView(cwd, saved, state, s)),
       tasks: p.tasks.map((t) => ({ ...t, n: order.findIndex((o) => o.id === t.id) + 1 })),
     })),
+    decisions: decisionsOf(saved.plan),
     choices: choices.map((c) => ({ ...c, ...(saved.picked[c.id] && { asked: saved.picked[c.id] }) })),
     tasks: order.length,
+    ...(!saved.started && newCheck(cwd, saved.plan) && { newCheck: true }),
     ...(waits && { waits }),
     ...((saved.started || isApproved(cwd, saved)) && { approved: true }),
     ...(saved.started && { started: true }),

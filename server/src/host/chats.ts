@@ -87,7 +87,7 @@ function linkPendingSpawn(chatId: string, sessionId: string) {
 const listedKeys = new WeakMap<AgentSession, string>();
 function listedChanged(chat: AgentSession) {
   const { sessionId, running, model, provider, pr, mcp } = chat.state.session;
-  const key = JSON.stringify([sessionId, running, model, provider, pr, mcp.map((m) => m.status)]);
+  const key = JSON.stringify([sessionId, running, model, provider, pr, mcp.map((m) => m.status), chat.plans.ready]);
   if (listedKeys.get(chat) === key) return false;
   listedKeys.set(chat, key);
   return true;
@@ -185,7 +185,10 @@ export async function createChat(
   chat.builds = chatBuilds(chat);
   chat.phoneAlarm = phoneAlarm;
   await chat.loadHistory();
-  if (resume && !fork) await takeBuilds(chat);
+  if (resume && !fork) {
+    await takeBuilds(chat);
+    chat.plans.load();
+  }
   chat.onMessage((m) => onChatMessage(chat, m));
   if (!resume || fork) chat.start();
   const watched = chat.codeDir;

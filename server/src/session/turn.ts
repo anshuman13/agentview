@@ -138,8 +138,14 @@ export class Turn {
     this.interrupted = false;
     this.tokens = undefined;
     if (idle) s.build.idle();
-    if (idle && !s.state.session.running && !s.state.pending.length) s.onIdle?.();
+    if (idle && !s.state.session.running) this.rests();
     this.tellTask(end);
+  }
+
+  private rests() {
+    const { state, plans } = this.s;
+    if (!state.pending.length) this.s.onIdle?.();
+    plans.turnEnded();
   }
 
   private takeEnd() {

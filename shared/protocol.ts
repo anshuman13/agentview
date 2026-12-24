@@ -10,7 +10,7 @@ import type {
   DesignTheme,
   DrawAsk,
 } from './build/design.js';
-import type { Plan, PlanChoice, PlanPart, PlanScreen, PlanTask } from './build/plan/plan.js';
+import type { Plan, PlanChoice, PlanDecision, PlanPart, PlanScreen, PlanTask } from './build/plan/plan.js';
 import type { TurnTokens } from './usage/prices.js';
 
 export type PendingQuestion = {
@@ -681,17 +681,21 @@ export type DesignAct =
 
 // GET /api/build/plan: the plan of a chat's build, null without one. `slug` in the query names one, else it is the newest.
 // Read again when the session's `plan.at` changes.
-export type BuildPlan = Omit<Plan, 'parts' | 'choices' | 'details'> & {
+export type BuildPlan = Omit<Plan, 'parts' | 'decisions' | 'choices' | 'details'> & {
   at: number;
   // What Build all sends back, so it only ever approves the plan on show.
   rev: string;
   // The path of the full spec in the project.
   spec: string;
   parts: BuildPlanPart[];
-  // asked: the option you picked that the plan, its drawings and the spec do not have yet.
+  // Every decision with its reason, also those of an older plan that has them as choices.
+  decisions: PlanDecision[];
+  // Only an older plan has any. asked: the option you picked that the plan, its drawings and the spec do not have yet.
   choices: (PlanChoice & { asked?: string })[];
   // How many tasks there are.
   tasks: number;
+  // No build of this project was started with this check command before, so it stands whole above Build all.
+  newCheck?: boolean;
   // Why Build all has to wait.
   waits?: string;
   approved?: boolean;
@@ -720,7 +724,7 @@ export type PlanAct =
   | { op: 'change'; part?: string; screen?: string; text: string; notes?: DesignNote[] }
   // The unsent notes of one version, in place of those kept before.
   | { op: 'notes'; screen: string; version: number; notes: DesignNote[] }
-  // Build all: the drawings, the tasks, the choices and the check command together.
+  // Build all: the drawings, the tasks, the decisions and the check command together.
   | { op: 'approve'; rev: string };
 
 export type McpProp = {
@@ -868,8 +872,9 @@ export type LiveChat = {
   agents?: number;
   agentList?: LiveAgent[];
   now?: LiveNow;
+  // How many requests are open. A plan that is ready counts as one, and has no `request`.
   pending: number;
-  // What the first pending request asks: "Question", "Plan approval" or "Permission: Bash".
+  // What the first one asks: "Question", "Plan approval", "Permission: Bash" or "Build plan".
   ask?: string;
   // That first request, so the session list can answer it without opening the chat.
   request?: PendingRequest;

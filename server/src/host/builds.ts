@@ -125,7 +125,9 @@ export async function startPlan(chat: AgentSession, slug: string, how: Start) {
 }
 
 const planAsk = (request: string, auto: boolean) =>
-  `Plan this build with write_plan. ${auto ? 'It starts by itself once the plan is written' : 'I start it with Build all'}: ${request}`;
+  auto
+    ? `Plan this build with write_plan. It starts by itself once the plan is written: ${request}`
+    : `Talk this build through with me, then plan it with write_plan. I start it with Build all: ${request}`;
 
 // /build typed in a chat. A spec you name is approved as it is, its check command too.
 export async function typedBuild(chat: AgentSession, text: string, args: BuildArgs | 'usage', id: string) {

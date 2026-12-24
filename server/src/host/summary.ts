@@ -80,6 +80,15 @@ function prChecksField(cwd: string, pr: number, refresh: () => void) {
   return checks && checks !== 'none' ? { prChecks: checks } : {};
 }
 
+function asksField({
+  state: { pending, session },
+  plans,
+}: AgentSession): Pick<LiveChat, 'pending' | 'ask' | 'request'> {
+  if (pending.length) return { pending: pending.length, ask: askLabel(pending[0]), request: firstRequest(pending[0]) };
+  // Not while it works, because the turn may change the plan.
+  return plans.ready && !session.running && !session.readOnly ? { pending: 1, ask: 'Build plan' } : { pending: 0 };
+}
+
 export function summary(chat: AgentSession, { stalled, unseen, run, refresh }: SummaryInputs): LiveChat {
   const s = chat.state;
   const todos = latestTodos(s.events);
@@ -101,8 +110,7 @@ export function summary(chat: AgentSession, { stalled, unseen, run, refresh }: S
     agents: agentList.length,
     ...(agentList.length > 0 && { agentList }),
     ...nowField(scan.status),
-    pending: s.pending.length,
-    ...(s.pending.length > 0 && { ask: askLabel(s.pending[0]), request: firstRequest(s.pending[0]) }),
+    ...asksField(chat),
     status: s.status,
     lastActive: lastActive(chat),
     mcpFailed: s.session.mcp.filter((m) => MCP_BAD.includes(m.status)).length,
