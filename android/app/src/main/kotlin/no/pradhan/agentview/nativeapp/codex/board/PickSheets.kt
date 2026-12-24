@@ -7,7 +7,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
+import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.IconBtn
+import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.StageMark
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -22,6 +24,7 @@ private fun <T> PickSheet(
     name: (T) -> String,
     pick: (T) -> Unit,
     onDismiss: () -> Unit,
+    foot: (@Composable () -> Unit)? = null,
     lead: (@Composable (T) -> Unit)? = null
 ) {
     Sheet(onDismiss, title, padded = false, action = { IconBtn("close", "Close", onDismiss) }) {
@@ -31,6 +34,7 @@ private fun <T> PickSheet(
                 pick(o)
             })
         }
+        foot?.invoke()
     }
 }
 
@@ -54,7 +58,23 @@ internal fun ProjectSheet(
 internal fun ProjectDot(project: String?) =
     Box(Modifier.size(Tokens.dot).background(project?.let { projectColor(it) } ?: av.fgMuted, CircleShape))
 
-// The versions of a sketch, newest first.
+// The versions of a sketch, newest first. onNewest makes the one on show the newest again, where that can be done.
 @Composable
-internal fun VersionSheet(versions: List<Int>, current: Int, pick: (Int) -> Unit, onDismiss: () -> Unit) =
-    PickSheet("Version", versions, current, { "Version $it" }, pick, onDismiss)
+internal fun VersionSheet(
+    versions: List<Int>,
+    current: Int,
+    pick: (Int) -> Unit,
+    onDismiss: () -> Unit,
+    onNewest: (() -> Unit)? = null
+) {
+    val again: (@Composable () -> Unit)? = onNewest?.let { make ->
+        {
+            Hairline()
+            ListRow("Make version $current the newest", onClick = {
+                onDismiss()
+                make()
+            })
+        }
+    }
+    PickSheet("Version", versions, current, { "Version $it" }, pick, onDismiss, foot = again)
+}

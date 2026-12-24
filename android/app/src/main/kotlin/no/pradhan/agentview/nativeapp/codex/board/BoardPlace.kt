@@ -28,6 +28,15 @@ class BoardPlace(private val kv: KeyValue) {
 
     val new = NewTask(kv)
 
+    // A task just made, of which a sketch is drawn as soon as its page opens, and what that shows.
+    private var draws: Pair<String, String>? = null
+
+    fun drawIn(card: String, shows: String) {
+        draws = card to shows
+    }
+
+    fun takeDraw(card: String): String? = draws?.takeIf { it.first == card }?.second?.also { draws = null }
+
     val lists = Column.entries.associateWith { LazyListState() }
 
     private var last: Pair<BoardView, BoardRows>? = null

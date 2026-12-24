@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
+import no.pradhan.agentview.nativeapp.codex.CodexStore
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.net.DesignVersion
 
@@ -15,6 +16,7 @@ private const val LOOK_EVERY_MS = 45_000L
 // The hub gets a link a moment after it is made, and until then the server knows no such sketch in the task.
 private const val LOOK_AGAIN_MS = 1500L
 private const val SETTLES_MS = 30_000L
+private const val SETTLE_TRIES = 20
 
 sealed interface Got {
     data object Wait : Got
@@ -54,6 +56,9 @@ class SketchState {
 
     // The versions to pick from, newest first.
     val versions get() = here?.let(::drawn).orEmpty().map { it.version }.reversed()
+
+    // The next version while it is drawn, or after that failed.
+    val drawing get() = here?.drawing
 
     fun pick(version: Int) {
         picked = version
@@ -113,6 +118,13 @@ internal class TaskSketches(
     // The text of the task changed so lately that the hub may not have it yet.
     private fun settling() = card()?.let { System.currentTimeMillis() - it.updatedAt < SETTLES_MS } == true
 
+    // Puts a line under the text that the task has now, when its page is closed.
+    fun linkClosed(store: CodexStore, line: String) {
+        val row = card() ?: return
+        val text = row.str("text").orEmpty()
+        store.update(row, mapOf("text" to withLine(text, text.length, line)))
+    }
+
     suspend fun designs() = api.designs(owner)
 
     // Reads it now and then, sooner while the hub may not have the link yet.
@@ -120,7 +132,22 @@ internal class TaskSketches(
         while (true) delay(if (read(key)) LOOK_EVERY_MS else LOOK_AGAIN_MS)
     }
 
-    private suspend fun read(key: SketchKey): Boolean {
+    // Waits while the hub may not have the task yet, or the link of its sketch.
+    suspend fun settle(key: SketchKey?) {
+        val id = card()?.id ?: return
+        repeat(SETTLE_TRIES) {
+            val known = when {
+                !settling() -> true
+                key == null -> designs().isSuccess
+                else -> api.sketch(id, key.slug, key.screen).getOrNull() != null
+            }
+            if (known) return
+            delay(LOOK_AGAIN_MS)
+        }
+    }
+
+    // False while the hub may not have the link yet.
+    suspend fun read(key: SketchKey): Boolean {
         val id = card()?.id
         val found = if (id == null) {
             designs().map { all -> all.firstOrNull { it.slug == key.slug && it.screen == key.screen }?.asSketch() }

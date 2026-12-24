@@ -130,8 +130,9 @@ private fun VersionBox(
     }
 }
 
+// The notes that go with the next message, in a list where each can be changed.
 @Composable
-private fun NotesToSend(at: ScreenVersion, book: NoteBook) {
+internal fun NotesToSend(at: ScreenVersion, book: NoteBook) {
     var listing by remember(at) { mutableStateOf(false) }
     Button(
         "${plural(book.notes.size, "note")} to send",

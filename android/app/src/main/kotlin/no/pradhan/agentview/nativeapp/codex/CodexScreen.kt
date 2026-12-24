@@ -440,7 +440,10 @@ private fun CodexBody(
     when {
         onBoard(nav) -> BoardScreen(hub, st, nav)
         !st.loaded -> Loading(loadingText(nav))
-        extra?.startsWith(CARD_ROUTE) == true -> CardScreen(hub, st, extra, nav.pop)
+        extra?.startsWith(CARD_ROUTE) == true -> CardScreen(hub, st, extra, nav.pop) { row ->
+            nav.pop()
+            nav.push(CARD_ROUTE + row.key)
+        }
         extra?.startsWith("search") == true -> SearchPage(
             st,
             SearchShow(profile ?: "all", hub::setCodexFilter),

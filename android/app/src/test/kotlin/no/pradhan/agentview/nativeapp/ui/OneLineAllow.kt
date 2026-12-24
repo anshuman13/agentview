@@ -36,6 +36,7 @@ internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
     "chat/composer/Pending.kt: maxLines = if (long && !open) LONG_VALUE_LINES else Int.MAX_VALUE" to "Show more under the text expands it in place",
     "chat/buildpage/PageBars.kt: maxLines = BOX_LINES" to FIELD,
     "chat/design/DesignFoot.kt: maxLines = BOX_LINES" to FIELD,
+    "codex/board/ChangeBox.kt: maxLines = LINES" to FIELD,
     "chat/transcript/UserRow.kt: maxLines = if (open) Int.MAX_VALUE else FOLD_LINES," to "Show more under the text expands it in place",
     "chat/transcript/UserRow.kt: overflow = TextOverflow.Ellipsis," to "Show more under the text expands it in place",
     "codex/board/BoardCard.kt: maxLines = ROW_TITLE_LINES," to "a tap on the row opens the task with its whole title",

@@ -60,6 +60,7 @@ import no.pradhan.agentview.nativeapp.codex.ReplyDesk
 import no.pradhan.agentview.nativeapp.codex.SendWait
 import no.pradhan.agentview.nativeapp.codex.Unsaved
 import no.pradhan.agentview.nativeapp.codex.board.BoardPlace
+import no.pradhan.agentview.nativeapp.codex.board.SketchChanges
 import no.pradhan.agentview.nativeapp.codex.meetings.parseResolved
 import no.pradhan.agentview.nativeapp.codex.setup.SetupApi
 import no.pradhan.agentview.nativeapp.codex.setup.SetupState
@@ -143,6 +144,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     val board = BoardPlace(PrefsKeyValue(prefs))
 
+    val sketchChanges = SketchChanges(drafts)
+
     private val titles = ChatTitles(PrefsKeyValue(prefs))
 
     internal var flushing: Job? = null
@@ -171,6 +174,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val voiceRequest = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     val fileChanged = MutableSharedFlow<String>(extraBufferCapacity = 8)
+
+    val sketchDrawn = MutableSharedFlow<ServerMessage.Sketch>(extraBufferCapacity = 8)
 
     val draftChanged = MutableSharedFlow<String>(extraBufferCapacity = 1)
 
@@ -472,6 +477,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         if (m is ServerMessage.PhoneAlarm) setPhoneAlarm(m)
         if (m is ServerMessage.Findings) setFindings(m.review.target, m.review)
         if (m is ServerMessage.FileChanged) fileChanged.tryEmit(m.path)
+        if (m is ServerMessage.Sketch) sketchDrawn.tryEmit(m)
         if (m is ServerMessage.Restarting) restart.value = m
         if (m is ServerMessage.Seen) setMark(m)
         if (m is ServerMessage.AppUpdate) checkUpdate(force = true)

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -27,6 +28,8 @@ import androidx.compose.ui.focus.FocusRequester
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.CARD_ROUTE
 import no.pradhan.agentview.nativeapp.app.NEW_CARD
 import no.pradhan.agentview.nativeapp.app.hub.Hub
@@ -64,6 +67,10 @@ internal class TaskWork(
     var linking by mutableStateOf<Linking?>(null)
     var larger by mutableStateOf<SketchKey?>(null)
     var adding by mutableIntStateOf(0)
+    val first = FirstSketch()
+
+    // The page was closed while the server had something to answer.
+    var left = false
 
     fun link(l: LinkableSketch) {
         val instead = linking?.instead
@@ -75,10 +82,12 @@ internal class TaskWork(
         keep()
     }
 
-    fun addImage(line: String) {
+    fun add(line: String) {
         text.insert(line)
         keep()
     }
+
+    fun save() = keep()
 
     fun remove(link: Int) {
         larger = null
@@ -87,13 +96,20 @@ internal class TaskWork(
     }
 }
 
-// A task of the Board, or the one that is being written, on a page of its own.
+// A task of the Board, or the one that is being written, on a page of its own. onOpen opens the task
+// that Draw one made in its place.
 @Composable
-internal fun CardScreen(hub: Hub, st: CodexState, route: String, onBack: () -> Unit) {
+internal fun CardScreen(
+    hub: Hub,
+    st: CodexState,
+    route: String,
+    onBack: () -> Unit,
+    onOpen: (ItemRow) -> Unit
+) {
     val api = remember(hub) { BoardApi(hub.api) }
     val act = remember(hub) { BoardActions(hub.codex, hub::notify) }
     val rows = hub.board.rows(st.items)
-    if (route == NEW_CARD) return NewTaskPage(hub, api, act, rows.projects, onBack)
+    if (route == NEW_CARD) return NewTaskPage(hub, api, act, rows.projects, onBack, onOpen)
     val key = route.removePrefix(CARD_ROUTE)
     val card = rows.all.firstOrNull { it.key == key }
     if (card != null) return TaskPage(hub, api, act, card, rows.projects, onBack)
@@ -127,9 +143,18 @@ private fun TaskPage(
     val latest by rememberUpdatedState(card)
     val work = remember(card.key) {
         val sketches = TaskSketches(api, { hub.codex.current(latest) }, { projectOf(latest.groupName) })
-        TaskWork(hub, api, TaskText({ text.typed }, text::type), sketches, card.id, text::save)
+        TaskWork(hub, api, TaskText({ text.typed }, text::type), sketches, card.id) {
+            title.save()
+            text.save()
+        }
     }
-    TaskOver(work) {
+    DisposableEffect(work) { onDispose { work.left = true } }
+    LaunchedEffect(work) {
+        val asked = hub.board.takeDraw(card.id) ?: return@LaunchedEffect
+        work.first.text = asked
+        work.drawFirst()
+    }
+    TaskOver(work, work::drawFirst) {
         val delete = {
             act.remove(card)
             onBack()
@@ -183,23 +208,36 @@ private fun NewTaskPage(
     api: BoardApi,
     act: BoardActions,
     projects: List<String>,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpen: (ItemRow) -> Unit
 ) {
     val task = hub.board.new
     val work = remember(task) {
         TaskWork(hub, api, TaskText({ task.text }, task::text), TaskSketches(api, { null }, { task.project }), null) {}
     }
-    val create = {
+    val make = {
         val column = task.column
         val profile = hub.codexFilter.value.takeIf { it != "all" } ?: "work"
-        if (act.add(task, profile) != null) {
+        act.add(task, profile)?.also {
             task.clear()
             hub.board.open(column)
             hub.board.lists.getValue(column).requestScrollToItem(0)
-            onBack()
         }
     }
-    TaskOver(work) {
+    val create = { if (make() != null) onBack() }
+    // The task's own chat draws, so the task is made first.
+    val draw: () -> Unit = {
+        val asked = work.first.text.trim()
+        if (task.title.isBlank()) {
+            work.first.refused = "Give the task a title first"
+        } else {
+            make()?.let { row ->
+                hub.board.drawIn(row.id, asked)
+                onOpen(row)
+            }
+        }
+    }
+    TaskOver(work, draw) {
         CloseHeader("New task", onBack, title = true)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState())
@@ -214,9 +252,26 @@ private fun NewTaskPage(
     }
 }
 
-// The page with what opens over it: one sketch at its full size, or the list a sketch is linked from.
+// Reads a sketch again when the server says that its next version began, ended or failed, and all of them when the
+// connection is back, since what was said meanwhile is lost.
 @Composable
-private fun TaskOver(work: TaskWork, page: @Composable ColumnScope.() -> Unit) {
+private fun HearDrawings(work: TaskWork) {
+    LaunchedEffect(work) {
+        work.hub.sketchDrawn.collect { m ->
+            val key = SketchKey(m.slug, m.screen)
+            if (m.card == work.card && key in work.text.sketches) launch { work.sketches.read(key) }
+        }
+    }
+    LaunchedEffect(work) {
+        work.hub.connected.drop(1).filter { it }.collect { work.text.sketches.forEach { work.sketches.read(it) } }
+    }
+}
+
+// The page with what opens over it: one sketch at its full size, the list a sketch is linked from, or the line for a
+// new one, which onDraw has drawn.
+@Composable
+private fun TaskOver(work: TaskWork, onDraw: () -> Unit, page: @Composable ColumnScope.() -> Unit) {
+    HearDrawings(work)
     work.text.sketches.forEach { key ->
         val tries = work.sketches[key].tries
         WhileStarted(work, key, tries) { work.sketches.follow(key) }
@@ -238,4 +293,5 @@ private fun TaskOver(work: TaskWork, page: @Composable ColumnScope.() -> Unit) {
         }
     }
     if (work.linking != null) LinkSheet(work) { work.linking = null }
+    if (work.first.open) DrawSheet(work.first, onDraw)
 }

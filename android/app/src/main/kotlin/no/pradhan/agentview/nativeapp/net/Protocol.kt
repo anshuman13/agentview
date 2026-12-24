@@ -501,6 +501,9 @@ sealed interface ServerMessage {
     data class Runs(val runs: List<ChatRun>) : ServerMessage
     data class Findings(val review: ReviewFindings) : ServerMessage
     data class FileChanged(val path: String) : ServerMessage
+
+    // A version of a task's sketch is being drawn, was drawn or failed.
+    data class Sketch(val card: String, val slug: String, val screen: String) : ServerMessage
     data class PhoneAlarm(val id: String, val time: String, val day: String?, val label: String) : ServerMessage
 
     // waitingOn is null from an older server, which sends no list.
@@ -514,7 +517,7 @@ sealed interface ServerMessage {
 
 // ServerMessage types the phone reads as Other on purpose.
 // shared/protocolParity.test.ts checks these plus the branches below equal shared/protocol.ts ServerMessage.
-internal val IGNORED = setOf("attention", "status", "open_file", "sketch")
+internal val IGNORED = setOf("attention", "status", "open_file")
 
 fun parseMessage(data: String): ServerMessage {
     val o = protocolJson.parseToJsonElement(data).jsonObject
@@ -563,6 +566,11 @@ fun parseMessage(data: String): ServerMessage {
         )
         "findings" -> ServerMessage.Findings(
             protocolJson.decodeFromJsonElement(ReviewFindings.serializer(), o["review"]!!)
+        )
+        "sketch" -> ServerMessage.Sketch(
+            o["card"]!!.jsonPrimitive.content,
+            o["slug"]!!.jsonPrimitive.content,
+            o["screen"]!!.jsonPrimitive.content
         )
         "file_changed" -> ServerMessage.FileChanged(o["path"]!!.jsonPrimitive.content)
         "phone_alarm" -> ServerMessage.PhoneAlarm(

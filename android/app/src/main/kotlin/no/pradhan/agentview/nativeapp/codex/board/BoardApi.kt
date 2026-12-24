@@ -2,14 +2,21 @@ package no.pradhan.agentview.nativeapp.codex.board
 
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.net.Api
 import no.pradhan.agentview.nativeapp.net.ApiError
+import no.pradhan.agentview.nativeapp.net.DesignNote
 import no.pradhan.agentview.nativeapp.net.DesignVersion
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.net.protocolJson
+import no.pradhan.agentview.nativeapp.net.putNotes
 
 // shared/board/sketch.ts CardSketch: a sketch that a card links, with its versions, oldest first.
 @Immutable
@@ -23,7 +30,24 @@ data class CardSketch(
     val versions: List<DesignVersion> = emptyList(),
     // The session that drew it.
     val chat: String? = null,
+    val drawing: SketchDrawing? = null,
 )
+
+// shared/board/sketch.ts SketchDrawing: the next version while a chat draws it, or after that failed. text and notes
+// are what was asked, and waiting what was asked since, for the version after it.
+@Immutable
+@Serializable
+data class SketchDrawing(
+    // "drawing" or "failed".
+    val state: String,
+    val version: Int,
+    val text: String = "",
+    val notes: List<DesignNote> = emptyList(),
+    val waiting: String? = null,
+    val why: String? = null,
+) {
+    val failed get() = state == "failed"
+}
 
 // shared/board/sketch.ts LinkableSketch: a screen that a card can link. title is its design's, version and at are its
 // newest version's.
@@ -38,6 +62,28 @@ data class LinkableSketch(
     val version: Int = 0,
     val at: Double = 0.0,
 )
+
+// The bodies of POST /api/board/sketch without the card (shared/board/sketch.ts SketchAct). A change without text and
+// notes tries again what failed. version is the one on show, which the notes are pinned on.
+fun changeAct(key: SketchKey, version: Int?, text: String, notes: List<DesignNote>) = sketchAct("change", key) {
+    put("text", text)
+    if (version != null) put("version", version)
+    putNotes(notes)
+}
+
+fun newestAct(key: SketchKey, version: Int) = sketchAct("newest", key) { put("version", version) }
+
+fun drawAct(text: String) = buildJsonObject {
+    put("op", "draw")
+    put("text", text)
+}
+
+private fun sketchAct(op: String, key: SketchKey, build: JsonObjectBuilder.() -> Unit) = buildJsonObject {
+    put("op", op)
+    put("slug", key.slug)
+    put("screen", key.screen)
+    build()
+}
 
 private const val NOT_FOUND = 404
 
@@ -60,6 +106,12 @@ internal class BoardApi(private val api: Api) {
         } catch (e: ApiError) {
             if (e.code == NOT_FOUND) null else throw e
         }
+    }
+
+    // Has a sketch of the card drawn, or an older version made the newest. A chat may have to open first.
+    suspend fun act(card: String, act: JsonObject): Result<CardSketch> = attempt {
+        val body = JsonObject(act + ("card" to JsonPrimitive(card)))
+        protocolJson.decodeFromString(api.post("/api/board/sketch", body.toString(), slow = true))
     }
 
     // The page of one version of a linked sketch.

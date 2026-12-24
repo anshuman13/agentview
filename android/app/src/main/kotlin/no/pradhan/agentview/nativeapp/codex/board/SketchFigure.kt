@@ -37,8 +37,10 @@ import no.pradhan.agentview.nativeapp.app.hub.showDesignOf
 import no.pradhan.agentview.nativeapp.chat.design.DESIGN_STATES
 import no.pradhan.agentview.nativeapp.chat.design.DesignDoc
 import no.pradhan.agentview.nativeapp.chat.design.FrameLook
+import no.pradhan.agentview.nativeapp.chat.design.NoteBook
 import no.pradhan.agentview.nativeapp.chat.design.PHONE_TALL
 import no.pradhan.agentview.nativeapp.chat.design.PHONE_WIDE
+import no.pradhan.agentview.nativeapp.chat.design.Pins
 import no.pradhan.agentview.nativeapp.chat.design.WebFrame
 import no.pradhan.agentview.nativeapp.chat.design.designHtml
 import no.pradhan.agentview.nativeapp.chat.design.isDarkApp
@@ -60,6 +62,7 @@ import no.pradhan.agentview.nativeapp.ui.OneLine
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.aboveSnacks
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.workspace.SKETCH_WIDE
@@ -87,21 +90,24 @@ internal fun SketchFigure(work: TaskWork, i: Int, part: TextPart.Sketch) = Colum
     Box(Modifier.fillMaxWidth().aspectRatio(1f).clipToBounds(), contentAlignment = Alignment.Center) {
         SketchStage(work, part.key)
     }
+    ChangeBox(work, part.key, rememberSketchNotes(work, part.key))
 }
 
-// One sketch over the whole page. A pinch zooms it and a drag moves it.
+// One sketch over the whole page. A pinch zooms it, a drag moves it and a tap pins a note.
 @Composable
 internal fun LargerSketch(work: TaskWork, key: SketchKey) {
     val i = work.text.slots.indexOfFirst { ((it as? Slot.Link)?.part as? TextPart.Sketch)?.key == key }
     val part = (work.text.slots.getOrNull(i) as? Slot.Link)?.part as? TextPart.Sketch ?: return
+    val book = rememberSketchNotes(work, key)
     Column(Modifier.fillMaxSize().background(av.bg).clickable(indication = null, interactionSource = null) {}) {
         SketchBar(work, i, part) {
             IconBtn("screen-normal", "Smaller", { work.larger = null }, iconSize = Tokens.iconSm)
         }
         Divider()
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            SketchStage(work, key, moves = true)
+            SketchStage(work, key, book)
         }
+        ChangeBox(work, key, book, Modifier.aboveSnacks(work.hub.shell.snackFloor))
     }
 }
 
@@ -121,7 +127,7 @@ private fun SketchBar(work: TaskWork, i: Int, part: TextPart.Sketch, button: @Co
             style = Type.callout,
             color = av.fg
         )
-        if (shown != null) VersionPick(state, shown)
+        if (shown != null) VersionPick(work, part.key, state, shown)
     }
     button()
     val entries = entriesOf(work, i, part.key, shown)
@@ -129,8 +135,12 @@ private fun SketchBar(work: TaskWork, i: Int, part: TextPart.Sketch, button: @Co
 }
 
 @Composable
-private fun VersionPick(state: SketchState, shown: Shown) {
+private fun VersionPick(work: TaskWork, key: SketchKey, state: SketchState, shown: Shown) {
     var open by remember { mutableStateOf(false) }
+    val now = shown.version.version
+    // While a version is drawn that one becomes the newest.
+    val older = now != state.versions.first() && state.drawing?.failed != false
+    val newest = { work.makeNewest(key, now) }.takeIf { older && work.refines }
     Row(
         Modifier.heightIn(min = Tokens.touch).clickable(role = Role.Button, onClickLabel = "Choose a version") {
             open = true
@@ -138,10 +148,10 @@ private fun VersionPick(state: SketchState, shown: Shown) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
     ) {
-        Text("Version ${shown.version.version}", style = Type.subheadline, color = av.fgMuted)
+        Text("Version $now", style = Type.subheadline, color = av.fgMuted)
         AvIcon("chevron-down", null, Tokens.size2xs, tint = av.fgMuted)
     }
-    if (open) VersionSheet(state.versions, shown.version.version, state::pick) { open = false }
+    if (open) VersionSheet(state.versions, now, state::pick, { open = false }, newest)
 }
 
 private fun entriesOf(work: TaskWork, i: Int, key: SketchKey, shown: Shown?): List<MenuEntry> {
@@ -155,17 +165,24 @@ private fun entriesOf(work: TaskWork, i: Int, key: SketchKey, shown: Shown?): Li
     )
 }
 
-// The page itself, or what stands there without one. moves: it takes a pinch and a drag; else the page around it
-// scrolls.
+// The page itself, or what stands there without one. With a book it takes a pinch, a drag and a tap for a note; else
+// the page around it scrolls.
 @Composable
-private fun SketchStage(work: TaskWork, key: SketchKey, moves: Boolean = false) {
+private fun SketchStage(work: TaskWork, key: SketchKey, book: NoteBook? = null) {
     val state = work.sketches[key]
     val shown = state.shown
     when (val got = state.got) {
         Got.Wait -> Loading("Loading the sketch")
         is Got.Failed -> FailedState("Could not load the sketch", state::again, details = got.why, small = true)
-        else -> if (shown == null) SketchGone(work, key) else SketchPage(work, shown, moves)
+        else -> if (shown == null) NoVersion(work, key, state.drawing) else SketchPage(work, shown, book)
     }
+}
+
+@Composable
+private fun NoVersion(work: TaskWork, key: SketchKey, drawing: SketchDrawing?) = when (drawing?.failed) {
+    null -> SketchGone(work, key)
+    false -> Loading("Drawing version ${drawing.version}")
+    true -> EmptyState("No version yet")
 }
 
 @Composable
@@ -179,7 +196,7 @@ private fun SketchGone(work: TaskWork, key: SketchKey) = EmptyState(
 )
 
 @Composable
-private fun SketchPage(work: TaskWork, shown: Shown, moves: Boolean) {
+private fun SketchPage(work: TaskWork, shown: Shown, book: NoteBook?) {
     val (s, v) = shown.sketch to shown.version
     val name = "${s.slug}/${s.screen}/${v.version}"
     val (load, reload) = rememberLoad(name, v.at) { work.sketches.page(shown) }
@@ -192,10 +209,13 @@ private fun SketchPage(work: TaskWork, shown: Shown, moves: Boolean) {
             val phone = Modifier.aspectRatio(PHONE_WIDE / PHONE_TALL)
             val place = when {
                 s.app != PHONE_APP -> Modifier.fillMaxSize()
-                moves -> phone
+                book != null -> phone
                 else -> Modifier.wrapContentHeight(Alignment.Top, unbounded = true).fillMaxWidth().then(phone)
             }
-            WebFrame.Show(doc, look, if (moves) { {} } else null, place)
+            Box(place) {
+                WebFrame.Show(doc, look, book?.let { it::tap }, Modifier.fillMaxSize())
+                if (book != null) Pins(book.pins, look, Modifier.matchParentSize())
+            }
         }
         load.error.isEmpty() -> Loading("Loading the sketch")
         else -> FailedState("Could not load the sketch", reload, details = load.error, small = true)

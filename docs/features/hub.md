@@ -471,7 +471,7 @@ A planning board of tasks in Unrefined backlog, Backlog, In progress and Done th
 - `newest` copies an older version as the next number, and is refused while one is drawn. `draw` (Draw one) makes a design with one
   screen from the task and has version 1 drawn; the app puts its line in the text. It is a phone screen when the words name a phone
 - `GET /api/board/sketch` has `drawing` while a version is drawn or after it failed (`~/.mekk/board-drawings.json`), and a `sketch`
-  message tells the apps when it is being drawn, done or failed. The phone does not show this yet
+  message tells the apps when it is being drawn, done or failed
 - A build chat started on a card's spec in the card's repo links itself to the card (`server/src/board/link.ts`) and never
   moves it
 
@@ -513,11 +513,15 @@ Undo. The tab is remembered on the phone, and each tab keeps its scroll place wh
 A tap on the row opens the task as a page without the bottom bar (`TaskPage.kt`): title, Status and Project as chips that open a
 sheet, and the description. Delete is in the menu, with Undo. Both texts are saved while you type, with the same question as on the
 desktop when another device changed them. The plus opens New task: the same page, empty, in the filtered project, with the chips,
-Link a sketch, Add image and Create task above the keyboard. What was typed there waits on this phone until the task is made, which
+Link a sketch, Draw one, Add image and Create task above the keyboard. What was typed there waits on this phone until the task is made, which
 then shows on top of its tab.
 
 - A sketch shows its top in a square, live in the web view that a design has there (`SketchFigure.kt`), with the same versions,
   menu and gone state as on the desktop. Larger shows all of it over the page: a pinch zooms, a drag moves, and Back closes it
+- Under the sketch and in Larger stands the same field as on the desktop (`ChangeBox.kt`, `SketchAsk.kt`), with "Drawing version 4",
+  "Next: ..." and Retry over it. A tap in Larger pins a note as in the design step, and "2 notes to send" lists them. Typed words
+  stay until they are sent, also when the app closes; notes stay until it closes
+- Draw one opens a sheet for the line of text. In New task it needs a title, makes the task and opens it
 - Link a sketch is a list as high as the window, with small pictures and a search (`LinkSheet.kt`). Images come from Add image or the
   keyboard; a long press on one takes it out
 

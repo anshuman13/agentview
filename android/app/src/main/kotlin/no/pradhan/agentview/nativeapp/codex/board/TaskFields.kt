@@ -133,7 +133,7 @@ private fun rememberTaskImages(work: TaskWork): Attach = rememberAttach(
         path.onFailure { work.hub.notify("Could not add the image. The task is as it was.") }
         path.getOrNull()?.let { imageLine(name, it) }
     },
-    onPath = work::addImage
+    onPath = work::add
 )
 
 // The description: a field for each run of text, with the sketches and images between them. first gets the focus after
@@ -199,6 +199,7 @@ internal fun AddRow(work: TaskWork) {
     val images = rememberTaskImages(work)
     FlowRow(Modifier.offset(x = -Tokens.sp4), horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
         AddButton("sketch", "Link a sketch") { work.linking = Linking() }
+        AddButton("edit", "Draw one", work.first::show)
         AddButton("file-media", "Add image", images.choosePhoto)
     }
 }
@@ -219,6 +220,7 @@ internal fun NewTaskFoot(work: TaskWork, task: NewTask, projects: List<String>, 
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconBtn("sketch", "Link a sketch", { work.linking = Linking() }, tint = av.fg)
+            IconBtn("edit", "Draw one", work.first::show, tint = av.fg)
             IconBtn("file-media", "Add image", images.choosePhoto, tint = av.fg)
             Box(Modifier.weight(1f))
             Button("Create task", onCreate, variant = ButtonVariant.Filled, enabled = task.title.isNotBlank())
