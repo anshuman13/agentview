@@ -17,8 +17,27 @@ internal class TravelApi(private val api: Api) {
     fun fileLink(id: String) = api.link("/api/travel/file?id=${enc(id)}")
     fun exportLink(tripId: String) = api.link("/api/travel/export?trip=${enc(tripId)}")
 
-    suspend fun saveTrip(trip: Trip, notes: String? = null, plan: List<PlanItem>? = null): Trip =
-        protocolJson.decodeFromString(Trip.serializer(), api.post("/api/travel/trip", tripJson(trip, notes, plan)))
+    // Saves the fields sent and no others.
+    private suspend fun save(body: String): Trip =
+        protocolJson.decodeFromString(Trip.serializer(), api.post("/api/travel/trip", body))
+    suspend fun saveTrip(old: Trip, new: Trip) = save(tripJson(old, new))
+
+    // The note the trip has after it: another one when it changed since `was`.
+    suspend fun saveNotes(id: String, notes: String, was: String) = save(notesJson(id, notes, was)).notes
+
+    // False when the item was taken out meanwhile; `again` puts it back.
+    suspend fun savePlanItem(trip: String, item: PlanItem, again: Boolean): Boolean {
+        val saved = api.post("/api/travel/plan", planItemJson(trip, item, again))
+        return !protocolJson.decodeFromString(ItemSaved.serializer(), saved).gone
+    }
+
+    suspend fun removePlanItem(trip: String, id: String) = api.post(
+        "/api/travel/plan",
+        buildJsonObject {
+            put("trip", trip)
+            put("remove", id)
+        }.toString()
+    )
 
     suspend fun deleteTrip(id: String) = api.post("/api/travel/trip/delete", idJson(id))
     suspend fun check(tripId: String, itemId: String, done: Boolean) =

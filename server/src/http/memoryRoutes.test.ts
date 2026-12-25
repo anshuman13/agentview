@@ -8,14 +8,15 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, it } from 'bun:test';
 import type { LiveChat, MemoryFile, MemoryFolder } from '../../../shared/protocol.js';
 import { memoryDirs } from '../agent/claude/memory.js';
 import { memoryRoutes } from './memoryRoutes.js';
 
-const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'agentview-memory-routes-')));
+// Each call looks the folder up on disk from the top. The temp folder can hold tens of thousands of entries, which made
+// that time out on a busy Mac, so this one is in /tmp.
+const root = realpathSync(mkdtempSync('/tmp/agentview-memory-routes-'));
 const used = path.join(root, 'used');
 const unused = path.join(root, 'unused');
 const mem = memoryDirs(used)[0];

@@ -270,14 +270,17 @@ class CodexStoreTest {
     @Test fun parkedRowsDoNotStopTheCacheBeingWritten() = runTest {
         val file = File.createTempFile("codex", ".json").also { it.delete() }
         val fake = Fake(mutableListOf(reply(5, change("a", "one", "open", 100, 1))))
-        val s = store(this, fake, cache = file)
-        s.sync()
-        s.update(s.state.value.items[0], mapOf("title" to "new"))
-        fake.pushReply = reply(6, rejected = """[{"table":"items","id":"a","reason":"bad"}]""")
-        advanceUntilIdle()
-        s.sync()
-        s.sync()
-        assertEquals(1, s.state.value.pending)
+        // The scope ends when the edit is on disk.
+        coroutineScope {
+            val s = store(this, fake, cache = file)
+            s.sync()
+            s.update(s.state.value.items[0], mapOf("title" to "new"))
+            fake.pushReply = reply(6, rejected = """[{"table":"items","id":"a","reason":"bad"}]""")
+            testScheduler.advanceUntilIdle()
+            s.sync()
+            s.sync()
+            assertEquals(1, s.state.value.pending)
+        }
         val again = store(this, Fake(mutableListOf()), cache = file)
         again.restore()
         assertEquals(listOf("new"), again.state.value.items.map { it.title })

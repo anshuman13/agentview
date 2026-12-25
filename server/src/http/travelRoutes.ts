@@ -3,6 +3,7 @@ import {
   deleteReceipt,
   deleteTrip,
   receiptFile,
+  savePlanItem,
   saveTrip,
   scanCalendar,
   setCheck,
@@ -22,8 +23,9 @@ export function travelRoutes(): Record<string, Entry<Ctx>> {
     'GET /api/travel': entry(() => travelData()),
     'POST /api/travel/trip': entry(
       ({ body }) => saveTrip(body),
-      z.looseObject({ id: z.string().optional(), name: z.string() }),
+      z.looseObject({ id: z.string().optional(), name: z.string().optional() }),
     ),
+    'POST /api/travel/plan': entry(({ body }) => savePlanItem(body), z.looseObject({ trip: z.string() })),
     'POST /api/travel/check': entry(
       ({ body }) => setCheck(body),
       z.object({ trip: z.string(), id: z.string(), done: z.boolean() }),

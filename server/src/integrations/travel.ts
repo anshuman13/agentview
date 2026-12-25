@@ -10,6 +10,7 @@ import { NotFound, BadRequest, readBytes, type Body } from '../../../shared/node
 import {
   applyTripSave,
   CATEGORIES,
+  cleanPlan,
   fileTrip,
   mergeTrips,
   mimeOf,
@@ -61,28 +62,53 @@ const text = (v: unknown, max: number) =>
     .trim()
     .slice(0, max);
 
+const MAX_NOTES = 20_000;
+
+// Only what is sent is saved. `was` is the note that the sent one was typed over: when another device changed the note
+// since, it stays, and the answer holds it for the app to ask.
 export async function saveTrip(body: Record<string, unknown>) {
+  const id = String(body.id ?? '');
   const name = text(body.name, 120);
-  if (!name) throw new BadRequest('A trip needs a name');
-  const fields = {
-    name,
-    from: day(body.from),
-    to: day(body.to),
-    ...('notes' in body && { notes: text(body.notes, 20_000) }),
-    ...('plan' in body && { plan: body.plan }),
-  };
+  if (!name && (!id || 'name' in body)) throw new BadRequest('A trip needs a name');
+  const notes = String(body.notes ?? '').trim();
+  if (notes.length > MAX_NOTES) throw new BadRequest('Notes hold at most 20,000 characters');
   let saved: Trip | undefined;
   await store.update((d) => {
-    const id = String(body.id ?? '');
     const old = d.trips.find((t) => t.id === id);
     if (id && !old) throw new NotFound('Trip not found');
+    const passed = !!old && 'was' in body && ![String(body.was).trim(), notes].includes(old.notes.trim());
+    const fields: TripFields = {
+      ...('name' in body && { name }),
+      ...('from' in body && { from: day(body.from) }),
+      ...('to' in body && { to: day(body.to) }),
+      ...('notes' in body && !passed && { notes }),
+      ...('plan' in body && { plan: body.plan }),
+    };
     const trip: Trip = old
       ? applyTripSave(old, fields, shortId)
-      : { id: shortId(), createdAt: Date.now(), name, from: fields.from, to: fields.to, notes: fields.notes ?? '' };
+      : { id: shortId(), createdAt: Date.now(), name, from: day(body.from), to: day(body.to), notes };
     saved = trip;
     return { ...d, trips: old ? d.trips.map((t) => (t.id === id ? trip : t)) : [...d.trips, trip] };
   });
   return saved;
+}
+
+// Saves one item of the plan, or takes it out with `remove`. An item that was taken out meanwhile only comes back with
+// `again`; without it the answer is `gone`.
+export async function savePlanItem(body: Record<string, unknown>) {
+  const [item] = cleanPlan([body.item], () => '');
+  if (!item && !body.remove) throw new BadRequest('An item needs a title and a day');
+  let gone = false;
+  const trip = await updateTrip(String(body.trip ?? ''), (t) => {
+    const plan = t.plan ?? [];
+    if (body.remove) return { plan: plan.filter((i) => i.id !== body.remove) };
+    const known = !!item.id && plan.some((i) => i.id === item.id);
+    gone = !!item.id && !known && body.again !== true;
+    if (gone) return {};
+    return { plan: known ? plan.map((i) => (i.id === item.id ? item : i)) : [...plan, item] };
+  });
+  if (!trip) throw new NotFound('Trip not found');
+  return { gone };
 }
 
 export async function updateTrip(id: string, change: (t: Trip) => Pick<TripFields, 'notes' | 'plan' | 'checklist'>) {
@@ -90,7 +116,7 @@ export async function updateTrip(id: string, change: (t: Trip) => Pick<TripField
   await store.update((d) => {
     const old = d.trips.find((t) => t.id === id);
     if (!old) return d;
-    const trip = applyTripSave(old, { name: old.name, from: old.from, to: old.to, ...change(old) }, shortId);
+    const trip = applyTripSave(old, change(old), shortId);
     saved = trip;
     return { ...d, trips: d.trips.map((t) => (t.id === id ? trip : t)) };
   });

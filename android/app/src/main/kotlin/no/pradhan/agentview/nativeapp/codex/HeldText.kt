@@ -66,31 +66,49 @@ class Unsaved(private val kv: KeyValue) {
     }
 }
 
+// A text that was changed here and elsewhere, for ChangedElsewhere.
+interface TwoTexts {
+    val typed: String
+    val other: String
+    val clash: Boolean
+
+    // After a choice that Undo can take back: whether the text typed here was kept.
+    val keptMine: Boolean?
+
+    // Where and when the other text was written.
+    fun otherFrom(at: Long): String
+    fun settle(mine: Boolean)
+    fun undo()
+
+    // Null where the two are not joined.
+    val keepBoth: (() -> Unit)? get() = null
+}
+
 // One text column of a row while it is open for typing: a task's title or text, or a meeting's notes.
 class HeldField(
     private val store: CodexStore,
     private val unsaved: Unsaved,
     private val row: Row,
     private val column: String
-) {
+) : TwoTexts {
     // The id without the profile, so the text is still there after the task moved to the other one.
     private val key = "${row.table}:${row.id}:$column"
 
     // What the row holds now.
-    var other by mutableStateOf(now())
+    override var other by mutableStateOf(now())
         private set
     private var held by mutableStateOf(unsaved.open(key, other))
 
     // The text that was not kept in the last clash, for Undo until the row is left, and whether mine was kept.
     private var passed by mutableStateOf<Pair<String, Boolean>?>(null)
-    val keptMine get() = passed?.second
-    val typed get() = held.typed
-    val clash get() = held.step(other) == HeldStep.Clash
+    override val keptMine get() = passed?.second
+    override val typed get() = held.typed
+    override val clash get() = held.step(other) == HeldStep.Clash
 
     private fun now() = store.current(row).str(column) ?: ""
 
     // "On the Mac, 09:38" for what the row holds now.
-    fun otherFrom(at: Long) = writtenWhere(store.current(row), column, at)
+    override fun otherFrom(at: Long) = writtenWhere(store.current(row), column, at)
 
     fun type(text: String) { held = held.copy(typed = text) }
 
@@ -113,14 +131,14 @@ class HeldField(
         unsaved.keep(key, held, other)
     }
 
-    fun settle(mine: Boolean) {
+    override fun settle(mine: Boolean) {
         passed = (if (mine) other else typed) to mine
         held = if (mine) held.copy(own = listOf(other)) else Held(other)
         save()
     }
 
     // Puts back the text that was not kept, and holds on to the one it replaces.
-    fun undo() {
+    override fun undo() {
         val (text, mine) = passed ?: return
         passed = typed to !mine
         type(text)

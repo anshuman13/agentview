@@ -42,6 +42,11 @@ and a new card's title (one per column). Enter on a claim that another device ch
 Keep this one, Enter saves. Travel's trip and home address forms do the same: Save first reads the trip from the server, sends
 its newer value for a field that was not typed in, and shows the line under a field that changed on both sides.
 
+Saving one part of a trip sends only that part: the name, the days, one plan item (`/api/travel/plan`) or the note. A note is
+sent with the text it was typed over, and the server keeps a note that changed since and answers with it. The phone then shows
+both under the field, with Keep both first, which joins them with shared lines once (`travel/TripNote.kt`). An item that was
+taken out elsewhere is not saved back: the phone says so and offers Add again.
+
 ### Home
 
 - **Order** (desktop): Needs you, Next, Today, Finished, the Slack summary, Running. A part without rows does not show, and a day

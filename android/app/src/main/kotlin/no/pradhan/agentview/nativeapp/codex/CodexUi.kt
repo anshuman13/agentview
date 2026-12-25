@@ -57,6 +57,7 @@ import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
+import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.MenuEntries
@@ -291,7 +292,7 @@ fun isLateRow(row: Row, now: Long) = row.at?.let { daysFrom(it, now) < 0 } == tr
 // and the choice, and after it Undo.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ChangedElsewhere(field: HeldField, modifier: Modifier = Modifier) {
+fun ChangedElsewhere(field: TwoTexts, modifier: Modifier = Modifier) {
     if (!field.clash) {
         val mine = field.keptMine ?: return
         Row(modifier, Arrangement.spacedBy(Tokens.sp8), Alignment.CenterVertically) {
@@ -306,6 +307,7 @@ fun ChangedElsewhere(field: HeldField, modifier: Modifier = Modifier) {
         OneOfTwo("Here, now", field.typed, inMine)
         OneOfTwo(field.otherFrom(System.currentTimeMillis()), field.other, inOther)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+            field.keepBoth?.let { Button("Keep both", it, variant = ButtonVariant.Filled, size = ButtonSize.Sm) }
             Button("Keep the other", { field.settle(mine = false) }, size = ButtonSize.Sm)
             Button("Keep this one", { field.settle(mine = true) }, size = ButtonSize.Sm)
         }

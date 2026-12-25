@@ -215,6 +215,9 @@ fun receiptAmount(r: Receipt): String = when {
 fun isImage(r: Receipt) = r.mime.startsWith("image/") && r.mime != "image/heic"
 
 @Serializable
+data class ItemSaved(val gone: Boolean = false)
+
+@Serializable
 data class ScanResult(val added: Int = 0, val updated: Int = 0)
 
 fun parseScan(body: String): ScanResult = protocolJson.decodeFromString(ScanResult.serializer(), body)

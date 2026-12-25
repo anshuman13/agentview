@@ -342,22 +342,23 @@ const sameChecklist = (a: CheckItem[], b: CheckItem[]) =>
   a.length === b.length && a.every((x, i) => x.text === b[i].text && x.done === b[i].done);
 
 export type TripFields = {
-  name: string;
-  from: string;
-  to: string;
+  name?: string;
+  from?: string;
+  to?: string;
   notes?: string;
   plan?: unknown;
   checklist?: unknown;
 };
 
+// A field that is not sent stays as it is.
 export function applyTripSave(old: Trip, fields: TripFields, newId: () => string): Trip {
   const plan = fields.plan === undefined ? old.plan : cleanPlan(fields.plan, newId);
   const checklist = fields.checklist === undefined ? old.checklist : cleanChecklist(fields.checklist, newId);
   const next = {
     ...old,
-    name: fields.name,
-    from: fields.from,
-    to: fields.to,
+    name: fields.name ?? old.name,
+    from: fields.from ?? old.from,
+    to: fields.to ?? old.to,
     notes: fields.notes ?? old.notes,
     ...(plan && { plan }),
     ...(checklist && { checklist }),
