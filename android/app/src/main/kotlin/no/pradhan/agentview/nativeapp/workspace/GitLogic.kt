@@ -159,13 +159,18 @@ fun changesOnly(lines: List<DiffLine>, context: Int = 3): List<DiffLine> {
 
 @Serializable data class PrFile(val path: String, val additions: Int = 0, val deletions: Int = 0)
 
-fun splitDiff(diff: String): Map<String, String> {
+fun splitDiff(diff: String): Map<String, String> = diffParts(diff).mapValues { (_, part) ->
+    val at = part.indexOf("\n@@")
+    if (at >= 0) part.substring(at + 1) else ""
+}
+
+// Each file's part of the diff with its header, which also tells two versions of a picture apart.
+fun diffParts(diff: String): Map<String, String> {
     val out = LinkedHashMap<String, String>()
     val head = Regex("^diff --git a/.* b/(.*)$", RegexOption.MULTILINE)
     for (part in diff.split(Regex("(?m)^(?=diff --git )"))) {
         val m = head.find(part) ?: continue
-        val at = part.indexOf("\n@@")
-        out[m.groupValues[1]] = if (at >= 0) part.substring(at + 1) else ""
+        out[m.groupValues[1]] = part
     }
     return out
 }

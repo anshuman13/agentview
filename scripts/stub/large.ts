@@ -138,6 +138,7 @@ const pull = (i: number) => ({
 });
 const pullFile = (i: number) => `src/${words(i, 4).replaceAll(' ', '/')}/${i}.ts`;
 const pullDetail = () => ({
+  sha: '79'.padStart(40, 'a'),
   body: list(12, (i) => `${words(i, 30)}.`).join('\n\n'),
   checks: list(40, (i) => ({ name: `check ${i} ${words(i, 3)}`, state: CHECKS[i % 3] })),
   reviews: list(300, (i) => ({ author: `author-${i % 9}`, state: 'COMMENTED', body: `${name(i)}\n${words(i, 60)}` })),

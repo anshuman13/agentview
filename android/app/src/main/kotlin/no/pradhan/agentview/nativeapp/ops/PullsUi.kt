@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +23,7 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.actOnPull
 import no.pradhan.agentview.nativeapp.app.hub.fixPull
 import no.pradhan.agentview.nativeapp.app.hub.newChat
+import no.pradhan.agentview.nativeapp.app.hub.openPull
 import no.pradhan.agentview.nativeapp.app.hub.pullDetail
 import no.pradhan.agentview.nativeapp.app.hub.pulls
 import no.pradhan.agentview.nativeapp.chat.transcript.firstLine
@@ -154,27 +156,39 @@ private class PullCtx(
     val hub: Hub,
     val pr: PullRequest,
     val ui: PullUi,
+    val reading: PullReading,
     private val reload: () -> Unit,
     private val onChanged: () -> Unit
 ) {
+    // Approve and Merge wait until the page is here and has nothing newer to read.
+    val ready get() = ui.idle && reading.read != null && reading.waiting == null
+
     fun act(label: String, path: String, body: String, done: () -> Unit = {}) {
-        ui.busy = label
+        ui.busy = "Running ${label.replace('_', ' ')}"
         hub.actOnPull(pr.number, path, body, "Could not $label") { ok ->
             ui.busy = ""
             if (ok) {
                 done()
-                reload()
                 onChanged()
             }
+            // Also after a refusal: it may say that there are commits you have not read.
+            reload()
         }
     }
 
     fun fix(check: PrCheck) {
-        ui.busy = "fix"
-        hub.fixPull(pr.number, check) { f ->
-            ui.busy = ""
-            f?.let { hub.newChat(cwd = it.cwd, text = it.text) }
-        }
+        ui.busy = "Reading the log"
+        hub.fixPull(pr.number, check, ::start)
+    }
+
+    fun openBranch() {
+        ui.busy = "Making a folder for the branch"
+        hub.openPull(pr.number, ::start)
+    }
+
+    private fun start(chat: PullChat?) {
+        ui.busy = ""
+        chat?.let { hub.newChat(cwd = it.cwd, text = it.text) }
     }
 }
 
@@ -183,7 +197,9 @@ private fun PullScreen(hub: Hub, pr: PullRequest, onBack: () -> Unit, onChanged:
     BackHandler(onBack = onBack)
     val (load, reload) = rememberLoad(pr.number, pr.sha) { hub.pullDetail(pr.number) }
     val ui = remember { PullUi() }
-    val c = PullCtx(hub, pr, ui, reload, onChanged)
+    val reading = remember(pr.number) { PullReading() }
+    LaunchedEffect(load.data) { load.data?.let { reading.got(it) } }
+    val c = PullCtx(hub, pr, ui, reading, reload, onChanged)
     var text by rememberSaveable(pr.number) { mutableStateOf("") }
     Column(Modifier.fillMaxSize()) {
         PageHeader(pr.title, onBack, subtitle = {
@@ -192,7 +208,7 @@ private fun PullScreen(hub: Hub, pr: PullRequest, onBack: () -> Unit, onChanged:
                 style = Type.subheadline,
                 color = av.fgMuted
             )
-        }) { PullMenu(c, load.data, onBack) }
+        }) { PullMenu(c, reading.read, onBack) }
         Box(Modifier.weight(1f)) { PageBody { PullBody(c, load, reload) } }
         if (!hub.readOnly) PullButtons(c, text) { text = "" }
     }
@@ -230,10 +246,12 @@ private fun PullMenu(c: PullCtx, d: PullRequestDetail?, onBack: () -> Unit) {
                 onBack()
             })
         }
-        MenuItem("Check out ${pr.branch}", "git-branch", {
-            close()
-            c.act("checkout", "checkout", "{}")
-        }, enabled = c.ui.idle)
+        if (!hub.readOnly) {
+            MenuItem("Open the branch in a new chat", "git-branch", {
+                close()
+                c.openBranch()
+            }, enabled = c.ui.idle)
+        }
         MenuItem("Open on GitHub", "link-external", {
             close()
             link(pr.url)
@@ -242,7 +260,7 @@ private fun PullMenu(c: PullCtx, d: PullRequestDetail?, onBack: () -> Unit) {
             MenuItem("Merge", "git-merge", {
                 close()
                 c.ui.merging = true
-            }, enabled = c.ui.idle)
+            }, enabled = c.ready)
         }
     }
 }
@@ -254,21 +272,24 @@ private fun PullButtons(c: PullCtx, text: String, clear: () -> Unit) = ButtonRow
 ) {
     val each = Modifier.weight(1f)
     Button("Comment", { c.ui.commenting = true }, each, enabled = c.ui.idle, fill = true)
-    if (c.pr.mine) {
+    if (c.reading.waiting != null) {
+        Button("Read the new changes", c.reading::readNew, each, variant = ButtonVariant.Filled, fill = true)
+    } else if (c.pr.mine) {
         Button(
             "Merge",
             { c.ui.merging = true },
             each,
             variant = ButtonVariant.Filled,
-            enabled = c.ui.idle,
+            enabled = c.ready,
             fill = true
         )
     } else {
         Button("Approve", {
+            val sha = c.reading.read?.sha.orEmpty()
             c.ui.confirm = "Approve #${c.pr.number}?" to {
-                c.act("approve", "review", reviewBody("approve", text), clear)
+                c.act("approve", "review", reviewBody("approve", text, sha), clear)
             }
-        }, each, variant = ButtonVariant.Filled, enabled = c.ui.idle, fill = true)
+        }, each, variant = ButtonVariant.Filled, enabled = c.ready, fill = true)
     }
 }
 
@@ -304,8 +325,9 @@ private fun MergeSheet(c: PullCtx, onDismiss: () -> Unit) =
         MERGE_METHODS.forEach { (method, label) ->
             ListRow(label, onClick = {
                 onDismiss()
+                val sha = c.reading.read?.sha.orEmpty()
                 c.ui.confirm = "Merge #${c.pr.number} (${label.lowercase()})?" to {
-                    c.act("merge", "merge", mergeBody(method))
+                    c.act("merge", "merge", mergeBody(method, sha))
                 }
             })
         }
@@ -314,18 +336,17 @@ private fun MergeSheet(c: PullCtx, onDismiss: () -> Unit) =
 @Composable
 private fun PullBody(c: PullCtx, load: Loaded<PullRequestDetail>, reload: () -> Unit) {
     val number = c.pr.number
-    val d = load.data
+    val d = c.reading.read
+    val changed = c.reading.changed
     var openFile by rememberSaveable(number) { mutableStateOf<String?>(null) }
     val all = rememberSaveable(number) { mutableStateOf(listOf<String>()) }
-    val diffs = rememberDiffs(d?.diff)
-    val files = d?.files.orEmpty()
-    val few = shownRows(files.size, FILES in all.value)
-    val patch = remember(files, few, diffs, openFile) { patchRows(files.take(few), diffs, openFile) }
-    val patchScroll = rememberScrollState()
+    val files = rememberFiles(c.reading, FILES in all.value, openFile, { all.value += FILES }) { openFile = it }
     LazyColumn(Modifier.fillMaxSize()) {
-        if (c.ui.busy.isNotEmpty()) item { Hint("Running ${c.ui.busy.replace('_', ' ')}…") }
+        if (c.ui.busy.isNotEmpty()) item { Hint("${c.ui.busy}…") }
+        c.reading.waiting?.let { (_, new) -> item { ListRow(newerText(new), "Nothing you have not read goes out") } }
         if (d == null || load.error.isNotEmpty()) item { LoadState("the pull request", load, reload) }
         if (d == null) return@LazyColumn
+        if (changed.isNotEmpty()) files()
         if (d.body.isNotBlank()) {
             item {
                 Column(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp8)) { Markdown(d.body) }
@@ -351,12 +372,32 @@ private fun PullBody(c: PullCtx, load: Loaded<PullRequestDetail>, reload: () -> 
             more = { "Show ${plural(it, "commit")}" },
             start = Tokens.listPad
         ) { ListRow(firstLine(it.message)) }
-        if (files.isNotEmpty()) item { GroupHeading("Files changed") }
-        lazyDiffFiles(patch, openFile, patchScroll) { openFile = it }
-        if (few < files.size) {
-            item { MoreRow("Show ${files.size - few} more", { all.value += FILES }, start = Tokens.listPad) }
-        }
+        if (changed.isEmpty()) files()
         item { Spacer(Modifier.padding(bottom = Tokens.sp8)) }
+    }
+}
+
+// The changed files with the open one's lines. Those that changed since you read them come first, and all of them show.
+@Composable
+private fun rememberFiles(
+    reading: PullReading,
+    all: Boolean,
+    open: String?,
+    onAll: () -> Unit,
+    onOpen: (String?) -> Unit
+): LazyListScope.() -> Unit {
+    val (d, changed) = reading.read to reading.changed
+    val diffs = rememberDiffs(d?.diff)
+    val files = remember(d, changed) { d?.files.orEmpty().sortedBy { it.path !in changed } }
+    val few = maxOf(shownRows(files.size, all), files.count { it.path in changed })
+    val patch = remember(files, few, diffs, open) { patchRows(files.take(few), diffs, open, changed) }
+    val scroll = rememberScrollState()
+    return {
+        if (files.isNotEmpty()) item { GroupHeading("Files changed") }
+        lazyDiffFiles(patch, open, scroll, onOpen)
+        if (few < files.size) {
+            item { MoreRow("Show ${files.size - few} more", onAll, start = Tokens.listPad) }
+        }
     }
 }
 

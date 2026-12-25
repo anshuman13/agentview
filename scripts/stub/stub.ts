@@ -67,7 +67,7 @@ import { largeGet } from './large';
 import { LARGE_CHATS } from './longChat';
 import { changeOnDisk, fillProject, projectChanges, projectGet, projectWrite, textOf } from './project';
 import { setPace, Talk } from './prompt';
-import { pullDetail, pullFix, pulls } from './pulls';
+import { pullAct, pullDetail, pullFix, pulls } from './pulls';
 import { scriptTerm, termSocket, termsReply, type TermSocket } from './term';
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -1666,6 +1666,8 @@ async function recorded(req: Request, app?: string) {
   if (wrote) return json(wrote.body, wrote.status);
   const fix = pullFix(req.method, u.pathname, body);
   if (fix) return json(fix);
+  const act = pullAct(req.method, u.pathname, body);
+  if (act) return json(act.body, act.status);
   await Bun.sleep(searchWait(u));
   return (
     terminals(req, u) ?? signInReply(req, u, body) ?? financeWrite(req.method, u, body, financePages(u)) ?? answer(req)

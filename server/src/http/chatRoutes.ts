@@ -15,6 +15,7 @@ import {
   writeFileText,
 } from '../workspace/files.js';
 import { github } from '../integrations/github.js';
+import { pullFolder } from '../integrations/pullFolder.js';
 import { attention, refreshAttention } from '../integrations/attention.js';
 import { dismissFinding, getFindings } from '../session/build/findings.js';
 import { deployRoute } from '../integrations/deploy.js';
@@ -373,7 +374,10 @@ export const chatPrefixes: Prefix<ChatCtx>[] = [
     },
     body: 'POST',
   },
-  { prefix: '/api/gh/', run: ({ req, method, url, chat }) => github(chat.cwd, method, url, () => readBody(req)) },
+  {
+    prefix: '/api/gh/',
+    run: ({ req, method, url, chat }) => github(chat.cwd, method, url, () => readBody(req), pullFolder),
+  },
   {
     prefix: '/api/deploy/',
     run: ({ req, method, url, chat }) =>

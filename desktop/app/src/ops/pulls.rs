@@ -63,6 +63,8 @@ pub struct Pulls {
     // The check a chat is asked for, and why the last one did not start.
     pub(super) fixing: Option<(usize, Task<()>)>,
     pub(super) fix_failed: Option<String>,
+    // The chat that gets the branch is asked for.
+    pub(super) opening: Option<Task<()>>,
     _sub: Subscription,
 }
 
@@ -110,6 +112,7 @@ impl Pulls {
             opened: HashMap::new(),
             fixing: None,
             fix_failed: None,
+            opening: None,
             _sub: sub,
         }
     }
@@ -160,6 +163,7 @@ impl Pulls {
         self.opened.clear();
         self.fixing = None;
         self.fix_failed = None;
+        self.opening = None;
     }
 
     // The one that matters most, beside the list, which keeps the keys.

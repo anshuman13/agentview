@@ -7,12 +7,14 @@ use serde_json::{Value, json};
 
 use super::Api;
 use crate::ops::data::{
-    ConnectorGroup, DeployJob, DeployStatus, McpRow, PrCheck, PullDetail, PullFix, PullRequest, UsageReport,
+    ConnectorGroup, DeployJob, DeployStatus, McpRow, PrCheck, PullChat, PullDetail, PullRequest, UsageReport,
 };
 
 const WAIT: Duration = Duration::from_secs(30);
 // A probe starts every configured server and gh can be slow; both stay under two minutes.
 const SLOW: Duration = Duration::from_secs(90);
+// Making a folder for a branch installs what the project needs.
+const FOLDER: Duration = Duration::from_secs(300);
 
 fn parse<T: DeserializeOwned>(v: Value) -> Result<T, String> {
     serde_json::from_value(v).map_err(|e| e.to_string())
@@ -90,11 +92,17 @@ impl Api {
         parse(self.json_call("GET", &path, &[("chat", chat)], &Value::Null, SLOW)?)
     }
 
-    // POST /api/gh/pr/:n/fix reads the check's failed log, which can take a while.
-    pub fn gh_fix(&self, chat: &str, number: u64, check: &PrCheck) -> Result<PullFix, String> {
+    // POST /api/gh/pr/:n/fix reads the check's failed log, and makes a folder for the branch when it is in none.
+    pub fn gh_fix(&self, chat: &str, number: u64, check: &PrCheck) -> Result<PullChat, String> {
         let path = format!("/api/gh/pr/{number}/fix");
         let body = json!({ "name": check.name, "url": check.url });
-        parse(self.json_call("POST", &path, &[("chat", chat)], &body, SLOW)?)
+        parse(self.json_call("POST", &path, &[("chat", chat)], &body, FOLDER)?)
+    }
+
+    // POST /api/gh/pr/:n/open puts the branch in a new folder of its own.
+    pub fn gh_open(&self, chat: &str, number: u64) -> Result<PullChat, String> {
+        let path = format!("/api/gh/pr/{number}/open");
+        parse(self.json_call("POST", &path, &[("chat", chat)], &Value::Null, FOLDER)?)
     }
 
     // GET /api/deploy/status: the app's environments, or `{error}` (no deploy app, no access).

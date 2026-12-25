@@ -187,9 +187,9 @@ pub struct PullDetail {
     pub diff: String,
 }
 
-// The folder and prompt of a chat that fixes one failed check.
+// The folder and prompt of a chat for a pull request.
 #[derive(Debug, Clone, Deserialize)]
-pub struct PullFix {
+pub struct PullChat {
     pub cwd: String,
     pub text: String,
 }

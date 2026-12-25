@@ -117,7 +117,7 @@ class PagesLogicTest {
             patchLines("@@ -1 +1 @@\n-a\n+b\n\n c\n\n")
         )
         assertEquals("Not signed in to GitHub", ghProblem("gh: not logged in to any hosts")?.title)
-        assertEquals("""{"event":"approve","body":"ok"}""", reviewBody("approve", "ok"))
+        assertEquals("""{"event":"approve","body":"ok","sha":"abc"}""", reviewBody("approve", "ok", "abc"))
         val t = isoMillis("2026-11-07T10:00:00Z")
         assertEquals("now", agoShort(t, t + 30_000))
         assertEquals("5m", agoShort(t, t + 5 * 60_000))

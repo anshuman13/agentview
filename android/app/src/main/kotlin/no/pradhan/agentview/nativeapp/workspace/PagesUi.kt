@@ -182,11 +182,11 @@ fun rememberDiffs(diff: String?): Map<String, String>? =
 
 // A changed file: its name, its folder and its lines at the right. A tap shows or hides its diff under it.
 @Composable
-fun DiffFileRow(f: PrFile, onClick: () -> Unit) = ItemRow(
+fun DiffFileRow(f: PrFile, changed: Boolean = false, onClick: () -> Unit) = ItemRow(
     f.path.substringAfterLast('/'),
     onClick,
     RowLead.None,
-    line = parentOf(f.path),
+    line = if (changed) "Changed since you read it" else parentOf(f.path),
     time = lineCounts(f.additions, f.deletions)
 )
 
@@ -199,14 +199,19 @@ private fun HiddenFileRow(f: PrFile) = ListRow(
 
 // The rows of a lazy DiffFiles: each file, with the open file's patch lines under it.
 sealed interface PatchRow {
-    class File(val file: PrFile) : PatchRow
+    class File(val file: PrFile, val changed: Boolean) : PatchRow
     class Line(val line: DiffLine) : PatchRow
     class More(val n: Int) : PatchRow
 }
 
-fun patchRows(files: List<PrFile>, diffs: Map<String, String>?, openFile: String?): List<PatchRow> = buildList {
+fun patchRows(
+    files: List<PrFile>,
+    diffs: Map<String, String>?,
+    openFile: String?,
+    changed: Set<String> = emptySet()
+): List<PatchRow> = buildList {
     for (f in files) {
-        add(PatchRow.File(f))
+        add(PatchRow.File(f, f.path in changed))
         if (f.path != openFile || diffs == null) continue
         val lines = patchLines(diffs[f.path] ?: "No diff")
         lines.take(PATCH_LINES).forEach { add(PatchRow.Line(it)) }
@@ -224,7 +229,7 @@ fun LazyListScope.lazyDiffFiles(
     val lang = langOf(openFile.orEmpty())
     items(rows, contentType = { it::class.simpleName }) { r ->
         when (r) {
-            is PatchRow.File -> DiffFileRow(r.file) { onOpenFile(r.file.path.takeIf { it != openFile }) }
+            is PatchRow.File -> DiffFileRow(r.file, r.changed) { onOpenFile(r.file.path.takeIf { it != openFile }) }
             is PatchRow.Line -> DiffCodeLine(r.line, lang, wrap = codeWrap, scroll = scroll)
             is PatchRow.More -> Hint("${r.n} more lines")
         }

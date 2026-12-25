@@ -42,6 +42,7 @@ data class PullRequest(
 
 @Serializable
 data class PullRequestDetail(
+    val sha: String = "",
     val body: String = "",
     val checks: List<PrCheck> = emptyList(),
     val reviews: List<PrReview> = emptyList(),
@@ -122,20 +123,25 @@ fun ghProblem(error: String): GhProblem? = when {
     else -> null
 }
 
-fun reviewBody(event: String, text: String) = buildJsonObject {
+// sha: the commit that was read, for an approval. The server approves and merges no other.
+fun reviewBody(event: String, text: String, sha: String? = null) = buildJsonObject {
     put("event", event)
     put("body", text)
+    if (sha != null) put("sha", sha)
 }.toString()
-fun mergeBody(method: String) = buildJsonObject { put("method", method) }.toString()
+fun mergeBody(method: String, sha: String) = buildJsonObject {
+    put("method", method)
+    put("sha", sha)
+}.toString()
 fun fixBody(check: PrCheck) = buildJsonObject {
     put("name", check.name)
     put("url", check.url)
 }.toString()
 
-// The folder and prompt of a chat that fixes one failed check (POST /api/gh/pr/:n/fix).
-@Serializable data class PullFix(val cwd: String, val text: String)
+// The folder and prompt of a chat for a pull request (POST /api/gh/pr/:n/fix and /open).
+@Serializable data class PullChat(val cwd: String, val text: String)
 
-fun parsePullFix(body: String): PullFix = protocolJson.decodeFromString(PullFix.serializer(), body)
+fun parsePullChat(body: String): PullChat = protocolJson.decodeFromString(PullChat.serializer(), body)
 
 val MERGE_METHODS = listOf("squash" to "Squash", "merge" to "Merge commit", "rebase" to "Rebase")
 

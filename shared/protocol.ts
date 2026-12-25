@@ -1385,6 +1385,8 @@ export type PullRequest = {
 };
 
 export type PullRequestDetail = {
+  // The newest commit in it. Approve and Merge send it back, and are refused once there is a newer one.
+  sha: string;
   body: string;
   checks: Array<{ name: string; state: CheckState; url: string }>;
   reviews: Array<{ author: string; state: string; body: string; at: string }>;
