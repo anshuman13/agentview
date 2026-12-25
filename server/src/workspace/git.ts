@@ -249,6 +249,23 @@ export async function diffSince(
   };
 }
 
+// The files that differ, without their patch. `new` marks one that `since` does not have.
+export async function filesSince(
+  cwd: string,
+  since: string,
+  to: string[] = [],
+  env?: Record<string, string>,
+  ws = true,
+) {
+  const read = (...how: string[]) => safeGit(cwd, ['diff', ...how, '-z', ...PLAIN_DIFF, since, ...to], undefined, env);
+  const [numstat, added] = await Promise.all([
+    read('--numstat', ...(ws ? [] : ['-w'])),
+    read('--name-only', '--diff-filter=A'),
+  ]);
+  const fresh = new Set(added.split('\0'));
+  return parseNumstat(numstat).map((f) => (fresh.has(f.path) ? { ...f, new: true as const } : f));
+}
+
 async function pickedBase(cwd: string, base: string | null) {
   if (!base || base.startsWith('-')) return null;
   return (await safeGit(cwd, ['rev-parse', '--verify', '-q', `${base}^{commit}`]).catch(() => '')).trim() ? base : null;
@@ -287,6 +304,8 @@ async function commitDiff(cwd: string, hash: string, ws = true) {
   return diffSince(cwd, parent || EMPTY_TREE, [hash], undefined, ws);
 }
 const MAX_LOOSE = 200;
+// How many names one git command gets.
+const NAMES_AT_ONCE = 1000;
 
 export async function hasWork(cwd: string, env?: Record<string, string>) {
   if ((await safeGit(cwd, ['status', '--porcelain', '--ignore-submodules=all'], undefined, env)).trim()) return true;
@@ -310,7 +329,8 @@ async function withLoose<T>(
     await copyFile(index, e.GIT_INDEX_FILE).catch(() => {
       /* no index yet: git starts from an empty one */
     });
-    await safeGit(cwd, ['add', '-N', '--', ...loose], undefined, e);
+    for (let i = 0; i < loose.length; i += NAMES_AT_ONCE)
+      await safeGit(cwd, ['add', '-N', '--', ...loose.slice(i, i + NAMES_AT_ONCE)], undefined, e);
     return await fn(e);
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -323,7 +343,7 @@ export async function reviewDiff(cwd: string, env?: Record<string, string>) {
   return { base: base.replace(/^origin\//, ''), ...(await workingDiff(cwd, since, env)) };
 }
 
-async function workingDiff(cwd: string, since: string, env?: Record<string, string>, ws = true) {
+async function looseFiles(cwd: string, env?: Record<string, string>) {
   const listed = (await safeGit(cwd, ['ls-files', '-z', '--others', '--exclude-standard'], undefined, env))
     .split('\0')
     .filter(Boolean);
@@ -333,8 +353,17 @@ async function workingDiff(cwd: string, since: string, env?: Record<string, stri
     const st = await lstat(path.join(cwd, p)).catch(() => null);
     if (st && (st.isFile() || st.isSymbolicLink())) loose.push(p);
   }
+  return loose;
+}
+
+async function workingDiff(cwd: string, since: string, env?: Record<string, string>, ws = true) {
+  const loose = await looseFiles(cwd, env);
   return withLoose(cwd, loose.slice(0, MAX_LOOSE), env, (e) => diffSince(cwd, since, [], e, ws));
 }
+
+// The files on disk that differ from `since`, with every one that was never committed.
+export const workingFiles = async (cwd: string, since: string, ws: boolean) =>
+  withLoose(cwd, await looseFiles(cwd), undefined, (e) => filesSince(cwd, since, [], e, ws));
 
 const MAX_COMMITS = 20;
 const LOG_FORMAT = '--format=%h%x1f%ct%x1f%s';

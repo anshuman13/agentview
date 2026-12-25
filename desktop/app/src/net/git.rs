@@ -137,6 +137,9 @@ pub struct DiffFile {
     pub path: String,
     pub additions: usize,
     pub deletions: usize,
+    // The older side does not have it.
+    #[serde(default)]
+    pub new: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -153,6 +156,8 @@ pub struct Compared {
     pub commits: Vec<ComparedCommit>,
     // The merge base a three-dot compare started from.
     pub from: Option<String>,
+    // The commit `b` names; none for the files on disk.
+    pub to: Option<String>,
 }
 
 // The user's own changes that git set aside for a pull and could not put back without conflicts.

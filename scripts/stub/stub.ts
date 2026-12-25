@@ -65,7 +65,7 @@ import { hubSync, searchTranscripts, setHub, transcript } from './hub';
 import { boardInfo } from './hubRows';
 import { largeGet } from './large';
 import { LARGE_CHATS } from './longChat';
-import { changeOnDisk, fillProject, projectGet, projectWrite } from './project';
+import { changeOnDisk, fillProject, projectChanges, projectGet, projectWrite, textOf } from './project';
 import { setPace, Talk } from './prompt';
 import { pullDetail, pullFix, pulls } from './pulls';
 import { scriptTerm, termSocket, termsReply, type TermSocket } from './term';
@@ -689,7 +689,14 @@ const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
   'base64',
 );
+// The files made in the stub that no commit has yet.
+const newFiles = () =>
+  projectChanges()
+    .filter((f) => f.status === '?')
+    .map(({ path }) => ({ path, additions: (textOf(path) ?? '').split('\n').length - 1, deletions: 0, new: true }));
 const revFile = (u: URL) => {
+  if (newFiles().some((f) => f.path === u.searchParams.get('path')))
+    return { exists: false, binary: false, content: '' };
   if (u.searchParams.get('path')?.endsWith('.png')) return { exists: true, binary: false, image: true, content: '' };
   const rev = u.searchParams.get('rev') ?? '';
   const old = /\^1?$/.test(rev) || rev.startsWith('def5678');
@@ -1352,6 +1359,7 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/ts': () => ({ error: 'No tsserver in the stub' }),
   '/api/git/compare': (u) => ({
     ...branchDiff,
+    files: [...branchDiff.files, ...(u.searchParams.get('b') === 'WORKTREE' ? newFiles() : [])],
     commits:
       u.searchParams.get('a') === STAGING
         ? waitingCommits()

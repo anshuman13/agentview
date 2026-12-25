@@ -226,4 +226,32 @@ describe('stats, file and compare', () => {
       from: base,
     });
   });
+
+  it('has the files that are new since, also those never committed, but none kept out of git', async () => {
+    type Compared = { files: { path: string; additions: number; deletions: number; new?: true }[]; to?: string };
+    const { dir, sh } = tempRepo();
+    writeFileSync(path.join(dir, 'a.txt'), 'x\n');
+    writeFileSync(path.join(dir, '.gitignore'), '*.log\n');
+    sh(['add', '.']);
+    sh(['commit', '-q', '-m', 'add']);
+    sh(['checkout', '-q', '-b', 'side']);
+    writeFileSync(path.join(dir, 'added.txt'), 'one\ntwo\n');
+    sh(['add', '.']);
+    sh(['commit', '-q', '-m', 'side']);
+    const added = { path: 'added.txt', additions: 2, deletions: 0, new: true as const };
+    const commits = await route<Compared>(dir, 'compare', { a: 'main', b: 'side' });
+    expect(commits).toMatchObject({ files: [added], to: sh(['rev-parse', 'side']) });
+
+    writeFileSync(path.join(dir, 'a.txt'), 'x\ny\n');
+    writeFileSync(path.join(dir, 'kept-out.log'), 'no\n');
+    mkdirSync(path.join(dir, 'made'));
+    // More than a review takes: here none is left out without a word.
+    for (let i = 0; i < 210; i++) writeFileSync(path.join(dir, `made/[${i}].txt`), 'x\n');
+    const before = sh(['status', '--porcelain', '-uall']);
+    const { files } = await route<Compared>(dir, 'compare', { a: 'main', b: 'WORKTREE' });
+    expect(files).toHaveLength(212);
+    expect(files.slice(0, 2)).toEqual([{ path: 'a.txt', additions: 1, deletions: 0 }, added]);
+    expect(files.slice(2).every((f) => f.new && f.path.startsWith('made/') && f.additions === 1)).toBe(true);
+    expect(sh(['status', '--porcelain', '-uall'])).toBe(before);
+  });
 });

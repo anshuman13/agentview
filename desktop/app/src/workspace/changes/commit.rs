@@ -44,6 +44,8 @@ struct Changed {
     was: String,
     // A stash keeps the files git did not track in a commit of their own.
     untracked: bool,
+    // The older side of a range does not have it.
+    new: bool,
     additions: usize,
     deletions: usize,
 }
@@ -53,6 +55,8 @@ struct Read {
     message: String,
     // The merge base a three-dot compare started from.
     from: Option<String>,
+    // The commit the newer side of a range names.
+    to: Option<String>,
     files: Vec<Changed>,
 }
 
@@ -86,6 +90,7 @@ fn read(api: &Api, chat: &str, what: &What) -> NetResult<Read> {
             let files = d.files.into_iter().map(|f| Changed {
                 was: f.from.unwrap_or_else(|| f.path.clone()),
                 untracked: f.status == "?",
+                new: false,
                 path: f.path,
                 additions: f.add,
                 deletions: f.del,
@@ -93,6 +98,7 @@ fn read(api: &Api, chat: &str, what: &What) -> NetResult<Read> {
             Ok(Read {
                 message: d.message,
                 from: None,
+                to: None,
                 files: files.collect(),
             })
         }
@@ -101,6 +107,7 @@ fn read(api: &Api, chat: &str, what: &What) -> NetResult<Read> {
             let files = r.files.into_iter().map(|f| Changed {
                 was: f.path.clone(),
                 untracked: false,
+                new: f.new,
                 path: f.path,
                 additions: f.additions,
                 deletions: f.deletions,
@@ -108,6 +115,7 @@ fn read(api: &Api, chat: &str, what: &What) -> NetResult<Read> {
             Ok(Read {
                 message: String::new(),
                 from: r.from,
+                to: r.to,
                 files: files.collect(),
             })
         }
@@ -117,7 +125,8 @@ fn read(api: &Api, chat: &str, what: &What) -> NetResult<Read> {
 // The file's text on one side; empty where it does not exist.
 fn text_at(api: &Api, chat: &str, rev: &str, path: &str) -> NetResult<String> {
     if rev == WORKTREE {
-        return Ok(api.read_file(chat, path)?.content);
+        let f = api.read_file(chat, path)?;
+        return Ok(if f.binary { "Binary file".into() } else { f.content });
     }
     let f = api.rev_file(chat, rev, path)?;
     Ok(if f.binary { "Binary file".into() } else { f.content })
@@ -210,6 +219,7 @@ impl History {
                         let at = r.files.iter().position(|f| Some(&f.path) == first.as_ref());
                         s.message = r.message;
                         s.old = r.from.unwrap_or_else(|| s.old.clone());
+                        s.new = r.to.unwrap_or_else(|| s.new.clone());
                         s.files = Some(r.files);
                         h.comparing = false;
                         h.pick(at.unwrap_or(0), cx);
@@ -396,6 +406,16 @@ impl History {
                         .text_ellipsis_middle()
                         .child(f.path.clone()),
                 )
+                .when(f.new, |d| {
+                    d.child(
+                        div()
+                            .flex_none()
+                            .ml(tokens::SPACE_8)
+                            .text_size(tokens::TEXT_SMALL)
+                            .text_color(c.fg_muted)
+                            .child("New"),
+                    )
+                })
                 .child(count(format!("+{}", f.additions), c.ok))
                 .child(count(format!("−{}", f.deletions), c.err))
                 .tip(tip)

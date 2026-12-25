@@ -77,7 +77,8 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
   of the first one, against its first parent or, for the first commit, an empty folder. "← History" and Escape lead back to
   the same row
 - **Compare**, in the history's header, opens the fields From and To: two refs compare directly (two dots) or from their
-  merge base, and one side can be the working tree. Review changes in a build opens its range the same way
+  merge base, and To can be the files on disk, with those that were never committed. A file that From does not have is
+  marked New. Review changes in a build opens its range the same way
 - Diffs show inline or split. A graph, search, commit or file that did not load has a line with Retry, and the rows from
   before stay
 
@@ -103,7 +104,8 @@ it". The routes clients use:
   `<operation>-continue` and `<operation>-abort` for a stopped `merge`, `rebase`, `cherry-pick` or `revert`
 - `graph?skip=&limit=&scope=`: commits over all refs in date order with parents, refs and stashes, the current branch with its
   ahead and behind counts, `lastFetch`, and `operation` while git has stopped on conflicts
-- `compare?a=&b=&mode=2|3`: files, patch and commits between two refs; `b=WORKTREE` is the files on disk
+- `compare?a=&b=&mode=2|3`: files, patch and commits between two refs; `b=WORKTREE` is the files on disk, with
+  untracked ones and without the patch. A file that `a` does not have carries `new`, and `from` and `to` are the commits compared
 - `file?rev=&path=` (`INDEX` for the staged text) and `log?path=` for a file or folder, which takes
   the name literally and follows a file's renames
 - `blame?path=&rev=`: line runs per commit, skipping the commits in `.git-blame-ignore-revs`
