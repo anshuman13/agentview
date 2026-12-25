@@ -78,7 +78,6 @@ import no.pradhan.agentview.nativeapp.sessions.chatPlace
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.Spinner
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -153,7 +152,8 @@ internal fun Composer(
         return
     }
     val open = typing || s.text.text.isNotEmpty()
-    val shape = RoundedCornerShape(if (open || s.marks.isNotEmpty()) Tokens.radiusLg else Tokens.radiusPill)
+    val files = s.marks.isNotEmpty() || uploading > 0
+    val shape = RoundedCornerShape(if (open || files) Tokens.radiusLg else Tokens.radiusPill)
     Column(
         Modifier.aboveSnacks(hub.shell.snackFloor).fillMaxWidth().background(
             c.bg
@@ -178,7 +178,7 @@ internal fun Composer(
             ).background(c.raised).border(BorderStroke(Tokens.hairline, c.border), shape)
         ) {
             val dirs = session?.dirs.orEmpty()
-            if (s.marks.isNotEmpty() || dirs.isNotEmpty()) {
+            if (files || dirs.isNotEmpty()) {
                 FlowRow(
                     Modifier.padding(start = Tokens.sp4, end = Tokens.sp4, top = Tokens.sp4),
                     horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
@@ -214,6 +214,7 @@ internal fun Composer(
                             trailingLabel = "Remove"
                         )
                     }
+                    if (uploading > 0) Chip("Uploading", null, icon = "file")
                 }
             }
             ComposerBox(
@@ -221,10 +222,6 @@ internal fun Composer(
                 add = {
                     when {
                         listening -> IconBtn("close", "Cancel dictation", dictation::cancel)
-                        uploading > 0 -> Box(
-                            Modifier.size(Tokens.touch).semantics { contentDescription = "Uploading" },
-                            contentAlignment = Alignment.Center
-                        ) { Spinner() }
                         else -> AddMenu(hub, chatId, session, attach, if (canTalk) dictation::talk else null) {
                             panels.composerSheet = it
                         }

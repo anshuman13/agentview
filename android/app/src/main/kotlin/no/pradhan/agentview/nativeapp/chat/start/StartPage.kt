@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,8 +37,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.first
@@ -77,7 +74,6 @@ import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.WorkArc
 import no.pradhan.agentview.nativeapp.ui.av
 
 private const val STOP_CORNER_PERCENT = 25
@@ -110,7 +106,7 @@ private fun StartForm(hub: Hub, onBack: () -> Unit) {
         CloseHeader("New chat", onBack, title = true)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             f.failed?.let { NotStarted(it, hub::startNew) }
-            FileChips(f.marks, hub.fresh::detach)
+            FileChips(f.marks, uploading > 0, hub.fresh::detach)
             KeyboardImages(attach.image) {
                 Words(f.text, asked) {
                     dictation.typed(it, it.length)
@@ -121,7 +117,6 @@ private fun StartForm(hub: Hub, onBack: () -> Unit) {
         }
         StartBar(
             attach,
-            uploading > 0,
             voice,
             onDictate = {
                 dictation.begin(f.text)
@@ -170,8 +165,8 @@ private fun Words(words: String, asked: Int, onChange: (String) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FileChips(marks: List<String>, onRemove: (Int) -> Unit) {
-    if (marks.isEmpty()) return
+private fun FileChips(marks: List<String>, uploading: Boolean, onRemove: (Int) -> Unit) {
+    if (marks.isEmpty() && !uploading) return
     FlowRow(
         Modifier.padding(horizontal = Tokens.listPad),
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
@@ -185,6 +180,7 @@ private fun FileChips(marks: List<String>, onRemove: (Int) -> Unit) {
                 trailingLabel = "Remove"
             )
         }
+        if (uploading) Chip("Uploading", null, icon = "file")
     }
 }
 
@@ -228,7 +224,6 @@ private fun ValueRow(icon: String, name: String, value: String, onClick: () -> U
 @Composable
 private fun StartBar(
     attach: Attach,
-    uploading: Boolean,
     voice: VoiceControl,
     onDictate: () -> Unit,
     ready: Boolean,
@@ -242,7 +237,7 @@ private fun StartBar(
         LevelLine({ voice.levels }, Modifier.weight(1f))
         PillIcon("debug-stop", "Stop dictation", voice::stop)
     } else {
-        AddFiles(attach, uploading)
+        AddFiles(attach)
         PillIcon("mic", "Dictate", onDictate)
     }
     val on = Modifier.weight(1f)
@@ -258,15 +253,8 @@ private fun StartBar(
 }
 
 @Composable
-private fun AddFiles(attach: Attach, uploading: Boolean) {
+private fun AddFiles(attach: Attach) {
     var open by remember { mutableStateOf(false) }
-    if (uploading) {
-        Box(
-            Modifier.width(Tokens.fab).semantics { contentDescription = "Uploading" },
-            contentAlignment = Alignment.Center
-        ) { WorkArc() }
-        return
-    }
     Box {
         PillIcon("add", "Add files", { open = true })
         Menu(open, { open = false }, keepKeyboard = true) {

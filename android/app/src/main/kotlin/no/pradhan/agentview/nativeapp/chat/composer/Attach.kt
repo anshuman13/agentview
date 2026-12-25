@@ -34,6 +34,8 @@ import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.attach
@@ -82,6 +84,15 @@ private fun shrunkJpeg(file: File): ByteArray? {
         )
     }
     return ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }.toByteArray()
+}
+
+// The photo in its own file, since the next one is taken into the same `shot` while this one waits.
+private fun kept(shot: File) = File.createTempFile("shot", ".jpg", shot.parentFile).also { shot.renameTo(it) }
+
+private fun shrunkOnce(file: File) = try {
+    shrunkJpeg(file)
+} finally {
+    file.delete()
 }
 
 private const val TOO_BIG = "Files over 50 MB cannot be attached"
@@ -161,20 +172,23 @@ fun rememberAttach(
     val ctx = LocalContext.current
     val shot = remember { File(File(ctx.cacheDir, "camera").apply { mkdirs() }, "shot.jpg") }
 
+    // One file at a time in the order they were picked, which a Mutex keeps.
+    val turn = remember { Mutex() }
+
     // In the Hub's scope, so leaving the screen mid-upload neither cancels it nor leaves the count stuck.
     fun upload(name: String, mime: String, read: () -> ByteArray?) {
         onUploading(1)
         hub.viewModelScope.launch {
             try {
-                val got = withContext(Dispatchers.IO) { runCatching(read) }
-                val bytes = got.getOrNull()
-                val out = bytes?.let { send(name, mime, it) }
-                if (out != null) {
-                    onPath(
-                        out
-                    )
-                } else if (bytes == null) {
-                    hub.notify(if (got.exceptionOrNull() is FileTooBig) TOO_BIG else "Could not read the file")
+                turn.withLock {
+                    val got = withContext(Dispatchers.IO) { runCatching(read) }
+                    val bytes = got.getOrNull()
+                    val out = bytes?.let { send(name, mime, it) }
+                    if (out != null) {
+                        onPath(out)
+                    } else if (bytes == null) {
+                        hub.notify(if (got.exceptionOrNull() is FileTooBig) TOO_BIG else "Could not read the file")
+                    }
                 }
             } finally {
                 onUploading(-1)
@@ -190,11 +204,14 @@ fun rememberAttach(
             readUri(ctx, uri)
         }
     }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
-        if (uri != null) image(uri, ctx.contentResolver.getType(uri) ?: "image/jpeg")
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
+        uris.forEach { image(it, ctx.contentResolver.getType(it) ?: "image/jpeg") }
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        if (ok) upload("camera.jpg", "image/jpeg") { shrunkJpeg(shot) }
+        if (ok) {
+            val photo = kept(shot)
+            upload("camera.jpg", "image/jpeg") { shrunkOnce(photo) }
+        }
     }
 
     val camShot = {
@@ -209,9 +226,9 @@ fun rememberAttach(
         val uri = GmsDocumentScanningResult.fromActivityResultIntent(res.data)?.pages?.firstOrNull()?.imageUri
         if (res.resultCode != Activity.RESULT_OK || uri == null) return@rememberLauncherForActivityResult
         upload("scan.jpg", "image/jpeg") {
-            shot.delete()
-            ctx.contentResolver.openInputStream(uri)?.use { i -> shot.outputStream().use { i.copyTo(it) } }
-            shrunkJpeg(shot)
+            val page = File.createTempFile("scan", ".jpg", shot.parentFile)
+            ctx.contentResolver.openInputStream(uri)?.use { i -> page.outputStream().use { i.copyTo(it) } }
+            shrunkOnce(page)
         }
     }
     val takePhoto = {
@@ -235,8 +252,7 @@ fun rememberAttach(
         Unit
     }
 
-    val document = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
+    val file = { uri: Uri ->
         val (name, size) = ctx.contentResolver.query(uri, null, null, null, null)?.use { c ->
             if (!c.moveToFirst()) return@use null
             c.getColumnIndex(OpenableColumns.DISPLAY_NAME).let { if (it >= 0) c.getString(it) else null } to
@@ -244,14 +260,17 @@ fun rememberAttach(
         } ?: (null to 0L)
         if (size > MAX_FILE_BYTES) {
             hub.notify(TOO_BIG)
-            return@rememberLauncherForActivityResult
+        } else {
+            val mime = ctx.contentResolver.getType(uri) ?: "application/octet-stream"
+            upload(name ?: uri.lastPathSegment ?: "file", mime) { readUri(ctx, uri) }
         }
-        upload(name ?: uri.lastPathSegment ?: "file", ctx.contentResolver.getType(uri) ?: "application/octet-stream") {
-            readUri(ctx, uri)
-        }
+    }
+    val documents = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        uris.forEach(file)
     }
 
     return Attach(takePhoto, {
-        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-    }, { document.launch(arrayOf("*/*")) }, image)
+        val images = ActivityResultContracts.PickVisualMedia.ImageOnly
+        picker.launch(PickVisualMediaRequest(images, isOrderedSelection = true))
+    }, { documents.launch(arrayOf("*/*")) }, image)
 }

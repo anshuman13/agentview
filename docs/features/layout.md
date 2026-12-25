@@ -114,7 +114,9 @@ On the way back to Home, the meetings list and Search Mordin, the row you opened
   width and grows to 6 lines, with +, the mic and Send (or Stop) under it; without the keyboard a draft shows 2 lines
 - **The + menu** (`AddMenu.kt`) opens over the box and leaves the keyboard open: Camera, Photos, Files, Talk, Ask on the
   side, Connectors and Permission with its current value, which is picked in the menu or under More at its end. Connectors lists the chat's MCP
-  servers with a switch that turns one off for this chat, and Manage opens the MCP page
+  servers with a switch that turns one off for this chat, and Manage opens the MCP page.
+  Photos and Files take several in one go (`Attach.kt`); they upload one at a time in the order you picked them, and more can be
+  added meanwhile
 - **Dictation** (`ComposerDictation.kt`): the mic turns the row under the text into Cancel, a level line, Stop and Send. The
   words appear in the text while you speak, and it listens through pauses until Stop or Send, a minute without a word or
   10 minutes. Cancel takes out only what was dictated, not what you typed meanwhile. Talk in the + menu is the same
