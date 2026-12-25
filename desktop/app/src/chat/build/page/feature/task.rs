@@ -6,11 +6,12 @@ use gpui_kit::*;
 use super::super::BuildPage;
 use super::super::pictures;
 use super::super::plan::{TASK_GAP, section, task_fit};
+use super::super::subtasks::subtasks;
 use super::night::{Waiting, missing_task};
 use super::rules::{self, Mark};
 use super::{MARK, mark, or_today, states};
 use crate::chat::markdown;
-use crate::protocol::{BuildScreen, BuildTask, BuildView};
+use crate::protocol::{BuildScreen, BuildTask, BuildView, TaskState};
 use crate::theme::{Colors, Theme, tokens};
 use crate::time::now_ms;
 
@@ -56,6 +57,7 @@ impl BuildPage {
             section("Starts after", None, c).child(div().flex().flex_col().children(rows))
         });
         let checks = task.and_then(|t| Self::checks(t, row.mark == Mark::Done, c));
+        let parts = task.and_then(|t| subtasks(n, &t.subtasks, t.state == TaskState::Building, c));
         let back = rules::sent_back(view, n);
         // One that is built again shows beside its drawing.
         let pictures = if back.is_empty() {
@@ -72,6 +74,7 @@ impl BuildPage {
             .children(self.back_panel(view, n, c, cx))
             .children(back.iter().filter_map(|s| self.sent_back(view, s, c, cx)))
             .children(pictures)
+            .children(parts)
             .children(checks)
             .children(before);
         Some(page.into_any_element())

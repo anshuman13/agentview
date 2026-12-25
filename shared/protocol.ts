@@ -10,7 +10,7 @@ import type {
   DesignTheme,
   DrawAsk,
 } from './build/design.js';
-import type { Plan, PlanChoice, PlanDecision, PlanPart, PlanScreen, PlanTask } from './build/plan/plan.js';
+import type { Plan, PlanChoice, PlanDecision, PlanPart, PlanScreen, PlanSubtask, PlanTask } from './build/plan/plan.js';
 import type { TurnTokens } from './usage/prices.js';
 
 export type PendingQuestion = {
@@ -479,6 +479,8 @@ export type BuildTask = {
   // What it does and how it is checked, in markdown, when the spec says so.
   what?: string;
   done?: string;
+  // The pieces its one agent builds in this order. done: that one is committed.
+  subtasks?: (PlanSubtask & { done: boolean })[];
   // ready: its agent is done, and it waits for its merge. aside: you set it aside, and an answer or Start over takes it back.
   // paused: its agent goes on after Resume.
   state: 'waiting' | 'building' | 'paused' | 'ready' | 'merging' | 'blocked' | 'aside' | 'done';

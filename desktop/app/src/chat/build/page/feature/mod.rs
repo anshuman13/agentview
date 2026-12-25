@@ -25,15 +25,16 @@ use crate::theme::{Colors, Theme, keys, kit, tokens};
 use crate::time::now_ms;
 use night::{Waiting, missing_feature};
 pub(super) use night::{is_night, night_line};
-use rules::{Hold, Mark, WorkRow};
+pub(super) use rules::Mark;
+use rules::{Hold, WorkRow};
 pub(super) use rules::{agent_at, feature_of, feature_steps, home_of, reviewed_at};
 pub(super) use send_back::State as BackState;
 
 const ROW: Pixels = px(44.);
-const MARK: Pixels = px(16.);
+pub(super) const MARK: Pixels = px(16.);
 const STATUS_W: Pixels = px(160.);
 
-fn mark(mark: Mark, c: &Colors) -> Svg {
+pub(super) fn mark(mark: Mark, c: &Colors) -> Svg {
     let (name, tone) = match mark {
         Mark::Waiting => ("status-backlog", c.fg_muted),
         Mark::Working | Mark::Planning => ("status-progress", c.needs),

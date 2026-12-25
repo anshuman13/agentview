@@ -99,6 +99,9 @@ it('gives what each task does and how it is checked, for its page', () => {
   It is left out with one Mac.
   - A list stays
   together
+  Subtasks:
+  1. **Hold** A long press opens it.
+  2. **List** It names each Mac.
   Done when: both menus match
 - [~] Skipped
 - [ ] By hand
@@ -106,6 +109,10 @@ it('gives what each task does and how it is checked, for its page', () => {
   expect(taskTexts(text)).toEqual([
     {
       what: 'Hold a chat to see it.\n\nIt is left out with one Mac.\n- A list stays\ntogether',
+      subtasks: [
+        { name: 'Hold', what: 'A long press opens it.' },
+        { name: 'List', what: 'It names each Mac.' },
+      ],
       done: 'both menus match',
     },
     {},

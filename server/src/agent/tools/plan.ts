@@ -11,6 +11,17 @@ const task = z.object({
   what: z
     .string()
     .describe('What to build, for an agent that knows nothing of this chat. Name code by its real names.'),
+  subtasks: z
+    .array(
+      z.object({
+        name: z.string().describe(`One outcome in plain words, at most ${MAX_NAME} characters.`),
+        what: z.string().describe('What to build and how its code is proved, in a few sentences.'),
+      }),
+    )
+    .optional()
+    .describe(
+      'The pieces of this task, in the order its agent builds them. Then what holds only what they share. Leave out for a task that is one piece.',
+    ),
   files: ids(
     'Files and folders it changes. Two tasks that share one never run at once; a task without any runs alone.',
   ),
@@ -103,6 +114,7 @@ export const planTool = defineTool({
     `Then draw each screen that is new or gets another layout, as ${DESIGN_DIR}/<slug>/<screen id>.v1.html (${APP_VIEW.desktop}; ${APP_VIEW.phone}). After that call this once with everything. Change no code. A small change needs no drawing.`,
     'When the user asks for a change, wants another decision or sends notes on a drawing: change the drawing in its own file (a complete redesign gets the next version number), then call this with the slug and only the parts and decisions that change, each one whole. What you leave out stays. A question you only answer.',
     'Each part is one feature. They are built one after the other in this order, so a part comes after the ones it needs. Use as many as the request has. Ask the user what only they can decide before you write the plan. Save everything you decided by yourself in decisions, also when there was no other option.',
+    'Group the work of a feature into parent tasks. Pieces that touch the same files or screens, or build on each other, are subtasks of one task, and one agent builds that whole task. Another task is only for work that another agent can do on its own.',
     'Mekk gives every task and review the testing rules. Write none in the plan: no pictures, emulator, test server or full check in a task.',
     'Rules for a drawing:',
     ...DRAW_RULES,

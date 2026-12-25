@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.chat.buildpage
+package no.pradhan.agentview.nativeapp.chat.buildpage.task
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,11 +20,39 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import no.pradhan.agentview.nativeapp.chat.buildpage.Body
+import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
+import no.pradhan.agentview.nativeapp.chat.buildpage.MESSAGE_AGENT
+import no.pradhan.agentview.nativeapp.chat.buildpage.Mark
+import no.pradhan.agentview.nativeapp.chat.buildpage.PageText
+import no.pradhan.agentview.nativeapp.chat.buildpage.Question
+import no.pradhan.agentview.nativeapp.chat.buildpage.SendBack
+import no.pradhan.agentview.nativeapp.chat.buildpage.Shot
+import no.pradhan.agentview.nativeapp.chat.buildpage.ShotSize
+import no.pradhan.agentview.nativeapp.chat.buildpage.TalkBar
+import no.pradhan.agentview.nativeapp.chat.buildpage.TaskLine
+import no.pradhan.agentview.nativeapp.chat.buildpage.Work
+import no.pradhan.agentview.nativeapp.chat.buildpage.WorkMark
+import no.pradhan.agentview.nativeapp.chat.buildpage.WorkRow
+import no.pradhan.agentview.nativeapp.chat.buildpage.agentAt
+import no.pradhan.agentview.nativeapp.chat.buildpage.builtName
+import no.pradhan.agentview.nativeapp.chat.buildpage.builtScreens
+import no.pradhan.agentview.nativeapp.chat.buildpage.canWrite
+import no.pradhan.agentview.nativeapp.chat.buildpage.checksOf
+import no.pradhan.agentview.nativeapp.chat.buildpage.drawingShot
+import no.pradhan.agentview.nativeapp.chat.buildpage.homeOf
 import no.pradhan.agentview.nativeapp.chat.buildpage.night.Cards
 import no.pradhan.agentview.nativeapp.chat.buildpage.night.Waiting
 import no.pradhan.agentview.nativeapp.chat.buildpage.night.missingTask
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.CHANGE
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.ShotFigure
+import no.pradhan.agentview.nativeapp.chat.buildpage.realShot
+import no.pradhan.agentview.nativeapp.chat.buildpage.rememberAsks
+import no.pradhan.agentview.nativeapp.chat.buildpage.returnable
+import no.pradhan.agentview.nativeapp.chat.buildpage.rowsBefore
+import no.pradhan.agentview.nativeapp.chat.buildpage.sentBack
+import no.pradhan.agentview.nativeapp.chat.buildpage.workOf
+import no.pradhan.agentview.nativeapp.chat.buildpage.workRow
 import no.pradhan.agentview.nativeapp.chat.design.isDarkApp
 import no.pradhan.agentview.nativeapp.chat.work.plainTitle
 import no.pradhan.agentview.nativeapp.net.BuildScreen
@@ -73,6 +101,7 @@ internal fun TaskBody(page: BuildPage, build: EngineBuild, n: Int, modifier: Mod
         item(key = "back") { SendBack(page, build, returnable(build, n)) }
         items(back, key = { "back-${it.id}" }) { SentBack(page, build, it) }
         if (screens.isNotEmpty() && back.isEmpty()) item(key = "screens") { Screens(page, screens) }
+        item(key = "subtasks") { Subtasks(task?.subtasks.orEmpty(), row.mark == Mark.Working) }
         if (checks.isNotEmpty()) item(key = "done") { Checks(checks, row.mark == Mark.Done) }
         if (before.isNotEmpty()) item(key = "after") { SectionHeader("Starts after") }
         items(before, key = { "row-${it.n}" }) { TaskLine(page, it) }

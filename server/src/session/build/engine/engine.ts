@@ -272,6 +272,11 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     d.b.queue.push(t.n);
   },
 
+  subtask_done(d, e) {
+    const t = mine(d, e);
+    if (t?.step === 'build' && !t.ticked?.includes(e.place)) t.ticked = [...(t.ticked ?? []), e.place];
+  },
+
   task_blocked(d, e) {
     const t = mine(d, e);
     if (t?.step === 'build') block(d, t, e.needs);
@@ -461,7 +466,7 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     sendBack(d, t);
     fresh(t);
     t.owed = t.owed.filter((s) => s.from === 'you');
-    t.resume = t.waitUntil = t.needs = undefined;
+    t.resume = t.waitUntil = t.needs = t.ticked = undefined;
     Object.assign(t, askedNow(d));
     note(d, `Task ${t.n} starts over`, 'You asked for it', t.n);
   },

@@ -4,6 +4,7 @@ use gpui_kit::*;
 
 use super::super::BuildPage;
 use super::super::pictures::Shot;
+use super::super::subtasks::subtasks;
 use super::figure::{DESKTOP_SHAPE, Drawn, Fit, PHONE_SHAPE, drawn};
 use super::rules::{Opened, tasks_of};
 use super::{section, title};
@@ -49,6 +50,7 @@ impl BuildPage {
             .gap(px(TASK_GAP))
             .child(top)
             .children((!own.is_empty()).then(|| self.task_pictures(&own, c, cx)))
+            .children(subtasks(task.n, &task.subtasks, false, c))
             .children(
                 (!task.done.trim().is_empty())
                     .then(|| section("Done when", None, c).child(text("done", &format!("- {}", task.done)))),

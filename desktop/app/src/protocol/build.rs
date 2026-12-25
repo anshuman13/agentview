@@ -74,6 +74,15 @@ pub struct PlanPart {
 
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default)]
+pub struct PlanSubtask {
+    pub name: String,
+    pub what: String,
+    // Its work is committed. Only in a build.
+    pub done: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
 pub struct PlanTask {
     // Its place in the spec's list, which is the order they are built in.
     pub n: u32,
@@ -81,6 +90,8 @@ pub struct PlanTask {
     pub name: String,
     // Its text, in markdown.
     pub what: String,
+    // The pieces its one agent builds, in this order.
+    pub subtasks: Vec<PlanSubtask>,
     pub files: Vec<String>,
     // Ids of the screens it changes.
     pub screens: Vec<String>,
@@ -339,6 +350,7 @@ pub struct BuildTask {
     // What it does and how it is checked, in markdown, empty when the spec does not say.
     pub what: String,
     pub done: String,
+    pub subtasks: Vec<PlanSubtask>,
     pub state: TaskState,
     // Why it waits, such as "It comes after task 2".
     pub why: Option<String>,

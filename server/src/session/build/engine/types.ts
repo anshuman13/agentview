@@ -77,6 +77,8 @@ export type EngineTask = {
   // or recap lets the rest of the build go on.
   asks?: true;
   needs?: Needs;
+  // The places of its subtasks that are done, from 1.
+  ticked?: number[];
   summary?: string;
   // What the user can do now.
   works?: string;
@@ -227,6 +229,8 @@ export type BuildEvent = { at: number; room?: number; week?: number } & (
   | ({ kind: 'turn_ended'; busy: boolean } & FromAgent)
   // commits: all commits of the task so far, those from before it was sent back included.
   | ({ kind: 'task_done'; summary: string; works?: string; commits: string[] } & FromAgent)
+  // One of its subtasks is committed.
+  | ({ kind: 'subtask_done'; place: number } & FromAgent)
   | ({ kind: 'task_blocked'; needs: Needs } & FromAgent)
   // The agent of a step handed in its result. screens: what a review found on them.
   | ({ kind: 'step_done'; out: StepOut; screens?: ComparedScreen[] } & FromAgent)

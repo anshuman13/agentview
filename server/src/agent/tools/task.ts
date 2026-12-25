@@ -32,6 +32,16 @@ export const taskDoneTool = defineTool({
   },
 });
 
+const subtaskDoneTool = defineTool({
+  name: 'subtask_done',
+  description:
+    'Tick a subtask of this build task, right after its work is committed. The user sees how far the task is.',
+  schema: { number: z.number().int().min(1).describe('Its number in the list of subtasks.') },
+  async handler({ number }, { host }) {
+    return host.task ? host.task.subtask(number) : NO_TASK;
+  },
+});
+
 export const taskBlockedTool = defineTool({
   name: 'task_blocked',
   description:
@@ -198,7 +208,7 @@ const lookDoneTool = defineTool({
   },
 });
 
-export const TASK_TOOLS = [taskDoneTool, taskBlockedTool] as Tool[];
+export const TASK_TOOLS = [taskDoneTool, subtaskDoneTool, taskBlockedTool] as Tool[];
 
 // What the agent of a task, or of a step after the tasks of a build, hands its work in with.
 export const taskTools = (kind: TaskLink['kind']) =>

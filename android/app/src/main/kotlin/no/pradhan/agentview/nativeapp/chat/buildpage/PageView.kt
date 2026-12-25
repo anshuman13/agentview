@@ -21,6 +21,8 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PlanTaskBar
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PlanTaskBody
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.partOfScreen
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.planTask
+import no.pradhan.agentview.nativeapp.chat.buildpage.task.TaskBar
+import no.pradhan.agentview.nativeapp.chat.buildpage.task.TaskBody
 import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.ui.EmptyState

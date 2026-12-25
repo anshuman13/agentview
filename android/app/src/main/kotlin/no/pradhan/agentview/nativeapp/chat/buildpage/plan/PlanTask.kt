@@ -14,6 +14,7 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
 import no.pradhan.agentview.nativeapp.chat.buildpage.PageText
 import no.pradhan.agentview.nativeapp.chat.buildpage.ShotSize
 import no.pradhan.agentview.nativeapp.chat.buildpage.TalkBar
+import no.pradhan.agentview.nativeapp.chat.buildpage.task.Subtasks
 import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.PlanTask
 import no.pradhan.agentview.nativeapp.ui.Markdown
@@ -35,6 +36,7 @@ internal fun PlanTaskBody(page: BuildPage, plan: BuildPlan, task: PlanTask, modi
             Markdown(task.what, inset.padding(vertical = Tokens.sp2))
         }
         if (own.isNotEmpty()) item(key = "drawings") { Drawings(page, own) }
+        item(key = "subtasks") { Subtasks(task.subtasks) }
         if (task.done.isNotBlank()) {
             item(key = "done") {
                 SectionHeader("Done when")

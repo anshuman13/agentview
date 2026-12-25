@@ -47,7 +47,20 @@ export const PLAN = {
           ['src/order/page.tsx'],
           'Put "Ask refund" under the items of a paid order.',
           'A paid order shows the button.',
-          { screens: ['order'] },
+          {
+            screens: ['order'],
+            subtasks: [
+              {
+                name: 'Find the paid orders',
+                what: 'Read the payment of the order. One without a payment has no button.',
+              },
+              { name: 'Put the button under the items', what: 'It is quiet, since Track order stays the main button.' },
+              {
+                name: 'Say it on a refunded order',
+                what: 'It reads Refund asked with the day in place of the button.',
+              },
+            ],
+          },
         ),
         task(
           'age',

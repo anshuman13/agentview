@@ -13,6 +13,7 @@ mod pictures;
 mod plan;
 mod question;
 mod rules;
+mod subtasks;
 mod switch;
 
 use std::collections::HashMap;

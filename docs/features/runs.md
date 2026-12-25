@@ -22,7 +22,8 @@ Then it draws the new and changed screens and calls `write_plan` (`agent/tools/p
   wrong, and no file changes (`session/build/plan/writePlan.ts`).
 - The server keeps `plan.json` beside `state.json` in `.mekk/designs/<slug>/`. The drawings are `<screen>.v<N>.html` in the same folder.
 - Every decision the agent made by itself is saved in `decisions`, also one without options, and a new plan without the list is refused. An older plan has `choices` with options instead: it still opens, its choices are also in the `decisions` of `BuildPlan`, and a new choice is refused.
-- The name of a feature or a task has at most 44 characters (`MAX_NAME`), so it fits one row. A longer one is refused with the limit.
+- Work of a feature that belongs together is one parent task with `subtasks`, so one agent has all of it. Another task is only for what another agent can do on its own.
+- The name of a feature, a task or a subtask has at most 44 characters (`MAX_NAME`), so it fits one row. A longer one is refused with the limit.
 - When the turn that wrote a plan ends, the chat says "The plan is ready" (`PlanActs.turnEnded`). That line has the id `<slug>:plan:<when>`, for the apps to open the plan from, and is there again when the chat is loaded. Until Build all the chat needs you with "Build plan", except while it works.
 - `newCheck` marks a check command that no plan of this project was started with. A plan that starts by itself names such a command in the chat.
 - `before` lists what could stop the work at night, to ask one at a time (`plan/before.ts`): a check command no build of the project has run, the `commands` a task names as needing your permission, and the `questions` you left open in the chat. `settle` answers one, and `approve` with `night` is refused while one is open. By day Build all does not wait for them.
@@ -42,7 +43,7 @@ takes one `PlanAct`: `choose`, `change`, `notes`, `settle` or `approve` with the
 
 The engine (`server/src/session/build/engine/`, [architecture.md](../architecture.md)) runs a build beside its chat: no row of its own, and no turn of the chat's agent.
 Each task is a new agent session with that task's part of the spec. The agent works for as many turns as it needs, and only its calls end the work: `task_done` with a
-summary, or `task_blocked` with a question. The engine then merges the commits, ticks the box, writes the notes and starts the next task. The check command waits for the whole feature.
+summary, or `task_blocked` with a question. A task can have subtasks: its one agent builds them in order, commits each and ticks it with `subtask_done`, and a new agent goes on after those that are ticked. The engine then merges the commits, ticks the box, writes the notes and starts the next task. The check command waits for the whole feature.
 
 | Event | What happens |
 | --- | --- |
@@ -133,14 +134,14 @@ A chat with a plan or a build on the engine shows one page with the conversation
 
 - A plan has its title, its goal, How it looks, How it behaves and Tasks (`plan/mod.rs`), as on the phone. With several features it opens on their list, and each has its own page. With screens of both apps a switch shows those of the Mac or the phone. An older plan's choices stand there as decisions, without their options.
 - How it behaves lists what the feature does, every decision with its reason, the note and what stays as it is (`shared/fixtures/plan-behaves.json`, shared with the phone). A click on a decision starts your change in the message box.
-- A task of the plan opens its own page (`plan/task.rs`): its text, its drawings, Done when and Starts after.
+- A task of the plan opens its own page (`plan/task.rs`): its text, its drawings, its subtasks, Done when and Starts after.
 - A click on a drawing there makes it large (`plan/picture.rs`), with a choice of screen and state in the header. It covers the conversation, and the field under it sends your change to the chat. Dots beside a picture's name say that it is drawn in more than one state. Notes pinned on the phone can be removed or sent there, but not added.
 - A new check command, and why Build all has to wait, stand whole above the header with Build all.
 - Build overnight stands beside Build all (`plan/evening.rs`). Its card first asks what `before` holds, one question at a time, and then for the stop time and whether to stop or find more work when all is built, as on the phone. The header has no buttons while the card is open.
 - "The plan is ready" in the conversation has Read the plan, which opens the page. It is only there for the chat's newest plan.
 - A build with one feature opens on that feature (`feature/mod.rs`): its title and goal, How it looks with the real screens in place of the drawings as they come, a row per task, and How it behaves. Each row has a mark and a word: grey is not started, yellow is in progress, green is done. The rules are those of the phone (`shared/fixtures/build-feature.json`), but a row without a word there says Waiting or Done here. A click on a row opens the task.
 - A build with several features opens on their list (`feature/list.rs`): its title and goal, then a row per feature with its number of tasks and its status. The rules are those of the phone (`shared/fixtures/build-features.json`). A click opens the page of the feature, and the header leads back. The recap at the end has a row of its own while it runs.
-- A task opens its own page (`feature/task.rs`): its text, its built screens or drawings, Done when, which is ticked once the task is done, and Starts after. A fix has the page of the task it mends.
+- A task opens its own page (`feature/task.rs`): its text, its built screens or drawings, its subtasks with how far they are, Done when, which is ticked once the task is done, and Starts after. A fix has the page of the task it mends.
 - The conversation at the right then becomes the chat of the task's agent (`agent.rs`), also once the task is done, but not before its agent has started. It opens at its newest message, with a choice between agents when it had more than one, and shows the summary and commits at the end. A message there goes to that agent until the task is done, and is the answer when it is blocked. Main chat leads back, and Chat of this task in the menu opens it again. In a narrow window the Chat button opens it.
 - Start this task over, which asks first, and Set this task aside are in the menu of an open task.
 - The page of a feature that is not done has no main button. Pause stops this feature, and Resume goes on. The list and a task have neither, but the menu has Resume while the build is paused. While a question stands on the page there is no Pause, but the menu still has Pause after this task. The menu also has the history.
@@ -170,7 +171,7 @@ A chat with a plan or a build on the engine shows its page (`chat/buildpage/`). 
 - Build overnight stands beside Build all (`night/NightPanel.kt`). It first asks what `before` holds, one question at a time, and then for the stop time and whether to stop or find more work when all is built. Find more work shows its prompt, which you can change, and what a search always does. The card says when the Mac runs on its battery.
 - The plan of a feature has its goal, How it looks, How it behaves and Tasks (`plan/PlanBody.kt`). With screens of both apps a switch shows those of the Mac or the phone. A screen without a drawing shows how it is today, and says so.
 - How it behaves lists what each part does, every decision with its reason, the note and what stays as it is. A tap on a decision opens the conversation with the start of your change in the box. An older plan's choices stand there as decisions, without their options.
-- A task opens its own page (`plan/PlanTask.kt`): its text, its drawings, Done when and Starts after.
+- A task opens its own page (`plan/PlanTask.kt`): its text, its drawings, its subtasks, Done when and Starts after.
 - A press on a drawing there makes it large (`plan/PlanPicture.kt`), with a choice of screen and state. Dots beside a picture's name say that it is drawn in more than one state. A tap on the drawing pins a note, and what you type goes to the chat with the notes.
 - A new check command stands whole above Build all.
 - "The plan is ready" in the conversation has Read the plan, which opens the page. It is only there for the chat's newest plan.
@@ -181,7 +182,7 @@ A build with one feature opens on that feature (`chat/buildpage/FeatureBody.kt`)
 
 - A build with several features opens on their list (`RunningBody.kt`): what the build is for, then a row per feature that opens its page. Its hexagon and word follow the same rules as a task's (`shared/fixtures/build-features.json`), and the word is Building until its check or review runs.
 
-- A task opens its own page (`TaskBody.kt`): its text, its built screens or drawings, Done when, which is ticked once the task is done, and Starts after. The text and Done when come from the build's spec (`what` and `done` of a task, `taskTexts` in `shared/build/taskPart.ts`).
+- A task opens its own page (`TaskBody.kt`): its text, its built screens or drawings, its subtasks with how far they are, Done when, which is ticked once the task is done, and Starts after. The text and Done when come from the build's spec (`what` and `done` of a task, `taskTexts` in `shared/build/taskPart.ts`).
 - While the task goes on, the line under its name says how it stands and opens the chat of its agent (`AgentBody.kt`), as the box at the foot does. There you write to it, pick an older try or start it over. Back leads to the task. The chat of a finished task is in the page's menu, and its box writes to the main chat.
 - Each task has a mark at its end: grey is not started, yellow is in progress, green is done. Only a task that runs, is paused, needs you, was not built or was left out has a word beside it. A task whose screen is built again says Fixing. The check and review of the feature are one row after the tasks, Review, until the feature is done (`shared/fixtures/build-feature.json`).
 - A running build has no main button. Pause beside the message box pauses the feature, and Resume goes on. Pause also works on a feature that has not started. While a question stands on the page there is no Pause, but the menu still has Pause after this task. The menu also has the history.

@@ -195,6 +195,10 @@ export class TaskAgent {
       this.o.report({ kind: 'task_done', ...this.who, summary: text, works, commits: commits ?? [] });
       return RECORDED;
     },
+    subtask: (place) => {
+      this.o.report({ kind: 'subtask_done', ...this.who, place });
+      return 'Recorded. Go on with the next subtask, or call task_done after the last one.';
+    },
     blocked: ({ question, example, answers }) => {
       this.o.report({ kind: 'task_blocked', ...this.who, needs: { text: question, example, answers } });
       return ASKED;

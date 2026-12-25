@@ -160,6 +160,8 @@ and each session reports its driver's capabilities, so another provider can be a
 
 **The chat stays at the right of every desktop page.** The chat is the main way to work, so no page takes its place; the page gives up the width, and the Ask bar shows only where the chat has no room (24 Dec 2026).
 
+**One agent builds a parent task with all its subtasks.** Pieces that touch the same files or build on each other were tasks of their own, and each new agent had to read the same code again and wait for the merge before it.
+
 **A build makes its features one after the other.** Each can then be paused, reviewed and seen as finished by itself, which tasks of all parts side by side do not allow. The riskiest task therefore goes first in its part and no longer before the whole build (24 Dec 2026).
 
 **A feature is checked and reviewed once, and a single task is not.** Compiling the full app after every merge costs time for each task, and an agent that sees the whole feature finds what the pieces hide. The merges therefore stay on the branch when the check fails, and the fix is a task of its own. The review sends its mistakes back once and never waits for a Good, so a build runs through the night (24 Dec 2026).

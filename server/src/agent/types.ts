@@ -183,6 +183,8 @@ export type TaskLink = {
   // What the user said about this tool call before the build started, undefined when they have to be asked.
   settled(tool: string, input: Record<string, unknown>): boolean | undefined;
   done(r: { summary: string; works?: string; noCommit?: string }): Promise<string>;
+  // One of its subtasks is committed, by its place from 1.
+  subtask(place: number): string;
   blocked(q: { question: string; example?: string; answers: { text: string; result: string }[] }): string;
   // Nothing runs any more. failed: why the last turn failed, passing as in TurnResult. limit: the usage limit that
   // cut it off, until then.

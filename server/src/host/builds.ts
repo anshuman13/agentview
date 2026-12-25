@@ -232,7 +232,13 @@ export async function view(chat: AgentSession, id?: string): Promise<BuildView |
   const full = weekFull(b.account ?? chat.driver.account);
   const seen = viewOf(b, all, requestsOf(b.id), { now: Date.now(), full });
   const texts = taskTexts(await readFile(specFile(b), 'utf8').catch(() => ''));
-  const v = { ...seen, tasks: seen.tasks.map((t) => ({ ...t, ...texts[t.n - 1] })) };
+  const tasks = seen.tasks.map((t) => {
+    const { subtasks, ...text } = texts[t.n - 1] ?? {};
+    const { step, ticked } = b.build.tasks[t.n - 1];
+    const own = subtasks?.map((s, i) => ({ ...s, done: step === 'done' || Boolean(ticked?.includes(i + 1)) }));
+    return { ...t, ...text, ...(own && { subtasks: own }) };
+  });
+  const v = { ...seen, tasks };
   return v.until && !isOver(b) && (await onBattery()) ? { ...v, battery: true } : v;
 }
 
