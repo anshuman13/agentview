@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.work.openOver
-import no.pradhan.agentview.nativeapp.chat.work.openSavedOver
 import no.pradhan.agentview.nativeapp.net.WorkRow
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.EmptyState
@@ -126,12 +125,11 @@ private fun WorkList(hub: Hub, chat: String, rows: List<WorkRow>, look: Look) {
 
 @Composable
 private fun Row(hub: Hub, chat: String, r: WorkRow, now: () -> Long) {
-    val scope = rememberCoroutineScope()
     val open = {
         when {
             r.kind != "side" && r.kind != "build" -> hub.openPiece(chat, r.id)
             r.chat != null -> hub.openOver(r.chat)
-            else -> scope.launch { hub.openSavedOver(r.id) }.let {}
+            else -> hub.openSavedChat(chat, r.id)
         }
     }
     val stop: (@Composable () -> Unit)? = if (r.stop) ({ StopButton(hub, r) }) else null

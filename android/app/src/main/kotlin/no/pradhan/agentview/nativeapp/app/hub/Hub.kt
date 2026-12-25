@@ -405,15 +405,19 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     internal val reconnectRefresh = ReconnectRefresh()
 
+    // A chat that was opened while the link was down is asked for whole: to go on from the last event leaves it out.
+    internal fun eventsUrl(last: String): String {
+        val chat = store.wanted
+        val resumes = last.isNotEmpty() && (chat.isEmpty() || store.state.value.settled)
+        return "${origin.value}/api/events?cid=$cid&client=phone" +
+            (if (readOnly) "&readonly=1" else "") +
+            (if (chat.isNotEmpty()) "&chat=${enc(chat)}" else "") +
+            (if (resumes) "&last=$last" else "")
+    }
+
     internal val stream = EventStream(
         viewModelScope,
-        url = { last ->
-            val chat = store.wanted
-            "${origin.value}/api/events?cid=$cid&client=phone" +
-                (if (readOnly) "&readonly=1" else "") +
-                (if (chat.isNotEmpty()) "&chat=${enc(chat)}" else "") +
-                (if (last.isNotEmpty()) "&last=$last" else "")
-        },
+        url = ::eventsUrl,
         onConnected = { up ->
             _connected.value = up
             if (!up) restart.value = null
@@ -627,15 +631,19 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         if (_connected.value) post(viewCmd(id), id, viewing = true)
     }
 
-    suspend fun openSaved(sessionId: String): Boolean {
+    // Opens the chat of a session that is open on the server.
+    internal fun openLive(sessionId: String): Boolean {
         val live = store.state.value.live
         val rows = rowsById(workspace.value.saved)
         val chat = live.firstOrNull { it.sessionId == sessionId }
             ?: live.firstOrNull { rows.rowId(it.sessionId) == sessionId }
-        if (chat != null) {
-            open(chat.id)
-            return true
-        }
+            ?: return false
+        open(chat.id)
+        return true
+    }
+
+    suspend fun openSaved(sessionId: String): Boolean {
+        if (openLive(sessionId)) return true
         if (readOnly) {
             notify(READ_ONLY_OPEN)
             return false

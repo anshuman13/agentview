@@ -42,6 +42,10 @@ class ChatFixture(
 ) {
     // The commands and the answers to a design the app posted.
     val sent: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
+    // While this is on every call fails, as without a connection.
+    @Volatile var down = false
+
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
         createContext("/") { ex ->
             val posts = ex.requestMethod == "POST" && ex.requestURI.path in POSTS
@@ -58,7 +62,8 @@ class ChatFixture(
             val file = files(ex.requestURI)
             val bytes = file ?: body.toByteArray()
             val known = file != null || ex.requestURI.path in answers.keys + listOf("/api/file", "/api/cmd")
-            ex.sendResponseHeaders(if (known) 200 else 404, bytes.size.toLong())
+            val code = if (down) 503 else if (known) 200 else 404
+            ex.sendResponseHeaders(code, bytes.size.toLong())
             ex.responseBody.use { it.write(bytes) }
         }
         start()

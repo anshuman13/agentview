@@ -514,8 +514,10 @@ What needs you comes first, then what runs (the oldest first), what failed and w
 search in the titles and show only what failed. The order and the times are in `shared/fixtures/all-work.json`.
 
 A row opens its page from `GET /api/chat/work/page?chat=&id=&before=`: a command with its output and Show all of it, an
-agent with its prompt, report and steps, an earlier part with its transcript. A page that cannot be loaded says so, with
-Retry. A side chat or build opens as a chat. Stop is on each row that can be stopped, and Stop all stops them all. The
-app reads the rows again when work begins or ends, and the page of a running piece every 2 seconds.
+agent with its prompt, report and steps, an earlier part with its transcript, where its agents open too. A page that
+cannot be loaded says so, with Retry. A side chat or build opens as a chat. On the phone a saved one has a page while it
+opens (`SavedChatPage.kt`), and that page and a chat that does not come (`ChatLoading.kt`) say so too, with Retry. Stop
+is on each row that can be stopped, and Stop all stops them all. The app reads the rows again when work begins or ends,
+and the page of a running piece every 2 seconds.
 
 A chat rebuilt from its Claude session file after a host restart puts each subagent's steps right after its Agent call.

@@ -79,5 +79,6 @@ it('opens an older command and an earlier part from their transcripts, and says 
   expect(await work.workPage(chat(trimmed), `${NOW}-c`)).toMatchObject({ command: 'bun test', text: '18 pass' });
   const part = await work.workPage(chat(trimmed), FIRST);
   expect(part?.events?.[0]).toMatchObject({ kind: 'user', text: 'Move the price rules' });
+  expect(await work.workPage(chat(trimmed), `${FIRST}-c`)).toMatchObject({ command: 'bun test', text: '18 pass' });
   expect(await work.workPage(chat(trimmed), 'nothing')).toBeNull();
 });

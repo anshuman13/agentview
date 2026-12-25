@@ -74,6 +74,7 @@ import no.pradhan.agentview.nativeapp.app.update.UpdateBanner
 import no.pradhan.agentview.nativeapp.chat.ChatScreen
 import no.pradhan.agentview.nativeapp.chat.allwork.AllWorkPage
 import no.pradhan.agentview.nativeapp.chat.allwork.PiecePage
+import no.pradhan.agentview.nativeapp.chat.allwork.SavedChatPage
 import no.pradhan.agentview.nativeapp.chat.design.DesignPage
 import no.pradhan.agentview.nativeapp.chat.start.NewChatPage
 import no.pradhan.agentview.nativeapp.chat.transcript.codeColors
@@ -317,13 +318,14 @@ private fun ShownPlace(hub: Hub, history: History, twoPane: Boolean, back: () ->
     }
 }
 
-private val OVER_CHAT = setOf(WORK_ROUTE, PIECE_ROUTE, SPEC_ROUTE, DESIGN_ROUTE, WAITING_ROUTE)
+private val OVER_CHAT = setOf(WORK_ROUTE, PIECE_ROUTE, SAVED_ROUTE, SPEC_ROUTE, DESIGN_ROUTE, WAITING_ROUTE)
 
 // A page that belongs to a chat.
 @Composable
 private fun OverChat(hub: Hub, at: Place, back: () -> Unit) = when (at.route) {
     WORK_ROUTE -> AllWorkPage(hub, at.id, back)
     PIECE_ROUTE -> PiecePage(hub, at.chat, at.id, back)
+    SAVED_ROUTE -> SavedChatPage(hub, at.chat, at.id, back)
     SPEC_ROUTE -> SpecPage(hub, at.id, at.chat, onBack = back)
     DESIGN_ROUTE -> DesignPage(hub, at.id, onBack = back)
     else -> WaitingPage(hub, at.id, back)

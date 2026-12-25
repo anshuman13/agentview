@@ -59,14 +59,13 @@ import no.pradhan.agentview.nativeapp.ui.well
 internal fun PiecePage(hub: Hub, chat: String, id: String, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val piece = rememberPiece(hub, chat, id)
-    val scope = rememberCoroutineScope()
     val page = piece.page
     val outputs = StepOutputs(hub.outputs, chat)
     Column(Modifier.fillMaxSize()) {
         PieceHeader(hub, chat, id, page, outputs, onBack)
         when {
             page == null && piece.failed ->
-                Missing("This piece of work could not be loaded.") { scope.launch { piece.refresh() } }
+                Missing("This piece of work could not be loaded.", piece::retry)
             page == null -> Loading("Loading\u2026", small = false)
             page.command != null -> CommandBody(page, page.command, outputs)
             page.row.kind == "agent" -> AgentPiece(hub, chat, page, piece)
@@ -145,6 +144,7 @@ private fun EarlierPart(hub: Hub, chat: String, page: WorkPage, piece: Piece) {
     }
     val list = rememberLazyListState()
     val found = rememberFound(hub, page, piece)
+    val open = { agent: String -> hub.openPiece(chat, agent) }
     LaunchedEffect(found) {
         val at = items.indexOfFirst { it.id == found?.id }
         if (at >= 0) list.scrollToItem(at + 1)
@@ -154,7 +154,7 @@ private fun EarlierPart(hub: Hub, chat: String, page: WorkPage, piece: Piece) {
         items(items, key = { it.id }) { item ->
             Box(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4)) {
                 FoundIn(found, item.id) {
-                    ItemRow(hub, item, chat, "", true, onOpenAgent = {}, readOnly = true, session = page.row.id)
+                    ItemRow(hub, item, chat, "", true, open, readOnly = true, session = page.row.id)
                 }
             }
         }

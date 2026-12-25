@@ -115,10 +115,20 @@ export async function allWork(chat: AgentSession): Promise<WorkRow[]> {
 
 const paged = (events: ChatEvent[], before = '') => pageBefore(events, before);
 
+// An agent of an earlier part of the chat, opened from that part's page.
+async function earlierStep(chat: AgentSession, id: string) {
+  const parts = await groupOfChat(chat);
+  for (const part of parts.filter((p) => p !== chat.state.session.sessionId)) {
+    const found = stepPage((await readSaved(part)) ?? [], id, GONE);
+    if (found) return found;
+  }
+  return null;
+}
+
 async function stepOf(chat: AgentSession, id: string, before?: string): Promise<WorkPage | null> {
   const { events, session } = chat.state;
   const saved = async () => (session.sessionId && (await readSaved(session.sessionId))) || [];
-  const found = stepPage(events, id, nowOf(chat)) ?? stepPage(await saved(), id, GONE);
+  const found = stepPage(events, id, nowOf(chat)) ?? stepPage(await saved(), id, GONE) ?? (await earlierStep(chat, id));
   if (!found) return null;
   const { file, ...page } = found;
   if (page.events) return { ...page, ...paged(page.events, before) };

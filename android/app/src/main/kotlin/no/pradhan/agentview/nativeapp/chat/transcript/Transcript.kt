@@ -52,6 +52,7 @@ import no.pradhan.agentview.nativeapp.app.hub.loadEarlier
 import no.pradhan.agentview.nativeapp.app.hub.retryTurn
 import no.pradhan.agentview.nativeapp.app.hub.rewind
 import no.pradhan.agentview.nativeapp.chat.ChatFinds
+import no.pradhan.agentview.nativeapp.chat.ChatLoading
 import no.pradhan.agentview.nativeapp.chat.agents.Agent
 import no.pradhan.agentview.nativeapp.chat.build.BUILD_TOOL
 import no.pradhan.agentview.nativeapp.chat.build.BuildCard
@@ -79,7 +80,6 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.LocalDiagramCard
 import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.Text
@@ -265,7 +265,7 @@ fun Transcript(
                             icon = "comment-discussion"
                         )
                     } else {
-                        Loading("Loading the chat…")
+                        ChatLoading(hub, chatId, settled)
                     }
                 }
             }

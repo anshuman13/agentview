@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.chat.allwork
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -20,6 +21,10 @@ class Piece(private val load: suspend (before: String) -> WorkPage) {
         private set
     var failed by mutableStateOf(false)
         private set
+
+    // Goes up with each Retry, which starts the reading again.
+    var tries by mutableIntStateOf(0)
+        private set
     var loadingEarlier by mutableStateOf(false)
         private set
 
@@ -27,6 +32,11 @@ class Piece(private val load: suspend (before: String) -> WorkPage) {
         val got = attempt { load("") }
         failed = got.isFailure
         got.onSuccess { page = newest(page, it) }
+    }
+
+    fun retry() {
+        failed = false
+        tries++
     }
 
     suspend fun more() {
@@ -53,7 +63,7 @@ private const val READ_AGAIN_MS = 2_000L
 @Composable
 internal fun rememberPiece(hub: Hub, chat: String, id: String): Piece {
     val piece = remember(chat, id) { Piece { before -> hub.workPage(chat, id, before) } }
-    WhileStarted(piece) {
+    WhileStarted(piece, piece.tries) {
         do {
             piece.refresh()
             val runs = piece.page?.row?.live == true
