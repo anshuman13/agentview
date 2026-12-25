@@ -101,6 +101,28 @@ describe('AgentSession turns', () => {
     expect(s.state.session.running).toBe(false);
   });
 
+  it('goes on after one Deny, with the reason as the next message or without one', async () => {
+    const { s, interrupt, result } = fakeSession();
+    const send = vi.spyOn(s.driver, 'send');
+    s.sendPrompt('add texts');
+    const deny = async () => {
+      const decision = s.canUseTool('Bash', { command: 'bun add x' }, { signal: new AbortController().signal });
+      command(s, { type: 'permission', id: s.state.pending[0].id, allow: false });
+      expect(s.state.pending).toEqual([]);
+      expect(await decision).toEqual({ behavior: 'deny', message: 'User denied this action in the Mekk UI.' });
+      expect(s.state.session.running).toBe(true);
+    };
+    await deny();
+    command(s, { type: 'queue', text: 'Use the package we have', id: 'why' });
+    expect(send).toHaveBeenLastCalledWith('Use the package we have', 'why', 'next');
+    const sent = send.mock.calls.length;
+    await deny();
+    expect(send).toHaveBeenCalledTimes(sent);
+    expect(interrupt).not.toHaveBeenCalled();
+    result('r1');
+    expect(s.state.session.running).toBe(false);
+  });
+
   it('a new helper count leaves a blocked build waiting for you', () => {
     const { s } = fakeSession();
     s.runs.start({

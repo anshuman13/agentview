@@ -39,6 +39,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.allowBlocked
 import no.pradhan.agentview.nativeapp.app.hub.answer
+import no.pradhan.agentview.nativeapp.app.hub.deny
 import no.pradhan.agentview.nativeapp.app.hub.permission
 import no.pradhan.agentview.nativeapp.app.hub.setMode
 import no.pradhan.agentview.nativeapp.chat.chats.rememberAskReady
@@ -154,7 +155,7 @@ fun PermissionAsk(p: Pending.Permission, hub: Hub, auto: Boolean = false) {
     AskCard(p.title, trailing = more) {
         if (p.detail.isNotEmpty() && p.detail != p.title) Desc(p.detail)
         PermissionBody(p)
-        Decision(p, hub, "Allow", "Deny", "Why not, or what to do instead", open)
+        Decision(p, hub, "Allow", "Deny", open)
     }
 }
 
@@ -203,7 +204,7 @@ private fun PlanAsk(p: Pending.Permission, mode: String, hub: Hub, provider: Str
             }
         }
         if (p.detail.isNotEmpty()) Desc(p.detail)
-        Decision(p, hub, "Approve", "Keep planning", "What to change") { planFeedback(paragraphs, notes) }
+        Decision(p, hub, "Approve", "Keep planning") { planFeedback(paragraphs, notes) }
     }
     editing?.let { i ->
         CommentSheet(
@@ -221,30 +222,26 @@ private fun PlanAsk(p: Pending.Permission, mode: String, hub: Hub, provider: Str
     }
 }
 
-// What is typed in its field goes with the refusal as the reason, after the comments made on a plan. onOpen: it has
-// Open instead of `yes`.
+// Both answer at once; after a no the chat's box asks why. The comments made on a plan go with it. onOpen: it has Open
+// instead of `yes`.
 @Composable
 private fun Decision(
     p: Pending.Permission,
     hub: Hub,
     yes: String,
     no: String,
-    hint: String,
     onOpen: (() -> Unit)? = null,
     comments: () -> String = { "" }
 ) {
-    var note by rememberSaveable(p.id) { mutableStateOf("") }
     val chat = LocalCardChat.current?.id
-    val refuse = { hub.permission(p.id, false, chat = chat, note = refusal(comments(), note)) }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         val allow = { hub.permission(p.id, true, chat = chat) }
         if (onOpen != null) Primary("Open", onOpen) else Primary(yes) { allow() }
-        AnswerField(note, { note = it }, hint) { if (note.isNotBlank()) refuse() }
-        Secondary(no, onClick = refuse)
+        Secondary(no) { hub.deny(p.id, chat, comments()) }
     }
 }
 
-// The one text field of a card: a reason or a typed answer. Send on the keyboard sends it.
+// The one text field of a question: a typed answer. Send on the keyboard sends it.
 @Composable
 private fun AnswerField(text: String, onText: (String) -> Unit, hint: String, onSend: () -> Unit) = TextField(
     text,

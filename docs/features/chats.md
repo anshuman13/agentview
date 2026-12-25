@@ -80,11 +80,14 @@ Redacted blocks arrive empty and Codex chats send none.
   dangerous parts and one text that says what they do (`cantUndo` in `shared/protocol.ts`, examples in `cant-undo.json`). Outside
   its chat it has Open instead of Allow: in a child's row on the Mac, and in the phone's chat list, notifications and Mordin's
   cards. Deny works everywhere
-- A new permission takes the keys, unless you are typing: they scroll it, a typed letter opens the field for the reason, and
-  Enter alone never allows. ⌘Y, ⇧⌘Y and ⌘D answer the one that shows from anywhere on the chat's page. A key that allows does
-  nothing in the first 0.5 s of a card, so one that is held does not allow the next request too. Deny and Keep planning
-  open a field for the reason; Enter in it or a second click sends the answer, with or without one
-- A step you denied is muted and says "Denied" with your reason; it does not count as failed (`DENIED` in `transcript/fold.rs`)
+- A new permission takes the keys, unless you are typing: they scroll it, a typed letter goes to the box, and
+  Enter alone never allows. ⌘Y, ⇧⌘Y and ⌘D answer the one that shows from anywhere on the chat's page. A key that answers does
+  nothing in the first 0.5 s of a card, so one that is held does not answer the next request too
+- **Deny in one click**: Deny and Keep planning end the request at once, in both apps. The box then says "Say why, or what it
+  should do instead" (phone: "Why, or what to do instead"), and what you write is the chat's next message; you can leave it
+  empty. The hint goes with your next message or answer, or when another request comes up (`asks_why` in
+  `composer/pending.rs`, phone `asksWhy`, `ask-why.json`)
+- A step you denied is muted and says "Denied"; it does not count as failed (`DENIED` in `transcript/fold.rs`)
 - **Plan in the chat**: "Proposed plan" with its title, then "Approved", or "Not approved" and your reason. The line stays
   outside the folds, also in an older turn, and a click shows the plan as text (`plan_step` in `transcript/rows.rs`, `plan-step.json`)
 - **Question card**: a new one takes the keyboard focus on its first choice, unless you are typing. The arrows move, 1 to 9
@@ -273,13 +276,13 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   waits and goes by itself a minute after the reset, also after a restart; Send now and Remove work meanwhile
 - A message is one request to the Mac and lands or fails visibly; on the phone it returns to the box after three failed
   tries
-- **Cards on the phone**, in the chat, in a build's tasks and in the Chats sheet, have one text field: the reason that goes
-  with Deny or Keep planning, or a typed answer to a question. Send on the keyboard sends it, an empty field changes nothing.
+- **Cards on the phone**, in the chat, in a build's tasks and in the Chats sheet, have a text field only for a typed answer to a
+  question. Send on the keyboard sends it, an empty field changes nothing.
   With the keyboard open the running line and the waiting messages step aside for the card
 - **Permission card on the phone**: the ⋯ menu has "Allow and switch to Auto", which sets the chat's mode to Auto and
   then allows the request
 - **Plan card on the phone**: tapping a paragraph stages a comment on it, and Keep planning sends one reason
-  that quotes each commented paragraph, then what is typed in the field
+  that quotes each commented paragraph
 - A hook that blocks a tool or fails shows in the chat in the error colour. Hooks that run fine show nothing
 - **Review each turn** (Claude chats; Supervised in the phone's Chat settings) lets Claude edit freely, and after a turn that changed
   files adds a Review card with each file's hunks. The server reads a file's text in a PreToolUse hook before the first

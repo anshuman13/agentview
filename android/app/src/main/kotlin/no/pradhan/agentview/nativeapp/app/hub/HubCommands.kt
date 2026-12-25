@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.app.hub
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import no.pradhan.agentview.nativeapp.app.DeepLink
@@ -162,6 +163,7 @@ fun Hub.submit(text: String, steer: Boolean, saved: String = text, voice: Boolea
     if (t.isEmpty()) return
     if (!readOnly) savedPrompts.add(saved.trim())
     val chat = store.wanted
+    denied.update { it - chat }
     // Shows the message and its answer instead of the build's tasks.
     showTranscript(chat)
     val running = store.state.value.let { s ->
@@ -225,7 +227,11 @@ fun Hub.answer(
     answers: Map<String, String>,
     chat: String? = null,
     done: ((Boolean) -> Unit)? = null
-) = post(answerCmd(id, answers), chat ?: store.wanted, done = done)
+) {
+    val to = chat ?: store.wanted
+    denied.update { it - to }
+    post(answerCmd(id, answers), to, done = done)
+}
 
 fun Hub.permission(
     id: String,
@@ -234,7 +240,20 @@ fun Hub.permission(
     chat: String? = null,
     note: String = "",
     done: ((Boolean) -> Unit)? = null
-) = post(permissionCmd(id, allow, always, note), chat ?: store.wanted, done = done)
+) {
+    val to = chat ?: store.wanted
+    denied.update { it - to }
+    post(permissionCmd(id, allow, always, note), to, done = done)
+}
+
+// Denies at once; the chat's box then asks why, unless it was not sent.
+fun Hub.deny(id: String, chat: String? = null, note: String = "") {
+    val to = chat ?: store.wanted
+    permission(id, false, chat = to, note = note) { ok -> if (!ok) denied.update { it - to } }
+    if (readOnly) return
+    val open = store.state.value.let { s -> if (s.shownId == to) s.pending.map { it.id } else emptyList() }
+    denied.update { it + (to to open.toSet()) }
+}
 
 fun Hub.allowBlocked(id: String) = post(allowBlockedCmd(id), store.wanted)
 

@@ -63,6 +63,12 @@ pub fn read_first(request: &PendingRequest) -> bool {
     matches!(request, PendingRequest::Permission { confirm_first, cant_undo, .. } if *confirm_first || cant_undo.is_some())
 }
 
+// After Deny the box asks why, until a request comes up that was not open yet (`shared/fixtures/ask-why.json`, phone
+// `asksWhy`). `known` has the ids of those that were, None when nothing was denied.
+pub fn asks_why(known: Option<&[String]>, open: &[&str]) -> bool {
+    known.is_some_and(|known| open.iter().all(|id| known.iter().any(|k| k == id)))
+}
+
 // What an edit or a new file would write in one file.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Change<'a> {
@@ -160,6 +166,18 @@ mod tests {
                 })
                 .collect();
             assert_eq!(Value::from(got), c["files"], "{}", c["name"]);
+        }
+    }
+
+    #[test]
+    fn the_box_asks_why_until_another_request_comes() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/ask-why.json");
+        let cases: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for c in &cases {
+            let known: Option<Vec<String>> = serde_json::from_value(c["known"].clone()).unwrap();
+            let open: Vec<String> = serde_json::from_value(c["open"].clone()).unwrap();
+            let open: Vec<&str> = open.iter().map(String::as_str).collect();
+            assert_eq!(asks_why(known.as_deref(), &open), c["asks"], "{}", c["name"]);
         }
     }
 

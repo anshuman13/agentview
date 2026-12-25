@@ -282,8 +282,9 @@ fun ghostFor(text: String, history: List<String>): String {
     }?.substring(text.length) ?: ""
 }
 
-// The empty field's hint; state is waiting, compacting, running or idle.
+// The empty field's hint; state is denied, waiting, compacting, running or idle.
 fun composerPlaceholder(state: String) = when (state) {
+    "denied" -> "Why, or what to do instead"
     "waiting" -> "Answer above"
     "compacting" -> "Sends when compacting is done"
     "running" -> "Read at the agent's next step"

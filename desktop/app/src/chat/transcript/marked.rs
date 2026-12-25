@@ -1,7 +1,7 @@
 // ⌥↑ and ⌥↓ mark a line of the transcript that opens: a fold, a step, a plan or a file. Enter and Space open and close it,
 // Escape gives the keys back to the box and so does a typed letter, which lands there.
 use gpui_kit::prelude::*;
-use gpui_kit::{App, Context, Div, FocusHandle, KeyBinding, KeyDownEvent, Pixels, Window, actions, div, px};
+use gpui_kit::{App, Context, Div, FocusHandle, KeyBinding, KeyDownEvent, Keystroke, Pixels, Window, actions, div, px};
 use serde_json::{Value, json};
 
 use super::fold;
@@ -108,17 +108,21 @@ impl Transcript {
             .on_action(cx.listener(|t, _: &OpenLine, window, cx| t.open_line(window, cx)))
             .on_action(cx.listener(|t, _: &LeaveLine, window, cx| t.leave_line(window, cx)))
             .on_key_down(cx.listener(|t, e: &KeyDownEvent, window, cx| {
-                let stroke = &e.keystroke;
-                let typed = stroke.key_char.clone().filter(|k| !k.chars().any(char::is_control));
-                if stroke.modifiers.platform || stroke.modifiers.control {
-                    return;
-                }
-                if let Some(typed) = typed {
-                    cx.stop_propagation();
+                if t.type_in_box(&e.keystroke, window, cx) {
                     t.unmark(cx);
-                    t.composer.update(cx, |b, cx| b.type_in(typed, window, cx));
                 }
             }))
+    }
+
+    // A letter typed on something else goes to the box. False for any other key.
+    pub(crate) fn type_in_box(&self, stroke: &Keystroke, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let typed = stroke.key_char.clone().filter(|k| !k.chars().any(char::is_control));
+        let Some(typed) = typed.filter(|_| !stroke.modifiers.platform && !stroke.modifiers.control) else {
+            return false;
+        };
+        cx.stop_propagation();
+        self.composer.update(cx, |b, cx| b.type_in(typed, window, cx));
+        true
     }
 
     fn next_line(&mut self, up: bool, window: &mut Window, cx: &mut Context<Self>) {

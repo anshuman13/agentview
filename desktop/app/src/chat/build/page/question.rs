@@ -123,7 +123,6 @@ impl Question<'_> {
                     id: id.clone(),
                     allow,
                     always: false,
-                    note: None,
                 })
             };
             let asked = pending.iter().any(permission);

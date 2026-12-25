@@ -80,9 +80,9 @@ internal fun moreAfter(more: Int) = when {
     else -> "$more more after this"
 }
 
-// The reason that goes with a refusal: the comments on a plan, then what was typed.
-fun refusal(comments: String, note: String): String =
-    listOf(comments, note.trim()).filter(String::isNotEmpty).joinToString("\n\n")
+// After Deny the box asks why, until a request comes up that was not open yet (desktop pending.rs asks_why).
+// `known` has the ids of those that were, null when nothing was denied.
+fun asksWhy(known: Set<String>?, open: List<String>) = known != null && known.containsAll(open)
 
 // web blockedRule: the command of a blocked Bash rule, unescaped; any other rule as it is.
 fun blockedRule(rule: String): String =

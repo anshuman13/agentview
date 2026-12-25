@@ -1,0 +1,9 @@
+[
+  { "name": "nothing was denied", "known": null, "open": [], "asks": false },
+  { "name": "nothing was denied and a request waits", "known": null, "open": ["a"], "asks": false },
+  { "name": "the denied request is still on its way out", "known": ["a"], "open": ["a"], "asks": true },
+  { "name": "nothing else waits", "known": ["a"], "open": [], "asks": true },
+  { "name": "denied from a list, which knows no other request", "known": [], "open": [], "asks": true },
+  { "name": "another one waited already", "known": ["a", "b"], "open": ["b"], "asks": true },
+  { "name": "a new one came up since", "known": ["a", "b"], "open": ["b", "c"], "asks": false }
+]

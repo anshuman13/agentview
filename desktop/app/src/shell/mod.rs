@@ -1908,9 +1908,7 @@ impl Render for Shell {
                 .on_action(
                     cx.listener(|s, _: &chat::AlwaysAllow, _, cx| s.transcript.update(cx, |t, cx| t.allow(true, cx))),
                 )
-                .on_action(
-                    cx.listener(|s, _: &chat::Deny, window, cx| s.transcript.update(cx, |t, cx| t.refuse(window, cx))),
-                )
+                .on_action(cx.listener(|s, _: &chat::Deny, _, cx| s.transcript.update(cx, |t, cx| t.refuse(cx))))
                 .child(self.transcript.clone())
         });
         let switcher = self.workspace.read(cx).switcher.clone();
@@ -1956,7 +1954,7 @@ impl Render for Shell {
             .on_action(cx.listener(|s, _: &chat::ToLatest, _, cx| s.in_chat(cx, |t, cx| t.to_latest(cx))))
             .on_action(cx.listener(|s, _: &chat::Allow, _, cx| s.in_chat(cx, |t, cx| t.allow(false, cx))))
             .on_action(cx.listener(|s, _: &chat::AlwaysAllow, _, cx| s.in_chat(cx, |t, cx| t.allow(true, cx))))
-            .on_action(cx.listener(|s, _: &chat::Deny, window, cx| s.in_chat(cx, |t, cx| t.refuse(window, cx))))
+            .on_action(cx.listener(|s, _: &chat::Deny, _, cx| s.in_chat(cx, |t, cx| t.refuse(cx))))
             .on_action(cx.listener(Self::toggle_terminal))
             .on_action(cx.listener(Self::toggle_sidebar))
             .on_action(cx.listener(Self::run_in_terminal))

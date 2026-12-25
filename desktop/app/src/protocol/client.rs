@@ -36,9 +36,6 @@ pub enum ClientMessage {
         allow: bool,
         #[serde(skip_serializing_if = "std::ops::Not::not")]
         always: bool,
-        // Why it is denied, or what to do instead.
-        #[serde(skip_serializing_if = "Option::is_none")]
-        note: Option<String>,
     },
     // Stops a sub-agent or a command that runs in the background.
     StopTask {

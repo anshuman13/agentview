@@ -844,6 +844,12 @@ impl Render for Transcript {
             None => chat,
         };
         div()
+            // What is typed on a request goes to the box.
+            .on_key_down(cx.listener(|t, e: &KeyDownEvent, window, cx| {
+                if t.asks.cards().any(|card| card.read(cx).reads(window)) {
+                    t.type_in_box(&e.keystroke, window, cx);
+                }
+            }))
             .flex()
             .size_full()
             .bg(c.surf_bg)

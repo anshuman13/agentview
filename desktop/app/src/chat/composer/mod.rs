@@ -29,7 +29,7 @@ use crate::chat::voice::{self, Heard, Listening, Restarts, Words};
 use crate::chat::waiting::{self, Ask};
 use crate::design::step::{DesignStep, rules::asks_for_version};
 use crate::net::by_reason;
-use crate::protocol::ClientMessage;
+use crate::protocol::{ClientMessage, PendingRequest};
 use crate::shell::{RunInTerminal, frames};
 use crate::store::{Changed, Drafts, Store, restore_unsent};
 use crate::theme::kit::Tip as _;
@@ -37,6 +37,7 @@ use crate::theme::{Theme, tokens};
 use crate::workspace::files::fetch;
 use crate::workspace::terminal::rules::shell_command;
 use history::Past;
+use pending::asks_why;
 use suggest::{Kind, Suggest};
 
 // What sending `text` posts: a new turn when idle. While a turn runs it stops the turn and sends with `stop`, else it
@@ -922,8 +923,11 @@ impl Render for Composer {
         let running = self.running(cx);
         let chats = &self.store.read(cx).chats;
         let session = &chats.session;
+        let open: Vec<&str> = chats.pending.iter().map(PendingRequest::id).collect();
         let hint = if self.design.read(cx).takes_box(cx) {
             "Say what to change".to_owned()
+        } else if asks_why(self.store.read(cx).denied(), &open) {
+            "Say why, or what it should do instead".to_owned()
         } else {
             let hint = placeholder(
                 (!chats.pending.is_empty()).then_some(self.aside),

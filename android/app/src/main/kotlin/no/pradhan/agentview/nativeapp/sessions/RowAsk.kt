@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import no.pradhan.agentview.nativeapp.app.editPreview
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.deny
 import no.pradhan.agentview.nativeapp.app.hub.permission
 import no.pradhan.agentview.nativeapp.codex.autopilot.asksDesign
 import no.pradhan.agentview.nativeapp.net.LiveChat
@@ -55,7 +56,7 @@ fun stillAsks(live: List<LiveChat>, ask: RowAsk) = live.any { it.id == ask.chat 
 
 fun Hub.answerAsk(ask: RowAsk, allow: Boolean) {
     if (stillAsks(store.state.value.live, ask)) {
-        permission(ask.id, allow, chat = ask.chat)
+        if (allow) permission(ask.id, true, chat = ask.chat) else deny(ask.id, ask.chat)
     } else {
         notify("Already answered")
     }

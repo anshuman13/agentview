@@ -244,10 +244,13 @@ internal fun Composer(
     }
 }
 
-// The build's own hint, unless an answer or compacting goes first.
+// Why you denied, else the build's own hint, unless an answer or compacting goes first.
 @Composable
 private fun rememberHint(hub: Hub, chat: String, state: String): String {
     val build by hub.store.state.select(chat) { st -> chatBuild(st.runs, chat)?.let(::buildHint) }
+    val denied by hub.denied.collectAsStateWithLifecycle()
+    val open by hub.store.state.select { st -> st.pending.map { it.id } }
+    if (asksWhy(denied[chat], open)) return composerPlaceholder("denied")
     return build?.takeIf { state == "idle" || state == "running" } ?: composerPlaceholder(state)
 }
 

@@ -49,9 +49,9 @@ An opened chat takes the keys: type to answer. An open request takes them first,
 | Escape, ⌥↓ on the last one, or a letter | On such a line: back to the box, where the letter lands |
 | ⌘Y | Allow what the agent asks, or approve its plan |
 | ⇧⌘Y | Always allow it |
-| ⌘D | Deny it, or keep planning: opens the field for the reason; Enter or ⌘D again sends it |
+| ⌘D | Deny it, or keep planning; the box then asks why |
 | ↑ / ↓, Page Up / Page Down, Space, Home / End | On a request: scroll it; a cut one first shows in full |
-| A letter | On a request: start the reason for a no; Enter sends it |
+| A letter | On a request: to the box |
 | ⌘F | Find in the chat; Enter and ⇧Enter step, also into older messages, Escape closes |
 | Tab | On to the mode, model, Attach, mic and Send; Space or Enter presses |
 | ⌘V | Attach an image from the clipboard |

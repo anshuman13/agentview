@@ -38,6 +38,7 @@ import no.pradhan.agentview.nativeapp.chat.checkedModel
 import no.pradhan.agentview.nativeapp.chat.composer.ChecklistItem
 import no.pradhan.agentview.nativeapp.chat.composer.FileEdit
 import no.pradhan.agentview.nativeapp.chat.composer.Part
+import no.pradhan.agentview.nativeapp.chat.composer.asksWhy
 import no.pradhan.agentview.nativeapp.chat.composer.blockedRule
 import no.pradhan.agentview.nativeapp.chat.composer.buildHistory
 import no.pradhan.agentview.nativeapp.chat.composer.canSwitchToAuto
@@ -330,6 +331,14 @@ class SharedCasesTest {
                 it.getValue("add").jsonPrimitive.long.toInt() to it.getValue("del").jsonPrimitive.long.toInt()
             }
             assertEquals(c.str("name"), expected, editCount(c.str("tool"), c.getValue("input").jsonObject))
+        }
+    }
+
+    @Test fun askWhyCases() {
+        for (c in cases("ask-why")) {
+            fun ids(key: String) = c.nullable(key)?.jsonArray?.map { it.jsonPrimitive.content }
+            val asks = asksWhy(ids("known")?.toSet(), ids("open").orEmpty())
+            assertEquals(c.str("name"), c.getValue("asks").jsonPrimitive.boolean, asks)
         }
     }
 

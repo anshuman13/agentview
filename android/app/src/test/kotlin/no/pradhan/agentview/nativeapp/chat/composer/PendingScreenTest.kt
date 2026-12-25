@@ -12,8 +12,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.chat.ChatFixture
 import no.pradhan.agentview.nativeapp.net.Pending
+import no.pradhan.agentview.nativeapp.net.permissionCmd
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -58,6 +60,15 @@ class PendingScreenTest {
         rule.onNodeWithText("Allow").performClick()
         rule.waitUntil(WAIT_MS) { sent(2) > 0 }
         assertTrue("${fx.sent}", sent(2) == 1 && fx.sent.size == 2)
+    }
+
+    @Test fun oneTapDeniesAndTheBoxCanAskWhy() {
+        rule.setContent { AgentViewTheme("light") { PendingList(listOf(command(1)), "default", fx.hub, "claude") } }
+        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rule.onNodeWithText("Deny").performClick()
+        rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
+        assertEquals(listOf(permissionCmd("p1", false)), fx.sent.toList())
+        assertEquals(setOf(fx.hub.store.wanted), fx.hub.denied.value.keys)
     }
 
     private companion object {

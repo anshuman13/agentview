@@ -1,6 +1,6 @@
-// A question or permission request with its answer buttons. A question also takes a typed answer; Deny and Keep planning
-// open a field for the reason. A permission takes the keys to be read, and what is typed on it starts the reason; ⌘Y, ⇧⌘Y
-// and ⌘D answer it. The open chat shows its own requests so, and the running line a child's.
+// A question or permission request with its answer buttons. A question also takes a typed answer. A permission takes the
+// keys to be read; ⌘Y, ⇧⌘Y and ⌘D answer it. Deny and Keep planning answer at once, and the chat's box then asks why. The
+// open chat shows its own requests so, and the running line a child's.
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -31,7 +31,7 @@ actions!(ask, [Allow, AlwaysAllow, Deny]);
 const LINE_H: Pixels = px(18.);
 // What shows of a command before Show all: 8 lines.
 const SHORT: Pixels = px(144.);
-// A click or a key that allows does nothing on a card this new, and each such press starts the time again: a double
+// A click or a key that answers does nothing on a card this new, and each such press starts the time again: a double
 // click, or a key that is held, would answer the next request unread. The phone waits as long (`TAP_GUARD_MS`).
 const UNREAD: Duration = Duration::from_millis(500);
 // The most of a plan where its card has no room of its own: in a row of the running line or in the build's list.
@@ -64,7 +64,7 @@ pub struct AskCard {
     request: PendingRequest,
     // Options picked per question.
     picks: Picks,
-    // One per question, or the one for a permission's reason.
+    // One per question.
     fields: Vec<Entity<InputState>>,
     // The keys of the card, and of each question's choices.
     keys: FocusHandle,
@@ -80,8 +80,6 @@ pub struct AskCard {
     since: Instant,
     // How many requests of the chat wait behind it.
     behind: usize,
-    // Deny was clicked, so the field for the reason shows.
-    denying: bool,
     // It asks for more than 8 lines, and Show all was clicked.
     long: bool,
     whole: bool,
@@ -107,22 +105,19 @@ impl AskCard {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let (count, hint) = match &request {
-            PendingRequest::Question { questions, .. } => (questions.len(), "Or type your answer"),
-            PendingRequest::Permission { tool_name, .. } if tool_name == "ExitPlanMode" => {
-                (1, "What to change, if you like. Enter sends it")
-            }
-            PendingRequest::Permission { .. } => (1, "Why not, or what to do instead. Enter sends it"),
+        let count = match &request {
+            PendingRequest::Question { questions, .. } => questions.len(),
+            PendingRequest::Permission { .. } => 0,
         };
         let fields: Vec<_> = (0..count)
-            .map(|_| cx.new(|cx| InputState::new(window, cx).placeholder(hint)))
+            .map(|_| cx.new(|cx| InputState::new(window, cx).placeholder("Or type your answer")))
             .collect();
         let mut subs: Vec<_> = fields
             .iter()
             .map(|f| {
                 cx.subscribe(f, |a: &mut Self, _, e: &InputEvent, cx| match e {
                     InputEvent::Change => cx.notify(),
-                    InputEvent::PressEnter { .. } => a.entered(cx),
+                    InputEvent::PressEnter { .. } => a.submit(cx),
                     _ => {}
                 })
             })
@@ -179,7 +174,6 @@ impl AskCard {
             fresh: true,
             since: Instant::now(),
             behind: 0,
-            denying: false,
             long,
             whole: false,
             spot: None,
@@ -203,15 +197,14 @@ impl AskCard {
         let half = Half {
             picks: self.picks.clone(),
             typed: self.fields.iter().map(|f| f.read(cx).value().to_string()).collect(),
-            denying: self.denying,
         };
-        let empty = !half.denying && half.typed.iter().all(String::is_empty) && half.picks.values().all(Vec::is_empty);
+        let empty = half.typed.iter().all(String::is_empty) && half.picks.values().all(Vec::is_empty);
         (!self.sent && !empty).then_some(half)
     }
 
     #[cfg(test)]
-    pub fn filled(&self, cx: &App) -> (Picks, Vec<String>, bool) {
-        (self.picks.clone(), self.typed(cx), self.denying)
+    pub fn filled(&self, cx: &App) -> (Picks, Vec<String>) {
+        (self.picks.clone(), self.typed(cx))
     }
 
     #[cfg(test)]
@@ -221,30 +214,9 @@ impl AskCard {
 
     fn fill(&mut self, half: Half, window: &mut Window, cx: &mut Context<Self>) {
         self.picks = half.picks;
-        self.denying = half.denying;
         for (field, text) in self.fields.iter().zip(half.typed) {
             field.update(cx, |f, cx| f.set_value(text, window, cx));
         }
-    }
-
-    // Enter in a field sends the answer, or the denial with its reason.
-    fn entered(&mut self, cx: &mut Context<Self>) {
-        match &self.request {
-            PendingRequest::Question { .. } => self.submit(cx),
-            PendingRequest::Permission { .. } => self.decide(false, false, cx),
-        }
-    }
-
-    // The first click asks for the reason, the second sends the denial with what is typed by then.
-    fn deny(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.denying {
-            return self.decide(false, false, cx);
-        }
-        self.denying = true;
-        if let Some(field) = self.fields.first() {
-            field.update(cx, |f, cx| f.focus(window, cx));
-        }
-        cx.notify();
     }
 
     // The keys that answer. False when this card has no such answer.
@@ -292,17 +264,23 @@ impl AskCard {
         self.behind
     }
 
-    pub fn refuse(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+    // Deny and Keep planning. False when this card has no such answer.
+    pub fn refuse(&mut self, cx: &mut Context<Self>) -> bool {
         let asked = self.permission_asked();
-        if asked {
-            self.deny(window, cx);
+        if asked && !self.early() {
+            self.decide(false, false, cx);
         }
         asked
     }
 
+    // What it asks to do has the keys.
+    pub fn reads(&self, window: &Window) -> bool {
+        self.permission_asked() && self.reader.is_focused(window)
+    }
+
     // Page Up and Page Down scroll the text from anywhere on its card. While the text itself has the keys, so do the
-    // arrows, Space, Home and End, and a typed letter starts the reason. Enter does nothing there. On one that is cut the
-    // keys that go down show all of it first.
+    // arrows, Space, Home and End. A letter goes to the chat's box, and Enter does nothing there. On one that is cut the keys
+    // that go down show all of it first.
     fn read_key(&mut self, stroke: &Keystroke, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let m = stroke.modifiers;
         if m.platform || m.control || !self.keys.contains_focused(window, cx) {
@@ -331,29 +309,11 @@ impl AskCard {
             "down" => STEP,
             "home" => -end,
             "end" => end,
-            key if key.chars().count() == 1 => {
-                let typed = stroke.key_char.clone().filter(|t| !t.chars().any(char::is_control));
-                let Some(typed) = typed else { return false };
-                return self.start_reason(typed, window, cx);
-            }
             _ => return false,
         };
         let mut at = self.scroll.offset();
         at.y = (at.y - by).max(-end).min(px(0.));
         self.scroll.set_offset(at);
-        cx.notify();
-        true
-    }
-
-    fn start_reason(&mut self, typed: String, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        let Some(field) = self.fields.first().cloned().filter(|_| !self.sent) else {
-            return false;
-        };
-        self.denying = true;
-        field.update(cx, |f, cx| {
-            f.focus(window, cx);
-            f.insert(typed, window, cx);
-        });
         cx.notify();
         true
     }
@@ -376,7 +336,7 @@ impl AskCard {
         if self.over.take().is_some() {
             cx.notify();
         }
-        let reads = self.permission_asked() && self.reader.is_focused(window);
+        let reads = self.reads(window);
         if e.keystroke.key == "escape" && reads && self.store.read(cx).chat_id() == self.chat {
             cx.stop_propagation();
             if !e.is_held {
@@ -423,17 +383,8 @@ impl AskCard {
     }
 
     fn decide(&mut self, allow: bool, always: bool, cx: &mut Context<Self>) {
-        let note = self.typed(cx).pop().filter(|t| !allow && !t.is_empty());
         let id = self.request.id().to_owned();
-        self.send(
-            ClientMessage::Permission {
-                id,
-                allow,
-                always,
-                note,
-            },
-            cx,
-        );
+        self.send(ClientMessage::Permission { id, allow, always }, cx);
     }
 
     pub(super) fn choose(&mut self, q: usize, option: usize, cx: &mut Context<Self>) {
@@ -472,12 +423,17 @@ impl AskCard {
             return;
         }
         self.failed = None;
-        let reply = self.store.update(cx, |s, cx| s.tell_chat(self.chat.clone(), msg, cx));
+        let denies = matches!(msg, ClientMessage::Permission { allow: false, .. });
+        let reply = self.store.update(cx, |s, cx| {
+            s.ask_why(&self.chat, denies, cx);
+            s.tell_chat(self.chat.clone(), msg, cx)
+        });
         cx.spawn(async move |this, cx| {
             if let Err(e) = reply.await {
                 let _ = this.update(cx, |a, cx| {
                     a.sent = false;
                     a.failed = Some(format!("Not sent: {e}"));
+                    a.store.update(cx, |s, cx| s.ask_why(&a.chat, false, cx));
                     cx.notify();
                 });
             }
@@ -732,13 +688,10 @@ impl AskCard {
                     }))
             })
             .child(
-                button(if plan { "Keep planning" } else { "Deny" }, "⌘D").on_click(cx.listener(|a, _, window, cx| {
-                    if !a.early() {
-                        a.deny(window, cx);
-                    }
+                button(if plan { "Keep planning" } else { "Deny" }, "⌘D").on_click(cx.listener(|a, _, _, cx| {
+                    a.refuse(cx);
                 })),
             );
-        let reason = self.fields.first().filter(|_| self.denying);
         let title = div()
             .flex()
             .items_start()
@@ -750,7 +703,6 @@ impl AskCard {
         out.extend(detail.clone().map(|d| note(d, c.fg_muted)));
         out.extend(body.map(IntoElement::into_any_element));
         out.push(buttons.into_any_element());
-        out.extend(reason.map(|f| div().flex().child(field(f)).into_any_element()));
         out
     }
 
@@ -1000,9 +952,9 @@ impl Transcript {
         }
     }
 
-    pub fn refuse(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn refuse(&mut self, cx: &mut Context<Self>) {
         if let Some(card) = self.first_ask(cx) {
-            card.update(cx, |a, cx| a.refuse(window, cx));
+            card.update(cx, |a, cx| a.refuse(cx));
         }
     }
 }
@@ -1046,7 +998,7 @@ impl Render for AskCard {
             .on_key_down(cx.listener(Self::key))
             .on_action(cx.listener(|a, _: &Allow, _, cx| pass_unless(a.allow(false, cx), cx)))
             .on_action(cx.listener(|a, _: &AlwaysAllow, _, cx| pass_unless(a.allow(true, cx), cx)))
-            .on_action(cx.listener(|a, _: &Deny, window, cx| pass_unless(a.refuse(window, cx), cx)))
+            .on_action(cx.listener(|a, _: &Deny, _, cx| pass_unless(a.refuse(cx), cx)))
             .flex()
             .flex_col()
             .w_full()
@@ -1078,11 +1030,10 @@ impl Render for AskCard {
     }
 }
 
-// What was picked and typed on a card, and that Deny was clicked.
+// What was picked and typed on a card.
 struct Half {
     picks: Picks,
     typed: Vec<String>,
-    denying: bool,
 }
 
 // The cards of the requests that are open. When another chat shows, a card goes and only what was filled in stays, by

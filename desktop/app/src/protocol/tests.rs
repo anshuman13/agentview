@@ -250,8 +250,7 @@ fn client_messages_as_web_sends_them() {
         json(ClientMessage::Permission {
             id: "p".into(),
             allow: true,
-            always: false,
-            note: None
+            always: false
         }),
         r#"{"type":"permission","id":"p","allow":true}"#
     );
@@ -259,10 +258,9 @@ fn client_messages_as_web_sends_them() {
         json(ClientMessage::Permission {
             id: "p".into(),
             allow: false,
-            always: false,
-            note: Some("Use pnpm".into())
+            always: false
         }),
-        r#"{"type":"permission","id":"p","allow":false,"note":"Use pnpm"}"#
+        r#"{"type":"permission","id":"p","allow":false}"#
     );
     assert_eq!(
         json(ClientMessage::StopTask {

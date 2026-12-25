@@ -92,25 +92,17 @@ fn a_half_answer_is_there_after_a_look_at_another_chat(cx: &mut TestAppContext) 
     });
     page.write(&card, 2, "Teal");
     page.show("c2", &json!([plan("p2")]));
-    let card = page.card();
-    page.cx
-        .update(|window, cx| card.update(cx, |c, cx| c.refuse(window, cx)));
-    page.write(&card, 0, "Shorter");
     drop(card);
 
     page.show("c1", &json!([questions("q1")]));
-    let (picks, typed, _) = page.card().read_with(page.cx, |c, cx| c.filled(cx));
+    let (picks, typed) = page.card().read_with(page.cx, |c, cx| c.filled(cx));
     assert_eq!((&picks[&0], &picks[&1]), (&vec!["B".to_owned()], &vec!["A".to_owned()]));
     assert_eq!(typed, ["", "", "Teal"]);
     page.show("c2", &json!([plan("p2")]));
-    let (_, typed, denying) = page.card().read_with(page.cx, |c, cx| c.filled(cx));
-    assert_eq!((typed, denying), (vec!["Shorter".to_owned()], true));
 
     // Answered elsewhere in the meantime.
     assert_eq!(page.chat.read_with(page.cx, |t, _| t.asks.away()), 1);
     page.show("c1", &json!([]));
-    assert_eq!(page.chat.read_with(page.cx, |t, _| t.asks.away()), 1);
-    page.show("c2", &json!([]));
     assert_eq!(page.chat.read_with(page.cx, |t, _| t.asks.away()), 0);
 }
 
@@ -146,11 +138,35 @@ fn a_double_click_answers_one_of_six_requests(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn one_click_denies_and_the_box_asks_why(cx: &mut TestAppContext) {
+    let mut page = Page::new(cx);
+    page.show("c1", &json!([plan("p1"), plan("p2")]));
+    std::thread::sleep(Duration::from_millis(550));
+    page.chat.update(page.cx, |t, cx| t.refuse(cx));
+    let msg = |m: &ClientMessage| serde_json::to_value(m).unwrap();
+    assert_eq!(
+        page.sent().iter().map(msg).collect::<Vec<_>>(),
+        [json!({ "type": "permission", "id": "p1", "allow": false })]
+    );
+    let denied = |page: &mut Page| page.store.read_with(page.cx, |s, _| s.denied().map(<[String]>::to_vec));
+    assert_eq!(denied(&mut page), Some(vec!["p1".to_owned(), "p2".to_owned()]));
+    // The next message is the reason, so the box asks no more.
+    let text = "Use the package we have";
+    page.store.update(page.cx, |s, cx| {
+        let msg = ClientMessage::Queue {
+            text: text.into(),
+            id: None,
+        };
+        s.say("m1", text, msg, cx).detach();
+    });
+    assert_eq!(denied(&mut page), None);
+}
+
+#[gpui_kit::test]
 fn a_permission_of_another_chat_takes_no_keys(cx: &mut TestAppContext) {
     let mut page = Page::new(cx);
     page.show("c1", &json!([plan("p1")]));
     let card = page.card();
-    page.write(&card, 0, "Shorter");
     let gone = card.downgrade();
     drop(card);
     page.show("c2", &json!([]));
@@ -197,12 +213,12 @@ fn a_childs_half_answer_stays_too(cx: &mut TestAppContext) {
     page.show("c2", &json!([]));
     assert!(page.child().is_none());
     page.show("c1", &json!([]));
-    let (picks, ..) = page.child().unwrap().read_with(page.cx, |c, cx| c.filled(cx));
+    let (picks, _) = page.child().unwrap().read_with(page.cx, |c, cx| c.filled(cx));
     assert_eq!(picks[&0], ["B"]);
     page.show("c2", &json!([]));
     page.say(&live(Value::Null));
     page.show("c1", &json!([]));
     page.say(&live(questions("q1")));
-    let (picks, ..) = page.child().unwrap().read_with(page.cx, |c, cx| c.filled(cx));
+    let (picks, _) = page.child().unwrap().read_with(page.cx, |c, cx| c.filled(cx));
     assert!(picks.is_empty());
 }

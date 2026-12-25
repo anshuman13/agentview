@@ -16,6 +16,7 @@ pub use seen::Marked;
 use crate::net::{Api, EventStream, NOT_CONNECTED, ROW_WINDOW, StreamEvent};
 use crate::protocol::{ClientMessage, ServerMessage};
 use crate::shell::wake::{self, Hold};
+use std::collections::HashMap;
 use std::time::Duration;
 
 use gpui_kit::{App, AppContext, Context, Entity, EventEmitter, Subscription, Task};
@@ -43,6 +44,8 @@ pub struct Store {
     unpaged: Option<(String, String)>,
     // The chat whose last command failed, and why.
     failed: Option<(String, String)>,
+    // The chats where you denied a request and have not said why yet, with the requests that were open then.
+    denied: HashMap<String, Vec<String>>,
     // The text and id of the last Ask that failed: the server may have it all the same.
     unheard: Option<(String, String)>,
     // Counts the switches to another chat, so a late failure does not undo a newer one.
@@ -112,6 +115,7 @@ impl Store {
                 paging: false,
                 unpaged: None,
                 failed: None,
+                denied: HashMap::new(),
                 unheard: None,
                 switches: 0,
                 changed: Changed::default(),
@@ -238,6 +242,7 @@ impl Store {
     pub fn say(&mut self, id: &str, text: &str, msg: ClientMessage, cx: &mut Context<Self>) -> Task<bool> {
         let now = || jiff::Timestamp::now().as_millisecond();
         let queued = matches!(msg, ClientMessage::Queue { .. });
+        self.denied.remove(&self.chats.session.id);
         let sent = self.post(msg, cx);
         self.chats.send(id, text, queued, now());
         self.tell(Changed::event(id), true, cx);
@@ -304,6 +309,24 @@ impl Store {
         if self.failed.take().is_some() {
             self.tell(Changed::link(), true, cx);
         }
+    }
+
+    // The box of `chat` asks why you denied, or no longer does.
+    pub fn ask_why(&mut self, chat: &str, asks: bool, cx: &mut Context<Self>) {
+        let was = self.denied.remove(chat).is_some();
+        if asks {
+            let open = self.chats.pending.iter().filter(|_| self.chat_id() == chat);
+            let ids = open.map(|p| p.id().to_owned()).collect();
+            self.denied.insert(chat.to_owned(), ids);
+        }
+        if was || asks {
+            self.tell(Changed::link(), true, cx);
+        }
+    }
+
+    // The requests that were open when you denied one in the open chat. None when its box has nothing to ask.
+    pub fn denied(&self) -> Option<&[String]> {
+        self.denied.get(self.chat_id()).map(Vec::as_slice)
     }
 
     // Why the open chat's last command failed.
