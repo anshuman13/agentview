@@ -58,7 +58,7 @@ pub fn sign(state: RowState, c: &Colors) -> Svg {
         RowState::Running => ("sign-work", c.needs),
         RowState::Needs | RowState::Later => ("sign-needs", c.needs),
         RowState::Failed => ("sign-stopped", c.err),
-        RowState::Finished => ("sign-new", c.ok),
+        RowState::Finished => ("sign-new", c.fg),
     };
     icon(name, px(16.), color)
 }

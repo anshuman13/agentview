@@ -360,7 +360,8 @@ enum class ChatSign(val label: String) {
 private fun ChatSign.color() = when (this) {
     ChatSign.NeedsYou, ChatSign.Working -> av.needsYou
     ChatSign.Stopped -> av.err
-    ChatSign.NewReply, ChatSign.Ready -> av.ok
+    ChatSign.NewReply -> av.fg
+    ChatSign.Ready -> av.ok
 }
 
 private fun signPath(d: String): Path = PathParser().parsePathString(d).toPath()

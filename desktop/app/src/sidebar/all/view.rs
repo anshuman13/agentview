@@ -68,7 +68,7 @@ impl AllChats {
             .flex()
             .items_center()
             .gap(tokens::SPACE_8)
-            .mb(tokens::SPACE_8)
+            .mb(tokens::SPACE_12)
             .child(
                 kit::search(&self.search, c)
                     .flex_1()
