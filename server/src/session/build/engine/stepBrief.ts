@@ -9,7 +9,7 @@ import { factsOf, leftTasks } from './result.js';
 import { featuresOf, stepsOf } from './features.js';
 import type { EngineBuild } from './runner.js';
 import { shotsDir } from './screens.js';
-import { baseOf } from './trees.js';
+import { baseOf } from './lane/trees.js';
 import type { EngineTask } from './types.js';
 
 // What the agents of the steps after the tasks are told. Each starts fresh, built nothing itself and changes nothing.

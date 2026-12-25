@@ -141,8 +141,28 @@ test('task_done without a commit is refused, and takes a reason instead', async 
   });
   start(['One']);
   await status('done');
-  expect(answer).toContain('no commit');
+  expect(answer).toContain('changed nothing');
   expect(runner.state.tasks[0].commits).toHaveLength(1);
+});
+
+test('an agent gets its subtasks one at a time, and only its own files are committed', async () => {
+  writeFileSync(path.join(root, 'yours.txt'), 'yours');
+  const piece = (name: string) => (a: Agent) => {
+    a.write(name);
+    return a.finish();
+  };
+  script.push(piece('a.txt'), (a) => a.works(), piece('b.txt'));
+  start(['Parent\n  Subtasks:\n  1. **First** Make a.\n  2. **Second** Make b.']);
+  await waitFor(() => expect(prompts).toHaveLength(2), { timeout: 8000 });
+  expect(runner.state.tasks[0].ticked).toEqual([1]);
+  restart();
+  await status('done');
+  expect(prompts[0].text).toContain('Build only subtask 1, "First", now.');
+  expect(prompts[1].text).toContain('Now build subtask 2, "Second".');
+  expect(prompts[2].text).toContain('You are at subtask 2, "Second".');
+  expect(git('log', '--reverse', '--format=%s').split('\n').slice(1)).toEqual(['First', 'Second']);
+  expect(git('status', '--porcelain')).toBe('?? yours.txt');
+  expect(runner.state.tasks[0]).toMatchObject({ ticked: [1, 2], summary: 'Did it in s1\nDid it in s1' });
 });
 
 test('a restart in the middle of a turn resumes the same session', async () => {

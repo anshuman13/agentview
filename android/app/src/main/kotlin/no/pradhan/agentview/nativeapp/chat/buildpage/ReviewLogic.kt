@@ -63,11 +63,8 @@ fun reviewText(b: EngineBuild, part: BuildPart): String {
 fun problemsOf(b: EngineBuild, part: BuildPart): List<BuildProblem> =
     if (onlyFeature(b) != null) b.problems else b.problems.filter { it.feature == part.id }
 
-fun problemTitle(p: BuildProblem): String {
-    val many = p.texts.size
-    val things = if (many == 1) "One thing" else "$many things"
-    return if (p.serious) "$things could not be fixed" else "One small thing is not fixed"
-}
+fun problemTitle(p: BuildProblem) =
+    if (p.texts.size == 1) "One thing is not fixed" else "${p.texts.size} things are not fixed"
 
 // Work can go back to the build: it was not stopped, and the weekly limit leaves room.
 fun takesWork(b: EngineBuild) = b.state != "stopped" && b.full == null

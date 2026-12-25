@@ -1,14 +1,14 @@
 import { readFile } from 'node:fs/promises';
-import { finalCheck } from '../../../../../shared/build/specTasks.js';
-import { errText } from '../../../../../shared/util.js';
-import { headOf } from '../commits.js';
-import { specFile } from './brief.js';
+import { finalCheck } from '../../../../../../shared/build/specTasks.js';
+import { errText } from '../../../../../../shared/util.js';
+import { headOf } from '../../commits.js';
+import { specFile } from '../brief.js';
 import { runCheck } from './check.js';
 import { branchOf, commitOf, inTheWay, makeMerge, makeRemoval, moveTo } from './merge.js';
-import type { EngineBuild } from './runner.js';
-import type { Sent } from './taskAgent.js';
+import type { EngineBuild } from '../runner.js';
+import type { Sent } from '../taskAgent.js';
 import { treeOf } from './trees.js';
-import type { EngineFeature } from './types.js';
+import type { EngineFeature } from '../types.js';
 
 export const CHECK_MS = 30 * 60_000;
 // How often a merge is made again when the branch moved meanwhile.

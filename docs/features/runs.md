@@ -43,7 +43,7 @@ takes one `PlanAct`: `choose`, `change`, `notes`, `settle` or `approve` with the
 
 The engine (`server/src/session/build/engine/`, [architecture.md](../architecture.md)) runs a build beside its chat: no row of its own, and no turn of the chat's agent.
 Each task is a new agent session with that task's part of the spec. The agent works for as many turns as it needs, and only its calls end the work: `task_done` with a
-summary, or `task_blocked` with a question. A task can have subtasks: its one agent builds them in order, commits each and ticks it with `subtask_done`, and a new agent goes on after those that are ticked. The engine then merges the commits, ticks the box, writes the notes and starts the next task. The check command waits for the whole feature.
+summary, or `task_blocked` with a question. After `task_done` the build runs the check command on what the task changed, with the commit it started from in `MEKK_SINCE`, and commits it with its name as the subject (`engine/lane/pieces.ts`). An error goes back to the agent. A task with subtasks has one agent, which gets them one at a time in this way, and a new agent goes on after those that are done. Files that lay changed in the build's own folder before the task are never committed. The engine then merges the commits, ticks the box, writes the notes and starts the next task. The check command runs once more on the whole feature. A task reads the spec when it starts, so an edit there changes the rules of those that have not started.
 
 | Event | What happens |
 | --- | --- |
@@ -94,7 +94,7 @@ feature run side by side. A feature that only waits for an answer lets the next 
 - `notBuilt` on a feature or a task says why it was not built and `from` when it can go on, with the acts you have (`engine/notBuilt.ts`). A task that failed has it while the build still runs, the others once it has ended. `out` marks what you left out.
   - Build the rest (`build_rest`) goes on with everything that was not built, also after the end and without a stop time that has passed. What failed is tried again. While a build still goes on after its stop time, it tries only what failed again and keeps the stop time. A question still waits for its answer, and what you left out stays out.
   - Leave it out (`set_aside`) takes a task, a feature with all of it that is not done, or a plan the build found. It works after the end and at the weekly limit too.
-  - Remove (`remove`) takes out a small change the build found and has built. One commit on the build's branch undoes its commits (`makeRemoval` in `engine/merge.ts`), and `removed` marks it. It works after the end and at the weekly limit, but is refused while an agent works, or when later work or your uncommitted changes are in the way.
+  - Remove (`remove`) takes out a small change the build found and has built. One commit on the build's branch undoes its commits (`makeRemoval` in `engine/lane/merge.ts`), and `removed` marks it. It works after the end and at the weekly limit, but is refused while an agent works, or when later work or your uncommitted changes are in the way.
   - `full` says that the weekly limit is reached and until when. Send back and Build the rest are refused then, so the page shows neither.
 - `set_aside` ends the wait for a task: the spec marks it `[~]` with the reason, what comes after it is not started, and the build ends without them. An answer, a message or Start over takes it back.
 
@@ -149,7 +149,7 @@ A chat with a plan or a build on the engine shows one page with the conversation
 - A permission shows its whole command with Deny and Allow, and is answered in the chat's `pending`. It leaves the conversation while the page shows it, and the keys that answer a permission do not reach it there. Several questions at once, or one with several answers, stay in the conversation's own card.
 - Review opens its own page (`feature/review.rs`): what it does, the integration tests, then each screen with how it stands. A screen opens its task. The rules are those of the phone (`shared/fixtures/build-review.json`), and so is what goes back and what Open it tells.
 - The page of a task that is fixed says what the review found or what you sent back, with the drawing beside the built screen.
-- A finished feature and a finished build keep their page. What could not be fixed stands in the card after the questions, with Leave it and Try again (`feature/problem.rs`), also on the page of its task.
+- A finished feature and a finished build keep their page. While the build goes on its agents fix what they find, and nothing asks you about it. What is still wrong at the end stands in one line per feature after the questions, with Show, Leave it and Fix it (`feature/problem.rs`).
 - Open it is the main button of a finished feature and a finished build (`feature/open_it.rs`). A build knows no address of the built app, so it says in the place of the conversation what you can do now and how to try it, and for a whole build what is left for you and what was not checked.
 - A finished task with a built screen has Send back in the header (`feature/send_back.rs`). It asks what is wrong, and with which screen when it has several. At the weekly limit and in a stopped build there is no Send back or Try again.
 - Review changes in the menu of a build that ended shows everything since the commit before the first task.
@@ -206,7 +206,7 @@ A build with a stop time has the same page, with what is in `chat/buildpage/nigh
 
 - Review opens its own page (`ReviewBody.kt`): what it does, the integration tests, then each screen: ticked, Sent back, Looking or not started. The review hands in all screens at its end, so while it runs every screen it has not seen says Looking. It takes no messages, and its chat is in the page's menu.
 - The page of a task that is fixed says what the review found or what you sent back, with the drawing beside the built screen. A fix has no page of its own, and its box writes to the agent of the fix.
-- A finished feature and a finished build keep their page. What could not be fixed stands first in a card with Leave it and Try again (`ProblemPanel.kt`), also on the page of its task. A small problem that nobody tried to fix says so.
+- A finished feature and a finished build keep their page. What is still wrong at the end of the build stands in one line per feature, with Show, Leave it and Fix it (`ProblemPanel.kt`).
 - Open it tells what you can do now and how to try it, since a build knows no address of the built app. For a whole build it also has what is left for you and what was not checked (`OpenIt.kt`).
 - A finished task with a built screen has Send back (`SendBack.kt`), which asks what is wrong, and with which screen when it has several. At the weekly limit and in a stopped build there is no Send back or Try again.
 

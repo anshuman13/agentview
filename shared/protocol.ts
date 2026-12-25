@@ -559,15 +559,14 @@ export type BuildScreen = Pick<DesignScreen, 'id' | 'name' | 'app' | 'change' | 
   back?: { text: string; differences: CompareDifference[]; task?: number };
 };
 
-// What is still wrong with a feature that is done, all of one screen together. The act `problem` leaves it or tries again.
+// What is still wrong with one feature once the build is over. The act `problem` leaves it or tries again.
 export type BuildProblem = {
   id: string;
   // Each in one sentence.
   texts: string[];
-  // The build tried to fix it. Without it, it is small and stayed as it was.
   serious: boolean;
   feature?: string;
-  // The task whose screen it is.
+  // Only from an older server: the task whose screen it is.
   task?: number;
 };
 
@@ -704,7 +703,7 @@ export type BuildAct =
   // Send back: a new task gets your note and what the review found, also after the build has ended. A screen without a
   // difference needs a note.
   | { op: 'send_back'; screen: string; text: string }
-  // Leave a problem of `problems` as it is, or have it fixed again, also after the build has ended.
+  // Leave what is wrong with a feature (`problems`) as it is, or have it fixed, after the build has ended.
   | { op: 'problem'; id: string; again: boolean }
   // Leave it out: the build goes on and ends without this task, or without what is not done of this feature. Also after
   // the end. A plan the build found by itself is left out the same way. Name one of the two.

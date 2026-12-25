@@ -11,7 +11,7 @@ const NO_TASK = 'This chat does not work on a task of a build.';
 export const taskDoneTool = defineTool({
   name: 'task_done',
   description:
-    "Report this build task as done, after its work is committed. The build then merges and checks it. Only this call finishes the task: ending your turn doesn't.",
+    "Say that this build task, or the subtask you were given, is finished. Mekk then checks and commits it. Only this call finishes it: ending your turn doesn't.",
   schema: {
     summary: z
       .string()
@@ -25,20 +25,10 @@ export const taskDoneTool = defineTool({
       .describe(
         'What the user can do now that they could not before, in one plain sentence. Omit when they notice nothing.',
       ),
-    no_commit: z.string().min(1).max(300).optional().describe('Only when the task needed no commit: why not.'),
+    no_commit: z.string().min(1).max(300).optional().describe('Only when nothing had to change: why not.'),
   },
   async handler({ summary, works, no_commit }, { host }) {
     return host.task ? host.task.done({ summary, works, noCommit: no_commit }) : NO_TASK;
-  },
-});
-
-const subtaskDoneTool = defineTool({
-  name: 'subtask_done',
-  description:
-    'Tick a subtask of this build task, right after its work is committed. The user sees how far the task is.',
-  schema: { number: z.number().int().min(1).describe('Its number in the list of subtasks.') },
-  async handler({ number }, { host }) {
-    return host.task ? host.task.subtask(number) : NO_TASK;
   },
 });
 
@@ -208,7 +198,7 @@ const lookDoneTool = defineTool({
   },
 });
 
-export const TASK_TOOLS = [taskDoneTool, subtaskDoneTool, taskBlockedTool] as Tool[];
+export const TASK_TOOLS = [taskDoneTool, taskBlockedTool] as Tool[];
 
 // What the agent of a task, or of a step after the tasks of a build, hands its work in with.
 export const taskTools = (kind: TaskLink['kind']) =>

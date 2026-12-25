@@ -100,7 +100,8 @@ function untilEight(p: PlayedBuild, at: (ago: number) => void, late: number, bac
   p.ends(REVIEW, back ? { form: DIFFERENCES } : {});
   if (back) {
     then(16);
-    p.done(13);
+    // It changes nothing, so what is left of it is in the result.
+    p.done(13, []);
     p.ends(REVIEW, { form: DIFFERENCES.slice(1, 2) });
   }
   then(14);

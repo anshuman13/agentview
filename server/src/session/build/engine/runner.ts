@@ -4,7 +4,6 @@ import { log } from '../../../log.js';
 import type { TaskLink } from '../../../agent/types.js';
 import type { AgentSession } from '../../session.js';
 import { after } from '../../wakeups.js';
-import { looseIn } from '../../../workspace/worktrees.js';
 import { headOf } from '../commits.js';
 import { joinFound, takeFound, writeFound } from '../plan/foundPlan.js';
 import { tidyTasks } from '../tidy.js';
@@ -12,12 +11,13 @@ import { resumeBrief, taskBrief } from './brief.js';
 import { everyTask } from './draft.js';
 import { step } from './engine.js';
 import { stepBrief } from './stepBrief.js';
-import { LaneWork } from './lane.js';
+import { CHECK_MS, LaneWork } from './lane/lane.js';
+import { changedIn, looseOf, pieceText, piecesLeft, provePiece } from './lane/pieces.js';
 import { addItems, addToSpec, joinSpec, saveAside, saveTask, unknownTasks } from './record.js';
 import { dropShots, takeCompared } from './screens.js';
 import { settledAnswer, type Settled } from './settled.js';
 import { TaskAgent, type Sent } from './taskAgent.js';
-import { commitsOf, folderOf, needsTree, newTree, setUp, treeOf, type Tree } from './trees.js';
+import { commitsOf, folderOf, needsTree, newTree, setUp, treeOf, type Tree } from './lane/trees.js';
 import type { Adding, Build, BuildEvent, Command, EngineScreen, NewFeature, Say } from './types.js';
 
 export type EngineBuild = {
@@ -46,6 +46,8 @@ export type EngineBuild = {
   helpers?: number;
   // The commit each task started from, so its own can be told apart. Empty where there is none.
   bases: Record<number, string>;
+  // What was changed and not committed in the build's own folder when a task began there. It is never committed.
+  dirty?: Record<number, string[]>;
   // The worktree of each task that has one. A task without one works in the build's own folder.
   trees?: Record<number, Tree>;
   // What you answered before it started, by task.
@@ -293,7 +295,8 @@ export class BuildRunner {
       closed: (s) => this.deps.closed(s),
       report: (e) => this.report(agent, e),
       commits: () => commitsOf(this.saved, c.task),
-      loose: () => this.loose(c.task),
+      loose: () => looseOf(this.saved, c.task),
+      prove: (cut) => this.prove(c.task, cut),
       compared: (r) => takeCompared(this.saved, c.task, r),
       plan: (input) => writeFound(this.saved, this.chat, input),
       found: (r) => takeFound(this.saved, this.chat, r),
@@ -335,18 +338,20 @@ export class BuildRunner {
     if (this.saved.bases[task] === undefined) {
       const base = await headOf(this.saved.cwd);
       const tree = base && needsTree(this.saved, task) ? await newTree(this.saved, task) : undefined;
+      const dirty = base && !tree ? await changedIn(this.saved.cwd) : undefined;
       this.save({
         bases: { ...this.saved.bases, [task]: base },
+        ...(dirty && { dirty: { ...this.saved.dirty, [task]: [...dirty.tracked, ...dirty.added] } }),
         ...(tree && { trees: { ...this.saved.trees, [task]: tree } }),
       });
     }
     await this.readyFolder(task);
-    return taskBrief(this.saved, task);
+    return taskBrief(this.saved, task, await this.piece(task));
   }
 
   private async goOn(c: Extract<Command, { kind: 'resume' }>) {
     await this.readyFolder(c.task);
-    return resumeBrief(c.why, c.say.length > 0);
+    return resumeBrief(c.why, c.say.length > 0, await this.piece(c.task));
   }
 
   // Makes the task's worktree, or puts it back when its folder is gone.
@@ -370,9 +375,20 @@ export class BuildRunner {
     return next;
   }
 
-  private async loose(task: number) {
-    const tree = treeOf(this.saved, task);
-    return tree ? (await looseIn(tree.dir)).files : [];
+  // Checks and commits the piece a task is at, and says what comes after it.
+  private async prove(task: number, cut: AbortSignal) {
+    const [piece, next] = await piecesLeft(this.saved, task);
+    const name = piece?.name ?? this.saved.build.tasks[task - 1].text;
+    const again = await provePiece(this.saved, task, name, this.deps.checkMs ?? CHECK_MS, cut);
+    if (cut.aborted) return null;
+    if (again) return { again };
+    const go = piece && next && `The subtask is checked and committed. Now build ${pieceText(next)}.`;
+    return { place: piece?.place, ...(go && { next: go }) };
+  }
+
+  private async piece(task: number) {
+    const [piece] = this.kindOf(task) ? [] : await piecesLeft(this.saved, task);
+    return piece ? pieceText(piece) : '';
   }
 
   // Removes the worktrees of tasks that are over, once their agent has gone.

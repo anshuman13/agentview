@@ -15,9 +15,10 @@ model. Read the doc for the area before searching the code (Docs, at the end).
 - `scripts/`: start scripts, lint and git hooks.
 
 ## Checks
-- **In a build:** A task writes its code, runs `bun run verify` once, and again only after a fix, and commits. It starts no
-  app, emulator or test server and takes no pictures. The review tests a finished feature in the real apps and takes all
-  its pictures in that run. What it finds is fixed and tested again, until nothing is wrong.
+- **In a build:** Each finished piece of a task is checked with `bun run verify` and committed. In a Claude build Mekk
+  does both, else the task does. It starts no app, emulator or test server and takes no pictures. The review tests a
+  finished feature in the real apps and takes all its pictures in that run. What it finds is fixed and tested again,
+  until nothing is wrong.
 - **Outside a build:** run `bun run verify` once when the change is done. Take one picture if a screen changed.
 - **While working:** a grep or one test file (`bun test <file>`) is enough. `bun run format` fixes formatting.
 - **Before a push:** the full check, `bun run check`, with `bun run check:rust` when `desktop/` changed and
@@ -43,7 +44,7 @@ Basic things get no test. Write one only when:
 Wiring, copy text, markup and layout get none. Fix a flaky or slow test at its cause, or delete it.
 
 ## When to refactor
-- Refactor the code the task touches, in its own commit. Anything wider is its own task.
+- Refactor the code the task touches. Anything wider is its own task.
 - Split a file or function when it does two things; size alone is not a reason. A folder over 25 source files fails
   a test: split it by sub-feature, never by kind of file.
 - A feature's data, hooks, views and CSS belong in its folder. UI is built from the shared
@@ -82,7 +83,7 @@ Time matters as much as quality.
   checks it, and the pre-push hook runs `bun run check` (`bun install` installs the hooks).
 - Both apps show one version (`scripts/version.sh`); its last number rises with every commit. The push that finishes a
   spec raises the middle one in its own commit (`bun run bump minor`) and updates `README.md` where it no longer fits.
-- One commit for a finished piece of work. No ticket ids in branches or titles.
+- No ticket ids in branches or titles.
 - The repo is public: no employer or client names, colleagues, channels, internal systems, private addresses or work
   data in code, fixtures, docs or commits. The pre-commit hook checks added lines against a private list of names.
 

@@ -186,6 +186,8 @@ pub struct BuildPage {
     talk: bool,
     pictures: Pictures,
     large: large::Large,
+    // The one whose list of what is wrong is open.
+    shown_problem: Option<String>,
     reads: Reads,
     // The times last drawn, and the clock that says when one changes.
     times: Vec<String>,
@@ -242,6 +244,7 @@ impl BuildPage {
             talk: false,
             pictures: Pictures::default(),
             large: large::Large::default(),
+            shown_problem: None,
             reads: Reads::default(),
             times: Vec::new(),
             tick: None,

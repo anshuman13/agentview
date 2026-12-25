@@ -21,11 +21,9 @@ const LAST_WORDS_MS = 20_000;
 // No agent starts at this much of the 5-hour window.
 const NEAR_LIMIT_PCT = 95;
 
-const NOT_COMMITTED =
-  'Not done yet: this task has no commit. Commit your work and call task_done again. If the task needed no commit, say why in no_commit.';
-const notCommitted = (files: string[]) =>
-  `Not done yet: your worktree has files that are not committed: ${files.slice(0, 10).join(', ')}. Commit them, or remove what does not belong to the task, and call task_done again.`;
-const RECORDED = 'Recorded. The build merges and checks it. End your turn now.';
+const NOTHING =
+  'Not done yet: this task has changed nothing. Finish it and call task_done again. If it needed no change, say why in no_commit.';
+const CHECKING = 'Mekk checks and commits it now. End your turn: the result comes as a message here.';
 const STEP_RECORDED = 'Recorded. End your turn now.';
 const ASKED = 'The user has the question. End your turn now: the answer comes as a message here.';
 
@@ -43,8 +41,11 @@ type Options = {
   report(e: Sent): void;
   // The task's commits so far; null where there is nothing to commit to.
   commits(): Promise<string[] | null>;
-  // What is not committed in the task's own worktree.
+  // What the task has not committed.
   loose(): Promise<string[]>;
+  // Checks and commits the piece the agent is at. again: what it has to fix. place: the subtask that is done now, and
+  // next what to tell the agent when another one follows. Null when it was cut off.
+  prove(cut: AbortSignal): Promise<{ again: string } | { place?: number; next?: string } | null>;
   compared(r: Extract<StepReport, { kind: 'review' }>): string | ComparedScreen[];
   // Writes the plan of what a search found, and takes in the find, or says what is wrong with it.
   plan(input: Fields): string;
@@ -69,6 +70,8 @@ export class TaskAgent {
   private s: AgentSession | null = null;
   private over = false;
   private stopping = false;
+  // Its piece is checked now.
+  private proof: AbortController | undefined;
   // It called task_done, and nothing was sent to it since.
   private finished = false;
   // Its turn ended while a command or helper still runs.
@@ -119,6 +122,7 @@ export class TaskAgent {
   }
 
   tell(says: Say[]) {
+    this.cutProof();
     this.finished = this.waiting = false;
     if (this.over) return;
     if (!this.s) return void this.early.push(...says);
@@ -151,7 +155,28 @@ export class TaskAgent {
     this.end('Stopped');
   }
 
+  // It changes something again, or is gone: what is checked now no longer counts.
+  private cutProof() {
+    this.proof?.abort();
+    this.proof = undefined;
+  }
+
+  private async prove(r: { summary: string; works?: string }) {
+    this.cutProof();
+    const proof = new AbortController();
+    this.proof = proof;
+    const done = await this.o.prove(proof.signal).catch((err) => ({ again: errText(err) }));
+    const commits = await this.o.commits().catch(() => null);
+    if (this.over || this.proof !== proof || !done) return;
+    this.proof = undefined;
+    if ('again' in done) return this.o.report({ kind: 'not_proven', ...this.who, detail: done.again });
+    const { place, next } = done;
+    if (next) this.o.report({ kind: 'subtask_done', ...this.who, ...r, place: place as number, next });
+    else this.o.report({ kind: 'task_done', ...this.who, ...r, place, commits: commits ?? [] });
+  }
+
   private drop() {
+    this.cutProof();
     clearInterval(this.timer);
     const { s } = this;
     if (!s) return;
@@ -186,18 +211,11 @@ export class TaskAgent {
     plan: (input) => this.o.plan(input),
     settled: (tool, input) => this.o.settled(tool, input),
     done: async ({ summary, works, noCommit }) => {
-      const loose = await this.o.loose();
-      if (loose.length) return notCommitted(loose);
       const commits = await this.o.commits();
-      if (commits && !commits.length && !noCommit) return NOT_COMMITTED;
+      if (commits && !commits.length && !noCommit && !(await this.o.loose()).length) return NOTHING;
       this.finished = true;
-      const text = noCommit ? `${summary}\nNo commit: ${noCommit}` : summary;
-      this.o.report({ kind: 'task_done', ...this.who, summary: text, works, commits: commits ?? [] });
-      return RECORDED;
-    },
-    subtask: (place) => {
-      this.o.report({ kind: 'subtask_done', ...this.who, place });
-      return 'Recorded. Go on with the next subtask, or call task_done after the last one.';
+      void this.prove({ summary: noCommit ? `${summary}\nNo commit: ${noCommit}` : summary, works });
+      return CHECKING;
     },
     blocked: ({ question, example, answers }) => {
       this.o.report({ kind: 'task_blocked', ...this.who, needs: { text: question, example, answers } });
@@ -212,7 +230,7 @@ export class TaskAgent {
       }
       if (failed) return this.end(passing ?? failed, Boolean(passing));
       this.taken(this.unread());
-      this.turnOver();
+      if (!this.proof) this.turnOver();
     },
     exited: () => {
       if (this.stopping) this.end('Stopped');

@@ -1,4 +1,5 @@
-// What the review could not get fixed: it stays as it is, or the build tries again.
+// What is still wrong with a feature once the build is over, in one line until you open it: it stays as it is, or the
+// build fixes it.
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -50,7 +51,7 @@ pub(super) fn card(name: &'static str, it: Card<'_>, c: &Colors) -> Div {
 }
 
 impl BuildPage {
-    // One card at a time: the questions, then what was not built, then what could not be fixed. from: it names what it
+    // One card at a time: the questions, then what was not built, then what is not fixed. from: it names what it
     // is about, which opens.
     pub(super) fn waits_panel(
         &self,
@@ -67,11 +68,12 @@ impl BuildPage {
                 return Some(self.missing_panel(first, after - 1, from, c, cx));
             }
             let (first, rest) = waits.problems.split_first()?;
-            Some(Self::problem_panel(view, first, rest.len(), from, c, cx))
+            Some(self.problem_panel(view, first, rest.len(), from, c, cx))
         })
     }
 
     fn problem_panel(
+        &self,
         view: &BuildView,
         problem: &BuildProblem,
         more: usize,
@@ -93,16 +95,24 @@ impl BuildPage {
                     p.tell(BuildAct::Problem { id, again }, cx);
                 }))
         };
-        let again = takes_work(view).then(|| button("build-problem-again", "Try again", true));
+        let shown = self.shown_problem.as_ref() == Some(&problem.id);
+        let id = problem.id.clone();
+        let show = kit::button("build-problem-show", if shown { "Hide" } else { "Show" }, c)
+            .debug_selector(|| "build-problem-show".into())
+            .on_click(cx.listener(move |p, _, _, cx| {
+                p.shown_problem = (!shown).then(|| id.clone());
+                cx.notify();
+            }));
+        let again = takes_work(view).then(|| button("build-problem-again", "Fix it", true));
         let leave = button("build-problem-leave", "Leave it", false);
         card(
             "build-problem",
             Card {
                 from,
                 title: problem_title(problem).into(),
-                texts: &problem.texts,
+                texts: if shown { &problem.texts } else { &[] },
                 more,
-                buttons: [leave].into_iter().chain(again).collect(),
+                buttons: [show, leave].into_iter().chain(again).collect(),
             },
             c,
         )

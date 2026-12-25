@@ -117,7 +117,10 @@ function changedPicks(plan: Plan, old: SavedPlan | null) {
 }
 
 function checkPlace(cwd: string, slug: string, chat: string, old: SavedPlan | null, replace: boolean) {
-  if (old?.started) refuse(`the build of "${slug}" has started. Use another slug for a new plan.`);
+  if (old?.started)
+    refuse(
+      `the build of "${slug}" has started. To change what a task that has not started is told, edit ${planSpecPath(slug)}: each task reads it when it starts. Leave the order of the tasks and what is done as they are. Use another slug for a new plan.`,
+    );
   if (old && old.chat !== chat) refuse(`"${slug}" is the plan of another chat. Use another slug.`);
   const state = readState(cwd, slug);
   if (!old && state && state.run !== RUN) refuse(`"${slug}" is the design of another build. Use another slug.`);

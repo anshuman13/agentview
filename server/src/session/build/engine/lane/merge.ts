@@ -1,5 +1,5 @@
-import { errText } from '../../../../../shared/util.js';
-import { safeGit } from '../../../workspace/git.js';
+import { errText } from '../../../../../../shared/util.js';
+import { safeGit } from '../../../../workspace/git.js';
 
 // Merges are made in git's own store, and the checkout only ever moves forward to one. git refuses that when
 // an uncommitted file is in the way, so your changes there are never touched.

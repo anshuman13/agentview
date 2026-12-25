@@ -868,7 +868,7 @@ test('a plan for the night asks its check, a command and a question first, and t
   ]);
   const night = { op: 'approve', rev, night: { until: untilIn(2) } };
   expect(await send(night)).toBe(
-    'Answer this before the night: May the build run this check command after each feature?',
+    'Answer this before the night: May the build run this check command on finished work?',
   );
   expect(await send({ op: 'settle', question: before[1].id, answer: 'Sure' })).toBe(
     'That is not an answer to this question',
