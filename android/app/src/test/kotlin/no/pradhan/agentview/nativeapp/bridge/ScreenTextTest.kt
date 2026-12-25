@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.bridge
 
-import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -29,11 +28,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.net.URL
-import java.util.concurrent.CompletableFuture
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -41,16 +37,7 @@ import java.util.concurrent.CompletableFuture
 class ScreenTextTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private fun lines(): List<String> {
-        val bridge = Bridge(port = 0).apply { start() }
-        val answer = CompletableFuture.supplyAsync { URL("http://127.0.0.1:${bridge.port}/read").readText() }
-        rule.waitUntil(WAIT_MS) {
-            shadowOf(Looper.getMainLooper()).idle()
-            answer.isDone
-        }
-        bridge.close()
-        return answer.get().lines()
-    }
+    private fun lines() = rule.ask("read").lines()
 
     // What a line says after its bounds.
     private fun said(lines: List<String>) = lines.map { it.replace(Regex("""^(\d+ ){4}"""), "") }
@@ -102,10 +89,10 @@ class ScreenTextTest {
 
     @Test fun saysThatASystemDialogIsNotRead() {
         val mark = Mark("Page", described = false, IntRect(1, 2, 4, 6), tap = false)
-        val lines = readScreen(listOf(ShownWindow(focused = false, listOf(mark)))).lines()
+        val lines = readScreen(
+            listOf(ShownWindow(rule.activity.window.decorView, focused = false, listOf(mark)))
+        ).lines()
         assertEquals("1 2 3 4 text \"Page\"", lines[1])
         assertTrue(lines[2], lines[2].startsWith("Not read: the app is not in front."))
     }
 }
-
-private const val WAIT_MS = 10_000L

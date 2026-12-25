@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.bridge
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import java.io.DataInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.InetAddress
@@ -16,7 +17,8 @@ import kotlin.concurrent.thread
 
 // The phone's test connection for agents, as desktop/app/src/shell/bridge.rs is the Mac's. Debug build on an emulator
 // only (BridgeStart), on the emulator's own localhost: `adb forward tcp:<free port> tcp:7779` reaches it.
-// `read` lists what the screen says (ScreenText.kt).
+// `read` lists what the screen says (ScreenText.kt). `click` taps a text or a point, or holds it with `long`, `keys`
+// types, `back` is the Back button, `scroll` and `swipe` move a finger, `settle` answers once the screen is at rest.
 class Bridge(port: Int = PORT) {
     private val listener = ServerSocket(port, BACKLOG, InetAddress.getByName("127.0.0.1"))
     val port: Int get() = listener.localPort
@@ -49,15 +51,19 @@ class Bridge(port: Int = PORT) {
 
 private class Answer(val status: Int, val text: String)
 
+// Why a word could not be done, as its answer says it.
+class Refused(val status: Int, message: String) : Exception(message)
+
 private const val OK = 200
-private const val BAD_REQUEST = 400
-private const val NOT_FOUND = 404
+const val BAD_REQUEST = 400
+const val NOT_FOUND = 404
 private const val FAILED = 500
-private const val TIMED_OUT = 504
+const val TIMED_OUT = 504
 private const val LIMIT_S = 20L
 
 private fun serve(socket: Socket) {
-    val answer = request(socket.getInputStream())?.let(::answer) ?: Answer(BAD_REQUEST, "bad request")
+    val answer = request(socket.getInputStream())?.let { (path, body) -> answer(path, body) }
+        ?: Answer(BAD_REQUEST, "bad request")
     val body = answer.text.toByteArray()
     val head = "HTTP/1.1 ${answer.status} X\r\nContent-Type: text/plain; charset=utf-8\r\n" +
         "Content-Length: ${body.size}\r\nConnection: close\r\n\r\n"
@@ -67,12 +73,13 @@ private fun serve(socket: Socket) {
     }
 }
 
-// The path of the request. Its body is read too: closing with unread bytes would reset the connection.
-private fun request(input: InputStream): String? {
+// The path and the body.
+private fun request(input: InputStream): Pair<String, String>? {
     val head = generateSequence { line(input)?.ifEmpty { null } }.toList()
     val length = head.firstOrNull { it.startsWith("content-length:", ignoreCase = true) }
-    repeat(length?.substringAfter(':')?.trim()?.toIntOrNull() ?: 0) { input.read() }
-    return head.firstOrNull()?.split(' ')?.getOrNull(1)
+    val body = ByteArray(length?.substringAfter(':')?.trim()?.toIntOrNull()?.coerceAtLeast(0) ?: 0)
+    DataInputStream(input).readFully(body)
+    return head.firstOrNull()?.split(' ')?.getOrNull(1)?.let { it to body.decodeToString() }
 }
 
 private fun line(input: InputStream): String? {
@@ -86,21 +93,37 @@ private fun line(input: InputStream): String? {
     }
 }
 
-private fun answer(path: String): Answer = when (path) {
+private fun answer(path: String, body: String): Answer = try {
+    Answer(OK, said(path, body))
+} catch (e: Refused) {
+    Answer(e.status, e.message.orEmpty())
+} catch (_: TimeoutException) {
+    Answer(TIMED_OUT, "no answer in ${LIMIT_S}s: the app's main thread is busy")
+} catch (e: ExecutionException) {
+    Answer(FAILED, e.cause?.stackTraceToString() ?: "failed")
+}
+
+private fun said(path: String, body: String): String = when (path) {
     "/read" -> onMain { readScreen() }
-    else -> Answer(NOT_FOUND, "use /read")
+    "/click" -> click(body)
+    "/keys" -> type(keys(body))
+    "/back" -> onMain(::back)
+    "/scroll" -> scroll(body)
+    "/swipe" -> swipe(body)
+    "/settle" -> settle()
+    else -> throw Refused(NOT_FOUND, "use /read, /click, /keys, /back, /scroll, /swipe or /settle")
 }
 
 // Views and the semantics tree belong to the main thread.
-private fun onMain(work: () -> String): Answer {
+fun <T> onMain(work: () -> T): T {
     val task = FutureTask(work)
     Handler(Looper.getMainLooper()).post(task)
     return try {
-        Answer(OK, task.get(LIMIT_S, TimeUnit.SECONDS))
-    } catch (_: TimeoutException) {
+        task.get(LIMIT_S, TimeUnit.SECONDS)
+    } catch (e: TimeoutException) {
         task.cancel(false)
-        Answer(TIMED_OUT, "no answer in ${LIMIT_S}s: the app's main thread is busy")
+        throw e
     } catch (e: ExecutionException) {
-        Answer(FAILED, e.cause?.stackTraceToString() ?: "failed")
+        throw e.cause as? Refused ?: e
     }
 }
