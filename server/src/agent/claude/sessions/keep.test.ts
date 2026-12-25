@@ -101,6 +101,18 @@ describe('a chat you restored', () => {
     expect(await archived(Date.now() + ARCHIVE_MS - 60_000)).toBe(false);
     expect(await archived(Date.now() + ARCHIVE_MS + 60_000)).toBe(true);
   });
+
+  it('counts as used when you took it back, unless it was used after that', () => {
+    const chat = (sessionId: string, lastModified: number) => ({
+      sessionId,
+      title: '',
+      cwd: '',
+      gitBranch: null,
+      lastModified,
+    });
+    const list = bin.withRestored([chat('old', 1), chat('later', 9), chat('never', 3)], { old: 5, later: 5 });
+    expect(list.map((s) => s.lastModified)).toEqual([5, 9, 3]);
+  });
 });
 
 describe('a project whose folder is gone', () => {

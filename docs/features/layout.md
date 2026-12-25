@@ -183,7 +183,7 @@ The rules both clients or the server apply:
   restore that fails leaves it as it was and says why (`packed.ts`)
 - **Auto-archive**: once an hour the server archives every chat idle for 7 days (`ARCHIVE_MS`), except pinned chats, Codex threads that Mekk never ran,
   open chats that run or wait on you, and the latest row of each folder (`autoArchive.ts`). A chat you restore counts its week
-  from that day (`~/.mekk/restored.json`)
+  from that day (`~/.mekk/restored.json`), and stands in the lists as used then, so first in its project
 - **Worktrees**: archiving a chat removes [its own worktree](chats.md#a-worktree-per-chat) and the ones its helper subagents ran in, changes and all; a helper's
   branch goes too unless it has commits the checkout lacks
 - **Pins and mutes** are kept in `~/.mekk/pins.json` and `mutes.json`, and a change goes to every device at once (the `pins`

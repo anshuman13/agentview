@@ -10,7 +10,14 @@ import { openInChrome } from '../chrome/chrome.js';
 import { isProvider, provider, providerOf, providerOptions, strategyOf } from '../agent/registry.js';
 import { cancelSignIn, sendSignInCode, signInView, startSignIn } from '../agent/signIn.js';
 import { mcpGroups, setMcpGroup } from '../agent/mcpGroups.js';
-import { binnedIds, helperWorktrees, listBin, restoreSessions } from '../agent/claude/sessions/bin.js';
+import {
+  binnedIds,
+  helperWorktrees,
+  listBin,
+  restoredAt,
+  restoreSessions,
+  withRestored,
+} from '../agent/claude/sessions/bin.js';
 import { archiveChats } from '../agent/archive.js';
 import { mutesRoute } from '../agent/mutes.js';
 import { pinsRoute } from '../agent/claude/sessions/pins.js';
@@ -204,7 +211,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       return left ? failed(409, left.why) : { ok: true };
     }),
     'ANY /api/sessions': entry(async () => {
-      const [list, binned, summaries, links, spawned, sides, marks] = await Promise.all([
+      const [list, binned, summaries, links, spawned, sides, marks, restored] = await Promise.all([
         listAll(),
         binnedIds(),
         readSummaries(),
@@ -212,6 +219,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         listSpawned(),
         listSides(),
         readMarks(),
+        restoredAt(),
       ]);
       const listed = new Set(list.map((s) => s.sessionId));
       const linked = (s: SavedSession): SavedSession => {
@@ -231,7 +239,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         const text = summaries[s.sessionId]?.text;
         return text ? { ...s, summary: text } : s;
       };
-      return markMissing(list)
+      return markMissing(withRestored(list, restored))
         .filter((x) => !binned.has(x.sessionId))
         .map((x) => linked(summed(x)))
         .sort((a, b) => b.lastModified - a.lastModified);

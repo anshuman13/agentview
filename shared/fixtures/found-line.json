@@ -9,6 +9,6 @@
   "archived": [
     { "name": "deleted on a day", "until": "2026-12-28T09:00:00", "now": "2026-12-25T10:00:00", "mac": "Archived. It is deleted for good on 28 Dec.", "phone": "Archived until 28 Dec, then deleted" },
     { "name": "deleted in the next year", "until": "2027-01-03T09:00:00", "now": "2026-12-28T10:00:00", "mac": "Archived. It is deleted for good on 3 Jan 2027.", "phone": "Archived until 3 Jan 2027, then deleted" },
-    { "name": "one that stays names no day", "until": null, "now": "2026-12-25T10:00:00", "mac": "Archived", "phone": "Archived" }
+    { "name": "one that stays names no day", "until": null, "now": "2026-12-25T10:00:00", "mac": "Archived. Restore it to write on.", "phone": "Archived" }
   ]
 }

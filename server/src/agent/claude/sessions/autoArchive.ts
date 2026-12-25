@@ -1,5 +1,5 @@
 import { ARCHIVE_MS } from '../../../../../shared/protocol.js';
-import { binnedIds, restoredAt } from './bin.js';
+import { binnedIds, restoredAt, withRestored } from './bin.js';
 import { log } from '../../../log.js';
 import { listPins } from './pins.js';
 import { listAll } from '../../allChats.js';
@@ -57,8 +57,13 @@ export async function archivePass(busy: Set<string>, close: (sessionId: string) 
   const ours = new Set(threads.map((x) => x.sessionId));
   const list = all.filter((x) => x.provider !== 'codex' || ours.has(x.sessionId));
   // The week of a chat you took back begins that day.
-  const used = list.map((x) => ({ ...x, lastModified: Math.max(x.lastModified, restored[x.sessionId] ?? 0) }));
-  for (const id of idleChats(used, new Set([...busy, ...pins, ...binned]), links, now, spawned)) {
+  for (const id of idleChats(
+    withRestored(list, restored),
+    new Set([...busy, ...pins, ...binned]),
+    links,
+    now,
+    spawned,
+  )) {
     await close(id);
     await archiveChats([id], list);
   }

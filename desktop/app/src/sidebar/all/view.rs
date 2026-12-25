@@ -24,6 +24,23 @@ fn muted(text: &'static str, c: &Colors) -> Div {
         .child(text)
 }
 
+// What could not be loaded or searched: a grey line with Retry.
+fn failed(text: &'static str, retry: Stateful<Div>, c: &Colors) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_12)
+        .min_h(px(44.))
+        .px(tokens::SPACE_12)
+        .py(tokens::SPACE_8)
+        .rounded(tokens::R_CARD)
+        .bg(c.field)
+        .text_size(tokens::TEXT_SMALL)
+        .text_color(c.fg_muted)
+        .child(div().flex_1().min_w_0().child(text))
+        .child(retry)
+}
+
 impl AllChats {
     fn filter_el(&self, cx: &Context<Self>) -> impl IntoElement {
         let entries = Filter::ALL
@@ -197,7 +214,7 @@ impl AllChats {
             Said::Asking if chats.is_empty() => list.child(kit::loading_text("all-searching")),
             Said::Failed => {
                 let retry = kit::button("all-search-retry", "Retry", c).on_click(cx.listener(|p, _, _, cx| p.look(cx)));
-                list.child(kit::failed("What was said could not be searched.", Some(retry), c))
+                list.child(failed("What was said could not be searched.", retry, c))
             }
             Said::Rest if chats.is_empty() => list.child(
                 div()
@@ -231,7 +248,7 @@ impl AllChats {
         if no_saved && sidebar.failed || no_bin && sidebar.bin_failed {
             let retry = kit::button("all-retry", "Retry", c)
                 .on_click(cx.listener(|p, _, _, cx| p.sidebar.update(cx, |s, cx| s.load_saved(cx))));
-            return tools(page, !whole).child(kit::failed("The chats could not be loaded.", Some(retry), c));
+            return tools(page, !whole).child(failed("The chats could not be loaded.", retry, c));
         }
         if no_saved || no_bin {
             return tools(page, !whole).child(kit::loading_text("all-loading"));

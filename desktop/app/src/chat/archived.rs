@@ -22,9 +22,10 @@ pub fn archived(s: &SessionInfo) -> Option<Option<i64>> {
 }
 
 fn stand(until: Option<i64>, now: i64) -> String {
-    until.map_or("Archived".to_owned(), |t| {
-        format!("Archived. It is deleted for good on {}.", day(t, now))
-    })
+    match until {
+        Some(t) => format!("Archived. It is deleted for good on {}.", day(t, now)),
+        None => "Archived. Restore it to write on.".to_owned(),
+    }
 }
 
 impl Transcript {
@@ -101,7 +102,7 @@ impl Transcript {
         });
         let sign = match failed {
             Some(true) => Some(kit::icon("sign-stopped", px(16.), c.err)),
-            Some(false) => Some(kit::icon("sign-work", px(16.), c.fg_muted)),
+            Some(false) => Some(kit::icon("sign-work", px(16.), c.needs)),
             None => None,
         };
         let line = div()

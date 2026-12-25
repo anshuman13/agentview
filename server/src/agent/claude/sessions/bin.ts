@@ -17,6 +17,10 @@ const store = jsonFile<Entry[]>(path.join(os.homedir(), '.mekk', 'bin.json'), []
 const restored = jsonFile<Record<string, number>>(path.join(os.homedir(), '.mekk', 'restored.json'), {});
 export const restoredAt = () => restored.read();
 
+// A chat you took back counts as used at that moment.
+export const withRestored = <T extends SavedSession>(list: T[], at: Record<string, number>): T[] =>
+  list.map((s) => (at[s.sessionId] > s.lastModified ? { ...s, lastModified: at[s.sessionId] } : s));
+
 const endOf = (b: BinnedSession) => (b.unmerged || isPacked(b.sessionId) ? {} : { until: b.deletedAt + BIN_MS });
 
 // The chats packed before now are in it too, without the sessions of build tasks.
