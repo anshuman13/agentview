@@ -685,11 +685,19 @@ fun runCmd(run: String, op: String) = cmd("run") {
 }
 
 // note is the reason that goes with a refusal.
-fun permissionCmd(id: String, allow: Boolean, always: Boolean = false, note: String = "") = cmd("permission") {
+// read: it was read to its end, without which one that can't be undone is not allowed.
+fun permissionCmd(
+    id: String,
+    allow: Boolean,
+    always: Boolean = false,
+    note: String = "",
+    read: Boolean = false
+) = cmd("permission") {
     put("id", id)
     put("allow", allow)
     if (always) put("always", true)
     if (!allow && note.isNotBlank()) put("note", note.trim())
+    if (allow && read) put("read", true)
 }
 fun answerCmd(id: String, answers: Map<String, String>) = cmd("answer") {
     put("id", id)

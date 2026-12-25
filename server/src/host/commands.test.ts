@@ -46,3 +46,27 @@ it('hands the agent a note with a refusal and a typed answer, and takes a refusa
     updatedInput: { answers },
   });
 });
+
+it('allows what can not be undone only once it was read in its chat, and denies it from anywhere', async () => {
+  const state = { pending: [] } as unknown as ServerState;
+  const task = { pending: [] } as unknown as ServerState;
+  const [approvals, helper] = [state, task].map((s) => new Approvals(s, () => undefined));
+  const chat = { approvals, answerPermission: approvals.answerPermission.bind(approvals) } as unknown as AgentSession;
+  // A build task asks in the chat too.
+  const ask = () => {
+    const decision = helper.ask('Bash', { command: 'rm -r old' }, { signal: new AbortController().signal });
+    approvals.share(task.pending[0], helper);
+    return decision;
+  };
+  const reply = (msg: object) => command(chat, { type: 'permission', id: task.pending[0].id, ...msg } as ClientMessage);
+  const allowed = ask();
+  expect(() => reply({ allow: true })).toThrow('Open the chat and read it to the end first');
+  expect(() => reply({ allow: true, always: true })).toThrow('Open the chat');
+  expect(task.pending).toHaveLength(1);
+  reply({ allow: true, read: true });
+  expect(await allowed).toMatchObject({ behavior: 'allow' });
+  approvals.unshare(state.pending[0].id);
+  const denied = ask();
+  reply({ allow: false });
+  expect(await denied).toMatchObject({ behavior: 'deny' });
+});

@@ -99,6 +99,7 @@ impl AskCard {
             allow: false,
             always: false,
             note: Some(text.to_owned()),
+            read: false,
         };
         self.send(msg, cx)
     }

@@ -103,7 +103,7 @@ class PendingScreenTest {
         rule.onNodeWithText("This deletes files.").performScrollTo()
         rule.onNodeWithText("Allow").performScrollTo().performClick()
         rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
-        assertEquals(listOf(permissionCmd("p1", true)), fx.sent.toList())
+        assertEquals(listOf(permissionCmd("p1", true, read = true)), fx.sent.toList())
     }
 
     @Test fun oneTapAllowsAFoldedCommandThatCanBeUndone() {

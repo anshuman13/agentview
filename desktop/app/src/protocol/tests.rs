@@ -263,6 +263,7 @@ fn client_messages_as_web_sends_them() {
             allow: true,
             always: false,
             note: None,
+            read: false,
         }),
         r#"{"type":"permission","id":"p","allow":true}"#
     );
@@ -272,6 +273,7 @@ fn client_messages_as_web_sends_them() {
             allow: false,
             always: false,
             note: None,
+            read: false,
         }),
         r#"{"type":"permission","id":"p","allow":false}"#
     );

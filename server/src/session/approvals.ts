@@ -167,8 +167,12 @@ export class Approvals {
     w?.resolve({ behavior: 'allow', updatedInput: { ...w.input, answers } });
   }
 
-  answerPermission(id: string, allow: boolean, always?: boolean, note = '') {
-    this.shared.get(id)?.answerPermission(id, allow, always, note);
+  // One that can't be undone is allowed only where it was read, never from a list or a notification.
+  answerPermission(id: string, allow: boolean, always?: boolean, note = '', read = false) {
+    const req = this.state.pending.find((p) => p.id === id);
+    if (allow && !read && req?.kind === 'permission' && req.confirmFirst)
+      throw new Error('Open the chat and read it to the end first');
+    this.shared.get(id)?.answerPermission(id, allow, always, note, read);
     const w = this.finish(id);
     if (!w) return;
     const said = note.trim();

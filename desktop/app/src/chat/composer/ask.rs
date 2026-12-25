@@ -500,17 +500,14 @@ impl AskCard {
 
     fn decide(&mut self, allow: bool, always: bool, cx: &mut Context<Self>) {
         let id = self.request.id().to_owned();
-        let note = None;
-        self.send(
-            ClientMessage::Permission {
-                id,
-                allow,
-                always,
-                note,
-            },
-            cx,
-        )
-        .detach();
+        let msg = ClientMessage::Permission {
+            id,
+            allow,
+            always,
+            note: None,
+            read: allow && read_first(&self.request) && self.seen,
+        };
+        self.send(msg, cx).detach();
     }
 
     // The choice at `o`, or Something else after the last one.

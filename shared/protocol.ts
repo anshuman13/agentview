@@ -1175,8 +1175,9 @@ export type ClientMessage =
   | { type: 'steer'; text: string; id?: string }
   // Answers by question text: the picked labels, or what the user typed instead.
   | { type: 'answer'; id: string; answers: Record<string, string> }
-  // note: why it is denied, or what to do instead.
-  | { type: 'permission'; id: string; allow: boolean; always?: boolean; note?: string }
+  // note: why it is denied, or what to do instead. read: it was read to its end in its chat, without which one with
+  // confirmFirst or cantUndo is not allowed.
+  | { type: 'permission'; id: string; allow: boolean; always?: boolean; note?: string; read?: boolean }
   // Puts a request off until then.
   | { type: 'later'; id: string; until: number }
   | { type: 'allow_blocked'; id: string }

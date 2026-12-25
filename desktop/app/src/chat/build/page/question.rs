@@ -123,6 +123,7 @@ impl Question<'_> {
                     allow,
                     always: false,
                     note: None,
+                    read: false,
                 })
             };
             let asked = pending.iter().any(permission);

@@ -379,7 +379,11 @@ fn a_command_that_deletes_is_allowed_after_its_end(cx: &mut TestAppContext) {
     page.chat.update(page.cx, |t, cx| t.allow(false, cx));
     assert_eq!(page.sent(), []);
     page.click("ask-Allow");
-    assert_eq!(page.sent().len(), 1);
+    let sent = serde_json::to_value(&page.sent()[0]).unwrap();
+    assert_eq!(
+        sent,
+        json!({ "type": "permission", "id": "p1", "allow": true, "read": true })
+    );
 }
 
 #[gpui_kit::test]

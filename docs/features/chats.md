@@ -87,7 +87,8 @@ Redacted blocks arrive empty and Codex chats send none.
   files or data, or overwrites or deletes a branch on the server, whatever the agent said about it. The request carries the
   dangerous parts and one text that says what they do (`cantUndo` in `shared/protocol.ts`, examples in `cant-undo.json`). Outside
   its chat it has Open instead of Allow: in a child's row on the Mac, and in the phone's chat list, notifications and Mordin's
-  cards. Deny works everywhere
+  cards. A build's page leaves it to the chat's own card. Deny works everywhere. The server refuses Allow for it unless the
+  message says it was read to its end (`read` in `shared/protocol.ts`), so an app from before this has to be updated first
 - **Read to the end**: a request that can't be undone shows its dangerous part in red and says what it does under the
   command. Deny is the main button, and Allow is grey until the end of the command was on screen. A long one has Read to
   the end in the place of Show all. ⌘Y does nothing on it (`waits` in `composer/ask.rs`, phone `chat/composer/CutBody.kt`)

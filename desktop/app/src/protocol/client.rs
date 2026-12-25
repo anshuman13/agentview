@@ -39,6 +39,9 @@ pub enum ClientMessage {
         // Why not, for the agent.
         #[serde(skip_serializing_if = "Option::is_none")]
         note: Option<String>,
+        // It was read to its end, without which one that can't be undone is not allowed.
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        read: bool,
     },
     // Puts a request off until then.
     Later {

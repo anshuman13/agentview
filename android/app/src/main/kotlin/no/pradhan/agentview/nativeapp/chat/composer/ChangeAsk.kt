@@ -82,7 +82,7 @@ internal fun ChangeAsk(p: Pending.Permission, hub: Hub) {
             yes = "Allow",
             onYes = {
                 close()
-                hub.permission(p.id, true)
+                hub.permission(p.id, true, read = p.readFirst)
             },
             no = "Deny",
             onNo = {

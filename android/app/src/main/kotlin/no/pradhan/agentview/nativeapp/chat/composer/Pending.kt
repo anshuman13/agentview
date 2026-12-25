@@ -135,14 +135,14 @@ private fun AllowWays(p: Pending.Permission, hub: Hub, auto: Boolean, close: () 
     if (p.canAlwaysAllow) {
         MenuItem("Always allow", "check-all", {
             close()
-            hub.permission(p.id, true, true, chat)
+            hub.permission(p.id, true, true, chat, read = p.readFirst)
         })
     }
     if (auto) {
         MenuItem("Allow and switch to Auto", "zap", {
             close()
             hub.setMode("auto")
-            hub.permission(p.id, true)
+            hub.permission(p.id, true, read = p.readFirst)
         })
     }
 }
@@ -236,7 +236,7 @@ private fun Decision(
 ) {
     val chat = LocalCardChat.current?.id
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-        val allow = { hub.permission(p.id, true, chat = chat) }
+        val allow = { hub.permission(p.id, true, chat = chat, read = p.readFirst) }
         val deny = { hub.deny(p.id, chat, comments()) }
         if (p.readFirst && onOpen == null) {
             Primary(no, deny)
