@@ -1,17 +1,46 @@
 // The Mac app: a hidden test copy with its own data folder and bridge, beside the installed one.
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { call } from '../desktopBridge';
 import { freePort, local, testPort } from './address';
 import { isAlive, run, start, stop, until } from './processes';
-import { buildOf, DIR, type Launched, REPO, save } from './state';
+import { DIR, type Launched, REPO, save, sourceHash } from './state';
 
 // In the points of its bridge.
 export const WINDOW = { width: 1440, height: 900 };
 
-export async function buildMac(): Promise<string> {
-  await run(['./env.sh', 'cargo', 'build'], 1200, path.join(REPO, 'desktop'));
-  return path.join(REPO, 'desktop/target/debug/agentview');
+const LOG = path.join(DIR, 'mac.log');
+const COPY = path.join(DIR, 'agentview');
+const NEWER = `${COPY}.new`;
+const DESKTOP = path.join(REPO, 'desktop');
+
+// What the app is compiled from: its own files, and those it takes in from elsewhere.
+async function source(): Promise<string> {
+  const from = ['desktop', 'docs/design', 'shared/fixtures'];
+  const files = await run(['git', 'ls-files', '-z', '-co', '--exclude-standard', '--', ...from], 60, REPO);
+  return sourceHash(REPO, files.split('\0').filter(Boolean));
+}
+
+// All worktrees compile into one folder, and scripts/one-compile.sh notes there which one did so last.
+function isOurs(): boolean {
+  const note = path.join(DESKTOP, 'target/.built-from');
+  return !existsSync(note) || readFileSync(note, 'utf8').trim() === realpathSync(DESKTOP);
+}
+
+// Compiles unless the copy has the same source already, and answers with the hash of that source. The binary itself
+// tells nothing: after another worktree's compile the same source gives other bytes.
+export async function buildMac(launched: Launched): Promise<string> {
+  const build = await source();
+  rmSync(NEWER, { force: true });
+  if (launched.mac?.build === build && existsSync(COPY)) return build;
+  for (let i = 0; i < 3; i++) {
+    await run(['./env.sh', 'cargo', 'build'], 1200, DESKTOP);
+    // Its own copy, so that a rebuild does not replace the one that runs. -c shares the data on disk.
+    rmSync(NEWER, { force: true });
+    if (isOurs()) await run(['cp', '-c', path.join(DESKTOP, 'target/debug/agentview'), NEWER], 60);
+    if (isOurs() && existsSync(NEWER)) return build;
+  }
+  throw new Error('other worktrees kept compiling the Mac app in between, try again');
 }
 
 export const macBridge = (port: number, word: string, body = '') => call(testPort(port), word, body);
@@ -28,9 +57,6 @@ function settings(data: string, server: string) {
   writeFileSync(path.join(data, 'gpui-settings.json'), JSON.stringify({ theme: 'light', mac: server }));
   writeFileSync(path.join(data, 'gpui-window.json'), JSON.stringify({ x: 40, y: 60, ...WINDOW }));
 }
-
-const LOG = path.join(DIR, 'mac.log');
-const COPY = path.join(DIR, 'agentview');
 
 // Starts the copy with the data it had. The one before it must be gone.
 export async function startMac(launched: Launched, build: string, stub: number): Promise<number> {
@@ -53,19 +79,16 @@ export async function startMac(launched: Launched, build: string, stub: number):
   return bridge;
 }
 
-// Uses the copy that runs, unless it is an older build.
-export async function openMac(launched: Launched, binary: string, stub: number): Promise<number> {
-  const build = await buildOf(binary);
+// Uses the copy that runs, unless it is an older build. `build` is what buildMac answered.
+export async function openMac(launched: Launched, build: string, stub: number): Promise<number> {
   const { mac } = launched;
   if (mac && isAlive(mac) && mac.build === build) {
     await until('the Mac app', 30, () => answers(mac.bridge), [mac, LOG]);
     return mac.bridge;
   }
   await stop(mac);
-  // Its own copy, so that a rebuild does not replace the one that runs. macOS can stop a program whose file was
-  // written over, so the old one is removed first. -c shares the data on disk.
-  rmSync(COPY, { force: true });
-  await run(['cp', '-c', binary, COPY], 60);
+  // Moved into place: macOS can stop a program whose file was written over.
+  if (existsSync(NEWER)) renameSync(NEWER, COPY);
   return startMac(launched, build, stub);
 }
 

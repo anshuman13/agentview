@@ -26,8 +26,9 @@ on one stub (`scripts/stub/stub.ts`), and prints how each is reached. The code i
 
 - `--mac` or `--phone` opens only that one. `--state "build working"` posts `working` to `/stub/build` first and can be
   given more than once; `--state "fail off"` ends every refusal. Page names are the Mac's (`tasks`, `wiki`, `files`).
-- Run it again to open another page: it uses what still runs, installs a newer build and starts again what died. A stub
-  that runs keeps its old code, so after a change in `scripts/stub/` stop first.
+- Run it again to open another page: it uses what still runs, installs a newer build and starts again what died. The
+  Mac app is compiled only when its source changed since its last launch. A stub that runs keeps its old code, so after
+  a change in `scripts/stub/` stop first.
 - `bun scripts/apps.ts drive "<steps>"` runs steps in both apps at the same time, `--mac "<steps>"` and `--phone "<steps>"`
   each app's own: `drive --mac 'click Allow' --phone 'click "Allow"; back'`. A `;` parts them, and `drive` alone lists the
   steps (click, hold, type, key, scroll, swipe, back, state, lose, restore, restart).

@@ -70,8 +70,8 @@ export async function launchWord(args: string[]): Promise<string> {
     return ports;
   })();
   const onMac = async () => {
-    const [stub, binary] = await Promise.all([ready, buildMac()]);
-    const bridge = await openMac(launched, binary, stub.mac);
+    const [stub, build] = await Promise.all([ready, buildMac(launched)]);
+    const bridge = await openMac(launched, build, stub.mac);
     if (page) await macBridge(bridge, 'open', page);
     const rest = await unrest(macBridge(bridge, 'settle'));
     return `mac    pid ${launched.mac?.pid}, open${at}${rest}: AGENTVIEW_BRIDGE_PORT=${bridge} bun scripts/desktop.ts read`;

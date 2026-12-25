@@ -42,10 +42,39 @@ test('a step says what changed and what its own app sent', async () => {
 test('a step that misses or crashes ends the steps', async () => {
   const results = await runSteps(parseSteps('phone', 'click Allow; click Deny; click Allow'), phone);
   expect(results.map((r) => r.problem)).toEqual([undefined, 'click: nothing shows "Deny". Shown: Allowed']);
-  crash = 'java.lang.IllegalStateException: boom';
-  const [crashed, ...more] = await runSteps(parseSteps('phone', 'click Allow; click Allow'), phone);
+  const crashing: Driven = {
+    ...phone,
+    async bridge(word) {
+      if (word === 'click') crash = 'java.lang.IllegalStateException: boom';
+      return screen;
+    },
+  };
+  const [crashed, ...more] = await runSteps(parseSteps('phone', 'click Allow; click Allow'), crashing);
   expect(crashed.problem).toBe(`the app crashed: ${crash}`);
   expect(more).toEqual([]);
+});
+
+test('an app that crashed before the call says so and how to start it again', async () => {
+  crash = 'java.lang.IllegalStateException: boom';
+  const closed = { ...phone, bridge: () => Promise.reject(new Error('ECONNRESET')) };
+  const again = 'start it again with: bun scripts/apps.ts launch --phone';
+  await expect(runSteps(parseSteps('phone', 'back'), closed)).rejects.toThrow(
+    `crashed before these steps, ${again}\n${crash}`,
+  );
+  crash = '';
+  await expect(runSteps(parseSteps('phone', 'back'), closed)).rejects.toThrow(`does not answer (ECONNRESET), ${again}`);
+});
+
+test('without a connection a running clock does not hold a step', async () => {
+  let looks = 0;
+  const clock = async (word: string) => (word === 'read' ? `1 1 9 9 text "Working · 6m ${++looks}s"` : 'went back');
+  const [result] = await runSteps(parseSteps('phone', 'back'), {
+    ...phone,
+    bridge: clock,
+    connected: async () => false,
+  });
+  expect(result.unrest).toBeUndefined();
+  expect(result.seconds).toBeLessThan(3);
 });
 
 test('a crash is found in the log of each app', () => {

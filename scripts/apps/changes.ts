@@ -20,6 +20,15 @@ function shown(screen: string): Shown[] {
   });
 }
 
+// A running time: "6m 9s", "2.4s", "0:09".
+const CLOCK = /(?:\d+(?:\.\d+)?\s?(?:ms|h|m|s|min|sec)(?![a-z])\s?)+|\d+:\d\d/gi;
+
+// What a screen says, the same while only a clock on it runs. Without places, since a clock moves the text beside it.
+export const timeless = (screen: string) =>
+  shown(screen)
+    .map(({ said }) => said.replace(CLOCK, '0'))
+    .join('\n');
+
 // `all` without one of each in `others`.
 function without(all: Shown[], others: Shown[]): Shown[] {
   const count = new Map<string, number>();

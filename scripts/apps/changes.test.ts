@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { changes } from './changes';
+import { changes, timeless } from './changes';
 
 const screen = (...lines: string[]) => lines.join('\n');
 
@@ -40,4 +40,17 @@ test('a dialog over a text does not change that text, and a remark of the bridge
     '- "Page"',
     '+ "Menu"',
   ]);
+});
+
+test('a running clock is no change, and any other text is', () => {
+  const at = (clock: string, left: number) =>
+    screen(`1 1 ${left} 9 text "Working · ${clock}"`, `${left} 1 9 9 text "Stop"`, '1 50 9 9 text "3 changes"');
+  for (const [one, next] of [
+    ['6m 9s', '6m 10s'],
+    ['59s', '1m 0s'],
+    ['0:09', '0:10'],
+    ['2.4s', '3s'],
+  ])
+    expect(timeless(at(one, 90))).toBe(timeless(at(next, 96)));
+  expect(timeless('1 1 9 9 text "3 changes"')).not.toBe(timeless('1 1 9 9 text "4 changes"'));
 });

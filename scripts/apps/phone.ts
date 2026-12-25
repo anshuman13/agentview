@@ -65,6 +65,8 @@ export async function openPhone(launched: Launched, serial: string, apk: string,
 export async function startPhone(serial: string, bridge: number, stub: number, link?: string) {
   await adb(serial, ['reverse', `tcp:${testPort(stub)}`, `tcp:${stub}`]);
   await adb(serial, ['forward', `tcp:${testPort(bridge)}`, `tcp:${ON_DEVICE}`]);
+  // From here on a crash is this start's. One before it stays in the log until then, for Drive to tell.
+  await adb(serial, ['logcat', '-b', 'crash', '-c']);
   const to = link ? ['-a', 'android.intent.action.VIEW', '-d', link] : [];
   const start = ['am', 'start', '-W', '-n', ACTIVITY, '--es', 'origin', `http://localhost:${stub}`, ...to];
   const said = await adb(serial, ['shell', quoted(start)]);
@@ -75,9 +77,7 @@ export async function startPhone(serial: string, bridge: number, stub: number, l
 
 export const killPhone = (serial: string) => adb(serial, ['shell', 'am', 'force-stop', PKG]);
 
-export const forgetCrashes = (serial: string) => adb(serial, ['logcat', '-b', 'crash', '-c']);
-
-// The app's first crash since then: its message and the calls that led to it.
+// The app's first crash since it was started: its message and the calls that led to it.
 export const phoneCrash = async (serial: string) =>
   crashIn(await adb(serial, ['logcat', '-b', 'crash', '-d', '-v', 'raw']));
 

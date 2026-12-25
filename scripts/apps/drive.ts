@@ -1,9 +1,9 @@
 // Drive: runs steps in the apps that launch opened, both apps at the same time, and says what each step changed.
 import { parseArgs } from 'node:util';
-import { changes } from './changes';
+import { changes, timeless } from './changes';
 import { serialOf } from './emulator';
 import { macBridge, macCrash, macLog, startMac } from './mac';
-import { forgetCrashes, killPhone, phoneBridge, phoneCrash, startPhone } from './phone';
+import { killPhone, phoneBridge, phoneCrash, startPhone } from './phone';
 import { isAlive, stop } from './processes';
 import { type Launched, load } from './state';
 import { type App, parseSteps, type Step, STEPS } from './steps';
@@ -19,7 +19,7 @@ export type Driven = {
   app: App;
   bridge: (word: string, body?: string) => Promise<string>;
   restart: () => Promise<unknown>;
-  // The message and stack of a crash since Drive began, or nothing.
+  // The message and stack of a crash since the app was started or, on the Mac, since this call began, or nothing.
   crash: () => Promise<string>;
   connected: () => Promise<boolean>;
   // The stub's own port.
@@ -76,16 +76,16 @@ function driven(launched: Launched, app: App): Driven {
 
 const message = (e: unknown) => (e as Error).message;
 
-// Without the server an app never settles, so there the text has to stay the same for a second.
+// Without the server an app never settles, so there the text has to stay the same for a second, but for a clock.
 async function stillOffline(on: Driven): Promise<string> {
   let last = '';
   let since = Date.now();
   for (const end = Date.now() + 8000; Date.now() < end; await Bun.sleep(100)) {
-    const now = await on.bridge('read');
+    const now = timeless(await on.bridge('read'));
     if (now !== last) [last, since] = [now, Date.now()];
     if (Date.now() - since >= 1000) return '';
   }
-  return 'without a connection, text still moves';
+  return 'without a connection, text still changes';
 }
 
 // What the screen still waits for, or nothing once it is at rest. An app that was cut off tries again after up to 18 s.
@@ -136,10 +136,23 @@ async function one(step: Step, before: string, on: Driven): Promise<[Result, str
   return [result, after];
 }
 
+// The screen the steps start from. An app that crashed since the last call says so, and how to get it back.
+async function firstRead(on: Driven): Promise<string> {
+  let dead = '';
+  const screen = await on.bridge('read').catch((e) => {
+    dead = `does not answer (${message(e)})`;
+    return '';
+  });
+  const crash = await on.crash().catch(() => '');
+  if (crash) dead = 'crashed before these steps';
+  if (!dead) return screen;
+  throw new Error(`${dead}, start it again with: bun scripts/apps.ts launch --${on.app}\n${crash}`.trim());
+}
+
 // In their order, up to the first that misses.
 export async function runSteps(steps: Step[], on: Driven) {
   const results: Result[] = [];
-  let screen = await on.bridge('read');
+  let screen = await firstRead(on);
   for (const step of steps) {
     const [result, after] = await one(step, screen, on);
     screen = after;
@@ -188,8 +201,6 @@ export async function driveWord(args: string[]): Promise<string> {
   const steps = plan(args);
   const launched = load();
   const apps = steps.map(([app, own]) => ({ app, own, on: driven(launched, app) }));
-  // Whatever crashed before belongs to an earlier call.
-  if (launched.emulator && apps.some((a) => a.app === 'phone')) await forgetCrashes(serialOf(launched.emulator.port));
   const ran = await Promise.all(
     apps.map(async ({ app, own, on }) => {
       const results = await runSteps(own, on).catch((e) => message(e));

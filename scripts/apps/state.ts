@@ -14,7 +14,7 @@ const FILE = path.join(DIR, 'state.json');
 
 export type Ports = { port: number; mac: number; phone: number };
 
-// `build` is the hash of the binary or APK that runs.
+// `build` is the hash of the Mac app's source, or of the APK that is installed.
 export type Launched = {
   // Its own port, for the states, and the one each app talks to.
   stub?: Proc & Ports;
@@ -35,3 +35,16 @@ export function save(launched: Launched) {
 export const forget = () => rmSync(DIR, { recursive: true, force: true });
 
 export const buildOf = async (file: string) => Bun.hash(await Bun.file(file).bytes()).toString(36);
+
+// Changes with what a file says, its name, and a file that comes or goes.
+export function sourceHash(root: string, files: string[]): string {
+  const hash = createHash('sha256');
+  for (const file of files.toSorted()) {
+    const full = path.join(root, file);
+    // git still lists one that was deleted and not committed.
+    if (!existsSync(full)) continue;
+    const text = readFileSync(full);
+    hash.update(`${file}\0${text.length}\0`).update(text);
+  }
+  return hash.digest('hex');
+}
