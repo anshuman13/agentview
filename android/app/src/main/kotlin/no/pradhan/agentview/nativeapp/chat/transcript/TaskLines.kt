@@ -187,7 +187,7 @@ internal fun Working(hub: Hub, view: ChatView, cwd: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        WorkArc()
+        WorkArc(Modifier.size(Tokens.icon), av.needsYou)
         Text(line.text, Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
         line.since?.let { Text(workTime(now - it), style = Type.footnote, color = av.fgMuted) }
     }

@@ -14,6 +14,7 @@ import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
+import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -106,18 +107,19 @@ fun RestOfOutput(
     if (!result.cut) return
     val show = { outputs.open(result.toolUseId, runs) }
     val size = if (page) ButtonSize.Md else ButtonSize.Sm
+    val look = if (page) ButtonVariant.Raised else ButtonVariant.Outlined
     Column(
         modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         when (outputs.of(result.toolUseId)) {
-            null -> Button("Show all of it", show, size = size, fill = page)
-            Whole.Loading -> Button("Loading", {}, size = size, enabled = false, fill = page)
+            null -> Button("Show all of it", show, variant = look, size = size, fill = page)
+            Whole.Loading -> Button("Loading", {}, variant = look, size = size, enabled = false, fill = page)
             Whole.Gone -> Line("Only the first part is shown. The rest is gone.")
             Whole.Failed -> {
                 Line("The rest could not be loaded.")
-                Button("Retry", show, size = size, fill = page)
+                Button("Retry", show, variant = look, size = size, fill = page)
             }
             is Whole.Here -> {}
         }

@@ -80,7 +80,6 @@ private fun AllHeader(hub: Hub, chat: String, rows: List<WorkRow>, onBack: () ->
     val stops = ordered(rows).filter { it.stop }
     val stopAll = rememberStopAll(hub, chat, stops)
     PageHeader("All work", onBack, subtitle = if (title.isBlank()) null else ({ Sub(title) })) {
-        if (rows.isEmpty()) return@PageHeader
         IconBtn("search", "Search in the work", { onLook(Look.Search) })
         MoreButton { close ->
             MenuItem("Failed", "error", {
@@ -135,7 +134,7 @@ internal fun Missing(text: String, onRetry: () -> Unit) = Column(
     verticalArrangement = Arrangement.spacedBy(Tokens.sp8)
 ) {
     Text(text, style = Type.body, color = av.fgMuted)
-    Button("Retry", onRetry)
+    Button("Retry", onRetry, variant = ButtonVariant.Raised)
 }
 
 @Composable
