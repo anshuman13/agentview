@@ -192,6 +192,8 @@ export function nativeDriver(
     setPermissionMode: async () => undefined,
     allow: async () => false,
     rewind: unsupported,
+    pointBefore: unsupported,
+    goTo: () => undefined,
     forkAt: unsupported,
     stopTask: async () => false,
     mcpStatus: async () => null,

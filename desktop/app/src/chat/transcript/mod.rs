@@ -4,6 +4,7 @@
 pub(super) mod days;
 pub(super) mod fold;
 pub(crate) mod found;
+pub(super) mod go_back;
 pub(super) mod learned;
 pub(super) mod log;
 pub(super) mod marked;

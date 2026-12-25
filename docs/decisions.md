@@ -189,3 +189,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **A build tests each finished feature once.** A task writes code, and in a Claude build Mekk checks and commits each finished piece itself, so the agent needs no rules for it. The app, the emulator, the test server and all pictures wait for the review of the feature, because starting them for each task took most of the time. The rule is `TEST_RULE` in `shared/build/build.ts`, and a plan or spec cannot add to it (25 Dec 2026).
 
 **A chat keeps the permission mode you chose.** A Claude chat that went on after a pause used to switch itself to Auto once, also from Plan or Default, so it could change files you had not allowed. Now only a chat where nobody ever chose a mode goes on in Auto (25 Dec 2026).
+
+**Going back in a chat can be undone until the next message.** Going back only marks the point and puts the files back. The agent's conversation stays whole until you send something, so Undo loses nothing. Undo does not touch a file that was changed since, and says which one (26 Dec 2026).

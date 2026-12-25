@@ -104,7 +104,7 @@ export class Review {
   }
 
   get cards() {
-    return [...this.saved.values()].map((r) => r.event);
+    return [...this.saved.values()].map((r) => r.event).filter((e) => e.at < this.s.back.from);
   }
 
   // A saved chat opens. A turn the restart cut off gets its card now.
@@ -131,6 +131,12 @@ export class Review {
     const { running, review } = this.s.state.session;
     this.reviewing = Boolean(running && (this.reviewing || review));
     this.s.setSession({ review: on });
+    this.save();
+  }
+
+  // The chat went back and on from there, so the cards since then are gone.
+  dropFrom(at: number) {
+    for (const [id, r] of this.saved) if (r.event.at >= at) this.saved.delete(id);
     this.save();
   }
 

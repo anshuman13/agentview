@@ -124,6 +124,10 @@ export interface AgentDriver {
     deletions?: number;
     note?: string;
   }>;
+  // Where the saved conversation is just before a prompt.
+  pointBefore(promptId: string): Promise<BackPoint>;
+  // The next message goes on from this point, null for the end again. The host hears wentOn once it did.
+  goTo(point: BackPoint | null): void;
   forkAt(sessionId: string, reply: { id: string; text: string } | null, title?: string): Promise<string>;
   stopTask(toolUseId: string): Promise<boolean>;
   mcpStatus(): Promise<McpServer[] | null>;
@@ -201,6 +205,9 @@ export type ChatBuilds = {
 };
 
 // What the driver reports back to its session.
+// prompt: the message's id in the saved conversation. after: what comes before it there, null when nothing does.
+export type BackPoint = { prompt: string; after: string | null };
+
 export interface AgentHost {
   readonly task?: TaskLink | null;
   readonly cwd: string;
@@ -247,6 +254,8 @@ export interface AgentHost {
   uploadRefused(toolUseId: string, text: string): void;
   adopt(toolUseId: string): void;
   exited(): void;
+  // The saved conversation went on from the point of goTo.
+  wentOn(): void;
   restarted(why: string): void;
   replaceHistory(h: History): void;
 }

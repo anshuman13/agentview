@@ -688,9 +688,14 @@ impl Composer {
 
     // A waiting message was taken back, or a text to start from picked: it goes in the box, in front of anything typed.
     pub fn take_back(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
-        self.put(restore_unsent(&self.text(cx), text), window, cx);
-        self.keep(cx);
+        self.write(restore_unsent(&self.text(cx), text), window, cx);
         self.focus(window, cx);
+    }
+
+    // The box has this text from now on.
+    pub fn write(&mut self, text: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.put(text, window, cx);
+        self.keep(cx);
     }
 
     // `stop` is ⌘Enter.

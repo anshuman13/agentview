@@ -1,0 +1,13 @@
+{
+  "lines": [
+    { "files": 0, "line": "No files changed." },
+    { "files": 1, "line": "1 file changed back" },
+    { "files": 3, "line": "3 files changed back" }
+  ],
+  "undone": [
+    { "name": "the message alone goes", "box": "A check is 40", "message": "A check is 40", "expected": "" },
+    { "name": "what was in the box before stays", "box": "A check is 40\nand thanks", "message": "A check is 40", "expected": "and thanks" },
+    { "name": "a message you changed stays", "box": "A check is 45", "message": "A check is 40", "expected": "A check is 45" },
+    { "name": "one that only starts the same stays", "box": "A check is 400", "message": "A check is 40", "expected": "A check is 400" }
+  ]
+}

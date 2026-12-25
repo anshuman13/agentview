@@ -33,6 +33,7 @@ import no.pradhan.agentview.nativeapp.chat.running.Running
 import no.pradhan.agentview.nativeapp.chat.running.RunningWork
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
 import no.pradhan.agentview.nativeapp.chat.transcript.Transcript
+import no.pradhan.agentview.nativeapp.chat.transcript.reply.WentBackLine
 import no.pradhan.agentview.nativeapp.chat.waiting.NextLine
 import no.pradhan.agentview.nativeapp.chat.waiting.WaitingStrip
 import no.pradhan.agentview.nativeapp.chat.work.BuildFacts
@@ -121,6 +122,7 @@ private fun ColumnScope.OverBox(hub: Hub, talk: ChatTalk, asks: Boolean, withCha
     WaitingStrip(hub, talk.live.id, talk.session)
     if (!asks) QuietLine(hub, talk.live.id)
     if (!asks) FullLine(hub, talk.session)
+    WentBackLine(hub, talk.live.id, talk.session)
 }
 
 // With no card in the chat: when it asks again, else the next chat that waits.

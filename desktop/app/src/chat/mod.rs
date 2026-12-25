@@ -45,6 +45,7 @@ use running::Running;
 use start::Start;
 pub use start::rules::permitted;
 use transcript::found::Lit;
+use transcript::go_back::GoingBack;
 use transcript::learned::LearnedLine;
 use transcript::marked::Marked;
 use transcript::place::{Places, Seek, lasting_id};
@@ -116,7 +117,7 @@ pub struct Transcript {
     pictures: Entity<Pictures>,
     chat: String,
     // What the rows show of the session: whether it runs, its agent, its folder and its newest plan.
-    shown: (bool, Option<String>, Option<String>, Option<String>),
+    shown: (bool, Option<String>, Option<String>, Option<String>, bool),
     // Steps and folds shown open.
     open: HashSet<String>,
     // The row whose opening stopped the list from following its end.
@@ -153,6 +154,7 @@ pub struct Transcript {
     find: Entity<FindPage>,
     // On its way to one of them.
     going: Option<Task<()>>,
+    going_back: Option<GoingBack>,
     marked: Marked,
     // Saved chats, read on each chat switch for the "Started from" line.
     saved: Vec<SavedSession>,
@@ -261,7 +263,7 @@ impl Transcript {
             views: HashMap::new(),
             pictures: cx.new(|_| Pictures::default()),
             chat: String::new(),
-            shown: (false, None, None, None),
+            shown: (false, None, None, None, false),
             open: HashSet::new(),
             held: None,
             resized: false,
@@ -283,6 +285,7 @@ impl Transcript {
             unpaged_later: None,
             find,
             going: None,
+            going_back: None,
             marked: Marked::new(cx),
             saved: Vec::new(),
             _subs: subs,
@@ -332,6 +335,7 @@ impl Transcript {
             "next": next::next(self.store.read(cx)).map(next::title),
             "archived": self.archived_state(cx),
             "found": self.lit_state(cx),
+            "back": self.back_state(cx),
         })
     }
 
@@ -526,6 +530,7 @@ impl Transcript {
             session.provider.clone(),
             session.cwd.clone(),
             build::plan_slug(session),
+            transcript::go_back::can_go_back(session),
         );
         let part = store.chats.part.is_some();
         let new = rows(store.chats.shown(), running && !part, &self.open);
@@ -1105,6 +1110,8 @@ impl Render for Transcript {
             .child(chat)
             .children(design)
             .children(beside)
+            .children(self.undo_back(window, &c, cx))
+            .children(self.back_question(cx))
     }
 }
 

@@ -68,7 +68,7 @@ In both apps the call shows in the transcript as "Looked at" and the page's name
   line its match is in. A file Claude opened with `open_file` stays as a card in every turn; a click opens it. A sketch shows there as itself: the title of its page over a picture of it in the app's theme (`transcript/sketch.rs`), and a click opens it large. `set_status`, `ToolSearch` and `TodoWrite` calls, thinking, and subagents' own steps are left out.
   The rules are in `transcript/fold.rs` and `transcript/rows.rs`
 - The last line of a running turn stands right under the last row and scrolls with it. It says what it does now and for how long, and "Stopping" from Stop until it has ended. The last reply
-  shows Copy and its time under it; an older one shows them on hover and while Copy has the keyboard focus, with the date when it is not from today. A shell block
+  shows Copy, a menu (Copy, Go back to before this) and its time under it; an older one shows them on hover and while Copy has the keyboard focus, with the date when it is not from today. A shell block
   has Run, which types it into the terminal, as `!command` in the composer does
 - A turn you stopped ends with "You stopped it here" in one muted line, on the phone too, not one that Send now or ⌘Enter ended. The server says it with
   `stopped` on the turn's `result` event. No transcript holds it, so the server keeps it in `~/.mekk/chat-stops.json` and puts
@@ -287,7 +287,7 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   output, with Show all of it under one that was cut (`work/WholeOutput.kt`).
   Three or more good reads and searches in a row show as "Explored 2 files, 1 search"
 - The last reply has Copy, Read aloud and a menu with Fork from here, Ask on the side
-  and Rewind files. A long press on an older reply opens the same menu, with Select text (`Reply.kt`)
+  and Go back to before this. A long press on an older reply opens the same menu, with Select text (`Reply.kt`)
 - An edit shows as a line diff with its added and removed counts (`shared/fixtures/edit-marks.json`). Output longer than
   9 lines shows its first 3 and last 5 lines. A Bash step that pushes or opens a PR reads "Pushed <branch>" or
   "Created PR #6" (`shared/fixtures/ship-step.json`)
@@ -420,7 +420,7 @@ compiles Rust, and for chats started with In the project. Chats from before this
   Control, the diff and new terminals follow the worktree; a terminal from before says which folder it is in
 - A worktree that cannot be made leaves the chat in the shared folder, with a line that says why
 
-## New chat, fork and rewind
+## New chat, fork and going back
 
 On the phone, unless a line says otherwise. All of it needs a provider that supports it.
 
@@ -435,11 +435,16 @@ On the phone, unless a line says otherwise. All of it needs a provider that supp
   home folder (`GET /api/folders`). The desktop app has its own page (New chat, under Desktop)
 - **Fork from here** (Claude chats) opens an exact copy of the conversation up to that reply, titled "<title> (fork)";
   the parent is left as it is
-- **Rewind files** puts the files back to how they were before that prompt, later turns' edits included. The confirm
-  lists the files from a dry run (`/api/rewind/preview`) and offers Code only, Conversation only (a fork from the reply
-  before the prompt) or both (`shared/fixtures/rewind-restore.json`). When the files can't be listed it says so, with
-  only Retry and Cancel, and the server refuses too. When no files changed it says that and can go back
-  (`shared/fixtures/go-back.json`)
+- **Go back to before this** (both apps, Claude and Codex chats) is in the menu of the last reply to a message. It puts
+  the chat and the files the agent changed back to how they were before that message, later turns' edits included, and
+  the message is back in the box. The question names the files, from a dry run (`/api/rewind/preview`). When they can't
+  be listed it says so, with only Retry and Cancel, and the server refuses too. When no files changed it says that and
+  can go back (`shared/fixtures/go-back.json`). It waits for the agent to stop
+- A line then says "3 files changed back" with **Undo**, which brings the chat and the files back and takes the message
+  out of the box unless you changed it (`shared/fixtures/went-back.json`). It stays until your next message, also after
+  the server restarts. Undo is refused, with the reason, when one of the files was changed since. The server keeps what
+  it needs in `back/<session>.json` (`server/src/session/goBack.ts`); the agent's own conversation is cut only when the
+  next message goes on from there
 - `/subtask <task>` (Claude chats, either client) copies the chat into a new one titled from the task and sends the task
   there; you stay on the parent. The server handles it however it is sent, and records the parent in `spawned.json` with
   kind `side`, which lists of builds leave out (`sideOf` on live and saved chats)

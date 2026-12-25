@@ -13,7 +13,7 @@ import {
   type Provider,
 } from '../../../../shared/protocol.js';
 import { passingFailure } from '../passing.js';
-import type { AgentDriver, AgentHost, DriverFactory, History } from '../types.js';
+import type { AgentDriver, AgentHost, BackPoint, DriverFactory, History } from '../types.js';
 import { Handed, type Lifecycle } from './stream/handed.js';
 import { InputQueue } from './stream/inputQueue.js';
 import { LongCommand } from './stream/longCommand.js';
@@ -52,6 +52,7 @@ import { OPENROUTER_PREFIX } from '../../../../shared/workspace/openrouter.js';
 import { DEFAULT_OUTPUT_STYLE } from '../../../../shared/chat/chatMenu.js';
 import { claudeTokens, recordCall } from '../../usage/calls.js';
 import { forkAt } from './sessions/forkAt.js';
+import { pointBefore } from './sessions/pointBefore.js';
 import { addedDirs, saveAddedDirs } from './addedDirs.js';
 
 const USAGE_EVERY = 10 * 60_000;
@@ -106,6 +107,8 @@ export class ClaudeDriver implements AgentDriver {
 
   private resume?: string;
   private fork: boolean;
+  // Where the next message goes on when the chat went back.
+  private point: BackPoint | null = null;
   account: Account;
   private pinned: boolean;
   private readonly openrouter: boolean;
@@ -285,7 +288,8 @@ export class ClaudeDriver implements AgentDriver {
       cwd: this.cwd,
       dirs: this.workDirs,
       treeRules: this.host.tree?.rules(),
-      resume: this.resume,
+      resume: this.point && !this.point.after ? undefined : this.resume,
+      resumeAt: this.point?.after ?? undefined,
       host: this.host,
       chat: () => this.state.session.sessionId,
       canUseTool: (toolName, input, opts) => this.host.canUseTool(toolName, input, opts) as Promise<PermissionResult>,
@@ -490,6 +494,22 @@ export class ClaudeDriver implements AgentDriver {
     return dryRun ? q.rewindFiles(this.rewinds.uuidOf(id), { dryRun }) : q.rewindFiles(this.rewinds.uuidOf(id));
   }
 
+  pointBefore(id: string) {
+    return pointBefore(this.cwd, this.state.session.sessionId ?? this.resume, this.rewinds.uuidOf(id));
+  }
+
+  // The CLI takes the point at launch, so an open one ends and the next message starts it there.
+  goTo(point: BackPoint | null) {
+    this.point = point;
+    this.restart();
+  }
+
+  private wentOn() {
+    if (!this.point) return;
+    this.point = null;
+    this.host.wentOn();
+  }
+
   async interrupt(cancelQueued = false) {
     if (this.host.state.session.running) this.interrupting = true;
     await (this.q as unknown as { interrupt(o: { cancelQueued: boolean }): Promise<unknown> } | null)?.interrupt({
@@ -564,6 +584,7 @@ export class ClaudeDriver implements AgentDriver {
       case 'assistant':
         recordCall(this.openrouter ? 'openrouter' : this.account, msg.session_id, msg.message);
         if (msg.parent_tool_use_id) return this.messages.subagent(msg, msg.parent_tool_use_id);
+        this.wentOn();
         this.apiError = msg.error;
         return this.messages.assistant(msg);
       case 'user':
@@ -604,6 +625,7 @@ export class ClaudeDriver implements AgentDriver {
       apiKeySource: msg.apiKeySource,
       mcp: mcpFrom(msg.mcp_servers, msg.tools),
     });
+    if (this.point && !this.point.after) this.wentOn();
     if (newId) this.watchHistory(true);
     if (changed) host.system(`Session started with ${msg.model}`);
     // A chat goes on in the mode you chose, and in Auto when you never did.

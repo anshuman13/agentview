@@ -39,7 +39,6 @@ import no.pradhan.agentview.nativeapp.net.promptCmd
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.net.retryCmd
 import no.pradhan.agentview.nativeapp.net.reviewCmd
-import no.pradhan.agentview.nativeapp.net.rewindCmd
 import no.pradhan.agentview.nativeapp.net.runCmd
 import no.pradhan.agentview.nativeapp.net.sendFailure
 import no.pradhan.agentview.nativeapp.net.sendNowCmd
@@ -98,21 +97,15 @@ fun Hub.newChat(cwd: String? = null, text: String? = null) {
     }
 }
 
-// Fork from here: a new chat holding this one up to and with the reply, with an optional
-// prompt waiting in its composer.
-fun Hub.forkReply(replyId: String, draft: String? = null) {
+// Fork from here: a new chat holding this one up to and with the reply.
+fun Hub.forkReply(replyId: String) {
     if (readOnly) {
         notify(READ_ONLY_SENT)
         return
     }
     viewModelScope.launch {
         val id = switchTo(newSessionCmd(upTo = replyId))
-        if (id == null) {
-            notify("The fork did not open")
-        } else {
-            if (draft != null) setDraft(id, draft)
-            link.value = DeepLink(chat = id)
-        }
+        if (id == null) notify("The fork did not open") else link.value = DeepLink(chat = id)
     }
 }
 
@@ -278,8 +271,6 @@ internal suspend fun Hub.typeInTerminal(cmd: String) {
     )
     link.value = DeepLink(page = "terminal", term = id)
 }
-
-fun Hub.rewind(id: String) = post(rewindCmd(id), store.wanted)
 
 fun Hub.stopTask(toolUseId: String) = post(stopTaskCmd(toolUseId), store.wanted)
 

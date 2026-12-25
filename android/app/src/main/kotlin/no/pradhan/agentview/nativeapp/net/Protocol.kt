@@ -281,7 +281,7 @@ data class WorkPage(
     val earlier: Int = 0
 )
 
-// shared/protocol.ts RewindPreview: what a file rewind to before a prompt would change. No `files` means they are not
+// shared/protocol.ts RewindPreview: what going back to before a prompt would change. No `files` means they are not
 // known, an empty list that none change.
 @Serializable
 data class RewindPreview(
@@ -441,7 +441,13 @@ data class SessionInfo(
     val queueHeld: QueueHeld? = null,
     val plan: SessionPlan? = null,
     val shells: List<BackgroundShell> = emptyList(),
+    // Set from going back until the next message.
+    val wentBack: WentBack? = null,
 )
+
+// shared/protocol.ts wentBack: the message the chat is before now, and how many files changed back.
+@Serializable
+data class WentBack(val id: String, val text: String, val files: Int)
 
 // shared/protocol.ts BackgroundShell: a command left running in the background, or one that has ended.
 @Serializable
@@ -885,4 +891,5 @@ fun lookAtPageResultCmd(id: String, page: String, text: String, note: String?) =
 fun closeCmd(id: String) = cmd("close") { put("id", id) }
 fun openSessionCmd(sessionId: String) = cmd("open_session") { put("sessionId", sessionId) }
 fun rewindCmd(id: String) = cmd("rewind") { put("id", id) }
+fun undoRewindCmd() = cmd("undo_rewind") {}
 fun stopTaskCmd(toolUseId: String) = cmd("stop_task") { put("toolUseId", toolUseId) }

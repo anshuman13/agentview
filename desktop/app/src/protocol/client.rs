@@ -62,6 +62,11 @@ pub enum ClientMessage {
         until: i64,
     },
     // Stops a sub-agent or a command that runs in the background.
+    // Takes the chat and its files back to before the prompt.
+    Rewind {
+        id: String,
+    },
+    UndoRewind,
     StopTask {
         tool_use_id: String,
     },

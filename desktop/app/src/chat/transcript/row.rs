@@ -192,7 +192,20 @@ impl Render for RowView {
                 Some(state) if row.kind == Kind::Note => timeline::note(state, &c).into_any_element(),
                 Some(state) => {
                     let shows = row.newest || self.copy.is_focused(window);
-                    timeline::reply(id, state, &said(text), *at, shows, &self.copy, &c)
+                    let text = said(text);
+                    let menu = Transcript::reply_menu(&this, store, row.event, &text);
+                    timeline::reply(
+                        &timeline::Said {
+                            id,
+                            text: &text,
+                            at: *at,
+                        },
+                        state,
+                        menu,
+                        shows,
+                        &self.copy,
+                        &c,
+                    )
                 }
                 None => div().into_any_element(),
             },

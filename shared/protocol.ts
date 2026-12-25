@@ -287,6 +287,9 @@ export type SessionInfo = {
   readOnly?: boolean;
   // Set while the chat is archived. until: when it is deleted for good, not there for one that stays.
   archived?: { until?: number } | null;
+  // The chat went back to before this message, and nothing was sent since, so Undo brings back what was there. files: how
+  // many of them changed back.
+  wentBack?: { id: string; text: string; files: number } | null;
 };
 
 // The context window by category: kind used is in the window, buffer the auto-compact reserve, free what is left.
@@ -1302,7 +1305,9 @@ export type ClientMessage =
   | { type: 'review'; id: string; action: 'keep' | 'undo'; file?: string; hunk?: number }
   | { type: 'run'; run: string; op: RunOp }
   | { type: 'interrupt' }
+  // Takes the chat and its files back to before the prompt `id`, and undo_rewind undoes that.
   | { type: 'rewind'; id: string }
+  | { type: 'undo_rewind' }
   | { type: 'stop_task'; toolUseId: string }
   | { type: 'clear_shells' }
   | { type: 'view'; id: string }

@@ -72,10 +72,8 @@ import no.pradhan.agentview.nativeapp.chat.transcript.AgentFacts
 import no.pradhan.agentview.nativeapp.chat.transcript.AgentNames
 import no.pradhan.agentview.nativeapp.chat.transcript.Claim
 import no.pradhan.agentview.nativeapp.chat.transcript.FoldRow
-import no.pradhan.agentview.nativeapp.chat.transcript.GoBack
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.Proposal
-import no.pradhan.agentview.nativeapp.chat.transcript.RestorePlan
 import no.pradhan.agentview.nativeapp.chat.transcript.StatusStep
 import no.pradhan.agentview.nativeapp.chat.transcript.StepState
 import no.pradhan.agentview.nativeapp.chat.transcript.StepWords
@@ -91,7 +89,6 @@ import no.pradhan.agentview.nativeapp.chat.transcript.exploreLabelOf
 import no.pradhan.agentview.nativeapp.chat.transcript.exploreRunsOf
 import no.pradhan.agentview.nativeapp.chat.transcript.finishedOf
 import no.pradhan.agentview.nativeapp.chat.transcript.foldTurns
-import no.pradhan.agentview.nativeapp.chat.transcript.goBack
 import no.pradhan.agentview.nativeapp.chat.transcript.lookedAt
 import no.pradhan.agentview.nativeapp.chat.transcript.needsEarlier
 import no.pradhan.agentview.nativeapp.chat.transcript.newMarker
@@ -100,8 +97,10 @@ import no.pradhan.agentview.nativeapp.chat.transcript.opensAt
 import no.pradhan.agentview.nativeapp.chat.transcript.planStep
 import no.pradhan.agentview.nativeapp.chat.transcript.proposalState
 import no.pradhan.agentview.nativeapp.chat.transcript.rememberedOf
-import no.pradhan.agentview.nativeapp.chat.transcript.replyBefore
-import no.pradhan.agentview.nativeapp.chat.transcript.restorePlan
+import no.pradhan.agentview.nativeapp.chat.transcript.reply.GoBack
+import no.pradhan.agentview.nativeapp.chat.transcript.reply.goBack
+import no.pradhan.agentview.nativeapp.chat.transcript.reply.undone
+import no.pradhan.agentview.nativeapp.chat.transcript.reply.wentLine
 import no.pradhan.agentview.nativeapp.chat.transcript.rewindReplies
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.chat.transcript.shipStep
@@ -1197,15 +1196,13 @@ class SharedCasesTest {
         }
     }
 
-    @Test fun restorePlanCases() {
-        for (c in cases("rewind-restore")) {
-            val strs = { k: String -> c.getValue(k).jsonArray.map { it.jsonPrimitive.content } }
-            val bool = { k: String -> c.getValue(k).jsonPrimitive.boolean }
-            assertEquals(
-                c.str("name"),
-                RestorePlan(strs("choices"), bool("files"), bool("fork")),
-                restorePlan(c.str("choice"), bool("canFork"), bool("hasBefore"))
-            )
+    @Test fun wentBackCases() {
+        val all = Json.parseToJsonElement(File("../../shared/fixtures/went-back.json").readText()).jsonObject
+        for (c in all.getValue("lines").jsonArray.map { it.jsonObject }) {
+            assertEquals(c.str("line"), wentLine(c.getValue("files").jsonPrimitive.int))
+        }
+        for (c in all.getValue("undone").jsonArray.map { it.jsonObject }) {
+            assertEquals(c.str("name"), c.str("expected"), undone(c.str("box"), c.str("message")))
         }
     }
 
@@ -1223,17 +1220,6 @@ class SharedCasesTest {
         for (c in cases("transcript-view-chat")) {
             val picks = c.getValue("picks").jsonObject.mapValues { it.value.jsonPrimitive.content }
             assertEquals(c.str("name"), c.str("view"), chatTranscriptView(picks, c.str("chat"), c.str("fallback")))
-        }
-    }
-
-    @Test fun replyBeforeCases() {
-        for (c in cases("reply-before")) {
-            val events = c.getValue("events").jsonArray.map { it.decode<ChatEvent>() }
-            assertEquals(
-                c.str("name"),
-                c["expected"]?.jsonPrimitive?.contentOrNull,
-                replyBefore(buildTranscript(events), c.str("prompt"))
-            )
         }
     }
 

@@ -27,6 +27,7 @@ import { everyTask } from '../../session/build/engine/draft.js';
 import { isOver } from '../../session/build/engine/view.js';
 import { STOPPED_BY_YOU } from '../../session/build/runs.js';
 import { reviewStore } from '../../session/build/reviewStore.js';
+import { backStore } from '../../session/backStore.js';
 import { laterStore } from '../../session/later.js';
 import { forgetModes } from '../../session/mode.js';
 import { forgetStops } from '../../session/stops.js';
@@ -143,6 +144,7 @@ async function removeChat(left: Left) {
   night.forget(gone);
   laterStore.forget(all);
   reviewStore.forget(all);
+  backStore.forget(all);
   forgetModes(all);
   forgetStops(all);
   forgetProviders(all);

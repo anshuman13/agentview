@@ -4,7 +4,6 @@ import type {
   Account,
   Provider,
   ChatEvent,
-  RewindPreview,
   RunOp,
   ServerMessage,
   ServerState,
@@ -33,6 +32,7 @@ import { MessageQueue } from './messageQueue.js';
 import { Compaction } from './compaction.js';
 import { parseFindings, reviewTarget, saveFindings } from './build/findings.js';
 import { Review } from './build/review.js';
+import { GoBack } from './goBack.js';
 import { Prompts } from './prompts.js';
 import { PR_URL, createsPr } from './build/pr.js';
 import { errText } from '../../../shared/util.js';
@@ -105,6 +105,7 @@ export class AgentSession implements AgentHost {
   readonly prompts = new Prompts(this);
   readonly stopper = new Stopper(this);
   readonly review = new Review(this);
+  readonly back = new GoBack(this);
   private listeners = new Set<(m: ServerMessage) => void>();
   // PR number or "local" of the last /code-review, so a ReportFindings call knows what it reviewed.
   private reviewTarget: string | null = null;
@@ -294,8 +295,10 @@ export class AgentSession implements AgentHost {
 
   private cleared(id: string) {
     const oldId = this.state.session.sessionId;
-    if (id === oldId || !this.clearing) return;
-    if (oldId) this.onSubChat(id, oldId, this.clearing);
+    // A chat that went back can go on in a new session too, and the old one keeps what was taken back.
+    const via = this.clearing ?? (this.back.pending ? 'clear' : null);
+    if (id === oldId || !via) return;
+    if (oldId) this.onSubChat(id, oldId, via);
     this.clearing = null;
   }
 
@@ -359,14 +362,14 @@ export class AgentSession implements AgentHost {
   }
 
   replaceHistory(h: History) {
-    this.log.replace(h, this.waiting.queued, this.review.cards);
+    this.log.replace(this.back.load(h, this.state.session.sessionId), this.waiting.queued, this.review.cards);
   }
 
   async loadHistory() {
     const h = await this.driver.loadHistory();
     // Nothing of a chat runs before it opens, so an agent its history leaves running ended with the last process.
     if (h) {
-      this.log.append(h);
+      this.log.append(this.back.load(h, this.state.session.sessionId));
       this.log.orphanRunning();
     }
   }
@@ -554,6 +557,7 @@ export class AgentSession implements AgentHost {
   }
 
   private begin() {
+    this.back.leave();
     this.build.helpers.allowTurns();
     this.start();
     this.turn.start();
@@ -561,39 +565,13 @@ export class AgentSession implements AgentHost {
     this.setSession({ running: true });
   }
 
-  async rewind(id: string) {
-    const list = await this.rewindPreview(id);
-    if ('error' in list)
-      return this.system(`Can’t go back: it can’t be seen right now which files change (${list.error})`);
-    if (this.state.session.running) return this.system('Stop the agent before rewinding files');
-    const r = await this.driver.rewind(id);
-    if (!r.canRewind) return this.system(`Rewind failed: ${r.error ?? 'no checkpoint for that prompt'}`);
-    const files = r.filesChanged ?? [];
-    if (!files.length) return this.system('Went back to here · no files changed');
-    this.system(`Rewound files to here · ${files.length} ${files.length === 1 ? 'file' : 'files'}`);
-    for (const f of files) this.noteFile(path.relative(this.cwd, f), 'tool');
-  }
-
-  // What a rewind to before this prompt would change, for the confirm. A list the agent leaves out is an error: only an
-  // empty one means that no files changed.
-  async rewindPreview(id: string): Promise<RewindPreview> {
-    const r = await this.driver.rewind(id, true).catch((e) => ({ canRewind: false, error: errText(e) }) as const);
-    if (!r.canRewind) return { error: r.error ?? 'no checkpoint for that prompt' };
-    if (!r.filesChanged) return { error: 'the agent gave no list' };
-    return {
-      files: r.filesChanged.map((f) => path.relative(this.cwd, f)),
-      insertions: r.insertions ?? 0,
-      deletions: r.deletions ?? 0,
-      ...(r.note && { note: r.note }),
-    };
-  }
-
   // A new session holding this chat up to and with one reply, or the whole chat without one.
   forkAt(replyId: string | null, title = this.title ? `${this.title} (fork)` : undefined) {
     const { sessionId } = this.state.session;
     if (!sessionId) throw new Error('This chat has no saved conversation yet');
-    if (!replyId) return this.driver.forkAt(sessionId, null, title);
-    const reply = this.state.events.find((e) => e.id === replyId);
+    // After going back, the whole saved conversation holds more than the chat shows.
+    if (!replyId && !this.back.pending) return this.driver.forkAt(sessionId, null, title);
+    const reply = this.state.events.filter((e) => (replyId ? e.id === replyId : e.kind === 'assistant')).at(-1);
     if (reply?.kind !== 'assistant') throw new Error('That reply is not in this chat');
     return this.driver.forkAt(sessionId, reply, title);
   }
@@ -691,5 +669,9 @@ export class AgentSession implements AgentHost {
 
   exited() {
     this.turn.exited();
+  }
+
+  wentOn() {
+    this.back.left();
   }
 }

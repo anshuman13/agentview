@@ -45,6 +45,12 @@ export class EventLog {
     return pageBefore(this.state.events, id, limit);
   }
 
+  // Shows these messages instead, with the ones that wait below them.
+  show(events: ChatEvent[], waiting: ChatEvent[]) {
+    this.state.events = trimHistory([...events.filter((e) => !waiting.includes(e)), ...waiting]);
+    this.reinit();
+  }
+
   private reinit() {
     this.emit({ type: 'init', state: this.window(ROW_WINDOW) });
   }

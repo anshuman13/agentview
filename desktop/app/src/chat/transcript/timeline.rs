@@ -1,5 +1,6 @@
 // The transcript's rows: runs of steps folded to a line, open steps with a state dot on a rail, Claude's text at reading
 // size, user bubbles on the right and the working line under a turn.
+use std::rc::Rc;
 use std::sync::LazyLock;
 
 use gpui_kit::component::button::{Button, ButtonVariants};
@@ -21,6 +22,7 @@ use crate::protocol::{ChatEvent, Sending};
 use crate::shell::RunInTerminal;
 use crate::store::{ShowFile, Store};
 use crate::theme::kit::Tip as _;
+use crate::theme::menu::{self, Entry};
 use crate::theme::{Colors, file_icon, icons, keys, kit, tokens};
 use crate::workspace::terminal::rules::runs_in_terminal;
 
@@ -385,19 +387,26 @@ pub fn note(state: &Entity<TextViewState>, c: &Colors) -> Div {
     )
 }
 
-// A reply's Copy and time lie in the gap under it, so they take no line: on hover, while Copy has the keys (`keys`), and
+pub struct Said<'a> {
+    pub id: &'a str,
+    pub text: &'a str,
+    pub at: i64,
+}
+
+// A reply's Copy, menu and time lie in the gap under it, so they take no line: on hover, while Copy has the keys (`keys`), and
 // always when `shows`.
 pub fn reply(
-    id: &str,
+    said: &Said,
     state: &Entity<TextViewState>,
-    text: &str,
-    at: i64,
+    more: Option<Rc<Vec<Entry>>>,
     shows: bool,
     keys: &FocusHandle,
     c: &Colors,
 ) -> AnyElement {
     const GROUP: &str = "reply";
+    let Said { id, text, at } = *said;
     let copy = text.to_owned();
+    let menu_key = format!("reply-{id}");
     note(state, c)
         .relative()
         .group(GROUP)
@@ -420,6 +429,7 @@ pub fn reply(
                         .tip("Copy")
                         .on_click(move |_, _, cx| cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()))),
                 )
+                .children(more.map(|entries| menu::button_on(&menu_key, true, entries)))
                 .child(
                     div()
                         .text_size(tokens::TEXT_META)

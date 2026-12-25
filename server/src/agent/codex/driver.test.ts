@@ -62,6 +62,28 @@ describe('deliver', () => {
   });
 });
 
+describe('a chat that went back', () => {
+  it('goes on in a copy of the thread up to there, or in a new one before the first message', async () => {
+    const { d, calls } = setup(false, () => Promise.resolve());
+    const request = d.rpc.request;
+    d.rpc.request = async (method: string, params: { threadId?: string }) => {
+      const r = await request(method, params);
+      return method.startsWith('thread/') ? { thread: { id: method === 'thread/start' ? 'new' : params.threadId } } : r;
+    };
+    d.forkThread = async (id: string, last: (t: unknown) => string) => `${id} up to ${last({ turns: [] })}`;
+    let went = 0;
+    Object.assign(d.host, { wentOn: () => went++, setSession: () => undefined });
+    d.goTo({ prompt: 'p2', after: 'turn7' });
+    await d.deliver('again', false);
+    await d.deliver('more', false);
+    d.goTo({ prompt: 'p1', after: null });
+    await d.deliver('from the start', false);
+    const turns = calls.filter((c) => c.method === 'turn/start').map((c) => c.params.threadId);
+    expect(turns).toEqual(['t1 up to turn7', 't1 up to turn7', 'new']);
+    expect(went).toBe(2);
+  });
+});
+
 describe('a task session', () => {
   const resume = async (error: string) => {
     const lost: string[] = [];

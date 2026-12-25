@@ -7,12 +7,15 @@ use gpui_kit::component::input::{Escape, Input, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::{Theme, kit, tokens};
+use super::{Colors, Theme, kit, tokens};
 
 actions!(dialog, [Answer, Dismiss, NextButton]);
 
 pub const CONTEXT: &str = "Question";
 const WIDTH: Pixels = px(400.);
+const FILE_H: Pixels = px(30.);
+// Eight and a half files, so that more of them show that they scroll.
+const FILES_H: Pixels = px(255.);
 
 type Act = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 type Run = Rc<dyn Fn(&mut Window, &mut App)>;
@@ -35,6 +38,11 @@ pub struct Dialog {
     deletes: bool,
     for_good: bool,
     field: Option<Entity<InputState>>,
+    // Files the act changes, and what is said under them.
+    files: Vec<String>,
+    note: Option<String>,
+    // A button that can't be pressed now, before the act.
+    off: Option<SharedString>,
     yes: Act,
     no: Act,
 }
@@ -50,6 +58,18 @@ impl Dialog {
     pub fn for_good(mut self) -> Self {
         self.for_good = true;
         self.deletes()
+    }
+
+    pub fn files(mut self, files: Vec<String>, note: Option<String>) -> Self {
+        self.files = files;
+        self.note = note;
+        self
+    }
+
+    // Without an act beside it there is only Cancel to press.
+    pub fn off(mut self, label: impl Into<SharedString>) -> Self {
+        self.off = Some(label.into());
+        self
     }
 
     // Asks for a text, which has the keys. The view hears its Enter.
@@ -75,6 +95,9 @@ pub fn dialog(
         deletes: false,
         for_good: false,
         field: None,
+        files: vec![],
+        note: None,
+        off: None,
         yes: Box::new(yes),
         no: Box::new(no),
     }
@@ -123,6 +146,7 @@ impl RenderOnce for Dialog {
         let focus = c.focus;
         let fill = if deletes { c.err } else { c.primary };
         let for_good = self.for_good;
+        let acts = !self.act.is_empty();
         // One or the other: gpui stops on a second hover style.
         let cancel_button = if for_good {
             kit::primary("dialog-cancel", "Cancel", "", &c)
@@ -146,7 +170,11 @@ impl RenderOnce for Dialog {
                         move |_, window, cx| no(window, cx)
                     }),
             )
-            .child(
+            .children(
+                self.off
+                    .map(|label| kit::button("dialog-off", label, &c).cursor_default().opacity(0.5)),
+            )
+            .children(acts.then(|| {
                 div()
                     .id("dialog-act")
                     .debug_selector(|| "dialog-act".into())
@@ -171,8 +199,8 @@ impl RenderOnce for Dialog {
                     .on_click({
                         let yes = yes.clone();
                         move |_, window, cx| yes(window, cx)
-                    }),
-            );
+                    })
+            }));
         let card = div()
             .flex()
             .flex_col()
@@ -207,6 +235,11 @@ impl RenderOnce for Dialog {
                 }
                 None => div().text_size(tokens::TEXT_BODY).text_color(c.fg).child(self.text),
             })
+            .when(!self.files.is_empty(), |d| d.child(files(self.files, &c)))
+            .children(
+                self.note
+                    .map(|n| div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(n)),
+            )
             .child(buttons);
         let (on_cancel, on_act) = (cancel.clone(), act.clone());
         let escape = no.clone();
@@ -218,13 +251,17 @@ impl RenderOnce for Dialog {
             .on_action(move |_: &Answer, window, cx| {
                 if on_cancel.is_focused(window) {
                     no(window, cx);
-                } else if !deletes || on_act.is_focused(window) {
+                } else if acts && (!deletes || on_act.is_focused(window)) {
                     yes(window, cx);
                 }
             })
             .on_action(move |_: &Dismiss, window, cx| escape(window, cx))
             .on_action(move |_: &NextButton, window, cx| {
-                let next = if cancel.is_focused(window) { &act } else { &cancel };
+                let next = if acts && cancel.is_focused(window) {
+                    &act
+                } else {
+                    &cancel
+                };
                 next.focus(window, cx);
             })
             .occlude()
@@ -239,6 +276,28 @@ impl RenderOnce for Dialog {
             .child(card);
         deferred(anchored().position(point(px(0.), px(0.))).child(layer)).with_priority(2)
     }
+}
+
+fn files(files: Vec<String>, c: &Colors) -> impl IntoElement {
+    let row = |f: String| {
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(tokens::SPACE_8)
+            .h(FILE_H)
+            .text_size(tokens::TEXT_BODY)
+            .text_color(c.fg)
+            .child(kit::icon("file-code", px(16.), c.fg_muted))
+            .child(kit::cut(f))
+    };
+    div()
+        .id("dialog-files")
+        .flex()
+        .flex_col()
+        .max_h(FILES_H)
+        .overflow_y_scroll()
+        .children(files.into_iter().map(row))
 }
 
 #[cfg(test)]

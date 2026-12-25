@@ -60,6 +60,7 @@ const COMMANDS: Record<ClientMessage['type'], true> = {
   run: true,
   interrupt: true,
   rewind: true,
+  undo_rewind: true,
   stop_task: true,
   clear_shells: true,
   view: true,

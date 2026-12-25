@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Account, Capabilities, McpServer, Provider } from '../../../../shared/protocol.js';
 import { reviewPrompt } from '../../../../shared/build/reviewPrompt.js';
 import { errText } from '../../../../shared/util.js';
-import type { AgentDriver, AgentHost, DriverFactory, History } from '../types.js';
+import type { AgentDriver, AgentHost, BackPoint, DriverFactory, History } from '../types.js';
 import {
   answersFor,
   askFor,
@@ -117,6 +117,10 @@ export class CodexDriver implements AgentDriver {
   dirs: string[];
   private steered = new Set<string>();
   private checkpoints = new Checkpoints();
+  // The turn each prompt started.
+  private turns = new Map<string, string>();
+  // Where the next turn goes on when the chat went back.
+  private point: BackPoint | null = null;
   private models: CodexModel[] = [];
   private asks = new Set<AbortController>();
   private usageTimer: ReturnType<typeof setInterval> | undefined;
@@ -432,6 +436,7 @@ export class CodexDriver implements AgentDriver {
     const input = userInput(text);
     try {
       const rpc = await this.live();
+      if (this.point) await this.branch(rpc, this.point);
       // A new thread has its id only once the process is ready.
       if (title && this.threadId)
         void noteThread(this.threadId, { cwd: this.host.cwd, summary: text.replace(/\s+/g, ' ').trim().slice(0, 80) });
@@ -455,6 +460,7 @@ export class CodexDriver implements AgentDriver {
         ...this.modelParams(),
       });
       this.turnId = turn.id;
+      if (id) this.turns.set(id, turn.id);
       // Stop came while the turn was starting.
       if (stops !== this.stops)
         return void (await rpc.request('turn/interrupt', { threadId: this.threadId, turnId: turn.id }));
@@ -497,12 +503,66 @@ export class CodexDriver implements AgentDriver {
     this.start();
     this.queue = this.queue.then(async () => {
       try {
-        await (await this.live()).request('thread/compact/start', { threadId: this.threadId });
+        const rpc = await this.live();
+        if (this.point) await this.branch(rpc, this.point);
+        await rpc.request('thread/compact/start', { threadId: this.threadId });
       } catch (err) {
         this.host.compactFailed(errText(err));
         this.host.turnResult({ id: randomUUID(), ok: true, text: '', isError: false });
       }
     });
+  }
+
+  private async startThread(rpc: CodexRpc) {
+    const { thread } = await rpc.request<{ thread: Thread }>('thread/start', this.threadStart());
+    this.moveTo(thread);
+  }
+
+  private moveTo(thread: Thread) {
+    this.threadId = thread.id;
+    this.rollout = thread.path ?? null;
+    if (this.dirs.length) void saveAddedDirs(thread.id, this.dirs);
+    this.turnId = null;
+    this.host.setSession({ sessionId: thread.id });
+    void noteThread(thread.id, { cwd: this.host.cwd, ...(thread.path && { path: thread.path }) });
+  }
+
+  // Goes on in a copy of the thread up to the point, so the old thread keeps what was taken back.
+  private async branch(rpc: CodexRpc, point: BackPoint) {
+    if (!this.threadId || !point.after) await this.startThread(rpc);
+    else {
+      const threadId = await this.forkThread(this.threadId, () => point.after ?? undefined);
+      const params = { threadId, ...this.threadStart(), excludeTurns: true };
+      this.moveTo((await rpc.request<{ thread: Thread }>('thread/resume', params)).thread);
+    }
+    this.wentOn();
+  }
+
+  private wentOn() {
+    if (!this.point) return;
+    this.point = null;
+    this.host.wentOn();
+  }
+
+  async pointBefore(id: string): Promise<BackPoint> {
+    const turn = this.turns.get(id);
+    if (!this.threadId || !turn) throw new Error('That message is not saved yet');
+    const params = { threadId: this.threadId, includeTurns: true };
+    const { thread } = await (await this.opened()).request<{ thread: Thread }>('thread/read', params);
+    const at = thread.turns.findIndex((t) => t.id === turn);
+    if (at < 0) throw new Error('That message is not saved yet');
+    const prompt = thread.turns[at].items.find((i) => i.type === 'userMessage')?.id ?? id;
+    return { prompt, after: thread.turns[at - 1]?.id ?? null };
+  }
+
+  private opened() {
+    this.start();
+    return this.live();
+  }
+
+  goTo(point: BackPoint | null) {
+    this.point = point;
+    if (!point) this.checkpoints.undo();
   }
 
   // /clear starts a new thread in the same process; the old thread becomes a sub-chat.
@@ -511,14 +571,9 @@ export class CodexDriver implements AgentDriver {
     this.queue = this.queue.then(async () => {
       try {
         const rpc = await this.live();
-        const res = await rpc.request<{ thread: Thread; model: string }>('thread/start', this.threadStart());
-        this.threadId = res.thread.id;
-        this.rollout = res.thread.path ?? null;
-        if (this.dirs.length) void saveAddedDirs(res.thread.id, this.dirs);
-        this.turnId = null;
+        await this.startThread(rpc);
         this.titled = false;
-        this.host.setSession({ sessionId: res.thread.id });
-        void noteThread(res.thread.id, { cwd: this.host.cwd, ...(res.thread.path && { path: res.thread.path }) });
+        this.wentOn();
         this.host.turnResult({ id: randomUUID(), ok: true, text: '', isError: false });
       } catch (err) {
         this.host.turnResult({ id: randomUUID(), ok: false, text: errText(err), isError: true });
@@ -570,20 +625,23 @@ export class CodexDriver implements AgentDriver {
 
   // A new thread holding this one through the turn with the reply, or all of it without one; returns its id.
   // In a process of its own: the one that forks a thread keeps writing it, so the new chat could not resume it.
-  async forkAt(sessionId: string, reply: { id: string } | null, title?: string): Promise<string> {
+  forkAt(sessionId: string, reply: { id: string } | null, title?: string): Promise<string> {
+    if (!reply) return this.forkThread(sessionId, null, title);
+    const turnOf = (thread: Thread) => thread.turns.find((t) => t.items.some((i) => i.id === reply.id))?.id;
+    return this.forkThread(sessionId, turnOf, title);
+  }
+
+  private async forkThread(threadId: string, last: ((t: Thread) => string | undefined) | null, title?: string) {
     const rpc = await CodexRpc.openQuiet(this.host.cwd);
     try {
       let lastTurnId: string | undefined;
-      if (reply) {
-        const { thread } = await rpc.request<{ thread: Thread }>('thread/read', {
-          threadId: sessionId,
-          includeTurns: true,
-        });
-        lastTurnId = thread.turns.find((t) => t.items.some((i) => i.id === reply.id))?.id;
+      if (last) {
+        const { thread } = await rpc.request<{ thread: Thread }>('thread/read', { threadId, includeTurns: true });
+        lastTurnId = last(thread);
         if (!lastTurnId) throw new Error('That reply is not saved yet');
       }
       const res = await rpc.request<{ thread: Thread }>('thread/fork', {
-        threadId: sessionId,
+        threadId,
         ...(lastTurnId && { lastTurnId }),
         excludeTurns: true,
       });

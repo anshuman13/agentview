@@ -52,7 +52,6 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatView
 import no.pradhan.agentview.nativeapp.app.hub.loadEarlier
 import no.pradhan.agentview.nativeapp.app.hub.retryTurn
-import no.pradhan.agentview.nativeapp.app.hub.rewind
 import no.pradhan.agentview.nativeapp.chat.ChatFinds
 import no.pradhan.agentview.nativeapp.chat.ChatLoading
 import no.pradhan.agentview.nativeapp.chat.agents.Agent
@@ -72,6 +71,8 @@ import no.pradhan.agentview.nativeapp.chat.old.FoundIn
 import no.pradhan.agentview.nativeapp.chat.old.FoundList
 import no.pradhan.agentview.nativeapp.chat.old.OpenAtFound
 import no.pradhan.agentview.nativeapp.chat.running.waitedCommand
+import no.pradhan.agentview.nativeapp.chat.transcript.reply.Reply
+import no.pradhan.agentview.nativeapp.chat.transcript.reply.ReplyInfo
 import no.pradhan.agentview.nativeapp.chat.work.StepOutputs
 import no.pradhan.agentview.nativeapp.chat.work.openSavedOver
 import no.pradhan.agentview.nativeapp.codex.memory.Learned

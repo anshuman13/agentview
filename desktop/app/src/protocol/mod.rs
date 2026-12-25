@@ -167,6 +167,14 @@ pub struct FindHit {
     pub at: i64,
 }
 
+// GET /api/rewind/preview: the files that change when the chat goes back. No `files` means they are not known.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+pub struct RewindPreview {
+    pub error: Option<String>,
+    pub files: Option<Vec<String>>,
+    pub note: Option<String>,
+}
+
 // GET /api/chat/days: the first message of a day.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct ChatDay {

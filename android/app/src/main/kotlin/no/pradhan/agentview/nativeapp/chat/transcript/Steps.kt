@@ -9,7 +9,6 @@ import no.pradhan.agentview.nativeapp.chat.build.BUILD_TOOL
 import no.pradhan.agentview.nativeapp.chat.running.workTime
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.net.ChatEvent
-import no.pradhan.agentview.nativeapp.net.RewindPreview
 import no.pradhan.agentview.nativeapp.net.dollars
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.workspace.isMarkdown
@@ -547,24 +546,6 @@ fun dayOfRows(items: List<Item>, days: Map<String, String>): Map<String, String>
     return out
 }
 
-// The count line under a rewind's file list.
-fun rewindTotal(n: Int) = "$n ${if (n == 1) "file" else "files"} changed"
-
-data class GoBack(val allowed: Boolean, val line: String?)
-
-// Whether you can go back with what is known of the files that change, and what is said in place of their list.
-fun goBack(p: RewindPreview?): GoBack = when {
-    p == null || p.error != null || p.files == null -> GoBack(false, "It can’t be seen right now which files change.")
-    p.files.isEmpty() -> GoBack(true, "No files changed.")
-    else -> GoBack(true, null)
-}
-
-val RESTORE_LABEL = mapOf(
-    "code" to "Code only",
-    "conversation" to "Conversation only",
-    "both" to "Code and conversation"
-)
-
 val TRANSCRIPT_VIEWS = listOf("normal" to "Normal", "thinking" to "Thinking", "verbose" to "Verbose")
 val VIEW_NOTE = mapOf(
     "normal" to "Thinking and tool steps start shut",
@@ -583,26 +564,6 @@ fun chatTranscriptView(picks: Map<String, String>, chat: String, fallback: Strin
     val known = TRANSCRIPT_VIEWS.map { it.first }
     val pick = picks[chat]?.takeIf { it in known } ?: fallback
     return if (pick in known) pick else "normal"
-}
-
-data class RestorePlan(val choices: List<String>, val files: Boolean, val fork: Boolean)
-
-// What the Rewind confirm offers and does: the conversation options fork from the reply
-// before the prompt, so they need a provider that forks and a reply to fork from.
-fun restorePlan(choice: String, canFork: Boolean, hasBefore: Boolean): RestorePlan {
-    val choices = if (canFork && hasBefore) listOf("code", "conversation", "both") else listOf("code")
-    val picked = if (choice in choices) choice else "code"
-    return RestorePlan(choices, picked != "conversation", picked != "code")
-}
-
-// The last reply before a prompt, where a conversation rewind forks from.
-fun replyBefore(items: List<Item>, promptId: String): String? {
-    var reply: String? = null
-    for (it in items) {
-        if (it.id == promptId) return reply
-        if (it is Item.Assistant) reply = it.id
-    }
-    return null
 }
 
 // The last reply of each prompt, with the prompt a rewind goes back to.

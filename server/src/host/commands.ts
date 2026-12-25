@@ -3,6 +3,7 @@ import { errText } from '../../../shared/util.js';
 import { ARCHIVED, type AgentSession } from '../session/session.js';
 import { parseBuild, parsePause } from '../../../shared/build/build.js';
 import { buildApart, subtask } from './chats.js';
+import { wholeChat } from './find.js';
 import { controlRun, onEngine, toTask, typedBuild, typedPause } from './builds.js';
 import { parseSubtask } from '../session/commands.js';
 import { randomUUID } from 'node:crypto';
@@ -180,7 +181,9 @@ function chatCommand(chat: AgentSession, msg: ClientMessage): Promise<unknown> |
       console.log(`stop from a client: chat ${chat.id}`);
       return void chat.stop();
     case 'rewind':
-      return chat.rewind(String(msg.id));
+      return wholeChat(chat).then((events) => chat.back.go(String(msg.id), events));
+    case 'undo_rewind':
+      return chat.back.undo();
     case 'stop_task':
       return chat.stopTask(String(msg.toolUseId));
     case 'clear_shells':

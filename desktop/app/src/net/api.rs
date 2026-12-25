@@ -1,6 +1,7 @@
 use crate::protocol::{
     BuildAct, BuildDecision, BuildDesign, BuildFlow, BuildPlan, BuildTranscript, BuildView, CardSketch, ChatDay,
-    ClientMessage, DesignAct, Earlier, FindHit, LinkableSketch, PlanAct, SketchAct, SpawnedBuild, WorkPage, WorkRow,
+    ClientMessage, DesignAct, Earlier, FindHit, LinkableSketch, PlanAct, RewindPreview, SketchAct, SpawnedBuild,
+    WorkPage, WorkRow,
 };
 use std::error::Error;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -143,6 +144,12 @@ impl Api {
             Part::After => "after",
         };
         let url = self.url("/api/chat/events", &[("chat", chat), (which, id)]);
+        Ok(serde_json::from_str(&self.get_text(&url)?)?)
+    }
+
+    // GET /api/rewind/preview: the files that change when the chat goes back to before this prompt.
+    pub fn rewind_preview(&self, chat: &str, prompt: &str) -> NetResult<RewindPreview> {
+        let url = self.url("/api/rewind/preview", &[("chat", chat), ("id", prompt)]);
         Ok(serde_json::from_str(&self.get_text(&url)?)?)
     }
 

@@ -8,9 +8,13 @@ export const SHELL_NOTE = 'Edits made by shell commands are not tracked and stay
 
 // Each prompt's files as they were before its turn first changed them; null for a file that did not exist.
 export class Checkpoints {
+  // The chat went back to before this one. Those from here on go with the next prompt, or stay with Undo.
+  private from: number | undefined;
   private prompts: { id: string; files: Map<string, string | null> }[] = [];
 
   begin(id: string) {
+    if (this.from !== undefined) this.prompts.splice(this.from);
+    this.from = undefined;
     if (!this.prompts.some((p) => p.id === id)) this.prompts.push({ id, files: new Map() });
   }
 
@@ -27,11 +31,15 @@ export class Checkpoints {
     }
   }
 
+  undo() {
+    this.from = undefined;
+  }
+
   private before(id: string) {
     const at = this.prompts.findIndex((p) => p.id === id);
     if (at < 0) return null;
     const out = new Map<string, string | null>();
-    for (const p of this.prompts.slice(at)) for (const [f, c] of p.files) if (!out.has(f)) out.set(f, c);
+    for (const p of this.prompts.slice(at, this.from)) for (const [f, c] of p.files) if (!out.has(f)) out.set(f, c);
     return { at, files: out };
   }
 
@@ -53,7 +61,7 @@ export class Checkpoints {
         await writeFile(f, prior);
       }
     }
-    if (!dryRun) this.prompts.splice(b.at);
+    if (!dryRun) this.from = b.at;
     return { canRewind: true, filesChanged: [...b.files.keys()], insertions, deletions, note: SHELL_NOTE };
   }
 }

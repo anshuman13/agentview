@@ -104,6 +104,7 @@ export function agentOptions(o: {
   cwd: string;
   dirs?: string[];
   resume?: string;
+  resumeAt?: string;
   host: ToolCtx['host'];
   chat: () => string | null;
   canUseTool: CanUseTool;
@@ -155,6 +156,7 @@ function agentFullOptions(o: Parameters<typeof agentOptions>[0]): Options {
     cwd: o.cwd,
     ...(o.dirs?.length && { additionalDirectories: o.dirs }),
     resume: o.resume,
+    resumeSessionAt: o.resumeAt,
     forkSession: o.fork,
     effort: o.effort,
     env: agentEnv(o),
