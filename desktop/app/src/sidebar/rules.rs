@@ -26,6 +26,17 @@ impl RowState {
             RowState::Running => "running",
         }
     }
+
+    // Its name for you.
+    pub fn says(self) -> &'static str {
+        match self {
+            RowState::Needs => "Needs you",
+            RowState::Later => "Later",
+            RowState::Failed => "Stopped",
+            RowState::Finished => "New reply",
+            RowState::Running => "Working",
+        }
+    }
 }
 
 pub fn row_state(c: &LiveChat) -> Option<RowState> {
@@ -154,6 +165,14 @@ pub fn needs_you<'a>(rows: impl Iterator<Item = NeedsRow<'a>>) -> Vec<(NeedsRow<
         state.cmp(other).then(within).then_with(|| a.id.cmp(b.id))
     });
     out
+}
+
+// How many of them stand on top of the chat list. The rest is behind "All that need you".
+pub const NEEDS_ROWS: usize = 3;
+
+// The first rows, and whether there are more behind the link under them.
+pub fn short<T>(rows: &[T], limit: usize) -> (&[T], bool) {
+    (&rows[..rows.len().min(limit)], rows.len() > limit)
 }
 
 // The chat the line above the box names after the last answer in `here`: the first other one that waits. None while
@@ -313,6 +332,40 @@ mod tests {
             if let Some(state) = c.folded {
                 assert_eq!(folded(&marks).map(RowState::name), Some(state.as_str()), "{}", c.name);
             }
+        }
+    }
+
+    // The chats of a case in `shared/fixtures/chat-list.json`. One with a count stands for that many: w1, w2 and so on,
+    // each used a little later than the one before.
+    fn listed(case: &Value) -> Vec<LiveChat> {
+        let of = |chat: &Value| -> LiveChat { serde_json::from_value(chat.clone()).unwrap() };
+        let chats = case["chats"].as_array().unwrap().iter();
+        chats
+            .flat_map(|chat| match chat["count"].as_i64() {
+                None => vec![of(chat)],
+                Some(n) => (1..=n)
+                    .map(|i| {
+                        let mut one = of(chat);
+                        one.id = format!("{}{i}", one.id);
+                        one.last_active += i;
+                        one
+                    })
+                    .collect(),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn what_needs_you_is_first() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/chat-list.json");
+        let cases: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for case in cases["needs"].as_array().unwrap() {
+            let chats = listed(case);
+            let rows = needs_you(chats.iter().map(|c| NeedsRow::new(&c.id, c))).into_iter();
+            let rows: Vec<&str> = rows.filter(|(_, s)| *s == RowState::Needs).map(|(r, _)| r.id).collect();
+            let (first, more) = short(&rows, NEEDS_ROWS);
+            assert_eq!(serde_json::json!(first), case["rows"], "{}", case["name"]);
+            assert_eq!(serde_json::json!(more), case["more"], "{}", case["name"]);
         }
     }
 

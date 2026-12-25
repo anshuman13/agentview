@@ -64,68 +64,25 @@ class ListLogicTest {
         assertTrue(done.earlier.first { it.chat.id == "parent" }.hasBuilds(live))
     }
 
-    @Test fun earlierKeepsItsOrderAndANewChatGoesFirst() {
-        val held = groups.earlier.map { it.heldKey }
-        val later = live.map { if (it.id == "hangs") it.copy(running = false, lastActive = 99) else it }
-        assertEquals(ids(groups.earlier), ids(sessionGroups(later, ws, held).earlier))
-        // Read by you, so it leaves Ready for you.
-        val read = live.map { if (it.id == "open") it.copy(unseen = false) else it }
-        val want = listOf("pin", "open", "quiet", "seen", "hangs", "parent", "old")
-        assertEquals(want, ids(sessionGroups(read, ws, held).earlier))
-    }
+    private fun shape(list: List<SessionEntry>) =
+        list.map { e -> e.chat.id + e.builds.joinToString("") { ">" + it.chat.id } }
 
-    private fun shape(list: List<ProjectGroup>) =
-        list.associate { g -> g.name to g.rows.map { e -> e.chat.id + e.builds.joinToString("") { ">" + it.chat.id } } }
-
-    @Test fun aBuildStandsUnderTheChatThatStartedIt() {
-        val group = projectGroups(groups, emptyList()).single()
-        // The parent is quiet itself, but its build needs you.
-        val rows = shape(listOf(group)).getValue("shop")
-        assertEquals(setOf("stopped", "asks", "parent>build"), rows.take(3).toSet())
-        assertTrue("build" !in rows)
+    @Test fun aBuildThatRunsShowsOnTheChatThatStartedIt() {
+        val build = open("build", 30).copy(running = true, spawnedBy = "parent")
+        val list = chatList(sessionGroups(live.filter { it.id != "build" } + build, ws))
+        assertEquals("parent>build", shape(list.working).first())
+        assertEquals(ChatState.Running, list.working.first().mark())
         // Its chat is gone from the list, so it has its own row.
-        val alone = sessionGroups(listOf(open("build").copy(pending = 1, spawnedBy = "gone")), Workspace())
-        assertEquals(mapOf("shop" to listOf("build")), shape(projectGroups(alone, emptyList())))
+        val alone = sessionGroups(listOf(build.copy(spawnedBy = "gone")), Workspace())
+        assertEquals(listOf("build"), shape(chatList(alone).working))
     }
 
-    @Test fun aChatSaysHowManyBuildsItStarted() {
-        fun build(id: String, by: String) = saved(id, 2).copy(spawnedBy = by)
-        val chats = listOf("none", "one", "two").map { saved(it, 1) }
-        val rows = groupChats(chats + build("a", "one") + build("b", "two") + build("c", "two"))
-        fun lines(live: List<LiveChat>) = projectGroups(sessionGroups(live, Workspace(saved = rows)), emptyList())
-            .flatMap { it.rows }.associate { it.chat.id to it.buildsLine() }
-        // One of two waits: the other has no row, and still counts.
-        val waits = open("b").copy(pending = 1, spawnedBy = "two")
-        val want = mapOf("none" to null, "one" to "1 build", "two" to "2 builds")
-        assertEquals(want, lines(listOf(waits)))
-        // Just started, so not in the saved list yet.
-        val new = open("new").copy(sessionId = null, running = true, spawnedBy = "none")
-        assertEquals(want + ("none" to "1 build"), lines(listOf(waits, new)))
-    }
-
-    @Test fun aRepoNamedAfterAnotherIsInItsGroup() {
-        fun chat(id: String, cwd: String, at: Long) = LiveChat(id, title = id, cwd = cwd, lastActive = at)
-        val chats = listOf(
-            chat("kit", "/w/kit", 1),
-            chat("web", "/w/kit-web", 5),
-            chat("kitchen", "/w/kitchen", 4),
-            chat("far", "/other/kit-web", 3)
-        )
-        val made = projectGroups(sessionGroups(chats, Workspace()), emptyList())
-        assertEquals(listOf("/w/kit", "/w/kitchen", "/other/kit-web"), made.map { it.key })
-        assertEquals(listOf("web", "kit"), ids(made.first().rows))
-    }
-
-    @Test fun projectsKeepTheirOrderUnlessOneNeedsYou() {
-        fun chat(id: String, at: Long) = LiveChat(id, title = id, cwd = "/w/$id", lastActive = at)
-        fun keys(chats: List<LiveChat>, held: List<String> = emptyList()) =
-            projectGroups(sessionGroups(chats, Workspace()), emptyList(), held).map { it.name }
-        val chats = listOf(chat("a", 1).copy(running = true), chat("b", 3), chat("c", 2))
-        assertEquals(listOf("a", "b", "c"), keys(chats))
-        val later = listOf(chat("a", 1), chat("b", 3), chat("c", 9))
-        assertEquals(listOf("a", "b", "c"), keys(later, listOf("/w/a", "/w/b", "/w/c")))
-        val asks = later.map { if (it.id == "c") it.copy(pending = 1) else it }
-        assertEquals(listOf("c", "a", "b"), keys(asks, listOf("/w/a", "/w/b", "/w/c")))
+    @Test fun aChatIsInOneGroupOfTheList() {
+        val list = chatList(groups)
+        assertEquals(listOf("build", "stopped", "asks"), ids(list.needs.rows))
+        assertEquals(listOf("pin"), ids(list.pinned))
+        assertEquals(setOf("agents", "works"), ids(list.working).toSet())
+        assertEquals(listOf("open", "broke", "read", "quiet", "seen", "hangs", "parent", "old"), ids(list.earlier))
     }
 
     @Test fun searchFindsTheWordsInOneProject() {

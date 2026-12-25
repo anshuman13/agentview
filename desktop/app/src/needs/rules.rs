@@ -34,7 +34,7 @@ impl Line {
                 .unwrap_or_default()
                 .to_owned(),
             text: match state {
-                RowState::Needs | RowState::Later => r.live.and_then(ask).unwrap_or_else(|| "Needs you".into()),
+                RowState::Needs | RowState::Later => super::asks(r),
                 // Its last reply is from before the failure.
                 RowState::Failed => "Failed".into(),
                 RowState::Finished => r
@@ -53,7 +53,7 @@ fn first_line(text: &str) -> Option<String> {
 }
 
 // The question, the permission with what it is about, or why a build waits (`shared/fixtures/ask-words.json`).
-fn ask(c: &LiveChat) -> Option<String> {
+pub(super) fn ask(c: &LiveChat) -> Option<String> {
     let label = || c.ask.clone().filter(|a| !a.is_empty());
     match &c.request {
         Some(PendingRequest::Question { questions, .. }) => {

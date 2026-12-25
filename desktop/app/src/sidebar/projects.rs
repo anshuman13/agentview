@@ -14,8 +14,8 @@ pub struct Row<'a> {
 }
 
 // `place` puts a chat that waits on you before the others of its project, with the chat that started it.
-pub fn groups<K: Ord>(chats: &[SavedSession], place: impl Fn(&str) -> K) -> Vec<Group<'_>> {
-    let top: Vec<&SavedSession> = chats.iter().filter(|c| c.parent_id.is_none()).collect();
+pub fn groups<'a, K: Ord>(chats: &[&'a SavedSession], place: impl Fn(&str) -> K) -> Vec<Group<'a>> {
+    let top: Vec<&SavedSession> = chats.iter().copied().filter(|c| c.parent_id.is_none()).collect();
     let shown = |id: &str| top.iter().any(|c| c.session_id == id);
     let mut out: Vec<Group> = Vec::new();
     let mut ordered = top.clone();
@@ -157,7 +157,7 @@ mod tests {
             s("b", "/w/y", 3.0, None),
             s("c", "/w/x", 2.0, Some("a")),
         ];
-        let g = groups(&all, |_| false);
+        let g = groups(&all.iter().collect::<Vec<_>>(), |_| false);
         assert_eq!(g.iter().map(|g| g.name).collect::<Vec<_>>(), ["y", "x"]);
         assert_eq!(g[1].rows.len(), 1);
         assert_eq!(g[1].rows[0].under[0].session_id, "c");
@@ -173,7 +173,14 @@ mod tests {
             s("task", "/w/x", 2.0, Some("old")),
             s("later", "/w/x", 4.0, Some("old")),
         ];
-        let order = |needs: &'static str| listed(&groups(&all, |id| id != needs), |_| true, &["old".into()], |_| false);
+        let order = |needs: &'static str| {
+            listed(
+                &groups(&all.iter().collect::<Vec<_>>(), |id| id != needs),
+                |_| true,
+                &["old".into()],
+                |_| false,
+            )
+        };
         assert_eq!(order("none"), ["other", "new", "mid", "old", "later", "task"]);
         assert_eq!(order("mid"), ["other", "mid", "new", "old", "later", "task"]);
         assert_eq!(order("task"), ["other", "old", "task", "later", "new", "mid"]);
@@ -186,7 +193,7 @@ mod tests {
             s("b", "/w/y", 3.0, None),
             s("c", "/w/x", 2.0, Some("a")),
         ];
-        let g = groups(&all, |_| false);
+        let g = groups(&all.iter().collect::<Vec<_>>(), |_| false);
         assert_eq!(listed(&g, |_| true, &[], |_| false), ["b", "a"]);
         assert_eq!(listed(&g, |_| true, &["a".into()], |_| false), ["b", "a", "c"]);
         assert_eq!(listed(&g, |g| g.name == "x", &[], |_| false), ["a"]);

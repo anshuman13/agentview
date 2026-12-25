@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
@@ -31,14 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -106,6 +98,9 @@ fun StateRing(state: RingState, modifier: Modifier = Modifier) {
 // What stands before a row's title: a ring, a time, or nothing with the title still in line with the ringed rows.
 sealed interface RowLead {
     data class Ring(val state: RingState) : RowLead
+
+    // What a chat does.
+    data class Sign(val sign: ChatSign) : RowLead
 
     data class Time(val text: String) : RowLead
 
@@ -257,7 +252,17 @@ private fun Lead(lead: RowLead, onRing: (() -> Unit)?, ringLabel: String, modifi
         is RowLead.Icon -> Box(modifier.padding(start = Tokens.listPad, end = Tokens.sp8)) {
             AvIcon(lead.name, null, Tokens.iconMd, tint = av.fgMuted)
         }
+        is RowLead.Sign -> SignLead(lead.sign)
         is RowLead.Ring -> RingTap(lead.state, onTap = onRing, label = ringLabel)
+    }
+}
+
+// The sign on the middle of the title's first line, where a ring would be.
+@Composable
+private fun SignLead(sign: ChatSign) {
+    val drop = with(LocalDensity.current) { (Type.body.lineHeight.toDp() - Tokens.icon) / 2 }
+    Box(Modifier.width(Tokens.ringText)) {
+        SignIcon(sign, Modifier.padding(start = Tokens.listPad, top = Tokens.sp4 + drop.coerceAtLeast(0.dp)))
     }
 }
 
@@ -355,53 +360,6 @@ private fun HeadingText(text: String, modifier: Modifier = Modifier, hold: List<
     )
 }
 
-// The heading of a group that folds, such as a project of Sessions: a tap folds it, and + adds to it. A long press
-// offers what hold does to the whole group.
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-fun FoldHeading(
-    text: String,
-    onFold: () -> Unit,
-    addLabel: String,
-    onAdd: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-    hold: List<RowSwipe> = emptyList()
-) = MenuBox(holdMenu(hold), modifier.padding(top = Tokens.sp4)) { open ->
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text,
-            Modifier.weight(1f).heightIn(min = Tokens.touch)
-                .combinedClickable(onClickLabel = "Fold", onLongClick = open, onClick = onFold)
-                .semantics { heading() }.padding(start = Tokens.listPad).wrapContentHeight(),
-            style = Type.headline,
-            color = av.fg,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (onAdd != null) IconBtn("add", addLabel, onAdd, Modifier.padding(end = Tokens.sp2), iconSize = Tokens.icon)
-    }
-}
-
-// The same group while it is folded, on one line: its name, what is in it that you have not seen, and its age.
-@Composable
-fun FoldedRow(text: String, note: CharSequence, onOpen: () -> Unit, modifier: Modifier = Modifier) = Row(
-    modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable(onClickLabel = "Show", onClick = onOpen)
-        .padding(horizontal = Tokens.listPad),
-    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
-    verticalAlignment = Alignment.CenterVertically
-) {
-    Text(
-        text,
-        Modifier.weight(1f),
-        style = RowTitle,
-        color = av.fg,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
-    )
-    SideTime(note)
-    AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
-}
-
 private fun holdMenu(hold: List<RowSwipe>): (@Composable ColumnScope.(() -> Unit) -> Unit)? {
     if (hold.isEmpty()) return null
     return { close ->
@@ -453,45 +411,3 @@ fun <T> LazyListScope.itemGroup(
     items(rows.take(shown), key = key) { row(it) }
     if (shown < rows.size) item(key = "more-$title") { MoreRow(more(rows.size - shown), onOpen, start = start) }
 }
-
-// The thin line that joins a row to the rows set in under it, as a chat to its builds. It is drawn over
-// the rows, whose own fill would hide it. Solid, so the pieces that meet do not get darker there.
-@Composable
-internal fun linkColor() = av.fg.copy(alpha = LINK_ALPHA).compositeOver(av.bg)
-
-// On the row above: from under its ring, or from its title when it has none, to the end of its row.
-internal fun Modifier.linkDown(color: Color, ring: Boolean) = drawWithContent {
-    drawContent()
-    val x = LINK_X.toPx()
-    val top = if (ring) ringMiddle() + (Tokens.icon / 2 + Tokens.sp2).toPx() else Tokens.sp6.toPx()
-    drawLine(color, Offset(x, top), Offset(x, size.height), Tokens.stroke.toPx())
-}
-
-// On a row under it, which it also sets in: down from the row above, round to its ring, and on to the next one.
-internal fun Modifier.linkedRow(color: Color, last: Boolean) = drawWithContent {
-    drawContent()
-    val x = LINK_X.toPx()
-    val y = ringMiddle()
-    val r = Tokens.radius.toPx()
-    val line = Path().apply {
-        moveTo(x, 0f)
-        lineTo(x, y - r)
-        arcTo(Rect(x, y - r * 2, x + r * 2, y), startAngleDegrees = 180f, sweepAngleDegrees = -90f, false)
-        lineTo((UNDER + Tokens.listPad - RING_GAP).toPx(), y)
-        if (!last) {
-            moveTo(x, y - r)
-            lineTo(x, size.height)
-        }
-    }
-    drawPath(line, color, style = Stroke(Tokens.stroke.toPx()))
-}.padding(start = UNDER)
-
-// The middle of a row's ring, which is the middle of its title's first line.
-private fun DrawScope.ringMiddle() = Tokens.sp4.toPx() + maxOf(Type.body.lineHeight.toPx(), Tokens.icon.toPx()) / 2
-
-private const val LINK_ALPHA = 0.2f
-
-// How far a linked row stands in.
-private val UNDER = Tokens.ringText - Tokens.listPad
-private val LINK_X = Tokens.listPad + Tokens.icon / 2
-private val RING_GAP = Tokens.sp2 + Tokens.gapXs

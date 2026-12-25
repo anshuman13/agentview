@@ -1,10 +1,12 @@
-// The activity bar and the sidebar beside it: the Mordin view (hub pages), GitHub pull requests, Sessions (chats by
-// project) or Workspace (repos by kind).
+// The activity bar and the sidebar beside it: the Mordin view (hub pages), GitHub pull requests, Sessions (what needs you,
+// then the chats by project) or Workspace (repos by kind).
 mod folders;
+mod list_page;
 pub mod parts;
 mod projects;
 mod row_menu;
 mod rules;
+mod sessions;
 mod workspace;
 
 use crate::theme::kit::Tip as _;
@@ -16,13 +18,13 @@ pub use rules::{NeedsRow, RowState, next_waiting, row_state, step};
 pub use folders::is_personal;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+pub use list_page::ListPage;
 
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
 use gpui_kit::component::input::{InputEvent, InputState};
-use gpui_kit::component::menu::ContextMenuExt;
 use serde_json::{Value, json};
 
 use crate::net::{Binned, SavedSession};
@@ -46,7 +48,7 @@ fn list_w(window: Pixels) -> Pixels {
 }
 
 // The page rows in sidebar order with their titles.
-pub const PAGES: [(Page, &str); 22] = [
+pub const PAGES: [(Page, &str); 23] = [
     (Page::Home, "Home"),
     (Page::Tasks, "Tasks"),
     (Page::Meetings, "Meetings"),
@@ -69,6 +71,7 @@ pub const PAGES: [(Page, &str); 22] = [
     (Page::Settings, "Settings"),
     (Page::Design, "Design system"),
     (Page::Sketches, "Sketches"),
+    (Page::Needs, "Needs you"),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -96,6 +99,8 @@ pub enum Page {
     Search,
     Changes,
     Sketches,
+    // Every chat that waits for you.
+    Needs,
 }
 
 impl Page {
@@ -124,6 +129,7 @@ impl Page {
             Page::Search => "search",
             Page::Changes => "changes",
             Page::Sketches => "sketches",
+            Page::Needs => "needs",
         }
     }
 
@@ -142,6 +148,11 @@ impl Page {
     // Hub pages show the Ask bar under them.
     pub fn is_workspace(self) -> bool {
         matches!(self, Page::Files | Page::Search | Page::Changes)
+    }
+
+    // A list of chats, with the Sessions list beside it.
+    pub fn lists_chats(self) -> bool {
+        self == Page::Needs
     }
 
     // The Board and Projects show the same tasks, with one list of them at the side.
@@ -246,7 +257,11 @@ pub struct Sidebar {
     saved: Vec<SavedSession>,
     // The saved chats were read once.
     pub read: bool,
+    // The last read of them failed.
+    failed: bool,
     filter: Entity<InputState>,
+    // The search field shows over the list.
+    searching: bool,
     folded: Vec<String>,
     unfolded: Vec<String>,
     // The Sessions row the arrow keys are on, by session id; Enter opens it.
@@ -337,23 +352,9 @@ fn live_rows<'a>(saved: &'a [SavedSession], live: &'a [LiveChat]) -> Vec<(&'a st
         .collect()
 }
 
-// Where a chat stands in its project: one that needs you first, then one you put off.
-fn place(live: &[(&str, &LiveChat)], session: &str) -> u8 {
-    match live_of(live, session).and_then(row_state) {
-        Some(RowState::Needs) => 0,
-        Some(RowState::Later) => 1,
-        _ => 2,
-    }
-}
-
-struct ChatRow<'a> {
-    chat: &'a SavedSession,
-    live: Option<&'a LiveChat>,
-    // How many chats it started.
-    under: usize,
-    // Another chat started it.
-    started: bool,
-    menu: row_menu::Menu,
+// Where a chat stands in its project: one you put off first.
+fn place(live: &[(&str, &LiveChat)], session: &str) -> bool {
+    live_of(live, session).and_then(row_state) != Some(RowState::Later)
 }
 
 // The icon of the Explorer or Source control was clicked, also when it shows already: its list takes the keys.
@@ -442,7 +443,9 @@ impl Sidebar {
             opened: None,
             saved: Vec::new(),
             read: false,
+            failed: false,
             filter,
+            searching: false,
             folded: Vec::new(),
             unfolded: Vec::new(),
             cursor: None,
@@ -460,6 +463,10 @@ impl Sidebar {
             let _ = this.update(cx, |s, cx| {
                 if s.edits != edits {
                     return s.poll.update(cx, |p, cx| p.due(cx));
+                }
+                if s.failed != saved.is_err() {
+                    s.failed = saved.is_err();
+                    cx.notify();
                 }
                 if let Ok(v) = saved
                     && (s.saved != v || !s.read)
@@ -612,8 +619,9 @@ impl Sidebar {
     // The name and folder of each project with chats, without the open chat's.
     pub fn other_projects(&self, cx: &App) -> Vec<(String, String)> {
         let here = self.store.read(cx).chats.session.cwd.as_deref();
-        let groups = projects::groups(&self.saved, |_| false).into_iter();
-        groups
+        let saved: Vec<&SavedSession> = self.saved.iter().collect();
+        projects::groups(&saved, |_| false)
+            .into_iter()
             .filter(|g| Some(g.cwd) != here)
             .map(|g| (g.name.to_owned(), g.cwd.to_owned()))
             .collect()
@@ -651,6 +659,9 @@ impl Sidebar {
         if page.is_hub() {
             self.view = View::Codex;
             self.ws_panel = page.has_board() && self.board.is_some();
+        }
+        if page.lists_chats() {
+            (self.view, self.ws_panel) = (View::Sessions, false);
         }
         if page.is_workspace() || matches!(page, Page::Memory | Page::GitHub) {
             self.ws_panel = true;
@@ -735,7 +746,9 @@ impl Sidebar {
     fn fits(&self, view: View) -> bool {
         match view {
             View::Codex => self.page.is_hub(),
-            View::Sessions | View::Workspace => self.page == Page::Chat || self.page.is_workspace(),
+            View::Sessions | View::Workspace => {
+                self.page == Page::Chat || self.page.is_workspace() || self.page.lists_chats()
+            }
         }
     }
 
@@ -780,20 +793,6 @@ impl Sidebar {
             )
     }
 
-    // The saved chats that match the search, and the search in lower case.
-    fn matching(&self, cx: &App) -> (Vec<SavedSession>, String) {
-        let q = self.filter.read(cx).value().to_lowercase();
-        let hit = |s: &&SavedSession| q.is_empty() || s.title.to_lowercase().contains(&q);
-        (self.saved.iter().filter(hit).cloned().collect(), q)
-    }
-
-    fn group_open(&self, g: &projects::Group, q: &str, now: f64, cx: &App) -> bool {
-        let live = &self.store.read(cx).chats.live;
-        let busy = live.iter().any(|l| projects::inside(&l.cwd, g.cwd));
-        let last = g.rows.iter().map(|r| r.chat.last_modified).fold(0.0, f64::max);
-        !q.is_empty() || (projects::idle(busy, last, now) == self.folded.iter().any(|f| f == g.cwd))
-    }
-
     // Whether a chat another one started shows under it while folded.
     fn calls(&self, id: &str, live: &[(&str, &LiveChat)]) -> bool {
         let saved = self.saved.iter().find(|s| s.session_id == id);
@@ -825,39 +824,27 @@ impl Sidebar {
         if self.view != View::Sessions || self.pane_shown() {
             return;
         }
-        let (chats, q) = self.matching(cx);
         let now = now();
         let live = self.live_rows(cx);
+        let q = self.query(cx);
+        let list = self.listing(&live, &q, cx);
+        let needs = rules::short(&list.needs, Self::needs_shown(&q)).0;
         let ids = projects::listed(
-            &projects::groups(&chats, |id| place(&live, id)),
+            &list.groups,
             |g| self.group_open(g, &q, now, cx),
             &self.unfolded,
             |id| self.calls(id, &live),
         );
-        let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+        let ids: Vec<&str> = needs
+            .iter()
+            .map(|r| r.row)
+            .chain(ids.iter().map(String::as_str))
+            .collect();
         let held = self.cursor.clone().filter(|c| ids.contains(&c.as_str()));
         let current = held.or_else(|| self.viewing(cx));
         self.cursor = step(&ids, current.as_deref(), delta).map(str::to_owned);
         self.reveal.set(true);
         cx.notify();
-    }
-
-    // Lies over the cursor's row and scrolls the list just enough to show it after an arrow key.
-    fn revealer(&self) -> impl IntoElement + use<> {
-        let (reveal, scroll) = (self.reveal.clone(), self.scroll.clone());
-        let place = move |row: Bounds<Pixels>, window: &mut Window, _: &mut App| {
-            let view = scroll.bounds();
-            let by = if row.top() < view.top() {
-                view.top() - row.top()
-            } else {
-                (view.bottom() - row.bottom()).min(px(0.))
-            };
-            if reveal.take() && by != px(0.) {
-                scroll.set_offset(scroll.offset() + point(px(0.), by));
-                window.refresh();
-            }
-        };
-        canvas(place, |_, (), _, _| {}).absolute().inset_0()
     }
 
     fn open_cursor(&mut self, cx: &mut Context<Self>) {
@@ -939,6 +926,8 @@ impl Sidebar {
             Some(Target::View(View::Codex))
         } else if page == Page::GitHub || PAGE_ICONS.iter().any(|(_, p)| *p == page) {
             Some(Target::Page(page))
+        } else if page.lists_chats() {
+            Some(Target::View(View::Sessions))
         } else if !self.open() {
             None
         } else if self.pane_shown() {
@@ -1039,315 +1028,6 @@ impl Sidebar {
             }
         }
         list
-    }
-
-    fn chat_row(&self, row: ChatRow, viewing: Option<&str>, focused: bool, cx: &Context<Self>) -> AnyElement {
-        let ChatRow {
-            chat,
-            live,
-            under,
-            started,
-            menu,
-        } = row;
-        let c = Theme::of(cx).c;
-        let on = viewing == Some(chat.session_id.as_str()) && self.page == Page::Chat;
-        let mark = menu.mark;
-        let state = mark.state;
-        let renaming = self.renaming.as_ref().filter(|r| r.id == chat.session_id);
-        let doing = live.and_then(|l| rules::doing(l, state));
-        let put_off = live.filter(|_| state == Some(RowState::Later)).map(|l| l.id.clone());
-        let answer = put_off.map(|chat| {
-            parts::answer_now(SharedString::from(format!("answer-{chat}")), &c).on_click(cx.listener(
-                move |s, _, _, cx| {
-                    cx.stop_propagation();
-                    s.store.update(cx, |s, cx| s.answer_now(Some(&chat), cx));
-                    s.open_chat(&chat, cx);
-                },
-            ))
-        });
-        let last = live.map_or(0.0, |l| l.last_active as f64).max(chat.last_modified);
-        let open = self.unfolded.contains(&chat.session_id);
-        let indent = if started { tokens::SPACE_16 } else { px(0.) };
-        let id = chat.session_id.clone();
-        let fold_id = id.clone();
-        let menu_open = self.menu_of.as_ref() == Some(&id);
-        let cursor = focused && self.cursor.as_deref() == Some(chat.session_id.as_str());
-        let row = parts::chat_row(
-            SharedString::from(format!("chat-{id}")),
-            px(10.) + indent,
-            tokens::SPACE_4,
-        )
-        .relative()
-        .cursor_pointer()
-        .when(on, |d| d.bg(c.list_selected))
-        .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
-        .when(cursor, |d| kit::at(d, Some(&self.focus), &c).child(self.revealer()))
-        .child(
-            div()
-                .id(SharedString::from(format!("fold-{id}")))
-                .w(px(16.))
-                .h(parts::CHAT_LINE)
-                .flex()
-                .items_center()
-                .flex_none()
-                .when(under > 0, |d| {
-                    d.child(Self::icon(
-                        if open { "chevron-down" } else { "chevron-right" },
-                        px(14.),
-                        c.fg_muted,
-                    ))
-                    .on_click(cx.listener(move |s, _, _, cx| {
-                        cx.stop_propagation();
-                        if let Some(i) = s.unfolded.iter().position(|x| *x == fold_id) {
-                            s.unfolded.remove(i);
-                        } else {
-                            s.unfolded.push(fold_id.clone());
-                        }
-                        cx.notify();
-                    }))
-                }),
-        )
-        .child(parts::chat_state(state, &c))
-        .child(match renaming {
-            Some(r) => parts::chat_lines(r.field(cx), doing, &c),
-            None => {
-                let title = parts::chat_title(&chat.title).when(mark.news(), |d| {
-                    d.font_weight(FontWeight::MEDIUM).text_color(c.fg_strong)
-                });
-                match (doing, answer) {
-                    (Some(at), Some(answer)) => parts::chat_lines(title, None, &c).child(
-                        div()
-                            .flex()
-                            .gap(tokens::SPACE_8)
-                            .child(parts::doing_line(at, &c))
-                            .child(answer),
-                    ),
-                    (doing, _) => parts::chat_lines(title, doing, &c),
-                }
-            }
-        })
-        .child(
-            div()
-                .relative()
-                .flex()
-                .flex_none()
-                .items_center()
-                .justify_end()
-                .h(parts::CHAT_LINE)
-                .min_w(px(22.))
-                .pr(tokens::SPACE_4)
-                .child(
-                    parts::chat_time(projects::ago(now() - last), &c)
-                        .when(menu_open, |d| d.opacity(0.))
-                        .group_hover(kit::ROW_GROUP, |s| s.opacity(0.)),
-                )
-                .child(menu.clone().button(menu_open, cx.entity())),
-        );
-        if renaming.is_some() {
-            return row.into_any_element();
-        }
-        row.on_click(cx.listener(move |s, _, window, cx| {
-            // As Enter on the row, so the chat takes the keys.
-            s.focus.focus(window, cx);
-            s.cursor = Some(id.clone());
-            window.dispatch_action(Box::new(OpenSelected), cx);
-        }))
-        .context_menu(menu.build(cx.entity()))
-        .into_any_element()
-    }
-
-    fn sessions_view(&self, focused: bool, cx: &Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
-        let now = now();
-        let viewing = self.viewing(cx);
-        let (chats, q) = self.matching(cx);
-        let live = self.live_rows(cx);
-        let mut list = div().flex().flex_col();
-        for g in projects::groups(&chats, |id| place(&live, id)) {
-            let open = self.group_open(&g, &q, now, cx);
-            // A folded project shows the most urgent state of the chats it hides.
-            let rows = g
-                .rows
-                .iter()
-                .flat_map(|r| std::iter::once(r.chat).chain(r.under.iter().copied()));
-            let hidden = rows
-                .filter(|_| !open)
-                .map(|s| Mark::of(Some(s), live_of(&live, &s.session_id)))
-                .collect::<Vec<_>>();
-            let hidden = rules::folded(&hidden);
-            let key = g.cwd.to_owned();
-            let start = key.clone();
-            let group: SharedString = format!("group-{key}").into();
-            list = list.child(
-                div()
-                    .id(group.clone())
-                    .group(group.clone())
-                    .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_6)
-                    .h(tokens::H_NAV)
-                    .mt(tokens::SPACE_2)
-                    .mx(parts::ROW_INSET)
-                    .px(parts::INSET - parts::ROW_INSET)
-                    .rounded(tokens::R_ROW)
-                    .cursor_pointer()
-                    .hover(|d| d.bg(c.list_hover))
-                    .child(Self::icon(
-                        if open { "folder-opened" } else { "folder" },
-                        px(16.),
-                        c.fg_muted,
-                    ))
-                    .child(div().flex_1().font_weight(FontWeight::MEDIUM).child(g.name.to_owned()))
-                    .children(hidden.map(|s| parts::dot(s, &c)))
-                    .child(
-                        div().invisible().group_hover(group, |s| s.visible()).child(
-                            parts::act(SharedString::from(format!("group-new-{key}")), "add", &c)
-                                .tip("New chat in this project")
-                                .on_click(cx.listener(move |s, _, _, cx| {
-                                    cx.stop_propagation();
-                                    s.new_in(&start, cx);
-                                })),
-                        ),
-                    )
-                    .on_click(cx.listener(move |s, _, _, cx| {
-                        if let Some(i) = s.folded.iter().position(|f| *f == key) {
-                            s.folded.remove(i);
-                        } else {
-                            s.folded.push(key.clone());
-                        }
-                        cx.notify();
-                    })),
-            );
-            if !open {
-                continue;
-            }
-            for row in &g.rows {
-                let of = |id: &str| live_of(&live, id);
-                let row_live = of(&row.chat.session_id);
-                let view = viewing.as_deref();
-                let menu = |chat: &SavedSession| row_menu::Menu {
-                    id: chat.session_id.clone(),
-                    title: chat.title.clone(),
-                    mark: Mark::of(Some(chat), of(&chat.session_id)),
-                    alone: projects::started(chat, &self.saved),
-                    deletable: projects::deletable(chat, &self.saved, |id| of(id).is_some_and(rules::busy)),
-                };
-                let first = ChatRow {
-                    chat: row.chat,
-                    live: row_live,
-                    under: row.under.len(),
-                    started: false,
-                    menu: menu(row.chat),
-                };
-                list = list.child(self.chat_row(first, view, focused, cx));
-                for u in projects::under(row, &self.unfolded, |id| self.calls(id, &live)) {
-                    let row = ChatRow {
-                        chat: u,
-                        live: of(&u.session_id),
-                        under: 0,
-                        started: true,
-                        menu: menu(u),
-                    };
-                    list = list.child(self.chat_row(row, view, focused, cx));
-                }
-            }
-        }
-        let head = parts::section("projects", "Projects", None, &c)
-            .child(
-                parts::act("projects-new", "add", &c)
-                    .tip("New chat here (⌘N)")
-                    .on_click(cx.listener(|s, _, _, cx| s.new_here(cx))),
-            )
-            .child(
-                parts::act("projects-folder", "new-folder", &c)
-                    .tip("Start a chat in a folder")
-                    .on_click(cx.listener(|_, _, _, cx| parts::pick_folder(cx, |s, cwd, cx| s.new_in(&cwd, cx)))),
-            );
-        div()
-            .flex()
-            .flex_col()
-            .child(parts::search(&self.filter, &c).mt(tokens::SPACE_8).mb(tokens::SPACE_4))
-            .child(head)
-            .child(list)
-            .children(self.bin_el(&q, now, &c, cx))
-    }
-
-    // The Bin fold: binned chats with the time left and a Restore button.
-    fn bin_el(&self, q: &str, now: f64, c: &crate::theme::Colors, cx: &Context<Self>) -> Option<Div> {
-        let shown: Vec<&Binned> = self
-            .bin
-            .iter()
-            .filter(|b| q.is_empty() || b.title.to_lowercase().contains(q))
-            .collect();
-        if shown.is_empty() {
-            return None;
-        }
-        let open = self.bin_open;
-        let rows = shown.into_iter().filter(|_| open).map(|b| {
-            let id = b.session_id.clone();
-            parts::chat_row(SharedString::from(format!("bin-{id}")), px(30.), tokens::SPACE_6)
-                .hover(|d| d.bg(c.list_hover))
-                .child(parts::chat_lines(
-                    parts::chat_title(&b.title).text_color(c.fg_muted),
-                    None,
-                    c,
-                ))
-                .child(
-                    div()
-                        .relative()
-                        .flex_none()
-                        .child(
-                            parts::chat_time(projects::bin_left(b.deleted_at, now), c)
-                                .group_hover(kit::ROW_GROUP, |s| s.opacity(0.)),
-                        )
-                        .child(
-                            div()
-                                .absolute()
-                                .right_0()
-                                .top(px(1.))
-                                .invisible()
-                                .group_hover(kit::ROW_GROUP, |s| s.visible())
-                                .child(
-                                    parts::act(SharedString::from(format!("bin-restore-{id}")), "discard", c)
-                                        .tip("Restore")
-                                        .on_click(cx.listener(move |s, _, _, cx| s.restore(id.clone(), cx))),
-                                ),
-                        ),
-                )
-        });
-        Some(
-            div()
-                .flex()
-                .flex_col()
-                .mt(tokens::SPACE_8)
-                .pt(tokens::SPACE_4)
-                .border_t_1()
-                .border_color(c.border)
-                .child(
-                    parts::section("bin", "Bin", Some(open), c)
-                        .text_color(c.fg_muted)
-                        .on_click(cx.listener(|s, _, _, cx| {
-                            s.bin_open = !s.bin_open;
-                            cx.notify();
-                        })),
-                )
-                .children(rows),
-        )
-    }
-
-    fn restore(&mut self, id: String, cx: &mut Context<Self>) {
-        let api = self.store.read(cx).api();
-        cx.spawn(async move |this, cx| {
-            let done = cx.background_spawn(async move { api.restore(&id).map(|_| id) }).await;
-            let _ = this.update(cx, |s, cx| match done {
-                Ok(id) => {
-                    s.bin.retain(|b| b.session_id != id);
-                    s.edited(cx);
-                }
-                Err(e) => s.say(format!("Not restored: {e}"), None, cx),
-            });
-        })
-        .detach();
     }
 }
 

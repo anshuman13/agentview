@@ -49,6 +49,7 @@ pub fn page(_: &Design, cx: &mut Cx) -> AnyElement {
     let head = kit::title_bar("Meetings", Some("3 today".into()), &c)
         .child(kit::primary("ds-page-new", "New meeting", "add", &c).on_click(press("New meeting", cx)));
     let column = kit::column()
+        .child(kit::crumb("ds-page-back", "Home", &c).on_click(press("Home", cx)))
         .child(head)
         .children((1..=4).map(|n| kit::empty(format!("Section {n}"), &c)));
     div()

@@ -148,6 +148,20 @@ pub fn title_bar(title: impl Into<SharedString>, sub: Option<String>, c: &Colors
     )
 }
 
+// A step of the way back in a page's header.
+pub fn crumb(id: &'static str, label: impl Into<SharedString>, c: &Colors) -> Stateful<Div> {
+    let strong = c.fg_strong;
+    div()
+        .id(id)
+        .debug_selector(move || id.into())
+        .min_w(px(20.))
+        .truncate()
+        .text_color(c.fg_muted)
+        .cursor_pointer()
+        .hover(move |d| d.text_color(strong))
+        .child(label.into())
+}
+
 // The head of a page that has its own list beside it: what the page is, a line under it when there is
 // something to tell, and its actions on the right with `.child`.
 pub fn heading(title: impl Into<SharedString>, sub: Option<String>, c: &Colors) -> Div {

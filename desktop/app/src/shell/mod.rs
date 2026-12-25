@@ -56,7 +56,9 @@ use crate::ops::usage_page::UsagePage;
 use crate::palette::{self, Closed, Palette, Run};
 use crate::settings::Settings;
 use crate::settings::prefs::{self, Prefs};
-use crate::sidebar::{self, ClickedAgain, ListClicked, OpenSelected, PAGES, Page, RowState, Sidebar, Started};
+use crate::sidebar::{
+    self, ClickedAgain, ListClicked, ListPage, OpenSelected, PAGES, Page, RowState, Sidebar, Started,
+};
 use crate::sketches::{self, Sketches, rules::is_sketch_path};
 use crate::store::{Changed, Drafts, ShowFile, ShowRange, Store};
 use crate::theme::{Colors, Theme, keys, kit, tokens};
@@ -138,6 +140,7 @@ pub struct Shell {
     design: Entity<Design>,
     ask: Entity<AskBar>,
     sketches: Entity<Sketches>,
+    chat_list: Entity<ListPage>,
     palette: Entity<Palette>,
     // What the palette added, until another page shows.
     note: Note,
@@ -394,6 +397,7 @@ impl Shell {
         let update = statusbar.read(cx).update.clone();
         let design = cx.new(|cx| Design::new(window, cx));
         let sketches = cx.new(|cx| Sketches::new(store.read(cx).api(), store.clone(), window, cx));
+        let chat_list = cx.new(|cx| ListPage::new(sidebar.clone(), cx));
         let ask = cx.new(|cx| AskBar::new(hub.clone(), drafts.clone(), window, cx));
         let palette = cx.new(|cx| Palette::new(&dir, window, cx));
         let beside_chat = transcript.read(cx).design.clone();
@@ -622,7 +626,7 @@ impl Shell {
         }
         pages!(
             transcript, workspace, home, tasks, meetings, wiki, memory, board, jobs, hub_search, summary, finance,
-            travel, deploy, pulls, mcp, usage, settings, design, sketches
+            travel, deploy, pulls, mcp, usage, settings, design, sketches, chat_list
         );
         subs.push(cx.observe(&hub, |s, hub, cx| {
             let now = &hub.read(cx).unsynced;
@@ -663,6 +667,7 @@ impl Shell {
             design,
             ask,
             sketches,
+            chat_list,
             palette,
             note: Note::default(),
             page: Page::Chat,
@@ -825,6 +830,9 @@ impl Shell {
                 m.load(false, cx);
                 m.focus.focus(window, cx);
             });
+        }
+        if page.lists_chats() {
+            self.chat_list.read(cx).focus.clone().focus(window, cx);
         }
         if page == Page::Usage {
             self.usage.update(cx, |u, cx| {
@@ -1185,6 +1193,7 @@ impl Shell {
             Page::Settings => &self.settings.read(cx).focus,
             Page::Design => &self.design.read(cx).focus,
             Page::Sketches => &self.sketches.read(cx).focus,
+            Page::Needs => &self.chat_list.read(cx).focus,
             Page::Changes => &self.workspace.read(cx).changes.read(cx).focus,
             Page::Files => &self.workspace.read(cx).explorer.read(cx).focus,
             Page::Search => return Some(self.workspace.read(cx).search.read(cx).field(cx)),
@@ -1828,6 +1837,7 @@ impl Render for Shell {
         let main = match self.page {
             _ if alone => self.transcript.clone().into_any_element(),
             Page::Sketches => self.sketches.clone().into_any_element(),
+            Page::Needs => self.chat_list.clone().into_any_element(),
             Page::Chat => self.transcript.clone().into_any_element(),
             Page::Home => self.home.clone().into_any_element(),
             Page::Tasks => {

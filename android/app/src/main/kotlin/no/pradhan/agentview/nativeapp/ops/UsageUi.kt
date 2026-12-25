@@ -138,10 +138,3 @@ private fun TokensPage(days: List<UsageDay>, onBack: () -> Unit) {
         }
     }
 }
-
-// The line Sessions shows from 80% of a limit; null below that and while it is not known.
-@Composable
-internal fun rememberNearLimit(hub: Hub): String? {
-    val (load, _) = rememberLoad("usage-line") { hub.usage(1) }
-    return remember(load.data) { nearLimit(load.data?.accounts.orEmpty(), System.currentTimeMillis()) }
-}

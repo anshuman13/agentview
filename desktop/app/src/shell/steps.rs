@@ -45,6 +45,7 @@ impl Shell {
             Page::Settings => self.settings.read(cx).place(),
             Page::Design => self.design.read(cx).place(),
             Page::Sketches => self.sketches.read(cx).place(),
+            Page::Needs => self.chat_list.read(cx).place(),
             Page::GitHub => self.pulls.read(cx).place()?,
         };
         Some(Place { page, chat, spot })
@@ -82,6 +83,7 @@ impl Shell {
             Page::Settings => self.settings.update(cx, |p, cx| p.go_to(spot, window, cx)),
             Page::Design => self.design.update(cx, |p, cx| p.go_to(spot, window, cx)),
             Page::Sketches => self.sketches.update(cx, |p, cx| p.go_to(spot, window, cx)),
+            Page::Needs => self.chat_list.update(cx, |p, cx| p.go_to(spot, window, cx)),
             Page::GitHub => self.pulls.update(cx, |p, cx| p.go_to(spot, window, cx)),
         }
     }

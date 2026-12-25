@@ -9,9 +9,14 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::json;
 
-use crate::sidebar::{Page, RowState, Sidebar};
+use crate::sidebar::{NeedsRow, Page, RowState, Sidebar};
 use crate::store::{Changed, Chats, Store};
 use rules::{Line, List};
+
+// What a chat that needs you asks, in one line.
+pub fn asks(row: &NeedsRow) -> String {
+    row.live.and_then(rules::ask).unwrap_or_else(|| "Needs you".into())
+}
 
 // The order is taken once, so it waits for both the open and the saved chats.
 fn at_home(sidebar: &Sidebar, chats: &Chats) -> bool {

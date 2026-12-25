@@ -8,7 +8,7 @@ use gpui_kit::*;
 use super::projects::{ProjectDrag, ROW_H, table_tasks};
 use super::rules::{Card, FIRST_COLUMN, Progress, Project, State};
 use super::task_view::plain;
-use super::view::{crumb, nudge, status_mark, thin, titled};
+use super::view::{nudge, status_mark, thin, titled};
 use super::{Board, Shown};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, menu, tokens};
@@ -241,7 +241,7 @@ impl Board {
                 .debug_selector(|| "project-build".into())
                 .on_click(cx.listener(|b, _, _, cx| b.build(cx)))
         });
-        let root = crumb("projects-all", "Projects", &c)
+        let root = kit::crumb("projects-all", "Projects", &c)
             .flex_none()
             .on_click(cx.listener(|b, _, window, cx| b.close_project(window, cx)));
         let head = div()

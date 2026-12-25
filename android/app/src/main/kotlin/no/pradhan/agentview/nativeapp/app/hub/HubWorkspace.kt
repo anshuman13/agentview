@@ -26,19 +26,21 @@ fun Hub.refreshWorkspace(force: Boolean = false): Job? {
     newMarks.clear()
     return viewModelScope.launch {
         val from = origin.value
+        var read = false
         attempt {
             coroutineScope {
                 val was = workspace.value
-                val saved = async { attempt { groupChats(api.sessions()) }.getOrDefault(was.saved) }
+                val saved = async { attempt { groupChats(api.sessions()) }.also { read = it.isSuccess } }
                 val repos = async { attempt { api.repos() }.getOrDefault(was.repos) }
                 val trees = async { attempt { api.worktrees() }.getOrDefault(was.trees) }
                 val pins = async { attempt { api.pins() }.getOrDefault(was.pins) }
-                Workspace(repos.await(), trees.await(), saved.await(), pins.await())
+                Workspace(repos.await(), trees.await(), saved.await().getOrDefault(was.saved), pins.await())
             }
         }.onSuccess {
             if (from == origin.value) {
                 workspace.value = it.copy(saved = newMarks.values.fold(it.saved) { rows, m -> rows.withMark(m) })
-                if (connected.value) chatsRead.value = true
+                chatsFailed.value = !read && it.saved.isEmpty()
+                if (connected.value && read) chatsRead.value = true
             }
         }.onFailure { workspaceAt = 0 }
         if (from == origin.value) viewModelScope.launch { syncResolved() }

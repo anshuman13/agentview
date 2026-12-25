@@ -5,8 +5,10 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::RowState;
+use crate::theme::kit::Tip as _;
 use crate::theme::tokens::{self, Colors};
 use crate::theme::{icons, kit};
+use crate::time::{now_ms, stamp};
 
 // The left and right inset of titles, section headers and rows.
 pub const INSET: Pixels = px(12.);
@@ -29,29 +31,36 @@ pub fn chat_row(id: impl Into<ElementId>, left: Pixels, gap: Pixels) -> Stateful
         .py(tokens::SPACE_4)
         .pl(left - ROW_INSET)
         .pr(INSET - ROW_INSET)
-        .rounded(tokens::R_ROW)
+        .rounded(tokens::R_CONTROL)
 }
 
-// The column before a chat's title, with the dot of its state.
-pub fn chat_state(state: Option<RowState>, c: &Colors) -> Div {
-    div()
+// The column before a chat's title. The sign in it says by its shape what the chat does, and by a tooltip since when.
+pub fn chat_state(id: &str, state: Option<RowState>, since: f64, c: &Colors) -> Stateful<Div> {
+    let column = div()
+        .id(SharedString::from(format!("sign-{id}")))
         .flex()
         .flex_none()
         .items_center()
         .w(px(16.))
-        .h(CHAT_LINE)
-        .children(state.filter(|s| *s != RowState::Later).map(|s| dot(s, c)))
+        .h(CHAT_LINE);
+    match state.filter(|s| *s != RowState::Later) {
+        Some(state) => {
+            column
+                .child(sign(state, c))
+                .tip(format!("{} since {}", state.says(), stamp(since as i64, now_ms())))
+        }
+        None => column,
+    }
 }
 
-pub fn dot(state: RowState, c: &Colors) -> Div {
-    let color = match state {
-        RowState::Running => c.agent,
-        RowState::Needs => c.needs,
-        RowState::Later => c.fg_muted,
-        RowState::Failed => c.err,
-        RowState::Finished => c.ok,
+pub fn sign(state: RowState, c: &Colors) -> Svg {
+    let (name, color) = match state {
+        RowState::Running => ("sign-work", c.needs),
+        RowState::Needs | RowState::Later => ("sign-needs", c.needs),
+        RowState::Failed => ("sign-stopped", c.err),
+        RowState::Finished => ("sign-new", c.ok),
     };
-    div().flex_none().size(tokens::SPACE_6).rounded_full().bg(color)
+    icon(name, px(16.), color)
 }
 
 // A chat's title in one line, and under it what it does while it runs or waits.
@@ -202,6 +211,55 @@ pub fn section(id: impl Into<ElementId>, label: &str, open: Option<bool>, c: &Co
                 .child(icon(if o { "chevron-down" } else { "chevron-right" }, px(16.), c.fg))
         })
         .child(div().flex_1().min_w_0().child(label.to_uppercase()))
+}
+
+// The quiet heading over a group of chats.
+pub fn heading(label: &'static str, c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(tokens::SPACE_4)
+        .h(px(32.))
+        .mt(tokens::SPACE_8)
+        .pl(INSET)
+        .pr(tokens::SPACE_8)
+        .text_size(tokens::TEXT_META)
+        .text_color(c.fg_muted)
+        .child(div().flex_1().min_w_0().child(label))
+}
+
+// The line under a group that opens all of it, in line with the titles over it.
+pub fn link(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colors) -> Stateful<Div> {
+    let (strong, hover) = (c.fg_strong, c.list_hover);
+    div()
+        .id(id)
+        .flex_none()
+        .mx(ROW_INSET)
+        .py(px(5.))
+        .pl(INSET - ROW_INSET + px(24.))
+        .pr(INSET - ROW_INSET)
+        .rounded(tokens::R_CONTROL)
+        .text_color(c.fg_muted)
+        .truncate()
+        .cursor_pointer()
+        .hover(move |d| d.text_color(strong).bg(hover))
+        .child(label.into())
+}
+
+// A list without rows: why, and the way on.
+pub fn nothing(text: &'static str, act: Stateful<Div>, c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .items_center()
+        .gap(tokens::SPACE_12)
+        .px(tokens::SPACE_16)
+        .pt(tokens::SPACE_24)
+        .text_center()
+        .text_color(c.fg_muted)
+        .child(text)
+        .child(act)
 }
 
 // A place to go to: an icon and its name, filled when it is open (`on`), stronger while the list has the keys.

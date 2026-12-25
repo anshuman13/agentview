@@ -129,20 +129,7 @@ fun limitRows(latest: UsageLatest?, now: Long): List<LimitRow> {
     return rows
 }
 
-private const val NEAR_PCT = 80
 private const val WEEKLY = "Weekly"
-
-// The fullest limit from 80% on, in a few words: "week 84% used". Usage says whose it is.
-fun nearLimit(accounts: List<UsageAccount>, now: Long): String? = accounts.flatMap { a ->
-    limitRows(a.latest, now).filter { it.pct >= NEAR_PCT && it.text != OFF }
-}.maxByOrNull { it.pct }?.let { r ->
-    val limit = when (r.label) {
-        WEEKLY -> "week"
-        EXTRA -> "extra usage"
-        else -> r.label
-    }
-    "$limit ${r.pct}% used"
-}
 
 // The 7-day line: each local day's highest 5-hour and weekly percent, oldest first; samples without the window are
 // skipped (web dayPeaks).

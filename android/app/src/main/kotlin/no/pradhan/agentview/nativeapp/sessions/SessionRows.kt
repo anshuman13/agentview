@@ -7,9 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -21,30 +18,29 @@ import no.pradhan.agentview.nativeapp.app.hub.resume
 import no.pradhan.agentview.nativeapp.app.hub.retryTurn
 import no.pradhan.agentview.nativeapp.app.hub.setMuted
 import no.pradhan.agentview.nativeapp.chat.FindRequest
-import no.pradhan.agentview.nativeapp.chat.chats.workLine
 import no.pradhan.agentview.nativeapp.chat.later.laterRow
-import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.asked
+import no.pradhan.agentview.nativeapp.ui.AvIcon
+import no.pradhan.agentview.nativeapp.ui.ChatSign
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.MenuEntries
 import no.pradhan.agentview.nativeapp.ui.MenuEntry
 import no.pradhan.agentview.nativeapp.ui.Mono
-import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.RowSwipe
 import no.pradhan.agentview.nativeapp.ui.Text
+import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
-import no.pradhan.agentview.nativeapp.ui.stateLine
 
 // What the rows are drawn from; shown is the chat on screen beside them.
 class SessionChats(val live: List<LiveChat>, val ws: Workspace, val muted: Set<String>, val shown: String?)
 
-// A chat's row on Sessions and on its search page: the ring, the title, one muted line that ends with the project, and
-// its age. What else can be done with the chat is on a long press.
+// A chat's row on Sessions and its pages: the sign of what it does, the title, one muted line, and its age or a pin.
+// What else can be done with the chat is on a long press.
 class SessionRows(
     val hub: Hub,
     private val chats: SessionChats,
@@ -83,75 +79,32 @@ class SessionRows(
     // Answered in a sheet over the list, but not for the chat that is on screen beside it.
     fun answers(e: SessionEntry) = !hub.readOnly && e.chat.id != shown && e.chat.asked != null
 
+    // The project under the title.
     @Composable
-    fun Row(e: SessionEntry, modifier: Modifier = Modifier, line: CharSequence = rowLine(e)) =
-        ChatRow(e, line, modifier)
-
-    // Under the heading of its project: a second line only while it works, waits, has builds or is of another repo.
-    @Composable
-    fun ProjectRow(e: SessionEntry, project: String, modifier: Modifier = Modifier) {
-        val place = e.place.takeIf { e.project != project }
-        val builds = e.buildsLine()
-        val said = if (e.state == ChatState.Done) "" else said(e, whole = place == null && builds == null)
-        ChatRow(e, joined(joined(said, builds), place), modifier)
+    fun Row(e: SessionEntry) {
+        val mark = e.mark()
+        val line = if (mark == ChatState.Later) laterRow(e.chat.later ?: 0, System.currentTimeMillis()) else e.place
+        ChatRow(e, mark, line, timed = mark != ChatState.Running)
     }
 
+    // What the chat asks under the title, and how long it waits.
     @Composable
-    private fun ChatRow(e: SessionEntry, line: CharSequence, modifier: Modifier = Modifier) {
-        val at = e.at.takeIf { e.state != ChatState.Running && it > 0 }
+    fun NeedsRow(e: SessionEntry) = ChatRow(e, ChatState.Needs, e.chat.askText().ifEmpty { e.place })
+
+    @Composable
+    private fun ChatRow(e: SessionEntry, mark: ChatState?, line: String, timed: Boolean = true) {
+        val pinned = e.pinned && mark != ChatState.Needs
         ItemRow(
             e.chat.title.ifBlank { UNTITLED },
             { open(e) },
-            e.state?.let { RowLead.Ring(it.ring()) } ?: RowLead.Blank,
-            modifier,
-            line = line,
-            time = at?.let { rowAge(it, System.currentTimeMillis()) },
+            mark?.sign()?.let { RowLead.Sign(it) } ?: RowLead.Blank,
+            line = if (opening.value == e.chat.id) "Opening" else line,
+            time = if (timed && !pinned && e.at > 0) rowAge(e.at, System.currentTimeMillis()) else null,
             selected = e.chat.id == shown,
             start = pinSwipe(e),
-            end = archiveSwipe(e)
+            end = archiveSwipe(e),
+            trailing = if (pinned) ({ RowIcon("pinned", "Pinned") }) else null
         ) { close -> MenuEntries(stateEntries(e) + chatEntries(e), close) }
-    }
-
-    @Composable
-    private fun rowLine(e: SessionEntry): CharSequence = joined(said(e), e.place)
-
-    private fun joined(line: CharSequence, place: String?): CharSequence = when {
-        place == null -> line
-        line.isEmpty() -> place
-        else -> buildAnnotatedString {
-            append(line)
-            append(" · $place")
-        }
-    }
-
-    // What a chat's state has to say, cut to leave room for the project unless it is whole.
-    @Composable
-    private fun said(e: SessionEntry, whole: Boolean = false): CharSequence {
-        val scale = if (whole) 0f else LocalDensity.current.fontScale
-        return when (e.state) {
-            ChatState.Needs -> shortLine(e.chat.askText(), scale).ifEmpty { "Needs you" }
-            ChatState.Later -> laterRow(e.chat.later ?: 0, System.currentTimeMillis())
-            ChatState.Failed -> stateLine("Failed", av.err)
-            ChatState.Done -> shortLine(e.chat.last.orEmpty(), scale)
-            ChatState.Running -> shortLine(e.chat.workLine(), scale).takeIf { it != WORKING }.orEmpty()
-            null -> note(e).orEmpty()
-        }
-    }
-
-    // At most one thing about a quiet chat.
-    private fun note(e: SessionEntry): String? {
-        val run = e.chat.run?.takeIf { it.state != "done" }
-        return when {
-            opening.value == e.chat.id -> "Opening"
-            e.chat.stalled -> "No activity for 10 min"
-            e.chat.failed -> "Failed"
-            e.row?.missing == true -> "Folder missing"
-            run?.state == "paused" -> "Paused"
-            run?.nextAt != null -> "Next at ${clock(run.nextAt)}"
-            e.pinned -> "Pinned"
-            e.sessionId in chats.muted -> "Muted"
-            else -> null
-        }
     }
 
     private fun pinSwipe(e: SessionEntry): RowSwipe? {
@@ -217,14 +170,18 @@ class SessionRows(
     }
 }
 
-private const val WORKING = "Working"
-
-fun ChatState.ring() = when (this) {
-    ChatState.Needs -> RingState.NeedsYou
-    ChatState.Running -> RingState.Working
-    ChatState.Done -> RingState.Ready
-    ChatState.Later, ChatState.Failed -> RingState.Task
+// A put off one has words and no sign.
+fun ChatState.sign() = when (this) {
+    ChatState.Needs -> ChatSign.NeedsYou
+    ChatState.Running -> ChatSign.Working
+    ChatState.Done -> ChatSign.NewReply
+    ChatState.Failed -> ChatSign.Stopped
+    ChatState.Later -> null
 }
+
+// In place of the time of a row.
+@Composable
+private fun RowIcon(name: String, says: String) = AvIcon(name, says, Tokens.iconSm, tint = av.fgMuted)
 
 @Composable
 internal fun rememberSessionRows(hub: Hub, dialogs: SessionDialogs, onOpen: () -> Unit): SessionRows {

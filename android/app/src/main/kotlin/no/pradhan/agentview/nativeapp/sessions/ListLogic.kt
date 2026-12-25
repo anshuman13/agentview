@@ -1,9 +1,7 @@
 package no.pradhan.agentview.nativeapp.sessions
 
 import no.pradhan.agentview.nativeapp.net.LiveChat
-import no.pradhan.agentview.nativeapp.net.Repo
 import no.pradhan.agentview.nativeapp.net.SavedSession
-import no.pradhan.agentview.nativeapp.ui.plural
 
 // Needs you, as counts.json counts it: an open question or permission, or a run that stopped for you.
 val LiveChat.waits get() = pending > 0 || run?.needsYou == true
@@ -27,9 +25,6 @@ data class SessionEntry(
     val place get() = folderName(project)
     val at get() = maxOf(chat.lastActive, row?.lastModified ?: 0)
     val busy get() = open && (chat.running || chat.pending > 0 || chat.later != null)
-
-    // The same before and after a chat is opened, so its row keeps its place.
-    val heldKey get() = chat.sessionId ?: chat.id
 }
 
 // The groups of Sessions, top to bottom. Every chat is in exactly one.
@@ -43,8 +38,8 @@ class SessionGroups(
 }
 
 // A chat with a state is where needsYou puts it, and a failed one is ready to look at. The rest is Earlier: pinned
-// ones first, then the newest, in the order held (the heldKeys of the Earlier shown before) while the page is open.
-fun sessionGroups(live: List<LiveChat>, ws: Workspace, held: List<String> = emptyList()): SessionGroups {
+// ones first, then the newest.
+fun sessionGroups(live: List<LiveChat>, ws: Workspace): SessionGroups {
     val rows = rowsById(ws.saved)
     val pins = rowPins(ws, rows).toSet()
     val openIds = live.mapTo(HashSet()) { it.id }
@@ -63,9 +58,7 @@ fun sessionGroups(live: List<LiveChat>, ws: Workspace, held: List<String> = empt
         .filter { !it.build && it.row?.sessionId !in covered }.distinctBy { it.sessionId ?: it.chat.id }
     quiet.mapNotNullTo(covered) { it.row?.sessionId }
     val closed = ws.saved.filter { it.sessionId !in covered }.map { entry(it.closed(), null) }
-    val byKey = (quiet + closed).sortedByDescending { it.at }.associateBy { it.heldKey }
-    val keys = byKey.keys.toList()
-    val earlier = heldOrder(held.withNew(keys), keys).map { byKey.getValue(it) }
+    val earlier = (quiet + closed).sortedByDescending { it.at }.distinctBy { it.chat.sessionId ?: it.chat.id }
     val states = marked.groupBy { it.state }
     fun of(vararg s: ChatState) = s.flatMap { states[it].orEmpty() }
     return SessionGroups(
@@ -76,56 +69,8 @@ fun sessionGroups(live: List<LiveChat>, ws: Workspace, held: List<String> = empt
     )
 }
 
-// The chats of one project and of the repos named after it: "shop" has those of "shop-web". What needs you is first,
-// then what works, what is ready and the rest. A build stands under the chat that started it.
-class ProjectGroup(val key: String, val rows: List<SessionEntry>) {
-    private val every = rows.flatMap { listOf(it) + it.builds }
-    val name get() = folderName(key)
-    val at = every.maxOf { it.at }
-    val needs = every.any { it.state == ChatState.Needs }
-    val works = every.any { it.state == ChatState.Running }
-
-    // One with only a request you put off stays open too, so that it can be answered.
-    val busy = needs || works || every.any { it.state == ChatState.Later }
-    val ready = every.filter { it.state == ChatState.Done || it.state == ChatState.Failed }
-
-    // How many rows show before "Show N more": all that have a state, and at least a few.
-    val first = maxOf(FIRST_ROWS, rows.count { it.rank() < QUIET })
-}
-
-private const val FIRST_ROWS = 3
-private const val QUIET = 4
-
-private fun ChatState?.rank() = when (this) {
-    ChatState.Needs -> 0
-    ChatState.Later -> 1
-    ChatState.Running -> 2
-    ChatState.Failed, ChatState.Done -> QUIET - 1
-    null -> QUIET
-}
-
-private fun SessionEntry.rank() = minOf(state.rank(), builds.minOfOrNull { it.state.rank() } ?: QUIET)
-
-// The projects with chats. The one that needs you comes first, then those at work, then the newest; while the page is
-// open they keep the order held, except that one that needs you still goes first.
-fun projectGroups(groups: SessionGroups, repos: List<Repo>, held: List<String> = emptyList()): List<ProjectGroup> {
-    val rows = withBuilds(groups.all)
-    val known = repos.map { it.cwd } + rows.map { it.project }
-    val family = known.distinct().associateWith { familyOf(it, known) }
-    val all = rows.groupBy { family.getValue(it.project) }.map { (key, list) ->
-        ProjectGroup(key, list.sortedBy { it.rank() })
-    }.sortedByDescending { it.at }.sortedByDescending { it.busy }
-    val byKey = all.associateBy { it.key }
-    val keys = all.map { it.key }
-    return heldOrder(held.withNew(keys), keys).map(byKey::getValue).sortedByDescending { it.needs }
-}
-
-// The shortest project this one is named after, in the same folder; itself when there is none.
-private fun familyOf(project: String, known: List<String>) =
-    known.filter { project.startsWith("$it-") }.minByOrNull { it.length } ?: project
-
 // Each build moves under the chat that started it, or the one that started that. Without its chat it has its own row.
-private fun withBuilds(rows: List<SessionEntry>): List<SessionEntry> {
+internal fun withBuilds(rows: List<SessionEntry>): List<SessionEntry> {
     val bySession = HashMap<String, SessionEntry>()
     for (e in rows) {
         val ids = e.row?.ownIds().orEmpty() + listOfNotNull(e.sessionId, e.chat.sessionId, e.chat.firstSession)
@@ -145,16 +90,6 @@ private fun withBuilds(rows: List<SessionEntry>): List<SessionEntry> {
     return rows.filter { hosts[it.key] == null }.map { it.copy(builds = under[it.key].orEmpty()) }
 }
 
-// The line over the projects: "1 needs you · 2 working · 3 ready", without what there is none of.
-fun countsLine(groups: SessionGroups): List<Pair<ChatState, String>> {
-    val needs = groups.needs.count { it.state == ChatState.Needs }
-    return listOf(
-        ChatState.Needs to (needs to if (needs == 1) "needs you" else "need you"),
-        ChatState.Running to (groups.working.size to "working"),
-        ChatState.Done to (groups.ready.size to "ready")
-    ).filter { it.second.first > 0 }.map { (state, n) -> state to "${n.first} ${n.second}" }
-}
-
 // The chats of a project (null for every one) that match the words, newest first. Nothing until one of them is given.
 fun foundChats(groups: SessionGroups, query: String, project: String?): List<SessionEntry> {
     val words = queryWords(query)
@@ -163,13 +98,6 @@ fun foundChats(groups: SessionGroups, query: String, project: String?): List<Ses
         (project == null || e.project == project) &&
             (words.isEmpty() || chatMatches(words, e.chat.title, e.row, e.place))
     }.sortedByDescending { it.at }
-}
-
-// "2 builds": every build the chat started, also those without a state, which have no row under it.
-fun SessionEntry.buildsLine(): String? {
-    val listed = row?.buildMembers.orEmpty()
-    val n = row?.folded.orEmpty().size + builds.count { it.sessionId !in listed && it.chat.firstSession !in listed }
-    return if (n > 0) plural(n, "build") else null
 }
 
 // The builds a chat started, that its own page and its row's menu open.

@@ -25,14 +25,13 @@ bottom, and the terminal opens over it.
 - **Mordin view**: Home, Tasks, Meetings and Library; Board and Routines under Planning. Up and Down move through the
   pages (`CODEX` in `desktop/app/src/sidebar/mod.rs`). Search opens from the palette's "Search everything", the Slack summary from
   its card on Home, MCP servers and Design system from Settings > Tools; the palette finds all four
-- **Sessions view**: a search box, the chats by project with a fold and a New chat button each, New chat here (⌘N), Start a
-  chat in a folder (the macOS folder panel), and a Bin fold with Restore. A chat is one line with its age at the right. A dot
-  shows that it needs you, failed, finished or runs, and an unseen failed or finished one has a stronger title. Only one
-  that runs or waits has a second line: a build's "7 of 18 done" and its agents (or the status), or what it asks; the tip
-  has a line that is cut in full. A chat that needs you stands first in its project (`groups` in `sidebar/projects.rs`).
-  The builds a chat started fold under it; those that run, wait on
-  you or have news show even when folded. A folded project shows the most urgent state inside it, a failure you have seen
-  last. Up and Down move over the listed rows, Enter opens. The footer has Help, which opens the palette
+- **Sessions view**: **Needs you** on top with the three chats that wait longest, each with what it asks and how long it waits.
+  With more there is a link, All that need you, which opens a page with all of them (`sidebar/list_page.rs`). An answered chat
+  leaves the group at once, and without one the group is gone. Under it the other chats by project, with a fold
+  and a New chat button each (`groups` in `sidebar/projects.rs`). A chat is one line with its sign and its age at the right; pointing
+  at the sign says its name and since when. Only one you put off has a second line. The builds a chat started fold under it; those that run, wait on
+  you or have news show even when folded. The title has a search, which shows every match, New chat here (⌘N) and Start a
+  chat in a folder, and at the foot is a Bin fold with Restore. Up and Down move over the listed rows, Enter opens. The footer has Help, which opens the palette
 - **Row menu** (the ··· button that takes the age's place while you hover a chat in Sessions, or a right-click,
   `sidebar/row_menu.rs`): Mark as unread or read, Rename in place (Enter or leaving the field saves, Escape keeps the old
   name) and Delete, which moves the chat to the Bin and shows Undo for 8 seconds. Delete is greyed out for a chat that
@@ -147,8 +146,8 @@ Installing and updating the phone app is in [macs.md](../macs.md#native-android-
 
 The rules both clients or the server apply:
 
-- **States**: Needs you (amber question mark), Failed (red dot, the last turn errored, cleared when the next starts),
-  Running (arc in the agent colour) and Done (green dot, a turn ended since you last had the chat on screen)
+- **States**: Needs you (question mark), Working (open ring), Stopped (cross, the last turn errored, cleared when the next starts)
+  and New reply (dot, a turn ended since you last had the chat on screen). A quiet chat has no sign
 - **Seen** is kept on the server, per row, so a chat split by /clear or run by a build has one mark. `seen.json` in
   `~/.mekk` holds when you last opened the chat (0 is Mark as unread) and `turn-ends.json` when its last turn ended
   and whether it failed. Your first message in a chat makes its entry; a chat with no entry, such as a scheduled job
@@ -168,7 +167,7 @@ The rules both clients or the server apply:
   its next text, then "About store.ts" for a file or "Follow-up chat" for a chat, at most 80 characters
 - **Search** finds chats by every word of the query across title, saved title, first prompt, summary, branch and repo
   (`chatMatches` in `Folders.kt`)
-- **Order** is taken when the list is shown and kept while it is open: a chat that changes state keeps its place and a
+- **Order** of the open chats in the Mac's palette is taken once and kept: a chat that changes state keeps its place and a
   new one goes first once (`shared/fixtures/session-order.json`)
 - **Bin**: Archive (Delete on the desktop) moves a chat to the bin for 7 days. After that its transcript and subagent folder move to
   `~/.mekk/transcripts/<cwd-slug>/<id>.jsonl.gz`; Delete for good and Empty bin delete them instead
@@ -187,25 +186,13 @@ The rules both clients or the server apply:
 
 On the phone:
 
-- **Sessions** has the chats by project (`projectGroups` in `ListLogic.kt`). A repo named after another, such as `shop-web`
-  after `shop`, is in its group. The project that needs you comes first, then those at work, then the newest, and while
-  the page is open they keep their places. In a project the order is needs you, put off, working, ready (failed or not opened yet)
-  and the rest, pinned ones first. All chats with a state show, at least 3 rows, then "Show N more"
-- A project where nothing works or waits is one line with its age and "N ready", except the first two. A tap opens it, and
-  a tap on a heading folds it. **+** on a heading starts a chat there
-- A build stands under the chat that started it, set in and joined to it by a thin line (`linkDown` in `ui/Rows.kt`), and only while it
-  has a state. The chat says how many it started ("2 builds"), also those without a row. Without that chat a build has its own row
-- Without the Mac the page has the chats it had, or else those saved on this phone
-- One line on top counts what needs you, works and is ready. From 80% of a usage limit it also has the fullest one, and a
-  tap opens Usage (`nearLimit` in `UsageLogic.kt`)
-- The chat that waits longest shows what it wants to run. A permission has Deny and Allow there, with the whole
-  command, the file and size of an edit, or every field of another tool (`rowAsk` in `RowAsk.kt`). One that can't be undone
-  or is too long has Open instead of Allow. A question and a plan open the chat, and read-only mode has no buttons. A tap answers
-  only the request the row shows: if the chat no longer waits for it, nothing is sent and "Already answered" shows. The
-  buttons take no taps for the first half second
-- A row is its ring, its title and its age. It has a second line only when there is something to say: what the chat asks,
-  how far it is, "Failed", its builds, its repo when that is not the heading's, or for a quiet one at most one of No activity for
-  10 min, Folder missing, Paused, the time of its next round, Pinned and Muted. In Search the line ends with the project
+- **Sessions** starts with **Needs you**: the three chats that wait longest, each with what it asks and how long it waits, and
+  with more the link All that need you, which opens a page with all of them. Then Pinned, Working and Earlier, the newest
+  first, and All chats, which opens the search (`chatList` in `ChatList.kt`, cases in `shared/fixtures/chat-list.json`). A chat is
+  in one group only. A tap opens it, one that needs you at its question
+- A row is its sign, its title, its project and its age. The sign is the chat's own or that of a build it started, whichever
+  asks most of you. One you put off has "Later, 14:00" and Answer now
+- Without the Mac the page has the chats it had, or else those saved on this phone. A failed load says so with Retry
 - A long press opens the row's menu: Answer for one that asks (in a sheet), Retry for a failed one, Resume for a stalled one,
   Builds, Pin, Rename, Mark as unread, Mute, New chat in the project, Close chat and Archive. Six show at most and the rest
   is behind More. A row swipes right to pin and

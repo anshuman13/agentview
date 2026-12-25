@@ -1,0 +1,41 @@
+{
+  "needs": [
+    {
+      "name": "30 waiting and 400 old chats give three rows, the longest wait first, and the link",
+      "chats": [
+        { "id": "w", "count": 30, "lastActive": 5000, "pending": 1 },
+        { "id": "old", "count": 400, "lastActive": 10 }
+      ],
+      "rows": ["w1", "w2", "w3"],
+      "more": true
+    },
+    {
+      "name": "three waiting chats need no link",
+      "chats": [
+        { "id": "w", "count": 3, "lastActive": 50, "pending": 1 },
+        { "id": "old", "lastActive": 10 }
+      ],
+      "rows": ["w1", "w2", "w3"],
+      "more": false
+    },
+    {
+      "name": "a build that needs you counts, one you put off does not",
+      "chats": [
+        { "id": "later", "lastActive": 1, "later": 9000 },
+        { "id": "build", "lastActive": 20, "run": { "kind": "build", "state": "paused", "needsYou": true } },
+        { "id": "asks", "lastActive": 10, "pending": 1, "failed": true }
+      ],
+      "rows": ["asks", "build"],
+      "more": false
+    },
+    {
+      "name": "the group is gone when nothing waits",
+      "chats": [
+        { "id": "works", "lastActive": 30, "running": true },
+        { "id": "stopped", "lastActive": 20, "failed": true, "unseen": true }
+      ],
+      "rows": [],
+      "more": false
+    }
+  ]
+}

@@ -243,6 +243,9 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     // The saved chats were asked for while the Mac answered, so an empty list means there are none.
     val chatsRead = MutableStateFlow(false)
 
+    // The last read of them failed and there are none from before.
+    val chatsFailed = MutableStateFlow(false)
+
     // The archived chats the server keeps for BIN_MS (/api/sessions/bin), shown at the end of the Sessions list.
     val bin = MutableStateFlow<List<BinnedSession>>(emptyList())
 

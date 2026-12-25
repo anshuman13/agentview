@@ -9,7 +9,7 @@ use super::body::Piece;
 use super::rules::{COLUMNS, column_label};
 use super::sketch::PartKind;
 use super::task::{TaskEvent, TaskPage};
-use super::view::{crumb, mark_of, titled};
+use super::view::{mark_of, titled};
 use crate::theme::kit::Tip as _;
 use crate::theme::menu::{self, Entry};
 use crate::theme::tokens::Colors;
@@ -65,16 +65,16 @@ impl TaskPage {
             step("task-previous", "arrow-up", "Previous", -1, at > 1),
         ];
         let root = if self.seen.on_projects { "Projects" } else { "Board" };
-        let root = crumb("task-board", root, c).on_click(cx.listener(|_, _, _, cx| cx.emit(TaskEvent::Root)));
+        let root = kit::crumb("task-board", root, c).on_click(cx.listener(|_, _, _, cx| cx.emit(TaskEvent::Root)));
         let next = || kit::icon("chevron-right", px(14.), c.fg_muted).flex_none();
         let project = self.seen.from.as_ref().map(|name| {
-            crumb("task-from", name.clone(), c)
+            kit::crumb("task-from", name.clone(), c)
                 .on_click(cx.listener(|_, _, _, cx| cx.emit(TaskEvent::Close)))
                 .into_any_element()
         });
         let parent = self.seen.parent.as_ref().map(|card| {
             let id = card.id.clone();
-            crumb("task-parent", titled(card), c)
+            kit::crumb("task-parent", titled(card), c)
                 .on_click(cx.listener(move |_, _, _, cx| cx.emit(TaskEvent::Open(id.clone()))))
                 .into_any_element()
         });

@@ -19,20 +19,6 @@ const NARROW: Pixels = px(820.);
 const EDGE: Pixels = px(40.);
 const STEP: Pixels = px(12.);
 
-// A step of the way back in a page's header.
-pub(super) fn crumb(id: &'static str, label: impl Into<SharedString>, c: &Colors) -> Stateful<Div> {
-    let strong = c.fg_strong;
-    div()
-        .id(id)
-        .debug_selector(move || id.into())
-        .min_w(px(20.))
-        .truncate()
-        .text_color(c.fg_muted)
-        .cursor_pointer()
-        .hover(move |d| d.text_color(strong))
-        .child(label.into())
-}
-
 pub(super) fn titled(card: &Card) -> String {
     if card.title.is_empty() {
         "Untitled".to_owned()

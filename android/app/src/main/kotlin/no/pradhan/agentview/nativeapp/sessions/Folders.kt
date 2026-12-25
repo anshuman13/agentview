@@ -151,21 +151,6 @@ fun chatBranch(saved: String?, repo: String?): String? {
 // The line under a repo in a picker: its root folder and branch (web RepoPicker).
 fun repoDetail(r: Repo) = metaLine(r.root, if (r.kind == "new") "empty" else r.branch.ifEmpty { "no git" })
 
-// The keys in their held order; keys not held come first in the order given, held keys no
-// longer present are dropped.
-fun heldOrder(held: List<String>?, keys: List<String>): List<String> {
-    val slot = held.orEmpty().withIndex().associate { it.value to it.index }
-    return keys.filter { it !in slot } + keys.filter { it in slot }.sortedBy { slot.getValue(it) }
-}
-
-// shared/util.ts withNew: the held order with keys that appeared since put first, once; the same list when nothing is
-// new.
-fun List<String>.withNew(keys: List<String>): List<String> {
-    val known = toSet()
-    val added = keys.filter { it !in known }
-    return if (added.isEmpty()) this else added + this
-}
-
 class RepoGroup(val key: String, val name: String) {
     var last = 0L
         private set

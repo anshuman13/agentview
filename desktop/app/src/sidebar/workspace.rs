@@ -361,7 +361,7 @@ impl Render for WorkspaceView {
                     tree = tree.child(
                         Self::sub_row(
                             format!("ws-tree-{}", w.id).into(),
-                            parts::chat_state(None, &c).child(icon("git-branch", px(16.), c.fg_muted)),
+                            parts::chat_state("", None, 0., &c).child(icon("git-branch", px(16.), c.fg_muted)),
                             w.name.rsplit('/').next().unwrap_or(&w.name),
                             match w.dirty {
                                 0 => w.merged.map(|_| "Merged".to_owned()),
@@ -386,7 +386,7 @@ impl Render for WorkspaceView {
                     tree = tree.child(
                         Self::sub_row(
                             format!("ws-chat-{id}").into(),
-                            parts::chat_state(mark.state, &c),
+                            parts::chat_state(&id, mark.state, last, &c),
                             &s.title,
                             open.and_then(|l| rules::doing(l, mark.state)),
                             ago(now - last),
@@ -406,7 +406,7 @@ impl Render for WorkspaceView {
                     tree = tree.child(
                         Self::sub_row(
                             format!("ws-more-{}", d.cwd).into(),
-                            parts::chat_state(None, &c),
+                            parts::chat_state("", None, 0., &c),
                             &label,
                             None,
                             String::new(),

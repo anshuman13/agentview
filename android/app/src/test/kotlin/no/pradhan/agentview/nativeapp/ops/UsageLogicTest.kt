@@ -10,7 +10,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import no.pradhan.agentview.nativeapp.ui.ChartPoint
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import java.io.File
 
@@ -61,17 +60,6 @@ class UsageLogicTest {
                 tokenTotals(a.days).mapValues { tokens(it.value) }
             )
         }
-    }
-
-    @Test fun nearLimitIsTheFullestFrom80() {
-        fun account(name: String, day: Double, week: Double) =
-            UsageAccount(name, name, UsageLatest(fiveHour = UsageWindow(day), week = UsageWindow(week)))
-        assertNull(nearLimit(listOf(account("Codex", 79.4, 12.0)), 0))
-        val both = listOf(account("Codex", 80.0, 12.0), account("Claude Work", 10.0, 83.6))
-        assertEquals("week 84% used", nearLimit(both, 0))
-        assertEquals("5-hour 80% used", nearLimit(both.take(1), 0))
-        val off = UsageAccount("a", "A", UsageLatest(extra = UsageExtra(pct = 100.0)))
-        assertNull(nearLimit(listOf(off), 0))
     }
 
     private fun JsonObject.str(k: String) = getValue(k).jsonPrimitive.content

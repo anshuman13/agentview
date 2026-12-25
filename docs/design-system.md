@@ -162,6 +162,7 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 | Piece | Use |
 | --- | --- |
 | `page`, `column` | the scrolling page and its centred column |
+| `crumb` | a step of the way back in a page's header, muted, before a chevron and the name of the page |
 | `title_bar` | a large title of at most two lines, in full in a tooltip when cut, over an optional muted line that says something new, such as a date; actions on the right, below when narrow |
 | `section`, `group` | a label row without a count over its body, 8px apart |
 | `card`, `list` | the rounded card, and a card of rows with hairline separators; `list` rounds its first and last row to the card |
@@ -191,7 +192,8 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 
 Every pane (Mordin, Explorer, Source Control, Pull requests, Sessions, Workspace) is built from `sidebar/parts.rs`: `title`, the
 35px title row; `search`, the search field on its own row under it; `section`, the uppercase header with its twistie; `count_pill`; `act` and `act_off`, the 22px muted icon
-button with a tooltip; and `chat_row`, the inset, rounded chat row.
+button with a tooltip; `heading`, the quiet name over a group of chats, and `link`, the line under it that opens all of it;
+`sign`, the shape for what a chat does; and `chat_row`, the inset, rounded chat row.
 
 ### Other pages
 
@@ -412,7 +414,7 @@ never import material3.
   stand side by side get a line each
 
 **Rows**
-- `ItemRow`: the row of tasks, asks, chats, routines and meetings: a `RowLead` (ring, time, icon, blank to stay in line
+- `ItemRow`: the row of tasks, asks, chats, routines and meetings: a `RowLead` (ring, sign, time, icon, blank to stay in line
   with ringed rows, or none to start at the edge), a title in medium weight on at most
   two lines, one muted line and one short time, or a chevron or text button in its place. A tap opens it, a tap on the ring completes it, the swipes
   (`doneSwipe`, `laterSwipe`) are also TalkBack actions, and a long press opens its menu
@@ -424,8 +426,8 @@ never import material3.
 - `itemGroup`, `GroupHeading`, `MoreRow`: a bold heading without a count, the first three rows, then "Show N more". A
   group without rows is not shown, and with `limit = 0` a closed one is only its line of more. `start` is where the text
   of "Show N more" begins. A long press on the heading offers what `hold` does to the whole group, also as TalkBack actions
-- `FoldHeading`, `FoldedRow`: the heading of a group that folds, with a + for one more, and the same group on one line with
-  a note and its age, such as the projects of Sessions
+- `SignIcon`: what a chat does by its shape: a question mark needs you, an open ring works, a cross stopped, a dot has a new
+  reply, a ring with a tick is ready. A quiet chat has none. The Mac draws the same shapes (`sign` in `sidebar/parts.rs`)
 - `ListRow`: title and meta that wrap, a leading icon and one trailing slot; with `toggle` the row is a switch, and with
   `onClick` too the row opens and only the switch at its end toggles
 - `SettingsRow`: a label, an optional hint and one trailing control, value or `Chevron`

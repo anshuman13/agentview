@@ -343,8 +343,7 @@ private fun Hub.openAgent(id: String) = go(Place(AGENT_ROUTE, id))
 @Composable
 private fun Sessions(hub: Hub) = SessionsScreen(
     hub,
-    onOpen = { hub.go(hub.chatPlace(hub.store.wanted, transcript = hub.findRequest.value != null)) },
-    onUsage = { hub.go(Place("more/usage")) }
+    onOpen = { hub.go(hub.chatPlace(hub.store.wanted, transcript = hub.findRequest.value != null)) }
 )
 
 @Composable

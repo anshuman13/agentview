@@ -85,6 +85,7 @@ fun Hub.saveOrigin(value: String) {
     setup.reset()
     workspace.value = Workspace()
     chatsRead.value = false
+    chatsFailed.value = false
     workspaceAt = 0
     mcpGroups.value = emptyMap()
     bin.value = emptyList()

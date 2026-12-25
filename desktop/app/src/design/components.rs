@@ -18,7 +18,7 @@ pub const COMPONENTS: [Component; 18] = [
         slug: "page",
         name: "Page and title",
         summary: "A header that stays over the scrolling page, its centred column and the large title with actions on the right",
-        pieces: &["kit::held", "kit::page", "kit::body", "kit::column", "kit::title_bar"],
+        pieces: &["kit::held", "kit::page", "kit::body", "kit::column", "kit::crumb", "kit::title_bar"],
         demo: demos::page,
     },
     Component {
