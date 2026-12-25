@@ -18,7 +18,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.ChatFixture
 import no.pradhan.agentview.nativeapp.net.Ask
@@ -122,7 +124,10 @@ class PendingScreenTest {
         "Write",
         "Can it change this file?",
         "",
-        JsonObject(mapOf("file_path" to JsonPrimitive("/shop/list.txt")) + (text?.let { mapOf("content" to JsonPrimitive(it)) } ?: emptyMap())),
+        buildJsonObject {
+            put("file_path", "/shop/list.txt")
+            text?.let { put("content", it) }
+        },
         canAlwaysAllow = false,
         confirmFirst = false
     )
@@ -159,6 +164,38 @@ class PendingScreenTest {
         waitFor("Retry")
         rule.onAllNodesWithText("Allow").assertCountEquals(0)
         rule.onAllNodesWithText("Deny").assertCountEquals(2)
+    }
+
+    // Another Hub reads the comments the first one left on the phone.
+    @Test fun commentsOnAPlanThatWereNotSentAreKept() {
+        val plan = (1..60).joinToString("\n\n") { "$it. Step $it" }
+        val input = JsonObject(mapOf("plan" to JsonPrimitive(plan)))
+        val p = Pending.Permission("p4", "ExitPlanMode", "Start with this plan?", "", input, false, false)
+        var hub by mutableStateOf<Hub?>(fx.hub)
+        rule.setContent {
+            AgentViewTheme("light") { hub?.let { key(it) { PendingList(listOf(p), "plan", it, "claude") } } }
+        }
+        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rule.onAllNodesWithText("Start").assertCountEquals(0)
+        rule.onNodeWithText("Read the plan").performClick()
+        rule.onNodeWithText("Comment").performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("Only on the site")
+        rule.onNodeWithText("Add comment").performClick()
+        rule.onNodeWithText("Send and keep planning").assertExists()
+        hub = null
+        rule.waitForIdle()
+        val restarted = ChatFixture(readOnly = false)
+        hub = restarted.hub
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(GUARD_MS)
+
+        rule.onNodeWithText("Read the plan").performClick()
+        rule.onNodeWithText("Only on the site").assertExists()
+        rule.onNodeWithText("Send and keep planning").performClick()
+        rule.waitUntil(WAIT_MS) { restarted.sent.isNotEmpty() }
+        val note = "Comments on the plan:\n\n> 1. Step 1\nOnly on the site"
+        assertEquals(listOf(permissionCmd("p4", false, note = note)), restarted.sent.toList())
+        restarted.close()
     }
 
     // The answers go out as the picked labels in their order and the typed words, all with the last question.

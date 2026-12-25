@@ -10,6 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.review
+import no.pradhan.agentview.nativeapp.chat.composer.Answer
+import no.pradhan.agentview.nativeapp.chat.composer.Change
 import no.pradhan.agentview.nativeapp.chat.composer.ChangePage
 import no.pradhan.agentview.nativeapp.chat.composer.Desc
 import no.pradhan.agentview.nativeapp.chat.composer.DiffView
@@ -61,7 +63,7 @@ private fun parts(f: ReviewFile, hunks: List<ReviewHunk> = f.hunks.filter { it.s
     hunks.map { ReadPart("${f.path} · line ${it.line}", f.path, it.lines) }
 
 @Composable
-private fun ReviewHunkRow(h: ReviewHunk, f: ReviewFile, k: Int, act: (String) -> Unit, onRead: (Reading) -> Unit) {
+private fun ReviewHunkRow(h: ReviewHunk, f: ReviewFile, act: (String) -> Unit, onRead: (Reading) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         Text("Line ${h.line}", style = Type.footnote, color = av.fgMuted)
         DiffView(h.lines, langOf(f.path))
@@ -72,32 +74,39 @@ private fun ReviewHunkRow(h: ReviewHunk, f: ReviewFile, k: Int, act: (String) ->
     }
 }
 
+private val ReviewFile.kind get() = when {
+    created -> "New file"
+    large -> "Too large to show, see Changes"
+    else -> "Binary file"
+}
+
+private val ReviewFile.undecided get() = if (hunks.isEmpty()) state == null else hunks.any { it.state == null }
+
+@Composable
+private fun FileActions(f: ReviewFile, act: (String) -> Unit, onRead: (Reading) -> Unit) {
+    val cut = f.hunks.any { it.cut }
+    ReviewActions(
+        if (cut) READ else "Keep file",
+        if (f.binary) null else "Undo file",
+        null,
+        { if (cut) onRead(Reading(pageName(listOf(f.path)), parts(f), "Keep file", act)) else act("keep") },
+        { act("undo") }
+    )
+}
+
 @Composable
 private fun ReviewFileRow(f: ReviewFile, id: String, hub: Hub, onRead: (Reading) -> Unit) {
-    val undecided = if (f.hunks.isEmpty()) f.state == null else f.hunks.any { it.state == null }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         Text(f.path, style = Mono, color = av.fg)
         if (f.created || f.binary) {
-            Text(
-                if (f.created) "New file" else if (f.large) "Too large to show, see Changes" else "Binary file",
-                style = Type.footnote,
-                color = av.fgMuted
-            )
+            Text(f.kind, style = Type.footnote, color = av.fgMuted)
         }
-        if (undecided) {
-            val act = { what: String -> hub.review(id, what, f.path) }
-            val cut = f.hunks.any { it.cut }
-            ReviewActions(
-                if (cut) READ else "Keep file",
-                if (f.binary) null else "Undo file",
-                null,
-                { if (cut) onRead(Reading(pageName(listOf(f.path)), parts(f), "Keep file", act)) else act("keep") },
-                { act("undo") }
-            )
+        if (f.undecided) {
+            FileActions(f, { hub.review(id, it, f.path) }, onRead)
         } else {
             f.state?.let { Text(REVIEW_STATE[it] ?: it, style = Type.footnote, color = av.fgMuted) }
         }
-        f.hunks.forEachIndexed { k, h -> ReviewHunkRow(h, f, k, { hub.review(id, it, f.path, k) }, onRead) }
+        f.hunks.forEachIndexed { k, h -> ReviewHunkRow(h, f, { hub.review(id, it, f.path, k) }, onRead) }
     }
 }
 
@@ -113,7 +122,8 @@ fun ChangeReview(ev: ChatEvent, hub: Hub) {
             val act = { what: String -> hub.review(ev.id, what) }
             if (ev.files.any { f -> f.hunks.any { it.cut } }) {
                 Primary(READ) {
-                    reading = Reading(pageName(ev.files.map { it.path }), ev.files.flatMap { parts(it) }, "Keep all", act)
+                    val name = pageName(ev.files.map { it.path })
+                    reading = Reading(name, ev.files.flatMap { parts(it) }, "Keep all", act)
                 }
             } else {
                 Primary("Keep all") { act("keep") }
@@ -132,13 +142,9 @@ private fun ReviewPage(r: Reading, hub: Hub, onClose: () -> Unit) {
     ChangePage(
         name = r.name,
         chat = chatName(hub),
-        of = r,
-        read = { r.parts },
+        change = Change(r, { r.parts }),
         onBack = onClose,
-        onRetry = {},
-        yes = r.keep,
-        onYes = { choose("keep") },
-        no = "Undo",
-        onNo = { choose("undo") }
+        yes = Answer(r.keep) { choose("keep") },
+        no = Answer("Undo") { choose("undo") }
     )
 }

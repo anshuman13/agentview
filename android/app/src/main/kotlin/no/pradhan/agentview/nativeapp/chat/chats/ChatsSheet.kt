@@ -123,7 +123,7 @@ private fun Asking(hub: Hub, r: NeedsRow, onOpen: () -> Unit) {
 internal fun Answer(hub: Hub, chat: String, asked: Pending, onOpen: () -> Unit) = key(asked.id) {
     val pad = Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp8)
     Box(pad.noTaps(!rememberAskReady())) {
-        CompositionLocalProvider(LocalCardChat provides CardChat(chat, onOpen)) { PendingAsk(asked, "", hub) }
+        CompositionLocalProvider(LocalCardChat provides CardChat(chat, onOpen)) { PendingAsk(asked, hub) }
     }
 }
 

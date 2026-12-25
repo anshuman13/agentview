@@ -19,8 +19,8 @@ use gpui_kit::*;
 use serde_json::json;
 
 use super::pending::{
-    Reply, answers, asked, changes, danger, more_after, not_sent, paged, plan_room, read_first, reply_key,
-    sends_on_click,
+    Reply, answers, asked, changes, danger, more_after, not_sent, paged, plan_line, plan_paragraphs, plan_room,
+    read_first, reply_key, sends_on_click,
 };
 use crate::chat::above::SHARE;
 use crate::chat::build::PANEL_W;
@@ -42,15 +42,16 @@ const SHORT: Pixels = px(144.);
 // A click or a key that answers does nothing on a card this new, and each such press starts the time again: a double
 // click, or a key that is held, would answer the next request unread. The phone waits as long (`TAP_GUARD_MS`).
 const UNREAD: Duration = Duration::from_millis(500);
-// The most of a plan where its card has no room of its own: in a row of the running line or in the build's list.
-const PLAN_H: Pixels = px(240.);
+const PLAN: &str = "ExitPlanMode";
+// The most of a text before its card is laid out, and of the files of a change.
+const TEXT_H: Pixels = px(240.);
 // The most of a choice's preview: 8 lines and the space around them.
 const PREVIEW_H: Pixels = px(194.);
 // The heading and the row over a child's card in the running line with the space around them, and the least of its
 // questions that shows.
 const ROWS: Pixels = px(76.);
 const LEAST: Pixels = px(64.);
-// How far an arrow scrolls a plan, and what stays on screen of the page before.
+// How far an arrow scrolls a text, and what stays on screen of the page before.
 const STEP: Pixels = px(40.);
 const KEPT: Pixels = px(32.);
 
@@ -73,7 +74,7 @@ pub struct AskCard {
     // The chat that asks.
     chat: String,
     request: PendingRequest,
-    // One per question, and the question that shows.
+    // One per question, and the question that shows. For a plan on its own page the comment on each paragraph.
     replies: Vec<Reply>,
     step: usize,
     // For the words of each reply.
@@ -101,12 +102,15 @@ pub struct AskCard {
     page: bool,
     reading: bool,
     list: ListState,
+    // The paragraphs of a plan there, and the one whose comment is written.
+    parts: Rc<Vec<String>>,
+    commenting: Option<usize>,
     // What had the keys in the last frame, and whether it still has to scroll into view.
     spot: Option<Spot>,
     reveal: bool,
     // The choice with a preview the pointer was on last, until a key is pressed.
     over: Option<(usize, usize)>,
-    // The scroll place of the text or the questions, and the most of a plan, a whole text or the questions that shows.
+    // The scroll place of the text or the questions, and the most of a whole text or the questions that shows.
     scroll: ScrollHandle,
     room: Pixels,
     // An answer is on its way, and why the last one did not arrive.
@@ -127,9 +131,16 @@ impl AskCard {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let count = match &request {
-            PendingRequest::Question { questions, .. } => questions.len(),
-            PendingRequest::Permission { .. } => 0,
+        let page = paged(&request);
+        let parts = match &request {
+            PendingRequest::Permission { tool_name, input, .. } if page && tool_name == PLAN => {
+                plan_paragraphs(&asked(tool_name, input))
+            }
+            _ => Vec::new(),
+        };
+        let (count, hint) = match &request {
+            PendingRequest::Question { questions, .. } => (questions.len(), "Write your answer"),
+            PendingRequest::Permission { .. } => (parts.len(), "Write a comment"),
         };
         let key = reply_key(&request);
         let half = drafts.read(cx).half(&key).cloned();
@@ -139,11 +150,7 @@ impl AskCard {
             .iter()
             .map(|r| {
                 let typed = r.typed.clone();
-                cx.new(|cx| {
-                    InputState::new(window, cx)
-                        .placeholder("Write your answer")
-                        .default_value(typed)
-                })
+                cx.new(|cx| InputState::new(window, cx).placeholder(hint).default_value(typed))
             })
             .collect();
         let mut subs: Vec<_> = fields
@@ -154,6 +161,7 @@ impl AskCard {
                         a.keep(cx);
                         cx.notify();
                     }
+                    InputEvent::PressEnter { .. } if a.page => a.close_comment(window, cx),
                     InputEvent::PressEnter { .. } => a.go_on(window, cx),
                     _ => {}
                 })
@@ -199,11 +207,13 @@ impl AskCard {
             }
             PendingRequest::Question { .. } => Default::default(),
         };
-        let list = page::list_of(&files, why_of(&request).is_some());
+        let list = page::list_of(&files, parts.len(), why_of(&request).is_some());
         Self {
-            page: paged(&request),
+            page,
             reading: false,
             list,
+            parts: Rc::new(parts),
+            commenting: None,
             store,
             drafts,
             key,
@@ -227,7 +237,7 @@ impl AskCard {
             reveal: false,
             over: None,
             scroll: ScrollHandle::new(),
-            room: PLAN_H,
+            room: TEXT_H,
             sent: false,
             failed: None,
             picking: None,
@@ -339,11 +349,16 @@ impl AskCard {
         self.behind
     }
 
-    // Deny and Keep planning. False when this card has no such answer.
+    // Deny and Keep planning, which sends the comments on a plan along. False when this card has no such answer.
     pub fn refuse(&mut self, cx: &mut Context<Self>) -> bool {
         let asked = self.permission_asked();
         if asked && !self.early() {
-            self.decide(false, false, cx);
+            let comments = self.comments();
+            if comments.is_empty() {
+                self.decide(false, false, cx);
+            } else {
+                self.say(&comments, cx).detach();
+            }
         }
         asked
     }
@@ -615,13 +630,11 @@ impl AskCard {
         } else {
             let window = window.viewport_size().height;
             let around = card.size.height - self.scroll.bounds().size.height;
-            match self.is_plan() {
-                true => PLAN_H,
-                // The whole card fits in the running line's list, under its heading and its row.
-                false if !self.permission_asked() && card.size.width > px(PANEL_W) => {
-                    (window * SHARE - ROWS - around).max(LEAST)
-                }
-                false => window * 0.4,
+            // The whole card fits in the running line's list, under its heading and its row.
+            if !self.permission_asked() && card.size.width > px(PANEL_W) {
+                (window * SHARE - ROWS - around).max(LEAST)
+            } else {
+                window * 0.4
             }
         };
         let other = (room - self.room).abs() >= px(1.);
@@ -685,12 +698,12 @@ impl AskCard {
     }
 
     fn is_plan(&self) -> bool {
-        matches!(&self.request, PendingRequest::Permission { tool_name, .. } if tool_name == "ExitPlanMode")
+        matches!(&self.request, PendingRequest::Permission { tool_name, .. } if tool_name == PLAN)
     }
 
-    // Questions, a plan and a text that shows in full take the height that is left and scroll.
+    // Questions and a text that shows in full take the height that is left and scroll.
     fn scrolls(&self) -> bool {
-        !self.permission_asked() || self.is_plan() || self.whole
+        !self.permission_asked() || self.whole
     }
 
     // What an edit is for.
@@ -765,7 +778,7 @@ impl AskCard {
         Some(link)
     }
 
-    // What it asks to do: a plan scrolls, a short change stands there whole, and anything else shows 8 lines until Show all.
+    // What it asks to do: a short plan or change stands there whole, and anything else shows 8 lines until Show all.
     fn asked(&self, id: &str, plan: bool, c: &Colors, cx: &mut Context<Self>) -> Div {
         let scrolls = self.scrolls();
         let most = if scrolls { self.room } else { SHORT };
@@ -798,7 +811,7 @@ impl AskCard {
         };
         let clip = div()
             .id(ElementId::Name(format!("asked-{id}").into()))
-            .when(self.files.is_empty(), |d| d.max_h(most))
+            .when(self.files.is_empty() && !plan, |d| d.max_h(most))
             .map(|d| match scrolls {
                 true => d.overflow_y_scroll().track_scroll(&self.scroll),
                 false => d.overflow_hidden(),
@@ -846,7 +859,9 @@ impl AskCard {
         };
         let plan = self.is_plan();
         let opens = self.opens(cx);
-        let body = if self.page {
+        let body = if self.page && plan {
+            Some(self.plan_row(plan_line(&self.text), c).into_any_element())
+        } else if self.page {
             Some(self.file_rows(id, c, cx).into_any_element())
         } else {
             (!self.text.is_empty()).then(|| self.asked(id, plan, c, cx).into_any_element())
@@ -877,7 +892,7 @@ impl AskCard {
                 .on_click(cx.listener(|a, _, _, cx| a.open_chat(cx)))
         } else if self.page {
             Button::new(ElementId::Name(format!("read-{id}").into()))
-                .label("Read the change")
+                .label(if plan { "Read the plan" } else { "Read the change" })
                 .debug_selector(|| "ask-Read".into())
                 .h(tokens::H_CONTROL)
                 .primary()
@@ -892,7 +907,7 @@ impl AskCard {
                 .disabled(waits)
                 .on_click(press)
         } else {
-            button(if plan { "Approve" } else { "Allow" }, "⌘Y")
+            button(if plan { "Start" } else { "Allow" }, "⌘Y")
                 .primary()
                 .on_click(press)
         };
@@ -1195,9 +1210,17 @@ fn path_line(path: &str, c: &Colors) -> Div {
 
 // What an edit is for: its detail without the first line, which names the file.
 fn why_of(request: &PendingRequest) -> Option<String> {
-    let PendingRequest::Permission { detail: Some(d), .. } = request else {
+    let PendingRequest::Permission {
+        tool_name,
+        detail: Some(d),
+        ..
+    } = request
+    else {
         return None;
     };
+    if tool_name == PLAN {
+        return None;
+    }
     let (_, why) = d.split_once('\n')?;
     (!why.trim().is_empty()).then(|| why.trim().to_owned())
 }

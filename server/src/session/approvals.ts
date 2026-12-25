@@ -45,7 +45,7 @@ function whatOf(toolName: string, input: Record<string, unknown>) {
 
 function asking(toolName: string, input: Record<string, unknown>, opts: AskOptions) {
   const why = opts.description || opts.decisionReason;
-  if (toolName === 'ExitPlanMode') return { title: 'Approve the plan to start building', detail: why || undefined };
+  if (toolName === 'ExitPlanMode') return { title: 'Start with this plan?', detail: why || undefined };
   // The agent's title for a command asks the same question in other words.
   const what = (toolName !== 'Bash' && opts.title) || whatOf(toolName, input);
   const detail = [...new Set([what, why])].filter(Boolean).join('\n');

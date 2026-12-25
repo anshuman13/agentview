@@ -1,7 +1,7 @@
 package no.pradhan.agentview.nativeapp.chat.buildpage
 
-import no.pradhan.agentview.nativeapp.chat.work.plainTitle
 import no.pradhan.agentview.nativeapp.chat.composer.ownPage
+import no.pradhan.agentview.nativeapp.chat.work.plainTitle
 import no.pradhan.agentview.nativeapp.net.BuildNeeds
 import no.pradhan.agentview.nativeapp.net.BuildPart
 import no.pradhan.agentview.nativeapp.net.EngineBuild

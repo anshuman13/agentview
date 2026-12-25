@@ -75,17 +75,13 @@ internal fun ChangeAsk(p: Pending.Permission, hub: Hub) {
         ChangePage(
             name = pageName(files.map { it.path }),
             chat = chatName(hub),
-            of = p.input,
-            read = { parts(p) },
+            change = Change(p.input, { parts(p) }) { hub.open(hub.store.wanted) },
             onBack = close,
-            onRetry = { hub.open(hub.store.wanted) },
-            yes = "Allow",
-            onYes = {
+            yes = Answer("Allow") {
                 close()
                 hub.permission(p.id, true, read = p.readFirst)
             },
-            no = "Deny",
-            onNo = {
+            no = Answer("Deny") {
                 close()
                 hub.deny(p.id)
             }

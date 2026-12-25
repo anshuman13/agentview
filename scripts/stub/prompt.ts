@@ -393,7 +393,7 @@ export class Talk {
     });
   }
   private propose(plan: string) {
-    const title = 'Approve the plan to start building';
+    const title = 'Start with this plan?';
     this.ask('ExitPlanMode', title, { plan }, false, (allow, note) => {
       if (allow) {
         this.session({ permissionMode: 'default' });

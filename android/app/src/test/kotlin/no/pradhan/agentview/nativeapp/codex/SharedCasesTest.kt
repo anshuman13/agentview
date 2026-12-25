@@ -1,11 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex
 
-import java.io.File
-import java.io.IOException
-import java.time.Instant
-import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.ZonedDateTime
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -53,11 +47,13 @@ import no.pradhan.agentview.nativeapp.chat.composer.editFiles
 import no.pradhan.agentview.nativeapp.chat.composer.ghostFor
 import no.pradhan.agentview.nativeapp.chat.composer.joinMarks
 import no.pradhan.agentview.nativeapp.chat.composer.latestChecklist
+import no.pradhan.agentview.nativeapp.chat.composer.longPlan
 import no.pradhan.agentview.nativeapp.chat.composer.markLabel
 import no.pradhan.agentview.nativeapp.chat.composer.modelRow
 import no.pradhan.agentview.nativeapp.chat.composer.ownPage
 import no.pradhan.agentview.nativeapp.chat.composer.planApproveModes
 import no.pradhan.agentview.nativeapp.chat.composer.planFeedback
+import no.pradhan.agentview.nativeapp.chat.composer.planLine
 import no.pradhan.agentview.nativeapp.chat.composer.planParagraphs
 import no.pradhan.agentview.nativeapp.chat.composer.rememberPrompt
 import no.pradhan.agentview.nativeapp.chat.composer.splitMarks
@@ -264,6 +260,12 @@ import no.pradhan.agentview.nativeapp.workspace.withoutOpenTasks
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import java.io.File
+import java.io.IOException
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 // The cases in shared/fixtures also run in the desktop app's or shared/'s suites, so a case added there is
 // checked against each implementation.
@@ -620,6 +622,10 @@ class SharedCasesTest {
             strings(c.getValue("expected")),
             planParagraphs(c.str("plan"))
         )
+        for (c in f.getValue("cards").jsonArray.map { it.jsonObject }) {
+            assertEquals(c.str("name"), c.getValue("page").jsonPrimitive.boolean, longPlan(c.str("plan")))
+            assertEquals(c.str("name"), c.str("line"), planLine(c.str("plan")))
+        }
         for (c in f.getValue("feedback").jsonArray.map { it.jsonObject }) {
             val notes = c.getValue(
                 "notes"

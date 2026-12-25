@@ -93,5 +93,55 @@
    "provider": "claude",
    "expected": []
   }
+ ],
+ "cards": [
+  {
+   "name": "a short plan stands on the card",
+   "plan": "1. Set the price\n2. Add a test\n3. Run it",
+   "page": false,
+   "line": "Set the price"
+  },
+  {
+   "name": "twelve lines are short",
+   "plan": "a\na\na\na\na\na\na\na\na\na\na\na",
+   "page": false,
+   "line": "a"
+  },
+  {
+   "name": "thirteen lines are long",
+   "plan": "a\na\na\na\na\na\na\na\na\na\na\na\na",
+   "page": true,
+   "line": "a"
+  },
+  {
+   "name": "a long one shows its first line of text",
+   "plan": "# Pay with a gift card\n\nCustomers buy a **card** in the shop and pay with `it` until it is empty.\n\n## 1. Step\n\nDo it.\n\n## 2. Step\n\nDo it.\n\n## 3. Step\n\nDo it.\n\n## 4. Step\n\nDo it.",
+   "page": true,
+   "line": "Customers buy a card in the shop and pay with it until it is empty."
+  },
+  {
+   "name": "one long paragraph",
+   "plan": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+   "page": true,
+   "line": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word"
+  },
+  {
+   "name": "only a heading",
+   "plan": "# Pay with a gift card",
+   "page": false,
+   "line": "Pay with a gift card"
+  },
+  {
+   "name": "a list",
+   "plan": "# Plan\n\n- Sell the *cards*\n- Take them",
+   "page": false,
+   "line": "Sell the cards"
+  },
+  {
+   "name": "nothing",
+   "plan": "",
+   "page": false,
+   "line": ""
+  }
  ]
 }

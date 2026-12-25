@@ -52,7 +52,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 
 // The answers so far, whether they are on their way, and why they did not arrive.
 private class Asked(private val q: Pending.Question, private val hub: Hub) {
-    var half by mutableStateOf(hub.keptReplies.get(q))
+    var half by mutableStateOf(hub.keptReplies.get(q, q.questions.size))
         private set
     var sending by mutableStateOf(false)
         private set

@@ -114,12 +114,15 @@ pub fn read_first(request: &PendingRequest) -> bool {
 const CARD_ROWS: usize = 8;
 const CARD_CHARS: usize = 1200;
 
-// It is read whole on its own page before Allow: a long change, one that is read first anyway, and one that can't be read
-// at all (`shared/fixtures/read-page.json`, phone `ownPage`).
+// It is read whole on its own page before Allow: a long plan, a long change, one that is read first anyway, and one that
+// can't be read at all (`shared/fixtures/read-page.json`, phone `ownPage`).
 pub fn paged(request: &PendingRequest) -> bool {
     let PendingRequest::Permission { tool_name, input, .. } = request else {
         return false;
     };
+    if tool_name == "ExitPlanMode" {
+        return long_plan(&asked(tool_name, input));
+    }
     if !matches!(tool_name.as_str(), "Edit" | "Write" | "MultiEdit") {
         return false;
     }
@@ -131,6 +134,72 @@ pub fn paged(request: &PendingRequest) -> bool {
         files.iter().map(of).sum()
     };
     files.is_empty() || read_first(request) || chars > CARD_CHARS || rows() > CARD_ROWS
+}
+
+const PLAN_LINES: usize = 12;
+const PLAN_CHARS: usize = 800;
+
+// More than its card shows. The phone has the same for plans in PendingLogic.kt (`shared/fixtures/plan-comments.json`).
+pub fn long_plan(plan: &str) -> bool {
+    let plan = plan.trim();
+    plan.lines().count() > PLAN_LINES || plan.chars().count() > PLAN_CHARS
+}
+
+// The one line a card shows of a long plan: its first text, or its title when it has no other.
+pub fn plan_line(plan: &str) -> String {
+    let mut lines = plan.lines().map(str::trim).filter(|l| !l.is_empty());
+    let title = lines.clone().next().unwrap_or_default();
+    let line = lines.find(|l| !l.starts_with('#')).unwrap_or(title);
+    let line = line.trim_start_matches(['#', '-', '*', '>', ' ']);
+    let text = line.trim_start_matches(|ch: char| ch.is_ascii_digit());
+    let text = if text.len() < line.len() {
+        text.strip_prefix(". ").unwrap_or(line)
+    } else {
+        line
+    };
+    text.replace(['*', '`'], "")
+}
+
+// The plan's blocks, split at blank lines. Fenced code stays whole.
+pub fn plan_paragraphs(plan: &str) -> Vec<String> {
+    let (mut out, mut open, mut fence) = (Vec::new(), Vec::new(), false);
+    for line in plan.lines() {
+        let start = line.trim_start();
+        if start.starts_with("```") || start.starts_with("~~~") {
+            fence = !fence;
+        }
+        if fence || !line.trim().is_empty() {
+            open.push(line);
+        } else if !open.is_empty() {
+            out.push(std::mem::take(&mut open).join("\n"));
+        }
+    }
+    if !open.is_empty() {
+        out.push(open.join("\n"));
+    }
+    out
+}
+
+const QUOTE: usize = 80;
+
+// One message that quotes each paragraph with a comment, then the comment. Empty when there are none.
+pub fn plan_feedback<'a>(notes: impl Iterator<Item = (&'a str, &'a str)>) -> String {
+    let quote = |text: &str| {
+        let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        if flat.chars().count() <= QUOTE {
+            return flat;
+        }
+        let cut: String = flat.chars().take(QUOTE).collect();
+        format!("{}…", cut.trim_end())
+    };
+    let parts: Vec<String> = notes
+        .filter(|(_, note)| !note.trim().is_empty())
+        .map(|(text, note)| format!("> {}\n{}", quote(text), note.trim()))
+        .collect();
+    if parts.is_empty() {
+        return String::new();
+    }
+    format!("Comments on the plan:\n\n{}", parts.join("\n\n"))
 }
 
 // Where the parts that can't be undone stand in the command, in bytes and in order. The server counts UTF-16 units
@@ -230,14 +299,14 @@ pub fn sends_on_click(questions: &[PendingQuestion]) -> bool {
     matches!(questions, [q] if !q.multi_select && !q.options.is_empty())
 }
 
-// The header, the line of the running turn and a little of the chat stay over a plan's card.
+// The header, the line of the running turn and a little of the chat stay over the card of a long text.
 const OVER: f32 = 144.;
 // The chat box with nothing typed and the status bar, under the card.
 const UNDER: f32 = 150.;
 const LEAST: f32 = 48.;
 
-// The most of a plan its card can show, in a window of height `window`: `top` and `height` are the card's, `shown` is what
-// it shows of the plan now. The card stands on the box, so it grows upwards. When the box or a line grew and the card is too
+// The most of a text its card can show, in a window of height `window`: `top` and `height` are the card's, `shown` is what
+// it shows of the text now. The card stands on the box, so it grows upwards. When the box or a line grew and the card is too
 // high up, it gets smaller again.
 pub fn plan_room(window: f32, top: f32, height: f32, shown: f32) -> f32 {
     let most = window - OVER - UNDER - (height - shown);
@@ -271,6 +340,27 @@ mod tests {
         for c in &cases {
             let request: PendingRequest = serde_json::from_value(c["request"].clone()).unwrap();
             assert_eq!(paged(&request), c["page"], "{}", c["name"]);
+        }
+    }
+
+    #[test]
+    fn a_plan_is_cut_and_commented_as_on_the_phone() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/plan-comments.json");
+        let f: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for c in f["cards"].as_array().unwrap() {
+            let plan = c["plan"].as_str().unwrap();
+            assert_eq!(long_plan(plan), c["page"], "{}", c["name"]);
+            assert_eq!(plan_line(plan), c["line"], "{}", c["name"]);
+        }
+        for c in f["paragraphs"].as_array().unwrap() {
+            let got = plan_paragraphs(c["plan"].as_str().unwrap());
+            assert_eq!(serde_json::json!(got), c["expected"], "{}", c["name"]);
+        }
+        for c in f["feedback"].as_array().unwrap() {
+            let all = c["paragraphs"].as_array().unwrap().iter().filter_map(Value::as_str);
+            let note = |i: usize| c["notes"][i.to_string()].as_str().unwrap_or_default();
+            let got = plan_feedback(all.enumerate().map(|(i, text)| (text, note(i))));
+            assert_eq!(got, c["expected"], "{}", c["name"]);
         }
     }
 

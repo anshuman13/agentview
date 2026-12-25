@@ -277,11 +277,14 @@ fun Hub.permission(
 internal fun Hub.later(id: String, until: Long, chat: String?) =
     post(laterCmd(id, until), chat ?: store.wanted) { ok -> if (ok) store.answerNow(null) }
 
-// Denies at once; the chat's box then asks why, unless it was not sent.
-fun Hub.deny(id: String, chat: String? = null, note: String = "") {
+// Denies at once; the chat's box then asks why, unless the note says it or it was not sent.
+fun Hub.deny(id: String, chat: String? = null, note: String = "", done: (Boolean) -> Unit = {}) {
     val to = chat ?: store.wanted
-    permission(id, false, chat = to, note = note) { ok -> if (!ok) denied.update { it - to } }
-    if (readOnly) return
+    permission(id, false, chat = to, note = note) { ok ->
+        if (!ok) denied.update { it - to }
+        done(ok)
+    }
+    if (readOnly || note.isNotBlank()) return
     val open = store.state.value.let { s -> if (s.shownId == to) s.pending.map { it.id } else emptyList() }
     denied.update { it + (to to open.toSet()) }
 }

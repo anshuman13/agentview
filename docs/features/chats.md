@@ -64,10 +64,15 @@ Redacted blocks arrive empty and Codex chats send none.
   (`changes` in `composer/pending.rs`, `Snippet` in `diff/`) while that is 8 lines or less, or each input of any other tool, up to 8 lines and then Show all, which Show less folds again. Allow works at once. A
   request for several files, as Codex makes, shows each under its own path. A path says "New",
   "Deleted", "Moved to ..." or "every match" (the text is replaced everywhere in the file) where that holds, on the
-  phone too (`edit-files.json`). A plan,
-  or a text that shows in full, takes the height the window has left and scrolls; the buttons and the box stay in view
-  (`plan_room` in `composer/pending.rs`). The buttons are Allow and Deny, with Always allow in the menu at the top, or
-  Approve and Keep planning for a plan
+  phone too (`edit-files.json`). A
+  text that shows in full takes the height the window has left and scrolls; the buttons and the box stay in view
+  (`plan_room` in `composer/pending.rs`). The buttons are Allow and Deny, with Always allow in the menu at the top
+- **Plan card**: "Start with this plan?" with Start and Keep planning, the same in both apps. A plan of 12 lines and 800
+  characters at most stands whole in the card. A longer one shows its first line and Read the plan, which opens it as a page
+  as a long change does. A click on a paragraph, or Comment, writes a comment under it, and Send and keep planning sends
+  them all as one text that quotes each paragraph. Comments that were not sent are kept, also after a restart. Without a
+  comment Start comes at the end of the plan (`long_plan` and `plan_feedback` in `composer/pending.rs`, phone
+  `chat/composer/PlanAsk.kt`, `plan-comments.json`)
 - **One request at a time**: a chat shows only its oldest open request, and a quiet line under it says how many come
   after it ("One more after this"). The next one takes its place after the answer and accepts no click or tap in its
   first 0.5 s, so a double click never answers a request you have not read. The phone does the same (`PendingList` in
@@ -309,8 +314,6 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   text field. Next goes to the next question, Back shows what you chose, and Send sends all answers together
 - **Permission card on the phone**: the ⋯ menu has "Allow and switch to Auto", which sets the chat's mode to Auto and
   then allows the request
-- **Plan card on the phone**: tapping a paragraph stages a comment on it, and Keep planning sends one reason
-  that quotes each commented paragraph
 - A hook that blocks a tool or fails shows in the chat in the error colour. Hooks that run fine show nothing
 - **Review each turn** (Claude chats; Supervised in the phone's Chat settings) lets Claude edit freely, and after a turn that changed
   files adds a Review card with each file's hunks. The server reads a file's text in a PreToolUse hook before the first

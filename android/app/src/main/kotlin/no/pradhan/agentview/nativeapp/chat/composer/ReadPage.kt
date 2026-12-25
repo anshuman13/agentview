@@ -1,7 +1,6 @@
 package no.pradhan.agentview.nativeapp.chat.composer
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -19,10 +18,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -52,14 +53,16 @@ import no.pradhan.agentview.nativeapp.ui.noTaps
 import no.pradhan.agentview.nativeapp.workspace.DiffCodeLine
 import no.pradhan.agentview.nativeapp.workspace.langOf
 
-// What is read whole before it is allowed, over the whole screen. Back leaves it open. `foot` hears whether the last line
-// was on screen, and has the way there.
+// What the foot of a page knows: whether the last line was on screen, the way there, and the first item on screen.
+internal class ReadFoot(val ended: Boolean, val toEnd: () -> Unit, val top: () -> Int)
+
+// What is read whole before it is allowed, over the whole screen. Back leaves it open.
 @Composable
 internal fun ReadPage(
     name: String,
     chat: String,
     onBack: () -> Unit,
-    foot: @Composable (ended: Boolean, toEnd: () -> Unit) -> Unit,
+    foot: @Composable (ReadFoot) -> Unit,
     body: LazyListScope.() -> Unit
 ) {
     val list = rememberLazyListState()
@@ -73,7 +76,8 @@ internal fun ReadPage(
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), list, PaddingValues(Tokens.listPad)) { body() }
         Hairline()
         Column(Modifier.padding(vertical = Tokens.sp6)) {
-            foot(ended) { scope.launch { list.scrollToItem(list.layoutInfo.totalItemsCount) } }
+            val toEnd: () -> Unit = { scope.launch { list.scrollToItem(list.layoutInfo.totalItemsCount) } }
+            foot(ReadFoot(ended, toEnd) { list.firstVisibleItemIndex })
         }
     }
 }
@@ -96,8 +100,8 @@ private fun FullScreen(
     }
 }
 
-// The main button at the foot, once it is another one than Go to the end. It takes no taps at first: a double tap must not
-// allow.
+// The main button at the foot, once it is another one than Go to the end. It takes no taps at first: a double tap
+// must not allow.
 @Composable
 internal fun EndButton(label: String, onClick: () -> Unit) =
     Button(label, onClick, Modifier.noTaps(!rememberAskReady()), ButtonVariant.Filled, ButtonSize.Lg, fill = true)
@@ -105,49 +109,68 @@ internal fun EndButton(label: String, onClick: () -> Unit) =
 // The changed lines of one place in a file, under the file's path or the place.
 internal class ReadPart(val title: String, val path: String, val lines: List<DiffLine>)
 
-// A whole change. `read` compares the texts of `of` off the main thread and gives null when the change can't be read: then
-// there is Retry and no `yes`.
+// A button at the end of a page.
+internal class Answer(val label: String, val act: () -> Unit)
+
+// `read` compares the texts of `of` and gives null when the change can't be read: then there is Retry and no `yes`.
+internal class Change(val of: Any, val read: () -> List<ReadPart>?, val onRetry: () -> Unit = {})
+
+// A whole change, compared off the main thread.
 @Composable
 internal fun ChangePage(
     name: String,
     chat: String,
-    of: Any,
-    read: () -> List<ReadPart>?,
+    change: Change,
     onBack: () -> Unit,
-    onRetry: () -> Unit,
-    yes: String,
-    onYes: () -> Unit,
-    no: String,
-    onNo: () -> Unit
+    yes: Answer,
+    no: Answer
 ) {
-    var tries by remember { mutableStateOf(0) }
-    val parts by produceState<Result<List<ReadPart>?>?>(null, of, tries) {
+    var tries by remember { mutableIntStateOf(0) }
+    val now by rememberUpdatedState(change)
+    val parts by produceState<Result<List<ReadPart>?>?>(null, change.of, tries) {
         value = null
-        value = Result.success(withContext(Dispatchers.Default) { read() })
+        value = Result.success(withContext(Dispatchers.Default) { now.read() })
     }
-    val deny = @Composable { modifier: Modifier -> Button(no, onNo, modifier, size = ButtonSize.Lg, fill = true) }
     val all = parts?.getOrNull()
-    if (all == null) {
-        FullScreen(name, chat, onBack) {
-            Box(Modifier.weight(1f)) {
-                if (parts == null) {
-                    EmptyState("Loading…", small = false, action = { Spinner() })
-                } else {
-                    FailedState("This change could not be loaded. $yes waits until you can read it.", {
-                        onRetry()
-                        tries++
-                    }, action = "Retry")
-                }
-            }
-            if (parts != null) ButtonRow(Modifier.padding(vertical = Tokens.sp6)) { deny(Modifier.weight(1f)) }
-        }
+    if (all != null) {
+        WholeChange(name, chat, all, onBack, yes, no)
         return
     }
+    FullScreen(name, chat, onBack) {
+        Box(Modifier.weight(1f)) {
+            if (parts == null) {
+                EmptyState("Loading…", small = false, action = { Spinner() })
+            } else {
+                FailedState("This change could not be loaded. ${yes.label} waits until you can read it.", {
+                    change.onRetry()
+                    tries++
+                }, action = "Retry")
+            }
+        }
+        if (parts != null) ButtonRow(Modifier.padding(vertical = Tokens.sp6)) { No(no, Modifier.weight(1f)) }
+    }
+}
+
+@Composable
+private fun No(no: Answer, modifier: Modifier = Modifier) =
+    Button(no.label, no.act, modifier, size = ButtonSize.Lg, fill = true)
+
+@Composable
+private fun WholeChange(
+    name: String,
+    chat: String,
+    all: List<ReadPart>,
+    onBack: () -> Unit,
+    yes: Answer,
+    no: Answer
+) {
     val wide = rememberScrollState()
-    ReadPage(name, chat, onBack, foot = { ended, toEnd ->
+    ReadPage(name, chat, onBack, foot = { at ->
         ButtonRow {
-            deny(Modifier.weight(1f))
-            Box(Modifier.weight(1f)) { if (ended) EndButton(yes, onYes) else Primary("Go to the end", toEnd) }
+            No(no, Modifier.weight(1f))
+            Box(Modifier.weight(1f)) {
+                if (at.ended) EndButton(yes.label, yes.act) else Primary("Go to the end", at.toEnd)
+            }
         }
     }) {
         all.forEachIndexed { i, part ->

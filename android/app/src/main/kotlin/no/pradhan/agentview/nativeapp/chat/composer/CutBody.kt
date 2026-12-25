@@ -32,29 +32,36 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 
-// The command of a request, cut after its first lines. Show all opens it. One that can't be undone has its dangerous part in
-// red, and `onEnd` hears when its last line is on screen.
+// The command of a request, cut after its first lines. Show all opens it. One that can't be undone has its dangerous
+// part in red, and `onEnd` hears when its last line is on screen.
 @Composable
 internal fun CommandBody(p: Pending.Permission, command: String, onEnd: () -> Unit) {
     var whole by remember(p.id) { mutableStateOf(false) }
     var long by remember(p.id) { mutableStateOf(false) }
-    val danger = p.cantUndo
+    // Asked anew each time: whether it is long is known only once it is laid out.
+    val ends = { whole || !long }
     Column {
         Box(
             Modifier
-                .onGloballyPositioned { if ((whole || !long) && it.endShows()) onEnd() }
+                .onGloballyPositioned { if (ends() && it.endShows()) onEnd() }
                 .cut(whole) { long = it }
-                .then(if (long && !whole) Modifier.bottomFade() else Modifier)
+                .then(if (ends()) Modifier else Modifier.bottomFade())
         ) {
-            val red = danger?.parts.orEmpty().map { it.at until it.at + it.text.length }
-            CodeBlock(command, "bash", runnable = false, red = red)
+            CodeBlock(command, "bash", runnable = false, red = p.redParts())
         }
-        if (long && !(whole && p.readFirst)) {
-            val label = if (whole) "Show less" else if (p.readFirst) "Read to the end" else "Show all"
-            MoreRow(label, { whole = !whole }, start = 0.dp, wide = false)
-        }
-        if (danger != null && (whole || !long)) Text(danger.says, style = Type.subheadline, color = av.err)
+        val more = if (long) p.moreLabel(whole) else null
+        more?.let { MoreRow(it, { whole = !whole }, start = 0.dp, wide = false) }
+        if (ends()) p.cantUndo?.let { Text(it.says, style = Type.subheadline, color = av.err) }
     }
+}
+
+private fun Pending.Permission.redParts() = cantUndo?.parts.orEmpty().map { it.at until it.at + it.text.length }
+
+// One that is read first is not folded again.
+private fun Pending.Permission.moreLabel(whole: Boolean) = when {
+    readFirst -> "Read to the end".takeIf { !whole }
+    whole -> "Show less"
+    else -> "Show all"
 }
 
 // Its last line is not cut off by what it scrolls in.

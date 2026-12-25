@@ -1,10 +1,8 @@
 package no.pradhan.agentview.nativeapp.chat.composer
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,7 +41,6 @@ import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.CodeBlock
 import no.pradhan.agentview.nativeapp.ui.DiffLine
 import no.pradhan.agentview.nativeapp.ui.MAX_DIFF_LINES
-import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.MoreButton
@@ -56,7 +53,6 @@ import no.pradhan.agentview.nativeapp.ui.codeWrap
 import no.pradhan.agentview.nativeapp.ui.lineDiff
 import no.pradhan.agentview.nativeapp.ui.noTaps
 import no.pradhan.agentview.nativeapp.ui.well
-import no.pradhan.agentview.nativeapp.workspace.CommentSheet
 import no.pradhan.agentview.nativeapp.workspace.DiffCodeLine
 import no.pradhan.agentview.nativeapp.workspace.Lang
 import no.pradhan.agentview.nativeapp.workspace.langOf
@@ -72,7 +68,7 @@ fun PendingList(pending: List<Pending>, mode: String, hub: Hub, provider: String
                     .verticalScroll(rememberScrollState())
             ) {
                 val auto = p is Pending.Permission && canSwitchToAuto(p.toolName, mode, provider)
-                PendingAsk(p, mode, hub, auto, provider)
+                PendingAsk(p, hub, auto)
             }
         }
         moreAfter(pending.size - 1)?.let {
@@ -86,18 +82,16 @@ fun PendingList(pending: List<Pending>, mode: String, hub: Hub, provider: String
     }
 }
 
-private val PLAN_MODE_ICONS = mapOf("acceptEdits" to "edit", "auto" to "zap")
-
 // The chat a card answers for, when it is not the one on screen (the session list's answer sheet), and how it opens.
 class CardChat(val id: String, val open: () -> Unit)
 
 val LocalCardChat = staticCompositionLocalOf<CardChat?> { null }
 
 @Composable
-fun PendingAsk(p: Pending, mode: String, hub: Hub, auto: Boolean = false, provider: String? = null) {
+fun PendingAsk(p: Pending, hub: Hub, auto: Boolean = false) {
     when {
         p is Pending.Question -> QuestionAsk(p, hub)
-        p is Pending.Permission && p.toolName == "ExitPlanMode" -> PlanAsk(p, mode, hub, provider)
+        p is Pending.Permission && p.toolName == "ExitPlanMode" -> PlanAsk(p, hub)
         p is Pending.Permission -> PermissionAsk(p, hub, auto)
     }
 }
@@ -117,7 +111,7 @@ internal fun Secondary(text: String, enabled: Boolean = true, onClick: () -> Uni
 
 // The menu of a card: Later, after what else answers it. `answers` draws those.
 @Composable
-private fun MoreWays(p: Pending, hub: Hub, answers: @Composable (close: () -> Unit) -> Unit) {
+internal fun MoreWays(p: Pending, hub: Hub, answers: @Composable (close: () -> Unit) -> Unit) {
     var later by remember(p.id) { mutableStateOf(false) }
     MoreButton("More ways to answer", icon = "ellipsis") { close ->
         answers(close)
@@ -159,91 +153,29 @@ fun PermissionAsk(p: Pending.Permission, hub: Hub, auto: Boolean = false) {
     AskCard(p.title, trailing = more) {
         if (p.detail.isNotEmpty() && p.detail != p.title) Desc(p.detail)
         PermissionBody(p) { seen = true }
-        Decision(p, hub, "Allow", "Deny", open, seen)
+        Decision(p, hub, open, seen)
     }
 }
 
-@Composable
-private fun PlanAsk(p: Pending.Permission, mode: String, hub: Hub, provider: String?) {
-    val paragraphs = remember(p.input) { planParagraphs(p.input.s("plan")) }
-    var notes by remember(p.id) { mutableStateOf(emptyMap<Int, String>()) }
-    var editing by remember(p.id) { mutableStateOf<Int?>(null) }
-    val modes = planApproveModes(mode, provider)
-    val more = @Composable {
-        MoreWays(p, hub) { close ->
-            for ((m, label) in modes) MenuItem(label, PLAN_MODE_ICONS.getValue(m), {
-                close()
-                hub.setMode(m)
-                hub.permission(p.id, true)
-            })
-        }
-    }
-    AskCard(p.title, trailing = more) {
-        if (paragraphs.isNotEmpty()) {
-            Column(
-                Modifier.heightIn(
-                    max = Tokens.scrollTall
-                ).well(av).verticalScroll(rememberScrollState()).padding(Tokens.sp6),
-                verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
-            ) {
-                paragraphs.forEachIndexed { i, text ->
-                    Column(Modifier.fillMaxWidth().clickable { editing = i }) {
-                        Markdown(text)
-                        notes[i]?.takeIf {
-                            it.isNotEmpty()
-                        }?.let {
-                            Text(
-                                it,
-                                Modifier.padding(start = Tokens.sp4, top = Tokens.sp2),
-                                style = Type.subheadline,
-                                color = av.fgMuted
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        if (p.detail.isNotEmpty()) Desc(p.detail)
-        Decision(p, hub, "Approve", "Keep planning") { planFeedback(paragraphs, notes) }
-    }
-    editing?.let { i ->
-        CommentSheet(
-            "Comment on the plan",
-            planQuote(
-                paragraphs[i]
-            ),
-            onSend = { t -> notes = notes + (i to t.trim()) },
-            onDismiss = {
-                editing = null
-            },
-            initial = notes[i] ?: "",
-            sendLabel = "Add comment"
-        )
-    }
-}
-
-// Both answer at once; after a no the chat's box asks why. The comments made on a plan go with it. onOpen: it has Open
-// instead of `yes`. `no` is the main button of one that is read first, whose `yes` waits until its end was `seen`.
+// Both answer at once; after a Deny the chat's box asks why. onOpen: it has Open instead of Allow. Deny is the main
+// button of one that is read first, whose Allow waits until its end was `seen`.
 @Composable
 private fun Decision(
     p: Pending.Permission,
     hub: Hub,
-    yes: String,
-    no: String,
     onOpen: (() -> Unit)? = null,
-    seen: Boolean = true,
-    comments: () -> String = { "" }
+    seen: Boolean = true
 ) {
     val chat = LocalCardChat.current?.id
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         val allow = { hub.permission(p.id, true, chat = chat, read = p.readFirst) }
-        val deny = { hub.deny(p.id, chat, comments()) }
+        val deny = { hub.deny(p.id, chat) }
         if (p.readFirst && onOpen == null) {
-            Primary(no, deny)
-            Button(yes, allow, variant = ButtonVariant.Danger, size = ButtonSize.Lg, enabled = seen, fill = true)
+            Primary("Deny", deny)
+            Button("Allow", allow, variant = ButtonVariant.Danger, size = ButtonSize.Lg, enabled = seen, fill = true)
         } else {
-            if (onOpen != null) Primary("Open", onOpen) else Primary(yes, allow)
-            Secondary(no, onClick = deny)
+            if (onOpen != null) Primary("Open", onOpen) else Primary("Allow", allow)
+            Secondary("Deny", onClick = deny)
         }
     }
 }
@@ -275,7 +207,9 @@ private fun InputBody(p: Pending.Permission) {
             val rows = input.entries
                 .map { (k, v) -> k to (if (v is JsonPrimitive && v.isString) v.content else v.toString()) }
                 .filter { it.second.isNotEmpty() }
-            Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) { rows.forEach { (k, v) -> KeyValue(k, v, p.readFirst) } }
+            Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
+                rows.forEach { (k, v) -> KeyValue(k, v, p.readFirst) }
+            }
         }
     }
 }

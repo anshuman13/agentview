@@ -115,9 +115,9 @@ class AskWordsTest {
         rule.setContent {
             AgentViewTheme("light") {
                 Column {
-                    PendingAsk(delete.pending, "default", fx.hub)
+                    PendingAsk(delete.pending, fx.hub)
                     CompositionLocalProvider(LocalCardChat provides CardChat("c") {}) {
-                        PendingAsk(delete.pending, "", fx.hub)
+                        PendingAsk(delete.pending, fx.hub)
                     }
                 }
             }

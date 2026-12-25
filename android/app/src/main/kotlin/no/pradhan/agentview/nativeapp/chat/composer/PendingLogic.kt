@@ -59,12 +59,27 @@ fun changeReads(tool: String, input: JsonObject): Boolean {
 
 // It is read whole on its own page before Allow: a long change, one that is read first anyway, and one that can't be
 // read at all (shared/fixtures/read-page.json, desktop pending.rs paged).
-fun ownPage(p: Pending.Permission): Boolean {
-    if (p.toolName !in EDITS) return false
-    if (p.readFirst || !changeReads(p.toolName, p.input)) return true
+fun ownPage(p: Pending.Permission): Boolean =
+    p.toolName in EDITS && (p.readFirst || !changeReads(p.toolName, p.input) || longChange(p))
+
+private fun longChange(p: Pending.Permission): Boolean {
     val files = editFiles(p.toolName, p.input)
     return files.sumOf { it.old.length + it.new.length } > CARD_CHARS ||
         files.sumOf { lineDiff(it.old, it.new).size } > CARD_ROWS
+}
+
+private const val PLAN_LINES = 12
+private const val PLAN_CHARS = 800
+
+// More than its card shows (desktop pending.rs long_plan).
+fun longPlan(plan: String): Boolean =
+    plan.trim().let { it.lines().size > PLAN_LINES || it.codePointCount(0, it.length) > PLAN_CHARS }
+
+// The one line a card shows of a long plan: its first text, or its title when it has no other (desktop plan_line).
+fun planLine(plan: String): String {
+    val lines = plan.lines().map { it.trim() }.filter { it.isNotEmpty() }
+    val line = lines.firstOrNull { !it.startsWith("#") } ?: lines.firstOrNull().orEmpty()
+    return line.trimStart('#', '-', '*', '>', ' ').replace(Regex("^\\d+\\. "), "").replace(Regex("[*`]"), "")
 }
 
 // The plan's blocks split at blank lines, leaving fenced code whole.

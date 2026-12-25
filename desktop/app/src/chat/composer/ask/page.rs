@@ -1,18 +1,22 @@
-// What is read whole before it is allowed, on a page beside its chat. The card has a button that opens it, and Allow comes
-// once the end was on screen. Going back leaves the request open.
+// A change or a plan that is read whole before it is allowed, on a page beside its chat. The card has a button that opens it,
+// and Allow or Start comes once the end was on screen. Going back leaves the request open. A click on a paragraph of a plan
+// opens the field for a comment on it. The comments go out together, which keeps it planning.
 use gpui_kit::component::ElementExt;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::{AskCard, KEPT, STEP, note};
+use super::super::pending::plan_feedback;
+use super::{AskCard, KEPT, STEP, field, note};
 use crate::chat::head::title;
+use crate::chat::transcript::timeline::markdown;
 use crate::diff::Snippet;
 use crate::protocol::ClientMessage;
 use crate::theme::{Colors, kit, tokens};
 
 const HEAD_H: Pixels = px(48.);
-// The column of a change.
+// The column of a change, and of a plan.
 const WIDE: Pixels = px(727.);
+const PLAN_W: Pixels = px(640.);
 // How far past the window the page is laid out.
 const AHEAD: Pixels = px(600.);
 
@@ -24,9 +28,11 @@ enum Line {
     // The path of a file, and a line of a file.
     Path(usize),
     Code(usize, usize),
+    // A paragraph of a plan.
+    Part(usize),
 }
 
-fn lines(files: &[(String, Snippet)], why: bool) -> Vec<Line> {
+fn lines(files: &[(String, Snippet)], parts: usize, why: bool) -> Vec<Line> {
     let mut all: Vec<Line> = why.then_some(Line::Why).into_iter().collect();
     for (f, (path, snippet)) in files.iter().enumerate() {
         // The page is named after a single file.
@@ -35,11 +41,12 @@ fn lines(files: &[(String, Snippet)], why: bool) -> Vec<Line> {
         }
         all.extend((0..snippet.rows()).map(|r| Line::Code(f, r)));
     }
+    all.extend((0..parts).map(Line::Part));
     all
 }
 
-pub(super) fn list_of(files: &[(String, Snippet)], why: bool) -> ListState {
-    ListState::new(lines(files, why).len(), ListAlignment::Top, AHEAD)
+pub(super) fn list_of(files: &[(String, Snippet)], parts: usize, why: bool) -> ListState {
+    ListState::new(lines(files, parts, why).len(), ListAlignment::Top, AHEAD)
 }
 
 impl AskCard {
@@ -61,6 +68,13 @@ impl AskCard {
 
     // The keys of the page: Escape goes back, the others scroll.
     pub(super) fn page_key(&mut self, stroke: &Keystroke, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if self.fields.iter().any(|f| f.focus_handle(cx).is_focused(window)) {
+            let closes = stroke.key == "escape";
+            if closes {
+                self.close_comment(window, cx);
+            }
+            return closes;
+        }
         let page = (self.list.viewport_bounds().size.height - KEPT).max(STEP);
         match stroke.key.as_str() {
             "escape" => self.go_back(window, cx),
@@ -89,7 +103,38 @@ impl AskCard {
 
     // The change can't be read, so it can't be allowed.
     pub(super) fn broken(&self) -> bool {
-        self.page && self.files.is_empty()
+        self.page && self.files.is_empty() && self.parts.is_empty()
+    }
+
+    // Opens or closes the field under a paragraph.
+    fn comment(&mut self, part: usize, window: &mut Window, cx: &mut Context<Self>) {
+        if self.commenting == Some(part) {
+            return self.close_comment(window, cx);
+        }
+        self.commenting = Some(part);
+        self.fields[part].update(cx, |f, cx| f.focus(window, cx));
+        self.list.remeasure();
+        cx.notify();
+    }
+
+    pub(super) fn close_comment(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.commenting = None;
+        self.reader.focus(window, cx);
+        self.list.remeasure();
+        cx.notify();
+    }
+
+    // The paragraph the button at the foot takes: the first that shows whole.
+    fn in_view(&self) -> usize {
+        let top = self.list.logical_scroll_top();
+        let next = usize::from(top.offset_in_item > px(0.));
+        (top.item_ix + next).min(self.parts.len().saturating_sub(1))
+    }
+
+    // The comments on a plan as one text, empty without any.
+    pub(super) fn comments(&self) -> String {
+        let notes = self.replies.iter().map(|r| r.typed.as_str());
+        plan_feedback(self.parts.iter().map(String::as_str).zip(notes))
     }
 
     // Says no with the reason in one go. True once the server has it.
@@ -102,6 +147,16 @@ impl AskCard {
             read: false,
         };
         self.send(msg, cx)
+    }
+
+    // On the card: one line of a long plan.
+    pub(super) fn plan_row(&self, line: String, c: &Colors) -> Div {
+        div()
+            .track_focus(&self.reader)
+            .truncate()
+            .text_size(tokens::TEXT_SMALL)
+            .text_color(c.fg_muted)
+            .child(line)
     }
 
     // On the card: each file with how many lines it is, which opens the page.
@@ -143,7 +198,7 @@ impl AskCard {
             .flex()
             .flex_col()
             .gap(tokens::SPACE_4)
-            .max_h(super::PLAN_H)
+            .max_h(super::TEXT_H)
             .overflow_y_scroll()
             .children(rows)
     }
@@ -159,6 +214,7 @@ impl AskCard {
 
     fn page_name(&self) -> String {
         match &self.files[..] {
+            _ if self.is_plan() => "Plan".into(),
             [] => "Change".into(),
             [(first, _), rest @ ..] => {
                 let more = rest.iter().filter(|(path, _)| path != first).count();
@@ -204,7 +260,10 @@ impl AskCard {
     }
 
     fn page_body(&self, why: Option<String>, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
-        let (files, all) = (self.files.clone(), lines(&self.files, why.is_some()));
+        let (files, all) = (self.files.clone(), lines(&self.files, self.parts.len(), why.is_some()));
+        let (parts, fields, on) = (self.parts.clone(), self.fields.clone(), self.commenting);
+        let notes: Vec<String> = self.replies.iter().map(|r| r.typed.trim().to_owned()).collect();
+        let (card, id, wide) = (cx.entity().downgrade(), self.key.clone(), self.wide());
         let c = *c;
         list(self.list.clone(), move |ix, _, cx| {
             let row = match all[ix] {
@@ -229,9 +288,44 @@ impl AskCard {
                         })
                         .child(files[f].1.row(r, cx))
                 }
+                Line::Part(p) => {
+                    let card = card.clone();
+                    let text = div()
+                        .id(("plan-part", p))
+                        .debug_selector(move || format!("read-part-{p}"))
+                        .px(tokens::SPACE_8)
+                        .py(tokens::SPACE_4)
+                        .rounded(tokens::R_CONTROL)
+                        .cursor_pointer()
+                        .hover(|d| d.bg(c.list_hover))
+                        .text_color(c.fg)
+                        .on_click(move |_, window, cx| {
+                            let _ = card.update(cx, |a, cx| a.comment(p, window, cx));
+                        })
+                        .child(markdown(&format!("plan-{id}-{p}"), &parts[p]));
+                    let open = (on == Some(p)).then(|| div().flex().pl(tokens::SPACE_8).child(field(&fields[p])));
+                    let said = Some(&notes[p]).filter(|n| on != Some(p) && !n.is_empty());
+                    let said = said.map(|n| {
+                        div()
+                            .ml(tokens::SPACE_8)
+                            .pl(tokens::SPACE_12)
+                            .border_l_2()
+                            .border_color(c.border_strong)
+                            .text_color(c.fg_strong)
+                            .child(n.clone())
+                    });
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(tokens::SPACE_4)
+                        .pb(tokens::SPACE_4)
+                        .child(text)
+                        .children(open)
+                        .children(said)
+                }
             };
             let (top, bottom) = (ix == 0, ix + 1 == all.len());
-            column()
+            column(wide)
                 .when(top, |d| d.pt(tokens::SPACE_16))
                 .when(bottom, |d| d.pb(tokens::SPACE_16))
                 .child(row)
@@ -241,37 +335,68 @@ impl AskCard {
         .into_any_element()
     }
 
-    // Deny is there all the time, Allow from the end on.
+    fn wide(&self) -> Pixels {
+        if self.is_plan() { PLAN_W } else { WIDE }
+    }
+
+    // Deny is there all the time, Allow from the end on. A plan has the comments in the place of Deny.
     fn page_foot(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
-        let button =
-            |id: &'static str, label: &'static str| kit::button(id, label, c).debug_selector(move || id.into());
-        let main =
-            |id: &'static str, label: &'static str| kit::primary(id, label, "", c).debug_selector(move || id.into());
-        let said = if self.waits() { "" } else { "You have read all of it" };
-        let go = if self.waits() {
-            main("read-end", "Go to the end").on_click(cx.listener(|a, _, _, cx| {
-                a.list.scroll_to_end();
-                cx.notify();
-            }))
+        let row = if self.is_plan() {
+            self.plan_foot(c, cx)
         } else {
-            main("read-allow", "Allow").on_click(cx.listener(|a, _, _, cx| a.press(false, cx)))
-        };
-        let row = div()
-            .flex()
-            .items_center()
-            .gap(tokens::SPACE_8)
-            .child(div().flex_1().min_w_0().child(note(said.into(), c.fg_muted)))
-            .child(button("read-deny", "Deny").on_click(cx.listener(|a, _, _, cx| {
+            let said = if self.waits() { "" } else { "You have read all of it" };
+            let deny = quiet("read-deny", "Deny", c).on_click(cx.listener(|a, _, _, cx| {
                 a.refuse(cx);
-            })))
-            .children((!self.broken()).then_some(go));
+            }));
+            let go = if self.waits() {
+                Self::to_end(c, cx)
+            } else {
+                filled("read-allow", "Allow", c).on_click(cx.listener(|a, _, _, cx| a.press(false, cx)))
+            };
+            foot_row(said.into(), c)
+                .child(deny)
+                .children((!self.broken()).then_some(go))
+        };
         let failed = self.failed.clone().map(|e| note(e, c.err));
         div()
             .flex_none()
             .py(tokens::SPACE_12)
             .border_t_1()
             .border_color(c.border)
-            .child(column().children(failed).child(row))
+            .child(column(self.wide()).children(failed).child(row))
+    }
+
+    fn to_end(c: &Colors, cx: &mut Context<Self>) -> Stateful<Div> {
+        filled("read-end", "Go to the end", c).on_click(cx.listener(|a, _, _, cx| {
+            a.list.scroll_to_end();
+            cx.notify();
+        }))
+    }
+
+    fn plan_foot(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
+        let count = self.replies.iter().filter(|r| !r.typed.trim().is_empty()).count();
+        if count > 0 {
+            let said = if count == 1 {
+                "1 comment".to_owned()
+            } else {
+                format!("{count} comments")
+            };
+            let send = filled("read-send", "Send and keep planning", c).on_click(cx.listener(|a, _, _, cx| {
+                a.refuse(cx);
+            }));
+            return foot_row(said, c).child(send);
+        }
+        if self.waits() {
+            let comment = quiet("read-comment", "Comment", c).on_click(cx.listener(|a, _, window, cx| {
+                a.comment(a.in_view(), window, cx);
+            }));
+            return foot_row(String::new(), c).child(comment).child(Self::to_end(c, cx));
+        }
+        let keep = quiet("read-deny", "Keep planning", c).on_click(cx.listener(|a, _, _, cx| {
+            a.refuse(cx);
+        }));
+        let start = filled("read-allow", "Start", c).on_click(cx.listener(|a, _, _, cx| a.press(false, cx)));
+        foot_row(String::new(), c).child(keep).child(start)
     }
 
     pub(super) fn draw_page(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
@@ -312,10 +437,27 @@ impl AskCard {
     }
 }
 
-fn column() -> Div {
+fn column(wide: Pixels) -> Div {
     div()
         .w_full()
-        .max_w(WIDE + tokens::SPACE_16 * 2.)
+        .max_w(wide + tokens::SPACE_16 * 2.)
         .mx_auto()
         .px(tokens::SPACE_16)
+}
+
+fn quiet(id: &'static str, label: &'static str, c: &Colors) -> Stateful<Div> {
+    kit::button(id, label, c).debug_selector(move || id.into())
+}
+
+fn filled(id: &'static str, label: &'static str, c: &Colors) -> Stateful<Div> {
+    kit::primary(id, label, "", c).debug_selector(move || id.into())
+}
+
+// A muted text at the left, and the buttons after it.
+fn foot_row(said: String, c: &Colors) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_8)
+        .child(div().flex_1().min_w_0().child(note(said, c.fg_muted)))
 }

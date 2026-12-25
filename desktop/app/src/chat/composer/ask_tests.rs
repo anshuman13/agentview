@@ -430,3 +430,32 @@ fn a_change_that_cant_be_read_has_no_allow(cx: &mut TestAppContext) {
     page.click("read-deny");
     assert_eq!(page.sent().len(), 1);
 }
+
+#[gpui_kit::test]
+fn comments_on_a_plan_that_were_not_sent_are_kept(cx: &mut TestAppContext) {
+    let mut page = Page::new(cx);
+    let steps: Vec<String> = (1..=60).map(|n| format!("{n}. Step {n}")).collect();
+    let mut long = plan("p1");
+    long["input"]["plan"] = json!(steps.join("\n\n"));
+    page.show("c1", &json!([long]));
+    assert!(page.cx.debug_bounds("ask-Start").is_none());
+    page.click("ask-Read");
+    page.click("read-part-1");
+    let card = page.card();
+    page.write(&card, 1, "Only on the site");
+    drop(card);
+    page.show("c2", &json!([]));
+
+    page.show("c1", &json!([long]));
+    let (_, replies) = page.card().read_with(page.cx, |c, _| c.filled());
+    assert_eq!(replies[1].typed, "Only on the site");
+    assert_eq!(page.sent(), []);
+    page.click("ask-Read");
+    page.click("read-send");
+    let sent = serde_json::to_value(&page.sent()[0]).unwrap();
+    let note = "Comments on the plan:\n\n> 2. Step 2\nOnly on the site";
+    assert_eq!(
+        sent,
+        json!({ "type": "permission", "id": "p1", "allow": false, "note": note })
+    );
+}
