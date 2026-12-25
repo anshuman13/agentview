@@ -1,32 +1,31 @@
-// The menu of a chat's row in Sessions, on a right click and from the button at its end: Mark as unread or read, Rename
-// in place, and Delete, which moves the chat to the Bin and shows Undo.
+// The menu of a chat's row in Sessions, on a right click and from the button at its end: Rename, Pin, Mute, and Archive,
+// which happens at once and shows Undo.
 use std::time::Duration;
 
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::input::{Escape, Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::menu::{DropdownMenu, PopupMenu, PopupMenuItem};
 use gpui_kit::component::{Icon, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::rules::Mark;
-use super::{OpenSelected, RowState, SelectNext, SelectPrev, Sidebar};
-use crate::theme::{Colors, icons, kit, tokens};
+use super::rules::{ChatAct, chat_menu};
+use super::{OpenSelected, SelectNext, SelectPrev, Sidebar};
+use crate::theme::{Colors, icons, kit};
 
 // How long Undo stands. The Bin still has the chat after that.
 const UNDO_FOR: Duration = Duration::from_secs(8);
-
-type Act = Box<dyn Fn(&mut Sidebar, &mut Window, &mut Context<Sidebar>)>;
 
 #[derive(Clone)]
 pub struct Menu {
     pub id: String,
     pub title: String,
-    pub mark: Mark,
-    // A chat another one started: Delete leaves the one that started it.
-    pub alone: bool,
-    // `projects::deletable`
-    pub deletable: bool,
+    pub pinned: bool,
+    pub muted: bool,
+    // It or a chat it started runs or waits for you.
+    pub busy: bool,
+    // A chat another one started: Archive leaves the one that started it.
+    pub build: bool,
 }
 
 impl Menu {
@@ -35,26 +34,14 @@ impl Menu {
         bar: Entity<Sidebar>,
     ) -> impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + 'static {
         move |m, _, _| {
-            let item = |label: &'static str, f: Act| {
-                let bar = bar.clone();
-                PopupMenuItem::new(label).on_click(move |_, window, cx| bar.update(cx, |s, cx| f(s, window, cx)))
-            };
-            let (id, unread) = (self.id.clone(), !self.mark.unseen);
-            let label = if unread { "Mark as unread" } else { "Mark as read" };
-            // Its mark shows only once it is at rest.
-            let working = matches!(
-                self.mark.state,
-                Some(RowState::Needs | RowState::Later | RowState::Running)
-            );
-            let mark = item(label, Box::new(move |s, _, cx| s.mark_seen(id.clone(), unread, cx))).disabled(working);
-            let (id, title) = (self.id.clone(), self.title.clone());
-            let rename = item("Rename", Box::new(move |s, w, cx| s.rename(id.clone(), &title, w, cx)));
-            let (id, alone) = (self.id.clone(), self.alone);
-            let delete = item("Delete", Box::new(move |s, _, cx| s.delete(id.clone(), alone, cx)));
-            m.item(mark)
-                .item(rename)
-                .separator()
-                .item(delete.danger().disabled(!self.deletable))
+            chat_menu(self.pinned, self.muted).into_iter().fold(m, |m, act| {
+                let (bar, chat) = (bar.clone(), self.clone());
+                let item = PopupMenuItem::new(act.label())
+                    .disabled(!act.works(self.busy, self.build))
+                    .on_click(move |_, window, cx| bar.update(cx, |s, cx| s.act(act, &chat, window, cx)));
+                let m = if act == ChatAct::Archive { m.separator() } else { m };
+                m.item(item)
+            })
         }
     }
 
@@ -95,26 +82,12 @@ impl Renaming {
     pub fn text(&self, cx: &App) -> String {
         self.input.read(cx).value().trim().to_owned()
     }
-
-    // The keys of the list do nothing while a name is typed.
-    pub fn field(&self, cx: &Context<Sidebar>) -> Div {
-        div()
-            .on_action(|_: &OpenSelected, _, _| {})
-            .on_action(|_: &SelectPrev, _, _| {})
-            .on_action(|_: &SelectNext, _, _| {})
-            .capture_action(cx.listener(|s, _: &Escape, window, cx| {
-                s.renaming = None;
-                s.focus.focus(window, cx);
-                cx.notify();
-            }))
-            .child(Input::new(&self.input).xsmall().text_size(tokens::TEXT_BODY))
-    }
 }
 
 // What the last action did, or why it failed, with the chat Undo brings back.
 pub struct Note {
     pub text: String,
-    deleted: Option<String>,
+    archived: Option<String>,
     // Takes a note with Undo away. One that says what failed stays until it is closed.
     _leaves: Option<Task<()>>,
 }
@@ -127,8 +100,8 @@ impl Sidebar {
         cx.notify();
     }
 
-    pub fn say(&mut self, text: String, deleted: Option<String>, cx: &mut Context<Self>) {
-        let leaves = deleted.is_some().then(|| {
+    pub fn say(&mut self, text: String, archived: Option<String>, cx: &mut Context<Self>) {
+        let leaves = archived.is_some().then(|| {
             cx.spawn(async move |this, cx| {
                 cx.background_executor().timer(UNDO_FOR).await;
                 let _ = this.update(cx, |s, cx| {
@@ -139,33 +112,74 @@ impl Sidebar {
         });
         self.note = Some(Note {
             text,
-            deleted,
+            archived,
             _leaves: leaves,
         });
         cx.notify();
     }
 
-    // The server tells every client the new mark.
-    fn mark_seen(&mut self, id: String, unread: bool, cx: &mut Context<Self>) {
-        self.call(cx, move |api| api.mark_seen(&id, unread), "Not marked", |_, _| {});
+    fn act(&mut self, act: ChatAct, chat: &Menu, window: &mut Window, cx: &mut Context<Self>) {
+        let id = chat.id.clone();
+        match act {
+            ChatAct::Rename => self.rename(id, &chat.title, window, cx),
+            ChatAct::Pin | ChatAct::Unpin => {
+                let on = act == ChatAct::Pin;
+                Self::keep(&mut self.pins, &id, on);
+                self.edits += 1;
+                self.call(cx, move |api| api.pin(&id, on), "Not saved", Self::edited);
+            }
+            ChatAct::Mute | ChatAct::Unmute => {
+                let on = act == ChatAct::Mute;
+                Self::keep(&mut self.mutes, &id, on);
+                self.edits += 1;
+                self.call(cx, move |api| api.mute(&id, on), "Not saved", Self::edited);
+            }
+            ChatAct::Archive => self.archive(chat, cx),
+        }
+        cx.notify();
+    }
+
+    fn keep(list: &mut Vec<String>, id: &str, on: bool) {
+        list.retain(|x| x != id);
+        if on {
+            list.push(id.to_owned());
+        }
     }
 
     fn rename(&mut self, id: String, title: &str, window: &mut Window, cx: &mut Context<Self>) {
         let input = cx.new(|cx| InputState::new(window, cx).default_value(title.to_owned()));
-        input.update(cx, |i, cx| {
-            i.focus(window, cx);
-            i.select_all(window, cx);
-        });
-        let _sub = cx.subscribe_in(&input, window, |s, _, e: &InputEvent, window, cx| match e {
-            InputEvent::PressEnter { .. } => {
+        input.update(cx, |i, cx| i.select_all(window, cx));
+        let _sub = cx.subscribe_in(&input, window, |s, _, e: &InputEvent, window, cx| {
+            if matches!(e, InputEvent::PressEnter { .. }) {
                 s.named(cx);
                 s.focus.focus(window, cx);
             }
-            InputEvent::Blur => s.named(cx),
-            _ => {}
         });
         self.renaming = Some(Renaming { id, input, _sub });
         cx.notify();
+    }
+
+    // Asks for the new name over the window. The keys of the list do nothing meanwhile.
+    pub(super) fn rename_el(&self, cx: &Context<Self>) -> Option<Div> {
+        let r = self.renaming.as_ref()?;
+        let ask = kit::dialog(
+            "chat-rename",
+            "Rename the chat",
+            "",
+            "Save",
+            cx.listener(|s, _, _, cx| s.named(cx)),
+            cx.listener(|s, _, _, cx| {
+                s.renaming = None;
+                cx.notify();
+            }),
+        );
+        Some(
+            div()
+                .on_action(|_: &OpenSelected, _, _| {})
+                .on_action(|_: &SelectPrev, _, _| {})
+                .on_action(|_: &SelectNext, _, _| {})
+                .child(ask.field(r.input.clone())),
+        )
     }
 
     // Saves the typed name; an empty or unchanged one leaves the title.
@@ -189,15 +203,19 @@ impl Sidebar {
         );
     }
 
-    fn delete(&mut self, id: String, alone: bool, cx: &mut Context<Self>) {
-        let row = id.clone();
+    // At once. Undo reads the list again, where the chat stands by when it was used.
+    fn archive(&mut self, chat: &Menu, cx: &mut Context<Self>) {
+        let (id, row, only) = (chat.id.clone(), chat.id.clone(), chat.build);
+        let title = if chat.title.is_empty() { "New chat" } else { &chat.title };
+        let said = format!("{title} is archived");
+        self.saved
+            .retain(|c| c.session_id != id && (only || c.spawned_by.as_ref() != Some(&id)));
+        self.edits += 1;
         let done = move |s: &mut Self, cx: &mut Context<Self>| {
-            s.saved
-                .retain(|c| c.session_id != row && (alone || c.spawned_by.as_ref() != Some(&row)));
-            s.say("Chat moved to the Bin".into(), Some(row.clone()), cx);
+            s.say(said, Some(row), cx);
             s.edited(cx);
         };
-        self.call(cx, move |api| api.archive(&id, alone), "Not deleted", done);
+        self.call(cx, move |api| api.archive(&id, only), "Not archived", done);
     }
 
     // Asks the server off the foreground thread; a refusal shows in the note and the list is read again.
@@ -224,7 +242,7 @@ impl Sidebar {
 
     pub(super) fn note_el(&self, c: &Colors, cx: &Context<Self>) -> Option<Div> {
         let note = self.note.as_ref()?;
-        let undo = note.deleted.clone().map(|id| {
+        let undo = note.archived.clone().map(|id| {
             kit::action("chat-undo", "Undo", "history", c).on_click(cx.listener(move |s, _, _, cx| {
                 s.note = None;
                 s.restore(id.clone(), cx);
@@ -235,7 +253,7 @@ impl Sidebar {
             s.note = None;
             cx.notify();
         }));
-        let tone = if note.deleted.is_some() { c.fg_strong } else { c.err };
+        let tone = if note.archived.is_some() { c.fg_strong } else { c.err };
         let end = undo.into_iter().chain([close]).collect();
         Some(kit::note(note.text.clone(), tone, end, c))
     }

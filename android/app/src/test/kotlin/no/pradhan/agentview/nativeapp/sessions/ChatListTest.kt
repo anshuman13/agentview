@@ -46,6 +46,17 @@ class ChatListTest {
         }
     }.map { protocolJson.decodeFromJsonElement<LiveChat>(it).copy(cwd = "/w/shop") }
 
+    @Test fun theMenuOfAChat() {
+        val cases = Json.parseToJsonElement(File("../../shared/fixtures/chat-menu.json").readText()).jsonArray
+        for (c in cases.map { it.jsonObject }) {
+            val chat = c.getValue("chat").jsonObject
+            val acts = chatMenu("pinned" in chat, "muted" in chat)
+            assertEquals(c.text("name"), c.texts("items"), acts.map { it.label })
+            val off = acts.filterNot { it.works("busy" in chat, "build" in chat) }
+            assertEquals(c.text("name"), c.texts("off"), off.map { it.label })
+        }
+    }
+
     @Test fun aProjectShowsFiveChats() {
         for (c in cases("projects")) {
             val pinned = c.getValue("chats").jsonArray.map { it.jsonObject }

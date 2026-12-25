@@ -180,7 +180,7 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 | `failed` | the one line for what could not be loaded, with Retry; the server's own reason after "Could not ...:" stands behind Details, and rows already shown stay below it |
 | `note`, `noted` | what an action did ("Copied", "Not saved: ..."), with a close button; `noted` puts it on a strip at the foot of the page, so it hides no row and the rows above do not move |
 | `note_line`, `error_line` | a muted line under a header or in a card ("As of 14:02"), and the same in the error colour for what is wrong |
-| `dialog` (`theme/dialog.rs`) | asks before an act: the question, one sentence, Cancel and one filled button named for the act. Enter answers unless it `deletes()`, Escape cancels, the focus returns |
+| `dialog` (`theme/dialog.rs`) | asks before an act: the question, one sentence, Cancel and one filled button named for the act. Enter answers unless it `deletes()`, Escape cancels, the focus returns. With a `field` it asks for a text, such as a new name |
 | `menu_item` | a menu entry with its key at the right; `theme/menu.rs` draws a line before a `danger` entry, and its `more` is the … button of a page's header |
 | `primary`, `primary_off` | the page's one filled action, and the same while it cannot be used |
 | `action`, `button`, `show_all`, `more_row`, `more_link` | a quiet header action, a bordered capsule in a row, "Show all N" after the first `FOLD` rows of a group, any other line that shows more, and the "N more in Tasks" line under a card |
@@ -369,7 +369,7 @@ Rules:
 
 ### Interaction
 - Every clickable has the default Material ripple (`indication = null` only on a scrim); IconBtn's is circular.
-- An `ItemRow` has no kebab: a long press opens its menu with a long-press haptic, and the item's own page has the same actions. A ListRow with a More menu shows the kebab, and long press opens the same menu.
+- An `ItemRow` has no kebab: a long press opens its menu (for a chat a sheet, `onHold`) with a long-press haptic, and the item's own page has the same actions. A ListRow with a More menu shows the kebab, and long press opens the same menu.
 - A swipe action (`SwipeRow`: start-to-end done or pin, end-to-start snooze or archive) also sits in the menu and shows a 5 s Undo snack.
 - Menus have at most six entries; forms and pickers open in `Sheet`.
 - Back follows the one history of the app (`History.kt`), and pages change at once. A page has a `BackHandler` only for what is open on it; there is no in-app edge swipe and no swipe between tabs. A sideways swipe on the chat title (`titleSwipe`, 48dp) goes to the next or previous open chat; the Chats sheet and TalkBack actions do the same.

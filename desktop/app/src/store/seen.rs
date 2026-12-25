@@ -24,7 +24,7 @@ impl Store {
         self.looked = Some(id.clone());
         let api = self.api.clone();
         cx.background_spawn(async move {
-            if let Err(e) = api.mark_seen(&id, false) {
+            if let Err(e) = api.mark_seen(&id) {
                 log::warn!("seen: {e}");
             }
         })

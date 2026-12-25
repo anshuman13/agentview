@@ -39,11 +39,31 @@ impl Api {
         serde_json::from_value(v).ok()
     }
 
-    // The chat is on screen now, or is marked as unread. Any session of its row will do.
-    pub fn mark_seen(&self, id: &str, unread: bool) -> Result<(), String> {
-        let q = [("id", id), ("unread", "1")];
-        let q = if unread { &q[..] } else { &q[..1] };
-        self.json_call("POST", "/api/sessions/seen", q, &Value::Null, WAIT)
+    pub fn pin(&self, id: &str, on: bool) -> Result<(), String> {
+        self.listed("/api/sessions/pins", id, on)
+    }
+
+    // The sessions of the muted chats, which send nothing.
+    pub fn mutes(&self) -> Option<Vec<String>> {
+        let v = self
+            .json_call("GET", "/api/sessions/mutes", &[], &Value::Null, WAIT)
+            .ok()?;
+        serde_json::from_value(v).ok()
+    }
+
+    pub fn mute(&self, id: &str, on: bool) -> Result<(), String> {
+        self.listed("/api/sessions/mutes", id, on)
+    }
+
+    fn listed(&self, path: &str, id: &str, on: bool) -> Result<(), String> {
+        let method = if on { "POST" } else { "DELETE" };
+        self.json_call(method, path, &[("id", id)], &Value::Null, WAIT)
+            .map(|_| ())
+    }
+
+    // The chat is on screen now. Any session of its row will do.
+    pub fn mark_seen(&self, id: &str) -> Result<(), String> {
+        self.json_call("POST", "/api/sessions/seen", &[("id", id)], &Value::Null, WAIT)
             .map(|_| ())
     }
 

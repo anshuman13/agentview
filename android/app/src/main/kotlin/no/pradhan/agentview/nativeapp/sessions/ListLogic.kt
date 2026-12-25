@@ -102,9 +102,3 @@ fun foundChats(groups: SessionGroups, query: String, project: String?): List<Ses
             (words.isEmpty() || chatMatches(words, e.chat.title, e.row, e.place))
     }.sortedByDescending { it.at }
 }
-
-// The builds a chat started, that its own page and its row's menu open.
-fun SessionEntry.hasBuilds(live: List<LiveChat>): Boolean {
-    val ids = row?.ownIds() ?: listOfNotNull(chat.sessionId)
-    return !row?.buildMembers.isNullOrEmpty() || live.any { c -> c.spawnedBy?.let { it in ids } == true }
-}

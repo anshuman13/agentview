@@ -151,8 +151,8 @@ class Api(
         key: String
     ) { call(url("/api/questions/resolved?key=${enc(key)}").post("".toRequestBody())) }
 
-    suspend fun markSeen(sessionId: String, unread: Boolean = false) {
-        call(url("/api/sessions/seen?id=${enc(sessionId)}${if (unread) "&unread=1" else ""}").post("".toRequestBody()))
+    suspend fun markSeen(sessionId: String) {
+        call(url("/api/sessions/seen?id=${enc(sessionId)}").post("".toRequestBody()))
     }
     suspend fun pin(sessionId: String, on: Boolean) {
         val req = url("/api/sessions/pins?id=${enc(sessionId)}")
@@ -164,11 +164,10 @@ class Api(
         call(url("/api/sessions/rename?id=${enc(sessionId)}").post(body))
     }
 
-    suspend fun archive(sessionId: String) { call(url("/api/sessions?id=${enc(sessionId)}&archive").delete()) }
-
-    suspend fun archiveBuild(
-        sessionId: String
-    ) { call(url("/api/sessions?id=${enc(sessionId)}&archive&only").delete()) }
+    // only takes one build and leaves the chat that started it.
+    suspend fun archive(sessionId: String, only: Boolean) {
+        call(url("/api/sessions?id=${enc(sessionId)}&archive${if (only) "&only" else ""}").delete())
+    }
 
     suspend fun deleteChat(sessionId: String) { call(url("/api/sessions?id=${enc(sessionId)}&purge").delete()) }
 

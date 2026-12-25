@@ -38,11 +38,11 @@ bottom, and the terminal opens over it.
 - **Projects** are repos: the chats of a repo's worktrees stand under it (`sidebar/folders.rs`). Work or Personal stands beside the name of the group when there
   are both. Pointing at a project shows a plus for a new chat in it and ···, which a right-click opens too: the folder with its branch and "2 uncommitted", and each worktree
   with that or "Merged". A click on one starts a chat there
-- **Row menu** (the ··· button that takes the age's place while you hover a chat in Sessions, or a right-click,
-  `sidebar/row_menu.rs`): Mark as unread or read, Rename in place (Enter or leaving the field saves, Escape keeps the old
-  name) and Delete, which moves the chat to the Bin and shows Undo for 8 seconds. Delete is greyed out for a chat that
-  runs or waits on you, or that started one that does, also when a search hides that one (`deletable` in
-  `sidebar/projects.rs`). It takes the builds a chat started with it; on such a build it takes only that one
+- **Row menu** (the ··· button that takes the age's place while you point at a chat in Sessions, or a right-click,
+  `sidebar/row_menu.rs`): Rename, Pin, Mute and Archive, the same words in the same order as on the phone
+  (`shared/fixtures/chat-menu.json`). Rename asks over the window. Archive happens at once and shows Undo for 8 seconds, which puts the chat back in its place.
+  It is greyed out for a chat that runs or waits on you, or that started one that does, also when a search hides that one (`at_rest` in
+  `sidebar/projects.rs`). It takes the builds a chat started with it; on such a build it takes only that one. A pin and a crossed out bell stand in place of the age
 - **Editor, Source Control and GitHub**: see [Editor](editor.md) and [Workspace](workspace.md). In a window too narrow
   for the editor and the chat, the chat beside the editor is hidden
 - **Terminal** (⌘J): a panel in the open chat's folder. Its bar has the tabs, New and Close, which closes the shown
@@ -152,14 +152,14 @@ The rules both clients or the server apply:
 - **States**: Needs you (question mark), Working (open ring), Stopped (cross, the last turn errored, cleared when the next starts)
   and New reply (dot, a turn ended since you last had the chat on screen). A quiet chat has no sign
 - **Seen** is kept on the server, per row, so a chat split by /clear or run by a build has one mark. `seen.json` in
-  `~/.mekk` holds when you last opened the chat (0 is Mark as unread) and `turn-ends.json` when its last turn ended
+  `~/.mekk` holds when you last opened the chat (0 is marked as unread) and `turn-ends.json` when its last turn ended
   and whether it failed. Your first message in a chat makes its entry; a chat with no entry, such as a scheduled job
   you never opened, is never unseen. The server works out `unseen` for open and saved chats and sends a `seen` message
   to every client when a mark changes (`server/src/host/seen.ts`). An open chat's own fields win over the saved ones.
   A chat is seen when its transcript is on screen. The phone reports the chat it shows while the app is in front,
   when it comes on screen and when a turn ends there (`app/hub/HubSeen.kt`). The desktop app reports it in the front
   window: when the chat opens, when you come back to it with a mark on it, and when a turn ends while you watch
-  (`desktop/app/src/store/seen.rs`). Marking the chat on screen as unread lasts until you leave it and come back, or click it
+  (`desktop/app/src/store/seen.rs`)
 - **What needs you**, in order: needs you (longest wait first), what you put off ("Later, 14:00" with Answer now, the soonest
   first, no state mark, and not on Home or the widget; see Later in [chats.md](chats.md)), failed and unseen, finished and unseen (newest first),
   running (by title). A chat whose plan waits for Build all needs you with "Build plan". A failed chat you have seen keeps its label but leaves the list. The rule is `needsYou` in
@@ -172,7 +172,7 @@ The rules both clients or the server apply:
   (`chatMatches` in `Folders.kt`)
 - **Order** of the open chats in the Mac's palette is taken once and kept: a chat that changes state keeps its place and a
   new one goes first once (`shared/fixtures/session-order.json`)
-- **Bin**: Archive (Delete on the desktop) moves a chat to the bin for 7 days. After that its transcript and subagent folder move to
+- **Bin**: Archive moves a chat to the bin for 7 days. After that its transcript and subagent folder move to
   `~/.mekk/transcripts/<cwd-slug>/<id>.jsonl.gz`; Delete for good and Empty bin delete them instead
   (`server/src/agent/claude/sessions/bin.ts`). Hours left follow `shared/fixtures/bin-left.json`
 - **Auto-archive**: once an hour the server archives every chat idle for 7 days (`ARCHIVE_MS`), except pinned chats,
@@ -198,11 +198,9 @@ On the phone:
 - A row is its sign, its title, its project and its age. The sign is the chat's own or that of a build it started, whichever
   asks most of you. One you put off has "Later, 14:00" and Answer now
 - Without the Mac the page has the chats it had, or else those saved on this phone. A failed load says so with Retry
-- A long press opens the row's menu: Answer for one that asks (in a sheet), Retry for a failed one, Resume for a stalled one,
-  Builds, Pin, Rename, Mark as unread, Mute, New chat in the project, Close chat and Archive. Six show at most and the rest
-  is behind More. A row swipes right to pin and
-  left to archive, which asks first. A running or waiting chat only swipes right, and nothing swipes in read-only mode.
-  A long press on a project with finished chats has Mark all read
+- A long press opens a sheet with Rename, Pin, Mute and Archive, as on the Mac (`sessions/ChatAct.kt`, cases in `shared/fixtures/chat-menu.json`).
+  Archive happens at once and a line at the bottom offers Undo; it is off for a chat that works or waits for you. A row swipes right to pin and
+  left to archive. A running or waiting chat only swipes right, and nothing swipes or opens in read-only mode
 - **Search** (the icon in the header) finds chats and messages, in one project when you pick it; a project without words
   lists all its chats. The Bin is at its end behind "Show N in the bin" (`shared/fixtures/bin-search.json`), with
   "<repo> · 6d left" per chat. A tap restores one after a question, and a long press has Restore and Delete for good.

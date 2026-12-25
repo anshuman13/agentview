@@ -122,24 +122,17 @@ fun Hub.rename(sessionId: String, title: String) = write("Could not rename the c
     }
 }
 
-fun Hub.archiveBuild(sessionId: String, done: () -> Unit) = write(
-    "Could not delete the build. It is still in the list."
+// At once, with Undo. A build goes without the chat that started it.
+fun Hub.archive(sessionId: String, build: Boolean = false) = write(
+    "Could not archive the chat. It is still in the list."
 ) {
-    api.archiveBuild(sessionId)
-    done()
-    refreshWorkspace(force = true)
-    loadBin()
-    undoable.tryEmit(Undoable("Build moved to the bin") { restore(sessionId, null, false) })
-}
-
-fun Hub.archive(sessionId: String) = write("Could not archive the chat. It is still in the list.") {
     val row = workspace.value.saved.firstOrNull { it.sessionId == sessionId }
     val pinned = sessionId in workspace.value.pins
-    api.archive(sessionId)
+    api.archive(sessionId, only = build)
     workspace.value = workspace.value.let { w -> w.copy(saved = w.saved.filter { it.sessionId != sessionId }) }
     refreshWorkspace(force = true)
     loadBin()
-    undoable.tryEmit(Undoable("Archived") { restore(sessionId, row, pinned) })
+    undoable.tryEmit(Undoable("Chat archived") { restore(sessionId, row, pinned) })
 }
 
 private fun Hub.restore(sessionId: String, row: SavedSession?, pinned: Boolean) = write(RESTORE_FAILED) {

@@ -145,6 +145,8 @@ fun ItemRow(
     start: RowSwipe? = null,
     end: RowSwipe? = null,
     trailing: (@Composable () -> Unit)? = null,
+    // A long press opens the menu, or what this shows in its place.
+    onHold: (() -> Unit)? = null,
     menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? = null,
 ) {
     val actions = swipeActions(listOfNotNull(start, end))
@@ -152,7 +154,7 @@ fun ItemRow(
         MenuBox(menu, Modifier.background(if (selected) av.selected else rowFill())) { hold ->
             Row(
                 Modifier.fillMaxWidth().heightIn(min = Tokens.rowOne)
-                    .combinedClickable(onLongClickLabel = "More", onLongClick = hold, onClick = onClick)
+                    .combinedClickable(onLongClickLabel = "More", onLongClick = hold ?: onHold, onClick = onClick)
                     .semantics { customActions = actions }.padding(end = Tokens.listPad)
             ) {
                 Lead(lead, onRing, ringLabel, leadPlace(lead))

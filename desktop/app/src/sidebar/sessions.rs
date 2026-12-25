@@ -148,13 +148,15 @@ impl Sidebar {
     }
 
     fn menu(&self, chat: &SavedSession, live: &[(&str, &LiveChat)]) -> row_menu::Menu {
-        let of = |id: &str| live_of(live, id);
+        let id = &chat.session_id;
+        let busy = |id: &str| live_of(live, id).is_some_and(rules::busy);
         row_menu::Menu {
-            id: chat.session_id.clone(),
+            id: id.clone(),
             title: chat.title.clone(),
-            mark: Mark::of(Some(chat), of(&chat.session_id)),
-            alone: projects::started(chat, &self.saved),
-            deletable: projects::deletable(chat, &self.saved, |id| of(id).is_some_and(rules::busy)),
+            pinned: self.pins.contains(id),
+            muted: self.mutes.contains(id),
+            busy: !projects::at_rest(chat, &self.saved, busy),
+            build: projects::started(chat, &self.saved),
         }
     }
 
@@ -179,17 +181,32 @@ impl Sidebar {
     }
 
     // What it asks under the title, and how long it waits.
-    fn needs_row(&self, row: &NeedsRow, viewing: Option<&str>, focused: bool, cx: &Context<Self>) -> Stateful<Div> {
+    fn needs_row(
+        &self,
+        row: &NeedsRow,
+        live: &[(&str, &LiveChat)],
+        (viewing, focused): (Option<&str>, bool),
+        cx: &Context<Self>,
+    ) -> AnyElement {
         let c = Theme::of(cx).c;
         let id = row.row.to_owned();
         let base = parts::chat_row(SharedString::from(format!("waits-{id}")), parts::INSET, tokens::SPACE_8);
         let title = parts::chat_title(row.title).text_color(c.fg_strong);
-        self.lit(base, row.row, viewing, focused, &c)
+        let waits = projects::ago(now() - row.last_active);
+        let line = self
+            .lit(base, row.row, viewing, focused, &c)
             .debug_selector(|| format!("waits-{id}"))
             .child(parts::chat_state(&id, Some(RowState::Needs), row.last_active, &c))
             .child(parts::chat_lines(title, Some(needs::asks(row)), &c))
-            .child(parts::chat_time(projects::ago(now() - row.last_active), &c))
-            .on_click(Self::clicked(id, cx))
+            .on_click(Self::clicked(id, cx));
+        // One that is not saved yet has nothing to rename or pin.
+        let Some(chat) = self.saved.iter().find(|s| s.session_id == row.row) else {
+            return line.child(parts::chat_time(waits, &c)).into_any_element();
+        };
+        let menu = self.menu(chat, live);
+        line.child(self.row_end(&menu, waits, true, cx))
+            .context_menu(menu.build(cx.entity()))
+            .into_any_element()
     }
 
     // Opens the page with every chat that waits.
@@ -206,9 +223,8 @@ impl Sidebar {
             menu,
         } = row;
         let c = Theme::of(cx).c;
-        let mark = menu.mark;
+        let mark = Mark::of(Some(chat), live);
         let state = mark.state;
-        let renaming = self.renaming.as_ref().filter(|r| r.id == chat.session_id);
         // Only one you put off has a second line.
         let later = state == Some(RowState::Later);
         let doing = live.filter(|_| later).and_then(|l| rules::doing(l, state));
@@ -227,7 +243,6 @@ impl Sidebar {
         let indent = if started { tokens::SPACE_16 } else { px(0.) };
         let id = chat.session_id.clone();
         let fold_id = id.clone();
-        let menu_open = self.menu_of.as_ref() == Some(&id);
         // The chats it started, behind an arrow after its title.
         let fold = (under > 0).then(|| {
             let name = if open { "chevron-down" } else { "chevron-right" };
@@ -253,51 +268,63 @@ impl Sidebar {
             parts::INSET + indent,
             tokens::SPACE_8,
         );
-        let row = self
-            .lit(base, &chat.session_id, viewing, focused, &c)
+        let title = parts::chat_title(&chat.title).when(mark.news(), |d| {
+            d.font_weight(FontWeight::MEDIUM).text_color(c.fg_strong)
+        });
+        self.lit(base, &chat.session_id, viewing, focused, &c)
             .child(parts::chat_state(&id, state, last, &c))
-            .child(match renaming {
-                Some(r) => parts::chat_lines(r.field(cx), doing, &c),
-                None => {
-                    let title = parts::chat_title(&chat.title).when(mark.news(), |d| {
-                        d.font_weight(FontWeight::MEDIUM).text_color(c.fg_strong)
-                    });
-                    match (doing, answer) {
-                        (Some(at), Some(answer)) => parts::chat_lines(title, None, &c).child(
-                            div()
-                                .flex()
-                                .gap(tokens::SPACE_8)
-                                .child(parts::doing_line(at, &c))
-                                .child(answer),
-                        ),
-                        (doing, _) => parts::chat_lines(title, doing, &c),
-                    }
-                }
+            .child(match (doing, answer) {
+                (Some(at), Some(answer)) => parts::chat_lines(title, None, &c).child(
+                    div()
+                        .flex()
+                        .gap(tokens::SPACE_8)
+                        .child(parts::doing_line(at, &c))
+                        .child(answer),
+                ),
+                (doing, _) => parts::chat_lines(title, doing, &c),
             })
             .children(fold)
-            .child(
-                div()
-                    .relative()
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .justify_end()
-                    .h(parts::CHAT_LINE)
-                    .min_w(px(22.))
-                    .pr(tokens::SPACE_4)
-                    .child(
-                        parts::chat_time(projects::ago(now() - last), &c)
-                            .when(menu_open, |d| d.opacity(0.))
-                            .group_hover(kit::ROW_GROUP, |s| s.opacity(0.)),
-                    )
-                    .child(menu.clone().button(menu_open, cx.entity())),
-            );
-        if renaming.is_some() {
-            return row.into_any_element();
-        }
-        row.on_click(Self::clicked(id, cx))
+            .child(self.row_end(&menu, projects::ago(now() - last), false, cx))
+            .on_click(Self::clicked(id, cx))
             .context_menu(menu.build(cx.entity()))
             .into_any_element()
+    }
+
+    // When it was used, or a pin and a crossed out bell in its place, and the menu over it while you point at the row.
+    // One that waits says how long (`timed`), also when it is muted.
+    fn row_end(&self, menu: &row_menu::Menu, when: String, timed: bool, cx: &Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let open = self.menu_of.as_ref() == Some(&menu.id);
+        let sign = |name: &'static str, says: &'static str| {
+            div()
+                .id(SharedString::from(format!("{name}-{}", menu.id)))
+                .child(parts::icon(name, px(14.), c.fg_muted))
+                .tip(says)
+        };
+        let pin = (menu.pinned && !timed).then(|| sign("pinned", "Pinned"));
+        let mute = menu.muted.then(|| sign("bell-slash", "Muted"));
+        let time = timed || (pin.is_none() && mute.is_none());
+        div()
+            .relative()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_end()
+            .h(parts::CHAT_LINE)
+            .min_w(px(22.))
+            .pr(tokens::SPACE_4)
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(tokens::SPACE_4)
+                    .when(open, |d| d.opacity(0.))
+                    .group_hover(kit::ROW_GROUP, |s| s.opacity(0.))
+                    .children(pin)
+                    .children(mute)
+                    .when(time, |d| d.child(parts::chat_time(when, &c))),
+            )
+            .child(menu.clone().button(open, cx.entity()))
     }
 
     // A project's row, which folds its chats. Over its end while you point at it: a new chat in it, and its menu.
@@ -441,7 +468,7 @@ impl Sidebar {
         let (first, more) = short(&needs, Self::needs_shown(&q));
         let view = viewing.as_deref();
         let needs = (!first.is_empty()).then(|| {
-            let rows = first.iter().map(|r| self.needs_row(r, view, focused, cx));
+            let rows = first.iter().map(|r| self.needs_row(r, &live, (view, focused), cx));
             let link = more.then(|| {
                 parts::link("needs-all", "All that need you", &c)
                     .on_click(cx.listener(|s, _, _, cx| s.open_waiting(cx)))

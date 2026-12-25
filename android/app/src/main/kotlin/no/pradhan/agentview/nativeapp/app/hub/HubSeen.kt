@@ -9,7 +9,6 @@ import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.net.ServerMessage
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.sessions.withMark
-import no.pradhan.agentview.nativeapp.ui.plural
 
 // Which chats you have seen. The server decides and keeps it; the phone only says which chat is on screen.
 
@@ -29,15 +28,4 @@ internal fun Hub.watchSeen() {
 internal fun Hub.setMark(m: ServerMessage.Seen) {
     newMarks[m.sessionId] = m
     workspace.update { it.copy(saved = it.saved.withMark(m)) }
-}
-
-fun Hub.markRead(sessionIds: List<String>) = write("Could not mark the chats as read") {
-    sessionIds.forEach { api.markSeen(it) }
-    val text = "Marked ${plural(sessionIds.size, "chat")} as read"
-    undoable.tryEmit(Undoable(text) { sessionIds.forEach(::markUnread) })
-}
-
-// The chat shows Done until it is on screen again.
-fun Hub.markUnread(sessionId: String) = write("Could not mark the chat as unread") {
-    api.markSeen(sessionId, unread = true)
 }

@@ -101,6 +101,48 @@ impl Mark {
     }
 }
 
+// What can be done with a chat from its row. The words, their order and when one is off are the same on the phone
+// (`sessions/ChatAct.kt`) and in `shared/fixtures/chat-menu.json`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChatAct {
+    Rename,
+    Pin,
+    Unpin,
+    Mute,
+    Unmute,
+    Archive,
+}
+
+impl ChatAct {
+    pub fn label(self) -> &'static str {
+        match self {
+            ChatAct::Rename => "Rename",
+            ChatAct::Pin => "Pin",
+            ChatAct::Unpin => "Unpin",
+            ChatAct::Mute => "Mute",
+            ChatAct::Unmute => "Unmute",
+            ChatAct::Archive => "Archive",
+        }
+    }
+
+    pub fn works(self, busy: bool, build: bool) -> bool {
+        match self {
+            ChatAct::Archive => !busy,
+            ChatAct::Pin | ChatAct::Unpin => !build,
+            _ => true,
+        }
+    }
+}
+
+pub fn chat_menu(pinned: bool, muted: bool) -> [ChatAct; 4] {
+    [
+        ChatAct::Rename,
+        if pinned { ChatAct::Unpin } else { ChatAct::Pin },
+        if muted { ChatAct::Unmute } else { ChatAct::Mute },
+        ChatAct::Archive,
+    ]
+}
+
 // One row for the list of what needs you.
 #[derive(Debug, Clone, PartialEq)]
 pub struct NeedsRow<'a> {
@@ -354,6 +396,25 @@ mod tests {
             let (first, more) = short(&rows, NEEDS_ROWS);
             assert_eq!(serde_json::json!(first), case["rows"], "{}", case["name"]);
             assert_eq!(serde_json::json!(more), case["more"], "{}", case["name"]);
+        }
+    }
+
+    #[test]
+    fn the_menu_of_a_chat() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/chat-menu.json");
+        let cases: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for case in cases {
+            let is = |key: &str| case["chat"][key] == true;
+            let acts = chat_menu(is("pinned"), is("muted"));
+            assert_eq!(
+                serde_json::json!(acts.map(ChatAct::label)),
+                case["items"],
+                "{}",
+                case["name"]
+            );
+            let off = acts.iter().filter(|a| !a.works(is("busy"), is("build")));
+            let off: Vec<&str> = off.map(|a| a.label()).collect();
+            assert_eq!(serde_json::json!(off), case["off"], "{}", case["name"]);
         }
     }
 

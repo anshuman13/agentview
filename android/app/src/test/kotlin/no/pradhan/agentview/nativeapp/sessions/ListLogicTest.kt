@@ -61,7 +61,6 @@ class ListLogicTest {
         assertTrue(groups.needs.first { it.chat.id == "build" }.build)
         val done = sessionGroups(listOf(open("build").copy(spawnedBy = "parent")), ws)
         assertEquals(emptyList<String>(), ids(done.all).filter { it == "build" })
-        assertTrue(done.earlier.first { it.chat.id == "parent" }.hasBuilds(live))
     }
 
     private fun shape(list: List<SessionEntry>) =

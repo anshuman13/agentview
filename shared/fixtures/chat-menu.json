@@ -1,0 +1,26 @@
+[
+  {
+    "name": "a chat at rest",
+    "chat": {},
+    "items": ["Rename", "Pin", "Mute", "Archive"],
+    "off": []
+  },
+  {
+    "name": "a pinned and muted chat",
+    "chat": { "pinned": true, "muted": true },
+    "items": ["Rename", "Unpin", "Unmute", "Archive"],
+    "off": []
+  },
+  {
+    "name": "a chat that works or waits for you is not archived",
+    "chat": { "busy": true },
+    "items": ["Rename", "Pin", "Mute", "Archive"],
+    "off": ["Archive"]
+  },
+  {
+    "name": "a build is pinned with the chat that started it",
+    "chat": { "build": true },
+    "items": ["Rename", "Pin", "Mute", "Archive"],
+    "off": ["Pin"]
+  }
+]

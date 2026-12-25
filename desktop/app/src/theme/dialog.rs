@@ -1,8 +1,9 @@
 // A question over the whole window: what is asked, one sentence, Cancel and one filled button named for the act. Enter
 // answers it unless it deletes something, Escape or a click beside it cancels, Tab goes between the two buttons, and the
-// focus returns to where it was. A view draws it with `children` for as long as it asks.
+// focus returns to where it was. With a field it asks for a text in place of the sentence. A view draws it with `children` for as long as it asks.
 use std::rc::Rc;
 
+use gpui_kit::component::input::{Escape, Input, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -32,6 +33,7 @@ pub struct Dialog {
     text: SharedString,
     act: SharedString,
     deletes: bool,
+    field: Option<Entity<InputState>>,
     yes: Act,
     no: Act,
 }
@@ -40,6 +42,12 @@ impl Dialog {
     // Deletes or drops what cannot be had back at once: the button is red and Enter alone does not press it.
     pub fn deletes(mut self) -> Self {
         self.deletes = true;
+        self
+    }
+
+    // Asks for a text, which has the keys. The view hears its Enter.
+    pub fn field(mut self, input: Entity<InputState>) -> Self {
+        self.field = Some(input);
         self
     }
 }
@@ -58,6 +66,7 @@ pub fn dialog(
         text: text.into(),
         act: act.into(),
         deletes: false,
+        field: None,
         yes: Box::new(yes),
         no: Box::new(no),
     }
@@ -74,10 +83,14 @@ struct Held {
 impl RenderOnce for Dialog {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = Theme::of(cx).c;
+        let field = self.field.clone();
         let held = window.use_keyed_state(self.id.clone(), cx, |window, cx| {
             let back = window.focused(cx);
             let dialog = cx.focus_handle();
-            dialog.focus(window, cx);
+            match &field {
+                Some(field) => field.update(cx, |f, cx| f.focus(window, cx)),
+                None => dialog.focus(window, cx),
+            }
             Held {
                 dialog,
                 cancel: cx.focus_handle(),
@@ -163,7 +176,18 @@ impl RenderOnce for Dialog {
                     .text_color(c.fg_strong)
                     .child(self.title),
             )
-            .child(div().text_size(tokens::TEXT_BODY).text_color(c.fg).child(self.text))
+            .child(match self.field {
+                Some(field) => {
+                    let escape = no.clone();
+                    kit::field(&c)
+                        .mt(tokens::SPACE_6)
+                        .h(px(32.))
+                        .rounded(tokens::R_CONTROL)
+                        .capture_action(move |_: &Escape, window, cx| escape(window, cx))
+                        .child(div().flex_1().min_w_0().child(Input::new(&field).appearance(false)))
+                }
+                None => div().text_size(tokens::TEXT_BODY).text_color(c.fg).child(self.text),
+            })
             .child(buttons);
         let (on_cancel, on_act) = (cancel.clone(), act.clone());
         let escape = no.clone();

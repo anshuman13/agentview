@@ -271,8 +271,9 @@ pub struct Sidebar {
     pub folds: BTreeMap<String, bool>,
     // The folder of the project whose page shows.
     pub project: String,
-    // The listed sessions of the pinned chats.
+    // The listed sessions of the pinned chats, and of the muted ones.
     pins: Vec<String>,
+    mutes: Vec<String>,
     unfolded: Vec<String>,
     // The Sessions row the arrow keys are on, by session id; Enter opens it.
     cursor: Option<String>,
@@ -453,6 +454,7 @@ impl Sidebar {
             folds: Prefs::of(cx).folds.clone(),
             project: String::new(),
             pins: Vec::new(),
+            mutes: Vec::new(),
             unfolded: Vec::new(),
             cursor: None,
             reveal: Rc::default(),
@@ -463,8 +465,8 @@ impl Sidebar {
     fn load_saved(&self, cx: &mut Context<Self>) {
         let (api, edits) = (self.store.read(cx).api(), self.edits);
         cx.spawn(async move |this, cx| {
-            let (saved, bin, pins) = cx
-                .background_spawn(async move { (api.saved_sessions(), api.bin(), api.pins()) })
+            let (saved, bin, pins, mutes) = cx
+                .background_spawn(async move { (api.saved_sessions(), api.bin(), api.pins(), api.mutes()) })
                 .await;
             let _ = this.update(cx, |s, cx| {
                 if s.edits != edits {
@@ -481,9 +483,16 @@ impl Sidebar {
                     cx.notify();
                 }
                 // Without an answer they stay as they were.
-                let pins = pins.map(|p| p.iter().map(|id| projects::root(&s.saved, id).to_owned()).collect());
+                let rows = |ids: Vec<String>| -> Vec<String> {
+                    ids.iter().map(|id| projects::root(&s.saved, id).to_owned()).collect()
+                };
+                let (pins, mutes) = (pins.map(rows), mutes.map(rows));
                 if let Some(pins) = pins.filter(|p| s.pins != *p) {
                     s.pins = pins;
+                    cx.notify();
+                }
+                if let Some(mutes) = mutes.filter(|m| s.mutes != *m) {
+                    s.mutes = mutes;
                     cx.notify();
                 }
                 if s.bin != bin {
@@ -1144,5 +1153,6 @@ impl Render for Sidebar {
             .h_full()
             .child(self.activity_bar(cx))
             .children(panel)
+            .children(self.rename_el(cx))
     }
 }

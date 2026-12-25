@@ -438,7 +438,7 @@ are linked by a scan (`subChatScan.ts`, `linkOlder` in `shared/chat/subChats.ts`
 before it; anything ambiguous stays unlinked. `/api/sessions` returns `parentId`, `via` and `startedAt`.
 
 Every list shows one row per chat, the root's title with the group's last activity (`shared/fixtures/sub-chats.json`).
-Pin, Mute, Mark as unread, Rename and Archive act on the root, and Archive and Restore move the whole group. A sub-chat
+Rename, Pin, Mute and Archive act on the root, and Archive and Restore move the whole group. A sub-chat
 whose root is missing or in the bin shows on its own. Opening the row resumes the latest sub-chat;
 `/api/events?session=` takes any id of the group.
 
