@@ -68,6 +68,7 @@ export type HostRequest =
   | { op: 'prs_changed'; cwd: string }
   | { op: 'restart'; now: boolean; force: boolean; timeoutMs?: number }
   | { op: 'restart_status' }
+  | { op: 'busy' }
   | { op: 'restart_cancel' };
 
 export type BuildAsk =

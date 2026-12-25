@@ -26,7 +26,7 @@ import { liveList, broadcastLive, runs, whoWrote } from './listing.js';
 import { sketchDraws } from './cardSketches.js';
 import { buildOp, flow, stopBuild } from './builds.js';
 import { resumeEngineBuilds } from './engine.js';
-import { cancelRestart, restart, restartStatus, sweepIdle } from './lifecycle.js';
+import { busyList, cancelRestart, restart, restartStatus, sweepIdle } from './lifecycle.js';
 import { startMorningDigest } from '../integrations/morningDigest.js';
 import { tellHeld } from './night/morning.js';
 import { isQuiet, night } from './night/night.js';
@@ -193,6 +193,8 @@ async function handle(req: HostRequest): Promise<unknown> {
       return restart(req.now, req.force, req.timeoutMs);
     case 'restart_status':
       return restartStatus();
+    case 'busy':
+      return { chats: busyList() };
     case 'restart_cancel':
       return cancelRestart();
   }

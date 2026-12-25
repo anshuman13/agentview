@@ -453,8 +453,9 @@ run `scripts/start.sh`, which rebuilds the app. When the launchd
 job still runs a binary from another folder (the repo moved, a second clone ran `scripts/start.sh`, or the bundle still had its old name `AgentView.app`), the script boots
 it out and writes the plist again for the current folder (`scripts/barJob.sh` makes that call).
 
-The launchd job (`no.pradhan.agentview.bar`) has `KeepAlive` true: launchd starts the menu bar app again within 30
-seconds of any exit, also after Quit in its menu or when a copy opened outside launchd goes away, since a Mac reached
-only over NetBird has nobody at it to start the server. To stop it for good, run
-`launchctl bootout gui/$(id -u)/no.pradhan.agentview.bar`. A Mac set up before 14 Dec 2026 keeps the old job until
-its plist in `~/Library/LaunchAgents` is replaced and the job loaded again.
+The launchd job (`no.pradhan.agentview.bar`) starts the menu bar app at login and again within 30 seconds of a crash or
+a kill (`KeepAlive` with `SuccessfulExit` false). After Quit in its menu Mekk stays closed until you open the desktop
+app, run `scripts/start.sh` or log in again. So a Mac reached only over NetBird needs somebody at it after a Quit. A
+copy opened by hand hands over to the job, so a crash of it is covered too. A Mac whose job still starts Mekk after Quit
+gets the new job from one run of `scripts/start.sh`, which also builds the new menu bar app. To unload the job until the
+next login, run `launchctl bootout gui/$(id -u)/no.pradhan.agentview.bar`.

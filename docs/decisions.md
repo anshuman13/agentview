@@ -189,3 +189,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **What you undo is kept for 7 days, in one store for files.** Undo in Source control removed work for good, and a copy in the git stash would mix with your own entries. The store needs no git, so an undo in a chat can use it too (25 Dec 2026).
 
 **A build tests each finished feature once.** A task writes code, and in a Claude build Mekk checks and commits each finished piece itself, so the agent needs no rules for it. The app, the emulator, the test server and all pictures wait for the review of the feature, because starting them for each task took most of the time. The rule is `TEST_RULE` in `shared/build/build.ts`, and a plan or spec cannot add to it (25 Dec 2026).
+
+**Quit in the menu bar keeps Mekk closed.** The launchd job starts Mekk again only after a crash or a kill, and opening the desktop app starts it too. Before, it came back after every exit, for a Mac nobody sits at, so Quit stopped the chats and then did not quit. The question before it says that the phone does not reach this Mac meanwhile (25 Dec 2026).

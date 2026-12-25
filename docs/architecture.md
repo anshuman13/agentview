@@ -18,6 +18,10 @@ what slows the server. "Open Mekk" and notification clicks open the installed de
 (`openPlan` in `app/menubar/Open.swift`). `app/menubar/check.sh` tests both with a small `swiftc` main and checks that the bar app still builds; run
 it when `app/menubar` changes.
 
+Quit in its menu asks `GET /api/busy` which chats are at work (`busyList()`), names them and offers "Keep Mekk open" first (`app/menubar/Quit.swift`).
+With none at work it closes at once. When the server does not answer while an agent host runs, it asks too. Signing out never asks. The app
+then exits with 0, which launchd does not start again; opening the desktop app does (`desktop/app/src/shell/menubar.rs`).
+
 The API server starts the agent host in its own process group. The host owns every chat and its agent process and listens on `~/.mekk/host-<port>.sock` (a stale socket file is
 only replaced under the `host-<port>.sock.lock` pid lock, so of two hosts starting together one serves). The serving
 host writes its pid to `host-<port>.sock.pid` and removes it on a clean exit; Quit in the menu bar app sends that pid

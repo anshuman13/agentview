@@ -629,6 +629,8 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     }),
     'GET /api/update': entry(async () => ({ app: await desktopApp.state(), built: desktopApp.built() })),
     'GET /api/restart': entry(() => d.host.req({ op: 'restart_status' })),
+    // The chats at work, which Quit in the menu bar names before it stops them (app/menubar/Quit.swift).
+    'GET /api/busy': entry(() => d.host.req({ op: 'busy' })),
     'DELETE /api/restart': entry(() => d.host.req({ op: 'restart_cancel' })),
     // The phone app asks these two on start and resume; ?peer=1 is another Mac asking for this Mac's own build.
     'GET /api/apk/version': entry(({ url }) => d.apk.version(url.searchParams.has('peer'))),

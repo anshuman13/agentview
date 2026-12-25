@@ -124,11 +124,22 @@ func freePorts(_ ports: [Int]) {
 // The agent host is detached from the server's group on purpose (a server restart keeps the chats running), so Quit
 // stops it separately: the host writes its pid beside its socket, SIGTERM lets it save restore.json, then its CLIs go.
 // The pid must still be a host from this repo, not a process that reused the number.
-func stopHost(port: Int) {
+func hostPid(port: Int) -> pid_t? {
   let file = state.appendingPathComponent("host-\(port).sock.pid").path
-  guard let text = try? String(contentsOfFile: file, encoding: .utf8), let p = pid_t(text.trimmingCharacters(in: .whitespacesAndNewlines)), p > 0 else { return }
-  guard output("/bin/ps", ["-o", "command=", "-p", "\(p)"]).contains("host/main.ts") else { return }
-  stopGroup(p, within: 5, leaderFirst: true)
+  guard let text = try? String(contentsOfFile: file, encoding: .utf8), let p = pid_t(text.trimmingCharacters(in: .whitespacesAndNewlines)), p > 0 else { return nil }
+  return output("/bin/ps", ["-o", "command=", "-p", "\(p)"]).contains("host/main.ts") ? p : nil
+}
+
+func stopHost(port: Int) {
+  if let p = hostPid(port: port) { stopGroup(p, within: 5, leaderFirst: true) }
+}
+
+// Starts the launchd job once this copy is gone, since a second copy leaves at once.
+func startJobAfterExit(_ job: String) -> Bool {
+  let p = Process()
+  p.executableURL = URL(fileURLWithPath: "/bin/sh")
+  p.arguments = ["-c", "while kill -0 \"$0\" 2>/dev/null; do sleep 0.2; done; exec /bin/launchctl kickstart \"$1\"", "\(getpid())", job]
+  return (try? p.run()) != nil
 }
 
 final class Notifier: NSObject, UNUserNotificationCenterDelegate {
@@ -199,16 +210,30 @@ func showOpenProblem(_ title: String, _ detail: String) {
   alert.runModal()
 }
 
+func confirmQuit(_ q: QuitQuestion) -> Bool {
+  let alert = NSAlert()
+  alert.messageText = q.title
+  alert.informativeText = q.detail
+  alert.addButton(withTitle: "Keep Mekk open")
+  alert.addButton(withTitle: "Quit anyway")
+  NSApp.activate(ignoringOtherApps: true)
+  return alert.runModal() == .alertSecondButtonReturn
+}
+
 final class Bar: NSObject, NSApplicationDelegate {
   let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
   let awakeItem = NSMenuItem(title: "Keep Mac awake", action: #selector(toggleAwake), keyEquivalent: "")
   var assertion: IOPMAssertionID = 0
   let server = Child("server", "./scripts/serve.sh")
   let notifier = Notifier()
+  var quitting = false
 
   func applicationDidFinishLaunching(_ n: Notification) {
-    // launchd starts Mekk at login and after a crash; a second copy leaves.
+    // launchd starts Mekk at login and after a crash, but not after Quit; a second copy leaves.
     if NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "").contains(where: { $0.processIdentifier != getpid() && !$0.isTerminated }) { exit(0) }
+    let job = "gui/\(getuid())/\(jobLabel)"
+    if handsOver(service: ProcessInfo.processInfo.environment["XPC_SERVICE_NAME"], job: output("/bin/launchctl", ["print", job]), program: Bundle.main.executablePath ?? ""),
+       startJobAfterExit(job) { exit(0) }
     if SMAppService.mainApp.status == .enabled { try? SMAppService.mainApp.unregister() }
     try? FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
     try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: logs.deletingLastPathComponent().path)
@@ -223,7 +248,7 @@ final class Bar: NSObject, NSApplicationDelegate {
     awakeItem.target = self
     menu.addItem(awakeItem)
     menu.addItem(.separator())
-    menu.addItem(withTitle: "Quit Mekk", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    menu.addItem(withTitle: "Quit Mekk", action: #selector(quit), keyEquivalent: "q").target = self
     item.menu = menu
     setAwake(true)
     freePorts([7777])
@@ -261,6 +286,23 @@ final class Bar: NSObject, NSApplicationDelegate {
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
     openApp()
     return false
+  }
+
+  // Only the menu asks: signing out or shutting down the Mac ends the app without a question that would hold it up.
+  @objc func quit() {
+    guard !quitting else { return }
+    quitting = true
+    let url = URL(string: "http://127.0.0.1:7777/api/busy")!
+    URLSession.shared.dataTask(with: URLRequest(url: url, timeoutInterval: 3)) { data, res, _ in
+      let chats = busyChats(data, res)
+      DispatchQueue.main.async {
+        if let q = quitQuestion(chats: chats, hostRuns: hostPid(port: 7777) != nil), !confirmQuit(q) {
+          self.quitting = false
+          return
+        }
+        NSApp.terminate(nil)
+      }
+    }.resume()
   }
 
   func applicationWillTerminate(_ n: Notification) {

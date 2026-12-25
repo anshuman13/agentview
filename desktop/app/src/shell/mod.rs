@@ -6,6 +6,7 @@ pub mod frames;
 pub mod history;
 pub mod instance;
 pub mod link;
+pub mod menubar;
 mod quick;
 mod repeat;
 mod root;
@@ -235,6 +236,9 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
     cx.set_global(Unsaved::open(&dir));
     let back = restart::take(&dir);
     let show = !system::hidden() && !back.as_ref().is_some_and(|b| b.quiet);
+    if back.is_none() {
+        menubar::start();
+    }
     if let Some(back) = &back {
         cx.set_global(back.clone());
     }

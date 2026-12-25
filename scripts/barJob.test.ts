@@ -17,8 +17,14 @@ chmodSync(join(dir, 'launchctl'), 0o755);
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const script = join(import.meta.dir, 'barJob.sh');
-const state = (loaded: string, wanted: string) => {
-  const run = Bun.spawnSync(['sh', '-c', `. "${script}"; bar_job_state gui/501/job "$1"`, 'sh', wanted], {
+const plist = (name: string, keepAlive: string) => {
+  const file = join(dir, name);
+  writeFileSync(file, `<key>KeepAlive</key>${keepAlive}\n`);
+  return file;
+};
+const now = plist('now.plist', '<dict><key>SuccessfulExit</key><false/></dict>');
+const state = (loaded: string, wanted: string, file = now) => {
+  const run = Bun.spawnSync(['sh', '-c', `. "${script}"; bar_job_state gui/501/job "$1" "$2"`, 'sh', wanted, file], {
     env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, FAKE_PROGRAM: loaded },
   });
   return run.stdout.toString().trim();
@@ -31,6 +37,13 @@ test('a job loaded from a moved or other clone, or under the old bundle name, is
   expect(state('/x/dist/AgentView.app/Contents/MacOS/AgentView', '/x/dist/Mekk.app/Contents/MacOS/AgentView')).toBe(
     'stale',
   );
+});
+
+test('a job that starts Mekk again after Quit is stale', () => {
+  const bin = '/x/dist/Mekk.app/Contents/MacOS/AgentView';
+  expect(state(bin, bin)).toBe('loaded');
+  expect(state(bin, bin, plist('before.plist', '<true/>'))).toBe('stale');
+  expect(state('', bin)).toBe('missing');
 });
 
 test('loading the job waits for the old copy to stop, then deletes the old bundle', () => {

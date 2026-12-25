@@ -24,13 +24,13 @@ INFO='<?xml version="1.0" encoding="UTF-8"?>
   <key>LSUIElement</key><true/>
 </dict>
 </plist>'
-STAMP=$({ cat app/menubar/AgentViewBar.swift app/menubar/Health.swift app/menubar/Open.swift; echo "$INFO"; } | shasum | cut -d' ' -f1)
+STAMP=$({ cat app/menubar/AgentViewBar.swift app/menubar/Health.swift app/menubar/Open.swift app/menubar/Quit.swift; echo "$INFO"; } | shasum | cut -d' ' -f1)
 BUILT=
 if [ ! -x "$BIN" ] || [ "$(cat dist/.bar-stamp 2>/dev/null)" != "$STAMP" ]; then
   mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
   echo "$INFO" > "$APP/Contents/Info.plist"
   cp desktop/icon.icns "$APP/Contents/Resources/"
-  swiftc -O app/menubar/AgentViewBar.swift app/menubar/Health.swift app/menubar/Open.swift -o "$BIN"
+  swiftc -O app/menubar/AgentViewBar.swift app/menubar/Health.swift app/menubar/Open.swift app/menubar/Quit.swift -o "$BIN"
   codesign --force --sign - --identifier $LABEL "$APP"
   echo "$STAMP" > dist/.bar-stamp
   BUILT=1
@@ -52,13 +52,14 @@ pkill -x agentview-bar 2>/dev/null || true
 OLD=dist/bar.noindex/AgentView.app
 RUNNING=$(pgrep -f "$PWD/($APP|$OLD)/Contents/MacOS/" || true)
 . scripts/barJob.sh
-STATE=$(bar_job_state "$JOB" "$PWD/$BIN")
+STATE=$(bar_job_state "$JOB" "$PWD/$BIN" "$AGENT")
 if [ "$STATE" = stale ]; then
   # The job runs the bundle's old name, a moved repo or another clone, so kickstart would never start this build.
-  echo "The launchd job runs another copy of Mekk: reloading it from $PWD."
+  # Or it is from before Quit kept Mekk closed.
+  echo "The launchd job is out of date: reloading it from $PWD."
 fi
-# launchd starts Mekk at login and again whenever it exits, also after Quit in the menu or when a copy opened
-# outside launchd goes away: a Mac reached only over NetBird has nobody at it to start the server again.
+# launchd starts Mekk at login and again after a crash or a kill. Quit in the menu exits with 0, so Mekk stays closed
+# until the desktop app is opened or the next login.
 if [ "$STATE" != loaded ]; then
   mkdir -p "$(dirname "$AGENT")" "$HOME/.mekk/logs"
   cat > "$AGENT" <<PLIST
@@ -69,7 +70,7 @@ if [ "$STATE" != loaded ]; then
   <key>Label</key><string>$LABEL</string>
   <key>Program</key><string>$PWD/$BIN</string>
   <key>RunAtLoad</key><true/>
-  <key>KeepAlive</key><true/>
+  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
   <key>ThrottleInterval</key><integer>30</integer>
   <key>ProcessType</key><string>Interactive</string>
 </dict>
