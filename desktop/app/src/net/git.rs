@@ -259,12 +259,8 @@ impl Api {
         )
     }
 
-    pub fn commit(&self, chat: &str, message: &str, amend: bool) -> NetResult<()> {
-        let body = if amend {
-            json!({ "message": message, "amend": true })
-        } else {
-            json!({ "message": message })
-        };
+    pub fn commit(&self, chat: &str, message: &str, amend: bool, force: bool) -> NetResult<()> {
+        let body = json!({ "message": message, "amend": amend, "force": force });
         self.git_post(chat, "commit", body)
     }
 

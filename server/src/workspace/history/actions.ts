@@ -9,6 +9,7 @@ import { CONFLICT_ACTIONS } from './conflicts.js';
 import { operation } from './graph.js';
 import { guardedGit, guardedRun } from './guard.js';
 import { LITERAL, writing } from './gitExec.js';
+import { refuseMarks } from './marks.js';
 import { applyPatch } from './patch.js';
 import { clearOriginTags } from './refs.js';
 import { REWRITE_ACTIONS } from './rewrite.js';
@@ -177,6 +178,7 @@ async function amendCommit(cwd: string, body: Body) {
   const parents = (await git(cwd, ['rev-list', '--parents', '-n', '1', 'HEAD'])).trim().split(' ').length - 1;
   if (parents > 1) throw new Error('A merge commit cannot be amended');
   if ((await git(cwd, ['branch', '-r', '--contains', 'HEAD'])).trim()) throw new Error('This commit is already pushed');
+  await refuseMarks(cwd, body);
   return guardedGit(cwd, ['commit', '--amend', '-q', '-m', message]);
 }
 
@@ -512,6 +514,14 @@ ACTIONS['rebase-continue'] = (cwd) =>
       throw new Error('Resolve the conflicts and stage the files, then continue');
     throw err;
   });
+// Each of them commits what is staged.
+for (const op of ['cherry-pick', 'revert', 'merge', 'rebase']) {
+  const goOn = ACTIONS[`${op}-continue`];
+  ACTIONS[`${op}-continue`] = async (cwd, body) => {
+    await refuseMarks(cwd, body);
+    return goOn(cwd, body);
+  };
+}
 ACTIONS['rebase-skip'] = (cwd) => guardedGit(cwd, ['rebase', '--skip'], undefined, { GIT_EDITOR: 'true' });
 
 // Actions after which the cached origin tag set is stale.

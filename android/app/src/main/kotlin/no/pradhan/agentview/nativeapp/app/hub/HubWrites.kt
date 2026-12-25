@@ -25,6 +25,9 @@ import no.pradhan.agentview.nativeapp.net.sendFailure
 import no.pradhan.agentview.nativeapp.travel.Receipt
 import no.pradhan.agentview.nativeapp.travel.parseTravel
 import no.pradhan.agentview.nativeapp.ui.loadErrorText
+import no.pradhan.agentview.nativeapp.workspace.ConflictMarks
+import no.pradhan.agentview.nativeapp.workspace.commitBody
+import no.pradhan.agentview.nativeapp.workspace.marksIn
 
 internal suspend fun Hub.attachUri(uri: String): String? {
     val r = app.contentResolver
@@ -151,6 +154,21 @@ fun Hub.deleteSketch(
 fun <T> Hub.write(path: String, body: String, failure: String, parse: (String) -> T, done: (T?) -> Unit) {
     var out: T? = null
     writes.run(failure, { out = parse(api.post(path, body, pageChat)) }) { done(if (it) out else null) }
+}
+
+// A commit refused for a mark of a conflict goes to `marked` in place of a notice.
+fun Hub.commit(message: String, force: Boolean, marked: (ConflictMarks) -> Unit, done: (Boolean) -> Unit) {
+    var marks: ConflictMarks? = null
+    writes.run("Could not commit", {
+        try {
+            api.post("/api/git/commit", commitBody(message, force), pageChat)
+        } catch (e: ApiError) {
+            marks = marksIn(e.message.orEmpty()) ?: throw e
+        }
+    }) {
+        marks?.let(marked)
+        done(it && marks == null)
+    }
 }
 
 private fun Hub.transcriptSync(

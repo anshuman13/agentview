@@ -210,6 +210,23 @@ pub enum Next {
     Push,
 }
 
+// Where the server found a mark of a conflict in what is staged.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Marks {
+    pub file: String,
+    pub line: usize,
+}
+
+// shared: conflict-marks.json, Android's `marksIn`.
+pub fn marks_in(e: &str) -> Option<Marks> {
+    let (file, rest) = e.split_once(" still has the marks of a conflict on line ")?;
+    let digits = rest.split(',').next()?;
+    Some(Marks {
+        file: file.to_owned(),
+        line: digits.trim().parse().ok()?,
+    })
+}
+
 // A refused git write: what did not happen and where things stand, git's own text when it has more than one line, and
 // the way out when the page has one.
 #[derive(Clone, Debug, PartialEq)]
@@ -217,6 +234,8 @@ pub struct Refusal {
     pub line: String,
     pub raw: Option<String>,
     pub next: Option<Next>,
+    // A mark of a conflict is why.
+    pub marks: Option<Marks>,
 }
 
 pub fn refused(what: &str, e: &str) -> Refusal {
@@ -224,6 +243,7 @@ pub fn refused(what: &str, e: &str) -> Refusal {
         line: line.to_owned(),
         raw: None,
         next,
+        marks: marks_in(e),
     };
     if what == "push" && e.contains("[rejected]") && (e.contains("fetch first") || e.contains("non-fast-forward")) {
         return note("Not pushed. Others pushed to this branch first.", Some(Next::Pull));
@@ -254,6 +274,7 @@ pub fn refused(what: &str, e: &str) -> Refusal {
             line,
             raw: Some(e.to_owned()),
             next: None,
+            marks: None,
         }
     } else {
         note(&format!("{line}: {e}"), None)
@@ -285,6 +306,7 @@ fn in_the_way(e: &str) -> Option<Refusal> {
         line,
         raw: (!named).then(|| names.to_owned()),
         next,
+        marks: None,
     })
 }
 
@@ -305,6 +327,7 @@ pub fn clashed(what: &str, clash: &Clash) -> Refusal {
         line: format!("{did}, but your changes clash with it. They are safe in the stash."),
         raw: Some(clash.said.trim().to_owned()).filter(|e| clash.kept.is_none() && !e.is_empty()),
         next: None,
+        marks: None,
     }
 }
 
@@ -672,6 +695,25 @@ mod tests {
         assert!(!cases.is_empty());
         for c in cases {
             assert_eq!(also_commits(&c.staged, c.stopped), c.line, "{}", c.name);
+        }
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Marked {
+        name: String,
+        text: String,
+        file: Option<String>,
+        line: Option<usize>,
+    }
+
+    #[test]
+    fn conflict_marks_fixture() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/conflict-marks.json");
+        let cases: Vec<Marked> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        assert!(!cases.is_empty());
+        for c in cases {
+            let marks = c.file.zip(c.line).map(|(file, line)| Marks { file, line });
+            assert_eq!(marks_in(&c.text), marks, "{}", c.name);
         }
     }
 

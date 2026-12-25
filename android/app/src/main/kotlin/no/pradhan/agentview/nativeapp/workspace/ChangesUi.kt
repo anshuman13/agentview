@@ -39,18 +39,19 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.branchDiff
 import no.pradhan.agentview.nativeapp.app.hub.branches
 import no.pradhan.agentview.nativeapp.app.hub.changesStatus
+import no.pradhan.agentview.nativeapp.app.hub.commit
 import no.pradhan.agentview.nativeapp.app.hub.commitDiff
 import no.pradhan.agentview.nativeapp.app.hub.git
 import no.pradhan.agentview.nativeapp.app.hub.readFile
 import no.pradhan.agentview.nativeapp.app.hub.saveFile
 import no.pradhan.agentview.nativeapp.codex.autopilot.GitCommit
-import no.pradhan.agentview.nativeapp.net.Finding
 import no.pradhan.agentview.nativeapp.sessions.metaLine
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
+import no.pradhan.agentview.nativeapp.ui.Dialog
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.FailedState
 import no.pradhan.agentview.nativeapp.ui.GROUP_ROWS
@@ -130,16 +131,18 @@ private class ChangesPlace(
     val file: MutableState<String?>,
     val line: MutableState<Int?>,
     val pager: MutableState<List<String>?>,
-    val kept: MutableState<List<String>>
+    val kept: MutableState<List<String>>,
+    // Why the last commit was refused, while its dialog is open.
+    val marked: MutableState<ConflictMarks?>
 ) {
     fun review(files: List<GitFile>, f: GitFile) {
         val paths = files.map { it.path }.distinct()
         pager.value = listOf(paths.indexOf(f.path).toString()) + paths
     }
 
-    fun show(f: Finding) {
-        line.value = f.line
-        file.value = f.file
+    fun show(path: String, at: Int) {
+        line.value = at
+        file.value = path
     }
 }
 
@@ -148,7 +151,8 @@ private fun rememberPlace(chat: String?) = ChangesPlace(
     rememberSaveable(chat) { mutableStateOf<String?>(null) },
     rememberSaveable(chat) { mutableStateOf<Int?>(null) },
     rememberSaveable(chat) { mutableStateOf<List<String>?>(null) },
-    rememberSaveable(chat) { mutableStateOf(listOf<String>()) }
+    rememberSaveable(chat) { mutableStateOf(listOf<String>()) },
+    remember(chat) { mutableStateOf<ConflictMarks?>(null) }
 )
 
 private class GitOps(
@@ -178,6 +182,13 @@ private class GitOps(
     fun stage(list: List<GitFile>) = run("stage", pathsBody(list))
 
     fun unstage(list: List<GitFile>) = run("unstage", pathsBody(list))
+
+    fun commit(message: MutableState<String>, force: Boolean = false) = hub.commit(message.value, force, {
+        place.marked.value = it
+    }) {
+        if (it) message.value = ""
+        reload()
+    }
 
     fun run(action: String, body: String, done: () -> Unit = {}) = hub.git(action, body, "Could not $action") {
         if (it) done()
@@ -294,14 +305,40 @@ private fun ChangesPage(
                     item { NoChanges(ops.files.isEmpty() && since == null) }
                     if (since != null) committedSection(since)
                     item { BranchProblem(branch, reloadBranch) }
-                    item { Column { Findings(hub, "local") { place.show(it) } } }
+                    item { Column { Findings(hub, "local") { place.show(it.file, it.line) } } }
                 }
                 item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
             }
         }
     }
     ask?.let { list -> DiscardDialog(list, { ops.run("discard", pathsBody(list)) }) { ask = null } }
+    place.marked.value?.let { m ->
+        MarkedDialog(m, { place.show(m.file, m.line) }, { ops.commit(message, force = true) }) {
+            place.marked.value = null
+        }
+    }
 }
+
+// The commit was refused for a mark of a conflict: go to it, or commit a text that only looks like one.
+@Composable
+private fun MarkedDialog(m: ConflictMarks, onOpen: () -> Unit, onCommit: () -> Unit, onDismiss: () -> Unit) = Dialog(
+    "Not committed",
+    onDismiss,
+    detail = "${m.text}. Commit anyway only when the text just looks like such marks, as in a manual.",
+    actions = {
+        if (!m.opens) Button("Cancel", onDismiss)
+        Button("Commit anyway", {
+            onDismiss()
+            onCommit()
+        })
+        if (m.opens) {
+            Button("Go to line ${m.line}", {
+                onDismiss()
+                onOpen()
+            }, variant = ButtonVariant.Filled)
+        }
+    }
+)
 
 // The lines each changed file gained and lost; not asked for while nothing is changed.
 private suspend fun Hub.uncommittedOf(files: List<GitFile>) =
@@ -388,7 +425,7 @@ private fun CommitBox(message: MutableState<String>, ops: GitOps) {
         )
         Button(
             "Commit",
-            { ops.run("commit", commitBody(message.value)) { message.value = "" } },
+            { ops.commit(message) },
             variant = if (written) ButtonVariant.Filled else ButtonVariant.Outlined,
             enabled = ops.staged.isNotEmpty() && written
         )

@@ -383,7 +383,7 @@ impl Changes {
                     .when(idle, |d| {
                         d.cursor_pointer()
                             .hover(|d| d.opacity(0.9))
-                            .on_click(cx.listener(|ch, _, _, cx| ch.end("continue", cx)))
+                            .on_click(cx.listener(|ch, _, _, cx| ch.end("continue", false, cx)))
                     }),
             )
         };
@@ -451,6 +451,21 @@ impl Changes {
         });
         let (beside, under) = if below { (None, next) } else { (next, None) };
         let raw = self.error.as_ref().and_then(|e| e.raw.clone());
+        let marked = self.error.as_ref().and_then(|e| e.marks.clone()).map(|m| {
+            // The app opens no file outside the chat's folder.
+            let go = (!m.file.starts_with("../")).then(|| {
+                kit::button("scm-marked-line", format!("Go to line {}", m.line), c)
+                    .on_click(cx.listener(move |ch, _, _, cx| ch.open_marked(m.clone(), cx)))
+            });
+            let anyway = kit::button("scm-marked-commit", "Commit anyway", c)
+                .on_click(cx.listener(|ch, _, _, cx| ch.ask_marked(cx)));
+            div()
+                .flex()
+                .gap(tokens::SPACE_8)
+                .pt(tokens::SPACE_4)
+                .children(go)
+                .child(anyway)
+        });
         Some(
             div()
                 .flex()
@@ -479,7 +494,8 @@ impl Changes {
                         .text_color(c.fg_muted)
                         .child(raw)
                 }))
-                .children(under.map(|b| div().flex().pt(tokens::SPACE_4).child(b))),
+                .children(under.map(|b| div().flex().pt(tokens::SPACE_4).child(b)))
+                .children(marked),
         )
     }
 
@@ -900,7 +916,7 @@ impl Render for Changes {
             .on_action(cx.listener(Self::abort_or_amend))
             .on_action(cx.listener(Self::escape))
             .on_action(cx.listener(|ch, _: &super::RemoveKept, _, cx| ch.ask_remove_kept(cx)))
-            .on_action(cx.listener(|ch, _: &super::FinishStopped, _, cx| ch.end("continue", cx)))
+            .on_action(cx.listener(|ch, _: &super::FinishStopped, _, cx| ch.end("continue", false, cx)))
             .on_action(cx.listener(|ch, _: &Escape, window, cx| ch.cancel_amend(window, cx)))
             .on_action(cx.listener(|_, _: &NextChange, _, cx| cx.emit(StepDiff(true))))
             .on_action(cx.listener(|_, _: &PreviousChange, _, cx| cx.emit(StepDiff(false))))

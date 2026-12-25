@@ -57,7 +57,23 @@ fun stateWord(f: GitFile) = when (f.status) {
 fun pathsBody(files: List<GitFile>) = buildJsonObject {
     put("paths", JsonArray(files.map { JsonPrimitive(it.path) }))
 }.toString()
-fun commitBody(message: String) = buildJsonObject { put("message", message) }.toString()
+fun commitBody(message: String, force: Boolean = false) = buildJsonObject {
+    put("message", message)
+    if (force) put("force", true)
+}.toString()
+
+// Where the server found a mark of a conflict in what is staged, with its sentence.
+data class ConflictMarks(val file: String, val line: Int, val text: String) {
+    // The app opens no file outside the chat's folder.
+    val opens get() = !file.startsWith("../")
+}
+
+private val MARKS = Regex("^(.+) still has the marks of a conflict on line (\\d+)(,.*)?$")
+
+// shared: conflict-marks.json, the desktop's `marks_in`.
+fun marksIn(error: String) = MARKS.find(error)?.let {
+    ConflictMarks(it.groupValues[1], it.groupValues[2].toInt(), error)
+}
 
 fun discardTitle(files: List<GitFile>) =
     if (files.size == 1) "Discard changes in ${files[0].path}?" else "Discard changes in ${files.size} files?"

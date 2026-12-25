@@ -50,6 +50,8 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
   they do not offer them. Staging a file tells git it is solved, and asks when a marker is still in it. With none left, Finish
   Merge, or Continue with the operation's name, goes on. Conflicts outside the chat's folder count as files left too, and a
   line names the first one: they are solved in a chat in the repository's root
+- **Marks of a conflict** in what is staged stop a commit, an amend and the end of a merge or rebase. The line under the files names
+  the file and the line, with Go to line and Commit anyway, which asks first: a manual can have text that only looks like such marks
 - **How it went** stands under the files until the next write: "Committed, not pushed" with Push beside it, "Pushed 2 commits",
   "Pulled 3 commits", "Already up to date" when a pull brought nothing, or what was refused. A refused commit keeps its message.
   A write that ends while another chat is shown changes nothing there: its commit empties its own chat's message, a refusal
@@ -85,7 +87,8 @@ it". The routes clients use:
 
 - `status` (`outside` has the files outside the chat's folder that are `staged` or in `conflicts`, named as `../a.ts`),
   `stage`, `unstage`, `stage-hunk` and `unstage-hunk` (one change block, given as the index text), `discard`,
-  `ignore`, `commit` (`amend: true` is refused for a merge commit and for one any remote branch contains),
+  `ignore`, `commit` (`amend: true` is refused for a merge commit and for one any remote branch contains; a new
+  mark of a conflict in the staged text is refused with its file and line until `force: true`, here and in `<operation>-continue`),
   `commit-message`, `fetch`, `pull`, `pull-merge` and `push`. The two pulls answer with the number of
   commits that came in, without the merge itself, in `pulled`, and take `autostash: true`; they, `merge-continue` and
   `merge-abort` answer with git's text in `clash` when the changes set aside did not fit and are still in the stash

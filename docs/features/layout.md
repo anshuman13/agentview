@@ -306,7 +306,8 @@ the only one.
   when there are several. A tap on a commit shows only its files. Its menu picks the base, opens all files, and shows
   uncommitted changes or hides whitespace changes
 
-A line under Commit says when it also takes files staged outside the chat's folder (`also-commits.json`).
+A line under Commit says when it also takes files staged outside the chat's folder (`also-commits.json`). A commit with a mark of a
+conflict is refused in a dialog with the file and line, Go to line and Commit anyway (`conflict-marks.json`).
 
 The desktop page is in [workspace.md](workspace.md).
 

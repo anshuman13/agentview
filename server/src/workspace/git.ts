@@ -6,6 +6,7 @@ import type { GitCommit, GitFile, GitStatus } from '../../../shared/protocol.js'
 import { exec } from '../../../shared/node/exec.js';
 import { NotFound } from '../../../shared/node/http.js';
 import { guardedGit } from './history/guard.js';
+import { refuseMarks } from './history/marks.js';
 
 export { git } from './history/gitExec.js';
 import { git, LITERAL } from './history/gitExec.js';
@@ -373,6 +374,7 @@ async function gitWrite(cwd: string, route: string, body: Record<string, unknown
   if (route === 'commit') {
     const message = String(body.message ?? '');
     if (!message.trim()) throw new Error('Commit message is empty');
+    await refuseMarks(cwd, body);
     await guardedGit(cwd, ['commit', '-q', '-m', message]);
     return { ok: true };
   }

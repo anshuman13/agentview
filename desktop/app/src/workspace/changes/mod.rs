@@ -29,7 +29,7 @@ use super::files::{OpenFile, fetch};
 use crate::net::{Api, Clash, GitFile, GitStatus, NetResult};
 use crate::theme::reveal::Reveal;
 use amend::{Amending, LastCommit};
-use rules::{Done, Next, Refusal, Stopped};
+use rules::{Done, Marks, Next, Refusal, Stopped};
 
 actions!(
     source_control,
@@ -119,6 +119,8 @@ enum AskRun {
     // Stages files with a conflict still in their text.
     StageMarked(Vec<String>),
     Abort,
+    // Commits what is staged with the marks of a conflict in it.
+    CommitMarked,
     // Drops the stash entry with this hash.
     RemoveKept(String),
 }
@@ -205,6 +207,8 @@ pub struct Changes {
     refusals: HashMap<String, Refusal>,
     // After the commit: None, or push (false) or pull then push (true).
     publish: Option<bool>,
+    // What `publish` held for the commit made last, for when it is made again after a refusal.
+    sent_publish: Option<bool>,
     // The running commit is followed by a push.
     publishes: bool,
     _sub: Subscription,
@@ -262,6 +266,7 @@ impl Changes {
             texts: HashMap::new(),
             refusals: HashMap::new(),
             publish: None,
+            sent_publish: None,
             publishes: false,
             _sub: sub,
         }
@@ -276,6 +281,7 @@ impl Changes {
             keys: Keys::Stay,
         });
         self.queued = None;
+        self.sent_publish = None;
         self.last = LastCommit::default();
         self.status = None;
         self.upstream = None;
@@ -625,8 +631,30 @@ impl Changes {
         cx.notify();
     }
 
-    // Ends the stopped operation: `abort` takes it back, `continue` goes on with it once no conflict is left.
-    fn end(&mut self, how: &'static str, cx: &mut Context<Self>) {
+    // Goes to the line the server refused a commit for.
+    fn open_marked(&mut self, m: Marks, cx: &mut Context<Self>) {
+        cx.emit(OpenFile {
+            path: m.file,
+            line: Some(m.line),
+        });
+    }
+
+    fn ask_marked(&mut self, cx: &mut Context<Self>) {
+        if self.busy.is_some() {
+            return;
+        }
+        self.ask = Some(Ask {
+            title: "Commit with the marks of a conflict?".to_owned(),
+            text: "Do this only when the text just looks like such marks, as in a manual.".into(),
+            action: "Commit Anyway",
+            run: AskRun::CommitMarked,
+        });
+        cx.notify();
+    }
+
+    // Ends the stopped operation: `abort` takes it back, `continue` goes on with it once no conflict is left. `force` is
+    // the yes to a text with the marks of a conflict in it.
+    fn end(&mut self, how: &'static str, force: bool, cx: &mut Context<Self>) {
         let Some(s) = self.halted() else { return };
         let goes_on = how == "continue";
         if goes_on && self.left() > 0 {
@@ -637,7 +665,11 @@ impl Changes {
         self.write(
             how,
             Some(done(s.name)),
-            move |api, chat| Ok(api.git_post_back(chat, &route, json!({}))?.map(After::Clash)),
+            move |api, chat| {
+                Ok(api
+                    .git_post_back(chat, &route, json!({ "force": force }))?
+                    .map(After::Clash))
+            },
             cx,
         );
     }
@@ -742,10 +774,15 @@ impl Changes {
         let Some(ask) = self.ask.take() else { return };
         match ask.run {
             AskRun::Discard(paths) => self.post("discard", paths, cx),
-            AskRun::StageAllAndCommit => self.commit_now(true, cx),
+            AskRun::StageAllAndCommit => self.commit_now(true, false, cx),
             AskRun::Take(path, side) => self.take(path, side, true, cx),
             AskRun::StageMarked(paths) => self.post("stage", paths, cx),
-            AskRun::Abort => self.end("abort", cx),
+            AskRun::Abort => self.end("abort", false, cx),
+            AskRun::CommitMarked if self.stopped.is_some() => self.end("continue", true, cx),
+            AskRun::CommitMarked => {
+                self.publish = self.sent_publish;
+                self.commit_now(false, true, cx);
+            }
             AskRun::RemoveKept(hash) => self.write(
                 "remove",
                 Some(Done::Removed),
@@ -817,7 +854,7 @@ impl Changes {
         self.publish = publish;
         let unstaged = self.files(false).len();
         if self.amend.is_some() || !self.files(true).is_empty() {
-            return self.commit_now(false, cx);
+            return self.commit_now(false, false, cx);
         }
         if unstaged == 0 {
             return;
@@ -871,7 +908,8 @@ impl Changes {
         );
     }
 
-    fn commit_now(&mut self, stage_all: bool, cx: &mut Context<Self>) {
+    // `force` is the yes to a text with the marks of a conflict in it.
+    fn commit_now(&mut self, stage_all: bool, force: bool, cx: &mut Context<Self>) {
         if self.busy.is_some() {
             return;
         }
@@ -879,6 +917,7 @@ impl Changes {
         let sending = (text.clone(), amend.clone());
         let all: Vec<String> = self.files(false).iter().map(|f| f.path.clone()).collect();
         let (publish, upstream) = (self.publish.take(), self.upstream.is_some());
+        self.sent_publish = publish;
         self.publishes = publish.is_some();
         let done = if self.publishes {
             Done::CommittedAndPushed
@@ -895,7 +934,7 @@ impl Changes {
                 if let Some(hash) = &amend {
                     amend::still_last(api, chat, hash)?;
                 }
-                api.commit(chat, &text, amend.is_some())?;
+                api.commit(chat, &text, amend.is_some(), force)?;
                 let step = |name: &'static str, route: &str| {
                     let sent = api.git_post(chat, route, json!({}));
                     sent.err().map(|e| After::Refused(name, e.to_string()))
