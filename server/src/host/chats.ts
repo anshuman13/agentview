@@ -189,6 +189,7 @@ export async function createChat(
   if (resume && !fork) {
     await takeBuilds(chat);
     chat.plans.load();
+    chat.review.load(resume);
   }
   chat.onMessage((m) => onChatMessage(chat, m));
   if (!resume || fork) chat.start();

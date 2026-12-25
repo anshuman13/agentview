@@ -71,9 +71,10 @@ export class EventLog {
     }
   }
 
-  // The waiting messages are not in the saved history, so they stay below it.
-  replace(h: History, waiting: ChatEvent[]) {
+  // The waiting messages are not in the saved history, so they stay below it, and the cards go back to their place.
+  replace(h: History, waiting: ChatEvent[], cards: ChatEvent[] = []) {
     this.state.events = [...this.apply(h), ...waiting];
+    this.weave(cards);
     this.reinit();
   }
 

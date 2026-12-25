@@ -328,8 +328,9 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 - **Review each turn** (Claude chats; Supervised in the phone's Chat settings) lets Claude edit freely, and after a turn that changed
   files adds a Review card with each file's hunks. The server reads a file's text in a PreToolUse hook before the first
   edit of the turn, and Undo puts the hunk back in the file's current text. A hunk edited since says so. Undo file on a
-  new file deletes it; binary files and files over 1 MB can only be kept. The setting and the before-texts live in the
-  host's memory, so a host restart ends both
+  new file deletes it; binary files and files over 1 MB can only be kept. The setting, the last five
+  cards and their before-texts are saved with the chat in `~/.mekk/reviews/`, so all three are there again after a
+  restart, and a turn the restart cut off gets its card then (`server/src/session/build/reviewStore.ts`)
 - `@chat:<session id>` in a prompt adds that chat's transcript path, so Claude can read it. The phone composer lists the
   chats after `@chat:`
 - An upload is marked `[Image: path]` or `[File: path]` by its type; the server refuses files over 50 MB

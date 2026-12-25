@@ -135,6 +135,8 @@ beforeAll(async () => {
   file('.mekk/restored.json', { [CHAT]: 1 });
   file('.mekk/chat-trees.json', { [CHAT]: { repo: shop } });
   file('.mekk/later.json', [{ session: LATER, asks: 'a', until: Date.now() + 1e9 }]);
+  file(`.mekk/reviews/${CHAT}.json`, { on: true, reviews: [] });
+  file(`.mekk/reviews/${LATER}.turn.json`, { dir: shop, before: {} });
   file('.mekk/task-sessions.json', { [TASK]: { build: BUILD, at: 1 } });
   file('.mekk/held-notifications.json', [{ run: BUILD }]);
   file('.mekk-last.json', { sessionId: CHAT, cwd: shop });

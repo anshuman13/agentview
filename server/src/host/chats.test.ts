@@ -1,6 +1,9 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'bun:test';
-import { rmSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { waitFor } from '../../../testing.js';
 import * as registry from '../agent/registry.js';
 import { Runs } from '../session/build/runs.js';
 
@@ -95,6 +98,58 @@ describe('newInFolder', () => {
 
   it('starts a chat for each Ask without an id', async () => {
     expect(await ask()).not.toBe(await ask());
+  });
+});
+
+describe('reviewing each turn', () => {
+  const review = (chat: { state: { events: { kind: string; id: string }[] } }) =>
+    must(chat.state.events.filter((e) => e.kind === 'review').at(-1));
+
+  it('is still on after a restart, and undoes the changes from before it', async () => {
+    const cwd = mkdtempSync(path.join(os.tmpdir(), 'review-'));
+    const [done, cut] = ['done.txt', 'cut.txt'].map((f) => path.join(cwd, f));
+    writeFileSync(done, 'old\n');
+    writeFileSync(cut, 'old\n');
+    const sessionId = randomUUID();
+    const before = await createChat(cwd);
+    before.setReview(true);
+    before.setSession({ sessionId });
+    before.captureEdit(done);
+    writeFileSync(done, 'new\n');
+    before.review.finish();
+    // The restart comes while the next turn works.
+    before.captureEdit(cut);
+    writeFileSync(cut, 'new\n');
+    before.close();
+    live.delete(before.id);
+
+    const after = await createChat(cwd, sessionId);
+    expect(after.state.session.review).toBe(true);
+    after.review.act(review(before).id, 'undo');
+    after.review.act(review(after).id, 'undo');
+    const cards = () => after.state.events.filter((e) => e.kind === 'review');
+    await waitFor(() => expect(cards().map((e) => e.result)).toEqual(['Undid 1', 'Undid 1']));
+    expect([done, cut].map((f) => readFileSync(f, 'utf8'))).toEqual(['old\n', 'old\n']);
+    after.close();
+    live.delete(after.id);
+
+    const again = await createChat(cwd, sessionId);
+    expect(again.state.events).toMatchObject([
+      { kind: 'review', result: 'Undid 1' },
+      { kind: 'review', result: 'Undid 1' },
+    ]);
+  });
+
+  it('of a copy leaves what is saved for the chat it was copied from', async () => {
+    const cwd = mkdtempSync(path.join(os.tmpdir(), 'review-'));
+    const sessionId = randomUUID();
+    const chat = await createChat(cwd);
+    chat.setSession({ sessionId });
+    chat.setReview(true);
+    const copy = await createChat(cwd, sessionId, '', true);
+    copy.setReview(true);
+    copy.setReview(false);
+    expect((await createChat(cwd, sessionId)).state.session.review).toBe(true);
   });
 });
 

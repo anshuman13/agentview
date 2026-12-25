@@ -87,6 +87,7 @@ export class SessionSettings {
 
   setReview(on: boolean) {
     this.s.setSession({ review: on });
+    this.s.review.save();
     this.s.system(`Review changes after each turn: ${on ? 'on' : 'off'}`);
   }
 }

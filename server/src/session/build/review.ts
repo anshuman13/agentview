@@ -7,14 +7,12 @@ import { fileDiff, revertBlock } from '../../../../shared/text/lineDiff.js';
 import { errText, inside } from '../../../../shared/util.js';
 import { safeResolve, writeFileText } from '../../workspace/files.js';
 import type { AgentSession } from '../session.js';
+import { type Before, type Reviewed, reviewStore } from './reviewStore.js';
 
 const MAX_TEXT = 1_000_000;
 const KEPT_REVIEWS = 5;
 export const STALE = 'This change was edited since; open the file to undo it';
 const NO_TEXT = 'The text before this turn is no longer kept; open the file to undo it';
-
-// The file's text before the turn: null when it did not exist, binary when it cannot be read as text.
-type Before = { text: string | null; binary?: boolean };
 
 function readText(abs: string): Before {
   try {
@@ -86,9 +84,14 @@ function summary(files: ReviewFile[]) {
 }
 
 // Files Claude edits during a turn, kept as they were before the first edit so the user can keep or undo each change afterwards.
+// They are saved with the chat, so a restart loses neither the setting nor a card.
 export class Review {
   private before = new Map<string, Before>();
-  private saved = new Map<string, Map<string, string>>();
+  // The code folder the texts in before were read from.
+  private dir = '';
+  private saved = new Map<string, Reviewed>();
+  // The session all this is saved under. A fork has none until it gets its own, so it never writes its parent's.
+  private session: string | null = null;
   private chain = Promise.resolve();
 
   constructor(private s: AgentSession) {}
@@ -98,30 +101,75 @@ export class Review {
     return inside(abs, path.resolve(this.s.codeDir)) ? path.relative(this.s.codeDir, abs) : null;
   }
 
+  get cards() {
+    return [...this.saved.values()].map((r) => r.event);
+  }
+
+  // A saved chat opens. A turn the restart cut off gets its card now.
+  load(session: string) {
+    this.session = session;
+    const { kept, turn } = reviewStore.read(session);
+    for (const r of kept.reviews) this.saved.set(r.event.id, r);
+    this.s.log.weave(this.cards);
+    if (kept.on) this.s.setSession({ review: true });
+    if (!turn) return;
+    this.before = new Map(Object.entries(turn.before));
+    this.finish(turn.dir);
+  }
+
+  // The chat got its session, or went on in a new one.
+  bind(session: string) {
+    if (session === this.session) return;
+    this.session = session;
+    if (this.s.state.session.review || this.saved.size) this.save();
+    if (this.before.size) this.saveTurn();
+  }
+
+  save() {
+    const on = Boolean(this.s.state.session.review);
+    if (this.session) reviewStore.keep(this.session, { on, reviews: [...this.saved.values()] });
+  }
+
+  private saveTurn() {
+    if (!this.session) return;
+    const { dir, before } = this;
+    reviewStore.keepTurn(this.session, before.size ? { dir, before: Object.fromEntries(before) } : null);
+  }
+
   // Called before an edit tool runs, so the first call for a file reads its text from before the turn.
   capture(file: string) {
     const rel = this.rel(file);
-    if (!this.s.state.session.review || !rel || this.before.has(rel)) return;
-    this.before.set(rel, readText(path.resolve(this.s.codeDir, rel)));
+    const { codeDir } = this.s;
+    if (!this.s.state.session.review || !rel || (this.before.has(rel) && this.dir === codeDir)) return;
+    if (!this.before.has(rel)) this.before.set(rel, readText(path.resolve(codeDir, rel)));
+    this.dir = codeDir;
+    this.saveTurn();
   }
 
-  finish() {
+  finish(dir = this.s.codeDir) {
+    if (!this.before.size) return;
     const before = this.before;
     this.before = new Map();
-    if (!this.s.state.session.review) return;
+    if (this.s.state.session.review) this.card(before, dir);
+    this.saveTurn();
+  }
+
+  private card(before: Map<string, Before>, dir: string) {
     const files: ReviewFile[] = [];
-    const texts = new Map<string, string>();
+    const texts: Record<string, string> = {};
     for (const [rel, b] of before) {
-      const change = changeOf(rel, b, readText(path.resolve(this.s.codeDir, rel)));
+      const change = changeOf(rel, b, readText(path.resolve(dir, rel)));
       if (!change) continue;
       files.push(change.file);
-      if (change.text !== undefined) texts.set(rel, change.text);
+      if (change.text !== undefined) texts[rel] = change.text;
     }
     if (!files.length) return;
     const id = randomUUID();
-    this.saved.set(id, texts);
+    const event: Reviewed['event'] = { id, kind: 'review', files, at: Date.now() };
+    this.saved.set(id, { event, dir, texts });
     for (const old of [...this.saved.keys()].slice(0, -KEPT_REVIEWS)) this.saved.delete(old);
-    this.s.pushEvent({ id, kind: 'review', files, at: Date.now() });
+    this.save();
+    this.s.pushEvent(event);
   }
 
   act(id: string, action: 'keep' | 'undo', file?: string, hunk?: number) {
@@ -135,21 +183,23 @@ export class Review {
     if (ev?.kind !== 'review') return;
     for (const f of ev.files) if (!file || f.path === file) await this.applyFile(id, f, action, hunk);
     if (ev.files.every((f) => marks(f).every((m) => m.state))) ev.result = summary(ev.files);
+    this.save();
     this.s.emit({ type: 'event', event: ev });
   }
 
   private async applyFile(id: string, f: ReviewFile, action: 'keep' | 'undo', hunk?: number) {
     for (const [k, m] of marks(f).entries()) {
       if (m.state || (hunk !== undefined && hunk !== k)) continue;
-      if (action === 'undo' && !(await this.undo(f, k, this.saved.get(id)?.get(f.path)))) continue;
+      if (action === 'undo' && !(await this.undo(f, k, this.saved.get(id)))) continue;
       m.state = action === 'keep' ? 'kept' : 'undone';
     }
   }
 
-  private async undo(f: ReviewFile, k: number, text?: string) {
+  private async undo(f: ReviewFile, k: number, from?: Reviewed) {
     if (f.binary) return false;
-    if (text === undefined) return this.refuse(NO_TEXT);
-    const abs = safeResolve(this.s.codeDir, f.path);
+    const text = from?.texts[f.path];
+    if (!from || text === undefined) return this.refuse(NO_TEXT);
+    const abs = safeResolve(from.dir, f.path);
     const now = await readFile(abs, 'utf8').catch(() => null);
     if (f.created) {
       if (now !== text) return this.refuse(STALE);
@@ -158,7 +208,7 @@ export class Review {
     }
     const back = now === null ? null : undoHunk(text, now, f.hunks, k);
     if (back === null) return this.refuse(STALE);
-    await writeFileText(this.s.codeDir, f.path, back);
+    await writeFileText(from.dir, f.path, back);
     return true;
   }
 

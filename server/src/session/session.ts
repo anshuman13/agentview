@@ -281,7 +281,10 @@ export class AgentSession implements AgentHost {
     if ('sessionId' in patch || 'account' in patch || 'provider' in patch) this.setResumeCommand();
     if (patch.sessionId) this.runs.bind(this.id, patch.sessionId);
     if (wasRunning && patch.running === false) this.settled();
-    if (patch.sessionId) this.tree?.save();
+    if (patch.sessionId) {
+      this.tree?.save();
+      this.review.bind(patch.sessionId);
+    }
     this.sendSession(patch);
   }
 
@@ -352,7 +355,7 @@ export class AgentSession implements AgentHost {
   }
 
   replaceHistory(h: History) {
-    this.log.replace(h, this.waiting.queued);
+    this.log.replace(h, this.waiting.queued, this.review.cards);
   }
 
   async loadHistory() {
