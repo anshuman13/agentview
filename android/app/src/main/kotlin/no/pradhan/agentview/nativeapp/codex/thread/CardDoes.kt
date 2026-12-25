@@ -32,7 +32,7 @@ interface CardOpens {
     fun status()
 }
 
-// What the buttons of a card do. Only Send posts a reply.
+// What the buttons of a card do. Only Send posts a reply, and only AskFirst a question.
 class CardDoes(
     val log: CardLog,
     val opens: CardOpens,
@@ -102,6 +102,7 @@ class CardDoes(
     private fun onAsk(press: Press, card: Card, row: Row, reply: ReplyEdit?) {
         when (press) {
             Press.Send -> reply?.send(replies, row)
+            Press.AskFirst -> reply?.ask(replies, row)
             Press.Undo -> reply?.undo()
             Press.Edit -> reply?.edit(reply.text(row))
             Press.Cancel -> reply?.cancel(row.draft)

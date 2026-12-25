@@ -113,6 +113,12 @@ internal class FakeRemote : AssistantRemote {
         fail?.let { throw ApiError(it, code) }
         return reply
     }
+    var asks: () -> String = { """{"status":"asked"}""" }
+    override suspend fun askFirst(id: String, text: String): String {
+        val answer = asks()
+        calls.add("ask:$id:$text")
+        return answer
+    }
     override suspend fun skipAsk(id: String) { calls.add("skip:$id") }
 }
 

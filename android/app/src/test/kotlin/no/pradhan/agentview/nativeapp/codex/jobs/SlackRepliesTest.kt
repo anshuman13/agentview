@@ -33,6 +33,7 @@ private fun at(day: Int, hour: Int, minute: Int = 0) =
     LocalDateTime.of(2026, 12, day, hour, minute).toInstant(ZoneOffset.UTC).toEpochMilli()
 
 private class FakeHub(var body: String) : AssistantRemote {
+    override suspend fun askFirst(id: String, text: String) = body
     val patches = mutableListOf<String?>()
     var gate: CompletableDeferred<Unit>? = null
 

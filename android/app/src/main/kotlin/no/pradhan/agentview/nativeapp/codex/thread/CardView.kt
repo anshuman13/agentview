@@ -27,18 +27,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.chats.rememberAskReady
+import no.pradhan.agentview.nativeapp.codex.AskFirst
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.LocalMeetingTitles
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.ReplyEdit
 import no.pradhan.agentview.nativeapp.codex.ReplyWords
 import no.pradhan.agentview.nativeapp.codex.Sending
+import no.pradhan.agentview.nativeapp.codex.SendingText
 import no.pradhan.agentview.nativeapp.codex.overview.Need
 import no.pradhan.agentview.nativeapp.codex.overview.faultLine
 import no.pradhan.agentview.nativeapp.codex.overview.taskKey
 import no.pradhan.agentview.nativeapp.codex.rememberReply
-import no.pradhan.agentview.nativeapp.codex.sendingLine
-import no.pradhan.agentview.nativeapp.codex.sendingTitle
 import no.pradhan.agentview.nativeapp.net.asked
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -150,13 +150,16 @@ private fun CardView(hub: Hub, card: Card, now: Long, does: CardDoes, onWriting:
     Panel(Modifier.clip(RoundedCornerShape(Tokens.radiusLg)).then(tap)) {
         val sending = reply?.sending
         if (ask != null && sending != null) {
-            CardHead(sendingTitle(sending, ask.row), sendingLine(sending))
+            SendingText(sending, ask.row, reply.asking)
         } else {
             CardBody(card, now, hub.readOnly, reply, ask?.let { hub.replies.change.line(it.row) })
         }
-        val buttons = sending?.let(::sendingButtons) ?: buttonsOf(card, hub.readOnly, editing)
+        val first = ask?.let { reply?.toAsk(it.row) }
+        val buttons = sending?.let(::sendingButtons) ?: buttonsOf(card, hub.readOnly, editing, first != null)
         // Another ask of the same chat comes up in the same place.
-        if (buttons.isNotEmpty()) key(askId(card)) { CardButtons(buttons, reply) { does.press(it, card, reply) } }
+        if (buttons.isNotEmpty()) {
+            key(askId(card)) { CardButtons(buttons, reply, first) { does.press(it, card, reply) } }
+        }
     }
 }
 
@@ -182,15 +185,21 @@ private fun ColumnScope.CardBody(card: Card, now: Long, readOnly: Boolean, reply
 }
 
 @Composable
-internal fun CardButtons(buttons: List<Press>, reply: ReplyEdit?, onPress: (Press) -> Unit) =
+internal fun CardButtons(
+    buttons: List<Press>,
+    reply: ReplyEdit?,
+    first: AskFirst? = null,
+    onPress: (Press) -> Unit
+) =
     CompositionLocalProvider(LocalSheetPadded provides true) {
         // The next card comes up under the finger that pressed the last one.
         ButtonRow(Modifier.noTaps(!rememberAskReady())) {
             buttons.forEachIndexed { i, p ->
+                val label = first?.label.takeIf { p == Press.AskFirst } ?: p.label
                 Button(
-                    p.label,
+                    label,
                     { onPress(p) },
-                    Modifier.weight(if (p.label.length > SHORT_LABEL) LONG_WEIGHT else 1f),
+                    Modifier.weight(if (label.length > SHORT_LABEL) LONG_WEIGHT else 1f),
                     variant = if (p == Press.Undo) ButtonVariant.Outlined else variantOf(i, buttons.size),
                     enabled = p == Press.Undo || reply == null || (!reply.busy && !(p == Press.Send && reply.blank))
                 )

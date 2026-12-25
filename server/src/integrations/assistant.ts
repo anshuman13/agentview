@@ -55,6 +55,7 @@ const ROUTES: Record<string, Route> = {
   'POST /calendar/block': { timeout: 120_000, body: true },
   'POST /transcripts': { timeout: 300_000, body: true },
   'POST /slack/reply': { timeout: 120_000, body: true, params: [always('id'), flag('edited')] },
+  'POST /slack/ask': { timeout: 120_000, body: true, params: [always('id')] },
   'POST /draft/change': { timeout: 90_000, body: true },
   'POST /gmail/reply': { timeout: 120_000, body: true },
   'POST /slack/skip': { timeout: 30_000, params: [always('id')] },

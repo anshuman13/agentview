@@ -1,6 +1,7 @@
 import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { run } from './run.js';
+import { webUrl } from './slackSave.js';
 
 const SLACK = 'mcp__claude_ai_Slack__';
 
@@ -9,7 +10,7 @@ export const CHANGED = 'changed';
 
 // Posts text as a thread reply under the ask's permalink with the work account's Slack connector and returns the permalink of
 // the post, or ANSWERED when a re-read of the thread shows someone else answered since the scan.
-export async function postReply(url: string, text: string) {
+export async function postReply(url: string, text: string, runner = run) {
   let posted: string | null = null;
   const done = tool(
     'posted',
@@ -32,16 +33,44 @@ export async function postReply(url: string, text: string) {
     '',
     text,
   ].join('\n');
-  await run(prompt, 'haiku', [done], 8, () => posted != null, [
+  await runner(prompt, 'haiku', [done], 8, () => posted != null, [
     `${SLACK}slack_send_message`,
     `${SLACK}slack_read_thread`,
   ]);
-  if (!posted) posted = await verifyPost(url, text);
+  // Only a link to the message says that it went out.
+  if (posted !== ANSWERED && posted !== CHANGED && !webUrl(posted)) posted = await verifyPost(url, text, runner);
   if (!posted) throw new Error('The reply was not posted');
   return posted as string;
 }
 
-async function verifyPost(url: string, text: string) {
+// Sends a direct message as me and returns its permalink. One with the same words from the last day is not sent again.
+export async function postQuestion(user: string, text: string, runner = run) {
+  let posted: string | null = null;
+  const done = tool(
+    'posted',
+    'Call once the message is posted.',
+    { url: z.string().describe('Permalink of the message') },
+    async (a) => {
+      posted = a.url;
+      return { content: [{ type: 'text' as const, text: 'noted' }] };
+    },
+  );
+  const prompt = [
+    `Read my direct messages with Slack user ${user} with slack_read_channel, channel_id "${user}", limit 20. If I sent exactly the message below there in the last 24 hours, do not post: call posted with its permalink and stop.`,
+    'Otherwise send the message below to that user with slack_send_message, channel_id the same user id, exactly once, changing nothing in the text, then call posted with the permalink and stop.',
+    '',
+    text,
+  ].join('\n');
+  await runner(prompt, 'haiku', [done], 8, () => posted != null, [
+    `${SLACK}slack_send_message`,
+    `${SLACK}slack_read_channel`,
+  ]);
+  const url = webUrl(posted);
+  if (!url) throw new Error('The question was not sent');
+  return url;
+}
+
+async function verifyPost(url: string, text: string, runner: typeof run) {
   let found: string | null = null;
   const done = tool(
     'found',
@@ -58,9 +87,9 @@ async function verifyPost(url: string, text: string) {
     text,
   ].join('\n');
   try {
-    await run(prompt, 'haiku', [done], 4, () => found != null, [`${SLACK}slack_read_thread`]);
+    await runner(prompt, 'haiku', [done], 4, () => found != null, [`${SLACK}slack_read_thread`]);
   } catch (err) {
     console.error('autopilot verify:', err);
   }
-  return found as string | null;
+  return webUrl(found);
 }

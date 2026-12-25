@@ -346,7 +346,9 @@ describe('no path but the Send route sends a reply', () => {
     expect(having(/\breplyNow\(/)).toEqual(['routes/tasks.ts', 'slack/autopilot.ts']);
     expect(having(/slack_send_message/)).toEqual(['slack/post.ts']);
     // Away mode, which you turn on yourself, and the answer to your own "bot" message post by themselves.
-    expect(having(/from '.*\/post\.js'/)).toEqual(['slack/autopilot.ts', 'slack/commands.ts']);
+    // A question goes out by a tap on its own button only.
+    expect(having(/from '.*\/post\.js'/)).toEqual(['slack/askFirst.ts', 'slack/autopilot.ts', 'slack/commands.ts']);
+    expect(having(/from '.*\/askFirst\.js'/)).toEqual(['routes/tasks.ts']);
   });
 
   it('from a job', async () => {

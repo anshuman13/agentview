@@ -62,7 +62,7 @@ import { EngineChats } from './engine/chats';
 import { financeGet, financeWrite, refreshed, setFinance } from './finance';
 import { DROPPED, full, gitGet, gitWrite, HOOK, setGit } from './git';
 import { hubSync, searchTranscripts, setHub, transcript } from './hub';
-import { boardInfo } from './hubRows';
+import { ASK_ALAN, boardInfo } from './hubRows';
 import { largeGet } from './large';
 import { LARGE_CHATS } from './longChat';
 import { changeOnDisk, fillProject, projectChanges, projectGet, projectWrite, textOf } from './project';
@@ -1230,6 +1230,15 @@ const GET: Record<string, (u: URL) => unknown> = {
       : [],
   '/api/chat/subchats': () => [],
   '/api/assistant/changes': (u) => hubSync(JSON.stringify({ since: Number(u.searchParams.get('since')) })),
+  // Asks nobody; the reply changes as the hub changes it.
+  '/api/assistant/slack/ask': (u) => {
+    const at = Date.now();
+    const draft = 'Hi Grace, the new files are under Shared. I asked Alan for last year’s posters.';
+    const fields = { draft, ask_first: JSON.stringify({ ...ASK_ALAN, at }) };
+    const change = { table: 'items', id: u.searchParams.get('id'), profile: 'work', updated_at: at, fields };
+    hubSync(JSON.stringify({ since: 0, changes: [change] }));
+    return { status: 'asked', at, draft };
+  },
   '/api/assistant/photo': () => ({ name: '00000000-0000-4000-8000-000000000001.jpg' }),
   '/api/assistant/transcripts/search': searchTranscripts,
   '/api/assistant/transcript': (u) => transcript(u) ?? json({ error: 'No transcript' }, 404),

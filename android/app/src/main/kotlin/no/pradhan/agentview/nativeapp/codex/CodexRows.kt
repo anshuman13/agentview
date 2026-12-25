@@ -45,6 +45,7 @@ val ITEM_FIELDS = listOf(
     "spec",
     "chats",
     "solutions",
+    "ask_first",
     "group_name",
     "parent",
 )

@@ -9,6 +9,7 @@ import { readJsonSync } from '../../../shared/node/json.js';
 import { shownTitle, ymd } from '../../../shared/util.js';
 import { DB_DIR, getMeta, setMeta } from '../core/db.js';
 import { DRAFT_DESC, DRAFT_STEP, contextTool, slotsTool } from '../slack/draft.js';
+import { Proof, TRUE_MAIL, truthful } from '../slack/truth.js';
 import { HUB_URL, pushHours, run } from '../slack/slack.js';
 import { voiceLines } from '../slack/voice.js';
 import { PROFILE, Solution, expireSuggested, saidId, solutionsJson, webUrl } from '../slack/slackSave.js';
@@ -46,6 +47,7 @@ const Ask = z.object({
     .array(Solution)
     .optional()
     .describe('Up to 3 different replies I could send, best first; the first is the draft. Leave out with no draft.'),
+  records: z.array(Proof).optional().describe('One for each thing the draft says was done'),
 });
 const Said = z.object({
   thread_id: z.string().describe('The Gmail thread id'),
@@ -247,6 +249,7 @@ async function scanGmail(db: Database, c: GmailConfig, now = Date.now()) {
   const daily = getMeta(db, 'gmail:waiting') !== ymd(now, '/');
   const unix = Math.floor(since / 1000);
   let saved: MailScan | null = null;
+  let results = '';
   const save = tool(
     'save_mail',
     'Save what you found. Call once at the end.',
@@ -259,7 +262,7 @@ async function scanGmail(db: Database, c: GmailConfig, now = Date.now()) {
       replied: z.array(z.string()).describe('Thread ids from my waiting list that someone has replied to'),
     },
     async (a) => {
-      saved = a;
+      saved = { ...a, asks: a.asks.map((x) => truthful(x, results)) };
       return { content: [{ type: 'text', text: 'saved' }] };
     },
   );
@@ -278,6 +281,7 @@ async function scanGmail(db: Database, c: GmailConfig, now = Date.now()) {
     'Skip newsletters, notifications, receipts, calendar invites and replies, mailing lists, and anything sent by a system or a no-reply address. Skip mail older than the time above and anything already in my open asks.',
     'Use the thread id, and the thread viewUrl when the tool returns one.',
     DRAFT_STEP,
+    TRUE_MAIL,
     ...voiceLines(db),
     ...(open.length ? ['In answered, list thread ids of the open asks below that appear in my sent search.'] : []),
     ...(promises.length
@@ -308,7 +312,19 @@ async function scanGmail(db: Database, c: GmailConfig, now = Date.now()) {
     ...(waiting.length ? ['My waiting list:', ...waiting.map((w) => `- ${w.thread} ${w.to}: ${w.subject}`), ''] : []),
     'Then call save_mail exactly once and stop. Do not use the em dash character.',
   ].join('\n');
-  await run(prompt, 'haiku', [save, contextTool(db, now), slotsTool(db, now)], 30, () => saved != null, READ_TOOLS);
+  await run(
+    prompt,
+    'haiku',
+    [save, contextTool(db, now), slotsTool(db, now)],
+    30,
+    () => saved != null,
+    READ_TOOLS,
+    undefined,
+    undefined,
+    (text) => {
+      results += text;
+    },
+  );
   if (!saved) throw new Error('Haiku did not save the mail scan');
   const r = saveMail(db, saved, now);
   const left = saveWaiting(db, (saved as MailScan).waiting ?? [], (saved as MailScan).replied ?? [], now);

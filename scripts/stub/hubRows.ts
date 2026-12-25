@@ -239,6 +239,14 @@ export function task(id: string, title: string, { days = 3, ...fields }: Task, m
 }
 const done = (id: string, title: string, when: number, fields: Task = {}) =>
   task(id, title, { ...fields, status: 'done' }, { times: { status: when } });
+// For the reply to t-posters.
+export const ASK_ALAN = {
+  who: 'Alan',
+  id: 'U0ALAN',
+  question: 'Do you still have last year’s posters? Grace needs them.',
+  will: 'I will ask Alan',
+  did: 'I asked Alan',
+};
 const ask = (id: string, title: string, who: string, chat: string, fields: Task) =>
   task(id, title, {
     source: 'slack',
@@ -278,6 +286,11 @@ const tasks = () => [
   task('t-guide', 'Turn the guide for people on call into a checklist', { days: 21 }),
   task('t-lamp', 'Find a better lamp for the desk', { days: 35 }, { profile: 'personal' }),
   ask('t-list', 'Look at the list of shops for January', EDSGER, '#stores', { days: 1 }),
+  ask('t-posters', 'Can I get last year’s posters too?', GRACE, 'DM', {
+    days: 0.2,
+    draft: 'Hi Grace, the new files are under Shared. I will ask Alan for last year’s posters.',
+    ask_first: JSON.stringify(ASK_ALAN),
+  }),
   ask('t-logo', 'Send the logo in a larger size', 'Mary Shaw', 'DM', {
     days: 2,
     draft: 'Here it is, in two sizes.',

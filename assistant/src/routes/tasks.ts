@@ -1,5 +1,5 @@
 import { isProfile } from '../core/db.js';
-import { once } from '../core/once.js';
+import { logError, once } from '../core/once.js';
 import { finishTask, snoozeTask } from '../jobs/remind.js';
 import { parseTask } from '../meetings/parse.js';
 import { HUB_URL, summarizeSlack } from '../slack/slack.js';
@@ -19,6 +19,7 @@ import {
   replyNow,
   saveAutopilot,
 } from '../slack/autopilot.js';
+import { askFirst, NotAsked } from '../slack/askFirst.js';
 import { errText } from '../../../shared/util.js';
 import { keepPhoto } from '../thread/photos.js';
 import { body, fail, readJson, send, type HubCtx, type Routes } from './http.js';
@@ -172,6 +173,20 @@ export const taskRoutes: Routes = {
     const ok = skipAsk(getDb(), id, url.searchParams.get('reason') ?? '');
     console.log(`slack skip ${id}: ${ok ? 'skipped' : 'no such ask'}`);
     send(res, ok ? 200 : 404, ok ? { ok } : { error: 'No such Slack task' });
+  },
+  // My tap on "Ask Alan first" on an open reply, with the reply as I see it.
+  'POST /slack/ask': async (c) => {
+    const data = await body<{ text?: unknown }>(c, 20_000);
+    if (!data) return;
+    const id = c.url.searchParams.get('id') ?? '';
+    const text = typeof data.text === 'string' ? data.text : undefined;
+    try {
+      const r = await once(`ask:${id}`, () => askFirst(c.getDb(), id, text));
+      send(c.res, r ? 200 : 404, r ?? { error: 'No question to ask for this reply' });
+    } catch (err) {
+      logError(`slack ask ${id}`, err);
+      send(c.res, err instanceof NotAsked ? 409 : 502, { error: errText(err) });
+    }
   },
   'POST /slack/reply': async ({ req, res, url, getDb }) => {
     const id = url.searchParams.get('id') ?? '';

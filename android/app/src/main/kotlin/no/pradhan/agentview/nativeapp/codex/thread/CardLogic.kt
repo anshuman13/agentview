@@ -125,6 +125,9 @@ enum class Press(val label: String) {
     Edit("Edit"),
     Cancel("Cancel"),
     Send("Send"),
+
+    // Its button says who: "Ask Alan first".
+    AskFirst("Ask first"),
     Undo("Undo"),
     Write("Write a reply"),
     OpenTask("Open task"),
@@ -146,21 +149,28 @@ enum class Press(val label: String) {
 fun sendingButtons(sending: Sending) = if (sending is Sending.Waits) listOf(Press.Undo) else emptyList()
 
 // From left to right; the last one is filled, so that is what you most likely want.
-fun buttonsOf(card: Card, readOnly: Boolean, editing: Boolean = false): List<Press> = when (card) {
+fun buttonsOf(
+    card: Card,
+    readOnly: Boolean,
+    editing: Boolean = false,
+    asks: Boolean = false
+): List<Press> = when (card) {
     is Card.Meeting -> if (joinLink(card.row) != null) listOf(Press.Join) else emptyList()
     is Card.After -> afterButtons(card.toAdd.size)
     is Card.Unsure -> listOf(Press.NotDone, Press.Done)
     is Card.Waits -> when (val n = card.need) {
         is Need.Chat ->
             if (n.chat.rowAsk(readOnly) != null) listOf(Press.Deny, Press.Allow) else listOf(Press.OpenChat)
-        is Need.Ask -> askButtons(n, editing)
+        is Need.Ask -> askButtons(n, editing, asks)
         is Need.Confirm -> listOf(Press.NotMine, Press.Later, Press.Add)
     }
 }
 
-private fun askButtons(n: Need.Ask, editing: Boolean): List<Press> {
+// asks: somebody has to be asked before the reply is true. Edit is then on the task, which a tap on the card opens.
+private fun askButtons(n: Need.Ask, editing: Boolean, asks: Boolean): List<Press> {
     return when {
         editing -> listOf(Press.Cancel, Press.Send)
+        n.drafted && asks -> listOf(Press.Later, Press.AskFirst, Press.Send)
         // Its draft assumes what you would decide, so Send is not the button to press without reading.
         n.drafted && decides(n.row) -> listOf(Press.Later, Press.Send, Press.Edit)
         n.drafted -> listOf(Press.Later, Press.Edit, Press.Send)

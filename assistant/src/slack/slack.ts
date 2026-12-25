@@ -6,6 +6,7 @@ import { claimCite } from './draft.js';
 import { loadSettings } from '../../../server/src/settings.js';
 import { getMeta, setMeta } from '../core/db.js';
 import { DRAFT_STEP, contextTool, slotsTool } from './draft.js';
+import { TRUE_STEP, truthful } from './truth.js';
 import { correctionLines, weeklyCorrections } from './corrections.js';
 import { voiceLines } from './voice.js';
 import { ACCOUNT_OF } from '../calendar/calendar.js';
@@ -141,6 +142,7 @@ export function scanPrompt(db: Database, c: SlackConfig, since: number, now: num
     'In ignored, list each DM or mention of me you read this pass that you did not add as an ask, with who wrote it and a one-line gist. Leave out my own messages and anything in answered.',
     'The one bot exception is a bot DM about Claude spend or usage: add an ask only when it needs action from me, such as pending seat or limit requests, blocked people, or spend near a limit. Put the numbers in the title, leave draft out, set tier hold and kind access or limit.',
     DRAFT_STEP,
+    TRUE_STEP,
     'A hold or escalate ask gets at least one step that is not done; an answer ask gets no steps.',
     ...voiceLines(db),
     ...correctionLines(db),
@@ -176,6 +178,7 @@ async function scanSlack(db: Database, c: SlackConfig, now = Date.now()) {
   const auto = autopilotConfig(db);
   const since = sinceOf(db, now, awayStart(auto, now));
   let saved: ScanResult | null = null;
+  let results = '';
   const save = tool(
     'save_scan',
     'Save what you found. Call once at the end.',
@@ -198,7 +201,7 @@ async function scanSlack(db: Database, c: SlackConfig, now = Date.now()) {
       commands: z.array(Command).optional().describe('Things I asked the bot to do in my DM with myself'),
     },
     async (a) => {
-      saved = a;
+      saved = { ...a, asks: a.asks.map((x) => truthful(x, results, c.me)) };
       return { content: [{ type: 'text', text: 'saved' }] };
     },
   );
@@ -211,6 +214,10 @@ async function scanSlack(db: Database, c: SlackConfig, now = Date.now()) {
     () => saved != null,
     READ_TOOLS,
     (u) => noteCost(db, 'slack', { at: now, ...u }),
+    undefined,
+    (text) => {
+      results += text;
+    },
   );
   if (!saved) throw new Error('The scan did not save');
   keepChannelIds(db, c, saved);

@@ -172,6 +172,14 @@ kept in the item's `draft` column. When the ask needs my own decision, the draft
 returns up to 3 current wiki claims, ranked by relevance, and 3 meeting decisions of the last 30 days that share at least two key words
 with the ask. The scan sends nothing: the ask row has Copy draft next to the source link. My own promises get no draft.
 
+A draft only says that something was done with a record of it (`slack/truth.ts`, also for mail). The model names the message or
+`ask_context` line that shows it, and the hub looks for those words in what the tools gave back. A claim without one becomes
+what will be done: "I asked Alan" reads "I will ask Alan", and that ask is never answered by itself. The verbs are a list in English
+and Norwegian; other wording is left to the prompt. A draft you change with a line keeps what the line says you did.
+When a Slack reply waits on a question to one person, the item's `ask_first` has who, the question and both wordings.
+`POST /slack/ask?id=` with `text` (the reply as the phone shows it) sends the question as a direct message, and only after that changes the
+reply and sets `at`. It asks once. A reply or question counts as sent only with a link to the message.
+
 Both scans also pick up my own promises ("I'll send it tomorrow") from what I wrote, as tasks (open from Slack, suggested from Gmail) labelled
 "You said" with the link and a due date when I named one. The Slack scan skips messages that only report something
 already done or give an opinion. When a thread is answered the Gmail scan closes its ask whether it is suggested, unassigned or

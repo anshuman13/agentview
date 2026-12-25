@@ -214,6 +214,11 @@ class Api(
         ).decodeToString()
     }
 
+    override suspend fun askFirst(id: String, text: String): String {
+        val body = buildJsonObject { put("text", text) }.toString().toRequestBody(json)
+        return call(url("/api/assistant/slack/ask?id=${enc(id)}").post(body), slow).decodeToString()
+    }
+
     override suspend fun sendMail(profile: String, id: String, text: String): String {
         val body = buildJsonObject {
             put("profile", profile)

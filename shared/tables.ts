@@ -27,6 +27,7 @@ export const TABLES: Record<string, string[]> = {
     'spec',
     'chats',
     'solutions',
+    'ask_first',
     'group_name',
     'parent',
   ],

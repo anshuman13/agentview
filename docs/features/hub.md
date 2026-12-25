@@ -122,6 +122,9 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
   - A drafted reply has Later, Edit and Send. When the ask needs your own decision the draft is Mordin's guess at it and
     says so, and Edit is the filled button. An ask without a draft has Write a reply, a chat Deny and Allow for a plain permission, else Open chat, and
     a task to confirm Not mine, Later and Add. A tap on the card opens what it is about
+  - A reply that waits on a question to somebody has Ask Alan first in place of Edit, which is then on the task. It shows the
+    question for 5 seconds with Undo. Once the question went out the reply says that you asked, with the time under it. When it could
+    not be sent the reply stays as it was and says why (`codex/AskFirst.kt`)
   - While a drafted reply is the card, text in the box changes it ("make it the 18th", `DraftChange.kt`): the same card shows the
     new draft and what changed, and the draft is saved on the task. The chip says Change draft, and a tap on it picks Task or
     Ask instead. A text that is a question or a task goes its usual way. A failure is a line on the card, and the text stays

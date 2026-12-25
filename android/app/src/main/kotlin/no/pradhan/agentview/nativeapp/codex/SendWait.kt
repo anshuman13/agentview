@@ -42,6 +42,7 @@ class SendWait(
 ) {
     private val steps = mutableStateMapOf<String, Sending>()
     private val waits = HashMap<String, Job>()
+    private val questions = mutableStateMapOf<String, AskFirst>()
 
     private val people = LinkedHashMap<String, String>()
 
@@ -49,7 +50,7 @@ class SendWait(
     fun cutOff(): String? {
         val who = kv?.get(WAITING)?.ifEmpty { null } ?: return null
         kv.put(WAITING, null)
-        return "Not sent, the app was closed: your reply to $who"
+        return "Not sent, the app was closed: $who"
     }
 
     private fun remember(key: String, who: String?) {
@@ -66,11 +67,15 @@ class SendWait(
 
     fun of(key: String): Sending? = steps[key]
 
-    fun start(row: Row, post: (done: (SentReply?, String?) -> Unit) -> Unit) {
+    // The question that goes out for this reply, when it is not the reply itself.
+    fun asking(key: String): AskFirst? = questions[key]
+
+    fun start(row: Row, question: AskFirst? = null, post: (done: (SentReply?, String?) -> Unit) -> Unit) {
         val key = row.key
         if (steps[key] != null && steps[key] !is Sending.Failed) return
         steps[key] = Sending.Waits(UNDO_SECONDS)
-        remember(key, shortPerson(row))
+        if (question == null) questions.remove(key) else questions[key] = question
+        remember(key, question?.let { "your question to ${it.who}" } ?: "your reply to ${shortPerson(row)}")
         waits[key] = scope.launch {
             val from = now()
             for (left in UNDO_SECONDS downTo 1) {
@@ -102,8 +107,8 @@ class SendWait(
         when (reply?.status) {
             null -> steps[row.key] = Sending.Failed(why ?: NOT_SENT)
             "changed" -> steps[row.key] = Sending.Failed(sentMessage(reply.status))
-            "answered" -> steps.remove(row.key)
-            else -> {
+            "answered", "asked" -> steps.remove(row.key)
+            "sent" -> {
                 val done = Sending.Sent(row, reply.at ?: now(), reply.url ?: row.sourceUrl)
                 sent = done
                 steps[row.key] = done
@@ -113,6 +118,8 @@ class SendWait(
                     if (steps[row.key] === done) steps.remove(row.key)
                 }
             }
+            // Nothing says that it went out.
+            else -> steps[row.key] = Sending.Failed(NOT_SENT)
         }
     }
 }

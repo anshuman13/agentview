@@ -11,6 +11,7 @@ import java.time.Instant
 import java.time.format.DateTimeFormatter
 
 internal const val NOT_SENT = "Reply not sent"
+private const val NOT_ASKED = "Question not sent"
 
 fun isSaid(r: Row) = r.id.startsWith("said:")
 
@@ -64,7 +65,8 @@ fun errorLine(e: Throwable, fallback: String, now: Long) =
 fun sentMessage(status: String) = when (status) {
     "answered" -> "Not sent: the thread already has an answer"
     "changed" -> "Not sent: the thread changed since the draft"
-    else -> "Reply sent"
+    "sent" -> "Reply sent"
+    else -> NOT_SENT
 }
 
 // The hub calls Mordin needs; Api implements them and tests fake them.
@@ -75,6 +77,9 @@ interface AssistantRemote {
     suspend fun leaveReply(id: String): String
     suspend fun replyHistory(who: String): String
     suspend fun sendReply(id: String, edited: Boolean, text: String?): String
+
+    // Sends the question of the row's ask_first; text is the reply that then says so.
+    suspend fun askFirst(id: String, text: String): String
     suspend fun sendMail(profile: String, id: String, text: String): String
     suspend fun skipAsk(id: String)
 }
@@ -91,27 +96,48 @@ class ReplyOps(
     // Posts at once, so only ReplyEdit.send calls it, after a tap on Send and the wait for Undo. A mail is answered
     // from the account of its profile. done gets the hub's answer, or why it failed, before the sync closes the task.
     // The text goes with the request, so an edit made a moment ago is what gets posted before it has synced.
-    fun send(row: Row, text: String, edited: Boolean, done: (SentReply?, String?) -> Unit = { _, _ -> }) {
+    fun send(row: Row, text: String, edited: Boolean, done: (SentReply?, String?) -> Unit = { _, _ -> }) =
+        post(row, NOT_SENT, { r ->
+            done(r, null)
+            store.sync()
+            snack(sentMessage(r.status), null)
+        }, { done(null, it) }) {
+            if (row.source == GMAIL) {
+                remote.sendMail(row.profile, row.id, text.trim())
+            } else {
+                remote.sendReply(row.id, edited, text.trim())
+            }
+        }
+
+    // The changed reply is here before the card shows its buttons again.
+    fun askFirst(row: Row, text: String, done: (SentReply?, String?) -> Unit) =
+        post(row, NOT_ASKED, { r ->
+            store.sync()
+            done(r, null)
+        }, { done(null, it) }) {
+            remote.askFirst(row.id, text.trim())
+        }
+
+    private fun post(
+        row: Row,
+        fallback: String,
+        went: suspend (SentReply) -> Unit,
+        failed: (String?) -> Unit,
+        call: suspend () -> String
+    ) {
         var answer: SentReply? = null
         var failure: String? = null
-        writes.run(NOT_SENT, {
+        writes.run(fallback, {
             try {
                 check(canReply(store.current(row))) { "Not sent, this was closed meanwhile" }
-                val body = if (row.source == GMAIL) {
-                    remote.sendMail(row.profile, row.id, text.trim())
-                } else {
-                    remote.sendReply(row.id, edited, text.trim())
-                }
-                val r = protocolJson.decodeFromString(SentReply.serializer(), body)
+                val r = protocolJson.decodeFromString(SentReply.serializer(), call())
                 answer = r
-                done(r, null)
-                store.sync()
-                snack(sentMessage(r.status), null)
+                went(r)
             } catch (e: Exception) {
-                failure = errorLine(e, NOT_SENT, System.currentTimeMillis())
+                failure = errorLine(e, fallback, System.currentTimeMillis())
                 throw e
             }
-        }) { if (answer == null) done(null, failure) }
+        }) { if (answer == null) failed(failure) }
     }
 
     fun skip(row: Row, done: (Boolean) -> Unit = {}) {
