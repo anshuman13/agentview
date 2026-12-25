@@ -70,7 +70,7 @@ class ShellTest {
         val opens = mapOf(
             "view=assistant" to "assistant",
             "action=add-task" to "assistant",
-            "action=new-chat" to null,
+            "action=new-chat" to NEW_ROUTE,
             "view=chats" to "sessions",
             "view=sessions" to "sessions",
             "view=agents" to "chat",

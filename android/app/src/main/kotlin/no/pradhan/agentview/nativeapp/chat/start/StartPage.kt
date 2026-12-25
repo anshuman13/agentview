@@ -96,6 +96,7 @@ fun NewChatPage(hub: Hub, onBack: () -> Unit) {
 @Composable
 private fun StartForm(hub: Hub, onBack: () -> Unit) {
     val f by hub.fresh.state.collectAsStateWithLifecycle()
+    val asked by hub.fresh.asked.collectAsStateWithLifecycle()
     var sheet by rememberSaveable { mutableStateOf<StartSheet?>(null) }
     var uploading by remember { mutableIntStateOf(0) }
     val attach = rememberAttach(hub, { uploading += it }) { hub.fresh.attach(it) }
@@ -111,7 +112,7 @@ private fun StartForm(hub: Hub, onBack: () -> Unit) {
             f.failed?.let { NotStarted(it, hub::startNew) }
             FileChips(f.marks, hub.fresh::detach)
             KeyboardImages(attach.image) {
-                Words(f.text) {
+                Words(f.text, asked) {
                     dictation.typed(it, it.length)
                     hub.fresh.type(it)
                 }
@@ -133,24 +134,25 @@ private fun StartForm(hub: Hub, onBack: () -> Unit) {
     sheet?.let { StartSheets(hub, f, it) { sheet = null } }
 }
 
-// Reads what the last chat of the project was like.
+// Reads what the last chat of the project was like, again once connected: the app icon opens the page before that.
 @Composable
 private fun ProjectFacts(hub: Hub, cwd: String?) {
     val ws by hub.workspace.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { hub.refreshWorkspace() }
+    val connected by hub.connected.collectAsStateWithLifecycle()
+    LaunchedEffect(connected) { hub.refreshWorkspace() }
     LaunchedEffect(cwd, ws) {
         if (cwd == null) hub.projects(null).second.firstOrNull()?.let { hub.fresh.pick(it.key) }
     }
-    LaunchedEffect(cwd) { if (cwd != null) hub.readNewInfo(cwd) }
+    LaunchedEffect(cwd, connected) { if (cwd != null) hub.readNewInfo(cwd) }
 }
 
 @Composable
-private fun Words(words: String, onChange: (String) -> Unit) {
+private fun Words(words: String, asked: Int, onChange: (String) -> Unit) {
     val focus = remember { FocusRequester() }
     val window = LocalWindowInfo.current
     val keyboard = LocalSoftwareKeyboardController.current
     // The keyboard only comes for a window that has the focus.
-    LaunchedEffect(Unit) {
+    LaunchedEffect(asked) {
         snapshotFlow { window.isWindowFocused }.first { it }
         focus.requestFocus()
         keyboard?.show()

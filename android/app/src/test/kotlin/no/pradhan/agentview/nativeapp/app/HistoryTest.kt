@@ -83,7 +83,7 @@ class HistoryTest {
         assertEquals(listOf("sessions", "assistant"), way(start.open(DeepLink(chat = "a", starts = true))))
         assertEquals(listOf("meetings", "assistant"), way(start.start(meeting)))
         assertEquals(listOf("assistant"), way(start.open(DeepLink(view = "sessions", starts = true))))
-        val newChat = start.open(DeepLink(action = Shortcut.NEW_CHAT, starts = true)).open(DeepLink(chat = "a"))
+        val newChat = start.open(DeepLink(action = Shortcut.NEW_CHAT, starts = true))
         assertEquals(listOf("sessions", "assistant"), way(newChat))
     }
 

@@ -105,6 +105,9 @@ class NewChatDraft(private val kv: KeyValue) {
     // Null until the server said it for the project.
     val info = MutableStateFlow<NewChatInfo?>(null)
 
+    // Rises each time the page is asked for, so the words get the keyboard also when it was open already.
+    val asked = MutableStateFlow(0)
+
     // Typed for the chat that is starting.
     val typed = MutableStateFlow("")
     private var stop = false
@@ -119,6 +122,7 @@ class NewChatDraft(private val kv: KeyValue) {
 
     // `project` was asked for; `here` is where a page with nothing on it begins.
     fun open(project: String?, here: String?, text: ((String?) -> String)?) {
+        asked.value++
         if (starting.value != null) return
         val old = state.value
         val blank = old.words.isEmpty()

@@ -39,8 +39,7 @@ fun placeFor(link: DeepLink, chat: Place): Place? = when {
     link.codexRoute != null -> codexPlace(link.codexRoute)
     link.row != null -> if (taskOf(link) != null) Place(Tab.Tasks.route) else Place(link.row)
     link.action == Shortcut.ADD_TASK -> HOME
-    // The new chat's own link follows once it has an id. Until then an app that just started shows Sessions.
-    link.action == Shortcut.NEW_CHAT -> Place(Tab.Sessions.route).takeIf { link.starts }
+    link.action == Shortcut.NEW_CHAT -> Place(NEW_ROUTE)
     link.chat != null || link.session != null -> chat
     link.page == "sketches" -> Place("more/sketches", link.sketch.orEmpty())
     link.page == "settings" -> Place("more/settings", settingsGroup(link.slug).orEmpty())

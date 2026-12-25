@@ -59,8 +59,8 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatPlace
 import no.pradhan.agentview.nativeapp.app.hub.go
 import no.pradhan.agentview.nativeapp.app.hub.goBack
-import no.pradhan.agentview.nativeapp.app.hub.newChat
 import no.pradhan.agentview.nativeapp.app.hub.notify
+import no.pradhan.agentview.nativeapp.app.hub.openNew
 import no.pradhan.agentview.nativeapp.app.hub.startUpdate
 import no.pradhan.agentview.nativeapp.app.hub.track
 import no.pradhan.agentview.nativeapp.app.menu.AppMenu
@@ -197,7 +197,7 @@ private fun FollowLinks(hub: Hub) {
         if (l.page == "sketches") l.slug?.let { hub.sketchSlug.value = it }
         if (l.page == "finance") hub.financeLink.value = l
         l.term?.let { hub.termId.value = it }
-        if (l.action == Shortcut.NEW_CHAT) hub.newChat()
+        if (l.action == Shortcut.NEW_CHAT) hub.openNew()
         taskOf(l)?.let { hub.shell.openTask.value = it }
         if (l.action == Shortcut.ADD_TASK) hub.shell.addTask.value = true
         placeFor(l, hub.chatPlace(hub.store.wanted, l.transcript))?.let { to ->
