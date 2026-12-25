@@ -42,7 +42,10 @@ impl Menu {
             let (id, unread) = (self.id.clone(), !self.mark.unseen);
             let label = if unread { "Mark as unread" } else { "Mark as read" };
             // Its mark shows only once it is at rest.
-            let working = matches!(self.mark.state, Some(RowState::Needs | RowState::Running));
+            let working = matches!(
+                self.mark.state,
+                Some(RowState::Needs | RowState::Later | RowState::Running)
+            );
             let mark = item(label, Box::new(move |s, _, cx| s.mark_seen(id.clone(), unread, cx))).disabled(working);
             let (id, title) = (self.id.clone(), self.title.clone());
             let rename = item("Rename", Box::new(move |s, w, cx| s.rename(id.clone(), &title, w, cx)));

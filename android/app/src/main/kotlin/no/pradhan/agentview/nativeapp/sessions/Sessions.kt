@@ -38,6 +38,7 @@ import no.pradhan.agentview.nativeapp.chat.chats.rememberAskReady
 import no.pradhan.agentview.nativeapp.ops.rememberNearLimit
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
+import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.FoldHeading
@@ -149,7 +150,7 @@ private fun Projects(rows: SessionRows, shown: Shown, onUsage: () -> Unit) {
     // What you folded or opened yourself, and the projects with every chat on show.
     var folds by rememberSaveable { mutableStateOf(mapOf<String, Boolean>()) }
     var full by rememberSaveable { mutableStateOf(listOf<String>()) }
-    val first = shown.groups.needs.firstOrNull()?.key
+    val first = shown.groups.needs.firstOrNull { it.state == ChatState.Needs }?.key
     val isOpen = { p: ProjectGroup -> folds[p.key] ?: (p.key in shown.open) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Tokens.sp16)) {
         item(key = "counts") { Counts(shown.groups, near, onUsage) }
@@ -226,7 +227,7 @@ private fun foldedNote(p: ProjectGroup): CharSequence {
     val age = rowAge(p.at, System.currentTimeMillis())
     val word = when {
         p.needs -> "Needs you" to av.needsYou
-        p.busy -> "Working" to av.agent
+        p.works -> "Working" to av.agent
         p.ready.isNotEmpty() -> "${p.ready.size} ready" to av.ok
         else -> return age
     }
@@ -254,6 +255,7 @@ private fun AskRow(
     modifier: Modifier = Modifier
 ) = Column(modifier) {
     rows.ProjectRow(e, project)
+    if (e.state == ChatState.Later && !rows.hub.readOnly) return@Column AnswerNow { rows.answerNow(e) }
     if (e.key != first) return@Column
     val readOnly = rows.hub.readOnly
     val ask = remember(e.chat.id, e.chat.request, readOnly) { e.chat.rowAsk(readOnly) } ?: return@Column
@@ -264,6 +266,11 @@ private fun AskRow(
     }
     key(ask.id) { AskButtons(rows.hub, ask) { rows.open(e) } }
 }
+
+// Under one you put off: opens the chat with its card.
+@Composable
+private fun AnswerNow(onClick: () -> Unit) =
+    Button("Answer now", onClick, Modifier.padding(start = Tokens.ringText, bottom = Tokens.sp6), size = ButtonSize.Sm)
 
 @Composable
 private fun AskButtons(hub: Hub, ask: RowAsk, onOpen: () -> Unit) {

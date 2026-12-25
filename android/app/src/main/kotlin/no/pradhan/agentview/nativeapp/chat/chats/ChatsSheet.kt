@@ -66,14 +66,22 @@ private fun ColumnScope.ChatGroups(hub: Hub, rows: List<NeedsRow>, onOpen: (Stri
     var picked by remember { mutableStateOf<String?>(null) }
     val asking = rows.filter { !hub.readOnly && it.chat.request != null }.map { it.id }
     val answering = picked?.takeIf { it in asking } ?: asking.firstOrNull()
-    for ((state, list) in rows.groupBy { it.state }) {
-        val color = if (state == ChatState.Needs) av.needsYou else av.fgMuted
-        SectionHeader(state.group, color = color)
+    for ((group, list) in rows.groupBy { it.state.group }) {
+        val color = if (list.any { it.state == ChatState.Needs }) av.needsYou else av.fgMuted
+        SectionHeader(group, color = color)
         Group {
             for (r in list) key(r.id) {
                 val open = { onOpen(r.id) }
                 val answer = { picked = r.id }
-                if (r.id == answering) Asking(hub, r, open) else ChatRow(r, open, answer.takeIf { r.id in asking })
+                val answerNow = {
+                    hub.store.answerNow(r.id)
+                    open()
+                }
+                when {
+                    r.id == answering -> Asking(hub, r, open)
+                    r.state == ChatState.Later && !hub.readOnly -> ChatRow(r, open, answerNow, "Answer now")
+                    else -> ChatRow(r, open, answer.takeIf { r.id in asking })
+                }
             }
         }
     }
@@ -84,6 +92,7 @@ private fun ChatRow(
     r: NeedsRow,
     onOpen: () -> Unit,
     onAnswer: (() -> Unit)? = null,
+    answerLabel: String = "Answer",
     withLine: Boolean = true
 ) = ListRow(
     r.chat.title.ifBlank { UNTITLED },
@@ -93,7 +102,7 @@ private fun ChatRow(
     clamp = ROW_TITLE_LINES,
     trailing = {
         if (onAnswer != null) {
-            Button("Answer", onAnswer, size = ButtonSize.Sm)
+            Button(answerLabel, onAnswer, size = ButtonSize.Sm)
         } else if (r.state != ChatState.Running) {
             RowAge(r.chat.lastActive)
         }

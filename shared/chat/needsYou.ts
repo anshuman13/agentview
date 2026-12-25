@@ -3,15 +3,16 @@ import type { LiveChat } from '../protocol';
 // What a chat says in every list of both apps, and the order of what needs you.
 // shared/fixtures/needs-you.json holds the cases; the desktop and phone suites run the same ones.
 
-export type NeedsState = 'needs' | 'failed' | 'finished' | 'running';
+export type NeedsState = 'needs' | 'later' | 'failed' | 'finished' | 'running';
 // An open chat, or a closed one with only its marks. A build is one row: its chat.
 export type NeedsRow = Pick<LiveChat, 'id' | 'title' | 'lastActive'> &
-  Partial<Pick<LiveChat, 'pending' | 'failed' | 'unseen' | 'running' | 'agents' | 'stalled'>> & {
+  Partial<Pick<LiveChat, 'pending' | 'later' | 'failed' | 'unseen' | 'running' | 'agents' | 'stalled'>> & {
     run?: Partial<NonNullable<LiveChat['run']>>;
   };
 
 export function needsState(c: NeedsRow): NeedsState | null {
   if (c.pending || c.run?.needsYou) return 'needs';
+  if (c.later) return 'later';
   if (c.failed) return 'failed';
   const build = c.run?.kind === 'build' ? c.run.state : undefined;
   if (c.running || c.agents || build === 'running') return c.stalled ? null : 'running';
@@ -19,13 +20,14 @@ export function needsState(c: NeedsRow): NeedsState | null {
   return c.unseen && build !== 'paused' ? 'finished' : null;
 }
 
-const ORDER: NeedsState[] = ['needs', 'failed', 'finished', 'running'];
+const ORDER: NeedsState[] = ['needs', 'later', 'failed', 'finished', 'running'];
 
-// The longest wait first, then the newest failed and finished ones, then running by title, so its rows do not move.
+// The longest wait first and what you put off last, the soonest first, then the newest failed and finished ones, then running by title, so its rows do not move.
 // A failed chat you have seen is left out.
 export function needsYou<T extends NeedsRow>(chats: T[]): { chat: T; state: NeedsState }[] {
   const within = (state: NeedsState, a: T, b: T) => {
     if (state === 'needs') return a.lastActive - b.lastActive;
+    if (state === 'later') return (a.later ?? 0) - (b.later ?? 0);
     return state === 'running' ? (a.title < b.title ? -1 : a.title > b.title ? 1 : 0) : b.lastActive - a.lastActive;
   };
   return chats

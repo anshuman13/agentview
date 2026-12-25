@@ -181,9 +181,12 @@ function liveChats() {
     return { ...c, ...(IDLE && !running && { status: 'Idle' }), running, lastActive };
   };
   const [first, second] = live;
-  const asks = waiting ? { running: true, pending: 1, ask: 'Question', request: waiting } : {};
+  const asking = waiting?.until
+    ? { running: true, pending: 0, later: waiting.until }
+    : { running: true, pending: 1, ask: 'Question', request: waiting };
+  const asks = waiting ? asking : {};
   // The titles of live.json stay outside the walk of three chats.
-  const asking = { ...second, ...(three && { title: LARGE_CHATS.c2?.title, pr: undefined }) } as typeof second;
+  const waits = { ...second, ...(three && { title: LARGE_CHATS.c2?.title, pr: undefined }) } as typeof second;
   const added = (id: string, more: object) => ({
     id,
     sessionId: LARGE_CHATS[id]?.sessionId,
@@ -198,7 +201,7 @@ function liveChats() {
   });
   return [
     row(first),
-    { ...row(asking, three ? now - 50 * 60_000 : now), ...asks },
+    { ...row(waits, three ? now - 50 * 60_000 : now), ...asks },
     ...(LARGE_ON ? [added('c5', runs('c5') ? { status: 'Working', lastActive: now } : {})] : []),
     ...(three ? [added('c8', { running: false, unseen: !three.seen })] : []),
     ...[...openedChats].map(([id, c]) => ({ ...c, ...(talks.has(id) && talkRow(id)) })),
@@ -1433,12 +1436,13 @@ function talkOf(id: string, state?: ServerState) {
   talks.set(id, talk);
   return talk;
 }
-const TALK = 'prompt queue steer send_now unqueue interrupt set_model set_effort set_permission_mode permission'.split(
-  ' ',
-);
+const TALK =
+  'prompt queue steer send_now unqueue interrupt set_model set_effort set_permission_mode permission later'.split(' ');
 // What the window does in the chat it shows. A scripted build answers for itself.
 function talked(body: string, chatId: string | null) {
   const msg = JSON.parse(body || '{}') as ClientMessage;
+  // A question of the stub's own is put off in `answered`.
+  if (msg.type === 'later' && !talks.has(chatId || viewed)) return;
   if (!build && TALK.includes(msg.type)) talkOf(chatId || viewed).take(msg);
 }
 // The server answers `new_session` (⌘N) with the init of an empty chat in that folder, which the window then shows.
@@ -1481,8 +1485,14 @@ function sawFinished(u: URL) {
 }
 // The answer to the question of a waiting chat.
 function answered(body: string) {
-  const { type, id } = JSON.parse(body || '{}') as { type?: string; id?: string };
-  if (!waiting || type !== 'answer') return;
+  const { type, id, until } = JSON.parse(body || '{}') as { type?: string; id?: string; until?: number };
+  if (!waiting || waiting.id !== id) return;
+  if (type === 'later') {
+    waiting = { ...waiting, until };
+    send({ type: 'pending', request: waiting });
+    return sendLive();
+  }
+  if (type !== 'answer') return;
   waiting = null;
   send({ type: 'resolved', id });
   sendLive();

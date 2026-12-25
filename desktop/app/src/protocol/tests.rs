@@ -141,6 +141,17 @@ fn a_permission_carries_what_cant_be_undone() {
 }
 
 #[test]
+fn a_request_you_put_off_carries_its_time() {
+    let read = |json: &str| serde_json::from_str::<PendingRequest>(json).unwrap();
+    let mut request = read(r#"{"id":"q1","kind":"question","questions":[],"until":900,"deadline":950}"#);
+    assert_eq!((request.deadline(), request.take_until()), (Some(950), Some(900)));
+    assert_eq!(
+        request,
+        read(r#"{"id":"q1","kind":"question","questions":[],"deadline":950}"#)
+    );
+}
+
+#[test]
 fn session_update_leaves_out_fields() {
     let ServerMessage::Session { session } = parse(include_str!("recorded/session.json")) else {
         panic!("not session")

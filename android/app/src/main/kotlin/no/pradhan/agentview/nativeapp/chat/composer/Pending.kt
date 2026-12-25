@@ -29,6 +29,7 @@ import no.pradhan.agentview.nativeapp.app.hub.deny
 import no.pradhan.agentview.nativeapp.app.hub.permission
 import no.pradhan.agentview.nativeapp.app.hub.setMode
 import no.pradhan.agentview.nativeapp.chat.chats.rememberAskReady
+import no.pradhan.agentview.nativeapp.chat.later.LaterSheet
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.codex.meetings.Pending
 import no.pradhan.agentview.nativeapp.codex.meetings.Question
@@ -113,30 +114,42 @@ private fun Secondary(text: String, enabled: Boolean = true, onClick: () -> Unit
     Button(text, onClick, size = ButtonSize.Lg, enabled = enabled, fill = true)
 }
 
+// The menu of a card: Later, after what else answers it. `answers` draws those.
 @Composable
-private fun MoreWays(p: Pending.Permission, hub: Hub, auto: Boolean) =
-    MoreButton("More ways to allow", icon = "ellipsis") { close ->
-        val chat = LocalCardChat.current?.id
-        if (p.canAlwaysAllow) {
-            MenuItem("Always allow", "check-all", {
-                close()
-                hub.permission(p.id, true, true, chat)
-            })
-        }
-        if (auto) {
-            MenuItem("Allow and switch to Auto", "zap", {
-                close()
-                hub.setMode("auto")
-                hub.permission(p.id, true)
-            })
-        }
+private fun MoreWays(p: Pending, hub: Hub, answers: @Composable (close: () -> Unit) -> Unit) {
+    var later by remember(p.id) { mutableStateOf(false) }
+    MoreButton("More ways to answer", icon = "ellipsis") { close ->
+        answers(close)
+        MenuItem("Later", "clock", {
+            close()
+            later = true
+        })
     }
+    if (later) LaterSheet(p, hub) { later = false }
+}
+
+@Composable
+private fun AllowWays(p: Pending.Permission, hub: Hub, auto: Boolean, close: () -> Unit) {
+    val chat = LocalCardChat.current?.id
+    if (p.canAlwaysAllow) {
+        MenuItem("Always allow", "check-all", {
+            close()
+            hub.permission(p.id, true, true, chat)
+        })
+    }
+    if (auto) {
+        MenuItem("Allow and switch to Auto", "zap", {
+            close()
+            hub.setMode("auto")
+            hub.permission(p.id, true)
+        })
+    }
+}
 
 @Composable
 fun PermissionAsk(p: Pending.Permission, hub: Hub, auto: Boolean = false) {
     val open = LocalCardChat.current?.open?.takeIf { p.readFirst }
-    val more: (@Composable () -> Unit)? =
-        if (open == null && (auto || p.canAlwaysAllow)) ({ MoreWays(p, hub, auto) }) else null
+    val more = @Composable { MoreWays(p, hub) { close -> if (open == null) AllowWays(p, hub, auto, close) } }
     AskCard(p.title, trailing = more) {
         if (p.detail.isNotEmpty() && p.detail != p.title) Desc(p.detail)
         PermissionBody(p)
@@ -150,18 +163,14 @@ private fun PlanAsk(p: Pending.Permission, mode: String, hub: Hub, provider: Str
     var notes by remember(p.id) { mutableStateOf(emptyMap<Int, String>()) }
     var editing by remember(p.id) { mutableStateOf<Int?>(null) }
     val modes = planApproveModes(mode, provider)
-    val more: (@Composable () -> Unit)? = if (modes.isNotEmpty()) {
-        {
-            MoreButton("More ways to approve") { close ->
-                for ((m, label) in modes) MenuItem(label, PLAN_MODE_ICONS.getValue(m), {
-                    close()
-                    hub.setMode(m)
-                    hub.permission(p.id, true)
-                })
-            }
+    val more = @Composable {
+        MoreWays(p, hub) { close ->
+            for ((m, label) in modes) MenuItem(label, PLAN_MODE_ICONS.getValue(m), {
+                close()
+                hub.setMode(m)
+                hub.permission(p.id, true)
+            })
         }
-    } else {
-        null
     }
     AskCard(p.title, trailing = more) {
         if (paragraphs.isNotEmpty()) {

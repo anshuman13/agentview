@@ -25,10 +25,10 @@ fn mark(i: &Item, needs: bool, c: &Colors) -> AnyElement {
     }
 }
 
-// Whether a child's request can still be open, as the live list says.
+// Whether a child's request can still be open, as the live list says. One you put off is not in it.
 fn still_open(chats: &Chats, chat: &str, request: &PendingRequest) -> bool {
     let child = chats.live.iter().find(|c| c.id == chat);
-    child.is_none_or(|c| c.request.as_ref() == Some(request))
+    child.is_none_or(|c| c.request.as_ref() == Some(request) || c.later.is_some())
 }
 
 impl Running {

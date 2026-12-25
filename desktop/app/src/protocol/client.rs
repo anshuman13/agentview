@@ -37,6 +37,11 @@ pub enum ClientMessage {
         #[serde(skip_serializing_if = "std::ops::Not::not")]
         always: bool,
     },
+    // Puts a request off until then.
+    Later {
+        id: String,
+        until: i64,
+    },
     // Stops a sub-agent or a command that runs in the background.
     StopTask {
         tool_use_id: String,

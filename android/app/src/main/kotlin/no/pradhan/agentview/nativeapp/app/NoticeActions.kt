@@ -196,7 +196,7 @@ suspend fun noticeAsk(remote: NoticeRemote, n: Notice): Notice =
 
 // The notice with what the newest open request asks. The body of `n` is the chat's title.
 fun asked(n: Notice, open: List<Pending>): Notice {
-    val newest = open.lastOrNull() ?: return n
+    val newest = open.lastOrNull { it.until == null } ?: return n
     val permission = newest.permission()
     val pick = newest.pick()
     val told = n.copy(requestId = newest.id)

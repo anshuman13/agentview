@@ -2,6 +2,8 @@
 // is kept until all of it has arrived. A permission takes the
 // keys to be read; ⌘Y, ⇧⌘Y and ⌘D answer it. Deny and Keep planning answer at once, and the chat's box then asks why. The
 // open chat shows its own requests so, and the running line a child's.
+mod put_off;
+
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -26,7 +28,7 @@ use crate::diff::{SNIPPET_H, Snippet};
 use crate::protocol::{ClientMessage, PendingQuestion, PendingRequest};
 use crate::store::{Chats, Drafts, Half, Store};
 use crate::theme::kit::Tip as _;
-use crate::theme::{Colors, Theme, icons, kit, tokens};
+use crate::theme::{Colors, Theme, icons, kit, menu, tokens};
 use crate::workspace::editor::{code_lang, grammar};
 
 actions!(ask, [Allow, AlwaysAllow, Deny]);
@@ -101,6 +103,9 @@ pub struct AskCard {
     // An answer is on its way, and why the last one did not arrive.
     sent: bool,
     failed: Option<String>,
+    // The field of Pick a time, and why it was not put off.
+    picking: Option<put_off::Picking>,
+    unset: Option<String>,
     _subs: Vec<Subscription>,
 }
 
@@ -212,6 +217,8 @@ impl AskCard {
             room: PLAN_H,
             sent: false,
             failed: None,
+            picking: None,
+            unset: None,
             _subs: subs,
         }
     }
@@ -480,7 +487,7 @@ impl AskCard {
     }
 
     fn submit(&mut self, cx: &mut Context<Self>) {
-        let PendingRequest::Question { id, questions } = &self.request else {
+        let PendingRequest::Question { id, questions, .. } = &self.request else {
             return;
         };
         if let Some(answers) = answers(questions, &self.replies) {
@@ -780,28 +787,35 @@ impl AskCard {
             .justify_between()
             .gap(tokens::SPACE_8)
             .child(head(title.clone(), c).min_w_0())
-            .children((*can_always_allow && !plan && !opens).then(|| self.menu(id, cx)));
+            .child(self.menu(id, *can_always_allow && !plan && !opens, cx));
         let mut out = vec![title.into_any_element()];
         out.extend(detail.clone().map(|d| note(d, c.fg_muted)));
         out.extend(body.map(IntoElement::into_any_element));
         out.push(buttons.into_any_element());
+        out.extend(self.later_foot(c, cx));
         out
     }
 
-    // What else answers it.
-    fn menu(&self, id: &str, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let this = cx.entity().downgrade();
+    // What else answers it, and Later.
+    fn menu(&self, id: &str, always: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let (this, deadline) = (cx.entity().downgrade(), self.request.deadline());
         Button::new(ElementId::Name(format!("ask-more-{id}").into()))
             .icon(Icon::empty().path(icons::path("ellipsis")))
             .ghost()
             .small()
             .tooltip("More")
             .debug_selector(|| "ask-more".into())
-            .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| {
-                let this = this.clone();
-                m.item(PopupMenuItem::new("Always allow").on_click(move |_, _, cx| {
-                    let _ = this.update(cx, |a, cx| a.allow(true, cx));
-                }))
+            .dropdown_menu_with_anchor(Anchor::TopRight, move |m, window, cx| {
+                let card = this.clone();
+                let m = m.when(always, |m| {
+                    m.item(PopupMenuItem::new("Always allow").on_click(move |_, _, cx| {
+                        let _ = card.update(cx, |a, cx| a.allow(true, cx));
+                    }))
+                });
+                let card = this.clone();
+                m.submenu("Later", window, cx, move |m, _, _| {
+                    menu::fill(m, &Self::later_entries(&card, deadline))
+                })
             })
     }
 
@@ -963,11 +977,16 @@ impl AskCard {
         let list = div().relative().child(list).children(fade);
         let ready = self.ready() && !self.sent;
         let shown = self.gathers() || self.replies[self.step].other || ready;
-        let foot = shown.then(|| self.foot(questions.len(), ready, cx).into_any_element());
-        std::iter::once(list.into_any_element()).chain(foot).collect()
+        let foot = self
+            .foot(questions.len(), shown.then_some(ready), cx)
+            .into_any_element();
+        let mut out = vec![list.into_any_element(), foot];
+        out.extend(self.later_foot(c, cx));
+        out
     }
 
-    fn foot(&self, count: usize, ready: bool, cx: &mut Context<Self>) -> Div {
+    // `ready` is None where a click on a choice sends the answer.
+    fn foot(&self, count: usize, ready: Option<bool>, cx: &mut Context<Self>) -> Div {
         let label = if self.step + 1 < count {
             "Next"
         } else if self.failed.is_some() {
@@ -976,17 +995,19 @@ impl AskCard {
             "Send"
         };
         let button = |name: &str| Button::new(ElementId::Name(format!("{name}-{}", self.key).into()));
-        let go = button("go")
-            .label(label)
-            .debug_selector(|| "ask-go".into())
-            .h(tokens::H_CONTROL)
-            .primary()
-            .disabled(!ready)
-            .on_click(cx.listener(|a, _, window, cx| {
-                if !a.early() {
-                    a.go_on(window, cx);
-                }
-            }));
+        let go = ready.map(|ready| {
+            button("go")
+                .label(label)
+                .debug_selector(|| "ask-go".into())
+                .h(tokens::H_CONTROL)
+                .primary()
+                .disabled(!ready)
+                .on_click(cx.listener(|a, _, window, cx| {
+                    if !a.early() {
+                        a.go_on(window, cx);
+                    }
+                }))
+        });
         let back = (self.step > 0).then(|| {
             button("back")
                 .label("Back")
@@ -996,7 +1017,12 @@ impl AskCard {
                 .disabled(self.sent)
                 .on_click(cx.listener(|a, _, window, cx| a.turn_to(a.step.saturating_sub(1), window, cx)))
         });
-        div().flex().gap(tokens::SPACE_8).child(go).children(back)
+        div()
+            .flex()
+            .gap(tokens::SPACE_8)
+            .children(go)
+            .children(back)
+            .child(self.later_button(cx))
     }
 }
 

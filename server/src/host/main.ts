@@ -39,7 +39,7 @@ import { SOCK } from '../socket.js';
 import { pidLock } from '../../../shared/node/pidLock.js';
 import { takeOver } from './takeover.js';
 import { hostPidFile, writePid } from './pidFile.js';
-import { PORT, PROJECT, bySession, get, hub, live, viewers } from './state.js';
+import { PORT, PROJECT, bySession, get, hub, live, tasks, viewers } from './state.js';
 import type { Hello, HostRequest } from './protocol.js';
 import { readJson } from '../../../shared/node/json.js';
 import { log } from '../log.js';
@@ -244,4 +244,8 @@ markReady();
 sketchDraws.resume();
 resumeEngineBuilds();
 night.start(() => runs.list(), tellHeld);
+// Brings back the requests whose time has come. It looks at the clock, since a timer stands still while the Mac sleeps.
+setInterval(() => {
+  for (const chat of [...[...live.values()].map((l) => l.chat), ...tasks.values()]) chat.approvals.wake();
+}, 5000);
 void moveProjects().catch((err) => log('mekk', 'could not move the project folders', err));

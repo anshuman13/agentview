@@ -33,6 +33,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.sendReplies
+import no.pradhan.agentview.nativeapp.chat.later.LaterSheet
 import no.pradhan.agentview.nativeapp.net.Ask
 import no.pradhan.agentview.nativeapp.net.AskOption
 import no.pradhan.agentview.nativeapp.net.Pending
@@ -93,13 +94,15 @@ internal fun QuestionAsk(q: Pending.Question, hub: Hub) {
     val total = q.questions.size
     val ready = replies[step].ready(ask) && !asked.sending
     val next = { if (ready) asked.goOn(chat) }
+    var later by remember(q.id) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         asked.failed?.let { KeptNote(notSent(it)) }
         AskCard(ask.question, meta = if (total > 1) "${step + 1} of $total" else "") {
             key(step) { Choices(ask, replies[step], next, asked::reply) }
-            Foot(asked.label, ready, next, onBack = if (step > 0) asked::back else null)
+            Foot(asked.label, ready, next, { later = true }, onBack = if (step > 0) asked::back else null)
         }
     }
+    if (later) LaterSheet(q, hub) { later = false }
 }
 
 // The answer did not arrive, over the card that still has it.
@@ -113,7 +116,7 @@ private fun KeptNote(text: String) = Text(
 )
 
 @Composable
-private fun Foot(label: String, ready: Boolean, onNext: () -> Unit, onBack: (() -> Unit)?) =
+private fun Foot(label: String, ready: Boolean, onNext: () -> Unit, onLater: () -> Unit, onBack: (() -> Unit)?) =
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         Button(
             label,
@@ -124,6 +127,7 @@ private fun Foot(label: String, ready: Boolean, onNext: () -> Unit, onBack: (() 
             fill = true
         )
         if (onBack != null) Button("Back", onBack, variant = ButtonVariant.Plain, size = ButtonSize.Lg, fill = true)
+        Button("Later", onLater, variant = ButtonVariant.Plain, size = ButtonSize.Lg, fill = true)
     }
 
 // The answers of a question, with Something else and its field last. Without answers there is only the field.

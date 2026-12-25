@@ -1,13 +1,16 @@
 use serde_json::Value;
 
-use crate::chat::{names_task, plain_name};
+use crate::chat::{later, names_task, plain_name};
 use crate::net::SavedSession;
 use crate::protocol::{LiveChat, PendingRequest};
+use crate::time::now_ms;
 
 // What a chat says in every list, in the order of what needs you, as `needsState` in `shared/chat/needsYou.ts`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum RowState {
     Needs,
+    // It only has requests you put off.
+    Later,
     Failed,
     Finished,
     Running,
@@ -17,6 +20,7 @@ impl RowState {
     pub fn name(self) -> &'static str {
         match self {
             RowState::Needs => "needs",
+            RowState::Later => "later",
             RowState::Failed => "failed",
             RowState::Finished => "finished",
             RowState::Running => "running",
@@ -29,6 +33,8 @@ pub fn row_state(c: &LiveChat) -> Option<RowState> {
     let building = run.is_some_and(|r| r["kind"] == "build" && r["state"] == "running");
     if c.pending > 0 || run.is_some_and(|r| r["needsYou"] == true) {
         Some(RowState::Needs)
+    } else if c.later.is_some() {
+        Some(RowState::Later)
     } else if c.failed {
         Some(RowState::Failed)
     } else if c.running || c.agents > 0 || building {
@@ -42,7 +48,11 @@ pub fn row_state(c: &LiveChat) -> Option<RowState> {
 
 // It runs, also when it stalled, or waits on you.
 pub fn busy(c: &LiveChat) -> bool {
-    c.running || matches!(row_state(c), Some(RowState::Needs | RowState::Running))
+    c.running
+        || matches!(
+            row_state(c),
+            Some(RowState::Needs | RowState::Later | RowState::Running)
+        )
 }
 
 // A row's state and whether it is news to you.
@@ -80,10 +90,12 @@ impl Mark {
     }
 }
 
-// What a folded project shows of the chats it hides: the most urgent state, a failure you have seen last.
+// What a folded project shows of the chats it hides: the most urgent state, then a failure you have seen, and nothing for
+// what you put off.
 pub fn folded(marks: &[Mark]) -> Option<RowState> {
-    let calls = marks.iter().filter_map(|m| m.calls()).min();
-    calls.or_else(|| marks.iter().find_map(|m| m.state))
+    let loud = |s: &RowState| *s != RowState::Later;
+    let calls = marks.iter().filter_map(|m| m.calls()).filter(loud).min();
+    calls.or_else(|| marks.iter().filter_map(|m| m.state).find(loud))
 }
 
 // One row for the list of what needs you.
@@ -127,13 +139,15 @@ impl<'a> NeedsRow<'a> {
     }
 }
 
-// The longest wait first, then the newest failed and finished ones, then running by title, so its rows do not move.
+// The longest wait first and what you put off last, the soonest first, then the newest failed and finished ones, then
+// running by title, so its rows do not move.
 // The same order as `needsYou` in `shared/chat/needsYou.ts`.
 pub fn needs_you<'a>(rows: impl Iterator<Item = NeedsRow<'a>>) -> Vec<(NeedsRow<'a>, RowState)> {
     let mut out: Vec<_> = rows.filter_map(|r| r.mark.calls().map(|state| (r, state))).collect();
     out.sort_by(|(a, state), (b, other)| {
         let within = match state {
             RowState::Needs => a.last_active.total_cmp(&b.last_active),
+            RowState::Later => a.live.and_then(|c| c.later).cmp(&b.live.and_then(|c| c.later)),
             RowState::Running => a.title.cmp(b.title),
             _ => b.last_active.total_cmp(&a.last_active),
         };
@@ -166,7 +180,8 @@ pub fn next_need<'a>(order: &[&'a str], seen: &mut Vec<String>) -> Option<&'a st
     Some(next)
 }
 
-// The second line of a chat's row, which only one that runs or waits on you has: what it is on or what it asks.
+// The second line of a chat's row, which only one that runs or waits on you has: what it is on, what it asks or when it
+// asks again.
 pub fn doing(c: &LiveChat, state: Option<RowState>) -> Option<String> {
     let line = match state? {
         RowState::Running => work_lines(c).join(" · "),
@@ -180,6 +195,7 @@ pub fn doing(c: &LiveChat, state: Option<RowState>) -> Option<String> {
             let mut lines = said.filter_map(|t| t.lines().map(str::trim).find(|l| !l.is_empty()));
             lines.next().unwrap_or("Needs you").to_owned()
         }
+        RowState::Later => later::row(c.later?, now_ms()),
         RowState::Failed | RowState::Finished => return None,
     };
     (!line.is_empty()).then_some(line)

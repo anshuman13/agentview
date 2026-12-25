@@ -567,6 +567,8 @@ mod tests {
         PendingRequest::Question {
             id: "p".into(),
             questions: vec![one; count],
+            until: None,
+            deadline: None,
         }
     }
 

@@ -172,8 +172,8 @@ export class AgentSession implements AgentHost {
   }
 
   emit(m: ServerMessage) {
-    if (m.type === 'pending') this.links.waitingOnUser(true);
-    else if (m.type === 'resolved' && !this.state.pending.length) this.links.waitingOnUser(false);
+    if (m.type === 'pending' || m.type === 'resolved')
+      this.links.waitingOnUser(this.state.pending.some((r) => !r.until));
     if (m.type === 'event' && m.event.kind === 'agent') {
       this.build.steps.agent(m.event);
       this.build.helpers.noteEnd(m.event);

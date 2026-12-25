@@ -151,8 +151,9 @@ export function banner(title: string, subtitle: string, body: string, url = `${A
 export const STALL_MS = 10 * 60_000;
 export const BUILD_STALL_MS = 8 * 60_000;
 
-export const watched = (s: { session: { running: boolean }; pending: unknown[] }) =>
-  s.session.running || s.pending.length > 0;
+// A chat with only requests you put off waits for you, so it is not stuck.
+export const watched = (s: { session: { running: boolean }; pending: { until?: number }[] }) =>
+  s.pending.length ? s.pending.some((r) => !r.until) : s.session.running;
 
 export function stallWatch(
   onStall: (id: string) => void,

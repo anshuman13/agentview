@@ -337,8 +337,13 @@ fn live_rows<'a>(saved: &'a [SavedSession], live: &'a [LiveChat]) -> Vec<(&'a st
         .collect()
 }
 
-fn needs(live: &[(&str, &LiveChat)], session: &str) -> bool {
-    live_of(live, session).is_some_and(|l| row_state(l) == Some(RowState::Needs))
+// Where a chat stands in its project: one that needs you first, then one you put off.
+fn place(live: &[(&str, &LiveChat)], session: &str) -> u8 {
+    match live_of(live, session).and_then(row_state) {
+        Some(RowState::Needs) => 0,
+        Some(RowState::Later) => 1,
+        _ => 2,
+    }
 }
 
 struct ChatRow<'a> {
@@ -594,7 +599,9 @@ impl Sidebar {
             walk.extend(self.viewing(cx));
         }
         let rows = self.needs_you(cx);
-        let calls = rows.iter().filter(|(_, state)| *state != RowState::Running);
+        let calls = rows
+            .iter()
+            .filter(|(_, state)| !matches!(state, RowState::Running | RowState::Later));
         let order: Vec<&str> = calls.map(|(r, _)| r.row).collect();
         if let Some(id) = rules::next_need(&order, &mut walk).map(str::to_owned) {
             self.open_saved(&id, cx);
@@ -822,7 +829,7 @@ impl Sidebar {
         let now = now();
         let live = self.live_rows(cx);
         let ids = projects::listed(
-            &projects::groups(&chats, |id| needs(&live, id)),
+            &projects::groups(&chats, |id| place(&live, id)),
             |g| self.group_open(g, &q, now, cx),
             &self.unfolded,
             |id| self.calls(id, &live),
@@ -1048,6 +1055,16 @@ impl Sidebar {
         let state = mark.state;
         let renaming = self.renaming.as_ref().filter(|r| r.id == chat.session_id);
         let doing = live.and_then(|l| rules::doing(l, state));
+        let put_off = live.filter(|_| state == Some(RowState::Later)).map(|l| l.id.clone());
+        let answer = put_off.map(|chat| {
+            parts::answer_now(SharedString::from(format!("answer-{chat}")), &c).on_click(cx.listener(
+                move |s, _, _, cx| {
+                    cx.stop_propagation();
+                    s.store.update(cx, |s, cx| s.answer_now(Some(&chat), cx));
+                    s.open_chat(&chat, cx);
+                },
+            ))
+        });
         let last = live.map_or(0.0, |l| l.last_active as f64).max(chat.last_modified);
         let open = self.unfolded.contains(&chat.session_id);
         let indent = if started { tokens::SPACE_16 } else { px(0.) };
@@ -1097,7 +1114,16 @@ impl Sidebar {
                 let title = parts::chat_title(&chat.title).when(mark.news(), |d| {
                     d.font_weight(FontWeight::MEDIUM).text_color(c.fg_strong)
                 });
-                parts::chat_lines(title, doing, &c)
+                match (doing, answer) {
+                    (Some(at), Some(answer)) => parts::chat_lines(title, None, &c).child(
+                        div()
+                            .flex()
+                            .gap(tokens::SPACE_8)
+                            .child(parts::doing_line(at, &c))
+                            .child(answer),
+                    ),
+                    (doing, _) => parts::chat_lines(title, doing, &c),
+                }
             }
         })
         .child(
@@ -1137,7 +1163,7 @@ impl Sidebar {
         let (chats, q) = self.matching(cx);
         let live = self.live_rows(cx);
         let mut list = div().flex().flex_col();
-        for g in projects::groups(&chats, |id| needs(&live, id)) {
+        for g in projects::groups(&chats, |id| place(&live, id)) {
             let open = self.group_open(&g, &q, now, cx);
             // A folded project shows the most urgent state of the chats it hides.
             let rows = g

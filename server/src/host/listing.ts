@@ -64,6 +64,8 @@ export const learning = new LearnQueue({
 // anything of a build in the chat itself.
 export function holdsMessage(chat: AgentSession, m: ServerMessage) {
   const asks = m.type === 'pending';
+  // You put it off, so it rings at its own time.
+  if (asks && m.request.until) return true;
   if (!asks && !(m.type === 'event' && m.event.kind === 'result')) return false;
   if (asks && chat.approvals.isShared(m.request.id)) return night.hold(runs.activeFor(chat.id));
   return night.hold(quietTurns(runs.list(), chat.id));

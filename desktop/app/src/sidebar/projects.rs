@@ -13,8 +13,8 @@ pub struct Row<'a> {
     pub under: Vec<&'a SavedSession>,
 }
 
-// `needs` says whether a chat waits on you: it stands first in its project, with the chat that started it.
-pub fn groups(chats: &[SavedSession], needs: impl Fn(&str) -> bool) -> Vec<Group<'_>> {
+// `place` puts a chat that waits on you before the others of its project, with the chat that started it.
+pub fn groups<K: Ord>(chats: &[SavedSession], place: impl Fn(&str) -> K) -> Vec<Group<'_>> {
     let top: Vec<&SavedSession> = chats.iter().filter(|c| c.parent_id.is_none()).collect();
     let shown = |id: &str| top.iter().any(|c| c.session_id == id);
     let mut out: Vec<Group> = Vec::new();
@@ -29,7 +29,7 @@ pub fn groups(chats: &[SavedSession], needs: impl Fn(&str) -> bool) -> Vec<Group
             .copied()
             .filter(|u| u.spawned_by.as_deref() == Some(c.session_id.as_str()))
             .collect();
-        under.sort_by_key(|u| !needs(&u.session_id));
+        under.sort_by_key(|u| place(&u.session_id));
         let row = Row { chat: c, under };
         match out.iter_mut().find(|g| g.cwd == c.cwd) {
             Some(g) => g.rows.push(row),
@@ -41,8 +41,13 @@ pub fn groups(chats: &[SavedSession], needs: impl Fn(&str) -> bool) -> Vec<Group
         }
     }
     for g in &mut out {
-        g.rows
-            .sort_by_key(|r| !(needs(&r.chat.session_id) || r.under.first().is_some_and(|u| needs(&u.session_id))));
+        g.rows.sort_by_key(|r| {
+            let own = place(&r.chat.session_id);
+            match r.under.first() {
+                Some(u) => own.min(place(&u.session_id)),
+                None => own,
+            }
+        });
     }
     out
 }
@@ -168,7 +173,7 @@ mod tests {
             s("task", "/w/x", 2.0, Some("old")),
             s("later", "/w/x", 4.0, Some("old")),
         ];
-        let order = |needs: &'static str| listed(&groups(&all, |id| id == needs), |_| true, &["old".into()], |_| false);
+        let order = |needs: &'static str| listed(&groups(&all, |id| id != needs), |_| true, &["old".into()], |_| false);
         assert_eq!(order("none"), ["other", "new", "mid", "old", "later", "task"]);
         assert_eq!(order("mid"), ["other", "mid", "new", "old", "later", "task"]);
         assert_eq!(order("task"), ["other", "old", "task", "later", "new", "mid"]);

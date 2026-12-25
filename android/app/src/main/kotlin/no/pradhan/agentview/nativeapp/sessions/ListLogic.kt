@@ -26,7 +26,7 @@ data class SessionEntry(
     val sessionId get() = row?.sessionId ?: chat.sessionId
     val place get() = folderName(project)
     val at get() = maxOf(chat.lastActive, row?.lastModified ?: 0)
-    val busy get() = open && (chat.running || chat.pending > 0)
+    val busy get() = open && (chat.running || chat.pending > 0 || chat.later != null)
 
     // The same before and after a chat is opened, so its row keeps its place.
     val heldKey get() = chat.sessionId ?: chat.id
@@ -69,7 +69,7 @@ fun sessionGroups(live: List<LiveChat>, ws: Workspace, held: List<String> = empt
     val states = marked.groupBy { it.state }
     fun of(vararg s: ChatState) = s.flatMap { states[it].orEmpty() }
     return SessionGroups(
-        of(ChatState.Needs),
+        of(ChatState.Needs, ChatState.Later),
         of(ChatState.Running),
         of(ChatState.Failed, ChatState.Done),
         earlier.filter { it.pinned } + earlier.filter { !it.pinned }
@@ -83,7 +83,10 @@ class ProjectGroup(val key: String, val rows: List<SessionEntry>) {
     val name get() = folderName(key)
     val at = every.maxOf { it.at }
     val needs = every.any { it.state == ChatState.Needs }
-    val busy = needs || every.any { it.state == ChatState.Running }
+    val works = every.any { it.state == ChatState.Running }
+
+    // One with only a request you put off stays open too, so that it can be answered.
+    val busy = needs || works || every.any { it.state == ChatState.Later }
     val ready = every.filter { it.state == ChatState.Done || it.state == ChatState.Failed }
 
     // How many rows show before "Show N more": all that have a state, and at least a few.
@@ -91,12 +94,13 @@ class ProjectGroup(val key: String, val rows: List<SessionEntry>) {
 }
 
 private const val FIRST_ROWS = 3
-private const val QUIET = 3
+private const val QUIET = 4
 
 private fun ChatState?.rank() = when (this) {
     ChatState.Needs -> 0
-    ChatState.Running -> 1
-    ChatState.Failed, ChatState.Done -> 2
+    ChatState.Later -> 1
+    ChatState.Running -> 2
+    ChatState.Failed, ChatState.Done -> QUIET - 1
     null -> QUIET
 }
 
@@ -142,11 +146,14 @@ private fun withBuilds(rows: List<SessionEntry>): List<SessionEntry> {
 }
 
 // The line over the projects: "1 needs you · 2 working · 3 ready", without what there is none of.
-fun countsLine(groups: SessionGroups): List<Pair<ChatState, String>> = listOf(
-    ChatState.Needs to (groups.needs.size to if (groups.needs.size == 1) "needs you" else "need you"),
-    ChatState.Running to (groups.working.size to "working"),
-    ChatState.Done to (groups.ready.size to "ready")
-).filter { it.second.first > 0 }.map { (state, n) -> state to "${n.first} ${n.second}" }
+fun countsLine(groups: SessionGroups): List<Pair<ChatState, String>> {
+    val needs = groups.needs.count { it.state == ChatState.Needs }
+    return listOf(
+        ChatState.Needs to (needs to if (needs == 1) "needs you" else "need you"),
+        ChatState.Running to (groups.working.size to "working"),
+        ChatState.Done to (groups.ready.size to "ready")
+    ).filter { it.second.first > 0 }.map { (state, n) -> state to "${n.first} ${n.second}" }
+}
 
 // The chats of a project (null for every one) that match the words, newest first. Nothing until one of them is given.
 fun foundChats(groups: SessionGroups, query: String, project: String?): List<SessionEntry> {

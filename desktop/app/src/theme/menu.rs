@@ -28,7 +28,7 @@ pub struct Entry {
     apart: bool,
     on: bool,
     lead: Option<Lead>,
-    // Muted text at the end, for an item with a `lead`.
+    // Muted text at the end.
     note: SharedString,
     act: Act,
 }
@@ -84,7 +84,8 @@ fn icon(name: &str) -> Icon {
     Icon::empty().path(icons::path(name))
 }
 
-fn fill(menu: PopupMenu, entries: &[Entry]) -> PopupMenu {
+// The same items in a menu of another button.
+pub fn fill(menu: PopupMenu, entries: &[Entry]) -> PopupMenu {
     entries.iter().enumerate().fold(menu, |m, (i, e)| {
         let m = if i > 0 && (e.apart || e.danger && !entries[i - 1].danger) {
             m.separator()
@@ -93,11 +94,11 @@ fn fill(menu: PopupMenu, entries: &[Entry]) -> PopupMenu {
         };
         let act = e.act.clone();
         let item = match e.lead {
-            Some(lead) => {
+            lead if lead.is_some() || !e.note.is_empty() => {
                 let (label, note, on) = (e.label.clone(), e.note.clone(), e.on);
                 PopupMenuItem::element(move |_, cx| {
                     // The whole width, so that the tick stands at the end.
-                    let row = led(label.clone(), Some(lead)).flex_1();
+                    let row = led(label.clone(), lead).flex_1();
                     if note.is_empty() {
                         return row;
                     }
@@ -109,7 +110,7 @@ fn fill(menu: PopupMenu, entries: &[Entry]) -> PopupMenu {
                 })
                 .accessibility_label(e.label.clone())
             }
-            None => PopupMenuItem::new(e.label.clone()),
+            _ => PopupMenuItem::new(e.label.clone()),
         };
         let item = item.checked(e.on);
         let item = if e.icon.is_empty() {

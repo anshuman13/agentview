@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.chat.chats
 
+import no.pradhan.agentview.nativeapp.chat.later.laterRow
 import no.pradhan.agentview.nativeapp.chat.runningText
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.sessions.ChatState
@@ -9,7 +10,7 @@ import no.pradhan.agentview.nativeapp.sessions.metaLine
 val NeedsRow.id get() = chat.id
 
 val ChatState.group get() = when (this) {
-    ChatState.Needs -> "Needs you"
+    ChatState.Needs, ChatState.Later -> "Needs you"
     ChatState.Failed -> "Failed"
     ChatState.Done -> "Finished since you looked"
     ChatState.Running -> "Running"
@@ -18,6 +19,7 @@ val ChatState.group get() = when (this) {
 // What the chat asks, did or does now, with its progress.
 fun NeedsRow.line(): String = when (state) {
     ChatState.Needs -> chat.ask ?: chat.run?.line ?: chat.run?.why.orEmpty()
+    ChatState.Later -> laterRow(chat.later ?: 0, System.currentTimeMillis())
     ChatState.Failed, ChatState.Done -> chat.last.orEmpty()
     ChatState.Running -> metaLine(progress(chat), doing(chat))
 }

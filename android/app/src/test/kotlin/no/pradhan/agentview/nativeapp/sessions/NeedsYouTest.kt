@@ -25,6 +25,7 @@ internal class NeedsYouCase(
 private fun state(e: JsonElement) = when (val s = e.jsonPrimitive.contentOrNull) {
     null -> null
     "needs" -> ChatState.Needs
+    "later" -> ChatState.Later
     "failed" -> ChatState.Failed
     "finished" -> ChatState.Done
     "running" -> ChatState.Running

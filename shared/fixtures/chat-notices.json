@@ -4,6 +4,7 @@
   { "name": "muted chat still gets failed", "before": { "running": true }, "now": { "running": false, "failed": true }, "muted": true, "expected": { "kind": "failed", "title": "Failed in agentview", "body": "Fix tests" } },
   { "name": "muted chat skips finished", "before": { "running": true }, "now": { "running": false, "last": "Done." }, "muted": true, "expected": null },
   { "name": "a run that ends with its turn reports itself", "before": { "running": true, "run": { "id": "r", "kind": "build" } }, "now": { "running": false, "last": "Done." }, "muted": false, "expected": null },
+  { "name": "a request you put off rings once its time comes", "before": { "running": true, "pending": 0, "later": 900 }, "now": { "running": true, "pending": 1 }, "muted": false, "expected": { "kind": "approval", "title": "Needs you in agentview", "body": "Fix tests" } },
   { "name": "a request of a night build is silent", "before": { "pending": 0 }, "now": { "pending": 1, "quiet": 1 }, "muted": false, "expected": null },
   { "name": "the chat's own request rings beside one of a night build", "before": { "pending": 1, "quiet": 1 }, "now": { "pending": 2, "quiet": 1 }, "muted": false, "expected": { "kind": "approval", "title": "Needs you in agentview", "body": "Fix tests" } },
   { "name": "a request that no longer has to be silent does not ring again", "before": { "pending": 1, "quiet": 1 }, "now": { "pending": 1 }, "muted": false, "expected": null },

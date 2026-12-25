@@ -49,6 +49,18 @@ it('needs you for a plan that is ready, but not while it works', () => {
   expect(says(true)).toEqual([0, undefined, 'running']);
 });
 
+it('counts no request you put off, and says when it comes back', () => {
+  const c = chat('x');
+  c.state.session.running = true;
+  const says = (...until: (number | undefined)[]) => {
+    c.state.pending = until.map((u, i) => ({ id: `${i}`, kind: 'question', questions: [], until: u }));
+    const s = summary(c, { stalled: false, unseen: false, run: undefined, refresh: () => undefined });
+    return [s.pending, s.later, s.request?.id, needsState(s)];
+  };
+  expect(says(900, undefined)).toEqual([1, 900, '1', 'needs']);
+  expect(says(900, 500)).toEqual([0, 500, undefined, 'later']);
+});
+
 describe('openTool', () => {
   const running = (events: unknown[], on = true) =>
     ({

@@ -158,7 +158,8 @@ The rules both clients or the server apply:
   when it comes on screen and when a turn ends there (`app/hub/HubSeen.kt`). The desktop app reports it in the front
   window: when the chat opens, when you come back to it with a mark on it, and when a turn ends while you watch
   (`desktop/app/src/store/seen.rs`). Marking the chat on screen as unread lasts until you leave it and come back, or click it
-- **What needs you**, in order: needs you (longest wait first), failed and unseen, finished and unseen (newest first),
+- **What needs you**, in order: needs you (longest wait first), what you put off ("Later, 14:00" with Answer now, the soonest
+  first, no state mark, and not on Home or the widget; see Later in [chats.md](chats.md)), failed and unseen, finished and unseen (newest first),
   running (by title). A chat whose plan waits for Build all needs you with "Build plan". A failed chat you have seen keeps its label but leaves the list. The rule is `needsYou` in
   `shared/chat/needsYou.ts`, with its cases in `shared/fixtures/needs-you.json`. The phone's thread, Chats sheet and row states
   run it (`sessions/NeedsYou.kt`), the desktop runs it in `desktop/app/src/sidebar/rules.rs`,
@@ -188,7 +189,7 @@ On the phone:
 
 - **Sessions** has the chats by project (`projectGroups` in `ListLogic.kt`). A repo named after another, such as `shop-web`
   after `shop`, is in its group. The project that needs you comes first, then those at work, then the newest, and while
-  the page is open they keep their places. In a project the order is needs you, working, ready (failed or not opened yet)
+  the page is open they keep their places. In a project the order is needs you, put off, working, ready (failed or not opened yet)
   and the rest, pinned ones first. All chats with a state show, at least 3 rows, then "Show N more"
 - A project where nothing works or waits is one line with its age and "N ready", except the first two. A tap opens it, and
   a tap on a heading folds it. **+** on a heading starts a chat there

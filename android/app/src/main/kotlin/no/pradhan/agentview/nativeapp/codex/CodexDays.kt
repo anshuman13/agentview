@@ -19,6 +19,8 @@ const val DAYS_PER_WEEK = 7
 const val MINUTE_MS = 60_000L
 const val HOUR_MS = 3_600_000L
 
+fun localDay(t: Long): LocalDate = date(t)
+
 private fun date(t: Long): LocalDate = Instant.ofEpochMilli(t).atZone(codexZone).toLocalDate()
 fun atHour(day: LocalDate, hour: Int, minute: Int = 0): Long = day.atTime(
     hour,

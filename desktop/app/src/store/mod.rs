@@ -285,6 +285,17 @@ impl Store {
         self.call_in(chat, msg, cx)
     }
 
+    // Shows what you put off in `chat` as open in this window alone. None makes it quiet again.
+    pub fn answer_now(&mut self, chat: Option<&str>, cx: &mut Context<Self>) {
+        if self.chats.answer_now(chat) {
+            let changed = Changed {
+                pending: true,
+                ..Changed::default()
+            };
+            self.tell(changed, true, cx);
+        }
+    }
+
     // Shows a file as when the chat's agent opens it.
     pub fn show_file(&self, path: String, cx: &mut Context<Self>) {
         cx.emit(ShowFile { path, line: None });

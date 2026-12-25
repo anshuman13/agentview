@@ -163,7 +163,7 @@ private fun sideChat(c: LiveChat): SideChat {
     return SideChat(
         c.id,
         c.title.ifBlank { "Side chat" },
-        if (status.tone == ChatTone.Idle) "Answered" else status.text,
+        if (status.tone == ChatTone.Idle && c.later == null) "Answered" else status.text,
         status.tone,
         c.lastActive,
         c.needsState() == ChatState.Done

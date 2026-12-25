@@ -44,6 +44,7 @@ const COMMANDS: Record<ClientMessage['type'], true> = {
   steer: true,
   answer: true,
   permission: true,
+  later: true,
   allow_blocked: true,
   set_model: true,
   set_effort: true,

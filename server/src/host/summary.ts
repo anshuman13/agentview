@@ -90,15 +90,20 @@ function prChecksField(cwd: string, pr: number, refresh: () => void) {
 function asksField(
   { state: { pending, session }, plans, approvals }: AgentSession,
   run?: ChatRun,
-): Pick<LiveChat, 'pending' | 'quiet' | 'ask' | 'request'> {
-  const quiet = run?.engine && isQuiet(run) ? pending.filter((r) => approvals.isShared(r.id)).length : 0;
-  if (pending.length)
+): Pick<LiveChat, 'pending' | 'later' | 'quiet' | 'ask' | 'request'> {
+  const open = pending.filter((r) => !r.until);
+  const quiet = run?.engine && isQuiet(run) ? open.filter((r) => approvals.isShared(r.id)).length : 0;
+  const times = pending.flatMap((r) => r.until ?? []);
+  const later = times.length ? { later: Math.min(...times) } : {};
+  if (open.length)
     return {
-      pending: pending.length,
+      pending: open.length,
+      ...later,
       ...(quiet && { quiet }),
-      ask: askLabel(pending[0]),
-      request: firstRequest(pending[0]),
+      ask: askLabel(open[0]),
+      request: firstRequest(open[0]),
     };
+  if (pending.length) return { pending: 0, ...later };
   // Not while it works, because the turn may change the plan.
   return plans.ready && !session.running && !session.readOnly ? { pending: 1, ask: 'Build plan' } : { pending: 0 };
 }

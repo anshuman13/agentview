@@ -13,7 +13,11 @@ import type {
 import type { Plan, PlanChoice, PlanDecision, PlanPart, PlanScreen, PlanTask } from './build/plan/plan.js';
 import type { TurnTokens } from './usage/prices.js';
 
-export type PendingQuestion = {
+// until: you put the request off, so it is quiet everywhere before then. deadline: no later time is any use, as the build
+// that asks starts nothing new after it.
+type Later = { until?: number; deadline?: number };
+
+export type PendingQuestion = Later & {
   id: string;
   kind: 'question';
   questions: Array<{
@@ -28,7 +32,7 @@ export type PendingQuestion = {
 // in order, each with its place in `input.command` in UTF-16 units. says: what they do, in words to show as they are.
 export type CantUndo = { parts: Array<{ at: number; text: string }>; says: string };
 
-export type PendingPermission = {
+export type PendingPermission = Later & {
   id: string;
   kind: 'permission';
   toolName: string;
@@ -992,8 +996,10 @@ export type LiveChat = {
   agents?: number;
   agentList?: LiveAgent[];
   now?: LiveNow;
-  // How many requests are open. A plan that is ready counts as one, and has no `request`.
+  // How many requests are open, without those you put off. A plan that is ready counts as one, and has no `request`.
   pending: number;
+  // You put a request off until then, the first time when there are several.
+  later?: number;
   // How many of those come from a build that runs for the night. They ring at its stop time, not now.
   quiet?: number;
   // A build for the night runs, or ran, in the chat itself, so none of its turns rings before the stop time.
@@ -1171,6 +1177,8 @@ export type ClientMessage =
   | { type: 'answer'; id: string; answers: Record<string, string> }
   // note: why it is denied, or what to do instead.
   | { type: 'permission'; id: string; allow: boolean; always?: boolean; note?: string }
+  // Puts a request off until then.
+  | { type: 'later'; id: string; until: number }
   | { type: 'allow_blocked'; id: string }
   | { type: 'set_model'; model: string }
   | { type: 'set_effort'; effort: string }

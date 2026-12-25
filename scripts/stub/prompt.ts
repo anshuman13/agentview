@@ -194,6 +194,7 @@ export class Talk {
   title = '';
   private n = 0;
   private timer: Timer | undefined;
+  private again: Timer | undefined;
   // Handed to the agent and not read, waiting for a turn of their own, and the ones Stop holds back.
   private handed: UserEvent[] = [];
   private queued: UserEvent[] = [];
@@ -241,6 +242,9 @@ export class Talk {
         return true;
       case 'permission':
         this.answer(msg.id, msg.allow, msg.note?.trim(), msg.always);
+        return true;
+      case 'later':
+        this.putOff(msg.id, msg.until);
         return true;
       case 'set_model':
         this.session({ model: msg.model });
@@ -428,7 +432,19 @@ export class Talk {
     this.wire.tell({ type: 'pending', request });
     this.wire.listed();
   }
+  // It asks again by itself, as the server's timer does (server/src/host/main.ts).
+  private putOff(id: string, until?: number) {
+    if (this.asked?.request.id !== id) return;
+    const request = { ...this.asked.request, until };
+    this.asked.request = request;
+    this.state.pending = [request];
+    this.wire.tell({ type: 'pending', request });
+    this.wire.listed();
+    clearTimeout(this.again);
+    if (until) this.again = setTimeout(() => this.putOff(id), until - Date.now());
+  }
   private settle() {
+    clearTimeout(this.again);
     const asked = this.asked;
     if (!asked) return;
     this.asked = null;

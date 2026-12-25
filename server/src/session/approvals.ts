@@ -3,6 +3,7 @@ import { askQuestion } from '../../../shared/chat/ask.js';
 import type { PendingRequest, ServerMessage, ServerState } from '../../../shared/protocol.js';
 import type { AskOptions, PermissionDecision } from '../agent/types.js';
 import { cantUndo } from './cantUndo.js';
+import { asksOf, laterStore } from './later.js';
 
 type QuestionList = Extract<PendingRequest, { kind: 'question' }>['questions'];
 type Waiting = {
@@ -56,9 +57,13 @@ export class Approvals {
   // Requests of build tasks shown in this chat, each answered where its agent waits.
   private shared = new Map<string, Approvals>();
 
+  // When the build of this session starts nothing new any more.
+  deadline: () => number | undefined = () => undefined;
+
   constructor(
     private state: ServerState,
     private emit: (m: ServerMessage) => void,
+    private putOff = laterStore,
   ) {}
 
   // Waits for your answer without a limit, in a build too. Only you allow it.
@@ -82,6 +87,11 @@ export class Approvals {
             cantUndo: danger,
           };
 
+    const deadline = this.deadline();
+    if (deadline) req.deadline = deadline;
+    // You put it off before a restart, and it is asked again.
+    if (!this.state.pending.some((p) => asksOf(p) === asksOf(req)))
+      req.until = this.putOff.until(this.session, asksOf(req));
     this.state.pending.push(req);
     this.emit({ type: 'pending', request: req });
 
@@ -99,7 +109,11 @@ export class Approvals {
   }
 
   share(req: PendingRequest, from: Approvals) {
-    if (this.shared.has(req.id)) return;
+    if (this.shared.has(req.id)) {
+      const old = this.state.pending.find((p) => p.id === req.id);
+      if (old && old.until !== req.until) this.change(req);
+      return;
+    }
     this.shared.set(req.id, from);
     this.state.pending.push(req);
     this.emit({ type: 'pending', request: req });
@@ -110,6 +124,41 @@ export class Approvals {
 
   unshare(id: string) {
     if (this.shared.delete(id)) this.drop(id);
+  }
+
+  // Quiet everywhere until then. The one of a build task is put off where its agent waits, which tells the chat.
+  later(id: string, until: number): void {
+    const from = this.shared.get(id);
+    if (from) {
+      from.later(id, until);
+      return;
+    }
+    const req = this.state.pending.find((p) => p.id === id);
+    if (!req) throw new Error('It is already answered');
+    if (!(until > Date.now())) throw new Error('This time has passed');
+    const deadline = this.deadline();
+    if (deadline && deadline > Date.now() && until > deadline) throw new Error('The build stops before then');
+    this.putOff.set(this.session, asksOf(req), until);
+    this.change({ ...req, until });
+  }
+
+  // Asks again what you put off until now or before. A request of a build task comes back where its agent waits.
+  wake(now = Date.now()) {
+    for (const req of this.state.pending) {
+      if (!req.until || req.until > now || this.shared.has(req.id)) continue;
+      this.putOff.set(this.session, asksOf(req), undefined, now);
+      this.change({ ...req, until: undefined });
+    }
+  }
+
+  private get session() {
+    return this.state.session?.sessionId ?? '';
+  }
+
+  // It keeps its place.
+  private change(req: PendingRequest) {
+    this.state.pending = this.state.pending.map((p) => (p.id === req.id ? req : p));
+    this.emit({ type: 'pending', request: req });
   }
 
   answerQuestion(id: string, answers: Record<string, string>) {
@@ -138,6 +187,8 @@ export class Approvals {
     const w = this.waiting.get(id);
     if (!w) return;
     this.waiting.delete(id);
+    const req = this.state.pending.find((p) => p.id === id);
+    if (req?.until) this.putOff.set(this.session, asksOf(req), undefined);
     this.drop(id);
     return w;
   }

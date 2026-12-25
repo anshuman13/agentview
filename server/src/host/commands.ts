@@ -27,6 +27,7 @@ function promptCommand(chat: AgentSession, msg: Msg<'prompt'>) {
 const IN_TASK: ClientMessage['type'][] = [
   'answer',
   'permission',
+  'later',
   'allow_blocked',
   'stop_task',
   'usage',
@@ -127,6 +128,8 @@ function chatCommand(chat: AgentSession, msg: ClientMessage): Promise<unknown> |
         msg.always,
         typeof msg.note === 'string' ? msg.note : undefined,
       );
+    case 'later':
+      return chat.approvals.later(String(msg.id), Number(msg.until));
     case 'retry':
       return chat.retryLast();
     case 'allow_blocked':

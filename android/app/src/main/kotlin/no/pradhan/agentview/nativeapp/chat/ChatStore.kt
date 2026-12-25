@@ -49,10 +49,20 @@ data class StoreState(
     val earlier: Int = 0,
     val settled: Boolean = false,
     val session: SessionInfo? = null,
+    // The requests in the order they came. Those that ask now, and when the first of the ones you put off asks again.
+    val asks: List<Pending> = emptyList(),
     val pending: List<Pending> = emptyList(),
+    val later: Long? = null,
+    // The chat where you chose Answer now: what you put off there asks here, until you look at another chat.
+    val answering: String? = null,
     // Prompts the server's event is not here for. Those of the shown chat are also the last of `events`.
     val outgoing: List<Outgoing> = emptyList(),
 )
+
+private fun StoreState.asking(asks: List<Pending>, answering: String? = this.answering): StoreState {
+    val (open, off) = asks.partition { it.until == null || answering == shownId }
+    return copy(asks = asks, pending = open, later = off.mapNotNull { it.until }.minOrNull(), answering = answering)
+}
 
 // Holds the live list and the events of the viewed chat; the server streams events for one chat at a time.
 class ChatStore(
@@ -98,9 +108,9 @@ class ChatStore(
                         events = page.first,
                         earlier = page.second,
                         settled = true,
-                        session = m.session,
-                        pending = m.pending
-                    ).drawn(heard(it.outgoing, m, it.shownId, now()))
+                        session = m.session
+                    ).asking(m.pending, it.answering?.takeIf { a -> a == m.chatId })
+                        .drawn(heard(it.outgoing, m, it.shownId, now()))
                 }
             }
             is ServerMessage.Event -> state.update { s ->
@@ -129,22 +139,16 @@ class ChatStore(
                 }
             }
             is ServerMessage.PendingAdded -> state.update { s ->
-                if (s.settled && s.pending.none { it.id == m.request.id }) {
-                    s.copy(
-                        pending = s.pending + m.request
-                    )
-                } else {
-                    s
+                val held = s.asks.indexOfFirst { it.id == m.request.id }
+                when {
+                    !s.settled -> s
+                    held < 0 -> s.asking(s.asks + m.request)
+                    // One that asks again keeps its place.
+                    else -> s.asking(s.asks.toMutableList().also { it[held] = m.request })
                 }
             }
             is ServerMessage.Resolved -> state.update { s ->
-                if (s.pending.any { it.id == m.id }) {
-                    s.copy(
-                        pending = s.pending.filter { it.id != m.id }
-                    )
-                } else {
-                    s
-                }
+                if (s.asks.any { it.id == m.id }) s.asking(s.asks.filter { it.id != m.id }) else s
             }
             is ServerMessage.Error, is ServerMessage.Findings, is ServerMessage.FileChanged,
             is ServerMessage.PhoneAlarm, is ServerMessage.Restarting, is ServerMessage.RestartCancelled,
@@ -181,9 +185,8 @@ class ChatStore(
                         events = hit?.events ?: emptyList(),
                         earlier = hit?.earlier ?: 0,
                         settled = false,
-                        session = null,
-                        pending = emptyList()
-                    ).drawn(s.outgoing)
+                        session = null
+                    ).asking(emptyList(), s.answering?.takeIf { it == id }).drawn(s.outgoing)
                 }
             }
         }
@@ -233,6 +236,11 @@ class ChatStore(
     // The prompt did not reach the server.
     fun unsend(id: String) {
         state.update { s -> s.drawn(s.outgoing.filter { it.event.id != id }) }
+    }
+
+    // What you put off in `chat` asks here, also when the chat opens after this. Null makes it quiet again.
+    fun answerNow(chat: String?) = state.update { s ->
+        if (s.answering == chat) s else s.asking(s.asks, chat)
     }
 
     fun close() = remember(state.value)

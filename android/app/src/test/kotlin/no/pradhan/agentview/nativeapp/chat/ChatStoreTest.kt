@@ -10,6 +10,7 @@ import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.CommandInfo
 import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.ServerMessage
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.parseMessage
@@ -54,6 +55,28 @@ class ChatStoreTest {
         assertEquals(2 * ROW_WINDOW, s.state.value.events.size)
         assertEquals("n2", s.state.value.events.last().id)
         assertEquals(2 * ROW_WINDOW + 102, s.state.value.earlier)
+    }
+
+    // A request you put off is out of the way until its time, or until you answer it on this phone.
+    @Test
+    fun aRequestYouPutOffAsksAgainInItsPlace() {
+        val s = ChatStore()
+        val ask = { id: String, until: Long? -> Pending.Question(id, emptyList(), until) }
+        val open = { s.state.value.pending.map { it.id } }
+        s.show("a")
+        s.handle(ServerMessage.Init("a", emptyList(), 0, pending = listOf(ask("q1", null), ask("q2", null))))
+        s.handle(ServerMessage.PendingAdded(ask("q1", 900)))
+        assertEquals(listOf("q2") to 900L, open() to s.state.value.later)
+        s.answerNow("a")
+        assertEquals(listOf("q1", "q2") to null, open() to s.state.value.later)
+        s.show("b")
+        s.show("a")
+        s.handle(ServerMessage.Init("a", emptyList(), 0, pending = listOf(ask("q1", 900), ask("q2", null))))
+        assertEquals(listOf("q2"), open())
+        s.handle(ServerMessage.PendingAdded(ask("q1", null)))
+        assertEquals(listOf("q1", "q2") to null, open() to s.state.value.later)
+        s.handle(ServerMessage.Resolved("q1"))
+        assertEquals(listOf("q2"), open())
     }
 
     @Test

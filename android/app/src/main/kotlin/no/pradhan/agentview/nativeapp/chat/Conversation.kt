@@ -24,6 +24,7 @@ import no.pradhan.agentview.nativeapp.app.hub.runInTerminal
 import no.pradhan.agentview.nativeapp.app.hub.submit
 import no.pradhan.agentview.nativeapp.chat.composer.Composer
 import no.pradhan.agentview.nativeapp.chat.composer.PendingList
+import no.pradhan.agentview.nativeapp.chat.later.LaterLine
 import no.pradhan.agentview.nativeapp.chat.running.Running
 import no.pradhan.agentview.nativeapp.chat.running.RunningWork
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
@@ -113,7 +114,14 @@ private fun ColumnScope.OverBox(hub: Hub, talk: ChatTalk, asks: Boolean, withCha
     if (paused != null) PausedLine(hub, paused)
     if (talk.build?.view != BuildView.Tasks) Running(hub, talk.work, talk.panels, withChats)
     WaitingStrip(hub, talk.live.id, talk.session)
-    if (!asks) NextLine(hub, talk.live.id)
+    if (!asks) QuietLine(hub, talk.live.id)
+}
+
+// With no card in the chat: when it asks again, else the next chat that waits.
+@Composable
+private fun QuietLine(hub: Hub, chat: String) {
+    val later by hub.store.state.select { it.later }
+    later?.let { LaterLine(hub, chat, it) } ?: NextLine(hub, chat)
 }
 
 // The questions and permission requests that wait in the chat. onPage: the ids of those the build's page shows itself.

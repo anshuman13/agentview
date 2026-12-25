@@ -90,5 +90,27 @@
     "expected": [["d", "finished"], ["r", "running"]],
     "next": { "r": null },
     "folded": "finished"
+  },
+  {
+    "name": "what you put off stands last under needs you, the soonest first, and is not the next one to open",
+    "chats": [
+      { "id": "l2", "title": "A", "lastActive": 10, "running": true, "pending": 0, "later": 900 },
+      { "id": "f", "title": "Fail", "lastActive": 90, "failed": true, "unseen": true },
+      { "id": "n", "title": "Ask", "lastActive": 70, "running": true, "pending": 1, "later": 800 },
+      { "id": "l1", "title": "B", "lastActive": 20, "running": true, "pending": 0, "later": 500 }
+    ],
+    "expected": [["n", "needs"], ["l1", "later"], ["l2", "later"], ["f", "failed"]],
+    "next": { "f": "n", "l1": "n" },
+    "folded": "needs"
+  },
+  {
+    "name": "a folded project shows a failure and not what you put off",
+    "chats": [
+      { "id": "l", "title": "A", "lastActive": 10, "running": true, "later": 900 },
+      { "id": "f", "title": "Fail", "lastActive": 90, "failed": true, "unseen": true }
+    ],
+    "expected": [["l", "later"], ["f", "failed"]],
+    "next": { "f": null },
+    "folded": "failed"
   }
 ]

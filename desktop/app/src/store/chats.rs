@@ -12,7 +12,13 @@ pub struct Chats {
     pub events: Vec<ChatEvent>,
     // Events before the first held one that are not loaded yet.
     pub earlier: u64,
+    // The requests in the order they came, each with the time you put it off to.
+    pub asks: Vec<(PendingRequest, Option<i64>)>,
+    // Those that ask now, and when the first of the others asks again.
     pub pending: Vec<PendingRequest>,
+    pub later: Option<i64>,
+    // The chat where you chose Answer now: what you put off there asks here, until you look at another chat.
+    answering: Option<String>,
     pub live: Vec<LiveChat>,
     // The live list came, also an empty one.
     pub listed: bool,
@@ -104,7 +110,11 @@ impl Chats {
                 };
                 self.session = state.session;
                 self.status = state.status;
-                self.pending = state.pending;
+                if self.answering.as_ref() != Some(&self.session.id) {
+                    self.answering = None;
+                }
+                self.asks = state.pending.into_iter().map(put_off).collect();
+                self.sort_asks();
                 self.settled = true;
                 changed.all = true;
             }
@@ -119,14 +129,20 @@ impl Chats {
             }
             ServerMessage::Status { text } => self.status = text,
             ServerMessage::Pending { request } => {
-                self.pending.retain(|p| p.id() != request.id());
-                self.pending.push(request);
+                let ask = put_off(request);
+                // One that asks again keeps its place.
+                match self.asks.iter_mut().find(|(r, _)| r.id() == ask.0.id()) {
+                    Some(held) => *held = ask,
+                    None => self.asks.push(ask),
+                }
+                self.sort_asks();
                 changed.pending = true;
             }
             ServerMessage::Resolved { id } => {
-                let held = self.pending.len();
-                self.pending.retain(|p| p.id() != id);
-                changed.pending = self.pending.len() != held;
+                let held = self.asks.len();
+                self.asks.retain(|(r, _)| r.id() != id);
+                changed.pending = self.asks.len() != held;
+                self.sort_asks();
             }
             ServerMessage::Session { session } => {
                 let held = self.session.clone();
@@ -149,6 +165,23 @@ impl Chats {
             _ => {}
         }
         changed
+    }
+
+    fn sort_asks(&mut self) {
+        let shown = self.answering.as_ref() == Some(&self.session.id);
+        let (open, off): (Vec<_>, Vec<_>) = self.asks.iter().partition(|(_, until)| shown || until.is_none());
+        self.pending = open.into_iter().map(|(r, _)| r.clone()).collect();
+        self.later = off.into_iter().filter_map(|(_, until)| *until).min();
+    }
+
+    // Answer now in `chat`, or None to be quiet again. False when that changes nothing.
+    pub fn answer_now(&mut self, chat: Option<&str>) -> bool {
+        if self.answering.as_deref() == chat {
+            return false;
+        }
+        self.answering = chat.map(str::to_owned);
+        self.sort_asks();
+        true
     }
 
     // The open chat has no messages yet.
@@ -209,6 +242,11 @@ impl Chats {
         }
         Some(id)
     }
+}
+
+fn put_off(mut request: PendingRequest) -> (PendingRequest, Option<i64>) {
+    let until = request.take_until();
+    (request, until)
 }
 
 // Whether the lists read the same; when a chat was last active is not shown and changes with every event.

@@ -6,12 +6,13 @@ import no.pradhan.agentview.nativeapp.net.ServerMessage
 
 // shared/chat/needsYou.ts: what a chat says in every list and the order of what needs you. The cases are in
 // shared/fixtures/needs-you.json. The states are in the order of the list.
-enum class ChatState { Needs, Failed, Done, Running }
+enum class ChatState { Needs, Later, Failed, Done, Running }
 
 fun LiveChat.needsState(): ChatState? {
     val build = run?.takeIf { it.kind == "build" }?.state
     return when {
         waits -> ChatState.Needs
+        later != null -> ChatState.Later
         failed -> ChatState.Failed
         running || agents > 0 || build == "running" -> ChatState.Running.takeIf { !stalled }
         // A paused build that does not need you goes on by itself, so it has not finished.
@@ -25,11 +26,13 @@ fun LiveChat.listState() = needsState()?.takeIf { it != ChatState.Failed || unse
 
 data class NeedsRow(val chat: LiveChat, val state: ChatState)
 
-// The longest wait first, then the newest failed and finished ones, then running by title, so its rows do not move.
+// The longest wait first and what you put off last, the soonest first, then the newest failed and finished ones, then
+// running by title, so its rows do not move.
 fun needsYou(chats: List<LiveChat>): List<NeedsRow> {
     val within = Comparator<NeedsRow> { a, b ->
         when (a.state) {
             ChatState.Needs -> a.chat.lastActive.compareTo(b.chat.lastActive)
+            ChatState.Later -> compareValues(a.chat.later, b.chat.later)
             ChatState.Running -> a.chat.title.compareTo(b.chat.title)
             else -> b.chat.lastActive.compareTo(a.chat.lastActive)
         }

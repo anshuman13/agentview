@@ -310,3 +310,30 @@ fn a_childs_half_answer_stays_too(cx: &mut TestAppContext) {
     let (_, replies) = page.child().unwrap().read_with(page.cx, |c, _| c.filled());
     assert!(replies[0].picked.is_empty());
 }
+
+#[gpui_kit::test]
+fn a_request_you_put_off_keeps_its_half_answer_and_asks_again_here(cx: &mut TestAppContext) {
+    let mut page = Page::new(cx);
+    page.show("c1", &json!([questions("q1")]));
+    let card = page.card();
+    card.update(page.cx, |c, cx| c.choose(0, 1, cx));
+    drop(card);
+    let mut off = questions("q1");
+    off["until"] = json!(crate::time::now_ms() + 3_600_000);
+    page.say(&json!({ "type": "pending", "request": off }));
+    assert!(page.chat.read_with(page.cx, |t, _| t.cards().is_empty()));
+
+    page.click("later-answer");
+    let (_, replies) = page.card().read_with(page.cx, |c, _| c.filled());
+    assert_eq!(replies[0].picked, ["B"]);
+    // Quiet again after a look at another chat.
+    page.show("c2", &json!([]));
+    page.show("c1", &json!([off]));
+    assert!(page.chat.read_with(page.cx, |t, _| t.cards().is_empty()));
+
+    // Its time came.
+    page.say(&json!({ "type": "pending", "request": questions("q1") }));
+    let (_, replies) = page.card().read_with(page.cx, |c, _| c.filled());
+    assert_eq!(replies[0].picked, ["B"]);
+    assert_eq!(page.sent(), []);
+}

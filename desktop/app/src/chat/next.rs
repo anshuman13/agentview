@@ -9,7 +9,7 @@ use crate::store::Store;
 use crate::theme::{Colors, kit, tokens};
 
 pub fn next(store: &Store) -> Option<&LiveChat> {
-    let here = store.answered().filter(|_| store.chats.pending.is_empty())?;
+    let here = store.answered().filter(|_| store.chats.asks.is_empty())?;
     next_waiting(&store.chats.live, here)
 }
 

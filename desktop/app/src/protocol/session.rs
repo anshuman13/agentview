@@ -69,6 +69,8 @@ pub enum PendingRequest {
     Question {
         id: String,
         questions: Vec<PendingQuestion>,
+        until: Option<i64>,
+        deadline: Option<i64>,
     },
     Permission {
         id: String,
@@ -82,6 +84,8 @@ pub enum PendingRequest {
         #[serde(default)]
         confirm_first: bool,
         cant_undo: Option<CantUndo>,
+        until: Option<i64>,
+        deadline: Option<i64>,
     },
 }
 
@@ -102,6 +106,20 @@ impl PendingRequest {
     pub fn id(&self) -> &str {
         match self {
             Self::Question { id, .. } | Self::Permission { id, .. } => id,
+        }
+    }
+
+    // No later time to answer it is any use.
+    pub fn deadline(&self) -> Option<i64> {
+        match self {
+            Self::Question { deadline, .. } | Self::Permission { deadline, .. } => *deadline,
+        }
+    }
+
+    // Takes out until when you put it off, so that it reads the same once it asks again.
+    pub fn take_until(&mut self) -> Option<i64> {
+        match self {
+            Self::Question { until, .. } | Self::Permission { until, .. } => until.take(),
         }
     }
 }
@@ -144,6 +162,8 @@ pub struct LiveChat {
     pub agents: u32,
     #[serde(default)]
     pub pending: u32,
+    // It has a request you put off until then.
+    pub later: Option<i64>,
     pub ask: Option<String>,
     pub request: Option<PendingRequest>,
     #[serde(default)]

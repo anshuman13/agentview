@@ -61,9 +61,16 @@ export const sessionsOf = (build: string) =>
     return at?.build === build ? [{ s, task: at.task }] : [];
   });
 
-// The first request each task's agent waits with, by the task.
+// The first request each task's agent waits with, by the task, without those you put off.
 export const requestsOf = (build: string) =>
-  Object.fromEntries(sessionsOf(build).flatMap(({ s, task }) => s.state.pending.slice(0, 1).map((r) => [task, r])));
+  Object.fromEntries(
+    sessionsOf(build).flatMap(({ s, task }) =>
+      s.state.pending
+        .filter((r) => !r.until)
+        .slice(0, 1)
+        .map((r) => [task, r]),
+    ),
+  );
 
 export function nameIn(b: EngineBuild, task: number) {
   const t = everyTask(b.build).find((x) => x.n === task);
@@ -84,6 +91,7 @@ async function openTask(b: EngineBuild, task: number, cwd: string, link: TaskLin
   s.state.session.runtime = b.runtime;
   if (b.effort) s.state.session.effort = b.effort;
   if (resume) await s.loadHistory();
+  s.approvals.deadline = () => buildOf(b.id)?.build.until;
   let known = resume;
   s.onMessage((m) => {
     broadcast(m, s);

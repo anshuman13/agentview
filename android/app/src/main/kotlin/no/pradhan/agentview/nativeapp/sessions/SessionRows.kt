@@ -22,6 +22,7 @@ import no.pradhan.agentview.nativeapp.app.hub.retryTurn
 import no.pradhan.agentview.nativeapp.app.hub.setMuted
 import no.pradhan.agentview.nativeapp.chat.FindRequest
 import no.pradhan.agentview.nativeapp.chat.chats.workLine
+import no.pradhan.agentview.nativeapp.chat.later.laterRow
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.asked
@@ -74,6 +75,11 @@ class SessionRows(
         }
     }
 
+    fun answerNow(e: SessionEntry) {
+        hub.store.answerNow(e.chat.id)
+        open(e)
+    }
+
     // Answered in a sheet over the list, but not for the chat that is on screen beside it.
     fun answers(e: SessionEntry) = !hub.readOnly && e.chat.id != shown && e.chat.asked != null
 
@@ -124,6 +130,7 @@ class SessionRows(
         val scale = if (whole) 0f else LocalDensity.current.fontScale
         return when (e.state) {
             ChatState.Needs -> shortLine(e.chat.askText(), scale).ifEmpty { "Needs you" }
+            ChatState.Later -> laterRow(e.chat.later ?: 0, System.currentTimeMillis())
             ChatState.Failed -> stateLine("Failed", av.err)
             ChatState.Done -> shortLine(e.chat.last.orEmpty(), scale)
             ChatState.Running -> shortLine(e.chat.workLine(), scale).takeIf { it != WORKING }.orEmpty()
@@ -216,7 +223,7 @@ fun ChatState.ring() = when (this) {
     ChatState.Needs -> RingState.NeedsYou
     ChatState.Running -> RingState.Working
     ChatState.Done -> RingState.Ready
-    ChatState.Failed -> RingState.Task
+    ChatState.Later, ChatState.Failed -> RingState.Task
 }
 
 @Composable

@@ -34,7 +34,7 @@ impl Line {
                 .unwrap_or_default()
                 .to_owned(),
             text: match state {
-                RowState::Needs => r.live.and_then(ask).unwrap_or_else(|| "Needs you".into()),
+                RowState::Needs | RowState::Later => r.live.and_then(ask).unwrap_or_else(|| "Needs you".into()),
                 // Its last reply is from before the failure.
                 RowState::Failed => "Failed".into(),
                 RowState::Finished => r

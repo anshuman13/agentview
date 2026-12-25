@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.chat
 
+import no.pradhan.agentview.nativeapp.chat.later.laterRow
 import no.pradhan.agentview.nativeapp.chat.transcript.firstLine
 import no.pradhan.agentview.nativeapp.codex.autopilot.nextRoundText
 import no.pradhan.agentview.nativeapp.net.ChatEvent
@@ -11,8 +12,15 @@ import no.pradhan.agentview.nativeapp.ui.plural
 data class StatusLine(val text: String, val tone: ChatTone)
 enum class ChatTone { Running, Needs, Failed, Warn, Idle }
 
-fun statusLine(live: LiveChat, session: SessionInfo?): StatusLine = when {
+fun statusLine(live: LiveChat, session: SessionInfo?): StatusLine = asksLine(live) ?: turnLine(live, session)
+
+private fun asksLine(live: LiveChat): StatusLine? = when {
     live.pending > 0 -> StatusLine("Needs you", ChatTone.Needs)
+    live.later != null -> StatusLine(laterRow(live.later, System.currentTimeMillis()), ChatTone.Idle)
+    else -> null
+}
+
+private fun turnLine(live: LiveChat, session: SessionInfo?): StatusLine = when {
     live.failed -> StatusLine("Failed", ChatTone.Failed)
     live.stalled -> StatusLine("No activity for 10 min", ChatTone.Failed)
     session?.compacting == true -> StatusLine("Compacting", ChatTone.Running)

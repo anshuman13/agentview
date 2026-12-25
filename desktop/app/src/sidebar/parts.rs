@@ -40,13 +40,14 @@ pub fn chat_state(state: Option<RowState>, c: &Colors) -> Div {
         .items_center()
         .w(px(16.))
         .h(CHAT_LINE)
-        .children(state.map(|s| dot(s, c)))
+        .children(state.filter(|s| *s != RowState::Later).map(|s| dot(s, c)))
 }
 
 pub fn dot(state: RowState, c: &Colors) -> Div {
     let color = match state {
         RowState::Running => c.agent,
         RowState::Needs => c.needs,
+        RowState::Later => c.fg_muted,
         RowState::Failed => c.err,
         RowState::Finished => c.ok,
     };
@@ -55,12 +56,32 @@ pub fn dot(state: RowState, c: &Colors) -> Div {
 
 // A chat's title in one line, and under it what it does while it runs or waits.
 pub fn chat_lines(title: impl IntoElement, doing: Option<String>, c: &Colors) -> Div {
-    div().flex_1().min_w_0().child(title).children(doing.map(|line| {
-        kit::cut(line)
-            .text_size(tokens::TEXT_META)
-            .line_height(px(16.))
-            .text_color(c.fg_muted)
-    }))
+    div()
+        .flex_1()
+        .min_w_0()
+        .child(title)
+        .children(doing.map(|line| doing_line(line, c)))
+}
+
+pub fn doing_line(line: String, c: &Colors) -> Stateful<Div> {
+    kit::cut(line)
+        .text_size(tokens::TEXT_META)
+        .line_height(px(16.))
+        .text_color(c.fg_muted)
+}
+
+// Beside when one you put off asks again.
+pub fn answer_now(id: impl Into<ElementId>, c: &Colors) -> Stateful<Div> {
+    let strong = c.fg_strong;
+    div()
+        .id(id)
+        .flex_none()
+        .text_size(tokens::TEXT_META)
+        .line_height(px(16.))
+        .text_color(c.fg)
+        .cursor_pointer()
+        .hover(move |d| d.text_color(strong))
+        .child("Answer now")
 }
 
 pub fn chat_title(title: &str) -> Stateful<Div> {

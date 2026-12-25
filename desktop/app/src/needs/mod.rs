@@ -62,7 +62,9 @@ impl Needs {
         let mut lines: Vec<Line> = Vec::new();
         if home {
             let rows = sidebar.needs_you(cx);
-            lines.extend(rows.iter().map(|(r, state)| Line::of(r, *state, &chats.builds)));
+            // What you put off is not on Home.
+            let rows = rows.iter().filter(|(_, state)| *state != RowState::Later);
+            lines.extend(rows.map(|(r, state)| Line::of(r, *state, &chats.builds)));
         }
         let (running, rest): (Vec<_>, Vec<_>) = lines.into_iter().partition(|l| l.state == RowState::Running);
         let (finished, calls): (Vec<_>, Vec<_>) = rest.into_iter().partition(|l| l.state == RowState::Finished);

@@ -72,6 +72,14 @@ Redacted blocks arrive empty and Codex chats send none.
   after it ("One more after this"). The next one takes its place after the answer and accepts no click or tap in its
   first 0.5 s, so a double click never answers a request you have not read. The phone does the same (`PendingList` in
   `chat/composer/Pending.kt`)
+- **Later**: beside the buttons of a question and in the ··· menu of a permission or plan. It asks until when: In an hour, This
+  afternoon (14:00), Tomorrow (08:00) or Pick a time, and offers none after the build stops when a task of a build asks. A
+  line takes the place of the card, "It asks again at 14:00", with Answer now, and a half-given answer is kept. The server
+  has the time (`until` on the request, `later` on the chat in `shared/protocol.ts`) and keeps it in `later.json` in
+  `~/.mekk`, so after a restart the same request of the same chat keeps its time. Until then no app, notification or widget
+  counts it. Then it asks again in its old place and notifies once. An answer anywhere ends it everywhere. Answer now shows
+  the card only in the app where you chose it, until you look at another chat (`session/later.ts`,
+  `chat/later.rs`, phone `chat/later/`, `later.json` in the fixtures)
 - **One question everywhere**: a permission asks "Can it run this command?", or "Can it do this?" for any other tool, with
   Allow and Deny. The server sends the question as the request's title (`shared/chat/ask.ts`) and what it is for as its
   detail, so the chat, a build, Needs you, the notifications and Mordin say the same (`ask-words.json`)

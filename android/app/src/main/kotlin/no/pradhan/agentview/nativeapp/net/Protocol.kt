@@ -14,6 +14,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 val protocolJson = Json {
@@ -155,6 +156,8 @@ data class LiveChat(
     val cwd: String = "",
     val running: Boolean = false,
     val pending: Int = 0,
+    // It has a request you put off until then.
+    val later: Long? = null,
     // How many of those come from a build that runs for the night: they ring at its stop time.
     val quiet: Int = 0,
     // Such a build runs, or ran, in the chat itself, so no turn rings before then.
@@ -438,7 +441,16 @@ data class CantUndo(val parts: List<DangerPart>, val says: String)
 sealed interface Pending {
     val id: String
 
-    data class Question(override val id: String, val questions: List<Ask>) : Pending
+    // Put off until then, and the time after which no answer is of use.
+    val until: Long?
+    val deadline: Long?
+
+    data class Question(
+        override val id: String,
+        val questions: List<Ask>,
+        override val until: Long? = null,
+        override val deadline: Long? = null,
+    ) : Pending
     data class Permission(
         override val id: String,
         val toolName: String,
@@ -448,6 +460,8 @@ sealed interface Pending {
         val canAlwaysAllow: Boolean,
         val confirmFirst: Boolean,
         val cantUndo: CantUndo? = null,
+        override val until: Long? = null,
+        override val deadline: Long? = null,
     ) : Pending {
         // Outside its chat it has Open instead of Allow, so it is read first.
         val readFirst get() = confirmFirst || cantUndo != null
@@ -455,6 +469,7 @@ sealed interface Pending {
 }
 
 private fun JsonObject.str(k: String) = this[k]?.let { it as? JsonPrimitive }?.contentOrNull ?: ""
+private fun JsonObject.time(k: String) = (this[k] as? JsonPrimitive)?.longOrNull
 private fun JsonObject.flag(k: String) = (this[k] as? JsonPrimitive)?.booleanOrNull ?: false
 
 private fun parseCantUndo(o: JsonObject) = CantUndo(
@@ -482,6 +497,8 @@ fun parsePending(e: kotlinx.serialization.json.JsonElement): Pending? {
                     },
                 )
             },
+            o.time("until"),
+            o.time("deadline"),
         )
         "permission" -> Pending.Permission(
             id,
@@ -492,6 +509,8 @@ fun parsePending(e: kotlinx.serialization.json.JsonElement): Pending? {
             o.flag("canAlwaysAllow"),
             o.flag("confirmFirst"),
             (o["cantUndo"] as? JsonObject)?.let(::parseCantUndo),
+            o.time("until"),
+            o.time("deadline"),
         )
         else -> null
     }
@@ -675,6 +694,10 @@ fun permissionCmd(id: String, allow: Boolean, always: Boolean = false, note: Str
 fun answerCmd(id: String, answers: Map<String, String>) = cmd("answer") {
     put("id", id)
     put("answers", buildJsonObject { answers.forEach { (k, v) -> put(k, v) } })
+}
+fun laterCmd(id: String, until: Long) = cmd("later") {
+    put("id", id)
+    put("until", until)
 }
 fun allowBlockedCmd(id: String) = cmd("allow_blocked") { put("id", id) }
 fun sendNowCmd(id: String) = cmd("send_now") { put("id", id) }

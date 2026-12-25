@@ -2,9 +2,10 @@
 // `RunningLogic.kt` runs the same cases (`shell-rows.json`, `build-rows.json`, `build-card.json`, `agent-rows.json`).
 use serde::Deserialize;
 
-use crate::chat::{head, plain_name};
+use crate::chat::{head, later, plain_name};
 use crate::protocol::{AgentEvent, ChatEvent, LiveChat, PendingRequest, SpawnedBuild};
 use crate::store::Chats;
+use crate::time::now_ms;
 
 const START_BUILD: &str = "mcp__agentview__start_build";
 const OUTPUT_MAX: usize = 160;
@@ -252,12 +253,12 @@ fn side_item(c: &LiveChat) -> Option<Item> {
         } else {
             c.title.clone()
         },
-        line: match (needs, c.stalled) {
-            (true, _) => "Needs you",
-            (_, true) => "No activity for 10 min",
-            _ => "Working",
-        }
-        .to_owned(),
+        line: match (needs, c.later, c.stalled) {
+            (true, ..) => "Needs you".to_owned(),
+            (_, Some(at), _) => later::row(at, now_ms()),
+            (.., true) => "No activity for 10 min".to_owned(),
+            _ => "Working".to_owned(),
+        },
         started: None,
         needs,
         acts: if c.running { vec![Act::StopTurn] } else { Vec::new() },

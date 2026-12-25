@@ -8,7 +8,7 @@ use super::frames;
 use super::update::AppUpdate;
 use super::wake::{self, Ticking};
 use crate::chat::transcript::timeline;
-use crate::chat::{Build, Stand, head};
+use crate::chat::{Build, Stand, head, later};
 use crate::hub::setup::ShowSettings;
 use crate::protocol::LiveChat;
 use crate::settings::Settings;
@@ -39,6 +39,9 @@ pub fn header_state(c: &LiveChat, build: Option<Stand>) -> (String, Tone) {
     if c.pending > 0 {
         let words = build.map_or("Needs you", |_| Stand::Waiting.word());
         return (words.into(), Tone::Needs);
+    }
+    if let Some(at) = c.later {
+        return (later::row(at, now_ms()), Tone::Idle);
     }
     if c.failed {
         return ("Failed".into(), Tone::Failed);
@@ -254,7 +257,10 @@ impl Render for StatusBar {
         };
         // An endless spin makes GPUI repaint the whole window every frame, and a still spinner looks stuck: the turn's
         // clock shows that it runs.
+        // One that waits until the time you chose stands still.
+        let stands = store.chats.later.is_some();
         let clock_text = head::turn(session)
+            .filter(|_| !stands)
             .filter(|_| store.linked && session.running == Some(true))
             .map(|(at, _)| timeline::meter(now_ms() - at, 0));
         let state_icon = Self::icon(state_icon, if tone == Tone::Running { c.agent } else { c.fg_muted });

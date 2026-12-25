@@ -172,6 +172,7 @@ fun StatusDot(state: DotState, modifier: Modifier = Modifier, desc: String? = do
 // The one state icon set for Sessions chats and builds.
 enum class RowState(val label: String) {
     Needs("Needs you"),
+    Later("Later"),
     Failed("Failed"),
     Running("Running"),
     Done("Done"),
@@ -189,7 +190,7 @@ fun StateIcon(state: RowState?, modifier: Modifier = Modifier) {
             RowState.Done, RowState.Failed -> Box(
                 Modifier.size(Tokens.dot).clip(CircleShape).background(if (state == RowState.Done) av.ok else av.err)
             )
-            null -> Unit
+            RowState.Later, null -> Unit
         }
     }
 }

@@ -36,6 +36,7 @@ import no.pradhan.agentview.nativeapp.net.closeCmd
 import no.pradhan.agentview.nativeapp.net.contextUsageCmd
 import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.net.interruptCmd
+import no.pradhan.agentview.nativeapp.net.laterCmd
 import no.pradhan.agentview.nativeapp.net.newSessionCmd
 import no.pradhan.agentview.nativeapp.net.permissionCmd
 import no.pradhan.agentview.nativeapp.net.promptCmd
@@ -270,6 +271,10 @@ fun Hub.permission(
     answering(to)
     post(permissionCmd(id, allow, always, note), to, done = done)
 }
+
+// Puts a request off. What was filled in stays, and the card goes when the server has it.
+internal fun Hub.later(id: String, until: Long, chat: String?) =
+    post(laterCmd(id, until), chat ?: store.wanted) { ok -> if (ok) store.answerNow(null) }
 
 // Denies at once; the chat's box then asks why, unless it was not sent.
 fun Hub.deny(id: String, chat: String? = null, note: String = "") {

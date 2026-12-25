@@ -6,6 +6,7 @@ mod composer;
 mod find;
 mod fitted;
 pub(crate) mod head;
+pub mod later;
 mod next;
 mod running;
 mod start;
@@ -642,7 +643,7 @@ impl Render for Working {
 
 // Whether a request can still be open: not once its chat has loaded without it.
 fn still_open(chats: &Chats, chat: &str, request: &PendingRequest) -> bool {
-    !chats.settled || chats.session.id != chat || chats.pending.contains(request)
+    !chats.settled || chats.session.id != chat || chats.asks.iter().any(|(r, _)| r == request)
 }
 
 impl Render for Transcript {
@@ -739,6 +740,7 @@ impl Render for Transcript {
         let waiting = self.waiting.view.read(cx).shows();
         let waiting = waiting.then(|| self.waiting.element(self.wide));
         let next = next::line(&self.store, &c, cx);
+        let later = later::line(&self.store, &self.drafts, &c, cx);
         // At the top of the list the page before the first held event loads.
         let store = self.store.read(cx);
         if store.chats.earlier > 0
@@ -782,7 +784,9 @@ impl Render for Transcript {
             ));
         let learned = self.learned.as_ref().filter(|l| l.view.read(cx).shows());
         let learned = learned.map(|l| l.element(self.wide));
-        let working = self.shown.0.then(|| self.working.clone());
+        // With only requests you put off it stands still.
+        let stands = self.store.read(cx).chats.later.is_some();
+        let working = (self.shown.0 && !stands).then(|| self.working.clone());
         let empty = self.empty(cx);
         let session = &self.store.read(cx).chats.session;
         let name = empty.then(|| start::name(session.cwd.as_deref(), &c)).flatten();
@@ -798,6 +802,7 @@ impl Render for Transcript {
             .children(learned)
             .children(line)
             .children(asks)
+            .children(later)
             .children(running)
             .children(waiting)
             .children(next)
