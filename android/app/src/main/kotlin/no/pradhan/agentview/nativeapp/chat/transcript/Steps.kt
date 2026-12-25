@@ -30,6 +30,9 @@ sealed interface Item {
 
     @Immutable data class Assistant(override val id: String, val text: String, val streaming: Boolean) : Item
 
+    // Where you stopped the turn.
+    @Immutable data class Stopped(override val id: String) : Item
+
     @Immutable data class System(
         override val id: String,
         val text: String,
@@ -380,6 +383,7 @@ private fun itemsFrom(
             e.kind == "assistant" -> stripRound(
                 e.text
             ).let { if (it.isNotBlank()) items += Item.Assistant(e.id, it, e.streaming) }
+            e.kind == "result" && e.stopped -> items += Item.Stopped(e.id)
             e.kind == "system" -> items += Item.System(e.id, e.text, e.error, e.from)
             e.kind == "blocked" -> items += Item.Blocked(e.id, e)
             e.kind == "review" -> items += Item.Review(e.id, e)
@@ -582,7 +586,7 @@ fun turnAnswers(items: List<Item>, running: Boolean = false): Set<String> {
     var last: Item? = null
     fun flush() { (last as? Item.Assistant)?.takeIf { !it.streaming }?.let { out.add(it.id) } }
     for (it in items) {
-        if (it is Item.User || it is Item.System) {
+        if (it is Item.User || it is Item.System || it is Item.Stopped) {
             flush()
             last = null
         } else {

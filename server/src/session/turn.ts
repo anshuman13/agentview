@@ -1,9 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import type { TurnTokens } from '../../../shared/usage/prices.js';
 import { limitLabel, providerLabel } from '../../../shared/workspace/providers.js';
 import { clock } from '../../../shared/util.js';
 import type { TaskLink, TurnResult } from '../agent/types.js';
 import type { UserEvent } from './messageQueue.js';
 import type { AgentSession } from './session.js';
+import { saveStop } from './stops.js';
 
 const failureOf = (failed: boolean, r: TurnResult) =>
   failed ? { failed: r.text || 'The last turn failed', passing: r.passing } : undefined;
@@ -71,6 +73,8 @@ export class Turn {
     this.failure = failureOf(this.lastError, r);
     this.interrupted = Boolean(r.interrupted);
     this.tokens = r.tokens;
+    const at = r.at ?? Date.now();
+    if (byYou) saveStop(s.state.session.sessionId, { id: r.id, at });
     s.pushEvent({
       id: r.id,
       kind: 'result',
@@ -78,7 +82,7 @@ export class Turn {
       text: r.text,
       ...(r.tokens && { tokens: r.tokens }),
       isError: r.isError,
-      at: r.at ?? Date.now(),
+      at,
       model: s.state.session.model,
       ...(byYou && { stopped: true }),
     });
@@ -198,12 +202,20 @@ export class Turn {
     return false;
   }
 
+  // The process of a turn you stopped ended before the turn did, so no result comes.
+  private endedWithProcess() {
+    const stop = { id: randomUUID(), at: Date.now() };
+    saveStop(this.s.state.session.sessionId, stop);
+    this.s.pushEvent({ ...stop, kind: 'result', text: '', isError: false, stopped: true });
+  }
+
   exited() {
     const s = this.s;
     const midTurn = s.state.session.running;
     const sendingNow = this.sendingNow;
     this.sendingNow = undefined;
     const crashed = midTurn && !s.state.session.stopping;
+    if (midTurn && !crashed && this.stoppedByYou && !sendingNow) this.endedWithProcess();
     s.review.finish();
     s.waiting.requeuePending();
     if (crashed) s.waiting.hold();

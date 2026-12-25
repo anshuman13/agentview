@@ -226,7 +226,7 @@ impl Render for RowView {
                 }
             }
             ChatEvent::System { text, error, .. } => note(text.clone(), if *error { c.err } else { c.fg_muted }),
-            ChatEvent::Result { stopped: true, .. } => note("Stopped".into(), c.fg_muted),
+            ChatEvent::Result { stopped: true, .. } => timeline::stopped(&c),
             ChatEvent::Result { id, text, .. } => Transcript::failed(&this, id, text, label, &c, cx),
             ChatEvent::Blocked {
                 id,

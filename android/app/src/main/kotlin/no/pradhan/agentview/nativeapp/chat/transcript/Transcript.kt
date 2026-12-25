@@ -507,6 +507,7 @@ internal fun ItemRow(
             diagram?.let { src -> DiagramViewer(hub, src) { diagram = null } }
         }
         is Item.System -> SystemRow(hub, it)
+        is Item.Stopped -> StoppedLine()
         is Item.Step -> when (it.use.name) {
             ALARM_TOOL -> AlarmCard(it, !settled)
             BUILD_TOOL -> BuildCard(hub, it)

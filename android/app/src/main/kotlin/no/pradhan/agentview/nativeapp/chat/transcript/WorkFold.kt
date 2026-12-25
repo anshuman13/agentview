@@ -357,6 +357,7 @@ private fun emptyFold(id: String, last: Boolean, hidden: List<Item> = emptyList(
 
 // The items that show as their own row in every turn.
 private fun isCard(item: Item, cards: Set<String>) = item is Item.Blocked || item is Item.Review ||
+    item is Item.Stopped ||
     (item is Item.System && (item.error || isBuildLine(item.id))) ||
     (item is Item.File && item.error == null && (isSketchPath(item.path) || item.id in cards)) ||
     (item is Item.Step && item.use.name in CARD_TOOLS)
@@ -371,7 +372,9 @@ private fun turnRows(
     val hidden = group.filterIndexed { i, item -> !shown(i, item) }
     val rows = group.filterIndexed(shown).mapTo(mutableListOf<FoldRow>()) { FoldRow.Row(it) }
     if (hidden.isEmpty()) return rows
-    val at = if (reply < 0) rows.size else rows.indexOfFirst { it is FoldRow.Row && it.it === group[reply] }
+    // Without a reply the steps still stand before the line that says you stopped it.
+    val end = if (reply < 0) group.lastOrNull { it is Item.Stopped } else group[reply]
+    val at = if (end == null) rows.size else rows.indexOfFirst { it is FoldRow.Row && it.it === end }
     rows.add(at, emptyFold(key.ifEmpty { group.first().id }, false, hidden))
     return rows
 }

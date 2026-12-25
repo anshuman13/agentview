@@ -3,6 +3,7 @@ import { ROW_WINDOW } from '../../../shared/protocol.js';
 import type { History } from '../agent/types.js';
 import { EventIndex, MAX_EVENTS, stopAgents, trimHistory } from './events.js';
 import { prFrom } from './build/pr.js';
+import { stopsOf, withStops } from './stops.js';
 
 export function pageBefore(events: ChatEvent[], id: string, limit = ROW_WINDOW) {
   const at = id ? events.findIndex((e) => e.id === id) : events.length;
@@ -104,7 +105,7 @@ export class EventLog {
 
   private apply({ events, context, cache }: History) {
     Object.assign(this.state.session, { context, cache, pr: prFrom(events) ?? this.state.session.pr });
-    const kept = trimHistory(events);
+    const kept = trimHistory(withStops(events, stopsOf(this.state.session.sessionId)));
     return [...kept, ...stopAgents(kept, this.orphans, Date.now())];
   }
 

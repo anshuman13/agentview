@@ -558,6 +558,19 @@ pub fn working(line: Now, c: &Colors) -> AnyElement {
         .into_any_element()
 }
 
+// Under a reply you stopped.
+pub fn stopped(c: &Colors) -> AnyElement {
+    div()
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_8)
+        .min_h(LINE_H)
+        .text_color(c.fg_muted)
+        .child(icon("circle-outline", px(16.), c.fg_muted))
+        .child("You stopped it here")
+        .into_any_element()
+}
+
 // How long a turn has worked.
 pub fn meter(ms: i64) -> String {
     let s = (ms.max(0) + 500) / 1000;

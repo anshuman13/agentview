@@ -189,6 +189,17 @@ internal fun Working(hub: Hub, view: ChatView, cwd: String) {
     }
 }
 
+// Under a reply you stopped.
+@Composable
+internal fun StoppedLine() = Row(
+    Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+) {
+    AvIcon("circle-outline", null, Tokens.arc, tint = av.fgMuted)
+    Text("You stopped it here", Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
+}
+
 // Two dots that swap which one is bright each second.
 @Composable
 internal fun WorkDots() {

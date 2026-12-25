@@ -68,8 +68,9 @@ In both apps the call shows in the transcript as "Looked at" and the page's name
 - The last line of a running turn says what it does now and for how long, and "Stopping" from Stop until it has ended. The last reply
   shows Copy and its time under it; an older one shows them on hover and while Copy has the keyboard focus, with the date when it is not from today. A shell block
   has Run, which types it into the terminal, as `!command` in the composer does
-- A turn you stopped ends with "Stopped" in one muted line, not one that Send now or ⌘Enter ended. The server says it with
-  `stopped` on the turn's `result` event. A chat read back from its transcript after a server restart does not have it
+- A turn you stopped ends with "You stopped it here" in one muted line, on the phone too, not one that Send now or ⌘Enter ended. The server says it with
+  `stopped` on the turn's `result` event. No transcript holds it, so the server keeps it in `~/.mekk/chat-stops.json` and puts
+  it back when it loads the chat (`server/src/session/stops.ts`)
 - Two or more files at the end of a sent message are one muted line under the words, "8 photos" or "2 files" (`sent-files.json`). On the
   Mac its tooltip has their names, on the phone a tap shows them. Any other file shows as its icon and name, with the whole path in its
   tooltip, and a photo on the phone as itself. The text that was sent keeps the paths
