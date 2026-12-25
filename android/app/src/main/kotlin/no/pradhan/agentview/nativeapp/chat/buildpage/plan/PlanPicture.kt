@@ -143,7 +143,7 @@ internal fun PlanPictureBar(page: BuildPage, plan: BuildPlan, part: PlanPart) {
         val hint = when {
             spot != null -> "What should change at ${spot.n}?"
             unsent > 0 -> "Send ${plural(unsent, "note")}, or add to it"
-            else -> CHANGE
+            else -> ""
         }
         WriteBar(
             page,

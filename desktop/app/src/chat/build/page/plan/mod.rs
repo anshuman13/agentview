@@ -48,7 +48,7 @@ pub(super) struct State {
 
 impl State {
     pub fn new(window: &mut Window, cx: &mut Context<BuildPage>) -> Self {
-        let field = cx.new(|cx| InputState::new(window, cx).placeholder("Change something"));
+        let field = cx.new(|cx| InputState::new(window, cx));
         let sub = cx.subscribe(&field, |p: &mut BuildPage, _, ev: &InputEvent, cx| {
             if matches!(ev, InputEvent::PressEnter { .. }) {
                 p.send_change(cx);

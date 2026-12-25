@@ -14,7 +14,6 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.night.Waiting
 import no.pradhan.agentview.nativeapp.chat.buildpage.night.isNight
 import no.pradhan.agentview.nativeapp.chat.buildpage.night.missingNow
 import no.pradhan.agentview.nativeapp.chat.buildpage.night.nightRows
-import no.pradhan.agentview.nativeapp.chat.buildpage.plan.CHANGE
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.ui.Tokens
 
@@ -52,5 +51,5 @@ internal fun RunningBar(page: BuildPage, build: EngineBuild) {
     val tried = remember(build, asks) {
         triedOf(build, null)?.takeIf { waitingIn(build, asks, System.currentTimeMillis()).count == build.problems.size }
     }
-    TalkBar(page, CHANGE) { if (tried != null) OpenIt(tried) }
+    TalkBar(page, "") { if (tried != null) OpenIt(tried) }
 }

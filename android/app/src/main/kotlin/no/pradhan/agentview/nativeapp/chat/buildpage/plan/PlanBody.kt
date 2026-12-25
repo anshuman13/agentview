@@ -172,7 +172,7 @@ internal fun LazyListScope.taskRows(page: BuildPage, tasks: List<PlanTask>, draw
 @Composable
 internal fun PlanBar(page: BuildPage, plan: BuildPlan) {
     if (plan.started) return TalkBar(page)
-    if (page.place.night) return TalkBar(page, CHANGE)
+    if (page.place.night) return TalkBar(page, "")
     Column {
         AboveBuild(page, plan)
         PageBar(page) {
@@ -180,15 +180,13 @@ internal fun PlanBar(page: BuildPage, plan: BuildPlan) {
             Button("Build overnight", { page.night(true) }, Modifier.weight(1f), enabled = free, fill = true)
             BuildAll(page, plan, Modifier.weight(1f), fill = true)
         }
-        TalkBar(page, CHANGE)
+        TalkBar(page, "")
     }
 }
 
 @Composable
 internal fun PlanPartBar(page: BuildPage, plan: BuildPlan, part: PlanPart) =
-    if (plan.started) TalkBar(page) else TalkBar(page, CHANGE, { page.talkAbout("\u201c${part.name}\u201d: ") })
-
-internal const val CHANGE = "Change something"
+    if (plan.started) TalkBar(page) else TalkBar(page, "", { page.talkAbout("\u201c${part.name}\u201d: ") })
 
 // What you have to know before you press Build all.
 @Composable

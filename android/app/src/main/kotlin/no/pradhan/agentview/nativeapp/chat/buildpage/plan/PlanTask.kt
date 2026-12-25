@@ -67,4 +67,4 @@ private fun Drawings(page: BuildPage, drawn: List<Drawn>) = LazyRow(
 
 @Composable
 internal fun PlanTaskBar(page: BuildPage, plan: BuildPlan, task: PlanTask) =
-    if (plan.started) TalkBar(page) else TalkBar(page, CHANGE, { page.talkAbout("Task \u201c${task.name}\u201d: ") })
+    if (plan.started) TalkBar(page) else TalkBar(page, "", { page.talkAbout("Task \u201c${task.name}\u201d: ") })

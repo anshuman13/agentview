@@ -25,7 +25,6 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.night.missingFeature
 import no.pradhan.agentview.nativeapp.chat.buildpage.night.nightRows
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.AppTabs
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.BehaviourLine
-import no.pradhan.agentview.nativeapp.chat.buildpage.plan.CHANGE
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PHONE_APP
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.ShotFigure
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.behaviours
@@ -105,7 +104,7 @@ internal fun FeatureBar(page: BuildPage, build: EngineBuild, part: BuildPart) {
         page.tellBuild(act) { taken -> if (!taken) sending = false }
     }
     val enabled = !sending && !page.hub.readOnly
-    TalkBar(page, CHANGE, talk) {
+    TalkBar(page, "", talk) {
         if (hold != null) Button(hold.label, { tell(hold.act) }, enabled = enabled)
         when {
             part.found == null -> tried?.let { OpenIt(it) }

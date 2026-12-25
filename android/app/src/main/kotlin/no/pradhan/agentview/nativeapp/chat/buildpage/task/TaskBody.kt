@@ -44,7 +44,6 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.homeOf
 import no.pradhan.agentview.nativeapp.chat.buildpage.night.Cards
 import no.pradhan.agentview.nativeapp.chat.buildpage.night.Waiting
 import no.pradhan.agentview.nativeapp.chat.buildpage.night.missingTask
-import no.pradhan.agentview.nativeapp.chat.buildpage.plan.CHANGE
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.ShotFigure
 import no.pradhan.agentview.nativeapp.chat.buildpage.realShot
 import no.pradhan.agentview.nativeapp.chat.buildpage.rememberAsks
@@ -220,7 +219,7 @@ internal fun TaskBar(page: BuildPage, build: EngineBuild, n: Int) {
     }
     val name = build.tasks.firstOrNull { it.n == n }?.let { plainTitle(it.text) }
     val canReturn = page.place.note == null && returnable(build, n).isNotEmpty()
-    TalkBar(page, CHANGE, if (name == null) page::talk else ({ page.talkAbout("Task \u201c$name\u201d: ") })) {
+    TalkBar(page, "", if (name == null) page::talk else ({ page.talkAbout("Task \u201c$name\u201d: ") })) {
         if (canReturn) Button("Send back", { page.note("") }, enabled = !page.hub.readOnly)
     }
 }
