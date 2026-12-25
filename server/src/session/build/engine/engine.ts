@@ -217,6 +217,7 @@ function asked(d: Draft, task: NewTask, item?: Adding) {
   );
   const bySearch = item && 'found' in item;
   if (item && !bySearch) t.fix = true;
+  if (item?.chat) t.chat = item.chat;
   if (item?.afterStop) t.afterStop = true;
   if (s?.back) {
     t.back = s.id;

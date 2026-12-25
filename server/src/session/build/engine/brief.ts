@@ -45,6 +45,10 @@ const now = (piece: string) =>
     ? ` The task has subtasks, and Mekk gives them to you one at a time. Build only ${piece}, now. What is before it is done and committed.`
     : '';
 
+// Goes before the brief of a fix, in the chat that built what is wrong.
+export const FIX_BRIEF =
+  'What you built in this chat was tested, and something is wrong. You fix it here, as a new task. Files may have changed since. ';
+
 // piece: the subtask it is at.
 export async function taskBrief(b: EngineBuild, n: number, piece = '') {
   const part = await writePart(b, n);

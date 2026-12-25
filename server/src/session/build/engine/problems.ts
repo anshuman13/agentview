@@ -1,14 +1,8 @@
 import type { BuildAct, BuildProblem } from '../../../../../shared/protocol.js';
-import { featureOfScreen, isRemoved } from './features.js';
-import type { Build, BuildEvent, EngineScreen, EngineTask } from './types.js';
+import { featureOfScreen, isRemoved, madeBy } from './features.js';
+import type { Build, BuildEvent, EngineTask } from './types.js';
 
 // What the review could not get fixed, and which task a fix is about.
-
-// The last task that made the screen, apart from the fixes.
-function madeBy(b: Build, s: EngineScreen, feature?: string) {
-  const own = b.features.find((f) => f.id === feature)?.tasks;
-  return b.tasks.filter((t) => s.tasks.includes(t.n) && !t.fix && (!own || own.includes(t.n))).at(-1)?.n;
-}
 
 // The task whose screen this one mends. None when another feature made the screen.
 export function homeOf(b: Build, t: EngineTask) {

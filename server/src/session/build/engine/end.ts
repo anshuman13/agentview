@@ -4,7 +4,7 @@ import { type ComparedScreen, oneLine } from '../../../../../shared/build/design
 import type { StepKind } from '../../../../../shared/protocol.js';
 import { plural } from '../../../../../shared/util.js';
 import { askedNow, closing, endTry, newTask, note, stopAgent, titleOf, type Draft } from './draft.js';
-import { featureOfScreen, freeId, idOf, LATER, laterOf, stepsOf, type Next } from './features.js';
+import { featureOfScreen, freeId, idOf, LATER, laterOf, madeBy, stepsOf, type Next } from './features.js';
 import type {
   Adding,
   Build,
@@ -103,21 +103,34 @@ function foundMore(d: Draft, { found }: StepOut) {
   add(d, { text: name, files: found.files, feature: id, found: true, under });
 }
 
+// The first task of the chat that built `n`, which its later fixes went on in too. Without one that is known, the last
+// one that was built.
+function chatOf(d: Draft, t: EngineTask, n?: number) {
+  const made = d.b.tasks.filter((x) => t.seen?.includes(x.n) && x.tries.length);
+  const by = made.find((x) => x.n === n) ?? made.at(-1);
+  return by && { chat: by.chat ?? by.n };
+}
+
 function fixes(d: Draft, t: EngineTask, out: StepOut, detail: string) {
-  const failed = out.result === 'failed' ? [`\`${d.b.check.command}\` fails`] : [];
-  const [first, ...more] = [...failed, ...(out.findings ?? []).map((f) => f.text)];
-  if (!first) return;
-  // One agent fixes them all.
-  const text = fixText(first);
-  out.findings = out.findings?.map((f) => ({ ...f, task: text }));
-  const under = more.map((x) => `Also fix: ${oneLine(x)}`);
-  add(d, { text, files: [], feature: t.feature, ...(detail && { detail }), ...(under.length && { under }) });
+  if (out.result === 'failed') {
+    const text = fixText(`\`${d.b.check.command}\` fails`);
+    add(d, { text, files: [], feature: t.feature, ...chatOf(d, t), ...(detail && { detail }) });
+  }
+  // One fix for each agent that built something wrong, with all that is wrong there.
+  const left = (out.findings ?? []).map((f) => ({ f, ...chatOf(d, t, f.built) }));
+  for (const chat of new Set(left.map((x) => x.chat))) {
+    const [first, ...more] = left.filter((x) => x.chat === chat).map((x) => x.f);
+    const text = fixText(first.text);
+    for (const f of [first, ...more]) f.task = text;
+    const under = more.map((f) => `Also fix: ${oneLine(f.text)}`);
+    add(d, { text, files: [], feature: t.feature, chat, ...(under.length && { under }) });
+  }
 }
 
 // You want a problem fixed that the review left.
 export function fixAgain(d: Draft, t: EngineTask, f: NonNullable<StepOut['findings']>[number]) {
   f.task = fixText(f.text);
-  add(d, { text: f.task, files: [], feature: t.feature, ...askedNow(d) });
+  add(d, { text: f.task, files: [], feature: t.feature, ...chatOf(d, t, f.built), ...askedNow(d) });
 }
 
 function lookedAt(d: Draft, t: EngineTask, s: EngineScreen, got: ComparedScreen) {
@@ -144,6 +157,7 @@ export function lookAgain(s: EngineScreen) {
 export function goBack(d: Draft, s: EngineScreen, text: string, feature = featureOfScreen(d.b, s)?.id ?? LATER) {
   const files = d.b.tasks.filter((t) => s.tasks.includes(t.n)).flatMap((t) => t.files);
   s.round = (s.round ?? 0) + 1;
+  const chat = madeBy(d.b, s, feature) ?? madeBy(d.b, s);
   add(d, {
     feature,
     screen: s.id,
@@ -151,6 +165,7 @@ export function goBack(d: Draft, s: EngineScreen, text: string, feature = featur
     round: s.round,
     differences: s.compared?.differences ?? [],
     files: [...new Set(files)],
+    ...(chat && { chat }),
     ...askedNow(d),
   });
   s.back = { note: text, differences: s.compared?.differences ?? [] };

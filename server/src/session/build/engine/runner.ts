@@ -7,7 +7,7 @@ import { after } from '../../wakeups.js';
 import { headOf } from '../commits.js';
 import { joinFound, takeFound, writeFound } from '../plan/foundPlan.js';
 import { tidyTasks } from '../tidy.js';
-import { resumeBrief, taskBrief } from './brief.js';
+import { FIX_BRIEF, resumeBrief, taskBrief } from './brief.js';
 import { everyTask } from './draft.js';
 import { step } from './engine.js';
 import { stepBrief } from './stepBrief.js';
@@ -242,7 +242,7 @@ export class BuildRunner {
   private obey(c: Command) {
     switch (c.kind) {
       case 'start':
-        return this.launch(c, () => this.brief(c.task));
+        return this.launch(c, () => this.brief(c.task, Boolean(c.chat)), c.chat);
       case 'resume':
         return this.launch(c, () => this.goOn(c), c.session);
       case 'say':
@@ -334,12 +334,16 @@ export class BuildRunner {
     if (agent && (!c.session || c.session === agent.session)) agent.stop();
   }
 
-  private async brief(task: number) {
+  // chat: it goes on in the chat of the agent that built what it fixes.
+  private async brief(task: number, chat = false) {
     if (this.kindOf(task)) return stepBrief(this.saved, task);
     // A later try keeps the first one's base and folder: its commits are the task's too.
     if (this.saved.bases[task] === undefined) {
       const base = await headOf(this.saved.cwd);
-      const tree = base && needsTree(this.saved, task) ? await newTree(this.saved, task) : undefined;
+      const tree =
+        base && needsTree(this.saved, task)
+          ? await newTree(this.saved, task, this.state.tasks[task - 1].chat)
+          : undefined;
       const dirty = base && !tree ? await changedIn(this.saved.cwd) : undefined;
       this.save({
         bases: { ...this.saved.bases, [task]: base },
@@ -348,7 +352,7 @@ export class BuildRunner {
       });
     }
     await this.readyFolder(task);
-    return taskBrief(this.saved, task, await this.piece(task));
+    return `${chat ? FIX_BRIEF : ''}${await taskBrief(this.saved, task, await this.piece(task))}`;
   }
 
   private async goOn(c: Extract<Command, { kind: 'resume' }>) {

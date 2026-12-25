@@ -62,6 +62,8 @@ export type EngineTask = {
   // The check or the review asked for it, or you sent a screen back, and then `back` is that screen.
   fix?: true;
   back?: string;
+  // The task whose agent built what this one fixes. It goes on in that agent's chat.
+  chat?: number;
   // You asked for it after the stop time, so it still starts.
   afterStop?: true;
   // aside: you set it aside, and the build ends without it.
@@ -100,8 +102,8 @@ export type StepOut = {
   // check: what the command gave, none when it did not run.
   result?: FinalCheck['result'];
   // review
-  // left: you left it as it is.
-  findings?: (FinalCheck['findings'][number] & { left?: true })[];
+  // left: you left it as it is. built: the task that made what is wrong.
+  findings?: (FinalCheck['findings'][number] & { left?: true; built?: number })[];
   checked?: string;
   unchecked?: string[];
   // recap: by part what you can do now and how to try it, and what is left for you.
@@ -143,6 +145,8 @@ export type Adding = {
   files: string[];
   feature?: string;
   afterStop?: true;
+  // As in EngineTask.
+  chat?: number;
 } & ( // found: by a search, and `under` is what stands under it in the spec.
   | { text: string; detail?: string; found?: true; under?: string[] }
   | { screen: string; note: string; round: number; differences: CompareDifference[] }
@@ -298,7 +302,8 @@ export type BuildEvent = { at: number; room?: number; week?: number } & (
 
 export type Command =
   // The only command that sends the task's brief.
-  | { kind: 'start'; task: number; try: number; say: Say[] }
+  // chat: the session it goes on in, of the task it fixes.
+  | { kind: 'start'; task: number; try: number; say: Say[]; chat?: string }
   | { kind: 'resume'; task: number; try: number; session: string; why: ResumeWhy; say: Say[] }
   | { kind: 'say'; task: number; try: number; say: Say[] }
   // With a session, only that one is stopped.
