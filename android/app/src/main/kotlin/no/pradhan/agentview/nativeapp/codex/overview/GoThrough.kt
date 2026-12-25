@@ -291,7 +291,7 @@ private fun ChatAsks(hub: Hub, n: Need.Chat, open: Boolean) {
     val c = n.chat
     val asked = remember(c.request) { c.asked }
     if (asked != null && open) {
-        Answer(hub, c.id, asked)
+        Answer(hub, c.id, asked) { hub.link.value = DeepLink(chat = c.id) }
     } else {
         Text(
             c.askText().ifEmpty { "Open the chat to go on" },

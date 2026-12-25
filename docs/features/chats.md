@@ -72,10 +72,14 @@ Redacted blocks arrive empty and Codex chats send none.
   after it ("One more after this"). The next one takes its place after the answer and accepts no click or tap in its
   first 0.5 s, so a double click never answers a request you have not read. The phone does the same (`PendingList` in
   `chat/composer/Pending.kt`)
+- **One question everywhere**: a permission asks "Can it run this command?", or "Can it do this?" for any other tool, with
+  Allow and Deny. The server sends the question as the request's title (`shared/chat/ask.ts`) and what it is for as its
+  detail, so the chat, a build, Needs you, the notifications and Mordin say the same (`ask-words.json`)
 - **What can't be undone**: the server reads the command of each permission, for every provider, and marks one that deletes
   files or data, or overwrites or deletes a branch on the server, whatever the agent said about it. The request carries the
-  dangerous parts and one text that says what they do (`cantUndo` in `shared/protocol.ts`, examples in `cant-undo.json`). The
-  phone's chat list has no Allow for it
+  dangerous parts and one text that says what they do (`cantUndo` in `shared/protocol.ts`, examples in `cant-undo.json`). Outside
+  its chat it has Open instead of Allow: in a child's row on the Mac, and in the phone's chat list, notifications and Mordin's
+  cards. Deny works everywhere
 - A new permission takes the keys, unless you are typing: they scroll it, a typed letter opens the field for the reason, and
   Enter alone never allows. ⌘Y, ⇧⌘Y and ⌘D answer the one that shows from anywhere on the chat's page. A key that allows does
   nothing in the first 0.5 s of a card, so one that is held does not allow the next request too. Deny and Keep planning

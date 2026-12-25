@@ -448,7 +448,10 @@ sealed interface Pending {
         val canAlwaysAllow: Boolean,
         val confirmFirst: Boolean,
         val cantUndo: CantUndo? = null,
-    ) : Pending
+    ) : Pending {
+        // Outside its chat it has Open instead of Allow, so it is read first.
+        val readFirst get() = confirmFirst || cantUndo != null
+    }
 }
 
 private fun JsonObject.str(k: String) = this[k]?.let { it as? JsonPrimitive }?.contentOrNull ?: ""

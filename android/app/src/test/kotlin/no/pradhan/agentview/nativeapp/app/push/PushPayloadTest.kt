@@ -50,7 +50,7 @@ class PushPayloadTest {
         assertEquals(DeepLink(row = "task:work:t1"), parseDeepLink(due.link))
 
         val ask = notice(shared("a whole permission request"))
-        assertEquals(listOf("Run a command", "ls", "p1"), ask.run { listOf(title, body, permissionId) })
+        assertEquals(listOf("Can it run this command?", "ls", "p1"), ask.run { listOf(title, body, permissionId) })
         assertTrue(ask.allow)
 
         val cut = notice(shared("a request too long for a push keeps only its id"))

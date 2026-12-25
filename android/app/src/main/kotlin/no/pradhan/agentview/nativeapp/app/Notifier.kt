@@ -226,8 +226,12 @@ class Notifier(private val app: Application) {
 
     private fun buttons(n: Notice): List<NotificationCompat.Action> = buildList {
         val permission = n.ask == NoticeAsk.Permission
-        if (permission && n.allow) add(n.button(NoticeOp.ALLOW, "Allow", n.permissionId))
-        if (permission) add(n.button(NoticeOp.DENY, "Deny", n.permissionId))
+        if (permission) {
+            // What does not show whole, or can't be undone, is read in its chat first.
+            val open = NotificationCompat.Action.Builder(0, "Open", open(n.tap(), noticeId(n)))
+            add(if (n.allow) n.button(NoticeOp.ALLOW, "Allow", n.permissionId) else open.build())
+            add(n.button(NoticeOp.DENY, "Deny", n.permissionId))
+        }
         val build = n.build
         if (build != null) {
             n.options.zip(build.answers) { label, a -> add(n.button(NoticeOp.BUILD, label, answer = a.text)) }

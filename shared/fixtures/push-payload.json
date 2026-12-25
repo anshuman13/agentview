@@ -11,8 +11,8 @@
   },
   {
     "name": "a whole permission request",
-    "push": { "title": "Needs you in repo", "text": "Run ls", "url": "", "actions": "", "extra": { "kind": "needs", "target": { "type": "chat", "id": "c1" }, "request": { "id": "p1", "kind": "permission", "toolName": "Bash", "title": "Run ls", "input": { "command": "ls" }, "canAlwaysAllow": false } } },
-    "payload": { "v": 1, "sent": 1000, "origin": "http://100.64.0.1:7777", "title": "Needs you in repo", "text": "Run ls", "url": "", "actions": [], "kind": "needs", "target": { "type": "chat", "id": "c1" }, "request": { "id": "p1", "kind": "permission", "toolName": "Bash", "title": "Run ls", "input": { "command": "ls" }, "canAlwaysAllow": false } }
+    "push": { "title": "Needs you in repo", "text": "Run ls", "url": "", "actions": "", "extra": { "kind": "needs", "target": { "type": "chat", "id": "c1" }, "request": { "id": "p1", "kind": "permission", "toolName": "Bash", "title": "Can it run this command?", "input": { "command": "ls" }, "canAlwaysAllow": false } } },
+    "payload": { "v": 1, "sent": 1000, "origin": "http://100.64.0.1:7777", "title": "Needs you in repo", "text": "Run ls", "url": "", "actions": [], "kind": "needs", "target": { "type": "chat", "id": "c1" }, "request": { "id": "p1", "kind": "permission", "toolName": "Bash", "title": "Can it run this command?", "input": { "command": "ls" }, "canAlwaysAllow": false } }
   },
   {
     "name": "a request too long for a push keeps only its id",

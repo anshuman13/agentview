@@ -87,7 +87,13 @@ private fun AnswerSheet(rows: SessionRows, chat: String, onDismiss: () -> Unit) 
         LaunchedEffect(Unit) { dismiss() }
         return
     }
-    Sheet(onDismiss, c.title.ifBlank { UNTITLED }, padded = false, full = false) { Answer(rows.hub, chat, asked) }
+    Sheet(onDismiss, c.title.ifBlank { UNTITLED }, padded = false, full = false) {
+        Answer(rows.hub, chat, asked) {
+            onDismiss()
+            rows.hub.open(chat)
+            rows.onOpen()
+        }
+    }
 }
 
 @Composable

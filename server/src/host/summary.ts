@@ -56,7 +56,7 @@ function nowField(e: Of<'status'> | undefined) {
 export function askLabel(r: PendingRequest | undefined) {
   if (!r) return undefined;
   if (r.kind === 'question') return 'Question';
-  return r.toolName === 'ExitPlanMode' ? 'Plan approval' : `Permission: ${r.toolName.split('__').pop()}`;
+  return r.toolName === 'ExitPlanMode' ? 'Plan approval' : r.title;
 }
 
 const CUT = 4000;

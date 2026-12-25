@@ -33,7 +33,7 @@ class PendingScreenTest {
     private fun command(n: Int) = Pending.Permission(
         "p$n",
         "Bash",
-        "Run a command",
+        "Can it run this command?",
         "",
         JsonObject(mapOf("command" to JsonPrimitive("bun run step$n"))),
         canAlwaysAllow = true,

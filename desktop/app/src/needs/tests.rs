@@ -15,7 +15,7 @@ fn a_row_says_what_the_chat_asks_or_last_did() {
     let says = |chat: Value| line(chat, &json!([])).text;
     let question =
         json!({ "kind": "question", "id": "q", "questions": [{ "question": "Which port?", "options": [] }] });
-    let bash = json!({ "kind": "permission", "id": "p", "toolName": "Bash", "title": "", "input": { "command": "bun test\nls" } });
+    let bash = json!({ "kind": "permission", "id": "p", "toolName": "Bash", "title": "Can it run this command?", "input": { "command": "bun test\nls" } });
     let plan =
         json!({ "kind": "permission", "id": "p", "toolName": "ExitPlanMode", "title": "", "input": { "plan": "# A" } });
     assert_eq!(
@@ -23,8 +23,8 @@ fn a_row_says_what_the_chat_asks_or_last_did() {
         "Which port?"
     );
     assert_eq!(
-        says(json!({ "id": "a", "pending": 1, "ask": "Permission: Bash", "request": bash })),
-        "Permission: Bash · bun test"
+        says(json!({ "id": "a", "pending": 1, "ask": "Can it run this command?", "request": bash })),
+        "Can it run this command? bun test"
     );
     assert_eq!(
         says(json!({ "id": "a", "pending": 1, "ask": "Plan approval", "request": plan })),
@@ -42,6 +42,16 @@ fn a_row_says_what_the_chat_asks_or_last_did() {
         "Fixed it."
     );
     assert_eq!(says(json!({ "id": "a", "unseen": true })), "Finished");
+}
+
+#[test]
+fn a_permission_is_asked_with_the_shared_words() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/ask-words.json");
+    let cases: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    for c in &cases {
+        let chat = json!({ "id": "a", "pending": 1, "request": c["request"] });
+        assert_eq!(line(chat, &json!([])).text, c["line"], "{}", c["name"]);
+    }
 }
 
 #[test]

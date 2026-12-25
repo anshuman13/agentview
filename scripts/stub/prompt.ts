@@ -3,6 +3,7 @@
 // plan first, of three lines when the prompt has the word `short`; Keep planning brings a changed one. In Default mode it asks
 // before each of `command`, `edit` (of 60 lines with `long`) and `new file` that the prompt names, until Always allow. For
 // `three files` it asks once to edit one, make one and delete one, as Codex does; with `long` that edit has the 60 lines.
+import { askQuestion } from '../../shared/chat/ask';
 import type {
   ChatEvent,
   ClientMessage,
@@ -420,7 +421,8 @@ export class Talk {
     const id = this.next('p');
     this.openStep = id;
     this.event({ id, kind: 'tool_use', name: toolName, input, summary: '', at: Date.now() });
-    const request: PendingPermission = { id: `${id}q`, kind: 'permission', toolName, title, input, canAlwaysAllow };
+    const words = toolName === 'ExitPlanMode' ? { title } : { title: askQuestion(input), detail: title };
+    const request: PendingPermission = { id: `${id}q`, kind: 'permission', toolName, ...words, input, canAlwaysAllow };
     this.asked = { request, then };
     this.state.pending = [request];
     this.wire.tell({ type: 'pending', request });

@@ -45,13 +45,15 @@ export function askYou(b: EngineBuild, { task, needs }: Extract<Command, { kind:
   notifyBuildNeeds(run, { task, ...needs, ...check }, chat && summaryOf(chat));
 }
 
-const titled = (req: PendingRequest, task: number): PendingRequest =>
-  req.kind === 'permission'
-    ? { ...req, title: `${task > STEP_FROM ? 'End of the build' : `Task ${task}`}: ${req.title}` }
-    : req;
+// The question stays the same, so the task that asks is named under it.
+function named(req: PendingRequest, task: number): PendingRequest {
+  if (req.kind !== 'permission') return req;
+  const who = task > STEP_FROM ? 'End of the build' : `Task ${task}`;
+  return { ...req, detail: req.detail ? `${who}: ${req.detail}` : who };
+}
 
 export function shareRequests(chat: AgentSession, s: AgentSession, task: number) {
-  for (const req of s.state.pending) chat.approvals.share(titled(req, task), s.approvals);
+  for (const req of s.state.pending) chat.approvals.share(named(req, task), s.approvals);
 }
 
 // A permission a task's agent asks for shows in the chat, which opens for it, and is answered there.

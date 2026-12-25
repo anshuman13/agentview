@@ -11,33 +11,39 @@ import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.asked
 
-// What Deny and Allow on a row or a card answer: one request of one chat, with all of what it would run or change.
-data class RowAsk(val chat: String, val id: String, val title: String, val subject: String)
+// The permission a row or a card asks for: one request of one chat, with what it would run or change. allow: it can be
+// allowed there. Else it has Open instead, and `subject` may be cut.
+data class RowAsk(val chat: String, val id: String, val title: String, val subject: String, val allow: Boolean = true)
 
 private const val FITS_CHARS = 180
 private const val FITS_LINES = 4
 private const val PLAN = "ExitPlanMode"
 
-// Only a plain permission that a row can show in full. Everything else (a question, a plan, one that asks twice, a long
-// command) is answered in the chat.
+// Null for a question or a plan, which the chat answers. Allow is only for a permission a row can show in full and that
+// can be undone.
 fun LiveChat.rowAsk(readOnly: Boolean): RowAsk? {
-    val p = asked as? Pending.Permission ?: return null
-    val plain = !readOnly && !p.confirmFirst && p.toolName != PLAN && p.title.isNotBlank()
-    val asks = subjectOf(p)
-    val subject = listOf(p.detail.takeIf { it != p.title }.orEmpty(), asks.orEmpty()).filter { it.isNotBlank() }
-        .joinToString("\n")
-    val fits = asks != null && p.title.length + subject.length <= FITS_CHARS &&
-        subject.lines().size <= FITS_LINES
-    return if (plain && fits) RowAsk(id, p.id, p.title, subject) else null
+    val p = (asked as? Pending.Permission)?.takeIf { !readOnly && it.toolName != PLAN && it.title.isNotBlank() }
+        ?: return null
+    val edit = editPreview(p)
+    val asks = edit?.text ?: inputOf(p)
+    // An edit says its file itself.
+    val about = p.detail.lines().filterNot { it == p.title || edit?.title?.startsWith(it) == true }.joinToString("\n")
+    val subject = listOf(about, asks).filter { it.isNotBlank() }.joinToString("\n")
+    val room = FITS_CHARS - p.title.length
+    val fits = edit?.complete != false && subject.length <= room && subject.lines().size <= FITS_LINES
+    val shown = if (fits) subject else cutTo(subject, room)
+    return RowAsk(id, p.id, p.title, shown, allow = fits && !p.readFirst)
+}
+
+private fun cutTo(subject: String, room: Int): String {
+    val lines = subject.lines().take(FITS_LINES).joinToString("\n")
+    return if (lines.length > room) lines.cutAt(room) else "$lines…"
 }
 
 private fun JsonElement.shown() = (this as? JsonPrimitive)?.contentOrNull ?: toString()
 
-// An edit with its changed lines, null when they do not all show; the command of a shell with what else it asks for;
-// else every field of the input.
-private fun subjectOf(p: Pending.Permission): String? {
-    val edit = editPreview(p)
-    if (edit != null) return "${edit.title}\n${edit.detail}".trimEnd().takeIf { edit.complete }
+// The command of a shell with what else it asks for, or every field of the input.
+private fun inputOf(p: Pending.Permission): String {
     val command = p.input["command"]?.takeIf { p.toolName == "Bash" }
     val said = if (command == null) emptySet() else setOf("command", "description", "timeout")
     val rest = p.input.filterKeys { it !in said }.map { (k, v) -> "$k: ${v.shown()}" }

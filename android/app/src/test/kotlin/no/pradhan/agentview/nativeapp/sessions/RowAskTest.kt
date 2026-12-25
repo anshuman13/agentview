@@ -59,21 +59,30 @@ class RowAskTest {
         assertNull(tests.rowAsk(readOnly = true))
         assertNull(LiveChat("c", pending = 1).rowAsk(false))
         assertNull(asks("ExitPlanMode") { put("plan", "Do it") }.rowAsk(false))
-        assertNull(asks("Bash", fields = { put("confirmFirst", true) }) { put("command", "ls") }.rowAsk(false))
-        assertNull(asks("Bash") { put("command", "x".repeat(400)) }.rowAsk(false))
-        val cut = asks("Edit") {
-            put("file_path", "/w/shop/a.kt")
-            put("old_string", "a")
-            put("new_string", (1..30).joinToString("\n"))
-        }
-        assertNull(cut.rowAsk(false))
-        assertNull(asks("Bash") { put("command", "a\nb\nc\nd\ne") }.rowAsk(false))
         val question = buildJsonObject {
             put("kind", "question")
             put("id", "q1")
             putJsonArray("questions") {}
         }
         assertNull(LiveChat("c", pending = 1, request = question).rowAsk(false))
+    }
+
+    @Test fun whatDoesNotShowInFullOrCantBeUndoneIsOpened() {
+        val delete = asks("Bash", fields = { put("confirmFirst", true) }) { put("command", "rm -r old") }
+        assertEquals(RowAsk("c", "p1", "Run the tests?", "rm -r old", allow = false), delete.rowAsk(false))
+        val edit = asks("Edit") {
+            put("file_path", "/w/shop/a.kt")
+            put("old_string", "a")
+            put("new_string", (1..30).joinToString("\n"))
+        }
+        val lines = asks("Bash") { put("command", "a\nb\nc\nd\ne") }
+        assertEquals("a\nb\nc\nd…", lines.rowAsk(false)?.subject)
+        val long = asks("Bash") { put("command", "x".repeat(400)) }
+        for (chat in listOf(edit, lines, long)) {
+            val ask = chat.rowAsk(false)!!
+            assertFalse(ask.allow)
+            assertTrue(ask.subject.endsWith("…"))
+        }
     }
 
     @Test fun aWaitingDesignSaysSoAndNotWhatWasDrawn() {

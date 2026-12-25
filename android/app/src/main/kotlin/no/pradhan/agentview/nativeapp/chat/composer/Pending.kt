@@ -100,8 +100,10 @@ fun PendingList(pending: List<Pending>, mode: String, hub: Hub, provider: String
 
 private val PLAN_MODE_ICONS = mapOf("acceptEdits" to "edit", "auto" to "zap")
 
-// The chat a card answers for, when it is not the one on screen (the session list's answer sheet).
-val LocalCardChat = staticCompositionLocalOf<String?> { null }
+// The chat a card answers for, when it is not the one on screen (the session list's answer sheet), and how it opens.
+class CardChat(val id: String, val open: () -> Unit)
+
+val LocalCardChat = staticCompositionLocalOf<CardChat?> { null }
 
 @Composable
 fun PendingAsk(p: Pending, mode: String, hub: Hub, auto: Boolean = false, provider: String? = null) {
@@ -126,33 +128,33 @@ private fun Secondary(text: String, enabled: Boolean = true, onClick: () -> Unit
 }
 
 @Composable
-fun PermissionAsk(p: Pending.Permission, hub: Hub, auto: Boolean = false) {
-    val chat = LocalCardChat.current
-    val more: (@Composable () -> Unit)? = if (auto || p.canAlwaysAllow) {
-        {
-            MoreButton("More ways to allow", icon = "ellipsis") { close ->
-                if (p.canAlwaysAllow) {
-                    MenuItem("Always allow", "check-all", {
-                        close()
-                        hub.permission(p.id, true, true, chat)
-                    })
-                }
-                if (auto) {
-                    MenuItem("Allow and switch to Auto", "zap", {
-                        close()
-                        hub.setMode("auto")
-                        hub.permission(p.id, true)
-                    })
-                }
-            }
+private fun MoreWays(p: Pending.Permission, hub: Hub, auto: Boolean) =
+    MoreButton("More ways to allow", icon = "ellipsis") { close ->
+        val chat = LocalCardChat.current?.id
+        if (p.canAlwaysAllow) {
+            MenuItem("Always allow", "check-all", {
+                close()
+                hub.permission(p.id, true, true, chat)
+            })
         }
-    } else {
-        null
+        if (auto) {
+            MenuItem("Allow and switch to Auto", "zap", {
+                close()
+                hub.setMode("auto")
+                hub.permission(p.id, true)
+            })
+        }
     }
+
+@Composable
+fun PermissionAsk(p: Pending.Permission, hub: Hub, auto: Boolean = false) {
+    val open = LocalCardChat.current?.open?.takeIf { p.readFirst }
+    val more: (@Composable () -> Unit)? =
+        if (open == null && (auto || p.canAlwaysAllow)) ({ MoreWays(p, hub, auto) }) else null
     AskCard(p.title, trailing = more) {
+        if (p.detail.isNotEmpty() && p.detail != p.title) Desc(p.detail)
         PermissionBody(p)
-        if (p.detail.isNotEmpty()) Desc(p.detail)
-        Decision(p, hub, "Allow", "Deny", "Why not, or what to do instead")
+        Decision(p, hub, "Allow", "Deny", "Why not, or what to do instead", open)
     }
 }
 
@@ -219,7 +221,8 @@ private fun PlanAsk(p: Pending.Permission, mode: String, hub: Hub, provider: Str
     }
 }
 
-// What is typed in its field goes with the refusal as the reason, after the comments made on a plan.
+// What is typed in its field goes with the refusal as the reason, after the comments made on a plan. onOpen: it has
+// Open instead of `yes`.
 @Composable
 private fun Decision(
     p: Pending.Permission,
@@ -227,13 +230,15 @@ private fun Decision(
     yes: String,
     no: String,
     hint: String,
+    onOpen: (() -> Unit)? = null,
     comments: () -> String = { "" }
 ) {
     var note by rememberSaveable(p.id) { mutableStateOf("") }
-    val chat = LocalCardChat.current
+    val chat = LocalCardChat.current?.id
     val refuse = { hub.permission(p.id, false, chat = chat, note = refusal(comments(), note)) }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-        Primary(yes) { hub.permission(p.id, true, chat = chat) }
+        val allow = { hub.permission(p.id, true, chat = chat) }
+        if (onOpen != null) Primary("Open", onOpen) else Primary(yes) { allow() }
         AnswerField(note, { note = it }, hint) { if (note.isNotBlank()) refuse() }
         Secondary(no, onClick = refuse)
     }
@@ -253,11 +258,8 @@ private fun AnswerField(text: String, onText: (String) -> Unit, hint: String, on
 private fun PermissionBody(p: Pending.Permission) {
     val input = p.input
     when (p.toolName) {
-        "Bash" -> {
-            val d = input.s("description")
-            if (d.isNotEmpty() && d != p.title) Desc(d)
+        "Bash" ->
             CodeBlock(input.s("command"), "bash", Modifier.heightIn(max = Tokens.scrollMid), runnable = false)
-        }
         "Edit", "Write", "MultiEdit" -> EditBody(p.toolName, input)
         "WebFetch" -> {
             Text(input.s("url"), style = Mono, color = av.fg)
@@ -330,7 +332,7 @@ private fun QuestionAsk(q: Pending.Question, hub: Hub) {
     var answers by remember(q.id) { mutableStateOf(emptyMap<String, String>()) }
     var picked by remember(q.id) { mutableStateOf(emptyList<String>()) }
     var typed by rememberSaveable(q.id) { mutableStateOf("") }
-    val chat = LocalCardChat.current
+    val chat = LocalCardChat.current?.id
     val qq = q.questions.getOrNull(step) ?: return
     val total = q.questions.size
     val multi = qq.multiSelect

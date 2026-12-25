@@ -92,7 +92,8 @@ class CardDoes(
 
     private fun onChat(press: Press, n: Need.Chat) {
         val ask = n.chat.rowAsk(readOnly = false)
-        if (ask != null && (press == Press.Allow || press == Press.Deny)) {
+        val answers = press == Press.Deny || (press == Press.Allow && ask?.allow == true)
+        if (ask != null && answers) {
             answer(ask, press == Press.Allow)
         } else {
             opens.chat(n.chat.id)

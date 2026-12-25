@@ -197,9 +197,9 @@ On the phone:
 - Without the Mac the page has the chats it had, or else those saved on this phone
 - One line on top counts what needs you, works and is ready. From 80% of a usage limit it also has the fullest one, and a
   tap opens Usage (`nearLimit` in `UsageLogic.kt`)
-- The chat that waits longest shows what it wants to run. A plain permission has Deny and Allow there, with the whole
-  command, the file and size of an edit, or every field of another tool (`rowAsk` in `RowAsk.kt`). A question, a plan, a
-  permission that asks twice and one too long open the chat instead, and read-only mode has no buttons. A tap answers
+- The chat that waits longest shows what it wants to run. A permission has Deny and Allow there, with the whole
+  command, the file and size of an edit, or every field of another tool (`rowAsk` in `RowAsk.kt`). One that can't be undone
+  or is too long has Open instead of Allow. A question and a plan open the chat, and read-only mode has no buttons. A tap answers
   only the request the row shows: if the chat no longer waits for it, nothing is sent and "Already answered" shows. The
   buttons take no taps for the first half second
 - A row is its ring, its title and its age. It has a second line only when there is something to say: what the chat asks,

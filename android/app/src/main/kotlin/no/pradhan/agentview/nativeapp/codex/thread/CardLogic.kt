@@ -130,6 +130,7 @@ enum class Press(val label: String) {
     OpenTask("Open task"),
     Deny("Deny"),
     Allow("Allow"),
+    Open("Open"),
     OpenChat("Open chat"),
     NotMine("Not mine"),
     Add("Add"),
@@ -151,8 +152,8 @@ fun buttonsOf(card: Card, readOnly: Boolean, editing: Boolean = false): List<Pre
     is Card.After -> afterButtons(card.toAdd.size)
     is Card.Unsure -> listOf(Press.NotDone, Press.Done)
     is Card.Waits -> when (val n = card.need) {
-        is Need.Chat ->
-            if (n.chat.rowAsk(readOnly) != null) listOf(Press.Deny, Press.Allow) else listOf(Press.OpenChat)
+        is Need.Chat -> n.chat.rowAsk(readOnly)?.let { listOf(Press.Deny, if (it.allow) Press.Allow else Press.Open) }
+            ?: listOf(Press.OpenChat)
         is Need.Ask -> askButtons(n, editing)
         is Need.Confirm -> listOf(Press.NotMine, Press.Later, Press.Add)
     }

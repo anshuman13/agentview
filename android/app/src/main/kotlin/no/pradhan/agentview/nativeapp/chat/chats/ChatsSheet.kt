@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.NewChatFromHeader
+import no.pradhan.agentview.nativeapp.chat.composer.CardChat
 import no.pradhan.agentview.nativeapp.chat.composer.LocalCardChat
 import no.pradhan.agentview.nativeapp.chat.composer.PendingAsk
 import no.pradhan.agentview.nativeapp.chat.work.openOver
@@ -105,15 +106,15 @@ private fun Asking(hub: Hub, r: NeedsRow, onOpen: () -> Unit) {
     val asked = remember(r.chat.request) { r.chat.asked }
     Column {
         ChatRow(r, onOpen, withLine = asked == null)
-        if (asked != null) Answer(hub, r.id, asked)
+        if (asked != null) Answer(hub, r.id, asked, onOpen)
     }
 }
 
 @Composable
-internal fun Answer(hub: Hub, chat: String, asked: Pending) = key(asked.id) {
+internal fun Answer(hub: Hub, chat: String, asked: Pending, onOpen: () -> Unit) = key(asked.id) {
     val pad = Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp8)
     Box(pad.noTaps(!rememberAskReady())) {
-        CompositionLocalProvider(LocalCardChat provides chat) { PendingAsk(asked, "", hub) }
+        CompositionLocalProvider(LocalCardChat provides CardChat(chat, onOpen)) { PendingAsk(asked, "", hub) }
     }
 }
 

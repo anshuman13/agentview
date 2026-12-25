@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'bun:test';
+import cases from '../../../shared/fixtures/ask-words.json' with { type: 'json' };
 import { Approvals } from './approvals.js';
 import { AgentSession } from './session.js';
 import type { AgentDriver } from '../agent/types.js';
@@ -55,6 +56,15 @@ describe('Approvals', () => {
     const plain = { behavior: 'deny' as const, message: 'User denied this action in the Mekk UI.' };
     expect(await answer()).toEqual(plain);
     expect(await answer('  ')).toEqual(plain);
+  });
+
+  it('asks with the shared question, whatever title the agent gives a command', () => {
+    for (const { request } of cases) {
+      const { ask, state } = setup();
+      ask(request.toolName, request.input, request.toolName === 'Bash' ? { title: 'Claude wants to run it' } : {});
+      const { id, ...asked } = request;
+      expect(state.pending[0]).toMatchObject(asked);
+    }
   });
 
   it('marks a command that can not be undone, whatever the agent says about it', () => {

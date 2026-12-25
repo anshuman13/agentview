@@ -600,7 +600,7 @@ fn a_held_escape_closes_one_thing_and_a_new_press_stops_the_agent(cx: &mut TestA
     assert_eq!(stops(&shell, cx), stopped, "held in the box");
 
     // From a line the keys go to the open request.
-    let asks = json!({ "id": "p1", "kind": "permission", "toolName": "Bash", "title": "Run a command",
+    let asks = json!({ "id": "p1", "kind": "permission", "toolName": "Bash", "title": "Can it run this command?",
         "input": { "command": "bun install" }, "canAlwaysAllow": true });
     tell(&shell, &json!({ "type": "pending", "request": asks }), cx);
     assert_eq!(state(&shell, cx)["box"]["focus"], Value::Null);

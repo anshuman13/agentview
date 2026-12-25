@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use serde_json::Value;
 
-use crate::protocol::PendingQuestion;
+use crate::protocol::{PendingQuestion, PendingRequest};
 
 // Options picked per question index of one pending question request.
 pub type Picks = HashMap<usize, Vec<String>>;
@@ -56,6 +56,11 @@ pub fn asked(tool: &str, input: &Value) -> String {
         Some(format!("{k}:{gap}{text}"))
     });
     rows.collect::<Vec<_>>().join("\n")
+}
+
+// It is read in its chat first, where another place has Open instead of Allow (`shared/fixtures/ask-words.json`).
+pub fn read_first(request: &PendingRequest) -> bool {
+    matches!(request, PendingRequest::Permission { confirm_first, cant_undo, .. } if *confirm_first || cant_undo.is_some())
 }
 
 // What an edit or a new file would write in one file.
@@ -155,6 +160,17 @@ mod tests {
                 })
                 .collect();
             assert_eq!(Value::from(got), c["files"], "{}", c["name"]);
+        }
+    }
+
+    #[test]
+    fn what_cant_be_undone_is_opened_from_another_place() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/ask-words.json");
+        let cases: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for c in &cases {
+            let request: PendingRequest = serde_json::from_value(c["request"].clone()).unwrap();
+            let yes = if read_first(&request) { "Open" } else { "Allow" };
+            assert_eq!(serde_json::json!([yes, "Deny"]), c["elsewhere"], "{}", c["name"]);
         }
     }
 

@@ -68,7 +68,7 @@ const BASH: PendingRequest = {
   id: 'ask-bash',
   kind: 'permission',
   toolName: 'Bash',
-  title: 'Run a command',
+  title: 'Can it run this command?',
   input: { command: 'bun install' },
   canAlwaysAllow: true,
 };

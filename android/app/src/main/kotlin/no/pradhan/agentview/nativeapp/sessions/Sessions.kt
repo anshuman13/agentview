@@ -243,8 +243,8 @@ private fun NoChats(rows: SessionRows) = EmptyState(
     Button("New chat", { rows.dialogs.shown = SessionDialog.New(null) }, variant = ButtonVariant.Filled)
 }
 
-// A chat of a project. The one that waits longest also shows what it wants to run, and has its two answers when it is a
-// plain permission; the chat has the rest.
+// A chat of a project. The one that waits longest also shows what it wants to run, and has its two answers when it is
+// a permission; the chat has the rest.
 @Composable
 private fun AskRow(
     rows: SessionRows,
@@ -262,15 +262,16 @@ private fun AskRow(
             .padding(start = Tokens.ringText, end = Tokens.listPad, bottom = Tokens.sp6)
         Text(ask.subject, text, style = Type.meta, color = av.fg)
     }
-    key(ask.id) { AskButtons(rows.hub, ask) }
+    key(ask.id) { AskButtons(rows.hub, ask) { rows.open(e) } }
 }
 
 @Composable
-private fun AskButtons(hub: Hub, ask: RowAsk) {
+private fun AskButtons(hub: Hub, ask: RowAsk, onOpen: () -> Unit) {
     val pad = Modifier.padding(start = Tokens.ringText - Tokens.listPad, bottom = Tokens.sp6)
     ButtonRow(pad.noTaps(!rememberAskReady())) {
         Button("Deny", { hub.answerAsk(ask, false) }, Modifier.weight(1f))
-        Button("Allow", { hub.answerAsk(ask, true) }, Modifier.weight(1f), variant = ButtonVariant.Filled)
+        val yes = if (ask.allow) ({ hub.answerAsk(ask, true) }) else onOpen
+        Button(if (ask.allow) "Allow" else "Open", yes, Modifier.weight(1f), variant = ButtonVariant.Filled)
     }
 }
 

@@ -117,7 +117,7 @@ fn a_half_answer_is_there_after_a_look_at_another_chat(cx: &mut TestAppContext) 
 #[gpui_kit::test]
 fn a_double_click_answers_one_of_six_requests(cx: &mut TestAppContext) {
     let command = |n: u32| {
-        json!({ "kind": "permission", "id": format!("p{n}"), "toolName": "Bash", "title": "Run a command",
+        json!({ "kind": "permission", "id": format!("p{n}"), "toolName": "Bash", "title": "Can it run this command?",
             "input": { "command": format!("bun run step{n}") }, "canAlwaysAllow": true })
     };
     let mut page = Page::new(cx);
@@ -137,7 +137,11 @@ fn a_double_click_answers_one_of_six_requests(cx: &mut TestAppContext) {
     page.show("c1", &(2..=6).map(command).collect());
     assert_eq!(behind(&mut page), 4);
     click(&mut page);
-    let ids: Vec<_> = page.sent().into_iter().map(|m| serde_json::to_value(m).unwrap()["id"].clone()).collect();
+    let ids: Vec<_> = page
+        .sent()
+        .into_iter()
+        .map(|m| serde_json::to_value(m).unwrap()["id"].clone())
+        .collect();
     assert_eq!(ids, ["p1"]);
 }
 
@@ -154,6 +158,24 @@ fn a_permission_of_another_chat_takes_no_keys(cx: &mut TestAppContext) {
     page.chat.update(page.cx, |t, cx| t.allow(false, cx));
     assert_eq!(page.sent(), []);
     assert!(gone.upgrade().is_none());
+}
+
+#[gpui_kit::test]
+fn a_childs_delete_is_opened_and_not_allowed(cx: &mut TestAppContext) {
+    let mut page = Page::new(cx);
+    let request = json!({ "kind": "permission", "id": "p1", "toolName": "Bash", "title": "Can it run this command?",
+        "input": { "command": "rm -r old" }, "confirmFirst": true });
+    page.show("c1", &json!([]));
+    page.say(&json!({ "type": "live", "chats": [
+        { "id": "c1", "sessionId": "s-c1" },
+        { "id": "k1", "sessionId": "s-k1", "sideOf": "s-c1", "running": true, "pending": 1, "request": request },
+    ] }));
+    assert!(page.cx.debug_bounds("ask-Allow").is_none());
+    assert!(page.cx.debug_bounds("ask-Open").is_some());
+    let card = page.child().unwrap();
+    std::thread::sleep(Duration::from_millis(550));
+    card.update(page.cx, |c, cx| c.allow(false, cx));
+    assert_eq!(page.sent(), []);
 }
 
 #[gpui_kit::test]

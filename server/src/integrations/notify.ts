@@ -4,7 +4,7 @@ import path from 'node:path';
 import { STEP_FROM } from '../../../shared/build/build.js';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
 import { type PushExtra, view } from '../../../shared/node/pushPayload.js';
-import type { ChatRun, LiveChat, ServerMessage } from '../../../shared/protocol.js';
+import type { ChatRun, LiveChat, PendingPermission, ServerMessage } from '../../../shared/protocol.js';
 import { stripRound } from '../../../shared/workspace/edits.js';
 import { providerLabel } from '../../../shared/workspace/providers.js';
 
@@ -13,11 +13,18 @@ const FIFO = path.join(os.homedir(), '.mekk/notify.fifo');
 // biome-ignore lint/style/noProcessEnv: only the link in a notification; tests clear both ports
 export const APP = `http://localhost:${process.env.AGENTVIEW_PORT ?? process.env.PORT ?? 7777}`;
 
+// The question and the first line of what it is about.
+function permissionLine({ title, toolName, detail: about, input }: PendingPermission) {
+  if (toolName === 'ExitPlanMode') return title;
+  const what = typeof input.command === 'string' ? input.command : about;
+  return `${title} ${what?.trim().split('\n')[0] ?? ''}`.trim();
+}
+
 function detail(m: ServerMessage) {
   if (m.type === 'pending')
     return m.request.kind === 'question'
       ? (m.request.questions[0]?.question ?? 'The agent has a question')
-      : m.request.title;
+      : permissionLine(m.request);
   if (m.type === 'event' && m.event.kind === 'result')
     return stripRound(m.event.text).trim().split('\n')[0] || 'Turn ended';
   return null;
@@ -52,7 +59,8 @@ export function notifyAway(m: ServerMessage, away: () => LiveChat | null, deskto
   last.set(`${chat.id}:${kind}`, { at: Date.now(), key });
   const extra = awayExtra(m, chat);
   const title = `${providerLabel(chat.provider)} ${VERB[extra.kind]} in ${path.basename(chat.cwd)}`;
-  const line = body.split(/(?<=[.!?])\s|\n/)[0].slice(0, 200);
+  const asks = m.type === 'pending' && m.request.kind === 'permission';
+  const line = (asks ? body : body.split(/(?<=[.!?])\s|\n/)[0]).slice(0, 200);
   post(title, chat.title, line, extra, `${APP}/?chat=${chat.id}`, !desktopActive());
 }
 

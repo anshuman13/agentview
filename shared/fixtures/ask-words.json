@@ -1,0 +1,30 @@
+[
+  {
+    "name": "a command",
+    "request": { "id": "p1", "kind": "permission", "toolName": "Bash", "title": "Can it run this command?", "detail": "Add a package", "input": { "command": "bun add text-sender", "description": "Add a package" }, "canAlwaysAllow": false },
+    "chat": ["Allow", "Deny"],
+    "elsewhere": ["Allow", "Deny"],
+    "line": "Can it run this command? bun add text-sender"
+  },
+  {
+    "name": "a command that deletes files",
+    "request": { "id": "p2", "kind": "permission", "toolName": "Bash", "title": "Can it run this command?", "detail": "Clean up", "input": { "command": "rm -r old", "description": "Clean up" }, "canAlwaysAllow": false, "confirmFirst": true, "cantUndo": { "parts": [{ "at": 0, "text": "rm -r old" }], "says": "This deletes files. It can't be undone." } },
+    "chat": ["Allow", "Deny"],
+    "elsewhere": ["Open", "Deny"],
+    "line": "Can it run this command? rm -r old"
+  },
+  {
+    "name": "an edit",
+    "request": { "id": "p3", "kind": "permission", "toolName": "Edit", "title": "Can it do this?", "detail": "Edit prices.ts", "input": { "file_path": "/shop/prices.ts", "old_string": "a", "new_string": "b" }, "canAlwaysAllow": false },
+    "chat": ["Allow", "Deny"],
+    "elsewhere": ["Allow", "Deny"],
+    "line": "Can it do this? Edit prices.ts"
+  },
+  {
+    "name": "a tool of a connector",
+    "request": { "id": "p4", "kind": "permission", "toolName": "mcp__tracker__create_issue", "title": "Can it do this?", "detail": "Use create issue from tracker", "input": { "name": "Broken link" }, "canAlwaysAllow": false },
+    "chat": ["Allow", "Deny"],
+    "elsewhere": ["Allow", "Deny"],
+    "line": "Can it do this? Use create issue from tracker"
+  }
+]

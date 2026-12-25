@@ -7,9 +7,7 @@ import type { Build } from './types.js';
 type Permission = Extract<PendingRequest, { kind: 'permission' }>;
 
 export const requestText = (r: PendingRequest) =>
-  r.kind === 'permission' ? r.title : (r.questions[0]?.question ?? 'It has a question');
-
-const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+  r.kind === 'permission' ? r.detail?.split('\n')[0] || r.title : (r.questions[0]?.question ?? 'It has a question');
 
 // Whole, as the tool gets it: a long command or edit is never cut.
 function inputOf({ input }: Permission) {
@@ -23,8 +21,8 @@ function permission(r: Permission): BuildNeeds {
   const runs = typeof r.input.command === 'string';
   const command = inputOf(r);
   return {
-    text: runs ? 'Can it run this command?' : 'Can it do this?',
-    example: (runs && str(r.input.description)) || (runs && r.detail) || r.title,
+    text: r.title,
+    ...(r.detail && { example: r.detail }),
     ...(command && { command }),
     answers: [
       { text: 'Allow', result: runs ? 'It runs this once' : 'It does this once' },

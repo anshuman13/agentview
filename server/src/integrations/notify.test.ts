@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { promises as realFs } from 'node:fs';
-import type { ChatRun, LiveChat, ServerMessage } from '../../../shared/protocol.js';
+import cases from '../../../shared/fixtures/ask-words.json' with { type: 'json' };
+import type { ChatRun, LiveChat, PendingPermission, ServerMessage } from '../../../shared/protocol.js';
 import { advanceTimersByTimeAsync, stubGlobal, unstubAllGlobals } from '../../../testing.js';
 
 const files = { observe: '', tmp: '' };
@@ -153,6 +154,13 @@ describe('what a chat push says', () => {
     };
     notifyAway({ type: 'pending', request }, () => chat);
     expect(last()).toEqual(['Claude needs you in repo', { kind: 'needs', target, sessionId: 's9', request }]);
+  });
+
+  it('asks with the shared question and what it is about', () => {
+    for (const c of cases) {
+      notifyAway({ type: 'pending', request: c.request as PendingPermission }, () => ({ ...chat, id: c.name }));
+      expect(push.mock.lastCall?.[2]).toBe(c.line);
+    }
   });
 
   it('tells a failed turn from a finished one, and names the turn of a run', () => {

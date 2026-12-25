@@ -145,7 +145,7 @@ private fun meetingLine(m: Row): String {
     return joined(hours, m.str("room"), if (people > 0) plural(people, "person", "people") else null)
 }
 
-// Everything it wants to run when it can be allowed here, else what it asks.
+// The question and what it wants to run, else what it asks.
 private fun chatText(c: LiveChat, readOnly: Boolean): String =
     c.rowAsk(readOnly)?.let { "${it.title}\n${it.subject}".trim() } ?: c.askText().ifEmpty { "Open the chat to go on" }
 

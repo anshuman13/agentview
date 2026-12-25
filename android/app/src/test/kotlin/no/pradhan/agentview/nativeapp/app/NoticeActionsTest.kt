@@ -190,7 +190,7 @@ class NoticeActionsTest {
         val p = edit("Write", "file_path" to "n.txt", "content" to (1..12).joinToString("\n") { "l$it" })
         val preview = editPreview(p)!!
         assertEquals("Write n.txt +12 -0", preview.title)
-        assertEquals(8, preview.detail.lines().size)
+        assertEquals(7, preview.detail.lines().size)
         assertEquals(null, editPreview(perm()))
     }
 
@@ -201,7 +201,7 @@ class NoticeActionsTest {
     }
 
     private fun asked(tool: String, input: JsonObject) = runBlocking {
-        noticeAsk(Fake(listOf(Pending.Permission("p1", tool, "Edit", "", input, true, false))), notice)
+        noticeAsk(Fake(listOf(Pending.Permission("p1", tool, "Can it do this?", "", input, true, false))), notice)
     }
 
     private fun shared(name: String): Notice {
@@ -212,43 +212,41 @@ class NoticeActionsTest {
 
     @Test fun everyFileOfARequestIsNamedBeforeItsLines() {
         val n = shared("every file has its path, and a new and a deleted one say so")
-        assertEquals("Change 3 files +2 -2", n.title)
-        assertEquals("login.ts, session.ts · New, old.ts · Deleted", n.body)
+        assertEquals("Can it do this?", n.title)
+        assertEquals("Change 3 files +2 -2", n.body)
         assertEquals("Fix", n.sub)
         assertEquals(
             listOf("login.ts", "session.ts · New", "old.ts · Deleted"),
-            n.detail.lines().take(3)
+            n.detail.lines().drop(1).take(3)
         )
         assertEquals(
             listOf("-const ttl = 0;", "+const ttl = 1;", "+export const day = 1;", "-export const gone = 1;"),
-            n.detail.lines().drop(3)
+            n.detail.lines().drop(4)
         )
         assertTrue(n.allow)
     }
 
     @Test fun oneFileKeepsItsTitleAndSaysNewOrDeleted() {
         val plain = shared("an edit without a kind has no mark")
-        assertEquals("Edit login.ts +1 -1", plain.title)
-        assertEquals("Edit: Fix", plain.body)
+        assertEquals("Edit login.ts +1 -1", plain.body)
+        assertEquals("Fix", plain.sub)
         assertTrue(plain.allow)
-        assertEquals("Edit old.ts · Deleted +0 -1", shared("one file alone says it too").title)
+        assertEquals("Edit old.ts · Deleted +0 -1", shared("one file alone says it too").body)
         val twice = shared("edits without a path, as from an older server, are of the one path there is")
-        assertEquals("MultiEdit login.ts +1 -2", twice.title)
-        assertEquals(listOf("-a", "+b", "-c"), twice.detail.lines())
+        assertEquals("MultiEdit login.ts +1 -2", twice.body)
+        assertEquals(listOf(twice.body, "-a", "+b", "-c"), twice.detail.lines())
     }
 
     @Test fun aMovedFileNamesBothPlaces() {
         val n = shared("a file that moves names both places, also without a changed line")
-        assertEquals("Change 2 files +0 -0", n.title)
-        assertEquals("old.ts · Moved to session.ts\nlogin.ts · Deleted", n.detail)
+        assertEquals("Change 2 files +0 -0\nold.ts · Moved to session.ts\nlogin.ts · Deleted", n.detail)
         val one = files("Edit", mapOf("file_path" to "/r/a/x.ts", "move_path" to "/r/b/x.ts"))
-        assertEquals("Edit x.ts +0 -0", one.title)
-        assertEquals("a/x.ts · Moved to b/x.ts", one.detail)
+        assertEquals("Edit x.ts +0 -0\na/x.ts · Moved to b/x.ts", one.detail)
     }
 
     @Test fun anEditOfEveryMatchSaysSoAndTheWordsTakeRoom() {
         val n = shared("an edit of every match says so")
-        assertEquals("Edit login.ts · every match +1 -1", n.title)
+        assertEquals("Edit login.ts · every match +1 -1", n.body)
         assertTrue(n.allow)
         fun named(all: Boolean) = asked("Edit", replacing("/r/session-storage.ts", all))
         assertTrue(named(all = false).allow)
@@ -257,16 +255,15 @@ class NoticeActionsTest {
 
     @Test fun ofSeveralFilesTheOneWithEveryMatchSaysSo() {
         val n = shared("of several files only the one with every match says so")
-        assertEquals("Change 2 files +2 -2", n.title)
-        assertEquals("login.ts · every match, session.ts", n.body)
-        assertEquals(listOf("login.ts · every match", "session.ts"), n.detail.lines().take(2))
+        assertEquals("Change 2 files +2 -2", n.body)
+        assertEquals(listOf("login.ts · every match", "session.ts"), n.detail.lines().drop(1).take(2))
         assertTrue(n.allow)
     }
 
     @Test fun twoEditsOfOneFileAreStillOneFile() {
         val rows = listOf(replacing("/r/a.ts", all = false), replacing("/r/a.ts", all = true))
         val n = asked("MultiEdit", JsonObject(mapOf("edits" to JsonArray(rows))))
-        assertEquals("MultiEdit a.ts · every match +2 -2", n.title)
+        assertEquals("MultiEdit a.ts · every match +2 -2", n.body)
     }
 
     private fun replacing(path: String, all: Boolean) = JsonObject(
@@ -276,7 +273,7 @@ class NoticeActionsTest {
 
     @Test fun filesWithTheSameNameShowTheirFolders() {
         val n = files("MultiEdit", mapOf("file_path" to "/r/src/a/index.ts"), mapOf("file_path" to "/r/src/b/index.ts"))
-        assertEquals("a/index.ts\nb/index.ts", n.detail)
+        assertEquals("a/index.ts\nb/index.ts", n.detail.substringAfter("\n"))
     }
 
     @Test fun moreFilesThanFitLeaveOutAllow() {
@@ -284,9 +281,9 @@ class NoticeActionsTest {
             val edits = (1..count).map { mapOf("file_path" to "/r/$it$folder/f.ts", "kind" to "add") }
             return files("MultiEdit", *edits.toTypedArray())
         }
-        assertTrue(many(8).allow)
+        assertTrue(many(7).allow)
         val n = many(11)
-        assertEquals((1..7).map { "$it/f.ts · New" } + "and 4 more files", n.detail.lines())
+        assertEquals((1..6).map { "$it/f.ts · New" } + "and 5 more files", n.detail.lines().drop(1))
         assertEquals(false, n.allow)
         assertEquals("p1", n.permissionId)
         assertEquals("a long path takes two rows", false, many(5, "/deep".repeat(9)).allow)
@@ -299,7 +296,7 @@ class NoticeActionsTest {
 
     @Test fun aCommandIsShownWithAllowUnderIt() {
         val n = ask("Bash", "command" to "bun install\nbun run build", "description" to "Look around")
-        assertEquals("Run a command", n.title)
+        assertEquals("Can it do this?", n.title)
         assertEquals("bun install\nbun run build", n.detail)
         assertEquals(n.detail, n.body)
         assertEquals("Fix", n.sub)
@@ -335,19 +332,19 @@ class NoticeActionsTest {
 
     @Test fun aWebRequestShowsItsAddressAndASearchItsWords() {
         val page = ask("WebFetch", "url" to "https://example.com/a?b=1", "prompt" to "Sum it up")
-        assertEquals("Open a web page", page.title)
-        assertEquals("https://example.com/a?b=1", page.detail)
+        assertEquals("Open a web page", page.body)
+        assertEquals("Open a web page\nhttps://example.com/a?b=1", page.detail)
         assertTrue(page.allow)
         val search = ask("WebSearch", "query" to "tide tables")
-        assertEquals("Search the web", search.title)
-        assertEquals("tide tables", search.detail)
+        assertEquals("Search the web", search.body)
+        assertEquals("Search the web\ntide tables", search.detail)
         assertTrue(search.allow)
     }
 
     @Test fun anotherToolShowsItsNameAndInputs() {
         val input = mapOf("title" to JsonPrimitive("Broken link"), "labels" to JsonArray(listOf(JsonPrimitive("bug"))))
         val n = asked("mcp__tracker__create_issue", JsonObject(input + ("note" to JsonPrimitive(""))))
-        assertEquals("Use a tool", n.title)
+        assertEquals("mcp__tracker__create_issue", n.body)
         assertEquals(
             listOf("mcp__tracker__create_issue", "title: Broken link", "labels: [\"bug\"]", "note:"),
             n.detail.lines()
@@ -361,7 +358,7 @@ class NoticeActionsTest {
     @Test fun aRequestWithNothingToShowHasNoAllow() {
         for (tool in listOf("Bash", "WebFetch", "WebSearch", "Edit", "Write", "MultiEdit")) {
             val n = ask(tool)
-            assertEquals(tool, cut, n.detail)
+            assertEquals(tool, cut, n.detail.lines().last())
             assertEquals(tool, false, n.allow)
             assertEquals(tool, "p1", n.permissionId)
         }
@@ -379,9 +376,9 @@ class NoticeActionsTest {
     @Test fun anEditThatIsCutHasNoAllowAndKeepsItsText() {
         fun write(content: String) = ask("Write", "file_path" to "n.txt", "content" to content)
         val n = write((1..12).joinToString("\n") { "l$it" })
-        assertEquals((1..8).map { "+l$it" }, n.detail.lines())
+        assertEquals((1..7).map { "+l$it" }, n.detail.lines().drop(1))
         assertEquals(false, n.allow)
-        assertTrue(write((1..8).joinToString("\n") { "l$it" }).allow)
+        assertTrue(write((1..7).joinToString("\n") { "l$it" }).allow)
         assertEquals("a line is cut at 100", false, write("a".repeat(101)).allow)
         assertEquals("wrapped lines", false, write((1..5).joinToString("\n") { "$it".repeat(60) }).allow)
         val longName = ask("Write", "file_path" to "n".repeat(60), "content" to "a")

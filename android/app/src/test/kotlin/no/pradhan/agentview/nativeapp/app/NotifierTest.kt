@@ -89,9 +89,9 @@ class NotifierTest {
     private fun buttons() = manager.activeNotifications.single().notification.actions.orEmpty().map { "${it.title}" }
 
     @Test fun allowShowsOnlyWhenTheWholeRequestDoes() {
-        val n = Notice(NoticeKind.Approval, "c1", "Run a command", "ls", NoticeAsk.Permission, "p1")
+        val n = Notice(NoticeKind.Approval, "c1", "Can it run this command?", "ls", NoticeAsk.Permission, "p1")
         Notifier(app).post(n)
-        assertEquals(listOf("Deny"), buttons())
+        assertEquals(listOf("Open", "Deny"), buttons())
         Notifier(app).post(n.copy(allow = true))
         assertEquals(listOf("Allow", "Deny"), buttons())
     }

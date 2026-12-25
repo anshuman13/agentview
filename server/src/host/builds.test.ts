@@ -678,7 +678,11 @@ test("a permission a task's agent asks for is answered in the chat, also after t
   acts[1] = [ask];
   say(`/build ${SPEC}`);
   await until(() => expect(chat.state.pending).toHaveLength(1));
-  expect(chat.state.pending[0]).toMatchObject({ kind: 'permission', title: 'Task 1: Run a shell command' });
+  expect(chat.state.pending[0]).toMatchObject({
+    kind: 'permission',
+    title: 'Can it run this command?',
+    detail: 'Task 1',
+  });
   expect((await view()).tasks[0].request).toBe(chat.state.pending[0].id);
   await cmd({ type: 'permission', id: chat.state.pending[0].id, allow: true });
   await until(() => expect(chat.state.pending[0]).toMatchObject({ input: { command: 'npm login' } }));
@@ -899,7 +903,7 @@ test('a plan for the night asks its check, a command and a question first, and t
   expect(pushed).not.toHaveBeenCalled();
   tellHeld(run, false);
   expect(pushed.mock.calls.map(([title, , text]) => [title, text])).toEqual([
-    ['Claude needs you in shop', 'Task 1: Run a shell command'],
+    ['Claude needs you in shop', expect.stringMatching(/^Can it run this command\? ./)],
   ]);
   await cmd({ type: 'permission', id: chat.state.pending[0].id, allow: false });
   await state('done');

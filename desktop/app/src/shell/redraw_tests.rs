@@ -360,7 +360,7 @@ fn a_question_of_a_build_is_answered_in_one_place(cx: &mut TestAppContext) {
         "phase": "task", "spec": "a.md",
     }] }));
     b.say(&json!({ "type": "pending", "request": {
-        "id": "p1", "kind": "permission", "toolName": "Bash", "title": "Run a command", "input": { "command": "ls" },
+        "id": "p1", "kind": "permission", "toolName": "Bash", "title": "Can it run this command?", "input": { "command": "ls" },
     } }));
     let build = b.root.read_with(b.cx, |r, cx| r.transcript.read(cx).build());
     let got = json!({

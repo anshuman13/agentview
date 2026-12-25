@@ -120,7 +120,7 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
     is OK. Then "Added 2 tasks" with Undo keeps its place over the next card that day, until something newer is said
   - A task Mordin found done without proof it can use asks "Is this done?" with the reason, Not done and Done
   - A drafted reply has Later, Edit and Send. When the ask needs your own decision the draft is Mordin's guess at it and
-    says so, and Edit is the filled button. An ask without a draft has Write a reply, a chat Deny and Allow for a plain permission, else Open chat, and
+    says so, and Edit is the filled button. An ask without a draft has Write a reply, a chat Deny and Allow for a permission (Open instead of Allow when it can't be undone or is too long), else Open chat, and
     a task to confirm Not mine, Later and Add. A tap on the card opens what it is about
   - While a drafted reply is the card, text in the box changes it ("make it the 18th", `DraftChange.kt`): the same card shows the
     new draft and what changed, and the draft is saved on the task. The chip says Change draft, and a tap on it picks Task or

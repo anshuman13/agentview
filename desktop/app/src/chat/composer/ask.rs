@@ -13,7 +13,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::json;
 
-use super::pending::{Picks, answers, asked, changes, more_after, pick, plan_room, sends_on_click};
+use super::pending::{Picks, answers, asked, changes, more_after, pick, plan_room, read_first, sends_on_click};
 use crate::chat::above::SHARE;
 use crate::chat::build::PANEL_W;
 use crate::chat::transcript::rows::step_label;
@@ -255,10 +255,21 @@ impl AskCard {
         if always && (!can_always_allow || self.is_plan()) {
             return false;
         }
-        if !self.early() {
+        // The press is taken: it must not allow a request of the open chat instead.
+        if !self.opens(cx) && !self.early() {
             self.decide(true, always, cx);
         }
         true
+    }
+
+    // It stands in another chat and can't be undone, so it has Open instead of Allow.
+    fn opens(&self, cx: &App) -> bool {
+        read_first(&self.request) && self.store.read(cx).chat_id() != self.chat
+    }
+
+    fn open_chat(&mut self, cx: &mut Context<Self>) {
+        let chat = self.chat.clone();
+        self.store.update(cx, |s, cx| s.open(&chat, cx));
     }
 
     // It took the place of another so recently that a press may be meant for that one.
@@ -693,6 +704,7 @@ impl AskCard {
             return Vec::new();
         };
         let plan = self.is_plan();
+        let opens = self.opens(cx);
         let body = (!self.text.is_empty()).then(|| self.asked(id, plan, c, cx));
         let button = |label: &'static str, keys: &str| {
             Button::new(ElementId::Name(format!("{label}-{id}").into()))
@@ -705,20 +717,26 @@ impl AskCard {
             .flex()
             .flex_wrap()
             .gap(tokens::SPACE_8)
-            .child(
+            .child(if opens {
+                Button::new(ElementId::Name(format!("open-{id}").into()))
+                    .label("Open")
+                    .debug_selector(|| "ask-Open".into())
+                    .h(tokens::H_CONTROL)
+                    .primary()
+                    .on_click(cx.listener(|a, _, _, cx| a.open_chat(cx)))
+            } else {
                 button(if plan { "Approve" } else { "Allow" }, "⌘Y")
                     .primary()
                     .on_click(cx.listener(|a, _, _, cx| {
                         a.allow(false, cx);
-                    })),
-            )
+                    }))
+            })
             .child(
-                button(if plan { "Keep planning" } else { "Deny" }, "⌘D")
-                    .on_click(cx.listener(|a, _, window, cx| {
-                        if !a.early() {
-                            a.deny(window, cx);
-                        }
-                    })),
+                button(if plan { "Keep planning" } else { "Deny" }, "⌘D").on_click(cx.listener(|a, _, window, cx| {
+                    if !a.early() {
+                        a.deny(window, cx);
+                    }
+                })),
             );
         let reason = self.fields.first().filter(|_| self.denying);
         let title = div()
@@ -727,10 +745,10 @@ impl AskCard {
             .justify_between()
             .gap(tokens::SPACE_8)
             .child(head(title.clone(), c).min_w_0())
-            .children((*can_always_allow && !plan).then(|| self.menu(id, cx)));
+            .children((*can_always_allow && !plan && !opens).then(|| self.menu(id, cx)));
         let mut out = vec![title.into_any_element()];
-        out.extend(body.map(IntoElement::into_any_element));
         out.extend(detail.clone().map(|d| note(d, c.fg_muted)));
+        out.extend(body.map(IntoElement::into_any_element));
         out.push(buttons.into_any_element());
         out.extend(reason.map(|f| div().flex().child(field(f)).into_any_element()));
         out

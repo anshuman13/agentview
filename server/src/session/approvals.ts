@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { askQuestion } from '../../../shared/chat/ask.js';
 import type { PendingRequest, ServerMessage, ServerState } from '../../../shared/protocol.js';
 import type { AskOptions, PermissionDecision } from '../agent/types.js';
 import { cantUndo } from './cantUndo.js';
@@ -10,14 +11,13 @@ type Waiting = {
   suggestions?: unknown[];
 };
 
-export function permissionTitle(toolName: string, input: Record<string, unknown>) {
+// What it wants to do, in words. Null for a shell command nobody described: the command says it.
+function whatOf(toolName: string, input: Record<string, unknown>) {
   const s = (k: string) => (typeof input[k] === 'string' ? (input[k] as string).trim() : '');
   const file = (s('file_path') || s('notebook_path')).split('/').pop();
   switch (toolName) {
-    case 'ExitPlanMode':
-      return 'Approve the plan to start building';
     case 'Bash':
-      return s('description') || 'Run a shell command';
+      return s('description') || null;
     case 'Edit':
     case 'MultiEdit':
     case 'NotebookEdit':
@@ -40,6 +40,15 @@ export function permissionTitle(toolName: string, input: Record<string, unknown>
     return `Use ${tool.replace(/_/g, ' ')} from ${server}`;
   }
   return `Use ${toolName}`;
+}
+
+function asking(toolName: string, input: Record<string, unknown>, opts: AskOptions) {
+  const why = opts.description || opts.decisionReason;
+  if (toolName === 'ExitPlanMode') return { title: 'Approve the plan to start building', detail: why || undefined };
+  // The agent's title for a command asks the same question in other words.
+  const what = (toolName !== 'Bash' && opts.title) || whatOf(toolName, input);
+  const detail = [...new Set([what, why])].filter(Boolean).join('\n');
+  return { title: askQuestion(input), detail: detail || undefined };
 }
 
 export class Approvals {
@@ -65,8 +74,7 @@ export class Approvals {
             id,
             kind: 'permission',
             toolName,
-            title: (toolName !== 'ExitPlanMode' && opts.title) || permissionTitle(toolName, input),
-            detail: opts.description || opts.decisionReason || undefined,
+            ...asking(toolName, input, opts),
             input,
             canAlwaysAllow: Boolean(opts.suggestions?.length) && !opts.suppressAlwaysAllowRule,
             // An app that does not know cantUndo yet leaves Allow out of its lists.

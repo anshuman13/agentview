@@ -52,16 +52,26 @@ fn first_line(text: &str) -> Option<String> {
     text.lines().map(str::trim).find(|l| !l.is_empty()).map(str::to_owned)
 }
 
-// The question, the permission with what it is for, or why a build waits.
+// The question, the permission with what it is about, or why a build waits (`shared/fixtures/ask-words.json`).
 fn ask(c: &LiveChat) -> Option<String> {
     let label = || c.ask.clone().filter(|a| !a.is_empty());
     match &c.request {
         Some(PendingRequest::Question { questions, .. }) => {
             questions.first().and_then(|q| first_line(&q.question)).or_else(label)
         }
-        Some(PendingRequest::Permission { tool_name, input, .. }) if tool_name != "ExitPlanMode" => {
-            let what = first_line(&asked(tool_name, input));
-            Some(label().into_iter().chain(what).collect::<Vec<_>>().join(" · ")).filter(|t| !t.is_empty())
+        Some(PendingRequest::Permission {
+            tool_name,
+            title,
+            detail,
+            input,
+            ..
+        }) if tool_name != "ExitPlanMode" => {
+            let about = detail.as_deref().filter(|_| input.get("command").is_none());
+            let what = about
+                .and_then(first_line)
+                .or_else(|| first_line(&asked(tool_name, input)));
+            let said = first_line(title).into_iter().chain(what).collect::<Vec<_>>().join(" ");
+            Some(said).filter(|t| !t.is_empty())
         }
         _ => label().or_else(|| first_line(c.rest.get("run")?["why"].as_str()?)),
     }
