@@ -211,7 +211,24 @@ pub fn plan(old: &[Row], new: &[Row]) -> Option<Vec<(Range<usize>, usize)>> {
     Some(ops)
 }
 
-// A tool step's muted tool name and the text after it.
+// What a connector's step did, in the server's words (`shared/chat/toolWords.ts`): "Read" and "your calendar". An older
+// server sends only the tool's name, which then reads without its underscores.
+fn connector(rest: &str, summary: &str) -> (String, String) {
+    match summary.split_once(' ') {
+        Some((verb, object)) if !summary.starts_with("mcp__") => (verb.to_owned(), object.to_owned()),
+        _ => ("Used".into(), plain_tool(rest)),
+    }
+}
+
+// "get issue in linear" of `linear__get_issue`.
+pub fn plain_tool(rest: &str) -> String {
+    let words = |s: &str| s.split('_').filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ");
+    match rest.split_once("__") {
+        Some((server, tool)) => format!("{} in {}", words(tool), words(server)),
+        None => words(rest),
+    }
+}
+
 // A path inside a chat's worktree, from the worktree's top: `.tries/<name>` beside the repo, or one of Paseo's.
 fn in_worktree(p: &str) -> Option<&str> {
     let (rest, levels) = match p.split_once("/.tries/") {
@@ -221,6 +238,7 @@ fn in_worktree(p: &str) -> Option<&str> {
     rest.splitn(levels + 1, '/').nth(levels).filter(|r| !r.is_empty())
 }
 
+// A tool step's muted tool name and the text after it.
 pub fn step_label(name: &str, input: &serde_json::Value, summary: &str, cwd: &str) -> (String, String) {
     let s = |k: &str| input.get(k).and_then(|v| v.as_str()).unwrap_or_default();
     let rel = |p: &str| {
@@ -231,8 +249,10 @@ pub fn step_label(name: &str, input: &serde_json::Value, summary: &str, cwd: &st
         }
     };
     if let Some(rest) = name.strip_prefix("mcp__") {
-        let tool = rest.split_once("__").map_or(rest, |(_, t)| t);
-        return (tool.to_owned(), summary.to_owned());
+        if name == OPEN_TOOL && !s("path").is_empty() {
+            return ("Opened".into(), rel(s("path")));
+        }
+        return connector(rest, summary);
     }
     let object = match name {
         "Bash" => match s("description") {
@@ -262,6 +282,9 @@ pub fn step_label(name: &str, input: &serde_json::Value, summary: &str, cwd: &st
         "ToolSearch" => format!("tools for \"{}\"", s("query")),
         _ => summary.to_owned(),
     };
+    if name.contains('_') {
+        return ("Used".into(), plain_tool(name));
+    }
     (name.to_owned(), object)
 }
 

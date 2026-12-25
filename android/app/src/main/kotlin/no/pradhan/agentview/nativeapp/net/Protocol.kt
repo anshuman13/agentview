@@ -36,6 +36,8 @@ data class ChatEvent(
     val streaming: Boolean = false,
     val name: String = "",
     val summary: String = "",
+    // What the tool of an MCP server does while it runs, "Reading your calendar".
+    val doing: String? = null,
     val description: String = "",
     val isError: Boolean = false,
     val error: Boolean = false,

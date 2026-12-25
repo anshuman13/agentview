@@ -50,6 +50,8 @@ pub enum ChatEvent {
         input: Value,
         #[serde(default)]
         summary: String,
+        // What the tool of an MCP server does while it runs, "Reading your calendar".
+        doing: Option<String>,
         at: i64,
         parent: Option<String>,
         agent: Option<String>,

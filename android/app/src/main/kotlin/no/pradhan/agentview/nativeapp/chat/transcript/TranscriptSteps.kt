@@ -144,7 +144,7 @@ private fun stepIcon(t: Tone) = when (t) {
 internal fun StepRow(it: Item.Step, cwd: String, settled: Boolean, startOpen: Boolean = false) {
     var open by rememberSaveable(it.id) { mutableStateOf(startOpen) }
     val result = it.result
-    val label = stepLabel(it.use.name, it.use.input, cwd, result)
+    val label = stepLabel(it.use, cwd, result)
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     val state = when {
         result == null -> if (settled) "idle" else "pending"

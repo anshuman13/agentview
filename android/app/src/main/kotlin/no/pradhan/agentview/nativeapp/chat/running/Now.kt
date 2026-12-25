@@ -5,6 +5,7 @@ import no.pradhan.agentview.nativeapp.chat.transcript.LOOK_TOOL
 import no.pradhan.agentview.nativeapp.chat.transcript.OPEN_TOOL
 import no.pradhan.agentview.nativeapp.chat.transcript.commandLabel
 import no.pradhan.agentview.nativeapp.chat.transcript.isNoise
+import no.pradhan.agentview.nativeapp.chat.transcript.plainTool
 import no.pradhan.agentview.nativeapp.chat.transcript.relPath
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.net.ChatEvent
@@ -46,15 +47,15 @@ fun doingNow(events: List<ChatEvent>, from: Long, cwd: String): Now? {
             val text = e.input.s("text").trim().removeSuffix(".")
             if (text.isNotEmpty()) return Now(text, e.at)
         } else if (step == null && !isNoise(e.name) && e.id !in ended) {
-            step = Now(stepNow(e.name, e.input, cwd), e.at)
+            step = Now(stepNow(e, cwd), e.at)
         }
     }
     return step
 }
 
 // A step as it happens: "Editing src/a.ts".
-private fun stepNow(name: String, input: JsonObject, cwd: String): String =
-    fileNow(name, input, cwd) ?: searchNow(name, input) ?: otherNow(name, input)
+private fun stepNow(use: ChatEvent, cwd: String): String =
+    fileNow(use.name, use.input, cwd) ?: searchNow(use.name, use.input) ?: otherNow(use.name, use.input, use.doing)
 
 private fun fileNow(name: String, input: JsonObject, cwd: String): String? = when (name) {
     "Read" -> "Reading ${relPath(input.s("file_path"), cwd)}"
@@ -72,7 +73,7 @@ private fun searchNow(name: String, input: JsonObject): String? = when (name) {
     else -> null
 }
 
-private fun otherNow(name: String, input: JsonObject): String = when (name) {
+private fun otherNow(name: String, input: JsonObject, doing: String?): String = when (name) {
     "Bash" -> input.s("description").ifEmpty { commandNow(input.s("command")) }
     "Agent", "Task" -> input.s("description").ifEmpty { "Starting an agent" }
     "SendMessage" -> "Messaging an agent"
@@ -81,13 +82,7 @@ private fun otherNow(name: String, input: JsonObject): String = when (name) {
     "ExitPlanMode" -> "Proposing a plan"
     OPEN_TOOL -> "Opening ${input.s("path")}"
     LOOK_TOOL -> "Looking at the open page"
-    else -> toolNow(name)
-}
-
-private fun toolNow(name: String): String {
-    val (server, tool) = name.takeIf { it.startsWith("mcp__") }?.removePrefix("mcp__")?.split("__", limit = 2)
-        ?.takeIf { it.size == 2 } ?: return "Using $name"
-    return "Calling $tool ($server)"
+    else -> doing ?: "Using ${plainTool(name)}"
 }
 
 private fun commandNow(command: String): String {

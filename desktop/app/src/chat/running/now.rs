@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::rules::{command, time};
 use crate::chat::head;
-use crate::chat::transcript::rows::{LOOK_TOOL, OPEN_TOOL, PLAN_TOOL, hidden_tool, step_label};
+use crate::chat::transcript::rows::{LOOK_TOOL, OPEN_TOOL, PLAN_TOOL, hidden_tool, plain_tool, step_label};
 use crate::protocol::{ChatEvent, SessionInfo};
 
 const STATUS: &str = "__set_status";
@@ -53,6 +53,7 @@ fn doing(events: &[ChatEvent], from: i64, cwd: &str) -> Option<(String, i64)> {
                 id,
                 name,
                 input,
+                doing,
                 at,
                 parent: None,
                 ..
@@ -64,7 +65,7 @@ fn doing(events: &[ChatEvent], from: i64, cwd: &str) -> Option<(String, i64)> {
                         return Some((text.to_owned(), *at));
                     }
                 } else if step.is_none() && !hidden_tool(name) && !ended.contains(id.as_str()) {
-                    step = Some((step_now(name, input, cwd), *at));
+                    step = Some((step_now(name, input, doing.as_deref(), cwd), *at));
                 }
             }
             _ => {}
@@ -74,7 +75,7 @@ fn doing(events: &[ChatEvent], from: i64, cwd: &str) -> Option<(String, i64)> {
 }
 
 // A step as it happens: "Editing src/a.ts".
-fn step_now(name: &str, input: &Value, cwd: &str) -> String {
+fn step_now(name: &str, input: &Value, doing: Option<&str>, cwd: &str) -> String {
     let s = |k: &str| input.get(k).and_then(Value::as_str).unwrap_or_default();
     let object = || step_label(name, input, "", cwd).1;
     match name {
@@ -95,10 +96,10 @@ fn step_now(name: &str, input: &Value, cwd: &str) -> String {
         PLAN_TOOL => "Proposing a plan".into(),
         OPEN_TOOL => format!("Opening {}", s("path")),
         LOOK_TOOL => "Looking at the open page".into(),
-        _ => match name.strip_prefix("mcp__").and_then(|n| n.split_once("__")) {
-            Some((server, tool)) => format!("Calling {tool} ({server})"),
-            None => format!("Using {name}"),
-        },
+        _ => doing.map_or_else(
+            || format!("Using {}", plain_tool(name.strip_prefix("mcp__").unwrap_or(name))),
+            str::to_owned,
+        ),
     }
 }
 

@@ -228,8 +228,12 @@ fn step_labels() {
     assert_eq!(l("Read", json!({ "file_path": "/repo/a/b.rs" }), ""), "Read|a/b.rs");
     assert_eq!(l("Read", json!({ "file_path": "/other/b.rs" }), ""), "Read|/other/b.rs");
     assert_eq!(
-        l("mcp__agentview__open_file", json!({}), "Opened x"),
-        "open_file|Opened x"
+        l(
+            "mcp__agentview__open_file",
+            json!({ "path": "docs/x.md" }),
+            "Opened a file"
+        ),
+        "Opened|docs/x.md"
     );
     assert_eq!(l("Agent", json!({ "description": "Fix it" }), ""), "Agent|Fix it");
     assert_eq!(line_count(""), "");

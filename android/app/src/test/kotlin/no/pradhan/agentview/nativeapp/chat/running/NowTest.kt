@@ -1,10 +1,13 @@
 package no.pradhan.agentview.nativeapp.chat.running
 
 import kotlinx.serialization.Serializable
+import no.pradhan.agentview.nativeapp.chat.transcript.duration
+import no.pradhan.agentview.nativeapp.chat.transcript.stepLabel
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import java.io.File
 
@@ -20,6 +23,31 @@ class NowTest {
         val now: Long,
         val expected: Line?
     )
+
+    @Serializable
+    private data class Time(val ms: Long, val text: String)
+
+    @Serializable
+    private data class Connector(val tool: String, val did: String, val doing: String)
+
+    @Serializable
+    private data class Words(val times: List<Time>, val connectors: List<Connector>)
+
+    @Test fun timesAndConnectorStepsReadAsOnTheDesktop() {
+        val words = protocolJson.decodeFromString<Words>(File("../../shared/fixtures/work-words.json").readText())
+        for (t in words.times) assertEquals(t.text, duration(t.ms))
+        val session = protocolJson.decodeFromString<SessionInfo>(
+            """{"id": "c", "running": true, "turn": {"startedAt": 1, "tokens": 0}}"""
+        )
+        for (c in words.connectors) {
+            val use = ChatEvent("t", "tool_use", name = c.tool, summary = c.did, doing = c.doing, at = 1)
+            val label = stepLabel(use)
+            assertEquals(c.did, "${label.verb} ${label.obj}")
+            assertEquals(c.doing, nowLine(session, listOf(use), "")?.text)
+            // An older server sends only the name.
+            assertFalse(c.tool, '_' in stepLabel(use.copy(summary = c.tool)).obj)
+        }
+    }
 
     @Test fun theLastLineReadsAsOnTheDesktop() {
         val cases = protocolJson.decodeFromString<List<Case>>(File("../../shared/fixtures/now-line.json").readText())

@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.chat.agents.Agent
 import no.pradhan.agentview.nativeapp.chat.build.BUILD_TOOL
+import no.pradhan.agentview.nativeapp.chat.running.workTime
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.dollars
@@ -136,12 +137,8 @@ fun relPath(p: String, cwd: String): String = when {
 // The top of a chat's worktree: `.tries/<name>` beside the repo, or one of Paseo's.
 private val IN_WORKTREE = Regex("^.*?/(?:\\.tries/[^/]+|\\.paseo/worktrees/[^/]+/[^/]+)/(?=.)")
 
-fun duration(ms: Long): String = when {
-    ms < SECOND_MS -> ""
-    ms < MINUTE_MS -> "${Math.round(ms / SECOND_MS.toDouble())}s"
-    ms < HOUR_MS -> "${Math.round(ms / MINUTE_MS.toDouble())}m"
-    else -> "${Math.round(ms / HOUR_MS.toDouble())}h"
-}
+// "4s", "3m", "1h 29m"; empty under a second.
+fun duration(ms: Long): String = if (ms < SECOND_MS) "" else workTime(ms)
 
 const val ALARM_TOOL = "mcp__agentview__phone_alarm"
 const val OPEN_TOOL = "mcp__agentview__open_file"
@@ -230,44 +227,78 @@ fun planStep(plan: String, result: ChatEvent?): Label {
     }
 }
 
-fun stepLabel(name: String, input: JsonObject, cwd: String = "", result: ChatEvent? = null): Label {
+// What a connector's step did, in the server's words (`shared/chat/toolWords.ts`): "Read" and "your calendar". An older
+// server sends only the tool's name, which then reads without its underscores.
+private fun connectorLabel(name: String, summary: String): Label =
+    if (' ' in summary && !summary.startsWith("mcp__")) {
+        Label(summary.substringBefore(' '), summary.substringAfter(' '))
+    } else {
+        Label("Used", plainTool(name))
+    }
+
+// "get issue in linear" of `mcp__linear__get_issue`.
+fun plainTool(name: String): String {
+    fun words(s: String) = s.split('_').filter { it.isNotEmpty() }.joinToString(" ")
+    val parts = name.removePrefix("mcp__").split("__", limit = 2)
+    return if (parts.size == 2) "${words(parts[1])} in ${words(parts[0])}" else words(name)
+}
+
+fun stepLabel(use: ChatEvent, cwd: String = "", result: ChatEvent? = null): Label =
+    stepLabel(use.name, use.input, cwd, result, use.summary)
+
+fun stepLabel(
+    name: String,
+    input: JsonObject,
+    cwd: String = "",
+    result: ChatEvent? = null,
+    summary: String = ""
+): Label = fileLabel(name, input, cwd)
+    ?: runLabel(name, input, result)
+    ?: ownLabel(name, input, result)
+    ?: if (name.startsWith("mcp__")) connectorLabel(name, summary) else Label("Used", plainTool(name))
+
+private fun fileLabel(name: String, input: JsonObject, cwd: String): Label? {
     fun rel(k: String) = relPath(input.s(k), cwd)
     val inDir = if (input.s("path").isNotEmpty() && rel("path") != ".") rel("path") else ""
-    when (name) {
-        "Read" -> return Label("Read", rel("file_path"))
-        "Edit", "MultiEdit" -> return Label("Edited", rel("file_path"))
-        "NotebookEdit" -> return Label("Edited", rel("notebook_path"))
-        "Write" -> return Label("Wrote", rel("file_path"))
-        "Grep" -> return Label("Searched", "\"${input.s("pattern")}\" in ${inDir.ifEmpty { "the project" }}")
-        "Glob" -> return Label("Listed", if (inDir.isNotEmpty()) "$inDir/${input.s("pattern")}" else input.s("pattern"))
-        "LS" -> return Label("Listed", "${inDir.ifEmpty { "." }}/")
-        "Bash" -> {
-            val cmd = input.s("command")
-            val desc = input.s("description")
-            val (verb, obj) = if (desc.isNotEmpty()) "" to desc else commandLabel(cmd)
-            return shipStep(cmd, result)?.copy(cmd = cmd) ?: Label(verb, obj, cmd = cmd)
-        }
-        "WebFetch" -> return Label("Fetched", input.s("url").replace(Regex("^https?://"), "").removeSuffix("/"))
-        "WebSearch" -> return Label("Searched the web for", "\"${input.s("query")}\"")
-        "Agent", "Task" -> return Label("Delegated", input.s("description"))
-        "SendMessage" -> return Label("Messaged agent", input.s("summary").ifEmpty { input.s("to") })
-        "TodoWrite" -> return Label("Updated", "the to-do list")
-        "AskUserQuestion" -> return Label("Asked", "you a question")
-        "Skill" -> return Label("Loaded", "the ${input.s("skill")} skill")
-        "ToolSearch" -> return Label("Looked up", "tools for \"${input.s("query")}\"")
-        "Advisor" -> return Label("Consulted", "the advisor")
-        ALARM_TOOL -> return Label("Set", "an alarm")
-        BUILD_TOOL -> return Label("Started", "a build")
-        OPEN_TOOL -> return Label("Opened", input.s("path"))
-        LOOK_TOOL -> return lookedAt(result?.text)
-        "ExitPlanMode" -> return planStep(input.s("plan"), result)
-        "EnterPlanMode" -> return Label("Entered", "plan mode")
+    return when (name) {
+        "Read" -> Label("Read", rel("file_path"))
+        "Edit", "MultiEdit" -> Label("Edited", rel("file_path"))
+        "NotebookEdit" -> Label("Edited", rel("notebook_path"))
+        "Write" -> Label("Wrote", rel("file_path"))
+        "Grep" -> Label("Searched", "\"${input.s("pattern")}\" in ${inDir.ifEmpty { "the project" }}")
+        "Glob" -> Label("Listed", if (inDir.isNotEmpty()) "$inDir/${input.s("pattern")}" else input.s("pattern"))
+        "LS" -> Label("Listed", "${inDir.ifEmpty { "." }}/")
+        else -> null
     }
-    if (name.startsWith("mcp__")) {
-        val parts = name.split("__")
-        return Label("Called", "${parts.drop(2).joinToString("__")} (${parts.getOrElse(1) { "" }})")
+}
+
+private fun runLabel(name: String, input: JsonObject, result: ChatEvent?): Label? = when (name) {
+    "Bash" -> {
+        val cmd = input.s("command")
+        val desc = input.s("description")
+        val (verb, obj) = if (desc.isNotEmpty()) "" to desc else commandLabel(cmd)
+        shipStep(cmd, result)?.copy(cmd = cmd) ?: Label(verb, obj, cmd = cmd)
     }
-    return Label("Used", name)
+    "WebFetch" -> Label("Fetched", input.s("url").replace(Regex("^https?://"), "").removeSuffix("/"))
+    "WebSearch" -> Label("Searched the web for", "\"${input.s("query")}\"")
+    "Agent", "Task" -> Label("Delegated", input.s("description"))
+    "SendMessage" -> Label("Messaged agent", input.s("summary").ifEmpty { input.s("to") })
+    "ToolSearch" -> Label("Looked up", "tools for \"${input.s("query")}\"")
+    else -> null
+}
+
+private fun ownLabel(name: String, input: JsonObject, result: ChatEvent?): Label? = when (name) {
+    "TodoWrite" -> Label("Updated", "the to-do list")
+    "AskUserQuestion" -> Label("Asked", "you a question")
+    "Skill" -> Label("Loaded", "the ${input.s("skill")} skill")
+    "Advisor" -> Label("Consulted", "the advisor")
+    ALARM_TOOL -> Label("Set", "an alarm")
+    BUILD_TOOL -> Label("Started", "a build")
+    OPEN_TOOL -> Label("Opened", input.s("path"))
+    LOOK_TOOL -> lookedAt(result?.text)
+    "ExitPlanMode" -> planStep(input.s("plan"), result)
+    "EnterPlanMode" -> Label("Entered", "plan mode")
+    else -> null
 }
 
 private val TONES = mapOf(
@@ -646,6 +677,5 @@ fun exploreLabelOf(names: List<String>): String {
 
 private const val SECOND_MS = 1000L
 private const val MINUTE_MS = 60_000L
-private const val HOUR_MS = 3_600_000L
 private const val MINUTES_PER_HOUR = 60
 private const val MINUTES_PER_DAY = 1440

@@ -33,15 +33,12 @@ data class Agent(
     val group: String? = null,
 )
 
+private fun labelText(use: ChatEvent): String =
+    stepLabel(use).let { l -> listOf(l.verb, l.obj).filter { it.isNotEmpty() }.joinToString(" ") }
+
 private fun stepText(it: Item?): String = when (it) {
-    is Item.Step -> stepLabel(
-        it.use.name,
-        it.use.input
-    ).let { l -> listOf(l.verb, l.obj).filter { s -> s.isNotEmpty() }.joinToString(" ") }
-    is Item.Agent -> stepLabel(
-        it.use.name,
-        it.use.input
-    ).let { l -> listOf(l.verb, l.obj).filter { s -> s.isNotEmpty() }.joinToString(" ") }
+    is Item.Step -> labelText(it.use)
+    is Item.Agent -> labelText(it.use)
     is Item.File -> "Edited ${it.path.substringAfterLast('/')}"
     is Item.Assistant -> firstLine(it.text)
     is Item.System -> firstLine(it.text)

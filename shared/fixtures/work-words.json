@@ -1,0 +1,32 @@
+{
+  "times": [
+    { "ms": 400, "text": "" },
+    { "ms": 4000, "text": "4s" },
+    { "ms": 59000, "text": "59s" },
+    { "ms": 60000, "text": "1m" },
+    { "ms": 3540000, "text": "59m" },
+    { "ms": 3600000, "text": "1h 0m" },
+    { "ms": 5340000, "text": "1h 29m" },
+    { "ms": 5400000, "text": "1h 30m" }
+  ],
+  "connectors": [
+    { "tool": "mcp__claude_ai_Google_Calendar__list_events", "did": "Read your calendar", "doing": "Reading your calendar" },
+    { "tool": "mcp__claude_ai_Google_Calendar__create_event", "did": "Created an event in Google Calendar", "doing": "Creating an event in Google Calendar" },
+    { "tool": "mcp__claude_ai_Gmail__search_threads", "did": "Searched your mail", "doing": "Searching your mail" },
+    { "tool": "mcp__claude_ai_Gmail__list_labels", "did": "Listed labels in Gmail", "doing": "Listing labels in Gmail" },
+    { "tool": "mcp__claude_ai_Slack__slack_send_message", "did": "Sent a message in Slack", "doing": "Sending a message in Slack" },
+    { "tool": "mcp__claude_ai_Slack__slack_search_public_and_private", "did": "Searched Slack", "doing": "Searching Slack" },
+    { "tool": "mcp__linear__get_issue", "did": "Read an issue in Linear", "doing": "Reading an issue in Linear" },
+    { "tool": "mcp__linear__list_issues", "did": "Listed issues in Linear", "doing": "Listing issues in Linear" },
+    { "tool": "mcp__github__pull_request_read", "did": "Read a pull request in GitHub", "doing": "Reading a pull request in GitHub" },
+    { "tool": "mcp__github__create_or_update_file", "did": "Created a file in GitHub", "doing": "Creating a file in GitHub" },
+    { "tool": "mcp__tracker__getIssueHistory", "did": "Read issue history in Tracker", "doing": "Reading issue history in Tracker" },
+    { "tool": "mcp__plugin_docs_docs__resolve-library-id", "did": "Resolved a library ID in Docs", "doing": "Resolving a library ID in Docs" },
+    { "tool": "mcp__playwright__browser_click", "did": "Clicked in Playwright", "doing": "Clicking in Playwright" },
+    { "tool": "mcp__chrome__computer", "did": "Used computer in Chrome", "doing": "Using computer in Chrome" },
+    { "tool": "mcp__constructor__to_string", "did": "Used to string in Constructor", "doing": "Using to string in Constructor" },
+    { "tool": "mcp__tracker", "did": "Used Tracker", "doing": "Using Tracker" },
+    { "tool": "mcp__agentview__data_find", "did": "Searched your data", "doing": "Searching your data" },
+    { "tool": "mcp__agentview__wiki_search", "did": "Searched the wiki", "doing": "Searching the wiki" }
+  ]
+}

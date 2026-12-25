@@ -26,6 +26,29 @@ struct Shells {
 }
 
 #[test]
+fn times_and_connector_steps_read_as_on_the_phone() {
+    use crate::chat::step_label;
+    use crate::chat::transcript::fold::duration;
+    let f = cases::<Value>("work-words");
+    for c in f["times"].as_array().unwrap() {
+        assert_eq!(duration(c["ms"].as_i64().unwrap()), c["text"].as_str().unwrap());
+    }
+    let session: SessionInfo =
+        serde_json::from_value(json!({ "id": "c", "running": true, "turn": { "startedAt": 1, "tokens": 0 } })).unwrap();
+    for c in f["connectors"].as_array().unwrap() {
+        let tool = c["tool"].as_str().unwrap();
+        let (verb, object) = step_label(tool, &json!({}), c["did"].as_str().unwrap(), "/r");
+        assert_eq!(format!("{verb} {object}"), c["did"].as_str().unwrap());
+        let (verb, object) = step_label(tool, &json!({}), tool, "/r");
+        assert!(!format!("{verb} {object}").contains('_'), "{tool} from an older server");
+        let event = json!({ "kind": "tool_use", "id": "t", "name": tool, "input": {}, "summary": c["did"],
+            "doing": c["doing"], "at": 1 });
+        let line = now_line(&session, &[serde_json::from_value(event).unwrap()], 1000).unwrap();
+        assert_eq!(line.text, c["doing"].as_str().unwrap());
+    }
+}
+
+#[test]
 fn commands_read_as_on_the_phone() {
     for c in cases::<Vec<Shells>>("shell-rows") {
         let row = |s: &Shell| {

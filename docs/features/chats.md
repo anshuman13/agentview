@@ -62,7 +62,8 @@ In both apps the call shows in the transcript as "Looked at" and the page's name
 - **Transcript** (`desktop/app/src/chat/`): each turn is its prompt, its work and the reply. An older turn's work is
   one line ("Edited 7 files, ran 10 commands · 1 failed · 9m"); a click opens it in place to its finished tasks, notes and
   steps. The newest turn keeps the agent's text and folds each run of steps the same way. A step
-  line is the tool's name, what it did and the number of output lines; a click opens its input and output. Find opens the
+  line is the tool's name, what it did and the number of output lines. The tool of a connector says what it did in plain words, such as
+  "Read your calendar": the server makes them (`shared/chat/toolWords.ts`), and `doing` has the ones for the last line; a click opens its input and output. Find opens the
   line its match is in. A file Claude opened with `open_file` stays as a card in every turn; a click opens it. A sketch shows there as itself: the title of its page over a picture of it in the app's theme (`transcript/sketch.rs`), and a click opens it large. `set_status`, `ToolSearch` and `TodoWrite` calls, thinking, and subagents' own steps are left out.
   The rules are in `transcript/fold.rs` and `transcript/rows.rs`
 - The last line of a running turn says what it does now and for how long, and "Stopping" from Stop until it has ended. The last reply

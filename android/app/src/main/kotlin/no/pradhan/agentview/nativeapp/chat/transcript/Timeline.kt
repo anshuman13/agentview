@@ -169,7 +169,7 @@ private fun FileLine(it: Item.File, live: Boolean, cwd: String, startOpen: Boole
 private fun StepLine(it: Item.Step, live: Boolean, cwd: String, startOpen: Boolean) {
     val state = itemState(it, live)
     val r: ChatEvent? = it.result
-    val label = stepLabel(it.use.name, it.use.input, cwd, r)
+    val label = stepLabel(it.use, cwd, r)
     val dur = r?.let { res -> duration(res.at - it.use.at) } ?: ""
     val err = if (state == StepState.Failed) firstLine(r?.text ?: "") else ""
     val end = err.ifEmpty { label.note ?: dur }

@@ -212,7 +212,6 @@
     <ID>CyclomaticComplexMethod:SharedCasesTest.kt$SharedCasesTest$@Test fun reviewBatch()</ID>
     <ID>CyclomaticComplexMethod:ShellTokens.kt$fun shellTokens(src: String): List&lt;ShellSpan&gt;</ID>
     <ID>CyclomaticComplexMethod:Steps.kt$fun buildTranscript(events: List&lt;ChatEvent&gt;): List&lt;Item&gt;</ID>
-    <ID>CyclomaticComplexMethod:Steps.kt$fun stepLabel(name: String, input: JsonObject, cwd: String = "", result: ChatEvent? = null): Label</ID>
     <ID>CyclomaticComplexMethod:Steps.kt$private fun itemsFrom( events: List&lt;ChatEvent&gt;, results: Map&lt;String, ChatEvent&gt;, children: Map&lt;String, List&lt;ChatEvent&gt;&gt;, resumed: Map&lt;String, Long&gt;, progress: Map&lt;String, String&gt;, open: Set&lt;String&gt; = emptySet() ): List&lt;Item&gt;</ID>
     <ID>CyclomaticComplexMethod:StickyScroll.kt$@Composable internal fun FollowNewest( hub: Hub, view: ChatView, list: List&lt;FoldRow&gt;, listState: LazyListState, stick: MutableState&lt;Boolean&gt;, pin: MutableState&lt;Boolean&gt;, atBottom: Boolean, chatId: String, open: String?, lead: Int )</ID>
     <ID>CyclomaticComplexMethod:StockUi.kt$@Composable fun StockScreen( hub: Hub, symbol: String, data: FinanceData, mine: Boolean, onBack: () -&gt; Unit, onWatched: () -&gt; Unit = { } )</ID>
@@ -647,7 +646,6 @@
     <ID>ReturnCount:Steps.kt$fun runningStep(items: List&lt;Item&gt;, cwd: String = ""): String</ID>
     <ID>ReturnCount:Steps.kt$fun sentAt(at: Long, now: Long, zone: java.time.ZoneId = codexZone): String</ID>
     <ID>ReturnCount:Steps.kt$fun shipStep(command: String, result: ChatEvent? = null): Label?</ID>
-    <ID>ReturnCount:Steps.kt$fun stepLabel(name: String, input: JsonObject, cwd: String = "", result: ChatEvent? = null): Label</ID>
     <ID>ReturnCount:StreamFade.kt$@Composable fun fadedText(text: AnnotatedString, color: Color): AnnotatedString</ID>
     <ID>ReturnCount:TermLogic.kt$TermScreen$fun write(data: String)</ID>
     <ID>ReturnCount:TokenGen.kt$TokenGen$fun resolve(value: String, vars: Map&lt;String, String&gt;, depth: Int = 0): String?</ID>

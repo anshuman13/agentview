@@ -1,3 +1,4 @@
+import { toolWords } from '../../../shared/chat/toolWords.js';
 import { BIG_BRO, type ChatEvent } from '../../../shared/protocol.js';
 
 // Tool steps in Claude's tool vocabulary, which every provider's events use (Providers rule 1).
@@ -38,12 +39,14 @@ export function toolUseEvent(
 ): ChatEvent {
   const input = clipInput(rawInput ?? {}) as Record<string, unknown>;
   const agent = name === 'SendMessage' && typeof input.to === 'string' ? agents?.get(input.to) : undefined;
+  const words = toolWords(name);
   return {
     id,
     kind: 'tool_use',
     name,
     input,
-    summary: summarizeTool(name, input),
+    summary: words?.did ?? summarizeTool(name, input),
+    ...(words && { doing: words.doing }),
     at,
     ...(parent && { parent }),
     ...(agent && { agent }),

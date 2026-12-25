@@ -106,7 +106,9 @@ export type ChatEvent =
       kind: 'tool_use';
       name: string;
       input: Record<string, unknown>;
+      // What it did in plain words. `doing` says the same while it runs, for the tool of an MCP server.
       summary: string;
+      doing?: string;
       at: number;
       parent?: string;
       agent?: string;

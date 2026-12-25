@@ -5,6 +5,7 @@ use std::collections::HashSet;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use super::rows::{Kind, LOOK_TOOL, OPEN_TOOL, Row};
+use crate::chat::running::rules::time;
 use crate::protocol::{ChatEvent, Sending};
 
 // One fold's line. `open` lists its rows under it.
@@ -96,15 +97,9 @@ pub fn words(steps: &[(&str, &str)]) -> String {
     }
 }
 
-// "4s", "3m", "1h"; empty under a second.
+// "4s", "3m", "1h 29m"; empty under a second.
 pub fn duration(ms: i64) -> String {
-    let round = |unit: i64| (ms + unit / 2) / unit;
-    match ms {
-        ..1000 => String::new(),
-        1000..60_000 => format!("{}s", round(1000)),
-        60_000..3_600_000 => format!("{}m", round(60_000)),
-        _ => format!("{}h", round(3_600_000)),
-    }
+    if ms < 1000 { String::new() } else { time(ms) }
 }
 
 // Whether this prompt starts a turn. One sent while the agent works joins the turn that runs.

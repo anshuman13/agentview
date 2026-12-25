@@ -12,6 +12,6 @@
   {"name": "date alone", "tool": "Bash", "input": {"command": "date +%H:%M"}, "cwd": "/r", "verb": "Ran", "object": "date", "cmd": "date +%H:%M", "tone": "run"},
   {"name": "python cut at the quote", "tool": "Bash", "input": {"command": "python3 -c \"\nimport json\nprint(json.load(open('/tmp/demo.json'))['name'])\n\""}, "cwd": "/r", "verb": "Ran", "object": "python3", "cmd": "python3 -c \"\nimport json\nprint(json.load(open('/tmp/demo.json'))['name'])\n\"", "tone": "run"},
   {"name": "only setup steps", "tool": "Bash", "input": {"command": "cd /r/src"}, "cwd": "/r", "verb": "Ran", "object": "a command", "cmd": "cd /r/src", "tone": "run"},
-  {"name": "mcp tool", "tool": "mcp__linear__get_issue", "input": {}, "cwd": "", "verb": "Called", "object": "get_issue (linear)", "tone": "mcp"},
+  {"name": "a connector's tool from a server that sends no words", "tool": "mcp__linear__get_issue", "input": {}, "cwd": "", "verb": "Used", "object": "get issue in linear", "tone": "mcp"},
   {"name": "unknown tool", "tool": "Frobnicate", "input": {}, "cwd": "", "verb": "Used", "object": "Frobnicate", "tone": "other"}
 ]
