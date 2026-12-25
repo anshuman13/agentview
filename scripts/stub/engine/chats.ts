@@ -182,6 +182,7 @@ function untilMorning(p: PlayedBuild, at: (ago: number) => void) {
   p.ends({});
   at(60);
   p.send({ kind: 'time' });
+  p.ends({});
   at(57);
   p.ends(REVIEW);
   at(54);

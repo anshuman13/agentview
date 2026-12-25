@@ -158,7 +158,7 @@ export class PlayedBuild {
     return list.slice(this.b.build.tasks.length);
   }
 
-  private textOf(a: Adding) {
+  private textOf(a: Exclude<Adding, { plan: string }>) {
     if ('text' in a) return [a.text, ...(a.under ?? [])].join('\n');
     const screen = this.b.build.screens?.find((x) => x.id === a.screen);
     if (!screen) throw new Error(`The build has no screen ${a.screen}`);
@@ -167,13 +167,18 @@ export class PlayedBuild {
 
   // A screen that goes back becomes a task.
   private add({ items }: Extract<Command, { kind: 'add' }>) {
-    const added = items.map((a) => {
+    // The stub writes no plan for a feature it finds, so that one stays a plan.
+    const added = items.flatMap((a) => {
+      if ('plan' in a) {
+        this.send({ kind: 'not_joined', id: a.id, why: 'The stub does not build it' });
+        return [];
+      }
       const [text = '', ...under] = this.textOf(a).split('\n');
       const files = a.files.length ? [`  Files: ${a.files.map((f) => `\`${f}\``).join(', ')}`] : [];
       this.spec((md) => addTasks(md, [[text, ...files, ...under].join('\n')]));
       return { id: a.id, text };
     });
-    this.send({ kind: 'added', items: added, found: this.unknown() });
+    if (added.length) this.send({ kind: 'added', items: added, found: this.unknown() });
   }
 
   // A task you or the chat adds.
