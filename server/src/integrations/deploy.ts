@@ -9,6 +9,8 @@ import { workspaceDirs } from '../workspace/files.js';
 import { execText } from '../execText.js';
 import { allowed, compare, isProduction, readVersion } from './deployVersion.js';
 
+// A version that was taken back is only known by the deploys around it, so more are read than the apps get.
+const [READ, SHOWN] = [50, 10];
 const FINAL = ['success', 'failure', 'error', 'inactive'];
 
 type App = { project: string; dir: string; envs: { name: string; defaultBranchOnly: boolean }[] };
@@ -92,6 +94,22 @@ const record = (n: Node, repo: string, project: string): DeployRecord => ({
   url: n.latestStatus?.logUrl || deploymentUrl(repo, project, n.databaseId),
 });
 
+// The version to put back, and the later ones that were taken back once, by when they went out. `ran` is what succeeded,
+// newest first, from the version that runs now. Going back to a version takes back all that went out after it.
+function earlier(ran: DeployRecord[]) {
+  const line: DeployRecord[] = [];
+  const taken = new Map<string, DeployRecord>();
+  for (const d of [...ran].reverse()) {
+    const at = line.findIndex((v) => v.sha === d.sha);
+    taken.delete(d.sha);
+    if (at < 0) line.push(d);
+    else for (const v of line.splice(at + 1)) taken.set(v.sha, v);
+  }
+  const to = line.at(-2) ?? null;
+  const skipped = to ? [...taken.values()].filter((v) => ran.indexOf(v) < ran.indexOf(to)) : [];
+  return { rollbackTo: to, skipped: skipped.map((v) => v.at) };
+}
+
 export function summarize(
   name: string,
   project: string,
@@ -100,9 +118,7 @@ export function summarize(
 ): DeployEnv {
   const i = history.findIndex((d) => d.state === 'success');
   const deployed = history[i] ?? null;
-  const rollbackTo = deployed
-    ? (history.slice(i + 1).find((d) => d.sha !== deployed.sha && ['success', 'inactive'].includes(d.state)) ?? null)
-    : null;
+  const ran = deployed ? history.slice(i).filter((d) => ['success', 'inactive'].includes(d.state)) : [];
   const label = name.replace(`${project}/`, '');
   return {
     name,
@@ -111,8 +127,8 @@ export function summarize(
     defaultBranchOnly,
     deployed,
     latest: history[0] ?? null,
-    rollbackTo,
-    history,
+    ...earlier(ran),
+    history: history.slice(0, SHOWN),
     behind: null,
     changes: [],
   };
@@ -124,7 +140,7 @@ async function history(cwd: string, repo: string, envs: string[]) {
     'databaseId commitOid commit { messageHeadline } ref { name } createdAt creator { login } latestStatus { state description logUrl }';
   const parts = envs.map(
     (e, i) =>
-      `e${i}: deployments(environments: [${JSON.stringify(e)}], first: 10, orderBy: { field: CREATED_AT, direction: DESC }) { nodes { ${fields} } }`,
+      `e${i}: deployments(environments: [${JSON.stringify(e)}], first: ${READ}, orderBy: { field: CREATED_AT, direction: DESC }) { nodes { ${fields} } }`,
   );
   const query = `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name target { oid } } ${parts.join(' ')} } }`;
   const out = JSON.parse(

@@ -225,6 +225,9 @@ pub struct DeployEnv {
     pub deployed: Option<DeployRecord>,
     pub latest: Option<DeployRecord>,
     pub rollback_to: Option<DeployRecord>,
+    // When the later versions went out that were taken back, so they are not the one to put back.
+    #[serde(default)]
+    pub skipped: Vec<String>,
     // How many changes main has that are not out here, and the newest of them; none when GitHub cannot say.
     pub behind: Option<usize>,
     #[serde(default)]

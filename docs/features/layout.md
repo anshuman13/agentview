@@ -249,7 +249,9 @@ only raises the window.
 
 **Deploy** (only with `deployUrl` set in `~/.mekk/settings.json`) has a row per environment: what runs there, since
 when and by whom, and "4 changes behind" when main has more, which opens the list of them. Only such a row has a Deploy
-button. The row's menu has Deploy a branch or commit and Roll back.
+button. The row's menu has Deploy a branch or commit and Put back with the day of the version before ("Put back 6 Jan"). A
+version that was taken back is never offered, and the question says what was left out. With no earlier version left there
+is no Put back.
 
 Deploy and a typed branch ask the same question first: what goes, where to, what it replaces and how its checks went. On
 the Mac Enter opens the question and never answers it. The server reads main and the branch from GitHub, so the chat's

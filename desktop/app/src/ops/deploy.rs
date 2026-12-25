@@ -1,5 +1,5 @@
 // The Deploy page: the open chat's repo's deploy app, a row per environment with what runs there and what waits for it,
-// Deploy and a typed branch after the same question, Roll back in the row's menu, and the running deploy's log.
+// Deploy and a typed branch after the same question, Put back in the row's menu, and the running deploy's log.
 use crate::format::plural;
 use crate::theme::kit::Tip as _;
 use std::rc::Rc;
@@ -23,7 +23,7 @@ use crate::theme::dialog::Dialog;
 use crate::theme::menu::{self, Entry};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
-use crate::time::{now_ms, parse, stamp};
+use crate::time::{clock, day, day_start, now_ms, parse, stamp};
 use crate::workspace::editor::gutter::age;
 
 actions!(deploy, [Cancel]);
@@ -121,6 +121,35 @@ fn failed_text(l: &DeployRecord) -> String {
         "The deploy{at} failed{}",
         why.map(|w| format!(": {w}")).unwrap_or_default()
     )
+}
+
+// "6 Jan", with the time where the version that runs now is of the same day.
+fn version_day(to: i64, runs: Option<i64>, now: i64) -> String {
+    let same = runs.is_some_and(|r| day_start(r) == day_start(to));
+    let day = day(to, now);
+    if same { format!("{day} {}", clock(to)) } else { day }
+}
+
+// "Put back 6 Jan"; none when no earlier version is left.
+pub fn put_back(env: &DeployEnv, now: i64) -> Option<String> {
+    let runs = parse(&env.deployed.as_ref()?.at);
+    let to = parse(&env.rollback_to.as_ref()?.at)?;
+    Some(format!("Put back {}", version_day(to, runs, now)))
+}
+
+// Which versions are left out, for the question.
+pub fn left_out(env: &DeployEnv, now: i64) -> Option<String> {
+    match env.skipped.as_slice() {
+        [] => None,
+        [one] => Some(format!(
+            "The version of {} was taken back once, so it is left out.",
+            day(parse(one)?, now)
+        )),
+        more => Some(format!(
+            "{} versions were taken back once, so they are left out.",
+            more.len()
+        )),
+    }
 }
 
 pub fn warning(env: &DeployEnv) -> Option<&'static str> {
@@ -462,18 +491,14 @@ impl Deploy {
                 let _ = me.update(cx, |d, cx| d.type_branch(typed.clone(), window, cx));
             },
         )];
-        if let (Some(to), Some(_)) = (&env.rollback_to, &env.deployed) {
+        if let Some(label) = put_back(env, now_ms()) {
             let (me, back) = (cx.entity().downgrade(), env.clone());
-            entries.push(Entry::new(
-                format!("Roll back to {}", short(&to.sha)),
-                "history",
-                move |_, cx| {
-                    let _ = me.update(cx, |d, cx| {
-                        d.ask = Some(Ask::Rollback(back.clone()));
-                        cx.notify();
-                    });
-                },
-            ));
+            entries.push(Entry::new(label, "history", move |_, cx| {
+                let _ = me.update(cx, |d, cx| {
+                    d.ask = Some(Ask::Rollback(back.clone()));
+                    cx.notify();
+                });
+            }));
         }
         Rc::new(entries)
     }
@@ -640,14 +665,15 @@ impl Deploy {
         let (title, text, act) = match self.ask.as_ref()? {
             Ask::Deploy(env, v) => (v.question.clone(), v.detail.clone(), format!("Deploy to {}", env.label)),
             Ask::Rollback(env) => {
-                let sha = |r: &Option<DeployRecord>| r.as_ref().map(|r| short(&r.sha).to_owned()).unwrap_or_default();
-                let text = format!(
-                    "{} runs there again in place of {}.",
-                    sha(&env.rollback_to),
-                    sha(&env.deployed)
-                );
-                let act = format!("Roll back {}", env.label);
-                (format!("{act}?"), text, act)
+                let now = now_ms();
+                let text = [
+                    Some("It replaces the version that runs there now.".to_owned()),
+                    left_out(env, now),
+                    warning(env).map(str::to_owned),
+                ];
+                let title = format!("{} on {}?", put_back(env, now)?, env.label);
+                let text = text.into_iter().flatten().collect::<Vec<_>>().join(" ");
+                (title, text, "Put it back".to_owned())
             }
         };
         Some(

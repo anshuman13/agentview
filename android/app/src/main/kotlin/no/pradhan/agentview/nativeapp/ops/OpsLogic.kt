@@ -9,6 +9,10 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.chat.composer.ACCOUNT_LABEL
+import no.pradhan.agentview.nativeapp.codex.clock
+import no.pradhan.agentview.nativeapp.codex.codexZone
+import no.pradhan.agentview.nativeapp.codex.dayLabel
+import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.Connector
 import no.pradhan.agentview.nativeapp.net.ConnectorGroup
@@ -20,6 +24,7 @@ import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.isoMillis
 import no.pradhan.agentview.nativeapp.ui.plural
+import java.time.Instant
 
 // shared/protocol.ts Deploy types.
 @Serializable data class DeployRecord(
@@ -41,6 +46,7 @@ import no.pradhan.agentview.nativeapp.ui.plural
     val deployed: DeployRecord? = null,
     val latest: DeployRecord? = null,
     val rollbackTo: DeployRecord? = null,
+    val skipped: List<String> = emptyList(),
     val history: List<DeployRecord> = emptyList(),
     val changes: List<DeployChange> = emptyList()
 )
@@ -97,6 +103,22 @@ fun envBadge(env: DeployEnv): Pair<String, BadgeTone>? {
         "failure", "error" -> "Failed" to BadgeTone.Failed
         else -> "Deploying" to BadgeTone.Running
     }
+}
+
+private fun versionDay(at: Long, now: Long): String {
+    val year = { t: Long -> Instant.ofEpochMilli(t).atZone(codexZone).year }
+    return dayLabel(at) + if (year(at) == year(now)) "" else " ${year(at)}"
+}
+
+// "Put back 6 Jan", with the time where the version that runs now is of the same day.
+fun putBack(to: Long, runs: Long, now: Long) =
+    "Put back ${versionDay(to, now)}" + if (dayStart(to) == dayStart(runs)) " ${clock(to)}" else ""
+
+// Which versions are left out because they were taken back, for the question.
+fun leftOut(skipped: List<Long>, now: Long) = when (skipped.size) {
+    0 -> ""
+    1 -> "The version of ${versionDay(skipped[0], now)} was taken back once, so it is left out."
+    else -> "${skipped.size} versions were taken back once, so they are left out."
 }
 
 fun deployWarning(env: DeployEnv) = when {

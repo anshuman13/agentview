@@ -279,16 +279,19 @@ private class EnvAsks(
         s.head.branch
     )
 
-    // Null when there is nothing to go back to.
+    // "Put back 6 Jan"; null when no earlier version is left.
+    val back = env.rollbackTo?.let { to ->
+        env.deployed?.let { putBack(isoMillis(to.at), isoMillis(it.at), System.currentTimeMillis()) }
+    }
+
     fun rollBack(): DeployAsk? {
-        val to = env.rollbackTo
-        val d = env.deployed
-        if (to == null || d == null) return null
-        val ago = agoShort(isoMillis(to.at), System.currentTimeMillis(), " ago")
+        val to = env.rollbackTo ?: return null
+        val left = leftOut(env.skipped.map(::isoMillis), System.currentTimeMillis())
         return DeployAsk(
-            "Roll back ${env.label}?",
-            "Redeploys ${shortSha(to.sha)} (deployed $ago) in place of ${shortSha(d.sha)}.$warn",
-            "Roll back",
+            "$back on ${env.label}?",
+            listOf("It replaces the version that runs there now.", left).filter { it.isNotEmpty() }
+                .joinToString(" ") + warn,
+            "Put it back",
             { hub.rollbackDeploy(s.app, env.name, to.sha, flow::started) },
         )
     }
@@ -323,7 +326,7 @@ private fun EnvSheet(
             })
         }
         ButtonRow(Modifier.padding(top = Tokens.sp4)) {
-            asks.rollBack()?.let { a -> Button("Roll back", { ask(a) }, Modifier.weight(1f), fill = true) }
+            asks.back?.let { Button(it, { asks.rollBack()?.let(ask) }, Modifier.weight(1f), fill = true) }
             Button("Deploy", {
                 onDismiss()
                 asks.main()

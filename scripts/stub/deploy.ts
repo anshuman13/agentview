@@ -1,6 +1,7 @@
 // The stub's deploys: production runs the head of the stub's commit graph, staging is four changes behind it and test
 // is being deployed. main gets a change while the first question about it is open, so the first deploy is refused.
 import type { DeployChange, DeployJob, DeployRecord, DeployStatus, DeployVersion } from '../../shared/protocol';
+import { summarize } from '../../server/src/integrations/deploy';
 
 const HOUR = 3_600_000;
 const full = (hash: string) => hash.padEnd(40, '0');
@@ -43,16 +44,8 @@ function changesSince(sha: string): DeployChange[] {
 
 function env(name: string, production: boolean, history: DeployRecord[]) {
   const deployed = history.find((d) => d.state === 'success') ?? null;
-  const rollbackTo = history.find((d) => d.state === 'inactive') ?? null;
   return {
-    name: `shop/${name}`,
-    label: name,
-    production,
-    defaultBranchOnly: production,
-    deployed,
-    latest: history[0] ?? null,
-    rollbackTo,
-    history,
+    ...summarize(`shop/${name}`, 'shop', production, history),
     behind: deployed && changesSince(deployed.sha).length,
     changes: deployed ? changesSince(deployed.sha) : [],
   };
@@ -66,7 +59,13 @@ export const deployStatus = (): DeployStatus => ({
   head: { sha: main(), branch: 'main' },
   envs: [
     env('prod', true, [record(31, HEAD, 'success', 0.5, 'ada'), record(28, STAGING, 'inactive', 70, 'grace')]),
-    env('staging', false, [record(27, STAGING, 'success', 49, 'grace'), record(22, OLDER, 'inactive', 190, 'ada')]),
+    // The version of 60 hours ago was taken back.
+    env('staging', false, [
+      record(27, STAGING, 'success', 49, 'grace'),
+      record(25, full('d3d3d3d'), 'inactive', 60, 'ada'),
+      record(24, STAGING, 'inactive', 120, 'grace'),
+      record(22, OLDER, 'inactive', 190, 'ada'),
+    ]),
     env('test', false, [
       record(32, HEAD, 'in_progress', 0.03, 'grace', 'Starting the new version, 2 of 3'),
       record(26, STAGING, 'success', 51, 'grace'),

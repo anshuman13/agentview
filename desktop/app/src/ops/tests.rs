@@ -21,6 +21,34 @@ fn close(a: f64, b: &Value, n: &str) {
 }
 
 #[test]
+fn deploy_back_fixture() {
+    use super::data::{DeployEnv, DeployRecord};
+    use super::deploy::{left_out, put_back};
+    let record = |at: &Value| {
+        Some(DeployRecord {
+            at: at.as_str().unwrap().into(),
+            ..Default::default()
+        })
+    };
+    for c in cases("deploy-back") {
+        let now = crate::time::parse(c["now"].as_str().unwrap()).unwrap();
+        let env = DeployEnv {
+            deployed: record(&c["runs"]),
+            rollback_to: record(&c["to"]),
+            skipped: serde_json::from_value(c["skipped"].clone()).unwrap(),
+            ..Default::default()
+        };
+        assert_eq!(put_back(&env, now).as_deref(), c["button"].as_str(), "{}", c["name"]);
+        assert_eq!(left_out(&env, now).unwrap_or_default(), c["note"], "{}", c["name"]);
+        let none = DeployEnv {
+            rollback_to: None,
+            ..env
+        };
+        assert_eq!(put_back(&none, now), None);
+    }
+}
+
+#[test]
 fn usage_fixture() {
     let fx = fixture("usage");
     let now = fx["now"].as_i64().unwrap();

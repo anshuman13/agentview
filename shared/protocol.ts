@@ -1414,7 +1414,9 @@ export type DeployEnv = {
   defaultBranchOnly: boolean;
   deployed: DeployRecord | null;
   latest: DeployRecord | null;
+  // The version to put back: never one that was taken back. `skipped` is when those left out for that went out.
   rollbackTo: DeployRecord | null;
+  skipped: string[];
   history: DeployRecord[];
   // How many changes main has that are not out here, and the newest 50 of them. Null when GitHub cannot say.
   behind: number | null;
