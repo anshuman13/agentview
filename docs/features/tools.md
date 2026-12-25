@@ -175,7 +175,10 @@ then Biggest companies, Movers and US sectors as pages. The Watchlist page sorts
   `server/src/agent/claude/sync/ibSync.ts`). A failure keeps the old data and records the error on the account
 - **Older history** comes from IB activity statement CSVs, added with Add IB statement in the header's … menu (several at a
   time, 20 MB each) and posted to `/api/finance/upload`. Each transaction has a stable
-  key, so repeated uploads and syncs add no duplicates (`mergeImport`)
+  key, so repeated uploads and syncs add no duplicates (`mergeImport`). A statement never lowers a synced total: the synced
+  holdings of the same day stay, and so do they when the newer holdings in the file are worth less or a currency has no rate.
+  Holdings in another currency count with the rate in the file, else the stored USD or EUR close of that day (`nokRate.ts`).
+  The answer says whether the total changed, by how much and why
 - **Market**: on weekdays after 22:30 local, quotes, missing closes and earnings (at most once per 7 days per symbol)
   (`marketSync.ts`). Every IB query waits up to 60 s for the connector, aborts after 2 minutes and takes its numbers from
   the tool results, not from the model's reply

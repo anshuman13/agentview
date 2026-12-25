@@ -1,4 +1,3 @@
-import os from 'node:os';
 import path from 'node:path';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { jsonFile } from '../../../../shared/node/json.js';
@@ -6,24 +5,25 @@ import { BadRequest, readBytes, type Body } from '../../../../shared/node/http.j
 import { loadSettings } from '../../settings.js';
 import { errText, ymd } from '../../../../shared/util.js';
 import { hubBase, hubServer } from '../assistant.js';
+import { financeDir } from './history.js';
+import { inNok } from './nokRate.js';
 import {
   cleanRows,
   emptyFinance,
   mergeImport,
   NOT_STATEMENT,
+  totalChange,
   parseActivityStatement,
   type FinanceData,
   type FinanceImport,
   type RowKind,
 } from '../../../../shared/finance/finance.js';
 
-// Read per call, not at import, so a test that stubs HOME after another file loaded this one still gets its own dir.
-export const financeDir = () => path.join(os.homedir(), '.mekk', 'finance');
 const store = jsonFile<FinanceData>(() => path.join(financeDir(), 'finance.json'), emptyFinance());
 const MAX_FILE = 20_000_000;
 const TOO_BIG = 'Statements over 20 MB cannot be added';
 
-export type ImportResult = { added: number; holdings: number; skipped: number; message: string };
+export type ImportResult = { added: number; holdings: number; skipped: number; message: string; total?: string };
 
 const safeName = (name: string) =>
   path
@@ -35,9 +35,11 @@ export const financeData = () => store.read();
 
 export async function saveImports(imports: FinanceImport[], now = Date.now()): Promise<ImportResult> {
   const r = { added: 0, holdings: 0, skipped: 0 };
+  let total = '';
   await store.update((d) => {
     for (const imp of imports) {
       const m = mergeImport(d, imp, now);
+      total = totalChange(d, m.data, imp, m.left);
       d = m.data;
       r.added += m.added;
       r.holdings += m.holdings;
@@ -47,6 +49,7 @@ export async function saveImports(imports: FinanceImport[], now = Date.now()): P
   });
   return {
     ...r,
+    total,
     message: `Added ${r.added} transaction${r.added === 1 ? '' : 's'}, ${r.holdings} holding${r.holdings === 1 ? '' : 's'} (${r.skipped} already there)`,
   };
 }
@@ -58,7 +61,8 @@ export async function importStatement(bytes: Buffer, name: string, now = Date.no
   const uploads = path.join(financeDir(), 'uploads');
   await mkdir(uploads, { recursive: true });
   await writeFile(path.join(uploads, file), bytes);
-  return saveImports([imp], now);
+  const saved = await saveImports([{ ...imp, holdings: await inNok(imp.holdings) }], now);
+  return { ...saved, message: `${saved.message}. ${saved.total}` };
 }
 
 export async function uploadStatement(req: Body, name: string) {

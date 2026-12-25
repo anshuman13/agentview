@@ -1,10 +1,11 @@
 import path from 'node:path';
 import { rm } from 'node:fs/promises';
-import { jsonFile, readJson, writeJson } from '../../../../shared/node/json.js';
+import { jsonFile, writeJson } from '../../../../shared/node/json.js';
 import { BadRequest, NotFound } from '../../../../shared/node/http.js';
 import type { Holding } from '../../../../shared/finance/finance.js';
 import { ymd } from '../../../../shared/util.js';
-import { financeDir, financeRemote, readMini } from './finance.js';
+import { financeRemote, readMini } from './finance.js';
+import { financeDir, historyFile, readHistory } from './history.js';
 import {
   emptyMarket,
   mergeBars,
@@ -19,10 +20,9 @@ import {
 
 const store = jsonFile<MarketData | null>(() => path.join(financeDir(), 'market.json'), null);
 
-export const HELD = 'Held in your portfolio';
+export { readHistory } from './history.js';
 
-const historyFile = (symbol: string) =>
-  path.join(financeDir(), 'history', `${symbol.replace(/[^\w.-]/g, '_').replace(/^\./, '_')}.json`);
+export const HELD = 'Held in your portfolio';
 
 const entry = (symbol: string, day: string, e: Partial<WatchEntry> = {}): WatchEntry => ({
   symbol,
@@ -101,8 +101,6 @@ export async function removeFromWatchlist(symbol: string, now = Date.now()) {
   }, now);
   await rm(historyFile(symbol), { force: true });
 }
-
-export const readHistory = (symbol: string) => readJson<Bar[]>(historyFile(symbol), []);
 
 export async function saveBars(symbol: string, bars: Bar[]) {
   const merged = mergeBars(await readHistory(symbol), bars);
