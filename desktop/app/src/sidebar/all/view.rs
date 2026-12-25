@@ -111,7 +111,6 @@ impl AllChats {
         let hover = c.list_hover;
         let bold = HighlightStyle {
             font_weight: Some(FontWeight::MEDIUM),
-            color: Some(c.fg_strong),
             ..HighlightStyle::default()
         };
         let line = chat.line.map(|text| {
