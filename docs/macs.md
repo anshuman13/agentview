@@ -19,6 +19,22 @@ on the merged result after a merge.
 The full check is `bun run check`, with `bun run check:rust` when `desktop/` changed (verify leaves out its clippy and
 `cargo deny`) and `android/check.sh` when `android/` changed. It runs once at the end of a build and before a push.
 
+## Opening both apps for a test
+
+`bun scripts/apps.ts launch [page or chat id]` compiles what changed and opens the Mac app and the phone app side by side
+on one stub (`scripts/stub/stub.ts`), and prints how each is reached. The code is in `scripts/apps/`.
+
+- `--mac` or `--phone` opens only that one. `--state "build working"` posts `working` to `/stub/build` first and can be
+  given more than once; `--state "fail off"` ends every refusal. Page names are the Mac's (`tasks`, `wiki`, `files`).
+- Run it again to open another page: it uses what still runs, installs a newer build and starts again what died. A stub
+  that runs keeps its old code, so after a change in `scripts/stub/` stop first.
+- What it started is kept in `~/Library/Caches/agentview-launch/<worktree>/state.json`, with the logs beside it.
+  `bun scripts/apps.ts launch stop` ends only those processes, by process id and start time, and removes the folder.
+- The phone is an emulator of this worktree's own, from port 5556 up, so it runs beside `avn` and other worktrees'. They
+  share one virtual phone in `~/Library/Caches/agentview-launch/avd`, which the first launch makes in a few minutes.
+  Nothing done in it is saved. Delete that folder to make it anew, for example after a new system image.
+- It refuses ports 7777, 7790 and 7778, and any adb device that is not an emulator.
+
 ## Phone
 
 The phone app takes the Mac's address under Settings > Mac and works over NetBird. It listens on one event stream

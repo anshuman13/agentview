@@ -12,7 +12,7 @@ model. Read the doc for the area before searching the code (Docs, at the end).
   `shared/fixtures/tables.json` and `SYNCED_FIELDS` in Android `CodexRows.kt`.
 - `android/`: native Kotlin/Compose app, feature packages under `app/src/main/kotlin/no/pradhan/agentview/nativeapp/`.
 - `desktop/`: the native GPUI desktop app (Rust); `app/menubar` the menu bar app that runs the server.
-- `scripts/`: start scripts, lint and git hooks.
+- `scripts/`: start scripts, lint and git hooks. `scripts/apps.ts` opens both apps for a test (`docs/macs.md`).
 
 ## Checks
 - **In a build:** Each finished piece of a task is checked with `bun run verify` and committed. In a Claude build Mekk

@@ -1577,13 +1577,21 @@ function searchWait(u: URL) {
   return u.pathname === '/api/git/search' && u.searchParams.get('q') === 'slow' ? 20_000 : 0;
 }
 
+// Null for the sign-in, which answers with the server's own (signInReply).
+function stubWord(req: Request, u: URL, body: string) {
+  const name = u.pathname.slice('/stub/'.length);
+  if (name === 'signin') return null;
+  if (name === 'fail') return setFail(req, u, body);
+  if (SCRIPTS[name]) return SCRIPTS[name](body, u);
+  return json({ error: `no such state, use ${Object.keys(SCRIPTS).join(', ')}, fail or signin` }, 404);
+}
+
 async function recorded(req: Request) {
   const u = new URL(req.url);
   if (u.pathname === '/stub/writes') return json(req.method === 'DELETE' ? writes.splice(0) : writes);
   const body = await req.text();
-  const script = u.pathname.startsWith('/stub/') && SCRIPTS[u.pathname.slice('/stub/'.length)];
-  if (script) return script(body, u);
-  if (u.pathname === '/stub/fail') return setFail(req, u, body);
+  const said = u.pathname.startsWith('/stub/') && stubWord(req, u, body);
+  if (said) return said;
   const fail = failFor(req.method, u.pathname);
   const row = record(req, u, body, fail?.status);
   if (fail) return json({ error: fail.error }, fail.status);
