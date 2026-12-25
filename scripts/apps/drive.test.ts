@@ -59,7 +59,7 @@ test('an app that crashed before the call says so and how to start it again', as
   const closed = { ...phone, bridge: () => Promise.reject(new Error('ECONNRESET')) };
   const again = 'start it again with: bun scripts/apps.ts launch --phone';
   await expect(runSteps(parseSteps('phone', 'back'), closed)).rejects.toThrow(
-    `crashed before these steps, ${again}\n${crash}`,
+    `crashed before this call, ${again}\n${crash}`,
   );
   crash = '';
   await expect(runSteps(parseSteps('phone', 'back'), closed)).rejects.toThrow(`does not answer (ECONNRESET), ${again}`);

@@ -36,6 +36,9 @@ on one stub (`scripts/stub/stub.ts`), and prints how each is reached. The code i
   in its place (`~`), and the requests that app sent. An icon counts as text; a text that only moved does not. A step that
   misses lists the texts that show and ends that app's steps, a crash comes with its message and stack, and both exit
   with 1. A screen that never came to rest says what it waits for, and the steps go on.
+- `bun scripts/apps.ts inspect` lists the layout mistakes on the screen each running app shows: text that is cut or
+  overlaps, and what is partly outside the screen. Text shortened with an ellipsis comes apart, since it can be meant.
+  An app without mistakes says so in one line. Mistakes exit with 0, an app that gives no answer with 1.
 - Each app has its own address on the stub (`STUB_APPS`), so a write in `/stub/writes` has `app`, and `lose` cuts off one
   app only, until `restore`. Both share the stub's one open chat, so open the same chat in both.
 - What it started is kept in `~/Library/Caches/agentview-launch/<worktree>/state.json`, with the logs beside it.

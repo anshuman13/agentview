@@ -38,7 +38,7 @@ export type Result = {
   problem?: string;
 };
 
-function driven(launched: Launched, app: App): Driven {
+export function driven(launched: Launched, app: App): Driven {
   const { stub, mac, emulator, phone } = launched;
   if (!isAlive(stub)) throw new Error('the stub does not run, start with: bun scripts/apps.ts launch');
   const ends = `the ${app} app does not run, start it with: bun scripts/apps.ts launch --${app}`;
@@ -89,7 +89,7 @@ async function stillOffline(on: Driven): Promise<string> {
 }
 
 // What the screen still waits for, or nothing once it is at rest. An app that was cut off tries again after up to 18 s.
-async function rest(on: Driven, linksAgain: boolean): Promise<string> {
+export async function rest(on: Driven, linksAgain: boolean): Promise<string> {
   if (!(await on.connected())) return stillOffline(on);
   for (const end = Date.now() + (linksAgain ? 25_000 : 0); ; ) {
     const waits = await on.bridge('settle').then(() => '', message);
@@ -136,23 +136,23 @@ async function one(step: Step, before: string, on: Driven): Promise<[Result, str
   return [result, after];
 }
 
-// The screen the steps start from. An app that crashed since the last call says so, and how to get it back.
-async function firstRead(on: Driven): Promise<string> {
+// The answer to a call's first word. An app that crashed since the last call says so, and how to get it back.
+export async function answered(on: Driven, word: string): Promise<string> {
   let dead = '';
-  const screen = await on.bridge('read').catch((e) => {
+  const said = await on.bridge(word).catch((e) => {
     dead = `does not answer (${message(e)})`;
     return '';
   });
   const crash = await on.crash().catch(() => '');
-  if (crash) dead = 'crashed before these steps';
-  if (!dead) return screen;
+  if (crash) dead = 'crashed before this call';
+  if (!dead) return said;
   throw new Error(`${dead}, start it again with: bun scripts/apps.ts launch --${on.app}\n${crash}`.trim());
 }
 
 // In their order, up to the first that misses.
 export async function runSteps(steps: Step[], on: Driven) {
   const results: Result[] = [];
-  let screen = await firstRead(on);
+  let screen = await answered(on, 'read');
   for (const step of steps) {
     const [result, after] = await one(step, screen, on);
     screen = after;
