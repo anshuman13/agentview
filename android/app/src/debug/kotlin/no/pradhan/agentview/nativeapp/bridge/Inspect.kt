@@ -187,8 +187,8 @@ private fun letters(layout: TextLayoutResult, size: Size): Letters {
 
 private fun wrapped(layout: TextLayoutResult, size: Size, top: Float, em: Float): Letters {
     val lines = 0 until layout.lineCount
-    val left = lines.minOf(layout::getLineLeft)
-    val right = lines.maxOf(layout::getLineRight)
+    val left = lines.minOf { lineLeft(layout, it, size.width) }
+    val right = lines.maxOf { lineLeft(layout, it, size.width) + lineWidth(layout, it) }
     val bottom = layout.lastBaseline + BELOW * em
     if (lines.any(layout::isLineEllipsized)) {
         return Letters(Rect(left.coerceAtLeast(0f), top, right.coerceAtMost(size.width), bottom), true)
@@ -196,6 +196,16 @@ private fun wrapped(layout: TextLayoutResult, size: Size, top: Float, em: Float)
     // The lines past the last one allowed have no place: one more stands for them.
     val missing = layout.multiParagraph.didExceedMaxLines
     return Letters(Rect(left, top, right, if (missing) maxOf(bottom, size.height) + em else bottom), false)
+}
+
+private fun lineWidth(layout: TextLayoutResult, line: Int) = layout.getLineRight(line) - layout.getLineLeft(line)
+
+// Compose tells the lines in all the width the text could take. In its own box, `width` wide, a line in the middle or
+// at the end keeps the same share of the free room on its left.
+private fun lineLeft(layout: TextLayoutResult, line: Int, width: Float): Float {
+    val left = layout.getLineLeft(line)
+    val free = layout.multiParagraph.width - lineWidth(layout, line)
+    return if (free > 0f) left / free * (width - lineWidth(layout, line)) else left
 }
 
 // Compose tells the lines of such a text as if it did wrap.

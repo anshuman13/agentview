@@ -41,10 +41,10 @@ impl Side {
     // The scroll that brings in what is past this side.
     fn toward(self) -> Point<f32> {
         match self {
-            Self::Left => point(STEP, 0.),
-            Self::Top => point(0., STEP),
-            Self::Right => point(-STEP, 0.),
-            Self::Bottom => point(0., -STEP),
+            Self::Left => point(ACROSS, 0.),
+            Self::Top => point(0., DOWN),
+            Self::Right => point(-ACROSS, 0.),
+            Self::Bottom => point(0., -DOWN),
         }
     }
 }
@@ -154,6 +154,18 @@ impl Laid {
         let ((bits, key), whole) = self.0.range((em.to_bits(), start.to_owned())..).next()?;
         (*bits == em.to_bits() && key.starts_with(start)).then_some((key, whole))
     }
+
+    // A text with `part` anywhere in it, as a line of one that wraps. `last` is the likely one.
+    fn holding<'a>(&'a self, part: &str, em: f32, last: &'a str) -> Option<&'a str> {
+        if last.contains(part) {
+            return Some(last);
+        }
+        self.0
+            .range((em.to_bits(), String::new())..)
+            .take_while(|((bits, _), _)| *bits == em.to_bits())
+            .map(|((_, key), _)| key.as_str())
+            .find(|key| key.contains(part))
+    }
 }
 
 // A line of glyphs, or an icon or button.
@@ -167,11 +179,21 @@ struct Run<'a> {
     marks: Vec<&'a Mark>,
     text: String,
     bare: String,
+    // The laid out text it was last found in.
+    of: &'a str,
+}
+
+// How sure it is that a glyph belongs to a run, the surest first.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Fit {
+    Starts,
+    Within,
+    Unknown,
 }
 
 // Glyphs that follow each other on one baseline, in one size and area. Texts drawn over each other stay apart, by
 // where the next glyph is due and by what was laid out.
-fn runs<'a>(marks: &'a [Mark], laid: &Laid) -> Vec<Run<'a>> {
+fn runs<'a>(marks: &'a [Mark], laid: &'a Laid) -> Vec<Run<'a>> {
     let mut glyphs: Vec<(&str, &Mark)> = marks
         .iter()
         .filter_map(|m| match &m.what {
@@ -194,23 +216,32 @@ fn runs<'a>(marks: &'a [Mark], laid: &Laid) -> Vec<Run<'a>> {
                 if !near {
                     return None;
                 }
-                let goes_on = laid.starting(&(run.bare.clone() + &bare(text)), m.em).is_some();
-                let ended = !goes_on && laid.starting(&run.bare, m.em).is_some();
-                (!ended).then_some((!goes_on, gap, run))
+                let longer = run.bare.clone() + &bare(text);
+                let (fit, of) = if let Some((key, _)) = laid.starting(&longer, m.em) {
+                    (Fit::Starts, key)
+                } else if let Some(key) = laid.holding(&longer, m.em, run.of) {
+                    (Fit::Within, key)
+                } else {
+                    (Fit::Unknown, "")
+                };
+                let ended = fit == Fit::Unknown && laid.starting(&run.bare, m.em).is_some();
+                (!ended).then_some((fit, gap, of, run))
             })
             .min_by(|a, b| a.0.cmp(&b.0).then(a.1.abs().total_cmp(&b.1.abs())));
-        if let Some((_, gap, run)) = next {
+        if let Some((_, gap, of, run)) = next {
             if gap > 0.15 * m.em {
                 run.text.push(' ');
             }
             run.text.push_str(text.trim());
             run.bare.push_str(&bare(text));
             run.marks.push(m);
+            run.of = of;
         } else {
             out.push(Run {
                 marks: vec![m],
                 text: text.trim().to_owned(),
                 bare: bare(text),
+                of: "",
             });
         }
     }
@@ -299,8 +330,10 @@ fn pieces(marks: &[Mark], laid: &Laid) -> Vec<Piece> {
     out
 }
 
-// In points: less than the space between two equal letters.
-const STEP: f32 = 1.;
+// The test scroll, in points. Sideways it is less than the space between two equal letters. A chat at its end goes back
+// there after a scroll of one point.
+const ACROSS: f32 = 1.;
+const DOWN: f32 = 2.;
 
 fn scroll(at: Point<f32>, by: Point<f32>, window: &mut Window, cx: &mut App) -> Vec<Mark> {
     window.dispatch_event(
@@ -316,29 +349,29 @@ fn scroll(at: Point<f32>, by: Point<f32>, window: &mut Window, cx: &mut App) -> 
     layer::drawn(window)
 }
 
-// The same mark a step further at most.
-fn again(mark: &Mark, marks: &[Mark]) -> Option<Mark> {
+// The same mark, `step` further at most.
+fn again(mark: &Mark, marks: &[Mark], step: f32) -> Option<Mark> {
     let by = |m: &Mark| {
         let by = m.ink.origin - mark.ink.origin;
         by.x.abs().max(by.y.abs())
     };
     marks
         .iter()
-        .filter(|m| m.what == mark.what && m.em.to_bits() == mark.em.to_bits() && by(m) < 1.6 * STEP)
+        .filter(|m| m.what == mark.what && m.em.to_bits() == mark.em.to_bits() && by(m) < 1.6 * step)
         .min_by(|a, b| by(a).total_cmp(&by(b)))
         .cloned()
 }
 
 // Whether a scroll brings in what is cut on that side. The frame does not tell a scrolling area from a box that cuts,
-// so this scrolls one point there and back. A box that moves along with its text still cuts it.
+// so this scrolls a little there and back. A box that moves along with its text still cuts it.
 fn scrolls_on(mark: &Mark, side: Side, window: &mut Window, cx: &mut App) -> bool {
     let at = mark.ink.intersect(&mark.clip).center();
     move_mouse(at.x, at.y, window, cx);
-    let Some(before) = again(mark, &layer::drawn(window)) else {
+    let Some(before) = again(mark, &layer::drawn(window), ACROSS) else {
         return false;
     };
     let by = side.toward();
-    let Some(after) = again(&before, &scroll(at, by, window, cx)) else {
+    let Some(after) = again(&before, &scroll(at, by, window, cx), by.x.abs().max(by.y.abs())) else {
         scroll(at, point(-by.x, -by.y), window, cx);
         return false;
     };
@@ -346,7 +379,7 @@ fn scrolls_on(mark: &Mark, side: Side, window: &mut Window, cx: &mut App) -> boo
     if back != Point::default() {
         scroll(at, back, window, cx);
     }
-    side.past(&before.ink, &before.clip) - side.past(&after.ink, &after.clip) > 0.4 * STEP
+    side.past(&before.ink, &before.clip) - side.past(&after.ink, &after.clip) > 0.4
 }
 
 // The problems of the window as it shows now, a line for each, and nothing when there are none.
@@ -381,11 +414,15 @@ pub fn inspect(window: &mut Window, cx: &mut App) -> String {
 
 #[cfg(test)]
 mod tests {
-    use gpui_kit::{Bounds, Point, Size, point, size};
+    use gpui_kit::prelude::*;
+    use gpui_kit::{
+        Bounds, Context, FollowMode, ListAlignment, ListState, Point, ScrollDelta, ScrollEvent, Size, TestAppContext,
+        VisualTestContext, Window, div, list, point, px, size,
+    };
     use serde_json::Value;
 
     use super::super::tests::{mark, text};
-    use super::{Laid, Mark, SIDES, Shown, What, pieces, problems};
+    use super::{Laid, Mark, SIDES, Shown, Side, What, pieces, problems};
 
     fn numbers(v: &Value) -> Vec<f32> {
         serde_json::from_value(v.clone()).unwrap()
@@ -479,6 +516,42 @@ mod tests {
             found(&marks, &laid),
             [r#"overlap 10 30 71 10 "Fix the bug" with 63 30 28 10 "Open""#]
         );
+    }
+
+    #[test]
+    fn a_wrapped_line_that_begins_like_another_text_is_one() {
+        let lines = [text("Count", 10., 40.), text("the till", 10., 56.)];
+        let laid = [("Count the till", 90.), ("test it", 46.)];
+        assert_eq!(found(&lines, &laid), [""; 0]);
+    }
+
+    #[gpui_kit::test]
+    fn a_list_that_follows_its_end_moves_with_the_test_scroll(cx: &mut TestAppContext) {
+        let state = ListState::new(9, ListAlignment::Top, px(10.)).measure_all();
+        state.set_follow_mode(FollowMode::Tail);
+        let cx = cx.add_empty_window();
+        struct Page(ListState);
+        impl Render for Page {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                let rows = list(self.0.clone(), |_, _, _| div().h(px(10.)).w_full().into_any());
+                rows.w_full().h_full()
+            }
+        }
+        let draw = |cx: &mut VisualTestContext| {
+            cx.draw(point(px(0.), px(0.)), size(px(100.), px(35.)), |_, cx| {
+                cx.new(|_| Page(state.clone())).into_any_element()
+            });
+            state.logical_scroll_top().offset_in_item
+        };
+        let end = draw(cx);
+        cx.simulate_event(ScrollEvent {
+            position: point(px(5.), px(5.)),
+            delta: ScrollDelta::Pixels(Side::Top.toward().map(px)),
+            ..Default::default()
+        });
+        // It goes back in the second drawing.
+        draw(cx);
+        assert_eq!(end - draw(cx), px(2.));
     }
 
     #[test]

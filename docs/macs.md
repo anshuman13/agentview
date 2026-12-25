@@ -259,7 +259,7 @@ window points, `text` or `icon`, and the text or the icon's file name in quotes,
 `inspect` lists the layout mistakes on show in a test copy, a line for each and nothing without any: `cut`, `overlap`,
 `outside` (text or a control past the window's edge) and `shortened` (an ellipsis), with place and text, as in
 `cut 10 30 110 13 "Fix the login bug" right`. To tell a list that scrolls on from a text that is cut, it scrolls such a
-place one point and back. The rules and their cases are in `shared/fixtures/layout-problems.json`.
+place a point or two and back. The rules and their cases are in `shared/fixtures/layout-problems.json`.
 A new icon button gets its tooltip with `.tip("...")` (`theme/kit.rs`), which notes its place.
 
 **Pictures.** `scripts/shots.ts` is the only way to take desktop pictures. To see a change, take one sheet:
