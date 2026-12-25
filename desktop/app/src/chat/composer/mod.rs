@@ -1,9 +1,12 @@
 // The message box under the transcript: Enter sends, Shift+Enter adds a line, Escape stops the turn, Up and Down step
 // through sent prompts and Shift+Tab changes the permission mode. `suggest.rs` is the list for `/` and `@`,
-// `ask.rs` the question and permission cards over the box.
+// `ask.rs` the question and permission cards over the box, `files.rs` the files on their way into the message.
 pub(super) mod ask;
 #[cfg(test)]
 mod ask_tests;
+mod files;
+#[cfg(test)]
+mod files_tests;
 mod history;
 pub(super) mod pending;
 mod suggest;
@@ -38,6 +41,7 @@ use crate::theme::{Theme, tokens};
 use crate::workspace::files::fetch;
 use crate::workspace::terminal::rules::shell_command;
 use ask::AskCard;
+use files::Files;
 use history::Past;
 use pending::asks_why;
 use suggest::{Kind, Suggest};
@@ -131,6 +135,7 @@ pub struct Composer {
     up: bool,
     voice: Option<Voice>,
     note: Option<String>,
+    files: Files,
     suggest: Suggest,
     past: Option<Past>,
     // What has the keys of each control, by `Control`.
@@ -236,6 +241,7 @@ impl Composer {
             up: false,
             voice: None,
             note: None,
+            files: Files::default(),
             suggest: Suggest::default(),
             past: None,
             keys: std::array::from_fn(|_| cx.focus_handle()),
@@ -270,6 +276,9 @@ impl Composer {
         self.past = None;
         let from = std::mem::replace(&mut self.key, key.clone());
         self.chat = chat;
+        if same {
+            self.files.rename(&from, &key);
+        }
         let text = self.drafts.update(cx, |d, cx| {
             if same {
                 d.rename(&from, &key);
@@ -456,10 +465,10 @@ impl Composer {
         self.has_keys(window, cx) && !self.writes(cx)
     }
 
-    // Something is typed or being said.
+    // Something is typed or being said, or a file is on its way into the message.
     pub fn writes(&self, cx: &App) -> bool {
         let input = self.input.read(cx);
-        !input.value().is_empty() || input.is_composing() || self.voice.is_some()
+        !input.value().is_empty() || input.is_composing() || self.voice.is_some() || self.files.hold(&self.key)
     }
 
     // The text or one of the controls has the keys.
@@ -503,79 +512,6 @@ impl Composer {
         self.store.read(cx).box_session().running == Some(true)
     }
 
-    // Cmd+V with an image on the clipboard uploads it and adds its "[Image: path]" mark, as on the web.
-    fn paste_image(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let image = cx.read_from_clipboard().and_then(|c| {
-            c.into_entries().find_map(|e| match e {
-                ClipboardEntry::Image(i) => Some(i),
-                _ => None,
-            })
-        });
-        let Some(image) = image else { return };
-        cx.stop_propagation();
-        self.upload(vec![pasted(&image)], window, cx);
-    }
-
-    // The attach button: picks files, uploads each and adds its mark.
-    fn attach(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.focus(window, cx);
-        let pick = cx.prompt_for_paths(PathPromptOptions {
-            files: true,
-            directories: false,
-            multiple: true,
-            prompt: Some("Attach".into()),
-        });
-        cx.spawn_in(window, async move |this, cx| {
-            let Ok(Ok(Some(paths))) = pick.await else { return };
-            let files = cx.background_spawn(async move { read_picked(&paths) }).await;
-            let _ = this.update_in(cx, |c, window, cx| c.upload(files, window, cx));
-        })
-        .detach();
-    }
-
-    // Uploads each (name, mime, bytes or why it could not be read) through /api/paste and adds its "[Image: path]" or
-    // "[File: path]" mark. The ones that failed are named in the line under the box.
-    fn upload(&mut self, files: Vec<Picked>, window: &mut Window, cx: &mut Context<Self>) {
-        self.note = None;
-        self.store.update(cx, |s, cx| s.clear_failure(cx));
-        let api = self.store.read(cx).api();
-        let key = self.key.clone();
-        cx.spawn_in(window, async move |this, cx| {
-            let (marks, failed) = cx
-                .background_spawn(async move {
-                    let mut marks = String::new();
-                    let mut failed = Vec::new();
-                    for (name, mime, bytes) in files {
-                        match bytes.and_then(|b| api.paste(&name, &mime, &b).map_err(|e| e.to_string())) {
-                            Ok(path) => marks.push_str(&attach_mark(&mime, &path)),
-                            Err(why) => failed.push((name, why)),
-                        }
-                    }
-                    (marks, failed)
-                })
-                .await;
-            let _ = this.update_in(cx, |c, window, cx| {
-                if let Some(line) = not_attached(&failed) {
-                    c.note = Some(line);
-                    cx.notify();
-                }
-                if marks.is_empty() {
-                    return;
-                }
-                if c.key == key {
-                    return c.input.update(cx, |i, cx| i.insert(marks, window, cx));
-                }
-                // Another chat is open by now: the mark goes to the text of the one it was picked for.
-                c.drafts.update(cx, |d, cx| {
-                    let text = format!("{}{marks}", d.get(&key));
-                    d.set(&key, &text);
-                    d.save_soon(cx);
-                });
-            });
-        })
-        .detach();
-    }
-
     // Closes the microphone at once and drops words still on their way.
     pub fn stop_voice(&mut self, cx: &mut Context<Self>) {
         if self.voice.take().is_some() {
@@ -611,6 +547,7 @@ impl Composer {
             "action": if stops(self.running(cx), &self.text(cx)) { "stop" } else { "send" },
             "focus": focus,
             "shown": !self.away,
+            "files": self.files.state(&self.key),
             "suggestions": self.listed(window, cx).then(|| self.suggest.state()),
         })
     }
@@ -743,10 +680,14 @@ impl Composer {
 
     // `stop` is ⌘Enter.
     fn submit(&mut self, stop: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let text = self.text(cx);
+        // Without its files the message does not go. A waiting one still can.
+        if self.files.hold(&self.key) && !(stop && text.trim().is_empty()) {
+            return;
+        }
         self.voice = None;
         self.note = None;
         self.past = None;
-        let text = self.text(cx);
         if let Some(cmd) = shell_command(&text) {
             window.dispatch_action(Box::new(RunInTerminal { cmd: cmd.to_owned() }), cx);
             self.input.update(cx, |i, cx| i.set_value("", window, cx));
@@ -1093,7 +1034,8 @@ impl Render for Composer {
             None => self.mode_menu(cx).into_any_element(),
         };
         let page = page.is_some();
-        let ready = page && !self.text(cx).trim().is_empty();
+        let held = self.files.hold(&self.key);
+        let ready = page && !held && !self.text(cx).trim().is_empty();
         let stops = stops(running, &self.text(cx));
         if self.hint != hint {
             self.hint = hint.clone();
@@ -1135,7 +1077,7 @@ impl Render for Composer {
             .size(px(26.))
             .ml(px(2.))
             .rounded_full()
-            .cursor_pointer()
+            .when(stops || !held, Styled::cursor_pointer)
             .map(|d| match stops {
                 _ if ready => d.bg(c.primary).hover(|d| d.bg(c.primary.opacity(0.85))).child(icon(
                     "arrow-up",
@@ -1146,12 +1088,14 @@ impl Render for Composer {
                     .bg(c.primary)
                     .hover(|d| d.bg(c.primary.opacity(0.85)))
                     .child(div().size(px(10.)).rounded(px(2.)).bg(c.on_primary)),
+                false if held => d.bg(c.border).child(icon("arrow-up", px(14.), c.fg_muted)),
                 false => d
                     .bg(c.border)
                     .hover(|d| d.bg(c.border_strong))
                     .child(icon("arrow-up", px(14.), c.fg)),
             })
             .tip(match (stops, running) {
+                (false, _) if held => "Sends once every file is uploaded",
                 _ if page => "Start (Enter)",
                 (true, _) => "Stop (Escape)",
                 (false, true) => "Send (Enter) · ⌘Enter stops and sends",
@@ -1279,6 +1223,7 @@ impl Render for Composer {
                     .bg(c.surf_bg)
                     .shadow_md()
                     .children(self.listed(window, cx).then(|| self.suggest.list(&c, cx)))
+                    .children(self.file_rows(&c, cx))
                     .child(
                         Textarea::new(&self.input)
                             .appearance(false)

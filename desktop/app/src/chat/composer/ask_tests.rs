@@ -13,15 +13,23 @@ use crate::shell::wake;
 use crate::store::{Drafts, Store};
 use crate::theme::{Theme, tokens};
 
-struct Page<'a> {
-    chat: Entity<Transcript>,
-    store: Entity<Store>,
-    drafts: Entity<Drafts>,
-    cx: &'a mut VisualTestContext,
+// A port nothing listens on.
+const NOWHERE: &str = "http://127.0.0.1:9";
+
+pub struct Page<'a> {
+    pub chat: Entity<Transcript>,
+    pub store: Entity<Store>,
+    pub drafts: Entity<Drafts>,
+    pub cx: &'a mut VisualTestContext,
 }
 
 impl Page<'_> {
     fn new(cx: &mut TestAppContext) -> Page<'_> {
+        Page::at(NOWHERE, cx)
+    }
+
+    // Against the server at `url`.
+    pub fn at<'a>(url: &str, cx: &'a mut TestAppContext) -> Page<'a> {
         cx.executor().allow_parking();
         cx.update(|cx| {
             gpui_kit::init(cx);
@@ -29,14 +37,17 @@ impl Page<'_> {
             wake::stand(true, true, cx);
         });
         let dir = std::env::temp_dir().join(format!("agentview-ask-{}", uuid::Uuid::new_v4()));
-        Page::open(&dir, cx)
+        Page::open_at(url, &dir, cx)
     }
 
     // The app with its files in `dir`.
     fn open<'a>(dir: &Path, cx: &'a mut TestAppContext) -> Page<'a> {
+        Page::open_at(NOWHERE, dir, cx)
+    }
+
+    fn open_at<'a>(url: &str, dir: &Path, cx: &'a mut TestAppContext) -> Page<'a> {
         let (store, drafts) = cx.update(|cx| {
-            // A port nothing listens on.
-            let store = Store::connect(Api::new("http://127.0.0.1:9"), "", cx);
+            let store = Store::connect(Api::new(url), "", cx);
             (store, cx.new(|_| Drafts::open(dir)))
         });
         let held = (store.clone(), drafts.clone());
@@ -59,7 +70,7 @@ impl Page<'_> {
         self.cx.run_until_parked();
     }
 
-    fn show(&mut self, id: &str, pending: &Value) {
+    pub fn show(&mut self, id: &str, pending: &Value) {
         let session = json!({ "id": id, "sessionId": format!("s-{id}"), "cwd": "/w" });
         let state = json!({ "session": session, "status": "", "events": [], "pending": pending });
         self.say(&json!({ "type": "init", "state": state }));
@@ -89,13 +100,13 @@ impl Page<'_> {
     }
 
     // A click on a link of the card, which it takes at once.
-    fn follow(&mut self, link: &'static str) {
+    pub fn follow(&mut self, link: &'static str) {
         let at = self.cx.debug_bounds(link).expect(link).center();
         self.cx.simulate_click(at, Modifiers::default());
         self.cx.run_until_parked();
     }
 
-    fn sent(&mut self) -> Vec<ClientMessage> {
+    pub fn sent(&mut self) -> Vec<ClientMessage> {
         self.store.read_with(self.cx, |s, _| s.sent.clone())
     }
 }

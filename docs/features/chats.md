@@ -199,8 +199,9 @@ Redacted blocks arrive empty and Codex chats send none.
   (`restore-unsent.json`), and the line under the box says why: "Not connected, that did not reach the server", or the
   server's own error. The first goes away when the event stream is back, a refusal stays until the next command. The same text sent again keeps its id, so a prompt the server did get runs once. An answer, Stop,
   mode, model, Keep, Undo, or opening a chat that fails says so on that line and leaves the card, choice or chat as it was
-- **Attach and paste**: a file that cannot be read or uploaded is named under the box with the reason ("Not attached:
-  a.txt (permission denied)"); the others still get their marks
+- **Attach and paste** (`composer/files.rs`): a file is a row in the box with Uploading until its mark is in the text, and
+  Send is grey until then. One that cannot be read or uploaded says Not uploaded, with the reason in its tooltip and
+  Retry; the cross takes it away, so the message can go without it. Each chat keeps its own rows
 - **Suggestions** (`composer/suggest.rs`): `/` lists the session's commands, `@` the folder's files and `@chat:` the other saved
   chats with their folder, at most 8 by best match. Up and Down move, Enter, Tab or a click takes the row, Escape or a
   click elsewhere closes the list until the word changes. A recalled prompt or a draft opens it only once it is typed in.
