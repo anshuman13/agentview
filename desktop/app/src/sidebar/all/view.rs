@@ -16,12 +16,9 @@ const TITLE: &str = "All chats";
 const LEAD_W: Pixels = px(16.);
 const USED_W: Pixels = px(80.);
 
+// Why nothing is listed, on the left edge of the title.
 fn muted(text: &'static str, c: &Colors) -> Div {
-    div()
-        .px(tokens::SPACE_8)
-        .py(tokens::SPACE_16)
-        .text_color(c.fg_muted)
-        .child(text)
+    div().line_height(px(22.)).text_color(c.fg_muted).child(text)
 }
 
 // What could not be loaded or searched: a grey line with Retry.
@@ -221,6 +218,7 @@ impl AllChats {
                     .flex()
                     .items_center()
                     .gap(tokens::SPACE_8)
+                    .py(tokens::SPACE_24)
                     .child(muted("No chat matches", c))
                     .child(
                         kit::button("all-clear", "Clear search", c).on_click(cx.listener(|p, _, window, cx| {
@@ -261,9 +259,11 @@ impl AllChats {
                 kit::primary("all-first", "New chat", "", c)
                     .on_click(cx.listener(|p, _, _, cx| p.sidebar.update(cx, |s, cx| s.new_here(cx))))
             });
-            return tools(page, !whole || has_bin)
-                .child(muted(self.filter.nothing(), c))
-                .child(div().flex().children(new));
+            let tooled = !whole || has_bin;
+            let nothing = muted(self.filter.nothing(), c)
+                .mb(px(10.))
+                .when(tooled, |d| d.pt(tokens::SPACE_24));
+            return tools(page, tooled).child(nothing).child(div().flex().children(new));
         }
         let groups = rules::groups(chats, |r| r.at, now_ms());
         tools(page, true).children(groups.iter().map(|g| self.group(g, c, cx)))
