@@ -161,6 +161,7 @@ and the outbox is sent on every connect.
   icon that shows: left, top, width and height in screen pixels, `tap` when it can be tapped, `text`, `description` or `icon`, and the
   words or the icon's name. An icon with a description is listed by that alone, and a line icon (`shared/text/lineIcons.ts`)
   without one is not listed. System dialogs, web views and other apps cannot be read; it says so when the app is not in front.
+  `inspect` lists the layout mistakes on show in the Mac's form and by its rules (below), with places in screen pixels.
   The other words take their body as text (`curl -d '"Allow" long' .../click`). `click` takes a text that shows or `x y`,
   and `long` holds it: a whole text first, then the start of one, then words in one, then an icon's name, then a part
   of a word, and only in the window in front. A miss lists the texts it looked through. `keys` has a line for each key (`Enter`, `Backspace`) or `text <s>`,

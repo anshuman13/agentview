@@ -5,6 +5,7 @@ import android.content.ContentValues
 import android.net.Uri
 import android.os.Build
 import android.util.Log
+import androidx.compose.ui.platform.isDebugInspectorInfoEnabled
 import java.io.IOException
 import kotlin.concurrent.thread
 
@@ -13,6 +14,8 @@ import kotlin.concurrent.thread
 class BridgeStart : ContentProvider() {
     override fun onCreate(): Boolean {
         if (Build.HARDWARE in EMULATORS) {
+            // Lets `inspect` see which backgrounds hide what is behind them.
+            isDebugInspectorInfoEnabled = true
             thread(name = "bridge start") {
                 try {
                     Bridge().start()

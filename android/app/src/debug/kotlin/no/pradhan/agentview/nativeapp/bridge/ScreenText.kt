@@ -86,14 +86,14 @@ private fun marks(root: ViewRootForTest, window: IntRect): List<Mark> {
         // side menu does.
         val bounds = node.boundsInRoot.roundToIntRect().translate(at[0], at[1]).intersect(window)
         if (node.layoutInfo.isPlaced && !bounds.isEmpty) {
-            val (glyphs, words) = texts(node).partition(::isGlyph)
+            val (glyphs, words) = saidBy(node).partition(::isGlyph)
             words.forEach { text ->
                 out += Mark(text, Kind.Text, bounds, tap).apply {
                     letter = { i -> letter(node, i)?.translate(at[0], at[1])?.takeIf(bounds::overlaps) }
                 }
             }
             // The description around an icon already says what it is.
-            val icons = if (describedAround) emptyList() else glyphs.mapNotNull { ICONS[it[0].code] }
+            val icons = if (describedAround) emptyList() else glyphs.mapNotNull(::iconName)
             icons.forEach { out += Mark(it, Kind.Icon, bounds, tap) }
             described.forEach { out += Mark(it, Kind.Description, bounds, tap) }
         }
@@ -107,18 +107,24 @@ private fun marks(root: ViewRootForTest, window: IntRect): List<Mark> {
 // first is given, and `find` takes any of them.
 private val ICONS = Codicons.codepoints.entries.reversed().associate { (name, code) -> code to name }
 
-private fun isGlyph(text: String) = text.length == 1 && Character.getType(text[0]) == Character.PRIVATE_USE.toInt()
+fun iconName(glyph: String): String? = ICONS[glyph[0].code]
 
-private fun texts(node: SemanticsNode): List<String> {
+fun isGlyph(text: String) = text.length == 1 && Character.getType(text[0]) == Character.PRIVATE_USE.toInt()
+
+fun saidBy(node: SemanticsNode): List<String> {
     val typed = node.config.getOrNull(SemanticsProperties.EditableText)
     return (node.config.getOrNull(SemanticsProperties.Text).orEmpty() + listOfNotNull(typed))
         .map { it.text }.filter { it.isNotBlank() }
 }
 
-// In the pixels of the root.
-private fun letter(node: SemanticsNode, index: Int): IntRect? {
+fun layoutOf(node: SemanticsNode): TextLayoutResult? {
     val layouts = mutableListOf<TextLayoutResult>()
     node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
-    val layout = layouts.firstOrNull()?.takeIf { index < it.layoutInput.text.length } ?: return null
+    return layouts.firstOrNull()
+}
+
+// In the pixels of the root.
+private fun letter(node: SemanticsNode, index: Int): IntRect? {
+    val layout = layoutOf(node)?.takeIf { index < it.layoutInput.text.length } ?: return null
     return layout.getBoundingBox(index).translate(node.positionInRoot).roundToIntRect()
 }
