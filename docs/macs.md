@@ -210,7 +210,9 @@ what it waited for: use it in place of a sleep. In a test copy `click` and `hove
 `click "Fix the login bug" right`. It is looked up in what the window shows: a whole text or tooltip first, then the
 start of one, then words in one, then an icon's file name (`ellipsis`), which finds the ··· buttons. The answer says what
 it hit and how many more fit; a miss lists every text that shows. `shell/words` reads the text from the drawn frame, so
-nothing needs a test id. A new icon button gets its tooltip with `.tip("...")` (`theme/kit.rs`), which notes its place.
+nothing needs a test id. `read` lists all of it in a test copy, row by row from the top: left, top, width and height in
+window points, `text` or `icon`, and the text or the icon's file name in quotes, as in `10 30 71 13 text "Fix the bug"`.
+A new icon button gets its tooltip with `.tip("...")` (`theme/kit.rs`), which notes its place.
 
 **Pictures.** `scripts/shots.ts` is the only way to take desktop pictures. To see a change, take one sheet:
 

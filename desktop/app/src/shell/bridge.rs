@@ -6,7 +6,8 @@
 // In a test copy only, `clipboard` fills its clipboard and `pick` answers its next file panel (`shell::system`).
 // `open` goes to a page or chat, `click` and `hover` also take a label that shows (`shell::words`), `theme` sets light or
 // dark without saving it, `settle` answers once the window is at rest (`shell::settle`) and `sheet` puts pictures on one.
-// Labels, `settle` and `sheet` work in a test copy only. `scripts/desktop.ts` calls it. Requests are answered on the foreground thread by the shell.
+// `read` lists every text and icon that shows, with its place (`shell::words`).
+// Labels, `read`, `settle` and `sheet` work in a test copy only. `scripts/desktop.ts` calls it. Requests are answered on the foreground thread by the shell.
 
 use super::system;
 use super::words::sheet::{self, Sheet};
@@ -36,6 +37,7 @@ pub struct Press {
 
 pub enum Route {
     State,
+    Read,
     Keys(Vec<Press>),
     Open(String),
     Click(Click),
@@ -224,6 +226,7 @@ fn read(stream: &TcpStream) -> Option<(String, String)> {
 fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, String) {
     let route = match path {
         "/state" => Route::State,
+        "/read" => Route::Read,
         "/frames" => Route::Frames,
         "/keys" => match keystrokes(body) {
             Ok(keys) => Route::Keys(keys),
@@ -291,7 +294,7 @@ fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, 
         _ => {
             return (
                 404,
-                "use /state, /open, /keys, /click, /hover, /scroll, /swipe, /drag, /theme, /settle, /window, /shot, /sheet, /frames, /clipboard or /pick"
+                "use /state, /read, /open, /keys, /click, /hover, /scroll, /swipe, /drag, /theme, /settle, /window, /shot, /sheet, /frames, /clipboard or /pick"
                     .to_string(),
             );
         }

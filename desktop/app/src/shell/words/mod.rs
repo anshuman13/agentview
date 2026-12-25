@@ -57,6 +57,13 @@ pub fn layout(window: &Window) -> u64 {
     h.finish()
 }
 
+// Every text and icon that shows, a line for each: left, top, width and height in window points, `text` or `icon`, and
+// the text or the icon's file name in quotes. The phone's `/read` answers in the same form.
+pub fn read(window: &mut Window, cx: &mut App) -> String {
+    window.draw(cx).clear(cx);
+    listing(&layer::marks(window))
+}
+
 // Where `label` shows. Draws every view again first, since one kept from the frame before does not note its tooltips.
 pub fn locate(label: &str, window: &mut Window, cx: &mut App) -> Result<Hit, String> {
     TIPS.take();
@@ -144,6 +151,54 @@ fn lines(marks: &[Mark]) -> Vec<Line> {
     out
 }
 
+// Middles this close, in points, stand on one row: an icon and the text beside it.
+const ROW: f32 = 4.;
+
+// Row by row from the top, each from left to right.
+fn listing(marks: &[Mark]) -> String {
+    struct Shown {
+        area: Bounds<f32>,
+        kind: &'static str,
+        name: String,
+    }
+    let shown = |[x, right, top, height]: [f32; 4], kind, name| Shown {
+        area: Bounds::new(point(x, top), size(right - x, height)),
+        kind,
+        name,
+    };
+    let texts = lines(marks).into_iter().map(|line| {
+        let of = |f: fn(&Char) -> f32| line.chars.iter().map(f);
+        let em = of(|c| c.em).fold(0., f32::max);
+        let left = of(|c| c.x).fold(f32::MAX, f32::min);
+        let right = of(|c| c.right).fold(f32::MIN, f32::max);
+        // From the top of a tall letter to the bottom of a hanging one.
+        shown([left, right, line.chars[0].y - 0.8 * em, em], "text", line.text())
+    });
+    let icons = marks.iter().filter_map(|m| match &m.what {
+        What::Icon(name) => Some(shown([m.x, m.right, m.y - m.em / 2., m.em], "icon", name.clone())),
+        What::Text(_) => None,
+    });
+    let mut all: Vec<Shown> = texts.chain(icons).collect();
+    let middle = |s: &Shown| s.area.origin.y + s.area.size.height / 2.;
+    all.sort_by(|a, b| middle(a).total_cmp(&middle(b)));
+    let mut out = Vec::new();
+    let mut rest = all.as_mut_slice();
+    while let Some(first) = rest.first().map(middle) {
+        let (row, below) = rest.split_at_mut(rest.partition_point(|s| middle(s) - first <= ROW));
+        row.sort_by(|a, b| a.area.origin.x.total_cmp(&b.area.origin.x));
+        out.extend(row.iter().map(|Shown { area, kind, name }| {
+            let (at, size) = (area.origin, area.size);
+            let name = serde_json::Value::from(name.as_str());
+            format!(
+                "{:.0} {:.0} {:.0} {:.0} {kind} {name}",
+                at.x, at.y, size.width, size.height
+            )
+        }));
+        rest = below;
+    }
+    out.join("\n")
+}
+
 fn plain(s: &str) -> Vec<char> {
     s.chars()
         .filter(|c| !c.is_whitespace())
@@ -226,7 +281,7 @@ fn find(label: &str, marks: &[Mark], tips: &[(&str, f32, f32)]) -> Result<Hit, S
 
 #[cfg(test)]
 mod tests {
-    use super::{Hit, Mark, What, find};
+    use super::{Hit, Mark, What, find, listing};
 
     // 13 pt text with 7 pt letters and 4 pt spaces.
     fn text(s: &str, x: f32, y: f32) -> Vec<Mark> {
@@ -283,6 +338,32 @@ mod tests {
         assert_eq!(find("Retry", &uneven, &[]).map(|h| h.what), Ok("Retry".into()));
         let rows = [text("Task 3: Home page", 10., 20.), text("3 Home page", 300., 90.)].concat();
         assert_eq!(find("Home page", &rows, &[]).map(|h| h.what), Ok("3 Home page".into()));
+    }
+
+    #[test]
+    fn a_window_reads_row_by_row_with_its_places() {
+        let icon = Mark {
+            what: What::Icon("ellipsis".into()),
+            x: 200.,
+            right: 216.,
+            y: 34.,
+            em: 16.,
+        };
+        let marks = [
+            text("Second \"row\"", 10., 70.),
+            vec![icon],
+            text("Open", 240., 40.),
+            text("Fix the bug", 10., 40.),
+        ]
+        .concat();
+        let expected = [
+            r#"10 30 71 13 text "Fix the bug""#,
+            r#"200 26 16 16 icon "ellipsis""#,
+            r#"240 30 28 13 text "Open""#,
+            r#"10 60 81 13 text "Second \"row\"""#,
+        ];
+        assert_eq!(listing(&marks), expected.join("\n"));
+        assert_eq!(listing(&[]), "");
     }
 
     #[test]
