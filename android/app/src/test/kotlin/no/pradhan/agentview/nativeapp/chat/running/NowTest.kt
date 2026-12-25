@@ -1,8 +1,11 @@
 package no.pradhan.agentview.nativeapp.chat.running
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+import no.pradhan.agentview.nativeapp.chat.composer.stoppedLast
 import no.pradhan.agentview.nativeapp.chat.transcript.duration
 import no.pradhan.agentview.nativeapp.chat.transcript.stepLabel
+import no.pradhan.agentview.nativeapp.chat.transcript.stepWords
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.protocolJson
@@ -31,7 +34,18 @@ class NowTest {
     private data class Connector(val tool: String, val did: String, val doing: String)
 
     @Serializable
-    private data class Words(val times: List<Time>, val connectors: List<Connector>)
+    private data class Did(val tool: String, val input: JsonObject, val text: String)
+
+    @Serializable
+    private data class Stop(val events: List<String>, val `is`: Boolean)
+
+    @Serializable
+    private data class Words(
+        val times: List<Time>,
+        val connectors: List<Connector>,
+        val steps: List<Did>,
+        val stoppedLast: List<Stop>
+    )
 
     @Test fun timesAndConnectorStepsReadAsOnTheDesktop() {
         val words = protocolJson.decodeFromString<Words>(File("../../shared/fixtures/work-words.json").readText())
@@ -46,6 +60,19 @@ class NowTest {
             assertEquals(c.doing, nowLine(session, listOf(use), "")?.text)
             // An older server sends only the name.
             assertFalse(c.tool, '_' in stepLabel(use.copy(summary = c.tool)).obj)
+        }
+    }
+
+    @Test fun aStepAndTheBoxAfterYouStoppedReadAsOnTheDesktop() {
+        val words = protocolJson.decodeFromString<Words>(File("../../shared/fixtures/work-words.json").readText())
+        for (s in words.steps) {
+            assertEquals(s.text, stepWords(ChatEvent("t", "tool_use", name = s.tool, input = s.input), "/r"))
+        }
+        for (s in words.stoppedLast) {
+            val events = s.events.map {
+                ChatEvent("e", if (it == "user") "user" else "result", stopped = it == "stopped")
+            }
+            assertEquals("${s.events}", s.`is`, stoppedLast(events))
         }
     }
 

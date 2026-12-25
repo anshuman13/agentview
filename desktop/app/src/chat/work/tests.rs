@@ -190,7 +190,29 @@ fn the_whole_of_a_cut_output_loads(cx: &mut TestAppContext) {
     assert!(page.cx.debug_bounds("work-copy").is_none());
     page.follow("whole-output");
     until(&mut page, |s| s["pages"][0]["cut"] == false);
-    assert!(page.cx.debug_bounds("work-copy").is_some());
+    page.follow("work-copy");
+    assert_eq!(state(&mut page)["copied"], true);
+}
+
+#[gpui_kit::test]
+fn a_step_that_runs_goes_on_with_its_agent(cx: &mut TestAppContext) {
+    let (mut page, answers) = page(cx);
+    let agent = |state: &str, more: &[Value]| {
+        let step = json!({ "kind": "tool_use", "id": "x1", "name": "Bash", "input": { "command": "bun test" }, "at": 1, "parent": "a1" });
+        let events: Vec<Value> = std::iter::once(step).chain(more.iter().cloned()).collect();
+        json!({ "row": { "id": "a1", "kind": "agent", "title": "Move the rules", "state": state, "startedAt": 1 },
+            "prompt": "Move them.", "events": events })
+    };
+    answer(&answers, "/api/chat/work/page a1", &agent("running", &[]));
+    page.follow("work-row-a1");
+    until(&mut page, |s| s["pages"][0]["steps"] == 1);
+    page.follow("log-step-x1");
+    assert_eq!(state(&mut page)["pages"][1]["state"], "Running");
+    let done =
+        json!({ "kind": "tool_result", "id": "r1", "toolUseId": "x1", "text": "18 pass", "at": 2, "parent": "a1" });
+    answer(&answers, "/api/chat/work/page a1", &agent("running", &[done]));
+    until(&mut page, |s| s["pages"][1]["text"] == "18 pass");
+    assert_eq!(state(&mut page)["pages"][1]["state"], "Done");
 }
 
 #[gpui_kit::test]

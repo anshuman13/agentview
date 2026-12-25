@@ -353,7 +353,10 @@ enum class ChatSign(val label: String) {
     Working("Working"),
     Stopped("Stopped"),
     NewReply("New reply"),
-    Ready("Ready")
+    Ready("Ready"),
+
+    // It ended without a result.
+    Ended("Stopped")
 }
 
 @Composable
@@ -362,6 +365,7 @@ private fun ChatSign.color() = when (this) {
     ChatSign.Stopped -> av.err
     ChatSign.NewReply -> av.fg
     ChatSign.Ready -> av.ok
+    ChatSign.Ended -> av.fgMuted
 }
 
 private fun signPath(d: String): Path = PathParser().parsePathString(d).toPath()
@@ -377,9 +381,9 @@ private val CROSS = signPath("m5.9 5.9 4.2 4.2M10.1 5.9l-4.2 4.2")
 private val TICK = signPath("m5.3 8.2 1.9 1.9 3.6-3.9")
 
 @Composable
-fun SignIcon(sign: ChatSign, modifier: Modifier = Modifier) {
+fun SignIcon(sign: ChatSign, modifier: Modifier = Modifier, label: String = sign.label) {
     val color = sign.color()
-    val named = modifier.semantics { contentDescription = sign.label }.size(Tokens.icon)
+    val named = modifier.semantics { contentDescription = label }.size(Tokens.icon)
     Canvas(named) {
         scale(size.width / BOX, Offset.Zero) {
             if (sign != ChatSign.Working && sign != ChatSign.NewReply) {
@@ -391,6 +395,7 @@ fun SignIcon(sign: ChatSign, modifier: Modifier = Modifier) {
                 ChatSign.Stopped -> line(CROSS, color)
                 ChatSign.NewReply -> drawCircle(color, DOT, Offset(BOX / 2, BOX / 2))
                 ChatSign.Ready -> line(TICK, color)
+                ChatSign.Ended -> {}
             }
         }
     }

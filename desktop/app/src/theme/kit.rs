@@ -811,9 +811,9 @@ pub fn note(text: impl Into<SharedString>, tone: Hsla, end: Vec<Stateful<Div>>, 
         )
 }
 
-// What an action did, with its one way back: a dark note at the bottom right of the window, above the message box. Drawn
+// What an action did, with its one way back if it has one: a dark note at the bottom right of the window, above the message box. Drawn
 // over everything from wherever it is a child; only the note itself takes clicks.
-pub fn toast(text: impl Into<SharedString>, undo: Stateful<Div>, window: &Window, c: &Colors) -> Deferred {
+pub fn toast(text: impl Into<SharedString>, undo: Option<Stateful<Div>>, window: &Window, c: &Colors) -> Deferred {
     let size = window.viewport_size();
     let card = div()
         .occlude()
@@ -831,7 +831,7 @@ pub fn toast(text: impl Into<SharedString>, undo: Stateful<Div>, window: &Window
         .text_size(tokens::TEXT_SMALL)
         .line_height(px(20.))
         .child(div().flex_1().min_w_0().child(text.into()))
-        .child(undo);
+        .children(undo);
     let layer = div()
         .flex()
         .items_end()

@@ -220,12 +220,14 @@ internal fun Composer(
                     }
                 },
                 field = {
+                    val stopped by hub.store.state.select { stoppedLast(it.events) }
+                    val state = placeholderState(waiting, session?.compacting == true, running, stopped)
                     KeyboardImages(
                         if (session?.capabilities?.attachments == false) { _, _ -> } else attach.image
                     ) {
                         ComposerInput(
                             s,
-                            rememberHint(hub, chatId, placeholderState(waiting, session?.compacting == true, running)),
+                            rememberHint(hub, chatId, state),
                             Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged {
                                 focused = it.isFocused
                             },

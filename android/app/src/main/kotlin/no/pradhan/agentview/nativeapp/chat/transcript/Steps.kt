@@ -257,6 +257,14 @@ fun stepLabel(
     ?: ownLabel(name, input, result)
     ?: if (name.startsWith("mcp__")) connectorLabel(name, summary) else Label("Used", plainTool(name))
 
+// "Changed repairs.ts", "Ran the tests": a step on the page of an agent. The desktop's `step_words` runs the same cases
+// (shared/fixtures/work-words.json).
+fun stepWords(use: ChatEvent, cwd: String): String {
+    val label = stepLabel(use, cwd)
+    val verb = if (label.verb == "Edited") "Changed" else label.verb
+    return "$verb ${label.obj}".replace('\n', ' ').trim()
+}
+
 private fun fileLabel(name: String, input: JsonObject, cwd: String): Label? {
     fun rel(k: String) = relPath(input.s(k), cwd)
     val inDir = if (input.s("path").isNotEmpty() && rel("path") != ".") rel("path") else ""

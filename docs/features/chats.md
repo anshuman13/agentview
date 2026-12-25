@@ -232,7 +232,8 @@ In both apps the call shows in the transcript as "Looked at" and the page's name
   and the end button have a tooltip, for Send and Stop with the key. Tab goes from
   the text to each control and Space or Enter presses it; a new chat's box has the keys, however it was started; after a click, a pick or a closed menu the text has the keys
   again. Attach is hidden for providers that take no files. Text sent while a card waits is queued like any other.
-  An empty box says "Write a message", also while the agent works
+  An empty box says "Write a message", also while the agent works, and "Say how it should go on" after you stopped a
+  reply, as on the phone (`work-words.json`)
 - **A send that fails**: the prompt goes back in the box of the chat it was sent from, in front of anything typed since
   (`restore-unsent.json`), and the line under the box says why: "Not connected, that did not reach the server", or the
   server's own error. The first goes away when the event stream is back, a refusal stays until the next command. The same text sent again keeps its id, so a prompt the server did get runs once. An answer, Stop,
@@ -518,6 +519,8 @@ agent with its prompt, report and steps, an earlier part with its transcript, wh
 cannot be loaded says so, with Retry. A side chat or build opens as a chat. On the phone a saved one has a page while it
 opens (`SavedChatPage.kt`), and that page and a chat that does not come (`ChatLoading.kt`) say so too, with Retry. Stop
 is on each row that can be stopped and never asks. Stop all asks first and names what will stop, unless only one runs. The app reads the rows again when work begins or ends,
-and the page of a running piece every 2 seconds.
+and the page of a running piece every 2 seconds. A step on an agent's page is one line in plain words (`work-words.json`)
+that opens its own page, which goes on while the agent works. An output you loaded whole while the command ran is read
+again when it ends.
 
 A chat rebuilt from its Claude session file after a host restart puts each subagent's steps right after its Agent call.

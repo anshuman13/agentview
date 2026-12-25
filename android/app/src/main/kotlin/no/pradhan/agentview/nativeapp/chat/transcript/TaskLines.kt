@@ -39,8 +39,10 @@ import no.pradhan.agentview.nativeapp.chat.running.nowLine
 import no.pradhan.agentview.nativeapp.chat.running.workTime
 import no.pradhan.agentview.nativeapp.codex.memory.MemorySheet
 import no.pradhan.agentview.nativeapp.ui.AvIcon
+import no.pradhan.agentview.nativeapp.ui.ChatSign
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.SignIcon
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -198,7 +200,7 @@ internal fun StoppedLine() = Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
 ) {
-    AvIcon("circle-outline", null, Tokens.arc, tint = av.fgMuted)
+    SignIcon(ChatSign.Ended, label = "")
     Text("You stopped it here", Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
 }
 

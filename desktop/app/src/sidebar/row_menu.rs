@@ -249,7 +249,7 @@ impl Sidebar {
                 s.undo_archive(id.clone(), cx);
                 cx.notify();
             }));
-            return Some(kit::toast(note.text.clone(), undo, window, c).into_any_element());
+            return Some(kit::toast(note.text.clone(), Some(undo), window, c).into_any_element());
         }
         let close = kit::icon_button("chat-note", "close", c).on_click(cx.listener(|s, _, _, cx| {
             s.note = None;

@@ -28,5 +28,21 @@
     { "tool": "mcp__tracker", "did": "Used Tracker", "doing": "Using Tracker" },
     { "tool": "mcp__agentview__data_find", "did": "Searched your data", "doing": "Searching your data" },
     { "tool": "mcp__agentview__wiki_search", "did": "Searched the wiki", "doing": "Searching the wiki" }
+  ],
+  "steps": [
+    { "tool": "Edit", "input": { "file_path": "/r/repairs.ts" }, "text": "Changed repairs.ts" },
+    { "tool": "Write", "input": { "file_path": "/r/parts.ts" }, "text": "Wrote parts.ts" },
+    { "tool": "Read", "input": { "file_path": "/r/bikes.ts" }, "text": "Read bikes.ts" },
+    { "tool": "Bash", "input": { "command": "bun test", "description": "Ran the tests" }, "text": "Ran the tests" },
+    { "tool": "Bash", "input": { "command": "bun test" }, "text": "Ran the tests" },
+    { "tool": "Grep", "input": { "pattern": "price" }, "text": "Searched \"price\" in the project" },
+    { "tool": "Glob", "input": { "pattern": "*.ts" }, "text": "Listed *.ts" },
+    { "tool": "Agent", "input": { "description": "Move the rules" }, "text": "Delegated Move the rules" }
+  ],
+  "stoppedLast": [
+    { "events": ["user", "stopped"], "is": true },
+    { "events": ["user", "result"], "is": false },
+    { "events": ["user", "stopped", "user"], "is": false },
+    { "events": [], "is": false }
   ]
 }

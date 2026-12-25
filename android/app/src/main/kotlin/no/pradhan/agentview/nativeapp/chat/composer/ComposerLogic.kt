@@ -295,12 +295,13 @@ fun ghostFor(text: String, history: List<String>): String {
     }?.substring(text.length) ?: ""
 }
 
-// The empty field's hint; state is denied, waiting, compacting, running or idle.
+// The empty field's hint; state is denied, waiting, compacting, running, stopped or idle.
 fun composerPlaceholder(state: String) = when (state) {
     "denied" -> "Why, or what to do instead"
     "waiting" -> "Answer above"
     "compacting" -> "Sends when compacting is done"
     "running" -> "Read at the next step"
+    "stopped" -> "Say how it should go on"
     else -> "Write a message"
 }
 
@@ -316,10 +317,15 @@ fun draftKey(chat: String, sessionId: String?) = sessionId?.ifEmpty { null } ?: 
 internal fun boxAway(waiting: Boolean, empty: Boolean, typing: Boolean, wrote: Boolean) =
     waiting && empty && !(typing && wrote)
 
-internal fun placeholderState(waiting: Boolean, compacting: Boolean, running: Boolean) = when {
+// You stopped the last reply and have not written since. The desktop's `stopped_last` runs the same cases.
+internal fun stoppedLast(events: List<ChatEvent>) =
+    events.lastOrNull { it.kind == "user" || it.kind == "result" }?.let { it.kind == "result" && it.stopped } == true
+
+internal fun placeholderState(waiting: Boolean, compacting: Boolean, running: Boolean, stopped: Boolean) = when {
     waiting -> "waiting"
     compacting -> "compacting"
     running -> "running"
+    stopped -> "stopped"
     else -> "idle"
 }
 

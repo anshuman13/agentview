@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.chat.allwork
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -21,8 +22,10 @@ import no.pradhan.agentview.nativeapp.chat.work.openOver
 import no.pradhan.agentview.nativeapp.net.WorkRow
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import no.pradhan.agentview.nativeapp.ui.ChatSign
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
+import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.Loading
@@ -30,7 +33,6 @@ import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.OneLine
 import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.Sheet
@@ -143,8 +145,11 @@ private fun WorkList(hub: Hub, chat: String, rows: List<WorkRow>, look: Look) {
     if (rows.isEmpty()) return EmptyState("Nothing found")
     LazyColumn(Modifier.fillMaxSize()) {
         for ((group, some) in groups) {
-            if (group != null) item(key = group.name) { GroupHeading(group.head) }
-            items(some, key = { it.id }) { Row(hub, chat, it) { clock.value } }
+            if (group != null) item(key = group.name) { GroupHeading(group.head, muted = true) }
+            items(some, key = { it.id }) {
+                Row(hub, chat, it) { clock.value }
+                Box(Modifier.padding(end = Tokens.listPad)) { Hairline() }
+            }
         }
     }
 }
@@ -159,17 +164,17 @@ private fun Row(hub: Hub, chat: String, r: WorkRow, now: () -> Long) {
         }
     }
     val stop: (@Composable () -> Unit)? = if (r.stop) ({ StopButton(hub, r) }) else null
-    ItemRow(r.title, open, RowLead.Ring(ring(r)), time = rowTime(r, now()), trailing = stop)
+    ItemRow(r.title, open, sign(r), time = rowTime(r, now()), middle = true, trailing = stop)
 }
 
 @Composable
 internal fun StopButton(hub: Hub, r: WorkRow) =
     IconBtn("debug-stop", "Stop ${r.title}", { hub.stopRow(r) }, enabled = !hub.readOnly)
 
-private fun ring(r: WorkRow) = when (r.state) {
-    "needs" -> RingState.NeedsYou
-    "running" -> RingState.Working
-    "failed" -> RingState.Failed
-    "stopped" -> RingState.Task
-    else -> RingState.Done
+private fun sign(r: WorkRow) = when (r.state) {
+    "needs" -> RowLead.Sign(ChatSign.NeedsYou)
+    "running" -> RowLead.Sign(ChatSign.Working)
+    "failed" -> RowLead.Sign(ChatSign.Stopped, "Failed")
+    "stopped" -> RowLead.Sign(ChatSign.Ended)
+    else -> RowLead.Sign(ChatSign.Ready, "Done")
 }

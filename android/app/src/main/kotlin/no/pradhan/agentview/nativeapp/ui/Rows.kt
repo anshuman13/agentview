@@ -105,7 +105,7 @@ sealed interface RowLead {
     data class Ring(val state: RingState) : RowLead
 
     // What a chat does.
-    data class Sign(val sign: ChatSign) : RowLead
+    data class Sign(val sign: ChatSign, val label: String = sign.label) : RowLead
 
     data class Time(val text: String) : RowLead
 
@@ -271,9 +271,11 @@ private fun Lead(
             AvIcon(lead.name, null, Tokens.iconMd, tint = av.fgMuted)
         }
         is RowLead.Sign -> if (middle) {
-            Box(modifier.width(Tokens.ringText).padding(start = Tokens.listPad)) { SignIcon(lead.sign) }
+            Box(modifier.width(Tokens.ringText).padding(start = Tokens.listPad)) {
+                SignIcon(lead.sign, label = lead.label)
+            }
         } else {
-            SignLead(lead.sign)
+            SignLead(lead)
         }
         is RowLead.Tick -> Box(modifier.width(Tokens.ringText).padding(start = Tokens.listPad)) {
             TickMark(lead.on)
@@ -284,10 +286,11 @@ private fun Lead(
 
 // The sign on the middle of the title's first line, where a ring would be.
 @Composable
-private fun SignLead(sign: ChatSign) {
+private fun SignLead(lead: RowLead.Sign) {
     val drop = with(LocalDensity.current) { (Type.body.lineHeight.toDp() - Tokens.icon) / 2 }
     Box(Modifier.width(Tokens.ringText)) {
-        SignIcon(sign, Modifier.padding(start = Tokens.listPad, top = Tokens.sp4 + drop.coerceAtLeast(0.dp)))
+        val place = Modifier.padding(start = Tokens.listPad, top = Tokens.sp4 + drop.coerceAtLeast(0.dp))
+        SignIcon(lead.sign, place, lead.label)
     }
 }
 

@@ -31,4 +31,16 @@ class WholeOutputTest {
         outputs.open(null, "gone")
         assertEquals(Whole.Gone, outputs.of("gone"))
     }
+
+    @Test fun oneAskedForWhileItRanIsReadAgainWhenItEnds() {
+        var text = "18 pass"
+        val outputs = WholeOutputs(CoroutineScope(Dispatchers.Unconfined)) { _, _ -> text }
+        outputs.open(null, "a", runs = true)
+        text = "18 pass\n113 pass"
+        outputs.renew(null, "a")
+        assertEquals(Whole.Here(text), outputs.of("a"))
+        text = "not read again"
+        outputs.renew(null, "a")
+        assertEquals(Whole.Here("18 pass\n113 pass"), outputs.of("a"))
+    }
 }

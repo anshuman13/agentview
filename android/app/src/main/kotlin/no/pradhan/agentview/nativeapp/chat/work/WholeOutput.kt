@@ -40,11 +40,15 @@ class WholeOutputs(
     // Those that are loaded, oldest first.
     private val kept = ArrayDeque<String>()
 
+    // Those that were asked for while the step ran, so more can have come since.
+    private val early = mutableSetOf<String>()
+
     fun of(step: String): Whole? = asked[step]
 
-    fun open(chat: String?, step: String) {
+    fun open(chat: String?, step: String, runs: Boolean = false) {
         if (asked[step] == Whole.Loading) return
         asked[step] = Whole.Loading
+        if (runs) early += step else early -= step
         scope.launch {
             attempt { load(chat, step) }
                 .onSuccess { if (it == null) asked[step] = Whole.Gone else keep(step, it) }
@@ -52,7 +56,16 @@ class WholeOutputs(
         }
     }
 
+    // The step has ended: what is here of it is read again.
+    fun renew(chat: String?, step: String) {
+        if (asked[step] !is Whole.Here || !early.remove(step)) return
+        scope.launch {
+            attempt { load(chat, step) }.onSuccess { if (it != null) keep(step, it) }.onFailure { early += step }
+        }
+    }
+
     private fun keep(step: String, text: String) {
+        kept.remove(step)
         asked[step] = Whole.Here(text)
         kept.addLast(step)
         if (kept.size > KEPT) asked.remove(kept.removeFirst())
@@ -67,7 +80,9 @@ private const val KEPT = 5
 data class StepOutputs(private val all: WholeOutputs, private val chat: String? = null) {
     fun of(step: String): Whole? = all.of(step)
 
-    fun open(step: String) = all.open(chat, step)
+    fun open(step: String, runs: Boolean = false) = all.open(chat, step, runs)
+
+    fun renew(step: String) = all.renew(chat, step)
 }
 
 private const val PART_LINES = 40
@@ -78,23 +93,31 @@ fun outputParts(text: String): List<String> =
     text.trimEnd('\n').lineSequence().flatMap { if (it.isEmpty()) listOf(it) else it.chunked(PART_CHARS) }
         .chunked(PART_LINES) { it.joinToString("\n") }.toList()
 
-// Under an output that was cut: Show all of it, or why the rest does not show.
+// Under an output that was cut: Show all of it, or why the rest does not show. page: it stands at the foot of the
+// page of the step, as wide as that. runs: the step does.
 @Composable
-fun RestOfOutput(result: ChatEvent, outputs: StepOutputs, modifier: Modifier = Modifier) {
+fun RestOfOutput(
+    result: ChatEvent,
+    outputs: StepOutputs,
+    modifier: Modifier = Modifier,
+    page: Boolean = false,
+    runs: Boolean = false
+) {
     if (!result.cut) return
-    val show = { outputs.open(result.toolUseId) }
+    val show = { outputs.open(result.toolUseId, runs) }
+    val size = if (page) ButtonSize.Md else ButtonSize.Sm
     Column(
         modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         when (outputs.of(result.toolUseId)) {
-            null -> Button("Show all of it", show, size = ButtonSize.Sm)
-            Whole.Loading -> Button("Loading", {}, size = ButtonSize.Sm, enabled = false)
+            null -> Button("Show all of it", show, size = size, fill = page)
+            Whole.Loading -> Button("Loading", {}, size = size, enabled = false, fill = page)
             Whole.Gone -> Line("Only the first part is shown. The rest is gone.")
             Whole.Failed -> {
                 Line("The rest could not be loaded.")
-                Button("Retry", show, size = ButtonSize.Sm)
+                Button("Retry", show, size = size, fill = page)
             }
             is Whole.Here -> {}
         }

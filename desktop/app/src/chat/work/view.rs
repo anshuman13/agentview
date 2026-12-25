@@ -140,11 +140,10 @@ impl AllWork {
     }
 
     fn piece_acts(&self, p: &Piece, c: &Colors, cx: &Context<Self>) -> Option<Div> {
-        let copy = p.printed().map(|text| {
-            let text = text.to_owned();
+        let copy = p.printed().map(|_| {
             kit::button("work-copy", "Copy", c)
                 .debug_selector(|| "work-copy".into())
-                .on_click(move |_, _, cx| cx.write_to_clipboard(ClipboardItem::new_string(text.clone())))
+                .on_click(cx.listener(|w, _, _, cx| w.copy(cx)))
         });
         let stop = self.can_stop(p.row()).then(|| stop_button(p.row(), c, cx));
         Some(
@@ -191,7 +190,7 @@ impl AllWork {
                     .flex()
                     .items_center()
                     .gap(px(10.))
-                    .child(kit::search(&self.field, c).flex_1())
+                    .child(kit::search(&self.field, c).border_color(c.border_card).flex_1())
                     .child(which),
             )
             .children(failed)
@@ -264,7 +263,7 @@ fn stop_button(r: &WorkRow, c: &Colors, cx: &Context<AllWork>) -> Stateful<Div> 
 }
 
 impl Render for AllWork {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         frames::drew("all work", cx);
         let c = Theme::of(cx).c;
         self.times = self.clocks(cx);
@@ -281,6 +280,11 @@ impl Render for AllWork {
             .text_size(tokens::TEXT_BODY)
             .child(self.header(&c, cx))
             .child(div().flex_1().min_h_0().child(body))
+            .children(
+                self.copied
+                    .is_some()
+                    .then(|| kit::toast("Output copied", None, window, &c)),
+            )
             .children(self.stop_text().map(|text| {
                 let yes = cx.listener(|w, _, _, cx| w.answer(true, cx));
                 let no = cx.listener(|w, _, _, cx| w.answer(false, cx));

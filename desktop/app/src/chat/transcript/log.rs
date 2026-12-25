@@ -5,7 +5,7 @@ use std::rc::Rc;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::rows::{Row, every, rows, said, step_label};
+use super::rows::{Row, every, plain_tool, rows, said, step_label};
 use super::timeline;
 use crate::protocol::{ChatEvent, Sending};
 use crate::theme::{Colors, kit, tokens};
@@ -33,7 +33,7 @@ pub fn small(text: impl Into<SharedString>, tone: Hsla) -> Div {
     div().text_size(tokens::TEXT_SMALL).text_color(tone).child(text.into())
 }
 
-// "Edited src/a.ts", on one line.
+// "Changed src/a.ts", on one line. The phone's `stepWords` runs the same cases (`shared/fixtures/work-words.json`).
 pub fn step_words(e: &ChatEvent, cwd: &str) -> Option<String> {
     let ChatEvent::ToolUse {
         name, input, summary, ..
@@ -42,7 +42,24 @@ pub fn step_words(e: &ChatEvent, cwd: &str) -> Option<String> {
         return None;
     };
     let (tool, object) = step_label(name, input, summary, cwd);
-    Some(format!("{tool} {}", object.replace('\n', " ")).trim_end().to_owned())
+    let verb = match tool.as_str() {
+        // Its words say what it did already.
+        "Bash" => "",
+        "Edit" | "MultiEdit" | "NotebookEdit" => "Changed",
+        "Write" => "Wrote",
+        "Grep" => "Searched",
+        "Glob" => "Listed",
+        "WebFetch" => "Fetched",
+        "WebSearch" => "Searched the web for",
+        "Agent" | "Task" => "Delegated",
+        "SendMessage" => "Messaged agent",
+        "TodoWrite" => "Updated",
+        "Skill" => "Loaded",
+        "ToolSearch" => "Looked up",
+        own if own == name && own != "Read" => return Some(format!("Used {}", plain_tool(name))),
+        said => said,
+    };
+    Some(format!("{verb} {}", object.replace('\n', " ")).trim().to_owned())
 }
 
 impl Log<'_> {
@@ -74,7 +91,9 @@ impl Log<'_> {
                 .children(failed);
             return Some(head.into_any_element());
         }
-        let line = |text: String| small(text, c.fg_muted).pl(tokens::SPACE_16);
+        // A step stands in under the words of a fold. On a page of steps it stands with the words.
+        let inset = if self.flat { px(0.) } else { tokens::SPACE_16 };
+        let line = |text: String| small(text, c.fg_muted).pl(inset);
         let event = self.events.get(row.event)?;
         Some(match event {
             ChatEvent::User { text, .. } => self.your_words(&row.key, text, c),
@@ -84,7 +103,7 @@ impl Log<'_> {
             ChatEvent::ToolUse { id, .. } => {
                 let words = step_words(event, self.cwd)?;
                 match &self.step {
-                    Some(open) => opens(id, words, open.clone(), c),
+                    Some(open) => opens(id, words, open.clone(), c).pl(inset).into_any_element(),
                     None => line(words).into_any_element(),
                 }
             }
@@ -144,13 +163,12 @@ fn muted(id: String, c: &Colors) -> Stateful<Div> {
         .hover(move |d| d.text_color(hover))
 }
 
-fn opens(id: &str, words: String, open: On, c: &Colors) -> AnyElement {
+fn opens(id: &str, words: String, open: On, c: &Colors) -> Stateful<Div> {
     let (name, step) = (format!("log-step-{id}"), id.to_owned());
     muted(name.clone(), c)
         .debug_selector(|| name)
-        .pl(tokens::SPACE_16)
+        .text_size(tokens::TEXT_BODY)
         .child(div().min_w_0().truncate().child(words))
         .child(kit::icon("chevron-right", px(12.), c.fg_muted))
         .on_click(move |_, _, cx| open(&step, cx))
-        .into_any_element()
 }

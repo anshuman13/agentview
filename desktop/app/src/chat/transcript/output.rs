@@ -68,16 +68,23 @@ pub fn rest_line(whole: &Whole, step: &str, c: &Colors, load: impl Fn(&mut App) 
     let row = div()
         .flex()
         .items_center()
-        .gap(tokens::SPACE_8)
-        .pt(tokens::SPACE_8)
-        .text_color(c.fg_muted);
+        .gap(tokens::SPACE_12)
+        .mt(px(10.))
+        .px(tokens::SPACE_12)
+        .py(tokens::SPACE_8)
+        .rounded(px(10.))
+        .bg(c.field)
+        .text_color(c.fg);
+    let says = |text: &'static str| div().flex_1().min_w_0().child(text);
     match whole {
         Whole::Loading => row
             .child(icon("loading", px(14.), c.fg_muted))
             .child("Loading the rest"),
-        Whole::Gone => row.child("Only the first part is shown. The rest is gone."),
-        Whole::Failed => row.child("The rest could not be loaded.").child(load("Retry")),
-        _ => row.child("Only the first part is shown.").child(load("Show all of it")),
+        Whole::Gone => row.child(says("Only the first part is shown. The rest is gone.")),
+        Whole::Failed => row.child(says("The rest could not be loaded.")).child(load("Retry")),
+        _ => row
+            .child(says("Only the first part is shown."))
+            .child(load("Show all of it")),
     }
 }
 

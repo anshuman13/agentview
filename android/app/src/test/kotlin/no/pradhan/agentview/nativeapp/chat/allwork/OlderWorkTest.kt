@@ -7,6 +7,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.app.CHAT_ROUTE
 import no.pradhan.agentview.nativeapp.app.SAVED_ROUTE
 import no.pradhan.agentview.nativeapp.app.hub.chatPlace
@@ -15,6 +17,7 @@ import no.pradhan.agentview.nativeapp.chat.CHAT
 import no.pradhan.agentview.nativeapp.chat.ChatFixture
 import no.pradhan.agentview.nativeapp.chat.ChatLoading
 import no.pradhan.agentview.nativeapp.chat.finishedTurn
+import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.ServerMessage
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
@@ -41,7 +44,9 @@ class OlderWorkTest {
     private val agent = """{"row":{"id":"old","kind":"agent","title":"Read the price rules","state":"done",
         "startedAt":$yesterday,"endedAt":${yesterday + 60_000}},"prompt":"Read all the rules","report":"There are four",
         "events":[{"kind":"assistant","id":"s","text":"I start with the winter prices","at":$yesterday,
-        "parent":"old"}]}"""
+        "parent":"old"},{"kind":"tool_use","id":"x","name":"Bash","input":{"command":"bun test",
+        "description":"Ran the tests"},"at":$yesterday,"parent":"old"},{"kind":"tool_result","id":"r","toolUseId":"x",
+        "text":"18 pass","at":$yesterday,"parent":"old"}]}"""
     private val fx = ChatFixture(mapOf("/api/chat/work/page" to agent), readOnly = false)
     private val hub = fx.hub
 
@@ -68,6 +73,18 @@ class OlderWorkTest {
         waitFor("There are four")
         rule.onNodeWithText("Read all the rules").assertExists()
         rule.onNodeWithText("I start with the winter prices").assertExists()
+        rule.onNodeWithText("Ran the tests").performClick()
+        waitFor("18 pass")
+        rule.onNodeWithText("There are four").assertDoesNotExist()
+    }
+
+    @Test fun aStepWithoutAResultRunsWhileItsAgentDoes() {
+        val use = ChatEvent("x", "tool_use", name = "Bash", input = JsonObject(mapOf("command" to JsonPrimitive("ls"))))
+        val done = ChatEvent("r", "tool_result", toolUseId = "x", text = "a.ts")
+        fun state(events: List<ChatEvent>, runs: Boolean) = stepPage(events, "x", "/r", runs)?.page?.row?.state
+        assertEquals("running", state(listOf(use), true))
+        assertEquals("stopped", state(listOf(use), false))
+        assertEquals("done", state(listOf(use, done), true))
     }
 
     @Test fun aSavedSideChatOpensAfterRetry() {

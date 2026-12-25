@@ -570,7 +570,7 @@ pub fn stopped(c: &Colors) -> AnyElement {
         .gap(tokens::SPACE_8)
         .min_h(LINE_H)
         .text_color(c.fg_muted)
-        .child(icon("circle-outline", px(16.), c.fg_muted))
+        .child(icon("sign-ended", px(16.), c.fg_muted))
         .child("You stopped it here")
         .into_any_element()
 }

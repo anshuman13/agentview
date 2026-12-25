@@ -463,7 +463,7 @@ impl WaitingPage {
             .on_click(cx.listener(|p, _, _, cx| {
                 p.undo(cx);
             }));
-        Some(kit::toast(note.text.clone(), undo, window, c).into_any_element())
+        Some(kit::toast(note.text.clone(), Some(undo), window, c).into_any_element())
     }
 }
 

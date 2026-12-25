@@ -34,14 +34,15 @@ fun agentWork(a: Agent): AgentWork {
 }
 
 // What an agent was asked, what it reported and its steps, the newest first while it runs. earlier: the way to the
-// steps that are not loaded.
+// steps that are not loaded. row: how a step or a message looks, as in the chat when it is left out.
 @Composable
 fun AgentBody(
     hub: Hub,
     a: AgentWork,
     chat: String,
     onOpenAgent: (String) -> Unit,
-    earlier: @Composable () -> Unit = {}
+    earlier: @Composable () -> Unit = {},
+    row: (@Composable (Item) -> Unit)? = null
 ) {
     val cwd by hub.store.state.select { it.session?.cwd.orEmpty() }
     val older: LazyListScope.() -> Unit = { item { earlier() } }
@@ -54,7 +55,7 @@ fun AgentBody(
         if (!a.running) older()
         items(if (a.running) a.steps.asReversed() else a.steps, key = { it.id }) { s ->
             Box(Modifier.padding(horizontal = Tokens.listPad)) {
-                ItemRow(hub, s, chat, cwd, !a.running, onOpenAgent, readOnly = true)
+                row?.invoke(s) ?: ItemRow(hub, s, chat, cwd, !a.running, onOpenAgent, readOnly = true)
             }
         }
         if (a.running) older()

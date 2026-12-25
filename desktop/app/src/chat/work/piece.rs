@@ -24,6 +24,8 @@ const COMMAND_MAX: Pixels = px(160.);
 
 pub struct Piece {
     row: WorkRow,
+    // The agent it is a step of, whose page has what it did.
+    agent: Option<String>,
     // None until it is read.
     page: Option<WorkPage>,
     failed: bool,
@@ -41,6 +43,7 @@ impl Piece {
     pub fn of(row: WorkRow) -> Self {
         Self {
             row,
+            agent: None,
             page: None,
             failed: false,
             older: None,
@@ -57,6 +60,11 @@ impl Piece {
 
     pub fn live(&self) -> bool {
         rules::live(&self.row)
+    }
+
+    // You asked for all it printed, which is less than all when it ran.
+    fn asked_whole(&self) -> bool {
+        matches!(self.whole, Whole::Here(..) | Whole::Loading)
     }
 
     pub fn row(&self) -> &WorkRow {
@@ -80,6 +88,7 @@ impl Piece {
     pub fn bridge_state(&self) -> Value {
         json!({
             "title": self.row.title,
+            "state": format!("{:?}", self.row.state),
             "failed": self.failed,
             "text": self.page.as_ref().map(|p| &p.text),
             "cut": self.page.as_ref().is_some_and(|p| p.cut) && self.all.is_none(),
@@ -121,8 +130,8 @@ pub fn newest(had: Option<WorkPage>, got: WorkPage) -> WorkPage {
     }
 }
 
-// The page of a step of an agent, from what is loaded.
-fn step_of(events: &[ChatEvent], step: &str, cwd: &str) -> Option<Piece> {
+// The page of a step of an agent, from what is loaded. runs: the agent does, and so does a step without a result.
+fn step_of(events: &[ChatEvent], step: &str, cwd: &str, runs: bool) -> Option<Piece> {
     let used = events.iter().find(|e| e.id() == Some(step))?;
     let title = step_words(used, cwd)?;
     let ChatEvent::ToolUse { name, input, at, .. } = used else {
@@ -156,6 +165,7 @@ fn step_of(events: &[ChatEvent], step: &str, cwd: &str) -> Option<Piece> {
     });
     let (text, cut) = result.map_or((String::new(), false), |r| (r.0.clone(), r.1));
     row.state = match result {
+        None if runs => WorkState::Running,
         Some((.., true, _)) | None => WorkState::Stopped,
         Some((_, _, true, ..)) => WorkState::Failed,
         Some(_) => WorkState::Done,
@@ -199,9 +209,38 @@ impl AllWork {
 
     fn open_step(&mut self, step: &str, cx: &mut Context<Self>) {
         let cwd = self.store.read(cx).chats.session.cwd.clone().unwrap_or_default();
-        let page = self.pieces.last().and_then(|p| p.page.as_ref());
-        if let Some(piece) = page.and_then(|p| step_of(&p.events, step, &cwd)) {
+        let Some(agent) = self.pieces.last() else { return };
+        let page = agent.page.as_ref();
+        if let Some(mut piece) = page.and_then(|p| step_of(&p.events, step, &cwd, agent.live())) {
+            piece.agent = Some(agent.row.id.clone());
             self.open_piece(piece, cx);
+        }
+    }
+
+    // The open step of an agent goes on with the agent's page.
+    fn follow_steps(&mut self, agent: &str, cx: &mut Context<Self>) {
+        let cwd = self.store.read(cx).chats.session.cwd.clone().unwrap_or_default();
+        let Some(at) = self.pieces.iter().position(|p| p.row.id == agent) else {
+            return;
+        };
+        let runs = self.pieces[at].live();
+        let Some(events) = self.pieces[at].page.as_ref().map(|p| p.events.clone()) else {
+            return;
+        };
+        let mut ended = Vec::new();
+        for p in self.pieces.iter_mut().filter(|p| p.agent.as_deref() == Some(agent)) {
+            // An agent it started has its own page.
+            let Some(new) = step_of(&events, &p.row.id, &cwd, runs).filter(|n| n.page.is_some()) else {
+                continue;
+            };
+            let was = p.live();
+            (p.row, p.page) = (new.row, new.page);
+            if was && !p.live() && p.asked_whole() {
+                ended.push(p.row.id.clone());
+            }
+        }
+        for id in ended {
+            self.load_whole(&id, cx);
         }
     }
 
@@ -240,11 +279,12 @@ impl AllWork {
         }
         let runs = p.live() && p.page.is_some();
         // What it printed after the whole output was loaded.
-        let more = was && !runs && matches!(p.whole, Whole::Here(..));
+        let more = was && !runs && p.asked_whole();
         if more {
             self.load_whole(id, cx);
         }
         if anew {
+            self.follow_steps(id, cx);
             self.follow_clock(cx);
             cx.notify();
         }
@@ -316,12 +356,12 @@ impl AllWork {
                 })
                 .into_any_element();
         };
-        let column = column.child(div().text_color(c.fg_muted).child(p.says(now)));
         if let Some(command) = &page.command {
+            let column = column.child(div().text_color(c.fg_muted).child(p.says(now)));
             if let Whole::Here(parts, state) = &p.whole {
                 let command = ran(command, c).flex_none().max_h(COMMAND_MAX).overflow_hidden();
                 let lines = whole_lines(parts, state).flex_1().min_h_0();
-                let text = code_box(c.fg, c).flex().flex_col().flex_1().min_h_0();
+                let text = filled(c).flex().flex_col().flex_1().min_h_0();
                 return column
                     .h_full()
                     .child(text.child(command).child(lines))
@@ -339,7 +379,7 @@ impl AllWork {
             } else {
                 div().child(page.text.clone())
             };
-            let text = code_box(c.fg, c).child(ran(command, c)).child(text);
+            let text = filled(c).child(ran(command, c)).child(text);
             return scrolled(column.child(text).children(rest));
         }
         let cwd = self.store.read(cx).chats.session.cwd.clone().unwrap_or_default();
@@ -393,6 +433,16 @@ impl AllWork {
                 .children(none.then(|| small("Nothing to show yet", c.fg_muted))),
         )
     }
+}
+
+fn filled(c: &Colors) -> Div {
+    code_box(c.fg, c)
+        .mt(px(0.))
+        .px(tokens::SPACE_12)
+        .py(px(10.))
+        .rounded(px(8.))
+        .border_0()
+        .bg(c.field)
 }
 
 // The command over what it printed.

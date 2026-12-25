@@ -34,7 +34,7 @@ use crate::chat::voice::{self, Heard, Listening, Restarts, Words};
 use crate::chat::waiting::{self, Ask};
 use crate::design::step::{DesignStep, rules::asks_for_version};
 use crate::net::by_reason;
-use crate::protocol::{ClientMessage, PendingRequest};
+use crate::protocol::{ChatEvent, ClientMessage, PendingRequest};
 use crate::shell::{RunInTerminal, frames};
 use crate::store::{Changed, Drafts, NEW, Store, restore_unsent};
 use crate::theme::kit::Tip as _;
@@ -1037,7 +1037,8 @@ impl Render for Composer {
             "Say why, or what it should do instead".to_owned()
         } else {
             let asked = (!chats.pending.is_empty()).then_some(self.aside);
-            placeholder(asked, session.compacting == Some(true)).to_owned()
+            let stopped = !running && stopped_last(&chats.events);
+            placeholder(asked, session.compacting == Some(true), stopped).to_owned()
         };
         let attachments = can(session, "attachments");
         let mode = match page {
@@ -1296,11 +1297,18 @@ pub fn mime_for(name: &str) -> &'static str {
 }
 
 // The empty field's hint. `asked` is whether an open question is answered in the build's list.
-pub fn placeholder(asked: Option<bool>, compacting: bool) -> &'static str {
+pub fn placeholder(asked: Option<bool>, compacting: bool, stopped: bool) -> &'static str {
     match asked {
         Some(true) => "Answer in the build list",
         Some(false) => "Answer above",
         None if compacting => "Sends when compacting is done",
+        None if stopped => "Say how it should go on",
         None => USUAL,
     }
+}
+
+// You stopped the last reply and have not written since. The phone's `stoppedLast` runs the same cases.
+pub fn stopped_last(events: &[ChatEvent]) -> bool {
+    let last = (events.iter().rev()).find(|e| matches!(e, ChatEvent::User { .. } | ChatEvent::Result { .. }));
+    matches!(last, Some(ChatEvent::Result { stopped: true, .. }))
 }

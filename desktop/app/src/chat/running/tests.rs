@@ -17,8 +17,10 @@ fn cases<T: DeserializeOwned>(name: &str) -> T {
 
 #[test]
 fn times_and_connector_steps_read_as_on_the_phone() {
+    use crate::chat::composer::stopped_last;
     use crate::chat::step_label;
     use crate::chat::transcript::fold::duration;
+    use crate::chat::transcript::log::step_words;
     let f = cases::<Value>("work-words");
     for c in f["times"].as_array().unwrap() {
         assert_eq!(duration(c["ms"].as_i64().unwrap()), c["text"].as_str().unwrap());
@@ -35,6 +37,22 @@ fn times_and_connector_steps_read_as_on_the_phone() {
             "doing": c["doing"], "at": 1 });
         let line = now_line(&session, &[serde_json::from_value(event).unwrap()], 1000).unwrap();
         assert_eq!(line.text, c["doing"].as_str().unwrap());
+    }
+    for c in f["steps"].as_array().unwrap() {
+        let event = json!({ "kind": "tool_use", "id": "t", "name": c["tool"], "input": c["input"], "at": 1 });
+        let words = step_words(&serde_json::from_value(event).unwrap(), "/r").unwrap();
+        assert_eq!(words, c["text"].as_str().unwrap());
+    }
+    for c in f["stoppedLast"].as_array().unwrap() {
+        let event = |k: &Value| {
+            let e = match k.as_str().unwrap() {
+                "user" => json!({ "kind": "user", "id": "u", "text": "Go on", "at": 1 }),
+                k => json!({ "kind": "result", "id": "r", "text": "", "stopped": k == "stopped", "at": 1 }),
+            };
+            serde_json::from_value(e).unwrap()
+        };
+        let events: Vec<_> = c["events"].as_array().unwrap().iter().map(event).collect();
+        assert_eq!(json!(stopped_last(&events)), c["is"], "{c}");
     }
 }
 

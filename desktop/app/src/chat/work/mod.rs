@@ -23,6 +23,8 @@ use crate::time::now_ms;
 
 // Several steps can end at once.
 const SOON: Duration = Duration::from_millis(300);
+// How long "Output copied" shows.
+const COPIED_FOR: Duration = Duration::from_secs(3);
 
 pub struct AllWork {
     store: Entity<Store>,
@@ -43,6 +45,8 @@ pub struct AllWork {
     not_stopped: Option<String>,
     // Stop all asks about these.
     asks: Option<Vec<WorkRow>>,
+    // Says that the output was copied, until it ends.
+    copied: Option<Task<()>>,
     // The open row's page, over those it was opened from.
     pieces: Vec<Piece>,
     scroll: UniformListScrollHandle,
@@ -81,6 +85,7 @@ impl AllWork {
             stopping: HashSet::new(),
             not_stopped: None,
             asks: None,
+            copied: None,
             pieces: Vec::new(),
             scroll: UniformListScrollHandle::new(),
             times: Vec::new(),
@@ -107,7 +112,7 @@ impl AllWork {
         self.open = false;
         self.pieces.clear();
         (self.read, self.tick, self.not_stopped) = (None, None, None);
-        self.asks = None;
+        (self.asks, self.copied) = (None, None);
         cx.notify();
     }
 
@@ -267,6 +272,21 @@ impl AllWork {
         cx.notify();
     }
 
+    fn copy(&mut self, cx: &mut Context<Self>) {
+        let Some(text) = self.pieces.last().and_then(Piece::printed) else {
+            return;
+        };
+        cx.write_to_clipboard(ClipboardItem::new_string(text.to_owned()));
+        self.copied = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(COPIED_FOR).await;
+            let _ = this.update(cx, |w, cx| {
+                w.copied = None;
+                cx.notify();
+            });
+        }));
+        cx.notify();
+    }
+
     fn stop_text(&self) -> Option<String> {
         let titles: Vec<&str> = self.asks.as_ref()?.iter().map(|r| r.title.as_str()).collect();
         Some(rules::stop_text(&titles))
@@ -283,6 +303,7 @@ impl AllWork {
             "pages": self.pieces.iter().map(Piece::bridge_state).collect::<Vec<_>>(),
             "notStopped": self.not_stopped,
             "asks": self.stop_text(),
+            "copied": self.copied.is_some(),
         })
     }
 }
