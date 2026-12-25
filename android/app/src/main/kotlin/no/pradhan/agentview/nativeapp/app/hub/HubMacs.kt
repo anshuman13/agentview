@@ -30,5 +30,5 @@ fun knownMacs(prefs: SharedPreferences): List<KnownMac> = prefs.getString(MACS_K
 
 fun Hub.forgetMac(url: String) = keepMacs(knownMacs().filter { it.url != url })
 
-private fun Hub.keepMacs(macs: List<KnownMac>) =
+internal fun Hub.keepMacs(macs: List<KnownMac>) =
     prefs.edit().putString(MACS_KEY, protocolJson.encodeToString(knownList, macs)).apply()

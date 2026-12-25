@@ -27,7 +27,7 @@ import { pageBefore } from '../session/eventLog.js';
 import { readSummaries } from '../agent/summaryStore.js';
 import { assistantRoute } from '../integrations/assistant.js';
 import { linkTitleRoute } from '../integrations/linkTitle.js';
-import { macLabel, otherMacs, peerMacs, peerPhone, validMacLabel } from './macs.js';
+import { macLabel, otherMacs, peerMacs, peerPhone, validMacLabel, whoIsAt } from './macs.js';
 import { loginOf, readClaudeAccounts, readSetup } from './setup.js';
 import { phoneSeen } from '../presence.js';
 import { desktopApp, selfUpdate, tellPeers } from '../integrations/appUpdate/selfUpdate.js';
@@ -652,6 +652,13 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     }),
     'POST /api/push': entry(({ body, url }) => registerPush(body, url.origin), objectBody),
     'POST /api/push/remove': entry(({ body }) => removePush(body), objectBody),
+    'GET /api/connect/who': entry(
+      async ({ url }) =>
+        (await whoIsAt(url.searchParams.get('address') ?? '', String(d.PORT))) ?? {
+          status: 400,
+          body: { error: 'Not an address' },
+        },
+    ),
     'ANY /api/connect': entry(async ({ req, ip, url }) => {
       const port =
         [url.searchParams.get('port'), req.headers.get('host')?.match(/:(\d+)$/)?.[1]].find(

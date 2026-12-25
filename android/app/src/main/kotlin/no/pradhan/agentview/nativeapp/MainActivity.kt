@@ -21,12 +21,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.App
+import no.pradhan.agentview.nativeapp.app.address.askAddress
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.checkUpdate
 import no.pradhan.agentview.nativeapp.app.hub.follow
 import no.pradhan.agentview.nativeapp.app.hub.loadFixture
 import no.pradhan.agentview.nativeapp.app.hub.refreshNotices
 import no.pradhan.agentview.nativeapp.app.hub.saveOrigin
+import no.pradhan.agentview.nativeapp.app.isTestBuild
+import no.pradhan.agentview.nativeapp.app.macUrl
 import no.pradhan.agentview.nativeapp.app.parseDeepLink
 import no.pradhan.agentview.nativeapp.app.share.receive
 import no.pradhan.agentview.nativeapp.app.update.UpdateEvents
@@ -114,12 +117,21 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handle(intent: Intent, starts: Boolean = false) {
-        if (intent.hasExtra("readonly")) hub.readOnly = intent.getBooleanExtra("readonly", false)
-        intent.getStringExtra(
-            "origin"
-        )?.takeIf { it.isNotBlank() && it.trim().trimEnd('/') != hub.origin.value }?.let(hub::saveOrigin)
+        val test = isTestBuild(this)
+        if (test && intent.hasExtra("readonly")) hub.readOnly = intent.getBooleanExtra("readonly", false)
+        // Any app or web link can send an address, so only a test uses it without a question.
+        val address = intent.getStringExtra("origin").orEmpty()
+        if (test && !intent.getBooleanExtra("ask", false)) {
+            if (macUrl(address) != hub.origin.value) hub.saveOrigin(address)
+        } else if (hub.askAddress(address)) {
+            return
+        }
         takeShared(intent)
         parseDeepLink(intent.dataString)?.let { hub.follow(it.copy(starts = starts)) }
+        if (test) loadFixture(intent)
+    }
+
+    private fun loadFixture(intent: Intent) {
         intent.getStringExtra(
             "fixture"
         )?.let {

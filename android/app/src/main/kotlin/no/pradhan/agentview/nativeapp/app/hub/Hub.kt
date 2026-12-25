@@ -225,6 +225,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     val link = MutableStateFlow<DeepLink?>(null)
     internal var following: Job? = null
+    internal var lookingUp: Job? = null
     val sketchSlug = MutableStateFlow<String?>(null)
 
     // finance?symbol= and finance?view=markets: the Finance page opens that stock page or that tab.

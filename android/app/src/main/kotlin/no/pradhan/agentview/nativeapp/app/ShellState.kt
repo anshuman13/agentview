@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.app
 
 import kotlinx.coroutines.flow.MutableStateFlow
+import no.pradhan.agentview.nativeapp.app.address.AddressAsk
 import no.pradhan.agentview.nativeapp.chat.chats.ChatTrail
 import no.pradhan.agentview.nativeapp.codex.PageAsk
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingShow
@@ -13,6 +14,9 @@ data class SpecLink(val path: String, val chat: String)
 class ShellState {
     // The page shows the open chat's transcript (showsChat).
     val chatShows = MutableStateFlow(false)
+
+    // Another app wants the phone to use this address (app/address).
+    val address = MutableStateFlow<AddressAsk?>(null)
 
     // A page covers the tab bar, as Go through does.
     val navHidden = MutableStateFlow(false)

@@ -1399,6 +1399,14 @@ const GET: Record<string, (u: URL) => unknown> = {
       { name: 'Mini', url: 'http://mini.example:7777', running: 0, self: false },
     ],
   }),
+  // Another stub on this computer is Laptop, 192.0.2.77 a Mac by name only, 192.0.2.78 is off, the rest are strangers.
+  '/api/connect/who': (u) => {
+    const address = u.searchParams.get('address') ?? '';
+    const port = /^(?:http:\/\/)?localhost:(\d+)$/.exec(address)?.[1];
+    if (port) return { who: 'mac', name: 'Laptop', url: `http://localhost:${port}` };
+    if (address === '192.0.2.77') return { who: 'mac', name: 'Laptop', url: 'http://laptop.example:7777' };
+    return { who: address === '192.0.2.78' ? 'nobody' : 'stranger' };
+  },
   '/api/settings': () => ({
     deploy: false,
     featureUse: true,

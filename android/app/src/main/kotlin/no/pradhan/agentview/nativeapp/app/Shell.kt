@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
+import no.pradhan.agentview.nativeapp.app.address.AddressHost
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatPlace
 import no.pradhan.agentview.nativeapp.app.hub.go
@@ -438,6 +439,7 @@ fun App(hub: Hub) {
     shared?.let { ShareSheet(hub, it) }
     if (macs) MacSheet(hub) { macs = false }
     StatusHost(hub) { hub.go(Place(it)) }
+    AddressHost(hub)
 }
 
 // The chat, beside Sessions in a wide window.

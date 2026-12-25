@@ -94,8 +94,9 @@ chat, as any other request does). It has no actions in read-only mode and goes w
 `bun run native` runs the unit tests and builds a minified release APK signed with the Mekk key (below);
 `bun run native -- <adb serial>` also installs it. It needs JDK 17 and the Android SDK
 (`/opt/homebrew/share/android-commandlinetools`). On the emulator, `adb reverse tcp:7777 tcp:7777` lets the app reach
-the server at `http://localhost:7777`, and the launch extra `--ez readonly true` blocks every write for checks
-against live data.
+the server at `http://localhost:7777`. The launch extras `readonly` and `fixture` work only in a debug build on an
+emulator (`isTestBuild`), and only there `origin` is used without a question. `--ez readonly true` blocks every write for
+checks against live data. A release build ignores it, so never use one for such a check.
 
 After a stream drop the app refetches settings, the workspace and the MCP groups only when the last refetch was
 30 s ago or more (`app/hub/ReconnectRefresh.kt`); the first connect, Retry and a new server address always refetch,
@@ -169,6 +170,7 @@ and on every connect the outbox sends the messages written for that Mac, in orde
 - The emulator is off by default. Start it with `/opt/homebrew/share/android-commandlinetools/emulator/emulator -avd avn
   -no-window -no-audio -cores 2 &` (without `-cores 2` it takes every core), wait for `a wait-for-device`, then `a reverse tcp:7777 tcp:7777` and
   `a shell am start -n no.pradhan.agentview.native/no.pradhan.agentview.nativeapp.MainActivity --ez readonly true --es origin http://localhost:7777`.
+  This needs the debug build. With `--ez ask true` the address is asked about first, as on a real phone.
   Screenshots: `a exec-out screencap -p > /tmp/x.png` (check the file is not empty). Reset any `wm size` or `wm density`
   change and stop it with `a emu kill` as soon as the check is done; never leave it running.
 - The debug build has a test connection on an emulator (`android/app/src/debug/kotlin/.../bridge/`), the phone's
@@ -203,6 +205,11 @@ and on every connect the outbox sends the messages written for that Mac, in orde
   - Android's own tap on a collapsed stack of notifications opens the app and clears the stack. Expand it first.
 
 ## Macs
+
+When another app or a web link gives the phone an address (the `origin` extra), Mekk asks first and shows it in full
+(`app/address`). Use this address lets the Mac in use look who is there (`GET /api/connect/who`), and only a NetBird peer that
+runs Mekk can then be used, by its NetBird name. A machine outside NetBird is refused, and the only thing that reaches it is
+a connection without data from the Mac. After the change a line offers the way back.
 
 The desktop app lists the other Macs on NetBird that run Mekk in Settings > Macs, the phone under Settings > Mac.
 The Mac the client talks to is marked "In use", and the phone shows how many chats work on each. Pick one to switch to it:

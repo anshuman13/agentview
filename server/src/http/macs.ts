@@ -1,7 +1,8 @@
+import net from 'node:net';
 import os from 'node:os';
 import { execSync } from '../../../shared/node/exec.js';
 import { canon, netbirdStatus, type NetbirdStatus } from '../../../shared/node/access.js';
-import type { Mac } from '../../../shared/protocol.js';
+import type { AddressOwner, Mac } from '../../../shared/protocol.js';
 import { loadSettings, type Settings } from '../settings.js';
 
 const MACS_TTL = 5_000;
@@ -97,3 +98,36 @@ export async function otherMacs(port: string, from: string): Promise<{ macs: Mac
 export const peerPhone = (port: string) => findMacs(port).then((found) => found.some((m) => m.phone));
 
 export const peerMacs = (port: string) => findMacs(port).then((found) => found.map((m) => m.url));
+
+// Whether a machine takes a connection there. Nothing is sent to it.
+const answers = (host: string, port: number) =>
+  new Promise<boolean>((done) => {
+    const socket = net.connect({ host, port });
+    const end = (yes: boolean) => {
+      socket.destroy();
+      done(yes);
+    };
+    socket.setTimeout(3000, () => end(false));
+    socket.once('connect', () => end(true));
+    socket.once('error', () => end(false));
+  });
+
+const ADDRESS = /^(?:https?:\/\/)?([a-z0-9.-]+|\[[0-9a-f:.]+\])(?::(\d{1,5}))?\/?$/i;
+
+// Who is at an address another app gave the phone; null when it is not an address. Only a NetBird peer is asked for its
+// name, and `url` is by its NetBird name: a name of someone else's can lead the phone elsewhere than it led this Mac.
+export async function whoIsAt(address: string, ownPort: string): Promise<AddressOwner | null> {
+  const [, host, port = ownPort] = ADDRESS.exec(address.trim()) ?? [];
+  if (!host || Number(port) > 65535) return null;
+  const at = canon(host.toLowerCase());
+  const is = (p: { fqdn?: string; netbirdIp?: string; netbirdIpv6?: string }) =>
+    p.fqdn?.toLowerCase() === at || [p.netbirdIp, p.netbirdIpv6].some((ip) => !!ip && canon(ip) === at);
+  const status = await netbirdStatus();
+  // A Mac cannot reach its own NetBird address, so it answers for itself.
+  if (status?.fqdn && is(status) && port === ownPort)
+    return { who: 'mac', name: macLabel(), url: `http://${status.fqdn}:${port}` };
+  const peer = status?.peers?.details?.find(is);
+  if (!peer) return { who: (await answers(at, Number(port))) ? 'stranger' : 'nobody' };
+  const found = await probe(peer.fqdn, [], port);
+  return found ? { who: 'mac', name: found.name, url: found.url } : { who: 'nobody' };
+}

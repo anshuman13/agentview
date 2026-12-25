@@ -22,6 +22,9 @@ data class MacOption(
 @Serializable
 data class KnownMac(val name: String, val url: String)
 
+fun macUrl(address: String) =
+    address.trim().trimEnd('/').let { if (it.isEmpty() || "://" in it) it else "http://$it" }
+
 private fun List<KnownMac>.without(answered: List<MacOption>) =
     filter { k -> answered.none { it.url == k.url || it.name == k.name } }
 

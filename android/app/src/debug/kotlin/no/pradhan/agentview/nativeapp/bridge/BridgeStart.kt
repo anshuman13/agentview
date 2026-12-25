@@ -3,9 +3,9 @@ package no.pradhan.agentview.nativeapp.bridge
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.net.Uri
-import android.os.Build
 import android.util.Log
 import androidx.compose.ui.platform.isDebugInspectorInfoEnabled
+import no.pradhan.agentview.nativeapp.app.isTestBuild
 import java.io.IOException
 import kotlin.concurrent.thread
 
@@ -13,7 +13,7 @@ import kotlin.concurrent.thread
 // build can also be on a real phone, and unit tests run it too: neither gets a bridge.
 class BridgeStart : ContentProvider() {
     override fun onCreate(): Boolean {
-        if (Build.HARDWARE in EMULATORS) {
+        if (context?.let(::isTestBuild) == true) {
             // Lets `inspect` see which backgrounds hide what is behind them.
             isDebugInspectorInfoEnabled = true
             thread(name = "bridge start") {
@@ -32,8 +32,4 @@ class BridgeStart : ContentProvider() {
     override fun insert(uri: Uri, values: ContentValues?) = null
     override fun delete(uri: Uri, where: String?, args: Array<String>?) = 0
     override fun update(uri: Uri, values: ContentValues?, where: String?, args: Array<String>?) = 0
-
-    private companion object {
-        val EMULATORS = setOf("ranchu", "goldfish")
-    }
 }

@@ -1454,6 +1454,8 @@ export type DeployJob = { id: string; lines: string[]; done: boolean; ok: boolea
 // Wire types the server sends and the clients read, one copy each.
 export type AppState = 'ready' | 'building' | 'current' | 'none';
 export type Mac = { name: string; url: string; running: number; self: boolean };
+// GET /api/connect/who?address=: a Mac in your NetBird that runs Mekk, a machine that is not in it, or no answer.
+export type AddressOwner = { who: 'mac'; name: string; url: string } | { who: 'stranger' | 'nobody' };
 // GET /api/search: lines matching the query, ranges the [from, to] of the matches in text; more when the cap cut it.
 export type SearchHit = { path: string; line: number; text: string; ranges?: [number, number][] };
 export type SearchOptions = {
