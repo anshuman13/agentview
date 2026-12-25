@@ -873,13 +873,21 @@ impl Render for Transcript {
         // Pinned to the latest message the list has no scrollbar: it would fade in, at the display's full rate, each time
         // a line is added.
         let scrollbar = self.scroller.read(cx).is_scrolled_up();
+        // What the chat does now stands right under the last row, and scrolls with it. With only requests you put off it
+        // stands still.
+        let stands = self.store.read(cx).chats.later.is_some();
+        let working = (self.shown.0 && !stands).then(|| self.working.clone());
+        let (last, under) = (self.rows.len().checked_sub(1), working.clone());
+        let working = working.filter(|_| last.is_none());
         let list = MessageScroller::new("transcript", self.scroller.clone(), move |ix, _, cx| {
             let row = this.update(cx, |t, cx| t.row(ix, cx));
+            let under = under.clone().filter(|_| last == Some(ix));
             div()
                 .w_full()
                 .max_w(tokens::CHAT_W)
                 .mx_auto()
                 .child(row)
+                .children(under.map(|w| div().pb(tokens::SPACE_12).child(w)))
                 .into_any_element()
         })
         .scrollbar(scrollbar)
@@ -902,9 +910,6 @@ impl Render for Transcript {
             ));
         let learned = self.learned.as_ref().filter(|l| l.view.read(cx).shows());
         let learned = learned.map(|l| l.element(self.wide));
-        // With only requests you put off it stands still.
-        let stands = self.store.read(cx).chats.later.is_some();
-        let working = (self.shown.0 && !stands).then(|| self.working.clone());
         let empty = self.empty(cx);
         let session = &self.store.read(cx).chats.session;
         let name = session.cwd.as_deref().filter(|_| empty).map(|cwd| {

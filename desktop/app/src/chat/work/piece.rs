@@ -350,9 +350,9 @@ impl AllWork {
                 .on_click(retry);
             return column
                 .child(if p.failed {
-                    kit::failed("This piece of work could not be loaded.", Some(retry), c)
+                    super::view::failed("This piece of work could not be loaded.", retry, c).into_any_element()
                 } else {
-                    kit::loading_text("work-piece-loading")
+                    kit::loading_text("work-piece-loading").into_any_element()
                 })
                 .into_any_element();
         };

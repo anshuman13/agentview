@@ -15,6 +15,7 @@ use serde_json::{Value, json};
 
 use piece::Piece;
 
+use crate::chat::running::rules::command;
 use crate::net::NetResult;
 use crate::protocol::{ClientMessage, WorkKind, WorkRow};
 use crate::shell::wake::{self, Ticking};
@@ -45,6 +46,8 @@ pub struct AllWork {
     not_stopped: Option<String>,
     // Stop all asks about these.
     asks: Option<Vec<WorkRow>>,
+    // Stop all was pressed before the rows were read.
+    stop_soon: bool,
     // Says that the output was copied, until it ends.
     copied: Option<Task<()>>,
     // The open row's page, over those it was opened from.
@@ -85,6 +88,7 @@ impl AllWork {
             stopping: HashSet::new(),
             not_stopped: None,
             asks: None,
+            stop_soon: false,
             copied: None,
             pieces: Vec::new(),
             scroll: UniformListScrollHandle::new(),
@@ -112,7 +116,7 @@ impl AllWork {
         self.open = false;
         self.pieces.clear();
         (self.read, self.tick, self.not_stopped) = (None, None, None);
-        (self.asks, self.copied) = (None, None);
+        (self.asks, self.copied, self.stop_soon) = (None, None, false);
         cx.notify();
     }
 
@@ -159,6 +163,9 @@ impl AllWork {
         if let Ok(rows) = got {
             self.stopping.retain(|id| rows.iter().any(|r| r.stop && r.id == *id));
             self.rows.insert(self.chat.clone(), rows);
+        }
+        if std::mem::take(&mut self.stop_soon) && !self.failed {
+            self.stop_all(cx);
         }
         if std::mem::take(&mut self.stale) {
             self.load(SOON, cx);
@@ -251,7 +258,17 @@ impl AllWork {
         cx.notify();
     }
 
+    // The rows are on their way, and the chat works.
+    fn works_unread(&self, cx: &App) -> bool {
+        let session = &self.store.read(cx).chats.session;
+        self.held().is_none() && !self.failed && (session.running == Some(true) || command(session).is_some())
+    }
+
     fn stop_all(&mut self, cx: &mut Context<Self>) {
+        if self.held().is_none() {
+            self.stop_soon = true;
+            return;
+        }
         let rows = rules::picked(self.held().unwrap_or_default(), "", false);
         let rows: Vec<WorkRow> = rows.into_iter().filter(|r| self.can_stop(r)).cloned().collect();
         match &rows[..] {

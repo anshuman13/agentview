@@ -236,6 +236,25 @@ fn stop_all_asks_and_stops_what_it_named(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn stop_all_before_the_rows_are_read_asks_when_they_are(cx: &mut TestAppContext) {
+    let (mut page, _answers) = page(cx);
+    let work = page.chat.read_with(page.cx, |t, _| t.work.clone());
+    let rows = work.update(page.cx, |w, cx| {
+        cx.notify();
+        w.rows.remove("c1").unwrap()
+    });
+    page.cx.run_until_parked();
+    // There is nothing to search yet.
+    assert!(page.cx.debug_bounds("work-only-failed").is_none());
+    page.follow("work-stop-all");
+    assert_eq!(state(&mut page)["asks"], Value::Null);
+    work.update(page.cx, |w, cx| w.took(Ok(rows), cx));
+    page.cx.run_until_parked();
+    assert!(state(&mut page)["asks"].is_string());
+    assert!(page.cx.debug_bounds("work-only-failed").is_some());
+}
+
+#[gpui_kit::test]
 fn a_row_and_the_last_that_runs_stop_without_a_question(cx: &mut TestAppContext) {
     let (mut page, _answers) = page(cx);
     page.follow("work-stop-t1");

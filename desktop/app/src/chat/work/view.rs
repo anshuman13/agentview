@@ -25,6 +25,22 @@ pub fn column() -> Div {
         .pb(tokens::SPACE_24)
 }
 
+// What did not load, in one line with Retry.
+pub fn failed(text: &'static str, retry: Stateful<Div>, c: &Colors) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_8)
+        .px(tokens::SPACE_12)
+        .py(tokens::SPACE_8)
+        .rounded(px(10.))
+        .bg(c.field)
+        .text_color(c.fg_muted)
+        .child(kit::icon("sign-stopped", px(16.), c.err))
+        .child(div().flex_1().min_w_0().child(text))
+        .child(retry)
+}
+
 fn state(r: &WorkRow, c: &Colors) -> Div {
     let (icon, color, word) = match r.state {
         WorkState::Needs => ("sign-needs", c.needs, "Needs you"),
@@ -130,7 +146,7 @@ impl AllWork {
     }
 
     fn stop_all_button(&self, c: &Colors, cx: &Context<Self>) -> Option<Div> {
-        let any = self.held().unwrap_or_default().iter().any(|r| self.can_stop(r));
+        let any = self.works_unread(cx) || self.held().unwrap_or_default().iter().any(|r| self.can_stop(r));
         any.then(|| {
             let button = kit::button("work-stop-all", "Stop all", c)
                 .debug_selector(|| "work-stop-all".into())
@@ -173,38 +189,40 @@ impl AllWork {
             ],
             c,
         );
-        let failed = self.failed.then(|| {
+        let not_read = self.failed.then(|| {
             let retry = kit::button("work-retry", "Retry", c)
                 .debug_selector(|| "work-retry".into())
                 .on_click(cx.listener(|w, _, _, cx| w.retry(cx)));
-            kit::failed("The work could not be loaded.", Some(retry), c)
+            failed("The work could not be loaded.", retry, c)
         });
         let not_stopped = self.not_stopped.clone().map(|why| div().text_color(c.err).child(why));
+        // With nothing to search there is only the title and what it says.
+        let find = self.held().is_some_and(|rows| !rows.is_empty()).then(|| {
+            div()
+                .flex()
+                .items_center()
+                .gap(px(10.))
+                .child(kit::search(&self.field, c).border_color(c.border_card).flex_1())
+                .child(which)
+        });
         let top = column()
             .flex_none()
             .pb(px(0.))
             .gap(tokens::SPACE_12)
             .child(kit::title_bar("All work", None, c))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(10.))
-                    .child(kit::search(&self.field, c).border_color(c.border_card).flex_1())
-                    .child(which),
-            )
-            .children(failed)
+            .children(find)
+            .children(not_read)
             .children(not_stopped);
         let page = div().flex().flex_col().size_full().child(top);
         if shown.is_empty() {
             let says = match self.held() {
                 None if self.failed => return page,
-                None => return page.child(column().child(kit::loading("work-loading", 6))),
+                None => return page.child(column().pt(tokens::SPACE_12).child(kit::loading_text("work-loading"))),
                 Some([]) => "Nothing has run in this chat yet",
                 Some(_) if self.only_failed && self.field.read(cx).value().trim().is_empty() => "Nothing failed",
                 Some(_) => "Nothing found",
             };
-            return page.child(column().text_color(c.fg_muted).child(says));
+            return page.child(column().pt(tokens::SPACE_12).text_color(c.fg_muted).child(says));
         }
         let head = line(c)
             .h(px(32.))

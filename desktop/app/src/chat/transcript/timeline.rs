@@ -556,7 +556,7 @@ pub fn working(line: Now, c: &Colors) -> AnyElement {
         .gap(tokens::SPACE_8)
         .min_h(LINE_H)
         .text_color(c.fg_muted)
-        .child(icon("loading", px(16.), c.agent))
+        .child(icon("sign-work", px(16.), c.needs))
         .child(div().flex_1().min_w_0().child(line.text))
         .child(div().flex_none().child(line.time))
         .into_any_element()
