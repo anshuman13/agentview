@@ -43,7 +43,9 @@ const deps: RunnerDeps = {
 };
 const given = (a: Agent, text: string) => {
   prompts.push({ session: a.session, text });
-  return () => (script.shift() ?? ((x) => x.doTask()))(a, text);
+  // Taken now, so an agent that is closed before it acts leaves nothing for the next one.
+  const act = script.shift() ?? ((x) => x.doTask());
+  return () => act(a, text);
 };
 
 const start = (tasks = ['One', 'Two', 'Three'], state: Partial<Build> = {}) => {

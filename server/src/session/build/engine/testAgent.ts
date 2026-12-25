@@ -114,6 +114,7 @@ export class Agent {
 // given: called with each prompt, and returns what the agent does with it.
 export function fakeDriver(agent: Agent, given: (a: Agent, text: string) => () => unknown) {
   const { host } = agent;
+  let closed = false;
   return {
     provider: 'claude',
     account: 'main',
@@ -132,6 +133,8 @@ export function fakeDriver(agent: Agent, given: (a: Agent, text: string) => () =
     send(text: string) {
       const act = given(agent, text);
       setImmediate(() => {
+        // The test can be over by now, and its folder gone.
+        if (closed) return;
         host.setSession({ sessionId: agent.session });
         void act();
       });
@@ -142,6 +145,8 @@ export function fakeDriver(agent: Agent, given: (a: Agent, text: string) => () =
     settled: () => undefined,
     watchHistory: () => undefined,
     kill: () => undefined,
-    close: () => undefined,
+    close: () => {
+      closed = true;
+    },
   } as unknown as AgentDriver;
 }
