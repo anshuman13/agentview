@@ -18,6 +18,7 @@ use crate::held::Field;
 use crate::hub::home::Go;
 use crate::hub::setup::{Setup, SignedIn};
 use crate::net::Api;
+use crate::page_text::{self, PageText};
 use crate::shell::history::{PageScroll, Spot};
 use crate::theme::Theme;
 use data::{ClaudeAccounts, Connect, Mac, PublicSettings, RouterView};
@@ -431,6 +432,38 @@ impl Settings {
         self.scroll.put(group, spot.top);
         cx.notify();
         true
+    }
+
+    // What a chat reads of it. The key field, the emails and what is typed stay out.
+    pub fn page_text(&self, cx: &App) -> PageText {
+        let page = PageText::new("Settings").on(self.group);
+        let here = |s: &str| if s.is_empty() { "not set" } else { "set" }.to_owned();
+        match self.group {
+            "Appearance" | "Editor" => page.fact("Your choices", page_text::fields(Prefs::of(cx))),
+            "Models" => {
+                let s = self.public.clone().unwrap_or_default();
+                let on = |p: &data::ProviderOption| format!("{}: {}", p.label, if p.enabled { "on" } else { "off" });
+                let router = self.router.as_ref();
+                let key = if router.is_some_and(|r| r.has_key) { "saved" } else { "" };
+                page.list("Providers", s.providers.iter().map(on))
+                    .fact("Starts with", s.default_provider.unwrap_or_default())
+                    .fact("OpenRouter key", here(key))
+                    .fact(
+                        "OpenRouter model",
+                        router
+                            .and_then(|r| r.selection.as_ref())
+                            .map_or(String::new(), |s| s.id.clone()),
+                    )
+            }
+            "Macs" => {
+                let macs = self
+                    .connect
+                    .iter()
+                    .flat_map(|c| rules::mac_rows(self.api.base(), &c.macs));
+                page.list("Macs", macs.map(|m| m.name))
+            }
+            _ => page,
+        }
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

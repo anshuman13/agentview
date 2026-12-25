@@ -5,6 +5,7 @@ use gpui_kit::*;
 
 use super::{NeedsRow, Page, RowState, Sidebar, now, parts, projects};
 use crate::needs;
+use crate::page_text::PageText;
 use crate::shell::history::{Spot, Top};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
@@ -197,6 +198,30 @@ impl ListPage {
     fn opens(id: &str, cx: &Context<Self>) -> impl Fn(&ClickEvent, &mut Window, &mut App) + 'static {
         let id = id.to_owned();
         cx.listener(move |p, _, _, cx| p.sidebar.update(cx, |s, cx| s.open_saved(&id, cx)))
+    }
+
+    // What a chat reads of it: the chats that need you, or those of the project.
+    pub fn page_text(&self, cx: &App) -> PageText {
+        let sidebar = self.sidebar.read(cx);
+        if sidebar.page != Page::Project {
+            let line = |r: &NeedsRow| [r.title, r.row, &needs::asks(r), sidebar.project_of(r.cwd)].join(" | ");
+            return PageText::new("Needs you").list("Chats", sidebar.waiting(cx).iter().map(line));
+        }
+        let cwd = &sidebar.project;
+        let chats = sidebar.in_project(cwd, cx).into_iter();
+        let line = chats.map(|(c, state, _)| {
+            [
+                c.title.as_str(),
+                c.session_id.as_str(),
+                state.map_or("", RowState::says),
+            ]
+            .join(" | ")
+        });
+        PageText::new("Project")
+            .on(projects::name(cwd))
+            .fact("Folder", cwd)
+            .fact("Search", self.search.read(cx).value())
+            .list("Chats", line)
     }
 
     fn needs_line(row: &NeedsRow, project: String, c: &Colors, cx: &Context<Self>) -> Stateful<Div> {

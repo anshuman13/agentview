@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use crate::page_text::PageText;
 use crate::theme::kit::Tip as _;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -244,6 +245,26 @@ impl Pulls {
         self.read(number, window, cx);
         self.page_scroll.put(&name, spot.top);
         true
+    }
+
+    // What a chat reads of it: the open pull request, else the list.
+    pub fn page_text(&self) -> PageText {
+        let line = |p: &PullRequest| {
+            format!(
+                "#{} {} by {}, branch {}, {}",
+                p.number, p.title, p.author, p.branch, p.url
+            )
+        };
+        let page = PageText::new("GitHub");
+        let open = self.open.and_then(|n| self.prs.iter().find(|p| p.number == n));
+        let Some(pr) = open else {
+            return page.list("Pull requests", self.prs.iter().map(line));
+        };
+        let page = page.on(&format!("#{}", pr.number)).fact("Open pull request", line(pr));
+        let Some((_, Ok(got))) = self.detail.as_ref().filter(|(n, _)| *n == pr.number) else {
+            return page;
+        };
+        got.page_text(page)
     }
 
     pub fn bridge_state(&self) -> Value {

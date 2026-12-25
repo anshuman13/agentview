@@ -17,6 +17,7 @@ use serde_json::{Value, json};
 use crate::held::{Field, Unsaved};
 use crate::hub::wiki::AskChat;
 use crate::net::Api;
+use crate::page_text::PageText;
 use crate::shell::history::{PageScroll, Spot};
 use crate::shell::wake::{self, Scope};
 use crate::sidebar::Page;
@@ -657,6 +658,20 @@ impl Travel {
         self.scroll.put(&self.part(), spot.top);
         cx.notify();
         true
+    }
+
+    // What a chat reads of it: the open trip, else the trips.
+    pub fn page_text(&self) -> PageText {
+        let page = PageText::new("Travel");
+        let Some(d) = &self.data else { return page };
+        let Some(t) = self.trip() else {
+            let trip = |t: &Trip| format!("{} (id {}, {})", t.name, t.id, rules::trip_dates(t));
+            return page.list("Trips", d.trips.iter().map(trip));
+        };
+        let receipts: Vec<Receipt> = d.receipts.iter().filter(|r| r.trip_id == t.id).cloned().collect();
+        page.on(&t.name)
+            .on(self.sub.unwrap_or_default())
+            .line(rules::trip_text(t, &receipts))
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

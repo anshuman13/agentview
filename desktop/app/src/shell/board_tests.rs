@@ -13,7 +13,7 @@ use crate::sidebar::Page;
 const LINK: &str = "![Order](sketch:refunds/order)";
 
 // The window on the Board, with one task per title.
-fn on_board<'a>(titles: &[&str], cx: &'a mut TestAppContext) -> (Entity<Shell>, &'a mut VisualTestContext) {
+pub fn on_board<'a>(titles: &[&str], cx: &'a mut TestAppContext) -> (Entity<Shell>, &'a mut VisualTestContext) {
     let (shell, cx) = window(cx);
     cx.update(|_, cx| board::init(cx));
     go(&shell, Page::Board, cx);
@@ -42,12 +42,12 @@ fn press(keys: &str, cx: &mut VisualTestContext) {
     cx.run_until_parked();
 }
 
-fn cards(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<Row> {
+pub fn cards(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<Row> {
     let hub = shell.read_with(cx, |s, _| s.hub.clone());
     hub.read_with(cx, |h, _| h.rows("items").to_vec())
 }
 
-fn open(shell: &Entity<Shell>, title: &str, cx: &mut VisualTestContext) {
+pub fn open(shell: &Entity<Shell>, title: &str, cx: &mut VisualTestContext) {
     let all = cards(shell, cx);
     let row = all.iter().find(|r| text(r, "title") == title).expect("the task");
     let (board, id) = (shell.read_with(cx, |s, _| s.board.clone()), text(row, "id").to_owned());

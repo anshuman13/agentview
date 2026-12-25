@@ -1,6 +1,7 @@
 // The Explorer pane: the chat folder as a tree (folders open on click and load on first open,
 // files open in the editor, git changes tinted), then the Outline and Timeline folds. The Files header creates,
 // renames (a new folder in the path moves it) and deletes (to the trash) the selected entry.
+use crate::page_text::PageText;
 use crate::theme::kit::Tip as _;
 use std::collections::{HashMap, HashSet};
 
@@ -59,6 +60,19 @@ pub struct Explorer {
     reveal: bool,
     scroll: UniformListScrollHandle,
     _sub: Subscription,
+}
+
+impl Explorer {
+    // What a chat reads of it: the folder and the file or folder you selected.
+    pub fn page_text(&self) -> String {
+        PageText::new("Explorer")
+            .fact(
+                "Explorer shows the folder",
+                if self.root.is_empty() { &self.cwd } else { &self.root },
+            )
+            .fact("Selected in the Explorer", self.selected.as_deref().unwrap_or_default())
+            .text
+    }
 }
 
 impl EventEmitter<OpenFile> for Explorer {}

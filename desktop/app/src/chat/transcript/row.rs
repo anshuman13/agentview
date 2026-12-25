@@ -5,7 +5,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::found::{Reveal, found_line};
-use super::rows::{Kind, Row, plan_step, said, step_label};
+use super::rows::{Kind, LOOK_TOOL, Row, looked_at, plan_step, said, step_label};
 use super::sketch::Sketch;
 use super::{review, timeline};
 use crate::chat::build::lines;
@@ -218,7 +218,14 @@ impl Render for RowView {
             ChatEvent::ToolUse {
                 name, summary, input, ..
             } => {
-                let label = named(name, input, summary);
+                let label = if name == LOOK_TOOL {
+                    looked_at(result.and_then(|r| match r {
+                        ChatEvent::ToolResult { text, .. } => Some(text.as_str()),
+                        _ => None,
+                    }))
+                } else {
+                    named(name, input, summary)
+                };
                 let input = (!input.is_null()).then(|| serde_json::to_string_pretty(input).unwrap_or_default());
                 timeline::step(&this, row, open, label, result, input, mark, &c)
             }

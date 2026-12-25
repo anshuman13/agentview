@@ -19,6 +19,7 @@ use super::search::Open;
 use super::search::rules::Kind;
 use super::tasks::parts::task_title;
 use super::wiki::index::ago;
+use crate::page_text::{self, PageText};
 use crate::shell::history::{Spot, Top};
 use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, keys, kit, tokens};
@@ -137,6 +138,18 @@ impl Summary {
         spot.top.put(&self.scroll);
         cx.notify();
         true
+    }
+
+    // What a chat reads of it.
+    pub fn page_text(&self, cx: &App) -> PageText {
+        let mut page = PageText::new("Slack summary");
+        for (name, lines) in self.brief(cx).map(|b| self.channels(&b, cx)).unwrap_or_default() {
+            let line = |l: Line| [l.text, l.url.unwrap_or_default()].join(" ");
+            page = page.list(&name, lines.into_iter().map(line));
+        }
+        let chat = |r: &Row| [text(r, "name"), text(r, "summary"), text(r, "url")].join(" | ");
+        page.list("To review", self.asks(cx).iter().map(page_text::row))
+            .list("Chats read", self.chats(cx).iter().map(chat))
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

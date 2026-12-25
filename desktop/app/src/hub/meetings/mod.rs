@@ -40,10 +40,11 @@ use super::search::Open;
 use super::tasks::search::parse_query;
 use super::undo::Note;
 use crate::held::Field;
+use crate::page_text::{self, PageText};
 use crate::shell::history::{Spot, Top};
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
-use crate::time::now_ms;
+use crate::time::{at_time, now_ms};
 use decisions::Decisions;
 use groups::When;
 use load::LoadView;
@@ -872,6 +873,78 @@ impl Meetings {
         list.put(spot.top);
         cx.notify();
         true
+    }
+
+    // What a chat reads of it: the open meeting, series or person, else the list that shows.
+    pub fn page_text(&self, cx: &App) -> PageText {
+        let page = PageText::new("Meetings");
+        let blocks = |mut page: PageText, blocks: &[&Block]| {
+            for b in blocks {
+                let line = |l: &modes::Line| [l.label.as_str(), l.meta.as_str()].join(" | ");
+                page = page.list(&b.label, b.lines.iter().map(line));
+            }
+            page
+        };
+        match &self.view {
+            View::Meeting(k) => {
+                let Some(m) = self.find(k, cx) else { return page };
+                let actions = rules::actions_of(self.hub.read(cx).rows("items"), &m);
+                let page = page
+                    .on(&crate::hub::rows::meeting_title(&m))
+                    .line(page_text::ids(&m))
+                    .fact("Starts", page_text::date(at_time(m.get("starts_at"))))
+                    .fact("Ends", page_text::date(at_time(m.get("ends_at"))))
+                    .fact("People", text(&m, "people"))
+                    .fact("Notes", self.notes.text(cx))
+                    .fact("Summary", text(&m, "summary"))
+                    .fact("Decisions", text(&m, "decisions"))
+                    .list("Actions", actions.iter().map(page_text::row));
+                match self
+                    .transcript
+                    .as_ref()
+                    .filter(|(of, _)| self.transcript_open && of == k)
+                {
+                    Some((_, Transcript::Text(Some(t)))) => page.fact("Transcript", t),
+                    _ => page,
+                }
+            }
+            View::Series { profile, title } => {
+                let held = rules::series_meetings(self.hub.read(cx).rows("meetings"), profile, title, now_ms());
+                page.on(title)
+                    .list("Meetings of the series", held.iter().map(page_text::row))
+            }
+            View::Person(name) => {
+                let who = self.person_of(name, cx);
+                let all: Vec<&Block> = who.between.iter().chain([&who.claims]).collect();
+                blocks(page.on(name), &all)
+            }
+            View::List => {
+                let page = page.on(self.mode.label()).fact("Search", self.query(cx));
+                let states = match self.mode {
+                    Mode::List => {
+                        let mut page = page;
+                        for s in self.rows(cx).iter() {
+                            let rows = s.rows.iter().flat_map(|r| match r {
+                                ListRow::One(m) => vec![page_text::row(m)],
+                                ListRow::Fold(_, ms) => ms.iter().map(page_text::row).collect(),
+                            });
+                            page = page.list(&s.label, rows);
+                        }
+                        return blocks(page, &self.history(cx).iter().collect::<Vec<_>>());
+                    }
+                    Mode::Log => self.log_state(cx),
+                    Mode::Load => self.load_state(cx),
+                    Mode::Week => self.week_state(cx),
+                };
+                states.iter().fold(page, |page, s| {
+                    let rows = s["rows"].as_array().into_iter().flatten();
+                    page.list(
+                        s["label"].as_str().unwrap_or_default(),
+                        rows.filter_map(Value::as_str).map(str::to_owned),
+                    )
+                })
+            }
+        }
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

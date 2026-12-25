@@ -1,5 +1,6 @@
 // What the history opens: a commit with its whole message, author and date, or what changed between two refs. The changed
 // files stand under it, and the one the arrows are on shows its diff.
+use crate::page_text::PageText;
 use crate::theme::kit::Tip as _;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::{ElementExt, Sizable};
@@ -149,6 +150,19 @@ impl Shown {
             Some(f) => format!("{} files changed from {a} to {b}", f.len()),
             None => format!("From {a} to {b}"),
         })
+    }
+
+    // What a chat reads of it.
+    pub(super) fn page_text(&self, page: PageText) -> PageText {
+        let page = match &self.what {
+            What::Commit(c) => page
+                .on(&c.subject)
+                .fact("Commit", &c.hash)
+                .fact("Message", &self.message),
+            What::Range { a, b, .. } => page.on(&format!("{} to {}", shown_ref(a), shown_ref(b))),
+        };
+        page.fact("Open file", self.picked.as_ref().map_or("", |p| &p.path))
+            .list("Files", self.files.iter().flatten().map(|f| f.path.clone()))
     }
 
     pub(super) fn bridge_state(&self) -> serde_json::Value {

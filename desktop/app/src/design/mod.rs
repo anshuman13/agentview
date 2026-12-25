@@ -29,6 +29,7 @@ use guides::GUIDES;
 use rules::{filter, step};
 use swatches::TOKEN_GROUPS;
 
+use crate::page_text::PageText;
 use crate::shell::history::{Spot, Top};
 use crate::theme::chart;
 use crate::theme::reveal::Reveal;
@@ -231,6 +232,16 @@ impl Design {
         spot.top.put(&self.scroll);
         cx.notify();
         true
+    }
+
+    // What a chat reads of it.
+    pub fn page_text(&self) -> PageText {
+        let page = PageText::new("Design system");
+        let pages = nav().into_iter().flat_map(|(_, pages)| pages);
+        match pages.into_iter().find(|p| p.slug == self.slug) {
+            Some(p) => page.on(p.name).line(p.summary),
+            None => page,
+        }
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

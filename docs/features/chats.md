@@ -37,6 +37,11 @@ waits 5 seconds. The answer is the name of the page and at most 20,000 character
 `~/.mekk/pastes`, so it goes when the chat is [deleted](delete.md). When no app answers, the tool says so in one sentence and the chat
 asks you. A chat that runs by itself can't use it, and what was read is not logged.
 
+On the Mac each page writes its own text (`page_text` beside `bridge_state`, put together with `page_text.rs`): what is
+open, the ids of cards, tasks, meetings and stocks, and the selected text. The editor gives the open file and the
+selection, not the whole file. What a password or key field holds is left out, and so are amounts you have hidden in
+Finance. The call shows in the transcript as "Looked at" and the page's name, also when the work around it is folded.
+
 ## Desktop
 
 - **Transcript** (`desktop/app/src/chat/`): each turn is its prompt, its work and the reply. An older turn's work is

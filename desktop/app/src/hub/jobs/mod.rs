@@ -21,11 +21,12 @@ use super::long::LongList;
 use super::memo::Memo;
 use super::rows::{deleted, key};
 use crate::held::Field;
+use crate::page_text::{self, PageText};
 use crate::shell::history::{PageScroll, Spot, Top};
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
 use crate::theme::keys;
-use crate::time::{clock_text, now_ms};
+use crate::time::{at_time, clock_text, now_ms};
 use rules::{job_edits, job_name, parse_schedule, schedule_of};
 
 actions!(jobs, [Back, New, RunNow, Switch, Remove, EditPrompt]);
@@ -604,6 +605,32 @@ impl Jobs {
         }
         cx.notify();
         true
+    }
+
+    // What a chat reads of it: the open routine with its last runs, else all of them.
+    pub fn page_text(&self, cx: &App) -> PageText {
+        let page = PageText::new("Routines");
+        let when = |j: &Row| rules::describe(j.get("schedule").and_then(Value::as_str));
+        if let Some(j) = self.job(cx) {
+            let runs = rules::runs_of(self.rows("runs", cx), &j);
+            let run = |r: &Row| {
+                let at = page_text::date(at_time(r.get("started_at")));
+                format!("{at}, {}: {}", text(r, "status"), text(r, "output"))
+            };
+            return page
+                .on(&self.name.text(cx))
+                .line(page_text::ids(&j))
+                .fact("Runs", when(&j))
+                .fact("Prompt", self.prompt.text(cx))
+                .list("Last runs", runs.iter().take(5).map(|r| run(r)));
+        }
+        let (now, paused) = (now_ms(), &self.hub.read(cx).paused);
+        let rows = self.jobs(cx);
+        let line = |(j, runs): &JobRuns| {
+            let said = rules::row_line(j, runs, now, paused);
+            format!("{} ({}, {}) {said}", job_name(j), page_text::ids(j), when(j))
+        };
+        page.list("Routines", rows.iter().map(line))
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

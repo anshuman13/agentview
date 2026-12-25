@@ -26,6 +26,7 @@ use serde_json::{Value, json};
 use crate::chat::Transcript;
 use crate::chat::running::rules::time;
 use crate::net::{Api, NetResult};
+use crate::page_text::PageText;
 use crate::protocol::{
     BuildAct, BuildDecision, BuildPlan, BuildRun, BuildTask, BuildTranscript, BuildTry, BuildView, ChatEvent,
     ClientMessage, PlanAct, SessionInfo,
@@ -901,6 +902,29 @@ impl BuildPage {
             });
         })
         .detach();
+    }
+
+    // What a chat reads of it.
+    pub fn page_text(&self) -> Option<PageText> {
+        let page = PageText::new("Build");
+        Some(match self.shown().filter(|_| self.shows())? {
+            Shown::Plan(p) => page
+                .on(&p.title)
+                .fact("Plan", &p.slug)
+                .fact("Goal", &p.goal)
+                .fact("Spec", &p.spec),
+            Shown::Build(v) => {
+                let page = page
+                    .on(&v.sum.title)
+                    .fact("Id", &v.sum.id)
+                    .fact("Tasks done", format!("{} of {}", v.sum.done, v.sum.total))
+                    .fact("Spec", &v.spec);
+                match self.side {
+                    Some(Side::Task(n)) => page.fact("Open task", n.to_string()),
+                    _ => page,
+                }
+            }
+        })
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

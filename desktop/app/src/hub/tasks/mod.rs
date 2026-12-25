@@ -35,6 +35,7 @@ use super::search::recent::Recents;
 use super::search::rules::is_task;
 use super::undo::Note;
 use crate::held::Field;
+use crate::page_text::{self, PageText};
 use crate::shell::history::Spot;
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
@@ -917,6 +918,33 @@ impl Tasks {
         self.list.put(spot.top);
         cx.notify();
         true
+    }
+
+    // What a chat reads of it.
+    pub fn page_text(&self, cx: &App) -> PageText {
+        let page = PageText::new("Tasks");
+        if let Some(open) = self.sheet.as_ref().and_then(|s| s.read(cx).page_text(cx)) {
+            return page.on("a task").also(&open.text);
+        }
+        let picked = self.picked.iter().flatten().cloned().collect::<Vec<_>>();
+        let mut page = page
+            .on(if self.board { "Week" } else { "" })
+            .fact("Search", self.query(cx).unwrap_or_default())
+            .fact("Shows only", self.filter.unwrap_or_default())
+            .fact("Picked", picked.join(", "));
+        if self.board {
+            let week = self.days(cx);
+            for col in &week.board.columns {
+                let meetings = col.meetings.iter().filter_map(|k| week.meetings.get(k));
+                let rows = meetings.chain(col.tasks.iter().filter_map(|k| week.items.get(k)));
+                page = page.list(&day_label(col.day, now_ms()), rows.map(page_text::row));
+            }
+            return page;
+        }
+        for s in self.sections(cx).iter() {
+            page = page.list(&s.label, s.shown().iter().map(page_text::row));
+        }
+        page
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

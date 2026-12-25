@@ -27,6 +27,7 @@ use super::tasks::parts::task_title;
 use super::tasks::when::due_when;
 use crate::format::plural;
 use crate::needs::Needs;
+use crate::page_text::{self, PageText};
 use crate::shell::history::{Spot, Top};
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
@@ -214,6 +215,31 @@ impl Home {
         spot.top.put(&self.scroll);
         cx.notify();
         true
+    }
+
+    // What a chat reads of it.
+    pub fn page_text(&self, cx: &App) -> PageText {
+        let t = self.now(cx);
+        let next = t.next_meeting.iter().filter_map(|k| t.meetings.get(k));
+        let next = next.chain(t.next_task.iter().filter_map(|k| t.tasks.get(k)));
+        let rows = t.entries.iter().flat_map(|e| match e {
+            TodayEntry::Late { key } | TodayEntry::Task { key } => vec![t.tasks.get(key)],
+            TodayEntry::Meeting { key } => vec![t.meetings.get(key)],
+            TodayEntry::Fold { keys } => keys.iter().map(|k| t.tasks.get(k)).collect(),
+            TodayEntry::Brief | TodayEntry::More { .. } => Vec::new(),
+        });
+        PageText::new("Home")
+            .line(&t.headline)
+            .list("Next", next.map(page_text::row))
+            .list("Today", rows.flatten().map(page_text::row))
+            .fact(
+                "Morning brief",
+                self.reading
+                    .iter()
+                    .map(|b| text(b, "text"))
+                    .collect::<Vec<_>>()
+                    .join("\n"),
+            )
     }
 
     pub fn bridge_state(&self, cx: &App) -> serde_json::Value {

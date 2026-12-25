@@ -28,6 +28,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use crate::page_text::PageText;
 use crate::settings::prefs::Prefs;
 use gpui_kit::component::input::{
     EditorState, GoToDefinition, GutterDecorationCollection, InputEditsEvent, InputEvent, InputState, Position,
@@ -1187,6 +1188,30 @@ impl Editor {
 
     fn on_previous_change(&mut self, _: &PreviousChange, _: &mut Window, cx: &mut Context<Self>) {
         self.step_change(false, cx);
+    }
+
+    // What a chat reads of it: the open file, the line and the text you selected, not the rest of the file, which it can
+    // read itself.
+    pub fn page_text(&self, cx: &App) -> PageText {
+        let page = PageText::new("Editor");
+        let Some(file) = self.shown() else { return page };
+        let name = file.rsplit('/').next().unwrap_or(file);
+        let dirty = self.docs.get(file).is_some_and(|d| d.dirty);
+        let page = page.on(name).fact("Open file", file).line(if dirty {
+            "It has changes that are not saved."
+        } else {
+            ""
+        });
+        let page = match self.focused_view() {
+            Some(view) => {
+                let view = view.read(cx);
+                page.fact("Line", (view.cursor_position().line + 1).to_string())
+                    .fact("Selected text", view.selected_value())
+            }
+            None => page,
+        };
+        let others = self.open_files().into_iter().map(|f| f.0).filter(|f| f != file);
+        page.list("Other open files", others)
     }
 
     // For the test bridge: each group's tabs, the shown files, the dirty ones and the caret's 1-based line.

@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::ops::Range;
 use std::rc::Rc;
 
+use crate::page_text::PageText;
 use crate::theme::kit::Tip as _;
 use gpui_kit::component::text::TextView;
 use gpui_kit::prelude::*;
@@ -49,6 +50,28 @@ pub struct Loaded {
 }
 
 impl Loaded {
+    // What a chat reads of it.
+    pub(super) fn page_text(&self, page: PageText) -> PageText {
+        let d = &self.detail;
+        page.fact("Description", &self.body)
+            .list(
+                "Checks",
+                self.checks.iter().map(|c| format!("{}: {:?}", c.name, c.state)),
+            )
+            .list(
+                "Reviews",
+                d.reviews
+                    .iter()
+                    .map(|r| format!("{}, {}: {}", r.author, r.state, r.body)),
+            )
+            .list(
+                "Files",
+                d.files
+                    .iter()
+                    .map(|f| format!("{} +{} -{}", f.path, f.additions, f.deletions)),
+            )
+    }
+
     pub fn new(mut detail: PullDetail) -> Self {
         let patches = split_diff(&std::mem::take(&mut detail.diff));
         Self {

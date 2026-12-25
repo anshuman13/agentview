@@ -89,6 +89,15 @@ pub struct ShowFile {
 
 impl EventEmitter<ShowFile> for Store {}
 
+// The agent of a chat asks which page is open beside it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LookAtPage {
+    pub id: String,
+    pub chat: String,
+}
+
+impl EventEmitter<LookAtPage> for Store {}
+
 // The changes of the open chat's folder from one commit to another, on the Changes page.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShowRange {
@@ -175,6 +184,10 @@ impl Store {
                         let line = line.filter(|l| *l > 0).map(|l| l as usize);
                         cx.emit(ShowFile { path, line });
                     }
+                    return;
+                }
+                ServerMessage::LookAtPage { id, chat } => {
+                    cx.emit(LookAtPage { id, chat });
                     return;
                 }
                 ServerMessage::Seen {

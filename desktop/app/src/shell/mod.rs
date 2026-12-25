@@ -53,14 +53,16 @@ use crate::ops::deploy::Deploy;
 use crate::ops::mcp::{self, McpPage};
 use crate::ops::pulls::{self, Pulls, StartChat};
 use crate::ops::usage_page::UsagePage;
+use crate::page_text::PageText;
 use crate::palette::{self, Closed, Palette, Run};
+use crate::protocol::ClientMessage;
 use crate::settings::Settings;
 use crate::settings::prefs::{self, Prefs};
 use crate::sidebar::{
     self, AllChats, ClickedAgain, ListClicked, ListPage, OpenSelected, PAGES, Page, RowState, Sidebar, Started,
 };
 use crate::sketches::{self, Sketches, rules::is_sketch_path};
-use crate::store::{Changed, Drafts, ShowFile, ShowRange, Store};
+use crate::store::{Changed, Drafts, LookAtPage, ShowFile, ShowRange, Store};
 use crate::theme::{Colors, Theme, keys, kit, tokens};
 use crate::travel::{self, Travel};
 use crate::workspace::editor::Placed;
@@ -420,6 +422,7 @@ impl Shell {
             cx.subscribe_in(&store, window, |s, _, file: &ShowFile, window, cx| {
                 s.show_file(file, window, cx)
             }),
+            cx.subscribe(&store, |s, _, ask: &LookAtPage, cx| s.tell_page(ask, cx)),
             cx.subscribe_in(&store, window, |s, _, range: &ShowRange, window, cx| {
                 s.workspace.update(cx, |w, cx| w.show_range(range, window, cx));
                 s.sidebar.update(cx, |b, cx| b.open_page(Page::Changes, cx));
@@ -1212,6 +1215,56 @@ impl Shell {
             Page::Chat => return None,
         };
         Some(focus.clone())
+    }
+
+    // What a chat reads of the page in the middle pane.
+    fn page_text(&self, cx: &App) -> PageText {
+        match self.page {
+            Page::Home => self.home.read(cx).page_text(cx),
+            Page::Tasks => self.tasks.read(cx).page_text(cx),
+            Page::Meetings => self.meetings.read(cx).page_text(cx),
+            Page::Wiki => self.wiki.read(cx).page_text(cx),
+            Page::Memory => self.memory.read(cx).page_text(cx),
+            Page::Board | Page::Projects => self.board.read(cx).page_text(cx),
+            Page::Jobs => self.jobs.read(cx).page_text(cx),
+            Page::HubSearch => self.hub_search.read(cx).page_text(cx),
+            Page::Summary => self.summary.read(cx).page_text(cx),
+            Page::Finance => self.finance.read(cx).page_text(),
+            Page::Travel => self.travel.read(cx).page_text(),
+            Page::Deploy => self.deploy.read(cx).page_text(),
+            Page::GitHub => self.pulls.read(cx).page_text(),
+            Page::Mcp => self.mcp.read(cx).page_text(cx),
+            Page::Usage => self.usage.read(cx).page_text(),
+            Page::Settings => self.settings.read(cx).page_text(cx),
+            Page::Design => self.design.read(cx).page_text(),
+            Page::Sketches => self.sketches.read(cx).page_text(cx),
+            Page::Needs | Page::Project => self.chat_list.read(cx).page_text(cx),
+            Page::AllChats => self.all_chats.read(cx).page_text(cx),
+            Page::Files | Page::Search | Page::Changes => self.workspace.read(cx).page_text(cx),
+            Page::Chat => {
+                let build = self.transcript.read(cx).page_text(cx);
+                build.unwrap_or_else(|| PageText::new("the chat alone").line("No other page is open beside the chat."))
+            }
+        }
+    }
+
+    // Answers the chat that asks which page is open. One that is no longer shown gets nothing of the page.
+    fn told_page(&self, ask: &LookAtPage, cx: &App) -> ClientMessage {
+        let store = self.store.read(cx);
+        let here = store.chat_id() == ask.chat && store.chats.settled;
+        let page = here.then(|| self.page_text(cx));
+        ClientMessage::LookAtPageResult {
+            id: ask.id.clone(),
+            error: page.is_none().then_some("Mekk shows another chat now"),
+            text: page.as_ref().map(|p| p.text.clone()),
+            page: page.map(|p| p.name),
+        }
+    }
+
+    fn tell_page(&mut self, ask: &LookAtPage, cx: &mut Context<Self>) {
+        let msg = self.told_page(ask, cx);
+        // Without an answer the server says so itself after 5 seconds.
+        self.store.read(cx).call(msg, cx).detach();
     }
 
     // The chat has the whole page: its own, or a workspace page with nothing open.
@@ -2066,6 +2119,8 @@ mod needs_tests;
 mod new_chat_tests;
 #[cfg(test)]
 mod open_file_tests;
+#[cfg(test)]
+mod page_text_tests;
 #[cfg(test)]
 mod redraw_tests;
 

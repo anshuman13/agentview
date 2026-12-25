@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use super::rows::{Kind, OPEN_TOOL, Row};
+use super::rows::{Kind, LOOK_TOOL, OPEN_TOOL, Row};
 use crate::protocol::{ChatEvent, Sending};
 
 // One fold's line. `open` lists its rows under it.
@@ -24,7 +24,12 @@ pub struct Fold {
 }
 
 // Tools whose steps have a card on the phone: one after the reply does not make it a note.
-const CARD_TOOLS: [&str; 3] = ["mcp__agentview__phone_alarm", "mcp__agentview__start_build", OPEN_TOOL];
+const CARD_TOOLS: [&str; 4] = [
+    LOOK_TOOL,
+    "mcp__agentview__phone_alarm",
+    "mcp__agentview__start_build",
+    OPEN_TOOL,
+];
 
 const DENIED: [&str; 6] = [
     "The user doesn't want to proceed",
@@ -179,6 +184,8 @@ fn is_card(row: &Row, events: &[ChatEvent]) -> bool {
             | ChatEvent::System { error: true, .. }
             | ChatEvent::Result { .. }
     ) || matches!(row.kind, Kind::File | Kind::Plan)
+        // What a chat saw of your page stays in sight.
+        || matches!(&events[row.event], ChatEvent::ToolUse { name, .. } if name == LOOK_TOOL)
 }
 
 fn fold_turn(

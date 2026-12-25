@@ -14,6 +14,7 @@ use crate::hub::meetings::list::muted;
 use crate::hub::wiki::index::ago;
 use crate::hub::wiki::never_store::never_store;
 use crate::net::{Forgotten, MemoryFile};
+use crate::page_text::PageText;
 use crate::shell::history::{PageScroll, Top};
 use crate::sidebar::is_personal;
 use crate::theme::tokens::Colors;
@@ -488,6 +489,16 @@ impl FolderPage {
         let tone = if note.failed { c.err } else { c.fg_strong };
         let end = undo.into_iter().chain([close]).collect();
         Some(kit::note(note.text.clone(), tone, end, c))
+    }
+
+    // What a chat reads of the open folder.
+    pub fn page_text(&self) -> PageText {
+        let page = PageText::new("Memory").on(&self.folder);
+        let file = |f: &MemoryFile| [f.name.as_str(), f.description.as_str(), f.path.as_str()].join(" | ");
+        match self.shown() {
+            Some(f) => page.on(&f.name).fact("File", &f.path).fact("Text", &f.text),
+            None => page.list("Files", self.files.iter().flatten().map(file)),
+        }
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

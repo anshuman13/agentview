@@ -26,6 +26,19 @@ pub enum Kind {
 
 pub const PLAN_TOOL: &str = "ExitPlanMode";
 pub const OPEN_TOOL: &str = "mcp__agentview__open_file";
+pub const LOOK_TOOL: &str = "mcp__agentview__look_at_page";
+
+// The line of a look at the open page, by what came back: "Looked at" and the page's name.
+pub fn looked_at(result: Option<&str>) -> (String, String) {
+    let Some(said) = result else {
+        return ("Looking at".into(), "the open page".into());
+    };
+    let name = said.lines().next().and_then(|l| l.strip_prefix("Looked at "));
+    match name {
+        Some(name) => ("Looked at".into(), name.to_owned()),
+        None => ("Did not see".into(), "the open page".into()),
+    }
+}
 
 // One transcript row: the event it shows, the tool result joined to a tool call, and a version that changes when
 // the row must be measured again. `first` and `last` mark the ends of a run of timeline rows, where the rail stops.

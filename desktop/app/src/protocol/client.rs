@@ -139,4 +139,14 @@ pub enum ClientMessage {
         name: String,
         enabled: bool,
     },
+    // The open page for a chat that asked: its name and text, or why there is none.
+    LookAtPageResult {
+        id: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        page: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        text: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        error: Option<&'static str>,
+    },
 }

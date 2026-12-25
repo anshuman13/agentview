@@ -105,6 +105,11 @@ pub enum ServerMessage {
         screen: String,
     },
     PhoneAlarm {},
+    // A chat asks which page is open beside it; the window answers with `LookAtPageResult`.
+    LookAtPage {
+        id: String,
+        chat: String,
+    },
     Error {
         text: String,
     },

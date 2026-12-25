@@ -12,6 +12,7 @@ pub mod rules;
 pub mod table;
 #[cfg(test)]
 mod tests;
+mod told;
 pub(crate) mod view;
 
 use std::collections::{BTreeSet, HashMap};

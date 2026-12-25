@@ -27,6 +27,7 @@ use super::memory::OpenSession;
 use super::rows::{deleted, key};
 use super::undo::Change;
 use crate::held::{Field, Unsaved};
+use crate::page_text::{self, PageText};
 use crate::shell::history::{Spot, Top};
 use crate::theme::{keys, kit};
 use crate::time::now_ms;
@@ -555,6 +556,49 @@ impl Wiki {
         }
         cx.notify();
         true
+    }
+
+    // What a chat reads of it: the open page or Review, else the pages that show.
+    pub fn page_text(&self, cx: &App) -> PageText {
+        let (pages, facts) = (self.rows("pages", cx), self.rows("facts", cx));
+        let page = PageText::new("Library");
+        let claim = |f: &Row| format!("{} ({})", text(f, "text"), page_text::ids(f));
+        match &self.view {
+            View::Page(id) => {
+                let Some(row) = self.page(id, cx) else { return page };
+                let mut page = page
+                    .on(&page_title(&row))
+                    .line(page_text::ids(&row))
+                    .fact("Summary", text(&row, "summary"));
+                if let Some(on) = facts.iter().find(|f| Some(key(f)) == self.cursor) {
+                    page = page.fact("Selected claim", claim(on));
+                }
+                for g in rules::page_claims(facts, Some(id), now_ms()) {
+                    page = page.list(&g.heading, g.claims.iter().map(|c| claim(&c.fact)));
+                }
+                page
+            }
+            View::Review => {
+                let list = rules::review_list(pages, facts, &self.filter);
+                let page = page.on("Review");
+                let sections = list.sections.iter();
+                sections.fold(page, |page, s| page.list(&s.title, s.claims.iter().map(claim)))
+            }
+            View::Index => {
+                let q = self.query(cx);
+                let line = |p: &Row| format!("{} ({})", page_title(p), page_text::ids(p));
+                if q.is_empty() {
+                    let sections = rules::sections(pages);
+                    return sections
+                        .iter()
+                        .fold(page, |page, (name, ps)| page.list(name, ps.iter().map(&line)));
+                }
+                let (found, claims) = rules::search_wiki(pages, facts, &q);
+                page.fact("Search", &q)
+                    .list("Pages", found.iter().map(|p| line(p)))
+                    .list("Claims", claims.iter().map(|f| claim(f)))
+            }
+        }
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

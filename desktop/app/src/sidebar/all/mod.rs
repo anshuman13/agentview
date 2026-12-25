@@ -17,7 +17,9 @@ use super::{Page, Sidebar, live_of};
 use crate::chat::sought;
 use crate::format::plural;
 use crate::net::{Api, MessageHit};
+use crate::page_text::PageText;
 use crate::shell::history::{Spot, Top};
+use crate::sidebar::RowState;
 use rules::{Chat, Filter};
 
 // From this many letters a search also looks in what was said, once you stop typing.
@@ -340,6 +342,23 @@ impl AllChats {
             _leaves: leaves,
         });
         cx.notify();
+    }
+
+    // What a chat reads of it.
+    pub fn page_text(&self, cx: &App) -> PageText {
+        let line = |c: &Chat| {
+            let state = if c.archived {
+                "Archived"
+            } else {
+                c.state.map_or("", RowState::says)
+            };
+            [c.title, c.id, state, c.line.unwrap_or_default()].join(" | ")
+        };
+        PageText::new("All chats")
+            .on(self.filter.label())
+            .fact("Search", self.query(cx))
+            .fact("Picked", self.picked.join(", "))
+            .list("Chats", self.shown(self.sidebar.read(cx), cx).iter().map(line))
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

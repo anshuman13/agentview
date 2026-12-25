@@ -12,6 +12,7 @@ use crate::design::preview::{Doc, Preview};
 use crate::hub::wiki::index::ago;
 use crate::net::Api;
 use crate::net::SketchFile;
+use crate::page_text::PageText;
 use crate::shell::history::{Spot, Top};
 use crate::store::{Changed, Store};
 use crate::theme::dialog::Dialog;
@@ -332,6 +333,17 @@ impl Sketches {
         }
         cx.notify();
         true
+    }
+
+    // What a chat reads of it.
+    pub fn page_text(&self, cx: &App) -> PageText {
+        let page = PageText::new("Sketches");
+        match &self.open {
+            Some(f) => page.on(&f.name).fact("Open sketch", &f.path),
+            None => page
+                .fact("Search", self.query.read(cx).value())
+                .list("Sketches", self.list.iter().flatten().map(|f| f.path.clone())),
+        }
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

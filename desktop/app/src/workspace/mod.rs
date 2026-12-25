@@ -8,6 +8,7 @@ mod wide;
 
 use gpui_kit::*;
 
+use crate::page_text::PageText;
 use crate::shell::history::Spot;
 use crate::store::{Changed, ShowFile, ShowRange, Store};
 use changes::history::{CloseHistory, History};
@@ -176,6 +177,20 @@ impl Workspace {
     // Nothing to show beside the chat, so the chat takes the room.
     pub fn is_bare(&self) -> bool {
         self.empty && !self.show_history
+    }
+
+    // What a chat reads of it: the editor or the history, then the list beside it.
+    pub fn page_text(&self, cx: &App) -> PageText {
+        let page = if self.show_history {
+            self.history.read(cx).page_text()
+        } else {
+            self.editor.read(cx).page_text(cx)
+        };
+        page.also(&match self.pane {
+            Pane::Explorer => self.explorer.read(cx).page_text(),
+            Pane::Search => self.search.read(cx).page_text(cx),
+            Pane::Changes => self.changes.read(cx).page_text(cx),
+        })
     }
 
     // What hears the keys of the list in the sidebar.

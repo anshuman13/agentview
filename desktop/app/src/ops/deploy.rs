@@ -1,6 +1,7 @@
 // The Deploy page: the open chat's repo's deploy app, a row per environment with what runs there and what waits for it,
 // Deploy after a question, a typed branch and Roll back in the row's menu, and the running deploy's log.
 use crate::format::plural;
+use crate::page_text::PageText;
 use crate::theme::kit::Tip as _;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -445,6 +446,25 @@ impl Deploy {
         spot.top.put(&self.scroll);
         cx.notify();
         true
+    }
+
+    // What a chat reads of it.
+    pub fn page_text(&self) -> PageText {
+        let page = PageText::new("Deploy");
+        let Some(s) = &self.status else { return page };
+        let env = |e: &DeployEnv| {
+            let on = |d: &DeployRecord| format!("{} {} by {} at {}", d.sha, d.state, d.by, d.at);
+            let on = e.deployed.as_ref().map_or("nothing deployed".to_owned(), on);
+            format!("{}: {on}", e.name)
+        };
+        let page = page.on(&s.app).list("Environments", s.envs.iter().map(env));
+        match &self.job {
+            Some(j) => page.list(
+                &format!("Deploy to {}", self.job_env),
+                j.lines.iter().rev().take(20).rev().cloned(),
+            ),
+            None => page,
+        }
     }
 
     pub fn bridge_state(&self) -> Value {

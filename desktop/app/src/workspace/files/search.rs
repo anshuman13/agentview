@@ -11,6 +11,7 @@ use gpui_kit::*;
 
 use super::{CHANGED, HITS, OpenFile, SearchInput, Written, fetch, hit_text, replace_lines, search_regex, written};
 use crate::net::{Api, Saved, SearchHit, SearchQuery};
+use crate::page_text::PageText;
 use crate::shell::FindInChat;
 use crate::sidebar::parts;
 use crate::theme::kit::Tip as _;
@@ -63,6 +64,20 @@ pub struct Search {
     pending: Option<Task<()>>,
     scroll: ScrollHandle,
     _subs: Vec<Subscription>,
+}
+
+impl Search {
+    // What a chat reads of it.
+    pub fn page_text(&self, cx: &App) -> String {
+        let hits = self
+            .hits
+            .iter()
+            .map(|h| format!("{}:{} {}", h.path, h.line, h.text.trim()));
+        PageText::new("Search")
+            .fact("Search in files", self.q.read(cx).value())
+            .list("Found", hits)
+            .text
+    }
 }
 
 impl EventEmitter<OpenFile> for Search {}

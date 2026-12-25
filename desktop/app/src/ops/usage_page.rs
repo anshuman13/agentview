@@ -10,6 +10,7 @@ use super::usage::{self, TOKEN_KINDS};
 use crate::finance::view::nb;
 use crate::format::plural;
 use crate::net::Api;
+use crate::page_text::PageText;
 use crate::shell::history::{Spot, Top};
 use crate::theme::chart::{self, Series};
 use crate::theme::tokens::Colors;
@@ -93,6 +94,15 @@ impl UsagePage {
         spot.top.put(&self.scroll);
         cx.notify();
         true
+    }
+
+    // What a chat reads of it.
+    pub fn page_text(&self) -> PageText {
+        let page = PageText::new("Usage");
+        let Some(a) = self.account() else { return page };
+        let limits = usage::limit_rows(a.latest.as_ref(), now_ms());
+        page.on(&a.name)
+            .list("Limits", limits.iter().map(|r| format!("{}: {}", r.label, r.text)))
     }
 
     pub fn bridge_state(&self) -> Value {

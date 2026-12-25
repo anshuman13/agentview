@@ -34,6 +34,7 @@ use super::memo::Memo;
 use super::memory::OpenSession;
 use super::rows::deleted;
 use super::undo::{Change, Note};
+use crate::page_text::PageText;
 use crate::shell::history::{Spot, Top};
 use crate::store::{Changed, SketchDrawn, Store};
 use crate::theme::tokens;
@@ -815,6 +816,33 @@ impl Board {
             });
         }
         true
+    }
+
+    // What a chat reads of it: the open card, else the cards or projects that show.
+    pub fn page_text(&self, cx: &App) -> PageText {
+        let shown = self.shown(cx);
+        let page = PageText::new(if self.projects.on { "Projects" } else { "Board" });
+        if let Some(open) = &self.task {
+            let card = open.page.read(cx);
+            return page.on(&card.title.text(cx)).also(&card.page_text(cx).text);
+        }
+        let project = shown.project.as_deref();
+        let mut page = page.on(project.unwrap_or_default());
+        if self.projects.on && project.is_none() {
+            let list = shown.list.iter();
+            return page.list(
+                "Projects",
+                list.map(|p| format!("{}: {} tasks, {}% done", p.name, p.progress.total, p.progress.percent())),
+            );
+        }
+        page = page.fact("Shows the project", project.unwrap_or("All projects"));
+        if let Some(on) = self.cursor.as_deref().and_then(|id| shown.card(id)) {
+            page = page.fact("Selected card", format!("{} (id {})", on.title, on.id));
+        }
+        for (column, cards) in &shown.columns {
+            page = page.list(column, cards.iter().map(|c| format!("{} (id {})", c.title, c.id)));
+        }
+        page
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

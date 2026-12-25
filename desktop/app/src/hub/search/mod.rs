@@ -20,6 +20,7 @@ use super::heard::Heard;
 use super::meetings::decisions;
 use super::memo::Memo;
 use crate::hub::tasks::search::parse_query;
+use crate::page_text::PageText;
 use crate::shell::history::{Spot, Top};
 use crate::theme::reveal::Reveal;
 use crate::time::{day_start, now_ms};
@@ -381,6 +382,18 @@ impl HubSearch {
         self.cursor = self.left;
         cx.notify();
         true
+    }
+
+    // What a chat reads of it.
+    pub fn page_text(&self, cx: &App) -> PageText {
+        let page = PageText::new("Search").fact("Search", self.query(cx));
+        self.groups(cx).iter().fold(page, |page, g| {
+            let hits = g.group.hits.iter();
+            page.list(
+                g.label,
+                hits.map(|h| format!("{} (id {}, {}) {}", h.title, h.id, h.profile, h.snippet)),
+            )
+        })
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

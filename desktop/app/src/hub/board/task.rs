@@ -24,6 +24,7 @@ use crate::chat::{Picked, not_attached, pasted, read_picked};
 use crate::design::preview::Preview;
 use crate::held::Field;
 use crate::hub::Hub;
+use crate::page_text::PageText;
 use crate::protocol::{CardSketch, DesignVersion, LinkableSketch};
 use crate::shell::wake::{self, Every, Scope};
 use crate::theme::Theme;
@@ -762,6 +763,21 @@ impl TaskPage {
 
     pub(super) fn focus_page(&self, window: &mut Window, cx: &mut Context<Self>) {
         self.focus.focus(window, cx);
+    }
+
+    // What a chat reads of the open card, as it is typed now.
+    pub fn page_text(&self, cx: &App) -> PageText {
+        let card = |c: &Card| format!("{} (id {}, {})", c.title, c.id, c.column);
+        let seen = &self.seen;
+        let id = seen.card.as_ref().map_or("not made yet", |c| c.id.as_str());
+        PageText::new("Card")
+            .fact("Open card", self.title.text(cx))
+            .fact("Id", id)
+            .fact("Column", seen.column)
+            .fact("Project", seen.project.as_deref().unwrap_or_default())
+            .fact("Subtask of", seen.parent.as_ref().map(card).unwrap_or_default())
+            .fact("Text", self.body.text(cx))
+            .list("Subtasks", seen.subtasks.iter().map(card))
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

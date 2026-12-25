@@ -6,6 +6,7 @@ use std::ops::Range;
 use std::rc::Rc;
 use std::time::Duration;
 
+use crate::page_text::PageText;
 use crate::theme::kit::Tip as _;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Escape, Input, InputEvent, InputState};
@@ -796,6 +797,19 @@ impl History {
                     .text_color(c.fg_muted)
                     .child(n)
             }))
+    }
+
+    // What a chat reads of it: the open commit, else the commits.
+    pub fn page_text(&self) -> PageText {
+        let page = PageText::new("History");
+        if let Some(open) = &self.shown {
+            return open.page_text(page);
+        }
+        let commit = |c: &GraphCommit| format!("{} {} by {}", c.hash, c.subject, c.author);
+        match &self.found {
+            Some(f) => page.list("Found commits", f.commits.iter().map(commit)),
+            None => page.list("Commits", self.rows.iter().map(|(c, _)| commit(c))),
+        }
     }
 
     pub fn bridge_state(&self) -> serde_json::Value {

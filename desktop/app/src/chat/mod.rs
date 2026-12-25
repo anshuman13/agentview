@@ -58,6 +58,7 @@ use crate::hub::Hub;
 use crate::hub::board::pictures::Pictures;
 use crate::hub::setup::Setup;
 use crate::net::SavedSession;
+use crate::page_text::PageText;
 use crate::protocol::{ClientMessage, PendingRequest};
 use crate::shell::frames;
 use crate::shell::wake::{self, Ticking};
@@ -310,6 +311,11 @@ impl Transcript {
     // What a build says in the conversation, None for any other line.
     fn said_by_build(&self, id: &str, text: &str, cx: &App) -> Option<lines::Said> {
         lines::said(id, text, &self.store.read(cx).chats.builds)
+    }
+
+    // What a chat reads of the build's page, when it shows.
+    pub fn page_text(&self, cx: &App) -> Option<PageText> {
+        self.page.read(cx).page_text()
     }
 
     pub fn page_state(&self, cx: &App) -> serde_json::Value {

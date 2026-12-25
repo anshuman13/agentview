@@ -27,6 +27,7 @@ use serde_json::json;
 use super::editor::{NextChange, PreviousChange};
 use super::files::{OpenFile, fetch};
 use crate::net::{Api, Clash, GitFile, GitStatus, NetResult};
+use crate::page_text::PageText;
 use crate::theme::reveal::Reveal;
 use amend::{Amending, LastCommit};
 use rules::{Done, Next, Refusal, Stopped};
@@ -1037,6 +1038,19 @@ impl Changes {
     #[cfg(test)]
     pub fn message_box(&self) -> Entity<TextareaState> {
         self.message.clone()
+    }
+
+    // What a chat reads of it.
+    pub fn page_text(&self, cx: &App) -> String {
+        let paths = |staged| self.files(staged).iter().map(|f| f.path.clone()).collect::<Vec<_>>();
+        let selected = self.selected.as_ref().map_or("", |(_, path)| path);
+        PageText::new("Source control")
+            .fact("Branch", self.status.as_ref().map_or("", |s| &s.branch))
+            .fact("Selected file", selected)
+            .fact("Commit message", self.text(cx))
+            .list("Staged", paths(true))
+            .list("Changes", paths(false))
+            .text
     }
 
     pub fn bridge_state(&self, cx: &App) -> serde_json::Value {

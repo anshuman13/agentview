@@ -26,6 +26,7 @@ use super::wiki::desk::{Desk, Word};
 use super::wiki::never_store::never_store;
 use super::wiki::rules::{memory_claim, next_claim, restated_claim, step_claim};
 use crate::held::Field;
+use crate::page_text::{self, PageText};
 use crate::shell::history::{Spot, Top};
 use crate::theme::{Theme, kit};
 use crate::time::now_ms;
@@ -515,6 +516,32 @@ impl Memory {
         }
         cx.notify();
         true
+    }
+
+    // What a chat reads of it.
+    pub fn page_text(&self, cx: &App) -> PageText {
+        let folder = self.folder.read(cx);
+        if folder.is_open() {
+            return folder.page_text();
+        }
+        let g = self.shown(cx);
+        let rows = |rows: &[Row]| {
+            let rows = rows.iter();
+            rows.map(|f| format!("{} ({})", text(f, "text"), page_text::ids(f)))
+                .collect::<Vec<_>>()
+        };
+        PageText::new("Memory")
+            .on(self.profile().unwrap_or_default())
+            .fact("Search", self.query(cx))
+            .list("Needs your OK", rows(&g.waiting))
+            .list("You", rows(&g.yours))
+            .list("Still true?", rows(&g.stale))
+            .list(
+                "Projects",
+                g.projects
+                    .iter()
+                    .map(|f| format!("{}: {} files", f.path, f.files.len())),
+            )
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

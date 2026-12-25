@@ -14,6 +14,7 @@ use super::mcp_rules::{self as rules, Filter, Help, Labels, SHOWS};
 use super::{CARD_ROW_H, card_row, chat_id, session_field, tag};
 use crate::hub::wiki::index::small;
 use crate::net::Api;
+use crate::page_text::PageText;
 use crate::protocol::ClientMessage;
 use crate::shell::history::{Spot, Top};
 use crate::store::{Changed, Store};
@@ -251,6 +252,21 @@ impl McpPage {
         }
         cx.notify();
         true
+    }
+
+    // What a chat reads of it. A server's command can have a key in it, so it stays out.
+    pub fn page_text(&self, cx: &App) -> PageText {
+        let page = PageText::new("MCP servers");
+        let rows = self.rows(cx);
+        let line = |r: &McpRow| format!("{}: {}", r.name, r.status);
+        let open = self.open.as_deref();
+        match rows.iter().find(|r| open == Some(r.name.as_str())) {
+            Some(r) => {
+                let tools = r.tools.iter().flatten().map(|t| t.name.clone());
+                page.on(&r.name).line(line(r)).list("Tools", tools)
+            }
+            None => page.list("Servers", rows.iter().map(line)),
+        }
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

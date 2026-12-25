@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 
+use super::transcript::rows::looked_at;
 use super::waiting::{Held, acted, line, next, waiting};
 use super::{Kind, Reply, Row, answers, line_count, plan, rows, sends_on_click, step_label};
 use crate::protocol::{ChatEvent, PendingOption, PendingQuestion, Sending};
@@ -234,6 +235,17 @@ fn step_labels() {
     assert_eq!(line_count(""), "");
     assert_eq!(line_count("a\n"), "1 line");
     assert_eq!(line_count("a\nb\n\n"), "2 lines");
+}
+
+#[test]
+fn a_look_at_the_open_page_names_the_page() {
+    let l = |result| {
+        let (a, b) = looked_at(result);
+        format!("{a}|{b}")
+    };
+    assert_eq!(l(None), "Looking at|the open page");
+    assert_eq!(l(Some("Looked at Board, a card\nId: a1")), "Looked at|Board, a card");
+    assert_eq!(l(Some("No app is open on this chat")), "Did not see|the open page");
 }
 
 #[test]

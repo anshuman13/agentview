@@ -1,5 +1,10 @@
+use gpui_kit::{TestAppContext, WindowAppearance};
+
 use super::drafts::{ChatEditor, Draft, HotExit};
-use super::{Tabs, code_lang, grammar, is_doc, parse_go_to, tab_folders};
+use super::{Editor, Tabs, code_lang, grammar, is_doc, parse_go_to, tab_folders};
+use crate::net::Api;
+use crate::settings::prefs::{self, Prefs};
+use crate::theme::Theme;
 
 #[test]
 fn code_lang_matches_the_shared_fixture() {
@@ -328,4 +333,33 @@ fn the_caret_keeps_its_line_when_the_file_is_read_again() {
     assert_eq!(moved_caret("a\nlong line\nb", "a\né\nb", (1, 7)), (1, 1));
     assert_eq!(moved_caret(old, "", (4, 1)), (0, 0));
     assert_eq!(moved_caret(old, old, (4, 1)), (4, 1));
+}
+
+#[gpui_kit::test]
+fn a_chat_reads_the_open_file_and_the_selection(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
+    cx.update(|cx| {
+        gpui_kit::init(cx);
+        prefs::apply(Prefs::default(), cx);
+        Theme::follow(WindowAppearance::Dark, cx);
+    });
+    // Nothing listens there, so the file comes from the test.
+    let api = Api::new("http://127.0.0.1:9");
+    let (editor, cx) = cx.add_window_view(|window, cx| Editor::new(api, std::env::temp_dir(), window, cx));
+    cx.update(|window, cx| editor.update(cx, |e, cx| e.open("src/notes.txt", None, window, cx)));
+    cx.run_until_parked();
+    cx.update(|window, cx| {
+        editor.update(cx, |e, cx| {
+            let doc = e.docs.get_mut("src/notes.txt").expect("the file");
+            (doc.disk, doc.error, doc.loaded) = ("First line\nSecond line".into(), None, true);
+            e.show_views(window, cx);
+            let view = e.focused_view().expect("the text");
+            view.update(cx, |v, cx| v.set_selected_range(11..17, cx));
+        });
+    });
+    let page = editor.read_with(cx, |e, cx| e.page_text(cx));
+    assert_eq!(page.name, "Editor, notes.txt");
+    assert!(page.text.contains("Open file: src/notes.txt\n"), "{}", page.text);
+    assert!(page.text.contains("Selected text: Second\n"), "{}", page.text);
+    assert!(!page.text.contains("First line"), "{}", page.text);
 }

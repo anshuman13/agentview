@@ -26,6 +26,7 @@ use crate::hub::Hub;
 use crate::hub::plan::{estimate_min, minutes_text};
 use crate::hub::rows::key;
 use crate::hub::undo::obj;
+use crate::page_text::{self, PageText};
 use crate::theme::kit::Tip;
 use crate::theme::{Theme, icons, kit, tokens};
 use crate::time::{at_hour, at_time, local, now_ms};
@@ -471,6 +472,30 @@ impl Sheet {
                 )
             })
             .into_any_element()
+    }
+
+    // What a chat reads of the open task; none when it is gone.
+    pub fn page_text(&self, cx: &App) -> Option<PageText> {
+        let row = self.row(cx)?;
+        // The row's text holds the note too, until more is typed.
+        let typed = self.notes.text(cx);
+        let typed = if text(&row, "text").contains(typed.trim()) {
+            ""
+        } else {
+            typed.trim()
+        };
+        Some(
+            PageText::new("Task")
+                .fact("Task", self.title.text(cx))
+                .line(page_text::ids(&row))
+                .fact("Status", text(&row, "status"))
+                .fact("Due", page_text::date(at_time(row.get("at"))))
+                .fact("People", text(&row, "people"))
+                .fact("Tags", text(&row, "tags"))
+                .fact("Link", text(&row, "source_url"))
+                .fact("Text", text(&row, "text"))
+                .fact("Notes, not saved yet", typed),
+        )
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {
