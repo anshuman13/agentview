@@ -136,8 +136,6 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     val savedPrompts = SavedPrompts(PrefsKeyValue(prefs))
 
-    val outbox = Outbox(PrefsKeyValue(prefs))
-
     val portfolio = no.pradhan.agentview.nativeapp.finance.PortfolioPref()
     val companiesView = no.pradhan.agentview.nativeapp.finance.CompaniesPref(PrefsKeyValue(prefs))
     val priceScale = no.pradhan.agentview.nativeapp.finance.ScalePref(PrefsKeyValue(prefs))
@@ -193,6 +191,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val hiddenFeatures = MutableStateFlow<List<String>>(emptyList())
 
     val origin = MutableStateFlow(prefs.getString("origin", null) ?: DEFAULT_ORIGIN)
+
+    val outbox = Outbox(PrefsKeyValue(prefs), origin.value)
 
     internal val _connected = MutableStateFlow(false)
 
@@ -507,7 +507,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
             val closed = open.any { c -> c.sessionId != null && m.chats.none { it.id == c.id } }
             if (closed || (unlistedBuild(m.chats, workspace.value.saved) && retryDue)) refreshWorkspace(force = true)
             val flushDue = System.currentTimeMillis() - flushFailedAt > FLUSH_RETRY_MS
-            if (outbox.items.value.isNotEmpty() && flushDue) flushOutbox()
+            if (outbox.waits(origin.value) && flushDue) flushOutbox()
         }
     }
 
@@ -566,12 +566,15 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     internal fun flushOutbox() {
         if (readOnly || flushing?.isActive == true) return
         flushing = viewModelScope.launch {
-            liveLoaded.first { it }
-            val errs = outbox.flush(::sendQueued)
-            if (errs.isNotEmpty()) {
-                notify(errs.joinToString("\n"))
-                flushFailedAt = System.currentTimeMillis()
-            }
+            do {
+                liveLoaded.first { it }
+                val mac = origin.value
+                val errs = outbox.flush(origin::value, ::sendQueued)
+                if (errs.isNotEmpty()) notify(errs.joinToString("\n"))
+                // Another Mac was picked meanwhile, and its messages wait too.
+                val moved = mac != origin.value
+                flushFailedAt = if (errs.isEmpty() || moved) 0L else System.currentTimeMillis()
+            } while (moved)
         }
     }
 

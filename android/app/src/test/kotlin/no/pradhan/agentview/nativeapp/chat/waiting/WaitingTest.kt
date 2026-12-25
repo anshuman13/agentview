@@ -91,7 +91,7 @@ class WaitingTest {
         })
         try {
             fx.show(listOf(user("a", "one")))
-            fx.hub.outbox.add(Queued("b", CHAT, "later", false, 0))
+            fx.hub.outbox.add(Queued("b", CHAT, "later", mac = fx.hub.origin.value))
             var session by mutableStateOf(SessionInfo(CHAT, CHAT, compacting = true))
             rule.setContent { AgentViewTheme("light") { WaitingStrip(fx.hub, CHAT, session) } }
             rule.onNodeWithText("one").assertExists()
@@ -145,7 +145,7 @@ class WaitingTest {
         val fx = ChatFixture(readOnly = false)
         try {
             fx.show(emptyList())
-            fx.hub.outbox.add(Queued("b", CHAT, text, false, 0))
+            fx.hub.outbox.add(Queued("b", CHAT, text, mac = fx.hub.origin.value))
             fx.hub.setDraft(CHAT, draft)
             fx.hub.cancelUnsent("b", CHAT, text)
             assertEquals(emptyList<Queued>(), fx.hub.outbox.items.value)

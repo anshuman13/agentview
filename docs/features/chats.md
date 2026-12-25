@@ -198,7 +198,8 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   while you scroll down or type two are as well, so the strip takes one row. A tap on the rest
   lists them in full with Remove and Send now as icons. Remove puts the text back in the box, in front of
   anything typed, with an empty line between them. One the agent had read by then
-  stays in the chat and says "Already read". A message written offline waits here too, until the phone can send it
+  stays in the chat and says "Already read". A message written offline waits here too, until
+  the Mac it was written for answers; it is never sent to another Mac
 - **Running sheet**: a tap on the left part lists what needs you, then Agents (latest step, time, Stop), Builds, Side
   chats (from `/subtask`, while they are open; one with a new answer still counts on the line) and To do. Commands
   left running in the background neither count on the line nor show in the sheet. A chat on a coding job has the run's

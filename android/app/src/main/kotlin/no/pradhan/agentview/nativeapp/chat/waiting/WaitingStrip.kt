@@ -45,7 +45,10 @@ internal fun WaitingStrip(hub: Hub, chat: String, session: SessionInfo?) {
         if (s.shownId == chat) waitingMessages(s.events, compacting = compacting) else emptyList()
     }
     val outbox by hub.outbox.items.collectAsStateWithLifecycle()
-    val unsent = remember(outbox, chat) { waitingMessages(emptyList(), outbox.filter { it.chat == chat }) }
+    val mac by hub.origin.collectAsStateWithLifecycle()
+    val unsent = remember(outbox, chat, mac) {
+        waitingMessages(emptyList(), outbox.filter { it.chat == chat && it.mac == mac })
+    }
     // Without icons once tapped, until the server answers.
     val tapped = remember(chat) { mutableStateListOf<String>() }
     val messages = (queued + unsent).map { if (it.id in tapped) it.copy(actions = emptyList()) else it }

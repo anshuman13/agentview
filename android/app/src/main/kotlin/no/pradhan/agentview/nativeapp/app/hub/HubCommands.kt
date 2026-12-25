@@ -168,8 +168,8 @@ fun Hub.submit(text: String, steer: Boolean, saved: String = text, voice: Boolea
         s.session?.running ?: s.live.firstOrNull { it.id == chat }?.running
     } == true
     val id = UUID.randomUUID().toString()
-    if (!readOnly && (!_connected.value || outbox.items.value.isNotEmpty())) {
-        if (!outbox.add(Queued(id, chat, t, steer, System.currentTimeMillis(), voice))) {
+    if (!readOnly && (!_connected.value || outbox.waits(origin.value))) {
+        if (!outbox.add(Queued(id, chat, t, steer, System.currentTimeMillis(), voice, origin.value))) {
             notify("Too many unsent messages")
             onLost()
         } else if (_connected.value) flushOutbox()
@@ -193,7 +193,8 @@ internal suspend fun Hub.sendQueued(q: Queued): SendFailure? {
     } == true
     val stops = running && q.steer
     val err = trySend(if (stops) steerCmd(q.text, q.id) else promptCmd(q.text, running, q.id, q.voice), q.chat)
-    if (err == null) {
+    // Another Mac can be in use by now, and its chats are not this one's.
+    if (err == null && q.mac == origin.value) {
         // Its row leaves the outbox now, and the server's event may still be on its way.
         store.send(q.chat, drawnPrompt(q.id, q.text, running, stops, q.voice))
         store.sent(q.id)

@@ -79,7 +79,7 @@ class OfflineTest {
         o.add(q("2", "c2"))
         o.add(q("3"))
         val sent = ArrayList<String>()
-        o.flush {
+        o.flush({ "" }) {
             sent += it.id
             null
         }
@@ -94,10 +94,10 @@ class OfflineTest {
         o.add(q("1"))
         o.add(q("2"))
         o.add(q("3"))
-        assertEquals(listOf("boom"), o.flush { if (it.id == "2") SendFailure("boom") else null })
+        assertEquals(listOf("boom"), o.flush({ "" }) { if (it.id == "2") SendFailure("boom") else null })
         assertEquals(listOf("2", "3"), Outbox(kv).items.value.map { it.id })
         val sent = ArrayList<String>()
-        o.flush {
+        o.flush({ "" }) {
             sent += it.id
             null
         }
@@ -112,7 +112,7 @@ class OfflineTest {
         o.add(q("2", "c2"))
         o.add(q("3"))
         val sent = ArrayList<String>()
-        val errs = o.flush {
+        val errs = o.flush({ "" }) {
             if (it.id == "1") {
                 SendFailure("Chat not found", refused = true)
             } else {
@@ -123,6 +123,29 @@ class OfflineTest {
         assertEquals(listOf("Not sent: Chat not found"), errs)
         assertEquals(listOf("2", "3"), sent)
         assertTrue(Outbox(kv).items.value.isEmpty())
+    }
+
+    @Test
+    fun flushStopsWhenAnotherMacIsPicked() = runBlocking {
+        val o = Outbox(FakeKv())
+        listOf("a", "b", "a").forEachIndexed { i, mac -> o.add(q("$i").copy(mac = mac)) }
+        var mac = "a"
+        val sent = ArrayList<String>()
+        o.flush({ mac }) {
+            sent += it.id
+            mac = "b"
+            null
+        }
+        assertEquals(listOf("0"), sent)
+        assertEquals(listOf("1", "2"), o.items.value.map { it.id })
+    }
+
+    @Test
+    fun aMessageAnOlderBuildKeptGetsTheMacInUse() {
+        val kv = FakeKv()
+        Outbox(kv).add(q("1"))
+        assertEquals(listOf("a"), Outbox(kv, "a").items.value.map { it.mac })
+        assertEquals(listOf("a"), Outbox(kv, "b").items.value.map { it.mac })
     }
 
     @Test

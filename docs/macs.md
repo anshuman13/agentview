@@ -99,7 +99,7 @@ against live data.
 
 After a stream drop the app refetches settings, the workspace and the MCP groups only when the last refetch was
 30 s ago or more (`app/hub/ReconnectRefresh.kt`); the first connect, Retry and a new server address always refetch,
-and the outbox is sent on every connect.
+and on every connect the outbox sends the messages written for that Mac, in order. Those for another Mac wait for it.
 
 ### Android checks
 
