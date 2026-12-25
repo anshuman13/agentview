@@ -135,7 +135,11 @@ describe('what a chat push says', () => {
   beforeEach(() => push.mockImplementation(async () => true));
   afterEach(() => push.mockReset());
   afterAll(() => push.mockRestore());
-  const last = () => [push.mock.lastCall?.[0], push.mock.lastCall?.[5]];
+  // The mutes are read before a push goes out.
+  const last = async () => {
+    await Bun.sleep(5);
+    return [push.mock.lastCall?.[0], push.mock.lastCall?.[5]];
+  };
   const end = (id: string, more: Partial<LiveChat> = {}) =>
     notifyAway({ type: 'event', event: { id, kind: 'result', text: 'Out.', isError: false, at: 7 } }, () => ({
       ...chat,
@@ -143,7 +147,7 @@ describe('what a chat push says', () => {
       ...more,
     }));
 
-  it('says needs you with the whole request', () => {
+  it('says needs you with the whole request', async () => {
     const request = {
       id: 'p1',
       kind: 'permission' as const,
@@ -153,49 +157,54 @@ describe('what a chat push says', () => {
       canAlwaysAllow: false,
     };
     notifyAway({ type: 'pending', request }, () => chat);
-    expect(last()).toEqual(['Claude needs you in repo', { kind: 'needs', target, sessionId: 's9', request }]);
+    expect(await last()).toEqual(['Claude needs you in repo', { kind: 'needs', target, sessionId: 's9', request }]);
   });
 
-  it('asks with the shared question and what it is about', () => {
+  it('asks with the shared question and what it is about', async () => {
     for (const c of cases) {
       notifyAway({ type: 'pending', request: c.request as PendingPermission }, () => ({ ...chat, id: c.name }));
+      await last();
       expect(push.mock.lastCall?.[2]).toBe(c.line);
     }
   });
 
-  it('tells a failed turn from a finished one, and names the turn of a run', () => {
+  it('tells a failed turn from a finished one, and names the turn of a run', async () => {
     end('e1');
-    expect(last()).toEqual([
+    expect(await last()).toEqual([
       'Claude finished in repo',
       { kind: 'finished', target: { type: 'chat', id: 'e1' }, sessionId: 's9', at: 7 },
     ]);
     end('e2', { failed: true });
-    expect(last()).toMatchObject(['Claude failed in repo', { kind: 'failed', target: { type: 'chat', id: 'e2' } }]);
+    expect(await last()).toMatchObject([
+      'Claude failed in repo',
+      { kind: 'failed', target: { type: 'chat', id: 'e2' } },
+    ]);
     end('e3', { run: { id: 'r1' } as LiveChat['run'] });
-    expect(last()[1]).toMatchObject({ kind: 'finished', inRun: true });
+    expect((await last())[1]).toMatchObject({ kind: 'finished', inRun: true });
   });
 
-  it('opens the chat of a quiet chat and of an ended run', () => {
+  it('opens the chat of a quiet chat and of an ended run', async () => {
     notifyStall(chat, 'No output for 10 minutes', 0, false);
-    expect(last()[1]).toEqual({ kind: 'needs', target, sessionId: 's9' });
+    expect((await last())[1]).toEqual({ kind: 'needs', target, sessionId: 's9' });
     const run = { id: 'r1', kind: 'job', chatId: 'c9', sessionId: 's9', title: 'T', why: 'Failed', endedAt: 8 };
     for (const [failed, kind] of [
       [true, 'failed'],
       [false, 'finished'],
     ] as const) {
       notifyRunEnded(run as ChatRun, 'repo', true, failed);
-      expect(last()[1]).toEqual({ kind, target, run: 'r1', sessionId: 's9', at: 8 });
+      expect((await last())[1]).toEqual({ kind, target, run: 'r1', sessionId: 's9', at: 8 });
     }
   });
 
-  it('says what a stopped build needs, once', () => {
+  it('says what a stopped build needs, once', async () => {
     const rounds = [{ line: 'Which colour?' }];
     const run = { id: 'r1', kind: 'build', chatId: 'c9', sessionId: 's9', title: 'T', why: 'blocked', rounds };
     notifyRunNeeds({ ...run, asked: true } as ChatRun, chat);
-    expect(last()).toEqual(['Build needs you in repo', { kind: 'needs', target, run: 'r1', sessionId: 's9' }]);
+    expect(await last()).toEqual(['Build needs you in repo', { kind: 'needs', target, run: 'r1', sessionId: 's9' }]);
     expect(push.mock.lastCall?.[2]).toBe('Which colour?');
     notifyRunNeeds(run as ChatRun, { ...chat, pending: 1 });
     notifyRunNeeds(run as ChatRun, { ...chat, failed: true });
+    await last();
     expect(push).toHaveBeenCalledTimes(1);
   });
 });

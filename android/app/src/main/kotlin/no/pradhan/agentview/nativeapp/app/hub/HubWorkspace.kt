@@ -43,7 +43,10 @@ fun Hub.refreshWorkspace(force: Boolean = false): Job? {
                 if (connected.value && read) chatsRead.value = true
             }
         }.onFailure { workspaceAt = 0 }
-        if (from == origin.value) viewModelScope.launch { syncResolved() }
+        if (from == origin.value) {
+            launch { attempt { syncMuted() } }
+            launch { syncResolved() }
+        }
     }
 }
 

@@ -476,6 +476,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         watchSeen()
     }
 
+    // The server's list, held here so a notice before the first answer respects it.
     val muted = MutableStateFlow(prefs.getStringSet("muted", null)?.toSet() ?: emptySet())
 
     init { keepMuted() }
@@ -492,6 +493,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         if (m is ServerMessage.Sketch) sketchDrawn.tryEmit(m)
         if (m is ServerMessage.Restarting) restart.value = m
         if (m is ServerMessage.Seen) setMark(m)
+        if (m is ServerMessage.Pins) setPins(m)
         if (m is ServerMessage.AppUpdate) checkUpdate(force = true)
         if (m is ServerMessage.RestartCancelled) {
             restart.value = null

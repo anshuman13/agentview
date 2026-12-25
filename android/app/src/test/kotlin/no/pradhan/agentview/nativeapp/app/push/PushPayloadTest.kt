@@ -138,10 +138,10 @@ class PushPayloadTest {
         assertTrue(shows(done.copy(kind = "failed"), on = ALL - NoticeKind.Finished))
 
         assertFalse(shows(done, muted = setOf("s1")))
-        assertTrue(shows(done.copy(kind = "needs"), muted = setOf("s1")))
-        assertTrue(shows(done.copy(kind = "failed"), muted = setOf("s1")))
+        assertFalse(shows(done.copy(kind = "needs"), muted = setOf("s1")))
+        assertFalse(shows(done.copy(kind = "failed"), muted = setOf("s1")))
         assertFalse(shows(done.copy(kind = "failed", run = "r1"), muted = setOf("s1")))
-        assertTrue(shows(done.copy(kind = "needs", run = "r1"), muted = setOf("s1")))
+        assertFalse(shows(done.copy(kind = "needs", run = "r1"), muted = setOf("s1")))
 
         assertFalse(shows(done.copy(inRun = true)))
         assertTrue(shows(done.copy(inRun = true, kind = "failed")))

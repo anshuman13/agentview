@@ -64,11 +64,6 @@ fun Hub.setDefaultProvider(id: String) {
     viewModelScope.launch { attempt { api.setDefaultProvider(id) } }
 }
 
-fun Hub.setMuted(sessionId: String, on: Boolean) {
-    muted.value = if (on) muted.value + sessionId else muted.value - sessionId
-    prefs.edit().putStringSet("muted", muted.value).apply()
-}
-
 fun Hub.setQuietHours(value: String) {
     quietHours.value = value
     prefs.edit().putString("quietHours", value).apply()

@@ -179,8 +179,10 @@ The rules both clients or the server apply:
   open chats that run or wait on you, and the latest row of each folder (`autoArchive.ts`)
 - **Worktrees**: deleting a chat removes [its own worktree](chats.md#a-worktree-per-chat) and the ones its helper subagents ran in, changes and all; a helper's
   branch goes too unless it has commits the checkout lacks
-- **Pins** are kept in `~/.mekk/pins.json`, so every device sees them. A binned chat keeps its pin until it is
-  deleted for good
+- **Pins and mutes** are kept in `~/.mekk/pins.json` and `mutes.json`, and a change goes to every device at once (the `pins`
+  message). A binned chat keeps both until it is deleted for good
+- **Muted**: a muted chat sends no notification or push, also from the chats it went on in after /clear (`isMuted` in
+  `mutes.ts`, asked by `integrations/notify.ts`). It still shows in Needs you
 - **Folder missing**: a chat whose folder is gone stays listed. `/api/sessions` marks it `missing`, and the server opens
   it read-only: a prompt gets a system line instead of being sent
 - **Code folder**: the code folder follows the agent across worktrees. When it edits a file in a linked worktree inside

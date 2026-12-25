@@ -1,4 +1,6 @@
 import { isUnseen, markStarted, markTurnEnd, readMarks, rowMark, type Marks } from '../agent/claude/sessions/seen.js';
+import { listMutes } from '../agent/mutes.js';
+import { listPins } from '../agent/claude/sessions/pins.js';
 import { rootOf as rootIn, type SubLinks } from '../../../shared/chat/subChats.js';
 import type { ServerMessage } from '../../../shared/protocol.js';
 import { listLinks, rootOf } from '../agent/subChats.js';
@@ -23,6 +25,12 @@ export async function sendMark(row: string) {
   await refreshMarks();
   const { unseen = false, failed = false } = rowMark(marks, row);
   broadcast({ type: 'seen', sessionId: row, unseen, failed });
+}
+
+// Tells every client which chats are pinned and which are muted.
+export async function sendPins() {
+  const [pins, mutes] = await Promise.all([listPins(), listMutes()]);
+  broadcast({ type: 'pins', pins, mutes });
 }
 
 const running = new WeakSet<AgentSession>();

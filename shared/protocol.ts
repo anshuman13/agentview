@@ -955,6 +955,8 @@ export type ServerMessage =
   | { type: 'runs'; runs: ChatRun[] }
   // A chat was opened, marked as unread or ended a turn: the marks of its row in the saved list.
   | { type: 'seen'; sessionId: string; unseen: boolean; failed: boolean }
+  // A chat was pinned or muted on some device: the sessions of all of them.
+  | { type: 'pins'; pins: string[]; mutes: string[] }
   | { type: 'attention'; items: AttentionItem[] }
   | { type: 'restarting'; waitingOn?: RestartWait[] }
   | { type: 'restart_cancelled'; text: string }

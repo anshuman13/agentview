@@ -33,7 +33,7 @@ use crate::protocol::LiveChat;
 use crate::settings::prefs::Prefs;
 use crate::shell::frames;
 use crate::shell::wake::{self, Every, Scope};
-use crate::store::{Changed, Marked, Store};
+use crate::store::{Changed, Kept, Marked, Store};
 use crate::theme::icons;
 use crate::theme::{Theme, kit, tokens};
 
@@ -413,6 +413,10 @@ impl Sidebar {
                         cx.notify();
                     }
                 }),
+                cx.subscribe(&store, |s, _, k: &Kept, cx| {
+                    s.edits += 1;
+                    s.keep_lists(Some(k.pins.clone()), Some(k.mutes.clone()), cx);
+                }),
                 cx.subscribe(&filter, |_, _, e: &InputEvent, cx| {
                     if matches!(e, InputEvent::Change) {
                         cx.notify();
@@ -482,19 +486,7 @@ impl Sidebar {
                     (s.saved, s.read) = (v, true);
                     cx.notify();
                 }
-                // Without an answer they stay as they were.
-                let rows = |ids: Vec<String>| -> Vec<String> {
-                    ids.iter().map(|id| projects::root(&s.saved, id).to_owned()).collect()
-                };
-                let (pins, mutes) = (pins.map(rows), mutes.map(rows));
-                if let Some(pins) = pins.filter(|p| s.pins != *p) {
-                    s.pins = pins;
-                    cx.notify();
-                }
-                if let Some(mutes) = mutes.filter(|m| s.mutes != *m) {
-                    s.mutes = mutes;
-                    cx.notify();
-                }
+                s.keep_lists(pins, mutes, cx);
                 if s.bin != bin {
                     s.bin = bin;
                     cx.notify();
@@ -511,6 +503,24 @@ impl Sidebar {
             });
         })
         .detach();
+    }
+
+    // The pins and mutes the server holds, by the row they are on. Without an answer they stay as they were.
+    fn keep_lists(&mut self, pins: Option<Vec<String>>, mutes: Option<Vec<String>>, cx: &mut Context<Self>) {
+        let rows = |ids: Vec<String>| -> Vec<String> {
+            ids.iter()
+                .map(|id| projects::root(&self.saved, id).to_owned())
+                .collect()
+        };
+        let (pins, mutes) = (pins.map(rows), mutes.map(rows));
+        if let Some(pins) = pins.filter(|p| self.pins != *p) {
+            self.pins = pins;
+            cx.notify();
+        }
+        if let Some(mutes) = mutes.filter(|m| self.mutes != *m) {
+            self.mutes = mutes;
+            cx.notify();
+        }
     }
 
     fn load_places(&self, cx: &mut Context<Self>) {

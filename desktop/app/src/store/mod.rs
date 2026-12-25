@@ -11,7 +11,7 @@ pub use changed::Changed;
 pub use chats::Chats;
 pub use drafts::{ASK, Drafts, Half, read_list, restore_unsent, write_list};
 pub use rules::{append_to, held_order, merge_tail, trim_held, with_new};
-pub use seen::Marked;
+pub use seen::{Kept, Marked};
 
 use crate::net::{Api, EventStream, NOT_CONNECTED, ROW_WINDOW, StreamEvent};
 use crate::protocol::{ClientMessage, ServerMessage};
@@ -167,6 +167,10 @@ impl Store {
                     failed,
                 } => {
                     cx.emit(Marked { row, unseen, failed });
+                    return;
+                }
+                ServerMessage::Pins { pins, mutes } => {
+                    cx.emit(Kept { pins, mutes });
                     return;
                 }
                 ServerMessage::Sketch { card, slug, screen } => {

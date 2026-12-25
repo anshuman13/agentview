@@ -73,11 +73,10 @@ fun repoName(c: LiveChat) = c.cwd.trimEnd('/').substringAfterLast('/')
 
 // Cases in shared/fixtures/chat-notices.json: the one notice a chat's live-list
 // change earns.
-// A muted chat (Slack's mute) skips Finished; Needs you and Failed still come. The chat of a run stays silent: the run
-// reports.
+// A muted chat sends nothing. The chat of a run stays silent when it finishes: the run reports.
 // Nothing of a build with a stop time comes before then: the Mac pushes what is still open at that time.
 fun chatNotice(before: LiveChat, c: LiveChat, muted: Boolean): Notice? {
-    if (c.quietTurns) return null
+    if (muted || c.quietTurns) return null
     val repo = repoName(c)
     val asked = c.pending - before.pending - (c.quiet - before.quiet).coerceAtLeast(0)
     if (asked > 0) return Notice(NoticeKind.Approval, c.id, "Needs you in $repo", c.title)
@@ -85,7 +84,7 @@ fun chatNotice(before: LiveChat, c: LiveChat, muted: Boolean): Notice? {
     // The run can be gone from the list in the same change that ends the turn.
     val inRun = before.run != null || c.run != null
     val stopped = before.running && !c.running && !c.failed
-    if (muted || inRun || !stopped) return null
+    if (inRun || !stopped) return null
     val title = "Finished in $repo"
     return if (c.last.isNullOrEmpty()) {
         Notice(
@@ -121,10 +120,10 @@ private fun hasEnded(before: ChatRun, r: ChatRun) =
 // The notice a build or a routine in a repo earns when it ends or stops for you. A run whose chat
 // already waits or failed says nothing more: the chat has its own notice.
 fun runNotice(before: ChatRun, r: ChatRun, chat: LiveChat?, muted: Boolean): Notice? {
-    val ended = hasEnded(before, r) && !muted
+    val ended = hasEnded(before, r)
     val told = chat != null && (chat.pending > 0 || chat.failed)
     val needs = r.needsYou && !before.needsYou && !told
-    if (!ended && !needs) return null
+    if (muted || (!ended && !needs)) return null
     val title = "${runWord(r)} ${if (needs) "needs you" else "ended"}${inRepo(chat?.cwd ?: r.cwd)}"
     val kind = if (needs) NoticeKind.Approval else NoticeKind.Finished
     val n = Notice(kind, r.chatId, title, r.title, run = true, runId = r.id, at = r.endedAt ?: 0)

@@ -26,7 +26,7 @@ class ExtrasLogicTest {
         assertEquals(true, repostRunning(emptyList(), notes, 0L, 10L))
     }
 
-    @Test fun mutedChatSkipsFinishedButNotApproval() {
+    @Test fun aMutedChatSendsNothing() {
         val muted = setOf("s1")
         assertEquals(
             emptyList<Notice>(),
@@ -37,12 +37,12 @@ class ExtrasLogicTest {
             )
         )
         assertEquals(
-            NoticeKind.Approval,
+            emptyList<Notice>(),
             notices(
                 listOf(chat("a").copy(sessionId = "s1")),
                 listOf(chat("a", pending = 1).copy(sessionId = "s1")),
                 muted = muted
-            ).single().kind
+            )
         )
     }
 

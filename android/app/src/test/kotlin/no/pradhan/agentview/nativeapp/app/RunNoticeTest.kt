@@ -39,7 +39,7 @@ class RunNoticeTest {
 
     @Test fun asksOnceWhenItStopsForYou() {
         val stopped = build.copy(state = "paused", why = "blocked", needsYou = true)
-        assertEquals("Build needs you in shop", runNotice(build, stopped, chat, muted = true)?.title)
+        assertNull(runNotice(build, stopped, chat, muted = true))
         assertNull(runNotice(stopped, stopped, chat, false))
         val asks = runNotice(build, stopped.copy(why = "Look at the design"), chat, false)
         assertEquals("Build needs you in shop" to "Look at the design", asks?.title to asks?.body)

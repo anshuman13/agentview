@@ -146,6 +146,8 @@ class Api(
     suspend fun worktrees() = list("/api/worktrees", Worktree.serializer())
     suspend fun pins() = list("/api/sessions/pins", String.serializer())
 
+    suspend fun mutes() = list("/api/sessions/mutes", String.serializer())
+
     suspend fun resolvedQuestions() = list("/api/questions/resolved", String.serializer())
     suspend fun resolveQuestion(
         key: String
@@ -155,7 +157,13 @@ class Api(
         call(url("/api/sessions/seen?id=${enc(sessionId)}").post("".toRequestBody()))
     }
     suspend fun pin(sessionId: String, on: Boolean) {
-        val req = url("/api/sessions/pins?id=${enc(sessionId)}")
+        keep("pins", sessionId, on)
+    }
+    suspend fun mute(sessionId: String, on: Boolean) {
+        keep("mutes", sessionId, on)
+    }
+    private suspend fun keep(list: String, sessionId: String, on: Boolean) {
+        val req = url("/api/sessions/$list?id=${enc(sessionId)}")
         call(if (on) req.post("".toRequestBody()) else req.delete())
     }
 

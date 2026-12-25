@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { ARCHIVE_MS } from '../../../../../shared/protocol.js';
 import { stubEnv, unstubAllEnvs } from '../../../../../testing.js';
 
 let home: string;
@@ -12,13 +13,13 @@ const id = (project: number, n: number) =>
   `${project}${n}${project}${n}${project}${n}${project}${n}-1111-4111-8111-111111111111`;
 const PROJECTS = [1, 2, 3];
 
-const transcript = (cwd: string, sessionId: string) => {
+const transcript = (cwd: string, sessionId: string, at = Date.now()) => {
   const dir = path.join(home, '.claude', 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'));
   fs.mkdirSync(dir, { recursive: true });
   const line = { type: 'user', uuid: sessionId, sessionId, cwd, message: { role: 'user', content: 'hi' } };
   fs.writeFileSync(
     path.join(dir, `${sessionId}.jsonl`),
-    `${JSON.stringify({ ...line, timestamp: new Date().toISOString() })}\n`,
+    `${JSON.stringify({ ...line, timestamp: new Date(at).toISOString() })}\n`,
   );
 };
 
@@ -69,6 +70,21 @@ describe('no chat is lost', () => {
     await pins.pin(id(2, 3));
     expect(await pins.removeChat(id(2, 3), true)).toEqual({ purged: true });
     expect(await pins.listPins()).not.toContain(id(2, 3));
+  });
+});
+
+describe('a pinned chat', () => {
+  it('stays when old chats are archived', async () => {
+    const cwd = path.join(home, 'repo4');
+    fs.mkdirSync(cwd);
+    const old = Date.now() - 2 * ARCHIVE_MS;
+    for (const n of [1, 2]) transcript(cwd, id(4, n), old);
+    transcript(cwd, id(4, 3));
+    await pins.pin(id(4, 1));
+    const { archivePass } = await import('./autoArchive.js');
+    await archivePass(new Set(), async () => undefined);
+    const binned = (await bin.listBin()).map((b) => b.sessionId).filter((s) => s.startsWith('4'));
+    expect(binned).toEqual([id(4, 2)]);
   });
 });
 

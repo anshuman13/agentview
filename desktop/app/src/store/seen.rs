@@ -14,6 +14,15 @@ pub struct Marked {
 
 impl EventEmitter<Marked> for Store {}
 
+// The pinned and the muted sessions, after a change on some device.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Kept {
+    pub pins: Vec<String>,
+    pub mutes: Vec<String>,
+}
+
+impl EventEmitter<Kept> for Store {}
+
 impl Store {
     // A chat opened, or its turn ended.
     pub fn look(&mut self, cx: &mut Context<Self>) {

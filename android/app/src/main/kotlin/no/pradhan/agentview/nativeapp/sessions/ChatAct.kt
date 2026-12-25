@@ -2,8 +2,8 @@ package no.pradhan.agentview.nativeapp.sessions
 
 import androidx.compose.runtime.Composable
 import no.pradhan.agentview.nativeapp.app.hub.archive
+import no.pradhan.agentview.nativeapp.app.hub.mute
 import no.pradhan.agentview.nativeapp.app.hub.pin
-import no.pradhan.agentview.nativeapp.app.hub.setMuted
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
@@ -45,7 +45,7 @@ internal fun ChatMenuSheet(rows: SessionRows, e: SessionEntry, id: String) {
                     ChatAct.Rename ->
                         rows.dialogs.shown = SessionDialog.Rename(id, e.row?.title?.ifBlank { null } ?: e.chat.title)
                     ChatAct.Pin, ChatAct.Unpin -> hub.pin(id, !e.pinned)
-                    ChatAct.Mute, ChatAct.Unmute -> hub.setMuted(id, !muted)
+                    ChatAct.Mute, ChatAct.Unmute -> hub.mute(id, !muted)
                     ChatAct.Archive -> hub.archive(id, e.build)
                 }
             }

@@ -12,6 +12,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
@@ -541,6 +542,9 @@ sealed interface ServerMessage {
 
     // The marks of a chat's row in the saved list, sent when they change.
     data class Seen(val sessionId: String, val unseen: Boolean, val failed: Boolean) : ServerMessage
+
+    // The sessions of every pinned and every muted chat, sent when one changes.
+    data class Pins(val pins: List<String>, val mutes: List<String>) : ServerMessage
     data class Runs(val runs: List<ChatRun>) : ServerMessage
     data class Findings(val review: ReviewFindings) : ServerMessage
     data class FileChanged(val path: String) : ServerMessage
@@ -604,6 +608,7 @@ fun parseMessage(data: String): ServerMessage {
             o["chats"]!!.let { protocolJson.decodeFromJsonElement(ListSerializer(LiveChat.serializer()), it) },
         )
         "seen" -> ServerMessage.Seen(o["sessionId"]!!.jsonPrimitive.content, o.flag("unseen"), o.flag("failed"))
+        "pins" -> ServerMessage.Pins(o.strings("pins"), o.strings("mutes"))
         "runs" -> ServerMessage.Runs(
             protocolJson.decodeFromJsonElement(ListSerializer(ChatRun.serializer()), o["runs"]!!)
         )
@@ -636,6 +641,8 @@ fun parseMessage(data: String): ServerMessage {
         else -> ServerMessage.Other(type)
     }
 }
+
+private fun JsonObject.strings(name: String) = getValue(name).jsonArray.map { it.jsonPrimitive.content }
 
 private fun events(state: JsonObject): List<ChatEvent> =
     state["events"]?.let { protocolJson.decodeFromJsonElement(ListSerializer(ChatEvent.serializer()), it) }

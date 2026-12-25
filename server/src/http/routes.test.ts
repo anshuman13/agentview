@@ -163,6 +163,17 @@ describe('routes', () => {
     expect(await unseen()).toEqual([]);
   });
 
+  it('tells the host when a chat is pinned or muted, and not when the lists are read', async () => {
+    const notify = vi.fn();
+    const host = { req: async () => undefined, notify } as unknown as RouteDeps['host'];
+    await call('GET', '/api/sessions/mutes', undefined, { host });
+    expect(notify).not.toHaveBeenCalled();
+    await call('POST', '/api/sessions/mutes?id=row-1', undefined, { host });
+    expect((await call('GET', '/api/sessions/mutes', undefined, { host })).json).toEqual(['row-1']);
+    await call('DELETE', '/api/sessions/mutes?id=row-1', undefined, { host });
+    expect(notify.mock.calls).toEqual([[{ op: 'pins' }], [{ op: 'pins' }]]);
+  });
+
   it('refuses a file save whose mtime is older than the file on disk', async () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'file-'));
     try {

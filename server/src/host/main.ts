@@ -30,7 +30,7 @@ import { cancelRestart, restart, restartStatus, sweepIdle } from './lifecycle.js
 import { startMorningDigest } from '../integrations/morningDigest.js';
 import { tellHeld } from './night/morning.js';
 import { isQuiet, night } from './night/night.js';
-import { refreshMarks, sendMark } from './seen.js';
+import { refreshMarks, sendMark, sendPins } from './seen.js';
 import { lastActive } from './summary.js';
 import { LAST, remember, saveAndExit } from './restore/persist.js';
 import { moveProjects } from './restore/moveProjects.js';
@@ -176,6 +176,8 @@ async function handle(req: HostRequest): Promise<unknown> {
     case 'seen':
       await sendMark(req.row);
       return broadcastLive();
+    case 'pins':
+      return sendPins();
     case 'ask':
       return prompt(req.cwd, req.prompt, req.from, req.fresh);
     case 'mcp_add':

@@ -79,6 +79,11 @@ pub enum ServerMessage {
         unseen: bool,
         failed: bool,
     },
+    // The sessions of every pinned and every muted chat, after one of them changed on some device.
+    Pins {
+        pins: Vec<String>,
+        mutes: Vec<String>,
+    },
     Runs {
         runs: Vec<BuildRun>,
     },

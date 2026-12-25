@@ -180,6 +180,7 @@ fn every_server_type_parses() {
         r#"{"type":"restarting","waitingOn":[{"id":"c","title":"T","why":"turn running"}]}"#,
         r#"{"type":"restarting"}"#,
         r#"{"type":"restart_cancelled","text":"no"}"#,
+        r#"{"type":"pins","pins":["a"],"mutes":[]}"#,
         r#"{"type":"app_update"}"#,
         r#"{"type":"phone_alarm","id":"a","time":"07:00"}"#,
         r#"{"type":"error","text":"boom"}"#,

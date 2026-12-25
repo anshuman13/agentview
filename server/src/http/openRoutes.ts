@@ -10,6 +10,7 @@ import { isProvider, provider, providerOf, providerOptions, strategyOf } from '.
 import { cancelSignIn, sendSignInCode, signInView, startSignIn } from '../agent/signIn.js';
 import { mcpGroups, setMcpGroup } from '../agent/mcpGroups.js';
 import { emptyBin, helperWorktrees, listBin, restoreSession } from '../agent/claude/sessions/bin.js';
+import { mutesRoute } from '../agent/mutes.js';
 import { pinsRoute, removeChat } from '../agent/claude/sessions/pins.js';
 import { resolvedRoute } from '../agent/claude/sessions/resolved.js';
 import { listAll, markMissing, renameChat, savedChat, searchAll } from '../agent/allChats.js';
@@ -76,6 +77,12 @@ const sketchAsk = ({ searchParams: q }: URL): SketchAsk => ({
 });
 
 export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
+  // Pins and mutes are the same on every device, so a change goes to all of them.
+  const kept = async <T>(method: string, done: Promise<T>) => {
+    const res = await done;
+    if (method !== 'GET') d.host.notify({ op: 'pins' });
+    return res;
+  };
   return {
     'ANY /api/runs': entry(() => d.runs()),
     // A host still on older code does not know the op and answers nothing.
@@ -113,7 +120,8 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       },
       z.object({ title: z.string().optional() }),
     ),
-    'ANY /api/sessions/pins': entry(({ method, url }) => pinsRoute(method, url.searchParams.get('id'))),
+    'ANY /api/sessions/pins': entry(({ method, url }) => kept(method, pinsRoute(method, url.searchParams.get('id')))),
+    'ANY /api/sessions/mutes': entry(({ method, url }) => kept(method, mutesRoute(method, url.searchParams.get('id')))),
     'ANY /api/questions/resolved': entry(({ method, url }) => resolvedRoute(method, url.searchParams.get('key'))),
     'ANY /api/sessions/seen': entry(async ({ method, url }) => {
       const id = url.searchParams.get('id');

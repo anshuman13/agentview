@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { isMuted } from '../agent/mutes.js';
 import { STEP_FROM } from '../../../shared/build/build.js';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
 import { type PushExtra, view } from '../../../shared/node/pushPayload.js';
@@ -83,7 +84,7 @@ export function notifyRunNeeds(run: ChatRun, chat?: LiveChat) {
   const repo = path.basename(chat?.cwd ?? run.cwd ?? '');
   const title = `${run.kind === 'build' ? 'Build' : 'Job'} needs you${repo ? ` in ${repo}` : ''}`;
   const why = (run.asked && run.rounds.at(-1)?.line) || run.why;
-  void pushNtfy(title, run.title, why, `${APP}/?chat=${run.chatId}`, '', {
+  void push(title, run.title, why, `${APP}/?chat=${run.chatId}`, '', {
     kind: 'needs',
     target: { type: 'chat', id: run.chatId },
     run: run.id,
@@ -96,7 +97,7 @@ export function notifyBuildNeeds(run: ChatRun, question: NonNullable<PushExtra['
   const repo = path.basename(chat?.cwd ?? run.cwd ?? '');
   // The final check has a number no task has.
   const text = question.check || question.task > STEP_FROM ? question.text : `Task ${question.task}: ${question.text}`;
-  void pushNtfy(`Build needs you${repo ? ` in ${repo}` : ''}`, run.title, text, `${APP}/?chat=${run.chatId}`, '', {
+  void push(`Build needs you${repo ? ` in ${repo}` : ''}`, run.title, text, `${APP}/?chat=${run.chatId}`, '', {
     kind: 'needs',
     target: { type: 'chat', id: run.chatId },
     run: run.id,
@@ -108,7 +109,7 @@ export function notifyBuildNeeds(run: ChatRun, question: NonNullable<PushExtra['
 // What a build waits for you with, without answers on the notification itself.
 export function notifyBuildWaits(run: ChatRun, text: string, chat?: LiveChat) {
   const repo = path.basename(chat?.cwd ?? run.cwd ?? '');
-  void pushNtfy(`Build needs you${repo ? ` in ${repo}` : ''}`, run.title, text, `${APP}/?chat=${run.chatId}`, '', {
+  void push(`Build needs you${repo ? ` in ${repo}` : ''}`, run.title, text, `${APP}/?chat=${run.chatId}`, '', {
     kind: 'needs',
     target: { type: 'chat', id: run.chatId },
     run: run.id,
@@ -121,16 +122,27 @@ export const notice = (kind: PushExtra['kind'], id: 'sessions' | 'mordin' = 'ses
   target: view(id),
 });
 
+// Nothing goes out for a muted chat. Sent when the mutes cannot be read.
+async function silenced({ sessionId }: PushExtra) {
+  return !!sessionId && (await isMuted(sessionId).catch(() => false));
+}
+
+const push: typeof pushNtfy = async (title, subtitle, body, url, actions, extra) =>
+  !(await silenced(extra)) && pushNtfy(title, subtitle, body, url, actions, extra);
+
 export function post(
   title: string,
   subtitle: string,
   body: string,
   extra: PushExtra,
   url = `${APP}/?view=chats`,
-  push = true,
+  toPhone = true,
 ) {
-  if (push) void pushNtfy(title, subtitle, body, url, '', extra);
-  banner(title, subtitle, body, url);
+  void silenced(extra).then((quiet) => {
+    if (quiet) return;
+    if (toPhone) void pushNtfy(title, subtitle, body, url, '', extra);
+    banner(title, subtitle, body, url);
+  });
 }
 
 // A macOS notification from the menu bar app, so it has Mekk's icon and a click opens Mekk.

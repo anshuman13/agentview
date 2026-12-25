@@ -56,6 +56,8 @@ export type HostRequest =
   | { op: 'close'; id: string }
   | { op: 'rename'; sessionId: string; title: string }
   | { op: 'seen'; row: string }
+  // The pinned or the muted chats changed.
+  | { op: 'pins' }
   | { op: 'ask'; cwd: string; prompt: string; from?: string; fresh?: boolean }
   | { op: 'mcp_add'; id: string; name: string }
   | { op: 'mcp_login'; id: string; name: string }
