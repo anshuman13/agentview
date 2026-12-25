@@ -1,3 +1,4 @@
+use super::rules::joined;
 use super::*;
 use crate::protocol::{ChatEvent, Earlier, Sending, ServerMessage, parse_message};
 use serde::Deserialize;
@@ -41,6 +42,45 @@ struct MergeCase {
     earlier: u64,
     expected: Vec<String>,
     expected_earlier: u64,
+}
+
+#[derive(Deserialize)]
+struct PartCase {
+    name: String,
+    part: Vec<String>,
+    earlier: u64,
+    later: u64,
+    live: Vec<String>,
+    #[serde(default)]
+    times: std::collections::HashMap<String, i64>,
+    expected: Option<PartJoined>,
+}
+
+#[derive(Debug, PartialEq, Deserialize)]
+struct PartJoined {
+    events: Vec<String>,
+    earlier: u64,
+}
+
+#[test]
+fn part_cases() {
+    for c in cases::<PartCase>("chat-part") {
+        let said = |id: &String| {
+            let at = c.times.get(id).copied().or_else(|| id.parse().ok()).unwrap_or(0);
+            serde_json::from_value(serde_json::json!({ "kind": "user", "id": id, "text": "", "at": at })).unwrap()
+        };
+        let part = Earlier {
+            events: c.part.iter().map(said).collect(),
+            earlier: c.earlier,
+            later: c.later,
+        };
+        let live: Vec<ChatEvent> = c.live.iter().map(said).collect();
+        let got = joined(&part, &live).map(|(events, earlier)| PartJoined {
+            events: ids(&events),
+            earlier,
+        });
+        assert_eq!(got, c.expected, "{}", c.name);
+    }
 }
 
 #[test]
@@ -289,7 +329,8 @@ fn reconnect_keeps_paged_events_and_page_prepends() {
         "e5",
         Earlier {
             events: evs(&["e3".into(), "e4".into()]),
-            earlier: 2
+            earlier: 2,
+            later: 0,
         }
     ));
     assert!(!c.prepend("e9", Earlier::default()));

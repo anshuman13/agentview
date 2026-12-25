@@ -7,7 +7,7 @@ use gpui_kit::{App, Context, Task};
 
 use super::place::row_of;
 use crate::chat::Transcript;
-use crate::chat::find::find_in_chat;
+use crate::chat::transcript::rows::said;
 use crate::protocol::ChatEvent;
 use crate::sidebar::{marks, words};
 use crate::store::Sought;
@@ -17,7 +17,35 @@ const STANDS_OUT: Duration = Duration::from_secs(3);
 // The row with the line, for as long as it stands out.
 pub struct Lit {
     key: String,
-    _ends: Task<()>,
+    // None while the bar of Find stands at it.
+    _ends: Option<Task<()>>,
+}
+
+// The ids, oldest first, of the prompts and top-level replies that hold every word of the query, ignoring case.
+pub fn find_in_chat(events: &[ChatEvent], query: &str) -> Vec<String> {
+    if query.trim().chars().count() < 2 {
+        return Vec::new();
+    }
+    let query = query.to_lowercase();
+    let words: Vec<&str> = query.split_whitespace().collect();
+    events
+        .iter()
+        .filter_map(|e| {
+            let (id, text) = match e {
+                ChatEvent::User {
+                    id,
+                    text,
+                    queued: false,
+                    ..
+                } => (id, text.to_lowercase()),
+                ChatEvent::Assistant {
+                    id, text, parent: None, ..
+                } => (id, said(text).to_lowercase()),
+                _ => return None,
+            };
+            words.iter().all(|w| text.contains(w)).then(|| id.clone())
+        })
+        .collect()
 }
 
 // The index in `hits` of the one nearest `at`, the earliest on a tie, and the last one without a time.
@@ -70,7 +98,32 @@ pub fn found_line(text: &str, query: &str) -> Option<Range<usize>> {
     Some(from..from + line.trim().len())
 }
 
+// The first word of the search in `text`.
+pub fn found_word(text: &str, query: &str) -> Option<Range<usize>> {
+    marks(text, words(query).get(..1)?).into_iter().next()
+}
+
 impl Transcript {
+    pub(in crate::chat) fn load_older(&self, cx: &mut Context<Self>) {
+        self.store.update(cx, |s, cx| {
+            // At its end the list would drop the pages again.
+            s.chats.at_latest = false;
+            s.load_earlier(cx);
+        });
+    }
+
+    // Opens the closed fold a message is in.
+    pub(in crate::chat) fn unfold(&mut self, id: &str, cx: &mut Context<Self>) {
+        let holds = |r: &&crate::chat::Row| {
+            r.fold
+                .as_ref()
+                .is_some_and(|f| !f.open && f.hidden.iter().any(|h| h == id))
+        };
+        if let Some(key) = self.rows.iter().find(holds).map(|r| r.key.clone()) {
+            self.toggle_fold(&key, cx);
+        }
+    }
+
     // Takes up what a search asked for, once its chat is on screen.
     pub(crate) fn find_line(&mut self, cx: &mut Context<Self>) {
         if let Some(sought) = self.store.update(cx, |s, _| s.sought.take()) {
@@ -110,20 +163,34 @@ impl Transcript {
         self.resized = true;
         self.scroller.update(cx, |s, cx| s.scroll_to_item(ix, cx));
         let key = self.rows[ix].key.clone();
-        self.light(ix, Some(query), cx);
+        self.light(ix, Some((query, found_line)), cx);
         let ends = cx.spawn(async move |this, cx| {
             cx.background_executor().timer(STANDS_OUT).await;
             let _ = this.update(cx, |t, cx| {
-                let row = t.lit.take().and_then(|l| t.rows.iter().position(|r| r.key == l.key));
-                if let Some(ix) = row {
-                    t.light(ix, None, cx);
-                }
+                t.unlight(cx);
             });
         });
-        self.lit = Some(Lit { key, _ends: ends });
+        self.lit = Some(Lit { key, _ends: Some(ends) });
     }
 
-    fn light(&mut self, ix: usize, query: Option<String>, cx: &mut Context<Self>) {
+    // Marks the word at a hit of Find until the next one.
+    pub(in crate::chat) fn light_word(&mut self, ix: usize, query: String, cx: &mut Context<Self>) {
+        let key = self.rows[ix].key.clone();
+        self.light(ix, Some((query, found_word)), cx);
+        self.lit = Some(Lit { key, _ends: None });
+    }
+
+    pub(in crate::chat) fn unlight(&mut self, cx: &mut Context<Self>) {
+        let row = self
+            .lit
+            .take()
+            .and_then(|l| self.rows.iter().position(|r| r.key == l.key));
+        if let Some(ix) = row {
+            self.light(ix, None, cx);
+        }
+    }
+
+    fn light(&mut self, ix: usize, query: Option<Mark>, cx: &mut Context<Self>) {
         if let Some(view) = self.row_view(ix, cx) {
             view.update(cx, |r, cx| r.light(query, cx));
         }
@@ -134,6 +201,9 @@ impl Transcript {
         row.view.read(cx).lit_line(cx)
     }
 }
+
+// The words of a search, and what of a text they mark.
+pub type Mark = (String, fn(&str, &str) -> Option<Range<usize>>);
 
 // What a found line in a prompt draws once: it asks the list around it to show it.
 pub type Reveal = std::rc::Rc<std::cell::Cell<bool>>;
@@ -162,6 +232,16 @@ mod tests {
 
     fn events(case: &Value) -> Vec<ChatEvent> {
         serde_json::from_value(case["events"].clone()).unwrap()
+    }
+
+    #[test]
+    fn finds_as_the_shared_fixture_says() {
+        let cases = cases("chat-find");
+        for c in cases.as_array().unwrap().iter().filter(|c| c["at"].is_null()) {
+            let got = find_in_chat(&events(c), c["query"].as_str().unwrap());
+            assert_eq!(serde_json::json!(got), c["expected"], "{}", c["name"]);
+        }
+        assert!(find_in_chat(&events(&cases[0]), " d ").is_empty());
     }
 
     #[test]

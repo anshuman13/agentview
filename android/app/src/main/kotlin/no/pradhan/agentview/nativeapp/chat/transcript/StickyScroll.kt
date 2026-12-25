@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,9 +20,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.loadEarlier
+import no.pradhan.agentview.nativeapp.app.hub.loadLater
 import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.select
 
 // The bars make room while the reader scrolls down through the chat; scrolling up or the end brings them back.
 @Composable
@@ -83,7 +88,7 @@ internal fun TrackPrompt(
 
 // Puts the row at the top of the list; reversed, that is its far edge, so the offset is how much of it is taller than
 // the screen.
-private suspend fun LazyListState.scrollToTop(index: Int) {
+internal suspend fun LazyListState.scrollToTop(index: Int) {
     scrollToItem(index)
     val size = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.size ?: return
     scrollToItem(index, overScreen(size))
@@ -91,6 +96,26 @@ private suspend fun LazyListState.scrollToTop(index: Int) {
 
 private fun LazyListState.overScreen(size: Int) =
     size - (layoutInfo.viewportSize.height - layoutInfo.beforeContentPadding - layoutInfo.afterContentPadding)
+
+// Holds the row at the top while it and those under it get their heights, which come once their text is parsed. Ends
+// when the reader drags.
+internal suspend fun LazyListState.holdAtTop(key: String, at: Int) {
+    withTimeoutOrNull(SETTLES_MS) {
+        val hold = launch {
+            var index = at
+            snapshotFlow {
+                layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.let { Triple(it.index, it.size, it.offset) }
+            }.collect { row ->
+                // The ones under it can grow so much that it is off the screen.
+                if (row == null) return@collect requestScrollToItem(index)
+                index = row.first
+                if (row.third != -overScreen(row.second)) requestScrollToItem(index, overScreen(row.second))
+            }
+        }
+        interactionSource.interactions.first { it is DragInteraction.Start }
+        hold.cancel()
+    }
+}
 
 // Keeps the newest row in view while the user is at the bottom, and jumps to a turn or a just-sent message.
 // A chat opens once with the reply that came since (the row `open`) at the top, held there while the row grows until
@@ -169,9 +194,10 @@ internal fun FollowNewest(
         }
     }
     var lastSent by remember { mutableStateOf<String?>(null) }
-    val sent = view.sent
+    // Of the whole chat, also while an older part of it shows. That one stays when the prompt came from elsewhere.
+    val sent by hub.store.state.select { s -> s.events.lastOrNull { it.kind == "user" && !it.queued }?.id }
     LaunchedEffect(sent) {
-        if (lastSent != null) {
+        if (lastSent != null && hub.store.state.value.part == null) {
             stick.value = true
             pin.value = false
             if (rows.isNotEmpty()) listState.scrollToItem(0)
@@ -230,3 +256,19 @@ internal fun rememberEarlierDue(
 }
 
 private const val TOP_SLACK_PX = 80
+private const val SETTLES_MS = 1500L
+
+// Loads what comes after an older part of the chat as it is read to its end. A page that failed is asked for again when
+// you scroll back to the end.
+@Composable
+internal fun LoadLater(hub: Hub, chatId: String, view: ChatView, listState: LazyListState) {
+    val atEnd by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex < END_ROWS } }
+    val going by hub.goTo.collectAsStateWithLifecycle()
+    LaunchedEffect(view.events.lastOrNull()?.id, view.part, atEnd, going) {
+        val ends = view.part && atEnd && view.chat == chatId
+        if (!ends || going != null) return@LaunchedEffect
+        if (!hub.loadLater(chatId)) hub.notify("Could not load newer messages")
+    }
+}
+
+private const val END_ROWS = 3

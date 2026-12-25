@@ -17,7 +17,7 @@ pub use old::{Restored, Sought, ToAllChats};
 pub use rules::{append_to, held_order, merge_tail, trim_held, with_new};
 pub use seen::{Kept, Marked};
 
-use crate::net::{Api, EventStream, NOT_CONNECTED, ROW_WINDOW, StreamEvent};
+use crate::net::{Api, EventStream, NOT_CONNECTED, Part, ROW_WINDOW, StreamEvent};
 use crate::protocol::{ClientMessage, ServerMessage};
 use crate::shell::wake::{self, Hold};
 use std::collections::HashMap;
@@ -46,6 +46,8 @@ pub struct Store {
     pub paging: bool,
     // The chat whose page of older events failed to load, and why. Only Retry asks again.
     unpaged: Option<(String, String)>,
+    // The same for the page after an older part.
+    unpaged_later: Option<(String, String)>,
     // The chat whose last command failed, and why.
     failed: Option<(String, String)>,
     // The chats where you denied a request and have not said why yet, with the requests that were open then.
@@ -136,6 +138,7 @@ impl Store {
                 linked: false,
                 paging: false,
                 unpaged: None,
+                unpaged_later: None,
                 failed: None,
                 denied: HashMap::new(),
                 answered: None,
@@ -490,12 +493,20 @@ impl Store {
             .map(|(_, why)| why.as_str())
     }
 
+    // Why what comes after the older part that shows did not load.
+    pub fn unpaged_later(&self) -> Option<&str> {
+        self.unpaged_later
+            .as_ref()
+            .filter(|(chat, _)| chat == self.chat_id() && self.chats.part.is_some())
+            .map(|(_, why)| why.as_str())
+    }
+
     // Loads the page of events before the first held one.
     pub fn load_earlier(&mut self, cx: &mut Context<Self>) {
-        let Some(first) = self.chats.events.first().and_then(|e| e.id()).map(str::to_owned) else {
+        let Some(first) = self.chats.shown().first().and_then(|e| e.id()).map(str::to_owned) else {
             return;
         };
-        if self.paging || self.chats.earlier == 0 {
+        if self.paging || self.chats.before() == 0 {
             return;
         }
         self.paging = true;
@@ -518,6 +529,71 @@ impl Store {
             .ok();
         })
         .detach();
+    }
+
+    // Shows the part of the chat with this message, which loads alone when it is not there. False when it did not load.
+    pub fn turn_to(&mut self, id: &str, cx: &mut Context<Self>) -> Task<bool> {
+        let part = self.chats.part.is_some();
+        if self.chats.turn_to(id) {
+            if part && self.chats.part.is_none() {
+                self.tell(Changed::all(), true, cx);
+            }
+            return Task::ready(true);
+        }
+        let (api, chat, id) = (self.api.clone(), self.chat_id().to_owned(), id.to_owned());
+        let of = chat.clone();
+        let page = cx.background_spawn(async move { api.part(&chat, Part::Around, &id) });
+        cx.spawn(async move |this, cx| {
+            let Ok(page) = page.await else { return false };
+            let shown = this.update(cx, |store, cx| {
+                let here = store.chats.settled && store.chat_id() == of;
+                if here {
+                    (store.unpaged, store.unpaged_later) = (None, None);
+                    store.chats.show_part(page);
+                    store.tell(Changed::all(), true, cx);
+                }
+                here
+            });
+            shown.unwrap_or(false)
+        })
+    }
+
+    // Loads what comes after the older part that shows.
+    pub fn load_later(&mut self, cx: &mut Context<Self>) {
+        let part = self.chats.part.as_ref();
+        let Some(last) = part.and_then(|p| p.events.last()?.id()).map(str::to_owned) else {
+            return;
+        };
+        if self.paging {
+            return;
+        }
+        self.paging = true;
+        self.unpaged_later = None;
+        self.tell(Changed::link(), true, cx);
+        let (api, chat) = (self.api.clone(), self.chat_id().to_owned());
+        let of = chat.clone();
+        let page = cx.background_spawn(async move { api.part(&chat, Part::After, &last).map(|p| (last, p)) });
+        cx.spawn(async move |this, cx| {
+            let page = page.await;
+            this.update(cx, |store, cx| {
+                store.paging = false;
+                let mut changed = Changed::link();
+                match page {
+                    Ok((last, page)) => changed.all = store.chats.append(&last, page),
+                    Err(e) => store.unpaged_later = Some((of, format!("Newer messages not loaded: {e}"))),
+                }
+                store.tell(changed, true, cx);
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    // Back to the newest messages.
+    pub fn leave_part(&mut self, cx: &mut Context<Self>) {
+        if self.chats.part.take().is_some() {
+            self.tell(Changed::all(), true, cx);
+        }
     }
 }
 

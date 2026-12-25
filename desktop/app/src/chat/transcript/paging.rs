@@ -18,6 +18,7 @@ pub(super) const FRAMES: usize = 40;
 pub fn init(cx: &mut App) {
     crate::chat::composer::ask::init(cx);
     super::marked::init(cx);
+    crate::chat::find::init(cx);
     cx.bind_keys([
         KeyBinding::new("pageup", PageUp, Some(CONTEXT)),
         KeyBinding::new("pagedown", PageDown, Some(CONTEXT)),
@@ -107,7 +108,8 @@ impl Transcript {
         let (to, left) = moved(from, by, self.rows.len(), height);
         // The list stops at its end by itself and follows it again from there.
         let below = end_of(to, self.rows.len() - 1, height);
-        if by > px(0.) && below.is_some_and(|below| below <= self.tall.get()) {
+        let part = self.store.read(cx).chats.part.is_some();
+        if !part && by > px(0.) && below.is_some_and(|below| below <= self.tall.get()) {
             return self.to_latest(cx);
         }
         self.seek = None;
@@ -136,6 +138,7 @@ impl Transcript {
 
     pub fn to_latest(&mut self, cx: &mut Context<Self>) {
         (self.seek, self.held) = (None, None);
+        self.store.update(cx, |s, cx| s.leave_part(cx));
         self.scroller.update(cx, |s, cx| s.scroll_to_end(cx));
         self.resized = true;
         cx.notify();

@@ -585,6 +585,17 @@ pub fn user(text: &str, already_read: bool, sending: Sending, line: Option<(&str
         .into_any_element()
 }
 
+// Over the first message of a day.
+pub fn day_line(day: &str, c: &Colors) -> Div {
+    div()
+        .pt(tokens::SPACE_4)
+        .pb(tokens::SPACE_12)
+        .text_center()
+        .text_size(tokens::TEXT_META)
+        .text_color(c.fg_muted)
+        .child(day.to_owned())
+}
+
 // The last line of a chat that works: what it does now, and for how long.
 pub fn working(line: Now, c: &Colors) -> AnyElement {
     div()

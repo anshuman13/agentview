@@ -77,7 +77,7 @@ class TranscriptFeedTest {
 
     @Test
     fun tokensOfOneChatAreBatched() = runTest {
-        val source = MutableStateFlow("a" to listOf(user("1"), reply("2", "")))
+        val source = MutableStateFlow(Shown("a", listOf(user("1"), reply("2", ""))))
         val feed = TranscriptFeed(source, backgroundScope, UnconfinedTestDispatcher(testScheduler), batchMs = 32)
         var seen = 0
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { feed.view.collect { seen++ } }
@@ -86,7 +86,7 @@ class TranscriptFeedTest {
         var text = ""
         repeat(20) {
             text += "x"
-            source.value = "a" to listOf(user("1"), reply("2", text))
+            source.value = Shown("a", listOf(user("1"), reply("2", text)))
             advanceTimeBy(5)
         }
         advanceTimeBy(40)

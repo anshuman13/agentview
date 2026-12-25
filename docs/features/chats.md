@@ -254,11 +254,13 @@ In both apps the call shows in the transcript as "Looked at" and the page's name
   for that id (`newInFolder` in `server/src/host/chats.ts`). Without an id, as from the phone, each Ask starts a chat
 - **Drafts**: each chat keeps its own unsent text, also over an app restart (`store/drafts.rs`, `gpui-drafts.json` in
   the data folder, written half a second after a change). The newest 30 are kept. The Ask bar's text is one of them
-- **Find in chat** (⌘F, `find.rs`): searches the loaded prompts and replies for every word typed. The first Enter goes to
-  the nearest hit at or above the last message on screen, or else to the next one below. The hit is outlined, and the
-  page scrolls only when part of it is out of view. Enter and ⇧Enter or the arrows step from there. Escape closes and
-  leaves the page at the hit. Without a hit in the messages that are loaded, Enter or Search older goes on through the
-  older ones until there is one, and so does ⇧Enter from the oldest hit. In the editor ⌘F stays the editor's own find
+- **Find in chat** (⌘F, `chat/find/`): a page over the conversation. The server searches every prompt and reply of the
+  chat for every word typed (`server/src/session/find.ts`), and each hit is a row with who wrote it and the day. A click
+  opens the chat there with the word marked, and a small bar says "1 of 4": Enter and ⇧Enter or its arrows step, going
+  round at the ends, and Escape closes it. "Go to a day" opens the first message of that day. Only the part of the chat
+  around the message loads, and reading to either end of it loads more until it meets the newest messages
+  (`shared/fixtures/chat-part.json`). Jump to latest or sending a message goes back to the end. What was said before a
+  `/clear` is not searched. In the editor ⌘F stays the editor's own find
 - **Mic**: speech becomes text in the field with Apple's Speech framework (on the Mac itself when the language allows it)
   until the message is sent. It keeps listening through pauses and edits by hand, and new words go after the edited text.
   Clicking the mic again or opening another chat or page also turns it off. The icon is
@@ -339,7 +341,8 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   The Mac keeps the places in `gpui-places.json`, the phone in its preferences (`transcript/place.rs`, `ChatPlace.kt`)
 - A New line marks the first reply since you last saw the chat. Leaving the app counts as leaving the chat
 - A long press on a prompt opens a menu headed "Sent 5m" with Use again. Day dividers separate the days
-- "Find in chat" searches the loaded prompts and replies, with Load earlier when there is no hit
+- "Find in chat" is the Mac's Find as a page (`chat/find/`), with Go to a day behind the calendar. At a hit a bar under the
+  header steps to the next and the previous one, a tap on its words goes back to the list, and Back closes it
 - The composer shows "No update for Ns" when nothing has arrived for 30 s. The link reopens by itself after 50 s
 
 ## Steering

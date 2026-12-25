@@ -28,13 +28,23 @@ import org.commonmark.node.StrongEmphasis
 import org.commonmark.node.ThematicBreak
 import org.commonmark.parser.Parser
 
-// The line of a text with the first word of a search, without the space around it.
-fun foundLine(text: String, query: String): IntRange? {
+// What a search found. word: only the first word of it stands out, else its line.
+data class FoundQuery(val text: String, val word: Boolean) {
+    fun within(all: String) = if (word) foundWord(all, text) else foundLine(all, text)
+}
+
+// The first word of a search in a text.
+fun foundWord(text: String, query: String): IntRange? {
     val word = query.trim().split(Regex("\\s+")).first()
     val at = if (word.isEmpty()) -1 else text.indexOf(word, ignoreCase = true)
-    if (at < 0) return null
-    val start = text.lastIndexOf('\n', at) + 1
-    val end = text.indexOf('\n', at + word.length).takeIf { it >= 0 } ?: text.length
+    return if (at < 0) null else at until at + word.length
+}
+
+// The line with it, without the space around it.
+fun foundLine(text: String, query: String): IntRange? {
+    val word = foundWord(text, query) ?: return null
+    val start = text.lastIndexOf('\n', word.first) + 1
+    val end = text.indexOf('\n', word.last + 1).takeIf { it >= 0 } ?: text.length
     val line = text.substring(start, end)
     val from = start + line.length - line.trimStart().length
     return from until from + line.trim().length

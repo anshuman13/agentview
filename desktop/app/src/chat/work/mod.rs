@@ -4,7 +4,7 @@ mod piece;
 pub(super) mod rules;
 mod view;
 
-pub use view::way_in;
+pub use view::{column, failed as not_read, way_in};
 
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
@@ -326,4 +326,4 @@ impl AllWork {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

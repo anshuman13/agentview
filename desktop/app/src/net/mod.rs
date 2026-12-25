@@ -16,7 +16,7 @@ mod travel;
 mod workspace;
 
 pub use api::{
-    Api, NO_ANSWER, NO_SERVER, NOT_CONNECTED, NetResult, ROW_WINDOW, by_reason, enc, in_flight, local, server_of,
+    Api, NO_ANSWER, NO_SERVER, NOT_CONNECTED, NetResult, Part, ROW_WINDOW, by_reason, enc, in_flight, local, server_of,
 };
 pub use files::{FileText, Saved, SearchHit, SearchQuery, SearchReply, SketchFile, TreeEntry};
 pub use git::{

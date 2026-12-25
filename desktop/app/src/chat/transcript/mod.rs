@@ -1,6 +1,7 @@
 // The rows of a chat: `rows.rs` makes them from its events, `fold.rs` folds the steps between, `row.rs` and `timeline.rs`
 // draw them, `sketch.rs` a sketch the chat opened. Beside them what moves over the list by keys and by place, the failed turn's Retry, the change review
 // card and the line for what Memory learned.
+pub(super) mod days;
 pub(super) mod fold;
 pub(crate) mod found;
 pub(super) mod learned;

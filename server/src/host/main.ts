@@ -38,6 +38,7 @@ import { lastActive } from './summary.js';
 import { LAST, remember, saveAndExit } from './restore/persist.js';
 import { moveProjects } from './restore/moveProjects.js';
 import { restoreChats } from './restore/restoreChats.js';
+import { chatDays, eventsAfter, eventsAround, eventsBefore, findInChat } from './find.js';
 import { allWork, workPage } from './work.js';
 import { deleteChats, deleteOld, unmergedOf } from './remove/remove.js';
 import { SOCK } from '../socket.js';
@@ -140,7 +141,15 @@ async function handle(req: HostRequest): Promise<unknown> {
     case 'state':
       return get(req.id).view(req.limit);
     case 'events_before':
-      return get(req.id).before(req.before, req.limit);
+      return eventsBefore(get(req.id), req.before, req.limit);
+    case 'events_around':
+      return eventsAround(get(req.id), req.around);
+    case 'events_after':
+      return eventsAfter(get(req.id), req.after);
+    case 'find':
+      return findInChat(get(req.id), req.query);
+    case 'days':
+      return chatDays(get(req.id), req.zone);
     case 'work':
       return allWork(get(req.id));
     case 'work_page':

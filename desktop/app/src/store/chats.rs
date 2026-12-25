@@ -1,5 +1,5 @@
 use super::Changed;
-use super::rules::{append_to, held_order, merge_tail, trim_held, with_new};
+use super::rules::{append_to, held_order, joined, merge_tail, trim_held, with_new};
 use super::sending::Outgoing;
 use crate::net::ROW_WINDOW;
 use crate::protocol::{BuildRun, ChatEvent, Earlier, LiveChat, PendingRequest, ServerMessage, SessionInfo};
@@ -12,6 +12,8 @@ pub struct Chats {
     pub events: Vec<ChatEvent>,
     // Events before the first held one that are not loaded yet.
     pub earlier: u64,
+    // The older part of the chat you went to, which shows instead of `events` until it reaches them.
+    pub part: Option<Earlier>,
     // The requests in the order they came, each with the time you put it off to.
     pub asks: Vec<(PendingRequest, Option<i64>)>,
     // Those that ask now, and when the first of the others asks again.
@@ -60,6 +62,8 @@ impl Chats {
         if self.find(id).is_some() {
             return;
         }
+        // What you say comes at the end, so the chat goes back there.
+        self.part = None;
         self.lift();
         self.outgoing.add(&self.session.id, id, text, queued, now);
         self.draw();
@@ -102,6 +106,12 @@ impl Chats {
             ServerMessage::Init { state, .. } => {
                 let state = *state;
                 let same = self.session.id == state.session.id;
+                // A chat that is opened starts at its newest messages, and so does one that went back to an earlier point.
+                let held = self.earlier + self.events.len() as u64;
+                let now = state.earlier.unwrap_or(0) + state.events.len() as u64;
+                if !same || !self.settled || now < held {
+                    self.part = None;
+                }
                 (self.events, self.earlier) = match state.earlier {
                     Some(earlier) if same => {
                         merge_tail(&std::mem::take(&mut self.events), self.earlier, state.events, earlier)
@@ -125,7 +135,9 @@ impl Chats {
                     return changed;
                 };
                 self.events[i] = ev;
-                changed.grown.push(id);
+                if self.part.is_none() {
+                    changed.grown.push(id);
+                }
             }
             ServerMessage::Status { text } => self.status = text,
             ServerMessage::Pending { request } => {
@@ -210,8 +222,62 @@ impl Chats {
         self.settled = false;
     }
 
+    // What the transcript shows: the newest messages, or the older part you went to.
+    pub fn shown(&self) -> &[ChatEvent] {
+        self.part.as_ref().map_or(&self.events, |p| &p.events)
+    }
+
+    // How many events come before the shown ones, and after them.
+    pub fn before(&self) -> u64 {
+        self.part.as_ref().map_or(self.earlier, |p| p.earlier)
+    }
+
+    // Shows the held events with this one. False when it is not loaded.
+    pub fn turn_to(&mut self, id: &str) -> bool {
+        if self.shown().iter().any(|e| e.id() == Some(id)) {
+            return true;
+        }
+        let live = self.find(id).is_some();
+        if live {
+            self.part = None;
+        }
+        live
+    }
+
+    // Shows a part of the chat from GET /api/chat/events?around=<id>.
+    pub fn show_part(&mut self, part: Earlier) {
+        self.part = Some(part);
+        self.join();
+    }
+
+    // The page after the part's last event `last`. False when the part is another one by now.
+    pub fn append(&mut self, last: &str, page: Earlier) -> bool {
+        let Some(part) = &mut self.part else { return false };
+        if part.events.last().and_then(ChatEvent::id) != Some(last) {
+            return false;
+        }
+        part.events.extend(page.events);
+        part.later = page.later;
+        self.join();
+        true
+    }
+
+    fn join(&mut self) {
+        if let Some((events, earlier)) = self.part.as_ref().and_then(|p| joined(p, &self.events)) {
+            (self.events, self.earlier, self.part) = (events, earlier, None);
+        }
+    }
+
     // An older page from GET /api/chat/events?before=<first>; dropped when the held list no longer starts there.
     pub fn prepend(&mut self, first: &str, page: Earlier) -> bool {
+        if let Some(part) = &mut self.part {
+            if part.events.first().and_then(ChatEvent::id) != Some(first) {
+                return false;
+            }
+            part.events.splice(0..0, page.events);
+            part.earlier = page.earlier;
+            return true;
+        }
         if self.events.first().and_then(ChatEvent::id) != Some(first) {
             return false;
         }
@@ -227,6 +293,11 @@ impl Chats {
     // The id of the event when it was taken in.
     fn event(&mut self, event: ChatEvent) -> Option<String> {
         let id = event.id().filter(|_| self.settled)?.to_owned();
+        if let Some(part) = &mut self.part
+            && let Some(held) = part.events.iter_mut().find(|e| e.id() == Some(&id))
+        {
+            *held = event.clone();
+        }
         if let Some(i) = self.find(&id) {
             self.events[i] = event;
             return Some(id);

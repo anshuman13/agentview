@@ -145,13 +145,34 @@ pub fn parse_message(data: &str) -> Option<ServerMessage> {
     }
 }
 
-// GET /api/chat/events: older events before an id, and how many are still before them.
+// GET /api/chat/events: events before, around or after an id, and how many are still before and after them.
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct Earlier {
     #[serde(default)]
     pub events: Vec<ChatEvent>,
     #[serde(default)]
     pub earlier: u64,
+    #[serde(default)]
+    pub later: u64,
+}
+
+// GET /api/chat/find: a message of the whole chat with every word of a search, and a line of it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct FindHit {
+    pub id: String,
+    // "user" or "assistant".
+    pub who: String,
+    pub text: String,
+    #[serde(default)]
+    pub at: i64,
+}
+
+// GET /api/chat/days: the first message of a day.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct ChatDay {
+    pub id: String,
+    #[serde(default)]
+    pub at: i64,
 }
 
 #[cfg(test)]

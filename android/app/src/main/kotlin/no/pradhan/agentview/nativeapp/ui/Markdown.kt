@@ -83,7 +83,7 @@ val LocalDiagramCard = staticCompositionLocalOf<(@Composable (src: String) -> Un
 val LocalNotice = staticCompositionLocalOf<((String) -> Unit)?> { null }
 
 // The search that found a text in this message: the line with its first word stands out and comes into view.
-val LocalFoundQuery = compositionLocalOf<String?> { null }
+val LocalFoundQuery = compositionLocalOf<FoundQuery?> { null }
 
 // The block with that line.
 private val LocalFoundBlock = compositionLocalOf<MdBlock?> { null }
@@ -94,11 +94,11 @@ private fun queryIn(b: MdBlock) = LocalFoundQuery.current?.takeIf { LocalFoundBl
 // How much around a found line comes into view with it.
 private const val FOUND_ROOM = 200f
 
-// A text whose line with the first word of query stands out, if there is one.
+// A text in which what the query marks stands out, if it is there.
 @Composable
 fun FoundText(
     text: AnnotatedString,
-    query: String?,
+    query: FoundQuery?,
     modifier: Modifier = Modifier,
     style: TextStyle = Type.body,
     maxLines: Int = Int.MAX_VALUE,
@@ -106,7 +106,7 @@ fun FoundText(
     softWrap: Boolean = true,
     onTextLayout: (TextLayoutResult) -> Unit = {}
 ) {
-    val line = remember(text.text, query) { query?.let { foundLine(text.text, it) } }
+    val line = remember(text.text, query) { query?.within(text.text) }
     val mark = av.accentSoft
     val shown = remember(text, line, mark) {
         if (line == null) {
@@ -208,7 +208,7 @@ fun Markdown(
     val fade = streaming && !motionOff()
     blocks?.let {
         val query = LocalFoundQuery.current
-        val at = remember(it, query) { query?.let { q -> foundBlock(it, q) } }
+        val at = remember(it, query) { query?.let { q -> foundBlock(it, q.text) } }
         CompositionLocalProvider(
             LocalStreamFade provides fade,
             LocalFreshBlock provides fresh,
@@ -315,7 +315,7 @@ fun CodeBlock(
     lang: String = "",
     modifier: Modifier = Modifier,
     runnable: Boolean = true,
-    query: String? = null
+    query: FoundQuery? = null
 ) {
     val copyText = rememberCopyText()
     val run = LocalRunShell.current?.takeIf { runnable && runsInTerminal(lang) }

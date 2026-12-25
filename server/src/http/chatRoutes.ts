@@ -140,7 +140,11 @@ export function chatSessionRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> 
   return {
     'ANY /api/chat/events': entry(async ({ url, chat }) => {
       const limit = parseInt(url.searchParams.get('limit') ?? '', 10);
+      const around = url.searchParams.get('around');
+      const after = url.searchParams.get('after');
       try {
+        if (around) return await d.host.req({ op: 'events_around', id: chat.id, around });
+        if (after) return await d.host.req({ op: 'events_after', id: chat.id, after });
         return await d.host.req({
           op: 'events_before',
           id: chat.id,
@@ -151,6 +155,12 @@ export function chatSessionRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> 
         return failed(404, errText(err));
       }
     }),
+    'GET /api/chat/find': entry(({ url, chat }) =>
+      d.host.req({ op: 'find', id: chat.id, query: url.searchParams.get('q') ?? '' }),
+    ),
+    'GET /api/chat/days': entry(({ url, chat }) =>
+      d.host.req({ op: 'days', id: chat.id, zone: url.searchParams.get('zone') ?? undefined }),
+    ),
     'GET /api/chat/work': entry(({ chat }) => d.host.req({ op: 'work', id: chat.id })),
     'GET /api/chat/work/page': entry(async ({ url, chat }) => {
       const before = url.searchParams.get('before') ?? '';

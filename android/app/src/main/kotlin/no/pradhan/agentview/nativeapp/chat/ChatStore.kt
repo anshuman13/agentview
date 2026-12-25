@@ -4,9 +4,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.withContext
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.net.ChatEvent
+import no.pradhan.agentview.nativeapp.net.ChatPart
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Pending
@@ -57,7 +59,33 @@ data class StoreState(
     val answering: String? = null,
     // Prompts the server's event is not here for. Those of the shown chat are also the last of `events`.
     val outgoing: List<Outgoing> = emptyList(),
-)
+    // The older part of the chat you went to, which shows instead of `events` until it reaches them.
+    val part: ChatPart? = null,
+) {
+    // What the transcript shows, and how many events come before that.
+    val shown get() = part?.events ?: events
+    val before get() = part?.earlier ?: earlier
+}
+
+// An older part of the chat that reached the newest events, as one list with them. Null while something is between
+// them. The Mac's `joined` runs the same cases (`shared/fixtures/chat-part.json`).
+fun joined(part: ChatPart, live: List<ChatEvent>): Pair<List<ChatEvent>, Int>? {
+    val place = part.events.withIndex().associate { (i, e) -> e.id to i }
+    val meets = live.indexOfFirst { it.id in place }
+    if (meets < 0 && part.later > 0) return null
+    val events = if (meets >= 0) {
+        part.events.take(place.getValue(live[meets].id)) + live.drop(meets)
+    } else {
+        // An event can have another id once it is saved.
+        val last = part.events.lastOrNull()?.at ?: Long.MIN_VALUE
+        part.events + live.dropWhile { it.at <= last }
+    }
+    return events to part.earlier
+}
+
+private fun StoreState.showing(part: ChatPart): StoreState = joined(part, events)
+    ?.let { (events, earlier) -> copy(events = events, earlier = earlier, part = null) }
+    ?: copy(part = part)
 
 private fun StoreState.asking(asks: List<Pending>, answering: String? = this.answering): StoreState {
     val (open, off) = asks.partition { it.until == null || answering == shownId }
@@ -103,7 +131,11 @@ class ChatStore(
                     } else {
                         m.events to m.earlier
                     }
+                    // A chat that went back to an earlier point has fewer events, and shows its newest.
+                    val same = it.settled && it.shownId == m.chatId
+                    val shrank = m.earlier + m.events.size < it.earlier + lifted(it.events).size
                     it.copy(
+                        part = it.part.takeIf { same && !shrank },
                         shownId = m.chatId,
                         events = page.first,
                         earlier = page.second,
@@ -115,8 +147,9 @@ class ChatStore(
             }
             is ServerMessage.Event -> state.update { s ->
                 if (!s.settled) return@update s
-                if (s.outgoing.isEmpty()) return@update withEvent(s, m.event)
-                withEvent(s.copy(events = lifted(s.events)), m.event).drawn(heard(s.outgoing, m, s.shownId, now()))
+                val shown = inPart(s, m.event)
+                if (s.outgoing.isEmpty()) return@update withEvent(shown, m.event)
+                withEvent(shown.copy(events = lifted(s.events)), m.event).drawn(heard(s.outgoing, m, s.shownId, now()))
             }
             is ServerMessage.Append -> state.update { s ->
                 if (!s.settled) return@update s
@@ -158,6 +191,11 @@ class ChatStore(
         }
     }
 
+    private fun inPart(s: StoreState, e: ChatEvent): StoreState {
+        val part = s.part?.takeIf { p -> p.events.any { it.id == e.id } } ?: return s
+        return s.copy(part = part.copy(events = part.events.map { if (it.id == e.id) e else it }))
+    }
+
     private fun withEvent(s: StoreState, e: ChatEvent): StoreState {
         val i = s.events.indexOfLast { it.id == e.id }
         return when {
@@ -186,7 +224,8 @@ class ChatStore(
                         events = hit?.events ?: emptyList(),
                         earlier = hit?.earlier ?: 0,
                         settled = false,
-                        session = null
+                        session = null,
+                        part = null
                     ).asking(emptyList(), s.answering?.takeIf { it == id }).drawn(s.outgoing)
                 }
             }
@@ -211,11 +250,32 @@ class ChatStore(
 
     fun prepend(chat: String, first: String, older: List<ChatEvent>, earlier: Int) {
         state.update { s ->
-            if (s.shownId != chat || s.events.firstOrNull()?.id != first) return@update s
+            if (s.shownId != chat || s.shown.firstOrNull()?.id != first) return@update s
+            s.part?.let { return@update s.copy(part = it.copy(events = older + it.events, earlier = earlier)) }
             val have = s.events.mapTo(HashSet()) { it.id }
             s.copy(events = older.filter { it.id !in have } + s.events, earlier = earlier)
         }
     }
+
+    // Shows the held events with this one. False when it is not loaded.
+    fun turnTo(chat: String, id: String): Boolean {
+        val s = state.updateAndGet { s ->
+            val held = s.shown.any { it.id == id } || s.events.none { it.id == id }
+            if (s.shownId != chat || held) s else s.copy(part = null)
+        }
+        return s.shownId == chat && s.shown.any { it.id == id }
+    }
+
+    fun showPart(chat: String, part: ChatPart) = state.update { if (it.shownId == chat) it.showing(part) else it }
+
+    // The page after the part's last event.
+    fun append(chat: String, last: String, next: ChatPart) = state.update { s ->
+        val part = s.part?.takeIf { s.shownId == chat && it.events.lastOrNull()?.id == last } ?: return@update s
+        s.showing(part.copy(events = part.events + next.events, later = next.later))
+    }
+
+    // Back to the newest messages.
+    fun leavePart() = state.update { if (it.part == null) it else it.copy(part = null) }
 
     // Draws a prompt that leaves for the server. One sent again that the server had shows already. `to` is empty for
     // the chat the server opened by itself, the one shown.
@@ -223,7 +283,9 @@ class ChatStore(
         state.update { s ->
             val chat = to.ifEmpty { s.shownId }
             if (s.shownId == chat && s.events.any { it.id == e.id }) return@update s
-            s.drawn(s.outgoing + Outgoing(chat, e.copy(sending = true)))
+            // What you say comes at the end, so the chat goes back there.
+            val end = if (s.shownId == chat) s.copy(part = null) else s
+            end.drawn(s.outgoing + Outgoing(chat, e.copy(sending = true)))
         }
     }
 

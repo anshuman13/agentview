@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.chat
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -26,6 +25,7 @@ import no.pradhan.agentview.nativeapp.app.hub.submit
 import no.pradhan.agentview.nativeapp.chat.composer.Composer
 import no.pradhan.agentview.nativeapp.chat.composer.FullLine
 import no.pradhan.agentview.nativeapp.chat.composer.PendingList
+import no.pradhan.agentview.nativeapp.chat.find.FindBar
 import no.pradhan.agentview.nativeapp.chat.later.LaterLine
 import no.pradhan.agentview.nativeapp.chat.old.Found
 import no.pradhan.agentview.nativeapp.chat.old.RestoreFoot
@@ -56,7 +56,7 @@ import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.ui.transcriptDensity
 
 // A find that waits for the messages, and what it found.
-class ChatFinds(val here: FindRequest?, val found: MutableState<Found?>)
+class ChatFinds(val here: FindRequest?, val found: MutableState<Found?>, val onMissed: () -> Unit = {})
 
 // The chat whose conversation shows.
 internal class ChatTalk(
@@ -83,11 +83,7 @@ internal fun ColumnScope.Conversation(hub: Hub, talk: ChatTalk, withChats: Boole
     // It keeps its place while the transcript shows.
     val tasksList = rememberLazyListState()
     val tasks = talk.build?.run?.takeIf { talk.build.view == BuildView.Tasks }
-    if (panels.find) {
-        val earlier by hub.store.state.select { it.earlier }
-        BackHandler { panels.find = false }
-        FindBar(hub, talk.view.events, earlier) { panels.find = false }
-    }
+    if (!panels.find) FindBar(hub, panels.look, { panels.find = true }, panels::leaveFind)
     val runShell = rememberRunShell(hub)
     SelectionContainer(Modifier.weight(1f).fillMaxWidth()) {
         val openFile = remember(panels, live.id, live.sessionId) { pathOpener(hub, panels, live) }
@@ -154,9 +150,9 @@ private fun rememberRunShell(hub: Hub): ((String) -> Unit)? {
 private fun Messages(hub: Hub, talk: ChatTalk) {
     val live = talk.live
     val panels = talk.panels
-    val earlier by hub.store.state.select { it.earlier }
+    val earlier by hub.store.state.select { it.before }
     val settled by hub.store.state.select { it.settled }
-    val failed = live.failed && !talk.running && !hub.readOnly
+    val failed = live.failed && !talk.running && !hub.readOnly && !talk.view.part
     Transcript(
         hub,
         talk.view,

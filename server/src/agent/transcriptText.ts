@@ -12,8 +12,8 @@ export function commitOf(text: string): Commit | null {
   return m ? { hash: m[1].slice(0, 7), subject: m[2].trim() } : null;
 }
 
-export function snippetAround(text: string, i: number) {
-  const from = Math.max(0, i - 40);
+export function snippetAround(text: string, i: number, lead = 40) {
+  const from = Math.max(0, i - lead);
   const space = text.indexOf(' ', from);
   const start = from > 0 && space >= 0 && space < i ? space + 1 : from;
   const cut = text.lastIndexOf(' ', start + 160);

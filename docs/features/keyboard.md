@@ -52,7 +52,7 @@ An opened chat takes the keys: type to answer. An open request takes them first,
 | ⌘D | Deny it, or keep planning; the box then asks why |
 | ↑ / ↓, Page Up / Page Down, Space, Home / End | On a request: scroll it; a cut one first shows in full |
 | A letter | On a request: to the box |
-| ⌘F | Find in the chat; Enter and ⇧Enter step, also into older messages, Escape closes |
+| ⌘F | Find in the whole chat; at a hit Enter and ⇧Enter step, Escape closes |
 | Tab | On to the mode, model, Attach, mic and Send; Space or Enter presses |
 | ⌘V | Attach an image from the clipboard |
 | ↑ / ↓ | Mordin view: move through the pages. Sessions: move over the listed chats, Enter opens |

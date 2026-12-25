@@ -993,6 +993,14 @@ export type RestartWait = { id: string; title: string; why: BusyWhy };
 
 export type LiveAgent = { id: string; description: string; type: string; group?: string; startedAt: number };
 
+// A message of the whole chat with every word of a search, as GET /api/chat/find?chat=&q= returns them, oldest first. text is
+// one line of it around the first word. GET /api/chat/events?chat=&around=<id> returns the messages around it, and after=<id>
+// those that come next, both with how many are earlier and later.
+export type FindHit = { id: string; who: 'user' | 'assistant'; text: string; at: number };
+
+// The first message of a day, as GET /api/chat/days?chat=&zone= returns them for a time zone, newest day first.
+export type ChatDay = { id: string; at: number };
+
 // One row of All work of a chat: an agent, a command, a side chat or build it started, or an earlier part of the chat from
 // before a /clear. id is the tool call of the first two and the session of the others.
 export type WorkRow = {

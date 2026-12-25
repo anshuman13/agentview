@@ -1,36 +1,10 @@
 package no.pradhan.agentview.nativeapp.chat
 
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.loadEarlier
 import no.pradhan.agentview.nativeapp.chat.transcript.gap
 import no.pradhan.agentview.nativeapp.chat.voice.best
-import no.pradhan.agentview.nativeapp.codex.meetings.stepMatch
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.sessions.matchesWords
 import no.pradhan.agentview.nativeapp.sessions.queryWords
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.SearchField
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // The ids, oldest first, of the user prompts and top-level replies holding every word of
 // the query, ignoring case, the rule the sidebar message search uses; none under two characters. A reply inside a
@@ -84,48 +58,4 @@ fun findStart(events: List<ChatEvent>, hits: List<String>, at: Long?): Int {
         }
     }
     return if (best < 0) last else best
-}
-
-fun findLabel(cur: Int, count: Int, earlier: Int) =
-    (if (count == 0) "No matches" else "${cur + 1} of $count") + if (earlier > 0) " · loaded only" else ""
-
-@Composable
-fun FindBar(hub: Hub, events: List<ChatEvent>, earlier: Int, onClose: () -> Unit) {
-    var query by rememberSaveable { mutableStateOf("") }
-    var cur by remember { mutableIntStateOf(0) }
-    val loading by hub.loadingEarlier.collectAsStateWithLifecycle()
-    val hits = remember(events, query) { findInChat(events, query) }
-    val at = cur.coerceIn(0, maxOf(hits.size - 1, 0))
-    LaunchedEffect(hits.firstOrNull(), query) { hits.getOrNull(at)?.let { hub.showTurn.value = it } }
-    val go = { to: Int ->
-        cur = to
-        hits.getOrNull(to)?.let { hub.showTurn.value = it }
-        Unit
-    }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    SearchField(query, {
-        query = it
-        cur = 0
-    }, "Find in chat", Modifier.focusRequester(focus))
-    Row(Modifier.padding(start = Tokens.listPad, end = Tokens.sp2), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            if (query.trim().length >= 2) findLabel(at, hits.size, earlier) else "",
-            Modifier.weight(1f),
-            style = Type.footnote,
-            color = av.fgMuted
-        )
-        if (query.trim().length >= 2 && hits.isEmpty() && earlier > 0) {
-            Button(
-                if (loading) "Loading…" else "Load earlier",
-                { hub.loadEarlier() },
-                size = ButtonSize.Sm,
-                enabled = !loading
-            )
-        } else if (query.trim().length >= 2) {
-            IconBtn("arrow-up", "Previous", { go(stepMatch(at, -1, hits.size)) }, enabled = hits.isNotEmpty())
-            IconBtn("arrow-down", "Next", { go(stepMatch(at, 1, hits.size)) }, enabled = hits.isNotEmpty())
-        }
-        IconBtn("close", "Close", onClose)
-    }
 }

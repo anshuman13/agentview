@@ -38,7 +38,7 @@ use gpui_kit::*;
 use archived::Bringing;
 use build::{BuildLine, BuildPage, Layout, Room, lines};
 use composer::ask::{AskCard, Asks};
-use find::Find;
+use find::{Find, FindPage};
 use fitted::Fitted;
 pub use head::permission;
 use running::Running;
@@ -107,8 +107,9 @@ pub struct Transcript {
     // How much of the list shows.
     tall: Rc<Cell<Pixels>>,
     rows: Vec<Row>,
-    // When the event of each row was.
+    // When the event of each row was, and the day that begins there.
     ats: Vec<i64>,
+    days: HashMap<String, String>,
     // The rows drawn so far, by key.
     views: HashMap<String, Fitted<RowView>>,
     // Of the sketches the chats opened.
@@ -146,7 +147,12 @@ pub struct Transcript {
     asks: Asks,
     // The line for older events that did not load, over the first row.
     unpaged: Option<String>,
-    find: Option<Find>,
+    // The same under the last row of an older part.
+    unpaged_later: Option<String>,
+    // Every message with the words you look for, in the place of the conversation, and the bar at one of them.
+    find: Entity<FindPage>,
+    // On its way to one of them.
+    going: Option<Task<()>>,
     marked: Marked,
     // Saved chats, read on each chat switch for the "Started from" line.
     saved: Vec<SavedSession>,
@@ -168,6 +174,7 @@ impl Transcript {
         let waiting = cx.new(|cx| Waiting::new(store.clone(), cx));
         let waiting_page = cx.new(|cx| WaitingPage::new(store.clone(), window, cx));
         let work = cx.new(|cx| AllWork::new(store.clone(), window, cx));
+        let find = cx.new(|cx| FindPage::new(store.clone(), window, cx));
         let subs = vec![
             // They come and go with the build, the work and the messages.
             cx.observe(&build, |t, build, cx| {
@@ -200,6 +207,11 @@ impl Transcript {
                 }
                 cx.notify();
             }),
+            cx.observe(&find, |_, _, cx| cx.notify()),
+            cx.subscribe_in(&find, window, |t, _, find: &Find, window, cx| match find {
+                Find::Go(to) => t.go_to(to, window, cx),
+                Find::Leave => t.leave_find(window, cx),
+            }),
             cx.subscribe(&waiting, |t, _, _: &ShowAll, cx| {
                 t.work.update(cx, |w, cx| w.close(cx));
                 t.waiting_page.update(cx, |p, cx| p.show(cx))
@@ -212,7 +224,8 @@ impl Transcript {
             }),
             cx.subscribe(&store, |t, _, changed: &Changed, cx| t.follow(changed, cx)),
             cx.observe(&scroller, |t, scroller, cx| {
-                let latest = !scroller.read(cx).is_scrolled_up();
+                let part = t.store.read(cx).chats.part.is_some();
+                let latest = !part && !scroller.read(cx).is_scrolled_up();
                 t.scrolled(latest, cx);
                 t.composer.update(cx, |c, cx| c.scrolled(!latest, cx));
                 let latest = latest && t.seek.is_none() && t.sought.is_none();
@@ -244,6 +257,7 @@ impl Transcript {
             tall: Rc::default(),
             rows: Vec::new(),
             ats: Vec::new(),
+            days: HashMap::new(),
             views: HashMap::new(),
             pictures: cx.new(|_| Pictures::default()),
             chat: String::new(),
@@ -266,7 +280,9 @@ impl Transcript {
             asks: Asks::new(drafts.clone()),
             drafts,
             unpaged: None,
-            find: None,
+            unpaged_later: None,
+            find,
+            going: None,
             marked: Marked::new(cx),
             saved: Vec::new(),
             _subs: subs,
@@ -385,9 +401,9 @@ impl Transcript {
     fn place_cards(&mut self, cx: &mut Context<Self>) {
         let store = self.store.clone();
         let chats = &store.read(cx).chats;
-        let at = |r: &Row| chats.events.get(r.event).map_or(i64::MAX, |e| e.at());
+        let at = |r: &Row| chats.shown().get(r.event).map_or(i64::MAX, |e| e.at());
         let times: Vec<i64> = self.rows.iter().map(at).collect();
-        let whole = chats.earlier == 0;
+        let whole = chats.before() == 0;
         let mut cards: HashMap<String, Vec<Card>> = HashMap::new();
         for (ix, card) in self.design.read(cx).cards(&times, whole) {
             cards.entry(self.rows[ix].key.clone()).or_default().push(card);
@@ -417,11 +433,16 @@ impl Transcript {
 
     fn follow(&mut self, changed: &Changed, cx: &mut Context<Self>) {
         let grew = changed.grown.iter().all(|id| self.grow(id, cx));
-        if !grew || changed.chat() || changed.link || !changed.events.is_empty() {
+        // What is said now is not in the older part that shows.
+        let store = self.store.read(cx);
+        let part = store.chats.part.as_ref().filter(|_| !changed.chat() && !changed.link);
+        let away = part.is_some_and(|p| {
+            !p.events
+                .iter()
+                .any(|e| changed.events.iter().any(|id| e.id() == Some(id)))
+        });
+        if !grew || changed.chat() || changed.link || !(away || changed.events.is_empty()) {
             self.sync(changed, cx);
-        }
-        if changed.all || changed.link || !changed.events.is_empty() || !changed.grown.is_empty() {
-            self.refind(cx);
         }
         self.offer_retry(cx);
         if changed.pending || changed.live || changed.all {
@@ -462,7 +483,7 @@ impl Transcript {
     fn row_view(&mut self, ix: usize, cx: &mut Context<Self>) -> Option<Entity<RowView>> {
         let row = self.rows.get(ix)?;
         if !self.views.contains_key(&row.key) {
-            let event = self.store.read(cx).chats.events.get(row.event).cloned()?;
+            let event = self.store.read(cx).chats.shown().get(row.event).cloned()?;
             let list = cx.weak_entity();
             let view = cx.new(|cx| RowView::new(list, row, &event, &self.chat, &self.pictures, cx));
             self.views.insert(row.key.clone(), Fitted::new(view, cx));
@@ -476,12 +497,14 @@ impl Transcript {
         }
         let row = &self.rows[ix];
         let view = self.views[&row.key].element(self.wide);
-        let Some(cards) = self.cards.get(&row.key) else {
+        let (cards, day) = (self.cards.get(&row.key), self.days.get(&row.key));
+        if cards.is_none() && day.is_none() {
             return view;
-        };
+        }
         let c = Theme::of(cx).c;
-        let cards = cards.iter().map(|v| card(&self.design, v, &c));
-        div().child(view).children(cards).into_any_element()
+        let cards = cards.into_iter().flatten().map(|v| card(&self.design, v, &c));
+        let day = day.map(|day| transcript::timeline::day_line(day, &c));
+        div().children(day).child(view).children(cards).into_any_element()
     }
 
     // Brings the list in line with the held events: a new chat starts over, the same chat splices. The rows of the
@@ -504,8 +527,10 @@ impl Transcript {
             session.cwd.clone(),
             build::plan_slug(session),
         );
-        let new = rows(&store.chats.events, running, &self.open);
+        let part = store.chats.part.is_some();
+        let new = rows(store.chats.shown(), running && !part, &self.open);
         let unpaged = store.unpaged().map(str::to_owned);
+        let unpaged_later = store.unpaged_later().map(str::to_owned);
         let ops = if chat == self.chat {
             plan(&self.rows, &new)
         } else {
@@ -524,7 +549,7 @@ impl Transcript {
         if left.is_some() {
             self.held = None;
             self.views.clear();
-            self.find = None;
+            self.going = None;
             (self.sought, self.lit) = (None, None);
             self.chat = chat;
             let api = self.store.read(cx).api();
@@ -552,19 +577,29 @@ impl Transcript {
         let all = std::mem::replace(&mut self.shown, shown) != self.shown || changed.all;
         let old: HashMap<String, Row> = self.rows.drain(..).map(|r| (r.key.clone(), r)).collect();
         self.rows = new;
-        let events = &entity.read(cx).chats.events;
+        let events = entity.read(cx).chats.shown();
         self.ats = self.rows.iter().map(|r| events[r.event].at()).collect();
-        let ends = !self.shown.0 && self.rows.last().is_some_and(|r| r.kind == Kind::Reply);
+        let days = transcript::days::days(&self.rows, events, now_ms());
+        let ends = !part && !self.shown.0 && self.rows.last().is_some_and(|r| r.kind == Kind::Reply);
         let finished: Rc<[String]> = if ends {
             transcript::fold::finished(&entity.read(cx).chats.events).into()
         } else {
             Rc::default()
         };
-        if std::mem::replace(&mut self.finished, finished) != self.finished && !self.rows.is_empty() {
+        let old_days = std::mem::replace(&mut self.days, days);
+        for ix in 0..self.rows.len() {
+            let key = &self.rows[ix].key;
+            if old_days.get(key) != self.days.get(key) {
+                self.remeasure(ix, cx);
+            }
+        }
+        let under = std::mem::replace(&mut self.unpaged_later, unpaged_later) != self.unpaged_later;
+        let ended = std::mem::replace(&mut self.finished, finished) != self.finished;
+        if (ended || under) && !self.rows.is_empty() {
             self.remeasure(self.rows.len() - 1, cx);
         }
         self.views.retain(|key, _| self.rows.iter().any(|r| r.key == *key));
-        let events = &entity.read(cx).chats.events;
+        let events = entity.read(cx).chats.shown();
         let mut anew = Vec::new();
         for (ix, row) in self.rows.iter().enumerate() {
             let Some(view) = self.views.get(&row.key) else { continue };
@@ -666,10 +701,19 @@ impl Transcript {
 
     // Over the first row: the older events did not load, with Retry.
     fn unpaged(this: &Entity<Self>, why: &str, cx: &App) -> Div {
+        Self::not_loaded("earlier-retry", this, why, Store::load_earlier, cx)
+    }
+
+    fn not_loaded(
+        id: &'static str,
+        this: &Entity<Self>,
+        why: &str,
+        load: fn(&mut Store, &mut Context<Store>),
+        cx: &App,
+    ) -> Div {
         let c = Theme::of(cx).c;
         let store = this.read(cx).store.clone();
-        let retry = kit::button("earlier-retry", "Retry", &c)
-            .on_click(move |_, _, cx| store.update(cx, |s, cx| s.load_earlier(cx)));
+        let retry = kit::button(id, "Retry", &c).on_click(move |_, _, cx| store.update(cx, load));
         div()
             .px(tokens::SPACE_16)
             .py(tokens::SPACE_8)
@@ -783,7 +827,8 @@ impl Render for Transcript {
         let waits = reads.is_none() && self.waiting_page.read(cx).is_open();
         // A page of this file's own is over that of a build.
         let works = reads.is_none() && !waits && self.work.read(cx).is_open();
-        let covers = waits || works || reads.is_some();
+        let finds = reads.is_none() && !waits && !works && self.find.read(cx).is_open();
+        let covers = waits || works || finds || reads.is_some();
         let paged = match covers {
             true => Some(build::talk_width(f32::from(room)).map_or(Layout::Alone, Layout::Beside)),
             false => paged,
@@ -804,6 +849,12 @@ impl Render for Transcript {
                 .h_full()
                 .flex_none()
                 .child(self.work.clone())
+                .into_any_element(),
+            None if finds => div()
+                .w(w)
+                .h_full()
+                .flex_none()
+                .child(self.find.clone())
                 .into_any_element(),
             None if page_picture::taking() => div()
                 .relative()
@@ -889,7 +940,7 @@ impl Render for Transcript {
         let full = full::line(&self.store, &c, cx).filter(|_| archived.is_none());
         // At the top of the list the page before the first held event loads.
         let store = self.store.read(cx);
-        if store.chats.earlier > 0
+        if store.chats.before() > 0
             && !store.paging
             && store.unpaged().is_none()
             && self.scroller.read(cx).logical_scroll_top().item_ix == 0
@@ -897,6 +948,22 @@ impl Render for Transcript {
             let store = self.store.clone();
             cx.defer(move |cx| store.update(cx, |s, cx| s.load_earlier(cx)));
         }
+        // The same for what comes after an older part. The list stays where it is instead of following its new end.
+        let store = self.store.read(cx);
+        if store.chats.part.is_some()
+            && !store.paging
+            && self.going.is_none()
+            && store.unpaged_later().is_none()
+            && self.last_on_screen(cx) + 1 >= self.rows.len()
+        {
+            let top = self.scroller.read(cx).logical_scroll_top();
+            let (store, scroller) = (self.store.clone(), self.scroller.clone());
+            cx.defer(move |cx| {
+                scroller.update(cx, |s, cx| s.scroll_to_offset(top, cx));
+                store.update(cx, |s, cx| s.load_later(cx));
+            });
+        }
+        let part = self.store.read(cx).chats.part.is_some();
         let this = cx.entity();
         // Pinned to the latest message the list has no scrollbar: it would fade in, at the display's full rate, each time
         // a line is added.
@@ -904,18 +971,22 @@ impl Render for Transcript {
         // What the chat does now stands right under the last row, and scrolls with it. With only requests you put off it
         // stands still.
         let stands = self.store.read(cx).chats.later.is_some();
-        let working = (self.shown.0 && !stands).then(|| self.working.clone());
+        let working = (self.shown.0 && !stands && !part).then(|| self.working.clone());
         let (last, under) = (self.rows.len().checked_sub(1), working.clone());
         let working = working.filter(|_| last.is_none());
         let (finished, work) = (self.finished.clone(), self.work.clone());
+        let unpaged_later = self.unpaged_later.clone();
         let list = MessageScroller::new("transcript", self.scroller.clone(), move |ix, _, cx| {
             let row = this.update(cx, |t, cx| t.row(ix, cx));
+            let later = unpaged_later.as_ref().filter(|_| last == Some(ix));
+            let later = later.map(|why| Self::not_loaded("later-retry", &this, why, Store::load_later, cx));
             let under = under.clone().filter(|_| last == Some(ix));
             div()
                 .w_full()
                 .max_w(tokens::CHAT_W)
                 .mx_auto()
                 .child(row)
+                .children(later)
                 .children(under.map(|w| div().pb(tokens::SPACE_12).child(w)))
                 .when(last == Some(ix) && !finished.is_empty(), |d| {
                     d.child(transcript::timeline::finished(&finished, &work, &c))
@@ -989,7 +1060,6 @@ impl Render for Transcript {
                 false => Some(head::header(&self.store, &self.saved, &c, cx)),
             };
             chat.children(head)
-                .children(self.find_bar(&c, cx))
                 .child(self.line_keys(cx))
                 .child(
                     div()
@@ -998,7 +1068,8 @@ impl Render for Transcript {
                         .min_h_0()
                         .on_prepaint(move |b, _, _| tall.set(b.size.height))
                         .child(list)
-                        .child(fade),
+                        .child(fade)
+                        .children(self.find_bar(cx)),
                 )
                 .child(foot)
         };

@@ -65,6 +65,7 @@ import no.pradhan.agentview.nativeapp.chat.composer.userParts
 import no.pradhan.agentview.nativeapp.chat.failedLine
 import no.pradhan.agentview.nativeapp.chat.findInChat
 import no.pradhan.agentview.nativeapp.chat.findStart
+import no.pradhan.agentview.nativeapp.chat.joined
 import no.pradhan.agentview.nativeapp.chat.mergeTail
 import no.pradhan.agentview.nativeapp.chat.statusLine
 import no.pradhan.agentview.nativeapp.chat.transcript.AgentFacts
@@ -195,6 +196,7 @@ import no.pradhan.agentview.nativeapp.net.Ask
 import no.pradhan.agentview.nativeapp.net.AskOption
 import no.pradhan.agentview.nativeapp.net.Capabilities
 import no.pradhan.agentview.nativeapp.net.ChatEvent
+import no.pradhan.agentview.nativeapp.net.ChatPart
 import no.pradhan.agentview.nativeapp.net.Connector
 import no.pradhan.agentview.nativeapp.net.Finding
 import no.pradhan.agentview.nativeapp.net.LiveAgent
@@ -958,6 +960,26 @@ class SharedCasesTest {
             )
             assertEquals(c.str("name"), events(c, "expected").map { it.id }, merged.map { it.id })
             assertEquals(c.str("name"), c.getValue("expectedEarlier").jsonPrimitive.int, earlier)
+        }
+    }
+
+    @Test fun chatPart() {
+        for (c in cases("chat-part")) {
+            val times = c["times"]?.jsonObject.orEmpty()
+            fun events(ids: JsonElement) = ids.jsonArray.map {
+                val id = it.jsonPrimitive.content
+                ChatEvent(id = id, kind = "user", at = times[id]?.jsonPrimitive?.long ?: id.toLongOrNull() ?: 0)
+            }
+            val part = ChatPart(
+                events(c.getValue("part")),
+                c.getValue("earlier").jsonPrimitive.int,
+                c.getValue("later").jsonPrimitive.int
+            )
+            val want = c.getValue("expected").takeIf { it !is JsonNull }?.jsonObject?.let {
+                events(it.getValue("events")).map { e -> e.id } to it.getValue("earlier").jsonPrimitive.int
+            }
+            val got = joined(part, events(c.getValue("live")))?.let { it.first.map { e -> e.id } to it.second }
+            assertEquals(c.str("name"), want, got)
         }
     }
 

@@ -38,6 +38,8 @@ import no.pradhan.agentview.nativeapp.chat.chats.rememberChatStep
 import no.pradhan.agentview.nativeapp.chat.composer.ChatActions
 import no.pradhan.agentview.nativeapp.chat.composer.ComposerSheets
 import no.pradhan.agentview.nativeapp.chat.composer.Picker
+import no.pradhan.agentview.nativeapp.chat.find.ChatFind
+import no.pradhan.agentview.nativeapp.chat.find.FindPage
 import no.pradhan.agentview.nativeapp.chat.old.Found
 import no.pradhan.agentview.nativeapp.chat.running.JobSheet
 import no.pradhan.agentview.nativeapp.chat.running.rememberRunningWork
@@ -87,12 +89,21 @@ class ChatPanels {
 
     var askSide by mutableStateOf(false)
 
+    // The words of Find and what they found.
+    internal val look = ChatFind()
+
     // What a search found here, while its line stands out.
     internal val found = mutableStateOf<Found?>(null)
 
     // The fold whose steps show over the chat.
     var steps by mutableStateOf<String?>(null)
     internal var composerSheet by mutableStateOf<Picker?>(null)
+
+    // The bar goes, and the word stands out no longer.
+    fun leaveFind() {
+        look.at = null
+        found.value = null
+    }
 
     fun openFile(
         path: String,
@@ -197,7 +208,9 @@ fun ChatScreen(hub: Hub, onBack: (() -> Unit)? = null) {
         return
     }
 
-    val work = rememberRunningWork(hub, live, view)
+    // While an older part shows, what the chat does now is not in it.
+    val newest by hub.newest.view.collectAsStateWithLifecycle()
+    val work = rememberRunningWork(hub, live, if (view.part && newest.chat == shownId) newest else view)
     val parent = rememberParent(hub, live, onBack)
     val build = rememberBuildHead(hub, live.id, panels, finding = panels.find || asked != null)
     val page = rememberBuildPage(hub, live.id, session?.plan, build?.run)
@@ -212,7 +225,10 @@ fun ChatScreen(hub: Hub, onBack: (() -> Unit)? = null) {
         build = build,
         onSibling = { hub.openAside(it) }
     )
-    val finds = ChatFinds(findRequest, panels.found)
+    val finds = ChatFinds(findRequest, panels.found) {
+        panels.look.missed = true
+        panels.find = true
+    }
     val talk = ChatTalk(live, session, panels, view, work, finds, { hub.openPiece(live.id, it) }, build)
     val typed = remember(live.id) { TypedHere() }
     if (page != null) {
@@ -230,12 +246,13 @@ fun ChatScreen(hub: Hub, onBack: (() -> Unit)? = null) {
                 panels,
                 cwd,
                 facts,
-                onBack?.let { leave -> { if (panels.find) panels.find = false else leave() } }
+                onBack
             )
             if (!connected && hasEvents) OfflineLine()
             Conversation(hub, talk, withChats = onBack != null)
         }
     }
+    if (panels.find) FindPage(hub, live.id, live.provider, panels.look) { panels.find = false }
     panels.steps?.let { id ->
         CompositionLocalProvider(LocalOpenFile provides pathOpener(hub, panels, live)) {
             StepsPage(hub, id, cwd, panels.found.value, talk.onOpenAgent) { panels.steps = null }
@@ -317,7 +334,7 @@ private fun TalkInPlace(hub: Hub, page: BuildPage, chat: PageChat, talk: ChatTal
             page.show(it)
         }
     }
-    TalkView(page, chat, { if (talk.panels.find) talk.panels.find = false else close() }) {
+    TalkView(page, chat, close) {
         if (!connected) OfflineLine()
         CompositionLocalProvider(LocalOpenSaid provides said) { Conversation(hub, talk, withChats) }
     }

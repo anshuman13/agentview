@@ -707,6 +707,23 @@ private fun events(state: JsonObject): List<ChatEvent> =
     state["events"]?.let { protocolJson.decodeFromJsonElement(ListSerializer(ChatEvent.serializer()), it) }
         ?: emptyList()
 
+// An older part of a chat, and how many events are before and after it.
+data class ChatPart(val events: List<ChatEvent>, val earlier: Int, val later: Int)
+
+fun parsePart(body: String): ChatPart {
+    val o = protocolJson.parseToJsonElement(body).jsonObject
+    val (events, earlier) = parseEarlier(body)
+    return ChatPart(events, earlier, o["later"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0)
+}
+
+// A message of the whole chat with every word of a search, and a line of it. who: "user" or "assistant".
+@Serializable
+data class FindHit(val id: String, val who: String, val text: String, val at: Long = 0)
+
+// The first message of a day.
+@Serializable
+data class ChatDay(val id: String, val at: Long = 0)
+
 fun parseEarlier(body: String): Pair<List<ChatEvent>, Int> {
     val o = protocolJson.parseToJsonElement(body).jsonObject
     return Pair(events(o), o["earlier"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0)

@@ -49,15 +49,18 @@ import no.pradhan.agentview.nativeapp.app.waitingSnapshot
 import no.pradhan.agentview.nativeapp.chat.ChatStore
 import no.pradhan.agentview.nativeapp.chat.FindRequest
 import no.pradhan.agentview.nativeapp.chat.RecentChats
+import no.pradhan.agentview.nativeapp.chat.StoreState
 import no.pradhan.agentview.nativeapp.chat.allwork.AllWork
 import no.pradhan.agentview.nativeapp.chat.composer.BoxFiles
 import no.pradhan.agentview.nativeapp.chat.composer.KeptReplies
 import no.pradhan.agentview.nativeapp.chat.composer.draftKey
 import no.pradhan.agentview.nativeapp.chat.encodeModels
+import no.pradhan.agentview.nativeapp.chat.find.GoTo
 import no.pradhan.agentview.nativeapp.chat.modelGroup
 import no.pradhan.agentview.nativeapp.chat.modelsKey
 import no.pradhan.agentview.nativeapp.chat.start.NewChatDraft
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatPlaces
+import no.pradhan.agentview.nativeapp.chat.transcript.Shown
 import no.pradhan.agentview.nativeapp.chat.transcript.TranscriptFeed
 import no.pradhan.agentview.nativeapp.chat.work.WholeOutputs
 import no.pradhan.agentview.nativeapp.codex.CodexStore
@@ -310,6 +313,9 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     val showTurn = MutableStateFlow<String?>(null)
 
+    // The message Find opens the chat at, once the transcript has it.
+    val goTo = MutableStateFlow<GoTo?>(null)
+
     // The prompt a tap in the chat's header goes to: set while its messages load, cleared once the transcript shows it.
     val jumpTurn = MutableStateFlow<String?>(null)
     val findRequest = MutableStateFlow<FindRequest?>(null)
@@ -343,9 +349,14 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     // In the background the stream still carries the open chat's tokens; the transcript is rebuilt only while the app
     // shows.
-    val transcript = TranscriptFeed(
-        foregroundNow.flatMapLatest { up -> if (up) store.state.map { it.shownId to it.events } else emptyFlow() }
-            .distinctUntilChanged { a, b -> a.first == b.first && a.second === b.second },
+    val transcript = feedOf { Shown(it.shownId, it.shown, it.part != null) }
+
+    // The newest messages while an older part shows, for what the chat screens say of the chat now.
+    val newest = feedOf { Shown(it.shownId, if (it.part == null) emptyList() else it.events) }
+
+    private fun feedOf(shown: (StoreState) -> Shown) = TranscriptFeed(
+        foregroundNow.flatMapLatest { up -> if (up) store.state.map(shown) else emptyFlow() }
+            .distinctUntilChanged { a, b -> a.chat == b.chat && a.events === b.events },
         viewModelScope,
     )
 

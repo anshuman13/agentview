@@ -4,7 +4,7 @@ use gpui_kit::component::text::{RangeHighlight, TextViewState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::found::{Reveal, found_line};
+use super::found::{Mark, Reveal};
 use super::output::Whole;
 use super::rows::{Kind, LOOK_TOOL, Row, looked_at, plan_step, said, step_label};
 use super::sketch::Sketch;
@@ -28,8 +28,8 @@ pub struct RowView {
     text: Option<Entity<TextViewState>>,
     // The text is longer than the list last measured.
     grew: bool,
-    // The search whose line stands out in it, and that the line has yet to come into view.
-    lit: Option<String>,
+    // The search whose line or word stands out in it, and that it has yet to come into view.
+    lit: Option<Mark>,
     reveal: Reveal,
     // The keys of a reply's Copy.
     copy: FocusHandle,
@@ -101,8 +101,8 @@ impl RowView {
         cx.notify();
     }
 
-    // Marks the line a search found and brings it into view, or takes the mark away.
-    pub fn light(&mut self, query: Option<String>, cx: &mut Context<Self>) {
+    // Marks what a search found and brings it into view, or takes the mark away.
+    pub fn light(&mut self, query: Option<Mark>, cx: &mut Context<Self>) {
         self.reveal.set(query.is_some());
         self.lit = query;
         if self.lit.is_some() {
@@ -115,11 +115,11 @@ impl RowView {
 
     // Text that is not parsed yet is marked when it is.
     fn mark_line(&mut self, cx: &mut Context<Self>) {
-        let (Some(query), Some(text)) = (&self.lit, &self.text) else {
+        let (Some((query, finds)), Some(text)) = (&self.lit, &self.text) else {
             return;
         };
         let shown = text.read(cx).rendered_text();
-        let Some(line) = found_line(shown.as_str(), query).filter(|_| self.reveal.take()) else {
+        let Some(line) = finds(shown.as_str(), query).filter(|_| self.reveal.take()) else {
             return;
         };
         // A little under where it starts, so that the line is not the last one on screen.
@@ -136,7 +136,8 @@ impl RowView {
     // For the tests over the bridge.
     pub fn lit_line(&self, cx: &App) -> Option<String> {
         let shown = self.text.as_ref()?.read(cx).rendered_text();
-        let line = found_line(shown.as_str(), self.lit.as_ref()?)?;
+        let (query, finds) = self.lit.as_ref()?;
+        let line = finds(shown.as_str(), query)?;
         Some(shown.as_str()[line].to_owned())
     }
 
@@ -159,7 +160,7 @@ impl Render for RowView {
         }
         let t = this.read(cx);
         let store = t.store.read(cx);
-        let events = &store.chats.events;
+        let events = store.chats.shown();
         let Some(ix) = t.rows.iter().rposition(|r| r.key == self.key) else {
             return div();
         };
@@ -183,7 +184,7 @@ impl Render for RowView {
                 sending,
                 ..
             } => {
-                let line = self.lit.as_ref().and_then(|query| found_line(text, query));
+                let line = self.lit.as_ref().and_then(|(query, finds)| finds(text, query));
                 let line = line.map(|r| (&text[r], &self.reveal));
                 timeline::user(text, *already_read, *sending, line, &c)
             }
@@ -286,31 +287,10 @@ impl Render for RowView {
             ChatEvent::User { .. } => px(0.),
             _ => tokens::SPACE_4,
         };
-        let hit = t.find.as_ref().is_some_and(|f| f.hit.as_ref() == Some(&self.key));
         let unpaged = store.unpaged().filter(|_| ix == 0);
         div()
             .w_full()
             .children(unpaged.map(|why| Transcript::unpaged(&this, why, cx)))
-            .child(
-                div()
-                    .relative()
-                    .px(tokens::SPACE_16)
-                    .py(gap)
-                    .child(body)
-                    // Over the row, so the outline takes no room.
-                    .when(hit, |d| {
-                        d.child(
-                            div()
-                                .absolute()
-                                .top_0()
-                                .bottom_0()
-                                .left(tokens::SPACE_8)
-                                .right(tokens::SPACE_8)
-                                .rounded(tokens::R_DIALOG)
-                                .border_2()
-                                .border_color(c.accent),
-                        )
-                    }),
-            )
+            .child(div().relative().px(tokens::SPACE_16).py(gap).child(body))
     }
 }

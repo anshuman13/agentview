@@ -1,0 +1,7 @@
+[
+  { "name": "a part far from the end stands on its own", "part": ["1", "2"], "earlier": 0, "later": 96, "live": ["98", "99"], "expected": null },
+  { "name": "a part that reaches the newest messages goes on in them", "part": ["6", "7", "8"], "earlier": 5, "later": 2, "live": ["8", "9", "10"], "expected": { "events": ["6", "7", "8", "9", "10"], "earlier": 5 } },
+  { "name": "the newest message there is counts more than its copy", "part": ["7", "8"], "earlier": 6, "later": 0, "live": ["8", "9"], "expected": { "events": ["7", "8", "9"], "earlier": 6 } },
+  { "name": "the note on hidden messages before the newest ones goes away", "part": ["6", "7"], "earlier": 5, "later": 1, "live": ["note", "7", "8"], "expected": { "events": ["6", "7", "8"], "earlier": 5 } },
+  { "name": "at the end with other ids, what is newer comes after it", "part": ["6", "7"], "earlier": 5, "later": 0, "live": ["x7", "8"], "times": { "x7": 7 }, "expected": { "events": ["6", "7", "8"], "earlier": 5 } }
+]

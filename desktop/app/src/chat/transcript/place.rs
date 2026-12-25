@@ -89,6 +89,11 @@ fn row_at(rows: &[Row], events: &[ChatEvent], at: i64) -> Option<usize> {
     (0..rows.len()).min_by_key(|ix| events[rows[*ix].event].at().abs_diff(at))
 }
 
+// The row that shows this message, or the one nearest to it in time.
+pub fn row_near(rows: &[Row], events: &[ChatEvent], id: &str, at: i64) -> Option<usize> {
+    row_of(rows, id).or_else(|| (0..rows.len()).min_by_key(|ix| events[rows[*ix].event].at().abs_diff(at)))
+}
+
 // The last reply, when it came after you left the chat at `left` and nothing runs. The phone's `opensAt` runs the same
 // cases (`shared/fixtures/opens-at.json`).
 pub fn opens_at(rows: &[Row], events: &[ChatEvent], left: i64, running: bool) -> Option<usize> {
@@ -173,7 +178,7 @@ impl Transcript {
     // Scrolls to the place the chat was left at, once the page that holds it is loaded.
     pub(crate) fn land(&mut self, cx: &mut Context<Self>) {
         let store = self.store.read(cx);
-        let events = &store.chats.events;
+        let events = store.chats.shown();
         if let Some(left) = self.opens.take()
             && self.sought.is_none()
             && self.lit.is_none()
@@ -201,7 +206,7 @@ impl Transcript {
             self.scroller.update(cx, |s, cx| s.scroll_to_offset(top, cx));
             return;
         }
-        if store.chats.earlier == 0 || store.unpaged().is_some() {
+        if store.chats.before() == 0 || store.unpaged().is_some() {
             self.seek = None;
             self.scroller.update(cx, |_, cx| cx.notify());
             return;

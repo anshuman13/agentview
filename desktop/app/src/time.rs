@@ -85,6 +85,23 @@ pub fn day(t: i64, now: i64) -> String {
     written(local(t).date(), "%-d %b", now)
 }
 
+// "Today", "Yesterday", "Tuesday 22 December" or "22 December 2025", as `dayName` on the phone.
+pub fn whole_day(t: i64, now: i64) -> String {
+    let (d, today) = (local(t).date(), local(now).date());
+    if d == today {
+        return "Today".into();
+    }
+    if today.yesterday().is_ok_and(|y| y == d) {
+        return "Yesterday".into();
+    }
+    let form = if d.year() == today.year() {
+        "%A %-d %B"
+    } else {
+        "%-d %B %Y"
+    };
+    d.strftime(form).to_string()
+}
+
 // "Tue 22 Dec".
 pub fn week_day(t: i64, now: i64) -> String {
     written(local(t).date(), "%a %-d %b", now)

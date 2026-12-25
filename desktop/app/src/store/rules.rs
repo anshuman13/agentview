@@ -1,5 +1,5 @@
 // The rules the store runs; the shared fixtures in `tests.rs` keep them in step with Android.
-use crate::protocol::ChatEvent;
+use crate::protocol::{ChatEvent, Earlier};
 use std::collections::{HashMap, HashSet};
 
 fn utf16_len(s: &str) -> usize {
@@ -51,6 +51,33 @@ pub fn merge_tail(held: &[ChatEvent], held_earlier: u64, tail: Vec<ChatEvent>, e
     };
     let earlier = earlier.saturating_sub(kept.len() as u64);
     (kept.iter().cloned().chain(tail).collect(), earlier)
+}
+
+// An older part of the chat that reached the newest events, as one list with them. None while something is between them.
+// The phone's `joined` runs the same cases (`shared/fixtures/chat-part.json`).
+pub fn joined(part: &Earlier, live: &[ChatEvent]) -> Option<(Vec<ChatEvent>, u64)> {
+    let place: HashMap<&str, usize> = part
+        .events
+        .iter()
+        .enumerate()
+        .filter_map(|(i, e)| Some((e.id()?, i)))
+        .collect();
+    let meets = live
+        .iter()
+        .enumerate()
+        .find_map(|(i, e)| Some((i, *place.get(e.id()?)?)));
+    let (kept, from) = match meets {
+        Some((i, at)) => (at, i),
+        None if part.later > 0 => return None,
+        // An event can have another id once it is saved.
+        None => {
+            let last = part.events.last().map_or(i64::MIN, ChatEvent::at);
+            let from = live.iter().position(|e| e.at() > last).unwrap_or(live.len());
+            (part.events.len(), from)
+        }
+    };
+    let events = part.events[..kept].iter().chain(&live[from..]).cloned().collect();
+    Some((events, part.earlier))
 }
 
 // web pageEvents trimHeld: past `max` held events only the last `keep` stay; the dropped ones count as earlier.

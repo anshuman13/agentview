@@ -17,6 +17,10 @@ export type HostRequest =
   | { op: 'tool_call'; id: string; name: string; args: unknown }
   | { op: 'state'; id: string; limit?: number }
   | { op: 'events_before'; id: string; before: string; limit?: number }
+  | { op: 'events_around'; id: string; around: string }
+  | { op: 'events_after'; id: string; after: string }
+  | { op: 'find'; id: string; query: string }
+  | { op: 'days'; id: string; zone?: string }
   | { op: 'work'; id: string }
   // A row of it by its id; null when it is gone.
   | { op: 'work_page'; id: string; row: string; before?: string }

@@ -141,7 +141,7 @@ impl Transcript {
             }
             None if !up => self.leave_line(window, cx),
             // The next press goes on in the older messages.
-            None if at.is_some() && self.store.read(cx).chats.earlier > 0 => self.load_older(cx),
+            None if at.is_some() && self.store.read(cx).chats.before() > 0 => self.load_older(cx),
             None => {}
         }
     }
@@ -155,7 +155,7 @@ impl Transcript {
         match kind {
             Kind::Fold => self.toggle_fold(&key, cx),
             Kind::File => self.store.update(cx, |s, cx| {
-                if let Some((path, line)) = s.chats.events.get(event).and_then(file_of) {
+                if let Some((path, line)) = s.chats.shown().get(event).and_then(file_of) {
                     let path = path.to_owned();
                     cx.emit(ShowFile { path, line });
                 }

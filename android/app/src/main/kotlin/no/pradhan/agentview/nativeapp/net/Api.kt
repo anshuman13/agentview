@@ -26,6 +26,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URLEncoder
+import java.time.ZoneId
 
 // until is when the usage limit that caused it ends, reason the server's own word for why.
 class ApiError(message: String, val code: Int = 0, val until: Long? = null, val reason: String? = null) :
@@ -278,6 +279,21 @@ class Api(
         parseEarlier(
             call(url("/api/chat/events?chat=${enc(chat)}&before=${enc(before)}&limit=$limit")).decodeToString()
         )
+
+    // The message with those around it, or those after it.
+    suspend fun around(chat: String, id: String): ChatPart = part(chat, "around", id)
+    suspend fun after(chat: String, id: String): ChatPart = part(chat, "after", id)
+
+    private suspend fun part(chat: String, which: String, id: String) =
+        parsePart(call(url("/api/chat/events?chat=${enc(chat)}&$which=${enc(id)}")).decodeToString())
+
+    // The messages of the whole chat with every word of the query, oldest first.
+    suspend fun findInChat(chat: String, query: String) =
+        list("/api/chat/find?chat=${enc(chat)}&q=${enc(query)}", FindHit.serializer())
+
+    // The first message of each day here, newest day first.
+    suspend fun chatDays(chat: String) =
+        list("/api/chat/days?chat=${enc(chat)}&zone=${enc(ZoneId.systemDefault().id)}", ChatDay.serializer())
 
     // Every agent, command and side chat of an open chat.
     suspend fun work(chat: String) = list("/api/chat/work?chat=${enc(chat)}", WorkRow.serializer())

@@ -29,12 +29,12 @@ class ChatView(
     val days: Map<String, String>,
     val dayOf: Map<String, String>,
     val ats: Map<String, Long>,
-    val sent: String?,
     val docCards: Set<String>,
     val folds: List<FoldRow>,
     val answers: Set<String>, // turnAnswers(items, running = false)
     val openAnswer: String?, // the reply a running chat's turnAnswers leaves out
     val replyCount: Int,
+    val part: Boolean = false, // an older part of the chat, with more after it
 ) {
     // Newest first, the order the reversed list draws.
     val rows: List<Item> = items.asReversed()
@@ -57,13 +57,13 @@ class ChatView(
         openAnswer: String? = this.openAnswer
     ) =
         ChatView(
-            chat, events, items, agents, cost, changed, rewinds, days, dayOf, ats, sent, docCards,
+            chat, events, items, agents, cost, changed, rewinds, days, dayOf, ats, docCards,
             folds.map {
                 it.with(
                     item
                 )
             },
-            answers, openAnswer, replyCount
+            answers, openAnswer, replyCount, part
         )
 
     companion object {
@@ -71,7 +71,13 @@ class ChatView(
     }
 }
 
-fun buildView(chat: String, events: List<ChatEvent>, now: Long, prev: ChatView?): ChatView {
+fun buildView(
+    chat: String,
+    events: List<ChatEvent>,
+    now: Long,
+    prev: ChatView?,
+    part: Boolean = false
+): ChatView {
     val built = buildTranscript(events)
     val before = if (prev?.chat == chat) prev.items.associateBy { it.id } else emptyMap()
     val items = built.map { b -> before[b.id]?.takeIf { it == b } ?: b }
@@ -81,8 +87,7 @@ fun buildView(chat: String, events: List<ChatEvent>, now: Long, prev: ChatView?)
         chat, events, items, buildAgents(events, items), chatCost(events),
         items.filterIsInstance<Item.File>().filter { it.error == null }.map { it.path },
         rewindReplies(items), days, dayOfRows(items, days),
-        events.associate { it.id to it.at }, items.lastOrNull { it is Item.User }?.id,
-        docCardIds(items),
+        events.associate { it.id to it.at }, docCardIds(items),
         if (prev?.chat == chat) {
             foldTurns(
                 items,
@@ -97,7 +102,7 @@ fun buildView(chat: String, events: List<ChatEvent>, now: Long, prev: ChatView?)
                 events
             )
         },
-        answers, openAnswerOf(items, answers), items.count { it is Item.Assistant },
+        answers, openAnswerOf(items, answers), items.count { it is Item.Assistant }, part,
     )
 }
 
@@ -138,15 +143,25 @@ private fun patched(prev: ChatView, events: List<ChatEvent>): ChatView? {
 }
 
 // Messages the agent has not read stay out: they are in the strip above the box (chat/waiting).
-fun nextView(prev: ChatView, chat: String, events: List<ChatEvent>, now: Long): ChatView {
+fun nextView(
+    prev: ChatView,
+    chat: String,
+    events: List<ChatEvent>,
+    now: Long,
+    part: Boolean = false
+): ChatView {
     val read = if (events.any { it.queued }) events.filter { !it.queued } else events
-    return (if (prev.chat == chat) patched(prev, read) else null) ?: buildView(chat, read, now, prev)
+    val same = prev.chat == chat && prev.part == part
+    return (if (same) patched(prev, read) else null) ?: buildView(chat, read, now, prev, part)
 }
+
+// The events of a chat. part: they are an older part of it.
+class Shown(val chat: String, val events: List<ChatEvent>, val part: Boolean = false)
 
 // Builds the view of the shown chat off the main thread. Updates of a chat that is already showing rows are batched to
 // one per TOKEN_BATCH_MS.
 class TranscriptFeed(
-    source: Flow<Pair<String, List<ChatEvent>>>,
+    source: Flow<Shown>,
     scope: CoroutineScope,
     context: CoroutineContext = Dispatchers.Default,
     private val batchMs: Long = TOKEN_BATCH_MS,
@@ -157,9 +172,10 @@ class TranscriptFeed(
 
     init {
         scope.launch(context) {
-            source.conflate().collect { (chat, events) ->
+            source.conflate().collect { shown ->
+                val (chat, events) = shown.chat to shown.events
                 val prev = _view.value
-                _view.value = nextView(prev, chat, events, now())
+                _view.value = nextView(prev, chat, events, now(), shown.part)
                 if (chat == prev.chat && events.isNotEmpty() && prev.events.isNotEmpty()) delay(batchMs)
             }
         }

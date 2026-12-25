@@ -17,17 +17,20 @@ import no.pradhan.agentview.nativeapp.chat.findStart
 import no.pradhan.agentview.nativeapp.chat.hitBeforeLoaded
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
 import no.pradhan.agentview.nativeapp.chat.transcript.FoldRow
+import no.pradhan.agentview.nativeapp.chat.transcript.scrollToTop
+import no.pradhan.agentview.nativeapp.ui.FoundQuery
 import no.pradhan.agentview.nativeapp.ui.LocalFoundQuery
 
-// The message a search found, whose line stands out for a moment.
-class Found(val id: String, val query: String)
+// The message a search found, whose line stands out for a moment. word: a hit of Find, whose word stands out until the
+// next one.
+class Found(val id: String, val query: String, val word: Boolean = false)
 
 private const val STANDS_OUT_MS = 3000L
 
 // A message of a transcript. The one a search found shows its line.
 @Composable
 internal fun FoundIn(found: Found?, id: String, content: @Composable () -> Unit) {
-    val query = found?.query?.takeIf { found.id == id }
+    val query = found?.takeIf { it.id == id }?.let { FoundQuery(it.query, it.word) }
     CompositionLocalProvider(LocalFoundQuery provides query) { Box { content() } }
 }
 
@@ -40,6 +43,14 @@ internal class FoundList(val rows: List<FoldRow>, val state: LazyListState, val 
     suspend fun show(key: String?) {
         val at = rows.indexOfFirst { it.key == key }
         if (at >= 0) state.scrollToItem(at + lead)
+    }
+
+    // Puts the row at the top, or without it the one with the least `far`. Its key and place in the list.
+    suspend fun showTop(key: String, far: (key: String) -> Long): Pair<String, Int>? {
+        val own = rows.indexOfFirst { it.key == key }
+        val at = if (own >= 0) own else rows.indices.minByOrNull { far(rows[it].key) } ?: return null
+        state.scrollToTop(at + lead)
+        return rows[at].key to at + lead
     }
 }
 
@@ -58,7 +69,7 @@ internal fun OpenAtFound(
     val openSteps by rememberUpdatedState(onOpenSteps)
     val found = finds.found.value
     LaunchedEffect(found) {
-        if (found == null) return@LaunchedEffect
+        if (found == null || found.word) return@LaunchedEffect
         delay(STANDS_OUT_MS)
         finds.found.value = null
     }
@@ -66,10 +77,7 @@ internal fun OpenAtFound(
     LaunchedEffect(find, list.rows) {
         if (find == null || list.rows.isEmpty()) return@LaunchedEffect
         leaveLatest()
-        if (hub.store.state.value.earlier > 0 && hitBeforeLoaded(view.events, find.query, find.at)) {
-            hub.loadFound(find)
-            return@LaunchedEffect
-        }
+        if (loadsFirst(hub, view, find)) return@LaunchedEffect
         val id = foundMessage(view, find)
         val fold = list.foldOf(id)
         list.show(fold?.key ?: id)
@@ -77,6 +85,13 @@ internal fun OpenAtFound(
         finds.found.value = id?.let { Found(it, find.query) }
         hub.findRequest.value = null
     }
+}
+
+// The search looks in the newest messages, and in older ones once these are there.
+private fun loadsFirst(hub: Hub, view: ChatView, find: FindRequest): Boolean {
+    val older = hub.store.state.value.earlier > 0 && hitBeforeLoaded(view.events, find.query, find.at)
+    if (view.part) hub.store.leavePart() else if (older) hub.loadFound(find)
+    return view.part || older
 }
 
 private fun foundMessage(view: ChatView, find: FindRequest): String? {

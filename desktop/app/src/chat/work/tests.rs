@@ -71,12 +71,10 @@ fn older_steps_stay_when_the_page_is_read_again() {
     assert_eq!((ids(&got), got.earlier), (vec!["8".into(), "9".into()], 7));
 }
 
-type Answers = Arc<Mutex<HashMap<String, String>>>;
+pub type Answers = Arc<Mutex<HashMap<String, String>>>;
 
 // Answers by the path and id of the request, with a 404 for what it does not know.
-fn page(cx: &mut TestAppContext) -> (Page<'_>, Answers) {
-    let answers = Answers::default();
-    let held = answers.clone();
+pub fn serve(held: Answers) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
     std::thread::spawn(move || {
@@ -87,7 +85,11 @@ fn page(cx: &mut TestAppContext) -> (Page<'_>, Answers) {
             let asked = String::from_utf8_lossy(&buf[..n]).into_owned();
             let path = asked.split_whitespace().nth(1).unwrap_or_default();
             let (path, query) = path.split_once('?').unwrap_or((path, ""));
-            let id = query.split('&').find_map(|q| q.strip_prefix("id=")).unwrap_or_default();
+            let which = ["id=", "q=", "around=", "after="];
+            let id = query
+                .split('&')
+                .find_map(|q| which.iter().find_map(|w| q.strip_prefix(w)));
+            let id = id.unwrap_or_default();
             let body = if path == "/api/cmd" {
                 Some("{}".to_owned())
             } else {
@@ -101,6 +103,12 @@ fn page(cx: &mut TestAppContext) -> (Page<'_>, Answers) {
             let _ = stream.write_all(format!("{head}{body}").as_bytes());
         }
     });
+    url
+}
+
+fn page(cx: &mut TestAppContext) -> (Page<'_>, Answers) {
+    let answers = Answers::default();
+    let url = serve(answers.clone());
     let rows = json!([
         { "id": "t1", "kind": "command", "title": "bun test prices", "state": "running", "startedAt": 5, "stop": true },
         { "id": "a1", "kind": "agent", "title": "Move the rules", "state": "done", "startedAt": 1, "endedAt": 2 },
@@ -117,7 +125,7 @@ fn page(cx: &mut TestAppContext) -> (Page<'_>, Answers) {
     (page, answers)
 }
 
-fn answer(answers: &Answers, to: &str, with: &Value) {
+pub fn answer(answers: &Answers, to: &str, with: &Value) {
     answers.lock().unwrap().insert(to.to_owned(), with.to_string());
 }
 

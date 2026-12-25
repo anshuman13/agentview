@@ -1,6 +1,6 @@
 use crate::protocol::{
-    BuildAct, BuildDecision, BuildDesign, BuildFlow, BuildPlan, BuildTranscript, BuildView, CardSketch, ClientMessage,
-    DesignAct, Earlier, LinkableSketch, PlanAct, SketchAct, SpawnedBuild, WorkPage, WorkRow,
+    BuildAct, BuildDecision, BuildDesign, BuildFlow, BuildPlan, BuildTranscript, BuildView, CardSketch, ChatDay,
+    ClientMessage, DesignAct, Earlier, FindHit, LinkableSketch, PlanAct, SketchAct, SpawnedBuild, WorkPage, WorkRow,
 };
 use std::error::Error;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -66,6 +66,12 @@ fn counted(
     reply
 }
 
+#[derive(Clone, Copy)]
+pub enum Part {
+    Around,
+    After,
+}
+
 // The server's HTTP API. No Origin header is sent, as on Android, so the access check passes as for the phone.
 #[derive(Clone)]
 pub struct Api {
@@ -127,6 +133,30 @@ impl Api {
             "/api/chat/events",
             &[("chat", chat), ("before", before), ("limit", &limit)],
         );
+        Ok(serde_json::from_str(&self.get_text(&url)?)?)
+    }
+
+    // GET /api/chat/events: the event `id` with those around it, or those after it.
+    pub fn part(&self, chat: &str, which: Part, id: &str) -> NetResult<Earlier> {
+        let which = match which {
+            Part::Around => "around",
+            Part::After => "after",
+        };
+        let url = self.url("/api/chat/events", &[("chat", chat), (which, id)]);
+        Ok(serde_json::from_str(&self.get_text(&url)?)?)
+    }
+
+    // GET /api/chat/find: the messages of the whole chat with every word of the query, oldest first.
+    pub fn find_in_chat(&self, chat: &str, query: &str) -> NetResult<Vec<FindHit>> {
+        let url = self.url("/api/chat/find", &[("chat", chat), ("q", query)]);
+        Ok(serde_json::from_str(&self.get_text(&url)?)?)
+    }
+
+    // GET /api/chat/days: the first message of each day here, newest day first.
+    pub fn chat_days(&self, chat: &str) -> NetResult<Vec<ChatDay>> {
+        let zone = jiff::tz::TimeZone::system();
+        let zone = zone.iana_name().unwrap_or_default();
+        let url = self.url("/api/chat/days", &[("chat", chat), ("zone", zone)]);
         Ok(serde_json::from_str(&self.get_text(&url)?)?)
     }
 

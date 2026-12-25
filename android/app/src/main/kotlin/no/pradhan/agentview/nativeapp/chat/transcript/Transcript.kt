@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,6 +66,7 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.PlanReady
 import no.pradhan.agentview.nativeapp.chat.buildpage.SaidByBuild
 import no.pradhan.agentview.nativeapp.chat.buildpage.said
 import no.pradhan.agentview.nativeapp.chat.composer.BlockedAsk
+import no.pradhan.agentview.nativeapp.chat.find.OpenAtGoTo
 import no.pradhan.agentview.nativeapp.chat.old.Found
 import no.pradhan.agentview.nativeapp.chat.old.FoundIn
 import no.pradhan.agentview.nativeapp.chat.old.FoundList
@@ -134,7 +136,9 @@ fun Transcript(
     val fresh = remember(chatId) { FreshReplies() }
     remember(items) { fresh.update(items) }
     val seen = rememberSeen(hub, chatId)
-    val newId = remember(items, seen) { newMarker(items, view.ats, seen.first, seen.second) }
+    val newId = remember(items, seen) {
+        if (view.part) null else newMarker(items, view.ats, seen.first, seen.second)
+    }
     val newKey = remember(list, newId) {
         newId?.let { id ->
             list.firstOrNull { r ->
@@ -152,8 +156,13 @@ fun Transcript(
     val loading by hub.loadingEarlier.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val stick = rememberSaveable(chatId) { mutableStateOf(true) }
+    // An older part of the chat ends before the newest message.
+    val part by rememberUpdatedState(view.part)
     val atBottom by remember {
-        derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < TOP_SLACK_PX }
+        derivedStateOf {
+            val at = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < TOP_SLACK_PX
+            at && !part
+        }
     }
     ReadOnScroll(hub, listState, atBottom)
     val jump by hub.jumpTurn.collectAsStateWithLifecycle()
@@ -174,7 +183,8 @@ fun Transcript(
     val earlierDue = rememberEarlierDue(hub, chatId, view.replyCount, loading, earlier, settled, nearTop)
     val pin = remember(chatId) { mutableStateOf(false) }
     val waits by hub.store.state.select { waitedCommand(it.session) != null }
-    val works = running || waits
+    val works = (running || waits) && !view.part
+    LoadLater(hub, chatId, view, listState)
     val open = remember(items, seen, works) { opensAt(items, view.ats, seen.first, works) }
     val lead = (if (failed != null) 1 else 0) + (if (works) 1 else 0)
     TrackPrompt(listState, list, lead, atBottom, onPrompt)
@@ -186,6 +196,7 @@ fun Transcript(
         stick.value = false
         pin.value = false
     }
+    OpenAtGoTo(hub, finds, view, FoundList(list, listState, lead), leaveLatest, onOpenSteps)
     OpenAtFound(hub, finds, view, FoundList(list, listState, lead), leaveLatest, onOpenSteps)
 
     val aloud = rememberReadAloud(hub, chatId)
@@ -229,7 +240,8 @@ fun Transcript(
                 RowsAbout(
                     hub, chatId, cwd, running, canFork, fresh, aloud, onOpenAgent, onOpenSteps, learned,
                     finds.found.value, view.days, view.docCards, if (canRewind) view.rewinds else emptyMap(),
-                    view.answers, view.openAnswer, view.lastReply, if (works) emptyList() else view.finished
+                    view.answers, view.openAnswer, view.lastReply,
+                    if (works || view.part) emptyList() else view.finished
                 )
             )
             if (earlier > 0) {
@@ -268,7 +280,8 @@ fun Transcript(
                 stick.value = true
                 pin.value = false
                 hub.shell.reading.value = false
-                scope.launch { listState.animateScrollToItem(0) }
+                // The newest messages take the place of the older part, and the list goes to their end by itself.
+                if (view.part) hub.store.leavePart() else scope.launch { listState.animateScrollToItem(0) }
             }
         }
     }
@@ -346,17 +359,10 @@ private fun SaidRow(about: RowsAbout, it: Item) {
 }
 
 @Composable
-private fun DayDivider(label: String) {
-    Row(
-        Modifier.fillMaxWidth().padding(bottom = Tokens.sp8),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-    ) {
-        Divider(Modifier.weight(1f), color = av.border, thickness = Tokens.hairline)
-        Text(label, style = Type.label, color = av.fgMuted, fontWeight = FontWeight.SemiBold)
-        Divider(Modifier.weight(1f), color = av.border, thickness = Tokens.hairline)
+private fun DayDivider(label: String) =
+    Box(Modifier.fillMaxWidth().padding(bottom = Tokens.sp8), contentAlignment = Alignment.Center) {
+        Text(label, style = Type.label, color = av.fgMuted)
     }
-}
 
 @Composable
 private fun ScrollDayPill(listState: LazyListState, dayOf: Map<String, String>, modifier: Modifier) {

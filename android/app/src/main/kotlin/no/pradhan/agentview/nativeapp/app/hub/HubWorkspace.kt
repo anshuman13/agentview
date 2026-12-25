@@ -67,7 +67,7 @@ fun Hub.refreshMcpGroups() {
 
 fun Hub.loadEarlier() {
     val s = store.state.value
-    val first = s.events.firstOrNull()?.id ?: return
+    val first = s.shown.firstOrNull()?.id ?: return
     if (loadingEarlier.value) return
     val chat = s.shownId
     loadingEarlier.value = true
@@ -77,6 +77,20 @@ fun Hub.loadEarlier() {
             .onFailure { notify("Could not load earlier messages: ${it.message}") }
         loadingEarlier.value = false
     }
+}
+
+// Shows the part of the chat with this message, which loads alone when it is not there. False when it did not load.
+suspend fun Hub.turnTo(chat: String, id: String) = store.turnTo(chat, id) ||
+    attempt { api.around(chat, id) }.onSuccess { store.showPart(chat, it) }.isSuccess
+
+suspend fun Hub.findInChat(chat: String, query: String) = attempt { api.findInChat(chat, query) }
+
+suspend fun Hub.chatDays(chat: String) = attempt { api.chatDays(chat) }
+
+// Loads what comes after the older part that shows. False when it did not load.
+suspend fun Hub.loadLater(chat: String): Boolean {
+    val last = store.state.value.part?.events?.lastOrNull()?.id ?: return true
+    return attempt { api.after(chat, last) }.onSuccess { store.append(chat, last, it) }.isSuccess
 }
 
 // Goes to a prompt of the shown chat. Older pages are fetched until it is there and added in one go, so the transcript
@@ -89,7 +103,7 @@ fun Hub.jumpTo(chat: String, turn: String) {
             loadingEarlier.first { !it }
             loadingEarlier.value = true
             try {
-                loadUntil(chat, turn)
+                if (!turnTo(chat, turn)) loadUntil(chat, turn)
             } finally {
                 loadingEarlier.value = false
             }
@@ -118,6 +132,7 @@ fun Hub.loadFound(find: FindRequest) {
 
 // Loads older messages until those a chat was left at are there.
 suspend fun Hub.loadPlace(chat: String, place: ChatPlace) {
+    if (turnTo(chat, place.key)) return
     loadingEarlier.first { !it }
     loadingEarlier.value = true
     try {
