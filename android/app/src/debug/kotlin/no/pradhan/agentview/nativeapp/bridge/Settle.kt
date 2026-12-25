@@ -5,6 +5,8 @@ import android.content.ContextWrapper
 import android.os.SystemClock
 import androidx.compose.runtime.Recomposer
 import androidx.lifecycle.ViewModelProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import no.pradhan.agentview.nativeapp.MainActivity
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.net.sharedHttp
@@ -13,28 +15,41 @@ const val TICK_MS = 16L
 private const val REQUESTS = "requests"
 private const val LIMIT_MS = 5000L
 
-// At rest is this long without a request or moved text. What a tap changes comes over the event stream after its
-// request has ended, and a build card asks for more half a second later (BUILD_POLL_DELAY_MS).
+// At rest is this long without a request or moved text: a build card asks for more half a second after a change
+// (BUILD_POLL_DELAY_MS).
 private const val QUIET_MS = 600L
 
 // And at least so many looks: on a busy emulator one look can take most of that time.
 private const val LOOKS = 8
 
-// `frame` is whether Compose has more to draw, `layout` the texts and their places.
-data class Seen(val linked: Boolean, val requests: List<String>, val frame: Boolean, val layout: Any)
+// Work in the background that goes on for this long without a change on the screen is not what the screen waits for.
+private const val WORK_MS = 2000L
+
+// `frame` is whether Compose has more to draw, `layout` the texts and their places, `behind` whether the app has not
+// handled all the server sent, and `working` whether a coroutine runs or waits for a thread.
+data class Seen(
+    val linked: Boolean,
+    val requests: List<String>,
+    val frame: Boolean,
+    val layout: Any,
+    val behind: Boolean = false,
+    val working: Boolean = false
+)
 
 // When the screen is at rest: connected, no request on its way and no text that moves, as in the Mac's
-// desktop/app/src/shell/settle.rs, but for longer. An animation without end, such as a spinner, moves no text.
-class Settle {
+// desktop/app/src/shell/settle.rs, but for longer, and with nothing left to handle. An animation without end, such as a
+// spinner, moves no text. With `drawn` off it only waits for the requests, whatever the screen does.
+class Settle(private val drawn: Boolean = true) {
     private var layout: Any? = null
     private var since = 0L
     private var still = 0
     private var calm = 0
+    private var idle = 0
     private val waited = sortedSetOf<String>()
 
     // What to answer once the screen is at rest, null while it is not. Refused after the limit.
     fun look(ms: Long, seen: Seen): String? {
-        val moved = layout != null && layout != seen.layout
+        val moved = drawn && layout != null && layout != seen.layout
         layout = seen.layout
         val open = open(seen, moved)
         waited += open
@@ -45,12 +60,18 @@ class Settle {
             since = ms
         }
         calm = if (seen.frame) 0 else calm + 1
-        val animated = calm < LOOKS
-        if (still >= LOOKS && ms - since >= QUIET_MS) {
-            return "settled in $ms ms${after()}${if (animated) ", an animation goes on" else ""}"
+        idle = if (seen.working) 0 else idle + 1
+        if (still >= LOOKS && ms - since >= quiet()) {
+            return "settled in $ms ms${after()}${if (drawn && calm < LOOKS) ", an animation goes on" else ""}"
         }
         if (ms >= LIMIT_MS) throw Refused(TIMED_OUT, "not settled in $ms ms, still waits for ${left(open, seen)}")
         return null
+    }
+
+    private fun quiet() = when {
+        idle < LOOKS -> WORK_MS
+        drawn -> QUIET_MS
+        else -> 0
     }
 
     private fun after() = if (waited.isEmpty()) "" else ", waited for ${waited.joinToString()}"
@@ -58,40 +79,66 @@ class Settle {
     private fun open(seen: Seen, moved: Boolean) = listOfNotNull(
         "the server".takeIf { !seen.linked },
         REQUESTS.takeIf { seen.requests.isNotEmpty() },
+        "news on the stream".takeIf { seen.behind },
         "text that moved".takeIf { moved }
     )
 
     private fun left(open: List<String>, seen: Seen) = open.joinToString {
         if (it == REQUESTS) "$it (${seen.requests.distinct().joinToString()})" else it
-    }.ifEmpty { "an animation" }
+    }.ifEmpty { "the app to finish its work" }
 }
 
-fun settle(): String {
+fun sent(): String = settled(Settle(drawn = false), null)
+
+// `mark` is an event id the stub put on the stream after all it had to send (/stub/mark), or nothing.
+fun settle(mark: String): String {
+    val id = mark.ifEmpty { null }?.let { it.toLongOrNull() ?: throw Refused(BAD_REQUEST, "settle takes an event id") }
+    return settled(Settle(), id)
+}
+
+private fun settled(settle: Settle, mark: Long?): String {
     val start = SystemClock.elapsedRealtime()
-    val settle = Settle()
     while (true) {
-        val seen = onMain(::look)
+        val seen = onMain { look(mark) }
         settle.look(SystemClock.elapsedRealtime() - start, seen)?.let { return it }
         Thread.sleep(TICK_MS)
     }
 }
 
-private fun look(): Seen {
+private fun look(mark: Long?): Seen {
     val windows = shownWindows()
+    val hub = windows.firstNotNullOfOrNull(::hub)
+    val (streams, requests) = calls().partition { it in STREAMS }
     return Seen(
-        linked = windows.firstNotNullOfOrNull(::hub)?.connected?.value ?: true,
-        requests = requests(),
+        linked = hub?.connected?.value ?: true,
+        requests = requests,
         frame = Recomposer.runningRecomposers.value.any { it.hasPendingWork },
         // An icon can turn without end.
-        layout = windows.map { w -> w.marks.filter { it.kind != Kind.Icon } }
+        layout = windows.map { w -> w.marks.filter { it.kind != Kind.Icon } },
+        behind = mark != null && hub != null && (hub.stream.lastId.toLongOrNull() ?: 0) < mark,
+        working = working(scheduler(), streams.count { it == EVENTS })
     )
 }
 
-// Every client of the app shares this dispatcher. These two stay open for as long as the app runs.
-private val STREAMS = setOf("/api/events", "/ws")
+// The threads that Dispatchers.Default and IO share, as kotlinx.coroutines describes them.
+internal fun scheduler() = (Dispatchers.Default as ExecutorCoroutineDispatcher).executor.toString()
 
-private fun requests(): List<String> = sharedHttp.dispatcher.run { queuedCalls() + runningCalls() }
-    .map { it.request().url.encodedPath }.filter { it !in STREAMS }
+private val WORK =
+    Regex("""CPU = (\d+), blocking = (\d+),.*CPU queue size = (\d+), global blocking queue size = (\d+)""")
+
+// Whether a thread of theirs works or something waits for one. An open event stream holds a thread without work.
+internal fun working(threads: String, streams: Int): Boolean {
+    val counts = WORK.find(threads)?.groupValues?.drop(1)?.map(String::toInt) ?: return false
+    return counts.sum() > streams
+}
+
+// These two stay open for as long as the app runs.
+private const val EVENTS = "/api/events"
+private val STREAMS = setOf(EVENTS, "/ws")
+
+// Every client of the app shares this dispatcher.
+private fun calls(): List<String> = sharedHttp.dispatcher.run { queuedCalls() + runningCalls() }
+    .map { it.request().url.encodedPath }
 
 internal fun hub(window: ShownWindow): Hub? {
     val context = composeRoots(window.view).firstOrNull()?.view?.context

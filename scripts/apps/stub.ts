@@ -34,6 +34,13 @@ export async function writesOf(port: number): Promise<Write[]> {
   return (await res.json()) as Write[];
 }
 
+// The id of an event the stub sends after all it still had to send. An app that has seen it knows the rest too.
+export async function markOf(port: number): Promise<string> {
+  const res = await fetch(`${local(port)}/stub/mark`, { method: 'POST', signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) throw new Error(`the stub put no mark: ${await res.text()}`);
+  return res.text();
+}
+
 // `build working` posts `working` to /stub/build. `fail off` ends every refusal.
 export async function setState(port: number, state: string) {
   const [, name = '', body = ''] = state.trim().match(/^(?:\/?stub\/)?(\S+)\s*(.*)$/s) ?? [];

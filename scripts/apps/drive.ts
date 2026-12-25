@@ -10,7 +10,7 @@ import { isAlive, stop } from './processes';
 import { fileOf, writeSaved } from './saved';
 import { type Launched, load, type Start } from './state';
 import { type App, parseSteps, type Step, STEPS } from './steps';
-import { answers, setState, writesOf } from './stub';
+import { answers, markOf, setState, writesOf } from './stub';
 import { Usage } from './usage';
 
 export const USAGE = `usage: apps.ts drive ["<steps for both>"] [--mac "<steps>"] [--phone "<steps>"] [--save <name>]
@@ -80,11 +80,27 @@ async function stillOffline(on: Driven): Promise<string> {
   return 'without a connection, text still changes';
 }
 
+const waitsOf = (settled: Promise<string>) => settled.then(() => '', message);
+const writesBy = async (on: Driven) => (await writesOf(on.stub)).filter((w) => w.app === on.app).length;
+
+// The phone's answer to a tap can take longer than any fixed wait, so it is followed: first the app's requests, then all
+// that the stub sent after them. News can make the app write again, which the stub may answer with more.
+async function settled(on: Driven): Promise<string> {
+  if (on.app === 'mac') return waitsOf(on.bridge('settle'));
+  for (let i = 0; ; i++) {
+    const asks = await waitsOf(on.bridge('sent'));
+    if (asks) return asks;
+    const written = await writesBy(on);
+    const waits = await waitsOf(on.bridge('settle', await markOf(on.stub)));
+    if (waits || i === 2 || (await writesBy(on)) === written) return waits;
+  }
+}
+
 // What the screen still waits for, or nothing once it is at rest. An app that was cut off tries again after up to 18 s.
 export async function rest(on: Driven, linksAgain: boolean): Promise<string> {
   if (!(await on.connected())) return stillOffline(on);
   for (const end = Date.now() + (linksAgain ? 25_000 : 0); ; ) {
-    const waits = await on.bridge('settle').then(() => '', message);
+    const waits = await settled(on);
     if (!waits.includes('the server') || Date.now() >= end) return waits;
   }
 }

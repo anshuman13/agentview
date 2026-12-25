@@ -19,7 +19,8 @@ import kotlin.concurrent.thread
 // only (BridgeStart), on the emulator's own localhost: `adb forward tcp:<free port> tcp:7779` reaches it.
 // `read` lists what the screen says (ScreenText.kt) and `inspect` its layout mistakes (Inspect.kt). `click` taps a text
 // or a point, or holds it with `long`, `keys` types, `back` is the Back button, `scroll` and `swipe` move a finger,
-// `settle` answers once the screen is at rest, and `theme` says or sets the theme (Look.kt).
+// `sent` answers once what a tap asked of the server is answered, `settle` once the screen is at rest (Settle.kt), and
+// `theme` says or sets the theme (Look.kt).
 class Bridge(port: Int = PORT) {
     private val listener = ServerSocket(port, BACKLOG, InetAddress.getByName("127.0.0.1"))
     val port: Int get() = listener.localPort
@@ -112,9 +113,13 @@ private fun said(path: String, body: String): String = when (path) {
     "/back" -> onMain(::back)
     "/scroll" -> scroll(body)
     "/swipe" -> swipe(body)
-    "/settle" -> settle()
+    "/sent" -> sent()
+    "/settle" -> settle(body.trim())
     "/theme" -> onMain { theme(body.trim()) }
-    else -> throw Refused(NOT_FOUND, "use /read, /inspect, /click, /keys, /back, /scroll, /swipe, /settle or /theme")
+    else -> throw Refused(
+        NOT_FOUND,
+        "use /read, /inspect, /click, /keys, /back, /scroll, /swipe, /sent, /settle or /theme"
+    )
 }
 
 // Views and the semantics tree belong to the main thread.

@@ -7,7 +7,11 @@ import { parseSteps } from './steps';
 import type { Write } from './stub';
 
 let writes: Write[] = [];
-const stub = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => Response.json(writes) });
+const stub = Bun.serve({
+  port: 0,
+  hostname: '127.0.0.1',
+  fetch: (req) => Response.json(req.url.endsWith('/stub/mark') ? 7 : writes),
+});
 afterAll(() => stub.stop(true));
 
 let screen = '';
@@ -23,7 +27,7 @@ const phone: Driven = {
   connected: async () => true,
   async bridge(word, body) {
     if (word === 'read') return screen;
-    if (word === 'settle') return 'settled in 112 ms';
+    if (word === 'settle' || word === 'sent') return 'settled in 112 ms';
     if (body !== '"Allow"') throw new Error(`click: nothing shows ${body}. Shown: Allowed`);
     screen = '1 1 9 9 text "Allowed"';
     writes.push({ method: 'POST', path: '/api/cmd', body: '{"allow":true}', app: 'phone' });
@@ -38,6 +42,18 @@ test('a step says what changed and what its own app sent', async () => {
   clicked 5 5: Allow
   ~ "Allow" -> "Allowed"
   sent POST /api/cmd {"allow":true}`);
+});
+
+test('a step is read once the phone has all that the stub sent', async () => {
+  const asked: string[] = [];
+  await runSteps(parseSteps('phone', 'click Allow'), {
+    ...phone,
+    async bridge(word, body) {
+      asked.push(word === 'settle' ? `settle ${body}` : word);
+      return phone.bridge(word, body);
+    },
+  });
+  expect(asked).toEqual(['read', 'click', 'sent', 'settle 7', 'read']);
 });
 
 test('a step that misses or crashes ends the steps', async () => {

@@ -37,6 +37,8 @@
 // task of the running build ask, and `check` ends its feature with a check that waits for you.
 // Requests that are not a GET are recorded, a sync only when it sends an edit: GET /stub/writes lists them, with the status of
 // a refused one, and DELETE /stub/writes empties the list.
+// POST /stub/mark waits for what a command still changes, then puts an event id on every open stream and answers with it: an
+// app that has seen the id has all that was sent before.
 // STUB_APPS="mac=50001,phone=50002" gives each app an address of its own: its writes then say which app sent them, POST
 // /stub/lose with `mac`, `phone` or both as the body cuts them off, and /stub/restore takes them back.
 import chat from './fixtures/chat.json';
@@ -399,11 +401,13 @@ function showBuild() {
   for (const m of messages) send(m);
   return json({ ok: true, watching: watching.size });
 }
+// What a command changes comes just after its answer.
+let due = Promise.resolve();
 function buildCommand(body: string) {
   const cmd = JSON.parse(body || '{}');
   if (design) return design.command(cmd);
   const next = build && buildAfter(cmd);
-  if (next) setTimeout(() => scriptBuild(next), 50);
+  if (next) due = Bun.sleep(50).then(() => void scriptBuild(next));
 }
 
 // 20 appends a second to one reply; every 400 the reply ends and a new one starts, so its length stays real.
@@ -443,21 +447,39 @@ function scriptChat(body: string) {
   return json({ ok: true, watching: watching.size });
 }
 
+// Every open stream, also of a chat that gets no news.
+const streams = new Set<ReadableStreamDefaultController<Uint8Array>>();
+let mark = 0;
+const markFrame = () => enc.encode(`id: ${mark}\n\n`);
+async function putMark() {
+  await due;
+  // Above those of a stub before this one, which the app may still know.
+  mark = Math.max(mark + 1, Date.now());
+  for (const c of streams) c.enqueue(markFrame());
+  return json(mark);
+}
+
+const hasNews = (id: string | null) => !id || id === 'c1' || !!largeOf(id) || talks.has(id) || engine.has(id);
+
 // The stream stays open after the init, as the server's does.
 function events(id: string | null, long = false) {
   let open: ReadableStreamDefaultController<Uint8Array>;
   const body = new ReadableStream<Uint8Array>({
     start(c) {
+      open = c;
+      streams.add(c);
       viewed = id ?? 'c1';
       c.enqueue(enc.encode('retry: 60000\n\n'));
       for (const m of initMessages(id, long)) c.enqueue(frame(m));
-      if (id && id !== 'c1' && !largeOf(id) && !talks.has(id) && !engine.has(id)) return;
-      for (const m of scripted()) c.enqueue(frame(m));
-      for (const m of build ? buildNow().messages : []) c.enqueue(frame(m));
-      open = c;
-      watching.add(c);
+      if (hasNews(id)) {
+        for (const m of [...scripted(), ...(build ? buildNow().messages : [])]) c.enqueue(frame(m));
+        watching.add(c);
+      }
+      // An app that opens a new stream meanwhile gets the mark on that one.
+      if (mark) c.enqueue(markFrame());
     },
     cancel() {
+      streams.delete(open);
       watching.delete(open);
     },
   });
@@ -1554,6 +1576,7 @@ const SCRIPTS: Record<string, (body: string, u: URL) => Response | Promise<Respo
   pace: (body) => (setPace(Number(body)) ? json({ ok: true }) : json({ error: 'body: 10 to 600000 (ms)' }, 400)),
   build: (body) => scriptBuild(body.trim()),
   builds: listBuilds,
+  mark: putMark,
   lose: (body) => connect(body, false),
   restore: (body) => connect(body, true),
   engine: (body) => json({ ok: engine.play(body.trim()) }),

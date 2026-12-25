@@ -183,9 +183,11 @@ and the outbox is sent on every connect.
   and `long` holds it: a whole text first, then the start of one, then words in one, then an icon's name, then a part
   of a word, and only in the window in front. A miss lists the texts it looked through. `keys` has a line for each key (`Enter`, `Backspace`) or `text <s>`,
   which goes to the field with the focus. `back` closes the keyboard, menu, dialog or page. `scroll` takes `dy`, or
-  `x y dy [dx]`, and `swipe` takes `left`, `right`, `up` or `down`, then a text, `x y` or nothing. `settle` answers once
-  the server is linked, no request is on its way and no text has moved for 0.6 s, since a tap's answer can come over the
-  stream after its request, or after 5 s says what it still waits for. `theme` takes
+  `x y dy [dx]`, and `swipe` takes `left`, `right`, `up` or `down`, then a text, `x y` or nothing. `sent` answers once
+  what a tap asked of the server is answered. `settle` answers once the server is linked, no request or other work is on
+  its way and no text has moved for 0.6 s, or after 5 s says what it still waits for. A tap's answer comes over the stream
+  after its request, so `drive` then takes an event id from the stub (`/stub/mark`, sent after all the rest) and gives it
+  to `settle`, which waits until the app has handled it. `theme` takes
   `light`, `dark` or `system`, or nothing to say which is set, and is not saved.
 - To check pushes with Mekk closed: start `scripts/audit/sandbox.sh --hub --seed` and ntfy's container
   (`podman run -p 127.0.0.1:<port>:80 -e NTFY_BASE_URL=http://127.0.0.1:<port> docker.io/binwiederhier/ntfy serve`), put

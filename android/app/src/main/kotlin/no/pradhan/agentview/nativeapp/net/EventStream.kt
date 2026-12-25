@@ -69,7 +69,10 @@ class EventStream(
     private var job: Job? = null
 
     @Volatile private var call: Call? = null
-    private var lastId = ""
+
+    // Of the last event that was handled whole.
+    @Volatile var lastId = ""
+        private set
 
     @Volatile var lastSeen = 0L
     private val link = StreamLink(onConnected)
