@@ -91,13 +91,14 @@ import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.ui.colors.AvColors
 import kotlin.math.roundToInt
 
-// Bottom sheet (web Sheet): a card that rises over a scrim, with a drag handle and a title row. With `onBack`, a back
-// arrow leads the title row and system Back calls it instead of closing the sheet.
+// Bottom sheet (web Sheet): a card that rises over a scrim, with a drag handle and a title row. A menu has no title:
+// null leaves the row out. With `onBack`, a back arrow leads the title row and system Back calls it instead of closing
+// the sheet.
 // With `motion`, it opens and closes with the shared sheet motion; the content keeps the app's motion.
 @Composable
 fun Sheet(
     onDismiss: () -> Unit,
-    title: String,
+    title: String?,
     padded: Boolean = true,
     full: Boolean = true,
     count: String? = null,
@@ -107,9 +108,10 @@ fun Sheet(
     motion: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    if (!motion) return SheetBody(onDismiss, title, padded, full, count, action, onBack, scroll, content)
+    val head = @Composable { if (title != null) SheetTitle(title, count, action, onBack) }
+    if (!motion) return SheetBody(onDismiss, head, padded, full, onBack, scroll, content)
     SheetMotion { keep ->
-        SheetBody(onDismiss, title, padded, full, count, action, onBack, scroll) {
+        SheetBody(onDismiss, head, padded, full, onBack, scroll) {
             val col = this
             keep { col.content() }
         }
@@ -120,11 +122,9 @@ fun Sheet(
 @Composable
 private fun SheetBody(
     onDismiss: () -> Unit,
-    title: String,
+    head: @Composable () -> Unit,
     padded: Boolean,
     full: Boolean,
-    count: String?,
-    action: (@Composable () -> Unit)?,
     onBack: (() -> Unit)?,
     scroll: ScrollState,
     content: @Composable ColumnScope.() -> Unit
@@ -152,32 +152,7 @@ private fun SheetBody(
                     }
                 ).verticalScroll(scroll).padding(bottom = Tokens.sp8)
             ) {
-                Row(
-                    Modifier.fillMaxWidth().heightIn(
-                        min = Tokens.rowOne
-                    ).padding(
-                        start = if (onBack != null) Tokens.sp2 else Tokens.listPad,
-                        end = if (action != null) Tokens.sp2 else Tokens.listPad
-                    ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-                ) {
-                    if (onBack != null) IconBtn("arrow-left", "Back", onBack, tint = c.fg)
-                    Row(
-                        Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-                    ) {
-                        Text(
-                            title,
-                            Modifier.weight(1f, fill = false),
-                            style = Type.title,
-                            color = c.fg,
-                        )
-                        if (count != null) Badge(count, BadgeTone.Quiet)
-                    }
-                    action?.invoke()
-                }
+                head()
                 SelectionContainer {
                     CompositionLocalProvider(LocalSheetPadded provides padded) {
                         Column(
@@ -189,6 +164,27 @@ private fun SheetBody(
             }
         }
     }
+}
+
+@Composable
+private fun SheetTitle(title: String, count: String?, action: (@Composable () -> Unit)?, onBack: (() -> Unit)?) = Row(
+    Modifier.fillMaxWidth().heightIn(min = Tokens.rowOne).padding(
+        start = if (onBack != null) Tokens.sp2 else Tokens.listPad,
+        end = if (action != null) Tokens.sp2 else Tokens.listPad
+    ),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+) {
+    if (onBack != null) IconBtn("arrow-left", "Back", onBack, tint = av.fg)
+    Row(
+        Modifier.weight(1f),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+    ) {
+        Text(title, Modifier.weight(1f, fill = false), style = Type.title, color = av.fg)
+        if (count != null) Badge(count, BadgeTone.Quiet)
+    }
+    action?.invoke()
 }
 
 @Composable

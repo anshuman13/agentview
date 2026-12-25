@@ -3,7 +3,7 @@ package no.pradhan.agentview.nativeapp.chat.transcript.reply
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -102,27 +102,28 @@ internal fun GoBackSheet(hub: Hub, chat: String, prompt: Item.User, onDismiss: (
     val known = goBack(preview)
     val asks = busy == null && failed == null && known.allowed
     Sheet(onDismiss, GO_BACK_TITLE) {
-        Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+        Column {
             val line = busy ?: failed ?: when {
                 !known.allowed -> known.line.orEmpty()
                 known.line != null -> "$COMES_BACK ${known.line}"
                 else -> "$COMES_BACK These files get the text they had then:"
             }
-            Text(line, style = Type.body, color = av.fgMuted)
+            Text(line, Modifier.padding(bottom = Tokens.sp4), style = Type.body, color = av.fgMuted)
             if (asks) ChangedBack(preview)
-            val act = Modifier.fillMaxWidth()
-            if (asks) {
-                Button("Go back", {
-                    busy = "Going back"
-                    hub.goBackTo(chat, prompt) {
-                        failed = it
-                        busy = null
-                    }
-                }, act, ButtonVariant.Filled)
-            } else {
-                Button("Retry", { tries++ }, act, ButtonVariant.Filled, enabled = busy == null)
+            Column(Modifier.padding(top = Tokens.sp6), Arrangement.spacedBy(Tokens.sp4)) {
+                if (asks) {
+                    Button("Go back", {
+                        busy = "Going back"
+                        hub.goBackTo(chat, prompt) {
+                            failed = it
+                            busy = null
+                        }
+                    }, variant = ButtonVariant.Filled, fill = true)
+                } else {
+                    Button("Retry", { tries++ }, variant = ButtonVariant.Filled, enabled = busy == null, fill = true)
+                }
+                Button("Cancel", onDismiss, variant = ButtonVariant.Plain, fill = true)
             }
-            Button("Cancel", onDismiss, act, ButtonVariant.Plain)
         }
     }
 }
@@ -130,7 +131,11 @@ internal fun GoBackSheet(hub: Hub, chat: String, prompt: Item.User, onDismiss: (
 @Composable
 private fun ChangedBack(preview: RewindPreview?) {
     preview?.files.orEmpty().forEach {
-        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.heightIn(min = Tokens.sp20),
+            horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             AvIcon("file-code", null, Tokens.icon, tint = av.fgMuted)
             Text(it, style = Type.body, color = av.fg)
         }

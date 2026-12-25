@@ -287,7 +287,8 @@ the agents and memory lists, a running subagent's progress and the context panel
   output, with Show all of it under one that was cut (`work/WholeOutput.kt`).
   Three or more good reads and searches in a row show as "Explored 2 files, 1 search"
 - The last reply has Copy, Read aloud and a menu with Copy, Go on in a new chat, Go back to before this
-  and Ask on the side. A long press on an older reply opens the same menu, with Read aloud and Select text (`Reply.kt`)
+  and Ask on the side. A long press on an older reply opens the same menu, with Read aloud and Select text (`Reply.kt`).
+  The menu is a sheet from the bottom
 - An edit shows as a line diff with its added and removed counts (`shared/fixtures/edit-marks.json`). Output longer than
   9 lines shows its first 3 and last 5 lines. A Bash step that pushes or opens a PR reads "Pushed <branch>" or
   "Created PR #6" (`shared/fixtures/ship-step.json`)
