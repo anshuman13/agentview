@@ -25,7 +25,7 @@ import type { EngineFeature } from '../session/build/engine/types.js';
 import { headOf } from '../session/build/commits.js';
 import { AgentSession } from '../session/session.js';
 import { latestSample, samplesSince, type UsageKey } from '../usage/store.js';
-import { applyInitialModel } from './initialModel.js';
+import { applyInitialModel } from './start/initialModel.js';
 import { runs } from './listing.js';
 import { askYou, chatNow, firstSessionOf, shareRequest, showBuild, tellChat } from './buildChats.js';
 import { broadcast, tasks } from './state.js';

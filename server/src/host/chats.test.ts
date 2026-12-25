@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it, setSystemTime, vi } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, it, setSystemTime, vi } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -6,6 +6,8 @@ import path from 'node:path';
 import { waitFor } from '../../../testing.js';
 import * as registry from '../agent/registry.js';
 import { Runs } from '../session/build/runs.js';
+import type { StartHow } from '../../../shared/protocol.js';
+import * as files from '../workspace/files.js';
 
 const mocks = { runs: new Runs() };
 const realRegistry = { ...registry };
@@ -66,6 +68,7 @@ const { markLimited } = await import('../agent/claude/accounts.js');
 const { jobRepo, withoutPaseo } = await import('../workspace/testRepo.js');
 withoutPaseo();
 const { buildChat, chatTool, createChat, jobChat, newInFolder, reviewJob, subtask } = await import('./chats.js');
+const { newChatInfo } = await import('./start/how.js');
 const { command } = await import('./commands.js');
 await import('../session/session.js');
 const { PROJECT, live } = await import('./state.js');
@@ -85,6 +88,11 @@ beforeEach(() => {
 });
 
 describe('newInFolder', () => {
+  let allowed: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    allowed = vi.spyOn(files, 'allowedFolder').mockReturnValue(true);
+  });
+  afterEach(() => allowed.mockRestore());
   const ask = (id?: string) =>
     newInFolder({ op: 'new', cwd: PROJECT, from: '', text: 'What is due?', ...(id && { id }) });
 
@@ -94,6 +102,34 @@ describe('newInFolder', () => {
     expect(await ask('ask-1')).toBe(first);
     expect(chatOf(first).state.events.filter((e) => e.kind === 'user')).toHaveLength(1);
     expect(await ask('ask-2')).not.toBe(first);
+  });
+
+  it('starts it as you chose, and as the last chat in that folder where you did not', async () => {
+    const cwd = mkdtempSync(path.join(os.tmpdir(), 'start-'));
+    const start = async (how: StartHow) =>
+      chatOf(await newInFolder({ op: 'new', cwd, from: '', text: 'Go', id: randomUUID(), how }));
+    const first = await start({ mode: 'default', start: 'plan', review: true, style: 'Explanatory', effort: 'high' });
+    const works = { permissionMode: 'plan', review: true, outputStyle: 'Explanatory', effort: 'high' };
+    expect(first.state.session).toMatchObject(works);
+    expect(first.mode.own).toBe('default');
+    const second = await start({ start: 'now', effort: 'none' });
+    expect(second.state.session).toMatchObject({ ...works, permissionMode: 'default' });
+    expect((await newChatInfo(cwd)).how).toEqual({
+      mode: 'default',
+      start: 'now',
+      review: true,
+      style: 'Explanatory',
+      effort: 'high',
+    });
+  });
+
+  it('works in the project itself when you chose that', async () => {
+    const { repo } = jobRepo();
+    const start = async (place: 'project' | 'copy') =>
+      chatOf(await newInFolder({ op: 'new', cwd: repo, from: '', text: 'Go', id: randomUUID(), how: { place } }));
+    expect((await start('project')).tree).toBeNull();
+    expect((await start('copy')).tree).not.toBeNull();
+    expect((await newChatInfo(repo)).copies).toBe(true);
   });
 
   it('starts a chat for each Ask without an id', async () => {

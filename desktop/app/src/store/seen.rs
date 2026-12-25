@@ -27,7 +27,7 @@ impl Store {
     // A chat opened, or its turn ended.
     pub fn look(&mut self, cx: &mut Context<Self>) {
         let session = self.chats.session.session_id.clone().filter(|id| !id.is_empty());
-        let Some(id) = session.filter(|_| self.chats.settled && wake::watching(cx)) else {
+        let Some(id) = session.filter(|_| self.fresh.is_none() && self.chats.settled && wake::watching(cx)) else {
             return;
         };
         self.looked = Some(id.clone());

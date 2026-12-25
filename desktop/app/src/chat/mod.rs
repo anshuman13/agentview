@@ -18,7 +18,7 @@ mod waiting;
 pub use build::{Build, Stand, names_task, plain_name};
 pub use composer::ask::{Allow, AlwaysAllow, Deny};
 pub use composer::pending::{Reply, answers, asked, sends_on_click};
-pub use composer::{Composer, Picked, message, not_attached, pasted, read_picked};
+pub use composer::{Composer, OpenMore, Picked, message, not_attached, pasted, read_picked};
 pub(crate) use transcript::found::sought;
 pub use transcript::paging::{PageDown, PageUp, ToLatest, init};
 pub use transcript::rows::{Kind, Row, line_count, plan, rows, step_label};
@@ -39,6 +39,7 @@ use composer::ask::{AskCard, Asks};
 use find::Find;
 use fitted::Fitted;
 use running::Running;
+use start::Start;
 use transcript::found::Lit;
 use transcript::learned::LearnedLine;
 use transcript::marked::Marked;
@@ -68,6 +69,8 @@ pub struct Transcript {
     scroller: Entity<MessageScrollerState>,
     pub composer: Entity<Composer>,
     box_: Fitted<Composer>,
+    // What stands under the box of a new chat.
+    pub start: Entity<Start>,
     // Drawn by Home.
     pub setup: Entity<Setup>,
     working: Entity<Working>,
@@ -194,9 +197,10 @@ impl Transcript {
             running: Fitted::new(running, cx),
             waiting: Fitted::new(waiting, cx),
             learned: None,
-            store,
+            store: store.clone(),
             scroller,
             box_: Fitted::new(composer.clone(), cx),
+            start: cx.new(|cx| Start::new(store.clone(), composer.clone(), window, cx)),
             composer,
             setup,
             room: px(0.),
@@ -322,9 +326,10 @@ impl Transcript {
     // For a chat that was opened: an open request gets the keys, or the box.
     pub fn take_keys(&self, window: &mut Window, cx: &mut Context<Self>) {
         let card = self.asks.cards().next();
-        match card {
+        let new = self.store.read(cx).fresh().is_some();
+        match card.filter(|_| !new) {
             Some(card) => card.update(cx, |a, cx| a.take_keys(window, cx)),
-            None if self.is_archived(cx) => self.foot_keys.focus(window, cx),
+            None if !new && self.is_archived(cx) => self.foot_keys.focus(window, cx),
             None => self.composer.update(cx, |b, cx| b.focus(window, cx)),
         }
     }
@@ -372,7 +377,7 @@ impl Transcript {
             self.refind(cx);
         }
         self.offer_retry(cx);
-        if changed.pending || changed.live {
+        if changed.pending || changed.live || changed.all {
             cx.notify();
         }
     }
@@ -689,6 +694,9 @@ impl Render for Transcript {
         }
         self.check_line(window, cx);
         let c = Theme::of(cx).c;
+        if let Some(starting) = self.store.read(cx).fresh().map(|f| f.starting.clone()) {
+            return self.new_page(starting.as_deref(), &c, cx);
+        }
         let room = self.room;
         let paged = self.has_page(cx).then(|| {
             self.page.update(cx, |p, _| p.room = room);
@@ -844,8 +852,17 @@ impl Render for Transcript {
         let working = (self.shown.0 && !stands).then(|| self.working.clone());
         let empty = self.empty(cx);
         let session = &self.store.read(cx).chats.session;
-        let name = empty.then(|| start::name(session.cwd.as_deref(), &c)).flatten();
-        let texts = empty.then(|| start::texts(&self.composer, &c, cx));
+        let name = session.cwd.as_deref().filter(|_| empty).map(|cwd| {
+            div()
+                .px(tokens::SPACE_16)
+                .pb(tokens::SPACE_8)
+                .text_center()
+                .truncate()
+                .text_size(tokens::TEXT_TITLE)
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(c.fg_strong)
+                .child(start::rules::name(cwd).to_owned())
+        });
         let foot = div()
             .flex()
             .flex_col()
@@ -862,8 +879,7 @@ impl Render for Transcript {
             .children(waiting)
             .children(next)
             .children(archived)
-            .child(self.box_.element(self.wide))
-            .children(texts);
+            .child(self.box_.element(self.wide));
         let chat = self.paged(div().flex().flex_col().flex_1().min_w_0().h_full(), cx);
         let chat = self.with_lines(chat, cx);
         let tall = self.tall.clone();

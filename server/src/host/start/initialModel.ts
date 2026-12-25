@@ -1,4 +1,4 @@
-import { errText } from '../../../shared/util.js';
+import { errText } from '../../../../shared/util.js';
 
 type Settable = { setModel(model: string): Promise<unknown>; system(text: string): void };
 

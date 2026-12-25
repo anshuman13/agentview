@@ -31,6 +31,7 @@ import { cancelRestart, restart, restartStatus, sweepIdle } from './lifecycle.js
 import { startMorningDigest } from '../integrations/morningDigest.js';
 import { tellHeld } from './night/morning.js';
 import { isQuiet, night } from './night/night.js';
+import { newChatInfo } from './start/how.js';
 import { refreshMarks, sendMark, sendPins } from './seen.js';
 import { lastActive } from './summary.js';
 import { LAST, remember, saveAndExit } from './restore/persist.js';
@@ -163,6 +164,8 @@ async function handle(req: HostRequest): Promise<unknown> {
       return (await openSaved(req.sessionId)).id;
     case 'new':
       return newInFolder(req);
+    case 'new_info':
+      return newChatInfo(req.cwd);
     case 'job':
       return jobChat(req);
     case 'run_end':

@@ -164,7 +164,7 @@ impl StatusBar {
     }
 
     fn follow_turn(&mut self, cx: &mut Context<Self>) {
-        let running = self.store.read(cx).chats.session.running == Some(true);
+        let running = self.store.read(cx).box_session().running == Some(true);
         if running != self.tick.is_some() {
             self.tick = running.then(|| wake::ticking(cx, |s, cx| s.follow_turn(cx)));
         }
@@ -225,7 +225,8 @@ impl Render for StatusBar {
         frames::drew("statusbar", cx);
         let c = Theme::of(cx).c;
         let store = self.store.read(cx);
-        let session = &store.chats.session;
+        let session = store.box_session();
+        let new = store.fresh().is_some();
         let cwd = session.cwd.clone().unwrap_or_default();
         let project = cwd
             .trim_end_matches('/')
@@ -236,7 +237,7 @@ impl Render for StatusBar {
         let branch = head::branch(session).map(|(name, after)| (short_branch(name).to_owned(), after));
         let full = head::branch_text(session).unwrap_or_default();
         let linked = store.linked;
-        let live = store.chats.live.iter().find(|l| l.id == store.chat_id());
+        let live = store.chats.live.iter().find(|l| !new && l.id == store.chat_id());
         let (text, tone) = if !store.linked {
             ("Reconnecting".into(), Tone::Running)
         } else if session.compacting == Some(true) {
@@ -258,7 +259,7 @@ impl Render for StatusBar {
         // An endless spin makes GPUI repaint the whole window every frame, and a still spinner looks stuck: the turn's
         // clock shows that it runs.
         // One that waits until the time you chose stands still.
-        let stands = store.chats.later.is_some();
+        let stands = !new && store.chats.later.is_some();
         let clock_text = head::turn(session)
             .filter(|_| !stands)
             .filter(|_| store.linked && session.running == Some(true))

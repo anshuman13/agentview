@@ -1189,6 +1189,28 @@ export type Worktree = {
   removable: boolean;
 };
 
+// How a new chat works. place: in the project, or in its own copy of it. start: plan writes a plan first, build makes
+// the text a build. mode, review, style, model and effort are as in SessionInfo.
+export type StartHow = {
+  place?: 'project' | 'copy';
+  start?: 'now' | 'plan' | 'build';
+  mode?: string;
+  review?: boolean;
+  style?: string;
+  model?: string;
+  effort?: string;
+};
+
+// GET /api/new-chat?cwd=: what the page of a new chat in that folder is filled in with. copies: the folder can have its
+// own copy per chat. models and capabilities come from a chat of that provider and are left out while none is open.
+export type NewChatInfo = {
+  provider: Provider;
+  copies: boolean;
+  how: StartHow;
+  models?: SessionInfo['models'];
+  capabilities?: SessionInfo['capabilities'];
+};
+
 export type ClientMessage =
   | { type: 'prompt'; text: string; id?: string; voice?: boolean }
   | { type: 'queue'; text: string; id?: string; voice?: boolean }
@@ -1240,6 +1262,8 @@ export type ClientMessage =
       text?: string;
       // Of the text's message. Sent again with the same id, it opens the chat the first one started.
       id?: string;
+      // What was chosen for it. What is left out is as in the last chat in that folder.
+      how?: StartHow;
     }
   | { type: 'mcp_status' }
   | { type: 'phone_alarm_result'; id: string; ok: boolean; notified?: boolean; weekday?: string; error?: string }

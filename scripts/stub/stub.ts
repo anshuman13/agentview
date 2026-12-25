@@ -1258,6 +1258,13 @@ const GET: Record<string, (u: URL) => unknown> = {
   ],
   '/api/paste': (u) => ({ path: `/tmp/pastes/${(u.searchParams.get('name') ?? 'file').replace(/[^\w.-]+/g, '-')}` }),
   '/api/repos': () => sessions.repos,
+  '/api/new-chat': () => ({
+    provider: 'claude',
+    copies: true,
+    how: { place: 'copy', start: 'now', mode: 'auto' },
+    models: empty.session.models,
+    capabilities: empty.session.capabilities,
+  }),
   ...projectGet(() => ({ content: loginText(true), original: loginText(false), mtime: 1 })),
   ...gitGet,
   '/api/git/branches': () => ({ branches: ['main', 'fix-login'], base: 'main' }),
@@ -1445,18 +1452,20 @@ function talked(body: string, chatId: string | null) {
   if (msg.type === 'later' && !talks.has(chatId || viewed)) return;
   if (!build && TALK.includes(msg.type)) talkOf(chatId || viewed).take(msg);
 }
-// The server answers `new_session` (⌘N) with the init of an empty chat in that folder, which the window then shows.
+// The server answers `new_session` with the init of a chat in that folder, which starts on its text.
+type NewSession = Extract<ClientMessage, { type: 'new_session' }>;
 function openNew(body: string) {
-  const { type, cwd } = JSON.parse(body || '{}') as { type?: string; cwd?: string };
+  const { type, cwd, text, how } = JSON.parse(body || '{}') as Partial<NewSession>;
   if (type !== 'new_session') return;
   const id = newChats.length ? `c4-${newChats.length}` : 'c4';
   viewed = id;
   const folder = cwd || chat.session.cwd;
   const [init] = initMessages('c4') as { type: string; state: typeof chat }[];
-  const session = { ...empty.session, id, cwd: folder, cache: null };
+  const session = { ...empty.session, id, cwd: folder, cache: null, permissionMode: how?.mode ?? 'auto' };
   newChats.push({ id, cwd: folder });
   talkOf(id, { ...empty, events: [], session } as unknown as ServerState);
   send({ ...init, state: { ...empty, session } });
+  if (text) talkOf(id).take({ type: 'prompt', text });
   sendLive();
 }
 // The server answers `open_session` with the saved chat's init and lists it among the open ones.
@@ -1587,6 +1596,10 @@ function searchWait(u: URL) {
   return u.pathname === '/api/git/search' && u.searchParams.get('q') === 'slow' ? 20_000 : 0;
 }
 
+// A new chat with "slow" in its words takes long enough for a picture of how it starts.
+const startWait = (u: URL, body: string) =>
+  u.pathname === '/api/cmd' && body.includes('"new_session"') && body.includes('slow') ? 5000 : 0;
+
 async function recorded(req: Request) {
   const u = new URL(req.url);
   if (u.pathname === '/stub/writes') return json(req.method === 'DELETE' ? writes.splice(0) : writes);
@@ -1597,6 +1610,7 @@ async function recorded(req: Request) {
   const fail = failFor(req.method, u.pathname);
   const row = record(req, u, body, fail?.status);
   if (fail) return json({ error: fail.error }, fail.status);
+  await Bun.sleep(startWait(u, body));
   acted(u, body);
   if (canned.has(u.pathname)) return json(canned.get(u.pathname));
   const built = await engine.reply(req.method, u, body);

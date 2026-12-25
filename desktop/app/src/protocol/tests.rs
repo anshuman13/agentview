@@ -242,8 +242,13 @@ fn client_messages_as_web_sends_them() {
         r#"{"type":"new_session","profile":"work","provider":"claude","text":"q","id":"1"}"#
     );
     assert_eq!(
-        json(ClientMessage::NewIn { cwd: "/w/x".into() }),
-        r#"{"type":"new_session","cwd":"/w/x"}"#
+        json(ClientMessage::NewIn {
+            cwd: "/w/x".into(),
+            text: "q".into(),
+            id: "1".into(),
+            how: serde_json::json!({ "place": "copy" }),
+        }),
+        r#"{"type":"new_session","cwd":"/w/x","text":"q","id":"1","how":{"place":"copy"}}"#
     );
     assert_eq!(
         json(ClientMessage::Review {

@@ -64,7 +64,7 @@ import { APPROVE } from '../../../shared/build/build.js';
 import { specTasks } from '../../../shared/build/specTasks.js';
 import { STOPPED_BY_YOU } from '../session/build/runs.js';
 import { clearFeatureUse, featureUse, recordRoute } from '../featureUse.js';
-import { loadSettings, publicSettings, saveSettings } from '../settings.js';
+import { expandHome, loadSettings, publicSettings, saveSettings } from '../settings.js';
 import {
   createWorktree,
   isWorkspaceRepo,
@@ -542,6 +542,9 @@ export function workspaceRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     ),
     'ANY /api/worktrees': entry(() => listWorktrees(liveCwds())),
     'ANY /api/repos': entry(() => listRepos()),
+    'GET /api/new-chat': entry(({ url }) =>
+      d.host.req({ op: 'new_info', cwd: expandHome(url.searchParams.get('cwd') ?? '') }),
+    ),
   };
 }
 

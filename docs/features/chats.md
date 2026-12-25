@@ -56,8 +56,12 @@ Redacted blocks arrive empty and Codex chats send none.
   until it is there, and the lines you opened still open. A chat left at its end opens at its end (`transcript/place.rs`)
 - **A failed turn** ends with what happened ("<Provider> stopped: ...", or the text alone when it names the agent) and Retry,
   which sends the last prompt again, not a message that waits. A build that tries again by itself has no Retry (`transcript/retry.rs`)
-- **Empty chat** (`start.rs`): the box in the middle of the page, the project's name over it and three texts to start from
-  under it, and nothing else. A click on a text puts it in the box; they hide once something is typed
+- **New chat** (⌘N, `start/`, `store/fresh.rs`): one box in the middle of the page. Under it are the project, whether the
+  chat works in the project or in its own copy, how it starts (Right away, Plan first or Build) and More, with the
+  permission and how it writes. They are filled in as in the last chat of that project (`GET /api/new-chat`,
+  `host/start/how.ts`). No chat is made until you send, so none is left empty. If the start fails, the words and choices stay
+  with the reason and Retry; what you type while it starts goes along to the chat
+- **Empty chat**: the box in the middle of the page with the project's name over it
 - **Header**: the title on one line, in full in its tooltip, the [branch](#a-worktree-per-chat) at its right, and for a chat started from another one a back arrow with
   "Started from <title>"
 - **Permission card** (`composer/ask.rs`): the command, an edit's path with its removed and added lines, a new file's path and text
@@ -339,7 +343,7 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 
 A new chat in a git project works in a git worktree and branch of its own (`server/src/workspace/chatTree.ts`), so chats do
 not change each other's files. It holds for every git project except Mekk's own repo, where only the main checkout
-compiles Rust. Chats from before this, folders outside git and chats started in a worktree stay where they are.
+compiles Rust, and for chats started with In the project. Chats from before this, folders outside git and chats started in a worktree stay where they are.
 
 - **When it is made**: Claude and OpenRouter chats get it at the first edit, so a chat that only asks makes none. Claude's
   edit hook refuses a write to the shared checkout and names the worktree's path. A shell command runs in the worktree unless
@@ -372,7 +376,7 @@ On the phone, unless a line says otherwise. All of it needs a provider that supp
   or Build with its helpers) and the model with its provider, then a mic to dictate and Start. The project sheet shows the
   8 newest and searches all of them by name and folder (`NewChatLogic.kt`, `shared/fixtures/start-texts.json`,
   `checked-model.json`).
-  The desktop app starts a chat in a folder with the default provider and model
+  The desktop app has its own page (New chat, under Desktop)
 - **Fork from here** (Claude chats) opens an exact copy of the conversation up to that reply, titled "<title> (fork)";
   the parent is left as it is
 - **Rewind files** puts the files back to how they were before that prompt, later turns' edits included. The confirm

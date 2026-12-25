@@ -4,7 +4,7 @@ mod all;
 mod folders;
 mod list_page;
 pub mod parts;
-mod projects;
+pub mod projects;
 mod row_menu;
 mod rules;
 mod sessions;
@@ -576,6 +576,9 @@ impl Sidebar {
 
     // The chat the main area shows or is about to show.
     pub fn selected<'a>(&'a self, cx: &'a App) -> Option<&'a str> {
+        if self.store.read(cx).fresh().is_some() {
+            return None;
+        }
         self.opened
             .as_deref()
             .or_else(|| Some(self.store.read(cx).chat_id()).filter(|id| !id.is_empty()))
@@ -646,7 +649,7 @@ impl Sidebar {
         }
     }
 
-    // A new chat in a folder; the stream switches to it.
+    // The page of a new chat in a folder.
     pub fn new_in(&mut self, cwd: &str, cx: &mut Context<Self>) {
         self.walk.clear();
         self.page = Page::Chat;
@@ -658,7 +661,7 @@ impl Sidebar {
 
     // The same beside the page that shows.
     pub fn new_beside(&mut self, cx: &mut Context<Self>) {
-        let cwd = self.store.read(cx).chats.session.cwd.clone().unwrap_or_default();
+        let cwd = self.store.read(cx).box_session().cwd.clone().unwrap_or_default();
         self.opened = None;
         self.store.update(cx, |s, cx| s.new_in(&cwd, cx));
         cx.notify();
@@ -666,7 +669,7 @@ impl Sidebar {
 
     // A new chat in the open chat's folder.
     pub fn new_here(&mut self, cx: &mut Context<Self>) {
-        let cwd = self.store.read(cx).chats.session.cwd.clone().unwrap_or_default();
+        let cwd = self.store.read(cx).box_session().cwd.clone().unwrap_or_default();
         self.new_in(&cwd, cx);
     }
 
@@ -689,7 +692,7 @@ impl Sidebar {
 
     // The name and folder of each project with chats, without the open chat's.
     pub fn other_projects(&self, cx: &App) -> Vec<(String, String)> {
-        let here = self.store.read(cx).chats.session.cwd.as_deref();
+        let here = self.store.read(cx).box_session().cwd.as_deref();
         let saved: Vec<&SavedSession> = self.saved.iter().collect();
         projects::groups(&saved, |cwd| self.places.home(cwd), Stand::saved)
             .into_iter()
@@ -873,7 +876,7 @@ impl Sidebar {
 
     // The saved id of the chat the main area shows.
     fn viewing(&self, cx: &App) -> Option<String> {
-        let open = self.store.read(cx).chat_id();
+        let open = self.selected(cx)?;
         let row = self.live_rows(cx).into_iter().find(|(_, l)| l.id == open);
         row.map(|(id, _)| id.to_owned())
     }

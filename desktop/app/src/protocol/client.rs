@@ -105,10 +105,13 @@ pub enum ClientMessage {
         text: String,
         id: String,
     },
-    // A new chat in a folder.
+    // A new chat in a folder that starts with `text`, as `StartHow` says. The id works as above.
     #[serde(rename = "new_session")]
     NewIn {
         cwd: String,
+        text: String,
+        id: String,
+        how: serde_json::Value,
     },
     // Asks the chat's agent for its MCP servers; the reply comes as a session update.
     McpStatus,

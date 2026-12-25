@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { stat } from 'node:fs/promises';
-import type { Account, AgentRuntime, Provider, ServerMessage } from '../../../shared/protocol.js';
+import type { Account, AgentRuntime, Provider, ServerMessage, StartHow } from '../../../shared/protocol.js';
 import { savedChat } from '../agent/allChats.js';
 import { resolveRoute, provider, rememberProvider, transcriptPath } from '../agent/registry.js';
 import { archivedAs, readable, restoreSessions } from '../agent/claude/sessions/bin.js';
@@ -33,8 +33,9 @@ import { loadSettings } from '../settings.js';
 import { desktopActive } from '../presence.js';
 import { notifyAway, watched } from '../integrations/notify.js';
 import { allowedFolder } from '../workspace/files.js';
-import { applyInitialModel } from './initialModel.js';
+import { applyInitialModel } from './start/initialModel.js';
 import { moveOpened } from './restore/moveProjects.js';
+import { howIn, howText, keepHow, setHow } from './start/how.js';
 import { watchFiles } from './watchFiles.js';
 import { lastActive } from './summary.js';
 import { chatBuilds, nameChat, onEngine, startPlan, takeBuilds, typedBuild } from './builds.js';
@@ -149,6 +150,7 @@ export async function createChat(
   account?: Account,
   inherited?: AgentRuntime,
   tree?: SavedTree,
+  how?: StartHow,
 ) {
   // The account a chat starts on depends on the limit marks, so a wrong one is cleared first.
   const route = resolveRoute(resume, choice ?? (resume ? undefined : loadSettings().defaultProvider), inherited);
@@ -158,7 +160,7 @@ export async function createChat(
   const chat = new AgentSession(cwd, p.driver(cwd, resume, fork, unattended, account), resume ?? null);
   chat.state.session.runtime = route.runtime;
   const gone = !(await isDir(cwd));
-  if (!gone) await giveTree(chat, resume, fork, tree);
+  if (!gone && how?.place !== 'project') await giveTree(chat, resume, fork, tree);
   if (gone) chat.state.session.readOnly = true;
   chat.runs = runs;
   chat.transcriptPath = transcriptPath;
@@ -192,6 +194,7 @@ export async function createChat(
     chat.plans.load();
     chat.review.load(resume);
   }
+  if (how) setHow(chat, how);
   chat.onMessage((m) => onChatMessage(chat, m));
   if (!resume || fork) chat.start();
   const watched = chat.codeDir;
@@ -288,11 +291,12 @@ export async function newChat(
   account?: Account,
   inherited?: AgentRuntime,
   tree?: SavedTree,
+  how?: StartHow,
 ) {
   const dir = path.resolve(cwd);
   if (dir !== from?.cwd && dir !== PROJECT && !allowedFolder(dir)) throw new Error(`Not a workspace folder: ${dir}`);
   if (!(await isDir(dir))) throw new Error(`Folder no longer exists: ${dir}`);
-  if (!fork) return createChat(dir, undefined, '', false, choice, undefined, account, inherited, tree);
+  if (!fork) return createChat(dir, undefined, '', false, choice, undefined, account, inherited, tree, how);
   // A side chat starts untitled, so its first question names it.
   const chat = await createChat(dir, fork, '', true, choice);
   chat.titleFrom = chat.state.events.length;
@@ -316,13 +320,23 @@ export async function newInFolder(req: NewRequest) {
 // A new chat on Claude plans its builds and runs them on the engine.
 const onClaude = (choice?: Provider) => (choice ?? loadSettings().defaultProvider) === 'claude';
 
-async function startIn(req: NewRequest) {
-  const from = live.get(req.from)?.chat;
+async function startModel(chat: AgentSession, model?: string) {
+  if (chat.state.session.runtime === 'openrouter-native' && model !== undefined) await chat.setModel(model);
+  else applyInitialModel(chat, model);
+}
+
+async function startIn(asked: NewRequest) {
+  const from = live.get(asked.from)?.chat;
+  const how = asked.how && (await howIn(asked.cwd, asked.how));
+  const req = { ...asked, model: asked.model ?? how?.model, text: asked.text && howText(asked.text, how) };
   const build = req.text && !req.fork && !req.upTo ? parseBuild(req.text) : null;
   if (req.text && build && build !== 'usage' && !onClaude(req.provider)) return startBuildIn(req, req.text, build);
-  const chat = req.upTo && from ? await forkFrom(from, req.upTo) : await newChat(req.cwd, from, req.fork, req.provider);
-  if (chat.state.session.runtime === 'openrouter-native' && req.model !== undefined) await chat.setModel(req.model);
-  else applyInitialModel(chat, req.model);
+  const chat =
+    req.upTo && from
+      ? await forkFrom(from, req.upTo)
+      : await newChat(req.cwd, from, req.fork, req.provider, undefined, undefined, undefined, how);
+  if (how) await keepHow(req.cwd, how);
+  await startModel(chat, req.model);
   if (req.text && build && onEngine(chat)) void typedBuild(chat, req.text, build, req.id ?? randomUUID());
   else if (req.text) chat.prompt(req.text, req.id).catch((err) => chat.system(`Not sent: ${errText(err)}`, true));
   return chat.id;
@@ -333,8 +347,7 @@ async function startBuildIn(req: NewRequest, text: string, args: BuildArgs) {
   const tree = await ownTree(req.cwd, args.spec ? path.basename(args.spec, '.md') : args.request);
   const from = live.get(req.from)?.chat;
   const chat = await newChat(tree?.cwd ?? req.cwd, from, undefined, req.provider, undefined, undefined, tree?.saved);
-  if (chat.state.session.runtime === 'openrouter-native' && req.model !== undefined) await chat.setModel(req.model);
-  else applyInitialModel(chat, req.model);
+  await startModel(chat, req.model);
   chat.build.start(text, args, req.id);
   return chat.id;
 }
@@ -448,10 +461,7 @@ export async function prompt(
     (from
       ? await newChat(cwd, get(from), undefined, choice, undefined, runtime)
       : await createChat(cwd, undefined, '', false, choice));
-  if (!reuse) {
-    if (chat.state.session.runtime === 'openrouter-native' && model !== undefined) await chat.setModel(model);
-    else applyInitialModel(chat, model);
-  }
+  if (!reuse) await startModel(chat, model);
   chat.prompt(text).catch((err) => chat.system(`Not sent: ${errText(err)}`, true));
   return chat.id;
 }

@@ -15,7 +15,7 @@ In the chat's box ⇧Tab and Enter also act once; a held ⇧Enter goes on adding
 | ⌘K, ⇧⌘P or F1 | Command palette: pages, actions, chats, open tasks, meetings, Library pages and routines; its last two rows search everything and add the text as a task. In the terminal ⌘K clears |
 | ⌘[ / ⌘] | Back and Forward through the pages and items shown ([layout.md](layout.md#back-and-forward)) |
 | ⌘Z | Take back the last action while its Undo shows. In a field, the editor and the terminal it is their own |
-| ⌘N | New chat in the open chat's folder; for another project ⌘K, then "New chat in" and its name |
+| ⌘N | The page of a new chat, in the open chat's folder; its project can be changed there, or with ⌘K, then "New chat in" and its name |
 | ⇧⌘N | The next chat that needs you, then failed and finished ones; after the last it starts again |
 | ⌘P | Go to File |
 | ⇧⌘F | Find in files; ↓ goes to the results, Enter opens one, Escape goes back to the field |

@@ -17,6 +17,13 @@ pub struct Changed {
 }
 
 impl Changed {
+    pub fn all() -> Self {
+        Self {
+            all: true,
+            ..Self::default()
+        }
+    }
+
     pub fn link() -> Self {
         Self {
             link: true,

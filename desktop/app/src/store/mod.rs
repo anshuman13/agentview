@@ -3,6 +3,7 @@
 mod changed;
 mod chats;
 mod drafts;
+mod fresh;
 mod old;
 mod rules;
 mod seen;
@@ -11,6 +12,7 @@ mod sending;
 pub use changed::Changed;
 pub use chats::Chats;
 pub use drafts::{ASK, Drafts, Half, read_list, restore_unsent, write_list};
+pub use fresh::{Fresh, How, NEW, NewChatInfo};
 pub use old::{Restored, Sought, ToAllChats};
 pub use rules::{append_to, held_order, merge_tail, trim_held, with_new};
 pub use seen::{Kept, Marked};
@@ -55,6 +57,9 @@ pub struct Store {
     // The open chat was opened from All chats, and what a search found in it.
     pub from_all: bool,
     pub sought: Option<Sought>,
+    // The page of a new chat stands in the chat's place, and the last chat that was started there.
+    fresh: Option<Fresh>,
+    born: Option<String>,
     // Counts the switches to another chat, so a late failure does not undo a newer one.
     switches: u64,
     // What changed since the views last heard, and what holds back the next word to them.
@@ -127,6 +132,8 @@ impl Store {
                 unheard: None,
                 from_all: false,
                 sought: None,
+                fresh: None,
+                born: None,
                 switches: 0,
                 changed: Changed::default(),
                 hold: None,
@@ -145,6 +152,8 @@ impl Store {
     pub(crate) fn take(&mut self, ev: StreamEvent, cx: &mut Context<Self>) {
         let mut answers = true;
         let ran = self.chats.session.running == Some(true);
+        let was = self.chat_id().to_owned();
+        let mut init = false;
         let changed = match ev {
             StreamEvent::Link(up) => {
                 if up {
@@ -185,11 +194,15 @@ impl Store {
                     return;
                 }
                 msg => {
+                    init = matches!(msg, ServerMessage::Init { .. });
                     answers = !matches!(msg, ServerMessage::Append { .. } | ServerMessage::Live { .. });
                     self.chats.apply(msg)
                 }
             },
         };
+        if init {
+            self.opened(&was, cx);
+        }
         // A new_session switches this stream to the new chat, so a reconnect asks for that one.
         if changed.any() && !self.chats.session.id.is_empty() {
             self.stream.set_chat(&self.chats.session.id);
@@ -225,6 +238,9 @@ impl Store {
 
     // What the open chat's draft is kept under: its session, which a restart keeps, or its own id until it has one.
     pub fn draft_key(&self) -> &str {
+        if self.fresh.is_some() {
+            return NEW;
+        }
         let session = &self.chats.session;
         session
             .session_id
@@ -331,7 +347,9 @@ impl Store {
     }
 
     pub fn send(&mut self, msg: ClientMessage, cx: &mut Context<Self>) {
-        self.post(msg, cx).detach();
+        if !self.chosen(&msg, cx) {
+            self.post(msg, cx).detach();
+        }
     }
 
     pub fn clear_failure(&mut self, cx: &mut Context<Self>) {
@@ -367,7 +385,7 @@ impl Store {
     pub fn failure(&self) -> Option<&str> {
         self.failed
             .as_ref()
-            .filter(|(chat, _)| chat == self.chat_id())
+            .filter(|(chat, _)| self.fresh.is_none() && chat == self.chat_id())
             .map(|(_, line)| line.as_str())
     }
 
@@ -388,6 +406,7 @@ impl Store {
             id: id.clone(),
         };
         self.asked = true;
+        self.fresh = None;
         let reply = self.call(msg, cx);
         cx.spawn(async move |this, cx| {
             let sent = reply.await;
@@ -405,6 +424,7 @@ impl Store {
     // Sends a command that shows another chat; when it fails the chat on screen stays the open one.
     fn switch(&mut self, msg: ClientMessage, cx: &mut Context<Self>) {
         self.chats.open();
+        self.fresh = None;
         (self.from_all, self.sought) = (false, None);
         self.switches += 1;
         let (switch, sent) = (self.switches, self.post(msg, cx));
@@ -434,11 +454,6 @@ impl Store {
     fn refused(&mut self, text: String) {
         self.failed = Some((self.chat_id().to_owned(), text));
         self.stay();
-    }
-
-    // Starts a chat in a folder; the server switches this stream to it.
-    pub fn new_in(&mut self, cwd: &str, cx: &mut Context<Self>) {
-        self.switch(ClientMessage::NewIn { cwd: cwd.to_owned() }, cx);
     }
 
     // Opens a saved chat as a live one; the stream follows its init.

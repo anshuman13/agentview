@@ -9,6 +9,7 @@ import type {
   PlanAct,
   Provider,
   RestartWait,
+  StartHow,
 } from '../../../shared/protocol.js';
 
 export type HostRequest =
@@ -37,7 +38,9 @@ export type HostRequest =
       provider?: Provider;
       text?: string;
       id?: string;
+      how?: StartHow;
     }
+  | { op: 'new_info'; cwd: string }
   | {
       op: 'job';
       cwd: string;

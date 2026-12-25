@@ -24,6 +24,7 @@ use crate::chat::head::{
     Model, account_choices, can, effort_choices, effort_label, mode_choices, mode_icon, mode_label, model_choices,
     model_label, model_row, newest_models, next_mode,
 };
+use crate::chat::start::rules::permission;
 use crate::chat::transcript::timeline::icon;
 use crate::chat::voice::{self, Heard, Listening, Restarts, Words};
 use crate::chat::waiting::{self, Ask};
@@ -31,7 +32,7 @@ use crate::design::step::{DesignStep, rules::asks_for_version};
 use crate::net::by_reason;
 use crate::protocol::{ClientMessage, PendingRequest};
 use crate::shell::{RunInTerminal, frames};
-use crate::store::{Changed, Drafts, Store, restore_unsent};
+use crate::store::{Changed, Drafts, Fresh, NEW, Store, restore_unsent};
 use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, tokens};
 use crate::workspace::files::fetch;
@@ -141,6 +142,11 @@ const USUAL: &str = "Ask anything · / commands · @ files · @chat: chats";
 
 impl EventEmitter<Ask> for Composer {}
 
+// The permission button of a new chat, which opens More.
+pub struct OpenMore;
+
+impl EventEmitter<OpenMore> for Composer {}
+
 impl Composer {
     pub fn answers_aside(&mut self, aside: bool, cx: &mut Context<Self>) {
         if self.aside != aside {
@@ -239,8 +245,14 @@ impl Composer {
     // Shows the open chat's own text. What was typed before the first chat arrived goes with it.
     fn follow(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let store = self.store.read(cx);
-        let (chat, key) = (store.chat_id().to_owned(), store.draft_key().to_owned());
+        let new = store.fresh().is_some();
+        let chat = if new { NEW } else { store.chat_id() }.to_owned();
+        let key = store.draft_key().to_owned();
+        let born = self.chat == NEW && store.born() == Some(&chat);
         if key == self.key {
+            if let Some((_, text)) = self.coming.take_if(|_| new) {
+                return self.take_back(&text, window, cx);
+            }
             // The new chat did not start.
             if store.chats.settled {
                 self.coming = None;
@@ -253,7 +265,8 @@ impl Composer {
             self.stop_voice(cx);
             self.note = None;
         }
-        let same = chat == self.chat || self.chat.is_empty();
+        // What is typed while a chat starts goes along.
+        let same = chat == self.chat || self.chat.is_empty() && !new || born;
         self.past = None;
         let from = std::mem::replace(&mut self.key, key.clone());
         self.chat = chat;
@@ -311,13 +324,15 @@ impl Composer {
         if self.past.as_ref().is_some_and(|p| p.shows(&text)) {
             return self.suggest.placed(&text, caret);
         }
-        let session = &self.store.read(cx).chats.session;
+        let session = self.store.read(cx).box_session();
         let Some(kind) = self.suggest.follow(&text, caret, session) else {
             return;
         };
         let (api, chat) = (self.store.read(cx).api(), session.id.clone());
         match kind {
             Kind::Command => {}
+            // A new chat elsewhere has no files to name yet.
+            Kind::File if chat.is_empty() => {}
             Kind::File => {
                 let folder = session.cwd.clone().unwrap_or_default();
                 fetch(
@@ -357,7 +372,7 @@ impl Composer {
     }
 
     fn rank(&mut self, cx: &mut Context<Self>) {
-        self.suggest.rank(&self.store.read(cx).chats.session);
+        self.suggest.rank(self.store.read(cx).box_session());
         cx.notify();
     }
 
@@ -386,6 +401,9 @@ impl Composer {
 
     // Asks for the newest waiting message back, or sends the first one now. False when none can.
     fn ask(&self, name: &'static str, cx: &mut Context<Self>) -> bool {
+        if self.store.read(cx).fresh().is_some() {
+            return false;
+        }
         let chats = &self.store.read(cx).chats;
         let id = waiting::acted(&chats.events, name, chats.session.compacting == Some(true));
         let Some(id) = id else { return false };
@@ -408,7 +426,13 @@ impl Composer {
         if up && text.is_empty() && self.ask("remove", cx) {
             return cx.stop_propagation();
         }
-        let list = || history::prompts(&self.store.read(cx).chats.events, self.drafts.read(cx).prompts());
+        let store = self.store.read(cx);
+        let events = if store.fresh().is_some() {
+            &[]
+        } else {
+            &store.chats.events[..]
+        };
+        let list = || history::prompts(events, self.drafts.read(cx).prompts());
         if let Some(text) = Past::step(&mut self.past, up, &text, caret, list) {
             cx.stop_propagation();
             self.put(text, window, cx);
@@ -417,8 +441,13 @@ impl Composer {
     }
 
     fn cycle_mode(&mut self, cx: &mut Context<Self>) {
-        let session = &self.store.read(cx).chats.session;
-        let mode = next_mode(session.provider.as_deref(), session.permission_mode.as_deref());
+        let store = self.store.read(cx);
+        let session = store.box_session();
+        let mode = match session.permission_mode.as_deref() {
+            Some("default") if store.fresh().is_some() => "auto",
+            _ if store.fresh().is_some() => "default",
+            mode => next_mode(session.provider.as_deref(), mode),
+        };
         let msg = ClientMessage::SetPermissionMode { mode: mode.into() };
         self.store.update(cx, |s, cx| s.send(msg, cx));
     }
@@ -441,6 +470,11 @@ impl Composer {
 
     pub fn has_keys(&self, window: &Window, cx: &App) -> bool {
         self.input.focus_handle(cx).is_focused(window)
+    }
+
+    // Where a menu gives the keys back.
+    pub fn field(&self, cx: &App) -> FocusHandle {
+        self.input.focus_handle(cx)
     }
 
     pub fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
@@ -467,7 +501,7 @@ impl Composer {
     }
 
     fn running(&self, cx: &App) -> bool {
-        self.store.read(cx).chats.session.running == Some(true)
+        self.store.read(cx).box_session().running == Some(true)
     }
 
     // Cmd+V with an image on the clipboard uploads it and adds its "[Image: path]" mark, as on the web.
@@ -564,7 +598,7 @@ impl Composer {
 
     // The settings shown, what the end button does and which control has the keys.
     pub fn box_state(&self, window: &Window, cx: &App) -> serde_json::Value {
-        let session = &self.store.read(cx).chats.session;
+        let session = self.store.read(cx).box_session();
         let (model, effort) = model_label(session);
         let focus = if self.input.focus_handle(cx).is_focused(window) {
             Some("text")
@@ -723,6 +757,9 @@ impl Composer {
             self.ask("send_now", cx);
             return;
         }
+        if self.store.read(cx).fresh().is_some() {
+            return self.start(text.trim(), window, cx);
+        }
         if self.design.read(cx).takes_box(cx) && asks_for_version(&text) {
             return self.ask_version(text.trim(), window, cx);
         }
@@ -748,6 +785,31 @@ impl Composer {
             let _ = this.update_in(cx, |c, window, cx| c.sent(&id, ok, window, cx));
         })
         .detach();
+    }
+
+    // Starts the new chat with the text, which comes back when that failed.
+    fn start(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        if text.is_empty() || self.running(cx) {
+            return;
+        }
+        let id = self.drafts.read(cx).id_for(NEW, text);
+        self.drafts.update(cx, |d, cx| {
+            d.send(NEW, &id, text);
+            d.remember(text);
+            d.save_soon(cx);
+        });
+        self.input.update(cx, |i, cx| i.set_value("", window, cx));
+        let sent = self.store.update(cx, |s, cx| s.start_chat(text, &id, cx));
+        cx.spawn_in(window, async move |this, cx| {
+            let ok = sent.await;
+            let _ = this.update_in(cx, |c, window, cx| c.sent(&id, ok, window, cx));
+        })
+        .detach();
+    }
+
+    pub fn start_again(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.focus(window, cx);
+        self.submit(false, window, cx);
     }
 
     // Denies what is read beside it, with the text as the reason. The text stays when it was not sent.
@@ -816,10 +878,28 @@ impl Composer {
         }
     }
 
+    // A new chat has its permission in More.
+    fn more_button(&self, fresh: &Fresh, cx: &Context<Self>) -> AnyElement {
+        let c = Theme::of(cx).c;
+        let how = fresh.how();
+        let mode = how.mode.as_deref().or(Some("auto"));
+        let label = permission(mode, how.review == Some(true)).map_or(mode_label(mode), |p| p.label);
+        Button::new("chat-mode")
+            .track_focus(&self.keys[Control::Mode as usize])
+            .ghost()
+            .small()
+            .text_color(c.fg_muted)
+            .child(icon("shield", px(16.), c.fg_muted))
+            .child(div().text_size(tokens::TEXT_SMALL).child(label.to_owned()))
+            .child(icon("chevron-down", px(14.), c.fg_muted))
+            .on_click(cx.listener(|_, _, _, cx| cx.emit(OpenMore)))
+            .into_any_element()
+    }
+
     // The permission mode button and its menu.
     fn mode_menu(&self, cx: &App) -> impl IntoElement + use<> {
         let c = Theme::of(cx).c;
-        let session = &self.store.read(cx).chats.session;
+        let session = self.store.read(cx).box_session();
         let provider = session.provider.clone();
         let mode = session.permission_mode.clone().unwrap_or_else(|| "default".into());
         let store = self.store.clone();
@@ -855,7 +935,7 @@ impl Composer {
     // More models.
     fn model_menu(&self, cx: &App) -> impl IntoElement + use<> {
         let c = Theme::of(cx).c;
-        let session = &self.store.read(cx).chats.session;
+        let session = self.store.read(cx).box_session();
         let (name, level) = model_label(session);
         let model = model_row(session);
         let (mut models, older) = newest_models(model_choices(session), model.as_deref());
@@ -972,9 +1052,16 @@ impl Render for Composer {
         let c = Theme::of(cx).c;
         let running = self.running(cx);
         let chats = &self.store.read(cx).chats;
-        let session = &chats.session;
+        let session = self.store.read(cx).box_session();
+        // Its words are not on their way yet.
+        let new = self.store.read(cx).fresh();
+        let page = new.filter(|_| !running);
         let open: Vec<&str> = chats.pending.iter().map(PendingRequest::id).collect();
-        let hint = if self.reads.is_some() || self.design.read(cx).takes_box(cx) {
+        let hint = if page.is_some() {
+            "Write what you want".to_owned()
+        } else if new.is_some() {
+            "Message this chat".to_owned()
+        } else if self.reads.is_some() || self.design.read(cx).takes_box(cx) {
             "Say what to change".to_owned()
         } else if asks_why(self.store.read(cx).denied(), &open) {
             "Say why, or what it should do instead".to_owned()
@@ -987,6 +1074,12 @@ impl Render for Composer {
             )
         };
         let attachments = can(session, "attachments");
+        let mode = match page {
+            Some(f) => self.more_button(f, cx),
+            None => self.mode_menu(cx).into_any_element(),
+        };
+        let page = page.is_some();
+        let ready = page && !self.text(cx).trim().is_empty();
         let stops = stops(running, &self.text(cx));
         if self.hint != hint {
             self.hint = hint.clone();
@@ -1030,6 +1123,11 @@ impl Render for Composer {
             .rounded_full()
             .cursor_pointer()
             .map(|d| match stops {
+                _ if ready => d.bg(c.primary).hover(|d| d.bg(c.primary.opacity(0.85))).child(icon(
+                    "arrow-up",
+                    px(14.),
+                    c.on_primary,
+                )),
                 true => d
                     .bg(c.primary)
                     .hover(|d| d.bg(c.primary.opacity(0.85)))
@@ -1040,6 +1138,7 @@ impl Render for Composer {
                     .child(icon("arrow-up", px(14.), c.fg)),
             })
             .tip(match (stops, running) {
+                _ if page => "Start (Enter)",
                 (true, _) => "Stop (Escape)",
                 (false, true) => "Send (Enter) · ⌘Enter stops and sends",
                 (false, false) => "Send (Enter)",
@@ -1058,7 +1157,7 @@ impl Render for Composer {
             .pr(tokens::SPACE_4)
             .pb(tokens::SPACE_4)
             .pl(px(2.))
-            .child(self.mode_menu(cx))
+            .child(mode)
             .child(div().flex_1())
             .child(self.model_menu(cx))
             .when(attachments, |d| {
@@ -1076,7 +1175,7 @@ impl Render for Composer {
             )
             .child(action);
         // Under the box no text of the chat runs beneath it.
-        let latest = self.up.then(|| {
+        let latest = (self.up && !page).then(|| {
             div()
                 .id("jump-to-latest")
                 .flex()
@@ -1097,7 +1196,7 @@ impl Render for Composer {
         });
         // Without the box the line is there only when it says something.
         let shown = !self.away;
-        let under = shown || note.is_some() || latest.is_some();
+        let under = shown && !page || note.is_some() || latest.is_some();
         div()
             // Its own keys while held: shell/repeat.rs.
             .key_context("ChatBox")
@@ -1109,7 +1208,11 @@ impl Render for Composer {
             .gap(tokens::SPACE_4)
             .px(tokens::SPACE_16)
             .pt(if shown { tokens::SPACE_8 } else { px(0.) })
-            .pb(if under { tokens::SPACE_12 } else { tokens::SPACE_4 })
+            .pb(match under {
+                true => tokens::SPACE_12,
+                false if page => tokens::SPACE_8,
+                false => tokens::SPACE_4,
+            })
             .capture_action(cx.listener(|c, _: &MoveUp, window, cx| c.up_down(true, window, cx)))
             .capture_action(cx.listener(|c, _: &MoveDown, window, cx| c.up_down(false, window, cx)))
             .capture_action(cx.listener(|c, _: &Escape, window, cx| {
@@ -1165,7 +1268,7 @@ impl Render for Composer {
                     .child(
                         Textarea::new(&self.input)
                             .appearance(false)
-                            .min_h(px(50.))
+                            .min_h(if page { px(76.) } else { px(50.) })
                             .text_size(tokens::TEXT_BODY)
                             .line_height(px(20.)),
                     )

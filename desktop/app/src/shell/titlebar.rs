@@ -22,7 +22,7 @@ impl TitleBar {
             if !changed.chat() {
                 return;
             }
-            let cwd = store.read(cx).chats.session.cwd.as_deref().unwrap_or_default();
+            let cwd = store.read(cx).box_session().cwd.as_deref().unwrap_or_default();
             let title = cwd.trim_end_matches('/').rsplit('/').next().unwrap_or_default();
             if t.title != title {
                 t.title = title.to_owned();

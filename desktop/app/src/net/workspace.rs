@@ -5,6 +5,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::Api;
+use crate::store::NewChatInfo;
 
 const WAIT: Duration = Duration::from_secs(20);
 const SEARCH_WAIT: Duration = Duration::from_secs(60);
@@ -64,6 +65,11 @@ fn list<T: for<'de> Deserialize<'de>>(v: Value) -> Vec<T> {
 impl Api {
     pub fn repos(&self) -> Result<Vec<Repo>, String> {
         self.json_call("GET", "/api/repos", &[], &Value::Null, WAIT).map(list)
+    }
+
+    pub fn new_chat(&self, cwd: &str) -> Result<NewChatInfo, String> {
+        let got = self.json_call("GET", "/api/new-chat", &[("cwd", cwd)], &Value::Null, WAIT)?;
+        serde_json::from_value(got).map_err(|e| e.to_string())
     }
 
     pub fn worktrees(&self) -> Vec<Worktree> {

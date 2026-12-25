@@ -11,7 +11,7 @@ use super::{Theme, kit, tokens};
 
 actions!(dialog, [Answer, Dismiss, NextButton]);
 
-const CONTEXT: &str = "Question";
+pub const CONTEXT: &str = "Question";
 const WIDTH: Pixels = px(400.);
 
 type Act = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;

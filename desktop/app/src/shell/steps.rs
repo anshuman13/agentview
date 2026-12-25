@@ -7,6 +7,7 @@ use super::swipe::Swipe;
 use super::{Back, Forward, Shell};
 use crate::hub::home;
 use crate::sidebar::Page;
+use crate::store::NEW;
 use crate::theme::keys;
 
 impl Shell {
@@ -15,7 +16,7 @@ impl Shell {
         let sidebar = self.sidebar.read(cx);
         let page = sidebar.page;
         let chat = if page == Page::Chat || page.is_workspace() {
-            Some(self.chat(cx)?.to_owned())
+            Some(self.chat_on(page, cx)?.to_owned())
         } else {
             None
         };
@@ -56,6 +57,14 @@ impl Shell {
     fn chat<'a>(&self, cx: &'a App) -> Option<&'a str> {
         let store = self.store.read(cx);
         Some(store.chat_id()).filter(|id| store.chats.settled && !id.is_empty())
+    }
+
+    // The page of a new chat is a place of its own to go back from.
+    fn chat_on<'a>(&self, page: Page, cx: &'a App) -> Option<&'a str> {
+        match self.store.read(cx).fresh() {
+            Some(_) if page == Page::Chat => Some(NEW),
+            _ => self.chat(cx),
+        }
     }
 
     // Shows the item on its page again; false when it is gone, and then nothing changed.
@@ -126,7 +135,7 @@ impl Shell {
     }
 
     fn show_place(&mut self, to: &Place, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        let here = to.chat.is_none() || self.chat(cx) == to.chat.as_deref();
+        let here = to.chat.is_none() || self.chat_on(to.page, cx) == to.chat.as_deref();
         let open = |id: &String| self.store.read(cx).chats.rows().any(|c| c.id == *id);
         if !here && !to.chat.as_ref().is_some_and(open) {
             return false;
