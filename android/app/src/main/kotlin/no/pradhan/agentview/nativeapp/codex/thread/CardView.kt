@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.chat.composer.HeldLine
 import no.pradhan.agentview.nativeapp.codex.AskFirst
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.LocalMeetingTitles
@@ -157,10 +158,20 @@ private fun CardView(hub: Hub, card: Card, now: Long, does: CardDoes, onWriting:
         }
         val first = ask?.let { reply?.toAsk(it.row) }
         val buttons = sending?.let(::sendingButtons) ?: buttonsOf(card, hub.readOnly, editing, first != null)
-        // Another ask of the same chat comes up in the same place.
-        if (buttons.isNotEmpty()) {
-            key(askId(card)) { CardButtons(buttons, reply, first) { does.press(it, card, reply) } }
+        Given(hub, askId(card)) {
+            if (buttons.isNotEmpty()) CardButtons(buttons, reply, first) { does.press(it, card, reply) }
         }
+    }
+}
+
+// The buttons of a card, or what you answered with them. Another ask of the same chat comes up in the same place.
+@Composable
+private fun Given(hub: Hub, id: String?, buttons: @Composable () -> Unit) = key(id) {
+    val held = id?.let(hub.answers::of)
+    if (held == null) {
+        buttons()
+    } else {
+        Rests(Unit) { HeldLine(held, { hub.answers.undo(id) }, Modifier.noTaps(LocalRests.current)) }
     }
 }
 

@@ -9,7 +9,7 @@ use crate::chat::Transcript;
 use crate::net::{Api, StreamEvent};
 use crate::protocol::{ClientMessage, parse_message};
 use crate::shell::wake;
-use crate::store::{Drafts, Store};
+use crate::store::{Drafts, Go, Store};
 use crate::theme::Theme;
 
 struct Page<'a> {
@@ -178,18 +178,18 @@ fn a_second_press_does_not_answer_the_next_request(cx: &mut TestAppContext) {
     let mut page = Page::new(cx);
     let both = json!([plan("p1"), plan("p2"), plan("p3")]);
     page.show("c1", &both);
-    let allowed = |page: &mut Page| -> Vec<String> {
-        let ids = page.sent().into_iter().filter_map(|m| match m {
-            ClientMessage::Permission { id, allow: true, .. } => Some(id),
-            _ => None,
-        });
-        ids.collect()
+    let allowed = |page: &mut Page| -> Vec<&str> {
+        let held = |id: &&str| page.store.read_with(page.cx, |s, _| s.held(id).is_some());
+        ["p3", "p2", "p1"].into_iter().filter(held).collect()
     };
     // The last card stands on the box, and the one before it takes its place.
     let at = page.cx.debug_bounds("ask-Approve").expect("button").center();
     page.click(at);
     assert_eq!(allowed(&mut page), ["p3"]);
     page.hear(&Page::state("c1", &json!([plan("p1"), plan("p2")])));
+    // The store tells it a moment later.
+    page.cx.executor().advance_clock(Duration::from_millis(100));
+    page.cx.run_until_parked();
     // By a click and by the key.
     let at = page.cx.debug_bounds("ask-Approve").expect("button").center();
     page.click(at);
@@ -199,4 +199,55 @@ fn a_second_press_does_not_answer_the_next_request(cx: &mut TestAppContext) {
     page.cx.run_until_parked();
     page.click(at);
     assert_eq!(allowed(&mut page), ["p3", "p2"]);
+}
+
+#[gpui_kit::test]
+fn an_answer_goes_out_once_its_undo_is_over(cx: &mut TestAppContext) {
+    let mut page = Page::new(cx);
+    let wait = |page: &mut Page, secs: u64| {
+        page.cx.executor().advance_clock(Duration::from_secs(secs));
+        page.cx.run_until_parked();
+    };
+    page.show("c1", &json!([plan("p1")]));
+    wait(&mut page, 1);
+    page.chat.update(page.cx, |t, cx| t.allow(false, cx));
+    page.cx.run_until_parked();
+    wait(&mut page, 1);
+    // The keys do nothing on what is answered, and Undo brings the card back.
+    page.chat.update(page.cx, |t, cx| t.allow(false, cx));
+    let undo = page.cx.debug_bounds("answer-undo").expect("undo").center();
+    page.click(undo);
+    wait(&mut page, 10);
+    assert_eq!(page.sent(), []);
+    let at = page.cx.debug_bounds("ask-Approve").expect("button").center();
+    page.click(at);
+    wait(&mut page, 4);
+    assert_eq!(page.sent(), []);
+    wait(&mut page, 1);
+    let sent = page.sent();
+    assert!(
+        matches!(&sent[..], [ClientMessage::Permission { allow: true, .. }]),
+        "{sent:?}"
+    );
+}
+
+#[gpui_kit::test]
+fn what_follows_an_answer_waits_for_it(cx: &mut TestAppContext) {
+    let mut page = Page::new(cx);
+    let tell = |page: &mut Page, id: &str, then: ClientMessage| {
+        page.store.update(page.cx, |s, cx| {
+            let go = Go::Chat(ClientMessage::Answer {
+                id: id.into(),
+                answers: [].into(),
+            });
+            s.hold(id, "c1".into(), String::new(), go, cx);
+            s.tell_chat("c1".into(), then, cx).detach();
+        });
+        page.cx.executor().advance_clock(Duration::from_secs(10));
+        page.sent().len()
+    };
+    assert_eq!(tell(&mut page, "p1", ClientMessage::SendNow { id: "m".into() }), 2);
+    assert!(matches!(page.sent()[0], ClientMessage::Answer { .. }));
+    // A chat you stop gets no answer.
+    assert_eq!(tell(&mut page, "p2", ClientMessage::Interrupt), 3);
 }

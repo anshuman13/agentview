@@ -15,6 +15,7 @@ import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -36,24 +37,28 @@ internal fun rememberLearned(hub: Hub, chat: String, events: List<ChatEvent>, bu
 @Composable
 internal fun LearnedLines(hub: Hub, learned: List<Learned>) {
     val ops = rememberMemoryOps(hub)
-    learned.forEach { l ->
-        Column(Modifier.padding(top = Tokens.sp4)) {
+    // An answer moves the lines after it up under the finger.
+    Rests(learned.map { it.fact.key to it.saved }) { learned.forEach { LearnedRow(hub, it, ops) } }
+}
+
+@Composable
+private fun LearnedRow(hub: Hub, l: Learned, ops: MemoryOps) {
+    Column(Modifier.padding(top = Tokens.sp4)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AvIcon("lightbulb", null, Tokens.iconMd, tint = av.fgMuted)
+            Text(l.line, Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
+            if (l.saved && !hub.readOnly) LineButton("Undo") { ops.undoSaved(l.fact) }
+        }
+        if (!l.saved && !hub.readOnly) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
-                verticalAlignment = Alignment.CenterVertically
+                Modifier.padding(start = Tokens.iconMd + Tokens.sp4),
+                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
             ) {
-                AvIcon("lightbulb", null, Tokens.iconMd, tint = av.fgMuted)
-                Text(l.line, Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
-                if (l.saved && !hub.readOnly) LineButton("Undo") { ops.undoSaved(l.fact) }
-            }
-            if (!l.saved && !hub.readOnly) {
-                Row(
-                    Modifier.padding(start = Tokens.iconMd + Tokens.sp4),
-                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-                ) {
-                    LineButton("Approve", ButtonVariant.Filled) { ops.approve(l.fact) }
-                    LineButton("Reject") { ops.reject(l.fact) }
-                }
+                LineButton("Approve", ButtonVariant.Filled) { ops.approve(l.fact) }
+                LineButton("Reject") { ops.reject(l.fact) }
             }
         }
     }

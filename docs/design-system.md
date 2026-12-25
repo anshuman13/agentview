@@ -442,6 +442,7 @@ never import material3.
 - `ButtonRow`: buttons side by side between the page's edges, never stacked
 - `Rests`: around a card that comes up where another was answered. Its buttons are grey and take no press for half a second,
   also when what it asks changes. The desktop has `theme/rest.rs`
+- `HeldLine`: what you answered, in the place of its card, with Undo for 5 seconds. The desktop has `composer/held.rs`
 - `Chip`, `ChipRow`: a filter chip, and chips that scroll sideways at the screen margin
 - `Switch`, `Checkbox`, `TextField`, `SearchField`: on/off, a tick, a field with its label and error, a search pill
 - `FilterSearch`: a `SearchField` with one filter icon beside it, in the text colour while a filter is on

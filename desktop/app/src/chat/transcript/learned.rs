@@ -7,11 +7,13 @@ use serde_json::{Value, json};
 
 use crate::hub::Hub;
 use crate::hub::memory::rules::{Learned, learned, undone};
+use crate::hub::rows::key;
 use crate::hub::undo::{Change, Note};
 use crate::hub::wiki::desk::struck;
 use crate::hub::wiki::rules::{approve_changes, reject_changes, replaced_claim};
 use crate::protocol::ChatEvent;
 use crate::store::{Changed, Chats, Store};
+use crate::theme::rest::{Rest, unless};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::now_ms;
@@ -66,6 +68,8 @@ pub struct LearnedLine {
     lines: Vec<Line>,
     // What the last button did, with its Undo.
     note: Note,
+    // The lines moved just now, so another one can be under the pointer.
+    rest: Rest,
     _subs: [Subscription; 2],
 }
 
@@ -96,6 +100,7 @@ impl LearnedLine {
             rev: 0,
             lines: Vec::new(),
             note: Note::default(),
+            rest: Rest::default(),
             _subs: subs,
         }
     }
@@ -116,6 +121,10 @@ impl LearnedLine {
         };
         let lines = learned(facts, &self.turn.chat, self.turn.at, self.turn.running);
         let lines: Vec<Line> = lines.into_iter().map(line).collect();
+        let ids = |lines: &[Line]| -> Vec<_> { lines.iter().map(|l| (key(&l.learned.fact), l.learned.asks)).collect() };
+        if ids(&lines) != ids(&self.lines) {
+            self.rest.start(cx);
+        }
         let had = self.shows() || !self.lines.is_empty();
         self.lines = lines;
         if had || self.shows() {
@@ -124,6 +133,9 @@ impl LearnedLine {
     }
 
     fn act(&mut self, i: usize, act: Act, cx: &mut Context<Self>) {
+        if self.rest.now(cx) {
+            return;
+        }
         let Some(l) = self.lines.get(i) else { return };
         let (fact, now) = (l.learned.fact.clone(), now_ms());
         let hub = self.hub.read(cx);
@@ -160,11 +172,13 @@ impl LearnedLine {
     }
 
     fn line_el(&self, i: usize, l: &Line, c: &Colors, cx: &mut Context<Self>) -> Div {
+        let rests = self.rest.now(cx);
         let button = |label: &'static str, act: Act, cx: &mut Context<Self>| {
             let name = format!("learned-{label}-{i}");
-            kit::button(SharedString::from(name.clone()), label, c)
-                .debug_selector(|| name)
-                .on_click(cx.listener(move |l, _, _, cx| l.act(i, act, cx)))
+            let button = kit::button(SharedString::from(name.clone()), label, c).debug_selector(|| name);
+            unless(rests, button, |b| {
+                b.on_click(cx.listener(move |l, _, _, cx| l.act(i, act, cx)))
+            })
         };
         let buttons = if l.learned.asks {
             vec![button("Reject", Act::Reject, cx), button("Approve", Act::Approve, cx)]

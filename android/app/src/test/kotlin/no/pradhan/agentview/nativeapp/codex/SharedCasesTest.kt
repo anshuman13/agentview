@@ -38,9 +38,11 @@ import no.pradhan.agentview.nativeapp.chat.checkedModel
 import no.pradhan.agentview.nativeapp.chat.composer.ChecklistItem
 import no.pradhan.agentview.nativeapp.chat.composer.FileEdit
 import no.pradhan.agentview.nativeapp.chat.composer.Part
+import no.pradhan.agentview.nativeapp.chat.composer.answeredLine
 import no.pradhan.agentview.nativeapp.chat.composer.blockedRule
 import no.pradhan.agentview.nativeapp.chat.composer.buildHistory
 import no.pradhan.agentview.nativeapp.chat.composer.canSwitchToAuto
+import no.pradhan.agentview.nativeapp.chat.composer.decidedLine
 import no.pradhan.agentview.nativeapp.chat.composer.editFiles
 import no.pradhan.agentview.nativeapp.chat.composer.ghostFor
 import no.pradhan.agentview.nativeapp.chat.composer.joinMarks
@@ -572,6 +574,16 @@ class SharedCasesTest {
         }
         for (c in f.getValue("replies").jsonArray.map { it.jsonObject }) {
             assertEquals(c.str("name"), c.getValue("expected").jsonPrimitive.int, newReplies(items, c.str("lastSeen")))
+        }
+    }
+
+    @Test fun answerLine() {
+        for (c in cases("answer-line")) {
+            val replies = c["answers"]?.jsonObject?.values?.map { it.jsonPrimitive.content }
+            val on = { key: String -> c.getValue(key).jsonPrimitive.boolean }
+            val line = replies?.let(::answeredLine)
+                ?: decidedLine(c.str("tool"), c.str("title"), on("allow"), on("always"))
+            assertEquals(c.str("name"), c.str("expected"), line)
         }
     }
 

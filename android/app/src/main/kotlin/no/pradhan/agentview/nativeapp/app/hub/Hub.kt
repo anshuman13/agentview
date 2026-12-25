@@ -318,7 +318,11 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         set(v) {
             foregroundNow.value = v
             AppState.foreground = v
+            // Android can stop the app before the seconds of an Undo are over.
+            if (!v) answers.sendAll()
         }
+
+    val answers = HeldAnswers(viewModelScope, ::notify)
 
     // In the background the stream still carries the open chat's tokens; the transcript is rebuilt only while the app
     // shows.

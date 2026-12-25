@@ -289,8 +289,15 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
         cx.update(|cx| {
             cx.on_app_quit(move |cx| {
                 let shell = typed.read(cx).shell.clone();
-                shell.update(cx, |s, cx| s.save_typed(cx));
-                async {}
+                let held = shell.update(cx, |s, cx| {
+                    s.save_typed(cx);
+                    s.send_held(cx)
+                });
+                async move {
+                    for answer in held {
+                        answer.await;
+                    }
+                }
             })
             .detach();
         });
@@ -688,6 +695,11 @@ impl Shell {
         }
     }
 
+    // The answers that still wait for their Undo go out now.
+    fn send_held(&mut self, cx: &mut Context<Self>) -> Vec<Task<()>> {
+        self.store.update(cx, |s, cx| s.deliver_all(None, cx))
+    }
+
     // Fields save when they lose the focus, which a quit or another Mac does not wait for.
     fn save_typed(&mut self, cx: &mut Context<Self>) {
         self.drafts.update(cx, |d, _| d.write());
@@ -1076,7 +1088,7 @@ impl Shell {
             Page::Memory => self.memory.update(cx, |p, cx| p.undo_last(cx)),
             Page::Board | Page::Projects => self.board.update(cx, |p, cx| p.undo_last(cx)),
             Page::Jobs => self.jobs.update(cx, |p, cx| p.undo_last(cx)),
-            _ if self.chat_shows => self.transcript.update(cx, |t, cx| t.undo_learned(cx)),
+            _ if self.chat_shows => self.transcript.update(cx, |t, cx| t.undo_last(cx)),
             _ => {}
         }
     }

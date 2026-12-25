@@ -72,7 +72,12 @@ Redacted blocks arrive empty and Codex chats send none.
   open a field for the reason; Enter in it or a second click sends the answer, with or without one
 - **A new card rests** for half a second: its buttons are grey and take no press or key, so the second press of a double one
   does not answer it. Cards that move up after an answer rest too. The same holds for the questions of a build and the
-  memories to approve (`theme/rest.rs`, phone `ui/Buttons.kt`)
+  memories to approve, in the Library too (`theme/rest.rs`, phone `ui/Buttons.kt`)
+- **Undo of an answer**: a permission, a plan or a question you answer becomes one line in its place, such as "Allowed: Run the
+  tests", with Undo for 5 seconds. Then the answer goes to the agent (`store/held.rs`, phone `app/hub/HeldAnswers.kt`). Undo, or
+  ⌘Z on the Mac, brings the card back with what you wrote. One that does not arrive brings it back too. A message you send
+  meanwhile goes after the answer, stopping the chat drops it, and it goes out at once when you quit, use another Mac or leave
+  the phone app. An answer from a notification has no Undo
 - A step you denied is muted and says "Denied" with your reason; it does not count as failed (`DENIED` in `transcript/fold.rs`)
 - **Plan in the chat**: "Proposed plan" with its title, then "Approved", or "Not approved" and your reason. The line stays
   outside the folds, also in an older turn, and a click shows the plan as text (`plan_step` in `transcript/rows.rs`, `plan-step.json`)
@@ -270,7 +275,7 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   with Deny or Keep planning, or a typed answer to a question. Send on the keyboard sends it, an empty field changes nothing.
   With the keyboard open the running line and the waiting messages step aside for the card
 - **Permission card on the phone**: the ⋯ menu has "Allow and switch to Auto", which sets the chat's mode to Auto and
-  then allows the request
+  then allows the request, both after the Undo
 - **Plan card on the phone**: tapping a paragraph stages a comment on it, and Keep planning sends one reason
   that quotes each commented paragraph, then what is typed in the field
 - A hook that blocks a tool or fails shows in the chat in the error colour. Hooks that run fine show nothing

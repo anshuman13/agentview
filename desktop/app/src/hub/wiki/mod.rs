@@ -28,6 +28,7 @@ use super::rows::{deleted, key};
 use super::undo::Change;
 use crate::held::{Field, Unsaved};
 use crate::shell::history::{Spot, Top};
+use crate::theme::rest::Rest;
 use crate::theme::{keys, kit};
 use crate::time::now_ms;
 use claims::{is_old, state};
@@ -108,6 +109,8 @@ pub struct Wiki {
     review_at: Option<String>,
     // The claim decided on last in Review, which Undo goes back to.
     decided: Option<String>,
+    // The one after it came up just now.
+    rest: Rest,
     // The sections that show all their pages.
     open_sections: HashSet<String>,
     // A search shows every claim it found.
@@ -192,6 +195,7 @@ impl Wiki {
             cursor: None,
             review_at: None,
             decided: None,
+            rest: Rest::default(),
             open_sections: HashSet::new(),
             all_hits: false,
             older_open: false,

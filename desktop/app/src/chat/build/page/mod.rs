@@ -27,8 +27,8 @@ use crate::chat::Transcript;
 use crate::chat::running::rules::time;
 use crate::net::{Api, NetResult};
 use crate::protocol::{
-    BuildAct, BuildDecision, BuildPlan, BuildRun, BuildTask, BuildTranscript, BuildTry, BuildView, ChatEvent,
-    ClientMessage, PlanAct, SessionInfo,
+    BuildAct, BuildDecision, BuildPlan, BuildRun, BuildTask, BuildTranscript, BuildTry, BuildView, ChatEvent, PlanAct,
+    SessionInfo,
 };
 use crate::shell::wake::{self, Every, Scope, Ticking};
 use crate::sidebar::Page;
@@ -217,6 +217,9 @@ impl BuildPage {
         let sub = cx.subscribe(&store, |p: &mut Self, _, changed: &Changed, cx| {
             if changed.chat() || changed.runs || changed.pending {
                 p.follow(cx);
+            }
+            if changed.pending {
+                p.answers_out(cx);
             }
             if changed.link && p.store.read(cx).linked {
                 p.read_failed(cx);
@@ -864,18 +867,17 @@ impl BuildPage {
         done: impl FnOnce(&mut Self, bool, &mut Context<Self>) + 'static,
     ) {
         let (api, to) = (self.store.read(cx).api(), self.key.chat.clone());
-        self.sending(cx, |_, cx| cx.background_spawn(async move { work(&api, &to) }), done);
-    }
-
-    // The same for an answer to what waits in the chat.
-    pub(super) fn tell_chat(
-        &mut self,
-        msg: ClientMessage,
-        cx: &mut Context<Self>,
-        done: impl FnOnce(&mut Self, bool, &mut Context<Self>) + 'static,
-    ) {
-        let chat = self.key.chat.clone();
-        self.sending(cx, |p, cx| p.store.update(cx, |s, cx| s.tell_chat(chat, msg, cx)), done);
+        // An answer that waits for its Undo goes first.
+        let first = self.store.update(cx, |s, cx| s.deliver_all(Some(&to), cx));
+        let start = |_: &mut Self, cx: &mut Context<Self>| {
+            cx.background_spawn(async move {
+                for answer in first {
+                    answer.await;
+                }
+                work(&api, &to)
+            })
+        };
+        self.sending(cx, start, done);
     }
 
     fn sending(

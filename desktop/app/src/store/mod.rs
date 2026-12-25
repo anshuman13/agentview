@@ -3,6 +3,7 @@
 mod changed;
 mod chats;
 mod drafts;
+mod held;
 mod rules;
 mod seen;
 mod sending;
@@ -10,6 +11,7 @@ mod sending;
 pub use changed::Changed;
 pub use chats::Chats;
 pub use drafts::{ASK, Drafts, read_list, restore_unsent, write_list};
+pub use held::{Go, Held, Stage};
 pub use rules::{append_to, held_order, merge_tail, trim_held, with_new};
 pub use seen::Marked;
 
@@ -54,6 +56,8 @@ pub struct Store {
     asked: bool,
     // The session last reported as seen.
     looked: Option<String>,
+    // The answers that can be undone or are on their way, oldest first.
+    held: Vec<Held>,
     // What was sent to a chat, for the tests.
     #[cfg(test)]
     pub sent: Vec<ClientMessage>,
@@ -118,6 +122,7 @@ impl Store {
                 hold: None,
                 asked: false,
                 looked: None,
+                held: Vec::new(),
                 #[cfg(test)]
                 sent: Vec::new(),
                 api,
@@ -265,12 +270,30 @@ impl Store {
         })
     }
 
-    // Sends for any chat; the caller shows why it failed.
-    pub fn tell_chat(&mut self, chat: String, msg: ClientMessage, cx: &App) -> Task<Result<(), String>> {
+    // Sends for any chat; the caller shows why it failed. An answer that waits for its Undo goes first.
+    pub fn tell_chat(&mut self, chat: String, msg: ClientMessage, cx: &mut Context<Self>) -> Task<Result<(), String>> {
+        let first = match msg {
+            ClientMessage::Interrupt => {
+                self.drop_held(&chat, cx);
+                Vec::new()
+            }
+            // Only another chat shows.
+            ClientMessage::View { .. } | ClientMessage::OpenSession { .. } | ClientMessage::NewIn { .. } => Vec::new(),
+            _ => self.deliver_all(Some(&chat), cx),
+        };
         self.asked = true;
         #[cfg(test)]
         self.sent.push(msg.clone());
-        self.call_in(chat, msg, cx)
+        if first.is_empty() {
+            return self.call_in(chat, msg, cx);
+        }
+        let (api, cid) = (self.api.clone(), self.stream.cid.clone());
+        cx.background_spawn(async move {
+            for answer in first {
+                answer.await;
+            }
+            api.cmd(&cid, &chat, &msg)
+        })
     }
 
     // Shows a file as when the chat's agent opens it.

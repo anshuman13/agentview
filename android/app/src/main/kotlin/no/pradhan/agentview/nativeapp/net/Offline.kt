@@ -119,7 +119,7 @@ fun refusedStatus(code: Int) = code in FIRST_CLIENT_ERROR..LAST_CLIENT_ERROR && 
 
 // What a failed send tells the user: the server's own error, "Not connected" only when the request never reached it,
 // and any other error's text. A cancelled scope is not a failure, so it is thrown on.
-fun sendFailure(e: Exception): SendFailure = when (e) {
+fun sendFailure(e: Throwable): SendFailure = when (e) {
     is CancellationException -> throw e
     is ApiError -> SendFailure(e.message ?: "Server said ${e.code}", refusedStatus(e.code))
     is IOException -> SendFailure("Not connected, that did not reach the server")

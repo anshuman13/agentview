@@ -222,7 +222,13 @@ impl Transcript {
         self.learned = Some(Fitted::new(line, cx));
     }
 
-    pub fn undo_learned(&self, cx: &mut App) {
+    // The answer you gave last, else what you did with the memories.
+    pub fn undo_last(&self, cx: &mut App) {
+        let last = |s: &Store| s.last_held(s.chat_id());
+        if let Some(id) = last(self.store.read(cx)) {
+            self.store.update(cx, |s, cx| s.take_back(&id, cx));
+            return;
+        }
         if let Some(l) = &self.learned {
             l.view.update(cx, |l, cx| l.take_back(cx));
         }

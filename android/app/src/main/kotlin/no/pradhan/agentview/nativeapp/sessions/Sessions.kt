@@ -33,6 +33,7 @@ import no.pradhan.agentview.nativeapp.app.hub.markRead
 import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
 import no.pradhan.agentview.nativeapp.app.menu.NoMac
 import no.pradhan.agentview.nativeapp.app.menu.openMenu
+import no.pradhan.agentview.nativeapp.chat.composer.HeldLine
 import no.pradhan.agentview.nativeapp.ops.rememberNearLimit
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
@@ -255,12 +256,20 @@ private fun AskRow(
     if (e.key != first) return@Column
     val readOnly = rows.hub.readOnly
     val ask = remember(e.chat.id, e.chat.request, readOnly) { e.chat.rowAsk(readOnly) } ?: return@Column
-    if (!ask.subject.isNullOrEmpty()) {
+    val held = rows.hub.answers.of(ask.id)
+    if (held == null && ask.subject.isNotEmpty()) {
         val text = Modifier.fillMaxWidth().clickable(onClickLabel = "Open the chat") { rows.open(e) }
             .padding(start = Tokens.ringText, end = Tokens.listPad, bottom = Tokens.sp6)
         Text(ask.subject, text, style = Type.meta, color = av.fg)
     }
-    Rests(ask.id) { AskButtons(rows.hub, ask) }
+    Rests(ask.id to (held == null)) {
+        if (held == null) {
+            AskButtons(rows.hub, ask)
+        } else {
+            val pad = Modifier.padding(start = Tokens.ringText, end = Tokens.listPad)
+            HeldLine(held, { rows.hub.answers.undo(ask.id) }, pad)
+        }
+    }
 }
 
 @Composable

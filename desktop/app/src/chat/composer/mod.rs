@@ -4,6 +4,7 @@
 pub(super) mod ask;
 #[cfg(test)]
 mod ask_tests;
+pub(super) mod held;
 mod history;
 pub(super) mod pending;
 mod suggest;

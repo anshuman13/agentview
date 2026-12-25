@@ -13,6 +13,7 @@ import no.pradhan.agentview.nativeapp.net.BuildTranscript
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.net.chatScoped
 import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.net.interruptCmd
@@ -105,4 +106,13 @@ suspend fun Hub.buildFile(chat: String, run: String, name: String): ByteArray =
 
 // What you tell a build (BuildActs). What the server has against it is shown.
 fun Hub.buildAct(chat: String, run: String, act: JsonObject, done: (Boolean) -> Unit = {}) =
-    writes.run("The build did not take it", { api.post(runRoute("", run), act.toString(), chat) }, done)
+    writes.run("The build did not take it", {
+        answers.sendNow(chat)
+        api.post(runRoute("", run), act.toString(), chat)
+    }, done)
+
+// An answer to what a build asks, which goes out once its Undo is over. key names the question.
+fun Hub.answerBuild(key: String, chat: String, run: String, line: String, act: JsonObject) {
+    if (readOnly) return notify(READ_ONLY_SENT)
+    answers.hold(key, chat, line, holdOn(origin.value, client) { it.post(runRoute("", run), act.toString(), chat) })
+}

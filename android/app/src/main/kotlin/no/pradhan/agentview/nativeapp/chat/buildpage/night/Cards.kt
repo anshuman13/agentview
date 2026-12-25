@@ -34,13 +34,14 @@ import no.pradhan.agentview.nativeapp.ui.av
 // One of them at a time. from: each names what it is about, which opens.
 @Composable
 internal fun Cards(page: BuildPage, build: EngineBuild, all: Waiting, from: Boolean = false) {
-    val more = all.count - 1
+    val later = all.missing.size + all.problems.size
     val missing = all.missing.firstOrNull()
     val problem = all.problems.firstOrNull()
-    when {
-        all.asks.isNotEmpty() -> QuestionPanel(page, build, all.asks, more, from)
-        missing != null -> Rests(missing.name) { NotBuiltPanel(page, build, missing, more, from) }
-        problem != null -> Rests(problem.id) { ProblemPanel(page, build, problem, more, from) }
+    QuestionPanel(page, build, all.asks, later, from) {
+        when {
+            missing != null -> Rests(missing.name) { NotBuiltPanel(page, build, missing, later - 1, from) }
+            problem != null -> Rests(problem.id) { ProblemPanel(page, build, problem, later - 1, from) }
+        }
     }
 }
 

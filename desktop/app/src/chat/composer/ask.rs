@@ -11,7 +11,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::json;
 
-use super::pending::{Picks, answers, asked, changes, pick, plan_room, sends_on_click};
+use super::held::held_line;
+use super::pending::{Picks, answered_line, answers, asked, changes, decided_line, pick, plan_room, sends_on_click};
 use crate::chat::above::SHARE;
 use crate::chat::build::PANEL_W;
 use crate::chat::transcript::rows::step_label;
@@ -19,7 +20,7 @@ use crate::chat::transcript::timeline;
 use crate::chat::{Transcript, note};
 use crate::diff::{SNIPPET_H, Snippet};
 use crate::protocol::{ClientMessage, PendingOption, PendingQuestion, PendingRequest};
-use crate::store::{Chats, Store};
+use crate::store::{Changed, Chats, Go, Stage, Store};
 use crate::theme::kit::Tip as _;
 use crate::theme::rest::Rest;
 use crate::theme::{Colors, Theme, tokens};
@@ -87,9 +88,8 @@ pub struct AskCard {
     // The scroll place of the text or the questions, and the most of a plan, a whole text or the questions that shows.
     scroll: ScrollHandle,
     room: Pixels,
-    // An answer is on its way, and why the last one did not arrive.
-    sent: bool,
-    failed: Option<String>,
+    // What was answered shows in its place, as the list of cards last saw it.
+    put_by: bool,
     _subs: Vec<Subscription>,
 }
 
@@ -121,10 +121,17 @@ impl AskCard {
                 })
             })
             .collect();
+        subs.push(cx.subscribe(&store, |_, _, changed: &Changed, cx| {
+            if changed.pending {
+                cx.notify();
+            }
+        }));
         // Before the bindings: the chat takes Page Up, Page Down and End, wherever the keys are on its page.
         let this = cx.weak_entity();
         subs.push(cx.intercept_keystrokes(move |e, window, cx| {
-            let read = this.update(cx, |a, cx| a.permission_asked() && a.read_key(&e.keystroke, window, cx));
+            let read = this.update(cx, |a, cx| {
+                a.asks_permission(cx) && a.read_key(&e.keystroke, window, cx)
+            });
             if read.unwrap_or(false) {
                 cx.stop_propagation();
             }
@@ -182,8 +189,7 @@ impl AskCard {
             over: None,
             scroll: ScrollHandle::new(),
             room: PLAN_H,
-            sent: false,
-            failed: None,
+            put_by: false,
             _subs: subs,
         }
     }
@@ -191,6 +197,11 @@ impl AskCard {
     fn typed(&self, cx: &App) -> Vec<String> {
         let text = |f: &Entity<InputState>| f.read(cx).value().trim().to_owned();
         self.fields.iter().map(text).collect()
+    }
+
+    // Its answer waits for the Undo or is on its way.
+    fn given(&self, cx: &App) -> bool {
+        self.store.read(cx).held(self.request.id()).is_some()
     }
 
     // What to keep when the card goes. None when nothing was filled in or the answer is sent.
@@ -201,7 +212,8 @@ impl AskCard {
             denying: self.denying,
         };
         let empty = !half.denying && half.typed.iter().all(String::is_empty) && half.picks.values().all(Vec::is_empty);
-        (!self.sent && !empty).then_some(half)
+        let held = self.store.read(cx).held(self.request.id());
+        (held.is_none_or(|h| h.stage == Stage::Waits) && !empty).then_some(half)
     }
 
     #[cfg(test)]
@@ -256,6 +268,9 @@ impl AskCard {
 
     // The keys that answer. False when this card has no such answer.
     pub fn allow(&mut self, always: bool, cx: &mut Context<Self>) -> bool {
+        if self.given(cx) {
+            return false;
+        }
         let PendingRequest::Permission { can_always_allow, .. } = &self.request else {
             return false;
         };
@@ -269,7 +284,7 @@ impl AskCard {
     }
 
     pub fn refuse(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        let asked = self.permission_asked();
+        let asked = self.asks_permission(cx);
         if asked && !self.early(cx) {
             self.deny(window, cx);
         }
@@ -322,7 +337,7 @@ impl AskCard {
     }
 
     fn start_reason(&mut self, typed: String, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        let Some(field) = self.fields.first().cloned().filter(|_| !self.sent) else {
+        let Some(field) = self.fields.first().cloned().filter(|_| !self.given(cx)) else {
             return false;
         };
         self.denying = true;
@@ -406,16 +421,20 @@ impl AskCard {
 
     fn decide(&mut self, allow: bool, always: bool, cx: &mut Context<Self>) {
         let note = self.typed(cx).pop().filter(|t| !allow && !t.is_empty());
-        let id = self.request.id().to_owned();
-        self.send(
-            ClientMessage::Permission {
-                id,
-                allow,
-                always,
-                note,
-            },
-            cx,
-        );
+        let PendingRequest::Permission {
+            id, tool_name, title, ..
+        } = &self.request
+        else {
+            return;
+        };
+        let line = decided_line(tool_name, title, allow, always);
+        let msg = ClientMessage::Permission {
+            id: id.clone(),
+            allow,
+            always,
+            note,
+        };
+        self.send(line, msg, cx);
     }
 
     pub(super) fn choose(&mut self, q: usize, option: usize, cx: &mut Context<Self>) {
@@ -423,18 +442,19 @@ impl AskCard {
             return;
         };
         // Letting go of the Enter that sent the picks clicks the choice too.
-        if self.sent {
+        if self.given(cx) {
             return;
         }
         let label = &questions[q].options[option].label;
         pick(&mut self.picks, questions, q, label);
         if sends_on_click(questions) {
             let answers = [(questions[q].question.clone(), label.clone())].into();
+            let line = answered_line([label.as_str()]);
             let msg = ClientMessage::Answer {
                 id: id.clone(),
                 answers,
             };
-            self.send(msg, cx);
+            self.send(line, msg, cx);
         }
         cx.notify();
     }
@@ -445,27 +465,27 @@ impl AskCard {
         };
         if let Some(answers) = answers(questions, &self.picks, &self.typed(cx)) {
             let id = id.clone();
-            self.send(ClientMessage::Answer { id, answers }, cx);
+            let said = questions.iter().filter_map(|q| answers.get(&q.question));
+            let line = answered_line(said.map(String::as_str));
+            self.send(line, ClientMessage::Answer { id, answers }, cx);
         }
     }
 
-    fn send(&mut self, msg: ClientMessage, cx: &mut Context<Self>) {
-        if std::mem::replace(&mut self.sent, true) {
-            return;
-        }
-        self.failed = None;
-        let reply = self.store.update(cx, |s, cx| s.tell_chat(self.chat.clone(), msg, cx));
-        cx.spawn(async move |this, cx| {
-            if let Err(e) = reply.await {
-                let _ = this.update(cx, |a, cx| {
-                    a.sent = false;
-                    a.failed = Some(format!("Not sent: {e}"));
-                    cx.notify();
-                });
-            }
-        })
-        .detach();
+    // It goes out once its Undo is over.
+    fn send(&mut self, line: String, msg: ClientMessage, cx: &mut Context<Self>) {
+        let (id, chat) = (self.request.id(), self.chat.clone());
+        self.store.update(cx, |s, cx| s.hold(id, chat, line, Go::Chat(msg), cx));
+        // Undo comes up under the pointer.
+        self.rest.start(cx);
         cx.notify();
+    }
+
+    // Whether the list of cards has to follow what became of the answer. The card asks again after an Undo.
+    fn follow(&mut self, cx: &App) -> bool {
+        let given = self.given(cx);
+        let moved = std::mem::replace(&mut self.put_by, given) != given;
+        self.fresh |= moved && !given;
+        moved
     }
 
     // The text takes the height the window has left, which is known once the card has its place over the box.
@@ -548,6 +568,11 @@ impl AskCard {
 
     fn permission_asked(&self) -> bool {
         matches!(&self.request, PendingRequest::Permission { .. })
+    }
+
+    // A permission that has no answer yet.
+    fn asks_permission(&self, cx: &App) -> bool {
+        self.permission_asked() && !self.given(cx)
     }
 
     fn is_plan(&self) -> bool {
@@ -944,7 +969,7 @@ fn pass_unless(done: bool, cx: &mut App) {
 // The keys that answer, from anywhere on the chat's page: they take its first permission.
 impl Transcript {
     fn first_ask(&self, cx: &App) -> Option<Entity<AskCard>> {
-        self.asks.cards().find(|c| c.read(cx).permission_asked())
+        self.asks.cards().find(|c| c.read(cx).asks_permission(cx))
     }
 
     pub fn allow(&mut self, always: bool, cx: &mut Context<Self>) {
@@ -985,6 +1010,17 @@ fn field(input: &Entity<InputState>) -> Div {
 impl Render for AskCard {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
+        let id = self.request.id().to_owned();
+        if let Some(held) = self.store.read(cx).held(&id) {
+            let own = id.clone();
+            let undo = cx.listener(move |a, _, _, cx| {
+                a.store.update(cx, |s, cx| s.take_back(&own, cx));
+                a.rest.start(cx);
+                cx.notify();
+            });
+            return held_line(&id, held, self.rest.now(cx), &c, undo);
+        }
+        let failed = self.store.read(cx).not_sent(&id).map(|e| format!("Not sent: {e}"));
         let spot = self.spot(window, cx);
         if spot != self.spot {
             self.spot = spot;
@@ -1011,7 +1047,7 @@ impl Render for AskCard {
             .border_color(c.border_strong)
             .text_size(tokens::TEXT_BODY)
             .children(body)
-            .children(self.failed.clone().map(|e| note(e, c.err)))
+            .children(failed.map(|e| note(e, c.err)))
             .when(self.scrolls(), |d| {
                 let this = cx.entity().downgrade();
                 d.relative().on_prepaint(move |b, window, cx| {
@@ -1051,8 +1087,13 @@ impl Asks {
     ) -> bool {
         let went = self.cards.iter().any(|(card, _)| {
             let card = card.read(cx);
-            wanted.iter().all(|w| w.1 != card.request) && card.keys.contains_focused(window, cx)
+            let gone = card.given(cx) || wanted.iter().all(|w| w.1 != card.request);
+            gone && card.keys.contains_focused(window, cx)
         });
+        let mut moved = false;
+        for (card, _) in &self.cards {
+            moved |= card.update(cx, |a, cx| a.follow(cx));
+        }
         let before: Vec<EntityId> = self.cards.iter().map(|c| c.0.entity_id()).collect();
         let away = &mut self.away;
         self.cards.retain(|(card, _)| {
@@ -1086,7 +1127,7 @@ impl Asks {
             self.cards.insert(at, card);
         }
         // The ones that stay move, so another one can be under the pointer.
-        if before != self.cards.iter().map(|c| c.0.entity_id()).collect::<Vec<_>>() {
+        if moved || before != self.cards.iter().map(|c| c.0.entity_id()).collect::<Vec<_>>() {
             for (card, _) in &self.cards {
                 card.update(cx, |a, cx| a.rest.start(cx));
             }
@@ -1098,8 +1139,8 @@ impl Asks {
     pub fn first_choice(&self, cx: &mut App) -> Option<FocusHandle> {
         let mut found = None;
         for (card, _) in &self.cards {
-            card.update(cx, |a, _| {
-                if std::mem::take(&mut a.fresh) && found.is_none() {
+            card.update(cx, |a, cx| {
+                if !a.given(cx) && std::mem::take(&mut a.fresh) && found.is_none() {
                     found = a.first();
                 }
             });
@@ -1114,7 +1155,8 @@ impl Asks {
 
     // The same for all that are open.
     pub fn choice(&self, cx: &App) -> Option<FocusHandle> {
-        self.cards.iter().find_map(|(card, _)| card.read(cx).first())
+        let open = self.cards.iter().map(|(card, _)| card.read(cx));
+        open.filter(|a| !a.given(cx)).find_map(AskCard::first)
     }
 
     pub fn cards(&self) -> impl Iterator<Item = Entity<AskCard>> {

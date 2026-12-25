@@ -5,11 +5,13 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import no.pradhan.agentview.nativeapp.app.editPreview
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.permission
+import no.pradhan.agentview.nativeapp.app.hub.holdAnswer
+import no.pradhan.agentview.nativeapp.chat.composer.decidedLine
 import no.pradhan.agentview.nativeapp.codex.autopilot.asksDesign
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.asked
+import no.pradhan.agentview.nativeapp.net.permissionCmd
 
 // What Deny and Allow on a row or a card answer: one request of one chat, with all of what it would run or change.
 data class RowAsk(val chat: String, val id: String, val title: String, val subject: String)
@@ -49,7 +51,7 @@ fun stillAsks(live: List<LiveChat>, ask: RowAsk) = live.any { it.id == ask.chat 
 
 fun Hub.answerAsk(ask: RowAsk, allow: Boolean) {
     if (stillAsks(store.state.value.live, ask)) {
-        permission(ask.id, allow, chat = ask.chat)
+        holdAnswer(ask.id, ask.chat, decidedLine("", ask.title, allow), permissionCmd(ask.id, allow))
     } else {
         notify("Already answered")
     }

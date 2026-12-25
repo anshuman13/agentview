@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
+use gpui_kit::component::Disableable;
 use gpui_kit::component::button::ButtonVariants;
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::prelude::*;
@@ -238,15 +239,18 @@ impl Wiki {
     fn pending_el(&self, pending: &[Row], cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let (a, r) = (pending.to_vec(), pending.to_vec());
+        let rests = self.rest.now(cx);
         kit::section(format!("{} proposed", plural(pending.len(), "claim")), &c)
             .px(px(0.))
             .child(
                 small("wiki-reject-all", "Reject all")
+                    .disabled(rests)
                     .on_click(cx.listener(move |w, _, _, cx| w.decide(&r, false, None, cx))),
             )
             .child(
                 small("wiki-approve-all", "Approve all")
                     .primary()
+                    .disabled(rests)
                     .on_click(cx.listener(move |w, _, _, cx| w.decide(&a, true, None, cx))),
             )
     }

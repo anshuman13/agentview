@@ -9,6 +9,8 @@ import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.share.sendShared
 import no.pradhan.agentview.nativeapp.app.share.takeBackShared
 import no.pradhan.agentview.nativeapp.app.text
+import no.pradhan.agentview.nativeapp.chat.composer.answeredLine
+import no.pradhan.agentview.nativeapp.chat.composer.decidedLine
 import no.pradhan.agentview.nativeapp.chat.composer.joinMarks
 import no.pradhan.agentview.nativeapp.chat.composer.splitMarks
 import no.pradhan.agentview.nativeapp.chat.lastModelKey
@@ -26,6 +28,7 @@ import no.pradhan.agentview.nativeapp.codex.search.encodeRecent
 import no.pradhan.agentview.nativeapp.codex.search.parseRecent
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.ChatRun
+import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.Queued
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.net.SendFailure
@@ -153,7 +156,10 @@ fun Hub.command(body: String) = post(body, store.wanted)
 
 fun Hub.quietCommand(body: String) { if (!readOnly) post(body, store.wanted) }
 
-fun Hub.closeChat(id: String) = post(closeCmd(id), id)
+fun Hub.closeChat(id: String) {
+    if (!readOnly) answers.drop(id)
+    post(closeCmd(id), id)
+}
 
 fun Hub.resume(chat: String) = post(steerCmd("continue", UUID.randomUUID().toString()), chat)
 
@@ -193,6 +199,7 @@ internal suspend fun Hub.sendQueued(q: Queued): SendFailure? {
     val running = store.state.value.let { s ->
         (if (s.shownId == q.chat) s.session?.running else null) ?: s.live.firstOrNull { it.id == q.chat }?.running
     } == true
+    answers.sendNow(q.chat)
     if (q.shared) return sendShared(q, running)
     val stops = running && q.steer
     val err = trySend(if (stops) steerCmd(q.text, q.id) else promptCmd(q.text, running, q.id, q.voice), q.chat)
@@ -217,28 +224,43 @@ internal fun drawnPrompt(id: String, text: String, running: Boolean, stops: Bool
     voice = voice
 )
 
-fun Hub.interrupt() = post(interruptCmd(), store.wanted)
+fun Hub.interrupt() {
+    if (!readOnly) answers.drop(store.wanted)
+    post(interruptCmd(), store.wanted)
+}
 
 fun Hub.runControl(run: ChatRun, op: String) {
     post(runCmd(run.id, op), store.wanted)
     if (op == "stop" && !readOnly) undoable.tryEmit(Undoable(stoppedText(run), null))
 }
 
-fun Hub.answer(
-    id: String,
-    answers: Map<String, String>,
-    chat: String? = null,
-    done: ((Boolean) -> Unit)? = null
-) = post(answerCmd(id, answers), chat ?: store.wanted, done = done)
+fun Hub.answer(id: String, replies: Map<String, String>, chat: String? = null) =
+    holdAnswer(id, chat ?: store.wanted, answeredLine(replies.values), answerCmd(id, replies))
 
 fun Hub.permission(
-    id: String,
+    p: Pending.Permission,
     allow: Boolean,
     always: Boolean = false,
     chat: String? = null,
-    note: String = "",
-    done: ((Boolean) -> Unit)? = null
-) = post(permissionCmd(id, allow, always, note), chat ?: store.wanted, done = done)
+    note: String = ""
+) = holdAnswer(
+    p.id,
+    chat ?: store.wanted,
+    decidedLine(p.toolName, p.title, allow, always),
+    permissionCmd(p.id, allow, always, note)
+)
+
+// Allows it and changes the chat's mode with it.
+fun Hub.allowInMode(p: Pending.Permission, mode: String) =
+    holdAnswer(p.id, store.wanted, decidedLine(p.toolName, p.title, true), setModeCmd(mode), permissionCmd(p.id, true))
+
+// The commands of one answer go out once its Undo is over.
+internal fun Hub.holdAnswer(id: String, chat: String, line: String, vararg cmds: String) {
+    if (readOnly) return notify(READ_ONLY_SENT)
+    answers.hold(id, chat, line, holdOn(origin.value, client) { api -> for (c in cmds) api.post(cmdRoute, c, chat) })
+}
+
+private val Hub.cmdRoute get() = "/api/cmd?cid=$cid&client=phone"
 
 fun Hub.allowBlocked(id: String) = post(allowBlockedCmd(id), store.wanted)
 
@@ -335,7 +357,7 @@ fun Hub.review(id: String, action: String, file: String? = null, hunk: Int? = nu
 internal suspend fun Hub.send(body: String, chat: String): String? = trySend(body, chat)?.text
 
 internal suspend fun Hub.trySend(body: String, chat: String): SendFailure? = try {
-    api.post("/api/cmd?cid=$cid&client=phone", body, chat)
+    api.post(cmdRoute, body, chat)
     null
 } catch (e: Exception) {
     sendFailure(e)
@@ -348,6 +370,7 @@ internal fun Hub.post(body: String, chat: String, viewing: Boolean = false, done
         return
     }
     viewModelScope.launch {
+        if (!viewing) answers.sendNow(chat)
         val err = send(body, chat)
         if (err != null) notify(err)
         done?.invoke(err == null)

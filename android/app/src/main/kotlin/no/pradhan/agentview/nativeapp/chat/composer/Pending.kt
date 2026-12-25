@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -38,9 +39,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.allowBlocked
+import no.pradhan.agentview.nativeapp.app.hub.allowInMode
 import no.pradhan.agentview.nativeapp.app.hub.answer
 import no.pradhan.agentview.nativeapp.app.hub.permission
-import no.pradhan.agentview.nativeapp.app.hub.setMode
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.codex.meetings.Pending
 import no.pradhan.agentview.nativeapp.codex.meetings.Question
@@ -83,7 +84,7 @@ fun PendingList(pending: List<Pending>, mode: String, hub: Hub, provider: String
         verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         // An answer moves the ones after it up under the finger.
-        Rests(pending.map { it.id }) {
+        Rests(pending.map { it.id to (hub.answers.of(it.id) != null) }) {
             for (p in pending) key(p.id) {
                 PendingAsk(
                     p,
@@ -102,8 +103,22 @@ private val PLAN_MODE_ICONS = mapOf("acceptEdits" to "edit", "auto" to "zap")
 // The chat a card answers for, when it is not the one on screen (the session list's answer sheet).
 val LocalCardChat = staticCompositionLocalOf<String?> { null }
 
+// What you typed and picked is there again after an Undo.
 @Composable
 fun PendingAsk(p: Pending, mode: String, hub: Hub, auto: Boolean = false, provider: String? = null) {
+    val held = hub.answers.of(p.id)
+    val kept = rememberSaveableStateHolder()
+    Rests(held == null) {
+        if (held != null) {
+            HeldLine(held, { hub.answers.undo(p.id) })
+        } else {
+            kept.SaveableStateProvider(p.id) { AskOf(p, mode, hub, auto, provider) }
+        }
+    }
+}
+
+@Composable
+private fun AskOf(p: Pending, mode: String, hub: Hub, auto: Boolean, provider: String?) {
     when {
         p is Pending.Question -> QuestionAsk(p, hub)
         p is Pending.Permission && p.toolName == "ExitPlanMode" -> PlanAsk(p, mode, hub, provider)
@@ -136,8 +151,7 @@ fun PermissionAsk(p: Pending.Permission, mode: String, hub: Hub, auto: Boolean =
             MoreButton("More ways to allow") { close ->
                 MenuItem("Allow and switch to Auto", "zap", {
                     close()
-                    hub.setMode("auto")
-                    hub.permission(p.id, true)
+                    hub.allowInMode(p, "auto")
                 })
             }
         }
@@ -154,7 +168,7 @@ fun PermissionAsk(p: Pending.Permission, mode: String, hub: Hub, auto: Boolean =
 @Composable
 private fun PlanAsk(p: Pending.Permission, mode: String, hub: Hub, provider: String?) {
     val paragraphs = remember(p.input) { planParagraphs(p.input.s("plan")) }
-    var notes by remember(p.id) { mutableStateOf(emptyMap<Int, String>()) }
+    var notes by rememberSaveable(p.id) { mutableStateOf(emptyMap<Int, String>()) }
     var editing by remember(p.id) { mutableStateOf<Int?>(null) }
     val modes = planApproveModes(mode, provider)
     val more: (@Composable () -> Unit)? = if (modes.isNotEmpty()) {
@@ -162,8 +176,7 @@ private fun PlanAsk(p: Pending.Permission, mode: String, hub: Hub, provider: Str
             MoreButton("More ways to approve") { close ->
                 for ((m, label) in modes) MenuItem(label, PLAN_MODE_ICONS.getValue(m), {
                     close()
-                    hub.setMode(m)
-                    hub.permission(p.id, true)
+                    hub.allowInMode(p, m)
                 })
             }
         }
@@ -228,10 +241,10 @@ private fun Decision(
     var note by rememberSaveable(p.id) { mutableStateOf("") }
     val always = p.canAlwaysAllow && p.toolName != "ExitPlanMode"
     val chat = LocalCardChat.current
-    val refuse = { hub.permission(p.id, false, chat = chat, note = refusal(comments(), note)) }
+    val refuse = { hub.permission(p, false, chat = chat, note = refusal(comments(), note)) }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-        Primary(yes) { hub.permission(p.id, true, chat = chat) }
-        if (always) Secondary("Always allow") { hub.permission(p.id, true, true, chat) }
+        Primary(yes) { hub.permission(p, true, chat = chat) }
+        if (always) Secondary("Always allow") { hub.permission(p, true, true, chat) }
         AnswerField(note, { note = it }, hint) { if (note.isNotBlank()) refuse() }
         Secondary(no, onClick = refuse)
     }
@@ -325,9 +338,9 @@ fun DiffView(lines: List<DiffLine>, lang: Lang = Lang.Plain, modifier: Modifier 
 
 @Composable
 private fun QuestionAsk(q: Pending.Question, hub: Hub) {
-    var step by remember(q.id) { mutableIntStateOf(0) }
-    var answers by remember(q.id) { mutableStateOf(emptyMap<String, String>()) }
-    var picked by remember(q.id) { mutableStateOf(emptyList<String>()) }
+    var step by rememberSaveable(q.id) { mutableIntStateOf(0) }
+    var answers by rememberSaveable(q.id) { mutableStateOf(emptyMap<String, String>()) }
+    var picked by rememberSaveable(q.id) { mutableStateOf(emptyList<String>()) }
     var typed by rememberSaveable(q.id) { mutableStateOf("") }
     val chat = LocalCardChat.current
     val qq = q.questions.getOrNull(step) ?: return

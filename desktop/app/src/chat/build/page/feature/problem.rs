@@ -62,14 +62,15 @@ impl BuildPage {
         cx: &Context<Self>,
     ) -> Option<Div> {
         let after = waits.missing.len() + waits.problems.len();
-        let question = self.question_panel(view, from, after, c, cx);
-        question.or_else(|| {
+        let question = self.question_card(view, from, after, c, cx);
+        let next = question.or_else(|| {
             if let Some(first) = waits.missing.first() {
                 return Some(self.missing_panel(first, after - 1, from, c, cx));
             }
             let (first, rest) = waits.problems.split_first()?;
             Some(self.problem_panel(view, first, rest.len(), from, c, cx))
-        })
+        });
+        self.under_given(view, next, c, cx)
     }
 
     fn problem_panel(

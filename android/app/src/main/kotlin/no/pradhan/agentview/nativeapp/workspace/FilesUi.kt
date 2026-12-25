@@ -356,25 +356,26 @@ private fun SpecTasks(hub: Hub, path: String, tasks: List<SpecTask>) {
     var shown by remember(path) { mutableStateOf<SpecTask?>(null) }
     val left = tasks.filter { !it.done }
     val few = shownRows(left.size, all)
+    // An open build of this spec has comments that are not sent.
+    val waits by hub.store.state.select(path) { unsentWait(unsentOn(it.runs, path)) }
     GroupHeading("Tasks · ${specProgress(tasks)}")
     left.take(few).forEach { t ->
         ItemRow(t.text, { shown = t }, RowLead.Ring(if (t.doing) RingState.Working else RingState.Task))
     }
     if (few < left.size) MoreRow("Show ${left.size - few} more", { all = true })
-    if (left.isNotEmpty() && !hub.readOnly) BuildAllTasks(hub, path)
+    if (left.isNotEmpty() && !hub.readOnly) BuildAllTasks(hub, path, waits)
     shown?.let { t ->
         val start = {
             hub.track("action:startTask")
             hub.askChat(startTaskPrompt(t, path))
         }
-        TaskSheet(t, { shown = null }, start.takeIf { !t.doing && !hub.readOnly })
+        TaskSheet(t, { shown = null }, start.takeIf { !t.doing && !hub.readOnly }, waits)
     }
 }
 
-// Off while an open build of this spec has comments that are not sent.
+// waits: why no task can be started now.
 @Composable
-private fun BuildAllTasks(hub: Hub, path: String) {
-    val waits by hub.store.state.select(path) { unsentWait(unsentOn(it.runs, path)) }
+private fun BuildAllTasks(hub: Hub, path: String, waits: String?) {
     Column(
         Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
@@ -388,15 +389,19 @@ private fun BuildAllTasks(hub: Hub, path: String) {
 }
 
 @Composable
-private fun TaskSheet(t: SpecTask, onDismiss: () -> Unit, onStart: (() -> Unit)?) =
+private fun TaskSheet(t: SpecTask, onDismiss: () -> Unit, onStart: (() -> Unit)?, waits: String?) =
     Sheet(onDismiss, if (t.doing) "Task in progress" else "Task", padded = false, full = false) {
         Text(t.text, Modifier.padding(horizontal = Tokens.listPad), style = Type.body, color = av.fg)
         if (onStart != null) {
+            if (waits != null) {
+                val pad = Modifier.padding(horizontal = Tokens.listPad).padding(top = Tokens.sp8)
+                Text(waits, pad, style = Type.footnote, color = av.fgMuted)
+            }
             ButtonRow(Modifier.padding(top = Tokens.sp8)) {
                 Button("Start", {
                     onDismiss()
                     onStart()
-                }, Modifier.weight(1f), variant = ButtonVariant.Filled, fill = true)
+                }, Modifier.weight(1f), variant = ButtonVariant.Filled, enabled = waits == null, fill = true)
             }
         }
     }

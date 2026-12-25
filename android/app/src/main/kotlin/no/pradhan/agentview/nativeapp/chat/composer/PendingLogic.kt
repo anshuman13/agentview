@@ -83,6 +83,16 @@ fun unsentWait(n: Int, word: String = "comment"): String? {
 fun refusal(comments: String, note: String): String =
     listOf(comments, note.trim()).filter(String::isNotEmpty).joinToString("\n\n")
 
+// Desktop chat/composer/pending.rs decided_line: what you answered to a permission or a plan, beside its Undo.
+fun decidedLine(tool: String, title: String, allow: Boolean, always: Boolean = false): String = when {
+    tool == "ExitPlanMode" -> if (allow) "Plan approved" else "Plan sent back"
+    always -> "Always allowed: $title"
+    allow -> "Allowed: $title"
+    else -> "Denied: $title"
+}
+
+fun answeredLine(answers: Collection<String>) = "Answered: ${answers.joinToString(", ")}"
+
 // web blockedRule: the command of a blocked Bash rule, unescaped; any other rule as it is.
 fun blockedRule(rule: String): String =
     if (rule.startsWith(

@@ -9,6 +9,7 @@ use super::Shell;
 use super::open_file_tests::{say, state, window};
 use crate::hub::undo::{Change, obj};
 use crate::hub::wiki::rules::new_fact;
+use crate::theme::rest::REST;
 
 fn chat(events: &Value, running: bool, shell: &Entity<Shell>, cx: &mut VisualTestContext) {
     let msg = json!({ "type": "init", "state": {
@@ -22,6 +23,9 @@ fn chat(events: &Value, running: bool, shell: &Entity<Shell>, cx: &mut VisualTes
 }
 
 fn press(button: &'static str, cx: &mut VisualTestContext) {
+    // Lines that came up just now take no press.
+    cx.executor().advance_clock(REST);
+    cx.run_until_parked();
     let at = cx.debug_bounds(button).expect("a button").center();
     cx.simulate_click(at, Modifiers::default());
     cx.run_until_parked();
